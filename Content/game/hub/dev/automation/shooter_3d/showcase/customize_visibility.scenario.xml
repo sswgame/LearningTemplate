@@ -16,7 +16,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="(visible)"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_base.ppm"/>
 	<ExpectImage file="vis_base.ppm" golden="vis_base"/>
 	<Store watch="Appearance.BakedMeshEntries" as="entriesBase"/>
@@ -28,7 +27,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.BakedMeshEntries" increaseFrom="entriesBase" increaseBy="1"/> <!-- ⑹ 다른 숨김 조합은 다른 캐시 항목 -->
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Arms" is="(visible)"/> <!-- 다른 부품은 그대로 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_cape.ppm"/>
 	<ExpectImagesDiffer first="vis_base.ppm" second="vis_cape.ppm" region="0.18,0.25,0.4,0.75" minDiffering="0.005"/>
 	<DevCommand line="exec Hero setSlotItem OffHand shield_round"/>
@@ -36,7 +34,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron"/> <!-- 우선순위 5 > 1 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_cape_shield.ppm"/>
 	<ExpectImage file="vis_cape_shield.ppm" golden="vis_cape_shield"/>
 	<!-- 망토만 벗는다 — 방패 규칙이 남는다 -->
@@ -47,7 +44,6 @@
 	<DevCommand line="exec Hero setSlotItem OffHand"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="(visible)" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_clear.ppm"/>
 	<ExpectImagesDiffer first="vis_base.ppm" second="vis_clear.ppm" minDiffering="0" maxDiffering="0.002"/>
 
@@ -59,7 +55,6 @@
 	<WaitUntil watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron" timeoutFrames="10"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Hero" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_shield_cape.ppm"/>
 	<ExpectImagesDiffer first="vis_cape_shield.ppm" second="vis_shield_cape.ppm" minDiffering="0" maxDiffering="0.002"/>
 
@@ -84,7 +79,6 @@
 	<DevCommand line="exec Twin setPreset CustomizeTownsfolkSlim 0"/>
 	<WaitUntil watch="Appearance.HiddenBy" target="Twin" key="Outfit.Pauldron" is="SlimHidesPauldron" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_slim.ppm"/>
 	<ExpectImage file="vis_slim.ppm" golden="vis_slim"/>
 	<ExpectImagesDiffer first="vis_shield_cape.ppm" second="vis_slim.ppm" region="0.4,0.25,0.6,0.75" minDiffering="0.003"/>
@@ -106,7 +100,6 @@
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Outfit.Pauldron" is="CapeHidesPauldron"/>
 	<Expect watch="Appearance.HiddenBy" target="Hero" key="Hair.Hair" is="HelmetHidesHair"/>
 	<Expect watch="Appearance.HiddenBy" target="Twin" key="Outfit.Pauldron" is="SlimHidesPauldron"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="vis_loaded.ppm"/>
 	<ExpectImagesDiffer first="vis_slim.ppm" second="vis_loaded.ppm" minDiffering="0" maxDiffering="0.002"/>
 	<Pass/>

@@ -4,43 +4,76 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
+
+#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
-    static_assert( RenderPassKindTable::hasEveryKindOnce( RenderPassKindTable::makeRows() ), "RenderPassKindInfo 표에 종류마다 정확히 한 줄이 있어야 한다(빠짐 · 겹침)" );
-    static_assert( RenderPassKindTable::isTableConsistent( kRenderPassKindTable ), "RenderPassKindInfo 표의 줄이 규칙을 어긴다" );
-
-    void RenderPassKindInfo::reportOutOfRange( uint32 value )
+    namespace
     {
-        reportFatalError( "RenderPassKind %# is outside the pass kind table (%# kinds) - a bad cast or a stale enum value reached the renderer", value, kRenderPassKindCount );
-    }
-
-    const MaterialPassFilter& RenderPassKindInfo::getDefaultMaterialFilter() const
-    {
-        // 표 값은 글자 상수라 처음 한 번 글로 옮겨 둔다 — 드로우 루프가 프레임마다 묻는다.
-        static const vector<MaterialPassFilter> s_listFilter = []
+        /**
+         * @brief 엔진 기본 에셋의 경로 칸 @p name 입니다. 그 이름의 칸이 없거나 경로 칸이 아니면 nullptr 입니다.
+         * @details 줄의 `_defaultShader` 를 푸는 이름 등록부는 리플렉션이다 — 칸의 `PROPERTY` 가 곧 등록이라 따로 적는 이름 표가 없다.
+         *          경로 칸인지는 같은 형식의 다른 칸(`_defaultMaterial`)과 형식 이름을 견줘 본다(형식 이름을 글로 적지 않는다).
+         */
+        const PropertyInfo* findDefaultAssetPathProperty( const hashed_string& name )
         {
-            vector<MaterialPassFilter> listFilter( kRenderPassKindCount );
-            for ( uint32 typeIndex = 0; typeIndex < kRenderPassKindCount; ++typeIndex )
-            {
-                const RenderPassKindInfo& info = kRenderPassKindTable._arrRow[typeIndex];
-                if ( info.getRequiredMaterialDefine() != nullptr )
-                    listFilter[typeIndex]._requiredDefine = info.getRequiredMaterialDefine();
-                if ( info.getExcludedMaterialDefine() != nullptr )
-                    listFilter[typeIndex]._excludedDefine = info.getExcludedMaterialDefine();
-            }
-            return listFilter;
-        }();
-        return s_listFilter[static_cast<uint32>( _type )]; // 줄은 표에서만 나오므로 범위 안이다
+            const TypeInfo* const pType = EngineDefaultAssets::StaticType();
+            if ( pType == nullptr || name.empty() )
+                return nullptr;
+            const PropertyInfo* const pProperty     = pType->findProperty( name );
+            const PropertyInfo&       pathProperty  = pType->requireCodeProperty( SW_PROPERTY_NAME( EngineDefaultAssets, _defaultMaterial ).get() );
+            const bool                bPathProperty = pProperty != nullptr && pProperty->_typeName == pathProperty._typeName;
+            return bPathProperty ? pProperty : nullptr;
+        }
+    } // namespace
+
+    const RenderPassKindInfo* RenderPassKindInfo::tryGet( RenderPassKindKey kind )
+    {
+        return RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).tryGet( kind );
     }
 
-    bool RenderPassKindInfo::writesVelocityTo( RenderPassKind type, const RenderGraphPassDesc* pTargetDesc )
+    const RenderPassKindInfo& RenderPassKindInfo::find( RenderPassKindKey kind )
+    {
+        const RenderPassKindInfo* const pInfo = RenderPassKindInfo::tryGet( kind );
+        if ( pInfo == nullptr )
+            RenderPassKindInfo::reportUnknownKind( kind._hash );
+        return *pInfo;
+    }
+
+    void RenderPassKindInfo::reportUnknownKind( NameHash nameHash )
+    {
+        reportFatalError( "패스 종류 표에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", nameHash );
+    }
+
+    const DataPath* RenderPassKindInfo::findDefaultShader( const EngineDefaultAssets& engineDefaultAssets ) const
+    {
+        if ( _defaultShader.empty() )
+            return nullptr;
+        // 이름이 그 형식의 경로 칸인지는 표 검사가 로드 때 봤다(`RenderPassKindTable::validate`).
+        return EngineDefaultAssets::StaticType()->requireCodeProperty( _defaultShader ).getValuePointer<DataPath>( &engineDefaultAssets );
+    }
+
+    ComputeShaderParameterTable RenderPassKindInfo::getComputeParameterTable() const
+    {
+        return ComputeShaderParameterTable{ _pComputeParameters, _computeParameterCount };
+    }
+
+    bool RenderPassKindInfo::writesVelocityTo( hashed_string type, const RenderGraphPassDesc* pTargetDesc )
     {
         if ( pTargetDesc == nullptr || RenderPassKindInfo::find( type ).writesVelocity() == false )
             return false;
@@ -48,7 +81,7 @@ namespace sw
         { return output._role == EngineTextureRole::Velocity; } );
     }
 
-    RenderPassShaderSelection RenderPassKindInfo::selectShader( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+    RenderPassShaderSelection RenderPassKindInfo::selectShader( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                 const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
@@ -56,16 +89,13 @@ namespace sw
         RenderPassShaderSelection selection;
         if ( pPassDesc != nullptr && pPassDesc->_shaderPath.empty() == false )
             selection._shaderPath = pPassDesc->_shaderPath.path();
-        else if ( info.getDefaultShader() != nullptr )
-            selection._shaderPath = ( engineDefaultAssets.*info.getDefaultShader() ).get();
+        else if ( info.hasDefaultShader() )
+            selection._shaderPath = info.findDefaultShader( engineDefaultAssets )->get();
 
         if ( pPassDesc != nullptr )
             selection._listDefine = pPassDesc->_listPermutation;
-        if ( info.getPassDefine() != nullptr )
-        {
-            const string passDefine{ info.getPassDefine() };
-            VectorUtil::addUnique( selection._listDefine, passDefine );
-        }
+        if ( info.getPassDefine().empty() == false )
+            VectorUtil::addUnique( selection._listDefine, info.getPassDefine() );
         // 씬 메시를 그리는 패스 PSO 는 머티리얼 없는 배치를 그린다 — 머티리얼 칸 0 을 적는다(에뮬은 칸 수가 없으면 머티리얼 칸 읽기가 정의되지 않는다).
         // 머티리얼 변형은 같은 이름을 머티리얼 칸 수로 바꾼다(MaterialPermutation::mergeDefine).
         if ( info.shouldDrawSceneMeshes() )
@@ -79,7 +109,7 @@ namespace sw
         return selection;
     }
 
-    RenderPassShaderStages RenderPassKindInfo::enumerateShaderStages( RenderPassKind type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
+    RenderPassShaderStages RenderPassKindInfo::enumerateShaderStages( hashed_string type, const RenderGraphPassDesc* pPassDesc, const RenderGraphPassDesc* pTargetDesc,
                                                                       const vector<RenderPassAttachment>& listAttachment, const EngineDefaultAssets& engineDefaultAssets )
     {
         const RenderPassKindInfo&       info   = RenderPassKindInfo::find( type );
@@ -98,7 +128,7 @@ namespace sw
             return stages;
         }
         add( ShaderStage::Vertex, resolvePassEntryPoint( &RenderGraphPassDesc::_vertexEntryPoint, ShaderStage::Vertex ) );
-        // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(kWritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
+        // 컬러 출력이 없는 패스(그림자 · 깊이 프리패스)는 픽셀 스테이지가 없다 — 그 위에 머티리얼 define 을 얹은 변형도 같은 판정을 물려받는다. 그림자 캐시 복원(WritesPixelDepth)만 컬러 없이 픽셀 깊이를 쓴다.
         const bool   bDeclaredColor = info.getColorFormats() == nullptr && pTargetDesc != nullptr;
         const uint32 colorCount     = bDeclaredColor ? pTargetDesc->collectColorOutputFormats( listAttachment, nullptr, kMaxColorAttachments, info.getColorTargetCount() ) : info.getColorTargetCount();
         if ( colorCount > 0 || info.writesPixelDepth() )
@@ -121,7 +151,7 @@ namespace sw
         return stages;
     }
 
-    void RenderPassKindInfo::appendWaveOperationDefine( RenderPassKind type, bool bWaveOperations, vector<string>& inoutListDefine )
+    void RenderPassKindInfo::appendWaveOperationDefine( hashed_string type, bool bWaveOperations, vector<string>& inoutListDefine )
     {
         if ( bWaveOperations || RenderPassKindInfo::find( type ).usesWaveOperations() == false )
             return;
@@ -129,11 +159,268 @@ namespace sw
         VectorUtil::addUnique( inoutListDefine, define );
     }
 
-    bool RenderPassKindInfo::isDiagnosticRequested( RenderPassKind type )
+    bool RenderPassKindInfo::isDiagnosticRequested( hashed_string type )
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
-        if ( info.isDiagnostic() == false )
-            return false;
-        return RenderDiagnostics::get().*info._pDiagnosticRequest != SW_FALSE; // 배포본은 정책 기본값(끔)이라 PSO 도 디스패치도 없다
+        // 배포본은 정책 기본값(끔)이라 PSO 도 디스패치도 없다. 진단 패스가 아닌 줄의 스위치는 None 이라 늘 false 다.
+        return RenderDiagnostics::get().isSwitchOn( RenderPassKindInfo::find( type )._diagnosticRequest );
+    }
+
+    const RenderPassKindTable& RenderPassKindTable::getLoaded( const EngineDefaultAssetsSubsystem& startup )
+    {
+        return startup.getSettings<EngineDefaultSettings<RenderPassKindTable, &EngineDefaultAssets::_passKinds>>();
+    }
+
+    const RenderPassKindInfo* RenderPassKindTable::tryGet( RenderPassKindKey kind ) const
+    {
+        size_t low  = 0;
+        size_t high = _listNameHash.size();
+        while ( low < high )
+        {
+            const size_t middle = low + ( high - low ) / 2;
+            if ( _listNameHash[middle] < kind._hash )
+                low = middle + 1;
+            else
+                high = middle;
+        }
+        const bool bFound = low < _listNameHash.size() && _listNameHash[low] == kind._hash;
+        return bFound ? &_listKind[_listNameRow[low]] : nullptr;
+    }
+
+    void RenderPassKindTable::validate( ValidationContext& context ) const
+    {
+        using Flag           = RenderPassTraitFlag;
+        using Execution      = RenderPassExecution;
+        using Scope          = RenderPassScope;
+        const auto addBroken = [&context]( const RenderPassKindInfo& row, string_view rule )
+        { context.addError( "RenderPassKindTable.RuleBroken", "패스 종류 '%#': %#", row._name, rule ); };
+        const auto hasKindNamed = [this]( NameHash nameHash )
+        {
+            return ContainerUtil::containsIf( _listKind, [nameHash]( const RenderPassKindInfo& other )
+            { return other._name.empty() == false && other._name.getHash() == nameHash; } );
+        };
+
+        // 빈 이름의 열쇠(종류를 적지 않은 패스)가 가리킬 줄이 있어야 한다 — 없으면 `RenderPassKindInfo::find` 가 빈 종류에서 멈춘다.
+        if ( hasKindNamed( hashed_string::computeHash( RenderPassKindKey::kInvalidName ) ) == false )
+            context.addError( "RenderPassKindTable.InvalidKindMissing", "패스 종류 표에 '%#' 줄이 없다 - 종류를 적지 않은 패스가 읽을 줄이다", RenderPassKindKey::kInvalidName );
+
+        for ( size_t index = 0; index < _listKind.size(); ++index )
+        {
+            const RenderPassKindInfo& row = _listKind[index];
+            if ( row._name.empty() )
+            {
+                context.addError( "RenderPassKindTable.KindNameMissing", "패스 종류 표의 %# 째 줄에 이름(_name)이 없다", static_cast<uint32>( index ) );
+                continue;
+            }
+            // 이름이 종류의 정체다 — 겹친 이름(대소문자만 다른 것 · 해시가 겹친 것 포함)은 뒤 줄을 조회에서 가린다.
+            for ( size_t earlierIndex = 0; earlierIndex < index; ++earlierIndex )
+            {
+                const RenderPassKindInfo& earlier = _listKind[earlierIndex];
+                if ( earlier._name.empty() == false && earlier._name.getHash() == row._name.getHash() )
+                {
+                    context.addError( "RenderPassKindTable.KindNameDuplicated", "패스 종류 '%#' 을 두 번 적었다(%# 째 · %# 째 줄, 대소문자는 가리지 않는다)", row._name, static_cast<uint32>( earlierIndex ),
+                                      static_cast<uint32>( index ) );
+                }
+            }
+            // 범위는 줄마다 적는다 — 줄 차례로 짐작하지 않으므로 줄을 어디에 끼워도 분류가 바뀌지 않는다. 여러 번 둘 수 있는 종류는 RepeatableView 다.
+            if ( row._scope == Scope::Unset )
+                context.addError( "RenderPassKindTable.ColumnMissing", "패스 종류 '%#': 필수 칸 _scope 를 적지 않았다", row._name );
+
+            // 줄이 이름으로 가리키는 것은 등록돼 있어야 한다(없는 이름을 기본값으로 대신하지 않는다).
+            if ( row._defaultShader.empty() == false && findDefaultAssetPathProperty( row._defaultShader ) == nullptr )
+                context.addError( "RenderPassKindTable.NameUnknown", "패스 종류 '%#': _defaultShader '%#' 은 엔진 기본 에셋(EngineDefaultAssets)의 경로 칸 이름이 아니다", row._name, row._defaultShader );
+            if ( row._computeShader.empty() == false && NamedEntryRegistry<ComputeShaderRegistration>::find( string_view( row._computeShader ) ) == nullptr )
+            {
+                context.addError( "RenderPassKindTable.NameUnknown", "패스 종류 '%#': _computeShader '%#' 은 등록된 컴퓨트 셰이더 형식이 아니다 - 등록된 이름: %#", row._name, row._computeShader,
+                                  NamedEntryRegistry<ComputeShaderRegistration>::joinNames() );
+            }
+            // 내부 슬롯이 대신 그리는 종류는 표에 있는 이름이다(오타는 PSO 의 컬러 포맷을 조용히 기본값으로 만든다).
+            if ( row._targetSourceKind.empty() == false && hasKindNamed( row._targetSourceKind.getHash() ) == false )
+                context.addError( "RenderPassKindTable.NameUnknown", "패스 종류 '%#': _targetSourceKind '%#' 은 이 표에 없는 종류다", row._name, row._targetSourceKind );
+
+            // 매개변수 표는 엔진 컴퓨트의 것이다 — 다른 실행에 적으면 아무도 읽지 않는다.
+            if ( row._computeShader.empty() == false && row._execution != Execution::EngineCompute )
+                addBroken( row, "_computeShader 는 _execution 이 EngineCompute 인 줄만 적는다" );
+            // 깊이만 쓰는 패스는 컬러 RT 가 없다. 고정 포맷은 한 곳에서만 온다(목록이나 G버퍼 명세)이고 RT 수는 그 길이다.
+            const bool bFixedFormats = row._listColorFormat.empty() == false;
+            const bool bNamesFormats = bFixedFormats || row.hasFlag( Flag::ColorFormatsFromGBufferLayout );
+            const bool bHasColor     = row._colorTargetCount != 0 || bNamesFormats;
+            if ( row.hasFlag( Flag::DepthOnly ) && bHasColor )
+                addBroken( row, "DepthOnly 줄은 _colorTargetCount 가 0 이고 고정 컬러 포맷이 없어야 한다" );
+            if ( bFixedFormats && row.hasFlag( Flag::ColorFormatsFromGBufferLayout ) )
+                addBroken( row, "_listColorFormat 과 ColorFormatsFromGBufferLayout 를 함께 적을 수 없다" );
+            if ( bFixedFormats && row._listColorFormat.size() > kMaxColorAttachments )
+                addBroken( row, "_listColorFormat 이 컬러 첨부 상한(kMaxColorAttachments)보다 길다" );
+            const bool bCountDisagrees = bFixedFormats && row._colorTargetCount != 1 && row._colorTargetCount != row._listColorFormat.size();
+            if ( bCountDisagrees )
+                addBroken( row, "_colorTargetCount 가 _listColorFormat 의 길이와 다르다(고정 포맷을 적으면 수는 적지 않는다)" );
+            // 머티리얼 셰이더 · 뷰 모드 · 반투명 배치는 씬 메시를 그리는 패스의 성질이다.
+            const Flag kMeshOnlyFlags = Flag::UsesMaterialShader | Flag::AppliesViewMode | Flag::DrawsTransparentBatch | Flag::DepthOnly | Flag::CullFront | Flag::MaterialFixedState | Flag::MaterialBlend |
+                                        Flag::WritesVelocity;
+            if ( row.hasFlag( kMeshOnlyFlags ) && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
+                addBroken( row, "머티리얼 셰이더 · 뷰 모드 · 반투명 배치 · 깊이 전용 · 앞면 컬링 · 머티리얼 상태 · 화면 속도 깃발은 DrawsSceneMeshes 줄만 적는다" );
+            // 머티리얼로 배치를 거르는 것도 씬 메시 패스의 성질이다.
+            const bool bFiltersByMaterial = row._requiredMaterialDefine.empty() == false || row._excludedMaterialDefine.empty() == false;
+            if ( bFiltersByMaterial && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
+                addBroken( row, "_requiredMaterialDefine · _excludedMaterialDefine 은 DrawsSceneMeshes 줄만 적는다" );
+            // 입력 계약은 깃발과 함께 적는다. 계약의 역할은 첨부가 맡을 수 있는 칸이고 고정 배열(RenderPassInputSignature::kMaxRole)에 든다.
+            const bool bListsInputs = row._listRequiredInput.empty() == false || row._listOptionalInput.empty() == false;
+            if ( bListsInputs && row.hasFlag( Flag::HasInputContract ) == false )
+                addBroken( row, "_listRequiredInput · _listOptionalInput 은 HasInputContract 와 함께 적는다" );
+            if ( row._listRequiredInput.size() > RenderPassInputSignature::kMaxRole || row._listOptionalInput.size() > RenderPassInputSignature::kMaxRole )
+                addBroken( row, "입력 계약의 필수 · 선택 역할이 상한(RenderPassInputSignature::kMaxRole)보다 많다" );
+            for ( const vector<EngineTextureRole>* pListRole : { &row._listRequiredInput, &row._listOptionalInput } )
+            {
+                for ( const EngineTextureRole role : *pListRole )
+                {
+                    if ( isAttachmentRole( role ) == false )
+                        context.addError( "RenderPassKindTable.RuleBroken", "패스 종류 '%#': 입력 계약의 역할 '%#' 은 첨부가 맡을 수 없는 칸이다", row._name, getEngineTextureRoleName( role ) );
+                }
+            }
+            // 일반 풀스크린 실행은 선언한 입력을 계약대로 건다.
+            if ( row.hasFlag( Flag::GenericFullscreen ) && row.hasFlag( Flag::HasInputContract ) == false )
+                addBroken( row, "GenericFullscreen 줄은 HasInputContract 가 있어야 한다" );
+            // 꺼진 패스는 실행 계획에서 빠진다(`FrameRecorder::selectGraphPlan` — 실행 콜백이 단언한다). 실행 종류가 출력 이름의 연결을 볼 필요가 없어 종류로 가르는 조건을 두지 않는다.
+            // 건너뛸 수 있는 효과(`shouldSkipWithoutPostProcess`)는 빠지는 방법(원본을 가리킴 · 출력 없음)이 정확히 하나다.
+            if ( row.hasFlag( Flag::BypassesToSource ) && row.hasFlag( Flag::OmittedWhenOff ) )
+                addBroken( row, "BypassesToSource 와 OmittedWhenOff 를 함께 적을 수 없다" );
+            // 표의 컴퓨트 패스는 뷰 패스가 아니고(프레임 패스 · 내부 슬롯) 그래픽스 성질을 갖지 않는다. XML 이 셰이더를 고르는 컴퓨트는 뷰 패스이고 표의 셰이더가 없다.
+            const bool bGraphicsTraits        = row.hasFlag( Flag::DrawsSceneMeshes | Flag::GenericFullscreen );
+            const bool bEngineCompute         = row._execution == Execution::EngineCompute;
+            const bool bEngineComputeShape    = row.isViewPass() == false && row.hasDefaultShader();
+            const bool bPipelineCompute       = row._execution == Execution::PipelineCompute;
+            const bool bPipelineComputeShape  = row.isViewPass() && row.hasDefaultShader() == false;
+            const bool bEngineComputeBroken   = bGraphicsTraits || bEngineComputeShape == false;
+            const bool bPipelineComputeBroken = bGraphicsTraits || bPipelineComputeShape == false;
+            if ( bEngineCompute && bEngineComputeBroken )
+                addBroken( row, "EngineCompute 줄은 뷰 패스가 아니고 그래픽스 깃발이 없고 _defaultShader 가 있어야 한다" );
+            if ( bPipelineCompute && bPipelineComputeBroken )
+                addBroken( row, "PipelineCompute 줄은 뷰 패스이고 그래픽스 깃발과 _defaultShader 가 없어야 한다" );
+            // 프레임 패스는 표의 셰이더로 돈다(XML 이 셰이더 칸을 비운다 — 검증). 기본 셰이더가 없으면 PSO 도 실행도 없다.
+            if ( row._scope == Scope::Frame && row.hasDefaultShader() == false )
+                addBroken( row, "Frame 범위의 줄은 _defaultShader 가 있어야 한다" );
+            // 웨이브 없는 변형은 엔진 컴퓨트 PSO 만 고른다(`FramePSOManager::createPassPSOs` · 쿠커의 표 단계) — 다른 실행에 붙이면 아무도 변형을 만들지 않는다.
+            if ( row.hasFlag( Flag::RequiresGPUCulling | Flag::UsesWaveOperations ) && bEngineCompute == false )
+                addBroken( row, "RequiresGPUCulling · UsesWaveOperations 는 EngineCompute 줄만 적는다" );
+            // 화면 속도는 깊이와 같은 픽셀의 값이다 — 깊이를 쓰는 불투명 패스(내부 슬롯은 대신 그리는 패스가 깊이를 쓴다)만 쓴다.
+            const bool bDepthOwner       = row.hasFlag( Flag::DepthWrite ) || row._targetSourceKind.empty() == false;
+            const bool bOpaqueDepthOwner = bDepthOwner && row.hasFlag( Flag::DrawsTransparentBatch ) == false;
+            if ( row.hasFlag( Flag::WritesVelocity ) && bOpaqueDepthOwner == false )
+                addBroken( row, "WritesVelocity 는 깊이를 쓰는 불투명 줄(또는 _targetSourceKind 가 있는 내부 슬롯)만 적는다" );
+            // 컴퓨트 구현은 일반 풀스크린 패스의 다른 실행이다 — 같은 입력 계약 · 같은 셰이더 파일을 쓴다.
+            const bool bGraphicsOrCompute  = row._execution == Execution::GraphicsOrCompute;
+            const bool bFullscreenByShader = row.hasFlag( Flag::GenericFullscreen ) && row.hasDefaultShader();
+            if ( bGraphicsOrCompute && bFullscreenByShader == false )
+                addBroken( row, "GraphicsOrCompute 줄은 GenericFullscreen 이고 _defaultShader 가 있어야 한다" );
+            // 컴퓨트 구현은 효과 값을 루트 상수로 받는다(PassCB 가 없다) — 어느 엔진 상수를 옮길지는 줄이 적는다. 적지 않으면 셰이더가 0 을 읽고, 다른 실행에 적으면 아무도 읽지 않는다.
+            if ( bGraphicsOrCompute != ( row._computeImplementationConstant != EngineConstant::Count ) )
+                addBroken( row, "_computeImplementationConstant 는 GraphicsOrCompute 줄만, 꼭 적는다" );
+            // 남은 출력을 다시 읽는 판정과 뷰에서 켜지는 조건은 뷰 패스 고르기 하나가 본다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
+            if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
+                addBroken( row, "_cacheInputs 는 뷰 패스만 적는다" );
+            if ( row._viewCondition != RenderPassViewCondition::Always && row.isViewPass() == false )
+                addBroken( row, "_viewCondition 은 뷰 패스만 적는다" );
+            // 실행 원형은 파이프라인 패스만 고른다. 이름을 적지 않은 파이프라인 패스는 일반 풀스크린 깃발이 원형을 고른다 — 둘 다 없으면 실행할 함수가 없다.
+            // 깃발이 있는 줄이 이름도 적으면 이름의 원형으로 돈다(볼륨 구름 · 볼륨 안개 주입 · 톤맵 · 조명 · 먼 구름 맵 — 풀스크린 한 장에 제 단계를 더한다).
+            const bool bNamesExecutor = row._executor.empty() == false;
+            const bool bHasExecutor   = bNamesExecutor || row.hasFlag( Flag::GenericFullscreen );
+            if ( bNamesExecutor && row.isPipelinePass() == false )
+                addBroken( row, "_executor 는 파이프라인 패스(View · RepeatableView · Frame)만 적는다" );
+            if ( row.isPipelinePass() && bHasExecutor == false )
+                addBroken( row, "파이프라인 패스는 _executor 나 GenericFullscreen 이 있어야 한다" );
+            // 규칙은 뷰 그래프의 검증(`RenderPipelineAsset::validate`)만 읽는다 — 다른 범위의 줄에 적으면 아무도 보지 않는다.
+            if ( row._listRule.empty() == false && row.isViewPass() == false )
+                addBroken( row, "_listRule 은 뷰 패스만 적는다" );
+            // 이름으로 읽는 풀스크린 패스는 역할 계약이 없다 — 둘을 함께 적으면 계약이 선언한 입력을 역할로 검사한다.
+            if ( row.hasFlag( Flag::BindsInputsByName ) && row.hasFlag( Flag::HasInputContract ) )
+                addBroken( row, "BindsInputsByName 과 HasInputContract 를 함께 적을 수 없다" );
+            // 가닥 머리카락은 씬 메시 패스의 타깃에 함께 그린다.
+            if ( row.hasFlag( Flag::DrawsStrandHair ) && row.hasFlag( Flag::DrawsSceneMeshes ) == false )
+                addBroken( row, "DrawsStrandHair 는 DrawsSceneMeshes 줄만 적는다" );
+            // 깊이 프리패스 뒤에 대신 그리는 슬롯(깊이 쓰기 없는 `_targetSourceKind` 줄 — `getDepthPrimedSlot`)은 종류마다 하나다. 둘이면 어느 것으로 그릴지 정할 수 없다.
+            const bool bDepthPrimedSlot = row._targetSourceKind.empty() == false && row.hasFlag( Flag::DepthWrite ) == false;
+            for ( size_t earlierIndex = 0; bDepthPrimedSlot && earlierIndex < index; ++earlierIndex )
+            {
+                const RenderPassKindInfo& earlier     = _listKind[earlierIndex];
+                const bool                bSameSource = earlier._targetSourceKind.empty() == false && earlier._targetSourceKind.getHash() == row._targetSourceKind.getHash();
+                if ( bSameSource && earlier.hasFlag( Flag::DepthWrite ) == false )
+                    addBroken( row, "같은 종류를 _targetSourceKind 로 가리키면서 DepthWrite 가 없는 줄이 둘이다" );
+            }
+        }
+    }
+
+    bool RenderPassKindTable::postLoad( string_view /*sourceLabel*/ )
+    {
+        const size_t kindCount = _listKind.size();
+        _listNameHash.clear();
+        _listNameRow.clear();
+        _listNameHash.reserve( kindCount );
+        _listNameRow.reserve( kindCount );
+        for ( size_t index = 0; index < kindCount; ++index )
+        {
+            RenderPassKindInfo& row = _listKind[index];
+            row._index              = static_cast<uint32>( index );
+
+            // 이름 색인(해시 오름차순) — 줄 전체를 훑지 않고 해시 목록만 이분 탐색한다. 겹친 이름은 표 검사가 이미 거절했다.
+            _listNameHash.push_back( row._name.getHash() );
+            _listNameRow.push_back( row._index );
+            for ( size_t slot = _listNameHash.size() - 1; slot > 0 && _listNameHash[slot - 1] > _listNameHash[slot]; --slot )
+            {
+                std::swap( _listNameHash[slot - 1], _listNameHash[slot] );
+                std::swap( _listNameRow[slot - 1], _listNameRow[slot] );
+            }
+
+            row._inputContract = RenderPassInputSignature{};
+            for ( const EngineTextureRole role : row._listRequiredInput )
+            {
+                row._inputContract._arrRequired[row._inputContract._requiredCount++] = role;
+            }
+            for ( const EngineTextureRole role : row._listOptionalInput )
+            {
+                row._inputContract._arrOptional[row._inputContract._optionalCount++] = role;
+            }
+            row._engineResourceMask = 0;
+            for ( const RenderPassEngineResource resource : row._listEngineResource )
+            {
+                row._engineResourceMask |= EnumUtil::bit<uint32>( resource );
+            }
+            row._highlightStyleMask = 0;
+            for ( const InstanceHighlightStyle style : row._listHighlightStyle )
+            {
+                row._highlightStyleMask = static_cast<uint8>( row._highlightStyleMask | EnumUtil::bit<uint32>( style ) );
+            }
+            row._ruleMask = 0;
+            for ( const RenderPassRule rule : row._listRule )
+            {
+                row._ruleMask |= EnumUtil::bit<uint32>( rule );
+            }
+            row._depthPrimedSlot       = hashed_string{};
+            row._defaultMaterialFilter = MaterialPassFilter{ row._requiredMaterialDefine, row._excludedMaterialDefine };
+
+            const ComputeShaderRegistration* const pComputeShader = row._computeShader.empty() ? nullptr : NamedEntryRegistry<ComputeShaderRegistration>::find( string_view( row._computeShader ) );
+            row._pComputeParameters                               = pComputeShader != nullptr ? pComputeShader->_parameters._pInfo : nullptr;
+            row._computeParameterCount                            = pComputeShader != nullptr ? pComputeShader->_parameters._count : 0;
+
+            // G버퍼 MRT 의 고정 포맷은 명세에서 슬롯 차례로 뽑는다 — 첨부 수가 바뀌어도 고칠 목록이 없다.
+            if ( row.hasFlag( RenderPassTraitFlag::ColorFormatsFromGBufferLayout ) )
+            {
+                row._listColorFormat.clear();
+                for ( const GBufferAttachmentDesc& attachment : GBufferLayout::kArrAttachment )
+                {
+                    row._listColorFormat.push_back( attachment._format );
+                }
+            }
+            // 고정 포맷이 있으면 컬러 RT 수는 그 길이다(포맷과 수를 따로 적지 않는다).
+            if ( row._listColorFormat.empty() == false )
+                row._colorTargetCount = static_cast<uint32>( row._listColorFormat.size() );
+        }
+        // 깊이 프리패스 뒤에 대신 그리는 슬롯을 받는 쪽 줄에 풀어 둔다 — 가리키는 쪽(`_targetSourceKind`) 한 곳만 적는다. 표에 없는 이름 · 겹친 슬롯은 표 검사가 이미 거절했다.
+        for ( const RenderPassKindInfo& slot : _listKind )
+        {
+            const bool                      bDepthPrimedSlot = slot._targetSourceKind.empty() == false && slot.hasFlag( RenderPassTraitFlag::DepthWrite ) == false;
+            const RenderPassKindInfo* const pSource          = bDepthPrimedSlot ? tryGet( slot._targetSourceKind ) : nullptr;
+            if ( pSource != nullptr )
+                _listKind[pSource->_index]._depthPrimedSlot = slot._name;
+        }
+        return true;
     }
 } // namespace sw

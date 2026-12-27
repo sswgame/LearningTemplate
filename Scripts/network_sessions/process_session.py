@@ -19,7 +19,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from common import app_run
 from common.app_run import PASSED_RESULTS, SERVER_ON_SHARED_HOST_LOG_IDS, count_id, free_port, problem_lines, read_log, read_stage_runs
@@ -28,6 +28,7 @@ from common.key_tables import ReportKey, ScriptMember, read_script_time_limit
 from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
 from common.project_paths import get_bin_dir
 from common.run_process import ExitCode, kill_process_tree, spawn_process, wait_until
+from common.script_command import CommandError
 
 
 # ------------------------------------------------------------------------------
@@ -478,7 +479,7 @@ class RESPCacheServer(socketserver.ThreadingTCPServer):
 #
 # 언리얼 Gauntlet(서버 · 클라이언트 역할을 띄우고 로그를 모아 판정)과 유니티 Multiplayer Play Mode 의 자리다. 실행기마다 손으로 짜던 다섯 가지를 여기 하나로 둔다:
 # - 빌드 산출물 찾기: `build/<프리셋>/Bin` 의 실행 파일, 없으면 "그 프리셋을 먼저 지어라" 로 멈춘다(`require`).
-# - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`).
+# - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`). 함께 도는 참가자는 한꺼번에 띄워 기동 대기를 겹친다(`start_together`).
 # - 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
 # - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
 # - 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
@@ -496,6 +497,19 @@ SESSION_SCENARIO_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 
 _FRAME_STALL_SECONDS = read_script_time_limit("_sessionFrameStallSeconds")     # 프레임 장벽에서 한 참가자가 남을 세워 둘 수 있는 최대 초(첫 참가는 씬 로드를 안는다)
 _POLL_SECONDS = 0.25  # 로그 줄을 다시 읽는 간격
 _UNHANDLED_LOG_SHOWN = 5  # 진 시나리오 보고에서 판정 출력에 옮길 처리 안 된 경고 · 오류 줄 수
+
+
+@dataclass(frozen=True)
+class Launch:
+    """띄울 프로세스 하나 — `MultiProcessSession.start_together` 가 여럿을 한꺼번에 띄운다."""
+
+    name: str                                      # 로그 파일 · 메시지 · 프레임 장벽의 이름
+    command: Sequence[str | Path]
+    environment: Mapping[str, str] | None = None   # 이 프로세스의 환경 위에 더한다
+    stdin: bool = True                             # 표준 입력을 개발 명령 줄용 파이프로 연다
+    report_path: Path | None = None                # 시나리오 보고(시나리오로 띄웠을 때)
+    scenario: str = ""                             # 시나리오 에셋 경로(시나리오로 띄웠을 때)
+    ready_log_id: str = ""                         # 이 줄이 로그에 나와야 선 것이다(서버가 포트를 연 줄). 비면 기다리지 않는다
 
 
 class ChildProcess:
@@ -684,10 +698,10 @@ class MultiProcessSession:
                 return None
         return list_path
 
-    def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *,
-                       environment: Mapping[str, str] | None = None, arguments: Sequence[str] = ()) -> ChildProcess:
+    def make_scenario_launch(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *,
+                             environment: Mapping[str, str] | None = None, arguments: Sequence[str] = ()) -> Launch:
         """
-        @p app 을 시나리오 @p scenario(에셋 경로)로 띄운다. 보고는 `<out_dir>/<name>.report.json`. 표준 입력 줄을 개발 명령으로 받고(실행기가 다른 프로세스의 사건을 잇는다) 로그를 줄마다 내보낸다 — 그러지 않으면 `wait_for_log` 가 찾는 줄이 버퍼에 남아 다음 몇 KB 가 쌓일 때까지 보이지 않는다.
+        @p app 을 시나리오 @p scenario(에셋 경로)로 띄우는 계획이다. 보고는 `<out_dir>/<name>.report.json`. 표준 입력 줄을 개발 명령으로 받고(실행기가 다른 프로세스의 사건을 잇는다) 로그를 줄마다 내보낸다 — 그러지 않으면 `wait_for_log` 가 찾는 줄이 버퍼에 남아 다음 몇 KB 가 쌓일 때까지 보이지 않는다.
         무인 실행의 사용자 데이터는 프로세스마다 Automation 아래 제 폴더다 — 밖을 가리키면 App 이 시작을 거절한다(`AutomationUserDataRoot`). 여러 실행이 나눠 쓰려면 `make_shared_user_data` 의 폴더를 @p environment 로 준다.
         설정 파일 자리(`gv_userSettingsFile`)는 받지 않는다. 주지 않으면 App 이 실행마다 새 자리를 잡는데, 묶음의 출력 폴더를 가리키면 그 옆의 플랫폼 저장(`platform/<게임>`)을
         두 프로세스가 함께 쓰고 다음 실행까지 남겨, 앞선 실행의 진행으로 판정이 통과한다.
@@ -698,7 +712,11 @@ class MultiProcessSession:
         report_path.unlink(missing_ok=True)
         command = [app, app_run.option("scenario", scenario), app_run.option("scenario-report", report_path), app_run.flag("unattended"), *arguments]
         command += app_run.variables({**(variables or {}), "gv_standardInputCommands": 1})
-        return self.start(name, command, environment=environment, report_path=report_path, scenario=scenario)
+        return Launch(name, command, environment, report_path=report_path, scenario=scenario)
+
+    def start_scenario(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, **options: Any) -> ChildProcess:
+        """`make_scenario_launch` 의 프로세스 하나를 띄운다(@p options 는 그 함수의 나머지 인자)."""
+        return self.start_together(self.make_scenario_launch(name, app, scenario, variables, **options))[0]
 
     def make_shared_user_data(self) -> Path:
         """차례로 띄우는 실행들이 함께 쓸 빈 사용자 데이터 뿌리 — 앞 실행이 쓴 파일을 다음 실행이 읽는다. App 은 `<Bin>/Automation/UserData/` 밖의 뿌리를 거절한다(`AutomationUserDataRoot`)."""
@@ -707,49 +725,82 @@ class MultiProcessSession:
         user_data_root.mkdir(parents=True)
         return user_data_root
 
-    def start(self, name: str, command: Sequence[str | Path], *, environment: Mapping[str, str] | None = None, stdin: bool = True, report_path: Path | None = None,
-              scenario: str = "") -> ChildProcess:
+    def start(self, name: str, command: Sequence[str | Path], **fields: Any) -> ChildProcess:
         """
-        @p command 를 `Bin` 에서 띄운다. 출력은 `<out_dir>/<name>.log`, @p environment 는 이 프로세스의 환경 위에 더한다.
+        @p command 를 `Bin` 에서 띄운다(@p fields 는 `Launch` 의 나머지 칸). 출력은 `<out_dir>/<name>.log` 다.
         사용자 데이터 폴더를 주지 않으면 프로세스마다 빈 제 폴더(`Bin/Automation/UserData/<out_name>/<name>`)를 준다. `out_name` 은 하위 폴더까지 그대로 쓴다 — 끝 이름만 쓰면 나란히 도는 `NetPairRun/room` 과 `OnlineLocalRun/room` 이 한 폴더를 지우고 쓴다. 공용 폴더를 쓰면 앞선 실행(다른 판의 빌드)이
         남긴 세이브를 읽어 결과가 앞선 실행에 달린다(online-service-session 서버가 옛 자동 저장 칸을 Corrupt 로 읽었다).
         """
-        environment = dict(environment or {})
+        return self.start_together(Launch(name, command, **fields))[0]
+
+    def start_together(self, *launches: Launch) -> list[ChildProcess]:
+        """
+        @p launches 를 모두 프레임 장벽에 적은 뒤 한꺼번에 띄우고, 준비 줄(`Launch.ready_log_id`)을 적은 것마다 그 줄을 기다린다. 줄이 나오지 않으면 `CommandError` 다.
+        차례로 띄우면 뒤의 것이 뜨는 몇 초 동안 앞의 것이 장벽에 서 있다. 함께 띄우면 그 기동이 겹친다.
+        차례는 장벽이 지킨다: 모두 붙기 전에는 아무도 프레임을 돌지 못하고, 전용 서버는 포트를 연 뒤에야 첫 프레임을 보고한다(`ServerApp::initialize` 가 준비 줄까지 남긴 뒤 루프에 든다).
+        그래서 시나리오 걸음으로 접속하는 클라이언트(`online.connect` · `net.ticketconnect`)는 서버와 함께 띄워도 열린 포트만 본다. 장벽이 없으면 그 보장이 없어 여럿을 받지 않는다.
+        실행 인자로 접속하는 클라이언트(`gv_netConnectAddress`)는 첫 보고 앞인 기동 중에 접속을 걸어 장벽이 차례를 지켜 주지 않는다. 리슨 호스트와 짝인 것만 함께 띄운다(둘 다 App 이라 기동이 같고,
+        늦은 호스트는 클라이언트의 다시 시도가 받는다 — `NetSessionSubsystem::reportConnectResult`). 앞 프로세스의 사건 뒤에 들어와야 하는 프로세스(들어온 차례가 판정인 것)는 그 사건을 본 뒤 따로 띄운다.
+        """
+        if self.barrier is None and len(launches) > 1:
+            raise ValueError(f"{', '.join(launch.name for launch in launches)}: 프레임 장벽이 없는 묶음은 함께 띄우지 않는다 - 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다")
+        # 모두 적은 뒤에 띄운다 — 먼저 붙은 쪽이 혼자 앞서 가지 않고 모두 같은 시각에서 시작한다. 띄운 뒤에는 죽음을 프로세스로 본다.
+        list_unix_time = [None if self.barrier is None else self.barrier.expect(launch.name) for launch in launches]
+        list_child = [self._spawn(launch, unix_time) for launch, unix_time in zip(launches, list_unix_time)]
+        for launch, child in zip(launches, list_child):
+            if launch.ready_log_id and not child.wait_for_log(launch.ready_log_id, SESSION_EVENT_SECONDS):
+                lost = child.find_lost_peer()
+                why = f"log: {child.log}" if lost is None else f"{lost.name} ended first with code {lost.return_code}, log: {lost.log}"
+                raise CommandError(f"{child.name} never logged {launch.ready_log_id} - it did not start ({why})")
+        return list_child
+
+    def _spawn(self, launch: Launch, barrier_unix_time: int | None) -> ChildProcess:
+        """@p launch 하나를 띄운다. @p barrier_unix_time 은 프레임 장벽이 이 참가자에게 준 시작 시각이다(장벽이 없으면 None)."""
+        name = launch.name
+        environment = dict(launch.environment or {})
         if ENV_SW_USER_DATA_ROOT not in environment:
             user_data_root = self.bin_dir / DIR_AUTOMATION / "UserData" / self.out_dir.relative_to(self.bin_dir / DIR_AUTOMATION) / name
             shutil.rmtree(user_data_root, ignore_errors=True)
             user_data_root.mkdir(parents=True)
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
-        list_argument = [str(part) for part in command]
+        list_argument = [str(part) for part in launch.command]
         if self.barrier is not None:
-            # 띄우기 전에 적는다 — 붙기 전에 상대가 앞서 가지 않게. 띄운 뒤에는 죽음을 프로세스로 본다.
-            list_argument += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": self.barrier.expect(name)})
+            list_argument += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": barrier_unix_time})
         print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
         self._list_log_file.append(log_file)
         process = spawn_process(list_argument, cwd=self.bin_dir, environment={**os.environ, **environment},
-                                stdin=subprocess.PIPE if stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
+                                stdin=subprocess.PIPE if launch.stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
         if self.barrier is not None:
             self.barrier.watch(name, lambda: process.poll() is None)
-        child = ChildProcess(name, process, log, report_path, self._list_process, scenario, self.deadline, self.barrier)
+        child = ChildProcess(name, process, log, launch.report_path, self._list_process, launch.scenario, self.deadline, self.barrier)
         self._list_process.append(child)
         return child
 
-    def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int) -> tuple[ChildProcess, ChildProcess] | None:
+    def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int, client_scenario: str = "") -> tuple[ChildProcess, ChildProcess] | None:
         """
         씬 @p scene 을 전용 서버(@p server_ticks 틱 뒤 스스로 끝난다)와 거기에 붙은 클라이언트로 띄워 끝까지 돈다. 두 로그를 맞대는 확인이 쓴다. 서지 않거나 끝나지 않으면 까닭을 찍고 None.
         클라이언트는 시나리오 없이 떠 숨은 창이라 배경 프레임 상한에 묶인다 — 프레임 장벽에서 서버까지 그 속도로 끌려가지 않게 전속을 준다.
+        shortcut: 클라이언트가 실행 인자로 기동 중에 접속해 장벽이 차례를 지켜 주지 않으므로 서버가 포트를 연 뒤에 띄운다(기동 3 초쯤이 겹치지 않는다), 서버보다 먼저 건 접속을 재 본 뒤 `start_together` 로 옮긴다.
         """
         port = free_port(socket.SOCK_DGRAM)
         first_scene = app_run.variable("gv_firstScene", scene)
-        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=False)
+        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=bool(client_scenario))
         if not server.wait_for_log(NET_LISTENING_ID, _PAIR_SECONDS):
             self.fail(f"the server never opened its port (log: {server.log})")
             return None
+        address = f"127.0.0.1:{port}"
+        if client_scenario:
+            # 클라이언트 쪽 값은 시나리오 @p client_scenario 가 판정하고 스스로 끝난다(`pair_problems` 가 그 보고를 읽는다). 장벽이 그 시각에 서버를 세우므로(`ChildProcess.wait`)
+            # 서버는 틱 상한까지 돌지 않고 `quit` 으로 닫는다. 틱 상한은 시나리오가 끝나지 않을 때의 마감으로 남는다(서버가 먼저 끝나면 클라이언트가 진다).
+            client = self.start_scenario("client", client_exe, client_scenario, {"gv_firstScene": scene, "gv_netConnectAddress": address})
+            client.wait(SESSION_SCENARIO_SECONDS)
+            server.stop()
+            return server, client
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
         client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1), app_run.variable("gv_framePacing", "FullSpeed"),
-                                       app_run.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
+                                       app_run.variable("gv_netConnectAddress", address)])
         if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
             return None
@@ -762,8 +813,11 @@ class MultiProcessSession:
 
 
 def pair_problems(server: ChildProcess, client: ChildProcess) -> list[str]:
-    """`run_server_client_pair` 로 돈 짝의 끝 — 로그를 맞댄 결과가 맞아도 어느 쪽이 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다."""
-    problems = [f"the {process.name} exited with code {process.return_code} (log: {process.log})" for process in (server, client) if process.return_code != 0]
+    """`run_server_client_pair` 로 돈 짝의 끝 — 로그를 맞댄 결과가 맞아도 어느 쪽이 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다.
+    시나리오로 띄운 클라이언트는 그 보고가 판정한다(통과가 아니면 까닭 줄)."""
+    problems = [f"the {process.name} exited with code {process.return_code} (log: {process.log})" for process in (server, client) if process.return_code != 0 and process.report_path is None]
+    if client.report_path is not None:
+        problems += client.scenario_problems()
     return problems + problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
 
 

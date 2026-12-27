@@ -16,7 +16,7 @@ namespace sw::editor
     {
         struct QuestFlowEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`QuestCatalog::loadQuest`, `QuestStage` · `QuestBranch` 의 PROPERTY 이름)가 읽는 철자다.
+            // 원소 · 칸 이름은 런타임 로더(`QuestCatalog::loadQuest`, `QuestStep` · `QuestBranch` 의 PROPERTY 이름)가 읽는 철자다.
             static constexpr const utf8* kQuestElement        = "Quest";
             static constexpr const utf8* kStageElement        = "Stage";
             static constexpr const utf8* kBranchElement       = "Branch";
@@ -112,7 +112,7 @@ namespace sw::editor
             for ( const int32 stageElement : listStageElement )
             {
                 const string_view stageID = parsed.getElement( stageElement ).getAttributeValue( Internal::kIDAttribute );
-                const QuestStage* pStage  = pQuest->findStage( hashed_string( stageID ) );
+                const QuestStep*  pStage  = pQuest->findStage( hashed_string( stageID ) );
                 if ( pStage == nullptr )
                     continue;
                 QuestStageRow row;

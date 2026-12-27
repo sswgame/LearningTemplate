@@ -59,7 +59,7 @@ namespace sw
     enum class ObjectLifetimeEdit : uint8
     {
         Created = 0, ///< 방금 만들었습니다. Undo 가 없애고 Redo 가 복원합니다
-        Destroyed    ///< 방금 지웠습니다. Undo 가 복원하고 Redo 가 없앱니다
+        Destroyed,   ///< 방금 지웠습니다. Undo 가 복원하고 Redo 가 없앱니다
     };
 
 } // namespace sw

@@ -521,11 +521,17 @@ def _migrate_data(root: Path, map_text: dict[Path, str], schema: Schema, plans: 
                          list(plans.values()))
 
 
+def _read_code_schema(map_relative: dict[str, str]) -> Schema:
+    """코드 뿌리의 선언에서 스키마를 읽는다. 셰이더와 함께 읽는 목록 파일(.hlsli)은 목록 매크로로 낸 열거자를 펴는 데만 쓴다."""
+    return read_schema({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS)},
+                       {relative: text for relative, text in map_relative.items() if relative.endswith(".hlsli")})
+
+
 def _find_new_data_problems(root: Path, map_before: dict[Path, str], map_after: dict[Path, str]) -> list[str]:
     """이 개명 뒤 읽는 곳이 없는 데이터 이름 가운데 전에는 없던 것."""
     def find_problems(map_text: dict[Path, str]) -> list[str]:
         map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
-        return find_data_name_problems(read_schema({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS)}), map_relative)
+        return find_data_name_problems(_read_code_schema(map_relative), map_relative)
 
     list_problem = find_problems(map_after)
     set_before = set(find_problems(map_before)) if list_problem else set()
@@ -586,7 +592,7 @@ def _rename_all(root: Path, list_pair: Sequence[dict], options: argparse.Namespa
         return ExitCode.FAILURE
     list_file = list_tracked_text(root, RENAME_TEXT_SUFFIX)
     map_text = _read_texts(list_file)
-    schema = read_schema({relative: text for path, text in map_text.items() if (relative := path.relative_to(root).as_posix()).startswith(CODE_ROOTS)})
+    schema = _read_code_schema({path.relative_to(root).as_posix(): text for path, text in map_text.items()})
     problems, plans = _validate_pairs(root, list_pair, map_text, options, external, schema)
     if problems:
         return ExitCode.FAILURE

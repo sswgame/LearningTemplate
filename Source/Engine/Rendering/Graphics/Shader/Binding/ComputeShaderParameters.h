@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -57,6 +58,27 @@ namespace sw
         {
         }
     };
+
+    /**
+     * @struct ComputeShaderRegistration
+     * @brief 엔진 컴퓨트 셰이더 형식 하나의 등록 줄입니다(형식 이름 → 매개변수 표). 패스 종류 표(XML)의 줄이 형식 이름(`_computeShader`)으로 가리키고 표 로드가 이 등록부에서 푼다.
+     * @details 형식을 정의한 헤더의 짝 .cpp 가 `SW_COMPUTE_SHADER( 형식 )` 한 줄로 올린다(GPUCullShader.cpp). 이름은 형식 이름 그대로라 따로 적는 글이 없다.
+     *          언리얼 `IMPLEMENT_GLOBAL_SHADER` 가 셰이더 형식을 이름으로 전역 표에 올리는 자리다(기억에 의존한 비교).
+     */
+    struct SW_API ComputeShaderRegistration
+    {
+        static constexpr const utf8* kEntryKind = "Compute shader";
+
+        const utf8*                 _pName;
+        ComputeShaderParameterTable _parameters;
+
+        const utf8* getEntryName() const { return _pName; }
+        /** @brief 등록 목록입니다(등록 순서). 정적 초기화와 패스 종류 표 로드(게임 스레드)에서만 만진다. */
+        static RegistrationList<const ComputeShaderRegistration>& getEntries();
+    };
+
+    /** @brief `SW_COMPUTE_SHADER` 가 두는 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ComputeShaderAutoRegister, ComputeShaderRegistration );
 
     /**
      * @class ComputeShaderBindings
@@ -157,3 +179,13 @@ namespace sw
         uint32 _arrValue[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
     };
 } // namespace sw
+
+/**
+ * @brief 엔진 컴퓨트 셰이더 형식 @p ShaderType 을 이름(형식 이름 그대로)으로 등록합니다(형식 헤더의 짝 .cpp, 파일 범위). 패스 종류 표의 `_computeShader` 가 이 이름을 적는다.
+ * @code
+ *     SW_COMPUTE_SHADER( GPUCullShader );
+ * @endcode
+ */
+#define SW_COMPUTE_SHADER( ShaderType )                                                                                               \
+    SW_STATIC_REGISTRATION( computeShader, ::sw::ComputeShaderRegistration, ::sw::ComputeShaderAutoRegister, ShaderType, #ShaderType, \
+                            ::sw::ComputeShaderParameterTable{ ::sw::ShaderType::kParameters } )

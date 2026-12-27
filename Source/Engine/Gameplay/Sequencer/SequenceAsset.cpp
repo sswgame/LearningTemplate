@@ -74,36 +74,13 @@ namespace sw
 
         static_assert( isKindTableOrdered(), "kArrSequenceItemKindInfo must be ordered by SequenceItemKind and its required fields must be allowed" );
 
-        /** @brief 트랜스폼 트랙 채널의 표시 이름입니다. 순서는 채널 순서입니다. */
-        constexpr const utf8* kArrTransformChannelName[] = {
-            "Location X",
-            "Location Y",
-            "Location Z",
-            "Rotation X",
-            "Rotation Y",
-            "Rotation Z",
-            "Scale X",
-            "Scale Y",
-            "Scale Z",
-        };
-        /** @brief 렌즈 트랙 채널의 표시 이름입니다(`kSequenceLens*` 순서). */
-        constexpr const utf8* kArrLensChannelName[] = {
-            "Field Of View",
-            "Focus Distance",
-            "Aperture",
-            "Lens Shift X",
-            "Lens Shift Y",
-        };
-        static_assert( SW_COUNT_OF( kArrTransformChannelName ) == kSequenceTransformChannelCount, "트랜스폼 채널마다 이름이 하나" );
-        static_assert( SW_COUNT_OF( kArrLensChannelName ) == kSequenceLensChannelCount, "렌즈 채널마다 이름이 하나" );
-
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackKind` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
         constexpr auto kArrSequenceTrackKindInfo = EnumArray<SequenceTrackKind, SequenceTrackKindInfo>::makeKeyed( {
             // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름
-            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false, kArrTransformChannelName }},
-            {  SequenceTrackKind::Property,                                                  { SequenceTrackKind::Property, 1, "Property", true, nullptr }},
-            {   SequenceTrackKind::RigSlot,                                                   { SequenceTrackKind::RigSlot, 1, "Rig Slot", true, nullptr }},
-            {SequenceTrackKind::CameraLens,               { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrLensChannelName }},
+            { SequenceTrackKind::Transform, { SequenceTrackKind::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName }},
+            {  SequenceTrackKind::Property,                                                          { SequenceTrackKind::Property, 1, "Property", true, nullptr }},
+            {   SequenceTrackKind::RigSlot,                                                           { SequenceTrackKind::RigSlot, 1, "Rig Slot", true, nullptr }},
+            {SequenceTrackKind::CameraLens,               { SequenceTrackKind::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName }},
         } ); // SequenceTrackKind 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
@@ -567,11 +544,9 @@ namespace sw
         const bool                   bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
             return pInfo->_pArrChannelName[channelIndex];
-        // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다(벡터 xyzw, 색 rgba 도 같은 자리다).
-        static constexpr const utf8* kArrComponentName[] = { "x", "y", "z", "w" };
-        static_assert( SW_COUNT_OF( kArrComponentName ) == kSequencePropertyChannelLimit, "성분마다 이름이 하나" );
+        // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.
         if ( _listChannel.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
-            return kArrComponentName[channelIndex];
+            return kArrSequencePropertyComponentName[channelIndex];
         return _propertyPath.empty() ? "Value" : _propertyPath.c_str();
     }
 

@@ -26,7 +26,7 @@ namespace sw
 
     /** @brief 부위의 손상 단계입니다. */
     ENUM()
-    enum class VehiclePartStage : uint8
+    enum class VehiclePartCondition : uint8
     {
         Intact = 0,
         Dented, ///< 찌그러짐(메시 교체, 램프는 꺼진다)
@@ -34,20 +34,20 @@ namespace sw
     };
 
     /** @brief 누적 피해가 정하는 단계입니다. 부서짐 문턱이 먼저입니다. */
-    [[nodiscard]] constexpr VehiclePartStage computeVehiclePartStage( float32 damage, float32 dentDamage, float32 breakDamage )
+    [[nodiscard]] constexpr VehiclePartCondition computeVehiclePartStage( float32 damage, float32 dentDamage, float32 breakDamage )
     {
         if ( damage >= breakDamage )
-            return VehiclePartStage::Broken;
-        return damage >= dentDamage ? VehiclePartStage::Dented : VehiclePartStage::Intact;
+            return VehiclePartCondition::Broken;
+        return damage >= dentDamage ? VehiclePartCondition::Dented : VehiclePartCondition::Intact;
     }
 
     /** @struct VehicleDamageSummary @brief 차 한 대의 주행에 영향을 주는 손상 모음입니다. */
     struct VehicleDamageSummary
     {
-        VehiclePartStage _engineStage{ VehiclePartStage::Intact };
-        VehiclePartStage _steeringStage{ VehiclePartStage::Intact };
-        int32            _brokenLeftWheels{ 0 };
-        int32            _brokenRightWheels{ 0 };
+        VehiclePartCondition _engineStage{ VehiclePartCondition::Intact };
+        VehiclePartCondition _steeringStage{ VehiclePartCondition::Intact };
+        int32                _brokenLeftWheels{ 0 };
+        int32                _brokenRightWheels{ 0 };
 
         /** @brief 이 손상이 운전 입력에 먹이는 값입니다. */
         [[nodiscard]] SW_GAME_API VehicleDriveModifier computeDriveModifier() const;

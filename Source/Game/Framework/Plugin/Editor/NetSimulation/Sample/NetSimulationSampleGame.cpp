@@ -38,9 +38,9 @@ namespace sw
             static constexpr float32 kSlotSpacing    = 2.0f; ///< 시작 위치 사이의 간격(미터)
             static constexpr float32 kAvatarHalfSize = 0.5f; ///< 아바타 상자 한 변의 절반 — 아레나 벽에 닿는 거리를 정한다
             static constexpr int32   kPaletteCount   = 4;
-            static constexpr float32 kFloorMargin    = 2.0f;   ///< 뷰포트가 깔아 주는 바닥이 아레나 벽 밖으로 더 나가는 폭(미터)
-            static constexpr float32 kSmoothing      = 0.5f;   ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
-            static constexpr float32 kSnapDistance   = 0.001f; ///< 이 거리 안이면 받은 위치로 붙는다(멈춘 뒤 서버와 같은 값이 되게)
+            static constexpr float32 kFloorMargin    = 2.0f;                     ///< 뷰포트가 깔아 주는 바닥이 아레나 벽 밖으로 더 나가는 폭(미터)
+            static constexpr float32 kSmoothing      = 0.5f;                     ///< 클라이언트가 받은 위치로 틱마다 다가가는 비율
+            static constexpr float32 kSnapDistance   = MathUtil::kCoarseEpsilon; ///< 이 거리 안이면 받은 위치로 붙는다(멈춘 뒤 서버와 같은 값이 되게)
             /** @brief 클라이언트 → 서버: 이동 입력(`NetSimulationSampleInputBody`). */
             using InputMessage = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::Unreliable, NetSimulationSampleInputBody>, NetRequestLimit::kPerTick>;
             /** @brief 서버 → 클라이언트: 아바타 목록(`NetSimulationSampleStateBody`). */

@@ -1298,7 +1298,7 @@ namespace sw
     void SceneNavigationSubsystem::finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival )
     {
         // 영역은 세지 않는다. `Defer` 면 메시를 읽는 동안 영역이 남아 반복이 끝나지 않는다(남은 영역은 부른 쪽이 본다).
-        const auto countRuntimeTiles = [this]()
+        const auto countRuntimeTiles = [this]
         {
             size_t count = 0;
             for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )

@@ -31,7 +31,7 @@ namespace sw
             enum class AIPawn : uint8
             {
                 Drive, ///< 개발 명령 `intent.play`: 기록한 의도로 AI 대신 몬다
-                Leave  ///< 재생 세계: AI 조종자 상태(블랙보드 · 행동 트리)가 폰 상태로 해시에 들어, AI 가 판단을 이어야 기록과 같다
+                Leave, ///< 재생 세계: AI 조종자 상태(블랙보드 · 행동 트리)가 폰 상태로 해시에 들어, AI 가 판단을 이어야 기록과 같다
             };
 
             /** @brief 첫 틱이 @p isWanted 를 만족하는 트랙마다 같은 이름의 폰에 기록의 틱 @p firstTick 자리부터 겁니다(`IntentPlayback` 진입점 셋의 본문). */

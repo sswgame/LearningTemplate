@@ -2,7 +2,7 @@
  * @file CharacterPreviewViewModel.h
  * @brief 캐릭터 편집 창의 미리보기 ViewModel 입니다 — 미리보기 씬의 몸 · 소켓 기즈모 대리 · 제약 리그를 세우고 맞추고, 그릴 값(소켓 축 · 관통 점 · 집기 윤곽 · 몸 탭 상태)을 모으고,
  *        클립 재생 · 몸 동작 미리보기 · 몸 표면 집기 · 프리셋 썸네일 명령을 받습니다(ImGui 없음).
- * @details 편집 상태(소켓 · 외형 · 팩 데이터)는 문서 모델(`CharacterEditorViewModel`)의 것이고 이 형식은 그것을 씬에 비춘다. 씬은 창의 것이라 부를 때마다 받는다 — 창을 닫았다 열면 새 씬이다(`resetSceneObjects`).
+ * @details 편집 상태(소켓 · 외형 · 팩 데이터)는 문서 모델(`CharacterEditorViewModel`)의 것이고 이 형식은 그것을 씬에 비춘다. 씬은 창의 것이라 부를 때마다 받는다 — 창을 닫았다 열면 새 씬이다(`resetGameObjects`).
  *          - 미리보기 몸: 몸 오브젝트 하나(`SkeletalMeshComponent` + `CharacterAppearanceComponent`)를 세우고, 외형 선택이 바뀔 때마다 `CharacterAppearanceComponent::previewSelection` 으로
  *            문서의 외형 데이터(`AppearanceDatabase`)를 입힌다. 게임 서비스(메인 씬의 것)는 보지 않는다. 선택에 기준 프리셋이 없으면 팩 데이터의 `previewPreset` 위에 입힌다.
  *          - 그리는 차례: `syncPreviewBody` → `gatherPreview` → (리그 단추) → `syncPreviewGizmo` → 그리기 → 집기 명령.
@@ -68,7 +68,7 @@ namespace sw::editor
 
         // --- 씬 동기화 ---
         /** @brief 씬을 새로 만든 직후 앞 씬의 핸들(몸 · 기즈모 대리)을 비웁니다. 몸은 다음 `syncPreviewBody` 가 세웁니다. */
-        void resetSceneObjects();
+        void resetGameObjects();
         /** @brief 집기 표면과 그 표면이 쥔 `Keep` 메시를 놓습니다(닫힌 창은 모으기가 돌지 않는다). */
         void releasePickSurfaces();
         /** @brief 몸 오브젝트를 세우고, 외형 선택이나 외형 데이터가 바뀌었으면 다시 입힙니다. @p bDeferApply(슬라이더를 끄는 중)면 다시 입히기를 미룹니다(첫 입히기는 한다). */

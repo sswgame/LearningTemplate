@@ -9,8 +9,8 @@
  */
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
@@ -19,7 +19,7 @@ namespace sw
     namespace
     {
         /** @brief 어빌리티 클래스(기본 — Generic · Combat 세트, ApplyEffects)와 카탈로그(종류 `abilities` · `projectiles`)를 겁니다. 지역 프로필이 읽을 때 참조를 이 카탈로그로 본다. */
-        [[nodiscard]] bool activateHubAbilities( GameFeatureScope& scope )
+        [[nodiscard]] bool activateHubAbilities( ScopedGameFeature& scope )
         {
             return scope.emplaceService<AbilityClassRegistry>() && scope.registerCatalog<AbilityCatalog>() && scope.registerCatalog<ProjectileCatalog>();
         }

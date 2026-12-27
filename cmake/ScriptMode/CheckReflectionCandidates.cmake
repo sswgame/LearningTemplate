@@ -8,7 +8,10 @@
 # ==============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/Modules/Config/Log.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Build/ReflectionMacroScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Config/ScriptArgs.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Modules/Build/SourceLineScan.cmake")
+sw_require_script_args(SCRIPT CheckReflectionCandidates NON_EMPTY CANDIDATE_LIST STAMP TARGET_NAME SW_GENERATED_CMAKE_VARS)
+include("${SW_GENERATED_CMAKE_VARS}") # 매크로 판정 정규식(SW_REFLECTION_MACRO_LINE_PATTERN) — 구성 때 훑기와 같은 값
 
 file(STRINGS "${CANDIDATE_LIST}" list_candidate_header)
 set(list_existing_header "")

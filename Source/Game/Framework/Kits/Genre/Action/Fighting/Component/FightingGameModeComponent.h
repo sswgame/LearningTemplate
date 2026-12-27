@@ -76,6 +76,12 @@ namespace sw
          * @return 밴픽이 아니거나 차례가 아니거나 고를 수 없으면 false 입니다. 밴픽 중에는 `submitPlayerInput` 이 받지 않는다.
          */
         [[nodiscard]] virtual bool submitPlayerDraft( const hashed_string& choice );
+        /**
+         * @brief 훈련을 켜거나 끄고, 고른 무대 · 캐릭터로 대전을 새로 엽니다(클라이언트의 훈련 액션).
+         * @details 훈련 대전은 시간이 흐르지 않고 피해로 쓰러지지 않으며 콤보가 끝나면 체력이 차고(`FightingRules::_bTraining`), 상대는 컴퓨터 대신 가만히 섭니다(`fighting.dummy` 로 바꾼다).
+         * @return 대전 중이 아니거나 밴픽 중이거나 넷 대전(두 프로세스의 규칙이 같아야 한다)이면 받지 않고 false 입니다.
+         */
+        [[nodiscard]] bool setTraining( bool bTraining );
 
         // ---- 개발 명령(시나리오 · 연습) ----
         /** @brief 상대를 @p opponentX(무대 밖이면 벽 앞)에, 플레이어를 그 왼쪽 @p distance 에 세웁니다. 대전 중이 아니면 false 입니다. */
@@ -111,6 +117,20 @@ namespace sw
         }
         FUNCTION( Watch = "Fighting.DraftBans", Tooltip = "Choices banned in the open draft" )
         int32 getDraftBanCount() const { return _setup.isActive() ? static_cast<int32>( _setup.findDraft()->getBans().size() ) : 0; }
+        FUNCTION( Watch = "Fighting.Training", Tooltip = "1 while the match is a training match" )
+        int32 getTraining() const { return _setup.isTraining() ? 1 : 0; }
+        FUNCTION( Watch = "Fighting.PlayerHeight", Tooltip = "Height of the player fighter above the floor in metres" )
+        optional<float32> findPlayerHeight() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._y; } );
+        }
+        FUNCTION( Watch = "Fighting.PlayerProjectile", Tooltip = "Frames left of the projectile the player fighter fired (0 while none flies)" )
+        optional<int32> findPlayerProjectile() const
+        {
+            return _match.transform( []( const FightingMatch& match )
+            { return match.getFighter( kPlayer )._projectile._framesLeft; } );
+        }
         /** @brief 캐릭터의 절대 자리입니다(무대 중심이 원점, y 는 점프 · 저글 높이). */
         AbsolutePosition getFighterPosition( int32 player ) const;
         /** @brief 캐릭터의 체력 비율(0..1)입니다. 판이 열리지 않았으면 0 입니다. */
@@ -247,7 +267,7 @@ namespace sw
 
         BoundAssetRef<FighterCatalog> _pCatalog;
         PROPERTY( CustomState )
-        optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`valueMade`)
+        optional<FightingMatch> _match; ///< 비어 있으면 판이 열리지 않았다. 읽을 때 같은 캐릭터로 새로 연다(`optionalValue`)
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{}; ///< 걸음 하나가 격투 프레임 하나(1/60 초)다
         PROPERTY( RuntimeState )

@@ -320,19 +320,19 @@ namespace sw::editor
         return PathUtil::normalizePath( PathUtil::removeExtension( path ) ).str();
     }
 
-    EditorFileTransaction::StemMatch EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& uniqueFootprint )
+    EditorFileTransaction::StemMatch EditorFileTransaction::findStemMatch( string_view path, const unordered_set<string>& uniqueStemKey )
     {
         const PathKey key     = PathUtil::normalizePath( path );
         bool          bInside = false;
-        PathRules::forEachAncestorFolder( key.view(), [&uniqueFootprint, &bInside]( string_view folder )
+        PathRules::forEachAncestorFolder( key.view(), [&uniqueStemKey, &bInside]( string_view folder )
         {
-            bInside = ContainerUtil::contains( uniqueFootprint, folder );
+            bInside = ContainerUtil::contains( uniqueStemKey, folder );
             return bInside == false;
         } );
         if ( bInside )
             return StemMatch::Folder;
         // 접은 경로에서 뗀 확장자는 `makeStemKey` 와 같은 글이다. 접기는 글자만 바꾸고 `.` · 구분자 자리를 옮기지 않는다.
-        return ContainerUtil::contains( uniqueFootprint, PathUtil::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
+        return ContainerUtil::contains( uniqueStemKey, PathUtil::removeExtension( key.view() ) ) ? StemMatch::File : StemMatch::None;
     }
 
     EditorFileTransaction::EditorFileTransaction( const AbsolutePath& journalRoot, string_view label )

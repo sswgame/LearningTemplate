@@ -20,7 +20,7 @@ namespace sw
         struct AIControllerGameActionsInternal
         {
             /** @brief 이보다 짧은 수평 방향은 방향이 없다고 봅니다(제자리에 겹친 두 위치). */
-            static constexpr float32 kMinHorizontalLength = 1.0e-4f;
+            static constexpr float32 kMinHorizontalLength = MathUtil::kLooseEpsilon;
 
             /** @brief 동작이 쓸 조종자 · 블랙보드입니다. 둘 중 하나라도 없으면(조종자가 아닌 실행기) false 입니다. 중단 호출도 false 입니다(뒷정리할 것이 없다). */
             [[nodiscard]] static bool resolve( ActionContext& context, AIControllerComponent*& outController, const Blackboard*& outBlackboard )

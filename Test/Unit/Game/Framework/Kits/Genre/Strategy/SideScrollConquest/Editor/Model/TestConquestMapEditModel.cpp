@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/Editor/Model/ConquestMapEditModel.h"
@@ -27,7 +29,7 @@ namespace
                                          "  <Site id=\"keep\" x=\"34\" kind=\"Fortress\" owner=\"1\" gate=\"40\" garrison=\"raider:2\"/>\n"
                                          "</ConquestCatalog>\n";
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
     constexpr uint32  kOutpost   = 1;
     constexpr uint32  kKeep      = 2;
 } // namespace

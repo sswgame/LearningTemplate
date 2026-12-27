@@ -27,9 +27,11 @@
  *       <CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/> <!-- 항목 종류 → 카탈로그 루트 · 원소 -->
  *       <Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>  <!-- `CatalogKey<AbilitySetDef>` 칸 -->
  *       <Derived type="BossAbilityComponent" base="AbilitySystemComponent"/>               <!-- 칸을 물려받은 형식 -->
- *       <Cooked root="QuestCatalog"/>                                                       <!-- 팩에 이진 쿠킹본(`XMLBinary`)으로 담는 카탈로그 루트 -->
+ *       <Cooked root="Chart"/>                                                              <!-- 팩에 이진 쿠킹본(`XMLBinary`)으로 담는 루트 — `XMLCatalog` 프레임 밖의 것만 -->
  *     </DataCatalogReferenceTable>
  * @endcode
+ *          `XMLCatalog` 프레임의 루트는 표에 적지 않는다. 선언(`kXMLRootName`)을 configure 가 엔진에 굽고(`sw/config/XMLCatalogRoots.gen.h`) 생성자가 쿠킹 루트로 올린다 —
+ *          카탈로그를 더할 때 고치는 곳은 그 선언 하나다. 프레임 루트를 `<Cooked>` 로 다시 적으면 겹친 줄이라 표 전체가 오류다.
  *          `<CatalogKey>` · `<Field>` 는 카탈로그 밖(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`)에서 항목을 가리키는 칸이다. 쿠커는 쿠킹하는 팩들의
  *          카탈로그 항목을 모으고(`DataCatalogKeyCheck`) 칸 값이 그 안에 있는지 대조해 없으면 쿠킹 실패다. 줄이 코드와 다르면
  *          `DataCatalogReferencesTest.FieldTableMatchesReflection` 이 진다(쿠커는 게임 모듈의 리플렉션을 보지 못한다).
@@ -226,7 +228,7 @@ namespace sw
         /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
 
-        /** @brief 루트 @p rootName 을 팩에 이진 쿠킹본으로 담으면 true 입니다(`<Cooked root>`). 카탈로그 프레임(`XMLCatalog`)의 루트는 모두 이 줄이 있어야 한다. */
+        /** @brief 루트 @p rootName 을 팩에 이진 쿠킹본으로 담으면 true 입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 선언에서 오고(파일 머리말), 그 밖은 `<Cooked root>` 줄이다. */
         [[nodiscard]] bool isCookedRoot( string_view rootName ) const;
         /** @brief 글 @p text 의 어딘가에 쿠킹하는 루트가 적혔으면 true 입니다(`isRootMentioned` 처럼 값싼 앞검사). */
         [[nodiscard]] bool isCookedRootMentioned( string_view text ) const;
@@ -303,7 +305,7 @@ namespace sw
         vector<DataCatalogKeyStruct>     _listKeyStruct;  ///< 구조체 칸 줄
         vector<DataCatalogKeyElement>    _listKeyElement; ///< 정의 형식 ↔ 카탈로그 원소 줄
         vector<DataCatalogKeyDerived>    _listKeyDerived; ///< 물려받은 형식 줄
-        vector<string>                   _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 카탈로그 루트
+        vector<string>                   _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
     };
 
     /**

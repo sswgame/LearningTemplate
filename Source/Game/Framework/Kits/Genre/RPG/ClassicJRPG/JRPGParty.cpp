@@ -24,19 +24,19 @@ namespace sw
         {
             static const hashed_string& getAttackName()
             {
-                static const hashed_string s_name{ "attack" };
+                static const hashed_string s_name{ JRPGGearStat::kAttack };
                 return s_name;
             }
 
             static const hashed_string& getGuardWindowName()
             {
-                static const hashed_string s_name{ "guardWindow" };
+                static const hashed_string s_name{ JRPGGearStat::kGuardWindow };
                 return s_name;
             }
 
             static const hashed_string& getDefenseName()
             {
-                static const hashed_string s_name{ "defense" };
+                static const hashed_string s_name{ JRPGGearStat::kDefense };
                 return s_name;
             }
         };

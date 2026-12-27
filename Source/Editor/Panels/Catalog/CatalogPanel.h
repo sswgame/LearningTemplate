@@ -42,8 +42,7 @@ namespace sw::editor
         /** @brief 열린 파일의 행 수입니다(감시 값). */
         uint32 countRows() const { return _session.getDocument().countRows(); }
         /** @brief 고치는 원문의 크기입니다(감시 값). */
-        size_t                 getTextByteCount() const { return _session.getDocument().getText().size(); }
-        CatalogValidationState getValidationState() const override { return _session.getValidationState(); }
+        size_t getTextByteCount() const { return _session.getDocument().getText().size(); }
 
     protected:
         /** @brief 카탈로그 종류 하나에 맞는 파일만 받습니다(목록에 서는 파일과 같은 규칙 — 종류가 겹치는 파일은 스키마 테스트가 잡는다). */
@@ -51,22 +50,16 @@ namespace sw::editor
         /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
         void onPanelOpened() override;
 
-        const CatalogDocument& getCatalogDocument() const override { return _session.getDocument(); }
-        CatalogDocument&       editCatalogDocument() override { return _session.editDocument(); }
-        const string&          getCatalogStatus() const override { return _session.getStatus(); }
-        void                   setCatalogStatus( string_view status ) override { _session.setStatus( status ); }
-        const vector<string>&  getValidationWarnings() const override { return _session.getWarnings(); }
-        /** @brief 열린 파일의 종류를 그 종류의 실제 로더로 읽습니다(`CatalogValidation::validate`). 툴바 Validate 도 부른다. */
-        void        validateSavedFile() override;
-        void        onCatalogSaved( string replacedText ) override { _session.onSaved( std::move( replacedText ) ); }
-        void        onCatalogTextReplaced() override { _tableEditor.reset(); }
-        void        updateCatalog() override;
-        void        drawToolbarLead() override;
-        void        drawToolbarTail() override;
-        void        drawValidationDetail() override;
-        void        drawCatalogList() override;
-        void        drawCatalogEditor() override;
-        const utf8* getNoFileHint() const override;
+        const CatalogFileSession& getCatalogSession() const override { return _session; }
+        CatalogFileSession&       editCatalogSession() override { return _session; }
+        void                      onCatalogTextReplaced() override { _tableEditor.reset(); }
+        void                      updateCatalog() override;
+        void                      drawToolbarLead() override;
+        void                      drawToolbarTail() override;
+        void                      drawValidationDetail() override;
+        void                      drawCatalogList() override;
+        void                      drawCatalogEditor() override;
+        const utf8*               getNoFileHint() const override;
 
     private:
         void rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );

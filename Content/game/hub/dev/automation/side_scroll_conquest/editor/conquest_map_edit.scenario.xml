@@ -5,10 +5,11 @@
   ① 전초기지(16) 손잡이를 격자점 20(걸음 5 의 4 번째)으로 끈다 → 자리가 20 이 된다(Editor.ConquestMapSiteX). 끌기 한 번은 되돌리기 한 단계다 — Undo 단추로 16, Redo 단추로 다시 20.
   ② 왼쪽에서 요새를 고른다 → 34.
   ③ 저장하면 런타임 로더로 검증한다(Editor.ConquestMapValidation = Passed). 글 붙잡기 → 디스크에서 다시 읽기 → 고친 값 그대로 → 다시 저장 → 같은 바이트.
-  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.hub.editor).
+  에디터 단계를 쓰므로 게임 체인(Scenario.hub, 에디터 없음)이 줍지 않게 하위 폴더 editor/ 에 둔다(체인 Scenario.editor).
   실행: App -EnableEditor -scenario=dev/game/automation/side_scroll_conquest/editor/conquest_map_edit.scenario.xml -unattended
 -->
 <Scenario name="game.side_scroll_conquest.conquest_map_edit" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="Immediately" input="exclusive" needsModule="Game_EditorPlugin_SideScrollConquest">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/game/automation/side_scroll_conquest/editor/conquest_map_edit" as="scratch/conquestmapedit"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<ResizeWindow width="1920" height="1080"/>

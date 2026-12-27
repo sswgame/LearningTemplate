@@ -15,7 +15,7 @@ namespace sw
     {
         struct ISchedulePathingInternal
         {
-            static constexpr float32 kMinSpeed      = 1.0e-3f;
+            static constexpr float32 kMinSpeed      = MathUtil::kCoarseEpsilon;
             static constexpr int32   kNearestRadius = 4; ///< 목적지가 막힌 칸이면 이만큼 둘레에서 걸을 칸을 찾는다
 
             static float32 computeMinutes( float32 length, float32 unitsPerMinute ) { return length / MathUtil::max( kMinSpeed, unitsPerMinute ); }

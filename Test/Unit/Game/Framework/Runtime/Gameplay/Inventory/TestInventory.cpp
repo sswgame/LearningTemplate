@@ -300,6 +300,138 @@ SW_TEST_CASE( InventoryTest, CustomizedItemNeverStacksWithPlainOnes )
 }
 
 /**
+ * @brief [InventoryTest] 품질이 다른 묶음은 같은 id 여도 겹치지 않는다. 넣기 · 자리 판정 · 옮기기 · 정렬 · 넣기 되돌리기가 같은 겹침 규칙을 본다
+ * @details 변이: `InventorySlot::isStackOf` 의 품질 비교를 지우면 품질 2 화살이 보통 화살 칸에 쌓여 둘째 칸 단언부터 진다.
+ */
+SW_TEST_CASE( InventoryTest, DifferentQualityNeverStacks )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 3 };
+    SW_REQUIRE_EQUAL( 5, inventory.addItem( kArrow, 5 ) );    // 0 번 칸: 보통
+    SW_REQUIRE_EQUAL( 4, inventory.addItem( kArrow, 4, 2 ) ); // 1 번 칸: 품질 2
+    SW_EXPECT_EQUAL( 5, inventory.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 4, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 1 )._quality );
+    SW_EXPECT_EQUAL( 3, inventory.addItem( kArrow, 3, 2 ) ); // 같은 품질은 그 칸에 쌓인다
+    SW_EXPECT_EQUAL( 7, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 12, inventory.getItemCount( kArrow ) ); // 개수는 품질을 가리지 않고 센다
+    SW_EXPECT_EQUAL( 0, inventory.addItem( kArrow, 1, -1 ) ); // 음수 품질은 넣지 않는다
+
+    SW_EXPECT_TRUE( inventory.hasRoomFor( kArrow, 33, 2 ) );  // 품질 2 칸의 남은 13 + 빈 칸 20
+    SW_EXPECT_FALSE( inventory.hasRoomFor( kArrow, 34, 2 ) ); // 보통 칸의 남은 자리는 세지 않는다
+    SW_EXPECT_FALSE( inventory.hasRoomFor( kArrow, 21, 1 ) ); // 아직 없는 품질은 빈 칸뿐이다
+
+    SW_EXPECT_TRUE( inventory.moveSlot( 1, 0 ) ); // 합치지 않고 자리만 바꾼다
+    SW_EXPECT_EQUAL( 7, inventory.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 0 )._quality );
+    SW_EXPECT_EQUAL( 5, inventory.getSlot( 1 )._count );
+
+    SW_REQUIRE_TRUE( inventory.splitSlot( 0, 3 ).has_value() ); // 빈 2 번 칸으로 품질째 갈린다
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 2 )._quality );
+    inventory.sortSlots(); // 품질 2 끼리만 다시 합친다
+    SW_EXPECT_EQUAL( 7, inventory.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 0 )._quality );
+    SW_EXPECT_EQUAL( 5, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 0, inventory.getSlot( 1 )._quality );
+    SW_EXPECT_TRUE( inventory.getSlot( 2 ).isEmpty() );
+
+    sw::InventorySlot fine;
+    fine._itemID  = kArrow;
+    fine._count   = 2;
+    fine._quality = 1;
+    SW_REQUIRE_TRUE( inventory.addStack( fine ) ); // 품질 1 은 빈 2 번 칸으로
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 2 )._count );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 2 )._quality );
+    fine._count = 3;
+    SW_EXPECT_FALSE( inventory.removeStack( fine ) ); // 품질 1 은 둘뿐이다 — 다른 품질에서 채워 빼지 않는다
+    SW_EXPECT_EQUAL( 14, inventory.getItemCount( kArrow ) );
+    fine._count = 2;
+    SW_EXPECT_TRUE( inventory.removeStack( fine ) );
+    SW_EXPECT_TRUE( inventory.getSlot( 2 ).isEmpty() );
+    SW_EXPECT_EQUAL( 12, inventory.getItemCount( kArrow ) );
+}
+
+/**
+ * @brief [InventoryTest] id 로 소비하면 품질이 낮은 칸부터(같은 품질은 뒤쪽 칸부터) 줄고, 조각으로 꺼내면 뒤쪽 칸부터 품질째 나온다
+ * @details 변이: `takeMatching` 이 `TakeOrder::LowestQualityFirst` 를 보지 않으면 소비가 뒤쪽 칸(품질 1)부터 줄어 1 번 칸 단언이 진다.
+ */
+SW_TEST_CASE( InventoryTest, ConsumeSpendsTheLowestQualityFirst )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 3 };
+    SW_REQUIRE_EQUAL( 4, inventory.addItem( kArrow, 4, 2 ) ); // 0 번 칸: 품질 2
+    SW_REQUIRE_EQUAL( 3, inventory.addItem( kArrow, 3 ) );    // 1 번 칸: 보통
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kArrow, 2, 1 ) ); // 2 번 칸: 품질 1
+
+    SW_REQUIRE_TRUE( inventory.consumeItem( kArrow, 4 ) ); // 보통 셋을 다 쓰고 품질 1 하나
+    SW_EXPECT_EQUAL( 4, inventory.getSlot( 0 )._count );
+    SW_EXPECT_TRUE( inventory.getSlot( 1 ).isEmpty() );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 2 )._count );
+    SW_EXPECT_FALSE( inventory.consumeItem( kArrow, 6 ) ); // 모자라면 아무것도 빼지 않는다
+    SW_EXPECT_EQUAL( 5, inventory.getItemCount( kArrow ) );
+
+    sw::vector<sw::InventorySlot> listTaken;
+    SW_REQUIRE_TRUE( inventory.takeItem( kArrow, 2, listTaken ) ); // 뒤쪽 칸(품질 1)의 하나, 그다음 0 번 칸(품질 2)의 하나
+    SW_REQUIRE_EQUAL( size_t( 2 ), listTaken.size() );
+    SW_EXPECT_EQUAL( 1, listTaken[0]._quality );
+    SW_EXPECT_EQUAL( 2, listTaken[1]._quality );
+    SW_EXPECT_EQUAL( 3, inventory.getSlot( 0 )._count );
+}
+
+/**
+ * @brief [InventoryTest] 결함: 동작이 실패해 돌려놓는 아이템이 뺀 칸이 아니라 앞쪽 빈 칸으로 갔다. 뺀 칸에 그대로 돌아오고 남은 묶음에는 하나가 더해진다
+ * @details 변이: `consumeForAction` 이 `addStack` 으로 돌려놓으면 화살이 빈 0 번 칸으로 가 1 번 칸 단언이 진다.
+ */
+SW_TEST_CASE( InventoryTest, FailedActionReturnsTheItemToItsSlot )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 3 };
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kStone, 1 ) );    // 0 번 칸
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kArrow, 1, 2 ) ); // 1 번 칸: 품질 2 하나
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kArrow, 2 ) );    // 2 번 칸: 보통 둘
+    SW_REQUIRE_FALSE( inventory.takeFromSlot( 0, 1 ).isEmpty() ); // 0 번 칸을 비운다
+
+    const sw::Delegate<bool()> refuse = SW_DELEGATE_LAMBDA( sw::Delegate<bool()>, []()
+    { return false; } );
+    SW_EXPECT_FALSE( inventory.consumeForAction( kArrow, refuse ) ); // 2 번 칸에서 하나를 뺐다 되돌린다
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 2 )._count );
+    SW_REQUIRE_FALSE( inventory.takeFromSlot( 2, 2 ).isEmpty() );
+    SW_EXPECT_FALSE( inventory.consumeForAction( kArrow, refuse ) ); // 1 번 칸의 하나를 뺐다 되돌린다 — 비워진 칸이다
+    SW_EXPECT_TRUE( inventory.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 1 )._quality );
+}
+
+/**
+ * @brief [InventoryTest] 묶음의 품질은 상태 바이트를 지나도 남고, 읽은 가방도 품질이 다른 칸과 겹치지 않는다
+ * @details 세이브 · 복제 · 리플레이는 모두 `Inventory::serializeSlot` 하나를 탄다. 변이: `serializeSlot` 의 품질 줄을 지우면 읽은 칸의 품질이 0 이다.
+ */
+SW_TEST_CASE( InventoryTest, QualityStateRoundTrips )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory original{ catalog, 3 };
+    SW_REQUIRE_EQUAL( 5, original.addItem( kArrow, 5 ) );
+    SW_REQUIRE_EQUAL( 4, original.addItem( kArrow, 4, 2 ) );
+
+    sw::Archive written;
+    original.writeState( written );
+    sw::Inventory restored{ catalog, 3 };
+    sw::Archive   reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).isSameContent( original.getSlot( 0 ) ) );
+    SW_EXPECT_TRUE( restored.getSlot( 1 ).isSameContent( original.getSlot( 1 ) ) );
+    SW_EXPECT_EQUAL( 2, restored.getSlot( 1 )._quality );
+
+    SW_EXPECT_EQUAL( 1, restored.addItem( kArrow, 1, 2 ) );
+    SW_EXPECT_EQUAL( 5, restored.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 5, restored.getSlot( 1 )._count );
+}
+
+/**
  * @brief [InventoryTest] id · 수만 적은 조각(개발 명령 Give · 씬의 픽업)으로 넣은 닳는 아이템은 `addItem` 처럼 최대 내구도로 들어간다. 닳은 조각은 그 내구도 그대로다
  */
 SW_TEST_CASE( InventoryTest, FreshDurableStackStartsAtMaxDurability )
@@ -437,6 +569,45 @@ SW_TEST_CASE( CraftingTest, TagInputTakesTheLowestQualityThatFits )
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kEgg ) );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kFineEgg ) );
     SW_EXPECT_EQUAL( 1, inventory.getItemCount( kBestEgg ) );
+}
+
+/**
+ * @brief [CraftingTest] 수확마다 붙은 품질(칸의 품질)이 태그 재료의 품질 하한을 채운다. 같은 달걀도 하한을 채운 것 중 낮은 품질부터 쓰고, 취소는 꺼낸 품질 그대로 돌려준다
+ * @details 변이: `RecipeCatalogInternal::matchesInput` 이 칸의 품질을 보지 않으면 품질을 붙여 거둔 뒤의 `evaluate` 가 `MissingInputs` 다.
+ */
+SW_TEST_CASE( CraftingTest, HarvestQualityOnTheStackMeetsTheTagInput )
+{
+    (void)sw::test::declareTestTag( "Test.Produce.Egg" );
+    sw::ItemCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="egg" maxStack="9" tags="Test.Produce.Egg"/><Item id="cake" maxStack="9"/>
+    </ItemCatalog>)",
+                                                   "CraftingTest" ) );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog>
+        <Recipe id="Fine" time="5"><InTag tag="Test.Produce" minQuality="1"/><Out item="cake"/></Recipe>
+    </RecipeCatalog>)",
+                                                   "CraftingTest" ) );
+    const sw::hashed_string kFine{ "Fine" };
+    const sw::hashed_string kEgg{ "egg" };
+    const sw::hashed_string kNoStation{};
+    sw::Crafter             crafter{ recipes };
+
+    sw::Inventory inventory{ catalog, 4 };
+    SW_REQUIRE_EQUAL( 2, inventory.addItem( kEgg, 2 ) ); // 보통으로 거둔 둘 — 0 번 칸
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::MissingInputs );
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kEgg, 1, 1 ) ); // 품질 1 로 거둔 하나 — 1 번 칸
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kEgg, 1, 2 ) ); // 품질 2 로 거둔 하나 — 2 번 칸
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 2 ) == sw::CraftResult::Ok );
+    SW_EXPECT_TRUE( crafter.evaluate( kFine, inventory, kNoStation, 1, 3 ) == sw::CraftResult::MissingInputs ); // 보통 달걀은 세지 않는다
+
+    SW_REQUIRE_TRUE( crafter.enqueue( kFine, inventory, kNoStation, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_TRUE( inventory.getSlot( 1 ).isEmpty() );    // 뒤쪽 칸이 아니라 낮은 품질 1 을 썼다
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 2 )._quality ); // 더 좋은 것은 남는다
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 0 )._count );
+    SW_REQUIRE_TRUE( crafter.cancel( 0, inventory ) );
+    SW_EXPECT_EQUAL( 1, inventory.getSlot( 1 )._quality ); // 꺼낸 품질 그대로 돌아오고 보통 칸에 섞이지 않는다
+    SW_EXPECT_EQUAL( 2, inventory.getSlot( 0 )._count );
 }
 
 /**
@@ -1034,6 +1205,40 @@ SW_TEST_CASE( GridInventoryTest, ResizeMovesItemsOrRefuses )
     SW_EXPECT_FALSE( grid.resize( 1, 1 ) );
     SW_EXPECT_EQUAL( 2, grid.getWidth() );
     SW_EXPECT_EQUAL( 2, grid.getItemCount( kStone ) );
+}
+
+/**
+ * @brief [GridInventoryTest] 품질이 다른 묶음은 격자에서도 겹치지 않고(가방과 같은 겹침 키), 품질은 상태를 지나도 남는다
+ * @details 변이: `GridInventory::addItem` 이 품질을 견주지 않으면 품질 1 돌이 보통 돌 칸에 쌓여 아이템이 하나다.
+ */
+SW_TEST_CASE( GridInventoryTest, DifferentQualityNeverStacks )
+{
+    const sw::GridInventory::ShapeDelegate lookup( []( const sw::hashed_string& itemID, sw::GridItemShape& outShape )
+    {
+        outShape           = sw::GridItemShape{};
+        outShape._maxStack = 5;
+        return itemID == kStone;
+    } );
+    sw::GridInventory grid;
+    SW_REQUIRE_TRUE( grid.initialize( lookup, 3, 1 ) );
+    SW_EXPECT_EQUAL( 2, grid.addItem( kStone, 2 ) );
+    SW_EXPECT_EQUAL( 2, grid.addItem( kStone, 2, 1 ) );  // 품질 1 은 새 칸으로
+    SW_EXPECT_EQUAL( 1, grid.addItem( kStone, 1, 1 ) );  // 같은 품질 칸에 쌓인다
+    SW_EXPECT_EQUAL( 0, grid.addItem( kStone, 1, -1 ) ); // 음수 품질은 넣지 않는다
+    SW_REQUIRE_EQUAL( size_t( 2 ), grid.getItems().size() );
+    SW_EXPECT_EQUAL( 2, grid.getItems()[0]._count );
+    SW_EXPECT_EQUAL( 3, grid.getItems()[1]._count );
+    SW_EXPECT_EQUAL( 1, grid.getItems()[1]._quality );
+
+    sw::Archive bytes;
+    grid.writeState( bytes );
+    sw::GridInventory restored;
+    SW_REQUIRE_TRUE( restored.initialize( lookup, 3, 1 ) );
+    sw::Archive reading( bytes.getData(), bytes.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), restored.getItems().size() );
+    SW_EXPECT_EQUAL( 1, restored.getItems()[1]._quality );
+    SW_EXPECT_EQUAL( 5, restored.getItemCount( kStone ) );
 }
 
 /** @brief [GridInventoryTest] 상태는 아이템만 싣고 셀은 다시 놓아 만든다 — 겹치거나 격자 밖이거나 모르는 아이템이면 거절하고 지금 상태를 지킨다 */

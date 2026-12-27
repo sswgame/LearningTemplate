@@ -13,6 +13,8 @@
  *            빌드 타깃)과 그 도메인에서 고른 파일 목록은 작업 키의 설정 해시다 — 다른 팩의 참조가 바뀌어 고른 것이 달라지면 다시 굽고, 같으면 다시 쓰지 않는다.
  *            고르기는 팩 작업들 앞의 범위 하나(`PackDependency`)에서 읽는다(쿠킹 세션은 작업 밖 읽기를 막는다). 무변경 재쿠킹은 팩을 다시 쓰지 않는다.
  *          - DLC: 매니페스트의 `dlcAppID` 를 그 도메인의 모든 팩 헤더에 적는다(마운트가 소유를 묻는다). 본편 팩은 DLC 가 있든 없든 같아야 하고 아니면 쿠킹 오류다(`PackDependencySet::validateBaseGame`).
+ *            DLC 의 파일은 같은 상대 경로의 게임 규칙(항상 담기 · 씬 청크)을 따르고(`PackDependencyGraph::makeRuleMatchID`), DLC 의 씬 청크는 본편 계획 뒤에 더한다(`PackSceneChunkPlan::append`).
+ *            본편 셰이더의 변형을 DLC 만 쓰면 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). `-dlc-base` 는 출시한 본편의 내용 목록과 견준다(`PackCookParams::_releasedBaseRecordPath`).
  *          - 요약: 고르기가 도메인마다 담은 수 · 크기와 후보 수 · 크기를 한 줄씩 남긴다(`PackCooker.PackDependencyDomain`).
  */
 #pragma once
@@ -50,6 +52,13 @@ namespace sw
         Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
     };
 
+    /** @brief 쿠킹 끝의 팩 폴더 정리(`PackCooker::removeStalePacks`)가 옛 팩을 찾는 범위입니다. */
+    enum class PackSweepScope : uint8
+    {
+        WholeFolder,    ///< 팩 폴더의 모든 팩 — 모든 도메인을 굽는 쿠킹
+        WrittenDomains, ///< 이번에 쓴 도메인(팩 이름 줄기)의 팩만 — 일부 도메인만 쓰는 쿠킹(`-cook-dlc`)은 굽지 않은 도메인의 팩을 남긴다
+    };
+
     /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
     struct PackCookParams
     {
@@ -81,6 +90,11 @@ namespace sw
          * @details 고르기 · 검사 · 청크 계획은 전체 쿠킹과 같다 — 쓰는 도메인만 줄어 본편 팩과 어긋나지 않는다. 굽지 않은 도메인의 팩은 지우지 않는다.
          */
         string _onlyDLC;
+        /**
+         * @brief 선택(`-dlc-base`). `_onlyDLC` 와 함께만 준다 — 출시한 본편 빌드의 내용 목록(`-pack-build` 로 구운 `base.packbuild`)이고, 그 DLC 가 쓰는 본편 에셋 · 본편 팩의 셰이더 변형이 모두 거기 있어야 한다.
+         * @details 비면 지금 소스로 구운 본편하고만 견준다(개발 쿠킹에는 출시본이 없다). 판정은 `PackDependencySet::validateReleasedBaseGame` · `PackCooker::findMissingReleasedShaderVariants` 다.
+         */
+        AbsolutePath _releasedBaseRecordPath;
     };
 
     /** @struct PackSplitEntry @brief 나누기(`PackCooker::splitIntoParts`)의 입력 한 줄 — 도메인 기준 경로와 디스크의 원본 크기입니다(팩 안 크기는 나누기가 어림한다). */
@@ -117,13 +131,16 @@ namespace sw
          */
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
         /**
-         * @brief 장부(@p inoutUniqueLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 모든 하위 폴더에서 지우고 장부에서 뺍니다.
-         * @details 형제 팩 정리는 이번에 굽는 도메인만 본다. 지우거나 옮긴 게임 팩, 이 구성이 빼는 자동화 전용 팩(`automationOnly`)은 아무도 다시 보지 않아 옛 판이 남고,
-         *          런타임이 도메인 폴더의 팩 · 청크 목록을 모두 읽다 거절한다. 굽는 도메인은 콘텐츠의 모든 도메인에서 이 구성이 빼는 것만 뺀 목록이다(`collectDomains`).
-         *          장부에 없는 파일은 건드리지 않는다.
-         * @return 지우지 못한 파일이 있으면 false 입니다.
+         * @brief 팩 폴더 @p packOutputDir 에서 이번 쿠킹이 쓰지 않은 팩(@p listWrittenPath 밖의 `.pack`)을 지우고, 파일이 하나도 없는 하위 폴더도 지웁니다.
+         * @details 팩 폴더는 쿠커의 산출 폴더다(언리얼 스테이징이 목록 밖 파일을 지우는 자리). 남는 옛 팩은 셋이다: 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절한다),
+         *          굽지 않게 된 도메인의 팩(지운 게임 · 이 구성이 빼는 자동화 전용 팩 — 런타임이 도메인 폴더의 팩을 모두 읽다 거절한다), 옛 배치의 팩(팩 폴더 바로 아래 — 읽히지 않고 자리만 차지한다).
+         *          팩이 아닌 파일(빌드 기록 · 굽기 기록 · 패치 목록)은 건드리지 않는다. 지우기 전에 둘을 본다.
+         *          - 소유 증거: 지난 쿠킹이 이 폴더에 남긴 빌드 기록(`PackBuildRecord::kFileName`)을 읽는다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어 아무것도 지우지 않는다.
+         *          - 가두기: 지울 자리마다 글과 링크를 푼 실제 자리가 팩 폴더 아래여야 하고(`FileWriteTarget::isUnder`), 판정한 그 값으로 지운다. 밖이면 지우지 않고 실패다.
+         * @param listWrittenPath 이번 쿠킹이 쓰거나 기록에서 다시 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`)입니다. 비면 아무것도 지우지 않습니다.
+         * @return 훑지 못했거나 지우지 못한 것이 있으면 false 입니다.
          */
-        [[nodiscard]] static bool removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutUniqueLedger );
+        [[nodiscard]] static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
         /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
@@ -163,6 +180,20 @@ namespace sw
          *          출처(파이프라인 XML · 머티리얼)가 팩에 없으면 런타임이 그 조합을 만들 수 없으므로 버려도 그림이 빠지지 않는다. 요청 밖 바이너리는 여기서 가르지 않는다(원본 규칙 그대로).
          */
         [[nodiscard]] static bool isStrippedShaderVariant( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const string& assetID );
+        /**
+         * @brief 본편 도메인의 셰이더 바이너리 @p binaryID 를 본편 팩 대신 싣는 DLC 도메인(`dlc/<이름>`, 정렬)입니다. 본편만의 닿음(@p uniqueBaseIncluded)이 요청하거나 닿은 출처가 없으면 빈 목록이다(본편 팩의 몫이거나 싣지 않는다).
+         * @details 본편 셰이더의 변형을 DLC 의 머티리얼 · 파이프라인만 쓰면 본편 팩은 DLC 가 없을 때와 같아야 하고, 그 DLC 를 산 플레이어는 변형을 받아야 한다. 닿은 출처 묶음에 에셋을 둔 DLC 의 팩이
+         *          그 변형을 전체 경로(`engine/shaders/bin/dx12/<파일>`)로 싣는다 — 런타임은 전체 경로를 붙은 모든 팩에서 먼저 찾는다(`PackManager`). 리플렉션은 DLC 팩의 덧붙임 매니페스트가 나른다
+         *          (`ShaderReflectionLibrary::makeDLCManifestFileName`). 언리얼이 DLC 머티리얼의 셰이더 맵을 DLC 의 셰이더 라이브러리에 싣고, 유니티가 번들마다 그 번들이 쓰는 변형을 싣는 자리다(기억에 의존).
+         * @param uniqueIncluded 뿌리 전부의 닿음
+         */
+        [[nodiscard]] static vector<string> findShaderVariantDLCs( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded, const string& binaryID );
+        /**
+         * @brief DLC @p dlcDomain 이 쓰는 본편 팩의 셰이더 변형(닿은 출처 묶음에 그 DLC 의 에셋이 있고 본편도 요청하는 것) 가운데 출시한 본편 빌드의 내용 목록 @p listReleasedEntry 에 없는 바이너리 id(정렬)입니다.
+         * @details DLC 만 요청한 변형은 그 DLC 팩이 싣는다(`findShaderVariantDLCs`). 여기는 출시 뒤에 본편이 새로 싣게 된 변형을 DLC 가 함께 쓰는 경우다 — 그 본편을 받지 않은 플레이어에게는 없다.
+         */
+        [[nodiscard]] static vector<string> findMissingReleasedShaderVariants( const PackShaderBinaryMap& mapRequested, const unordered_set<string>& uniqueIncluded, const unordered_set<string>& uniqueBaseIncluded,
+                                                                               string_view dlcDomain, const vector<PackContentEntry>& listReleasedEntry );
 
         /**
          * @brief 도메인 기준 경로 @p relativePath 를 팩에 담을지 판정합니다. 빌드 타깃이 빼는 종류와 다른 백엔드의 셰이더 바이너리는 어느 출처든 뺀다.

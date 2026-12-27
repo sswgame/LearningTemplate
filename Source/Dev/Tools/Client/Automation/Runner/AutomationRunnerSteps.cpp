@@ -40,7 +40,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -724,10 +723,8 @@ namespace sw
             if ( pPolicy == nullptr )
                 return AutomationStepReadiness::Skip;
             runner.holdGameTimeUntilRenderStable(); // 기다리는 동안 장면은 단계를 적은 순간에 서고 렌더만 돈다 — 놓는 쪽은 `holdWaitRenderStable` · 사진 전달
-            GameObjectManager* const pManager = runner.findActiveObjectManager();
-            // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다. 정착 사진은 다 나타난 그림이라 여기서 끝낸다(로드 대기는 남는다).
-            if ( pManager != nullptr )
-                pManager->getPrimitiveRegistry().finishTimedAssetWaits();
+            runner.finishAppearDither();            // 멈춘 게임 시간(경과 0 인 도착 단계)으로는 등장 디더가 끝나지 않아 에셋 일이 0 이 되지 않는다
+            GameObjectManager* const         pManager        = runner.findActiveObjectManager();
             AutomationStepTimeline&          run             = runner._run;
             const uint32                     pendingJobCount = AutomationBlocker::countPendingCaptureJobs( pManager );
             const AutomationWaitingCondition cover           = AutomationBlocker::findWaiting( AutomationBlockScope::Capture );
@@ -876,8 +873,13 @@ namespace sw
         /** @brief `<WaitRenderStable/>` — 화면 덮개와 렌더 정착(`holdForRenderStable`, 사진 `stability="Render"` 와 같은 대기)을 기다립니다. 사진이 아닌 단계(백엔드 교체 · 창 크기 · 값 단언) 앞이나 프레임이 정해진 사진(`stability="None"`) 앞에 둔다. */
         static AutomationStepReadiness holdWaitRenderStable( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
-            AutomationRunner&             runner = asRunner( context );
-            const AutomationStepReadiness hold   = holdForRenderStable( runner, step, input );
+            AutomationRunner& runner = asRunner( context );
+            // 바로 뒤 단계(기본 `<Screenshot>`)가 렌더 정착을 다시 기다리면 여기서는 기다리지 않는다. 뒤 단계가 뷰 기록을 새로 시작해(`restartViewHistory`) 덮개 · 에셋 일 · 정착 조건을
+            // 처음부터 다시 보므로 이 대기가 그린 프레임은 버려진다(사진마다 같은 정착을 두 번 그렸다). 단계의 프레임은 그대로라 앞 단계의 변경은 전과 같은 수의 틱을 받는다.
+            // 차례 함수는 `_nextStepIndex` 의 단계로 불린다(`AutomationRunner::onFrameEnd`).
+            if ( runner._scenario.isFollowedByRenderStableStep( runner._run._nextStepIndex ) )
+                return AutomationStepReadiness::Run;
+            const AutomationStepReadiness hold = holdForRenderStable( runner, step, input );
             if ( hold != AutomationStepReadiness::Wait )
                 runner._renderStablePause.reset(); // 뒤 단계는 다음 프레임부터 흐르는 시간에서 돈다
             return hold;

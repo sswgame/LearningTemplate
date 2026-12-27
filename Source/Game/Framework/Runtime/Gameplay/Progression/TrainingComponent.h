@@ -145,7 +145,7 @@ namespace sw
         RankTooLow,   ///< 승급이 모자란다
         NoTrainer,    ///< 스승 · 수련장이 가까이 없다
         NoTrialDummy, ///< 시험 표적이 없다
-        NotEnoughMoney
+        NotEnoughMoney,
     };
 
     /**

@@ -1,5 +1,5 @@
 """
-부하 예산 비교기(`load_budget.py` · `load_report.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
+부하 예산 비교기(`load_budget.py` · `load_budget.py`) — 사양 층의 상한(평균 fps · 끊김 · 프로세스 메모리)과 층 실행의 인자, 규모마다의 예산 판정(시간은 다시 돌리고 수 · 메모리는 바로 진다), 증가율, 창 안의 메모리 기울기,
 온라인 보고, 표 · 보고 결함, 미룬 항목, fill 의 중앙값, 시나리오 선언과 보고 읽기, 저장소 표의 문턱 칸.
 
 실행: python -X utf8 Test/Scripts/verify/test_load_budget.py. 게임 · 빌드를 띄우지 않는다.
@@ -32,8 +32,8 @@ from verify.load_budget import (  # noqa: E402
     BUDGETS_PATH, SETTINGS_SCHEMA_PATH, LoadBudgetCommand, Problem, collect_load_samples, collect_online_samples, find_budget_problems, find_online_problems, find_profile_problems, list_failed_groups, list_empty_budget_tests, list_profile_items, make_budget_row, make_filled_table,
     make_preset_user_settings, make_report_lines, read_device_profile,
 )
-from verify.history_store import read_marker_time  # noqa: E402
-from verify.load_report import (  # noqa: E402
+from verify.verify_record import read_marker_time  # noqa: E402
+from verify.load_budget import (  # noqa: E402
     ONLINE_TEST_PREFIX, ActionField, ConnectionField, LoadSample, LoadScenario, MemorySample, OnlineField, OnlineSample, ReportField, ScopeField, ScopeSample, TagField, read_load_scenario,
 )
 
@@ -42,7 +42,6 @@ TAGS = ["Mesh", "Texture"]
 CONDITION = ("Release", "Windows", "Direct3D 12")
 SCOPE = "GT.Animation.evaluate"
 SCENARIO = LoadScenario("game.testbed.load.characters", "Scenario.testbed.load.characters", (50, 200), (SCOPE,))
-SMALL_TEST, LARGE_TEST = SCENARIO.make_test_name(50), SCENARIO.make_test_name(200)
 ONLINE = "online.chat_send_p99"
 ONLINE_SMALL_TEST, ONLINE_LARGE_TEST = "OnlineLoadBot.load.chat_send_p99.x100", "OnlineLoadBot.load.chat_send_p99.x400"
 # 문턱은 저장소 표와 따로 둔다 — 저장소 값을 고쳐도 판정 식의 테스트가 흔들리지 않는다(저장소 표는 RepositoryTableTest 가 본다).
@@ -94,7 +93,7 @@ class BudgetRowTest(unittest.TestCase):
 
     def test_time_over_budget_repeats_the_item(self) -> None:
         self.assertEqual(self.find(_make_table(), large=_make_sample(frame=11.6, p95=18.1, scope=1.31)),
-                         [("x200", "프레임", (LARGE_TEST,)), ("x200", "p95", (LARGE_TEST,)), ("x200", "스코프", (LARGE_TEST,))])
+                         [("x200", "프레임", (SCENARIO.test,)), ("x200", "p95", (SCENARIO.test,)), ("x200", "스코프", (SCENARIO.test,))])
 
     def test_counts_and_peaks_fail_without_rerun(self) -> None:
         """할당 수 · 태그 최고치는 다시 돌려도 같다."""
@@ -118,7 +117,7 @@ class BudgetRowTest(unittest.TestCase):
         rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO, _make_sample(segments=segments), TAGS) for scale in SCENARIO.scales}}
         within, over = _make_sample(segments={"kit_shooter": 9.1}), _make_sample(segments={"kit_shooter": 9.3})
         self.assertEqual(self.find(_make_table(rows), within, within), [])
-        self.assertEqual(self.find(_make_table(rows), within, over), [("x200", "구간", (LARGE_TEST,))])
+        self.assertEqual(self.find(_make_table(rows), within, over), [("x200", "구간", (SCENARIO.test,))])
         self.assertEqual(self.find(_make_table(rows), within, _make_sample()), [("x200", "구간", ())], "구간 기록이 사라졌으면 다시 돌려도 같다")
 
     def test_table_and_report_errors_fail_without_rerun(self) -> None:
@@ -142,7 +141,7 @@ class BudgetRowTest(unittest.TestCase):
         table["_scenarios"][ONLINE] = {"100": {"_p95Milliseconds": {"chat": 10.0}}}
         self.assertEqual([(problem.subject, problem.rerun_tests) for problem in find_budget_problems(table, [SCENARIO], _measure(), TAGS)], [("game.testbed.load.removed", ())],
                          "온라인 줄은 부하 시나리오 파일이 없어도 된다")
-        self.assertEqual(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS, frozenset({LARGE_TEST})), [], "한 규모라도 미뤘으면 시나리오째 보지 않는다")
+        self.assertEqual(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS, frozenset({SCENARIO.test})), [], "미룬 항목의 시나리오는 보지 않는다")
         self.assertEqual(len(find_budget_problems(_make_table(), [SCENARIO], {}, TAGS)), 2, "미루지 않았는데 보고가 없으면 진다")
 
 
@@ -156,29 +155,29 @@ class DeviceProfileTest(unittest.TestCase):
         self.assertEqual(self.find(_make_sample(mean=40.0, resident=2000.0, worst=(200.0, 80.0, 80.0))), [], "25 fps · 기기 3000 - 예약 1000 MB · 끊김 한 번까지")
 
     def test_average_repeats_and_memory_fails_at_once(self) -> None:
-        self.assertEqual(self.find(_make_sample(mean=40.1)), [("x50", "평균", (SMALL_TEST,))])
+        self.assertEqual(self.find(_make_sample(mean=40.1)), [("x50", "평균", (SCENARIO.test,))])
         self.assertEqual(self.find(_make_sample(resident=2001.0)), [("x50", "프로세스", ())])
 
     def test_hitch_needs_both_absolute_time_and_median_ratio(self) -> None:
-        self.assertEqual(self.find(_make_sample(worst=(90.0, 81.0, 12.0))), [("x50", "끊김", (SMALL_TEST,))], "평균은 빨라도 중간에 튀면 진다")
+        self.assertEqual(self.find(_make_sample(worst=(90.0, 81.0, 12.0))), [("x50", "끊김", (SCENARIO.test,))], "평균은 빨라도 중간에 튀면 진다")
         self.assertEqual(self.find(_make_sample(frame=1.0, worst=(79.0, 60.0, 50.0))), [], "짧은 프레임의 비율만 넘는 흔들림")
         self.assertEqual(self.find(_make_sample(frame=60.0, worst=(90.0, 90.0, 90.0))), [], "고르게 느린 장면은 평균이 잡는다")
 
     def test_profiles_differ_by_data(self) -> None:
         sample = _make_sample(worst=(70.0, 12.0, 12.0), resident=2500.0)
         self.assertEqual(self.find(sample), [("x50", "프로세스", ())])
-        self.assertEqual(self.find(sample, "reference"), [("x50", "끊김", (SMALL_TEST,))])
+        self.assertEqual(self.find(sample, "reference"), [("x50", "끊김", (SCENARIO.test,))])
 
     def test_check_applies_measured_profile_to_smallest_scale_only(self) -> None:
         slow = _make_sample(mean=51.0, worst=(200.0, 12.0, 12.0), resident=9000.0)
         table = _make_table()
         self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], _measure(large=slow), TAGS)), [])
-        self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], _measure(small=slow), TAGS)), [("x50", "평균", (SMALL_TEST,)), ("x50", "끊김", (SMALL_TEST,)), ("x50", "프로세스", ())])
+        self.assertEqual(_summarize(find_budget_problems(table, [SCENARIO], _measure(small=slow), TAGS)), [("x50", "평균", (SCENARIO.test,)), ("x50", "끊김", (SCENARIO.test,)), ("x50", "프로세스", ())])
 
     def test_median_drops_a_single_hitch(self) -> None:
         once = [_make_sample(worst=(200.0, 90.0, 12.0)), _make_sample(), _make_sample()]
         always = [_make_sample(worst=(worst, 12.0, 12.0)) for worst in (200.0, 70.0, 65.0)]
-        for samples, want in ((once, []), (always, [("x50", "끊김", (SMALL_TEST,))])):
+        for samples, want in ((once, []), (always, [("x50", "끊김", (SCENARIO.test,))])):
             self.assertEqual(_summarize(find_budget_problems(_make_table(), [SCENARIO], {SCENARIO.name: {50: samples, 200: [_make_sample()]}}, TAGS)), want)
 
     def test_bad_table_stops(self) -> None:
@@ -204,6 +203,7 @@ class DeviceProfileRunTest(unittest.TestCase):
 
             def run(command: list[str], **_: object) -> ProcessResult:
                 index = len(list_settings)
+                self.assertIn("-scenario-scale=50", command, "층은 가장 작은 규모만 잰다")
                 list_settings.append(json.loads(Path(command[-1].partition("=")[2]).read_text(encoding="utf-8")))
                 if return_code == 0:
                     path = root / f"{SCENARIO.name}/{index}/profile.report.json"
@@ -211,7 +211,7 @@ class DeviceProfileRunTest(unittest.TestCase):
                     path.write_text(json.dumps({**_make_report(50), ReportField._listWorstFrameMicro: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
                 return ProcessResult(return_code)
 
-            items = [CtestItem(SMALL_TEST, ("App", "-unattended"), folder), CtestItem(LARGE_TEST, ("App",), folder)]
+            items = [CtestItem(SCENARIO.test, ("App", "-unattended"), folder)]
             with mock.patch.object(load_budget, "run_process", side_effect=run), mock.patch.object(load_budget, "list_load_items", return_value=items), \
                     mock.patch.object(load_budget, "limit_process_memory") as limit, mock.patch.object(load_budget, "get_machine_slots"), mock.patch.object(load_budget.time, "time", return_value=0.0):
                 code = LoadBudgetCommand._run_profile(HEADER, read_device_profile(HEADER, "minimum"), {"values": {"graphics.quality": "low"}}, [SCENARIO], root, root)
@@ -232,8 +232,8 @@ class DeviceProfileRunTest(unittest.TestCase):
         self.assertIn("메모리 상한 2000 MB", output)
 
     def test_missing_ctest_item_stops(self) -> None:
-        with self.assertRaisesRegex(CommandError, re.escape(SMALL_TEST)):
-            list_profile_items([SCENARIO], [CtestItem(LARGE_TEST, ("App",), ".")])
+        with self.assertRaisesRegex(CommandError, re.escape(SCENARIO.test)):
+            list_profile_items([SCENARIO], [])
 
     def test_repository_profiles_name_real_presets(self) -> None:
         """저장소 표의 층마다 프리셋이 엔진 설정 스키마에 있고, 수 설정은 수로 적힌다(글로 적으면 엔진이 거절한다). 사용자 지시: 최소 층은 30 fps 이상 · 8 GB 기기."""
@@ -279,7 +279,7 @@ class SampleProblemTest(unittest.TestCase):
     def test_time_growth_repeats_both_scales(self) -> None:
         """규모 4 배에 6.1 배(지수 1.3)까지다. 넘으면 두 규모를 다시 돌려 중앙값으로 본다."""
         self.assertEqual(self.find(_make_sample(scope=1.0), _make_sample(scope=6.0)), [])
-        self.assertEqual(self.find(_make_sample(scope=1.0), _make_sample(scope=6.2)), [("x50→x200", SCOPE, (SMALL_TEST, LARGE_TEST))])
+        self.assertEqual(self.find(_make_sample(scope=1.0), _make_sample(scope=6.2)), [("x50→x200", SCOPE, (SCENARIO.test,))])
         self.assertEqual(self.find(_make_sample(scope=0.01), _make_sample(scope=0.19)), [], "큰 규모에서도 작은 스코프는 보지 않는다")
         self.assertEqual(self.find(_make_sample(scope=0.019), _make_sample(scope=1.0)), [], "작은 규모의 값이 눈금 아래면 지수를 믿을 수 없다")
         small, large = (dataclasses.replace(_make_sample(), scopes={**_make_sample().scopes, "RT.wait": ScopeSample(time, 1.0)}) for time in (0.05, 1.44))
@@ -327,11 +327,11 @@ class OnlineTest(unittest.TestCase):
     def test_item_without_row_and_report(self) -> None:
         """예산 줄이 없는 새 항목이 보고를 남기지 않으면 표에도 보고에도 이름이 없다. ctest 목록으로 찾는다."""
         self.assertEqual(find_online_problems(_make_table({}), {}), [])
-        self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, list_test=[SMALL_TEST, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
+        self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, list_test=[SCENARIO.test, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
         self.assertEqual(find_online_problems(_make_table({}), {}, frozenset({ONLINE_SMALL_TEST}), [ONLINE_SMALL_TEST]), [], "미룬 항목")
 
     def test_failed_groups_are_ctest_names_without_scale(self) -> None:
-        problems = [Problem(f"{SCENARIO.name} x50", "a"), Problem(f"{SCENARIO.name} x50→x200", "b", (SMALL_TEST,)), Problem(f"{ONLINE} x100", "c"), Problem("game.testbed.load.removed", "d")]
+        problems = [Problem(f"{SCENARIO.name} x50", "a"), Problem(f"{SCENARIO.name} x50→x200", "b", (SCENARIO.test,)), Problem(f"{ONLINE} x100", "c"), Problem("game.testbed.load.removed", "d")]
         self.assertEqual(list_failed_groups(problems, [SCENARIO]), sorted([SCENARIO.test, ONLINE_SMALL_TEST.removesuffix(".x100")]), "표에만 남은 시나리오는 돌 항목이 없다")
 
     def test_missing_report_and_missing_row(self) -> None:
@@ -345,7 +345,7 @@ class OnlineTest(unittest.TestCase):
         """다시 돌려도 같은 결함(보고 없음)이면 load 단계가 진 시나리오를 적을 이름을 끝 줄에 찍는다."""
         output = io.StringIO()
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(output):
-            code = LoadBudgetCommand._validate_budgets(_make_table(), TAGS, [SCENARIO], Path(folder), [SMALL_TEST, LARGE_TEST], 0.0, frozenset())
+            code = LoadBudgetCommand._validate_budgets(_make_table(), TAGS, [SCENARIO], Path(folder), [SCENARIO.test], 0.0, frozenset())
         self.assertNotEqual(code, 0)
         self.assertEqual(output.getvalue().splitlines()[-1], f"LOAD_FAILED_GROUPS={SCENARIO.test}")
 
@@ -364,7 +364,7 @@ class FillTest(unittest.TestCase):
                                                                      "_scopes": {SCOPE: 1.0}, "_peakMegabytes": {"Mesh": 100.0, "Texture": 10.0}})
         self.assertEqual(filled["_scenarios"][ONLINE], {"100": {"_p95Milliseconds": {"chat": 12.3}}})
         self.assertEqual(find_budget_problems(filled, [SCENARIO], measured, TAGS) + find_online_problems(filled, online), [], "채운 표는 같은 보고로 통과한다")
-        self.assertEqual(list_empty_budget_tests(filled, [SCENARIO], [SMALL_TEST, LARGE_TEST, ONLINE_SMALL_TEST], TAGS), [])
+        self.assertEqual(list_empty_budget_tests(filled, [SCENARIO], [SCENARIO.test, ONLINE_SMALL_TEST], TAGS), [])
 
     def test_fill_refuses_problems_and_keeps_other_rows(self) -> None:
         """느린 값이 기준이 되지 않게, 결함이 보이는 시나리오는 줄을 지우고 채우지 않는다. 고르지 않은 시나리오의 줄은 그대로 둔다."""
@@ -374,7 +374,7 @@ class FillTest(unittest.TestCase):
         three = [_make_sample()] * 3
         cases = (
             ("보고가 모자람", {SCENARIO.name: {50: three, 200: three[:2]}}, frozenset(), "ctest"),
-            ("ctest 가 짐", {SCENARIO.name: {50: three, 200: three}}, frozenset({LARGE_TEST}), "ctest"),
+            ("ctest 가 짐", {SCENARIO.name: {50: three, 200: three}}, frozenset({SCENARIO.test}), "ctest"),
             ("증가율", {SCENARIO.name: {50: three, 200: [_make_sample(scope=8.0)] * 3}}, frozenset(), SCOPE),
             ("기울기", {SCENARIO.name: {50: three, 200: [_make_sample(slope_blocks=99)] * 3}}, frozenset(), "Mesh"),
         )
@@ -383,8 +383,8 @@ class FillTest(unittest.TestCase):
                 filled, list_problem = make_filled_table(table, [SCENARIO, other], measured, {}, TAGS, 3, set_failed)
                 self.assertEqual([problem.text.split(" ")[0] for problem in list_problem], [word])
                 self.assertEqual(filled["_scenarios"], {other.name: kept}, "지운 시나리오의 낡은 줄도 함께 빠진다")
-        self.assertEqual(list_empty_budget_tests(table, [SCENARIO, other], [SMALL_TEST, LARGE_TEST, ONLINE_SMALL_TEST, ONLINE_LARGE_TEST], TAGS),
-                         sorted([ONLINE_SMALL_TEST, ONLINE_LARGE_TEST, SMALL_TEST, LARGE_TEST]), "한 규모라도 비면 그 시나리오의 규모를 모두 다시 잰다")
+        self.assertEqual(list_empty_budget_tests(table, [SCENARIO, other], [SCENARIO.test, ONLINE_SMALL_TEST, ONLINE_LARGE_TEST], TAGS),
+                         sorted([ONLINE_SMALL_TEST, ONLINE_LARGE_TEST, SCENARIO.test]), "한 규모라도 비면 다시 잰다")
 
     def test_fill_refuses_mixed_conditions(self) -> None:
         other = LoadScenario("game.testbed.load.other", "Scenario.testbed.load.other", (1,), (SCOPE,))
@@ -465,7 +465,7 @@ class ReadTest(unittest.TestCase):
 
         self.assertEqual(read('<Load frames="900" scales="50,200" scope="GT.A, RT.B" steadyMemory="false"/>'),
                          LoadScenario("game.testbed.load.townsfolk", "Scenario.testbed.load.townsfolk", (50, 200), ("GT.A", "RT.B"), False))
-        self.assertEqual(read('<Load frames="900" scales="1" scope="GT.A"/>').make_test_name(1), "Scenario.testbed.load.townsfolk.x1")
+        self.assertEqual(read('<Load frames="900" scales="1" scope="GT.A"/>').scales, (1,))
         for load in ("", '<Load duration="20"/>', '<Load frames="900" scales="200,50" scope="GT.A"/>', '<Load frames="900" scales="0,4" scope="GT.A"/>',
                      '<Load frames="900" scales="4,4" scope="GT.A"/>', '<Load frames="900" scales="N" scope="GT.A"/>'):
             with self.subTest(load=load), self.assertRaises(ValueError):

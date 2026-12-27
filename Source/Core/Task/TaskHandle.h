@@ -26,8 +26,8 @@ namespace sw
      */
     enum class TaskThreadAffinity : uint8
     {
-        Any,       ///< 워커 풀의 아무 유휴 스레드에서나 실행한다
-        MainThread ///< 메인 스레드(렌더 · UI · 엔진 메인 루프)에서만 실행한다(dispatchMainThreadTasks 를 부를 때)
+        Any,        ///< 워커 풀의 아무 유휴 스레드에서나 실행한다
+        MainThread, ///< 메인 스레드(렌더 · UI · 엔진 메인 루프)에서만 실행한다(dispatchMainThreadTasks 를 부를 때)
     };
 
     struct TaskGroup;

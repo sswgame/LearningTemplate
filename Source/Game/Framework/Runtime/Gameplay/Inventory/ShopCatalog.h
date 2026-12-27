@@ -164,7 +164,7 @@ namespace sw
         WalletFull,      ///< 판 돈을 더하면 잔액이 int64 를 넘는다
         NotOnDisplay,    ///< 이번 교체 회차에 진열하지 않는다
         MissingMaterial, ///< 값으로 치를 재료가 모자라다
-        Count
+        Count,
     };
 
     /** @brief 가게에서 일어난 일 하나입니다. */
@@ -176,7 +176,7 @@ namespace sw
             Bought = 0, ///< 손님이 샀다
             Sold,       ///< 손님이 팔았다
             BoughtBack, ///< 손님이 판 것을 되샀다(`buyBack`, WoW `BuybackItem`)
-            Restocked   ///< 재입고(아이템마다 하나씩)
+            Restocked,  ///< 재입고(아이템마다 하나씩)
         };
         hashed_string _shopID{};
         hashed_string _itemID{};

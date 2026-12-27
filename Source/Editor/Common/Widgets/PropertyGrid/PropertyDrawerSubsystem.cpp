@@ -1104,7 +1104,7 @@ namespace sw::editor
         PropertyGridHandleState        state{};
         const expected<string, string> preview = pCurrent != nullptr ? model.describeComponentHandle( parameter._handleTargetTypeName, *pCurrent, state )
                                                                      : expected<string, string>( unexpected<string>( "(unsupported argument value)" ) );
-        if ( preview.has_value() == false )
+        if ( pCurrent == nullptr || preview.has_value() == false )
         {
             ImGui::TextDisabled( "%s", pLabel );
             ImGui::SameLine();

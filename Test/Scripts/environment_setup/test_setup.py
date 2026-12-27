@@ -1,7 +1,7 @@
 """
 Test/Scripts/environment_setup/test_setup.py
 
-개발 PC 설치(`setup` — 도구 탐색 · 받기 · git 훅)와 커밋 메시지 양식 검사 — Ninja 판, RenderDoc, 매니페스트 도구 경로, 플랫폼 SDK, vcpkg 커밋 · 설치 정책, 훅 설치, commit-msg.
+개발 PC 설치(`setup` — 도구 탐색 · 받기 · git 훅)와 커밋 메시지 양식 검사 — Ninja 판, LLVM 판, RenderDoc, 매니페스트 도구 경로, 플랫폼 SDK, vcpkg 커밋 · 설치 정책, 훅 설치, commit-msg.
 
 실행: python -X utf8 Test/Scripts/environment_setup/test_setup.py (CTest `Scripts.Setup`).
 """
@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from common.project_constants import KEY_LLVM_VERSION  # noqa: E402
 from common.project_paths import get_project_root, normalize_path  # noqa: E402
 from common.run_process import ProcessResult, run_process  # noqa: E402
 from common.script_command import find_cmake  # noqa: E402
@@ -47,6 +48,37 @@ class CurrentNinjaTest(unittest.TestCase):
 
     def test_missing_executable_is_not_current(self) -> None:
         self.assertFalse(self.is_current(ProcessResult(return_code=-1, launched=False)))
+
+
+# ------------------------------------------------------------------------------
+# is_minimal_llvm_root 회귀 검사: 고정 판(`llvm_version`)보다 메이저가 낮은 LLVM 키트를 어느 호스트에서도 설치로 보지 않는다.
+# Linux 를 빼 두었을 때 Linux 클론이 옛 키트(20)로 남아, 고정 판(23)이 받는 속성 순서를 리플렉션 파서가 거절했다. LLVM 을 띄우지 않는다(키트는 빈 파일로 흉내 낸다).
+# ------------------------------------------------------------------------------
+KIT_FILES = {
+    True: ("bin/clang-cl.exe", "bin/llvm-lib.exe", "bin/libclang.dll", "lib/libclang.lib", "include/clang-c/Index.h"),
+    False: ("bin/clang", "bin/llvm-ar", "lib/libclang.so", "include/clang-c/Index.h"),
+}
+
+
+class PinnedLlvmMajorTest(unittest.TestCase):
+    def is_minimal(self, windows: bool, major: int) -> bool:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in KIT_FILES[windows]:
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_bytes(b"")
+            (root / "lib" / "clang" / str(major) / "include").mkdir(parents=True)
+            with mock.patch.object(tool_install, "load_search_paths", return_value={KEY_LLVM_VERSION: "23.1.7"}), \
+                    mock.patch.object(tool_install, "is_windows_host", return_value=windows), \
+                    mock.patch.object(tool_install, "host_machine", return_value="x86_64"), \
+                    mock.patch.object(tool_install, "shared_library_names", return_value=["libclang.dll" if windows else "libclang.so"]):
+                return tool_install.is_minimal_llvm_root(str(root))
+
+    def test_every_host_requires_the_pinned_major(self) -> None:
+        for windows in (True, False):
+            for major, expected in ((20, False), (22, False), (23, True), (24, True)):
+                with self.subTest(windows=windows, major=major):
+                    self.assertEqual(self.is_minimal(windows, major), expected)
 
 
 # ------------------------------------------------------------------------------

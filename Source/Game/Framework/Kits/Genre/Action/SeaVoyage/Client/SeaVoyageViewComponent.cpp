@@ -61,6 +61,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /// 갑판 위의 몸은 배(물리 강체)가 이번 프레임 자리로 간 뒤에 얹는다 — 애니메이션 앞에서 얹으면 몸이 배보다 한 프레임 늦어 배 속도 × 프레임 시간만큼 갑판에서 밀린다.
+        /// 발 디딤 리그는 애니메이션 단계에서 지난 프레임의 몸 · 선체 짝으로 풀리지만, 둘이 같은 물리 걸음에 함께 옮겨지므로 푼 발 높이가 그대로 맞는다(남는 차는 한 프레임에 갑판이 기운 만큼이다).
+        /// 리그의 대상이 애니메이션 앞에 먼저 움직이는 몸(`ShooterViewComponent` 의 시점 총)은 반대로 몸도 애니메이션 앞에 옮긴다.
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         explicit SeaVoyageViewComponent( GameObject& owner );
@@ -68,6 +71,9 @@ namespace sw
 
         FUNCTION( Watch = "SeaVoyage.GroundedFeet", Tooltip = "Feet of the player's deck body whose foot IK ray hits the deck" )
         optional<int32> findGroundedFeet() const;
+        /** @brief 플레이어의 갑판 몸이 지금 배의 갑판 자리에서 벗어난 거리(m)입니다 — 0 이어야 몸이 이번 프레임의 배에 얹혀 있다(`kTickGroup`). 몸이 없으면(잠수) 없다. */
+        FUNCTION( Watch = "SeaVoyage.DeckBodyDrift", Tooltip = "Distance (m) between the player's deck body and its place on the ship's deck now (0 = the body rides this frame's ship); absent while no deck body is shown" )
+        optional<float32> findDeckBodyDrift() const;
 
     protected:
         void destroyViews( GameObjectManager& manager ) override;
@@ -171,6 +177,22 @@ namespace sw
         return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
     }
 
+    optional<float32> SeaVoyageViewComponent::findDeckBodyDrift() const
+    {
+        const GameObjectManager* const          pManager  = getOwner().getManager();
+        const SeaVoyageGameModeComponent* const pDirector = getOwner().getComponent<SeaVoyageGameModeComponent>();
+        const GameObject* const                 pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
+        const SceneComponent* const             pRoot     = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        if ( pDirector == nullptr || pRoot == nullptr )
+            return nullopt;
+        const optional<SeaShipFrame> frame = pDirector->findShipFrame( *pManager, pDirector->getSimulation().getPlayerDeck() );
+        if ( frame.has_value() == false )
+            return nullopt;
+        const float3 deckPlace = frame->toWorld( pDirector->makeShownPlayer()._deck, kDeckHeight );
+        const float3 bodyPlace = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+        return optional<float32>{ float3::getDistance( bodyPlace, deckPlace ) };
+    }
+
     void SeaVoyageViewComponent::updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director )
     {
         if ( director.hasVoyage() == false )
@@ -217,13 +239,13 @@ namespace sw
 
     void SeaVoyageViewComponent::showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
     {
-        const SeaVoyageSimulation& sim = director.getSimulation();
+        const SeaVoyageSimulation& simulation = director.getSimulation();
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            const SeaShip&               state  = sim.getShip( ship );
+            const SeaShip&               state  = simulation.getShip( ship );
             const bool                   bOwn   = ship == SeaVoyageSimulation::kPlayerShip;
             const optional<SeaShipFrame> frame  = director.findShipFrame( manager, ship );
-            const bool                   bAway  = bOwn && sim.isBoarding() && sim.isRaided() == false; // 건너간 선원은 적선에 그린다
+            const bool                   bAway  = bOwn && simulation.isBoarding() && simulation.isRaided() == false; // 건너간 선원은 적선에 그린다
             const bool                   bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
@@ -233,36 +255,36 @@ namespace sw
                 }
             }
         }
-        const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, sim.getPlayerDeck() );
+        const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, simulation.getPlayerDeck() );
         _playerObject                          = GameObjectHandle{};
-        if ( deckFrame.has_value() && sim.isDiving() == false )
+        if ( deckFrame.has_value() && simulation.isDiving() == false )
         {
             if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, director.makeShownPlayer() ) )
                 _playerObject = pPlayer->getHandle();
-            for ( size_t index = 0; index < sim.getBoarders().size(); ++index )
+            for ( size_t index = 0; index < simulation.getBoarders().size(); ++index )
             {
-                if ( sim.isBoarding() )
-                    (void)showPerson( manager, sim.isRaided() ? _enemyViews : _crewViews, sim.isRaided() ? _enemyBody : _crewBody, *deckFrame, director.makeShownBoarder( index ) );
+                if ( simulation.isBoarding() )
+                    (void)showPerson( manager, simulation.isRaided() ? _enemyViews : _crewViews, simulation.isRaided() ? _enemyBody : _crewBody, *deckFrame, director.makeShownBoarder( index ) );
             }
         }
-        for ( const SeaBall& ball : sim.getBalls() )
+        for ( const SeaBall& ball : simulation.getBalls() )
         {
             const float32 ratio = MathUtil::saturate( director.computeShownBallTime( ball ) / ball._flightTime );
             const float3  position{ ball._from._x + ( ball._to._x - ball._from._x ) * ratio, kBallBaseHeight + kBallArc * 4 * ratio * ( 1.0f - ratio ), ball._from._y + ( ball._to._y - ball._from._y ) * ratio };
             (void)_boxViews.show( manager, _boxPrefab, AbsolutePosition{ position }, float3{ kBallSize, kBallSize, kBallSize }, 0.0f, _ballColor );
         }
-        for ( const SeaIslandDef& island : sim.getIslands() )
+        for ( const SeaIslandDef& island : simulation.getIslands() )
         {
             _boxViews.showStanding( manager, _boxPrefab, AbsolutePosition{
                                                              float3{ island._x, -kIslandSink, island._z }
             },
                                     float3{ island._radius * kIslandWidthRatio, kIslandHeight, island._radius * kIslandWidthRatio }, _islandColor );
         }
-        for ( size_t index = 0; index < sim.getSites().size(); ++index )
+        for ( size_t index = 0; index < simulation.getSites().size(); ++index )
         {
-            if ( sim.isCharted( index ) == false )
+            if ( simulation.isCharted( index ) == false )
                 continue;
-            const SeaSiteDef& site = sim.getSites()[index];
+            const SeaSiteDef& site = simulation.getSites()[index];
             _boxViews.showStanding( manager, _boxPrefab, AbsolutePosition{
                                                              float3{ site._x, 0.0f, site._z }
             },
@@ -298,27 +320,27 @@ namespace sw
 
     void SeaVoyageViewComponent::updateHUD( const SeaVoyageGameModeComponent& director )
     {
-        RunHUDViewModel&           hud    = ensureHUDViewModel( _hudViewModel );
-        const SeaVoyageSimulation& sim    = director.getSimulation();
-        const SeaShip&             player = sim.getShip( SeaVoyageSimulation::kPlayerShip );
-        const SeaShip&             enemy  = sim.getShip( SeaVoyageSimulation::kEnemyShip );
+        RunHUDViewModel&           hud        = ensureHUDViewModel( _hudViewModel );
+        const SeaVoyageSimulation& simulation = director.getSimulation();
+        const SeaShip&             player     = simulation.getShip( SeaVoyageSimulation::kPlayerShip );
+        const SeaShip&             enemy      = simulation.getShip( SeaVoyageSimulation::kEnemyShip );
         StringBuilder              status;
-        status.append( "HP " ).append( static_cast<int32>( sim.getPlayer()._health ) );
+        status.append( "HP " ).append( static_cast<int32>( simulation.getPlayer()._health ) );
         status.append( "  HULL " ).append( static_cast<int32>( player.computeHull() * kPercent ) ).append( "%  WATER " ).append( static_cast<int32>( player.computeFlood() * kPercent ) ).append( '%' );
-        status.append( "  ENEMY " ).append( static_cast<int32>( enemy.computeHull() * kPercent ) ).append( "%  G " ).append( sim.getGold() );
+        status.append( "  ENEMY " ).append( static_cast<int32>( enemy.computeHull() * kPercent ) ).append( "%  G " ).append( simulation.getGold() );
 
         // 해도: 가장 가까운 지점의 방위(북 = +z, 시계 방향)와 거리.
         StringBuilder chart;
         float32       nearest = 0.0f;
         const float2  here    = player._pose._position;
-        for ( size_t index = 0; index < sim.getSites().size(); ++index )
+        for ( size_t index = 0; index < simulation.getSites().size(); ++index )
         {
-            const SeaSiteDef& site     = sim.getSites()[index];
+            const SeaSiteDef& site     = simulation.getSites()[index];
             const float32     dx       = site._x - here._x;
             const float32     dz       = site._z - here._y;
             const float32     distance = float2{ dx, dz }.getLength();
             const bool        bCloser  = chart.size() == 0 || distance < nearest;
-            if ( sim.isCharted( index ) == false || bCloser == false )
+            if ( simulation.isCharted( index ) == false || bCloser == false )
                 continue;
             nearest             = distance;
             const int32 bearing = static_cast<int32>( MathUtil::atan2( dx, dz ) * kDegreesPerRadian + kFullTurnDegrees ) % static_cast<int32>( kFullTurnDegrees );
@@ -327,24 +349,24 @@ namespace sw
         }
 
         StringBuilder line;
-        if ( sim.isDiving() )
+        if ( simulation.isDiving() )
         {
-            line.append( "BREATH " ).append( static_cast<int32>( sim.getBreath() * kPercent ) ).append( "%  DEPTH " ).append( static_cast<int32>( sim.getDiveDepth() ) );
+            line.append( "BREATH " ).append( static_cast<int32>( simulation.getBreath() * kPercent ) ).append( "%  DEPTH " ).append( static_cast<int32>( simulation.getDiveDepth() ) );
         }
-        else if ( sim.isBoarding() )
+        else if ( simulation.isBoarding() )
         {
-            const size_t foeCount = sim.isRaided() ? sim.getBoarders().size() : enemy._listCrew.size();
+            const size_t foeCount = simulation.isRaided() ? simulation.getBoarders().size() : enemy._listCrew.size();
             line.append( "BOARDING  FOES " ).append( static_cast<int32>( foeCount ) );
         }
         else
         {
-            line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) ).append( "  FISH " ).append( sim.getFishCount() );
-            if ( sim.isBiting() )
+            line.append( "CREW " ).append( static_cast<int32>( player._listCrew.size() ) ).append( "  FISH " ).append( simulation.getFishCount() );
+            if ( simulation.isBiting() )
                 line.append( "  BITE!" );
-            if ( sim.isAground( SeaVoyageSimulation::kPlayerShip ) )
+            if ( simulation.isAground( SeaVoyageSimulation::kPlayerShip ) )
                 line.append( "  AGROUND" );
-            const SeaUpgradeDef* const pUpgrade = sim.findNextUpgrade();
-            if ( sim.isInPort() && pUpgrade != nullptr )
+            const SeaUpgradeDef* const pUpgrade = simulation.findNextUpgrade();
+            if ( simulation.isInPort() && pUpgrade != nullptr )
                 line.append( "  UPGRADE " ).append( pUpgrade->_name.c_str() ).append( ' ' ).append( pUpgrade->_cost ).append( 'G' );
         }
         hud.setLines( status.toString(), chart.toString(), line.toString() );

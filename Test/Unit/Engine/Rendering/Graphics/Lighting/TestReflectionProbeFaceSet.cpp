@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-3f;
+    constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 
     /** @brief 면 @p faceIndex 의 색입니다. 면마다 달라 어느 면을 읽었는지 드러난다. */
     float3 makeFaceColor( uint32 faceIndex )

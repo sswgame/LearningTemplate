@@ -76,7 +76,7 @@ namespace sw::editor
 
         /**
          * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
-         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 타입을 더하면 `switch` 에 경우가 없다는 경고가 서므로 빠뜨릴 수 없습니다.
+         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 전용 위젯을 적지 않은 타입은 값 글 칸으로 보입니다.
          */
         static bool drawTypedProperty( MaterialProperty& prop )
         {
@@ -174,19 +174,7 @@ namespace sw::editor
                     prop._assetPath = texture.path();
                     return true;
                 }
-                case MaterialPropertyKind::Float4x4:
-                case MaterialPropertyKind::Uint:
-                case MaterialPropertyKind::Uint2:
-                case MaterialPropertyKind::Uint3:
-                case MaterialPropertyKind::Uint4:
-                case MaterialPropertyKind::Int2:
-                case MaterialPropertyKind::Int3:
-                case MaterialPropertyKind::Int4:
-                case MaterialPropertyKind::BitFlag:
-                case MaterialPropertyKind::ChannelMask:
-                case MaterialPropertyKind::Keyword:
-                case MaterialPropertyKind::Unknown:
-                case MaterialPropertyKind::Count:
+                default: // 전용 위젯이 없는 종류(행렬 · 부호 없는 정수 · 정수 벡터 · 비트 깃발 · 채널 마스크 · 키워드)는 값 글을 그대로 고친다
                 {
                     return EditorWidgets::drawTextField( pLabel, prop._value );
                 }
@@ -403,7 +391,7 @@ namespace sw::editor
         {
             _previewInputs = inputs;
             _listPreviewVertex.clear();
-            _listPreviewVertex.reserve( static_cast<size_t>( 1 + kRingCount * kSegmentCount ) );
+            _listPreviewVertex.reserve( 1 + MathUtil::multiplySize( kRingCount, kSegmentCount ) );
             const auto addVertex = [&]( float32 nx, float32 ny )
             {
                 const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );

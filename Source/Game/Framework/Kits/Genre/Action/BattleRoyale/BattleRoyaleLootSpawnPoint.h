@@ -37,6 +37,8 @@ namespace sw
         hashed_string _itemID{};
         PROPERTY( Min = 1 )
         int32 _count{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _quality{ 0 }; ///< 이 무더기의 품질(`InventorySlot::_quality`). 죽은 사람의 가방에서 나온 묶음은 품질째 놓이고 주우면 그 품질의 칸에 쌓인다
         PROPERTY()
         int32 _spotIndex{ constant::invalid_index::kInt32 }; ///< 나온 지점(보급 상자면 −1)
         PROPERTY()

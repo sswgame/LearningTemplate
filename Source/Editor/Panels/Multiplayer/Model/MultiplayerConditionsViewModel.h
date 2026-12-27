@@ -29,7 +29,7 @@ namespace sw::editor
     {
         Up = 0, ///< 보내는 쪽(`NetEmulationTransport::setDefaultConditions`)
         Down,   ///< 받는 쪽(`NetEmulationTransport::setIncomingConditions`)
-        Both
+        Both,
     };
 
     /**

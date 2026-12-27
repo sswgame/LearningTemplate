@@ -27,7 +27,7 @@ set(SW_PROJECT_VERSION "1.0.0")
 # 아래 옵션들의 기본값이 이 값에 따라 갈리므로 가장 먼저 선언한다.
 option(SW_SHIPPING_BUILD "배포용 단일 실행 파일 정적 링크 빌드 (Editor 모듈 제외 및 최고 성능 최적화)" OFF)
 
-# 모듈(Engine · ModuleManager · RHI 백엔드 하나 · GameFramework · 키트 · 활성 게임 · DevTools)을 한 실행 파일에 정적으로 링크한다(언리얼 `IS_MONOLITHIC`).
+# 모듈(Engine · GameHost · RHI 백엔드 하나 · GameFramework · 키트 · 활성 게임 · DevTools)을 한 실행 파일에 정적으로 링크한다(언리얼 `IS_MONOLITHIC`).
 # 배포는 늘 켜고(아래), 개발 구성 중에는 모듈을 동적으로 올리지 못하는 플랫폼(웹 · Android — 프리셋 Web-Release · Android-Release)이 켠다.
 # 켜면 동적 로딩을 전제한 것(핫 리로드 `Dev/Tools/Module/HotReload` · 에디터 모듈 · RHI 백엔드 DLL · 모듈 매니페스트 해석)을 짓지 않고, 그 코드는 `SW_WITH_DYNAMIC_MODULES`
 # (Core/Base/BuildConfig.h)로 컴파일에서 빠진다. 배포인지(진단 · 개발 도구 · 테스트 · 자동화 실행기)는 `SW_SHIPPING_BUILD` 가 따로 정한다 — 정적 개발 구성은
@@ -74,6 +74,8 @@ option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계�
 # TU 하나씩 컴파일하는 tidy 가 본다(push 를 막지 않는다). 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
 option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
+# 빌드가 마지막으로 통과한 커밋을 주면 그 뒤에 바뀐 소스는 묶지 않고 따로 컴파일한다 — 묶음이 가리는 빠진 include 가 그 빌드에서 멈춘다(UnityBuild.cmake 1-1).
+set(SW_UNITY_VERIFIED_COMMIT "" CACHE STRING "이 커밋 뒤에 바뀐 소스는 유니티 묶음에서 빼 따로 컴파일한다(빈 값이면 모두 묶는다)")
 
 # 2-2) 이 구성의 낱말 — 플랫폼 · 구성 · 빌드 타깃. project() 앞에 정한다: configure 생성기 한 프로세스(run-generators)가 이 값으로 모듈을 해석한다
 #      (GenerateConfigConstants.cmake). 매니페스트(`_listExcludedPlatform` · `_listConfiguration` · `_listTarget`) · 런타임 ModuleCatalog 와 같은 낱말이다.
@@ -184,8 +186,7 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 		set(cpu_count 4)
 	endif()
 
-	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성은 하나씩이다(LinkJobPool.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
-	include("${CMAKE_CURRENT_LIST_DIR}/LinkJobPool.cmake")
+	# 링크 동시 실행 개수 — ThinLTO 로 링크하는 구성은 하나씩이다(AutoOption.cmake). 두 수는 Lto.cmake 가 링크 하나의 스레드 수를 나눌 때도 읽는다.
 	set(SW_COMPILE_JOB_COUNT ${cpu_count})
 	sw_get_link_pool_size(${SW_COMPILE_JOB_COUNT} ${SW_SHIPPING_LTO} SW_LINK_JOB_COUNT)
 	unset(cpu_count)

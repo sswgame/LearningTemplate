@@ -31,7 +31,7 @@ namespace sw
         Alchemy,
         Hunting,
         Taming,
-        Trading ///< 마지막 — 개수를 여기서 센다
+        Trading, ///< 마지막 — 개수를 여기서 센다
     };
 
     /**

@@ -112,7 +112,7 @@ namespace sw
 
     void InventoryComponent::serializeState( StateIO& io )
     {
-        _restore.serializeSlot( io, *this, _inventory, [this]()
+        _restore.serializeSlot( io, *this, _inventory, [this]
         { return makeInventory(); } );
     }
 } // namespace sw

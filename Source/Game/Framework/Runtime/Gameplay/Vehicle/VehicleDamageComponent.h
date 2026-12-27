@@ -46,9 +46,9 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        VehiclePartStage _engineStage{ VehiclePartStage::Intact };
+        VehiclePartCondition _engineStage{ VehiclePartCondition::Intact };
         PROPERTY( RuntimeState )
-        VehiclePartStage _steeringStage{ VehiclePartStage::Intact };
+        VehiclePartCondition _steeringStage{ VehiclePartCondition::Intact };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _brokenLeftWheels{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

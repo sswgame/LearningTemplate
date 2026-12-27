@@ -5,7 +5,6 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 
 # ------------------------------------------------------------------------------
@@ -20,30 +19,25 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 #   매크로는 DLL 마다 하나다. EngineDev 와 DevTools 를 한 매크로로 묶지 않는 까닭: DevTools 가 EngineDev 를 PUBLIC 링크하므로 DevTools 가 EngineDev 형식까지 dllexport 하게 된다.
 #   DEV_GAME(GameFrameworkDev.dll)은 호스트가 올리는 공유 모듈이라 SHARED 면 C-ABI 진입점(`SW_MODULE_EXPORTS`)도 함께 내보낸다(EDITOR 와 같은 자리).
 # ------------------------------------------------------------------------------
-# sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
+# sw_get_dll_api_macros — 종류 KIND 의 매크로 목록. 아래 표의 줄 하나가 종류 하나이고, 종류를 더하면 이 표에 한 줄만 더한다(받는 종류의 목록을 다른 곳에 다시 적지 않는다).
+#   표지로 고르는 종류(ENGINE · MODULE · MODULE_SHARED)는 빈 목록이다.
 #   KIT 은 키트 넷(런타임 · 클라이언트 · 서버 · Game_Server_OnlineCore)의 매크로다. 키트는 모두 가져오기로 받고 자기 몫만 강제 포함 헤더가 덮는다(`sw_configure_kit_module_compile_internal`).
-#   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다.
+#   `<X>_API_EXTERN_TEMPLATE` 은 명시적 인스턴스화의 `extern template` 선언에 붙는 짝이다. 파이썬(`Test/Scripts/source_edit/test_create_kit.py`)도 이 줄들에서 매크로 이름을 읽는다.
 function(sw_get_dll_api_macros OUT_VAR KIND)
-	if(KIND STREQUAL "GAME")
-		set(list_macro SW_GAME_API SW_GAME_API_EXTERN_TEMPLATE)
-	elseif(KIND STREQUAL "KIT")
-		set(list_macro SW_KIT_API SW_KIT_API_EXTERN_TEMPLATE SW_KIT_CLIENT_API SW_KIT_SERVER_API SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_ONLINE_CORE_SERVER_API)
-	elseif(KIND STREQUAL "DEV_TOOLS")
-		set(list_macro SW_DEV_TOOLS_API)
-	elseif(KIND STREQUAL "DEV_ENGINE")
-		set(list_macro SW_DEV_ENGINE_API)
-	elseif(KIND STREQUAL "DEV_GAME")
-		set(list_macro SW_DEV_GAME_API)
-	elseif(KIND STREQUAL "MODULEMANAGER")
-		set(list_macro SW_MODULEMANAGER_API)
-	elseif(KIND STREQUAL "EDITOR")
-		set(list_macro SW_EDITOR_API)
-	elseif(KIND MATCHES "^(ENGINE|MODULE|MODULE_SHARED)$")
-		set(list_macro "")
-	else()
-		sw_log(Build FATAL_ERROR "sw_get_dll_api_macros: KIND 는 ENGINE | GAME | KIT | DEV_TOOLS | DEV_ENGINE | DEV_GAME | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	set(macros_ENGINE "")
+	set(macros_MODULE "")
+	set(macros_MODULE_SHARED "")
+	set(macros_GAME SW_GAME_API SW_GAME_API_EXTERN_TEMPLATE)
+	set(macros_KIT SW_KIT_API SW_KIT_API_EXTERN_TEMPLATE SW_KIT_CLIENT_API SW_KIT_SERVER_API SW_KIT_SERVER_API_EXTERN_TEMPLATE SW_ONLINE_CORE_SERVER_API)
+	set(macros_DEV_TOOLS SW_DEV_TOOLS_API)
+	set(macros_DEV_ENGINE SW_DEV_ENGINE_API)
+	set(macros_DEV_GAME SW_DEV_GAME_API)
+	set(macros_GAMEHOST SW_GAMEHOST_API)
+	set(macros_EDITOR SW_EDITOR_API)
+	if(NOT DEFINED macros_${KIND})
+		sw_log(Build FATAL_ERROR "sw_get_dll_api_macros: 모르는 내보내기 종류 '${KIND}' — 이 함수의 표(macros_<종류>)에 있는 종류를 준다")
 	endif()
-	set(${OUT_VAR} ${list_macro} PARENT_SCOPE)
+	set(${OUT_VAR} ${macros_${KIND}} PARENT_SCOPE)
 endfunction()
 
 # sw_get_dll_api_definitions — 매크로(ARGN)마다 MODE(EXPORT | IMPORT | DEFAULT)의 값을 붙인 정의(`<매크로>=<원시 매크로>`) 목록.
@@ -64,8 +58,9 @@ function(sw_get_dll_api_definitions OUT_VAR MODE)
 endfunction()
 
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
-	if(NOT KIND MATCHES "^(ENGINE|GAME|DEV_TOOLS|DEV_ENGINE|DEV_GAME|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
-		sw_log(Build FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GAME | DEV_TOOLS | DEV_ENGINE | DEV_GAME | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	sw_get_dll_api_macros(list_macro "${KIND}") # 모르는 종류는 여기서 멈춘다
+	if(KIND STREQUAL "KIT")
+		sw_log(Build FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): 키트의 매크로는 `sw_add_module_library` 가 건다(키트마다 자기 몫만 내보낸다) — KIT 을 직접 주지 않는다")
 	endif()
 	if(NOT LIB_TYPE MATCHES "^(SHARED|MODULE|STATIC|OBJECT)$")
 		sw_log(Build FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): LIB_TYPE 은 SHARED | MODULE | STATIC | OBJECT 이다 (받은 값: ${LIB_TYPE})")
@@ -82,7 +77,6 @@ function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULE_EXPORTS)
 	endif()
 
-	sw_get_dll_api_macros(list_macro ${KIND})
 	if(NOT list_macro)
 		return()
 	endif()

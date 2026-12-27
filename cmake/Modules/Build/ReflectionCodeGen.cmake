@@ -6,9 +6,35 @@
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/BuildFolders.cmake")
 
-include("${CMAKE_CURRENT_LIST_DIR}/ReflectionMacroScan.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SourceLineScan.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/UnityBuild.cmake") # 생성 TU 를 유니티 묶음에서 뺀다(sw_exclude_sources_from_unity)
-include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../Config/CMakeUtility.cmake") # sw_write_lines_if_changed
+
+# 리플렉션 입력은 확장자(`SW_REFLECTION_INPUT_EXTENSIONS`)가 맞고 줄 머리 매크로(`sw_filter_files_with_line( … REFLECTION_MACRO_LINE_PATTERN … )`)가 있는 파일이다.
+# 두 값은 `Scripts/common/project_constants.py` 한 곳에 있고 파이썬 도구(`common.cpp_text.is_reflection_input`)와 빌드 때 후보 검사(cmake/ScriptMode/CheckReflectionCandidates.cmake)도 같은 값을 쓴다.
+if(NOT DEFINED SW_REFLECTION_MACRO_LINE_PATTERN OR NOT DEFINED SW_REFLECTION_INPUT_EXTENSIONS)
+	sw_log(Reflection FATAL_ERROR "ReflectionCodeGen.cmake: 프로젝트 상수(ConfigVars.cmake)를 먼저 include 한다 — 저장소 구성은 LoadConfigConstants.cmake, 따로 서는 작은 프로젝트는 SW_GENERATED_CMAKE_VARS")
+endif()
+
+# 리플렉션 입력의 확장자에 맞는 경로 정규식(`\.(h|hpp|cpp)$`)을 OUT_VAR 에 담는다 — 소스 목록에서 입력 후보를 고를 때 쓴다.
+function(sw_get_reflection_input_regex OUT_VAR)
+	set(list_alternative "")
+	foreach(extension IN LISTS SW_REFLECTION_INPUT_EXTENSIONS)
+		string(SUBSTRING "${extension}" 1 -1 extension_name)
+		list(APPEND list_alternative "${extension_name}")
+	endforeach()
+	list(JOIN list_alternative "|" alternative_text)
+	set(${OUT_VAR} "\\.(${alternative_text})$" PARENT_SCOPE)
+endfunction()
+
+# DIRECTORY 아래(재귀) 리플렉션 입력 확장자의 glob 패턴들을 OUT_VAR 에 담는다(`sw_glob_source_tree` 에 넘긴다).
+function(sw_get_reflection_input_globs OUT_VAR DIRECTORY)
+	set(list_glob "")
+	foreach(extension IN LISTS SW_REFLECTION_INPUT_EXTENSIONS)
+		list(APPEND list_glob "${DIRECTORY}/*${extension}")
+	endforeach()
+	set(${OUT_VAR} ${list_glob} PARENT_SCOPE)
+endfunction()
 
 # ------------------------------------------------------------------------------
 # 0) 파서 타깃이 없으면 구성을 세운다. 리플렉션 없이 지은 엔진은 타입 등록이 비어 로드에서야 깨지므로 건너뛰는 길을 두지 않는다.
@@ -330,9 +356,7 @@ function(sw_add_reflection_candidate_check_internal TARGET_NAME INTERMEDIATE_DIR
 		return()
 	endif()
 	set(reflect_candidate_list "${INTERMEDIATE_DIR}/ReflectionCandidates.list")
-	string(REPLACE ";" "\n" reflect_candidate_text "${ARGN}")
-	sw_write_file_if_changed("${reflect_candidate_list}" "${reflect_candidate_text}
-")
+	sw_write_lines_if_changed("${reflect_candidate_list}" "${ARGN}")
 	set(reflect_scan_stamp "${INTERMEDIATE_DIR}/ReflectionCandidates.stamp")
 	add_custom_command(
 		OUTPUT "${reflect_scan_stamp}"
@@ -450,9 +474,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 옛 경로를 #include 한 .gen.cpp 가 그대로 남아 빌드가 깨진다. 입력 경로 목록을
 	# 스탬프로 남겨 의존에 넣는다 — 내용이 같으면 COPYONLY 가 파일을 건드리지 않는다.
 	set(reflect_input_list "${intermediate_dir}/ReflectionInputs.list")
-	string(REPLACE ";" "\n" reflect_input_text "${ARG_HEADERS}")
-	sw_write_file_if_changed("${reflect_input_list}" "${reflect_input_text}
-")
+	sw_write_lines_if_changed("${reflect_input_list}" "${ARG_HEADERS}")
 
 	# 반사된 헤더가 include 한 **반사되지 않은** 헤더(예: `using ScoreList = …`)가 바뀌어도 이 단계가 다시 돌게 한다. 파서가 실행마다
 	# include 목록을 이 파일에 쓰고 ninja 가 읽는다. DEPENDS 가 반사된 헤더뿐이면 생성 코드가 낡은 타입 정보로 남는다.
@@ -461,10 +483,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	# 인자는 응답 파일(줄마다 하나)로 넘긴다 — 입력 헤더가 많고 경로가 길면 명령 줄이 Windows 한도(32767 자)를 넘는다.
 	# 내용이 같으면 COPYONLY 가 파일을 건드리지 않아 불필요하게 다시 돌지 않는다.
 	set(reflect_response_file "${intermediate_dir}/ReflectionParser.rsp")
-	set(reflect_response_args ${parser_args} "--depfile" "${reflect_depfile}")
-	string(REPLACE ";" "\n" reflect_response_text "${reflect_response_args}")
-	sw_write_file_if_changed("${reflect_response_file}" "${reflect_response_text}
-")
+	sw_write_lines_if_changed("${reflect_response_file}" "${parser_args}" "--depfile" "${reflect_depfile}")
 	# 그 타깃의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서도 컴파일러와 같은 값으로 받는다. .cpp 입력은 그 타깃의 TU 그대로라
 	# 정의(`GlobalVariableManager.h` 가 쓰는 SW_GAME_AUTO_REGISTER_MODULE)나 include 자리(서드파티 헤더)가 빠지면 파싱되지 않는다. 하나씩 손으로 적지 않는다.
 	# 둘 다 생성 때 정해지므로 생성기 식으로 둘째 응답 파일에 쓴다(내용이 같으면 file(GENERATE) 가 파일을 건드리지 않는다).
@@ -603,9 +622,7 @@ function(sw_add_reflection_list_step_internal)
 		list(APPEND list_input_file "${list_file}")
 		list(APPEND list_gen_target "${target}_ReflectionGen")
 	endforeach()
-	string(REPLACE ";" "\n" input_text "${list_input_line}")
-	sw_write_file_if_changed("${ARG_INPUT_LIST}" "${input_text}
-")
+	sw_write_lines_if_changed("${ARG_INPUT_LIST}" "${list_input_line}")
 	set(run_command "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}")
 	if(ARG_ALWAYS)
 		add_custom_target(${ARG_TARGET} ALL COMMAND ${run_command} BYPRODUCTS ${ARG_BYPRODUCTS} COMMENT "${ARG_COMMENT}" VERBATIM)

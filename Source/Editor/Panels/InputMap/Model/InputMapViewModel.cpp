@@ -343,7 +343,7 @@ namespace sw::editor
         {
             // 스스로 만든 글이라 드물다(이유는 읽기가 남겼다). 전 글도 읽지 못하면 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다.
             if ( before.empty() || load( before ) == false )
-                (void)loadDocument( path );
+                (void)loadDocument( path ); // 다시 읽기가 져도 이 적용은 이미 실패다(아래 false)
             return false;
         }
         cancelKeyCapture();

@@ -159,6 +159,11 @@ namespace sw
         /** @brief 실행 상태를 반환합니다(테스트와 진단용). */
         RigInstance&       getRigInstance() { return _instance; }
         const RigInstance& getRigInstance() const { return _instance; }
+        /**
+         * @brief 지난 프레임 준비(`prepareFrame`)가 리그에 넘긴 유닛 월드입니다(진단).
+         * @details 월드에 고정한 대상(다른 오브젝트의 소켓 · 오브젝트 · 땅)은 이 월드로 모델 공간에 옮겨 푼다 — 그 뒤 같은 프레임에 유닛을 옮기면 그려진 손 · 발이 대상에서 옮긴 만큼 어긋난다.
+         */
+        const float4x4& getPreparedWorldMatrix() const { return _worldFromModel; }
 
     private:
         /** @brief 바깥 대상 하나의 런타임 상태입니다. */

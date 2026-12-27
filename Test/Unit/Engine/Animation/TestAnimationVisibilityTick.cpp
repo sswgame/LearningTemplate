@@ -14,6 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Memory/Memory.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationVisibilityTick )
 
@@ -267,6 +268,12 @@ namespace AnimationVisibilityTickTestInternal
             mesh.runAnimationPhase( animationPhase );
         }
         mesh.finishAnimationFrame();
+    }
+
+    /** @brief 두 행렬 배열이 비트까지 같은지입니다(`float4x4::operator==` 는 오차를 허용해 옮긴 값과 다시 구한 값을 가르지 못한다). */
+    bool isSameBits( const vector<float4x4>& lhs, const vector<float4x4>& rhs )
+    {
+        return lhs.size() == rhs.size() && Memory::compare(lhs.data(), rhs.data(), lhs.size() * sizeof( float4x4 ) ) == 0;
     }
 
     /**
@@ -651,6 +658,66 @@ SW_TEST_CASE( AnimationVisibilityTickTest, ModelSpaceRevisionChangesOnlyWhenBone
 
     pMesh->applyExternalPose();
     SW_EXPECT_TRUE( pMesh->getModelSpaceRevision() != visibleRevision ); // 평가 밖에서 고친 포즈도 번호를 올린다
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 보간 주기의 마지막 건너뛴 프레임은 평가한 포즈의 모델 공간을 비트까지 그대로 보이고, 그 앞의 건너뛴 프레임은 아직 섞는 중이다
+ * @details 변이: 닿는 프레임을 가중치 1 로 섞어 다시 구하면 nlerp 의 정규화가 회전의 끝 비트를 바꿔 평가 때의 행렬과 달라지고, 닿는 조건을 한 프레임 앞당기면 섞는 중인 프레임이 목표로 튄다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, LastSkippedFrameShowsEvaluatedModelSpace )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint64           kDivisor = 4;
+    const AnimationLODSettings settings = makeSettings();
+    const shared_ptr<Skeleton> skeleton = makeArmSkeleton();
+    GameObjectManager          manager;
+    GameObject*                pEveryFrame = manager.createGameObject( hashed_string( "EveryFrame" ) );
+    GameObject*                pSkipped   = manager.createGameObject( hashed_string( "Skipped" ) );
+    SW_REQUIRE_NOT_NULL( pEveryFrame );
+    SW_REQUIRE_NOT_NULL( pSkipped );
+    SkeletalMeshComponent* pEveryFrameMesh = pEveryFrame->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent* pSkippedMesh   = pSkipped->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pEveryFrameMesh );
+    SW_REQUIRE_NOT_NULL( pSkippedMesh );
+    pEveryFrameMesh->setSkeleton( skeleton );
+    pSkippedMesh->setSkeleton( skeleton );
+    ScriptedSwingTask  everyFrameTask; // 두 작업은 같은 시간으로 흘러 같은 프레임에 같은 포즈를 낸다
+    ScriptedSwingTask  skippedTask;
+    const Subscription everyFrameRegistration = pEveryFrameMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), everyFrameTask );
+    const Subscription skippedRegistration   = pSkippedMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), skippedTask );
+    pEveryFrameMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.5f, true, nullptr ) ); // 매 프레임 평가 — 프레임마다 그 포즈의 모델 공간을 낸다
+    pSkippedMesh->applyAnimationLOD( AnimationLODState::makeState( settings, 0.05f, true, nullptr ) ); // 4 프레임 주기 · 보간
+
+    const float32            deltaSeconds = 1.0f / 60.0f;
+    vector<vector<float4x4>> listFrameModel; // [프레임 - 1] = 그 프레임에 평가한 포즈의 모델 공간
+    uint64                   evaluatedFrame = 0;
+    uint32                   reachedCount   = 0;
+    uint32                   blendingCount  = 0;
+    for ( uint64 frameIndex = 1; frameIndex <= 48; ++frameIndex )
+    {
+        runFrame( *pEveryFrameMesh, deltaSeconds, frameIndex );
+        runFrame( *pSkippedMesh, deltaSeconds, frameIndex );
+        listFrameModel.push_back( pEveryFrameMesh->getModelSpaceTransforms() );
+        if ( pSkippedMesh->isPoseNeededThisFrame() )
+        {
+            evaluatedFrame = frameIndex;
+            continue;
+        }
+        SW_REQUIRE_TRUE( evaluatedFrame > 0 ); // 첫 프레임은 `_bPoseDirty` 라 평가한다
+        const bool bShowsEvaluated = isSameBits( pSkippedMesh->getModelSpaceTransforms(), listFrameModel[evaluatedFrame - 1] );
+        if ( frameIndex - evaluatedFrame == kDivisor - 1 )
+        {
+            SW_EXPECT_TRUE( bShowsEvaluated );
+            ++reachedCount;
+        }
+        else
+        {
+            SW_EXPECT_FALSE( bShowsEvaluated );
+            ++blendingCount;
+        }
+    }
+    SW_EXPECT_TRUE( reachedCount >= 8 );
+    SW_EXPECT_TRUE( blendingCount >= 16 );
 }
 
 /**

@@ -64,6 +64,8 @@ namespace sw
          * @param repeatedFailureLimit 같은 대기 실패가 이만큼 나오면 체인을 멈춘다(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`, 1 이상)
          */
         void begin( vector<string> listPath, ScenarioFailurePolicy failurePolicy, uint32 repeatedFailureLimit );
+        /** @brief 지금 단계의 시나리오를 바로 뒤에 @p count 번 더 끼웁니다 — 부하 시나리오가 규모마다 한 단계를 쓴다. 끝난 체인이면 아무것도 하지 않습니다. */
+        void repeatCurrentStage( size_t count );
 
         /** @brief 아직 돌릴 단계가 있습니다(시작했고 끝나지 않았다). */
         bool   isActive() const { return _bBegun && _bFinished == false; }

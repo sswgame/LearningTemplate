@@ -176,9 +176,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Client")
 	endif()
 endif()
 set(client_only_header_list "${SW_INTERMEDIATE_DIR}/Reflection/ClientOnlyTypeHeaders.list")
-string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
-sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
-")
+sw_write_lines_if_changed("${client_only_header_list}" "${list_client_only_header}")
 set(client_only_names_header "${SW_GENERATED_DIR}/engineabi/ClientOnlyTypeNames.gen.h")
 add_custom_command(
 	OUTPUT "${client_only_names_header}"

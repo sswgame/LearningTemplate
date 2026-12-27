@@ -148,7 +148,7 @@ namespace sw::editor
     // 편집 연산 — 본체가 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
     bool TileSetEditModel::setAtlasPath( string_view path )
     {
-        return editContent( "Edit Tile Set Atlas", [&]()
+        return editContent( "Edit Tile Set Atlas", [&]
         {
             // 파일의 칸이 쿠킹본만 받는다 — 원본 이미지는 쿠킹본으로 풀고, 종류가 다른 글은 넣지 않는다(칸이 이유를 남긴다). 넣으면 저장한 파일이 다시 읽히지 않는다.
             AssetRef<Texture2D> atlas;
@@ -161,7 +161,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setAtlasGrid( int32 columnCount, int32 rowCount )
     {
-        return editContent( "Edit Tile Set Grid", [&]()
+        return editContent( "Edit Tile Set Grid", [&]
         {
             const int32 columns = MathUtil::max( columnCount, 1 );
             const int32 rows    = MathUtil::max( rowCount, 1 );
@@ -175,7 +175,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setTileSize( float32 tileSize )
     {
-        return editContent( "Edit Tile Set Tile Size", [&]()
+        return editContent( "Edit Tile Set Tile Size", [&]
         {
             if ( tileSize <= 0.0f || tileSize == _content._tileSize )
                 return false;
@@ -222,7 +222,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeSelectedBrush()
     {
-        return editContent( "Remove Tile Brush", [&]()
+        return editContent( "Remove Tile Brush", [&]
         {
             if ( _brushSelection.removeActiveFrom( _content._listBrush ) == false )
                 return false;
@@ -234,7 +234,7 @@ namespace sw::editor
 
     bool TileSetEditModel::renameSelectedBrush( string_view name )
     {
-        return editContent( "Rename Tile Brush", [&]()
+        return editContent( "Rename Tile Brush", [&]
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr )
@@ -271,7 +271,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setSelectedBrushField( uint8 TileBrush::* pField, uint8 value )
     {
-        return editContent( "Edit Tile Brush", [&]()
+        return editContent( "Edit Tile Brush", [&]
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || pBrush->*pField == value )
@@ -289,7 +289,7 @@ namespace sw::editor
 
     bool TileSetEditModel::addRule()
     {
-        return editContent( "Add Tile Rule", [&]()
+        return editContent( "Add Tile Rule", [&]
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr )
@@ -304,7 +304,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeSelectedRule()
     {
-        return editContent( "Remove Tile Rule", [&]()
+        return editContent( "Remove Tile Rule", [&]
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || _ruleSelection.isActiveInRange( pBrush->_listRule.size() ) == false )
@@ -320,7 +320,7 @@ namespace sw::editor
 
     bool TileSetEditModel::moveSelectedRule( int32 delta )
     {
-        return editContent( "Reorder Tile Rules", [&]()
+        return editContent( "Reorder Tile Rules", [&]
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || _ruleSelection.isSet() == false )
@@ -336,7 +336,7 @@ namespace sw::editor
 
     bool TileSetEditModel::cycleNeighbor( int32 neighbor )
     {
-        return editContent( "Edit Tile Rule Pattern", [&]()
+        return editContent( "Edit Tile Rule Pattern", [&]
         {
             TileBrush* pBrush           = editSelectedBrush();
             const bool bRuleInRange     = _ruleSelection.isActiveInRange( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
@@ -384,7 +384,7 @@ namespace sw::editor
 
     bool TileSetEditModel::pickCell( int32 cell, bool bAppendFrame )
     {
-        return editContent( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]()
+        return editContent( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]
         {
             TileVisual* pVisual      = editSelectedVisual();
             const bool  bCellInRange = 0 <= cell && cell < _content.getCellCount();
@@ -408,7 +408,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeLastFrame()
     {
-        return editContent( "Remove Tile Frame", [&]()
+        return editContent( "Remove Tile Frame", [&]
         {
             TileVisual* pVisual = editSelectedVisual();
             if ( pVisual == nullptr || pVisual->_listFrameCell.size() <= 1 )
@@ -420,7 +420,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setFramesPerSecond( float32 framesPerSecond )
     {
-        return editContent( "Edit Tile Frames", [&]()
+        return editContent( "Edit Tile Frames", [&]
         {
             TileVisual*   pVisual = editSelectedVisual();
             const float32 value   = MathUtil::max( framesPerSecond, 0.0f );

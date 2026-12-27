@@ -1319,7 +1319,7 @@ namespace sw
             // 버린 줄(다른 호스트 · 스킴)은 받는 쪽에 경로로 가지 않는다. 못 받았을 때 찍는 시한은 한 번 기다림(`kClipboardWaitMs`)이 아니라 전체 시한이다.
             const int64 timeoutMs = GenericWindow::kClipboardTransferTimeout.toMilliseconds();
             if ( WaylandWindowInternal::receiveOfferText( state._pDisplay, state._pDragOffer, WaylandWindowInternal::kMimeURIList, listText ) )
-                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath );
+                (void)WindowFileDropEvent::parseURIList( listText, drop._listPath ); // 버린 줄 수는 쓰지 않는다(위 주석)
             else
                 SW_LOG_WARNING_ID( "WaylandWindow.FileDropListIncomplete", "Wayland file drop: the source did not finish sending the file list within %# ms - nothing dropped", timeoutMs );
             state.dropDragOffer();

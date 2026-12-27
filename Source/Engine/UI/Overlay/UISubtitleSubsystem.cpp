@@ -254,7 +254,7 @@ namespace sw
         const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
         for ( uint32 slot = 0; slot < visibleCount; ++slot )
         {
-            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] );
+            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] );
             const BorderPanel*          pBack       = slotWidgets._pBack;
             const TextWidget*           pText       = slotWidgets._pText;
             if ( pBack == nullptr || pText == nullptr )
@@ -286,7 +286,7 @@ namespace sw
         const WidgetTree& tree = pScreen->getTree();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            if ( Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] ).isComplete() == false )
+            if ( Internal::findSlot( tree, &_listSlotName[size_t{ slot } * Internal::kSlotNameCount] ).isComplete() == false )
             {
                 SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenLacksLineSlot", "[UI] Subtitle screen '%#' lacks Line%# / Speaker%# / Text%# for %# visible lines (EngineConfig _subtitles) - subtitles are not shown",
                                  _pUI->getEngineDefaultAssets()._uiSubtitles.get().c_str(), slot, slot, slot, _config._maxVisibleLineCount );
@@ -304,7 +304,7 @@ namespace sw
 
     void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
-        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[slot * UISubtitleSubsystemInternal::kSlotNameCount] );
+        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[size_t{ slot } * UISubtitleSubsystemInternal::kSlotNameCount] );
         if ( slotWidgets.isComplete() == false )
             return;
         BorderPanel* pBack = slotWidgets._pBack;

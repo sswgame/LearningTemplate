@@ -29,7 +29,6 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "MHGM" };
 
             static constexpr float32     kPercent               = 100.0f;
-            static constexpr const utf8* kProgressFile          = "monster_hunt.progress";
             static constexpr const utf8* kFatigueAllowance      = "hunt_fatigue";
             static constexpr int64       kMillisecondsPerSecond = 1000;
         };
@@ -331,6 +330,8 @@ namespace sw
         const bool                     bEquipped = run.has_value() && initializeBag();
         if ( bEquipped == false || initializeSkills() == false )
             return false;
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 피로도 · 직업 레벨을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _run.emplace( std::move( *run ) );
         openProgress();
         refreshSignIntensity();
@@ -380,8 +381,8 @@ namespace sw
     void MonsterHuntGameModeComponent::openProgress()
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
-            SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", MonsterHuntGameModeComponentInternal::kProgressFile );
+        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
+            SW_LOG_ERROR_ID( "MonsterHunt.ProgressRefused", "[MonsterHunt] 저장한 진행 '%#' 을 읽지 못해 지금 값을 둔다", string( getProgressFile() ).c_str() );
         advanceFatigueDay();
     }
 
@@ -390,7 +391,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 컴포넌트가 사는 동안만 남긴다
-        if ( pStats->writeProgress( MonsterHuntGameModeComponentInternal::kProgressFile, _progress ) == false )
+        if ( pStats->writeProgress( *this, _progress ) == false )
             SW_LOG_WARNING_ID( "MonsterHunt.ProgressNotSaved", "[MonsterHunt] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 
@@ -900,12 +901,12 @@ namespace sw
         {
             io.value( run._haggle );
             io.value( run._investigation );
-            const bool bQuestLogRead = io.optionalValue( _questLog, [this]()
+            const bool bQuestLogRead = io.optionalValue( _questLog, [this]
             { return optional<QuestLog>{ QuestLog{ _pQuests != nullptr ? *_pQuests : QuestCatalog::getEmpty() } }; } );
             io.value( run._bestiary );
             io.value( run._combat );
             io.value( run._alchemy );
-            const bool bBagRead = io.optionalValue( _bag, [this]()
+            const bool bBagRead = io.optionalValue( _bag, [this]
             { return optional<Inventory>{
                   Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } );

@@ -38,8 +38,7 @@
 	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
 	<WaitUntil watch="Western.Money" target="Ranch" atLeast="220" timeoutFrames="10"/>
 	<Store watch="Western.Money" target="Ranch" as="seasonPaid"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<DevCommand line="minigame.enter battleroyale"/>
+	<DevCommand line="minigame.enter battleroyale"/> <!-- 보상이 온 뒤라 복원된 마을은 시작을 마쳤다 — 디더 등장(Assets.Pending)은 기다리지 않는다 -->
 	<WaitUntil watch="Minigame.Active" is="battleroyale" timeoutWall="60"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.quit"/>
@@ -87,7 +86,6 @@
 	<Expect watch="Time.Paused" equals="0"/>
 
 	<!-- ④ 하위 레벨 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.enter themepark Marker"/>
 	<WaitUntil watch="Minigame.Active" is="themepark" timeoutFrames="60"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="60"/>

@@ -28,7 +28,6 @@
 	<EditorDrag mark="catalog.curves.graph.key.0" dy="-40"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Catalog.TableEdited" contains="Edited the keys of" count="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="catalog.curves.close"/>
 	<EditorWaitStable/>
 	<EditorClick mark="catalog.revert"/>

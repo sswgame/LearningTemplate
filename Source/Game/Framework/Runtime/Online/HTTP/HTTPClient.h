@@ -109,7 +109,7 @@ namespace sw
             Connecting,    ///< 연결을 맺는 중
             Handshaking,   ///< TLS 핸드셰이크 중
             HTTP1,         ///< HTTP/1.1 요청 하나를 싣는다(평문이거나 ALPN 이 `h2` 를 고르지 않았다)
-            HTTP2          ///< ALPN 이 `h2` 를 골라 HTTP/2 가 섰다
+            HTTP2,         ///< ALPN 이 `h2` 를 골라 HTTP/2 가 섰다
         };
 
         /**

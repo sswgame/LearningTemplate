@@ -8,7 +8,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
@@ -86,14 +85,8 @@ namespace sw
 
     namespace
     {
-        /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓴 시간이다. 창마다 다시 채워, 파괴물이 많아도 한 프레임에 예산만큼만 쓴다. */
-        struct FractureLeafWarmBudget
-        {
-            MonotonicNanoseconds _windowStart{};
-            FrameTimeBudget      _budget{}; ///< 이 창의 예산과 쓴 시간(결정적 실행이면 무제한)
-        };
-
-        thread_local FractureLeafWarmBudget s_leafWarmBudget;
+        /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
+        thread_local WindowedTimeBudget s_leafWarmBudget;
 
         struct FractureBaseComponentInternal
         {
@@ -151,16 +144,11 @@ namespace sw
              */
             static void warmLeafShapes( FractureLeafShapeManager& leafShapes )
             {
-                if ( gv_fractureShapeWarmMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
+                const int32 budgetMicroseconds = gv_fractureShapeWarmMicroseconds;
+                if ( budgetMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
-                // 창을 다시 여는 때만 벽시계다. 무엇을 지을지는 예산이 정하고, 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다.
-                const MonotonicNanoseconds now = MonotonicClock::now();
-                if ( now - s_leafWarmBudget._windowStart >= kLeafWarmInterval )
-                {
-                    s_leafWarmBudget._windowStart = now;
-                    s_leafWarmBudget._budget      = FrameTimeBudget::fromMicroseconds( gv_fractureShapeWarmMicroseconds );
-                }
-                FrameTimeBudget& budget = s_leafWarmBudget._budget;
+                // 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다(정책이 창 안에서 켜져도 `refill` 이 다시 채운다).
+                FrameTimeBudget& budget = s_leafWarmBudget.refill( kLeafWarmInterval, Duration::fromMicroseconds( budgetMicroseconds ) );
                 if ( budget.isExhausted() )
                     return;
                 SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureWarm" );

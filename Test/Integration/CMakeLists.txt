@@ -9,6 +9,8 @@ if(NOT TARGET App)
 	return()   # 전용 서버 타깃은 App 을 짓지 않는다
 endif()
 
+include("${CMAKE_CURRENT_LIST_DIR}/TestRegistration.cmake") # sw_add_test · sw_add_app_test — 이 폴더 아래 CMakeLists 가 모두 쓴다
+
 # 에셋 임포트 — 테스트는 임포트한 산출물(`.mesh` · `.dds` · 높이장)을 읽는다. 형식 · 임포터 버전을 올리면 스탬프가 낡아 다시 임포트해야 하는데,
 # 손으로 돌리지 않으면 테스트가 낡은 산출물을 거절하며 돈다(2026-11-02 — `.mesh` 5 판에서 모델이 모두 빠진 채 시나리오가 돌았다). 그래서 ctest 가 먼저
 # 낡은 것만 임포트한다(스탬프가 맞으면 곧바로 끝난다). 모든 테스트가 이 고정 단계를 요구한다(`ImportedAssets` — 이 파일과 Scenario 의 맨 아래).
@@ -185,7 +187,7 @@ if(TARGET OnlineLoadBot)
 		PROPERTIES PASS_REGULAR_EXPRESSION "kMaxBotCount")
 
 	# 온라인 부하(라벨 `load`) — 시나리오마다 봇 수 둘(프로세스 하나씩). 이름 `OnlineLoadBot.load.<시나리오>.x<봇 수>` 와 보고 자리 `Automation/online.<시나리오>/<프로세스>/loadbot.report.json` 은
-	# 부하 예산 비교기(Scripts/verify/load_report.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
+	# 부하 예산 비교기(Scripts/verify/load_budget.py)의 약속이다. 시나리오의 `_clients` 가 작은 규모이고 도착률은 봇이 같은 비율로 올린다. 오류 하나 · 원장 불균형이면 항목이 지고,
 	# 지연 · 버린 도착 · 규모 사이 증가율은 load 단계의 비교기가 본다. 외부 저장소(`--store-config`)는 띄울 서비스가 있어야 해 여기 없다.
 	foreach(online_load_scenario IN ITEMS login_storm chat_send_p99 friend_presence_fanout ledger_mix game_udp_session)
 		foreach(online_load_clients IN ITEMS 100 400)

@@ -38,7 +38,7 @@ namespace sw
         Metal,
         Water,
         Ice,
-        Count
+        Count,
     };
 
     /** @brief `<Cell at material/>` 한 줄 — 풀밭 격자에서 풀이 아닌 칸(금속 · 물 띠)입니다. 자리는 격자 안이어야 한다. */
@@ -62,7 +62,7 @@ namespace sw
         Extinguished,
         Melted, ///< 얼음이 물이 됐다
         Frozen, ///< 물이 얼음이 됐다
-        Electrified
+        Electrified,
     };
 
     /** @brief 화학 알림 하나입니다. */

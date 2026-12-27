@@ -142,7 +142,10 @@ namespace sw
         void restoreStartVariables();
         /** @brief 주 창을 세션 시작 때의 클라이언트 크기로 되돌립니다(`ResizeWindow` 와 같은 길). 창이 없거나 크기가 같으면 아무것도 하지 않는다. */
         void restoreStartWindowSize();
-        /** @brief 찍어 둔 값 하나를 @p value 로 바꿉니다 — 첫 단계가 명령줄로 받은 `<Launch>` 값은 다음 단계로 넘기지 않고 기본값에서 시작한다. */
+        /**
+         * @brief 찍어 둔 값 하나를 @p value 로 바꿉니다 — 첫 단계가 명령줄로 받은 `<Launch>` 값은 다음 단계로 넘기지 않고 기본값에서 시작한다.
+         * @details 명령줄이 `<Launch>` 와 다른 값을 줬으면 그것은 체인 전체의 시작 값이라 부르지 않는다(`Scenario.editor` 의 `-gv_firstScene`).
+         */
         void removeStartValue( string_view name, string_view value );
         /**
          * @brief 지금 단계의 실행기가 끝났을 때 부릅니다 — 그 판정 값(`AutomationRunner::getRunResult`)을 체인 · 끝 줄 · 상태에 싣는다. 통과했고 다음 단계가 있으면 그것을 시작하고
@@ -184,6 +187,7 @@ namespace sw
         AutomationScenarioSnapshot          _stageSnapshot;              ///< 마지막 단계 시작의 상태 지문(`captureStageAndDescribeLeaks`)
         AutomationReproduceInput            _reproduceInput;             ///< 재현 명령 재료(게임 · 시작 때 백엔드 · 에디터 · 시나리오 목록) — 단계마다 실행기에 넘긴다
         AutomationLoadRequest               _loadRequest;                ///< 부하 시나리오의 규모 · 프레임 수 · 재지 않고 돌리기(명령줄, 단계마다 실행기에 넘긴다)
+        vector<uint32>                      _listLaterScale;             ///< 지금 부하 시나리오가 이어 잴 규모(작은 값부터). 비지 않았으면 다음 단계가 첫 값을 잰다
         uint32                              _screenshotBaseline;         ///< 단계가 시작할 때 렌더 스레드가 이미 쓴 스크린샷 수
         uint8                               _bUnattended : 1;            ///< `-unattended` — 보는 사람이 없다. 시나리오가 `present="true"` 가 아니면 내보내지 않는다(`applyPresentPolicy`)
         IEngineRenderer*                    _pEngineRenderer{ nullptr }; ///< 사진을 실은 패킷을 단계 앞에서 비운다(`onFrameEnd`). `Runtime::start` 가 건다, 없으면(헤드리스) 비울 것이 없다

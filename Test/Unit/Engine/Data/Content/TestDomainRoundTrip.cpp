@@ -40,7 +40,7 @@ namespace
         static string readDisk( const string& domain )
         {
             string text;
-            (void)FileUtil::readTextFile( makeDomainFolder( domain ).join( "shared.txt" ), text );
+            (void)FileUtil::readTextFile( makeDomainFolder( domain ).join( "shared.txt" ), text ); // 못 읽으면 빈 글이라 부르는 쪽의 비교가 진다
             return text;
         }
     };

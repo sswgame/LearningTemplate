@@ -48,6 +48,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -219,6 +220,13 @@ namespace sw
     {
         if ( _renderStablePause.isActive() == false )
             _renderStablePause = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Host );
+    }
+
+    void AutomationRunner::finishAppearDither()
+    {
+        GameObjectManager* const pManager = findActiveObjectManager();
+        if ( pManager != nullptr )
+            pManager->getPrimitiveRegistry().finishTimedAssetWaits();
     }
 
     void AutomationRunner::forwardPendingScreenshot()
@@ -693,6 +701,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
             return;
         }
+        pProfileSession->resetMeasureWindow(); // 앞 단계(같은 시나리오의 앞 규모)가 이미 창 하나를 닫았을 수 있다
         pProfileSession->setExitOnCompletion( false );
         pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
         if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
@@ -744,8 +753,10 @@ namespace sw
         _wallProfile.recordFrame( kind, frameTime );
         if ( kind == AutomationFrameKind::StepRan )
             _wallProfile.recordStepFrame( _run._currentStepKind, frameTime );
-        AutomationLogGap logGap = _evaluator.takeLongestLogGap(); // 프레임마다 꺼내야 다음 프레임의 구간이 이 프레임을 물지 않는다
-        if ( _wallProfile.isAmongSlowestFrames( frameTime ) )
+        // 프레임마다 꺼내야 다음 프레임의 구간이 이 프레임을 물지 않는다. 글은 남길 프레임일 때만 복사한다(프레임마다 할당하지 않게).
+        const bool       bSlow  = _wallProfile.isAmongSlowestFrames( frameTime );
+        AutomationLogGap logGap = _evaluator.takeLongestLogGap( bSlow );
+        if ( bSlow )
             _wallProfile.recordSlowFrame( AutomationSlowFrame{ kind, _run._currentStepKind, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
         _run._lastFrameEnd = now;
     }
@@ -760,8 +771,8 @@ namespace sw
             finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
-        // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다.
-        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.hasDrawnResultReaderFrom( _run._nextStepIndex );
+        // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다. 이 함수는 구간의 첫 프레임에 불린다(`onFrameBegin`).
+        const bool   bNeedsDrawnTail = isLoadMeasured() || _scenario.needsDrawnAdvanceTail( _run._frameIndex, policy->_advanceDrawnFrames );
         const uint32 drawnFrameCount = bNeedsDrawnTail ? policy->_advanceDrawnFrames : 0;
         if ( frameCount <= drawnFrameCount )
             return; // 모두 그린다
@@ -1119,11 +1130,11 @@ namespace sw
             }
         }
         const expected<void> scenarioChecked = AutomationStepValidation::validateDesktopSteps( _scenario )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateScreenshotFiles( _scenario ); } )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateStepPhaseOrder( _scenario ); } )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateComparedScreenshotStability( _scenario ); } );
         if ( scenarioChecked.has_value() == false )
             return unexpected( toString( scenarioChecked.error() ) );
@@ -1243,7 +1254,12 @@ namespace sw
     {
         // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
-        const AutomationWaitUntilParams&                params   = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
+        const AutomationWaitUntilParams& params = AutomationHeldProperties<AutomationWaitUntilParams>::read( *this, step );
+        // 정착 감시 값(`Assets.Pending`)을 기다리는 대기는 값을 읽기 전에 등장 디더를 끝낸다(`finishAppearDither`). 부하 측정은 실제 게임의 프레임을 재므로 디더도 그대로 흘린다.
+        const AutomationWatchRegistration* const pWatch          = AutomationWatchRegistry::find( params._watch );
+        const bool                               bWaitsForAssets = pWatch != nullptr && pWatch->_bRenderStableOrder;
+        if ( bWaitsForAssets && isLoadMeasured() == false )
+            finishAppearDither();
         bool                                            bMatched = false;
         string                                          message;
         const bool                                      bHasValue      = _evaluator.compareWatch( *this, params, AutomationWatchText::Skip, bMatched, message );
@@ -1266,7 +1282,7 @@ namespace sw
         const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
         const string_view watchName      = params._watch;
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(그리지 않는 대기의 첫 프레임에 한 번, 시한에 닿았을 때 두 번).
-        const auto readValueText = [&]()
+        const auto readValueText = [&]
         {
             AutomationWatchValue value{};
             string               reason;

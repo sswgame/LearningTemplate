@@ -23,8 +23,9 @@ namespace sw
     {
         struct InventoryInternal
         {
-            static constexpr uint32 kValueStateMinBytes  = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
-            static constexpr uint32 kOptionStateMinBytes = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
+            static constexpr uint32 kValueStateMinBytes    = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
+            static constexpr uint32 kOptionStateMinBytes   = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
+            static constexpr uint32 kSocketedStateMinBytes = 8;  ///< 끼운 것 하나 — 이름(4) + 품질(4)
         };
     } // namespace
 
@@ -168,9 +169,10 @@ namespace sw
         return MathUtil::clamp( static_cast<int32>( ( room + MathUtil::kLooseEpsilon ) / weight ), 0, count );
     }
 
-    int32 Inventory::addItem( const hashed_string& itemID, int32 count )
+    int32 Inventory::addItem( const hashed_string& itemID, int32 count, int32 quality )
     {
-        if ( itemID.empty() || count <= 0 )
+        const bool bNothingToAdd = itemID.empty() || count <= 0;
+        if ( bNothingToAdd || quality < 0 )
             return 0;
         const ItemDef* pDef     = _pCatalog->find( itemID );
         const int32    maxStack = pDef != nullptr ? pDef->_maxStack : 1;
@@ -180,7 +182,7 @@ namespace sw
         {
             if ( left <= 0 )
                 break;
-            const bool bSkipStack = slot.isEmpty() || slot._itemID != itemID || slot._count >= maxStack || slot.hasInstanceState();
+            const bool bSkipStack = slot.isEmpty() || slot._count >= maxStack || slot.isStackOf( itemID, quality ) == false;
             if ( bSkipStack )
                 continue;
             const int32 moved = MathUtil::min( left, maxStack - slot._count );
@@ -196,6 +198,7 @@ namespace sw
             const int32 moved = MathUtil::min( left, maxStack );
             slot._itemID      = itemID;
             slot._count       = moved;
+            slot._quality     = quality;
             slot._durability  = pDef != nullptr ? pDef->_maxDurability : 0.0f;
             left -= moved;
         }
@@ -204,6 +207,7 @@ namespace sw
             InventorySlot slot{};
             slot._itemID     = itemID;
             slot._count      = MathUtil::min( left, MathUtil::max( 1, maxStack ) );
+            slot._quality    = quality;
             slot._durability = pDef != nullptr ? pDef->_maxDurability : 0.0f;
             left -= slot._count;
             _listSlot.push_back( std::move( slot ) );
@@ -222,9 +226,9 @@ namespace sw
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
         {
-            if ( hasRoomFor( stack._itemID, stack._count ) == false )
+            if ( hasRoomFor( stack._itemID, stack._count, stack._quality ) == false )
                 return false;
-            return addItem( stack._itemID, stack._count ) == stack._count;
+            return addItem( stack._itemID, stack._count, stack._quality ) == stack._count;
         }
         // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯에만 넣는다(같은 id 의 다른 칸과 겹치지 않는다). 모두 들어갈 때만 넣는다.
         const int32 maxStack    = MathUtil::max( 1, pDef != nullptr ? pDef->_maxStack : 1 );
@@ -282,8 +286,11 @@ namespace sw
 
     bool Inventory::consumeItem( const hashed_string& itemID, int32 count )
     {
-        vector<InventorySlot> listTaken;
-        return takeItem( itemID, count, listTaken );
+        if ( count <= 0 )
+            return true;
+        return takeMatching(
+            count, [&itemID]( const InventorySlot& slot )
+        { return slot.isLocalItem( itemID ); }, nullptr, TakeOrder::LowestQualityFirst );
     }
 
     bool Inventory::takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken )
@@ -292,7 +299,7 @@ namespace sw
             return true;
         return takeMatching(
             count, [&itemID]( const InventorySlot& slot )
-        { return slot._itemID == itemID && slot.isServerItem() == false; }, &outListTaken );
+        { return slot.isLocalItem( itemID ); }, &outListTaken, TakeOrder::BackFirst );
     }
 
     bool Inventory::removeStack( const InventorySlot& stack )
@@ -304,7 +311,12 @@ namespace sw
         const ItemDef* pDef          = _pCatalog->find( stack._itemID );
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
-            return consumeItem( stack._itemID, stack._count );
+        {
+            // 겹침 키가 같은 칸(`isStackOf` — 같은 품질, 개체 상태 없음)에서만 뺀다. 다른 품질을 빼면 되돌린 뒤 품질이 바뀌고, 개체 상태가 있는 칸을 빼면 그 상태가 사라진다
+            return takeMatching(
+                stack._count, [&stack]( const InventorySlot& slot )
+            { return slot.isStackOf( stack._itemID, stack._quality ); }, nullptr, TakeOrder::BackFirst );
+        }
         // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
         InventorySlot wanted = stack;
         if ( bNoDurability == false && stack._durability <= 0.0f )
@@ -314,11 +326,11 @@ namespace sw
         {
             wanted._count = slot._count; // 수는 견주지 않는다
             return slot.isSameContent( wanted );
-        }, nullptr );
+        }, nullptr, TakeOrder::BackFirst );
     }
 
     template <typename TMatch>
-    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken )
+    bool Inventory::takeMatching( int32 count, const TMatch& matches, vector<InventorySlot>* pOutListTaken, TakeOrder order )
     {
         int32 found = 0;
         for ( const InventorySlot& slot : _listSlot )
@@ -329,22 +341,33 @@ namespace sw
         if ( found < count )
             return false;
         int32 left = count;
-        for ( size_t index = _listSlot.size(); index > 0 && left > 0; --index )
+        while ( left > 0 )
         {
-            InventorySlot& slot = _listSlot[index - 1];
-            if ( slot.isEmpty() || matches( slot ) == false )
-                continue;
-            const int32 moved = MathUtil::min( left, slot._count );
+            // 뒤쪽 칸부터 훑어 덜어 낼 칸 하나를 고른다. 낮은 품질 먼저면 더 낮은 품질의 칸이 나올 때만 바꾸므로 같은 품질은 뒤쪽 칸이 먼저다.
+            InventorySlot* pSource = nullptr;
+            for ( size_t index = _listSlot.size(); index > 0; --index )
+            {
+                InventorySlot& slot = _listSlot[index - 1];
+                if ( slot.isEmpty() || matches( slot ) == false )
+                    continue;
+                if ( pSource == nullptr || slot._quality < pSource->_quality )
+                    pSource = &slot;
+                if ( order == TakeOrder::BackFirst )
+                    break;
+            }
+            if ( pSource == nullptr ) // 위에서 수를 셌으니 맞는 칸이 남아 있다 — 조건이 칸을 훑는 사이 바뀌는 결함만 여기 온다
+                break;
+            const int32 moved = MathUtil::min( left, pSource->_count );
             if ( pOutListTaken != nullptr )
             {
-                InventorySlot piece = slot;
+                InventorySlot piece = *pSource;
                 piece._count        = moved;
                 pOutListTaken->push_back( std::move( piece ) );
             }
-            slot._count -= moved;
+            pSource->_count -= moved;
             left -= moved;
-            if ( slot.isEmpty() )
-                slot = InventorySlot{};
+            if ( pSource->isEmpty() )
+                *pSource = InventorySlot{};
         }
         ++_revision;
         return true;
@@ -374,7 +397,7 @@ namespace sw
         if ( source.isEmpty() )
             return false;
         const int32 maxStack         = _pCatalog->getMaxStack( source._itemID );
-        const bool  bStackIntoTarget = target.isEmpty() == false && target._itemID == source._itemID && maxStack > 1 && source.hasInstanceState() == false && target.hasInstanceState() == false;
+        const bool  bStackIntoTarget = target.isEmpty() == false && maxStack > 1 && target.canStackWith( source );
         if ( bStackIntoTarget )
         {
             const int32 moved = MathUtil::min( source._count, maxStack - target._count );
@@ -431,8 +454,8 @@ namespace sw
             int32       left     = slot._count;
             for ( InventorySlot& merged : listStack )
             {
-                const bool bMergeIntoStack =
-                    left > 0 && maxStack > 1 && merged._itemID == slot._itemID && merged._count < maxStack && slot.hasInstanceState() == false && merged.hasInstanceState() == false;
+                const bool bHasRoom        = left > 0 && maxStack > 1 && merged._count < maxStack;
+                const bool bMergeIntoStack = bHasRoom && merged.canStackWith( slot );
                 if ( bMergeIntoStack )
                 {
                     const int32 moved = MathUtil::min( left, maxStack - merged._count );
@@ -520,16 +543,23 @@ namespace sw
 
     bool Inventory::consumeForAction( const hashed_string& itemID, const Delegate<bool()>& action )
     {
-        vector<InventorySlot> listTaken;
-        if ( takeItem( itemID, 1, listTaken ) == false )
+        const optional<int32> sourceSlot = findLastSlot( itemID );
+        if ( sourceSlot.has_value() == false )
             return false;
+        const InventorySlot taken = takeFromSlot( *sourceSlot, 1 );
         if ( action() )
             return true;
-        for ( const InventorySlot& taken : listTaken )
-        {
-            if ( addStack( taken ) == false ) // 방금 뺀 자리라 들어가야 한다
-                SW_LOG_ERROR_ID( "Inventory.RefundFailed", "Item '%#' could not be returned after the action failed", itemID.c_str() );
-        }
+        // 뺀 칸에 되돌린다. 그 칸에 남은 것이 같은 묶음이면 하나를 더하고, 비었으면 조각을 둔다. 동작이 그사이 그 칸을 다른 것으로 채웠을 때만 넣기 규칙으로 돌린다.
+        InventorySlot* const pSource = VectorUtil::isValidIndex( _listSlot, *sourceSlot ) ? &_listSlot[static_cast<size_t>( *sourceSlot )] : nullptr;
+        InventorySlot        rest    = taken;
+        rest._count                  = pSource != nullptr ? pSource->_count : 0;
+        if ( pSource != nullptr && pSource->isEmpty() )
+            *pSource = taken;
+        else if ( pSource != nullptr && pSource->isSameContent( rest ) )
+            ++pSource->_count;
+        else if ( addStack( taken ) == false )
+            SW_LOG_ERROR_ID( "Inventory.RefundFailed", "Item '%#' could not be returned after the action failed", itemID.c_str() );
+        ++_revision;
         return false;
     }
 
@@ -560,7 +590,7 @@ namespace sw
         int32 count = 0;
         for ( const InventorySlot& slot : _listSlot )
         {
-            const bool bUsable = slot.isEmpty() == false && slot._itemID == itemID && slot.isServerItem() == false;
+            const bool bUsable = slot.isEmpty() == false && slot.isLocalItem( itemID );
             count += bUsable ? slot._count : 0;
         }
         return count;
@@ -576,7 +606,7 @@ namespace sw
         return true;
     }
 
-    bool Inventory::hasRoomFor( const hashed_string& itemID, int32 count ) const
+    bool Inventory::hasRoomFor( const hashed_string& itemID, int32 count, int32 quality ) const
     {
         if ( computeWeightRoom( itemID, count ) < count )
             return false;
@@ -588,7 +618,7 @@ namespace sw
         {
             if ( slot.isEmpty() )
                 room += maxStack;
-            else if ( slot._itemID == itemID && slot.hasInstanceState() == false ) // `addItem` 이 쌓는 칸만 센다
+            else if ( slot.isStackOf( itemID, quality ) ) // `addItem` 이 쌓는 칸만 센다
                 room += MathUtil::max( 0, maxStack - slot._count );
             if ( room >= count )
                 return true;
@@ -604,6 +634,31 @@ namespace sw
                 return static_cast<int32>( index );
         }
         return nullopt;
+    }
+
+    optional<int32> Inventory::findLastSlot( const hashed_string& itemID ) const
+    {
+        for ( size_t index = _listSlot.size(); index > 0; --index )
+        {
+            if ( _listSlot[index - 1].isEmpty() == false && _listSlot[index - 1].isLocalItem( itemID ) )
+                return static_cast<int32>( index - 1 );
+        }
+        return nullopt;
+    }
+
+    optional<int32> Inventory::findBestSlot( const hashed_string& itemID ) const
+    {
+        optional<int32> best;
+        for ( size_t index = _listSlot.size(); index > 0; --index )
+        {
+            const InventorySlot& slot    = _listSlot[index - 1];
+            const bool           bWanted = slot.isEmpty() == false && slot.isLocalItem( itemID );
+            // 뒤쪽 칸부터 훑으며 더 높은 품질일 때만 바꾸므로 같은 품질은 뒤쪽 칸이 남는다
+            const bool bBetter = best.has_value() == false || slot._quality > _listSlot[static_cast<size_t>( *best )]._quality;
+            if ( bWanted && bBetter )
+                best = static_cast<int32>( index - 1 );
+        }
+        return best;
     }
 
     int32 Inventory::countEmptySlots() const
@@ -675,6 +730,7 @@ namespace sw
             slot = InventorySlot{};
         io.value( slot._itemID );
         io.value( slot._count );
+        io.value( slot._quality );
         io.value( slot._durability );
         io.value( slot._damage );
         CustomizationValueSet values        = slot.getCustomization();
@@ -695,7 +751,12 @@ namespace sw
         io.value( slot._enhanceLevel );
         io.value( slot._enhanceFailCount );
         io.value( slot._instanceID );
-        io.list( slot._listSocketed );
+        io.list( slot._listSocketed, InventoryInternal::kSocketedStateMinBytes, [&io]( SocketedItem& socketed )
+        {
+            io.value( socketed._itemID );
+            io.value( socketed._quality );
+            (void)io.validate( 0 <= socketed._quality && ( socketed._quality == 0 || socketed.isEmpty() == false ) ); // 빈 칸에는 품질이 없다
+        } );
         io.list( slot._evolution._listPastForm );
         io.list( slot._listOption, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
         {
@@ -710,6 +771,7 @@ namespace sw
         }
         (void)io.validate( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
         (void)io.validate( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
+        (void)io.validate( 0 <= slot._quality );
     }
 
 } // namespace sw

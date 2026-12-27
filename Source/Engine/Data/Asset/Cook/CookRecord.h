@@ -68,7 +68,7 @@ namespace sw
         Cook,   ///< 쿠킹 출력(`CookCache`)
         Import, ///< 원본 임포트 결과 묶음
         Shader, ///< 셰이더 바이트코드와 컴파일 기록
-        Count
+        Count,
     };
 
     /** @enum DerivedDataAccess @brief DDC 층에 이 머신이 쓸 수 있는지입니다. */

@@ -84,7 +84,8 @@ namespace sw
      *          - 월드 지도: 방 그래프(`AreaGraph`)는 지역에 들어설 때 방문하고, 봉화는 탑(`AdventureWorldMap`)이라 켜면 그 지역의 방이 드러난다. 전투 지역은 사당이라 들어서면 찾고 깨면 증표를 받으며,
      *            증표는 야영지에서 쉴 때 하트 그릇이나 지구력 그릇(증표 보상 바꾸기 명령으로 고른다)으로 바뀐다. 방 그래프와 지도는 판마다 공유 에셋의 사본이라 에셋을 바꾸지 않는다.
      *          - 던전: 전투를 깬 지역에서 쓰기를 누르면 같은 id 의 던전(`AdventureDungeonState`)의 닫힌 상자를 차례로 연다. 지도 상자는 던전 지역의 방을 드러내고 나머지는 보상이 된다.
-     *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다.
+     *            곁에 장치(`<Device>`)가 있으면 상자보다 먼저 그것을 쓴다 — 장치의 도구 플래그(연 상자 · 푼 발판이 켠 것)가 있어야 움직이고, 던전의 회로가 걸음마다 돌아 풀린 장치의 플래그를 켠다(`<Barrier needs>` 가 그 플래그로 열린다).
+     *          - 쓰러지면 전투가 닫히고 일어설 지역의 자리에서 체력을 채워 일어선다. 그 지역의 전투는 깨지 않은 채로 남는다. 쓰러짐 플래그(`_fallFlag`)를 적었으면 쓰러질 때마다 하나 오른다(목표 디렉터가 그 수로 판을 지게 한다).
      *          - 자동 저장 요청은 게임 스레드에서 낸다(틱 뒤 플러시) — 관리자는 게임 스레드 전용이다.
      *          - 불러온 판의 지역이 지금 표에 없으면(확장 팩을 끈 판) 플레이어를 일어설 지역(없으면 시작 지역)으로 옮긴다 — 판은 이어진다.
      *          카메라는 `FollowCameraComponent` 가 `tryGetCameraFocus` 로 따라간다.
@@ -143,7 +144,9 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 쥔 지역 표입니다. 판을 열기 전에는 nullptr 입니다. */
         const AdventureRegionCatalog* findRegions() const { return _pRegions.get(); }
-        const float2&                 getPlayerPosition() const { return _playerPosition; }
+        /** @brief 쥔 던전 표입니다(뷰가 장치의 자리를 그린다). 판을 열기 전에는 nullptr 입니다. */
+        const AdventureDungeonCatalog* findDungeonCatalog() const { return _pDungeonCatalog.get(); }
+        const float2&                  getPlayerPosition() const { return _playerPosition; }
         /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
         const float2&   getCommandMove() const { return _commandMove; }
         FacingDirection getFacing() const { return _facing; }
@@ -310,8 +313,10 @@ namespace sw
         void exchangeOrbsAtCamp();
         /** @brief 전투를 깬 지역이 사당이면 마치고 증표를 받습니다. */
         void completeShrine( const AdventureRegionDef& region );
-        /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 닫힌 상자를 하나 엽니다. */
+        /** @brief 전투를 깬(또는 전투 없는) 지역에서 같은 id 의 던전의 곁 장치를 쓰거나, 곁에 장치가 없으면 닫힌 상자를 하나 엽니다. */
         void searchRuins( const AdventureRegionDef& region, GameStateComponent& state );
+        /** @brief 던전의 장치 회로를 시간만큼 돌리고(풀린 장치의 플래그가 켜진다) 알림을 비웁니다. */
+        void updateDungeonState( GameSeconds frameTime, GameStateComponent& state );
         /** @brief 쌓인 퀘스트 알림을 보상으로 바꿉니다. */
         void applyQuestEvents( QuestLog& questLog, WalletComponent& wallet );
         /** @brief 쓰러졌습니다. 전투를 닫고 일어설 지역의 자리에서 일어섭니다. */
@@ -334,6 +339,8 @@ namespace sw
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
         AdventureVitalsRules _vitalsSettings{};
+        PROPERTY( Category = "Player", DisplayName = "Fall Flag", Tooltip = "Flag that goes up by one each time the player falls; empty counts nothing (a Match Goal Game Mode can lose on it)" )
+        FlagName _fallFlag{};
         PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (*.cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
         hashed_string _guardEffect{};
         PROPERTY( Required, Category = "Elements", DisplayName = "Grass Min", Tooltip = "Plane corner (x, z) of the grass patch a spark sets on fire", Units = m )
@@ -426,6 +433,8 @@ namespace sw
         vector<QuestEvent> _listQuestEvent; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( Transient )
         vector<AdventureElementEvent> _listElementEvent;
+        PROPERTY( Transient )
+        vector<AdventureDungeonEvent> _listDungeonEvent;
         PROPERTY( Transient )
         vector<WalletEvent> _listWalletEvent;
         PROPERTY( Transient )

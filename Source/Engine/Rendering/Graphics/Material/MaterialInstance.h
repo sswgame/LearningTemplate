@@ -164,10 +164,10 @@ namespace sw
         ENUM()
         enum class ValueKind : uint8
         {
-            Text,       ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
-            Scalar,     ///< `setScalarParameter`
-            Vector,     ///< `setVectorParameter`
-            LinearColor ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
+            Text,        ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
+            Scalar,      ///< `setScalarParameter`
+            Vector,      ///< `setVectorParameter`
+            LinearColor, ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
         };
 
         /**

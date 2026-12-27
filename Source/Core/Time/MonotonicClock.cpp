@@ -43,7 +43,7 @@ namespace sw
     int64 MonotonicClock::getCountsPerSecond() noexcept
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        static const int64 s_countsPerSecond = []()
+        static const int64 s_countsPerSecond = []
         {
             LARGE_INTEGER frequency{};
             QueryPerformanceFrequency( &frequency );

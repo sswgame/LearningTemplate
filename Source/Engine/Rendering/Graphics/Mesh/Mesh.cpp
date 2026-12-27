@@ -46,6 +46,7 @@ namespace sw
             using ValueType                                  = Mesh;
             static constexpr const utf8*      kAssetKindName = "RigidSkinMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+            static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
         };
     } // namespace
 
@@ -1299,7 +1300,7 @@ namespace sw
     {
         for ( uint32 element = 0; element < 16; ++element )
         {
-            if ( MathUtil::abs( ( &_listInverseBind[boneIndex]._11 )[element] - ( &other._listInverseBind[boneIndex]._11 )[element] ) > MathUtil::kCoarseEpsilon )
+            if ( MathUtil::abs( _listInverseBind[boneIndex].data()[element] - other._listInverseBind[boneIndex].data()[element] ) > MathUtil::kCoarseEpsilon )
                 return false;
         }
         return true;

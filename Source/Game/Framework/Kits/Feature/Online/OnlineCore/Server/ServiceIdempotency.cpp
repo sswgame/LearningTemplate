@@ -28,7 +28,7 @@ namespace sw
             static constexpr size_t kHashSize   = sizeof( uint64 );
             static constexpr size_t kTimeSize   = sizeof( int64 );
             static constexpr size_t kHeaderSize = kHashSize + kTimeSize;
-            static constexpr int32  kErasePage  = ServiceTransaction::kMaxWriteCount / 2; ///< 기록 하나에 지우기 둘(기록 · 색인 줄)
+            static constexpr int32  kRemovePage = ServiceTransaction::kMaxWriteCount / 2; ///< 기록 하나에 지우기 둘(기록 · 색인 줄)
 
             static ServiceIdempotencyKey makeKey( const ServiceIdempotentRequest& request )
             {
@@ -93,7 +93,7 @@ namespace sw
         {
             vector<ServiceRecord>    listRecord;
             const ServiceStoreResult listed =
-                ServiceRecordReader::readPage( connection, getTable(), prefix, "", ServiceIdempotencyInternal::kErasePage, SortOrder::Ascending, listRecord )._result;
+                ServiceRecordReader::readPage( connection, getTable(), prefix, "", ServiceIdempotencyInternal::kRemovePage, SortOrder::Ascending, listRecord )._result;
             if ( listed != ServiceStoreResult::Ok || listRecord.empty() )
                 return listed;
             ServiceTransaction transaction;

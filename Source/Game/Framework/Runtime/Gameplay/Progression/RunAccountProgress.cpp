@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
@@ -73,25 +74,25 @@ namespace sw
                Internal::isAllowedBuild( catalog, _bondBuild, RunUpgradeKind::Keepsake );
     }
 
-    bool RunAccountProgress::load( const RunUpgradeCatalog& catalog, string_view fileName )
+    bool RunAccountProgress::load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode )
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return true;
         RunAccountProgress read = *this;
-        if ( pStats->readProgress( fileName, read ) && read.isAllowed( catalog ) )
+        if ( pStats->readProgress( gameMode, read ) && read.isAllowed( catalog ) )
         {
             *this = std::move( read );
             return true;
         }
-        SW_LOG_ERROR_ID( "RunAccountProgress.Refused", "Run progress '%#' does not fit the upgrade catalog - this run starts empty and the file is left as it is", string( fileName ).c_str() );
+        SW_LOG_ERROR_ID( "RunAccountProgress.Refused", "Run progress '%#' does not fit the upgrade catalog - this run starts empty and the file is left as it is", string( gameMode.getProgressFile() ).c_str() );
         return false;
     }
 
-    void RunAccountProgress::save( string_view fileName ) const
+    void RunAccountProgress::save( const GameModeComponent& gameMode ) const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats == nullptr || pStats->writeProgress( fileName, *this ) == false )
-            SW_LOG_WARNING_ID( "RunAccountProgress.NotSaved", "Run progress '%#' could not be saved - it is lost when this game ends", string( fileName ).c_str() );
+        if ( pStats == nullptr || pStats->writeProgress( gameMode, *this ) == false )
+            SW_LOG_WARNING_ID( "RunAccountProgress.NotSaved", "Run progress '%#' could not be saved - it is lost when this game ends", string( gameMode.getProgressFile() ).c_str() );
     }
 } // namespace sw

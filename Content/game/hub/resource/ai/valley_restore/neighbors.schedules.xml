@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 골짜기 복구 이웃 셋의 하루 — ScheduleCatalog 가 읽는다. 시각은 H:MM, 자리는 월드 x y z(지면 XZ), speed 는 게임 1 분에 걷는 거리.
+     축제(Event)는 그날 그 시간만 덮는다: 새순 품평회 날(봄 6 일) 9 시부터 14 시까지 셋이 모두 품평회 마당(fair_green — 지점 sprout_fair 곁)에 모인다.
+     품평회의 심사 규칙은 definitions/valley_restore/valley_restore.farmlife.xml 의 <Fair> 이고 날 · 시간을 여기와 같게 둔다. -->
+<Schedules>
+  <Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun" seasons="Spring,Summer,Fall,Winter" weathers="sunny,rain"/>
+
+  <Place id="supply_shed" area="hamlet" position="24 0 6" radius="1"/>
+  <Place id="forge" area="hamlet" position="30 0 12" radius="1"/>
+  <Place id="timber_yard" area="hamlet" position="28 0 20" radius="2"/>
+  <Place id="fair_green" area="hamlet" position="18.5 0 12" radius="3"/>
+  <Place id="maren_house" area="hamlet" position="22 0 2"/>
+  <Place id="odo_house" area="hamlet" position="32 0 8"/>
+  <Place id="tilde_house" area="hamlet" position="30 0 24"/>
+  <!-- 밭 어귀 — 농부가 걸어서 닿는 곳이다(말 걸기 · 선물) -->
+  <Place id="farm_gate" area="hamlet" position="8.5 0 -1.2"/>
+
+  <Interrupt id="Talk" priority="10" timeout="20"/>
+  <Interrupt id="Combat" priority="80"/>
+  <Interrupt id="Alarm" priority="60" timeout="120"/>
+
+  <Archetype id="neighbor">
+    <Routine id="sleep">
+      <Block start="0:00" end="7:00" activity="Sleep"/>
+      <Block start="22:00" end="24:00" activity="Sleep"/>
+    </Routine>
+  </Archetype>
+
+  <NPC id="maren" archetype="neighbor" home="maren_house" speed="12">
+    <Routine id="shed">
+      <Block start="9:00" end="17:00" activity="WorkAt" place="supply_shed"/>
+    </Routine>
+    <!-- 아침마다 밭 어귀에 들른다 -->
+    <Routine id="morning_visit">
+      <Block start="7:00" end="8:00" activity="GoTo" place="farm_gate"/>
+    </Routine>
+  </NPC>
+
+  <NPC id="odo" archetype="neighbor" home="odo_house" speed="10">
+    <Routine id="forge">
+      <Block start="8:00" end="16:00" activity="WorkAt" place="forge"/>
+      <Block start="16:00" end="18:00" activity="Wander" place="fair_green" every="30"/>
+    </Routine>
+  </NPC>
+
+  <NPC id="tilde" archetype="neighbor" home="tilde_house" speed="9">
+    <Routine id="yard">
+      <Block start="8:00" end="15:00" activity="WorkAt" place="timber_yard"/>
+      <Block start="15:00" end="17:00" activity="GoTo" place="farm_gate"/>
+    </Routine>
+  </NPC>
+
+  <Event id="sprout_fair" priority="100" seasons="Spring" daysOfSeason="6" archetypes="neighbor">
+    <Block start="9:00" end="14:00" activity="Attend" place="fair_green"/>
+  </Event>
+</Schedules>

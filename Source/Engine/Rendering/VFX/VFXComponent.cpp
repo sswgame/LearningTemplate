@@ -669,7 +669,7 @@ namespace sw
     {
         // 이 함수를 거는 것은 VFX 컴포넌트 자신뿐이다(`rebuildMeshEmitters`).
         VFXComponent& self         = static_cast<VFXComponent&>( component );
-        const auto    isAnyLoading = [&self]()
+        const auto    isAnyLoading = [&self]
         { return ContainerUtil::containsIf( self._listMeshLoad, []( const MeshHandle& load )
           { return load.isLoading(); } ); };
         if ( isAnyLoading() )

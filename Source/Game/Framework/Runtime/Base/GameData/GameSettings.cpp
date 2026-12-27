@@ -44,7 +44,7 @@ namespace sw
         // 엔진 칸(`<Engine>`)은 `PackEngineSettings` 가, 입력 맵 묶음(`<inputMap>`)은 `InputMapSourceList` 이 같은 파일에서 읽는다(게임 시작 · 쿠킹 · 패널이 같은 길을 쓴다).
         using Element                          = XMLCatalogElement<GameSettings>;
         static constexpr Element kArrElement[] = {
-            Element::of<&GameSettings::readRequiredData>( "RequiredData" ).uncounted(),
+            Element::of<&GameSettings::readRequiredData>( RequiredDataParams::kElementName ).uncounted(),
             Element::known( PackEngineSettings::kElementName ),
             Element::known( InputMapSourceList::kSettingsElement ),
         };

@@ -218,7 +218,7 @@ namespace sw::editor
             return false;
 
         // 끌어 놓은 위치에 그대로 있도록 월드 트랜스폼을 유지한다(유니티 계층 창, 언리얼 아웃라이너와 같다). 로컬을 유지하면 새 부모만큼 튄다.
-        if ( transaction.modify( pChild, undoLabel, [pChild, pNewParent]()
+        if ( transaction.modify( pChild, undoLabel, [pChild, pNewParent]
         { return pChild->attachToParent( pNewParent, AttachRule::KeepWorld ); } ) == false )
             return false;
         select( pChild, SelectionMode::Replace );
@@ -232,7 +232,7 @@ namespace sw::editor
         if ( pObject == nullptr || pObject->getParent() == nullptr )
             return false;
 
-        transaction.modify( pObject, undoLabel, [pObject]()
+        transaction.modify( pObject, undoLabel, [pObject]
         {
             pObject->detachFromParent( AttachRule::KeepWorld );
             return true;
@@ -317,7 +317,7 @@ namespace sw::editor
         if ( pObject == nullptr || StringUtil::isNullOrEmpty( pNewName ) )
             return false;
 
-        transaction.modify( pObject, "Rename GameObject", [pObject, pNewName]()
+        transaction.modify( pObject, "Rename GameObject", [pObject, pNewName]
         {
             pObject->setName( hashed_string( pNewName ) );
             return true;
@@ -337,7 +337,7 @@ namespace sw::editor
             pObject->setActive( bActive ); // 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용)
             return;
         }
-        transaction.modify( pObject, bActive ? "Activate GameObject" : "Deactivate GameObject", [pObject, bActive]()
+        transaction.modify( pObject, bActive ? "Activate GameObject" : "Deactivate GameObject", [pObject, bActive]
         {
             pObject->setActive( bActive );
             return true;
@@ -353,7 +353,7 @@ namespace sw::editor
             return nullptr;
 
         Component* pComp = nullptr;
-        transaction.modify( pObject, "Add Component", [pObject, &typeName, &pComp]()
+        transaction.modify( pObject, "Add Component", [pObject, &typeName, &pComp]
         {
             pComp = pObject->getMutableManager()->addComponentByName( pObject, typeName );
             if ( pComp == nullptr )
@@ -394,7 +394,7 @@ namespace sw::editor
             {
                 if ( pChild == nullptr || &pChild->getOwner() == pObject )
                     continue; // 같은 오브젝트의 컴포넌트는 아래 스냅샷이 담는다
-                transaction.modify( &pChild->getOwner(), "Remove Component", [pChild]()
+                transaction.modify( &pChild->getOwner(), "Remove Component", [pChild]
                 {
                     pChild->detachFromComponent( AttachRule::KeepWorld );
                     return true;
@@ -404,7 +404,7 @@ namespace sw::editor
 
         // 기록을 남긴다. 기록도 dirty 도 없으면 되돌릴 수 없고, 그대로 다른 씬을 열면 묻지도 않고 사라진다. 삭제 대기 컴포넌트는
         // 스냅샷에 들어가지 않으므로 지우기 전과 후의 스냅샷이 다르다. 그래서 되돌리면 그 컴포넌트가 원래 id 로 돌아온다.
-        transaction.modify( pObject, "Remove Component", [pManager, pComp]()
+        transaction.modify( pObject, "Remove Component", [pManager, pComp]
         {
             pManager->destroyComponent( pComp );
             return true;

@@ -64,7 +64,7 @@ namespace sw
         ServerFull,    ///< 서버의 방 수(`TurnRelayDesc::_maxRoomCount`)나 모든 방의 행동 바이트(`_maxTotalActionBytes`)가 상한이다
         HistoryFull,   ///< 방의 행동 기록이 개수(`TurnRelayDesc::_maxActionsPerRoom`)나 바이트(`_maxActionBytesPerRoom`) 상한이다
         RoomClosed,    ///< 판이 끝났거나, 토큰 · 행동이 가리키는 세대의 방이 되돌려졌다
-        CreateDenied   ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnGame::canCreateRoom`)
+        CreateDenied,  ///< 없는 방이고 이 주체는 방을 만들 수 없다(`ITurnGame::canCreateRoom`)
     };
 
     /** @brief 방 입장(클라이언트 → 서버) 본문입니다. 필드 순서가 와이어 형식이다. */
@@ -325,7 +325,7 @@ namespace sw
             ViewChanged,    ///< 클라이언트 쪽 이벤트. 내 자리의 모습(_buffer)이 왔다. _index 는 그 모습이 담은 행동 수
             SeatLeft,       ///< 서버 쪽 이벤트. 연결이 끊겼거나 떠났다
             SeatReturned,   ///< 서버 쪽 이벤트. 끊겼던 연결이 돌아왔다
-            RoomClosed      ///< 방이 되돌려졌다. 클라이언트는 자리 · 토큰 · 모습을 버렸고 다시 들어올 수 있다
+            RoomClosed,     ///< 방이 되돌려졌다. 클라이언트는 자리 · 토큰 · 모습을 버렸고 다시 들어올 수 있다
         };
         // 자리 · 행동 번호는 선 메시지(`NetTurnRelayMessage`)의 칸을 그대로 옮긴다 — 선 형식이라 "없음" 을 optional 이 아닌 이름 단 -1 로 둔다(언리얼 `INDEX_NONE`).
         static constexpr int32 kNoSeat  = constant::invalid_index::kInt32; ///< 자리가 실리지 않는 이벤트(거절 · 거부)

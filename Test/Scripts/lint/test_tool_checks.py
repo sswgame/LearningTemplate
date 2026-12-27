@@ -402,6 +402,8 @@ class ReportTest(unittest.TestCase):
             report_file.unlink()
             self.assertEqual(run("--files", header, "--preset", "No-Such-Preset", "--report", report_file), ExitCode.USAGE_ERROR)   # App 이 없어 계획을 못 쓴다
             self.assertFalse(report_file.exists())
+            self.assertEqual(run("--write-plan", project / "written.json", "--preset", "No-Such-Preset"), ExitCode.USAGE_ERROR)   # 계획만 쓰는 길도 같은 까닭으로 멈춘다
+            self.assertFalse((project / "written.json").exists())
 
 
 class DependencyDumpTest(unittest.TestCase):

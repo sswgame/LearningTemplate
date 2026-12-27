@@ -56,7 +56,7 @@ namespace sw
     {
         NotStarted = 0,
         Playing,
-        Finished ///< 깼거나(Win) 목숨이 다 떨어졌다(Lose)
+        Finished, ///< 깼거나(Win) 목숨이 다 떨어졌다(Lose)
     };
 
     /** @brief 깬 결과입니다. */

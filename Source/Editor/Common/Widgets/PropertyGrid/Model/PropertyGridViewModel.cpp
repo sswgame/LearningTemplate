@@ -285,7 +285,7 @@ namespace sw::editor
             {
                 ReflectCallResult result = ReflectCallResult::NotBound;
                 ReflectedValue    returnValue;
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]()
+                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, label, [&]
                 { result = ReflectionInvoke::callByName( type, pInstance, methodName, listArgument, &returnValue ); } );
                 outResult.record( result, returnValue );
             }
@@ -1369,7 +1369,7 @@ namespace sw::editor
         {
             // 씬 밖 대상(환경설정 · 문서) — 주인 패널이 인스턴스 수명을 든다. 지금 적용하고 그 패널에 알린다.
             // 주인이 쓰기를 감싸면(`_applyEdit`) 그 안에서 쓴다. 쓰고 알리면 주인이 전 값을 잡지 못한다.
-            const auto apply = [this, &request]()
+            const auto apply = [this, &request]
             { return request.applyTo( MutableObjectAddress{ _pInstance }, *_pType, getTypeRegistry() ) == PropertyEditResult::Applied; };
             const RowBinding* pRoot    = _applyEdit.isBound() ? findValueBinding( pBinding->_rootRowID ) : nullptr;
             const bool        bApplied = pRoot != nullptr ? _applyEdit( *pRoot->_pProp, SW_DELEGATE_LAMBDA( Delegate<bool()>, apply ) ) : apply();

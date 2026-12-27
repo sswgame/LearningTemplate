@@ -37,7 +37,7 @@ NOISE = re.compile(rf'{CPP_COMMENT_PATTERN}|{CPP_LITERAL_PATTERN}|^\s*#\s*includ
 USED_NAME = re.compile(r"(?<![\w$])([A-Z]\w+)|(?<![\w$])([a-z]\w*)\s*\(")
 KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch", "static_assert", "decltype", "alignof"})
 DLL_API_RULES = "cmake/Modules/Build/TargetCompileRules.cmake"
-DLL_API_MACRO_LIST = re.compile(r"set\(list_macro ([^)]*)\)")
+DLL_API_MACRO_LIST = re.compile(r"set\(macros_\w+ ([^)]*)\)")
 
 
 def _read_dll_api_macros() -> frozenset[str]:
@@ -183,6 +183,8 @@ class NewKitTest(unittest.TestCase):
         added = add_reference_rows(table, "ZzFishing")
         self.assertIn('<CatalogKey tag="ZzFishingDef" catalog="ZzFishingCatalog" entry="Entry"/>', added)
         self.assertIn('<Field owner="ZzFishingComponent" field="_entry" tag="ZzFishingDef"/>', added)
+        self.assertNotIn('<Cooked root="ZzFishingCatalog"', added)   # 프레임 루트는 선언에서 구워진다 — 표에 다시 적으면 겹친 줄이라 표가 읽히지 않는다
+        self.assertIn('static constexpr const utf8* kXMLRootName = "ZzFishingCatalog";', self._files["ZzFishingCatalog.h"])
         self.assertEqual(add_reference_rows(added, "ZzFishing"), added)
         with self.assertRaises(RuntimeError):
             add_reference_rows("<Other/>", "ZzFishing")

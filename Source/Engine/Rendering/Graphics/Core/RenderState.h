@@ -48,8 +48,8 @@ namespace sw
     ENUM()
     enum class FillMode : uint8
     {
-        Solid,    ///< 일반 채우기
-        Wireframe ///< 와이어프레임
+        Solid,     ///< 일반 채우기
+        Wireframe, ///< 와이어프레임
     };
 
     /**
@@ -62,7 +62,7 @@ namespace sw
         None,  ///< 컬링 없음(양면)
         Front, ///< 전면 컬링
         Back,  ///< 후면 컬링
-        Count  ///< 열거자 수(백엔드 변환 표의 크기)
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**
@@ -324,7 +324,7 @@ namespace sw
     {
         /**
          * @enum Scope
-         * @brief 패스 종류가 머티리얼에게 내주는 칸의 범위입니다(표: `docs/agents/Rendering.md`, 고르는 쪽 `RenderPassTraitFlag::kMaterialFixedState` 등).
+         * @brief 패스 종류가 머티리얼에게 내주는 칸의 범위입니다(표: `docs/agents/Rendering.md`, 고르는 쪽 `RenderPassTraitFlag::MaterialFixedState` 등).
          */
         ENUM()
         enum class Scope : uint8

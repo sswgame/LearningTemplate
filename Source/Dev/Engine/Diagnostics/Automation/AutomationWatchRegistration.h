@@ -121,7 +121,7 @@ namespace sw
     {
         None = 0, ///< 견줄 오브젝트가 없다(아무것도 가리키지 않았다 · 선택이 없다)
         Same,     ///< 기준 오브젝트다
-        Other     ///< 다른 오브젝트다
+        Other,    ///< 다른 오브젝트다
     };
 
     /** @struct AutomationWatchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. 세 함수 중 하나만 있습니다. */
@@ -143,7 +143,7 @@ namespace sw
         AutomationReadSource         _source;
         AutomationBoundWatchFunction _pBoundFunction{ nullptr }; ///< 항목 자신을 받는 감시 값(실행 중에 지은 항목)
         const void*                  _pContext{ nullptr };       ///< `_pBoundFunction` 이 읽는 문맥(지은 쪽이 소유한다)
-        /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 센다
+        /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 세고, 실행기는 그 대기에서 등장 디더를 끝낸다(`AutomationRunner::finishAppearDither`)
         bool _bRenderStableOrder{ false };
 
         static constexpr const utf8* kEntryKind = "Automation watch";
@@ -215,7 +215,7 @@ namespace sw
 /**
  * @brief 감시 값을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자, @p pName 은 시나리오가 쓰는 이름입니다.
  * @details 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에 둔다. 배포 구성은 EngineDev 를 짓지 않아 이 헤더를 include 하는 TU 가 컴파일되지 않는다.
- *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_scenarios.py` 가 등록 줄의 글자를 읽는다.
+ *          @p pName 은 글자 리터럴만 받는다(`"" pName` — 감시 매크로 넷이 같다). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_tests.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` · `HostFrame` · `Render` 낱말이다(`AutomationReadSource` —감시 매크로 모두의 마지막 인자).
  */
 #define SW_AUTOMATION_WATCH( id, pName, pTooltip, pFunction, source )                                                  \

@@ -66,7 +66,7 @@ namespace sw
         [[nodiscard]] virtual bool initializeNanCheck( IRHIDevice* pDevice ) = 0;
         /** @brief NaN 감시가 켜져 카운터가 갖춰졌는가. */
         [[nodiscard]] virtual bool isNanCheckActive() const = 0;
-        /** @brief 그래프가 끝난 뒤 @p listPass 의 부동소수 컬러 출력(@p pool 의 첨부)을 @p pipeline(`RenderPassKind::NanCheck`)으로 훑고 카운터 되읽기를 요청합니다. 자기 명령 리스트로 낸다. */
+        /** @brief 그래프가 끝난 뒤 @p listPass 의 부동소수 컬러 출력(@p pool 의 첨부)을 @p pipeline(`NanCheck`)으로 훑고 카운터 되읽기를 요청합니다. 자기 명령 리스트로 낸다. */
         virtual void recordNanCheck( IRHIDevice& device, const vector<RenderGraphPassDesc>& listPass, const TransientAttachmentPool& pool, const ComputePipeline& pipeline ) = 0;
         /** @brief 도착한 NaN 카운터 사본을 읽어 늘어난 출력을 로그로 냅니다(프레임 그래프 앞). */
         virtual void pollNanCheck() = 0;

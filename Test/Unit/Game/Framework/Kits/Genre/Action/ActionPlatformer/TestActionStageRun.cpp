@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -34,7 +36,7 @@ namespace
     const sw::hashed_string kGradeS{ "S" };
     const sw::hashed_string kGradeC{ "C" };
 
-    constexpr float32 kStageTolerance = 1.0e-3f;
+    constexpr float32 kStageTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 이번 판의 경과 시간(초)입니다(`_elapsed` 는 `PROPERTY( RuntimeState )` 칸). */
     float32 getElapsed( const sw::ActionStageRun& run ) { return sw::test::ReflectedFieldRead::read<float32>( run, "_elapsed" ); }

@@ -349,7 +349,7 @@ namespace sw
             }
 
             /**
-             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/history_store.py` `read_parent_report`).
+             * @brief 부모 보고를 씁니다. 스크립트는 띄운 실행(백엔드 · 맡은 단계)을 보고 폴더 대신 이것에서 읽는다(`Scripts/verify/verify_record.py` `read_parent_report`).
              * @details 백엔드마다 맡은 단계(`stages[]`: 경로 · 시나리오 이름, 이름을 못 읽었으면 경로)와 띄운 시각을 적어, 보고 없이 죽은 단계도 이름을 갖는다.
              *          자식을 띄우거나 거둘 때마다 다시 쓴다. 이 부모가 바깥 시한에 끊겨도 어느 백엔드가 무엇을 맡았는지 남는다(거두지 않은 자식의 결과는 unfinished).
              */
@@ -688,8 +688,18 @@ namespace sw
             assignParams._splitOffset = static_cast<int32>( ( WallClock::nowUnixMilliseconds().toSeconds() / constant::time::kSecondsPerDay ) % static_cast<int64>( MathUtil::max<size_t>( 1, params._listBackend.size() ) ) );
         if ( params._split != AutomationBackendSplit::None )
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendSplitOffset", "[Scenario] per-backend: split offset %# (rerun the same assignment with -scenario-backend-split-offset=%#)", assignParams._splitOffset, assignParams._splitOffset );
-        const AutomationScenarioTable       scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
-        const vector<string>                listScenario  = assignScenarios( assignParams, scenarioTable );
+        const AutomationScenarioTable scenarioTable = loadScenarios( params._scenarioPath, params._loadRequest );
+        for ( const auto& [path, pScenario] : scenarioTable )
+        {
+            const bool bMeasuresManyScales = pScenario != nullptr && pScenario->getTestParams()._load.has_value() && pScenario->getTestParams()._load->collectRemainingScales( params._loadRequest ).empty() == false;
+            if ( bMeasuresManyScales )
+            {
+                // 자식이 단계를 규모 수만큼 늘리면 부모가 센 단계 번호 · 보고 · 시한과 어긋난다. 재는 실행은 백엔드 하나다.
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.LoadNeedsOneScale", "[Scenario] per-backend: %# 은 규모를 여럿 잰다 - -scenario-scale=<규모> 나 -scenario-load-check 를 준다", path );
+                return AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError );
+            }
+        }
+        const vector<string>                listScenario = assignScenarios( assignParams, scenarioTable );
         vector<unique_ptr<Internal::Child>> listChild;
         for ( const string& backend : params._listBackend )
         {
@@ -775,7 +785,7 @@ namespace sw
             }
             SW_LOG_INFO_ID( "ScenarioPerBackend.PerBackendStartedLog", "[Scenario] per-backend: %# started (log %#)", child._backend.c_str(), child._logPath.c_str() );
             Process* pProcess  = &child._process;
-            child._flushThread = thread( DevToolsThreadAccess::getKey(), "AutomationLogFlush", [pProcess]()
+            child._flushThread = thread( DevToolsThreadAccess::getKey(), "AutomationLogFlush", [pProcess]
             {
                 string line;
                 while ( pProcess->readOutputLine( line ) )

@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -54,7 +55,7 @@ namespace
     constexpr const utf8* kGhostHuntGraphXML = R"(<AreaGraph><Area id="foyer"/><Area id="parlor"/><Area id="hall"/>
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
-    constexpr float32 kGhostTolerance = 1.0e-3f;
+    constexpr float32 kGhostTolerance = MathUtil::kCoarseEpsilon;
 
     // GhostEncounter 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kStrobeChargeField = "_strobeCharge";

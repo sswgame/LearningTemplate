@@ -70,7 +70,7 @@ namespace sw
         UnknownHero,
         NotInSpawn, ///< 이미 영웅이 있고 스폰 구역 밖이다
         RoleFull,
-        HeroTaken
+        HeroTaken,
     };
 
     /** @brief 플레이어 한 명의 자리입니다. */

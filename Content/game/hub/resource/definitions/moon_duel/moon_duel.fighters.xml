@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  달빛 결투 미니게임(maps/moon_duel)의 캐릭터 둘 — 게임 기능 Fighting 이 미니게임 범위에 건다. 프레임 데이터는 definitions/moon_duel/moon_duel.moves.xml.
+  평면 2D 카탈로그(planar)다: 횡이동이 없고 위 방향이 점프(7 뒤 · 8 제자리 · 9 앞)라 sidestep · sidestepDown · jump 를 적지 않는다.
+  버튼 이름 L, M, H, S 가 비트 0 .. 3 이고 입력 액션(FightingViewComponent 의 _listButtonAction)과 같은 순서다: L 약, M 중(하단), H 강, S 실드.
+  둘 다 공중에서 한 번 더 뛰고(airJumps) 앞을 두 번 넣어 공중 대시 한 번(airDash)을 쓴다. 뒤+H 는 투사체(한 발씩), 공중의 L 은 내려찍기다.
+-->
+<FighterCatalog moves="guid:d84a84ac03954b6fbc2a25adf337dae3" buttons="L,M,H,S" planar="true">
+	<Fighter id="selka" name="Selka" health="100" walkSpeed="0.042" jumpFrames="36" jumpHeight="1.1" jumpDistance="1" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="10" airDashDistance="1.4">
+		<Move id="flick" command="L" from="Standing,Crouching"/>
+		<Move id="sweep" command="M" from="Standing,Crouching"/>
+		<Move id="arc" command="H" from="Standing,Crouching"/>
+		<Move id="veil" command="S" from="Standing,Crouching,Airborne" shield="true"/>
+		<Move id="shard" command="b+H" projectileSpeed="0.09" projectileFrames="70"/>
+		<Move id="dive" command="L" from="Airborne"/>
+	</Fighter>
+	<Fighter id="bram" name="Bram" health="130" walkSpeed="0.03" hurtRadius="0.4" pushRadius="0.34" jumpFrames="44" jumpHeight="0.9" jumpDistance="0.8" airJumps="1" airDashes="1" airDash="f,f" airDashFrames="12" airDashDistance="1.1">
+		<Move id="cuff" command="L" from="Standing,Crouching"/>
+		<Move id="stamp" command="M" from="Standing,Crouching"/>
+		<Move id="maul" command="H" from="Standing,Crouching"/>
+		<Move id="bulwark" command="S" from="Standing,Crouching,Airborne" shield="true"/>
+		<Move id="ember" command="b+H" projectileSpeed="0.06" projectileFrames="90"/>
+		<Move id="drop" command="L" from="Airborne"/>
+	</Fighter>
+</FighterCatalog>

@@ -3,7 +3,7 @@
  * @brief 호스트(App · Server)의 개발 계층 창구 `IDevToolsModule` 입니다 — 개발 도구 연결(`DevToolsHostSubsystem` · 프레임 훅 · 개발 콘솔), 모듈 핫 리로드와 그 구성의 동적 적재기 · 에디터 호스트 모듈,
  *        그리고 App 의 개발 전용 몫(자동화 실행기 · 호스트 서비스 뒤 작업 · 기동 측정)을 한 묶음으로 듭니다.
  * @details 구현(`Dev/Tools/Host/DevToolsModule.cpp`)은 DevTools.dll 에만 있고 배포는 DevTools 를 짓지 않는다 — 배포 App 은 에디터 · 자동화 · 개발 콘솔 · 셸 · 기동 측정 코드를 컴파일하지 않는다.
- *          ModuleManager 는 DevTools 를 보지 않으므로(의존은 DevTools → ModuleManager) 호스트(App · Server)가 `if constexpr ( build::kShipping == false )` 한 곳에서 `createDevToolsModule` 로 만들어
+ *          GameHost 는 DevTools 를 보지 않으므로(의존은 DevTools → GameHost) 호스트(App · Server)가 `if constexpr ( build::kShipping == false )` 한 곳에서 `createDevToolsModule` 로 만들어
  *          부팅 열(`HostLaunch::initializeHostScope`)에 넘긴다. 배포에서는 포인터가 비어 있다(`HostLaunch::findDevToolsModule` 가 배포에서 상수 nullptr) — 버려지는 갈래라 배포 링크에 `createDevToolsModule` 의 정의가 없어도 된다.
  *          CMake 는 DevTools 를 링크한 타깃에만 `SW_DEV_TOOLS_API` 를 주므로 배포 호스트는 내보내기 속성 없는 선언을 본다. 언리얼 Launch 모듈이 개발 모듈 호출을 `!UE_BUILD_SHIPPING` 안에 두는 자리다.
  *          빈 구현 파일을 두지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`). 언리얼이 Developer · Editor 모듈을 배포 타깃에 링크하지 않는 것과 같은 자리다.

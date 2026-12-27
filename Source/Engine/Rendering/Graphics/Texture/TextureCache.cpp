@@ -227,7 +227,7 @@ namespace sw
             Uploaded,
             Retry,
             RetryBusy,
-            Dropped
+            Dropped,
         };
 
         /** @brief 구간 갱신 하나를 CPU 원본 또는 GPU 텍스처에 냅니다(`flushRegionUpdates` 의 요청 하나 내기). `Busy` · `Rejected` 규칙은 그 함수 머리 주석에 있다. */
@@ -1294,7 +1294,8 @@ namespace sw
 
     void TextureCache::recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand )
     {
-        ScopedLock<mutex> lock{ _impl->_streamingMutex };
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _impl->_streamingMutex };
         for ( const auto& [cacheKey, demand] : mapDemand )
         {
             if ( demand._screenSize > 0.0f )
@@ -1396,6 +1397,7 @@ namespace sw
         const bool bValidRequest = isCPUTexturePath( relativePath ) && bSizeMatches;
         if ( bValidRequest == false )
             return false;
+        const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 칸과 텍스처 객체는 캐시의 것이다(픽셀 바이트는 부른 쪽이 잡아 넘긴 블록 그대로다)
         const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         if ( _impl->_entryTable.find( key ) != _impl->_entryTable.end() )
@@ -1433,7 +1435,8 @@ namespace sw
             SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceMissing", "Render target '%#' was declared without a colour space", string{ relativePath }.c_str() );
             return;
         }
-        const string key = AssetIndex::toCacheKey( relativePath );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string          key = AssetIndex::toCacheKey( relativePath );
         // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
         const ScopedDeferredLog  deferredLog;
         UniqueLock<shared_mutex> lock{ _owner._impl->_mutex };
@@ -1532,7 +1535,8 @@ namespace sw
         const bool bEmpty = relativePath.empty() || width == 0 || height == 0;
         if ( bEmpty )
             return;
-        Impl::RegionUpdate update;
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 대기 줄은 캐시의 것이다(픽셀 바이트는 부른 쪽이 잡아 넘긴 블록 그대로다)
+        Impl::RegionUpdate    update;
         update._key       = AssetIndex::toCacheKey( relativePath );
         update._x         = x;
         update._y         = y;
@@ -1604,6 +1608,7 @@ namespace sw
     {
         if ( request._albedoTarget.empty() )
             return;
+        const ScopedMemoryTag  memoryScope{ kMemoryTag };
         ScopedLock<mutex>      lock{ _impl->_bakeMutex };
         const optional<size_t> pendingIndex = VectorUtil::findIndexBy<&TextureLayerBakeRequest::_albedoTarget>( _impl->_listPendingBake, request._albedoTarget );
         if ( pendingIndex.has_value() )
@@ -1616,7 +1621,8 @@ namespace sw
     {
         if ( request._albedoTarget.empty() )
             return;
-        ScopedLock<mutex> lock{ _impl->_bakeMutex };
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        ScopedLock<mutex>     lock{ _impl->_bakeMutex };
         // 그 사이 게임 스레드가 같은 결과의 새 요청을 냈으면 미룬 옛 요청은 버린다.
         const bool bNewerPending = VectorUtil::findIndexBy<&TextureLayerBakeRequest::_albedoTarget>( _impl->_listPendingBake, request._albedoTarget ).has_value();
         if ( bNewerPending == false )
@@ -1796,7 +1802,7 @@ namespace sw
     }
 
     TextureLoadOperation::TextureLoadOperation( const CreateKey&, string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
-        : AssetLoadOperation{ TextureCache::kAssetKindName, key, MemoryTag::Texture }
+        : AssetLoadOperation{ TextureCache::kAssetKindName, key, TextureCache::kMemoryTag }
         , _pImage{}
         , _readPath{}
         , _mipLayout{}

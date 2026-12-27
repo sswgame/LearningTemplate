@@ -213,9 +213,7 @@ namespace sw
             {
                 return componentCount <= kMaxRangeComponentCount ? componentCount : 0;
             }
-            case ReflectBuiltinLayout::Number:
-            case ReflectBuiltinLayout::Angle:
-            case ReflectBuiltinLayout::None:
+            default: // 나머지 모양은 성분 범위가 없다(수 칸은 위에서 답했다)
             {
                 break;
             }
@@ -258,9 +256,7 @@ namespace sw
                 }
                 return count;
             }
-            case ReflectBuiltinLayout::Number:
-            case ReflectBuiltinLayout::Angle:
-            case ReflectBuiltinLayout::None:
+            default: // 나머지 모양은 성분 범위가 없다(수 칸은 위에서 답했다)
             {
                 break;
             }

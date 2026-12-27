@@ -273,4 +273,36 @@ SW_TEST_CASE( FightingGameModeTest, SetupRewindReproducesThePicks )
     SW_EXPECT_EQUAL( fighters.findStage( rewound._pickedStage )->_halfSize, match.getSettings()._stageHalfSize );
 }
 
+/** @brief [FightingGameModeTest] 훈련을 켜면 대전이 새로 열려 상대가 걸어오지 않고 가만히 서며, 훈련 깃발은 상태 바이트에 실린다. 대전이 열리기 전에는 받지 않는다 */
+SW_TEST_CASE( FightingGameModeTest, TrainingReopensTheMatchWithAStandingOpponent )
+{
+    FightingDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kFightingDirectorXML ) );
+    SW_EXPECT_FALSE( test._pGameMode->setTraining( true ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getTraining() );
+    SW_REQUIRE_TRUE( test._pGameMode->setTraining( true ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getTraining() );
+    SW_EXPECT_NEAR( 0.0f, test._pGameMode->computeSecondsRemaining(), 1.0e-4f ); // 훈련 대전은 라운드 시간이 없다
+    const float32 distance = test._pGameMode->findDistance().value();
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit; ++frame )
+    {
+        test._manager.update( GameSeconds{ kFightingGameModeFrame } );
+    }
+    SW_EXPECT_NEAR( distance, test._pGameMode->findDistance().value(), 1.0e-4f ); // 컴퓨터 상대라면 닿는 거리까지 걸어온다
+    SW_EXPECT_TRUE( test._pGameMode->isAcceptingInput() );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    SW_REQUIRE_TRUE( test._pGameMode->setTraining( false ) );
+    SW_EXPECT_EQUAL( 0, test._pGameMode->getTraining() );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 1, test._pGameMode->getTraining() );
+    SW_EXPECT_NEAR( 0.0f, test._pGameMode->computeSecondsRemaining(), 1.0e-4f ); // 되살린 대전도 훈련 규칙으로 열렸다
+    test._manager.endPlay();
+}
+
 SW_TEST_FILE_END()

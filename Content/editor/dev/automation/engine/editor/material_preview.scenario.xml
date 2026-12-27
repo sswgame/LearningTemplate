@@ -22,7 +22,6 @@
 	<WaitUntil watch="Editor.MaterialDocumentIsWatchAsset" equals="1" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.MaterialSwitchPending" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewRedMinusBlue" atLeast="40"/>
 	<EditorWaitStable/>
 	<Variable name="gv_editorWatchAsset" value="guid:f4dbd57dd6a079aa89dfc4de0b2f5975"/>
@@ -36,7 +35,6 @@
 	<WaitUntil watch="Editor.MaterialDocumentIsWatchAsset" equals="1" timeoutFrames="600"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.MaterialSwitchPending" equals="0"/>
-	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MaterialPreviewRedMinusBlue" atMost="-40"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PreviewModelIsSphere" equals="1"/>

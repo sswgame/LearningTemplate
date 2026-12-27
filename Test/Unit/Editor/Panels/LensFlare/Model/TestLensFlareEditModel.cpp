@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/LensFlare/Model/LensFlareEditModel.h"
 
@@ -27,7 +29,7 @@ namespace
 
     constexpr const utf8* kTexturePath = "engine/textures/test/checker.dds";
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
     CatalogFieldRow makeRow( const utf8* pName )
     {

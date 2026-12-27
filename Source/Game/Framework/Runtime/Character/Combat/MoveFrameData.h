@@ -38,7 +38,7 @@ namespace sw
         High = 0,
         Mid,
         Low,
-        Throw
+        Throw,
     };
 
     /** @brief 히트박스의 모양입니다. */
@@ -46,7 +46,7 @@ namespace sw
     enum class HitboxShape : uint8
     {
         Box = 0, ///< 중심 (x, y), 크기 (w, h)
-        Capsule  ///< 중심 (x, y), 크기 (w, h) 의 끝이 둥근 상자. 반지름은 min(w, h) / 2 다
+        Capsule, ///< 중심 (x, y), 크기 (w, h) 의 끝이 둥근 상자. 반지름은 min(w, h) / 2 다
     };
 
     /** @brief 프레임 구간 하나의 히트박스입니다. 좌표는 기술을 쓰는 쪽 기준(x 가 앞, y 가 위)이고, 단위는 게임이 정합니다. */
@@ -211,7 +211,7 @@ namespace sw
         Startup,
         Active,
         Recovery,
-        Finished ///< 마지막 프레임이 지났다(다음 기술 · 중립으로)
+        Finished, ///< 마지막 프레임이 지났다(다음 기술 · 중립으로)
     };
 
     /**

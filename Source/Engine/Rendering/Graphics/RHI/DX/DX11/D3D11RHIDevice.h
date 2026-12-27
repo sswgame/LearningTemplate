@@ -203,12 +203,16 @@ namespace sw
          */
         RHICapabilities getCapabilities() const override
         {
-            RHICapabilities caps            = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
-            caps._bParallelCommandRecording = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
-            caps._displayOutputSupport      = _swapChain.getDisplayOutputSupport()._mask;
-            caps._displayMaxLuminanceNits   = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
+            RHICapabilities caps              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
+            caps._bParallelCommandRecording   = _bDriverCommandLists != SW_FALSE ? 1u : 0u;
+            caps._bVertexPipelineShaderWrites = supportsFeatureLevel11_1() ? SW_TRUE : SW_FALSE;
+            caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
+            caps._displayMaxLuminanceNits     = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
             return caps;
         }
+
+        /** @brief 장치의 기능 수준이 11_1 이상인지입니다. UAV 를 모든 단계에서 쓰고 그 자리가 8 이 아니라 64 칸이다. */
+        bool supportsFeatureLevel11_1() const { return _device != nullptr && _device->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_1; }
 
         /** @brief DXGI 에 대응이 있는 형식은 FL11 이 샘플링을 보장합니다(ASTC · ETC2 는 대응이 없다). */
         bool supportsTextureFormat( RHIFormat format ) const override { return DXGIFormatRow::toNative( format ) != DXGI_FORMAT_UNKNOWN; }

@@ -61,12 +61,15 @@ namespace sw
         void start( MonotonicNanoseconds now ) { _gapStart = now; }
         /** @brief 종류 id 가 @p logID 인 줄이 @p now 에 왔습니다. */
         void recordLine( const string& logID, MonotonicNanoseconds now );
-        /** @brief 프레임이 @p now 에 끝났습니다. 그 프레임의 가장 긴 구간을 돌려주고 다음 프레임을 새로 잽니다. */
-        [[nodiscard]] AutomationLogGap finishFrame( MonotonicNanoseconds now );
+        /**
+         * @brief 프레임이 @p now 에 끝났습니다. 다음 프레임을 새로 재고, @p bKeep 이면 그 프레임의 가장 긴 구간을 돌려줍니다(아니면 빈 구간).
+         * @details 글 복사(할당)는 @p bKeep 일 때만 한다 — 남길 프레임(`AutomationTimeline::isAmongSlowestFrames`)이 아니면 부르는 쪽이 false 를 준다.
+         */
+        [[nodiscard]] AutomationLogGap finishFrame( MonotonicNanoseconds now, bool bKeep );
 
     private:
         /** @brief 지금 구간을 @p beforeLogID 로 닫고 가장 길면 남깁니다. */
-        void closeGap( const string& beforeLogID, MonotonicNanoseconds now );
+        void closeGap( string_view beforeLogID, MonotonicNanoseconds now );
 
     private:
         AutomationLogGap     _longestGap{};

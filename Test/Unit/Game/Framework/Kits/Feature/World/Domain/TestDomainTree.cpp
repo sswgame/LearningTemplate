@@ -71,7 +71,7 @@ SW_TEST_CASE( DomainTreeTest, HigherPriorityTakesAParticipant )
 
     const uint32 lower = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "lower", DomainMode::InPlace, 0 ), high );
     SW_EXPECT_FALSE( tree.canClaim( lower, victim ) );
-    tree.erase( lower );
+    tree.remove(lower );
 
     const uint32 strong = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "strong", DomainMode::InPlace, 2 ), high );
     SW_REQUIRE_TRUE( tree.canClaim( strong, victim ) );
@@ -173,7 +173,7 @@ SW_TEST_CASE( DomainTreeTest, MembersOfADeeperWorldAreCollectedOnce )
     tree.collectNestedWorldMembers( outer, listNested );
     SW_REQUIRE_TRUE( field != 0 );
     SW_EXPECT_TRUE( listNested.empty() );
-    tree.erase( field );
+    tree.remove(field );
 
     const uint32 inner = DomainTreeFixture::openAndEnter( tree, DomainTreeFixture::makeDef( "inner", DomainMode::NewWorld ), hero );
     tree.claim( inner, rival, float3{ 0.0f, 0.0f, 0.0f }, "Domain_1" );

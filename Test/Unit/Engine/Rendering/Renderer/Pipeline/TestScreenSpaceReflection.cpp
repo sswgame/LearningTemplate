@@ -13,12 +13,12 @@ using namespace sw;
 
 /**
  * @brief [ScreenSpaceReflectionTest] 표 줄 — 장면 색 사본 · 깊이 · G버퍼 노멀을 읽고 장면 색 위에 프리멀티플라이로 블렌드하는 전용 실행이며, 파이프라인 XML 에 쓸 수 있다.
- *        원본을 가리키는 끄기(kBypassesToSource)는 쓰지 않는다 — 출력이 반투명도 그리는 장면 색이다
+ *        원본을 가리키는 끄기(BypassesToSource)는 쓰지 않는다 — 출력이 반투명도 그리는 장면 색이다
  */
 SW_TEST_CASE( ScreenSpaceReflectionTest, PassTypeRowDeclaresBlendedDrawOverSceneColor )
 {
-    const RenderPassKindInfo& info = RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( RenderPassKind::ScreenSpaceReflection ).isPipelinePass() );
+    const RenderPassKindInfo& info = RenderPassKindInfo::find( "ScreenSpaceReflection" );
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ScreenSpaceReflection" ).isPipelinePass() );
     SW_EXPECT_TRUE( info.getBlend() == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.isGenericFullscreen() );
     SW_EXPECT_FALSE( info.shouldBypassToSource() );

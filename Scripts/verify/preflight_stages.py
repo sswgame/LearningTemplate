@@ -13,21 +13,21 @@ from __future__ import annotations
 import inspect
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
-from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, LOAD_LABEL, MEASURE_LABEL_REGEX
-from verify.gpu_scope import GpuPlan
-from verify.history_store import make_ctest_name_regex
-from verify.load_scope import LoadPlan, mark_passed
+from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
+from verify.stage_scope import GpuPlan
+from verify.verify_record import make_ctest_name_regex
+from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
 from verify.verify_record import VERIFY_FOLDER
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
-from common.verify_config import get_machine_slots
-from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
+from common.verify_config import get_machine_slots, read_verify_number
+from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 LOG_FOLDER = VERIFY_FOLDER.as_posix()
@@ -36,6 +36,7 @@ TIDY_SUMMARY = re.compile(r"^\[tidy\] TU \d+, 진단 (\d+)")   # Scripts/lint/to
 LOAD_REPEAT_COUNT = 2                # 시간이 예산 · 증가율을 넘은 부하 항목을 더 돌리는 횟수 — 첫 실행과 합쳐 세 보고의 중앙값을 본다
 LOAD_LABEL_REGEX = f"^{LOAD_LABEL}$"
 LOAD_BUDGET_TAIL_LINES = 30
+MAX_FAILED_LINES = 20                # 다음 실행의 시작에 찍는 주기 검증의 진 줄 수. 나머지는 그 로그에 있다
 
 
 # ------------------------------------------------------------------------------
@@ -169,7 +170,7 @@ class ShippingBuildJob(Job):
     record = "shipping"   # 배포 빌드와 shipping-check 를 한 기록으로 — 기동 확인은 그 빌드 산출물만 띄운다
     # 배포 팩은 호스트 개발 빌드가 굽는다(CookAssets 가 Ninja-Release · Ninja-Release-Server 를 먼저 짓는다 — HostTools.cmake). 같은 폴더를 두 사슬이 동시에 짓지 않게
     # 서버 개발 빌드는 서버 배포와 한 사슬이다. 플레이어 배포의 호스트(Ninja-Release)는 이 갈래보다 먼저 끝나 두 사슬이 겹쳐도 된다.
-    chains = ((SHIPPING_CLIENT_PRESET,), (SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET))
+    chains = ((WINDOWS_SHIPPING_CLIENT_PRESET,), (SERVER.preset, WINDOWS_SHIPPING_SERVER_PRESET))
     provides = (SERVER,)   # cpu 단계의 입력 — build 를 건너뛰면 실행기가 이것만 따로 짓는다
 
     def run(self, shell: StageContext) -> bool:
@@ -324,7 +325,7 @@ class TidyStage(BackgroundStage):
 
 
 class ChangedStage(Stage):
-    """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_scenarios.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
+    """changed · gpu-release 가 마지막으로 통과한 커밋(없으면 origin/main) 뒤에 들어온 · 바뀐 테스트 · 시나리오와 바뀐 에셋 · 감시 값이 닿는 시나리오 표본(affected_tests.py)만 Release 로 먼저. 없는 골든 · 스냅숏만 쓰고(MissingBaseline) 쓴 것이
     있으면 멈춘다. 지면 cpu · gpu-release 를 시작하지 않는다."""
 
     name = CHANGED_STAGE   # 자식(`verify-history changed`)이 실패 요약 · 이어 돌기 기록에 적는 이름과 같은 상수다
@@ -364,7 +365,7 @@ class CpuStage(Stage):
 
 class GpuReleaseStage(Stage):
     """Release ctest(재기만 하는 라벨 load · soak 는 뺀다) — 시나리오 그림 · 골든 · 기록 대조의 정본과 여러 프로세스 네트워크(`Net.*`). 다음 묶음의 shader warm 이 읽을 요청 기록을 남긴다.
-    기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(gpu_scope.py,
+    기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(stage_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     --full 이면 전체를 돈다. 진 ctest 이름을 build/Verify/failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
     진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point)."""
@@ -405,7 +406,7 @@ class GpuReleaseStage(Stage):
 class LoadStage(Stage):
     """부하 측정(ctest 라벨 load, 하나씩 RUN_SERIAL) — 묶음마다 gpu-release 뒤에 돈다. 항목은 값만 기록하고(`profile.report.json` · `loadbot.report.json`), 판정은
     `load-budget check` 가 예산 표(Scripts/verify/LoadBudgets.json)로 한다. 언리얼 Gauntlet 성능 보고의 예산 문턱 · 유니티 Performance Testing 의 기준선과 같은 자리다.
-    규모마다 항목이라 모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(load_scope.py).
+    모두 돌면 시한을 넘을 수 있다. 첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 드는 시나리오만 돌고 나머지는 다음 묶음으로 미룬다(stage_scope.py).
     --full 이면 단계 시한을 몫으로 주어 전부 돈다.
     진 시나리오는 build/Verify/load_groups.json 에 남아 통과할 때까지 맨 앞에서 돌고, 남아 있으면 이 단계가 진다. 함께 돌았지만 예산 판정을 받지 못한 시나리오는 돈 것으로 치지 않는다.
     시간이 예산 · 증가율을 넘은 항목만 두 번 더 돌려 세 보고의 중앙값으로 다시 본다(한 번의 흔들림으로 지지 않게, docs/agents/Testing.md). 할당 수 · 메모리 · 표 결함은
@@ -430,7 +431,16 @@ class LoadStage(Stage):
         started = time.monotonic()
         with slots.hold_all():
             shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
+            self._run_and_check(shell)
+
+    def _run_and_check(self, shell: StageContext) -> None:
+        """`_loadBlocksPush` 가 0 이면 예산 판정이 져도 경고만 남기고 지나간다(사용자 지시 2026-12-27: 리팩토링 뒤 성능 측정 차례까지). 진 묶음은 load_groups.json 에 남는다."""
+        try:
             self._measure(shell)
+        except StageFailedError as error:
+            if read_verify_number("_loadBlocksPush", shell.root) != 0:
+                raise
+            shell.write_line(f"[load] 경고: push 를 막지 않는다(_loadBlocksPush 0) - {error}")
 
     def _plan(self, shell: StageContext) -> LoadPlan:
         try:
@@ -543,6 +553,41 @@ class LinuxStage(Stage):
 
     def make_rerun(self) -> str:
         return "py -3 -m Scripts linux-verify all"
+
+
+class PeriodicStage(BackgroundStage):
+    """주기 검증 — 묶음 끝이 범위로 좁혀 돌지 않는 나머지를 push 를 막지 않고 돈다: 시나리오 전부를 모든 백엔드에서(체인 · 쌍 · 여러 프로세스 항목, 검증 층은 항목의 것 그대로), 사진을 찍는 시나리오 전부의 결정성, 부하 항목 전부와 예산 판정.
+    상용 CI 의 presubmit / nightly 나누기와 같다(언리얼 Horde 의 제출 전 검사와 야간 전체 실행, 크로미움의 CQ 와 CI). 묶음 끝의 changed 가 새 시나리오를 체인의 나누기대로만 도는 것은 이 층이 나머지 백엔드를 덮기 때문이다.
+    WINDOWS_OK 뒤 단계(linux)까지 끝난 뒤 `preflight periodic --sha <sha>` 를 떼어 띄우고 기다리지 않는다. 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않는다. 결과는 제 로그 끝 줄 PERIODIC_RESULT= 와 통과 기록 periodic 에만 남고,
+    다음 실행이 시작에서 그 줄과 진 줄을 찍는다. 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(INTERRUPTED — Bin 의 실행 파일과 GPU 를 내준다). 통과한 항목은 입력의 해시와 함께 남아(`item_inputs.py`) 다시 띄운 실행이
+    잇고, 마지막 주기 통과 뒤 들어온 · 바뀐 시나리오부터 돈다. 부하에서 진 묶음은 묶음 끝의 load 와 같은 기록(build/Verify/load_groups.json)에 남아 다음 load 가 맨 앞에서 다시 잰다. --from cpu 뒤로는 띄우지 않는다(changed 의 입력을 그대로 쓴다)."""
+
+    name = "periodic"
+    time_limit = "_preflightPeriodicSeconds"
+    stop_time_limit = "_preflightPeriodicStopSeconds"
+    last_start = ChangedStage.last_start
+    record = PERIODIC_RECORD
+    # changed 의 나머지 입력(임포트 · 팩 · 셰이더)은 적지 않는다. 이 단계가 골라지는 실행에서는 changed 가 돌아 마련했거나 그 통과 기록이 이 커밋을 덮는다(그 뒤 바뀐 것이
+    # changed 의 입력이 아니다). 적으면 기록으로 건너뛴 build 가 이 단계만을 위해 그것들을 다시 마련해 묶음 끝이 길어진다.
+    inputs = (RELEASE,)
+    title = "시나리오 전부 × 모든 백엔드 · 결정성 전부 · 부하 전부"
+    result_prefix = "PERIODIC_RESULT="
+    log = f"{LOG_FOLDER}/periodic.log"
+    lock = f"{LOG_FOLDER}/periodic.lock"
+
+    def run_body(self, shell: StageContext) -> tuple[int, str]:
+        command = [*SCRIPTS, "verify-history", "changed", "--preset", RELEASE.preset, "--base", shell.find_scope_base(self.record), "--every-scenario"]
+        list_failed = [] if shell.run(command, self.log) == 0 else [f"시나리오({self.log} · 다시: {' '.join(command)})"]
+        if not shell.is_interrupted:   # 부하는 측정이라 물러나는 중에 띄우지 않는다
+            shell.options = replace(shell.options, full=True)   # 첫 측정 몫으로 미루지 않고 부하 항목 전부
+            try:
+                LoadStage().run(shell)
+            except StageFailedError as failed:
+                list_failed.append(f"부하({failed})")
+        return (1 if list_failed else 0), " · ".join(list_failed) or "진 것 없음"
+
+    def list_failed_lines(self, root: Path) -> list[str]:
+        return [line for line in read_lines(root / self.log) if line.startswith(FAILED_ROW_HEAD)][:MAX_FAILED_LINES]
 
 
 def list_stages() -> list[Stage]:

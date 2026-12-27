@@ -13,6 +13,5 @@
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>
 	<ExpectLog id="SelfTest.RegistrationRan" count="1"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

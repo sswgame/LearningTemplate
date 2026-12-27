@@ -66,7 +66,7 @@ namespace sw
         Buffer,               ///< `RHIBufferHandle`
         Texture,              ///< `RHITextureHandle`
         PipelineState,        ///< `RHIPipelineStateHandle`
-        TransientHeap         ///< `RHITransientHeapHandle`
+        TransientHeap,        ///< `RHITransientHeapHandle`
     };
 
     /**

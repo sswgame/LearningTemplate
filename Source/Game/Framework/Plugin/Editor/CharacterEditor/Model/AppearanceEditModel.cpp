@@ -82,7 +82,7 @@ namespace sw::editor
         const AppearanceSlotRequest* pExisting = AppearanceEditModelInternal::findSlot( _selection, slot );
         if ( pExisting != nullptr && pExisting->_itemID == itemID )
             return false;
-        return commitEdit( "Set Slot Item", [this, &slot, &itemID]()
+        return commitEdit( "Set Slot Item", [this, &slot, &itemID]
         {
             AppearanceEditModelInternal::assignSlotItem( _selection, slot, itemID );
             return true;
@@ -94,7 +94,7 @@ namespace sw::editor
         const optional<size_t> slotIndex = VectorUtil::findIndexBy<&AppearanceSlotRequest::_slot>( _selection._listSlot, slot );
         if ( slotIndex.has_value() == false )
             return false;
-        return commitEdit( "Remove Slot", [this, index = *slotIndex]()
+        return commitEdit( "Remove Slot", [this, index = *slotIndex]
         {
             VectorUtil::removeAt( _selection._listSlot, index );
             return true;
@@ -107,7 +107,7 @@ namespace sw::editor
         const uint8            flag      = bHidden ? SW_TRUE : SW_FALSE;
         if ( pExisting == nullptr || pExisting->_bHiddenByPlayer == flag )
             return false;
-        return commitEdit( "Hide Slot", [pExisting, flag]()
+        return commitEdit( "Hide Slot", [pExisting, flag]
         {
             pExisting->_bHiddenByPlayer = flag;
             return true;
@@ -118,7 +118,7 @@ namespace sw::editor
     {
         if ( layer.empty() )
             return false;
-        return commitEdit( "Add Skin Layer", [this, &layer, &color, opacity]()
+        return commitEdit( "Add Skin Layer", [this, &layer, &color, opacity]
         {
             SkinLayerValue value;
             value._layer   = layer;
@@ -133,7 +133,7 @@ namespace sw::editor
     {
         if ( index >= _selection._listSkinLayer.size() )
             return false;
-        return commitEdit( "Remove Skin Layer", [this, index]()
+        return commitEdit( "Remove Skin Layer", [this, index]
         {
             VectorUtil::removeAt( _selection._listSkinLayer, index );
             return true;
@@ -146,7 +146,7 @@ namespace sw::editor
         const bool  bInRange = index < _selection._listSkinLayer.size() && 0 <= target && target < static_cast<int64>( _selection._listSkinLayer.size() );
         if ( bInRange == false || delta == 0 )
             return false;
-        return commitEdit( "Move Skin Layer", [this, index, target]()
+        return commitEdit( "Move Skin Layer", [this, index, target]
         {
             std::swap( _selection._listSkinLayer[index], _selection._listSkinLayer[static_cast<size_t>( target )] );
             return true;
@@ -157,7 +157,7 @@ namespace sw::editor
     {
         if ( index >= _selection._listSkinLayer.size() || _selection._listSkinLayer[index] == value )
             return false;
-        return commitEdit( "Edit Skin Layer", [this, index, &value]()
+        return commitEdit( "Edit Skin Layer", [this, index, &value]
         {
             _selection._listSkinLayer[index] = value;
             return true;
@@ -169,7 +169,7 @@ namespace sw::editor
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number._x == value )
             return false;
-        return commitEdit( "Set Customization", [this, &parameter, value]()
+        return commitEdit( "Set Customization", [this, &parameter, value]
         {
             _selection._customization.setNumber( parameter, value );
             return true;
@@ -181,7 +181,7 @@ namespace sw::editor
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_number == color )
             return false;
-        return commitEdit( "Set Customization Color", [this, &parameter, &color]()
+        return commitEdit( "Set Customization Color", [this, &parameter, &color]
         {
             _selection._customization.setColor( parameter, color );
             return true;
@@ -220,7 +220,7 @@ namespace sw::editor
         const CustomizationValue* pCurrent = _selection._customization.findValue( parameter );
         if ( pCurrent != nullptr && pCurrent->_option == option )
             return false;
-        return commitEdit( "Set Customization Option", [this, &parameter, &option]()
+        return commitEdit( "Set Customization Option", [this, &parameter, &option]
         {
             _selection._customization.setOption( parameter, option );
             return true;
@@ -231,7 +231,7 @@ namespace sw::editor
     {
         if ( _selection._customization.findValue( parameter ) == nullptr )
             return false;
-        return commitEdit( "Remove Customization", [this, &parameter]()
+        return commitEdit( "Remove Customization", [this, &parameter]
         { return _selection._customization.removeValue( parameter ); } );
     }
 
@@ -239,7 +239,7 @@ namespace sw::editor
     {
         if ( _selection._bodyType == bodyType )
             return false;
-        return commitEdit( "Set Body Type", [this, &bodyType]()
+        return commitEdit( "Set Body Type", [this, &bodyType]
         {
             _selection._bodyType = bodyType;
             return true;
@@ -250,7 +250,7 @@ namespace sw::editor
     {
         if ( _selection._bodyShape == bodyShape )
             return false;
-        return commitEdit( "Set Body Shape", [this, &bodyShape]()
+        return commitEdit( "Set Body Shape", [this, &bodyShape]
         {
             _selection._bodyShape = bodyShape;
             return true;
@@ -261,7 +261,7 @@ namespace sw::editor
     {
         if ( _selection._face == face )
             return false;
-        return commitEdit( "Set Face", [this, &face]()
+        return commitEdit( "Set Face", [this, &face]
         {
             _selection._face = face;
             return true;
@@ -272,7 +272,7 @@ namespace sw::editor
     {
         if ( _selection._basePresetID == basePresetID )
             return false;
-        return commitEdit( "Set Base Preset", [this, &basePresetID]()
+        return commitEdit( "Set Base Preset", [this, &basePresetID]
         {
             _selection._basePresetID = basePresetID;
             return true;
@@ -283,7 +283,7 @@ namespace sw::editor
     {
         if ( _selection._seed == seed )
             return false;
-        return commitEdit( "Set Seed", [this, seed]()
+        return commitEdit( "Set Seed", [this, seed]
         {
             _selection._seed = seed;
             return true;
@@ -329,7 +329,7 @@ namespace sw::editor
         vector<EquipmentSetPieceDef> listPiece;
         database.getSets().computePieces( *pSet, _selection._bodyType, listPiece );
 
-        return commitEdit( "Equip Set", [this, &listPiece]()
+        return commitEdit( "Equip Set", [this, &listPiece]
         {
             bool bChanged = false;
             for ( const EquipmentSetPieceDef& piece : listPiece )

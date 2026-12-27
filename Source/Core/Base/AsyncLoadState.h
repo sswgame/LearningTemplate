@@ -36,8 +36,8 @@ namespace sw
      */
     enum class TaskExecutionThread : uint8
     {
-        Worker = 0,   ///< 워커(태스크 풀이나 그 일의 전용 스레드)에 맡긴다
-        CallingThread ///< 부른 스레드에서 그 자리에서 돌린다
+        Worker = 0,    ///< 워커(태스크 풀이나 그 일의 전용 스레드)에 맡긴다
+        CallingThread, ///< 부른 스레드에서 그 자리에서 돌린다
     };
 
     /**
@@ -47,11 +47,11 @@ namespace sw
      */
     enum class Priority : uint8
     {
-        Lowest, ///< 미리 읽기 · 멀리 있는 스트리밍 소스
-        Low,    ///< 백그라운드 I/O · 에셋 파싱 · 통계
-        Normal, ///< 보통 에셋 로드 · 일반 게임플레이 계산(기본값)
-        High,   ///< 화면에 곧 보일 것 · 프레임에 걸린 렌더링 · 물리
-        Highest ///< 프레임이 기다리는 것 · 가장 급한 스트리밍 소스
+        Lowest,  ///< 미리 읽기 · 멀리 있는 스트리밍 소스
+        Low,     ///< 백그라운드 I/O · 에셋 파싱 · 통계
+        Normal,  ///< 보통 에셋 로드 · 일반 게임플레이 계산(기본값)
+        High,    ///< 화면에 곧 보일 것 · 프레임에 걸린 렌더링 · 물리
+        Highest, ///< 프레임이 기다리는 것 · 가장 급한 스트리밍 소스
     };
 
     /** @brief `Priority` 의 단계 수 · 이름입니다. Core 열거라 리플렉션(`getEnumName`)이 닿지 않아 이름을 여기서 낸다. */

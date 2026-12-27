@@ -33,7 +33,7 @@ namespace sw
         Interact,
         Attack,
         Sabotage,
-        Vote ///< 인자: 대상 자리(`HiddenRolePlayer::kSkip` 은 건너뛰기)
+        Vote, ///< 인자: 대상 자리(`HiddenRolePlayer::kSkip` 은 건너뛰기)
     };
 
     /** @brief 아직 서버에 보내지 않은 명령 하나입니다. */

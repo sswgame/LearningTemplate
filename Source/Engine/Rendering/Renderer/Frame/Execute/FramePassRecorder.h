@@ -36,6 +36,7 @@ namespace sw
     class IRHIPassCommandList;
     class IRHIDevice;
     class RHIUploadPhase;
+    struct FramePassExecuteContext;
     struct FrameRenderState;
     struct RenderFrameSettings;
     struct FrameViewTarget;
@@ -52,8 +53,8 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
-        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
+        /** @brief 실행 원형의 기록 함수입니다(`FramePassExecutorRegistration::Function` 과 같은 형식 — PassExecutorRegistration.h). */
+        using PassExecutor = void ( * )( const FramePassExecuteContext& );
 
         FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager );
         FramePassRecorder( const FramePassRecorder& )            = delete;
@@ -71,13 +72,13 @@ namespace sw
          * @param cmd 프레임 그래프를 기록할 리스트입니다 — 셰이더 메시지 링의 UAV 전이를 그래프 앞에 넣는다.
          */
         void beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table );
-        /** @brief 이번 프레임의 셰이더 메시지 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
+        /** @brief 이번 프레임의 셰이더 메시지 선택(`GPUMessageSelection`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
         void prepareGPUMessageControl( const RHIUploadPhase& phase );
         /**
          * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
-        void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
+        void executePass( hashed_string type, const RenderGraphPassContext& graphContext );
         /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · 뒤 단계가 없는 프레임의 컬링 결과)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
         /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 `requestCullResultReadback` 을 부릅니다. */
@@ -94,7 +95,7 @@ namespace sw
          */
         void registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB );
         /**
-         * @brief 2 단계 가림의 뒤 단계 패스(`RenderPassKind::LateOcclusion` — 깊이 프리패스 뒤)입니다. 그 깊이로 HZB 를 다시 짓고, 앞 단계에서 가려졌던 차례만 다시 컬링해
+         * @brief 2 단계 가림의 뒤 단계 패스(`LateOcclusion` — 깊이 프리패스 뒤)입니다. 그 깊이로 HZB 를 다시 짓고, 앞 단계에서 가려졌던 차례만 다시 컬링해
          *        이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말). 뒤 패스(G버퍼 · 포워드 불투명)가 더한 것까지 그린다.
          * @details 자원은 모두 이 패스가 선언한 것이다(장면 깊이 · 깊이 사본 · HZB · 가림 타일 · 컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시) — 앞 전이는 그래프 레벨 콜백이 내고,
          *          패스 안 왕복(장면 깊이 셰이더 읽기 ↔ 깊이 쓰기, 깊이 사본 UAV, 그리는 쪽 상태로 돌리기)은 `RenderGraphPassContext::transition` 이다. 실행기 멤버를 쓰지 않는다.
@@ -166,15 +167,11 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
-        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
+        /** @brief 종류 @p type 의 실행 원형입니다 — 줄이 적은 이름(`_executor`)을 등록부(`FramePassExecutorRegistration`)에서 찾는다. 프레임 패스 종류가 아니거나 등록되지 않은 이름이면 nullptr 입니다. */
         FUNCTION( DevOnly )
-        static PassExecutor findPassExecutor( RenderPassKind type );
-        /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
-        void recordVFXSimulation( const RenderGraphPassContext& graphContext );
-        /** @brief GPU 입자 정렬을 기록합니다(`VFXGPUSimulation::recordSort`). */
-        void recordVFXParticleSort( const RenderGraphPassContext& graphContext );
-        /** @brief 메시 입자의 인스턴스 쓰기를 기록합니다(`VFXGPUSimulation::recordMeshInstances`). */
-        void recordVFXMeshInstances( const RenderGraphPassContext& graphContext );
+        static PassExecutor findPassExecutor( hashed_string type );
+        /** @brief 이 파일(FramePassRecorder.cpp)에 남은 실행 원형(멤버 함수)의 등록 줄입니다. 안쪽 형식이라 private 멤버 이름을 적는다. 원형을 제 파일로 떼면 줄도 함께 나간다(VFXPassExecutor.cpp). */
+        struct MemberExecutor;
         /** @brief 프레임 패스 `GPUCull` 입니다. 이번 프레임 차례 수로 `dispatchCullAndSort` 를 부른다. */
         void dispatchGPUCull( const RenderGraphPassContext& graphContext );
         /** @brief 장면 복셀 칠하기를 기록합니다. 칠하는 프레임에만 버퍼를 등록했다(`beginFrame`). */

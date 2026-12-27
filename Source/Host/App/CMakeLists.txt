@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file Source/Host/App/CMakeLists.txt
-# @brief 메인 애플리케이션(App) 빌드 스크립트. App · Server 가 같이 쓰는 모듈 호스트는 Source/Host/ModuleManager 다.
+# @brief 메인 애플리케이션(App) 빌드 스크립트. App · Server 가 같이 쓰는 모듈 호스트는 Source/Host/GameHost 다.
 # ==============================================================================
 
 sw_glob_source_tree(list_app_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
@@ -34,12 +34,12 @@ set_target_properties(App PROPERTIES FOLDER "Source/Host/App")
 
 target_link_libraries(${app_code}
 	PRIVATE
-		ModuleManager
+		GameHost
 		Engine
 		sw_global_options
 )
 # 개발 도구(셰이더 · 설정 리로드 · 핫 리로드) — 호스트가 개발 계층(`createDevToolsModule`)을 만들어 부팅 열에 넘긴다. 배포 호스트는 링크하지 않는다.
-# 개발 구성의 ModuleManager 는 공유 라이브러리라 그 안의 테스트 등록(`Test/Unit/Host/ModuleManager`)도 그 DLL 이 들고 온다(통째 링크가 필요 없다).
+# 개발 구성의 GameHost 는 공유 라이브러리라 그 안의 테스트 등록(`Test/Unit/Host/GameHost`)도 그 DLL 이 들고 온다(통째 링크가 필요 없다).
 if(NOT SW_SHIPPING_BUILD)
 	target_link_libraries(${app_code} PRIVATE DevTools)
 endif()

@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeState.h"
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -23,6 +24,7 @@ namespace
             <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
             <Item id="stone" maxStack="99"/><Item id="gem" maxStack="99"/><Item id="jam" maxStack="99"/><Item id="hay" maxStack="99"/>
             <Item id="egg" maxStack="99" tags="Test.Produce.Egg"/><Item id="large_egg" maxStack="99" tags="Test.Produce.Egg" quality="1"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
+            <Item id="plum_sapling" maxStack="9"/><Item id="plum" maxStack="99"/><Item id="plank" maxStack="99"/><Item id="ribbon" maxStack="9"/>
         </ItemCatalog>)";
 
         static constexpr const utf8* kLifeXML = R"(<FarmLifeCatalog>
@@ -36,6 +38,10 @@ namespace
             <Stock item="hay" price="20"/>
             <Food item="jam" stamina="25"/>
             <Family bouquet="bouquet" ring="ring" datingAffinity="10" marriageAffinity="20" childDays="3" spouseWaterCount="2"/>
+            <OrchardTree id="plum" seed="plum_sapling" produce="plum" season="Spring" growthDays="3" maxProduce="2" qualityDays="2" maxQuality="2"/>
+            <Letter id="thanks" flag="farmTestLetter" item="plank" count="3"/>
+            <Letter id="keepsake" flag="farmTestFair" item="plum" quality="2"/>
+            <Fair id="fair" season="Spring" dayOfSeason="13" fromHour="9" toHour="14" minQuality="1" flag="farmTestFair" reward="ribbon"/>
         </FarmLifeCatalog>)";
 
         static constexpr const utf8* kReputationXML = R"(<ReputationCatalog>
@@ -58,7 +64,7 @@ namespace
         FarmLifeStateTestInternal()
             : _bLoaded{ SW_FALSE }
         {
-            (void)test::declareTestFlag( "farmTestBridge" );
+            test::declareTestFlags( { "farmTestBridge", "farmTestLetter", "farmTestFair" } );
             (void)test::declareTestTag( "Test.Produce.Egg" );
             const bool bLoaded = _items.loadFromDetachedText( kItemXML, "FarmLifeTest" ) && _life.loadFromDetachedText( kLifeXML, "FarmLifeTest" ) &&
                        _reputation.loadFromDetachedText( kReputationXML, "FarmLifeTest" ) && _recipes.loadFromDetachedText( kRecipeXML, "FarmLifeTest" );
@@ -267,6 +273,107 @@ SW_TEST_CASE( FarmLifeTest, QualityPicksTheRecipeAndTheGiftPoints )
     SW_EXPECT_EQUAL( bag.getItemCount( product ), 3 );
 }
 
+/** @brief [FarmLifeTest] 품질 1 로 거둔 보통 달걀(칸의 품질)은 큰 달걀처럼 품질 레시피와 태그 취향에 맞는다. 품질 없이 거둔 달걀은 활동 점수만 받는다 */
+SW_TEST_CASE( FarmLifeTest, HarvestQualityOnTheStackPicksTheRecipeAndTheGiftPoints )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 12 );
+    const hashed_string station( "whisk" );
+    const hashed_string egg( "egg" );
+    const hashed_string product( "jam" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( egg, 1 );
+    (void)bag.addItem( egg, 2, 1 ); // 품질 1 로 거둔 둘은 보통 달걀과 다른 칸이다
+    SW_REQUIRE_EQUAL( bag.getSlot( 1 )._quality, 1 );
+
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) ); // 먼저 적은 품질 레시피가 품질 1 달걀만 쓴다
+    SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 160, 0 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( product ), 2 );
+
+    // 선물은 가장 좋은 묶음(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
+    SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 2 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 18 );
+    SW_EXPECT_EQUAL( bag.getItemCount( egg ), 0 );
+}
+
+/**
+ * @brief [FarmLifeTest] 결함: 선물이 뒤쪽 칸의 조각을 건네, 앞 칸에 좋은 묶음이 있어도 보통 조각이 나가 태그 취향을 놓쳤다. 가장 좋은 묶음의 하나를 건넨다
+ * @details 변이: `FarmLifeState::give` 가 `Inventory::findLastSlot` 으로 고르면 뒤쪽의 보통 달걀이 나가 호감이 활동 점수(8)에 그친다.
+ */
+SW_TEST_CASE( FarmLifeTest, GiftHandsOverTheBestQualityStack )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 4 );
+    const hashed_string egg( "egg" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( egg, 1, 1 ); // 0 번 칸: 품질 1 달걀
+    (void)bag.addItem( egg, 1 );    // 1 번 칸: 보통 달걀(뒤쪽)
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+}
+
+/**
+ * @brief [FarmLifeTest] 결함: 받지 않은 선물이 꺼낸 칸이 아니라 앞쪽 빈 칸으로 돌아왔다. 받지 않으면 가방이 그대로다
+ * @details 변이: `give` 가 조각을 먼저 꺼내고 `addStack` 으로 돌려놓으면 달걀이 빈 0 번 칸으로 가 1 번 칸 단언이 진다.
+ */
+SW_TEST_CASE( FarmLifeTest, RefusedGiftStaysInItsSlot )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 4 );
+    const hashed_string egg( "egg" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( hashed_string( "berry" ), 1 );   // 0 번 칸
+    (void)bag.addItem( egg, 1, 1 );                     // 1 번 칸: 품질 1 달걀 하나
+    (void)bag.addItem( hashed_string( "sardine" ), 1 ); // 2 번 칸
+    (void)bag.takeFromSlot( 0, 1 );                     // 0 번 칸을 비운다
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, hashed_string( "sardine" ), reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Refused ); // 선물은 하루 한 번이다
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 1 );
+}
+
+/**
+ * @brief [FarmLifeTest] 복구 사업에 내는 재료는 품질이 낮은 묶음부터 나간다 — 품질을 보지 않는 기부가 좋은 묶음을 먼저 쓰지 않는다
+ * @details 변이: `Inventory::consumeItem` 이 뒤쪽 칸부터 빼면 품질 2 약초 둘이 먼저 나가 남은 칸의 품질이 0 이다.
+ */
+SW_TEST_CASE( FarmLifeTest, DonationSpendsThePlainStacksFirst )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    Inventory           bag( data._items, 4 );
+    const hashed_string herb( "herb" );
+    (void)bag.addItem( herb, 2 );    // 0 번 칸: 보통 둘
+    (void)bag.addItem( herb, 2, 2 ); // 1 번 칸: 품질 2 둘
+
+    const FarmProjectDef* pBridge = data._life.findProject( hashed_string( "bridge" ) );
+    SW_REQUIRE_TRUE( pBridge != nullptr );
+    SW_REQUIRE_TRUE( state.donate( *pBridge, bag ) ); // 셋을 낸다: 보통 둘 + 품질 2 하나
+    SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 2 );
+}
+
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
 {
     const FarmLifeStateTestInternal data;
@@ -311,6 +418,112 @@ SW_TEST_CASE( FarmLifeTest, DatingMarriageAndChild )
     SW_EXPECT_EQUAL( state._childCount, 0 );
     state.advanceFamily( family, reputation, 5 );
     SW_EXPECT_EQUAL( state._childCount, 1 );
+}
+
+/** @brief [FarmLifeTest] 과수는 묘목을 심고 다 자란 뒤 제철에만 하루 하나씩 한도까지 열린다. 열매 품질은 다 자란 뒤의 나이로 오르고, 담을 자리가 없으면 열매가 남는다 */
+SW_TEST_CASE( FarmLifeTest, OrchardTreeYieldsInSeasonAndAgesIntoQuality )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    Inventory           bag( data._items, 12 );
+    const hashed_string spot( "orchard" );
+    const hashed_string seed( "plum_sapling" );
+    const hashed_string spring( "Spring" );
+
+    SW_EXPECT_FALSE( state.plantTree( data._life, spot, bag ) ); // 묘목이 없다
+    (void)bag.addItem( seed, 2 );
+    SW_REQUIRE_TRUE( state.plantTree( data._life, spot, bag ) );
+    SW_EXPECT_FALSE( state.plantTree( data._life, spot, bag ) ); // 자리에 나무가 있다
+    SW_EXPECT_EQUAL( bag.getItemCount( seed ), 1 );
+
+    state.advanceTrees( data._life, spring, 2 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 0 ); // 덜 자랐다
+    state.advanceTrees( data._life, hashed_string( "Winter" ), 1 ); // 다 자랐지만 제철이 아니다
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 0 );
+    state.advanceTrees( data._life, spring, 1 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 0 ); // 갓 다 자란 나무의 열매는 보통이다
+
+    state.advanceTrees( data._life, spring, 5 ); // 닷새가 지나도 두 개까지만 달린다
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 2 );
+    Inventory full( data._items, 1 );
+    (void)full.addItem( hashed_string( "plank" ), 1 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, full ), 0 );
+    SW_EXPECT_EQUAL( state.findTree( spot )->_produceCount, 2 );
+    SW_EXPECT_EQUAL( state.harvestTree( data._life, spot, bag ), 2 );
+    SW_EXPECT_EQUAL( bag.getSlot( 2 )._quality, 2 ); // 다 자란 뒤 엿새 — 이틀마다 한 단계, 상한 2. 보통 열매와 다른 칸이다
+    SW_EXPECT_EQUAL( bag.getSlot( 2 )._count, 2 );
+
+    // 한 번에 사흘을 넘긴 새 나무는 다 자란 날 하루치만 열린다
+    const hashed_string second( "orchard_second" );
+    SW_REQUIRE_TRUE( state.plantTree( data._life, second, bag ) );
+    state.advanceTrees( data._life, spring, 3 );
+    SW_EXPECT_EQUAL( state.findTree( second )->_produceCount, 1 );
+}
+
+/** @brief [FarmLifeTest] 편지는 깃발이 서야 오고, 적은 순서로 한 통씩 읽으며 동봉한 것을 그 품질로 받는다. 담을 자리가 없으면 편지가 남고, 읽은 편지는 다시 오지 않는다 */
+SW_TEST_CASE( FarmLifeTest, LettersArriveByFlagAndAreReadOnce )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState state;
+    GameFlags     flags;
+    Inventory     bag( data._items, 12 );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 0 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, bag ).has_value() );
+
+    flags.setFlag( test::declareTestFlag( "farmTestLetter" ) );
+    flags.setFlag( test::declareTestFlag( "farmTestFair" ) );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 2 );
+    Inventory full( data._items, 1 );
+    (void)full.addItem( hashed_string( "herb" ), 1 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, full ).has_value() );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 2 );
+
+    const optional<hashed_string> first = state.readLetter( data._life, flags, bag );
+    SW_REQUIRE_TRUE( first.has_value() );
+    SW_EXPECT_TRUE( *first == hashed_string( "thanks" ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( hashed_string( "plank" ) ), 3 );
+    const optional<hashed_string> second = state.readLetter( data._life, flags, bag );
+    SW_REQUIRE_TRUE( second.has_value() );
+    SW_EXPECT_TRUE( *second == hashed_string( "keepsake" ) );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 2 );
+    SW_EXPECT_FALSE( state.readLetter( data._life, flags, bag ).has_value() );
+    SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 0 );
+}
+
+/** @brief [FarmLifeTest] 품평회는 그 계절 그 날 그 시간에만 받고, 낸 조각의 품질이 모자라면 돌려준다. 붙으면 출품작이 나가고 상품이 들어온다 */
+SW_TEST_CASE( FarmLifeTest, FairJudgesTheBestStackOfTheEntry )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    const FarmFairDef* pFair = data._life.findFair( hashed_string( "fair" ) );
+    SW_REQUIRE_TRUE( pFair != nullptr );
+    Inventory           bag( data._items, 12 );
+    const hashed_string produce( "plum" );
+    const hashed_string ribbon( "ribbon" );
+    const hashed_string spring( "Spring" );
+    (void)bag.addItem( produce, 1, 1 );
+    (void)bag.addItem( produce, 1 ); // 보통 조각이 뒤쪽 칸에 있어도 품질 1 조각을 낸다
+
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 12, 10 ) == FarmFairResult::Closed );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 14 ) == FarmFairResult::Closed );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, hashed_string( "Summer" ), 13, 10 ) == FarmFairResult::Closed );
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 2 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, ribbon, bag, spring, 13, 10 ) == FarmFairResult::Refused ); // 가방에 없다
+
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 10 ) == FarmFairResult::Won );
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 1 );
+    SW_EXPECT_EQUAL( bag.getItemCount( ribbon ), 1 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, spring, 13, 10 ) == FarmFairResult::Refused ); // 남은 것은 보통이다
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 1 );
+
+    // 상품을 담을 자리가 없으면 출품작이 남는다
+    Inventory full( data._items, 1 );
+    (void)full.addItem( produce, 2, 1 );
+    SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, full, spring, 13, 10 ) == FarmFairResult::Refused );
+    SW_EXPECT_EQUAL( full.getItemCount( produce ), 2 );
 }
 
 SW_TEST_FILE_END()

@@ -21,7 +21,7 @@ namespace sw
         Unaware = 0, ///< 모른다(순찰)
         Suspicious,  ///< 무언가를 느꼈다(그쪽을 본다)
         Searching,   ///< 마지막으로 감지한 곳을 뒤진다
-        Alerted      ///< 발각했다
+        Alerted,     ///< 발각했다
     };
 
     /** @brief 들킴 단계의 조절 값입니다. */

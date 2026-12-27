@@ -499,7 +499,7 @@ namespace sw
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, prop, context ) == false )
                         return ReflectVisitFlow::Continue;
 
-                    const ValueAddress propValue{ prop.getRawPointer( pInstance ) };
+                    const ValueAddress propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
                     const bool         bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::kSkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
                     switch ( PropertySerializer::classifyProperty( prop ) )
                     {
@@ -636,7 +636,7 @@ namespace sw
                         const size_t                     orphanCountBefore = pOutListOrphan != nullptr ? pOutListOrphan->size() : 0;
                         ContainerReader                  reader( _backend, _context, _session, _pOutListRestored, prop );
                         // 원소 안의 금지된 필드 · 되돌리지 못한 필드(ObjectRejected)는 칸을 되돌려 orphan 으로 넘기지 않고 객체째 실패한다.
-                        _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPointer }, prop._container, reader, _context ) ), [&]()
+                        _session.finishField( ContainerVisitor::toFieldResult( ContainerVisitor::read( MutableValueAddress{ pPropPointer }, prop._container, reader, _context ) ), [&]
                         {
                             // 모을 곳이 없는 세션은 orphan 을 버린다(`ObjectReadSession::keepOrphan` 과 같은 규칙).
                             return pOutListOrphan == nullptr || keepContainerFieldOrphan( prop, _context, _backend, orphanCountBefore, *pOutListOrphan );
@@ -686,7 +686,7 @@ namespace sw
                     const bool bWholeField = PropertySerializer::classifyProperty( prop ) != PropertyFieldKind::Value;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, stringValue, _context )
                                                          : SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ pPropPointer }, prop._typeName, prop.findValueBinding(), stringValue, _context );
-                    _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
+                    _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]
                     { return _session.keepOrphan( SchemaOrphanValue::makeUnreadableText( prop, _context, stringValue ) ); } );
                 }
             };

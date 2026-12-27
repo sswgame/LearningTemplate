@@ -25,7 +25,7 @@ namespace sw
         KeyboardMouse      ENUMERATOR( DisplayName = "Keyboard & Mouse" ) = 0,
         GamepadXbox        ENUMERATOR( DisplayName = "Xbox Gamepad" ),
         GamepadPlayStation ENUMERATOR( DisplayName = "PlayStation Gamepad" ),
-        GamepadSwitch      ENUMERATOR( DisplayName = "Nintendo Switch Gamepad" )
+        GamepadSwitch      ENUMERATOR( DisplayName = "Nintendo Switch Gamepad" ),
     };
 
     /** @brief 입력 장치 종류입니다. */
@@ -37,7 +37,7 @@ namespace sw
         Gamepad,
         Touch,
         Custom,
-        Count
+        Count,
     };
 
     /**

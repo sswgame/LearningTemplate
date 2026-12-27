@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  마지막 야영지(maps/last_camp/camp — 서부 평원을 물려받은 목표가 있는 판)의 수직 슬라이스: 이기는 판과 지는 판.
+  이기는 판: 수배된 채 열림(숨어도 식지 않음) → 길목의 매복(구성 표대로 셋이 서고 체력 코어를 깎는다, 쓰러뜨린 값 50) → 사슴 사냥(사체는 땅에 남는다) → 들기 → 말 곁에서 싣기
+            → 카드 탁자에 들어갔다 나와도 판이 그대로 → 정육점에 팔기 → 보안관에게 현상금을 내 수배 0 → 50 달러가 남아 승리 → 허브 지갑에 승리 보상.
+  지는 판: 다시 들어간 새 판은 다시 수배된 채 열리고, 사흘이 지나 나흘째가 되면 진다.
+  돈은 계산한 값이다: 시작 20 + 매복 12 + 12 + 26 + 사슴 사체 40 − 현상금 60 = 50.
+  실행: ctest -R Scenario.game.last_camp.last_camp_slice
+-->
+<Scenario name="game.last_camp.last_camp_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="lastcamp"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="lastcamp" timeoutWall="60"/>
+	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<!-- 묵은 영장으로 수배된 채 열린다. 지난 일이라 명예는 그대로다 -->
+	<Expect watch="Western.Bounty" target="Ranch" equals="60"/>
+	<Expect watch="Western.Wanted" target="Ranch" equals="1"/>
+	<Expect watch="Western.Money" target="Ranch" equals="20"/>
+	<Expect watch="Western.Honor" target="Ranch" equals="0"/>
+	<Expect watch="Western.Raiders" target="Ranch" equals="0"/>
+	<Expect watch="Western.HealthCore" target="Ranch" atLeast="99"/>
+	<!-- 식는 시간(2 초)을 넘겨 숨어도 현상금 사냥꾼의 수배는 식지 않는다 -->
+	<AdvanceSimulation frames="180"/> <!-- 시간이 내용 -->
+	<Expect watch="Western.Wanted" target="Ranch" equals="1"/>
+
+	<!-- 매복: 자리(26, -20)에서 3 m 로 다가가면 터지고 구성 표대로 셋이 선다 -->
+	<DevCommand line="teleport Player 26 0.05 -17"/>
+	<WaitUntil watch="Object.Z" target="Player" near="-17" tolerance="0.05" timeoutFrames="10"/>
+	<WaitUntil watch="Western.Raiders" target="Ranch" equals="3" timeoutFrames="30"/>
+	<!-- 셋이 초당 8 을 깎는다(시간으로 주는 값은 그사이 0.1 에도 못 미친다) -->
+	<WaitUntil watch="Western.HealthCore" target="Ranch" atMost="97" timeoutFrames="120"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Raiders" target="Ranch" equals="2" timeoutFrames="30"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Raiders" target="Ranch" equals="1" timeoutFrames="30"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Raiders" target="Ranch" equals="0" timeoutFrames="30"/>
+	<Expect watch="Western.Money" target="Ranch" equals="70"/>
+	<!-- 돈은 찼지만 수배가 남아 끝나지 않는다 -->
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+
+	<!-- 사냥: 사체는 가진 것이 되지 않고 사슴 자리에 눕는다 -->
+	<DevCommand line="teleport Player 60 0.05 11"/>
+	<WaitUntil watch="Object.Z" target="Player" near="11" tolerance="0.05" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Object.Property" target="Deer" key="WesternInteractionComponent._useCount" equals="1" timeoutFrames="30"/>
+	<Expect watch="Western.Carcasses" target="Ranch" equals="0"/>
+	<!-- 들기 -->
+	<WaitUntil watch="Object.DistanceTo" target="DeerCarcass" key="Player" atMost="1.5" timeoutFrames="60"/>
+	<Press slot="Key.R"/>
+	<AdvanceSimulation frames="2"/> <!-- 누른 채인 구간(시간이 내용) -->
+	<Release slot="Key.R"/>
+	<WaitUntil watch="Grab.Held" target="Player" is="DeerCarcass" timeoutFrames="10"/>
+	<!-- 말 곁에서 행동 버튼으로 싣는다 -->
+	<DevCommand line="teleport Bessie 61.5 0 11"/>
+	<WaitUntil watch="Object.DistanceTo" target="Bessie" key="Player" atMost="2.5" timeoutFrames="30"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Carcasses" target="Ranch" equals="1" timeoutFrames="30"/>
+	<Expect watch="Grab.Held" target="Player" is="none"/>
+
+	<!-- 카드 탁자: 솔리테어로 들어갔다 그냥 나와도 판(실은 사체 · 현상금 · 번 돈)이 그대로다 -->
+	<DevCommand line="teleport Player 6 0.05 -6"/>
+	<WaitUntil watch="Minigame.Active" is="klondike" timeoutWall="60"/>
+	<Expect watch="Minigame.Depth" equals="2"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.Active" is="lastcamp" timeoutWall="60"/>
+	<WaitUntil watch="Western.Carcasses" target="Ranch" equals="1" timeoutWall="60"/>
+	<Expect watch="Western.Bounty" target="Ranch" equals="60"/>
+	<Expect watch="Western.Money" target="Ranch" equals="70"/>
+	<Expect watch="Western.Raiders" target="Ranch" equals="0"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+
+	<!-- 정육점: 3 성 사슴 사체 40 달러 -->
+	<DevCommand line="teleport Player 80 0.05 17"/>
+	<WaitUntil watch="Object.Z" target="Player" near="17" tolerance="0.05" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Money" target="Ranch" equals="110" timeoutFrames="30"/>
+	<Expect watch="Western.Carcasses" target="Ranch" equals="0"/>
+
+	<!-- 보안관: 현상금 60 을 내면 사냥꾼이 물러나 수배가 0 이 되고, 남은 50 달러로 이긴다 -->
+	<DevCommand line="teleport Player 70 0.05 1.5"/>
+	<WaitUntil watch="Object.X" target="Player" near="70" tolerance="0.05" timeoutFrames="10"/>
+	<Tap slot="Key.G" hold="1"/>
+	<WaitUntil watch="Western.Bounty" target="Ranch" equals="0" timeoutFrames="30"/>
+	<Expect watch="Western.Wanted" target="Ranch" equals="0"/>
+	<Expect watch="Western.Money" target="Ranch" equals="50"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="10"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<!-- 허브 시작 돈 20 + 승리 보상 40 -->
+	<WaitUntil watch="Western.Money" target="Ranch" equals="60" timeoutFrames="60"/>
+
+	<!-- 지는 판: 새 판은 다시 수배된 채 열리고 사흘 안에 풀지 못하면 나흘째에 진다 -->
+	<DevCommand line="minigame.enter lastcamp"/>
+	<WaitUntil watch="Minigame.Active" is="lastcamp" timeoutWall="60"/>
+	<WaitUntil watch="Match.Result" is="Ongoing" timeoutWall="60"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Western.Bounty" target="Ranch" equals="60"/>
+	<Expect watch="Western.Money" target="Ranch" equals="20"/>
+	<AdvanceGameTime hours="48"/>
+	<AdvanceSimulation frames="5"/>
+	<Expect watch="Clock.Day" equals="2"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<AdvanceGameTime hours="24"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="10"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Pass/>
+</Scenario>

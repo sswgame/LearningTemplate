@@ -39,7 +39,7 @@ namespace sw
         Idle,
         ShowingDialogue,
         WaitingForChoice,
-        Finished
+        Finished,
     };
 
     /** @brief 대사를 넘기는 방식입니다. 선택지에서는 어느 방식이든 사람을 기다립니다. */
@@ -48,7 +48,7 @@ namespace sw
     {
         Manual = 0,
         Auto, /**< 글이 다 나오고 `_autoDelay` 뒤 넘긴다 */
-        Skip  /**< 본 적 있는 줄을 빨리 넘기고, 처음 보는 줄에서 `Manual` 로 돌아간다 */
+        Skip, /**< 본 적 있는 줄을 빨리 넘기고, 처음 보는 줄에서 `Manual` 로 돌아간다 */
     };
 
     /**

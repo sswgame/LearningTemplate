@@ -18,7 +18,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import script_command as command  # noqa: E402
-from common.project_constants import ALL_PRESETS, CMAKE_PRESETS_FILE, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET  # noqa: E402
+from common.project_constants import ALL_PRESETS, CMAKE_PRESETS_FILE, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from common.script_command import CommandError, find_preset_argument, read_preset_names, require_preset, require_preset_build, run_cmake  # noqa: E402
@@ -42,6 +42,11 @@ class CommandTableTest(unittest.TestCase):
                             for path in SCRIPTS_DIR.rglob("*.py") if "tests" not in path.relative_to(SCRIPTS_DIR).parts
                             for name in _list_command_classes(path.read_text(encoding="utf-8")))
         self.assertEqual(list_found, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
+
+    def test_every_command_package_is_a_regular_package(self) -> None:
+        # `__init__.py` 가 없는 폴더는 이름 공간 패키지라, 다른 `sys.path` 자리의 같은 이름 정규 패키지(Ubuntu 의 `python3-packaging`)가 이긴다 — Linux 에서만 import 가 졌다.
+        list_package = sorted({entry.module.split(".", 1)[0] for entry in command.COMMANDS.values()})
+        self.assertEqual([package for package in list_package if not (SCRIPTS_DIR / package / "__init__.py").is_file()], [])
 
     def test_command_classes_are_read_by_base(self) -> None:
         self.assertEqual(_list_command_classes('class A(Command):\n    name = "a"\nclass B(script_command.Command):\n    pass\nclass C(Other):\n    name = "c"\n'), ["a", ""])
@@ -69,11 +74,11 @@ class PresetNameTest(unittest.TestCase):
             missing = sorted(set(ALL_PRESETS) - read_preset_names(root, section))
             self.assertEqual([], missing, f"CMakePresets.json {section}")
 
-    def test_windows_server_presets_are_limited_to_windows_host(self) -> None:
-        """Linux 에서 Windows 서버 프리셋을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""
+    def test_windows_presets_with_a_linux_pair_are_limited_to_windows_host(self) -> None:
+        """Linux 에서 Linux 짝이 있는 Windows 프리셋(배포 Client · 서버)을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""
         presets = json.loads((get_project_root() / CMAKE_PRESETS_FILE).read_text(encoding="utf-8"))["configurePresets"]
         conditions = {preset["name"]: preset.get("condition", {}).get("rhs") for preset in presets}
-        for name in (WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET):
+        for name in (WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET):
             self.assertEqual("Windows", conditions[name], name)
 
     def test_preset_argument_picks_the_section(self) -> None:

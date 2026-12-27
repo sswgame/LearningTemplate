@@ -24,7 +24,7 @@ namespace sw::editor
         Asset = 0,  ///< 에셋(id 는 에셋 id)
         GameObject, ///< 씬 오브젝트(id 는 게임 오브젝트 id)
         WidgetType, ///< UI 위젯 타입(id 는 타입 번호)
-        Count
+        Count,
     };
     static_assert( static_cast<uint32>( EditorPayloadKind::Count ) <= 32, "EditorPayloadKindSet 은 uint32 비트 하나에 종류 하나를 담는다" );
 

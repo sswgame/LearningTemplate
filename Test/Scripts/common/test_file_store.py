@@ -63,6 +63,13 @@ class SharedFileUpdateTest(unittest.TestCase):
                 tool_download.update_toolchain_config("added", 2)
             self.assertEqual(json.loads(config_file.read_text(encoding="utf-8")), {"kept": 1, "added": 2})
 
+    def test_lock_files_stay_bounded_across_many_targets(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(tempfile, "gettempdir", return_value=folder):
+            for index in range(600):
+                with file_store.lock_shared_file(Path(folder) / f"{index}.json"):
+                    pass
+            self.assertLessEqual(len(list(Path(folder).glob("sw-shared-*.lock"))), 256)
+
 
 # result_cache 의 회귀 검사 — 의존 목록 항목의 적중 · 무효화와 트리 사이 경로 자리표시자.
 class DependencyEntryTest(unittest.TestCase):

@@ -25,7 +25,7 @@ namespace sw
         LocalShadow,   ///< 점광 · 스폿 그림자 타일(점광은 면마다)
         RainOcclusion, ///< 비 가림 맵
         VirtualShadow, ///< 가상 그림자 레벨
-        Count
+        Count,
     };
 
     /**

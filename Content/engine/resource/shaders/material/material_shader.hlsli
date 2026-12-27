@@ -230,7 +230,7 @@ struct VertexContext
     float4       _clipPosition; ///< 월드 위치 오프셋 · 외곽선이 반영된 최종 클립 위치. **사용자 보간 칸 훅에서만 채워진다**(다른 훅에서는 0). 읽기만 한다 — 위치는 뼈대가 만든다
     float4x4     _viewProj;     ///< 이 인스턴스를 그리는 뷰-투영(View::getInstanceViewProjection). 타일을 묶어 그리는 그림자 패스는 인스턴스마다 타일이 다르다
     /// 환경 시간(초 — 바람). 위치 오프셋 훅은 시간을 이 칸으로 읽는다. 보통은 g_MaterialGlobalEnvironment.w 이고, 화면 속도의 지난 위치를 다시 풀 때는
-    /// 지난 프레임 시간(g_PrevEnvironmentTime)이다. 전역을 직접 읽으면 지난 위치가 이번 시각의 오프셋을 받아 흔들림이 속도에서 빠진다
+    /// 지난 프레임 시간(g_PreviousEnvironmentTime)이다. 전역을 직접 읽으면 지난 위치가 이번 시각의 오프셋을 받아 흔들림이 속도에서 빠진다
     float _environmentTime;
 #if defined( SW_MATERIAL_READ_IN_VERTEX )
     MaterialData _material; ///< 머티리얼을 정점에서 읽는 셰이더에만 있다
@@ -276,7 +276,7 @@ struct MaterialInterpolants
     MaterialVaryings      _user; // 사용자 보간 칸(시맨틱은 사용자 구조체가 정한다)
     #if SW_WRITES_VELOCITY
     float4 _velocityClip     : TEXCOORD5; // 이번 클립 위치(화면 속도의 이번 자리 — SV_POSITION 은 픽셀 단계에서 화면 좌표라 따로 넘긴다)
-    float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PrevViewProj)
+    float4 _velocityPrevClip : TEXCOORD6; // 지난 클립 위치(VertexContext::computePreviousWorldPosition · g_PreviousViewProj)
     #endif
     #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET ) && defined( SW_PASS_SHADOW )
     // 그림자 패스의 뷰-투영은 인스턴스마다 타일이 달라(VertexContext::_viewProj) 픽셀 단계가 상수로 읽지 못한다 — 클립 z · w 를 구할 두 열만 넘긴다.

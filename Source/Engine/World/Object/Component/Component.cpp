@@ -62,11 +62,11 @@ namespace sw
             }
 
             /** @brief f32 · i32 · angle 성분을 접습니다. float32 는 -0 · NaN 을 맞추고, int32 는 바이트 그대로다. */
-            static void hashCombineComponents( Hasher& inoutBuilder, const ReflectBuiltinLayout layout, const uint8 count, const void* pValue )
+            static void hashCombineComponents( Hasher& inoutBuilder, const ReflectBuiltinStateForm stateForm, const uint8 count, const void* pValue )
             {
                 for ( uint8 index = 0; index < count; ++index )
                 {
-                    if ( layout == ReflectBuiltinLayout::Int32 )
+                    if ( stateForm == ReflectBuiltinStateForm::Int32s )
                         inoutBuilder.add( static_cast<const int32*>( pValue )[index] );
                     else
                         inoutBuilder.add( static_cast<const float32*>( pValue )[index] );
@@ -107,25 +107,25 @@ namespace sw
                     const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                     if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                         return false;
-                    switch ( traits._layout )
+                    const ReflectBuiltinStateForm stateForm = traits.getStateForm(); // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
+                    switch ( stateForm )
                     {
-                        case ReflectBuiltinLayout::Number:
+                        case ReflectBuiltinStateForm::Number:
                         {
                             findFoldNumber( builtinIndex )( inoutBuilder, pValue );
                             return true;
                         }
-                        case ReflectBuiltinLayout::Float32:
-                        case ReflectBuiltinLayout::Int32:
-                        case ReflectBuiltinLayout::Angle:
+                        case ReflectBuiltinStateForm::Float32s:
+                        case ReflectBuiltinStateForm::Int32s:
                         {
-                            hashCombineComponents( inoutBuilder, traits._layout, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
+                            hashCombineComponents( inoutBuilder, stateForm, ReflectBuiltinInfo::getBuiltinComponentCount( builtinIndex ), pValue );
                             return true;
                         }
-                        case ReflectBuiltinLayout::Ticks: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
+                        case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
                         {
                             return false;
                         }
-                        case ReflectBuiltinLayout::None:
+                        case ReflectBuiltinStateForm::Hand:
                         {
                             break;
                         }

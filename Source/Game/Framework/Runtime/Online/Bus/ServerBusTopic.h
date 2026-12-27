@@ -30,7 +30,7 @@ namespace sw
         OtherTopic,      ///< 이 주제의 메시지가 아닙니다(로그 없음)
         VersionMismatch, ///< 의미 버전이 다릅니다(섞인 빌드)
         Unreadable,      ///< 아는 필드를 읽지 못했거나(모르는 열거자, 바뀐 타입) 바이트가 깨졌습니다
-        OutOfRange       ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
+        OutOfRange,      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
     };
 
     class MetricCounter;

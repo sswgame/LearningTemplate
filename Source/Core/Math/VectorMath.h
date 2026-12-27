@@ -541,13 +541,12 @@ namespace sw
 
         /**
          * @brief 세 성분을 연속된 float 배열로 봅니다.
-         * @details `&v._x` 를 `const float32*` 로 넘겨 `[1]` · `[2]` 를 읽는 코드가 여럿 있습니다. 형식상으로는 배열이 아닌 멤버를
-         *          배열처럼 읽는 것이라 정적 분석기가 경계 위반으로 짚습니다. 그 가정을 이 함수 한 곳에 모으고, 아래 static_assert 가
-         *          가정(패딩 없음)을 컴파일 타임에 지킵니다.
+         * @details 객체 주소를 돌려준다. 첫 멤버의 주소(`&_x`)는 정적 분석기가 float 한 칸짜리 영역으로 보아, 그 포인터로 `[1]` · `[2]` 를 읽는
+         *          코드를 경계 위반으로 짚는다. 표준 배치 형식이라 두 주소는 같고, 아래 static_assert 가 가정(패딩 없이 3 칸)을 컴파일 타임에 지킵니다.
          */
-        const float32* data() const noexcept { return &_x; }
+        const float32* data() const noexcept { return reinterpret_cast<const float32*>( this ); }
         /** @brief 쓰기 가능한 오버로드입니다. */
-        float32* data() noexcept { return &_x; }
+        float32* data() noexcept { return reinterpret_cast<float32*>( this ); }
 
         /** @brief (0, 0, 0) 으로 둡니다. */
         constexpr float3() noexcept
@@ -635,7 +634,7 @@ namespace sw
         /** @brief 두 벡터 사이의 각도(라디안)를 구합니다. */
         SW_API float32 getAngleBetween( const float3& other ) const noexcept;
     };
-    static_assert( sizeof( float3 ) == 3 * sizeof( float32 ), "float3 must be 3 contiguous floats" );
+    static_assert( std::is_standard_layout_v<float3> && sizeof( float3 ) == 3 * sizeof( float32 ), "float3 must be 3 contiguous floats" );
 
     // ------------------------------------------------------------------------------
     // 4) float4 — 동차 좌표 · RGBA. HLSL float4 와 같은 배치

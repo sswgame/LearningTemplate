@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
@@ -20,7 +21,7 @@ namespace
         static constexpr size_t  kOffsetVersion     = 4;
         static constexpr size_t  kOffsetFrameRate   = 16;
         static constexpr size_t  kHeaderSize        = 52;
-        static constexpr float32 kPositionTolerance = 1.0e-3f;
+        static constexpr float32 kPositionTolerance = MathUtil::kCoarseEpsilon;
 
         /** @brief 프레임 4 개, 정점 1 개, 초당 2 프레임입니다. 프레임 f 의 위치는 (f, 3, -1) 입니다. */
         static MeshVertexAnimation makeRamp( LoopMode loopMode )

@@ -19,6 +19,7 @@
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
 namespace sw
@@ -160,6 +161,8 @@ namespace sw
                 return false;
             if ( pRogue->validateFacilityUpgrades( *_pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *_pUpgrades ) == false )
                 return false;
+            if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+                return false; // 로그라이트 판은 계정 진행을 남기므로 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
             openRogue( *pRogue );
         }
         if ( _comboID.empty() == false )
@@ -394,7 +397,7 @@ namespace sw
     {
         _rogue.initialize( def, *_pUpgrades, _rogueSeed );
         RunAccountProgress progress;
-        _bKeepRogueProgress = progress.load( *_pUpgrades, def.makeProgressFileName() ) ? SW_TRUE : SW_FALSE;
+        _bKeepRogueProgress = progress.load( *_pUpgrades, *this ) ? SW_TRUE : SW_FALSE;
         if ( _rogue.applyProgress( def, *_pUpgrades, progress ) )
             return;
         SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRescued", "[ActionPlatformer] 진행 파일에 판 '%#' 의 시설이 없는 NPC 가 있습니다 - 빈 진행으로 열고 파일은 덮지 않습니다", def._id.c_str() );
@@ -403,9 +406,8 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::saveRogueProgress() const
     {
-        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
-        if ( _bKeepRogueProgress == SW_TRUE && pRogue != nullptr )
-            _rogue.captureProgress().save( pRogue->makeProgressFileName() );
+        if ( _bKeepRogueProgress == SW_TRUE && _pCatalog->findRogue( _rogueID ) != nullptr )
+            _rogue.captureProgress().save( *this );
     }
 
     void ActionPlatformerGameModeComponent::resetRogueProgress()
@@ -1021,7 +1023,7 @@ namespace sw
         {
             body.initialize( *_pCatalog );
             return true;
-        } ) && io.optionalValue( _run, [this]()
+        } ) && io.optionalValue( _run, [this]
         { return optional<ActionStageRun>{ ActionStageRun{ *_pCatalog } }; } ) &&
                            io.valueInitialized( _respawn, [this]( RespawnFlow& respawn )
         { return requireRun().getStage() != nullptr && respawn.initialize( requireRun().getStage()->_respawn ); } ); // 점프 키 깃발 · 부활 셈은 상태 칸이다(`GameModeComponent::serializeState`)
@@ -1041,7 +1043,7 @@ namespace sw
         if ( _comboID.empty() == false )
         {
             // 싸움은 같은 콤보 · 총으로 새로 세워 읽고, 적은 씬 배치로 다시 세운 뒤 두뇌 · 자리 · 체력을 덮는다(수는 배치가 정한다).
-            if ( io.optionalValue( _combat, [this]()
+            if ( io.optionalValue( _combat, [this]
             { return makeCombat(); } ) == false )
                 return;
             if ( io.isReading() && io.validate( populateAreaEnemies() ) == false )

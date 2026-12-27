@@ -74,6 +74,7 @@ namespace sw
         , _bHiddenFromMainView{ SW_FALSE }
         , _bCastHiddenShadow{ SW_TRUE }
         , _bAwaitingAppearance{ SW_FALSE }
+        , _bSkinResultOptional{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
     {
@@ -283,8 +284,9 @@ namespace sw
     void MeshComponent::onMeshAssigned()
     {
         validateSectionName();
-        _lodIndex           = 0;
-        const bool bHasLODs = _mesh != nullptr && _mesh->getLODCount() > 1;
+        _lodIndex            = 0;
+        _bSkinResultOptional = SW_FALSE; // 단계 판정이 새 메시로 다시 적을 때까지 꼭 그리는 칸이다
+        const bool bHasLODs  = _mesh != nullptr && _mesh->getLODCount() > 1;
         if ( _pPrimitiveRegistry != nullptr )
         {
             if ( bHasLODs )

@@ -106,18 +106,17 @@ namespace sw
                 const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
                 if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                     return LeafKind::Unsupported;
-                switch ( traits._layout )
+                switch ( traits.getStateForm() ) // 모양마다의 길은 목록(`SW_REFLECT_BUILTIN_LAYOUT_LIST`)이 정한다
                 {
-                    case ReflectBuiltinLayout::Number:
+                    case ReflectBuiltinStateForm::Number:
                         return LeafKind::Number;
-                    case ReflectBuiltinLayout::Float32:
-                    case ReflectBuiltinLayout::Angle: // 라디안 float32 성분 하나
+                    case ReflectBuiltinStateForm::Float32s:
                         return LeafKind::Float32s;
-                    case ReflectBuiltinLayout::Int32:
+                    case ReflectBuiltinStateForm::Int32s:
                         return LeafKind::Int32s;
-                    case ReflectBuiltinLayout::Ticks: // State 가 아니다(`ReflectBuiltinTraitTable::isStateCarried`)
+                    case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다(`ReflectBuiltinTraitTable::isStateCarried`)
                         return LeafKind::Unsupported;
-                    case ReflectBuiltinLayout::None:
+                    case ReflectBuiltinStateForm::Hand:
                         break;
                 }
                 switch ( builtinIndex ) // 손 처리기 — `ReflectBuiltinTraitTable::hasStateHandHandler` 의 줄에서 오브젝트 핸들만 뺀다(상태 해시는 싣는다)
@@ -855,7 +854,7 @@ namespace sw
         constexpr uint8     kBitsPerByte = 8;
         const PropertyInfo* arrBitRun[kBitsPerByte]{};
         uint8               bitRunCount = 0;
-        auto                flushBitRun = [&]()
+        auto                flushBitRun = [&]
         {
             if ( bitRunCount == 0 )
                 return;

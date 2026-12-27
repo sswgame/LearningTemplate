@@ -26,7 +26,7 @@ namespace sw
     enum class HTTPMessageKind : uint8
     {
         Request = 0, ///< 서버가 받는 요청(요청 줄)
-        Response     ///< 클라이언트가 받는 응답(상태 줄)
+        Response,    ///< 클라이언트가 받는 응답(상태 줄)
     };
 
     /** @brief 머리 뒤 몸을 어떻게 읽을지입니다(RFC 9112 6.3). */
@@ -36,7 +36,7 @@ namespace sw
         None = 0,      ///< 몸이 없다(길이 머리 없는 요청, 1xx · 204 · 304 응답)
         ContentLength, ///< `_contentLength` 바이트
         Chunked,       ///< chunked 구간들(`parseChunkSize`)
-        UntilClose     ///< 길이를 알리지 않은 응답 — 연결이 닫힐 때까지
+        UntilClose,    ///< 길이를 알리지 않은 응답 — 연결이 닫힐 때까지
     };
 
     /** @brief 받은 바이트에서 머리 끝(빈 줄)을 찾은 결과입니다. */
@@ -45,7 +45,7 @@ namespace sw
     {
         NeedMore = 0, ///< 아직 빈 줄이 없고 상한 안이다
         Found,        ///< 머리가 끝났다
-        TooLarge      ///< 머리가 상한을 넘었다(빈 줄을 찾았든 아니든)
+        TooLarge,     ///< 머리가 상한을 넘었다(빈 줄을 찾았든 아니든)
     };
 
     /** @brief 머리 줄 하나입니다. 두 글은 `parse` 에 준 바이트를 가리킨다(값 앞뒤 공백은 뺐다). */

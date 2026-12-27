@@ -45,6 +45,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveControllerWatchesInternal::tryGetSaveCount, Simulation );
+    // 저장 수는 로컬 저장소의 쓰기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 `<WaitUntil … timeoutWall>` 로 기다린다. 활동 수는 없다(쓰기 하나가 곧 끝이다).
+    SW_AUTOMATION_WALL_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveControllerWatchesInternal::tryGetSaveCount, nullptr, Simulation );
     SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveControllerWatchesInternal::tryGetLastCheckpoint, false, false, Simulation );
 } // namespace sw

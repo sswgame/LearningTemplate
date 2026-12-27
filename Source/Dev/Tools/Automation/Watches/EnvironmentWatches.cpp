@@ -398,18 +398,19 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
                                (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastEffect, true, true>), true, true, Simulation );
 
+    // 표면 변형 층의 값은 씬 틱(`SurfaceDeformSubsystem::update` · `stamp` · `applyRipple`)이 게임 걸음마다 CPU 격자에 쓴다. 텍스처는 그 격자를 보낸 사본이라 그리지 않아도 값이 바뀐다 — `Simulation` 이다.
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,
-                               true, Render );
+                               true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
-                               &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Render );
-    SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Render );
-    SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Render );
+                               &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Simulation );
+    SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Simulation );
+    SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
-                               false, false, Render );
+                               false, false, Simulation );
     SW_AUTOMATION_WATCH( surfaceRipples, "Surface.Ripples", "Ripples raised on the water channel of the surface deform layer in this scene (cumulative)",
-                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Render );
+                         &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getRippleCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water)",
-                               &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Render );
+                               &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
                                &EnvironmentWatchesInternal::tryGetTurnRadius, true, false, Simulation );

@@ -77,9 +77,9 @@
 	<!-- 하위 레벨 미니게임(카드 탁자 — 허브가 그대로다)은 서버가 들어가고 나온다: 실행기가 아래 첫 상태 줄(로그 id `Hub.Status`)을 보고 서버 콘솔에 `minigame.enter`, 둘째 줄을 보고 `minigame.leave` 를 넣는다.
 	     이 클라이언트는 알림만 받아 같은 하위 레벨을 세우고 내린다. 진행 · 복제가 그대로이고 행동이 계속 판정된다 -->
 	<DevCommand line="hub.status"/>
-	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="60"/>
+	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeout="60"/>
 	<DevCommand line="hub.status"/>
-	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Scene.SubLevelCount" equals="0" timeout="60"/>
 	<Expect watch="Hub.NetRole" is="Client"/>
 	<Expect watch="Hub.Level" equals="2"/>
 	<Expect watch="Hub.Experience" equals="135"/>

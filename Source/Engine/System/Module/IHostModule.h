@@ -2,7 +2,7 @@
  * @file IHostModule.h
  * @brief 게임 호스트 루프에 끼는 호스트 모듈(App 의 에디터)의 창구 `IHostModule` 과, 호스트 모듈 · 자동화 실행기가 보는 루프 `IHostLoop` 입니다.
  *        모듈을 내리는 범위 `ModuleScope` · 까닭 `FlushReason` 과 한 프레임 동안 고정하는 상태 `ModuleFrameState` 도 여기 둔다.
- * @details 구현은 에디터 하나(`Dev/Tools/Host/Client/EditorHostModule`)이고 DevTools 에만 있다. 루프(`Host/ModuleManager/GameHostLoop`)가 DevTools 를 보지 않고,
+ * @details 구현은 에디터 하나(`Dev/Tools/Host/Client/EditorHostModule`)이고 DevTools 에만 있다. 루프(`Host/GameHost/GameHostLoop`)가 DevTools 를 보지 않고,
  *          DevTools(Engine.Dev 칸)는 층 격자상 Host 칸 헤더를 볼 수 없어 두 창구를 Engine 에 둔다(의존 뒤집기).
  *          호스트 모듈이 없는 루프(배포 App · 전용 서버 · 에디터를 켜지 않은 개발 실행)는 기본 답(게임이 늘 돌고 월드는 루프가 켠다)을 쓴다.
  *          모듈 적재 방식(`IGameModuleLoader`)과 따로 둔 것은 언리얼 `FEngineLoop` 가 엔진(`UEditorEngine`)을 들고 적재는 `FModuleManager` 가 하는 자리라서다.
@@ -36,7 +36,7 @@ namespace sw
     {
         Host,
         Game,
-        Both
+        Both,
     };
 
     /** @brief 모듈을 내리기 전에 워커를 비우는 까닭입니다. 장치 대기의 이유와 종료 때 배경 일을 멈출지가 이것으로 갈립니다. */

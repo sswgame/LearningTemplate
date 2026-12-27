@@ -861,4 +861,27 @@ SW_TEST_CASE( BehaviorTreeTest, RunnerIsNeitherCopiedNorMoved )
     SW_EXPECT_TRUE( runner.getActiveLeaf().has_value() == false );
 }
 
+/**
+ * @brief [BehaviorTreeTest] 종류의 분류는 종류 목록의 칸에서 오고 자식 수 규칙이 그 분류를 따른다 — 합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개
+ * @details 변이: 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 분류 칸이 바뀌면 아래 값이 달라진다.
+ */
+SW_TEST_CASE( BehaviorTreeTest, CategoryFollowsTheKindList )
+{
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Selector ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Sequence ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Inverter ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Cooldown ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::BlackboardCondition ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Action ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Wait ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::SubTree ) == BehaviorNodeCategory::Leaf );
+
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Selector, 2 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Sequence, 0 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Repeat, 1 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::TimeLimit, 2 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::MoveTo, 0 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Condition, 1 ) );
+}
+
 SW_TEST_FILE_END()

@@ -60,8 +60,8 @@ namespace sw
             Completed,
             SkillCheckStarted, ///< `_participantID` 가 `_value` 시각(이 상호작용의 시계)에 눌러야 한다
             SkillCheckSucceeded,
-            SkillCheckFailed, ///< `_bNoise` 가 켜져 있으면 소음이 난다
-            RegressionStarted ///< 아무도 없어서 줄기 시작했다
+            SkillCheckFailed,  ///< `_bNoise` 가 켜져 있으면 소음이 난다
+            RegressionStarted, ///< 아무도 없어서 줄기 시작했다
         };
         hashed_string _grade{}; ///< 스킬 체크 성공 등급
         float32       _value{ 0.0f };

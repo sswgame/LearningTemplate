@@ -1,7 +1,7 @@
 """
 Test/Scripts/generators/test_config_headers.py
 
-`Config/` 표를 C++ 헤더로 옮기는 configure 생성기(`Scripts/generators/config_headers.py`) 검사 — 콘텐츠 뿌리, 개발 전용 소스 자리, 종료 코드, 보고 키, 스크립트가 읽는 칸 이름, Shipping 호스트 기본값, 시한.
+`Config/` 표를 C++ 헤더로 옮기는 configure 생성기(`Scripts/generators/config_headers.py`) 검사 — 콘텐츠 뿌리, 개발 전용 소스 자리, 종료 코드, 보고 키, 스크립트가 읽는 칸 이름, Shipping 호스트 기본값, 시한, 에디터 이름 목록.
 
 실행: python -X utf8 Test/Scripts/generators/test_config_headers.py (CTest `Scripts.ConfigHeaders`).
 """
@@ -17,21 +17,24 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common.config_file import ConfigError  # noqa: E402
-from common.content_layout import AUTHORED, ContentLayout, DEVELOPMENT, KINDS, ROLES, SOURCE, load_content_layout, load_domain_roles  # noqa: E402
+from common.content_layout import (AUTHORED, ContentLayout, DEVELOPMENT, KINDS, ROLES, SOURCE, find_layout_of, list_content_layouts, list_game_names,
+                                   load_content_layout, load_domain_roles)  # noqa: E402
 from common.fixture_files import write_fixture_file, write_fixture_json  # noqa: E402
 from common.key_tables import (AppExitCode, AppExitLabel, MemberHeader, REPORT_KEYS_PATH, ReportKey, SCRIPT_KEYS_PATH, ScriptMember, StateLayoutKey,
                                get_chain_kill_seconds, read_exit_codes, read_report_keys, read_script_read_keys, read_time_limit_sections)  # noqa: E402
-from common.project_constants import CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY, GAME_NAME  # noqa: E402
+from common.project_constants import (CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY,
+                                      GAME_NAME)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from generators.config_headers import (CONFIG_RELATIVE, collect_platform_overrides, get_member_header_name, load_render_quality, load_rows, load_tables,
-                                       make_content_roots_header, make_dev_source_folders_header, make_exit_codes_cmake_text, make_exit_codes_header,
-                                       make_keys_header_text, make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines,
-                                       require_script_limits, to_time_limit_constant_name)  # noqa: E402
+from generators.config_headers import (CONFIG_RELATIVE, ICON_HEADER_NAME, THEME_HEADER_NAME, collect_platform_overrides, get_member_header_name, load_render_quality,
+                                       load_rows, load_tables, make_checked_names_header, make_content_roots_header, make_dev_source_folders_header,
+                                       make_editor_checked_names_headers, make_exit_codes_cmake_text, make_exit_codes_header, make_keys_header_text,
+                                       make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines, read_icon_names,
+                                       read_theme_keys, require_script_limits, to_time_limit_constant_name)  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
-# 콘텐츠 배치 표 검사 — 저장소 표가 종류 순서로 읽히고, 에셋 id 와 디스크 자리가 서로 되돌아오며(도메인이 아닌 id · 종류 폴더 밖 경로는 자리가 없다), 종류가 빠지거나 겹친 표 · 이름이 겹치는 표는 오류이고, 생성 글이 줄마다 매크로 줄을 낸다. 도메인 역할 표는 역할 순서로 읽히고 _parent 를 따라 이름을 잇는다. 역할이 빠지거나 겹치거나 이름 모양이 틀리거나 이름이 겹치면 오류다.
+# 콘텐츠 배치 표 검사 — 저장소 표가 종류 순서로 읽히고, 에셋 id 와 디스크 자리가 서로 되돌아오며(도메인이 아닌 id · 종류 폴더 밖 경로는 자리가 없다), 게임마다 배치가 하나이고 게임 목록은 프리셋 폴더에서 나오며, 종류가 빠지거나 겹친 표 · 이름이 겹치는 표는 오류이고, 생성 글이 줄마다 매크로 줄을 낸다. 도메인 역할 표는 역할 순서로 읽히고 _parent 를 따라 이름을 잇는다. 역할이 빠지거나 겹치거나 이름 모양이 틀리거나 이름이 겹치면 오류다.
 # ------------------------------------------------------------------------------
 GOOD_KINDS = [{"_folder": "raw", "_kind": "source", "_domain": "raw"}, {"_folder": "resource", "_kind": "authored", "_domain": ""},
               {"_folder": "dev", "_kind": "development", "_domain": "dev"}]
@@ -80,6 +83,22 @@ class ContentRootsTest(unittest.TestCase):
         for path in ("Content/engine/maps/a.xml", "Content/engine", "Content/other/resource/a.xml", "Content/game/othergame/resource/a.xml", "Config/a.json", "Content"):
             with self.subTest(path):
                 self.assertIsNone(layout.find_asset_id(path))
+
+    def test_each_game_has_its_own_layout(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = self._write(folder, GOOD_KINDS, GOOD_DOMAINS, GOOD_ROLES)
+            for name in ("Beta", "Alpha"):
+                write_fixture_json(root / DIR_RUNTIME_GAME_PRESET / f"{name}.json", {})
+            self.assertEqual(("Alpha", "Beta"), list_game_names(root))
+            alpha, beta = list_content_layouts(root)
+        self.assertEqual("Content/game/alpha/resource/maps/a.xml", alpha.make_content_path("game/maps/a.xml"))
+        self.assertEqual("Content/game/beta/dlc/snow/raw/a.png", beta.make_content_path("raw/dlc/snow/a.png"))
+        self.assertEqual("Content/engine/resource/a.xml", beta.make_content_path("engine/a.xml"))
+        self.assertIsNone(alpha.find_asset_id("Content/game/beta/resource/maps/a.xml"))   # 다른 게임의 폴더는 이 게임의 id 가 아니다
+        self.assertEqual((beta, "dlc/snow/maps/a.xml"), find_layout_of("Content/game/beta/dlc/snow/resource/maps/a.xml", (alpha, beta)))
+        self.assertEqual((alpha, "engine/a.xml"), find_layout_of("Content/engine/resource/a.xml", (alpha, beta)))
+        self.assertIsNone(find_layout_of("Content/game/gamma/resource/a.xml", (alpha, beta)))   # 프리셋 없는 폴더는 게임이 아니다
+        self.assertIn(GAME_NAME, list_game_names(get_project_root()))
 
     def test_header_has_every_table(self) -> None:
         text = make_content_roots_header(self._load(), self._load_roles(GOOD_ROLES))
@@ -353,6 +372,56 @@ class TimeLimitsTest(unittest.TestCase):
         sections["_scripts"] = dict(sections["_scripts"], _singleScenarioCtestSeconds=get_chain_kill_seconds(1, root))
         with self.assertRaises(GeneratorError):
             require_script_limits(sections, root)
+
+
+# ------------------------------------------------------------------------------
+# 에디터 이름 목록 생성기 검사 — 저장소의 아이콘 표 · 바탕 테마 벌에서 목록이 나오고, 이름이 비었거나 겹치거나 리터럴에 못 넣는 표와 바탕 벌이 하나가 아닌 테마 폴더는 오류이며,
+# 생성 헤더가 이름마다 한 줄을 낸다. 잘못된 표는 임시 폴더에 만든다.
+# ------------------------------------------------------------------------------
+DARK = {"_name": "dark", "_color": {"Base.Text": "#FFFFFF", "Base.Accent": "#4591FF"}, "_metric": {"Radius.Window": 4}}
+LIGHT = {"_name": "light", "_base": "dark.tokens.json", "_color": {"Base.Text": "#000000"}}
+
+
+class EditorCheckedNamesTest(unittest.TestCase):
+    def _read_icons(self, rows: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            return read_icon_names(write_fixture_file(Path(folder) / "icons.glyphs.xml", f"<EditorIconGlyphTable><_listIcon>{rows}</_listIcon></EditorIconGlyphTable>"))
+
+    def _read_themes(self, map_theme: dict[str, object]) -> tuple[str, list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as folder:
+            for name, theme in map_theme.items():
+                write_fixture_json(Path(folder) / f"{name}.tokens.json", theme)
+            path, list_color, list_metric = read_theme_keys(Path(folder))
+            return path.name, list_color, list_metric
+
+    def test_repository_data_loads(self) -> None:
+        map_header = make_editor_checked_names_headers(get_project_root())
+        self.assertEqual([ICON_HEADER_NAME, THEME_HEADER_NAME], list(map_header))
+        for line in ("struct EditorIconNameList", '            "Missing",', "// SSOT: Content/editor/resource/fonts/sw_editor_icons.glyphs.xml"):
+            self.assertIn(line, map_header[ICON_HEADER_NAME])
+        for line in ("struct EditorThemeColorKeyList", "struct EditorThemeMetricKeyList", '            "Base.Accent",', '            "Typography.FontSize",'):
+            self.assertIn(line, map_header[THEME_HEADER_NAME])
+
+    def test_icon_names_come_in_row_order(self) -> None:
+        self.assertEqual(["Save", "Missing"], self._read_icons('<EditorIconGlyph _name="Save" _codepoint="U+E003" /><EditorIconGlyph _name="Missing" _codepoint="U+E060" />'))
+
+    def test_bad_icon_tables_are_errors(self) -> None:
+        for rows in ("", '<EditorIconGlyph _codepoint="U+E003" />', '<EditorIconGlyph _name="Sa&quot;ve" />', '<EditorIconGlyph _name="Save" /><EditorIconGlyph _name="Save" />', "<EditorIconGlyph"):
+            with self.subTest(rows), self.assertRaises(GeneratorError):
+                self._read_icons(rows)
+
+    def test_theme_keys_come_from_the_one_base_theme(self) -> None:
+        self.assertEqual(("dark.tokens.json", ["Base.Text", "Base.Accent"], ["Radius.Window"]), self._read_themes({"dark": DARK, "light": LIGHT}))
+
+    def test_bad_theme_folders_are_errors(self) -> None:
+        for map_theme in ({}, {"light": LIGHT}, {"dark": DARK, "other": {**DARK, "_name": "other"}}, {"dark": {**DARK, "_color": {}}}, {"dark": {"_name": "dark", "_color": DARK["_color"]}}):
+            with self.subTest(list(map_theme)), self.assertRaises((GeneratorError, ConfigError)):   # 칸이 빠진 벌은 설정 읽기가 멈춘다
+                self._read_themes(map_theme)
+
+    def test_header_has_one_row_per_name(self) -> None:
+        text = make_checked_names_header(Path("Content/a.xml"), {"FirstList": ["A", "B.C"], "SecondList": ["D"]})
+        for line in ("namespace sw::editor", "    struct FirstList", '            "A",\n            "B.C",', "    struct SecondList", '            "D",', "// SSOT: Content/a.xml"):
+            self.assertIn(line, text)
 
 
 if __name__ == "__main__":

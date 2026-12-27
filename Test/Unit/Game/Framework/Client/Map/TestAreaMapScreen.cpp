@@ -1,6 +1,8 @@
 // AreaMapScreenTest: 전체 지도의 방 고르기, 패널 배율, 방 · 표시 위젯 짓기(nogpu, 화면을 열지 않는다).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 
@@ -15,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-3f;
+    constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 
     struct AreaMapScreenTestInternal
     {

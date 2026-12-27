@@ -39,7 +39,7 @@ namespace sw
     {
         Normal = 0, ///< lerp(아래, 층, α)
         Multiply,   ///< 아래 × 층 — 그림자 · 문신 잉크
-        Overlay     ///< 오버레이 — 홍조 · 주근깨가 피부 결을 살린다
+        Overlay,    ///< 오버레이 — 홍조 · 주근깨가 피부 결을 살린다
     };
 
     /** @brief 층 종류 하나입니다(`<SkinLayer id category mask blend …/>`). */

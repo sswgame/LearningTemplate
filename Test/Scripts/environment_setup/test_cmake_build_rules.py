@@ -9,6 +9,7 @@ CMake 빌드 규칙 함수를 `cmake -P` 로 불러 보는 검사 — 플랫폼 
 from __future__ import annotations
 
 import json
+import struct
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
 from common import project_constants  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
+from common.host_platform import list_platform_folders  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import run_process  # noqa: E402
@@ -30,15 +33,18 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 # ------------------------------------------------------------------------------
 # CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부른다(타깃이 필요한 판정은 통합 configure 가 본다).
 #
-# - `sw_get_excluded_platform_patterns`(cmake/Modules/Build/PlatformFolders.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
-# - `sw_get_target_platform`(cmake/Modules/Config/TargetPlatform.cmake): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
+# - `sw_get_excluded_platform_patterns`(cmake/Modules/Config/TargetPlatform.cmake): 플랫폼 폴더 규칙. 구성이 짓지 않는 소스의 표(`SW_EXCLUDED_SOURCE_PATTERNS`)에 드는 정규식이다.
+#   파이썬(`list_platform_folders`)이 같은 표에서 읽은 폴더 이름과 같다.
+# - `sw_get_target_platform`(같은 파일): 대상 플랫폼 표. project() 앞에는 vcpkg triplet(없으면 호스트)으로, 뒤에는 CMAKE_SYSTEM_NAME 으로 같은 줄을 찾고,
 #   프리셋의 triplet 과 매니페스트의 플랫폼 낱말이 모두 표에 있다. 표에 없는 대상은 구성을 세운다.
 # - `sw_write_vcpkg_overlay_triplets`(cmake/Toolchain/Vcpkg/VcpkgTriplets.cmake): 생성한 x64-linux 트리플릿의 바이트는 그대로이고(바뀌면 포트를 모두 다시 짓는다)
 #   arm64-linux 는 FMA 축약 끄기(`-ffp-contract=off`)만 더한다. arm64-android 도 기본 triplet 에 그 깃발을 더한다.
 # - `sw_compute_unity_groups_internal`(cmake/Modules/Build/UnityBuild.cmake): 유니티 묶음 나누기. 소스마다 열쇠 · 칸을 세는 기준 구현과 같은 묶음이 나온다.
-# - `sw_get_link_pool_size`(cmake/Modules/Config/LinkJobPool.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
+#   따로 컴파일할 소스(`SEPARATE`)는 묶음에서 빠지고 남은 소스의 묶음은 그대로다. `sw_list_changed_sources_internal` 은 커밋 뒤에 더하거나 고친 `Source/` · `Test/` 파일을 낸다
+#   (`SW_UNITY_VERIFIED_COMMIT` — 묶음이 가리는 빠진 include 를 바뀐 소스에서 잡는다).
+# - `sw_get_link_pool_size`(cmake/Modules/Config/AutoOption.cmake): Ninja 링크 풀 크기 — ThinLTO 구성은 하나(그 링크가 코어를 모두 쓴다).
 # - `sw_resolve_auto_option`(cmake/Modules/Config/AutoOption.cmake): 유도 옵션의 틀 — 캐시는 auto 로 남고 푼 값은 보통 변수, 모르는 값은 실패.
-# - `sw_resolve_memory_backend`(cmake/Modules/Config/MemoryBackend.cmake): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
+# - `sw_resolve_memory_backend`(같은 파일): 힙 백엔드 auto 풀기 — 새니타이저 · 웹만 crt, 명시한 mimalloc 이 걸리면 구성 실패.
 # - `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
 #   열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
 #   — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
@@ -51,6 +57,7 @@ from generators.generator_output import format_cmake_set  # noqa: E402
 # - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
 # - `sw_find_dev_kind_links_internal`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
 #   런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
+# - `sw_check_image_imports_folder`(cmake/Modules/Build/PEImports.cmake): 이 파일 끝의 `ImageImportsTest`.
 # ------------------------------------------------------------------------------
 PROJECT_ROOT = get_project_root()
 
@@ -75,7 +82,7 @@ def _platform_folder_built(system_name: str, win32: bool, paths: list[str]) -> d
     lines = [
         f'set(CMAKE_SYSTEM_NAME "{system_name}")',
         f'set(WIN32 {"ON" if win32 else "OFF"})',
-        f'include("{(PROJECT_ROOT / "cmake/Modules/Build/PlatformFolders.cmake").as_posix()}")',
+        f'include("{(PROJECT_ROOT / "cmake/Modules/Config/TargetPlatform.cmake").as_posix()}")',
         "sw_get_excluded_platform_patterns(list_pattern)",
     ]
     for path in paths:
@@ -124,6 +131,18 @@ class PlatformFolderTest(unittest.TestCase):
         self.assertEqual([path for path in self.PATHS if built[path] == "ON"],
                          ["Source/Core/File/Posix/PosixFile.cpp", "Source/Engine/Platform/Window/Web/WebWindow.cpp",
                           "Source/Engine/World/Scene/Scene.cpp"])
+
+    def test_python_reads_the_folder_names_cmake_excludes(self) -> None:
+        """린트 · tidy 가 쓰는 `list_platform_folders` 는 같은 표의 끝 칸을 정규식으로 읽는다 — 표의 꼴이 바뀌어 한쪽만 읽히면 여기서 진다."""
+        folders = set(list_platform_folders(PROJECT_ROOT))
+        for system_name in ("Windows", "Linux", "Android", "Emscripten"):
+            patterns = _run_cmake_script("\n".join([
+                f'set(CMAKE_SYSTEM_NAME "{system_name}")',
+                f'include("{(PROJECT_ROOT / "cmake/Modules/Config/TargetPlatform.cmake").as_posix()}")',
+                "sw_get_excluded_platform_patterns(list_pattern)",
+                'message(NOTICE "patterns=[${list_pattern}]")',
+            ]) + "\n")["patterns"].split(";")
+            self.assertLess({pattern.strip("/") for pattern in patterns}, folders, system_name)   # 진부분집합 — 플랫폼마다 짓는 폴더가 하나는 있다
 
 
 def _target_platforms(cases: list[tuple[str, str, str]]) -> list[str]:
@@ -244,7 +263,7 @@ class SignedCharTest(unittest.TestCase):
 
 
 def _link_job_counts(cases: list[tuple[int, bool]]) -> dict[str, str]:
-    lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/LinkJobPool.cmake").as_posix()}")']
+    lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Config/AutoOption.cmake").as_posix()}")']
     for cpu_count, lto in cases:
         lines.append(f'sw_get_link_pool_size({cpu_count} {"ON" if lto else "OFF"} jobs)')
         lines.append(f'message(NOTICE "{cpu_count}-{lto}=[${{jobs}}]")')
@@ -285,7 +304,7 @@ class AutoOptionTest(unittest.TestCase):
 
 def _memory_backend(requested: str, system_name: str = "Windows", sanitizer: str = "OFF") -> str:
     return _run_cmake_script(
-        f'include("{(PROJECT_ROOT / "cmake/Modules/Config/MemoryBackend.cmake").as_posix()}")\n'
+        f'include("{(PROJECT_ROOT / "cmake/Modules/Config/AutoOption.cmake").as_posix()}")\n'
         f'set(SW_MEMORY_BACKEND "{requested}" CACHE STRING "")\n'
         f'sw_resolve_memory_backend("{system_name}" "{sanitizer}")\n'
         'message(NOTICE "backend=[${SW_MEMORY_BACKEND}]")\n')["backend"]
@@ -447,11 +466,12 @@ class ShippingLinkCheckTest(unittest.TestCase):
         self.assertEqual(_dev_kind_links(graph, ["App"]), ["App -> A (Source/Game/Samples/Hub/Dev/)", "App -> B (Source/Dev/Features/Housing/)"])
 
 
-def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str]) -> dict[str, list[str]]:
-    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례)."""
+def _unity_groups(source_dir: str, binary_dir: str, batch_size: int, paths: list[str], separate: list[str] | None = None) -> dict[str, list[str]]:
+    """`sw_compute_unity_groups_internal` 이 나눈 묶음(이름 → 소스, 나온 차례). @p separate 는 따로 컴파일할 소스다."""
+    separate_text = "" if separate is None else " SEPARATE " + " ".join(f"[[{path}]]" for path in separate)
     lines = ["cmake_minimum_required(VERSION 3.24)",
              f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
-             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)})',
+             f'sw_compute_unity_groups_internal(unity "{source_dir}" "{binary_dir}" {batch_size} {" ".join(f"[[{path}]]" for path in paths)}{separate_text})',
              "foreach(group IN LISTS unity_GROUPS)",
              '\tstring(REPLACE ";" "|" members "${unity_MEMBERS_${group}}")',
              '\tmessage(NOTICE "${group}=[${members}]")',
@@ -496,6 +516,46 @@ class UnityGroupTest(unittest.TestCase):
         outside = ["C:/vcpkg/buildtrees/a.cpp", f"{self.SOURCE}/Stray.cpp"]
         self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, outside), {"External_0": sorted(outside)})
         self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 12, []), {})
+
+    def test_separate_sources_leave_their_group_and_the_rest_keep_theirs(self) -> None:
+        paths = [f"{self.SOURCE}/Source/Engine/World/File{index}.cpp" for index in range(1, 8)]
+        whole = _unity_groups(self.SOURCE, self.BINARY, 3, paths)
+        separate = [paths[1], paths[3], paths[6], f"{self.SOURCE}/Source/Engine/World/Header.h", f"{self.SOURCE}/Source/Editor/Other.cpp"]   # 이 타깃에 없는 바뀐 파일도 함께 온다
+        groups = _unity_groups(self.SOURCE, self.BINARY, 3, paths, separate)
+        # 빠진 소스는 어느 묶음에도 없고(GROUP 모드는 묶음 이름이 없는 소스를 따로 컴파일한다), 남은 소스는 빠지기 전과 같은 이름의 묶음에 있다. 모두 빠진 묶음은 생기지 않는다.
+        self.assertEqual(groups, {"Source_Engine_0": [paths[0], paths[2]], "Source_Engine_1": [paths[4], paths[5]]})
+        for name, members in groups.items():
+            self.assertLessEqual(set(members), set(whole[name]))
+        self.assertEqual(_unity_groups(self.SOURCE, self.BINARY, 3, paths, []), whole)
+
+    def test_changed_sources_are_the_files_added_or_edited_after_the_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            run_fixture_git(root, "init", "-q")
+            for name in ("Source/Engine/Kept.cpp", "Source/Engine/Edited.cpp", "Source/Engine/Removed.cpp", "Test/Unit/Committed.cpp", "docs/Notes.md"):
+                write_fixture_file(root / name, "a\n")
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "a")
+            verified = run_fixture_git(root, "rev-parse", "HEAD").strip()
+            write_fixture_file(root / "Test/Unit/Committed.cpp", "b\n")
+            write_fixture_file(root / "Source/Engine/가.cpp", "b\n")
+            (root / "Source/Engine/Removed.cpp").unlink()
+            run_fixture_git(root, "add", "-A")
+            run_fixture_git(root, "commit", "-q", "--no-verify", "-m", "b")
+            write_fixture_file(root / "Source/Engine/Edited.cpp", "c\n")   # 커밋하지 않은 고침도 바뀐 소스다
+            write_fixture_file(root / "docs/Notes.md", "c\n")
+
+            def list_changed(commit: str) -> list[str]:
+                lines = ["cmake_minimum_required(VERSION 3.24)",
+                         f'include("{(PROJECT_ROOT / "cmake/Modules/Build/UnityBuild.cmake").as_posix()}")',
+                         f'sw_list_changed_sources_internal(list_changed "{root.as_posix()}" "{commit}")',
+                         'string(REPLACE ";" "|" changed "${list_changed}")',
+                         'message(NOTICE "changed=[${changed}]")']
+                return sorted(_run_cmake_script("\n".join(lines) + "\n")["changed"].split("|"))
+
+            self.assertEqual(list_changed(verified), [f"{root.as_posix()}/{name}" for name in ("Source/Engine/Edited.cpp", "Source/Engine/가.cpp", "Test/Unit/Committed.cpp")])
+            with self.assertRaisesRegex(AssertionError, "SW_UNITY_VERIFIED_COMMIT='no-such-commit'"):   # 읽지 못하는 커밋은 모두 묶는 쪽으로 넘어가지 않고 구성을 세운다
+                list_changed("no-such-commit")
 
 
 class PathPrefixFilterTest(unittest.TestCase):
@@ -666,6 +726,86 @@ class NinjaBuildLogsTest(unittest.TestCase):
         self.assertEqual((self.binary_dir / ".ninja_deps").read_bytes(), b"live deps that are longer")
         self.assertEqual((self.binary_dir / ".ninja_log").read_bytes().count(b"a.obj"), 5)
         self.assertEqual(list(self.binary_dir.glob("*.recompact")), [])
+
+
+# ------------------------------------------------------------------------------
+# `sw_check_image_imports_folder`(cmake/Modules/Build/PEImports.cmake) 검사 — 이미지의 import 표를 읽어 폴더의 DLL 을 import 하는지 답한다. 표를 읽지 못하면 "한다" 다.
+# 링크 뒤 배포 스크립트(cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake)는 "안 한다" 인 이미지에서 vcpkg 를 띄우지 않고 끝난다.
+# ------------------------------------------------------------------------------
+def _make_image(import_names: list[str], magic: int = 0x20B, delay_import: bool = False) -> bytes:
+    """import 표만 든 가장 작은 PE32+ 이미지 — 머리, 절 하나(RVA 0x1000 → 파일 0x200), import 디렉터리 표(20 바이트 줄 + 0 으로 찬 끝 줄), 이름 글."""
+    section_rva, section_offset = 0x1000, 0x200
+    table_size = (len(import_names) + 1) * 20
+    table, cursor = b"", table_size
+    for name in import_names:
+        table += struct.pack("<IIIII", 0, 0, 0, section_rva + cursor, section_rva)   # 넷째 칸이 이름 RVA
+        cursor += len(name) + 1
+    data = table + bytes(20) + b"".join(name.encode("ascii") + b"\0" for name in import_names)
+    optional = bytearray(240)
+    struct.pack_into("<H", optional, 0, magic)
+    struct.pack_into("<I", optional, 108, 16)   # 데이터 디렉터리 수
+    if import_names:
+        struct.pack_into("<II", optional, 112 + 8 * 1, section_rva, table_size)
+    if delay_import:
+        struct.pack_into("<II", optional, 112 + 8 * 13, section_rva, 32)
+    dos = bytearray(64)
+    dos[:2] = b"MZ"
+    struct.pack_into("<I", dos, 0x3C, len(dos))   # e_lfanew
+    coff = struct.pack("<HHIIIHH", 0x8664, 1, 0, 0, 0, len(optional), 0x2022)
+    section = struct.pack("<8sIIIIIIHHI", b".rdata", len(data), section_rva, len(data), section_offset, 0, 0, 0, 0, 0x40000040)
+    return (bytes(dos) + b"PE\0\0" + coff + bytes(optional) + section).ljust(section_offset, b"\0") + data
+
+
+class ImageImportsTest(unittest.TestCase):
+    """실제 모듈 DLL 과의 대조는 빌드 폴더가 있어야 해 여기 없다 — 지어 낸 이미지로 표 읽기와 "모르면 한다" 를 본다."""
+
+    INSTALLED = ("sqlite3.dll", "libpq.dll", "readme.txt")
+
+    def _imports_folder(self, image: bytes) -> str:
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "installed").mkdir()
+            for file_name in self.INSTALLED:
+                (folder / "installed" / file_name).touch()
+            (folder / "Module.dll").write_bytes(image)
+            return _run_cmake_script("\n".join([
+                f'include("{(PROJECT_ROOT / "cmake/Modules/Build/PEImports.cmake").as_posix()}")',
+                f'sw_check_image_imports_folder("{(folder / "Module.dll").as_posix()}" "{(folder / "installed").as_posix()}" imports)',
+                'message(NOTICE "imports=[${imports}]")',
+            ]) + "\n")["imports"]
+
+    def test_image_without_installed_imports_is_off(self) -> None:
+        self.assertEqual("OFF", self._imports_folder(_make_image(["KERNEL32.dll", "Engine.dll", "VCRUNTIME140D.dll"])))
+        self.assertEqual("OFF", self._imports_folder(_make_image([])))
+        self.assertEqual("OFF", self._imports_folder(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)])))   # 표를 두 번에 나눠 읽는다(64 줄씩)
+
+    def test_installed_import_is_found_in_any_case_and_place(self) -> None:
+        self.assertEqual("ON", self._imports_folder(_make_image(["KERNEL32.dll", "SQLite3.DLL"])))
+        self.assertEqual("ON", self._imports_folder(_make_image(["libpq.dll", "KERNEL32.dll"])))
+        self.assertEqual("ON", self._imports_folder(_make_image([f"api-ms-win-crt-{index}.dll" for index in range(70)] + ["sqlite3.dll"])))
+
+    def test_unreadable_image_counts_as_import(self) -> None:
+        plain = _make_image(["KERNEL32.dll"])
+        for label, image in (("not an image", b"not an image"), ("empty", b""), ("PE32", _make_image(["KERNEL32.dll"], magic=0x10B)),
+                             ("delay import", _make_image(["KERNEL32.dll"], delay_import=True)), ("cut inside the table", plain[:0x200 + 10]),
+                             ("cut inside the name", plain[:-6]), ("bad name", _make_image(["a;b.dll"]))):
+            with self.subTest(case=label):
+                self.assertEqual("ON", self._imports_folder(image))
+
+    def test_deploy_script_leaves_before_vcpkg_when_nothing_is_imported(self) -> None:
+        """없는 vcpkg 경로를 준다 — 띄우려 했다면 스크립트가 진다. 스테이지 폴더와 잠금 파일도 생기지 않는다."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "installed").mkdir()
+            (folder / "installed" / "sqlite3.dll").touch()
+            (folder / "Module.dll").write_bytes(_make_image(["KERNEL32.dll", "Engine.dll"]))
+            _run_cmake_script("\n".join([
+                f'set(MODULE_FILE "{(folder / "Module.dll").as_posix()}")', f'set(STAGE_DIR "{(folder / "stage" / "Module").as_posix()}")',
+                f'set(BIN_DIR "{(folder / "bin").as_posix()}")', f'set(VCPKG_EXECUTABLE "{(folder / "no-such-vcpkg").as_posix()}")',
+                f'set(INSTALLED_BIN_DIR "{(folder / "installed").as_posix()}")',
+                f'include("{(PROJECT_ROOT / "cmake/ScriptMode/DeployModuleRuntimeDLLs.cmake").as_posix()}")',
+            ]) + "\n")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), ["Module.dll", "installed"])
 
 
 if __name__ == "__main__":

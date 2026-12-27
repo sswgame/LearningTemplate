@@ -11,7 +11,6 @@
 	<DevCommand line="scene.saveAs {out}/windowtitle.scene.xml"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.WindowTitleDirty" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="hierarchy.create"/>
 	<WaitUntil watch="Editor.WindowTitleDirty" equals="1" timeoutFrames="60"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>

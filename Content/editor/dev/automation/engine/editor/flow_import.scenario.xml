@@ -28,20 +28,17 @@
 	<EditorExpectObject name="FlickerLight" component="PointLightComponent" selected="1"/>
 	<Expect watch="Object.Property" target="FlickerLight" key="PointLightComponent._radius" equals="6"/>
 	<!-- ③ 저장 → 새 씬 → 다시 열기 -->
-	<EditorWaitStable/>
 	<DevCommand line="scene.saveAs {out}/flowimport.scene.xml"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="FlickerLight" count="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="scene.open {out}/flowimport.scene.xml"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="FlickerLight" component="PointLightComponent" count="1"/>
 	<Expect watch="Editor.SceneDirty" equals="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.flow_import"/>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   허브의 미니게임 입구 — 정의(*.minigames.xml)의 portalSlot 하나가 입구 하나다(maps/hub 의 MinigamePortals 가 prefabs/minigameportal 를 세운다).
-  미니게임(pixeltown · harvestvalley · voxelcraft · frontiertown · meadowvillage · themepark · abilityarena · velmora · starskirmish · shooter3d · shooter3d_match · fighting · battleroyale · mecharena · metroidvania · kartracing · partyarena · rhythm · cardgame · sidescrollconquest · asymmetrichorror · coopscavenger · ghosthunt · survivalhorror · classicjrpg · monstercollector · monsterhuntrpg · restaurantsim · nilecity · klondike · kitdemo_actionplatformer · kitdemo_tactics · kitdemo_platformercombat · kitdemo_respawn · cardrun · nightswarm · bombmission · kartgrandtour · survivalhorde · kartreef · kartbattle · kartsplit · cloudstep · seavoyage · lanebattle · lanterndeep · areasurvival · emberkeep · courtcase · shooter3d_ward · shooter3d_stranger_road · hiddenrole · hollowward · beasthunt · parallelworld · ruintrial · pixelgallery · belfryrun)의 입구에 플레이어를 세워 들어가고, minigame.leave 로 나와 마을이 복원되는지 본다.
-  돌아온 자리는 입구 안이다 — 다시 세운 입구가 나타난 플레이어를 세지 않는다(_bIgnoreSpawnInside true). 입구를 더하면 여기에 한 묶음을 더한다.
+  미니게임(pixeltown · harvestvalley · voxelcraft · frontiertown · meadowvillage · themepark · abilityarena · velmora · starskirmish · shooter3d · shooter3d_match · fighting · battleroyale · mecharena · metroidvania · kartracing · partyarena · rhythm · cardgame · sidescrollconquest · asymmetrichorror · coopscavenger · ghosthunt · survivalhorror · classicjrpg · monstercollector · monsterhuntrpg · restaurantsim · nilecity · klondike · kitdemo_actionplatformer · kitdemo_tactics · kitdemo_platformercombat · kitdemo_respawn · cardrun · nightswarm · bombmission · kartgrandtour · survivalhorde · kartreef · kartbattle · kartsplit · cloudstep · seavoyage · lanebattle · lanterndeep · areasurvival · emberkeep · courtcase · shooter3d_ward · shooter3d_stranger_road · hiddenrole · scraprun · hollowward · beasthunt · parallelworld · ruintrial · pixelgallery · belfryrun · moonduel · ironfront · sunkenshrine · valleyrestore · lastcamp · starroad)의 입구에 플레이어를 세워 들어가고, minigame.leave 로 나와 마을이 복원되는지 본다.
+  돌아온 자리는 입구 안이다 — 다시 세운 입구가 나타난 플레이어를 세지 않는다(_bIgnoreSpawnInside true). 입구를 더하면 여기에 한 묶음을 더한다(복원 뒤 다음 입구로 가기 전은 `AdvanceSimulation frames="4"`).
   실행: App -scenario=dev/game/automation/hub/hub_portals.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.hub.hub_portals" fixedDelta="0.0166667" timeoutFrames="28800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -45,7 +45,8 @@
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="2" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 다시 선 입구는 첫 물리 스텝의 겹침을 나타남으로 걸러 낸다(TriggerSpawnInterval) — 그 스텝을 넘긴 뒤 다음 입구로 옮긴다. 복원된 마을의 디더 등장(Assets.Pending, 23 프레임)은 진입과 무관해 pixeltown 뒤에서만 본다 -->
+	<AdvanceSimulation frames="4"/>
 
 	<!-- voxelcraft -->
 	<DevCommand line="teleport Player -10 0.05 32"/>
@@ -55,7 +56,7 @@
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" equals="3" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 
 	<!-- frontiertown -->
 	<DevCommand line="teleport Player -3 0.05 32"/>
@@ -67,7 +68,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- meadowvillage -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<DevCommand line="teleport Player 4 0.05 32"/>
 	<WaitUntil watch="Minigame.Active" is="meadowvillage" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:8685ba5dc56189cf33cde66eb51d7133"/>
@@ -77,7 +78,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- themepark — 하위 레벨이다. 마을이 보인 채로 얹히고 정문(공원 좌표 20, -40)이 입구 앞 6 m 에 선다(portalOffset) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<DevCommand line="teleport Player 11 0.05 32"/>
 	<WaitUntil watch="Minigame.Active" is="themepark" timeoutFrames="60"/>
 	<WaitUntil watch="Scene.LoadedSubLevelCount" equals="1" timeoutWall="60"/>
@@ -90,7 +91,6 @@
 	<Expect watch="Minigame.Active" is="none"/>
 
 	<!-- abilityarena -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="teleport Player 18 0.05 32"/>
 	<WaitUntil watch="Minigame.Active" is="abilityarena" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:6193e7bb52974ba02d264bb08f2366e4"/>
@@ -100,7 +100,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- velmora -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<DevCommand line="teleport Player 25 0.05 32"/>
 	<WaitUntil watch="Minigame.Active" is="velmora" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:b4aad35143683c01659085eec0970d79"/>
@@ -110,7 +110,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- starskirmish — 자리 8 은 둘째 줄 첫 칸(시작에서 Z 로 7 m)이다. 미니게임 레이어가 켠 가상 커서는 나오면 꺼진다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_starskirmish" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_starskirmish" near="39" tolerance="0.01"/>
 	<DevCommand line="teleport Player -24 0.05 39"/>
@@ -123,7 +123,7 @@
 	<WaitUntil watch="Input.VirtualCursorEnabled" equals="0" timeoutFrames="60"/>
 
 	<!-- shooter3d — 자리 9 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_shooter3d" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_shooter3d" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_shooter3d"/>
@@ -136,7 +136,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- shooter3d_match — 자리 10. 매치형이라 로그인 전에는 줄을 서지 않고 허브에 남는다(들어가는 길은 shooter_3d_online_match · login-connect-session match 가 본다) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_shooter3d_match" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_shooter3d_match" near="39" tolerance="0.01"/>
 	<DevCommand line="teleport Player -10 0.05 39"/>
@@ -145,7 +145,6 @@
 	<Expect watch="Minigame.Active" is="none"/>
 
 	<!-- asymmetrichorror — 자리 20(셋째 줄 다섯째 칸). 복원 수는 앞 묶음 수와 무관하게 "늘었다" 로 본다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="MinigamePortal_asymmetrichorror" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_asymmetrichorror" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restored_asymmetrichorror"/>
@@ -158,7 +157,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- coopscavenger — 자리 21(셋째 줄 여섯째 칸). 복원 수는 앞 묶음 수와 무관하게 "늘었다" 로 본다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_coopscavenger" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_coopscavenger" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restored_coopscavenger"/>
@@ -171,7 +170,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- ghosthunt — 자리 22(셋째 줄 일곱째 칸). 복원 수는 앞 묶음 수와 무관하게 "늘었다" 로 본다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_ghosthunt" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_ghosthunt" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restored_ghosthunt"/>
@@ -184,7 +183,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- survivalhorror — 자리 23(셋째 줄 여덟째 칸). 복원 수는 앞 묶음 수와 무관하게 "늘었다" 로 본다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_survivalhorror" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_survivalhorror" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restored_survivalhorror"/>
@@ -197,7 +196,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- fighting — 자리 11. 돌아온 수는 들어가기 전 값과 견준다(입구를 더하거나 빼도 이 묶음은 그대로다) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_fighting" near="-3" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_fighting" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restoredBefore_fighting"/>
@@ -211,7 +210,7 @@
 
 
 	<!-- battleroyale — 자리 12. 돌아온 수는 들어가기 전 값과 견준다(입구를 더하거나 빼도 이 묶음은 그대로다) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_battleroyale" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_battleroyale" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restoredBefore_battleroyale"/>
@@ -225,7 +224,7 @@
 
 
 	<!-- mecharena — 자리 13. 돌아온 수는 들어가기 전 값과 견준다(입구를 더하거나 빼도 이 묶음은 그대로다) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_mecharena" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_mecharena" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restoredBefore_mecharena"/>
@@ -239,7 +238,7 @@
 
 
 	<!-- metroidvania — 자리 14. 돌아온 수는 들어가기 전 값과 견준다(입구를 더하거나 빼도 이 묶음은 그대로다) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_metroidvania" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_metroidvania" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="restoredBefore_metroidvania"/>
@@ -251,7 +250,7 @@
 	<WaitUntil watch="Minigame.RestoreCount" differsFrom="restoredBefore_metroidvania" timeoutWall="60"/>
 
 	<!-- kartracing — 자리 15 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kartracing" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kartracing" near="39" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kartracing"/>
@@ -264,7 +263,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- partyarena — 자리 16 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_partyarena" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_partyarena" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_partyarena"/>
@@ -277,7 +276,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- rhythm — 자리 17 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_rhythm" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_rhythm" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_rhythm"/>
@@ -290,7 +289,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- cardgame — 자리 18 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_cardgame" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_cardgame" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_cardgame"/>
@@ -303,7 +302,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- sidescrollconquest — 자리 19 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_sidescrollconquest" near="-3" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_sidescrollconquest" near="46" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_sidescrollconquest"/>
@@ -315,7 +314,7 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_sidescrollconquest" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<!-- classicjrpg — 자리 24 는 넷째 줄 첫 칸(시작에서 Z 로 21 m)이다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_classicjrpg" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_classicjrpg" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_classicjrpg"/>
@@ -328,7 +327,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- monstercollector — 자리 25 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_monstercollector" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_monstercollector" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_monstercollector"/>
@@ -341,7 +340,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- monsterhuntrpg — 자리 26 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_monsterhuntrpg" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_monsterhuntrpg" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_monsterhuntrpg"/>
@@ -354,7 +353,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- restaurantsim — 자리 27 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_restaurantsim" near="-3" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_restaurantsim" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_restaurantsim"/>
@@ -367,7 +366,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- nilecity — 자리 28 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_nilecity" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_nilecity" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_nilecity"/>
@@ -380,7 +379,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- klondike — 자리 29 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_klondike" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_klondike" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_klondike"/>
@@ -393,7 +392,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kitdemo_actionplatformer — 자리 30(넷째 줄 일곱째 칸) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kitdemo_actionplatformer" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kitdemo_actionplatformer" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kitdemo_actionplatformer"/>
@@ -406,7 +405,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kitdemo_tactics — 자리 31 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kitdemo_tactics" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kitdemo_tactics" near="53" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kitdemo_tactics"/>
@@ -419,7 +418,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kitdemo_platformercombat — 자리 32 는 다섯째 줄 첫 칸(시작에서 Z 로 28 m)이다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kitdemo_platformercombat" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kitdemo_platformercombat" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kitdemo_platformercombat"/>
@@ -432,7 +431,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kitdemo_respawn — 자리 33 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kitdemo_respawn" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kitdemo_respawn" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kitdemo_respawn"/>
@@ -445,7 +444,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- cardrun — 자리 34 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_cardrun" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_cardrun" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_cardrun"/>
@@ -458,7 +457,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- nightswarm — 자리 35 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_nightswarm" near="-3" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_nightswarm" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_nightswarm"/>
@@ -471,7 +470,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- bombmission — 자리 36 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_bombmission" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_bombmission" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_bombmission"/>
@@ -484,7 +483,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kartgrandtour — 자리 37 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kartgrandtour" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kartgrandtour" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kartgrandtour"/>
@@ -497,7 +496,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- survivalhorde — 자리 38 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_survivalhorde" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_survivalhorde" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_survivalhorde"/>
@@ -510,7 +509,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kartreef — 자리 39 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kartreef" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kartreef" near="60" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kartreef"/>
@@ -523,7 +522,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kartbattle — 자리 40 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kartbattle" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kartbattle" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kartbattle"/>
@@ -536,7 +535,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- kartsplit — 자리 41 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_kartsplit" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_kartsplit" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_kartsplit"/>
@@ -549,7 +548,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- cloudstep — 자리 42 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_cloudstep" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_cloudstep" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_cloudstep"/>
@@ -562,7 +561,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- seavoyage — 자리 43 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_seavoyage" near="-3" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_seavoyage" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_seavoyage"/>
@@ -575,7 +574,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- lanebattle — 자리 44 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_lanebattle" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_lanebattle" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_lanebattle"/>
@@ -588,7 +587,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- areasurvival — 자리 45 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_areasurvival" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_areasurvival" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_areasurvival"/>
@@ -601,7 +600,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- emberkeep — 자리 46 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_emberkeep" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_emberkeep" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_emberkeep"/>
@@ -614,7 +613,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- courtcase — 자리 47 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_courtcase" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_courtcase" near="67" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_courtcase"/>
@@ -627,7 +626,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- lanterndeep — 자리 48 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_lanterndeep" near="-24" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_lanterndeep" near="74" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_lanterndeep"/>
@@ -639,8 +638,20 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_lanterndeep" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
-	<!-- beasthunt — 자리 50 -->
+	<!-- ironfront — 자리 49 -->
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Object.X" target="MinigamePortal_ironfront" near="-17" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_ironfront" near="74" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_ironfront"/>
+	<DevCommand line="teleport Player -17 0.05 74"/>
+	<WaitUntil watch="Minigame.Active" is="ironfront" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:67a66bfdfaaa496087122fc61d76b852"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_ironfront" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<!-- beasthunt — 자리 50 -->
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_beasthunt" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_beasthunt" near="74" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_beasthunt"/>
@@ -651,8 +662,21 @@
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_beasthunt" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<!-- hiddenrole — 자리 53 -->
+
+	<!-- sunkenshrine — 자리 51 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_sunkenshrine" near="-3" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_sunkenshrine" near="74" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_sunkenshrine"/>
+	<DevCommand line="teleport Player -3 0.05 74"/>
+	<WaitUntil watch="Minigame.Active" is="sunkenshrine" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:eb1acf0cbdf34b17b61ceb1ee0d0ae0a"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_sunkenshrine" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<!-- hiddenrole — 자리 53 -->
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_hiddenrole" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_hiddenrole" near="74" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_hiddenrole"/>
@@ -663,8 +687,20 @@
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_hiddenrole" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<!-- hollowward — 자리 55 -->
+	<!-- scraprun — 자리 54 -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_scraprun" near="18" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_scraprun" near="74" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_scraprun"/>
+	<DevCommand line="teleport Player 18 0.05 74"/>
+	<WaitUntil watch="Minigame.Active" is="scraprun" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:c6538159cdeb79f71acf2cafa678e131"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_scraprun" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<!-- hollowward — 자리 55 -->
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_hollowward" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_hollowward" near="74" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_hollowward"/>
@@ -677,7 +713,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- parallelworld — 자리 60 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_parallelworld" near="4" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_parallelworld" near="81" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_parallelworld"/>
@@ -691,8 +727,20 @@
 
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
-	<!-- shooter3d_ward — 자리 58(여덟째 줄 셋째 칸) -->
+	<!-- moonduel — 자리 57(여덟째 줄 둘째 칸) -->
+	<AdvanceSimulation frames="4"/>
+	<Expect watch="Object.X" target="MinigamePortal_moonduel" near="-17" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_moonduel" near="81" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_moonduel"/>
+	<DevCommand line="teleport Player -17 0.05 81"/>
+	<WaitUntil watch="Minigame.Active" is="moonduel" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:dd1868680ac44ecfa403ab193aff97ad"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_moonduel" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<!-- shooter3d_ward — 자리 58(여덟째 줄 셋째 칸) -->
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_shooter3d_ward" near="-10" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_shooter3d_ward" near="81" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_shooter3d_ward"/>
@@ -704,7 +752,7 @@
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_shooter3d_ward" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<!-- ruintrial — 자리 61(여덟째 줄 여섯째 칸) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_ruintrial" near="11" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_ruintrial" near="81" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_ruintrial"/>
@@ -717,7 +765,7 @@
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<!-- shooter3d_stranger_road — 자리 62(여덟째 줄 일곱째 칸). 매치형이라 로그인 전에는 허브에 남는다(경고 수는 shooter3d_match 와 합쳐 2) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<AdvanceSimulation frames="4"/>
 	<Expect watch="Object.X" target="MinigamePortal_shooter3d_stranger_road" near="18" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_shooter3d_stranger_road" near="81" tolerance="0.01"/>
 	<DevCommand line="teleport Player 18 0.05 81"/>
@@ -726,7 +774,6 @@
 	<Expect watch="Minigame.Active" is="none"/>
 
 	<!-- pixelgallery — 자리 63(여덟째 줄 여덟째 칸) -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="MinigamePortal_pixelgallery" near="25" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_pixelgallery" near="81" tolerance="0.01"/>
 	<Store watch="Minigame.RestoreCount" as="before_pixelgallery"/>
@@ -745,7 +792,6 @@
 	<WaitUntil watch="UI.SubtitleFont" is="Pretendard" timeoutFrames="60"/>
 
 	<!-- belfryrun — 자리 65(아홉째 줄 둘째 칸). 평원 바닥 밖이라 입구 바닥(PortalGround)이 받친다 — 입구 옆에 세워 떨어지지 않는지 먼저 본다 -->
-	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="MinigamePortal_belfryrun" near="-17" tolerance="0.01"/>
 	<Expect watch="Object.Z" target="MinigamePortal_belfryrun" near="88" tolerance="0.01"/>
 	<DevCommand line="teleport Player -13.5 0.05 92"/>
@@ -759,6 +805,45 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<DevCommand line="minigame.leave"/>
 	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_belfryrun" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- valleyrestore — 자리 67(아홉째 줄 넷째 칸). 종루와 같은 입구 바닥(PortalGround) 위다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_valleyrestore" near="-3" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_valleyrestore" near="88" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_valleyrestore"/>
+	<DevCommand line="teleport Player -3 0.05 88"/>
+	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:13433ff6a45c45e3b45fc7ecd4732aa7"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_valleyrestore" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- lastcamp — 자리 64(아홉째 줄 첫 칸). 입구 바닥(PortalGround) 위다 -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_lastcamp" near="-24" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_lastcamp" near="88" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_lastcamp"/>
+	<DevCommand line="teleport Player -24 0.05 88"/>
+	<WaitUntil watch="Minigame.Active" is="lastcamp" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:34dd16698751445889f2ba13cf5e1612"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_lastcamp" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- starroad — 자리 52(일곱째 줄 다섯째 칸) -->
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Expect watch="Object.X" target="MinigamePortal_starroad" near="4" tolerance="0.01"/>
+	<Expect watch="Object.Z" target="MinigamePortal_starroad" near="74" tolerance="0.01"/>
+	<Store watch="Minigame.RestoreCount" as="before_starroad"/>
+	<DevCommand line="teleport Player 4 0.05 74"/>
+	<WaitUntil watch="Minigame.Active" is="starroad" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:d64a2baac14846f3a882e8be6478d854"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_starroad" increaseBy="1" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
 	<Pass/>

@@ -214,7 +214,7 @@ namespace sw
         {
             SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
-                (void)pSlots->load( *pSlot );
+                (void)pSlots->load( *pSlot ); // 맡기지 못하면 `load` 가 알린다
         } ) );
     }
 

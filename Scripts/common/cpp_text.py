@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
+from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN, XML_CATALOG_ROOT_LINE_PATTERN
 from common.project_paths import CODE_ROOTS
 
 
@@ -110,6 +110,16 @@ def is_reflection_input(relative: str, text: str) -> bool:
     return relative.endswith(REFLECTION_INPUT_EXTENSIONS) and REFLECTION_MACRO_LINE.search(text) is not None
 
 
+XML_CATALOG_ROOT_LINE = re.compile(XML_CATALOG_ROOT_LINE_PATTERN, re.M)
+XML_CATALOG_ROOT_NAME = re.compile(XML_CATALOG_ROOT_LINE_PATTERN + r'[ \t]*"(\w+)"[ \t]*;', re.M)
+
+
+def read_xml_catalog_roots(text: str) -> list[str] | None:
+    """C++ 글이 선언한 `XMLCatalog` 루트 이름들(선언 순). 선언 줄이 있는데 이름을 읽지 못한 줄이 있으면 None 이다 — 읽은 것만 돌려주면 그 카탈로그만 조용히 빠진다."""
+    list_name = XML_CATALOG_ROOT_NAME.findall(text)
+    return list_name if len(list_name) == len(XML_CATALOG_ROOT_LINE.findall(text)) else None
+
+
 #: 개발 등록 줄의 종류(`DevRegistration.kind`) — 감시 값 · 개발 명령 · 자동화 단계 · 디버그 HUD 섹션과 분류.
 DEV_WATCH = "watch"
 DEV_COMMAND = "command"
@@ -141,7 +151,7 @@ class DevRegistration:
 def find_dev_registrations(text: str) -> list[DevRegistration]:
     """
     글 안의 개발 등록 줄(`SW_AUTOMATION_*WATCH` · `SW_DEV_*COMMAND` · `SW_AUTOMATION_STEP` · `SW_DEBUG_HUD_CATEGORY | SECTION`)을 차례로 찾는다.
-    참조 0 린트(feature-refs) · 바뀐 소스가 닿는 시나리오(affected_scenarios) · 배포 이름 검사(shipping_check)가 같은 읽기를 쓴다 —
+    참조 0 린트(feature-refs) · 바뀐 소스가 닿는 시나리오(affected_tests) · 배포 이름 검사(shipping_check)가 같은 읽기를 쓴다 —
     저마다 정규식을 두었을 때 린트는 설명 글의 `;` 에서 끊겨 등록 줄 35 개를 놓쳤고 `SW_DEV_SCENE_COMMAND` 를 보지 않았다.
     닫는 괄호가 없는 머리(글이 잘린 자리)는 등록으로 세지 않는다.
     """

@@ -254,7 +254,7 @@ namespace sw::editor
                         if ( pMap == nullptr )
                             return false;
                         const MapEntry entry = findMapEntry( prop, *pMap, pContainer, request._text );
-                        return entry._pValue != nullptr && pMap->eraseAt( pContainer, entry._ordinal );
+                        return entry._pValue != nullptr && pMap->removeAt( pContainer, entry._ordinal );
                     }
                     case PropertyEditKind::AddMapEntry:
                     {
@@ -266,7 +266,7 @@ namespace sw::editor
                     }
                     case PropertyEditKind::RemoveKeyedElement:
                     {
-                        return pSeq != nullptr && pSeq->eraseAt( pContainer, request._ordinal );
+                        return pSeq != nullptr && pSeq->removeAt( pContainer, request._ordinal );
                     }
                     case PropertyEditKind::AddKeyedElement:
                     {

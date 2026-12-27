@@ -23,7 +23,7 @@ namespace sw
     {
         Unexplored = 0,
         Explored, ///< 본 적이 있다(지형과 마지막으로 본 건물)
-        Visible
+        Visible,
     };
 
     /**

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/String/StringUtil.h"
 
@@ -43,13 +44,39 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&MonsterCatalog::_combatant>( "Combatant" ).uncounted().once(),
             Element::of<&MonsterCatalog::loadMonster>( "Monster" ),
+            Element::of<&MonsterCatalog::loadPattern>( "Pattern" ).uncounted(),
         };
         // 읽었는데 하나도 없으면 실패로 본다. 성공으로 넘기면 `<Monster>` 를 `<monster>` 로 잘못 적은 오타 하나가
         // 텅 빈 카탈로그가 되고, 모든 `find` 가 nullptr 을 반환해서 그 널을 다루는 쪽이 조용히 아무것도 하지 않는다.
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        if ( validatePatternShots( context ) == false )
+            return XMLElementReadResult::makeFailed();
         if ( result.isLoaded() )
             SW_LOG_INFO_ID( "MonsterCatalog.LoadedMonsterDefinitions", "Loaded %# monster definitions from %#", static_cast<int32>( result.getLoadedCount() ), context.getSourceLabel() );
         return result;
+    }
+
+    bool MonsterCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
+    {
+        auto [pattern, bValid] = AIPatternDef::readXML( node, context );
+        return bValid && GameDataXML::addUnique( pattern, context, _patternCatalog );
+    }
+
+    bool MonsterCatalog::validatePatternShots( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        for ( const MonsterDef& monster : getAll() )
+        {
+            // 패턴은 문서의 어디에 적어도 되므로 다 읽은 뒤에 본다.
+            const AIPatternDef* const pPattern = monster._patternID.empty() ? nullptr : _patternCatalog.find( monster._patternID );
+            const bool                bFires   = pPattern != nullptr && ContainerUtil::containsIf( pPattern->_listState, []( const AIPatternStateDef& state )
+            { return state._bFire; } );
+            if ( bFires == false || monster._listShot.empty() == false )
+                continue;
+            context.addError( "MonsterCatalog.PatternFiresWithoutShot", "<Monster id=\"%#\"> 의 패턴 '%#' 은 쏘는데(fire) 그 종에 <Shot> 이 없습니다", monster._id.c_str(), monster._patternID.c_str() );
+            bValid = false;
+        }
+        return bValid;
     }
 
     bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
@@ -70,8 +97,9 @@ namespace sw
         bValid = GameDataXML::relayIssues( XMLSourceText{ whereBuilder.view(), {} }, node, context, [&]( ValidationContext& issues )
         {
             bool bChildValid = XMLElementReadResult::readChildren( monsterDef, node, issues, kArrElement, XMLSourceText{} ).isClean();
-            // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다).
-            if ( monsterDef._listShot.empty() == false && monsterDef._ai._attackCoolTime <= Duration::zero() )
+            // 쏘는 종의 공격 간격이 0 이면 프레임마다 쏜다(발사 빈도가 fps 에 묶인다). 패턴이 있는 종은 패턴의 fire 상태가 쏠 때를 정해 간격을 보지 않는다.
+            const bool bTimedShooter = monsterDef._listShot.empty() == false && monsterDef._patternID.empty();
+            if ( bTimedShooter && monsterDef._ai._attackCoolTime <= Duration::zero() )
             {
                 issues.addError( "MonsterCatalog.ShooterNeedsCoolTime", "a monster with <Shot> needs <AI coolTime=\"...\"> above 0" );
                 bChildValid = false;

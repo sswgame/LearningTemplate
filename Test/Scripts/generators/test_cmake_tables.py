@@ -1,13 +1,14 @@
 """
 Test/Scripts/generators/test_cmake_tables.py
 
-configure 생성기의 기반(`generator_output.py` — 머리말 · 읽은 파일 목록)과 단계 묶기(`run-generators`), CMake 표 생성기(`cmake_tables.py` — 에디터 층 · 모듈 층) 검사.
+configure 생성기의 기반(`generator_output.py` — 머리말 · 읽은 파일 목록)과 단계 묶기(`run-generators`), CMake 표 생성기(`cmake_tables.py` — 에디터 층 · 모듈 층 · 카탈로그 루트 표) 검사.
 
 실행: python -X utf8 Test/Scripts/generators/test_cmake_tables.py (CTest `Scripts.CmakeTables`).
 """
 
 from __future__ import annotations
 
+import re
 import sys
 import tempfile
 import tomllib
@@ -20,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.layer_rules import EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, find_core_layer, find_layer, get_editor_layer_name, read_layer_table  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import ExitCode  # noqa: E402
-from generators import generator_output, run_generators  # noqa: E402
+from generators import cmake_tables, generator_output, run_generators  # noqa: E402
 from generators.cmake_tables import (LIST_LAYER_TABLE, RULE_FILE, assign_layers, generate_core_layers, generate_editor_layers, generate_module_layers,
                                      list_editor_extension_dirs, read_extension_view_exempt, read_model_view_guard, read_panel_view_default_guard, read_panel_view_exempt,
                                      require_no_stale_keys)  # noqa: E402
@@ -397,6 +398,50 @@ class RealLayerTablesConfigureTest(unittest.TestCase):
                     generate_module_layers(table._module, Path(folder) / f"{table._module}Layers.cmake")
             generate_editor_layers(Path(folder) / "EditorLayers.cmake")
             generate_core_layers(Path(folder) / "CoreLayers.cmake")
+
+
+# ------------------------------------------------------------------------------
+# 줄 훑기 생성기(`cmake_tables.py` 의 `SourceScanGenerator`)의 카탈로그 루트 표 검사 — `Source/` 의 `kXMLRootName` 선언만 이름 순으로 모으고, 이름을 읽지 못한 선언은 멈춘다.
+# 나무는 임시 폴더의 것이다. 줄 판정 표와 CMake 쪽 읽기는 `Test/Scripts/environment_setup/test_cmake_build_rules.py` 가 본다.
+# ------------------------------------------------------------------------------
+DECLARATION = '        static constexpr const utf8* kXMLRootName = "{name}"; ///< 루트 요소(`XMLCatalog`)\n'
+FILES = {
+    # 정렬 맞춤으로 벌어진 칸, 주석 속 예시(`*` 로 시작하는 줄), 한 파일의 선언 둘
+    "Source/Kit/GammaCatalog.h": " *         static constexpr const utf8* kXMLRootName = \"DocExample\";\n" + DECLARATION.format(name="GammaCatalog")
+                                 + '        static constexpr const utf8*   kXMLRootName         = "Alpha";\n',
+    "Source/Kit/Beta.cpp": DECLARATION.format(name="BetaCatalog"),
+    "Source/Kit/Plain.h": "const utf8* pRootName = kXMLRootName;\n",
+    "Test/Unit/TestCatalog.cpp": DECLARATION.format(name="TestCatalog"),
+}
+
+
+def _write_tree(root: Path, files: dict[str, str]) -> list[str]:
+    """임시 나무에 @p files 를 쓰고 선언 줄이 있는 파일(줄 판정)을 돌려준다."""
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    return cmake_tables.scan(root, {})[2][cmake_tables.XML_CATALOG_ROOT_RULE]
+
+
+class XMLCatalogRootTableTest(unittest.TestCase):
+    def test_source_declarations_are_collected_in_name_order(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            list_match = _write_tree(root, FILES)
+            self.assertEqual(list_match, ["Source/Kit/Beta.cpp", "Source/Kit/GammaCatalog.h", "Test/Unit/TestCatalog.cpp"])
+            list_root = cmake_tables.collect_xml_catalog_roots(root, list_match)
+            self.assertEqual(list_root, ["Alpha", "BetaCatalog", "GammaCatalog"])   # 테스트의 카탈로그와 주석 속 예시는 팩에 없다
+            text = cmake_tables.make_xml_catalog_root_header_text(list_root)
+            self.assertEqual(re.findall(r'^        (?:"(\w+)",|(nullptr))$', text, re.M), [("Alpha", ""), ("BetaCatalog", ""), ("GammaCatalog", ""), ("", "nullptr")])
+            self.assertIn("inline constexpr const utf8* kArrXMLCatalogRoot[] = {", text)
+            self.assertIn("nullptr\n    };", cmake_tables.make_xml_catalog_root_header_text([]))   # 빈 표도 배열이 선다
+
+    def test_unread_declaration_name_stops_configure(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            list_match = _write_tree(root, {"Source/Kit/Odd.h": DECLARATION.format(name="Fine") + "    static constexpr const utf8* kXMLRootName = kOtherName;\n"})
+            with self.assertRaisesRegex(GeneratorError, "Odd.h.*kXMLRootName"):
+                cmake_tables.collect_xml_catalog_roots(root, list_match)
 
 
 if __name__ == "__main__":

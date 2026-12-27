@@ -109,7 +109,7 @@ namespace sw
         Both            = 0, ///< 두 시점 모두 보인다
         ThirdPersonOnly = 1, ///< 3인칭에서만 보인다(1인칭 카메라에 머리 · 머리카락이 걸리지 않게)
         FirstPersonOnly = 2, ///< 1인칭에서만 보인다
-        Count
+        Count,
     };
 
     /**
@@ -343,8 +343,8 @@ namespace sw
     ENUM()
     enum class MeshCPUAccess : uint8
     {
-        Keep,              ///< CPU 정점을 쥔다 — 절차 메시(되읽을 파일이 없다) · 조립 · 베이크 · 내비 · 에디터 픽킹의 원본. 스킨 · 모프가 있는 메시는 저절로 이것이다(휴지 자세를 CPU 정점에서 올린다)
-        ReleaseAfterUpload ///< 그리기만 하는 파일 메시 — GPU 에 올린 뒤 CPU 정점을 놓고, 장치가 바뀌면 파일을 다시 읽어 올린다
+        Keep,               ///< CPU 정점을 쥔다 — 절차 메시(되읽을 파일이 없다) · 조립 · 베이크 · 내비 · 에디터 픽킹의 원본. 스킨 · 모프가 있는 메시는 저절로 이것이다(휴지 자세를 CPU 정점에서 올린다)
+        ReleaseAfterUpload, ///< 그리기만 하는 파일 메시 — GPU 에 올린 뒤 CPU 정점을 놓고, 장치가 바뀌면 파일을 다시 읽어 올린다
     };
 
     /**

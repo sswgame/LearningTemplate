@@ -25,6 +25,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestGimmick )
 
@@ -1027,6 +1028,10 @@ SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
     GameObject*       pDoor  = manager.createGameObject( hashed_string( "Door" ) );
     pDoor->setActive( false );
     pOwner->addComponent<GimmickTriggerComponent>();
+    // Hazard 노드는 대상의 겹친 것을 읽어 감지 트리거를 요구한다(`OccupantIndex::requireOverlapSensor`).
+    RigidBodyComponent* pSensor = test::PhysicsTestBodies::addBox( *pOwner, float3{}, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Static );
+    SW_REQUIRE_NOT_NULL( pSensor );
+    pSensor->setTrigger( true );
     GimmickComponent* pGimmick = pOwner->addComponent<GimmickComponent>();
     pGimmick->addNode( hashed_string( "hazard" ), hashed_string( "Hazard" ), "" );
     SW_REQUIRE_TRUE( pGimmick->rebuild() );

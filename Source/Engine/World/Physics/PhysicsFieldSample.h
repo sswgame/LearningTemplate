@@ -24,7 +24,7 @@ namespace sw
         Falling,     ///< 떠 있고 중력을 받는다
         Swimming,    ///< 유체에 잠겨 부력 · 저항을 받는다(수직 속도가 수면 쪽으로 간다)
         Floating,    ///< 중력이 거의 없다(무중력) — 수직 속도는 가속 · 흐름만 바꾼다
-        Climbing     ///< 사다리 · 벽에 매달렸다 — 중력 · 필드 없이 이동기가 준 속도(`applyClimbVelocity`)로만 움직인다
+        Climbing,    ///< 사다리 · 벽에 매달렸다 — 중력 · 필드 없이 이동기가 준 속도(`applyClimbVelocity`)로만 움직인다
     };
 
     /** @struct PhysicsFieldSample @brief 물리 필드 표본 하나입니다(파일 머리말 참고). 기본값이 중립(아무것도 바꾸지 않음)입니다. */
@@ -42,6 +42,23 @@ namespace sw
         float32 _friction{ 1.0f };     ///< 디딘 면의 접지(1 = 보통, 0 에 가까우면 빙판 — 걷는 속도가 천천히 바뀐다)
         float32 _immersion{ 0.0f };    ///< 유체에 잠긴 비율(0..1)
         float3  _gravityUp{};          ///< 중력이 당기는 반대 쪽(지역의 단위 벡터 합, 0 = 장면 중력 그대로) — 행성 · 둥근 지형
+
+        /**
+         * @brief 칸을 선언 차례로 싣고 되읽습니다(리플레이 키의 물리 입력 — `PhysicsComponent::serializeInputState`). 칸을 더하면 여기에도 더한다.
+         * @details @p io 는 `StateIO` 다. 이 헤더가 직렬화 헤더를 끌지 않게 형식을 미룬다.
+         */
+        template <typename TStateIO>
+        void serializeSample( TStateIO& io )
+        {
+            io.value( _gravityScale );
+            io.value( _acceleration );
+            io.value( _flowVelocity );
+            io.value( _drag );
+            io.value( _fluidDensity );
+            io.value( _friction );
+            io.value( _immersion );
+            io.value( _gravityUp );
+        }
 
         /** @brief 다른 지역의 표본을 얹습니다(규칙은 파일 머리말). */
         void combine( const PhysicsFieldSample& other )

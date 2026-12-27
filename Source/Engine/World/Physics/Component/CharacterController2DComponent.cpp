@@ -5,6 +5,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
@@ -333,6 +334,44 @@ namespace sw
             return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
         // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
         physics.queuePoseWrite( *this, float3{ position._x, position._y, _worldPosition._z }, _worldRotation, _worldScale );
+    }
+
+    void CharacterController2DComponent::serializeStepState( StateIO& io )
+    {
+        if ( io.isWriting() && _character.isValid() == false )
+            return; // 캐릭터가 없으면 보간할 두 자리도 걸음 결과도 없다
+        float2 previousPosition = _previousPosition;
+        float2 position         = _state._position;
+        float2 velocity         = _state._velocity;
+        float2 groundNormal     = _state._groundNormal;
+        io.value( previousPosition );
+        io.value( position );
+        io.value( velocity );
+        io.value( groundNormal );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        // 캐릭터를 지을 때 두 자리를 트랜스폼(두 스텝 사이를 그린 자리)으로 잡는다 — 걸음 자리가 그것과 다르면 백엔드 캐릭터부터 옮긴다(2D 씬은 상태를 되돌리지 못한다).
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
+        IPhysicsScene2D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
+        const bool                   bMoved   = _character.isValid() && ( position == _state._position ) == false;
+        if ( pScene != nullptr && bMoved )
+            pScene->setCharacterPosition( _character, position );
+        _previousPosition    = previousPosition;
+        _state._position     = position;
+        _state._velocity     = velocity;
+        _state._groundNormal = groundNormal;
+    }
+
+    void CharacterController2DComponent::serializeInputState( StateIO& io )
+    {
+        CharacterCommand2D command{};
+        _commandSlot.edit( [&command]( const CharacterCommand2D& pending )
+        { command = pending; } );
+        command.serializeCommand( io );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        _commandSlot.edit( [&command]( CharacterCommand2D& pending )
+        { pending = command; } );
     }
 
     PhysicsShapeDesc2D CharacterController2DComponent::getScaledCapsule() const

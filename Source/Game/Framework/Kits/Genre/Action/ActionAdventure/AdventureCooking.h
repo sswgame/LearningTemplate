@@ -112,7 +112,7 @@ namespace sw
         UnknownIngredient,  ///< 아이템이 없거나 `AdventureIngredient` 조각이 없다
         UndeclaredEffect,   ///< 재료 조각의 효과가 요리 카탈로그의 `<Effect>` 에 없다(데이터 오류)
         MissingIngredients, ///< 인벤토리에 재료가 없다
-        NoRoom
+        NoRoom,
     };
 
     /**
@@ -126,7 +126,7 @@ namespace sw
         friend class XMLCatalog<AdventureCooking>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.cooking.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "cooking";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureCooking>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

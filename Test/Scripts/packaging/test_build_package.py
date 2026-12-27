@@ -36,7 +36,7 @@ from packaging.build_package import (ANDROID_PLATFORM, ApkError, DESKTOP_PLATFOR
                                      WEB_PLATFORM, WebPackageError, collect_java_sources, find_preset, make_d8_command, make_javac_command, make_server_config_path,
                                      make_staging_dir, make_web_package, read_preset_android, read_target_sdk, render_manifest, resolve_settings, select_staged_entries,
                                      select_staged_mods, stage_assets, stage_package, verify_package)  # noqa: E402
-from verify.web_package_check import AUDIO_STARTED_LINE, PROBE_PATH, RunReport, evaluate_run, evaluate_scenario, write_check_page, write_scenario_page  # noqa: E402
+from verify.shipping_check import AUDIO_STARTED_LINE, PROBE_PATH, RunReport, evaluate_run, evaluate_scenario, write_check_page, write_scenario_page  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -67,8 +67,10 @@ class PackagePlatformTest(unittest.TestCase):
 
     def test_preset_and_folder_of_each_platform(self) -> None:
         root = Path("out")
-        # 데스크톱은 이 호스트다 — 서버 프리셋은 호스트 OS 마다 다르다(Linux 장비는 x64 · ARM64 가 같은 프리셋을 쓴다).
+        # 데스크톱은 이 호스트다 — Client · 서버 프리셋은 호스트 OS 마다 다르다(Linux 장비의 서버는 x64 · ARM64 가 같은 프리셋을 쓴다).
+        client_preset = {"Windows": "Ninja-Shipping", "Linux": "Linux-Shipping"}[HOST.name]
         server_preset = {"Windows": "Ninja-Shipping-Server", "Linux": "Linux-Shipping-Server"}[HOST.name]
+        self.assertEqual(client_preset, find_preset(_make_request(DESKTOP_PLATFORM)))
         self.assertEqual(server_preset, find_preset(_make_request(DESKTOP_PLATFORM, "Server")))
         self.assertEqual(root / "Hub-Server", make_staging_dir(_make_request(DESKTOP_PLATFORM, "Server"), root))
         self.assertEqual("Web-Shipping", find_preset(_make_request(WEB_PLATFORM)))

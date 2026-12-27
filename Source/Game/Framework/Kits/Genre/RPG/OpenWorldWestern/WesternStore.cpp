@@ -63,25 +63,9 @@ namespace sw
                 return checkout();
             case WesternInteractionKind::Cargo:
                 return toggleCargo();
-            case WesternInteractionKind::Crime:
-            case WesternInteractionKind::HonorAction:
-            case WesternInteractionKind::Hunt:
-            case WesternInteractionKind::Skin:
-            case WesternInteractionKind::SellPelts:
-            case WesternInteractionKind::PayBounty:
-            case WesternInteractionKind::Eat:
-            case WesternInteractionKind::ChangeClothes:
-            case WesternInteractionKind::SellCarcasses:
-            case WesternInteractionKind::SilenceWitness:
-            case WesternInteractionKind::Surrender:
-            case WesternInteractionKind::ServeSentence:
-            case WesternInteractionKind::PayBail:
-            case WesternInteractionKind::Escape:
-            case WesternInteractionKind::CleanWeapon:
-            case WesternInteractionKind::BuyProperty:
-                return false;
+            default:
+                return false; // 가게 행동이 아니다 — 나머지는 `WesternOutlaw::performInteraction` 이 맡는다
         }
-        return false;
     }
 
     bool WesternStore::isStyle( const hashed_string& itemID ) const

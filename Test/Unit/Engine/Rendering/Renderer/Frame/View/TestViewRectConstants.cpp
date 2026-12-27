@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kTolerance = 1.0e-6f;
+    constexpr float32 kTolerance = MathUtil::kEpsilon;
 } // namespace
 
 /** @brief [ViewRectConstantsTest] 사각형 = 풀이면 배율은 정확히 1 이다 — 셰이더의 UV 변환(uv × 1, 상한 1)이 값을 바꾸지 않아 기존 골든이 그대로다. */

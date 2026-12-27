@@ -8,10 +8,10 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -50,6 +50,43 @@ namespace sw
                 return VectorUtil::containsBy<&EquipmentSetPieceDef::_slot>( listPiece, slot );
             }
 
+            /** @brief `<Bonus>` 하나를 읽어 @p inoutListBonus 에 더합니다(세트 · 태그 수 효과가 함께 쓴다). @p pOwner 는 오류 글에 적는 주인(세트 id · 태그)입니다. */
+            static void readBonusInto( const XMLNode& node, vector<EquipmentSetBonusDef>& inoutListBonus, ValidationContext& context, const XMLSourceText& source, const utf8* pOwner )
+            {
+                EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, source, context )._value;
+                if ( bonus._listEffect.empty() )
+                    context.addError( "Appearance.SetBonusShape", "%#: '%#' <Bonus> needs effects", source._path, pOwner );
+                inoutListBonus.push_back( std::move( bonus ) );
+            }
+
+            /** @brief 모은 수 @p count 가 채운 단계의 이펙트를 출처 `<pKind>:<pName>/<단계 개수>` 로 더합니다. */
+            static void appendReachedEffects( const vector<EquipmentSetBonusDef>& listBonus, int32 count, const utf8* pKind, const utf8* pName, vector<EquipmentWornEffect>& outListEffect )
+            {
+                CountTierUtil::forEachReached( listBonus, count, [&]( const EquipmentSetBonusDef& bonus )
+                {
+                    StringBuilder<constant::buffer::kMax128> sourceName;
+                    sourceName.appendFormat( "%#:%#/%#", pKind, pName, bonus._count );
+                    const hashed_string sourceID( sourceName.c_str() );
+                    for ( const CatalogKey<AbilityEffectDef>& effect : bonus._listEffect )
+                    {
+                        outListEffect.push_back( EquipmentWornEffect{ effect.key(), sourceID } );
+                    }
+                } );
+            }
+
+            /** @brief 태그 수 효과(`<TagSet tag>`)의 `<Bonus>` 를 읽는 쪽입니다. */
+            struct TagSetReader
+            {
+                EquipmentTagSetDef&  _tagSet;
+                const XMLSourceText& _source;
+
+                bool readBonus( const XMLNode& node, ValidationContext& context )
+                {
+                    EquipmentSetCatalogInternal::readBonusInto( node, _tagSet._listBonus, context, _source, _tagSet._tag.c_str() );
+                    return true;
+                }
+            };
+
             /** @brief 체형 변형(`<Variant bodyType>`)의 `<Piece>` 를 읽는 쪽입니다. */
             struct VariantReader
             {
@@ -87,7 +124,7 @@ namespace sw
                         Element::of<&VariantReader::readPiece>( "Piece" ),
                     };
                     VariantReader reader{ variant, _set._id, _source };
-                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source );
+                    (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, _source ); // 오류는 모두 context 에 있다
                     _set._listVariant.push_back( variant );
                     return true;
                 }
@@ -102,23 +139,37 @@ namespace sw
                 }
                 bool readBonus( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, _source, context )._value;
-                    if ( bonus._listEffect.empty() )
-                        context.addError( "Appearance.SetBonusShape", "%#: set '%#' <Bonus> needs effects", _source._path, _set._id.c_str() );
-                    else if ( VectorUtil::containsBy<&EquipmentSetBonusDef::_pieces>( _set._listBonus, bonus._pieces ) )
-                        context.addError( "Appearance.SetBonusDuplicate", "%#: set '%#' has two <Bonus pieces=\"%#\">", _source._path, _set._id.c_str(), bonus._pieces );
-                    _set._listBonus.push_back( std::move( bonus ) );
+                    EquipmentSetCatalogInternal::readBonusInto( node, _set._listBonus, context, _source, _set._id.c_str() );
                     return true;
                 }
             };
 
-            /** @brief 루트의 `<Set>` · `<Exclusive>` 를 읽는 쪽입니다. */
+            /** @brief 루트의 `<Set>` · `<Exclusive>` · `<TagSet>` 을 읽는 쪽입니다. */
             struct RootReader
             {
                 XMLCatalogEntryReader<EquipmentSetDef> _entry;
                 vector<vector<hashed_string>>&         _listExclusive;
+                vector<EquipmentTagSetDef>&            _listTagSet;
 
                 bool readSet( const XMLNode& node, ValidationContext& context ) { return readEntry( _entry, node, context ); }
+                /** @brief `<TagSet>` 하나를 읽습니다. 줄은 늘 true 다(오류는 문맥에 남아 로드가 진다). 단계의 개수 검사는 아이템 표를 아는 `AppearanceDatabase` 가 한다. */
+                bool readTagSet( const XMLNode& node, ValidationContext& context )
+                {
+                    const XMLSourceText& source = _entry._source;
+                    EquipmentTagSetDef   tagSet = GameDataXML::readDef<EquipmentTagSetDef>( node, source, context )._value;
+                    if ( tagSet._tag.empty() )
+                        return true; // 빠졌거나 선언되지 않은 태그는 위 읽기가 보고서에 남겼다
+                    using Element                          = XMLCatalogElement<TagSetReader>;
+                    static constexpr Element kArrElement[] = {
+                        Element::of<&TagSetReader::readBonus>( "Bonus" ),
+                    };
+                    TagSetReader tagSetReader{ tagSet, source };
+                    (void)XMLElementReadResult::readChildren( tagSetReader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
+                    if ( tagSet._listBonus.empty() )
+                        context.addError( "Appearance.TagSetNoBonus", "%#: <TagSet tag=\"%#\"> 에 <Bonus> 가 없다", source._path, tagSet._tag.c_str() );
+                    (void)GameDataXML::addUnique<&EquipmentTagSetDef::_tag>( tagSet, node, source, context, _listTagSet, "EquipmentSetCatalog" ); // 같은 태그 둘은 더하지 않고 오류로 남는다
+                    return true;
+                }
                 bool readExclusive( const XMLNode& node, ValidationContext& context )
                 {
                     EquipmentSetExclusiveParams exclusive = GameDataXML::readDef<EquipmentSetExclusiveParams>( node, _entry._source, context )._value;
@@ -146,7 +197,7 @@ namespace sw
                     Element::of<&SetReader::readBonus>( "Bonus" ),
                 };
                 SetReader setReader{ def, source };
-                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( setReader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 if ( def._listPiece.empty() )
                     context.addError( "Appearance.SetNoPiece", "%#: set '%#' has no <Piece>", source._path, def._id.c_str() );
                 for ( const EquipmentSetVariantDef& variant : def._listVariant )
@@ -162,8 +213,8 @@ namespace sw
                     if ( hasPieceSlot( def._listPiece, slot ) == false )
                         context.addError( "Appearance.SetCompleteSlotUnknown", "%#: set '%#' <Complete> names slot '%#' the set has no piece for", source._path, def._id.c_str(), slot.c_str() );
                 }
-                CountTierUtil::forEachUnreachable<&EquipmentSetBonusDef::_pieces>( def._listBonus, static_cast<int32>( def._listPiece.size() ), [&]( const EquipmentSetBonusDef& bonus )
-                { context.addError( "Appearance.SetBonusUnreachable", "%#: set '%#' <Bonus pieces=\"%#\"> is more than the set has", source._path, def._id.c_str(), bonus._pieces ); } );
+                CountTierUtil::forEachProblem( def._listBonus, static_cast<int32>( def._listPiece.size() ), [&]( const EquipmentSetBonusDef& bonus, const utf8* pReason )
+                { context.addError( "Appearance.SetBonusTier", "%#: 세트 '%#' 의 <Bonus count=\"%#\">: %#", source._path, def._id.c_str(), bonus._count, pReason ); } );
                 (void)GameDataXML::addUnique( def, node, source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
@@ -180,12 +231,14 @@ namespace sw
         static constexpr Element kArrElement[] = {
             Element::of<&RootReader::readSet>( "Set" ),
             Element::of<&RootReader::readExclusive>( "Exclusive" ),
+            Element::of<&RootReader::readTagSet>( "TagSet" ),
         };
         RootReader reader{
             XMLCatalogEntryReader<EquipmentSetDef>{ _setCatalog, source },
-            _listExclusive
+            _listExclusive,
+            _listTagSet
         };
-        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source );
+        (void)XMLElementReadResult::readChildren( reader, root, context, kArrElement, source ); // 오류는 모두 context 에 있다
         return context.getIssues().size() == errorCountBefore;
     }
 
@@ -197,23 +250,19 @@ namespace sw
         { return VectorUtil::contains( listItem, itemA ) && VectorUtil::contains( listItem, itemB ); } );
     }
 
-    void EquipmentSetCatalog::collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, vector<EquipmentWornEffect>& outListEffect ) const
+    void EquipmentSetCatalog::collectBonusEffects( const vector<EquipmentSlot>& listSlot, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outListEffect ) const
     {
         for ( const EquipmentSetDef& set : _setCatalog.getAll() )
         {
             if ( set._listBonus.empty() )
                 continue;
             const int32 wornCount = computeProgress( set._id, listSlot, bodyType )._equippedCount;
-            CountTierUtil::forEachReached<&EquipmentSetBonusDef::_pieces>( set._listBonus, wornCount, [&]( const EquipmentSetBonusDef& bonus )
-            {
-                StringBuilder<constant::buffer::kMax128> sourceName;
-                sourceName.appendFormat( "set:%#/%#", set._id.c_str(), bonus._pieces );
-                const hashed_string sourceID( sourceName.c_str() );
-                for ( const CatalogKey<AbilityEffectDef>& effect : bonus._listEffect )
-                {
-                    outListEffect.push_back( EquipmentWornEffect{ effect.key(), sourceID } );
-                }
-            } );
+            EquipmentSetCatalogInternal::appendReachedEffects( set._listBonus, wornCount, "set", set._id.c_str(), outListEffect );
+        }
+        for ( const EquipmentTagSetDef& tagSet : _listTagSet )
+        {
+            const int32 wornCount = Equipment::countWornTag( listSlot, catalog, tagSet._tag );
+            EquipmentSetCatalogInternal::appendReachedEffects( tagSet._listBonus, wornCount, "tag", tagSet._tag.c_str(), outListEffect );
         }
     }
 

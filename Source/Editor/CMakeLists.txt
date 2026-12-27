@@ -10,6 +10,8 @@
 #    유니티 빌드: TU 내부 도우미는 모두 익명 네임스페이스의 *Internal 구조체로 묶여 있다
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
+# 플랫폼 폴더(`Common/Backend/Platform/Windows` · `Linux`)는 구성의 표가 거른다. 층 부분은 모듈 팩토리를 거치지 않아 여기와 층 글롭(아래)에서 거른다.
+sw_filter_configuration_sources(list_editor_source)
 set(list_editor_all_source ${list_editor_source})
 
 # 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Build/Layers/EditorLayers.toml` 이고
@@ -21,19 +23,6 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_D
 
 # ImGui 를 모르는 층(`EditorLayers.toml [modelLayer]` → SW_EDITOR_MODEL_LAYERS)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
 # imgui 링크가 없는 부분(`*Model`)이 짓는다.
-
-# EditorUITest(ImGui 컨텍스트만 있으면 도는 테스트)가 EditorModule 대신 직접 컴파일하는 에디터 파일. 이 파일들의 주인이 목록을 선언하고 테스트는 속성만 읽는다(`SW_EDITOR_UI_TEST_SOURCES`).
-# 폴더(Common/Backend/Platform)는 폴더째 모아 새 플랫폼 백엔드가 저절로 따라오고(못 지으면 링크 오류로 드러난다), 폴더로 가를 수 없는 최상위 한 파일만 이름을 적는다 -
-# 같은 폴더의 EditorUICaptureSubsystem · DrawSnapshotHandoff 는 엔진 밖 의존을 끌어 EditorUITest 가 받을 수 없고, 그 파일을 가르는 선언이 달리 없다. 그 파일이 이 목록의 유일한 손 입력이며,
-# 없어지면 구성이 멈춘다. `Render/` 는 RHI 디바이스가 필요해 뺀다.
-sw_glob_source_tree(list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/Platform/*.cpp")
-list(APPEND list_editor_ui_test_source "${CMAKE_CURRENT_SOURCE_DIR}/Common/Backend/ImGuiKeyForward.cpp")
-foreach(source IN LISTS list_editor_ui_test_source)
-	if(NOT source IN_LIST list_editor_all_source)
-		sw_log(Module FATAL_ERROR "EditorUITest: ${source} is not an Editor source (SW_EDITOR_UI_TEST_SOURCES in Source/Editor/CMakeLists.txt)")
-	endif()
-endforeach()
-set_property(GLOBAL PROPERTY SW_EDITOR_UI_TEST_SOURCES "${list_editor_ui_test_source}")
 
 # 층 하나의 소스(`<OUT>Source`). `Common` 은 바로 아래 파일만, `<root>` 는 Source/Editor 바로 아래 파일만(층 판정 `get_editor_layer_name` 과 같은 범위다).
 function(sw_glob_editor_layer_internal LAYER OUT)
@@ -54,6 +43,7 @@ function(sw_glob_editor_layer_internal LAYER OUT)
 		sw_glob_source_tree(layer_test_source "${SW_UNIT_TEST_ROOT}/Editor/Common/*.cpp")
 		list(APPEND layer_source ${layer_test_source})
 	endif()
+	sw_filter_configuration_sources(layer_source)
 	set(${OUT}Source ${layer_source} PARENT_SCOPE)
 endfunction()
 

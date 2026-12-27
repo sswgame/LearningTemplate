@@ -50,7 +50,7 @@ namespace sw
         Day,
         Week, ///< 월요일 0 시(UTC)에 바뀝니다
         Month,
-        Count
+        Count,
     };
 
     /** @brief 확률 상품의 항목 하나입니다(`<Drop asset amount weight/>`). 구매마다 서버가 항목 하나를 가중치 비율로 뽑아 지급합니다. */

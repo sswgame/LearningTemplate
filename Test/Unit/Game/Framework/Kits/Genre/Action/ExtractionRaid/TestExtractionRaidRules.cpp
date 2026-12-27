@@ -1,0 +1,636 @@
+#include "pch.h"
+
+#include "Core/Container/string.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+
+#include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
+#include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidStash.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestExtractionRaidRules )
+
+// 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 출혈, 시야 원뿔, 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과)과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
+
+using namespace sw;
+
+namespace
+{
+    constexpr float32 kStep = 0.25f; // 2 의 거듭제곱이라 걸음을 더해도 시계가 어긋나지 않는다
+
+    constexpr const utf8* kItemsXML = R"(<ItemCatalog>
+        <Item id="round_soft" name="Soft Round" maxStack="30" value="1"/>
+        <Item id="round_hard" name="Hard Round" maxStack="30" value="3"/>
+        <Item id="vest_plate" name="Plate Vest" value="40"/>
+        <Item id="field_wrap" name="Field Wrap" maxStack="5" value="5"/>
+        <Item id="copper_coil" name="Copper Coil" maxStack="10" value="12"/>
+    </ItemCatalog>)";
+
+    /** @brief 기지 하나, 탈출구 하나, 상자 하나, 방어구 등급이 @p botArmorTier 인 봇 하나인 작은 판입니다. 보관함 칸은 보급 순서(약한 탄 · 붕대 · 강한 탄 · 조끼)다. */
+    string makeRaidXML( int32 botArmorTier )
+    {
+        StringBuilder<constant::buffer::kMax4096> xml;
+        xml.append( R"(<ExtractionRaidCatalog>
+            <Rules raidTime="60" playerHealth="100" playerSpeed="4" bagSlots="4" stashSlots="6" visionRange="16" visionHalfAngle="45" visionNearRadius="2"
+                   fireRange="14" fireInterval="0.5" interactRange="1.5" extractTime="1" bluntScale="0.4" tierFalloff="0.5" bleedDamage="2" bleedInterval="1" maxBleedCount="2"/>
+            <Base x="0" z="0" radius="4"/>
+            <Ammo id="round_soft" damage="20" penetration="1" bleedChance="1"/>
+            <Ammo id="round_hard" damage="30" penetration="3" bleedChance="0"/>
+            <Armor id="vest_plate" tier="3"/>
+            <Heal id="field_wrap" amount="10" stopsBleed="true"/>
+            <Supply item="round_soft" count="10"/>
+            <Supply item="field_wrap" count="2"/>
+            <Supply item="round_hard" count="5"/>
+            <Supply item="vest_plate" count="1"/>
+            <Exit id="north" x="0" z="20" radius="2"/>
+            <Crate id="locker" item="copper_coil" count="3" x="0" z="8"/>
+            <Bot id="guard" ammo="round_soft" loot="round_hard" lootCount="4" x="0" z="12" facingX="0" facingZ="-1" health="40" sightRange="6" sightHalfAngle="60"
+                 hearRadius="1" fireRange="5" fireInterval="1" accuracy="1" armorTier=")" );
+        xml.append( botArmorTier ).append( R"("/></ExtractionRaidCatalog>)" );
+        return xml.toString();
+    }
+
+    constexpr int32 kSoftSlot = 0;
+    constexpr int32 kWrapSlot = 1;
+    constexpr int32 kHardSlot = 2;
+    constexpr int32 kVestSlot = 3;
+    constexpr int32 kSupplied = 18; // 10 + 2 + 5 + 1
+
+    struct Raid
+    {
+        ExtractionRaidCatalog       _catalog;
+        ItemCatalog                 _items;
+        optional<ExtractionRaidRun> _run;
+
+        [[nodiscard]] bool open( int32 botArmorTier = 0 )
+        {
+            const string xml = makeRaidXML( botArmorTier );
+            if ( _catalog.loadFromDetachedText( xml.c_str(), "ExtractionRaidTest" ) == false )
+                return false;
+            if ( _items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) == false )
+                return false;
+            _run = ExtractionRaidRun::make( _catalog, ExtractionRaidStash{ _items, _catalog.getRules() }, 7 );
+            return _run.has_value();
+        }
+
+        void step( const ExtractionRaidCommand& command = ExtractionRaidCommand{} ) { _run->update( GameSeconds{ kStep }, command ); }
+
+        void wait( int32 stepCount )
+        {
+            for ( int32 index = 0; index < stepCount; ++index )
+            {
+                step();
+            }
+        }
+
+        /** @brief 기지에서 보관함 칸 @p stashSlot 을 통째로 가방에 꺼냅니다(커서를 그 칸까지 옮긴다). */
+        void take( int32 stashSlot )
+        {
+            ExtractionRaidCommand cursor;
+            cursor._bCursor = true;
+            for ( int32 moveCount = 0; moveCount < kVestSlot + 1 && _run->getCursor() != stashSlot; ++moveCount )
+            {
+                step( cursor );
+            }
+            ExtractionRaidCommand interact;
+            interact._bInteract = true;
+            step( interact );
+        }
+
+        /** @brief 기지를 나서 출격하고 봇을 가만히 둡니다. 플레이어는 (0, 5)에 선다. */
+        void deployPacified()
+        {
+            _run->setPacified( true );
+            _run->placePlayer( float2{ 0.0f, 5.0f } );
+            step();
+        }
+
+        void fire()
+        {
+            ExtractionRaidCommand command;
+            command._bFire = true;
+            step( command );
+        }
+    };
+} // namespace
+
+/**
+ * @brief [ExtractionRaidTest] 카탈로그의 원소를 모두 읽고, 탄 · 탈출구가 없는 파일과 아이템 카탈로그에 없는 아이템은 거절한다
+ */
+SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteData )
+{
+    ExtractionRaidCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeRaidXML( 2 ).c_str(), "ExtractionRaidTest" ) );
+    SW_EXPECT_EQUAL( 4, static_cast<int32>( catalog.getSupplies().size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( catalog.getExits().size() ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( catalog.getCrateDefs().size() ) );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( catalog.getBots().size() ) );
+    SW_EXPECT_EQUAL( 2, catalog.getBots()[0]._armorTier );
+    SW_REQUIRE_TRUE( catalog.findAmmo( hashed_string( "round_hard" ) ) != nullptr );
+    SW_EXPECT_EQUAL( 3, catalog.findAmmo( hashed_string( "round_hard" ) )->_penetration );
+    SW_REQUIRE_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) ) != nullptr );
+    SW_EXPECT_TRUE( catalog.findHeal( hashed_string( "field_wrap" ) )->_bStopsBleed );
+
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    SW_EXPECT_TRUE( catalog.validateItems( items ) );
+
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.Incomplete" );
+        ExtractionRaidCatalog incomplete;
+        SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+    }
+    {
+        SW_EXPECT_LOG( "ExtractionRaidCatalog.UnknownItem" );
+        ExtractionRaidCatalog unknown;
+        SW_REQUIRE_TRUE( unknown.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_lost"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+        SW_EXPECT_FALSE( unknown.validateItems( items ) );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 관통 등급이 방어구 등급 이상이면 피해를 다 주고, 모자라면 둔상만 넘어가며 한 등급 더 모자랄 때마다 줄어든다
+ */
+SW_TEST_CASE( ExtractionRaidTest, PenetrationBelowTheArmorTierOnlyBruises )
+{
+    ExtractionRaidRules rules;
+    rules._bluntScale  = 0.4f;
+    rules._tierFalloff = 0.5f;
+    ExtractionRaidAmmoDef ammo;
+    ammo._damage      = 20.0f;
+    ammo._penetration = 1;
+
+    const ExtractionRaidHit bare = ammo.computeHit( rules, 0 );
+    SW_EXPECT_NEAR( 20.0f, bare._damage, 0.001f );
+    SW_EXPECT_FALSE( bare._bBlocked );
+    const ExtractionRaidHit same = ammo.computeHit( rules, 1 );
+    SW_EXPECT_NEAR( 20.0f, same._damage, 0.001f );
+    SW_EXPECT_FALSE( same._bBlocked );
+    const ExtractionRaidHit oneShort = ammo.computeHit( rules, 2 );
+    SW_EXPECT_NEAR( 8.0f, oneShort._damage, 0.001f );
+    SW_EXPECT_TRUE( oneShort._bBlocked );
+    const ExtractionRaidHit twoShort = ammo.computeHit( rules, 3 );
+    SW_EXPECT_NEAR( 4.0f, twoShort._damage, 0.001f );
+    SW_EXPECT_TRUE( twoShort._bBlocked );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 보관함은 출격 중에 잠기고, 주운 것은 출격 중에만 가방에 들어가며, 탈출 정산은 가방을 보관함으로 옮기고 한 번만 된다
+ */
+SW_TEST_CASE( ExtractionRaidTest, StashLocksWhileDeployedAndSettlesOnce )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    ExtractionRaidRules rules;
+    rules._bagSlots   = 2;
+    rules._stashSlots = 3;
+    ExtractionRaidStash stash{ items, rules };
+    const hashed_string soft( "round_soft" );
+    const hashed_string salvage( "copper_coil" );
+
+    SW_EXPECT_EQUAL( 10, stash.supply( soft, 10 ) );
+    SW_EXPECT_EQUAL( 0, stash.supply( soft, 10 ) ); // 이미 그만큼 있다
+    SW_EXPECT_EQUAL( 0, stash.loot( salvage, 1 ) );    // 기지에서는 줍지 못한다
+    SW_EXPECT_TRUE( stash.take( 0, 10 ) == ExtractionRaidTransfer::Done );
+    SW_EXPECT_EQUAL( 10, stash.countBagItems() );
+    SW_EXPECT_EQUAL( 0, stash.countVaultItems() );
+
+    stash.deploy();
+    SW_EXPECT_TRUE( stash.take( 0, 1 ) == ExtractionRaidTransfer::Locked );
+    SW_EXPECT_TRUE( stash.store( 0, 1 ) == ExtractionRaidTransfer::Locked );
+    SW_EXPECT_EQUAL( 0, stash.supply( soft, 10 ) );
+    SW_EXPECT_EQUAL( 3, stash.loot( salvage, 3 ) );
+    SW_EXPECT_TRUE( stash.consume( soft, 4 ) );
+    SW_EXPECT_EQUAL( 0, stash.countVaultItems() ); // 출격 중에는 보관함이 그대로다
+
+    const ExtractionRaidSettlement settlement = stash.settle( true );
+    SW_EXPECT_EQUAL( 9, settlement._keptCount );
+    SW_EXPECT_EQUAL( 0, settlement._lostCount );
+    SW_EXPECT_EQUAL( 6 * 1 + 3 * 12, settlement._keptValue );
+    SW_EXPECT_EQUAL( 0, stash.countBagItems() );
+    SW_EXPECT_EQUAL( 9, stash.countVaultItems() );
+    SW_EXPECT_FALSE( stash.isLocked() );
+
+    const ExtractionRaidSettlement again = stash.settle( true );
+    SW_EXPECT_EQUAL( 0, again._keptCount );
+    SW_EXPECT_EQUAL( 9, stash.countVaultItems() );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 돌아오지 못한 출격은 가방을 다 잃고 보관함은 나설 때 그대로다. 탈출했어도 보관함에 자리가 없는 칸은 잃는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, LostRaidEmptiesTheBagAndFullStashLosesTheRest )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemsXML, "ExtractionRaidTest" ) );
+    const hashed_string soft( "round_soft" );
+    const hashed_string salvage( "copper_coil" );
+    ExtractionRaidRules rules;
+    rules._bagSlots   = 2;
+    rules._stashSlots = 2;
+    {
+        ExtractionRaidStash stash{ items, rules };
+        SW_EXPECT_EQUAL( 10, stash.supply( soft, 10 ) );
+        SW_EXPECT_TRUE( stash.take( 0, 4 ) == ExtractionRaidTransfer::Done );
+        stash.deploy();
+        SW_EXPECT_EQUAL( 2, stash.loot( salvage, 2 ) );
+        const ExtractionRaidSettlement settlement = stash.settle( false );
+        SW_EXPECT_EQUAL( 0, settlement._keptCount );
+        SW_EXPECT_EQUAL( 6, settlement._lostCount );
+        SW_EXPECT_EQUAL( 0, stash.countBagItems() );
+        SW_EXPECT_EQUAL( 6, stash.getVaultItemCount( soft ) );
+    }
+    rules._stashSlots = 1;
+    {
+        ExtractionRaidStash stash{ items, rules };
+        SW_EXPECT_EQUAL( 5, stash.supply( soft, 5 ) );
+        SW_EXPECT_TRUE( stash.take( 0, 5 ) == ExtractionRaidTransfer::Done );
+        stash.deploy();
+        SW_EXPECT_EQUAL( 3, stash.loot( salvage, 3 ) );
+        const ExtractionRaidSettlement settlement = stash.settle( true ); // 칸 하나뿐인 보관함에 탄이 먼저 들어간다
+        SW_EXPECT_EQUAL( 5, settlement._keptCount );
+        SW_EXPECT_EQUAL( 3, settlement._lostCount );
+        SW_EXPECT_EQUAL( 5, stash.countVaultItems() );
+        SW_EXPECT_EQUAL( 0, stash.countBagItems() );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 뚫은 탄만 출혈을 남기고, 출혈은 간격마다 겹 수만큼 체력을 깎으며 상한까지만 겹치고, 멎으면 더 깎이지 않는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BleedDrainsHealthUntilStopped )
+{
+    ExtractionRaidRules rules; // 출혈 2 / 1 초, 상한은 아래에서 2 겹
+    rules._maxBleedCount = 2;
+    ExtractionRaidBody body;
+    SW_REQUIRE_TRUE( body._health.initialize( HealthRules{} ) ); // 체력 100, 재생 없음
+
+    body.takeHit( rules, ExtractionRaidHit{ 10.0f, true }, true ); // 막힌 탄은 피를 내지 않는다
+    SW_EXPECT_EQUAL( 0, body._bleedCount );
+    body.takeHit( rules, ExtractionRaidHit{ 10.0f, false }, false ); // 뚫었지만 출혈 굴림이 빗나갔다
+    SW_EXPECT_EQUAL( 0, body._bleedCount );
+    body.takeHit( rules, ExtractionRaidHit{ 10.0f, false }, true );
+    SW_EXPECT_EQUAL( 1, body._bleedCount );
+    SW_EXPECT_NEAR( 70.0f, body._health.getHealth(), 0.001f );
+
+    for ( int32 index = 0; index < 10; ++index ) // 2.5 초: 1 초 · 2 초에 한 번씩
+    {
+        body.updateBleed( rules, GameSeconds{ kStep } );
+    }
+    SW_EXPECT_NEAR( 66.0f, body._health.getHealth(), 0.001f );
+
+    body.takeHit( rules, ExtractionRaidHit{ 10.0f, false }, true );
+    body.takeHit( rules, ExtractionRaidHit{ 10.0f, false }, true );
+    SW_EXPECT_EQUAL( 2, body._bleedCount ); // 상한
+    SW_EXPECT_NEAR( 46.0f, body._health.getHealth(), 0.001f );
+    body.updateBleed( rules, GameSeconds{ kStep } );
+    body.updateBleed( rules, GameSeconds{ kStep } ); // 3 초: 두 겹이 4 를 깎는다
+    SW_EXPECT_NEAR( 42.0f, body._health.getHealth(), 0.001f );
+
+    body.stopBleed();
+    for ( int32 index = 0; index < 12; ++index )
+    {
+        body.updateBleed( rules, GameSeconds{ kStep } );
+    }
+    SW_EXPECT_EQUAL( 0, body._bleedCount );
+    SW_EXPECT_NEAR( 42.0f, body._health.getHealth(), 0.001f );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 기지에서는 보관함에서 꺼내고 넣을 수 있고, 기지를 나선 걸음에 출격해 보관함이 잠긴다
+ */
+SW_TEST_CASE( ExtractionRaidTest, LeavingTheBaseDeploysAndLocksTheStash )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Base );
+    SW_EXPECT_EQUAL( kSupplied, run.getStash().countVaultItems() );
+    SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
+
+    raid.take( kSoftSlot );
+    SW_EXPECT_EQUAL( 10, run.getStash().countBagItems() );
+    ExtractionRaidCommand store;
+    store._bStore = true;
+    raid.step( store );
+    SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( kSupplied, run.getStash().countVaultItems() );
+    raid.take( kSoftSlot );
+    SW_EXPECT_FALSE( run.getStash().isLocked() );
+
+    ExtractionRaidCommand walk;
+    walk._move = float2{ 0.0f, 1.0f };
+    for ( int32 index = 0; index < 8 && run.getPhase() == ExtractionRaidPhase::Base; ++index ) // 초당 4 m 로 반지름 4 m 를 나선다
+    {
+        raid.step( walk );
+    }
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+    SW_EXPECT_TRUE( run.getStash().isLocked() );
+    SW_EXPECT_TRUE( run.getRaidTimeLeft() > 59.0f );
+    SW_EXPECT_EQUAL( 10, run.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( kSupplied - 10, run.getStash().countVaultItems() );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 시야 원뿔 밖의 봇은 보이지 않아 겨눌 수 없고(탄도 쓰지 않는다), 돌아보면 맞힌다. 기척 반지름 안은 등 뒤여도 보인다
+ */
+SW_TEST_CASE( ExtractionRaidTest, VisionConeDecidesWhatThePlayerCanShoot )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    raid.take( kSoftSlot );
+    raid.deployPacified();
+    SW_REQUIRE_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+
+    run.placePlayer( float2{ 0.0f, 6.0f } ); // 봇은 (0, 12) — 6 m 앞
+    run.facePlayer( float2{ 0.0f, -1.0f } ); // 등지고 선다
+    SW_EXPECT_FALSE( run.isBotVisible( 0 ) );
+    SW_EXPECT_EQUAL( 0, run.countVisibleBots() );
+    raid.fire();
+    SW_EXPECT_EQUAL( 0, run.getShotCount() );
+    SW_EXPECT_EQUAL( 10, run.getStash().countBagItems() );
+
+    run.facePlayer( float2{ 1.0f, 0.0f } ); // 옆(90 도)도 반각 45 도 밖이다
+    SW_EXPECT_FALSE( run.isBotVisible( 0 ) );
+
+    run.facePlayer( float2{ 0.0f, 1.0f } );
+    SW_EXPECT_TRUE( run.isBotVisible( 0 ) );
+    SW_EXPECT_EQUAL( 1, run.countVisibleBots() );
+    raid.fire();
+    SW_EXPECT_EQUAL( 1, run.getShotCount() );
+    SW_EXPECT_EQUAL( 9, run.getStash().countBagItems() );
+    SW_EXPECT_NEAR( 20.0f, run.getBots()[0]._body._health.getHealth(), 0.001f ); // 40 에서 맨몸에 20
+    SW_EXPECT_EQUAL( 1, run.getBots()[0]._body._bleedCount );
+
+    run.placePlayer( float2{ 0.0f, 10.5f } ); // 1.5 m — 기척 반지름 2 m 안
+    run.facePlayer( float2{ 0.0f, -1.0f } );
+    SW_EXPECT_TRUE( run.isBotVisible( 0 ) );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 등급 3 방어구를 입은 봇에게 관통 1 탄은 막혀 둔상만 주고 피를 내지 못한다. 가방의 가장 높은 관통 탄(3)은 뚫는다
+ */
+SW_TEST_CASE( ExtractionRaidTest, ArmoredBotStopsLowPenetrationRounds )
+{
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open( 3 ) );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kSoftSlot );
+        raid.deployPacified();
+        run.placePlayer( float2{ 0.0f, 6.0f } );
+        raid.fire();
+        SW_EXPECT_EQUAL( 1, run.getShotCount() );
+        SW_EXPECT_EQUAL( 1, run.getBlockedCount() );
+        SW_EXPECT_NEAR( 36.0f, run.getBots()[0]._body._health.getHealth(), 0.001f ); // 20 x 0.4 x 0.5
+        SW_EXPECT_EQUAL( 0, run.getBots()[0]._body._bleedCount );
+    }
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open( 3 ) );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kSoftSlot );
+        raid.take( kHardSlot );
+        SW_REQUIRE_TRUE( run.findLoadedAmmo() != nullptr );
+        SW_EXPECT_EQUAL( 3, run.findLoadedAmmo()->_penetration );
+        raid.deployPacified();
+        run.placePlayer( float2{ 0.0f, 6.0f } );
+        raid.fire();
+        SW_EXPECT_EQUAL( 0, run.getBlockedCount() );
+        SW_EXPECT_NEAR( 10.0f, run.getBots()[0]._body._health.getHealth(), 0.001f ); // 40 에서 30
+        SW_EXPECT_EQUAL( 4, run.getStash().getBag().getItemCount( hashed_string( "round_hard" ) ) );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 봇은 시야 원뿔 안의 플레이어를 쏜다. 맨몸은 피해를 다 받고 피를 흘리며, 가방에 든 등급 3 조끼는 둔상만 넘긴다. 치료는 체력을 채우고 피를 멎게 한다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BotHitsAreBluntedByCarriedArmorAndHealStopsTheBleed )
+{
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open() );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kWrapSlot );
+        raid.deployPacified();
+        SW_EXPECT_EQUAL( 0, run.computeArmorTier() );
+        run.setPacified( false );
+        run.placePlayer( float2{ 0.0f, 8.0f } ); // 봇의 4 m 앞 — 시야 6 m · 사거리 5 m 안
+        raid.step();                               // 간격 1 초의 첫 발(명중률 1)
+        SW_EXPECT_TRUE( run.getBots()[0]._bAlerted );
+        SW_EXPECT_NEAR( 80.0f, run.getPlayer()._health.getHealth(), 0.001f );
+        SW_EXPECT_EQUAL( 1, run.getPlayer()._bleedCount );
+
+        run.setPacified( true );
+        ExtractionRaidCommand heal;
+        heal._bHeal = true;
+        raid.step( heal );
+        SW_EXPECT_NEAR( 90.0f, run.getPlayer()._health.getHealth(), 0.001f );
+        SW_EXPECT_EQUAL( 0, run.getPlayer()._bleedCount );
+        SW_EXPECT_EQUAL( 1, run.getStash().countBagItems() );
+    }
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open() );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kVestSlot );
+        raid.deployPacified();
+        SW_EXPECT_EQUAL( 3, run.computeArmorTier() );
+        run.setPacified( false );
+        run.placePlayer( float2{ 0.0f, 8.0f } );
+        raid.step();
+        SW_EXPECT_NEAR( 96.0f, run.getPlayer()._health.getHealth(), 0.001f ); // 20 x 0.4 x 0.5
+        SW_EXPECT_EQUAL( 0, run.getPlayer()._bleedCount );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 기지 안의 플레이어는 봇이 보지 못하고, 쫓던 봇도 놓친다
+ */
+SW_TEST_CASE( ExtractionRaidTest, BaseHidesThePlayerFromBots )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    raid.deployPacified();
+    run.setPacified( false );
+    run.placePlayer( float2{ 0.0f, 8.0f } );
+    raid.step();
+    SW_REQUIRE_TRUE( run.getBots()[0]._bAlerted );
+    const float32 healthAfterFirstShot = run.getPlayer()._health.getHealth();
+
+    run.placePlayer( float2{ 0.0f, 0.0f } ); // 기지 한가운데
+    SW_EXPECT_TRUE( run.isInBase() );
+    raid.wait( 8 );
+    SW_EXPECT_FALSE( run.getBots()[0]._bAlerted );
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid ); // 기지로 돌아와도 출격은 이어진다(탈출구로만 끝난다)
+    SW_EXPECT_TRUE( run.getStash().isLocked() );
+    // 맞은 피해는 첫 발뿐이다(출혈은 이어진다)
+    SW_EXPECT_TRUE( run.getPlayer()._health.getHealth() > healthAfterFirstShot - 10.0f );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 상자와 쓰러진 봇을 뒤져 가방을 채우고 탈출구에서 버티면 탈출한다. 가방이 통째로 보관함으로 간다
+ */
+SW_TEST_CASE( ExtractionRaidTest, ExtractingMovesTheBagIntoTheStash )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    raid.take( kSoftSlot );
+    raid.deployPacified();
+    const int32 stashBefore = run.getStash().countVaultItems();
+
+    ExtractionRaidCommand interact;
+    interact._bInteract = true;
+    run.placePlayer( float2{ 0.0f, 8.0f } ); // 상자 위
+    raid.step( interact );
+    SW_EXPECT_EQUAL( 13, run.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( 0, run.getCrateLeft( 0 ) );
+
+    run.placePlayer( float2{ 0.0f, 9.0f } );
+    raid.fire(); // 20
+    raid.wait( 2 );
+    raid.fire(); // 40 — 쓰러진다
+    SW_EXPECT_EQUAL( 0, run.countLivingBots() );
+    run.placePlayer( float2{ 0.0f, 12.0f } ); // 주검 위
+    raid.step( interact );
+    SW_EXPECT_EQUAL( 0, run.getBots()[0]._lootLeft );
+    SW_EXPECT_EQUAL( 15, run.getStash().countBagItems() ); // 탄 8 + 구리 3 + 강한 탄 4
+
+    run.placePlayer( float2{ 0.0f, 20.0f } ); // 탈출구
+    raid.step();
+    SW_EXPECT_TRUE( run.getExtractTimeLeft() > 0.0f );
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+    raid.wait( 4 ); // 1 초
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Settled );
+    SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Extracted );
+    SW_EXPECT_EQUAL( 15, run.getSettlement()._keptCount );
+    SW_EXPECT_EQUAL( 0, run.getSettlement()._lostCount );
+    SW_EXPECT_EQUAL( 8 * 1 + 3 * 12 + 4 * 3, run.getSettlement()._keptValue );
+    SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( stashBefore + 15, run.getStash().countVaultItems() );
+    SW_EXPECT_FALSE( run.getStash().isLocked() );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 탈출구를 벗어나면 버틴 시간이 처음으로 돌아간다
+ */
+SW_TEST_CASE( ExtractionRaidTest, LeavingTheExitRestartsTheHold )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    raid.deployPacified();
+    run.placePlayer( float2{ 0.0f, 20.0f } );
+    raid.wait( 3 );
+    SW_EXPECT_TRUE( run.getExtractTimeLeft() > 0.0f );
+    run.placePlayer( float2{ 0.0f, 15.0f } );
+    raid.step();
+    SW_EXPECT_NEAR( 0.0f, run.getExtractTimeLeft(), 0.001f );
+    run.placePlayer( float2{ 0.0f, 20.0f } );
+    raid.wait( 4 );
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid ); // 다시 1 초를 다 버텨야 한다
+    raid.step();
+    SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Settled );
+}
+
+/**
+ * @brief [ExtractionRaidTest] 쓰러지거나 시간이 다하면 가방을 잃고 보관함은 나설 때 그대로다
+ */
+SW_TEST_CASE( ExtractionRaidTest, DownedOrExpiredRaidLosesTheBag )
+{
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open() );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kSoftSlot );
+        raid.deployPacified();
+        const int32 stashBefore = run.getStash().countVaultItems();
+        run.hurtPlayer( 500.0f );
+        raid.step();
+        SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Settled );
+        SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Downed );
+        SW_EXPECT_EQUAL( 10, run.getSettlement()._lostCount );
+        SW_EXPECT_EQUAL( 0, run.getSettlement()._keptCount );
+        SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
+        SW_EXPECT_EQUAL( stashBefore, run.getStash().countVaultItems() );
+    }
+    {
+        Raid raid;
+        SW_REQUIRE_TRUE( raid.open() );
+        ExtractionRaidRun& run = *raid._run;
+        raid.take( kSoftSlot );
+        raid.deployPacified();
+        const int32 stashBefore = run.getStash().countVaultItems();
+        run.setRaidClock( Duration::fromMilliseconds( 500 ) );
+        raid.step();
+        SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
+        raid.step();
+        SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Settled );
+        SW_EXPECT_TRUE( run.getResult() == ExtractionRaidResult::Expired );
+        SW_EXPECT_EQUAL( 10, run.getSettlement()._lostCount );
+        SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
+        SW_EXPECT_EQUAL( stashBefore, run.getStash().countVaultItems() );
+
+        raid.step(); // 정산한 판은 더 돌지 않는다
+        SW_EXPECT_EQUAL( 10, run.getSettlement()._lostCount );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 출격 중의 상태 바이트를 새로 만든 판에 읽으면 같은 판이 되고, 같은 명령에 같은 결과를 낸다(보관함 · 가방 · 봇 · 난수까지 실린다)
+ */
+SW_TEST_CASE( ExtractionRaidTest, StateBytesRestoreTheSameRaid )
+{
+    Raid raid;
+    SW_REQUIRE_TRUE( raid.open() );
+    ExtractionRaidRun& run = *raid._run;
+    raid.take( kSoftSlot );
+    raid.deployPacified();
+    run.placePlayer( float2{ 0.0f, 6.0f } );
+    raid.fire();
+    run.setPacified( false );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( StateIO::writeBytes( run, bytes ) );
+    Raid restored;
+    SW_REQUIRE_TRUE( restored.open() );
+    Archive reading( bytes.data(), bytes.size() );
+    SW_REQUIRE_TRUE( restored._run->readState( reading ) );
+    const ExtractionRaidRun& other = *restored._run;
+    SW_EXPECT_TRUE( other.getPhase() == ExtractionRaidPhase::Raid );
+    SW_EXPECT_TRUE( other.getStash().isLocked() );
+    SW_EXPECT_EQUAL( 9, other.getStash().countBagItems() );
+    SW_EXPECT_EQUAL( kSupplied - 10, other.getStash().countVaultItems() );
+    SW_EXPECT_EQUAL( 1, other.getShotCount() );
+    SW_EXPECT_NEAR( 20.0f, other.getBots()[0]._body._health.getHealth(), 0.001f );
+    SW_EXPECT_EQUAL( 1, other.getBots()[0]._body._bleedCount );
+
+    for ( int32 index = 0; index < 12; ++index ) // 봇이 다가와 쏘고, 둘 다 피를 흘린다
+    {
+        raid.step();
+        restored.step();
+    }
+    SW_EXPECT_NEAR( run.getPlayer()._health.getHealth(), other.getPlayer()._health.getHealth(), 0.0001f );
+    SW_EXPECT_NEAR( run.getBots()[0]._body._health.getHealth(), other.getBots()[0]._body._health.getHealth(), 0.0001f );
+    SW_EXPECT_NEAR( run.getBots()[0]._position._y, other.getBots()[0]._position._y, 0.0001f );
+    SW_EXPECT_TRUE( run.getPlayer()._health.getHealth() < 100.0f );
+
+    // 봇 수가 다른 데이터의 판은 이 바이트를 받지 않는다.
+    ExtractionRaidCatalog empty;
+    SW_REQUIRE_TRUE( empty.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Exit id="out"/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
+    optional<ExtractionRaidRun> mismatched = ExtractionRaidRun::make( empty, ExtractionRaidStash{ raid._items, empty.getRules() }, 7 );
+    SW_REQUIRE_TRUE( mismatched.has_value() );
+    Archive readingMismatched( bytes.data(), bytes.size() );
+    SW_EXPECT_FALSE( mismatched->readState( readingMismatched ) );
+    SW_EXPECT_TRUE( mismatched->getPhase() == ExtractionRaidPhase::Base ); // 거절하면 그대로다
+}
+
+SW_TEST_FILE_END()

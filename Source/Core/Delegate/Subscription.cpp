@@ -38,11 +38,11 @@ namespace sw
         /** @brief 참조 하나를 놓습니다. 마지막 참조면 블록을 지웁니다. */
         void releaseReference() noexcept;
         /** @brief @p subscription 이 목록에 올라 있으면 true 입니다. 잠금을 쥐고 부릅니다. */
-        bool isLinkedLocked( const Subscription& subscription ) const noexcept;
+        bool isLinkedLocked( const Subscription& subscription ) const noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief @p subscription 을 목록에서 빼고 id 를 지웁니다. 잠금을 쥐고 부릅니다. */
-        void unlinkLocked( Subscription& subscription ) noexcept;
+        void unlinkLocked( Subscription& subscription ) noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief 목록의 구독을 모두 무효화합니다(해제는 부르지 않는다). 잠금을 쥐고 부릅니다. */
-        void unlinkAllLocked() noexcept;
+        void unlinkAllLocked() noexcept SW_REQUIRES_LOCK( _lock );
         /** @brief 이 블록의 해제가 다른 스레드에서 끝날 때까지 기다립니다. 이 스레드가 안에 든 해제 @p ownReleaseCount 개는 기다리지 않습니다. */
         void waitForReleases( uint32 ownReleaseCount ) noexcept;
 

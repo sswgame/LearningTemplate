@@ -12,6 +12,15 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+// `TamerComponent` 의 행동과 그 버튼 이름을 든 칸을 한 목록에서 낸다. 행동을 더하면 여기 한 줄과 그 칸(`PROPERTY`), 실행 코드(`runPending`)다.
+// 칸 선언까지 목록에서 내지 않는 까닭: 반사 칸은 C++ 를 글로 읽는 도구(`serialized_rename.py` — 데이터 이름 검사 · 개명)가 `PROPERTY(...)` 다음의 멤버 선언만 알아본다.
+#define SW_TAMER_ACTION_LIST( X ) \
+    X( Tame, _tameButton )        \
+    X( Feed, _feedButton )        \
+    X( Order, _orderButton )      \
+    X( Store, _storeButton )      \
+    X( Summon, _summonButton )
+
 namespace sw
 {
     class GameObjectManager;
@@ -42,12 +51,10 @@ namespace sw
         /** @brief 이번에 눌린 것입니다(틱이 적고 틱 뒤 작업이 읽는다). */
         enum class Action : uint8
         {
-            Tame = 0,
-            Feed,
-            Order,
-            Store,
-            Summon,
-            Count
+#define SW_TAMER_ACTION_ENUMERATOR( id, buttonField ) id,
+            SW_TAMER_ACTION_LIST( SW_TAMER_ACTION_ENUMERATOR )
+#undef SW_TAMER_ACTION_ENUMERATOR
+            Count,
         };
 
         /** @brief 틱 뒤에 눌린 것을 실행합니다. */

@@ -1,7 +1,7 @@
 /**
  * @file FrameAutoExposure.h
  * @brief 자동 노출(auto_exposure.hlsl)입니다 — 뷰마다 노출 기록(1x1 R32 실수 RT 둘)을 셋업에서 갖추고, 톤맵하는 패스 앞에서 측정 · 적응을 기록합니다.
- *        측정은 휘도 히스토그램 + 백분위 컷(아래 · 위 몫을 버린 평균 로그 휘도)이다 — 네이티브 bindless(DX12 · Vulkan)는 컴퓨트 한 그룹(`RenderPassKind::AutoExposureHistogram`),
+ *        측정은 휘도 히스토그램 + 백분위 컷(아래 · 위 몫을 버린 평균 로그 휘도)이다 — 네이티브 bindless(DX12 · Vulkan)는 컴퓨트 한 그룹(`AutoExposureHistogram`),
  *        에뮬 백엔드(DX11 · GL · WebGPU — 컴퓨트가 샘플 텍스처를 못 읽는다)는 1x1 풀스크린이 같은 식을 더 적은 표본으로 돈다.
  * @details 언리얼이 `PostProcessing.cpp` 의 효과별 `AddXxxPass` 를 장면 렌더러 밖 함수로 두고 뷰 상태(`FViewInfo`)만 받는 것과 같은 자리다. 렌더러가 소유하고
  *          디바이스 · 파이프라인 에셋 · PSO 관리자는 렌더러의 것을 읽기만 한다. 지금 그리는 뷰는 인자로 받는다(병렬 기록에서 패스끼리 덮어쓰지 않게).

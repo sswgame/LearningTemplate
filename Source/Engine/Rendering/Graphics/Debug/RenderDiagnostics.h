@@ -60,15 +60,28 @@ namespace sw
     };
 
     /**
+     * @enum RenderDiagnosticSwitch
+     * @brief 진단 패스를 켜는 정책 스위치의 이름입니다. 패스 종류 표의 줄이 이 이름으로 스위치를 가리키고(`_diagnosticRequest`) `RenderDiagnosticsPolicy::isSwitchOn` 이 칸으로 푼다.
+     * @details 스위치를 더할 때는 열거자와 `isSwitchOn` 의 줄을 함께 더한다(빠뜨리면 `-Werror=switch` 가 멈춘다). 그 스위치로 켜는 패스 종류를 더하는 데는 코드가 필요 없다.
+     */
+    ENUM()
+    enum class RenderDiagnosticSwitch : uint8
+    {
+        None,     ///< 진단 패스가 아니다
+        NanCheck, ///< `RenderDiagnosticsPolicy::_bNanCheck`
+    };
+
+    /**
      * @struct RenderDiagnosticsPolicy
      * @brief 이 실행의 렌더러 진단 값입니다. 기본값이 배포 동작이다. 묻는 쪽마다 필요한 칸만 읽는다.
      * @details 셰이더 메시지는 패스를 가리지 않는 스위치다 — 켜면 모든 패스가 메시지 변형이다(`RenderPassKindInfo::selectShader`).
      */
     struct RenderDiagnosticsPolicy
     {
+
         uint8               _bGPUMessages{ SW_FALSE };                      ///< 셰이더 메시지(`SW_GPU_PRINT_TEXT` · `SW_GPU_LOG` · `SW_GPU_ASSERT`) 변형으로 컴파일하고 링 버퍼를 건다(`GPUMessageChannel`) — 실행 중에 바꾸면 패스 자원을 다시 짓는다(`FrameRenderer::executePacket`)
         uint8               _gpuMessageLogBudget{ 4 };                      ///< `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(`GPUMessageChannel::updateControl`)
-        uint8               _bNanCheck{ SW_FALSE };                         ///< 패스 출력의 NaN · Inf 를 컴퓨트로 센다(`GPUNanCheck`, 진단 패스 `RenderPassKind::NanCheck`) — 실행 중에 바꾸면 다음 프레임부터 든다(`FrameRenderer::ensurePassResources`)
+        uint8               _bNanCheck{ SW_FALSE };                         ///< 패스 출력의 NaN · Inf 를 컴퓨트로 센다(`GPUNanCheck`, 진단 패스 `NanCheck`) — 실행 중에 바꾸면 다음 프레임부터 든다(`FrameRenderer::ensurePassResources`)
         uint8               _bShaderDebugCodegen{ SW_FALSE };               ///< 실행 중 셰이더 컴파일을 디버그 코드젠으로(RenderDoc 에서 한 줄씩, `ShaderCacheSubsystem::makeLiveCompileDesc`)
         BindlessIndexCheck  _bindlessIndexCheck{ BindlessIndexCheck::Off }; ///< bindless 인덱스 검사 수준(`BindlessIndexValidationLayer`)
         LightGridProducer   _lightGridProducer{ LightGridProducer::GPU };   ///< 라이트 그리드 생산자(`FrameRenderer::selectLightGridProducer`)
@@ -77,6 +90,21 @@ namespace sw
         RHISurfaceTransform _forcedSurfaceTransform{};                      ///< 데스크톱 화면 회전 시험(0 = Identity). 렌더 스레드가 패킷의 사본으로 프레임 앞에 장치에 넘긴다(`IRHIDevice::setForcedSurfaceTransform`)
         uint8               _bForcedHDROutput{ SW_FALSE };                  ///< 모니터 능력을 묻지 않고 HDR 출력을 받는 것으로 친다(`EngineRenderer::applyDisplayOutput` · `DXGISwapChain` 이 묻는다)
         uint32              _psoVariantDelayFrames{ 0 };                    ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`IMaterialPSODelayHook` 를 건 개발 도구가 읽는다)
+
+        /** @brief 진단 패스의 스위치 @p request 가 켜졌는지입니다. None 은 false 입니다(`RenderPassKindInfo::isDiagnosticRequested`). */
+        [[nodiscard]] bool isSwitchOn( RenderDiagnosticSwitch request ) const
+        {
+            bool bOn = false;
+            switch ( request )
+            {
+                case RenderDiagnosticSwitch::None:
+                    break;
+                case RenderDiagnosticSwitch::NanCheck:
+                    bOn = _bNanCheck != SW_FALSE;
+                    break;
+            }
+            return bOn;
+        }
     };
 
     /** @brief 정책을 채우는 함수입니다. 기본값으로 만든 @p inoutPolicy 에서 바꿀 칸만 씁니다. 게임 스레드에서만 불린다(`RenderDiagnostics::publish` · 등록) — 다른 스레드는 내보낸 사본을 읽는다. */

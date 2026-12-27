@@ -30,7 +30,7 @@ namespace sw::editor
         Deleted    ENUMERATOR( DisplayName = "Deleted" ),         ///< 지웠다
         Renamed    ENUMERATOR( DisplayName = "Renamed" ),         ///< 이름을 바꿨다(`_originalPath` 가 옛 경로)
         Untracked  ENUMERATOR( DisplayName = "New (untracked)" ), ///< 버전 관리 밖의 새 파일 — 되돌리기는 파일을 지우는 일이라 하지 않는다
-        Conflicted ENUMERATOR( DisplayName = "Conflict" )         ///< 병합 충돌 — 손으로 푼다
+        Conflicted ENUMERATOR( DisplayName = "Conflict" ),        ///< 병합 충돌 — 손으로 푼다
     };
 
     /** @brief 바뀐 파일 하나입니다. 경로는 저장소 루트 기준 `/` 구분입니다. */

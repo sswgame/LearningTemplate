@@ -26,10 +26,11 @@ from common.content_layout import make_scenario_path  # noqa: E402
 from common.key_tables import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember, make_scenario_report  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.run_process import ExitCode, run_process, wait_until  # noqa: E402
+from common.script_command import Command, CommandError, ScriptContext  # noqa: E402
 from network_sessions import game_sessions, login_connect_session, process_session  # noqa: E402
-from network_sessions.game_sessions import compare_destruction_logs  # noqa: E402
-from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
-from network_sessions.process_session import ChildProcess, FrameBarrier, MultiProcessSession, RESPCacheServer, read_items, report  # noqa: E402
+from network_sessions.game_sessions import HideSeekSessionCommand, HubMatchSessionCommand, LockstepSessionCommand, compare_destruction_logs  # noqa: E402
+from network_sessions.online_service_session import OnlineServiceSessionCommand, find_external_store_problems, write_server_config  # noqa: E402
+from network_sessions.process_session import ChildProcess, FrameBarrier, Launch, MultiProcessSession, RESPCacheServer, read_items, report  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -206,11 +207,12 @@ class FrameBarrierTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# 프로세스 묶음 실행기(network_sessions/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
+# 프로세스 묶음 실행기(network_sessions/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 함께 띄우기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
 # 없는 실행 파일 거절 · 허용 밖 경고 줄 모으기 · 판정 종료 코드.
 # ------------------------------------------------------------------------------
 # 준비 줄을 찍고 표준 입력 줄을 되울리다 quit 에 0 으로 끝나는 자식.
 _ECHO_CHILD = "import sys\nprint('[t] [x] [Info] - [id:Child.Ready] ready', flush=True)\nfor line in sys.stdin:\n    print('[t] [x] [Info] - [id:Child.Got] ' + line.strip(), flush=True)\n    if line.strip() == 'quit':\n        sys.exit(0)\n"
+_SLEEPING_CHILD = [sys.executable, "-c", "import time\ntime.sleep(600)"]
 
 
 class MultiProcessSessionTest(unittest.TestCase):
@@ -260,6 +262,45 @@ class MultiProcessSessionTest(unittest.TestCase):
         self.assertEqual(child.return_code, 0)
         self.assertIn("[id:Child.Got] quit", child.text())
         self.assertEqual(child.log, Path(self._folder.name) / "Bin" / DIR_AUTOMATION / "Run" / "child.log")
+
+    def test_start_together_has_everyone_expected_before_anyone_is_spawned(self) -> None:
+        """함께 띄우는 참가자는 모두 프레임 장벽에 적힌 뒤에 뜬다 — 먼저 뜬 쪽이 붙어 혼자 앞서 가지 않고, 모두 같은 시각에서 시작한다. 준비 줄은 남이 붙기 전에도 기다려진다."""
+        events: list[str] = []
+        list_command: list[list[str]] = []
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600, frame_barrier=True) as group:
+            expect, spawn = group.barrier.expect, process_session.spawn_process
+
+            def record_expect(name: str) -> int:
+                events.append(f"expect {name}")
+                return expect(name)
+
+            def record_spawn(list_argument: list[str], **options: object) -> object:
+                events.append("spawn")
+                list_command.append(list_argument)
+                return spawn(list_argument, **options)
+
+            with mock.patch.object(group.barrier, "expect", record_expect), mock.patch.object(process_session, "spawn_process", record_spawn):
+                list_child = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"),
+                                                  *(Launch(name, _SLEEPING_CHILD, stdin=False) for name in ("first", "second")))
+        self.assertEqual(events, ["expect server", "expect first", "expect second", "spawn", "spawn", "spawn"])
+        self.assertEqual([child.name for child in list_child], ["server", "first", "second"])
+        self.assertEqual(len({argument for command in list_command for argument in command if argument.startswith("-gv_frameBarrierUnixTime=")}), 1)
+
+    def test_start_together_stops_without_the_ready_line(self) -> None:
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            server, = group.start_together(Launch("server", [sys.executable, "-c", _ECHO_CHILD], ready_log_id="Child.Ready"))
+            self.assertEqual(server.count_log("Child.Ready"), 1)
+            server.stop(timeout_seconds=30)
+            with self.assertRaises(CommandError) as raised:
+                group.start_together(Launch("broken", [sys.executable, "-c", "print('bye')"], stdin=False, ready_log_id="Child.Ready"))
+        self.assertIn("broken never logged Child.Ready", str(raised.exception))
+
+    def test_start_together_needs_the_frame_barrier(self) -> None:
+        """장벽이 없으면 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다 — 여럿을 받지 않고 아무것도 띄우지 않는다."""
+        with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
+            with self.assertRaises(ValueError):
+                group.start_together(Launch("server", _SLEEPING_CHILD), Launch("client", _SLEEPING_CHILD))
+            self.assertEqual(list(group.out_dir.iterdir()), [])
 
     def test_wait_for_stops_when_the_process_exits(self) -> None:
         with MultiProcessSession("test", "Preset", "Run", budget_seconds=600) as group:
@@ -427,7 +468,99 @@ except OSError:
 '''
 
 
+class _RecordedChild:
+    """띄운 것으로 치는 프로세스 — 기다린 로그 줄을 적고 모든 기다림에 곧바로 참을 답한다."""
+
+    return_code = 0
+
+    def __init__(self, name: str, events: list[str]) -> None:
+        self.name, self.log, self.stop_requested, self._events = name, Path(f"{name}.log"), False, events
+
+    def wait_for_log(self, log_id: str, timeout_seconds: float, count: int = 1, **_: object) -> bool:
+        self._events.append(f"{self.name} logs {log_id} x{count}")
+        return True
+
+    def wait(self, timeout_seconds: float) -> bool:
+        return True
+
+    def stop(self) -> None:
+        pass
+
+    def send_if_running(self, line: str) -> None:
+        pass
+
+    def count_log(self, log_id: str) -> int:
+        return 0
+
+    def text(self) -> str:
+        return ""
+
+    def records(self) -> dict[str, float]:
+        return {}
+
+    def scenario_problems(self) -> list[str]:
+        return []
+
+
+def _record_launch_order(command: type[Command], **arguments: object) -> list[str]:
+    """세션 명령을 프로세스 없이 돌려 마지막 띄우기까지를 차례대로 돌려준다 — 한 번에 띄운 묶음(`start A + B`)과 그 사이에 기다린 로그 줄(`A logs <id> x<수>`)."""
+    events: list[str] = []
+
+    class RecordedSession(process_session.MultiProcessSession):
+        def require(self, *stems: str) -> list[Path]:
+            return [Path(stem) for stem in stems]
+
+        def start_together(self, *launches: process_session.Launch) -> list:
+            events.append("start " + " + ".join(launch.name for launch in launches))
+            return super().start_together(*launches)
+
+        def _spawn(self, launch: process_session.Launch, barrier_unix_time: int | None) -> _RecordedChild:
+            return _RecordedChild(launch.name, events)
+
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(process_session, "get_bin_dir", return_value=Path(folder) / "Bin"), \
+            mock.patch.object(sys.modules[command.__module__], "MultiProcessSession", RecordedSession):
+        command().run(ScriptContext(SCRIPTS_ROOT.parent), SimpleNamespace(preset="Preset", **arguments))
+    last_start = max(index for index, event in enumerate(events) if event.startswith("start "))
+    return events[:last_start + 1]
+
+
 class NetChecks(unittest.TestCase):
+    def test_sessions_start_together_and_keep_the_required_order(self) -> None:
+        """함께 도는 참가자는 한 번에 띄우고(기동 대기가 겹친다), 들어온 차례가 판정인 참가자는 앞의 로그를 본 뒤에 띄운다. 허브 서버는 매치 서버보다 먼저 선다."""
+        login = login_connect_session
+        listening, services = process_session.NET_LISTENING_ID, "OnlineServerRuntime.OnlineServicesListeningPort"
+        hub_first = ["start hub", f"hub logs {listening} x1"]
+        match_ready = f"match logs {listening} x1"
+
+        def make_left_events(count: int) -> list[str]:   # 앞 클라이언트가 나가고 진행이 저장된 것을 본 뒤에 다음을 띄운다
+            return [f"server logs {login._DISCONNECTED_ID} x{count}", f"server logs {login._HUB_SAVED_ID} x1"]
+
+        for mode, expected in (
+                ("cards", ["start server + hub_north + hub_south"]),
+                ("mmo", ["start server + client1", f"server logs {listening} x1", f"client1 logs {login._MMO_STATUS_ID} x1", f"client1 logs {login._MMO_STATUS_ID} x2", *make_left_events(1),
+                         "start client2", *make_left_events(2), "start hub_north + hub_south"]),
+                ("match", [*hub_first, "start match + client"]),
+                ("respawn", [*hub_first, "start match + first", match_ready, "first logs MinigameSubsystem.Entered x1", "start second"]),
+                ("kick", [*hub_first, "start match + hub_kick1", match_ready, f"hub logs {login._HUB_ENTERED_ID} x1", "start hub_kick2", f"hub logs {login._HUB_ENTERED_ID} x2", "start hub_kick3",
+                          f"hub logs {login._KICK_REFUSED_ID} x1", "start hub_kick4"]),
+                ("room", [*hub_first, "start match + owner", match_ready, "owner logs Hub.LobbyEntered x1", "start guest"]),
+                ("cards_return", [*hub_first, "start match + returning", match_ready, "hub logs Hub.CardSeatTaken x1", "start partner"])):
+            with self.subTest(session="login-connect", mode=mode):
+                self.assertEqual(_record_launch_order(login.LoginConnectSessionCommand, mode=mode), expected)
+        server_ready = f"server logs {services} x1"
+        for mode, expected in (
+                ("run", ["start server + client"]),
+                ("people", ["start server + client1 + client2"]),
+                ("raid", ["start server + client1 + client2"]),
+                ("friends", ["start server + client1 + client2"]),
+                ("chat", ["start server + client1", server_ready, "client1 logs Hub.ChatStepAnswered x1", "start client2"]),
+                ("lobby", ["start server + client1", server_ready, "client1 logs Hub.LobbyEntered x1", "start client2", "client2 logs Hub.LobbyEntered x1", "start client3"])):
+            with self.subTest(session="online-service", mode=mode):
+                self.assertEqual(_record_launch_order(OnlineServiceSessionCommand, mode=mode, server_config=process_session.HUB_SERVER_CONFIG), expected)
+        for command, arguments in ((HubMatchSessionCommand, {"game": "fighting"}), (LockstepSessionCommand, {"mode": "run"}), (HideSeekSessionCommand, {"mode": "run"})):
+            with self.subTest(session=command.name):
+                self.assertEqual(_record_launch_order(command, **arguments), ["start host + client"])
+
     def test_destruction_hashes_are_compared_by_event_count(self) -> None:
         server = _hash_line("server", 1, "aa") + _hash_line("server", 3, "cc")
         self.assertEqual(compare_destruction_logs(server, _hash_line("client", 1, "aa") + _hash_line("client", 2, "bb") + _hash_line("client", 3, "cc")).problems, [])
@@ -467,6 +600,40 @@ class NetChecks(unittest.TestCase):
         self.assertIn("never ended session 3", compare(server, client.replace(_paired_line("ClientEnd", 3), "")).problems[0])
         self.assertIn("stopped at session 2", compare(server, joined).problems[-1])
         self.assertIn("restored 0 session(s)", compare(server, "").problems[0])
+
+    def test_pair_with_a_client_scenario_closes_the_server_after_the_client(self) -> None:
+        """클라이언트를 시나리오로 띄우면 시나리오가 끝난 뒤 서버를 `quit` 으로 닫는다(그래서 서버의 표준 입력을 연다). 시나리오가 없으면 서버가 틱 상한에 끝난 뒤 클라이언트를 닫는다."""
+        events: list[str] = []
+
+        def make_child(name: str) -> SimpleNamespace:
+            return SimpleNamespace(name=name, wait_for_log=lambda *_: True, wait=lambda _: events.append(f"wait {name}") or True, stop=lambda: events.append(f"stop {name}"))
+
+        class RecordedSession(process_session.MultiProcessSession):
+            def start(self, name: str, command: list, **options: object) -> SimpleNamespace:
+                events.append(f"start {name} stdin={options.get('stdin', True)}")
+                return make_child(name)
+
+            def start_scenario(self, name: str, app: Path, scenario: str, variables: dict | None = None, **options: object) -> SimpleNamespace:
+                events.append(f"scenario {name} {scenario} {sorted(variables or {})}")
+                return make_child(name)
+
+        scenario = game_sessions._PAIRED_ANIMATION_CLIENT_SCENARIO
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(process_session, "get_bin_dir", return_value=Path(folder) / "Bin"):
+            for client_scenario, expected in ((scenario, ["start server stdin=True", f"scenario client {scenario} ['gv_firstScene', 'gv_netConnectAddress']", "wait client", "stop server"]),
+                                              ("", ["start server stdin=False", "start client stdin=True", "wait server", "stop client"])):
+                with self.subTest(client_scenario=client_scenario), RecordedSession("test", "Preset", "Run", budget_seconds=600) as group:
+                    events.clear()
+                    self.assertIsNotNone(group.run_server_client_pair(Path("Server"), Path("App"), "scene.xml", 10, client_scenario))
+                    self.assertEqual(events, expected)
+        self.assertIn(scenario, game_sessions._PAIRED_ANIMATION_ITEM.scenarios)
+
+    def test_pair_problems_read_the_report_of_a_scenario_client(self) -> None:
+        server = SimpleNamespace(name="server", return_code=0, report_path=None, log=Path("server.log"), text=lambda: "")
+        plain = SimpleNamespace(name="client", return_code=3, report_path=None, log=Path("client.log"))
+        self.assertEqual(process_session.pair_problems(server, plain), [f"the client exited with code 3 (log: {plain.log})"])
+        for list_problem in (["client exited with code 3: Timeout"], []):   # 시나리오 클라이언트의 종료 코드는 보고가 까닭과 함께 한 번만 알린다
+            scenario_client = SimpleNamespace(name="client", return_code=3 if list_problem else 0, report_path=Path("client.report.json"), log=Path("client.log"), scenario_problems=lambda: list_problem)
+            self.assertEqual(process_session.pair_problems(server, scenario_client), list_problem)
 
     def test_floor_spots_are_compared_as_numbers(self) -> None:
         rider = SimpleNamespace(name="first", records=lambda: {"F.X": -1.4305115e-06, "F.Z": 2.0})

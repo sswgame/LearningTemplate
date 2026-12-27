@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.config_file import ConfigError  # noqa: E402
 from common.file_store import FileDigestCache  # noqa: E402
 from common.key_tables import CookContractConfig, GeneratedFileKey  # noqa: E402
-from common.module_manifest import DEFAULT_VERSION, ModuleManifest, find_folder_problem, read_module_manifest, read_module_manifests  # noqa: E402
+from common.module_manifest import (DEFAULT_VERSION, ModuleManifest, add_game_kit_dependencies, find_folder_problem, is_game_kit, read_module_manifest,
+                                    read_module_manifests)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import CommandError  # noqa: E402
 from generators.build_steps import (CookIfInputsChangedCommand, GENERATOR_PATH, REFLECTED_TYPE, compute_digest, compute_inputs_digest, drop_removed_games,
@@ -306,6 +307,15 @@ class CookIfInputsChangedTest(unittest.TestCase):
         (self.root / "Bin" / "log.txt").write_text("run", encoding="utf-8")
         self.assertEqual(before, compute_inputs_digest([], [self.root / "Bin"]))
 
+    def test_missing_binary_folder_equals_empty_folder(self) -> None:
+        """없는 실행 파일 폴더는 빈 폴더와 같은 지문이다 — 배포 구성이 만들지 않는 `Bin/ThirdParty` 가 생기거나 지워져도 다시 굽지 않고, 쿠커 파일이 놓이면 바뀐다."""
+        third_party = self.root / "Bin" / "ThirdParty"
+        missing = compute_inputs_digest([], [self.root / "Bin", third_party])
+        third_party.mkdir()
+        self.assertEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
+        (third_party / "dxcompiler.dll").write_text("dxc", encoding="utf-8")
+        self.assertNotEqual(missing, compute_inputs_digest([], [self.root / "Bin", third_party]))
+
     def test_failure_runs_again_next_time(self) -> None:
         self.assertNotEqual(self.cook(exit_code=3), 0)
         self.assertFalse((self.root / "Cook.inputs").exists())
@@ -453,6 +463,34 @@ class UsedKitPairTest(unittest.TestCase):
         self.assertEqual(resolution.list_load_order, ["EditorModule", "Game_Solo", "SWGame"])
 
 
+class GameKitDependencyTest(unittest.TestCase):
+    def test_game_depends_on_every_shared_kit_not_excluded(self) -> None:
+        list_manifest = add_game_kit_dependencies([
+            _project("GameFramework"), _make("GameFramework", "GameFramework"), _make("Game_Beta", "Kit"), _make("Game_Alpha", "Kit"),
+            replace(_make("Game_Tool", "Kit"), game_dependency=False), _make("Game_Server_Alpha", "Kit", ("Game_Alpha",), targets=("Server",)), _make("Game_Client_Alpha", "Kit", ("Game_Alpha",))])
+        project = list_manifest[0]
+        self.assertEqual(project.list_dependency, ("GameFramework", "Game_Alpha", "Game_Beta"))   # 적은 것 뒤에 이름 순 — 서버 · 클라이언트 짝과 뺀 키트는 아니다
+        self.assertEqual(len(project.list_dependency_min_version), len(project.list_dependency))
+        self.assertEqual([manifest.list_dependency for manifest in list_manifest[1:4]], [(), (), ()])   # 게임 밖 모듈의 의존은 그대로다
+        # 쓰지 않는 키트 빼기는 게임 의존이 아닌 키트만 뺀다(짝은 공유 키트를 따라 남는다)
+        self.assertEqual(resolve_build_modules(list_manifest, UsedKitPairTest.PRUNE).list_unused, ["Game_Tool"])
+
+    def test_inactive_kit_names_its_own_manifest_as_the_place_to_fix(self) -> None:
+        list_manifest = add_game_kit_dependencies([_project(), _make("Game_ServerSide", "Kit", targets=("Server",))])
+        with self.assertRaisesRegex(GeneratorError, "not built for the Client target.*Game_ServerSide.module.json.*_bGameDependency"):
+            resolve_build_modules(list_manifest, DEV_CLIENT)
+
+    def test_repository_game_lists_no_kit_and_depends_on_every_kit(self) -> None:
+        list_manifest = read_module_manifests(get_project_root() / "Source")
+        project = next(manifest for manifest in list_manifest if manifest.kind == "Game")
+        written = [row["_name"] for row in json.loads(project.path.read_text(encoding="utf-8"))["_listDependency"]]
+        set_kit = {manifest.name for manifest in list_manifest if is_game_kit(manifest.name, manifest.kind)}
+        self.assertEqual(set_kit.intersection(written), set())   # 적으면 `read_module_manifests` 가 멈춘다
+        set_excluded = {manifest.name for manifest in list_manifest if manifest.name in set_kit and manifest.game_dependency is False}
+        self.assertEqual(set_kit.difference(project.list_dependency), set_excluded)
+        self.assertEqual(set_excluded, {"Game_Admin", "Game_SQLStore"})   # 게임 의존에서 빼는 키트를 늘리면 여기서 함께 본다
+
+
 class BrokenGraphTest(unittest.TestCase):
     def test_missing_inactive_dependency_and_cycle_stop_configure(self) -> None:
         cases = {"no manifest": [_project("Game_Gone")],
@@ -559,6 +597,15 @@ class ManifestDefaultTest(unittest.TestCase):
             path.write_text(json.dumps(data | {"_version": "2"}), encoding="utf-8")
             with self.assertRaisesRegex(ConfigError, "_version"):
                 read_module_manifest(path, source_dir, words)
+            # 게임 의존 여부는 키트 공유 모듈만 적는다(기본 true)
+            self.assertTrue(manifest.game_dependency)
+            path.write_text(json.dumps(data | {"_bGameDependency": False}), encoding="utf-8")
+            self.assertFalse(read_module_manifest(path, source_dir, words).game_dependency)
+            client = path.parent / "Client/Game_Client_Rhythm.module.json"
+            client.parent.mkdir()
+            client.write_text(json.dumps(data | {"_name": "Game_Client_Rhythm", "_bGameDependency": False}), encoding="utf-8")
+            with self.assertRaisesRegex(ConfigError, "_bGameDependency"):
+                read_module_manifest(client, source_dir, words)
 
 
 class RepositoryManifestTest(unittest.TestCase):

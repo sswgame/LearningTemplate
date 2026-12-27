@@ -28,7 +28,7 @@ namespace sw::editor
     {
         Core = 0, // Hierarchy, Inspector, Scene, Game, Console, Profiler, ContentBrowser
         Tool,     // Sequencer, AnimationGraph, DialogueGraph, Prefab, TileMap, SpriteClip
-        Custom    // 게임/플러그인 커스텀 패널
+        Custom,   // 게임/플러그인 커스텀 패널
     };
 
     /**
@@ -199,6 +199,7 @@ namespace sw::editor
         void registerDefaultPanels();
         /**
          * @brief 등록 목록과 맞춥니다. 새 항목은 인스턴스를 만들고(지난번에 열려 있던 id 이면 열린 채로), 사라진 항목의 인스턴스는 종료합니다.
+         *        새 항목의 제목이 비었거나 패널 이름 표(`EditorPanelTitles`)에 줄이 없으면 치명 오류로 멈춥니다.
          * @details 세대(`EditorExtensionRegistrationList::getGeneration`)가 같으면 바로 반환한다. 에디터 프레임 앞과 등록이 빠진 그 자리에서 호출한다
          *          (`EditorBuiltinSubsystems::syncExtensionRegistrations` — 모듈을 내리기 전, 그 코드가 살아 있을 때다). 사라진 항목이 열려 있었으면 id 로 기억해 두었다가
          *          같은 id 가 다시 등록되면 연 채로 만든다. 저장하지 않은 문서는 경고하고 버린다.

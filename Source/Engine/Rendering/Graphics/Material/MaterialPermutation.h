@@ -32,7 +32,7 @@ namespace sw
     /// @brief 머티리얼 변형의 텍스처 칸 수 define 의 이름입니다(`MATERIAL_TEXTURE_COUNT=N`, `Material::getTextureSlotCount`). 에뮬(DX11 · GL · 웹) 셰이더가 이 칸만 읽는다.
     inline constexpr const utf8* kMaterialTextureCountDefine = "MATERIAL_TEXTURE_COUNT";
     /**
-     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(`RenderPassKindInfo::_pRequiredMaterialDefine`).
+     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(패스 종류 표의 `_requiredMaterialDefine` — `RenderPassKindInfo::getDefaultMaterialFilter`).
      * @details 이 define 을 적는 머티리얼의 셰이더는 왜곡 훅을 정의한다(`SW_MATERIAL_CUSTOM_DISTORTION` — 없으면 material_shader.hlsli 의 `#error`). 본보기는 engine/shaders/surface/distortion.hlsl 이다.
      *          VFX 메시 입자는 방출기의 메시 머티리얼이 이 머티리얼이면 같은 길로 왜곡을 그린다.
      */
@@ -77,6 +77,12 @@ namespace sw
      * @details 컬링은 정점 버퍼의 위치로 만든 경계 · 원뿔을 쓰므로 정점을 옮기거나 뒷면을 그리는 머티리얼에는 켤 수 없습니다(읽기 오류). 셰이더는 이 define 을 읽지 않습니다.
      */
     inline constexpr const utf8* kMaterialMeshletCullingDefine = "MATERIAL_MESHLET_CULLING";
+    /**
+     * @brief 셰이더가 머티리얼 품질(`MATERIAL_QUALITY`)로 갈래를 고르는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 이것이 있는 머티리얼만 품질 define 을 받고 품질 단계마다 변형을 굽는다.
+     * @details 언리얼이 Quality Switch 노드가 있는 머티리얼만 품질 단계마다 셰이더 맵을 따로 두는 것과 같다. 모든 머티리얼에 품질 define 을 얹으면 읽지 않는 셰이더(대부분)도
+     *          요청 · 바이너리 · PSO 가 단계 수만큼 는다(컴파일할 글은 같다). 품질을 읽는 셰이더는 이 define 이 없는 머티리얼 컴파일을 `#error` 로 멈춘다(pbr_lit.hlsl · water.hlsl).
+     */
+    inline constexpr const utf8* kMaterialQualitySwitchDefine = "MATERIAL_QUALITY_SWITCH";
 
     /// @brief 머티리얼 사용 플래그 종류입니다.
     ENUM( Flags )
@@ -203,7 +209,7 @@ namespace sw
         /**
          * @brief 품질 define(`MATERIAL_QUALITY=<n>` · `MATERIAL_QUALITY_<이름>`)을 더합니다. 값은 에셋 품질 @p assetQuality 와 플랫폼 · 품질 단계 상한 @p platformQuality 중 낮은 쪽입니다.
          * @details 언리얼 Material Quality Level(장치 프로필 · 스케일러빌리티의 `r.MaterialQualityLevel`) 자리다. 셰이더는 `MATERIAL_QUALITY` 로 비싼 갈래(시차 걸음 수 등)를 줄인다.
-         *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다).
+         *          상한이 에셋 품질보다 높아도 올리지 않는다(낮게 만든 에셋은 어느 플랫폼에서도 그 품질이다). 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)에만 부른다.
          */
         static void appendQualityDefines( MaterialQualityLevel assetQuality, MaterialQualityLevel platformQuality, vector<string>& outListDefine );
         /** @brief 셰이더 LOD 상한이 없음을 뜻하는 값입니다(캐시 밖 머티리얼 — 도구 · 테스트는 에셋 값 그대로). */

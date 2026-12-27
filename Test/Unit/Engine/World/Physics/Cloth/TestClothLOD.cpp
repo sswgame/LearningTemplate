@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -22,7 +24,7 @@ namespace
 {
     struct ClothLODTestUtil
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         static bool isNear( const float3& expected, const float3& actual ) { return float3::getDistance( expected, actual ) <= kTolerance; }
     };

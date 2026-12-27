@@ -15,13 +15,15 @@
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="0"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="100"/>
 	<Expect watch="Equipment.EffectCount" target="Player" equals="0"/>
+	<Expect watch="Equipment.WornTagCount" target="Player" key="Armor.Heavy" equals="0"/>
 	<DevCommand line="ability.activate GA_Heal" expect="Failed"/>
 
-	<!-- ① 투구 — 방어 3, 최대 체력 +10 -->
+	<!-- ① 투구 — 방어 3, 최대 체력 +10. 낀 태그 수는 태그 수 효과(TagSet)의 단계가 세는 값이다 -->
 	<DevCommand line="equipment.equip Player 0"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="3"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="110"/>
 	<Expect watch="Equipment.EffectCount" target="Player" equals="1"/>
+	<Expect watch="Equipment.WornTagCount" target="Player" key="Armor.Heavy" equals="1"/>
 	<!-- ② 장화까지 — 걷는 속도 +20% 와 세트 효과(최대 체력 +20, GA_Heal) -->
 	<DevCommand line="equipment.equip Player 1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" equals="1.2"/>

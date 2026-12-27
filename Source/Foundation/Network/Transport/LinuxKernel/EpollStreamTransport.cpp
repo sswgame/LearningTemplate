@@ -115,15 +115,15 @@ namespace sw
 
             /** @brief 이 슬롯을 가진 루프입니다. 잠금 없이 읽는 값은 거르기용이고, 주인 판정은 잠금 안에서 다시 읽는다(열 때만 바뀐다). */
             int32 getLoopIndex() const { return _loopIndex.load( std::memory_order_relaxed ); }
-            bool  hasSocketLocked() const { return _fd >= 0; }
-            bool  isClosedLocked() const { return getPhaseLocked() == StreamConnectionPhase::Closed; }
-            bool  isConnectingLocked() const { return getPhaseLocked() == StreamConnectionPhase::Connecting; }
+            bool  hasSocketLocked() const SW_REQUIRES_LOCK( _mutex ) { return _fd >= 0; }
+            bool  isClosedLocked() const SW_REQUIRES_LOCK( _mutex ) { return getPhaseLocked() == StreamConnectionPhase::Closed; }
+            bool  isConnectingLocked() const SW_REQUIRES_LOCK( _mutex ) { return getPhaseLocked() == StreamConnectionPhase::Connecting; }
 
             /** @brief 사건 @p eventHandle 이 지금 이 슬롯(같은 세대 · 같은 루프)의 것인지입니다 — 같은 배치의 앞에서 닫혀 슬롯이 다른 연결로 다시 쓰였으면 옛 fd 의 사건이다. */
-            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && getLoopIndex() == loopIndex; }
+            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const SW_REQUIRES_LOCK( _mutex ) { return isCurrentGenerationLocked( eventHandle ) && getLoopIndex() == loopIndex; }
 
             /** @brief 빈 슬롯을 fd @p fd 의 연결로 엽니다(잠금 안). */
-            void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportDesc& settings )
+            void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportDesc& settings ) SW_REQUIRES_LOCK( _mutex )
             {
                 openStateLocked( remote, phase, settings );
                 _fd = fd;
@@ -135,7 +135,7 @@ namespace sw
             }
 
             /** @brief 읽기 예산을 다 써 루프의 준비 목록에 올렸음을 적습니다(잠금 안). 이미 올라 있으면 false 다. */
-            bool markReadyQueuedLocked()
+            bool markReadyQueuedLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _bReadyQueued == SW_TRUE )
                     return false;
@@ -144,14 +144,14 @@ namespace sw
             }
 
             /** @brief 바로 연결됐음을 적습니다(잠금 안). 열림은 루프에서 처리한다. */
-            void markOpenPendingLocked() { _bOpenPending = SW_TRUE; }
+            void markOpenPendingLocked() SW_REQUIRES_LOCK( _mutex ) { _bOpenPending = SW_TRUE; }
 
             /**
              * @brief 연결을 닫힘으로 둡니다(잠금 안, 어느 스레드든). fd 번호는 루프 스레드가 슬롯을 비울 때 놓는다(`freeOnLoopLocked`).
              * @details 여기서 close 하면 루프 스레드가 잠금 밖에서 recv 하는 사이 그 번호가 다른 소켓 · 파일로 다시 쓰여 남의 바이트를 읽는다.
              *          닫힌 연결은 읽기 차례가 오지 않으므로(`beginReadLocked`) 번호만 쥐고 있어도 더 읽지 않는다.
              */
-            void closeFdLocked( StreamCloseReason reason, bool bAbortive )
+            void closeFdLocked( StreamCloseReason reason, bool bAbortive ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _fd < 0 )
                     return;
@@ -162,7 +162,7 @@ namespace sw
             }
 
             /** @brief 닫힘으로 둔 fd 를 실제로 닫습니다. 루프 스레드(또는 루프가 모두 멈춘 뒤의 shutdown)만 부른다 — 그 스레드만 잠금 밖에서 fd 를 쓴다. */
-            void releaseFdOnLoopLocked()
+            void releaseFdOnLoopLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _releaseFd < 0 )
                     return;
@@ -174,14 +174,14 @@ namespace sw
             }
 
             /** @brief 슬롯을 비웁니다(잠금 안, 루프 스레드만). 닫힘으로 둔 fd 를 놓고 상태를 빈 슬롯으로 돌린다(`StreamConnectionState::freeLocked`). */
-            void freeOnLoopLocked()
+            void freeOnLoopLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 releaseFdOnLoopLocked();
                 freeLocked();
             }
 
             /** @brief 큐를 EAGAIN 까지 보냅니다(잠금 안). 닫는 중이고 큐가 비면 FIN 을 보내고, 상대의 FIN 도 받았으면 닫는다. */
-            FlushResult flushLocked()
+            FlushResult flushLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 FlushResult result{};
                 bool        bWritable = false;
@@ -225,7 +225,7 @@ namespace sw
             }
 
             /** @brief 닫혔으면 정리할 핸들 · 이유를 담고 true 입니다(잠금 안). 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 한다. */
-            bool tryGetClosedLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) const
+            bool tryGetClosedLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) const SW_REQUIRES_LOCK( _mutex )
             {
                 if ( isClosedLocked() == false )
                     return false;
@@ -238,7 +238,7 @@ namespace sw
              * @brief 읽을 차례인지 봅니다(잠금 안). 읽을 차례면 fd · 핸들을 담고 true 다. 멈춰 있으면 다음 재개 때 읽도록 적어 둔다.
              * @details 준비 목록에 오른 연결은 그 차례(@p turn == Ready)에만 읽는다. 사건 차례가 또 읽으면 한 루프 차례에 예산을 두 번 쓴다.
              */
-            bool beginReadLocked( uint32 index, EpollReadTrigger turn, int32& outFd, StreamConnectionHandle& outHandle )
+            bool beginReadLocked( uint32 index, EpollReadTrigger turn, int32& outFd, StreamConnectionHandle& outHandle ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( turn == EpollReadTrigger::Ready )
                     _bReadyQueued = SW_FALSE;
@@ -260,7 +260,7 @@ namespace sw
              * @brief 받은 바이트가 없던 recv 의 결과를 반영합니다(잠금 안). 다시 읽어야 하면(EINTR) true 다.
              * @details 0 은 상대의 FIN 이다(`markRemoteFinishedLocked`). EAGAIN 이면 다음 에지를 기다린다. 그 밖의 오류는 끊는다.
              */
-            bool finishReadLocked( ssize_t received, int32 error, Duration closeLinger, FlushResult& outFlush )
+            bool finishReadLocked( ssize_t received, int32 error, Duration closeLinger, FlushResult& outFlush ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( received == 0 )
                 {
@@ -279,7 +279,7 @@ namespace sw
             }
 
             /** @brief 연결 중이던 fd 의 결과를 반영합니다(잠금 안). 열렸으면 핸들 · 상대 주소를 담고 true, 실패면 닫는다. */
-            bool completeConnectLocked( uint32 index, bool bTCPNoDelay, StreamConnectionHandle& outHandle, NetAddress& outRemote )
+            bool completeConnectLocked( uint32 index, bool bTCPNoDelay, StreamConnectionHandle& outHandle, NetAddress& outRemote ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( isConnectingLocked() == false )
                     return false;
@@ -299,7 +299,7 @@ namespace sw
             }
 
             /** @brief 다른 스레드가 맡긴 할 일을 반영합니다(잠금 안). 열기 · 읽기가 남았으면 @p outbOpen · @p outbRead 를 켠다. */
-            FlushResult applyCommandLocked( bool& outbOpen, bool& outbRead )
+            FlushResult applyCommandLocked( bool& outbOpen, bool& outbRead ) SW_REQUIRES_LOCK( _mutex )
             {
                 FlushResult flush{};
                 if ( _bAbortRequested == SW_TRUE )
@@ -320,17 +320,18 @@ namespace sw
             }
 
             /** @brief 주기 점검입니다(잠금 안). 멈추는 중이면 살아 있는 연결을 닫고(shutdown 이 테이블을 훑은 뒤에 받은 연결이다), 공통 점검(`StreamConnectionState::sweepLocked`)이 시한을 넘은 연결을 닫는다. */
-            void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping )
+            void sweepLocked( MonotonicNanoseconds now, Duration idleTimeout, bool bStopping ) SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bLive = getPhaseLocked() != StreamConnectionPhase::Free && isClosedLocked() == false;
                 if ( bStopping && bLive )
                     closeFdLocked( StreamCloseReason::Shutdown, true );
-                StreamConnectionState::sweepLocked( now, idleTimeout, [this]( StreamCloseReason reason )
-                { closeFdLocked( reason, true ); } );
+                const optional<StreamCloseReason> expired = StreamConnectionState::sweepLocked( now, idleTimeout );
+                if ( expired.has_value() )
+                    closeFdLocked( *expired, true );
             }
 
             /** @brief 수송을 닫을 때 살아 있는 연결을 끊습니다(잠금 안). 끊었으면 루프가 닫힘을 내도록 true 다. */
-            bool closeForShutdownLocked()
+            bool closeForShutdownLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 if ( getPhaseLocked() == StreamConnectionPhase::Free )
                     return false;
@@ -342,7 +343,7 @@ namespace sw
              * @brief 보낼 바이트를 큐에 넣습니다(잠금 안). 큐가 비어 있었고 열려 있으면 바로 보낸다(쓰기 가능 알림은 큐가 넘친 적이 없으면 오지 않는다).
              * @return 살아 있는 열린 · 연결 중 연결이 아니면 닫힘이다.
              */
-            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, FlushResult& outFlush )
+            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, FlushResult& outFlush ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( canQueueSendLocked( handle ) == false )
                     return StreamSendResult::Closed;
@@ -355,7 +356,7 @@ namespace sw
             }
 
             /** @brief 닫기를 요청합니다(잠금 안). 루프에 맡길 일이 생겼으면 true 다 — 끊기는 루프가, 우아한 종료는 큐를 비운 뒤 상대의 FIN 을 읽어 끝낸다. */
-            bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger )
+            bool requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )
             {
                 const CloseRequest request = StreamConnectionState::requestCloseLocked( handle, mode, closeLinger );
                 if ( request == CloseRequest::Abort )
@@ -415,7 +416,7 @@ namespace sw
         EpollConnection* openFdConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
             const int32 loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
-            return allocateConnection( remote, phase, [&]( EpollConnection& connection, uint32 )
+            return allocateConnection( remote, phase, [&]( EpollConnection& connection, uint32 ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); }, outHandle );
         }
 
@@ -464,7 +465,7 @@ namespace sw
                     return;
             }
             _pHandler->onStreamClosed( handle, reason );
-            _table.release( connection, index, []( EpollConnection& freed )
+            _table.release( connection, index, []( EpollConnection& freed ) SW_REQUIRES_LOCK( freed.getMutex() )
             { freed.freeOnLoopLocked(); } );
         }
 
@@ -711,7 +712,7 @@ namespace sw
                 if ( tag == Internal::kWakeTag )
                 {
                     uint64 value = 0;
-                    (void)::read( loop._wakeFd, &value, sizeof( value ) );
+                    (void)::read( loop._wakeFd, &value, sizeof( value ) ); // 쌓인 깨우기를 비운다 — 값은 쓰지 않는다
                     continue;
                 }
                 ++handled;

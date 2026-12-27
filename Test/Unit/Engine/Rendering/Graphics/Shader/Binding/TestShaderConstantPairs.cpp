@@ -1,6 +1,7 @@
 // ShaderConstantPairsTest — C++ 가 셰이더 정의를 받을 수 없는 짝(Core 의 SH 기저, RHI 가 정한 간접 인자 배치)의 값을 셰이더 글과 견준다.
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -18,7 +19,7 @@ namespace
 {
     struct ShaderConstantPairsTestInternal
     {
-        static constexpr float32 kTolerance = 1.0e-6f;
+        static constexpr float32 kTolerance = MathUtil::kEpsilon;
 
         /** @brief `static const uint <이름> = <값>u;` 이 @p expected 인지 봅니다. */
         static void expectUint( const string& text, const utf8* pDeclaration, size_t expected )

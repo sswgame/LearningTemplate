@@ -11,6 +11,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -18,6 +19,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
@@ -26,6 +28,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCommanderAI.h"
+#include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/GrowthLog.h"
@@ -135,6 +138,39 @@ namespace sw
         [[nodiscard]] bool upgradeSelected();
         /** @brief 고른 유닛이 칸 @p cell 의 이웃 유닛을 밉니다(`SRPGBattlefield::shoveUnit`, 행동은 끝내지 않는다). 고른 유닛이 없거나 밀 수 없으면 false 입니다. */
         [[nodiscard]] bool shoveCell( int2 cell );
+        /** @brief 자금(게임 안 재화)으로 뽑기 한 번을 굴려 나온 기체를 명단에 더합니다(`SRPGCampaign::drawUnit`, 다음 작전부터 나간다). 자금이 모자라거나 뽑기가 없는 카탈로그면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool drawUnit();
+
+        // ---- 자동 · 건너뛰기 · 배속(판이 도는 동안 받는다 — AI 가 도는 페이즈에도) ----
+        /** @brief 자동 전투를 켜고 끕니다. 켜면 아군 페이즈도 지휘관 AI 가 돈다(콘텐츠 규칙 `auto_play` 가 끄면 켜도 돌지 않는다). 판이 도는 중이 아니면 false 입니다. */
+        [[nodiscard]] bool toggleAutoBattle();
+        /** @brief AI 가 도는 지금 페이즈(적 · 제3세력, 자동 전투면 아군)를 걸음 간격을 기다리지 않고 끝까지 돌립니다. 사람의 차례이거나 판이 도는 중이 아니면 false 입니다. */
+        [[nodiscard]] bool skipAIPhase();
+        /** @brief 배속 · 일시정지 입력 하나입니다(`GameModeInput::submitSpeedActions`). AI 걸음 간격(`_aiStepInterval`)이 없는 판은 배율을 곱할 시간이 없어 거절하고 false 입니다. */
+        [[nodiscard]] bool submitTimeInput( GameSpeedCommand command );
+        /**
+         * @brief 아군 페이즈도 AI 가 도는가입니다. 플레이어가 켠 자동 전투이고 콘텐츠 규칙 `auto_play` 가 막지 않을 때다.
+         * @details 씬의 자동 플레이 · 개발 스위치(`-gv_hubAutoPlay`)만으로는 켜지지 않는다. 그 스위치로 도는 부하 시나리오(`kit_round_strategy`)가 전술 시연 판을 세워 둔 채 재는데,
+         *          AI 가 아군을 몰면 판이 그 전에 끝나 미니게임이 스스로 나간다.
+         */
+        FUNCTION( Watch = "SRPG.AutoBattle", Tooltip = "1 while the commander AI also plays the player phase" )
+        bool                    isAutoBattleOn() const { return _bAutoBattle == SW_TRUE && isAutoPlayOn( true ); }
+        const GameSpeedControl& getSpeed() const { return _speed; }
+        FUNCTION( Watch = "SRPG.TimeScale", Tooltip = "Time scale of the AI step pacing (1 = normal speed)" )
+        float32 getTimeScale() const { return _speed.getTimeScale(); }
+        // ---- 캠페인의 감시 값(판을 열기 전에는 0) ----
+        FUNCTION( Watch = "SRPG.Funds", Tooltip = "Campaign funds: challenge rewards earned minus draws paid" )
+        int32 getFunds() const { return _campaign.getFunds(); }
+        FUNCTION( Watch = "SRPG.RosterSize", Tooltip = "Roster entries of the campaign (start roster, captured and drawn units; lost ones stay listed)" )
+        int32 getRosterSize() const { return static_cast<int32>( _campaign.getRoster().size() ); }
+        FUNCTION( Watch = "SRPG.Challenges", Tooltip = "Challenge conditions met in the missions won so far" )
+        int32 getChallengeCount() const { return _campaign.getChallengeCount(); }
+        FUNCTION( Watch = "SRPG.Captures", Tooltip = "Enemy units captured into the roster so far" )
+        int32 getCaptureCount() const { return _campaign.getCaptureCount(); }
+        /** @brief 고른 유닛의 사기 단계(0 = 단계 없음)입니다. 고른 유닛이 없으면 빈 값입니다. */
+        FUNCTION( Watch = "SRPG.SelectedMoraleTier", Tooltip = "Morale tier of the selected unit (0 = none); empty without a selection" )
+        optional<int32> findSelectedMoraleTier() const;
+
         /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
         static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
@@ -143,10 +179,13 @@ namespace sw
         const SRPGBattlefield& getField() const { return requireField(); }
         /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
-        const GrowthLog&   getGrowthLog() const { return _growthLog; }
-        /** @brief 판이 열렸고 진행 중이며 아군 페이즈라 명령을 받으면 true 입니다. */
+        /** @brief 캠페인(명단 · 자금 · 도전 조건 · 노획 · 뽑기 수)입니다. */
+        const SRPGCampaign& getCampaign() const { return _campaign; }
+        const GrowthLog&    getGrowthLog() const { return _growthLog; }
+        /** @brief 판이 열렸고 진행 중이며 사람이 모는 아군 페이즈라 명령을 받으면 true 입니다(자동 전투면 false). */
         bool isAwaitingCommand() const;
-        bool isAcceptingInput() const override { return isAwaitingCommand(); }
+        /** @brief 판이 도는 동안 입력을 받습니다. 자동 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받고, 커서와 유닛 명령은 뷰가 `isAwaitingCommand` 로 가른다. */
+        bool isAcceptingInput() const override { return isMatchInProgress(); }
         /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
         FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
         optional<int32> findPhaseTeam() const { return _field.transform( &SRPGBattlefield::getPhaseTeam ); }
@@ -209,7 +248,9 @@ namespace sw
         [[nodiscard]] bool claimFieldLand();
         /** @brief 고른 유닛이 적(@p targetIndex)을 칠 수 있는 첫 무기로 칩니다. MAP 병기는 적의 칸을 겨눈다. 칠 수 없으면 false 입니다. */
         [[nodiscard]] bool attackTarget( int32 targetIndex );
-        /** @brief 적 · 제3세력 페이즈를 AI 가 끝냅니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */
+        /** @brief 지금 페이즈를 AI 가 돌리면(적 · 제3세력, 자동 전투의 아군) true 입니다. */
+        bool isAITurn() const;
+        /** @brief 지금 페이즈 팀의 유닛 하나를 AI 가 움직입니다. 움직일 유닛이 없으면 페이즈를 넘깁니다. */
         void runAIPhase();
         /** @brief 이벤트를 로그로 내고 승패를 정합니다. */
         void settle();
@@ -229,6 +270,10 @@ namespace sw
         CatalogKey<SRPGPilotDef> _pilot{};
         PROPERTY( Required, Category = "AI", DisplayName = "Commander AI", Tooltip = "Score weights of the computer commander; every value is required" )
         SRPGCommanderAIRules _aiSettings{};
+        PROPERTY( Category = "AI", DisplayName = "AI Step Interval", Tooltip = "Time between two AI unit actions; 0 moves one unit every frame and leaves no speed control", Min = 0.0, Units = s )
+        Duration _aiStepInterval{};
+        PROPERTY( Category = "AI", DisplayName = "Speed Range", Tooltip = "Slowest and fastest time scale of the AI step pacing and the factor of one step; required when the AI step interval is set" )
+        GameSpeedRange _speedRange{};
         PROPERTY( Required, Category = "Sound", DisplayName = "SRPGEventKind Sounds", Tooltip = "Sound event per SRPGEventKind; an empty value is silent (every key must be written)" )
         EnumArray<SRPGEventKind, hashed_string> _arrEventSound;
 
@@ -244,6 +289,12 @@ namespace sw
         vector<SRPGEvent> _listEvent;
         PROPERTY( RuntimeState, Min = -1, Watch = "SRPG.Selected", Tooltip = "Selected unit slot (-1 = none)" )
         int32 _selectedUnit{ constant::invalid_index::kInt32 };
+        PROPERTY( RuntimeState )
+        GameSpeedControl _speed{}; ///< AI 걸음 간격에 곱하는 배속과 일시정지. 읽은 배속의 범위는 그 형식의 읽기 검사가 본다
+        PROPERTY( RuntimeState )
+        Countdown _aiStepTimer{}; ///< 다음 AI 유닛이 움직이기까지 남은 시간(`_aiStepInterval` 이 0 이면 쓰지 않는다)
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bAutoBattle{ SW_FALSE }; ///< 플레이어가 켠 자동 전투
         PROPERTY( Transient )
         GrowthLog _growthLog; ///< 레벨 오름과 그 출처(명중 · 격파) — 표시용이라 저장하지 않는다
     };

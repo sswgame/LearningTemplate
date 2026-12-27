@@ -100,6 +100,10 @@ namespace sw
         float32 _heatDamageScale{ 1.1f }; ///< 히트 중 주는 피해 배율
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHeatEnabled{ SW_FALSE }; ///< 히트 시스템을 쓰는가(켜면 히트 발동 기술이 나간다)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bChainMoveOnce{ SW_FALSE }; ///< 캔슬로 잇는 연쇄에서 같은 기술은 한 번만 나간다(켜면 캐릭터의 기술은 `FightingMatch::kChainMoveLimit` 개까지다)
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bTraining{ SW_FALSE }; ///< 훈련 대전이다. 라운드 시간이 흐르지 않고, 피해로 쓰러지지 않으며, 콤보가 끝나면 체력이 찬다
     };
 
     /** @brief 캐릭터의 상태 기계 상태입니다. */
@@ -118,7 +122,7 @@ namespace sw
         Wakeup,      ///< 기상(무적)
         Throwing,    ///< 잡은 쪽
         ThrowBreak,  ///< 잡힌 쪽, 잡기 풀기 입력을 받는 중
-        Knockout
+        Knockout,
     };
 
     /** @brief `FightingEvent` 의 종류입니다(`FightingEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -143,7 +147,7 @@ namespace sw
         RoundEnd,       ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
         MatchEnd,       ///< `_value` 는 이긴 쪽
         WeaponSwitched, ///< `_value` 는 새 장비 인덱스, `_moveID` 는 장비 콤보 id
-        Count
+        Count,
     };
 
     /** @brief 대전 중에 일어난 일입니다. `pollEvents` 로 가져갑니다. 상태 저장에는 포함되지 않으며, 롤백으로 다시 돌릴 때 중복 이벤트는 게임이 걸러야 합니다. */
@@ -155,6 +159,32 @@ namespace sw
         optional<int32> _player{}; ///< 이벤트와 관련된 플레이어(공격하거나 발동한 쪽)
         int32           _value{ 0 };
         Kind            _kind{ Kind::MoveStarted };
+    };
+
+    /**
+     * @brief 캐릭터가 쏜 투사체 하나입니다. 캐릭터마다 한 발이고, `_framesLeft` 가 0 이면 없습니다.
+     * @details 쏠 때의 공격 방향으로 곧게 날아가 수명이 다하거나 무대를 벗어나거나 닿으면 사라진다. 피해 · 경직 · 높이 · 상자 크기는 쏜 기술(`_moveIndex`)의 프레임 데이터다.
+     */
+    REFLECT()
+    struct SW_KIT_API FighterProjectile
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _z{ 0.0f };
+        PROPERTY()
+        float32 _y{ 0.0f }; ///< 상자 가운데의 높이
+        PROPERTY()
+        float32 _dirX{ 1.0f }; ///< 날아가는 방향(단위 벡터)
+        PROPERTY()
+        float32 _dirZ{ 0.0f };
+        PROPERTY( Min = 0 )
+        int32 _framesLeft{ 0 };
+        PROPERTY( Min = -1 )
+        int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 쏜 기술(`FighterDef::_listMove` 인덱스)
+
+        bool isActive() const { return _framesLeft > 0; }
     };
 
     /**
@@ -197,6 +227,8 @@ namespace sw
         int32 _stateFrames{ 0 }; ///< 상태별 남은 프레임(경직, 다운, 기상, 풀기 입력 시간, 횡이동 등)
         PROPERTY()
         HitStopClock _hitStop{}; ///< 맞은 쪽의 히트스톱(때린 쪽은 타임라인이 가지고 있다)
+        PROPERTY()
+        FighterProjectile _projectile{}; ///< 쏜 투사체. 주인이 멈추거나 맞아도 날아간다
         PROPERTY( Min = -1 )
         int32 _moveIndex{ constant::invalid_index::kInt32 }; ///< 지금 쓰는 기술(`_pDef->_listMove` 인덱스)
         PROPERTY( Min = -1 )
@@ -217,6 +249,14 @@ namespace sw
         int32 _weaponIndex{ 0 }; ///< 지금 든 장비(`_pDef->_listWeapon` 인덱스). 장비가 없는 캐릭터는 0
         PROPERTY( Min = 0 )
         int32 _switchCooldownFrames{ 0 }; ///< 다시 장비를 바꿀 수 있을 때까지 남은 프레임
+        PROPERTY( Min = 0 )
+        int32 _airJumpsUsed{ 0 }; ///< 이번에 뛰어 쓴 공중 점프(`FighterDef::_airJumps` 까지). 땅에서 뛸 때 0 이 된다
+        PROPERTY( Min = 0 )
+        int32 _airDashesUsed{ 0 }; ///< 이번에 뛰어 쓴 공중 대시(`FighterDef::_airDashes` 까지)
+        PROPERTY( Min = 0 )
+        int32 _airDashFrames{ 0 }; ///< 공중 대시의 남은 프레임. 그동안 높이가 그대로다
+        PROPERTY()
+        uint32 _chainMask{ 0 }; ///< 이번 연쇄에 낸 기술(기술 인덱스의 비트). `FightingRules::_bChainMoveOnce` 가 켜진 대전만 쓴다
         PROPERTY( Min = -1, Max = 1 )
         int32 _sidestepSign{ 0 }; ///< +1은 안쪽, −1은 바깥쪽
         PROPERTY( Min = -1, Max = 1 )
@@ -257,11 +297,14 @@ namespace sw
      * @brief 1대1 대전 하나입니다. 캐릭터 정의(`FighterCatalog`)는 빌려 쓰므로 대전보다 오래 살아야 합니다.
      * @details 한 프레임은 다음 순서로 진행한다.
      *          1. 입력을 버퍼에 쌓는다.
-     *          2. 상태를 한 프레임 진행한다(경직, 다운, 저글 물리, 횡이동, 잡기 풀기 입력 시간).
+     *          2. 날아가는 투사체를 옮기고, 상태를 한 프레임 진행한다(경직, 다운, 저글 물리, 횡이동, 잡기 풀기 입력 시간).
      *          3. 움직일 수 있으면 커맨드로 기술, 스트링, 횡이동, 점프를 실행한다. 커맨드는 우선도가 높은 것을 고르고, 같으면 단계가 많은 것을 고른다(기반 규칙). 움직일 수 없으면 선입력 버퍼에 담는다.
+     *             점프 중에는 공중 대시와 공중 점프를 받는다(캐릭터의 `airDashes` · `airJumps`).
      *          4. 몸 겹침과 벽을 처리한다.
-     *          5. 두 쪽의 판정을 함께 본 뒤 함께 적용한다(상쇄, 타격끼리는 둘 다 맞는다). 타격에 맞은 쪽의 잡기는 들어가지 않고, 잡기끼리 닿으면 둘 다 헛친다.
+     *          5. 두 쪽의 판정을 함께 본 뒤 함께 적용한다(상쇄, 타격끼리는 둘 다 맞는다). 투사체도 타격이다. 타격에 맞은 쪽의 잡기는 들어가지 않고, 잡기끼리 닿으면 둘 다 헛친다.
+     *             실드 기술의 지속 프레임에 그 자세가 막는 높이의 공격이 닿으면 피해 · 경직 없이 받아낸다(잡기와 가드 불가는 받아내지 못한다).
      *          6. K.O., 레이지, 타이머를 처리한다.
+     *          평면 2D 캐릭터(`FighterDef::_bPlanar`)의 대전은 횡이동이 없어 두 몸이 x 축 위에만 서고, 위 방향이 점프다(7 뒤 · 8 제자리 · 9 앞).
      *          경직은 닿은 다음 프레임부터 센다. 그래서 `MoveTimeline::computeFrameAdvantage` 의 이득이 그대로 성립한다(−10이면 10프레임 기술이 확정된다).
      *          라운드 번호, 선승 조건, 라운드 시간, 라운드 사이 대기는 기반 클래스 `RoundSeries` 가 가진다. 라운드 승은 1위가 1점이고, 무승부 라운드는 둘 다 1승이다.
      *          둘이 함께 선승 조건에 닿으면 대전이 무승부다.
@@ -276,12 +319,16 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        static constexpr int32 kPlayerCount = 2;
-        static constexpr int32 kDraw        = 2; ///< 라운드와 대전 결과의 무승부 값
+        static constexpr int32  kPlayerCount    = 2;
+        static constexpr int32  kDraw           = 2;  ///< 라운드와 대전 결과의 무승부 값
+        static constexpr size_t kChainMoveLimit = 32; ///< 연쇄 제한(`FightingRules::_bChainMoveOnce`)을 켠 대전의 캐릭터 기술 수 상한(`FighterInstance::_chainMask` 의 비트 수)
 
         FightingMatch();
 
-        /** @brief 두 캐릭터로 대전을 새로 시작합니다(1라운드부터). 설정이 `FightingRules` 의 범위 밖이면(이길 라운드 수 0, 라운드 시간 0 등) 오류를 남기고 false 입니다. */
+        /**
+         * @brief 두 캐릭터로 대전을 새로 시작합니다(1라운드부터). 설정이 `FightingRules` 의 범위 밖이면(이길 라운드 수 0, 라운드 시간 0 등) 오류를 남기고 false 입니다.
+         *        두 캐릭터의 평면 여부가 다르거나, 연쇄 제한을 켰는데 기술이 `kChainMoveLimit` 를 넘어도 오류를 남기고 false 입니다.
+         */
         [[nodiscard]] bool initialize( const FighterDef& fighter0, const FighterDef& fighter1, const FightingRules& settings = FightingRules{} );
         /** @brief 한 프레임 진행합니다. 입력 방향은 화면 기준입니다. */
         void advanceFrame( const InputFrame& input0, const InputFrame& input1 );
@@ -305,7 +352,7 @@ namespace sw
          */
         void validateState( ValidationContext& context ) const;
 
-        /** @brief 연습 모드와 테스트에서 위치를 옮깁니다. 벽 안으로 잘라 냅니다. */
+        /** @brief 연습 모드와 테스트에서 위치를 옮깁니다. 벽 안으로 잘라 냅니다. 평면 대전이면 @p z 는 쓰지 않고 x 축 위에 둡니다. */
         void setFighterPosition( int32 player, float32 x, float32 z );
         /** @brief 연습 모드와 테스트에서 체력을 정합니다. 레이지 판정은 다음 프레임에 반영됩니다. 0 부터 정의의 최대를 벗어나면 오류를 남기고 false 이며 그대로입니다(그런 체력은 저장해도 읽히지 않는다). */
         [[nodiscard]] bool setFighterHealth( int32 player, int32 health );
@@ -347,10 +394,25 @@ namespace sw
         void updateJuggle( int32 player );
         /** @brief 잡힌 쪽의 풀기 입력을 봅니다. 첫 시도가 맞으면 둘 다 경직으로 풀고, 시간이 다 되면 잡기가 들어갑니다. */
         void updateThrowBreak( int32 player, uint16 pressedButtons );
+        /** @brief 날아가는 투사체를 한 프레임 옮깁니다. 수명이 다했거나 무대를 벗어나면 지웁니다. */
+        void updateProjectile( int32 player );
+        /** @brief 투사체 기술 @p move 의 첫 판정 상자를 몸 앞에서 떼어 날립니다. */
+        void fireProjectile( int32 player, const FighterMove& move );
         void updateControl( int32 player, const InputFrame& input );
+        /** @brief 점프 중의 조작입니다 — 공중 대시가 먼저이고, 아니면 공중 점프입니다. 둘 다 캐릭터가 정한 횟수까지입니다. */
+        void updateAirControl( int32 player, const InputFrame& input );
+        /**
+         * @brief 이번 프레임의 점프 입력입니다. 값은 앞뒤 걸음(−1 뒤 · 0 제자리 · 1 앞)이고 뛰지 않으면 비어 있습니다.
+         * @details 평면 대전은 위 방향(7 · 8 · 9)이고, 3D 는 캐릭터의 점프 커맨드(앞 점프 하나)다. @p bNewPressOnly 면 평면의 위 방향을 새로 넣은 프레임에만 뜁니다(쥐고 있으면 공중 점프가 저절로 나가지 않게).
+         */
+        optional<int32> findJumpStep( int32 player, const InputFrame& input, bool bNewPressOnly ) const;
+        /** @brief 위 속도와 중력을 점프의 것으로 놓고 앞뒤 걸음 @p step 으로 나아갑니다. 땅 점프와 공중 점프가 함께 씁니다. */
+        void startJump( int32 player, int32 step );
         void resolveSpacing();
         void resolveHits();
         void updateRoundRules();
+        /** @brief 평면 2D 대전인지 반환합니다(두 캐릭터의 평면 여부가 같은 것은 `initialize` 가 지킨다). */
+        bool isPlanar() const { return _arrFighter[0]._pDef != nullptr && _arrFighter[0]._pDef->_bPlanar; }
 
         /** @brief 지금 낼 수 있는지 반환합니다. @p bAsIfFree 가 true 면 움직일 수 있다고 가정하고(선입력 후보) 자세와 조건만 봅니다. */
         bool isMoveAllowed( int32 player, int32 moveIndex, bool bAsIfFree = false ) const;
@@ -359,13 +421,27 @@ namespace sw
         optional<int32> findCompletedMove( int32 player, bool bBufferCandidates ) const;
         void            startMove( int32 player, int32 moveIndex );
         void            finishMove( int32 player );
-        bool            testHit( int32 attacker );
-        /** @brief 판정 때 잡아 둔 기술 @p move 를 적용합니다. 상쇄에서는 앞쪽 적용이 공격 쪽의 기술을 이미 끊었을 수 있어 지금 기술을 다시 찾지 않습니다. */
-        void applyHit( int32 attacker, const FighterMove& move );
+        /** @brief 지금 기술의 켜진 판정 상자가 상대의 몸에 닿는지 봅니다. 투사체 기술은 몸의 상자로 때리지 않습니다(`testProjectileHit`). */
+        bool testHit( int32 attacker );
+        /** @brief 날아가는 투사체가 상대의 몸에 닿는지 봅니다. */
+        bool testProjectileHit( int32 attacker ) const;
+        /** @brief 기술 @p move 가 지금 상태의 상대를 때릴 수 있는지 봅니다(기상 · 잡기 중 · K.O. 는 무적, 다운은 다운 타격만, 공중은 잡지 못한다). */
+        bool canHitOpponent( int32 attacker, const FighterMove& move ) const;
+        /** @brief 원점 @p origin(x, 높이, z)에서 @p direction(바닥 평면의 단위 벡터)으로 놓은 판정 상자 @p hitbox 가 상대의 허트 캡슐과 겹치는지 봅니다. */
+        bool overlapsOpponent( int32 attacker, const MoveHitbox& hitbox, const float3& origin, const float2& direction ) const;
+        /** @brief 실드 기술의 지속 프레임인지 반환합니다. */
+        bool isShieldActive( int32 player ) const;
+        /**
+         * @brief 판정 때 잡아 둔 기술 @p move 를 적용합니다. 상쇄에서는 앞쪽 적용이 공격 쪽의 기술을 이미 끊었을 수 있어 지금 기술을 다시 찾지 않습니다.
+         * @param pProjectile 닿은 것이 투사체면 그 투사체입니다(밀림 · 띄움의 방향이 날아온 방향이고, 닿으면 사라진다). 몸의 타격이면 nullptr 입니다.
+         */
+        void applyHit( int32 attacker, const FighterMove& move, FighterProjectile* pProjectile );
+        /** @brief 닿은 공격을 끝냅니다 — 몸의 타격이면 기술에 닿음을 표시하고, 투사체면 그 투사체를 지웁니다. */
+        void finishContact( int32 attacker, FighterProjectile* pProjectile, bool bBlocked );
         /** @brief 잡기가 들어갔습니다. 상대에게 풀기 입력 창을 열고 잡은 쪽은 `Throwing` 으로 둡니다(피해는 `landThrow`). */
         void grabOpponent( int32 attacker, const FighterMove& move );
-        /** @brief 띄운 상대에게 맞힌 추가타입니다. 스크류 · 바운드는 콤보마다 한 번이고, 그 밖에는 맞을수록 덜 뜹니다. */
-        void  hitAirborneOpponent( int32 attacker, const FighterMove& move );
+        /** @brief 띄운 상대에게 맞힌 추가타입니다. 스크류 · 바운드는 콤보마다 한 번이고, 그 밖에는 맞을수록 덜 뜹니다. @p direction 은 밀려가는 방향입니다. */
+        void  hitAirborneOpponent( int32 attacker, const FighterMove& move, const float2& direction );
         void  landThrow( int32 defender );
         int32 computeDamage( int32 attacker, float32 baseDamage, bool bComboScaled ) const;
         void  applyDamage( int32 defender, int32 damage );

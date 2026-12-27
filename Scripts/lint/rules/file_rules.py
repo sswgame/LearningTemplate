@@ -350,7 +350,7 @@ class FolderLayoutRule(LintRule):
         assert _resolve_header_rows(pending, lambda path: False)["Source/A/Loose.cpp"] == [("stem:Types", "s"), ("main-type", "m")]   # 짝 헤더 없음: 앞머리를 뗀다
         assert _resolve_header_rows(pending, lambda path: True) == {"Source/A/Loose.cpp": [("stem:Types", "s")], "Source/A/B.h": [("main-type", "b")]}   # 짝 헤더 있음: 뺀다
 
-        category_table = {"_categoryRoots": ["Source/Engine/"], "_engineCategories": ["Animation"], "_parallelFolderSuffixes": ["Core", "Notify"]}
+        category_table = {"_categoryRoots": ["Source/Engine/"], "_engineCategories": {"Animation": "재생"}, "_parallelFolderSuffixes": ["Core", "Notify"]}
         set_folder = {"Source/Engine/Animation", "Source/Kits/Online"}
         list_category = _find_category_problems(["Source/Engine/Animation/Core/a.h", "Source/Engine/a.h", "Source/Engine/Client/c.h", "Source/Kits/Online/OnlineCore/b.h"], category_table, set_folder.__contains__)
         assert list_category == [], list_category   # 음성: 분류 폴더 · 뿌리의 파일 · 형제 `Online/` 이 없는 OnlineCore

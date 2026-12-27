@@ -309,7 +309,7 @@ namespace sw::editor
 
     void SocketEditModel::commitSocket( string_view label, const SocketDef& socket )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &socket]()
+        (void)_state.getEditRecorder().edit( label, [this, &socket]
         {
             _sockets.addSocket( socket );
             ++_revision;
@@ -319,7 +319,7 @@ namespace sw::editor
 
     void SocketEditModel::commitSockets( string_view label, const vector<SocketDef>& listSocket )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &listSocket]()
+        (void)_state.getEditRecorder().edit( label, [this, &listSocket]
         {
             replaceSockets( listSocket );
             ++_revision;

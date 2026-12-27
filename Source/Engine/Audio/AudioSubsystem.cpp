@@ -633,8 +633,9 @@ namespace sw
 
     bool AudioSubsystem::loadMixer( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
-        AudioMixerDef     mixerDesc;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 다시 읽기(개발 도구)가 불러도 그래프 · 보이스 칸은 오디오 줄이다
+        const string_view     assetPath = assetID.view();
+        AudioMixerDef         mixerDesc;
         if ( mixerDesc.loadFromAsset( assetID ) == false )
             return false;
         if ( _pEngine->loadMixer( mixerDesc ) == false )
@@ -704,7 +705,8 @@ namespace sw
 
     bool AudioSubsystem::reloadDataFile( const AssetID& assetID )
     {
-        const string_view assetPath = assetID.view();
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        const string_view     assetPath = assetID.view();
         if ( _bInitialized == false || assetPath.empty() )
             return false;
         const bool    bMixer = _mixerPath.empty() == false && PathUtil::isSameAssetID( _mixerPath, assetPath );

@@ -52,7 +52,7 @@ namespace sw
             None = 0,  ///< 이 객체의 토큰 요청에 대한 응답이 아니다
             Granted,   ///< 새 토큰을 받았다
             Retryable, ///< 서버 오류 · 한도 · 전송 실패다 — 곧 나아질 수 있다
-            Rejected   ///< 키나 범위가 틀렸다(4xx) — 다시 해도 같다
+            Rejected,  ///< 키나 범위가 틀렸다(4xx) — 다시 해도 같다
         };
 
         /** @brief @p scope 는 토큰이 쓰일 권한 범위입니다. @p pSecurity · @p pHTTPClient 는 빌려 씁니다. */

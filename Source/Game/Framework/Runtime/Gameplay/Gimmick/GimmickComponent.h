@@ -164,7 +164,7 @@ namespace sw
             Hazard,
             Light,
             Sound,
-            Enable
+            Enable,
         };
 
         /** @brief 바인딩 하나가 읽는 매개변수 수의 상한입니다. */

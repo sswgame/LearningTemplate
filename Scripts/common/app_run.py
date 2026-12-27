@@ -210,7 +210,7 @@ def make_stage_run_command(base_command: Sequence[str], stage_paths: Sequence[st
     """체인 명령(또는 `App` 과 고정 인자)을 단계 묶음 하나로. 백엔드 나누기를 빼고 @p backend 하나에서 돈다(None 이면 체인 명령의 백엔드 목록 그대로).
     @p keep_split 이면 체인이 선언한 나누기도 그대로 둔다(@p backend 가 None 일 때만).
     앞 단계가 져도 뒤 단계가 돈다(`-scenario-keep-going`). 빼면 앞 단계의 실패가 대상 단계의 보고 없음(크래시처럼)으로 보인다.
-    체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · scenario_determinism · linux_verify · changed_tests · watch_scenarios 가 함께 쓴다."""
+    체인 명령에서 뺄 인자 목록은 여기 한 곳이다. scenario_bisect · linux_verify · changed_tests · golden_review 가 함께 쓴다."""
     if keep_split and backend is not None:
         raise AppArgumentError('백엔드 하나에서 도는 명령은 나누기를 둘 수 없다')
     kept = () if backend is not None else ('scenario-backends', 'scenario-backend-split', 'scenario-backend-split-offset') if keep_split else ('scenario-backends',)
@@ -329,7 +329,7 @@ OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="       # `load-budget check` 가 퇴행이
 
 # ------------------------------------------------------------------------------
 # 시나리오 단계 보고(`-scenario-report`) 읽기와 판정. 띄운 쪽이 기대한 단계 목록을 보고와 견주고, 보고 없이 끝난 단계는 `Crash` 보고를 지어 넣는다.
-# 체인 부모 보고(`verify/history_store.read_parent_report`)와 묶음 실행기(`sessions/process_session`)가 함께 쓴다.
+# 체인 부모 보고(`verify/verify_record.read_parent_report`)와 묶음 실행기(`sessions/process_session`)가 함께 쓴다.
 # 키 이름은 `ReportKey`(Config/Dev/AutomationReportKeys.json)로 쓴다. 지은 보고도 자식이 쓰는 보고와 같은 표를 따른다.
 # ------------------------------------------------------------------------------
 # 건너뜀(환경이 없어 돌지 않았다)은 실패가 아니다 — 흔들림 · 실패 수에서 통과 쪽에 둔다(단위 테스트 보고의 `skipped` 와 같은 뜻).

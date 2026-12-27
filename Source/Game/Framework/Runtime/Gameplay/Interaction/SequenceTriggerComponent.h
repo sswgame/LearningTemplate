@@ -32,7 +32,7 @@ namespace sw
     enum class SequenceTriggerAudience : uint8
     {
         Everyone = 0, ///< 모든 플레이어에게 튼다 — 진행 플래그는 판 상태(세션 하나)
-        Activator     ///< 들어온 플레이어에게만 튼다 — 진행 플래그는 그 플레이어의 상태(`PlayerStateComponent`)
+        Activator,    ///< 들어온 플레이어에게만 튼다 — 진행 플래그는 그 플레이어의 상태(`PlayerStateComponent`)
     };
 
     /**

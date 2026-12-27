@@ -132,6 +132,12 @@ namespace sw
         {
             return bLocalSolo && adsBlend >= 0.5f && distance >= minDistance;
         }
+        /**
+         * @brief 쏜 뒤 @p timeSinceShot 초에 총이 반동으로 밀려 있는 정도(0 = 제자리, 1 = 가장 크게 밀림)입니다. 쏜 순간 한 발의 반동 @p recoil / @p fullRecoil(1 에서 자른다)만큼 밀리고
+         *        @p recoverTime 초 동안 제자리로 돌아옵니다(처음에 빠르고 끝에 느리다).
+         * @details 상태 없이 마지막 발사 뒤 시간만 읽는다 — 되살린 판도 같은 값을 낸다. 1인칭 시점 총과 몸의 총 쥔 손이 이 값 하나를 따른다. @p fullRecoil · @p recoverTime 이 0 이하면 밀리지 않는다.
+         */
+        [[nodiscard]] static float32 computeKickAmount( float32 recoil, float32 fullRecoil, float32 timeSinceShot, float32 recoverTime );
 
         explicit ShooterPlayerComponent( GameObject& owner );
         ~ShooterPlayerComponent() override;
@@ -259,6 +265,13 @@ namespace sw
         bool isFireReady() const { return getCurrentWeapon().isCoolingDown() == false && getCurrentWeapon().isReloading() == false && getCurrentWeapon().getMagazineAmmo() > 0; }
         /** @brief 마지막으로 쏜 뒤 지난 시간(s)입니다. */
         float32 getTimeSinceShot() const { return _timeSinceShot; }
+        /** @brief 지금 든 총이 반동으로 밀려 있는 정도(0 ~ 1, `computeKickAmount`)입니다. 1인칭 시점 총과 몸의 총 쥔 손이 이만큼 밀립니다. */
+        FUNCTION( Watch = "Shooter.GunKick", Tooltip = "How far recoil has kicked the first shooter player's gun back (0 at rest, 1 = the fullest kick); the view gun and the body's gun hand follow it" )
+        float32 computeGunKick() const { return computeWeaponKick( _weaponIndex, _timeSinceShot ); }
+        /**
+         * @brief 무기 슬롯 @p weaponIndex 의 총이 쏜 뒤 @p timeSinceShot 초에 밀려 있는 정도(0 ~ 1)입니다 — 자기 몸(`computeGunKick`)과 남의 몸(복제받은 슬롯 · 발사 뒤 시간)이 이 식 하나를 씁니다.
+         */
+        float32 computeWeaponKick( int32 weaponIndex, float32 timeSinceShot ) const;
         /** @brief 맞을 때마다 하나씩 오르는 수입니다(몸이 움찔 클립을 트는 신호). */
         uint32 getHitReactionCount() const { return _hitReactionCount; }
         /** @brief 시점 카메라가 1인칭 프리셋이면 true 입니다. */
@@ -355,6 +368,8 @@ namespace sw
         float3 computeAimOrigin() const;
         /** @brief 절대 발 자리 @p feet 위의 눈 자리입니다(씬). */
         float3 computeEyeAbove( const AbsolutePosition& feet ) const;
+        /** @brief 걸음 뒤의 눈 자리와 총의 반동 정도를 @p camera 에 넣어 카메라와 시점 총을 다시 둡니다. */
+        void placeViewCamera( FirstPersonCameraComponent& camera ) const;
         /** @brief 같은 오브젝트의 몸 이동입니다. 없으면 nullptr 입니다. */
         ShooterBodyMovementComponent* findMovement() const;
         /** @brief 방아쇠를 당깁니다. 눈에서 @p aimDirection 으로 쏘고, 반동은 @p camera 에 준다. */
@@ -477,6 +492,10 @@ namespace sw
         hashed_string _hitboxLayer{ "Ragdoll" };
         PROPERTY( Category = "Weapons", DisplayName = "Shot Impulse", Tooltip = "Impulse a bullet gives the body it hits (hit reaction, ragdoll push)", Min = 0.0, Units = "N*s" )
         float32 _shotImpulse{ 30.0f };
+        PROPERTY( Category = "Weapons", DisplayName = "Full Kick Recoil", Tooltip = "Recoil of one shot that kicks the gun and the hands back the whole way; weaker shots kick in proportion", Min = 0.0 )
+        Radians _fullKickRecoil{ Radians::fromDegrees( 2.0f ) };
+        PROPERTY( Category = "Weapons", DisplayName = "Kick Recover", Tooltip = "Seconds the gun and the hands take to settle after a shot kicks them back", Min = 0.0, Units = s )
+        Duration _kickRecover{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Category = "Melee", DisplayName = "Melee Damage", Tooltip = "Base damage of a melee hit (the hit zone multiplies it)", Min = 0.0 )
         float32 _meleeDamage{ 25.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
@@ -633,7 +652,7 @@ namespace sw
         GamepadTriggerEffect _leftTriggerEffect; ///< 건 왼쪽 효과(`_triggerEffectUser` 가 있을 때만 뜻이 있다, 아래도)
         PROPERTY( Transient )
         GamepadTriggerEffect _rightTriggerEffect; ///< 건 오른쪽 효과
-        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`GameFeatureScope::registerCatalog`) — 주소가 다르면 새 판이다.
+        // 게임 범위의 카탈로그 칸은 다시 읽히면 새 객체로 바뀌고 밀려난 판도 범위가 계속 쥔다(`ScopedGameFeature::registerCatalog`) — 주소가 다르면 새 판이다.
         PROPERTY( Transient )
         const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
         PROPERTY( Transient )

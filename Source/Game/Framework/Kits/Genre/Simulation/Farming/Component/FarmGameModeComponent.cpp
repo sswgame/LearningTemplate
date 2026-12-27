@@ -42,7 +42,7 @@ namespace sw
         struct FarmGameModeComponentInternal
         {
             /** @brief 이 길이보다 짧은 이동 의도는 걷지 않는다(스틱 떨림) — 걸음 판정과 이동이 같은 문턱을 쓴다. */
-            static constexpr float32         kMinMoveLength = 1.0e-4f;
+            static constexpr float32         kMinMoveLength = MathUtil::kLooseEpsilon;
             static constexpr StateFormatDesc kStateFormat{ "FARM" };
 
             static constexpr float32 kRainingWetness   = 0.5f;
@@ -317,7 +317,7 @@ namespace sw
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;
         // 자동 농부는 빙의 전에 따를 디렉터를 받는다(세운 자리에서).
-        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]
         {
             GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, SpawnedChildKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
             FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;
@@ -527,12 +527,13 @@ namespace sw
                     return;
                 Inventory&    bag = pBag->requireInventory();
                 hashed_string produce;
-                int32         count = 0;
-                result              = requireField().harvest( x, y, produce, count, &bag );
+                int32         count   = 0;
+                const int32   quality = requireField().computeHarvestQuality( x, y ); // 거두면 칸이 비므로 먼저 읽는다
+                result                = requireField().harvest( x, y, produce, count, &bag );
                 if ( result == FarmActionResult::Done && count > 0 )
                 {
-                    const int32 added = bag.addItem( produce, count );
-                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag)", produce.c_str(), count, added );
+                    const int32 added = bag.addItem( produce, count, quality );
+                    SW_LOG_INFO_ID( "FarmGameMode.HarvestedXBag", "[Farm] harvested %# x%# (%# into the bag, quality %#)", produce.c_str(), count, added, quality );
                     getSoundQueue().queueEvent( _harvestSound );
                 }
                 break;

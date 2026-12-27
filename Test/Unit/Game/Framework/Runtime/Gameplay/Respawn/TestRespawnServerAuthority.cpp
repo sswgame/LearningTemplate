@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/CheckpointState.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
@@ -15,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestRespawnServerAuthority )
 
 namespace
 {
-    constexpr float32 kAuthorityTolerance = 1.0e-4f;
+    constexpr float32 kAuthorityTolerance = sw::MathUtil::kLooseEpsilon;
 
     const sw::hashed_string kGold{ "gold" };
 

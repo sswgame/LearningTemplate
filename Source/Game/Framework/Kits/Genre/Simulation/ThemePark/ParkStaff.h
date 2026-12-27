@@ -21,7 +21,7 @@ namespace sw
         Mechanic,     ///< 고장 난 놀이기구를 고치고 점검한다
         Entertainer,  ///< 줄 선 손님의 기분을 돋운다
         Zookeeper,    ///< 우리를 돌보고 탈출한 동물을 잡는다
-        Count
+        Count,
     };
 
     /** @brief 직원 한 명입니다. */

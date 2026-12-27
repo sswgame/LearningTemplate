@@ -32,13 +32,13 @@ from common.script_command import CommandError, ScriptContext  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
 from environment_setup.commit_message import find_problems  # noqa: E402
 from environment_setup.setup import install_pre_commit_hook  # noqa: E402
-from verify import shipping_check, shipping_image_scan  # noqa: E402
-from verify.affected_unit_tests import DependentSelection  # noqa: E402
-from verify.check_next_done import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
+from verify import shipping_check  # noqa: E402
+from verify.affected_tests import DependentSelection  # noqa: E402
+from verify.merge_branch import NextDoneCommand, find_remaining, keep_written_lines, remove_lines  # noqa: E402
 from verify.hot_reload_debug_check import PATCHES, PROBE, make_patched_probe  # noqa: E402
 from verify.merge_branch import evaluate_run, select_suite_list  # noqa: E402
-from verify.shipping_image_scan import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
-from verify.shipping_result import SmokeResult, evaluate_result  # noqa: E402
+from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
+from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
 from verify.verify_record import (FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, LoadGroupRecord, OK_FILE, STAGES_FILE, VerifyFailure, append_failures,
                                   clear_stage, decide_scope_base, decide_skip, find_resume_point, find_unverified_pushes, format_duration, format_remaining, is_non_input,
                                   list_resume_records, read_failed_tests, read_load_groups, read_stages, reset_failures, run_failures, update_load_groups,
@@ -234,13 +234,13 @@ class BuildFolderCheckTest(unittest.TestCase):
             list_binary[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
             names = AbsentNames(["gv_testOnly"], ["dev.command"])
             original_read = Path.read_bytes
-            with mock.patch.object(shipping_image_scan, "collect_absent_names", return_value=names), \
-                    mock.patch.object(shipping_image_scan, "list_shipping_binaries", return_value=list_binary), \
+            with mock.patch.object(shipping_check, "collect_absent_names", return_value=names), \
+                    mock.patch.object(shipping_check, "list_shipping_binaries", return_value=list_binary), \
                     mock.patch.object(Path, "read_bytes", autospec=True, side_effect=original_read) as read:
-                list_result = shipping_image_scan.validate_shipping_images(root)
+                list_result = shipping_check.validate_shipping_images(root)
                 self.assertEqual(read.call_count, len(list_binary))
                 list_binary[1].unlink()
-                list_missing = shipping_image_scan.validate_shipping_images(root)
+                list_missing = shipping_check.validate_shipping_images(root)
         self.assertEqual([(result.name, result.passed) for result in list_result], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
         self.assertIn("App.exe:gv_testOnly", list_result[0].reason)
         self.assertIn("Server.exe:dev.command", list_result[1].reason)
@@ -344,7 +344,7 @@ class PatchProbeTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# merge_branch · affected_unit_tests 의 회귀 검사: 바뀐 소스에서 그것을 포함하는 테스트 묶음까지의 닿음, 두 단계 링크, 가까운 차례와 상한, 에디터 케이스.
+# merge_branch · affected_tests 의 회귀 검사: 바뀐 소스에서 그것을 포함하는 테스트 묶음까지의 닿음, 두 단계 링크, 가까운 차례와 상한, 에디터 케이스.
 # ------------------------------------------------------------------------------
 class EvaluateRunTest(unittest.TestCase):
     def test_timed_out_run_fails_with_its_limit_even_without_a_result_line(self) -> None:

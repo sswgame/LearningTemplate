@@ -18,6 +18,15 @@
 
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
+// 막대 문서가 보내는 화면 명령이다(상수 이름 · 명령 글 — 문서와의 계약). 명령을 더하면 여기 한 줄과 `ReplayBar::onCommand` 의 갈래다.
+#define SW_REPLAY_BAR_COMMAND_LIST( X )    \
+    X( StepBack, "Replay.StepBack" )       \
+    X( TogglePause, "Replay.TogglePause" ) \
+    X( Speed, "Replay.Speed" )             \
+    X( FreeCamera, "Replay.FreeCamera" )   \
+    X( Load, "Replay.Load" )               \
+    X( Close, "Replay.Close" )
+
 namespace sw
 {
     class ReplaySubsystem;
@@ -68,10 +77,17 @@ namespace sw
         /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
         void markClosed();
 
+        /** @brief 화면에 등록하는 명령 글입니다(목록 차례). */
+        static constexpr const utf8* kArrCommand[] = {
+#define SW_REPLAY_BAR_COMMAND_TEXT( id, text ) text,
+            SW_REPLAY_BAR_COMMAND_LIST( SW_REPLAY_BAR_COMMAND_TEXT )
+#undef SW_REPLAY_BAR_COMMAND_TEXT
+        };
+
     private:
         ReplaySubsystem* _pReplay;
-        Subscription     _scrubSubscription;         ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
-        Subscription     _arrCommandRegistration[6]; ///< 화면 명령 등록 구독. 화면이 먼저 닫히면 무효가 된다
+        Subscription     _scrubSubscription;                                  ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
+        Subscription     _arrCommandRegistration[SW_COUNT_OF( kArrCommand )]; ///< 화면 명령 등록 구독(명령마다 하나). 화면이 먼저 닫히면 무효가 된다
         float32          _shownMin;
         float32          _shownMax;
         uint32           _ticksPerFrame;

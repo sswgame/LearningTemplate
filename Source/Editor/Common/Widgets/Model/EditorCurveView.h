@@ -59,9 +59,9 @@ namespace sw::editor
          */
         static void collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outListTick );
 
-        static constexpr float32 kMinSpan          = 1e-4f; ///< 축 폭의 하한(0 으로 무너지지 않게)
-        static constexpr float32 kMaxSpan          = 1e6f;  ///< 축 폭의 상한(휠 축소를 거듭해도 float32 로 셀 수 있는 폭)
-        static constexpr uint32  kMaxGridTickCount = 1024;  ///< 한 축에 그리는 눈금 수의 상한
+        static constexpr float32 kMinSpan          = MathUtil::kLooseEpsilon; ///< 축 폭의 하한(0 으로 무너지지 않게)
+        static constexpr float32 kMaxSpan          = 1e6f;                    ///< 축 폭의 상한(휠 축소를 거듭해도 float32 로 셀 수 있는 폭)
+        static constexpr uint32  kMaxGridTickCount = 1024;                    ///< 한 축에 그리는 눈금 수의 상한
         /**
          * @brief @p curve 가 지나는 값의 최소 · 최대입니다(키 값에 64 개 표본을 더해 키 사이 곡선의 넘침까지 담는다). 키가 없으면 false 입니다.
          * @details 화면 맞추기(`fitToCurve`)만 쓰는 계산이라 런타임 `FloatCurve` 가 아니라 여기 둔다(언리얼도 커브 화면 범위는 `FCurveEditor` 쪽이 센다).

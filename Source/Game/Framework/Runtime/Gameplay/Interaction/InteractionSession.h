@@ -24,7 +24,7 @@ namespace sw
         Started = 0,
         StepCompleted, ///< 마지막이 아닌 단계를 끝냈다
         Completed,
-        Cancelled
+        Cancelled,
     };
 
     /** @brief 진행 상태입니다. */
@@ -33,7 +33,7 @@ namespace sw
         Idle = 0,
         Active,
         Completed,
-        Cancelled
+        Cancelled,
     };
 
     /**

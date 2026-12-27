@@ -52,7 +52,7 @@ namespace sw
         {
             Ok,
             BadArgument, ///< 인자가 함수보다 많거나, 그 타입으로 바뀌지 않거나, 글이 상한을 넘거나, 실수가 유한하지 않다
-            TooLarge     ///< 메시지가 그 채널의 상한을 넘는다
+            TooLarge,    ///< 메시지가 그 채널의 상한을 넘는다
         };
 
         /** @brief 인자 타입의 꼴입니다. 부를 때마다 인자마다 불리므로 컴파일 때 정해진 갈래(`ReflectTypeOps`)만 본다 — 열거형이 등록됐는지는 계약(`validateRemoteCallContract`)이 본다. */
@@ -81,9 +81,7 @@ namespace sw
                         return ArgumentKind::Integer;
                     return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentKind::Float64 : ArgumentKind::Float32;
                 }
-                case ReflectBuiltinKind::None:
-                case ReflectBuiltinKind::Other:
-                case ReflectBuiltinKind::Count:
+                default: // 그 밖의 갈래는 인자로 싣지 않는다
                 {
                     break;
                 }

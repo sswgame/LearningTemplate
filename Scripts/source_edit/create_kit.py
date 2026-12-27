@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.key_tables import ScriptMember
-from common.project_constants import GAME_NAME
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -675,14 +674,14 @@ namespace sw
 #include "{include}/Component/{name}Component.h"
 #include "{include}/{name}Catalog.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
-#include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 
 namespace sw
 {{
     namespace
     {{
         /** @brief 카탈로그(팩 매니페스트의 `{kind}` 줄)를 걸고 받는 이름 `{name}` 의 오브젝트(`GameFeatureReceiverComponent`)에 컴포넌트를 붙입니다. */
-        [[nodiscard]] bool activate{name}( GameFeatureScope& scope )
+        [[nodiscard]] bool activate{name}( ScopedGameFeature& scope )
         {{
             return scope.registerCatalog<{name}Catalog>() && scope.addComponent<{name}Component>( "{name}" );
         }}
@@ -791,15 +790,14 @@ namespace sw::editor
 
 
 def add_reference_rows(text: str, name: str) -> str:
-    """카탈로그 키 표 글에 이 키트의 세 줄을 더한다. 이미 있으면 그대로 돌려준다."""
+    """카탈로그 키 표 글에 이 키트의 두 줄을 더한다. 이미 있으면 그대로 돌려준다."""
     if f'tag="{name}Def"' in text:
         return text
     if text.count(REFERENCE_TABLE_END) != 1:
         raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {REFERENCE_TABLE}")
     newline = "\r\n" if "\r\n" in text else "\n"
     rows = (f'\t<CatalogKey tag="{name}Def" catalog="{name}Catalog" entry="Entry"/>{newline}'
-            f'\t<Field owner="{name}Component" field="_entry" tag="{name}Def"/>{newline}'
-            f'\t<Cooked root="{name}Catalog"/>{newline}')
+            f'\t<Field owner="{name}Component" field="_entry" tag="{name}Def"/>{newline}')
     return text.replace(REFERENCE_TABLE_END, rows + REFERENCE_TABLE_END)
 
 
@@ -835,8 +833,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         next_step = NEXT_STEP
     else:
         kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group), ((REFERENCE_TABLE, add_reference_rows),)
-        next_step = (f"add Game_{name} to `_listDependency` of Source/Game/Samples/{GAME_NAME}/SWGame.module.json "
-                     f"and '{name}' to gamesettings gameFeatures or a minigame's features")
+        next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:
         text = (root / relative).read_bytes().decode("utf-8")
@@ -873,7 +870,8 @@ class NewKitCommand(Command):
       `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
       Editor/                      에디터 확장 `Game_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
       Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
-    중앙 표 한 곳에 세 줄을 더한다: 카탈로그 키(`engine/settings/data_catalog_references.xml` 의 `<CatalogKey>` · `<Field>`)와 이진 쿠킹 줄(`<Cooked>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
+    중앙 표 한 곳에 두 줄을 더한다: 카탈로그 키(`engine/settings/data_catalog_references.xml` 의 `<CatalogKey>` · `<Field>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
+    게임 의존 · 이진 쿠킹 루트 · 데이터 파일 자리는 적지 않는다(매니페스트는 그대로 게임 의존이고, 쿠킹 루트는 `kXMLRootName` 선언에서, 자리는 `definitions/` 기본에서 온다).
     온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
     """
 

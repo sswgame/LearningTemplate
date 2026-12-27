@@ -32,7 +32,7 @@ namespace sw
         Purchased = 0, ///< 결제됐다. `_receiptPayload` 가 있다
         Pending,       ///< 결제 수단을 기다린다(구글의 보류 구매 등). 끝나면 다리가 다시 낸다
         Cancelled,     ///< 사용자가 취소했다
-        Failed         ///< 스토어가 실패했다. `_failureText` 가 있다
+        Failed,        ///< 스토어가 실패했다. `_failureText` 가 있다
     };
 
     /** @brief 다리에 넘기는 구매 요청입니다. */

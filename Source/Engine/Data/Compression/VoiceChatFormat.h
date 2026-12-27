@@ -55,7 +55,7 @@ namespace sw
         {
             Decoded = 0, ///< 표본을 붙였다
             Stale,       ///< 중복이거나 늦게 온 패킷
-            Malformed    ///< 길이 · 내용이 틀린 패킷
+            Malformed,   ///< 길이 · 내용이 틀린 패킷
         };
 
         static constexpr uint32 kMaxConcealFrames = 3; ///< 이보다 긴 빈틈은 메우지 않는다(60 ms)

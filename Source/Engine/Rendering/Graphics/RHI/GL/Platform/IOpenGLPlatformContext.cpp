@@ -5,11 +5,11 @@
 #include "Core/Log/Logger.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Engine/Rendering/Graphics/RHI/GL/Platform/WGLPlatformContext.h"
+    #include "Engine/Rendering/Graphics/RHI/GL/Platform/Windows/WGLPlatformContext.h"
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Engine/Rendering/Graphics/RHI/GL/Platform/GLXPlatformContext.h"
+    #include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/GLXPlatformContext.h"
     #if defined( SW_WITH_WAYLAND )
-        #include "Engine/Rendering/Graphics/RHI/GL/Platform/EGLPlatformContext.h"
+        #include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/EGLPlatformContext.h"
     #endif
 #else
     #error "Unsupported platform"

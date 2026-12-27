@@ -1066,12 +1066,12 @@ namespace sw::editor
             // 단추 id 는 고정한다. 보이는 글(경로)을 id 로 쓰면 경로가 바뀔 때마다 다른 위젯이 되어 누름 · 끌어 놓기 상태가 끊긴다.
             // 긴 경로는 보이는 글만 잘라 `###` 뒤 id 를 남긴다(`makeStableLabel` 은 넘치면 멈춘다).
             // 경로 앞에 그 에셋의 종류 아이콘을 둔다(빈 슬롯은 글만) — 경로를 읽지 않아도 무슨 에셋인지 보인다.
-            static constexpr string_view kSlotID = "###assetSlot";
-            utf8                         arrSlotLabel[constant::buffer::kMax256]{};
-            const uint32                 shownBytes  = constant::buffer::kMax256 - static_cast<uint32>( kSlotID.size() );
-            const uint32                 shownLength = assetPath.empty() ? formatTruncated( arrSlotLabel, shownBytes, "%#", pDisplayPath )
-                                                                         : formatTruncated( arrSlotLabel, shownBytes, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetPath ), pDisplayPath );
-            (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kSlotID );
+            static constexpr utf8 kArrSlotID[] = "###assetSlot";
+            utf8                  arrSlotLabel[constant::buffer::kMax256]{};
+            const uint32          shownBytes  = constant::buffer::kMax256 - static_cast<uint32>( SW_COUNT_OF( kArrSlotID ) - 1 ); // id 글자 수만큼 남긴다. id 를 배열로 두어 칸 수가 상수 식이다(`string_view::size()` 로 빼면 정적 분석기가 칸 수를 모른다)
+            const uint32          shownLength = assetPath.empty() ? formatTruncated( arrSlotLabel, shownBytes, "%#", pDisplayPath )
+                                                                  : formatTruncated( arrSlotLabel, shownBytes, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetPath ), pDisplayPath );
+            (void)formatInto( arrSlotLabel + shownLength, constant::buffer::kMax256 - shownLength, "%#", kArrSlotID );
             {
                 // 슬롯은 입력 칸처럼 보인다 — 바탕은 테마의 입력 칸 색(언리얼 에셋 피커 칸과 같은 자리)
                 const ScopedEditorStyle slotColors{

@@ -13,7 +13,7 @@
  *   t0 · t1 비어 있음 · t2 물 잔물결 상태(에뮬 물 픽셀) · t3 입자 순서(입자 그리기) · t4 인스턴스 · t5 머티리얼 데이터 · t6 가시 인스턴스 ID · t7 모프 정점 · t8 라이트 ·
  *   t9 배치 테이블 · t10 VAT · t11 패스 전용(캔버스 사각형 · 입자 · 그림자 타일 표) · t12 라이트 그리드 · t13 라이트 프로브 | t14 빈 자리(띠 안) | t15 G버퍼 머티리얼(에뮬) |
  *   t16..t31 머티리얼 텍스처(에뮬 — DX11 · GL 만, 띠 밖) — 2 절
- *   컴퓨트는 따로: b0 · t0..t3 읽기 버퍼 · u0..u3 쓰기 버퍼(셰이더 소유) · u4..u6 RW 텍스처(에뮬) · u7 셰이더 메시지 링(그래픽스 단계도 같은 u7) — 3 절
+ *   컴퓨트는 따로: b0 · t0..t3 읽기 버퍼 · u0..u3 쓰기 버퍼(셰이더 소유) · u4..u6 RW 텍스처(에뮬) · u7 셰이더 메시지 링(그래픽스 단계도 같은 u7, DX11 11_1 장치의 그래픽스 단계만 u8) — 3 절
  *   s0..s6 정적 샘플러 · s7 그림자 비교(DX12 · Vulkan) | DX11 은 s0..s3 엔진 슬롯 결합 샘플러 + s9..s15 정적 세트 — 4 절
  *   t0 space1 / u0 space1 bindless 텍스처 배열(DX12), Vulkan 은 set 1 binding 0..3 — 5 절
  *   그 밖: Vulkan set 0 시프트(6) · GL SSBO · 이미지 유닛(7) · 라이트 타입(8) · 패스 플래그(9) · 버퍼 배치 상수(10) · 볼륨 안개(11) · 패스별 입력 행 · 식 상수(12).
@@ -64,7 +64,7 @@
 //   FrameCB b4: 프레임마다 한 번 올린다(키 라이트 · 하늘 · 안개 · 전역 머티리얼 값). 모든 뷰 · 패스가 같은 슬롯을 건다.
 //   ViewCB  b3: 뷰마다 한 번 올린다(뷰-투영 · 지터 · 방향광 캐스케이드 · 카메라 후처리). 그 뷰의 패스가 같은 슬롯을 건다.
 //   PassCB  b0: 패스마다 올린다(패스 플래그 · 엔진 텍스처 번호 · 구조 버퍼 수 · 풀스크린 패스 칸). 드로우마다 바뀌는 값은 루트 상수 · 인스턴스 버퍼에 있다.
-// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(shaderslot::kEngineConstants)와 굽기 검사가 대조한다.
+// 칸이 어느 버퍼에 드는지는 목록 engine_constants.hlsli 가 정한다. 셰이더의 버퍼 몸통(binding.hlsli 1 절)과 C++ 열거 · 표(shaderslot::kEngineConstants)가 그 목록에서 나온다.
 #define SW_SLOT_PASS_CB     0
 #define SW_SLOT_MATERIAL_CB 1
 #define SW_SLOT_VIEW_CB     3
@@ -91,6 +91,7 @@
 // DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 은 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
 #define SW_SLOT_ENGINE_TEX0 32
 
+// 아래 띠의 칸에 엔진이 거는 구조 버퍼(이름 · 칸 · 원소 크기 · PassCB 번호 칸)는 목록 engine_structured_buffers.hlsli 하나가 정한다. 여기는 칸 번호만 둔다.
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
 #define SW_SLOT_INSTANCE_SRV 4
 
@@ -152,7 +153,7 @@
 // 모프 풀(g_SwMorphVertices) 안 그 스킨 결과의 첫 원소. 풀에 못 든 칸은 kInvalidIndex 다. 읽는 함수는 binding.hlsli MorphPool::computeElement 하나다.
 #define SW_SLOT_SKIN_RESULT_OFFSET_SRV 14
 
-// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePrevWorld> g_SwPrevInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
+// 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePrevWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
 // 기록이 없는 칸은 모두 0(_44 가 0)이고 정점 셰이더가 이번 행렬로 읽는다. 읽는 함수는 binding.hlsli InstanceData::loadPreviousWorld 하나다.
 #define SW_SLOT_PREV_INSTANCE_WORLD_SRV 15
 
@@ -196,13 +197,18 @@
 
 // 쓰기 슬롯은 셋으로 나뉜다 — u0..u3 은 컴퓨트 셰이더가 제 버퍼로 쓰고(셰이더 소유, 최대 4 개 — vfx_simulate 가 4 개를 다 쓴다), u4..u6 은 RW 텍스처, u7 은 어느 셰이더든 같은 번호로 쓰는
 // 셰이더 메시지 링(gpu_message.hlsli — SW_GPU_PRINT_TEXT · SW_GPU_LOG · SW_GPU_ASSERT)이다. 그래서 메시지를 가진 컴퓨트도 쓰기 버퍼를 4 개까지 가질 수 있고 슬롯이 겹치지 않는다.
-// 겹침은 ShaderBindingSlots.h 의 static_assert 와 ShaderBindingValidator(쿠킹된 바이너리의 u7 을 g_GPUMessageRW 만 쓰는지)가 본다. DX11 의 컴퓨트 UAV 는 u0..u7 여덟 개뿐이라 꽉 찬 값이다.
-// 그래픽스(픽셀) 단계도 같은 u7 을 쓴다 — DX12 · Vulkan 은 u 테이블 · 슬롯 세트가 모든 단계에 보이고, GL 은 SSBO 번호가 단계를 가리지 않는다. DX11 은 픽셀 셰이더의 u 번호가
-// 렌더 타깃 칸과 같은 자리(UAVStartSlot >= 렌더 타깃 수)라 링이 맨 끝 칸이다 — 렌더 타깃 일곱 장까지 걸린다(G버퍼가 여섯 장이다. u4 이면 G버퍼에서 걸리지 않는다).
-// 출처: https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews
+// 겹침은 ShaderBindingSlots.h 의 static_assert 와 ShaderBindingValidator(쿠킹된 바이너리의 u7 을 g_GPUMessageRW 만 쓰는지)가 본다. 여덟 칸은 기능 수준 11_0 의 UAV 한도다(DX11 은 단계마다, DX12 Tier 1 은 모든 단계를 합쳐).
+// 그래픽스 단계도 모두 같은 u7 을 쓴다 — DX12 · Vulkan 은 u 테이블 · 슬롯 세트가 모든 단계에 보이고, GL 은 SSBO 번호가 단계를 가리지 않는다. DX11 은 OM 에 건 UAV 를 정점 ~ 픽셀 단계가 함께 보고 u 번호가
+// 렌더 타깃 칸과 같은 자리(UAVStartSlot >= 렌더 타깃 수)다. 기능 수준 11_1 장치는 UAV 가 64 칸이라 그래픽스 단계의 링만 렌더 타깃 여덟 칸 바로 뒤 u8 에 두고(셰이더 define
+// SW_GPU_MESSAGES_BEHIND_TARGETS), 11_0 장치는 여덟 칸뿐이라 u7 에 남아 렌더 타깃 일곱 장까지 걸린다. 다른 백엔드까지 u8 로 옮기지 않는 까닭은 위의 DX12 Tier 1 한도다.
+// 출처: https://learn.microsoft.com/en-us/windows/win32/api/d3d11/nf-d3d11-id3d11devicecontext-omsetrendertargetsandunorderedaccessviews ·
+//   https://learn.microsoft.com/en-us/windows/win32/direct3d11/direct3d-11-1-features (UAV 를 모든 단계에서 쓰기) ·
+//   https://learn.microsoft.com/en-us/windows/win32/api/d3d11/ns-d3d11-d3d11_feature_data_d3d11_options ("64 UAV bind slots instead of 8") ·
+//   https://learn.microsoft.com/en-us/windows/win32/direct3d12/hardware-support (Tier 1 의 UAV 수)
 // SRV t 띠(t4..t15)는 꽉 차 있어 메시지 링은 t 가 아니라 u 다.
-#define SW_COMPUTE_SHADER_UAV_SLOT_COUNT 4
-#define SW_SLOT_GPU_MESSAGE_UAV          7
+#define SW_COMPUTE_SHADER_UAV_SLOT_COUNT       4
+#define SW_SLOT_GPU_MESSAGE_UAV                7
+#define SW_SLOT_GPU_MESSAGE_UAV_BEHIND_TARGETS 8
 
 // 컴퓨트 RW 텍스처 — DX11/GL 은 고정 슬롯 u4..u6(g_SwRWSlot#), DX12/Vulkan 은 무제한 배열(g_SwBindlessRWTex2D, 아래 5)을
 // 인덱스로 고른다. 셰이더는 Bindless::storeRwTexture2D( index, texelPosition, value ) 로만 쓴다 — 에뮬 백엔드에서 index 는 슬롯 서수(0..2). 서수 0 만 쓰이고 있다(깊이 히스토리).

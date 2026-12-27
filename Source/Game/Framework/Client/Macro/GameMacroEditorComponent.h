@@ -40,7 +40,7 @@ namespace sw
         AssignQuickSlot,
         CycleStepHealth,
         CycleStopHealth,
-        CycleStepAttribute
+        CycleStepAttribute,
     };
 
     /**

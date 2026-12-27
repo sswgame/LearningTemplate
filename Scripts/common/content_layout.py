@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.config_file import ConfigError, require_table
-from common.project_constants import CONTENT_FOLDERS_FILE, GAME_NAME
+from common.project_constants import CONTENT_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, GAME_NAME
 from common.project_paths import get_project_root
 from common.key_tables import GoldenMetaKey
 
@@ -26,9 +26,11 @@ from common.key_tables import GoldenMetaKey
 #   Content/engine/dev/x                 dev/engine/x
 #   Content/engine/raw/x                 raw/engine/x
 #   Content/engine/raw/dev/x             raw/dev/engine/x          개발 전용 산출물의 원본
-#   Content/game/<게임>/resource/x       game/x                    게임 폴더 이름은 `GAME_NAME` 의 소문자이고 id 에는 나오지 않는다(언리얼 `/Game/`)
+#   Content/game/<게임>/resource/x       game/x                    게임 폴더 이름은 게임 이름의 소문자이고 id 에는 나오지 않는다(언리얼 `/Game/`)
 #   Content/game/<게임>/dlc/<이름>/resource/x   dlc/<이름>/x
 #
+# 배치는 게임마다 하나다(`get_content_layout( root, game )`) — `game/…` · `dlc/…` id 는 그 게임 안에서만 뜻이 있다. 게임 목록은 `list_game_names` 이고,
+# 게임을 주지 않으면 빌드가 고른 게임(`GAME_NAME`)이다. 경로만 보는 검사(린트 assets 의 자리 · 모양)는 모든 게임의 배치(`list_content_layouts`)로 본다.
 # C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
@@ -72,6 +74,7 @@ class ContentLayout:
     root_folder: str                       # `Content`
     kinds: tuple[ContentKind, ...]         # KINDS 순서
     domains: tuple[ContentDomain, ...]
+    game: ContentDomain                    # `domains` 가운데 게임마다 폴더가 나뉘는 줄(`_bPerGame`) — 이 배치의 게임 폴더(`game/hub`)
     dlc_folder: str                        # 게임 폴더 아래 DLC 의 부모 폴더 이름이자 id 첫 마디(`dlc`)
     table_path: Path                       # 읽은 표 파일. 이 배치로 사실을 뽑는 색인이 판에 넣는다
 
@@ -91,7 +94,7 @@ class ContentLayout:
     @property
     def dlc_parent(self) -> str:
         """콘텐츠 뿌리 아래 DLC 폴더들의 부모(`game/hub/dlc`)."""
-        return f"{next(domain.folder for domain in self.domains if domain.name == 'game')}/{self.dlc_folder}"
+        return f"{self.game.folder}/{self.dlc_folder}"
 
     def split_asset_id(self, asset_id: str) -> AssetIDParts | None:
         """@p asset_id 를 가른다. 콘텐츠 도메인이 아니면(역할 도메인 · 모르는 첫 마디 · `dev` 뿐인 글) None."""
@@ -173,9 +176,14 @@ class ContentLayout:
         return [folder for folder in list_folder if (project_root / folder).is_dir()]
 
 
-def load_content_layout(root: Path) -> ContentLayout:
+def list_game_names(root: Path) -> tuple[str, ...]:
+    """게임 이름(이름 차례) — 게임 프리셋 `Config/Game/<게임>.json` 의 파일 줄기다. 게임을 더하는 곳은 프리셋과 콘텐츠 폴더뿐이고(짝은 린트 assets 가 본다) 이름 목록을 따로 적지 않는다."""
+    return tuple(sorted(path.stem for path in (root / DIR_RUNTIME_GAME_PRESET).glob("*.json")))
+
+
+def load_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
     """
-    배치 표를 읽는다. 종류마다 한 줄이고 도메인 마디는 authored 만 비며, 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다
+    게임 @p game 의 배치 표를 읽는다. 종류마다 한 줄이고 도메인 마디는 authored 만 비며, 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다
     (겹치면 디스크 경로 하나가 두 id 로 읽힌다). 어기면 ConfigError.
     """
     path = root / CONTENT_FOLDERS_FILE
@@ -194,26 +202,39 @@ def load_content_layout(root: Path) -> ContentLayout:
     if set(by_kind) != set(KINDS):
         raise ConfigError(path, f"_kindFolders 에 {'/'.join(KINDS)} 가 하나씩 있어야 한다")
     domains: list[ContentDomain] = []
+    game_domain: ContentDomain | None = None
     dlc_folder = ""
     for row in _require_rows(path, table, "_domains", {"_domain": str, "_bPerGame": bool}, {"_dlcFolder": str}):
         name = row["_domain"]
         if row["_bPerGame"] != ("_dlcFolder" in row) or (row["_bPerGame"] and dlc_folder):
             raise ConfigError(path, f"_domains 의 '{name}' — 게임마다 폴더를 나누는 줄(_bPerGame)은 하나이고 그 줄만 _dlcFolder 를 적는다")
         dlc_folder = row.get("_dlcFolder", dlc_folder)
-        domains.append(ContentDomain(name, f"{name}/{GAME_NAME.lower()}" if row["_bPerGame"] else name))
-    if not dlc_folder:
+        domains.append(ContentDomain(name, f"{name}/{game.lower()}" if row["_bPerGame"] else name))
+        if row["_bPerGame"]:
+            game_domain = domains[-1]
+    if game_domain is None:
         raise ConfigError(path, "_domains 에 _bPerGame 줄이 없다")
     names = [kind.folder for kind in by_kind.values()] + [domain.name for domain in domains] + [dlc_folder]
     marks = [kind.domain for kind in by_kind.values() if kind.domain] + [domain.name for domain in domains] + [dlc_folder]
     if any(_DOMAIN_SHAPE.fullmatch(name) is None for name in names) or len(set(names)) != len(names) or len(set(marks)) != len(marks):
         raise ConfigError(path, f"종류 폴더 · 도메인 · DLC 이름은 서로 겹치지 않는 소문자 한 마디다: {names}")
-    return ContentLayout(root_folder, tuple(by_kind[kind] for kind in KINDS), tuple(domains), dlc_folder, path)
+    return ContentLayout(root_folder, tuple(by_kind[kind] for kind in KINDS), tuple(domains), game_domain, dlc_folder, path)
 
 
 @functools.lru_cache(maxsize=None)
-def get_content_layout(root: Path) -> ContentLayout:
-    """체크아웃 @p root 의 배치 표(프로세스마다 한 번 읽는다)."""
-    return load_content_layout(root)
+def get_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
+    """체크아웃 @p root 에서 게임 @p game 의 배치(프로세스마다 한 번 읽는다)."""
+    return load_content_layout(root, game)
+
+
+def list_content_layouts(root: Path) -> tuple[ContentLayout, ...]:
+    """모든 게임(`list_game_names`)의 배치. 공용 도메인(engine · common · editor)의 경로는 어느 배치로 풀어도 같다."""
+    return tuple(get_content_layout(root, game) for game in list_game_names(root))
+
+
+def find_layout_of(path: str, list_layout: tuple[ContentLayout, ...]) -> tuple[ContentLayout, str] | None:
+    """저장소 기준 경로 @p path 를 에셋 id 로 푸는 첫 배치와 그 id. 어느 게임의 종류 폴더도 아니면 None."""
+    return next(((layout, asset_id) for layout in list_layout if (asset_id := layout.find_asset_id(path)) is not None), None)
 
 
 def _require_rows(path: Path, table: dict[str, object], key: str, required: dict[str, type], optional: dict[str, type] | None = None) -> list[dict]:

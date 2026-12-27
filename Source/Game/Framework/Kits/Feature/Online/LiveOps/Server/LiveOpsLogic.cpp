@@ -326,7 +326,7 @@ namespace sw
 
     void LiveOpsLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )
     {
-        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]()
+        _writeQueue.submit( _store, std::move( pendingJob ), requestTag, [this]
         {
             _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
             if ( _dependencies._pBus != nullptr )

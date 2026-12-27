@@ -22,7 +22,7 @@ from common.include_graph import QUOTED_INCLUDE
 from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_KINDS, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
                                 extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
                                 read_layer_boundary_rules, read_layer_table, read_target_rules)
-from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest
+from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_game_kit_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
@@ -175,7 +175,7 @@ class TargetIncludePart(RulePart):
         manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest, contribute=fold_facts)
 
         def find_problems() -> list[str]:
-            list_module = [make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()]
+            list_module = add_game_kit_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
             layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.kind == "EditorExtension"])
             return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 
@@ -444,7 +444,7 @@ class ModuleDependencyRule(LintRule):
             return []
         list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         facts = open_facts(self.root, "module-dependency", [__file__], list_path, extract_manifest, contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
-        return find_dependency_problems(found, [make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)])
+        return find_dependency_problems(found, add_game_kit_dependencies([make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)]))
 
     def self_check(self) -> None:
         list_module = [make_manifest("Source/Game/Framework/Kits/A/B/Alpha/Runtime/Game_Alpha.module.json", "Game_Alpha", "Kit", ["Game_Beta"]),

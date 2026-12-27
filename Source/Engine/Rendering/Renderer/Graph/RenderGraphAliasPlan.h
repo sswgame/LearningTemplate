@@ -32,7 +32,7 @@ namespace sw
 
     /**
      * @struct RenderGraphAliasJoin
-     * @brief 한 수명으로 묶을 두 후보(`RenderGraphAliasPlan::joinLifetimes` 에 넘기는 목록의 번호)입니다 — 꺼진 효과의 출력이 원본을 가리키는 짝(`kBypassesToSource`).
+     * @brief 한 수명으로 묶을 두 후보(`RenderGraphAliasPlan::joinLifetimes` 에 넘기는 목록의 번호)입니다 — 꺼진 효과의 출력이 원본을 가리키는 짝(`BypassesToSource`).
      */
     struct RenderGraphAliasJoin
     {

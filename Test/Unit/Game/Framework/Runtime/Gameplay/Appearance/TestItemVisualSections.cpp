@@ -44,6 +44,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
 {
     sw::ItemVisualCatalog catalog;
     sw::ValidationContext context;
+    // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
     (void)sw::test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
           <Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material">

@@ -226,8 +226,7 @@ namespace sw
         const float64 minFrames = minSeconds.toSeconds() * static_cast<float64>( pSource->_info._sampleRate );
         if ( pSource->_info._frameCount == 0 || static_cast<float64>( pSource->_info._frameCount ) < minFrames )
             return nullptr;
-        pSource->_pBytes = make_shared<const vector<uint8>>( std::move( inoutBytes ) );
-        inoutBytes.clear();
+        pSource->_pBytes = make_shared<const vector<uint8>>( std::exchange( inoutBytes, {} ) );
         return pSource;
     }
 

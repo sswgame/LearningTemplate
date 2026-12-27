@@ -69,7 +69,7 @@ namespace sw
         Few,
         Many,
         Other,
-        Count
+        Count,
     };
 
     /** @brief 의사 로컬라이제이션 방식입니다(`*.cultures.xml` 의 `_pseudoMode`). */
@@ -78,7 +78,7 @@ namespace sw
     {
         None = 0,
         Accented, ///< 악센트를 붙이고 길이를 늘리고 괄호로 감쌉니다. 잘림과 하드코딩 텍스트를 찾는 용도입니다(`qps-ploc`).
-        Mirrored  ///< 위 처리에 더해 오른쪽에서 왼쪽 표시 문자로 감쌉니다. RTL 배치를 확인하는 용도입니다(`qps-plocm`).
+        Mirrored, ///< 위 처리에 더해 오른쪽에서 왼쪽 표시 문자로 감쌉니다. RTL 배치를 확인하는 용도입니다(`qps-plocm`).
     };
 
     /**

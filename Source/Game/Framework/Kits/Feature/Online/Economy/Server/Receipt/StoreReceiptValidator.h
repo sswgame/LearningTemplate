@@ -41,7 +41,7 @@ namespace sw
         Unreachable = 0,    ///< 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다
         CredentialRejected, ///< 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
         Refused,            ///< 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
-        Answered            ///< 2xx — 본문을 읽어 판단한다
+        Answered,           ///< 2xx — 본문을 읽어 판단한다
     };
 
     /** @brief 영수증을 읽어 알게 된, 스토어에 무엇을 물었는가입니다. 스토어마다 아는 칸이 다르고 모르는 칸은 비워 둡니다. */
@@ -84,7 +84,7 @@ namespace sw
         {
             Validate = 0,    ///< 영수증 확인
             ConfirmDelivery, ///< 지급을 마쳤다는 알림(`IReceiptValidator::confirmDelivery`)
-            RefundPage       ///< 환불 조회의 한 쪽
+            RefundPage,      ///< 환불 조회의 한 쪽
         };
 
         ReceiptValidationRequest _request{};
@@ -179,7 +179,7 @@ namespace sw
         {
             Ready = 0, ///< 지금 보낼 수 있다
             Waiting,   ///< 자격을 받는 중이다 — 호출을 기다리게 하고 `flushWaiting` 을 기다린다
-            Failed     ///< 자격을 만들지 못했다
+            Failed,    ///< 자격을 만들지 못했다
         };
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */

@@ -30,7 +30,7 @@ namespace
         static string readText( const AbsolutePath& path )
         {
             string text;
-            (void)FileUtil::readOptionalTextFile( path, text );
+            (void)FileUtil::readOptionalTextFile( path, text ); // 없으면 빈 글 그대로다
             return text;
         }
 
@@ -160,14 +160,14 @@ SW_TEST_CASE( EditorFileTransactionTest, InterruptedFillRemovesTheCreatedFiles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "previous" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword.mesh" ), "other source" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "sword/steel.material" ), "other source" ).has_value() );
-    const string swordFootprint = EditorFileTransaction::makeStemKey( side.join( "sword" ).str() );
+    const string swordStemKey = EditorFileTransaction::makeStemKey( side.join( "sword" ).str() );
     AbsolutePath journalPath;
     {
         SW_EXPECT_LOG( "EditorFileTransaction.LeftOpen" );
         EditorFileTransaction transaction{ test::makeScratchPath( "journal" ), "test" };
         SW_REQUIRE_TRUE( transaction.begin() );
         SW_REQUIRE_TRUE( transaction.setAside( side.join( "hero.anim" ) ) );
-        SW_REQUIRE_TRUE( transaction.recordFill( side, { swordFootprint } ) );
+        SW_REQUIRE_TRUE( transaction.recordFill( side, { swordStemKey } ) );
         SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "hero.anim" ), "half" ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( side.join( "parts/cape.mesh" ), "new name" ).has_value() );
         journalPath = transaction.getJournalPath();
@@ -251,11 +251,11 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
 SW_TEST_CASE( EditorFileTransactionTest, FootprintHitMatchesMakeFootprint )
 {
     using Hit                                   = EditorFileTransaction::StemMatch;
-    const unordered_set<string> uniqueFootprint = { EditorFileTransaction::makeStemKey( "C:/Content/Models/Sword.glb" ) };
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", uniqueFootprint ) == Hit::File );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", uniqueFootprint ) == Hit::Folder );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", uniqueFootprint ) == Hit::None );
-    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", uniqueFootprint ) == Hit::File ); // 확장자 없는 같은 이름
+    const unordered_set<string> uniqueStemKey = { EditorFileTransaction::makeStemKey( "C:/Content/Models/Sword.glb" ) };
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:\\Content\\models\\SWORD.mesh", uniqueStemKey ) == Hit::File );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword/parts/steel.material", uniqueStemKey ) == Hit::Folder );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/swordfish.mesh", uniqueStemKey ) == Hit::None );
+    SW_EXPECT_TRUE( EditorFileTransaction::findStemMatch( "C:/content/models/sword", uniqueStemKey ) == Hit::File ); // 확장자 없는 같은 이름
 }
 
 /**

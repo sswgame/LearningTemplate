@@ -17,8 +17,8 @@ from common.config_file import ConfigError, require_config, require_value
 from common.content_layout import get_content_layout
 from common.git import list_tracked_files
 from common.key_tables import ScriptMember
-from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifest, read_module_manifests, read_module_words
-from common.project_constants import DIR_RUNTIME_GAME_PRESET, DIR_SOURCE_GAMES
+from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, read_module_manifests
+from common.project_constants import DIR_RUNTIME_GAME_PRESET
 from common.project_paths import get_project_root
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -69,7 +69,7 @@ def list_pack_name_of_game(project_root: Path, game: str, *, include_automation:
     """
     preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game}.json"
     pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
-    return [*LIST_SHARED_PACK_NAME, *(_make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, pack_root)
+    return [*LIST_SHARED_PACK_NAME, *(_make_pack_name(pack) for pack, manifest in read_pack_list_manifests(project_root, game, pack_root)
                                       if pack not in LIST_SHARED_PACK and (include_automation or not manifest.automation_only))]
 
 
@@ -88,10 +88,10 @@ class PackManifest:
     has_dlc_app_id: bool                    # 머리에 `dlcAppID` 를 적었는가 — 본편 패키지가 담는 팩은 적지 못한다
 
 
-def make_manifest_path(project_root: Path, pack_root: str) -> Path:
-    """팩 @p pack_root 의 매니페스트 파일(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest::makeAssetID` 와 같은 자리)."""
+def make_manifest_path(project_root: Path, game: str, pack_root: str) -> Path:
+    """게임 @p game 이 싣는 팩 @p pack_root 의 매니페스트 파일(`<팩 루트>/<팩 이름>.pack.xml`, C++ `ContentPackManifest::makeAssetID` 와 같은 자리). `game` · `dlc/<이름>` 은 그 게임의 폴더다."""
     root = pack_root.rstrip("/")
-    return project_root / _LAYOUT.make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"
+    return project_root / get_content_layout(get_project_root(), game).make_content_path(root) / f"{root.rsplit('/', 1)[-1]}.pack.xml"   # 배치 표는 스크립트의 체크아웃 것이다
 
 
 def _read_flag(manifest_path: Path, element: ElementTree.Element, name: str) -> bool:
@@ -116,18 +116,18 @@ def _read_pack_manifest(manifest_path: Path) -> PackManifest:
     return PackManifest(list_dependency, _read_flag(manifest_path, root, "automationOnly"), root.get("dlcAppID", "0") != "0")
 
 
-def _read_pack_list(project_root: Path, game_pack_root: str) -> list[str]:
-    """게임 팩 @p game_pack_root 가 싣는 팩 목록 — 게임 팩을 맨 앞에, `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩.
+def _read_pack_list(project_root: Path, game: str, game_pack_root: str) -> list[str]:
+    """게임 @p game 의 게임 팩 @p game_pack_root 가 싣는 팩 목록 — 게임 팩을 맨 앞에, `<Depends>` 를 적은 차례로 너비 우선으로 따라가 닿는 팩을 한 번씩.
 
     C++ `ContentPackList::loadWith` 와 같은 규칙이다 — 끝의 `/` 를 떼고 대소문자를 무시해 같은 팩을 가린다. 목록의 팩마다 매니페스트가 있어야 하고,
     자동화 전용 의존(`<Depends automationOnly="true">`)만 매니페스트가 없으면(그 팩을 굽지 않은 배포본) 빠진다. 의존 줄의 `automationOnly` 는 그 팩 머리와 같아야 한다.
     DLC 팩은 이 목록에 없다 — 따로 파는 팩이라 본편 패키지에 담지 않고, 의존으로 적으면 오류다(사지 않은 플레이어가 기동하지 못한다). C++ 만 붙은 DLC 를 뒤에 잇는다.
     두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
     """
-    return [pack for pack, _ in read_pack_list_manifests(project_root, game_pack_root)]
+    return [pack for pack, _ in read_pack_list_manifests(project_root, game, game_pack_root)]
 
 
-def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tuple[str, PackManifest]]:
+def read_pack_list_manifests(project_root: Path, game: str, game_pack_root: str) -> list[tuple[str, PackManifest]]:
     """`_read_pack_list` 의 팩마다 읽은 매니페스트를 함께 돌려준다. 어긋나면 ConfigError."""
     first = game_pack_root.rstrip("/")
     if not first:
@@ -137,7 +137,7 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
     list_manifest: list[PackManifest | None] = []             # None 은 매니페스트가 없어 건너뛴 자동화 전용 팩
     while len(list_manifest) < len(list_pending):
         pack, automation_only = list_pending[len(list_manifest)]
-        manifest_path = make_manifest_path(project_root, pack)
+        manifest_path = make_manifest_path(project_root, game, pack)
         try:
             manifest = _read_pack_manifest(manifest_path)
         except FileNotFoundError as error:
@@ -161,9 +161,9 @@ def read_pack_list_manifests(project_root: Path, game_pack_root: str) -> list[tu
                 continue
             target = list_manifest[map_index[dependency.pack.rstrip("/").lower()]]
             if target is None and not dependency.automation_only:
-                raise ConfigError(make_manifest_path(project_root, dependency.pack), "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다")
+                raise ConfigError(make_manifest_path(project_root, game, dependency.pack), "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다")
             if (target is None or target.automation_only) != dependency.automation_only:
-                raise ConfigError(make_manifest_path(project_root, pack), f"<Depends pack=\"{dependency.pack}\"> 의 automationOnly 가 그 팩 머리와 다르다")
+                raise ConfigError(make_manifest_path(project_root, game, pack), f"<Depends pack=\"{dependency.pack}\"> 의 automationOnly 가 그 팩 머리와 다르다")
     return [(pack, manifest) for (pack, _), manifest in zip(list_pending, list_manifest) if manifest is not None]
 
 
@@ -190,7 +190,7 @@ def list_sibling_packs(pack_dir: Path, pack_name: str) -> list[Path]:
 def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, include_automation: bool) -> list[Path]:
     """패키지에 담는 파일입니다 — 공용 팩과 그 게임의 팩(나눈 형제 팩 포함)만(`list_pack_name_of_game`)과 빌드 기록. 패키지 안 자리는 @p pack_dir 기준 상대 경로 그대로다.
 
-    Bin/Packs 는 Dev · Shipping 빌드가 모든 게임의 팩을 굽고 지난 쿠킹의 팩도 남는 폴더라 통째로 베끼지 않는다.
+    Bin/Packs 는 Dev · Shipping 빌드가 모든 게임의 팩을 굽는 폴더라 통째로 베끼지 않는다.
     이름은 게임 프리셋에서 고르고, 그 팩이나 빌드 기록이 없으면 실패다(빠진 팩을 둔 패키지는 기동하지 못한다). 자동화 전용 팩은 @p include_automation 일 때만 담는다.
     """
     try:
@@ -303,11 +303,6 @@ CONTENT_SUFFIX = (".scene.xml", ".prefab.xml")
 SCOPE_SEPARATOR = "::"
 
 
-def _collect_manifests(source_root: Path) -> dict[str, ModuleManifest]:
-    """게임 아닌 모듈 이름 → 매니페스트(게임 의존을 따라가는 데 쓴다)."""
-    return {manifest.name: manifest for manifest in read_module_manifests(source_root) if manifest.kind != "Game"}
-
-
 def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     """리플렉션 형식의 짧은 이름(씬 요소 이름) → 주인 키 집합. 주인 None 은 늘 있는 것(엔진 · 실행 파일)이다.
 
@@ -387,29 +382,33 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     도메인마다 쓸 수 있는 모듈: 게임 팩과 개발 전용 팩(`dev`)은 그 게임이 가진 것, `common/` 은 모든 게임이 가진 것(어느 게임이 쓸지 정적으로 알 수 없다 — 장치 프리팹은
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
-    source_root = project_root / "Source"
-    map_manifest_by_name = _collect_manifests(source_root)
+    # 게임 매니페스트도 전체 읽기에서 받는다 — 적지 않은 키트 의존이 거기서 더해진다(`add_game_kit_dependencies`).
+    list_manifest = read_module_manifests(project_root / "Source")
+    map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.kind != "Game"}
+    map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.kind == "Game"}
     map_owner = _read_type_owners(inputs_path)
 
     list_problem: list[str] = []
     set_every_game: set[str] | None = None
-    list_game_folder = sorted(path.parent for path in (project_root / DIR_SOURCE_GAMES).glob("*/SWGame.module.json"))
+    list_game_folder = sorted(map_game_manifest)
     for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
-        pack_folder = project_root / make_source_disk_path(pack_root)
+        layout = get_content_layout(project_root, game_folder.name)   # `game` · `dlc/<이름>` 은 이 게임의 폴더다
+        pack_folder = project_root / layout.make_content_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
-        set_module = _collect_game_modules(game_folder, read_module_manifest(game_folder / "SWGame.module.json", source_root, read_module_words(source_root)), map_manifest_by_name)
+        set_module = _collect_game_modules(game_folder, map_game_manifest[game_folder], map_manifest_by_name)
         set_shared = set_module - {f"game:{game_folder.name}"}
         set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
-            list_pack_root = [pack for pack in _read_pack_list(project_root, pack_root) if pack not in LIST_SHARED_PACK]
+            list_pack_root = [pack for pack in _read_pack_list(project_root, game_folder.name, pack_root) if pack not in LIST_SHARED_PACK]
         except ConfigError as error:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
         for game_pack_root in list_pack_root:
-            list_problem += _find_problems(game_pack_root, project_root / make_source_disk_path(game_pack_root), set_module, map_owner,
-                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 그 모듈을 더하거나 콘텐츠에서 빼세요")
+            list_problem += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), set_module, map_owner,
+                                        f"그 모듈을 게임 의존으로 두거나(키트 공유 모듈은 `{GAME_DEPENDENCY_KEY}: false` 를 지우고, 그 밖은 "
+                                        f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _listDependency 에 더한다) 콘텐츠에서 빼세요")
     list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
                                 "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
     list_problem += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
@@ -432,7 +431,7 @@ class ContentModulesCommand(Command):
         `<주인>       <목록>` 줄, 주인이 비면 엔진 · 실행 파일이라 늘 있다)만 본다. 헤더를 글자로 훑지 않는다(예전 정규식은 주석 · 템플릿의 REFLECT 도 셌다).
         이름이 여러 모듈에 있으면 그 가운데 하나라도 게임이 가지면 된다.
       - 게임 → 팩: 프리셋 `Config/Game/<게임>.json` 의 `_packRoot`(엔진이 쓰는 값 그대로)에서 시작한 팩 목록(`_read_pack_list`, C++ `ContentPackList`)의 공용 아닌 팩. 없으면 멈춘다.
-      - 게임이 가진 모듈: 자기 폴더, `_listDependency` 를 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
+      - 게임이 가진 모듈: 자기 폴더, 의존(`_listDependency` 와 적지 않아도 의존인 키트 공유 모듈 — `add_game_kit_dependencies`)을 따라 닿는 모듈, `_listModuleOverride` 로 켠 모듈.
       - 타입 목록이 바뀔 때(또는 다시 구성할 때) 돈다 — 씬마다 의존을 걸면 저장할 때마다 돈다.
 
       python -m Scripts require-content-modules --inputs <ContentModuleInputs.list> --stamp <ContentModules.stamp>

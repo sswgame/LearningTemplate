@@ -32,7 +32,7 @@ namespace sw
         Craft,    ///< 레시피 `_id`
         Equip,    ///< 장비 `_id`
         Use,      ///< 음식 `_id`
-        SetBot    ///< `_value` 1 이면 이 생존자를 봇이 몬다
+        SetBot,   ///< `_value` 1 이면 이 생존자를 봇이 몬다
     };
 
     /** @brief 생존자 하나가 내는 명령입니다. */

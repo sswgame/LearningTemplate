@@ -38,7 +38,7 @@ namespace sw
         Idle = 0,
         Running,
         Succeeded,
-        Failed
+        Failed,
     };
 
     /** @brief 참가자 한 명의 기여입니다. */

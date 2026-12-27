@@ -15,7 +15,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kPositionTolerance = 1.0e-4f;
+    constexpr float32 kPositionTolerance = MathUtil::kLooseEpsilon;
 
     /** @brief 두 회전의 내적 크기입니다. 같은 회전이면 1 이다(쿼터니언은 부호가 달라도 같은 회전이다). */
     float32 computeAbsoluteDot( const quaternion& left, const quaternion& right )

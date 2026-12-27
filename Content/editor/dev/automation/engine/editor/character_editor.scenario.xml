@@ -26,7 +26,6 @@
 	<EditorClick mark="charactereditor.loadSockets"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.CharacterEditorSocketCount" atLeast="3"/>
-	<EditorWaitStable/>
 	<EditorClick mark="charactereditor.socket.first"/>
 	<EditorWaitStable/>
 	<CaptureEditorUI file="charactereditor/sockets.png"/>
@@ -92,7 +91,6 @@
 	<EditorHover mark="charactereditor.previewScene" anchor="0.5,0.5"/>
 	<EditorWaitStable/>
 	<Store watch="Editor.PreviewViewportOrbitDistance" as="previewDistance"/>
-	<EditorWaitStable/>
 	<EditorWheel dy="2"/>
 	<WaitUntil watch="Editor.PreviewViewportOrbitDistance" differsFrom="previewDistance" timeoutFrames="60"/>
 	<EditorWaitStable/>

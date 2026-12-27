@@ -22,7 +22,7 @@ namespace sw
         Down = 0,
         Left,
         Right,
-        Up
+        Up,
     };
 
     /** @brief `FacingDirection` 의 값 도우미입니다. 화면 위가 -y 다(타일 맵 행 · 룸 평면이 같다). */

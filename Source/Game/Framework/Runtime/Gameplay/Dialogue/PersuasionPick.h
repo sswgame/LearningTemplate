@@ -23,7 +23,7 @@ namespace sw
         Admire = 0,
         Joke,
         Boast,
-        Coerce
+        Coerce,
     };
 
     /** @brief 접근 한 번의 결과입니다. */

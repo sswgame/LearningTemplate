@@ -35,7 +35,7 @@ namespace sw::editor
     {
         NoActiveScene = 0, ///< 편집 중인 씬이 없다
         NoLayers,          ///< 씬이 레이어를 선언하지 않았다
-        Layers             ///< 줄이 있다
+        Layers,            ///< 줄이 있다
     };
 
     /** @brief 데이터 레이어 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */

@@ -431,7 +431,7 @@ namespace sw::editor
         MeshModifierStack restored;
         if ( hasTarget() == false || restored.readJSONText( text ) == false )
             return false;
-        applyEdit( [this, &restored]()
+        applyEdit( [this, &restored]
         {
             _stack = std::move( restored );
             _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
@@ -444,7 +444,7 @@ namespace sw::editor
         if ( hasTarget() == false || isStackUnsaved() == false )
             return;
         bool bRestored = false;
-        applyEdit( [this, &bRestored]()
+        applyEdit( [this, &bRestored]
         {
             bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
             _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
@@ -506,7 +506,7 @@ namespace sw::editor
 
     void MeshModifierEditorSubsystem::runEdit( const Delegate<void()>& edit )
     {
-        (void)_history.getEditRecorder().edit( "Edit", [&edit]()
+        (void)_history.getEditRecorder().edit( "Edit", [&edit]
         {
             edit();
             return true;
@@ -828,7 +828,7 @@ namespace sw::editor
     bool MeshModifierEditorSubsystem::reloadSidecar()
     {
         expected<bool> loaded = false;
-        applyEdit( [this, &loaded]()
+        applyEdit( [this, &loaded]
         { loaded = loadSidecar(); } );
         if ( loaded.has_value() == false )
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould2", "Mesh modifier stack %# could not be read", loaded.error().detail() );

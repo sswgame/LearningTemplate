@@ -1,6 +1,7 @@
 // InputMapXML · InputRemapSerializer — 바인딩 원소 스키마(InputMapParams.h)의 종류마다 왕복, 사용자 바인딩(기본에서 바뀐 액션만)의 저장 · 읽기 · 거절(nogpu).
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -55,6 +56,32 @@ namespace
         return text;
     }
 } // namespace
+
+/**
+ * @brief [InputMapXMLTest] 종류 표의 줄이 종류와 맞는다 — 원소 이름은 그 종류로 돌아오고(단축키는 `bind` 라 단일 슬롯), 리바인드 슬롯은 충돌 슬롯 안이다
+ * @details 변이: 목록(`SW_BINDING_KIND_LIST`)의 줄 칸이 밀리면(이름 · 슬롯 수 · 장치) 아래 값이 달라진다.
+ */
+SW_TEST_CASE( InputMapXMLTest, BindingKindTableRowsMatchKinds )
+{
+    using namespace sw;
+    for ( const BindingKind kind : EnumRange<BindingKind>{} )
+    {
+        const string_view name{ BindingKinds::toName( kind ) };
+        SW_EXPECT_FALSE( name.empty() );
+        const BindingKind parsed       = BindingKinds::fromName( name );
+        const bool        bSharedName  = kind == BindingKind::Shortcut && parsed == BindingKind::SingleSlot;
+        const bool        bNameMatches = parsed == kind || bSharedName;
+        SW_EXPECT_TRUE( bNameMatches );
+        const optional<uint32> rebindSlot = BindingKinds::findRebindSlotIndex( kind );
+        SW_EXPECT_TRUE( rebindSlot.has_value() == false || *rebindSlot < BindingKinds::getConflictSlotCount( kind ) );
+    }
+    SW_EXPECT_EQUAL( uint32( 4 ), BindingKinds::getConflictSlotCount( BindingKind::Vector2DComposite ) );
+    SW_EXPECT_TRUE( BindingKinds::findRebindSlotIndex( BindingKind::Chord ) == optional<uint32>{ 1u } ); // 방아쇠 슬롯
+    SW_EXPECT_TRUE( BindingKinds::isRelative( BindingKind::MouseWheel1D ) );
+    SW_EXPECT_FALSE( BindingKinds::isRelative( BindingKind::GamepadStick2D ) );
+    SW_EXPECT_FALSE( BindingKinds::canHoldSlot( BindingKind::Chord, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+    SW_EXPECT_TRUE( BindingKinds::canHoldSlot( BindingKind::SingleSlot, InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 ) ) );
+}
 
 /**
  * @brief [InputMapXMLTest] 종류마다의 바인딩 원소가 같은 글로 왕복한다 — 장치 · 수정 키 · 스틱 칸 · 공통 칸(발화 시간)

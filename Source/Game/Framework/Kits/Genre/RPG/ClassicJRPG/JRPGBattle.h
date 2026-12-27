@@ -30,6 +30,7 @@ namespace sw
     /**
      * @class JRPGRandomEncounter
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
+     * @details 지역이 `stepsMax` 를 적었으면 걸은 거리로 정하고(`StepEncounterMode::Range`), 아니면 걸음마다 `rate` 확률이다(`Chance`).
      */
     REFLECT( DevOnly )
     class SW_KIT_API JRPGRandomEncounter
@@ -55,8 +56,9 @@ namespace sw
     private:
         DeterministicRandom32 _random;
         const JRPGCatalog*    _pCatalog;
+        uint32                _seed; ///< 걸은 거리 조우가 걸음 수를 뽑는 씨앗. 주인이 같은 씨앗으로 다시 만들므로 싣지 않는다
         PROPERTY( Transient )
-        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
+        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(판정은 `StepEncounterCounter::roll`). 테스트가 반사 칸으로 읽는다
     };
 
     class Archive;
@@ -74,7 +76,7 @@ namespace sw
         Spell,  ///< `_id` 는 주문, 특기, 초식이고 `_target` 은 적 인덱스(피해) 또는 멤버 인덱스(회복과 부활)
         Combo,  ///< `_id` 는 합동기이며 참여 멤버의 이번 라운드 행동을 함께 쓴다
         Defend, ///< 먼저 움직이고 이번 라운드에 받는 피해를 줄인다
-        Shot    ///< 부스트 점수 1 을 써 `_target` 적을 조준 사격한다. 조준 타이밍이 맞으면 급소다
+        Shot,   ///< 부스트 점수 1 을 써 `_target` 적을 조준 사격한다. 조준 타이밍이 맞으면 급소다
     };
 
     /** @brief 멤버 하나의 이번 라운드 명령입니다. */
@@ -104,7 +106,7 @@ namespace sw
     {
         Attack = 0, ///< 멤버가 기본 공격을 휘두를 때이며, 맞으면 추가 타격이 들어간다
         Block,      ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
-        Aim         ///< 조준 사격이며, 맞으면 급소 배율이 붙는다
+        Aim,        ///< 조준 사격이며, 맞으면 급소 배율이 붙는다
     };
 
     /** @brief 연속 공격 한 타를 받는 방법입니다. */
@@ -112,7 +114,7 @@ namespace sw
     {
         Parry = 0, ///< 좁은 창, 맞으면 피해가 없고 반격 조건이 된다
         Dodge,     ///< 넓은 창(`_dodgeWindowScale`), 피해만 없다
-        Jump       ///< 바닥을 쓰는 공격을 넘는다(반격 조건)
+        Jump,      ///< 바닥을 쓰는 공격을 넘는다(반격 조건)
     };
 
     /**
@@ -263,7 +265,7 @@ namespace sw
         Recovered,        ///< 브레이크가 풀렸다
         Shot,             ///< 조준 사격
         Ultimate,         ///< 궁극기(차례를 쓰지 않는다)
-        Count
+        Count,
     };
 
     // 전투의 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리).

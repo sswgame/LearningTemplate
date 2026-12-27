@@ -216,7 +216,7 @@ namespace sw
     expected<void> SourceStringTable::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
@@ -262,7 +262,7 @@ namespace sw
     expected<void> TranslationTable::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
@@ -351,7 +351,7 @@ namespace sw
     expected<void> LocalizationProject::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 

@@ -14,7 +14,6 @@
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<!-- 1) 슬롯 손잡이 -->
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
 	<EditorText value="pause.ui.xml"/>
@@ -33,7 +32,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoCount" equals="0"/>
 	<Store watch="Editor.UIPreviewSlotEditCount" as="slotEdits"/>
-	<EditorWaitStable/>
 	<EditorDrag mark="uipreview.handle.move" dx="40" dy="0"/>
 	<WaitUntil watch="Editor.UIPreviewSelectedOffsetMinX" atLeast="20" timeoutFrames="90"/>
 	<!-- 끄는 동안 자리가 먼저 바뀌고, 고침 · 되돌리기 기록은 끌기를 놓을 때 선다 -->
@@ -77,7 +75,6 @@
 	<DevCommand line="panel.focus ui_preview"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoCount" equals="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="uipreview.delete"/>
 	<WaitUntil watch="Editor.UIPreviewWidgetCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Editor.UndoCount" equals="2"/>

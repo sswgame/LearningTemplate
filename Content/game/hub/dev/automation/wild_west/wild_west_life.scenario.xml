@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  생활감: 사냥하면 총이 더러워지고 총포상에서 닦는다 → X 로 둘째 주인공(john)이 된다 → john 만 살 수 있는 술집을 산다 → 이틀 뒤 수입이 들어온다 → 다시 arthur.
+  생활감: 사냥하면 총이 더러워지고 총포상에서 닦는다 → X 로 둘째 주인공(rancher)이 된다 → rancher 만 살 수 있는 술집을 산다 → 이틀 뒤 수입이 들어온다 → 다시 gunslinger.
   값(wild_west.western.xml): 한 발에 때 20 · 손질 $2 · 술집 $15 · 2 일마다 $6 · 새 판 $20.
   실행: ctest -R Scenario.hub · App -scenario=dev/game/automation/wild_west/wild_west_life.scenario.xml -unattended
 -->
@@ -8,7 +8,7 @@
 	<Launch variable="gv_firstScene" value="guid:efba2ec29be47bca685fe4f466e144fa"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Pawn.Controller" target="Player" is="PlayerController" timeoutFrames="60"/>
-	<Expect watch="Pawn.Controller" target="John" is="none"/>
+	<Expect watch="Pawn.Controller" target="Rancher" is="none"/>
 	<Expect watch="Western.Money" target="Ranch" equals="20"/>
 	<Expect watch="Western.WeaponFouling" target="Ranch" equals="0"/>
 	<DevCommand line="teleport Player 60 0.05 11"/>
@@ -22,10 +22,10 @@
 	<Expect watch="Western.Money" target="Ranch" equals="18"/>
 	<!-- 주인공 전환: 지갑은 함께 쓴다 -->
 	<Tap slot="Key.X" hold="1"/>
-	<WaitUntil watch="Pawn.Controller" target="John" is="PlayerController" timeoutFrames="30"/>
+	<WaitUntil watch="Pawn.Controller" target="Rancher" is="PlayerController" timeoutFrames="30"/>
 	<Expect watch="Pawn.Controller" target="Player" is="none"/>
-	<DevCommand line="teleport John 60 0.05 47"/>
-	<WaitUntil watch="Object.Z" target="John" near="47" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
+	<DevCommand line="teleport Rancher 60 0.05 47"/>
+	<WaitUntil watch="Object.Z" target="Rancher" near="47" tolerance="0.05" timeoutFrames="10"/> <!-- 순간이동이 들었다 -->
 	<Tap slot="Key.G" hold="1"/>
 	<WaitUntil watch="Western.Properties" target="Ranch" equals="1" timeoutFrames="30"/>
 	<Expect watch="Western.Money" target="Ranch" equals="3"/>

@@ -32,7 +32,7 @@ namespace sw
     enum class HousingPlacementMode : uint8
     {
         Grid = 0,
-        Free
+        Free,
     };
 
     /** @brief 배치 · 치우기 · 옮기기 · 되돌리기의 결과입니다. `Ok` 가 아니면 아무것도 바뀌지 않았고 값이 그 까닭입니다(고스트가 보여 준다). */
@@ -62,7 +62,7 @@ namespace sw
         MaxExpansion,       ///< 더 넓힐 단계가 없다
         LandTaken,          ///< 넓힐 칸이 공유 땅 밖이거나 다른 키트의 것이다
         NotOpen,            ///< 방문을 받지 않는 부지다
-        VisitorsFull        ///< 이번에 연 동안 받을 수 있는 방문자가 다 찼다
+        VisitorsFull,       ///< 이번에 연 동안 받을 수 있는 방문자가 다 찼다
     };
 
     /** @brief 부지 안의 변환입니다. 자리는 부지 원점 기준 XZ(m, 점유 칸의 가운데), 층은 0 부터, 요는 라디안(0 ~ 2π)입니다. */
@@ -321,7 +321,7 @@ namespace sw
         {
             Place,
             Remove,
-            Move
+            Move,
         };
         /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 씁니다. `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
         struct Edit

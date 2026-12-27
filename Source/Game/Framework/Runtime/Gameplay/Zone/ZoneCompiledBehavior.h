@@ -59,7 +59,7 @@ namespace sw
         Text,       ///< 이름(블랙보드 키 · 채널 · 영역) — 처리기가 그 이름 그대로 넘긴다
         Enum,       ///< 리플렉션 열거자 이름 — 읽을 때 한 번 값으로 바꾼다(철자 그대로)
         Vector,     ///< `x,y,z`
-        Actions     ///< 동작 목록(`;` 로 나눈 `GameActionCall` 글)
+        Actions,    ///< 동작 목록(`;` 로 나눈 `GameActionCall` 글)
     };
 
     /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. 열거 칸은 `makeEnum` 으로 만든다. */

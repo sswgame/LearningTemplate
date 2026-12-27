@@ -115,7 +115,7 @@ namespace sw
     {
         Off = 0,              ///< 알리지 않는다. 타임아웃 테스트나 디버거 아래에서 원래 타임아웃을 보려는 경우에 쓴다.
         WhenDebuggerAttached, ///< 이 프로세스에 디버거가 붙어 있을 때만 알린다(`Process::isDebuggerPresent`, 1초마다 다시 확인한다).
-        Always                ///< 항상 알린다. 테스트나 디버거 없이 멈추는 도구에 쓴다.
+        Always,               ///< 항상 알린다. 테스트나 디버거 없이 멈추는 도구에 쓴다.
     };
 
     /** @brief 엔드포인트 설정입니다. */
@@ -158,7 +158,7 @@ namespace sw
         enum class Kind : uint8
         {
             Connected = 0,
-            Disconnected
+            Disconnected,
         };
         int32               _connectionID{ constant::invalid_index::kInt32 };
         NetDisconnectReason _reason{ NetDisconnectReason::None };
@@ -230,7 +230,7 @@ namespace sw
         {
             Connection = 0, ///< `_connectionID` 하나
             All,            ///< 연결된 모두. `_connectionID` 는 뺄 연결(없으면 `kInt32` 무효 값)
-            Peers           ///< 상대 모두 — 서버는 연결된 모두, 클라이언트는 서버(연결 0). `INetPeers::resolveTarget` 이 위 둘 중 하나로 바꾼다
+            Peers,          ///< 상대 모두 — 서버는 연결된 모두, 클라이언트는 서버(연결 0). `INetPeers::resolveTarget` 이 위 둘 중 하나로 바꾼다
         };
 
         static constexpr NetSendTarget connection( int32 connectionID ) { return NetSendTarget{ connectionID, Kind::Connection }; }
@@ -253,7 +253,7 @@ namespace sw
         {
             CloseOnFull = 0, ///< 신뢰 창이 차 넣지 못하면 그 연결을 `NetDisconnectReason::ReliableOverflow` 로 닫는다
             FailOnFull,      ///< 신뢰 창의 몫(`NetConnection::kReliableBulkWindow`)이 차면 닫지 않고 넣지 않는다. 부른 쪽이 들고 다음 틱에 다시 보낸다
-            Notified         ///< 비신뢰 메시지에 전달 통지 `_notifyTag` 를 단다(언리얼 `PacketNotify`). 판정은 `NetInbound::_listDeliveryNotification` 로 온다
+            Notified,        ///< 비신뢰 메시지에 전달 통지 `_notifyTag` 를 단다(언리얼 `PacketNotify`). 판정은 `NetInbound::_listDeliveryNotification` 로 온다
         };
 
         uint32           _notifyTag{ 0 }; ///< `Notified` 에서만 쓴다
@@ -382,7 +382,7 @@ namespace sw
             Payload,
             Disconnect,
             PathProbe, ///< 봉인한 64 비트 값 — 서버가 새 주소로 묻고 클라이언트가 그대로 되돌린다
-            Count
+            Count,
         };
 
         /** @brief 연결 값이 실린 패킷(평문 데이터 · 봉인 패킷)을 받을지 정한 판정입니다(`classifyPayloadToken`). */

@@ -34,7 +34,7 @@ namespace sw
         Slider = 0, ///< 범위 안의 수. 모프 가중치, 본 비율, 머티리얼 스칼라에 쓴다
         Color,      ///< rgba 값. 머티리얼 값, 마스크 염색 채널, 스프라이트 팔레트에 쓴다
         Choice,     ///< 항목 하나. 부품(외형), 메시 변형, 머티리얼 변형에 쓴다
-        Attachment  ///< 항목 하나. 부품 소켓에 다는 것(총의 조준경, 검의 보석, 데칼)에 쓴다
+        Attachment, ///< 항목 하나. 부품 소켓에 다는 것(총의 조준경, 검의 보석, 데칼)에 쓴다
     };
 
     /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. */
@@ -46,7 +46,7 @@ namespace sw
         MaterialScalar, ///< 머티리얼 스칼라(슬라이더)
         MaterialColor,  ///< 머티리얼 색 값(색)
         DyeChannel,     ///< 마스크 염색 채널 0..2(색)
-        PaletteSwap     ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
+        PaletteSwap,    ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
     };
 
     /** @brief 슬라이더와 색 값이 움직이는 대상 하나입니다. 슬라이더는 범위 [min, max] 를 [from, to] 로 옮겨서 씁니다. */
@@ -223,7 +223,7 @@ namespace sw
         Rename = 0,          ///< `<Rename from to/>` — 매개변수 이름을 바꾼다
         Split,               ///< `<Split from to="A B"/>` — 값 하나를 여러 매개변수에 똑같이 나눠 준다(염색 채널 하나 → 둘)
         PaletteIndexToColor, ///< `<PaletteIndexToColor parameter palette/>` — 슬라이더에 담던 견본 번호를 그 견본의 색으로 바꾼다
-        Remove               ///< `<Remove parameter/>` — 값을 지운다(지운 매개변수가 새 이름으로 다시 쓰일 때 옛 값이 끼어들지 않게)
+        Remove,              ///< `<Remove parameter/>` — 값을 지운다(지운 매개변수가 새 이름으로 다시 쓰일 때 옛 값이 끼어들지 않게)
     };
 
     /** @brief 판 올림 단계 하나입니다. 이름은 공유 코드가 해시만 실은 자리 이름(`#1a2b3c4d`)과도 맞춘다(`CustomizationSchemaDef::matchesStoredName`). */

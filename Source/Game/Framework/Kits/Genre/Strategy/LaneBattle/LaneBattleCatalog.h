@@ -29,7 +29,7 @@ namespace sw
         Self = 0,  ///< 자기 둘레
         Point,     ///< 지점(사거리 안)
         Direction, ///< 방향
-        Unit       ///< 대상 하나
+        Unit,      ///< 대상 하나
     };
 
     /** @brief 어빌리티가 맞은 곳에 하는 일입니다. */
@@ -39,7 +39,7 @@ namespace sw
         Damage = 0, ///< 적에게 피해
         Heal,       ///< 자기 회복
         Blink,      ///< 겨눈 지점으로 순간 이동
-        Ward        ///< 겨눈 지점에 시야 토템
+        Ward,       ///< 겨눈 지점에 시야 토템
     };
 
     /** @brief 어빌리티 · 소환 주문 하나입니다. */
@@ -161,7 +161,7 @@ namespace sw
         Nexus,
         Camp,  ///< 야생 몬스터(`unit`)
         Brush, ///< 수풀(중심 x · y, 반지름 `radius`)
-        Spawn  ///< 팀의 부활 자리(상점 · 귀환 자리)
+        Spawn, ///< 팀의 부활 자리(상점 · 귀환 자리)
     };
 
     /** @brief 맵에 놓는 것 하나입니다. */

@@ -57,7 +57,7 @@ namespace sw
 
         FUNCTION( Watch = "HideSeek.Placed", Tooltip = "Placed props of the match on target" )
         int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
-        FUNCTION( Watch = "HideSeek.Saved", Tooltip = "Props written by the last finished user map save of the match on target" )
+        FUNCTION( Watch = "HideSeek.Saved", Clock = Wall, Tooltip = "Props written by the last finished user map save of the match on target" )
         int32 getSavedCount() const { return _savedCount; }
         /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
         int32 getSeekerCount() const { return _seekerCount; }

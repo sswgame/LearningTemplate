@@ -36,16 +36,7 @@ namespace sw
     struct SpatialGridLayerDesc;
     class GameObjectManager;
     class ScenePhysicsSubsystem;
-
-    /** @brief 물리 컴포넌트가 도는 단계입니다. 관절은 바디가 있어야 만들 수 있어 그 뒤입니다. */
-    ENUM()
-    enum class PhysicsComponentPhase : uint8
-    {
-        Body = 0,
-        Joint,
-        Character,
-        Count
-    };
+    class StateIO;
 
     /**
      * @brief 월드 배율이 셰이프 칸마다 먹이는 배율입니다(`PhysicsComponent::computeShapeScale3D` · `computeShapeScale2D`). 모두 절댓값이다.
@@ -161,6 +152,20 @@ namespace sw
          * @details 바디는 그 프레임의 트랜스폼으로 다시 지어진 뒤 키의 자세로 되돌아간다. 트랜스폼에서 잡아 둔 값(키네마틱 이동의 출발 자세)은 되돌린 자세로 맞춰야 첫 스텝이 기록과 같다.
          */
         virtual void onSimulationStateRestored( ScenePhysicsSubsystem& /*physics*/ ) {}
+        /**
+         * @brief 스텝이 적고 다음 스텝 앞의 프레임이 읽는 값(보간하는 앞 · 마지막 스텝 자세, 마지막 걸음의 결과)을 리플레이 키에 싣고 되읽습니다. 기본은 실을 것 없음.
+         * @details 트랜스폼에는 두 스텝 사이를 그린 값만 있다. 되돌린 뒤 스텝 자세를 그 값에서 다시 잡으면 스텝이 없는 프레임(프레임이 고정 스텝보다 짧다)에 쓴 자세가 기록과 갈린다.
+         *          `onPhysicsFrameEnd` 에서 보간한 자세를 쓰는 형식(`ScenePhysicsSubsystem::queuePoseWrite`)은 그 보간의 두 끝을 여기에 싣는다.
+         *          쓸 때 칸을 하나도 쓰지 않으면 키에 실리지 않는다(정적 · 잠든 바디). 읽기는 두 번 온다(`ScenePhysicsSubsystem::restoreSimulationState`):
+         *          되돌린 직후(백엔드 객체가 아직 없다 — 첫 물리 프레임 앞의 틱과 상태 해시가 읽는 값)와 백엔드 상태를 얹은 뒤(`onSimulationStateRestored` 다음).
+         */
+        virtual void serializeStepState( StateIO& /*io*/ ) {}
+        /**
+         * @brief 틱이 쌓고 다음 물리 프레임이 꺼내는 입력(대기 중인 요청 · 유지하는 요청 · 지난 물리 프레임의 필드)을 리플레이 키에 싣고 되읽습니다. 기본은 실을 것 없음.
+         * @details 입력 칸은 컴포넌트와 함께 새로 서므로 싣지 않으면 스텝이 없는 프레임에 쌓인 요청(점프 · 루트 모션 …)이 되돌린 뒤 사라진다.
+         *          읽기는 되돌린 직후 한 번뿐이다(`ScenePhysicsSubsystem::restoreSimulationState`) — 그 뒤의 틱이 쌓는 입력을 덮지 않는다. 스텝이 쓰는 값은 `serializeStepState` 에 싣는다.
+         */
+        virtual void serializeInputState( StateIO& /*io*/ ) {}
         /** @brief 순간이동 표시를 읽고 지웁니다. */
         bool consumeTeleport() { return _bTeleportPending.exchange( false, std::memory_order_acq_rel ); }
         /** @brief 다음 물리 프레임에 백엔드 객체를 다시 만들게 합니다(게임 스레드 — 세터 · 속성 변경). */

@@ -136,7 +136,7 @@ namespace sw
         NumpadDecimal,
         NumpadEnter,
 
-        Count
+        Count,
     };
 
     /// @brief 마우스 버튼 종류를 정의하는 열거형입니다.
@@ -148,7 +148,7 @@ namespace sw
         Middle,
         X1,
         X2,
-        Count
+        Count,
     };
 
     // 열거형은 멤버를 가질 수 없어 이름 읽기는 열거형 옆 자유 함수다(Godot find_keycode). 이름 쓰기는 getEnumName 이다.

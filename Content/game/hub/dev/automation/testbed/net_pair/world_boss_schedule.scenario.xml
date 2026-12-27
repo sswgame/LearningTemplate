@@ -7,20 +7,20 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.liveevents"/>
 	<DevCommand line="hub.online.channel enter 2"/>
-	<WaitUntil watch="Hub.Channel" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Hub.Channel" equals="2" timeout="30"/>
 	<DevCommand line="hub.online.channel list"/>
-	<WaitUntil watch="Hub.ChannelExperience" equals="150" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChannelExperience" equals="150" timeout="30"/>
 	<DevCommand line="minigame.enter shooter3d_world_boss"/>
-	<WaitUntil watch="Hub.OnlineQueueResult" is="ModeClosed" timeoutWall="30"/>
-	<WaitUntil watch="Hub.LiveEventOpen" key="channel_bonus" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.LiveEventOpen" key="world_boss" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineQueueResult" is="ModeClosed" timeout="30"/>
+	<WaitUntil watch="Hub.LiveEventOpen" key="channel_bonus" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.LiveEventOpen" key="world_boss" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.channel list"/>
-	<WaitUntil watch="Hub.ChannelExperience" equals="300" timeoutWall="30"/>
+	<WaitUntil watch="Hub.ChannelExperience" equals="300" timeout="30"/>
 	<DevCommand line="minigame.enter shooter3d_world_boss"/>
-	<WaitUntil watch="Hub.OnlineQueueResult" is="Ok" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineQueueResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.MatchState" is="Queued"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

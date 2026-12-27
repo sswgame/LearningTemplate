@@ -29,7 +29,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SelectedCurveKeyCount" equals="3"/>
 	<Expect watch="Editor.UndoCount" equals="3"/>
-	<EditorWaitStable/>
 	<EditorClick mark="hierarchy.row.TestParent"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>

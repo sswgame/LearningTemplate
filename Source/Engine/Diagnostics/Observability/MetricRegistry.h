@@ -109,7 +109,7 @@ namespace sw
         {
             Counter = 0,
             Gauge,
-            Histogram
+            Histogram,
         };
 
         struct Series

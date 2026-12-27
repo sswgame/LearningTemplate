@@ -11,7 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/FrameRendererTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
@@ -49,7 +49,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, StaleTargetsAreInactiveAfterBackBufferTurn
 
 namespace
 {
-    /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::FakeShaderBytecodeScope` 의 SPIR-V 머리). */
+    /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::ScopedFakeShaderBytecode` 의 SPIR-V 머리). */
     void bindHDRCapableDevice( test::FakeRHIDevice& device )
     {
         device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
@@ -82,14 +82,14 @@ SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStar
     RenderFrameSettings settings{};
     FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
     {
-        const test::FakeShaderBytecodeScope shaders;
+        const test::ScopedFakeShaderBytecode shaders;
         psoManager.createPassPSOs();
     }
 
-    const RHIPipelineStateHandle encodePSO = psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 );
+    const RHIPipelineStateHandle encodePSO = psoManager.getEnginePSO( "DisplayEncodeHDR10" );
     SW_REQUIRE_TRUE( encodePSO != nullptr );
     SW_EXPECT_TRUE( findTargetFormat( device, encodePSO ) == device.getBackBufferFormat() );
-    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayCompositeUI ) ) == FrameDisplayEncode::getSceneFormat() );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( "DisplayCompositeUI" ) ) == FrameDisplayEncode::getSceneFormat() );
     psoManager.release();
 }
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
     FramePSOManager     psoManager{ pDevice, pipeline, gpuScene, settings };
     FrameDisplayEncode  encode{ pDevice, psoManager };
     {
-        const test::FakeShaderBytecodeScope shaders;
+        const test::ScopedFakeShaderBytecode shaders;
         psoManager.createPassPSOs();
     }
     encode.prepare( 64, 64, DisplayOutputDesc{} );
@@ -119,9 +119,9 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
     SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} ) );
     SW_EXPECT_FALSE( encode.isActive() ); // recordToSwapchain 은 인코딩 PSO 를 고르지 않는다
     const RHIFormat              backBufferFormat = device.getBackBufferFormat();
-    const RHIPipelineStateHandle presentPSO       = psoManager.findOutputPSO( RenderPassKind::Present, device.getUITargetFormat() );
+    const RHIPipelineStateHandle presentPSO       = psoManager.findOutputPSO( "Present", device.getUITargetFormat() );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == backBufferFormat );
-    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( RenderPassKind::DisplayEncodeHDR10 ) ) != backBufferFormat );
+    SW_EXPECT_TRUE( findTargetFormat( device, psoManager.getEnginePSO( "DisplayEncodeHDR10" ) ) != backBufferFormat );
     encode.release();
     psoManager.release();
 }
@@ -142,7 +142,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
     request._path  = "test/minimalpipeline.xml";
     request._asset = pPipeline;
 
-    const test::FakeShaderBytecodeScope shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
+    const test::ScopedFakeShaderBytecode shaders; // 렌더러보다 먼저 선다 — 렌더러가 먼저 내려가며 PSO 를 놓는다
     FrameRenderer                       renderer;
     SW_REQUIRE_TRUE( renderer.initialize( &device, nullptr, RenderFrameSettings{}, request, OcclusionCullingSettings{} ) );
     SW_REQUIRE_TRUE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
@@ -154,7 +154,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCu
 
     SW_EXPECT_FALSE( FrameRendererTestAccess::getDisplayEncode( renderer ).isActive() );
     RHIPipelineStateHandle presentPSO{ 0 };
-    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
+    SW_REQUIRE_TRUE( FrameRendererTestAccess::getPSOManager( renderer ).getCache().findOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, presentPSO ) );
     SW_EXPECT_TRUE( findTargetFormat( device, presentPSO ) == RHIFormat::B8G8R8A8_UNORM );
 }
 

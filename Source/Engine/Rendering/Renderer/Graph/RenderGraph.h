@@ -276,15 +276,15 @@ namespace sw
         GraphicsStop,   ///< 그래픽스 리스트를 잘라 내기 직전 — 지금 제출되는 조각의 끝이다
         GraphicsResume, ///< 다음 그래픽스 조각의 처음 — 앞 조각과의 사이에 GPU 가 쉴 수 있다(제출이 늦거나 컴퓨트를 기다린다)
         ComputeBegin,   ///< 비동기 컴퓨트 리스트의 처음
-        ComputeEnd      ///< 비동기 컴퓨트 리스트의 끝
+        ComputeEnd,     ///< 비동기 컴퓨트 리스트의 끝
     };
     using RenderGraphQueueBoundaryFunction = Delegate<void( IRHICommandList&, RenderGraphQueueBoundary )>;
 
     /** @brief `executeOnQueues` 가 그래프 끝에서 포크한 비동기 묶음을 조인하는 자리입니다. */
     enum class RenderGraphFinalJoin : uint8
     {
-        AtEnd,   ///< 그래프의 마지막 패스 뒤
-        Deferred ///< 남겨 둔다 — 결과를 처음 읽는 쪽이 `joinPendingAsync` 로 조인한다(언리얼 RDG 의 조인 위치). 같은 프레임 안에 반드시 조인한다
+        AtEnd,    ///< 그래프의 마지막 패스 뒤
+        Deferred, ///< 남겨 둔다 — 결과를 처음 읽는 쪽이 `joinPendingAsync` 로 조인한다(언리얼 RDG 의 조인 위치). 같은 프레임 안에 반드시 조인한다
     };
 
     /**

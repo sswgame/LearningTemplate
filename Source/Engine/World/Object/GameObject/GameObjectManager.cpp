@@ -1382,7 +1382,7 @@ namespace sw
         // 이 스레드가 스크래치 슬롯을 받지 못했다(도우미 칸이 다 찬 드문 경우). 계층 변경과 같은 지연 경로로 가서, 틱 뒤에 한 건짜리 배치로 적용한다.
         // 그 건이 단계 끝에 적용되므로, 뒤에 부른 쓰기가 스테이지 경계에서 먼저 적용되어 이 건에 지지 않게 계층 변경으로 센다.
         // 쓰기 한 건(약 64 B)은 인라인 버퍼에 들지 않아 공유 사본으로 넘긴다 — 슬롯을 못 받은 드문 경우에만 지나는 길이다.
-        deferHierarchyChange( [this, pWrite = make_shared<const SceneTransformWrite>( write )]()
+        deferHierarchyChange( [this, pWrite = make_shared<const SceneTransformWrite>( write )]
         {
             _pState->_transformHierarchy.applyBatch( *this, pWrite.get(), 1 );
         } );
@@ -1484,7 +1484,7 @@ namespace sw
         // 등록을 모두 끝낸 뒤 로드 뒤 처리를 부른다 — 바로 붙이던 때와 같이 `onPostLoad` 가 같은 배치의 다른 컴포넌트가 등록된 뒤를 본다.
         // 예산은 하나를 부른 뒤부터 본다 — 닳은 예산으로 불러도 멈춰 있지 않는다.
         uint32     calledCount = 0;
-        const auto isStopped   = [&]()
+        const auto isStopped   = [&]
         { return ( maxCount != 0 && calledCount == maxCount ) || ( calledCount != 0 && budget.isExhausted() ); };
         while ( _registerCursor < _listRegister.size() )
         {

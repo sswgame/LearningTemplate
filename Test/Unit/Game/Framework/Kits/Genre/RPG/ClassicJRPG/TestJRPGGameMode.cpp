@@ -27,8 +27,13 @@ using namespace sw;
 namespace
 {
     // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
-    constexpr const utf8* kTimedCountField  = "_timedCount";
-    constexpr const utf8* kComboPointsField = "_comboPoints";
+    constexpr const utf8* kTimedCountField   = "_timedCount";
+    constexpr const utf8* kComboPointsField  = "_comboPoints";
+    constexpr const utf8* kPlaceListField    = "_listPlace";
+    constexpr const utf8* kGoalPositionField = "_goalPosition";
+    constexpr const utf8* kTravelCountField  = "_travelCount";
+    constexpr const utf8* kAutoPlayField     = "_bAutoPlay";     ///< 기반 `GameModeComponent` 의 깃발
+    constexpr const utf8* kProgressFileField = "_progressFile"; ///< 기반 `GameModeComponent` 의 씬 칸
 
     int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
 
@@ -46,6 +51,7 @@ namespace
   <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
   <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" boss="true"/>
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
+  <Area id="depths" stepsMin="4" stepsMax="4"><Group enemies="bramble" weight="1"/></Area>
 </JRPGCatalog>)";
 
     constexpr const utf8* kJRPGSceneXML = R"(<JRPGGameModeComponent _area="trail" _startPosition="0,0" _goalPosition="8,0" _stepLength="1" _startGold="5" _hurtSound="JRPGHurt" _encounterSound="JRPGEncounter" _healSound="JRPGHeal" _levelUpSound="JRPGLevelUp" _equipSound="JRPGEquip" _learnedSound="JRPGLearned" _classChangeSound="JRPGClassChange" _restSound="JRPGRest" _wonSound="JRPGWon" _lostSound="JRPGLost">
@@ -159,7 +165,8 @@ namespace
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<JRPGGameModeComponent>();
             StringBuilder<constant::buffer::kMax4096> sceneText;
-            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
+            // 진행을 남기는 판이라 진행 파일 이름 없이는 열리지 않는다 — 씬 글마다 적지 않고 여기서 한 번 넣는다.
+            sceneText.appendFormat( "<JRPGGameModeComponent _elementChart=\"%#\" _progressFile=\"jrpg_test.story\" %#", test::ScopedScratchDomain::makeID( "types.elementchart.xml" ).str(),
                                     pSceneXML + string_view( "<JRPGGameModeComponent " ).size() );
             return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *JRPGGameModeComponent::StaticType(), sceneText.view() ).isRead();
         }
@@ -188,6 +195,33 @@ namespace
         void setCombo( const utf8* pComboID ) const
         {
             test::ReflectedFieldRead::edit<CatalogKey<JRPGComboDef>>( *_pGameMode, "_combo" ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
+        }
+
+        /**
+         * @brief 씬 데이터가 적는 장소 둘과 목표를 코드로 정합니다(`initialize` 뒤, 판을 열기 전에).
+         * @details 마을(x 0..10, 조우 없음, 문 (6, 0))에서 열고, 굴(x 100..110, 지역 `depths` — 네 걸음마다 조우)의 (108, 0) 에 보스가 있다. @p townGate 로 마을의 문을 옮겨 깨진 데이터를 만든다.
+         */
+        void setPlaces( const float2& townGate = float2{ 6.0f, 0.0f } ) const
+        {
+            JRPGPlaceDef town;
+            town._id      = hashed_string( "town" );
+            town._name    = "Town";
+            town._min     = float2{ 0.0f, -1.0f };
+            town._max     = float2{ 10.0f, 1.0f };
+            town._arrival = float2{ 0.0f, 0.0f };
+            town._gate    = townGate;
+            JRPGPlaceDef cave;
+            cave._id      = hashed_string( "cave" );
+            cave._name    = "Cave";
+            cave._area    = CatalogKey<JRPGAreaDef>( hashed_string( "depths" ) );
+            cave._min     = float2{ 100.0f, -1.0f };
+            cave._max     = float2{ 110.0f, 1.0f };
+            cave._arrival = float2{ 100.0f, 0.0f };
+            cave._gate    = float2{ 100.0f, 0.5f };
+            vector<JRPGPlaceDef>& listPlace = test::ReflectedFieldRead::edit<vector<JRPGPlaceDef>>( *_pGameMode, kPlaceListField );
+            listPlace.push_back( town );
+            listPlace.push_back( cave );
+            test::ReflectedFieldRead::edit<float2>( *_pGameMode, kGoalPositionField ) = float2{ 108.0f, 0.0f };
         }
     };
 } // namespace
@@ -260,6 +294,20 @@ SW_TEST_CASE( JRPGGameModeTest, EnemyWithElementOutsideTheChartDoesNotOpen )
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
 </JRPGCatalog>)",
                                                             "JRPGGameModeTest" ) );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 결함: 진행 파일 이름(`_progressFile`)을 빠뜨린 판이 오류 로그만 남기고 열려 저장 없이 돌았다. 판을 열지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, TrailWithoutAProgressFileDoesNotOpen )
+{
+    SW_EXPECT_LOG( "PlayerStatsSubsystem.ProgressFileInvalid" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    test::ReflectedFieldRead::write( *fixture._pGameMode, kProgressFileField, string{} );
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture._manager.beginPlay();
     SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
@@ -670,6 +718,123 @@ SW_TEST_CASE( JRPGGameModeTest, FieldCommandFollowsTheHeroAndPartyChatPlaysOnce 
     SW_REQUIRE_TRUE( fixture._pGameMode->submitPartyChat() );
     SW_EXPECT_TRUE( fixture._pGameMode->getMessage() == "together" );
     SW_EXPECT_FALSE( fixture._pGameMode->submitPartyChat() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 세계 지도: 마을은 조우가 없고, 지도는 문 앞에서만 열리며, 고른 장소의 도착 자리로 간다 — 닫힌 지도 · 모르는 장소 · 지금 있는 장소는 거절한다. 굴에서는 걸은 거리로 조우하고 끝의 보스를 이기면 승리다 */
+SW_TEST_CASE( JRPGGameModeTest, WorldMapTravelsBetweenPlacesAndTheCaveMeetsByDistance )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces();
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitWorldMap() );                        // 문(6, 0) 밖이다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "cave" ) ) ); // 지도가 닫혀 있다
+    fixture.walkEast( 12 );                                                         // 6 m — 판의 지역(trail)이면 넷째 걸음에 조우했다
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 6.0f, fixture._pGameMode->getPlayerX() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() );
+    SW_EXPECT_EQUAL( JRPGGamePhase::WorldMap, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 2 ); // 지도가 열린 동안은 걷지 않는다
+    SW_EXPECT_EQUAL( 6.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "town" ) ) );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTravel( hashed_string( "nope" ) ) );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() ); // 고르지 않고 닫는다
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getPlaceIndex() );
+
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitWorldMap() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitTravel( hashed_string( "cave" ) ) );
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 100.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTravelCountField ) );
+
+    fixture.walkEast( 6 ); // 3 m — 조우 거리(네 걸음) 안쪽
+    SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 2 );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 104.0f, fixture._pGameMode->getPlayerX() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getEnemiesAlive() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
+    fixture.walkEast( 6 ); // 107 m — 다음 조우(108 m)보다 먼저 목표(108, 0)의 반지름에 든다
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    SW_EXPECT_FALSE( fixture._pGameMode->submitFlee() ); // 보스전
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_REQUIRE_TRUE( fixture.attackWithAll() );
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 28, fixture._pGameMode->getGold() ); // 시작 5 + 굴의 적 3 + 보스 20
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 굴에서 저장한 상태를 마을에서 연 새 디렉터에 복원하면 장소 · 자리 · 조우 거리가 이어진다 */
+SW_TEST_CASE( JRPGGameModeTest, PlaceAndEncounterDistanceSurviveARoundTrip )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             source;
+    SW_REQUIRE_TRUE( source.initialize( domain ) );
+    source.setPlaces();
+    game::ScopedGameScope scopedScope( source._scope );
+    source.beginPlay();
+    source.walkEast( 12 );
+    SW_REQUIRE_TRUE( source._pGameMode->submitWorldMap() );
+    SW_REQUIRE_TRUE( source._pGameMode->submitTravel( hashed_string( "cave" ) ) );
+    source.walkEast( 6 ); // 103 m — 조우까지 한 걸음
+    Archive state;
+    source._pGameMode->writeState( state );
+
+    JRPGGameModeFixture restored;
+    SW_REQUIRE_TRUE( restored.initialize( domain ) );
+    restored.setPlaces();
+    restored.beginPlay();
+    SW_EXPECT_EQUAL( 0, restored._pGameMode->getPlaceIndex() );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
+    SW_REQUIRE_EQUAL( 1, restored._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 103.0f, restored._pGameMode->getPlayerX() );
+    restored.walkEast( 2 );
+    SW_EXPECT_EQUAL( JRPGGamePhase::Battle, restored._pGameMode->getPhase() );
+    SW_EXPECT_EQUAL( 104.0f, restored._pGameMode->getPlayerX() );
+    restored._manager.endPlay();
+    source._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 문이 걷는 네모 밖인 장소를 적은 판은 오류를 남기고 열리지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, PlaceWithAGateOutsideItsBoxDoesNotOpen )
+{
+    SW_EXPECT_LOG( "JRPG.PlaceInvalid" );
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces( float2{ 50.0f, 0.0f } );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture._manager.beginPlay();
+    SW_EXPECT_FALSE( fixture._pGameMode->isStarted() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 자동 플레이는 마을의 문으로 걸어 세계 지도에서 목표가 든 굴을 고르고 굴 끝의 보스를 이긴다 */
+SW_TEST_CASE( JRPGGameModeTest, AutoPlayTravelsToThePlaceOfTheGoalAndWins )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture             fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    fixture.setPlaces();
+    test::ReflectedFieldRead::write( *fixture._pGameMode, kAutoPlayField, true );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    for ( int32 frame = 0; frame < 200 && fixture._pGameMode->isMatchEnded() == false; ++frame )
+    {
+        fixture._manager.update( GameSeconds{ kJRPGFrame } );
+    }
+    SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getPlaceIndex() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *fixture._pGameMode, kTravelCountField ) );
     fixture._manager.endPlay();
 }
 

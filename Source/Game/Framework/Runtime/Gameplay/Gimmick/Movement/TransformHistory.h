@@ -29,7 +29,7 @@ namespace sw
     class TransformHistory
     {
     public:
-        static constexpr float32 kMinMove = 0.001f;
+        static constexpr float32 kMinMove = MathUtil::kCoarseEpsilon;
 
         void setCapacity( Duration capacity ) { _capacity = capacity; }
 

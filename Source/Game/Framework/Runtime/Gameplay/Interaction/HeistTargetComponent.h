@@ -79,7 +79,7 @@ namespace sw
         AlreadyHired   ENUMERATOR( DisplayName = "Already hired." ),
         RoleTaken      ENUMERATOR( DisplayName = "That role is already filled." ),
         ShareOverLimit ENUMERATOR( DisplayName = "The crew's shares would exceed the limit." ),
-        NotEnoughMoney ENUMERATOR( DisplayName = "Not enough money to hire." )
+        NotEnoughMoney ENUMERATOR( DisplayName = "Not enough money to hire." ),
     };
 
     /**

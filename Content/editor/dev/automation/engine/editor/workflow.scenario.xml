@@ -40,29 +40,24 @@
 	<EditorExpectObject name="Lamp" component="PointLightComponent"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
 	<!-- 4) 되돌리기(단축키) · 다시 실행(커맨드) -->
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Z"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="Lamp" count="0"/>
 	<EditorExpectObject name="GameObject" component="PointLightComponent"/>
-	<EditorWaitStable/>
 	<DevCommand line="editor edit.redo"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="Lamp" component="PointLightComponent"/>
 	<!-- 5) 저장 → 새 씬 → 다시 열기 -->
-	<EditorWaitStable/>
 	<DevCommand line="scene.saveAs {out}/workflow.scene.xml"/>
 	<WaitUntil watch="Editor.SceneDirty" equals="0" timeoutFrames="60"/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="Lamp" count="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="scene.open {out}/workflow.scene.xml"/>
 	<EditorWaitStable/>
 	<EditorExpectObject name="Lamp" component="PointLightComponent"/>
 	<Expect watch="Editor.SceneDirty" equals="0"/>
 	<!-- 6) 에디터 안 플레이 시작 · 정지 — 정지하면 편집 씬이 그대로다 -->
-	<EditorWaitStable/>
 	<DevCommand line="play"/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="150"/>
 	<EditorWaitStable/>

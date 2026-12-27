@@ -59,7 +59,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.ObjectPositionX" atLeast="4"/>
 	<Expect watch="Editor.ObjectPositionX" atMost="10"/>
-	<EditorWaitStable/>
 	<!-- 키 띠 가운데(프레임 50)에는 키가 없다 — 누르면 고른 키를 비우고 그 프레임으로 간다(키 고르기 · 끌기는 모델 테스트 KeySelectionTogglesAndKeeps · MoveSelectedKeysKeepsEveryKey) -->
 	<EditorClick mark="sequencer.keyStrip.0"/>
 	<EditorWaitStable/>

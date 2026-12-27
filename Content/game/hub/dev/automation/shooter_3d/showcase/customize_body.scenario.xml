@@ -16,7 +16,6 @@
 	<Expect watch="Appearance.SlotItem" target="Brute" key="Head" is="helmet_skeleton"/>
 	<Expect watch="Appearance.PartCount" target="Brute" key="Hood" equals="0"/>
 	<Expect watch="Appearance.Value" target="Brute" key="ShoulderWidth" near="0"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="customizebody_base.ppm"/>
 	<ExpectImage file="customizebody_base.ppm" golden="customizebody_base"/>
 
@@ -35,7 +34,6 @@
 	<WaitUntil watch="Appearance.SlotPartOffset" target="Brute" key="MainHand.x" differsFrom="axeBase" timeoutFrames="10"/>
 	<Store watch="Appearance.SocketOffset" target="Brute" key="Blade.x" as="bladeWide"/>
 	<Store watch="Appearance.SlotPartOffset" target="Brute" key="MainHand.x" as="axeWide"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="customizebody_wide.ppm"/>
 	<ExpectImage file="customizebody_wide.ppm" golden="customizebody_wide"/>
 	<ExpectImagesDiffer first="customizebody_base.ppm" second="customizebody_wide.ppm" region="0.6,0.25,0.82,0.75" minDiffering="0.005"/>
@@ -49,7 +47,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Appearance.SocketOffset" target="Brute" key="Blade.x" differsFrom="bladeWide" timeoutFrames="10"/>
 	<WaitUntil watch="Appearance.SlotPartOffset" target="Brute" key="MainHand.x" differsFrom="axeWide" timeoutFrames="10"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="customizebody_narrow.ppm"/>
 	<ExpectImage file="customizebody_narrow.ppm" golden="customizebody_narrow"/>
 	<ExpectImagesDiffer first="customizebody_wide.ppm" second="customizebody_narrow.ppm" region="0.6,0.25,0.82,0.75" minDiffering="0.005"/>
@@ -61,7 +58,6 @@
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<Expect watch="Appearance.Value" target="Brute" key="ShoulderWidth" near="-1"/>
 	<Expect watch="Appearance.Value" target="Brute" key="WaistWidth" near="-1"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="customizebody_blade.ppm"/>
 	<ExpectImage file="customizebody_blade.ppm" golden="customizebody_blade"/>
 	<ExpectImagesDiffer first="customizebody_narrow.ppm" second="customizebody_blade.ppm" region="0.6,0.25,0.82,0.75" minDiffering="0.001"/>
@@ -74,7 +70,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Brute" equals="1" timeoutFrames="120"/>
 	<WaitUntil watch="Appearance.SocketOffset" target="Brute" key="Blade.x" sameAs="bladeBase" tolerance="0.0001" timeoutFrames="10"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="customizebody_reset.ppm"/>
 	<ExpectImagesDiffer first="customizebody_base.ppm" second="customizebody_reset.ppm" minDiffering="0" maxDiffering="0.002"/>
 	<Pass/>

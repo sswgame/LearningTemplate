@@ -21,8 +21,8 @@ from common.key_tables import AppExitCode, CrashReportManifestKey, CrashReportsS
 from common.project_constants import ENV_SW_USER_DATA_ROOT
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from network_sessions.process_session import (ChildProcess, CtestItem, DEFAULT_PRESET, MultiProcessSession, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER, SESSION_EVENT_SECONDS,
-                                              SESSION_SCENARIO_SECONDS, finish_session, pair_problems, report)
+from network_sessions.process_session import (ChildProcess, CtestItem, DEFAULT_PRESET, Launch, MultiProcessSession, NET_LISTENING_ID, PAIR_SCENARIO_FOLDER,
+                                              SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, finish_session, pair_problems, report)
 
 
 # ------------------------------------------------------------------------------
@@ -36,7 +36,9 @@ _HASH_LOG_ID = "DestructionNetSession.HashLine"
 _DESTRUCTION_SCENE = "dev/game/maps/simulation/destruction_net.scene.xml"
 _CLIENT_DAMAGED_LOG_ID = "SceneInspect.ObjectDamaged"   # 클라이언트 시나리오가 자기 벽만 때렸다
 _SERVER_DAMAGE_LINE = "object.damage BrickWall 1.5 1.5 0 200 0.6"   # 클라이언트가 때린 자리(시나리오)와 다른 자리라야 같은 사건 수의 해시가 갈린다
-_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 시뮬레이션 60 초)
+# 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 시뮬레이션 60 초). 클라이언트를 시나리오로 띄운 짝(페어드 애니메이션)에서는 시나리오가 끝나지 않을 때 서버가 스스로 끝나는 마감이다
+# (세션 하나가 1.7 초라 시나리오가 기다리는 넷은 10 초 안이다).
+_SERVER_TICKS = 1800
 
 
 @dataclass
@@ -143,13 +145,14 @@ def _report_destruction(result: CompareResult, logs: list[Path]) -> int:
 
 
 def _run_compared_pair(command: str, preset: str, session_name: str, item: CtestItem, scene: str,
-                       compare: Callable[[str, str], CompareResult], report_result: Callable[[CompareResult, list[Path]], int]) -> int:
-    """서버 · 클라이언트 짝을 @p scene 으로 띄워 두 로그를 @p compare 로 맞대고 @p report_result 로 맺는다(파괴 · 페어드 애니메이션의 `run`)."""
+                       compare: Callable[[str, str], CompareResult], report_result: Callable[[CompareResult, list[Path]], int], client_scenario: str = "") -> int:
+    """서버 · 클라이언트 짝을 @p scene 으로 띄워 두 로그를 @p compare 로 맞대고 @p report_result 로 맺는다(파괴 · 페어드 애니메이션의 `run`).
+    @p client_scenario 를 주면 클라이언트는 그 시나리오로 뜬다(`run_server_client_pair`)."""
     with MultiProcessSession(command, preset, session_name, budget_seconds=item.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        pair = group.run_server_client_pair(*list_exe, scene, _SERVER_TICKS)
+        pair = group.run_server_client_pair(*list_exe, scene, _SERVER_TICKS, client_scenario)
     if pair is None:
         return int(ExitCode.FAILURE)
     server, client = pair
@@ -221,7 +224,8 @@ class DestructionSessionCommand(Command):
 # ------------------------------------------------------------------------------
 # 페어드 애니메이션 복제의 실제 세션 확인(`PairedAnimationSessionCommand`)
 # ------------------------------------------------------------------------------
-_PAIRED_ANIMATION_ITEM = CtestItem(("paired-animation-session", "run"), 480)
+_PAIRED_ANIMATION_CLIENT_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/paired_animation_client.scenario.xml"
+_PAIRED_ANIMATION_ITEM = CtestItem(("paired-animation-session", "run"), 480, (_PAIRED_ANIMATION_CLIENT_SCENARIO,))
 
 _LOG_ID_PREFIX = "PairedAnimationReplication."
 _PAIRED_ANIMATION_SCENE = "dev/common/maps/motion/paired_anim_net.scene.xml"
@@ -279,6 +283,7 @@ class PairedAnimationSessionCommand(Command):
       py -3 -m Scripts paired-animation-session compare <서버 로그> <클라이언트 로그>   # 다른 기계에서 띄운 두 로그를 맞댄다
 
     씬(`dev/common/maps/motion/paired_anim_net.scene.xml`)의 서버는 기사 둘의 세션을 끝날 때마다 다시 시작한다. 클라이언트는 서버가 도는 도중에 붙으므로 첫 세션은 늦은 참가로 받는다.
+    클라이언트는 시나리오(`net_pair/paired_animation_client`)로 뜬다 — 복원한 세션 수와 거절 0 을 클라이언트 안에서 단언하고 끝나면, 실행기가 서버를 닫고 두 로그를 맞댄다.
     사건 줄은 id 가 사건 이름이고 본문이 JSON(`session` · `anchor` · `distance`)이다(`NetPairedAnimationMessage::formatEventLine`).
     틀린 것: (1) 클라이언트가 이어 받은 (세션, 앵커 시각) 을 서버가 보낸 적이 없음, (2) 처음 받은 세션 뒤로 서버가 시작한 세션이 빠짐, (3) 다음 세션을 받았는데 앞 세션의 끝을 받지 못함,
     (4) 클라이언트가 서버보다 둘 이상 앞에서 멈춤, (5) 이어 받은 세션이 `_MIN_RESTORED` 보다 적음,
@@ -298,7 +303,8 @@ class PairedAnimationSessionCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         if args.mode == "compare":
             return _report_paired_animation(compare_paired_animation_logs(read_log(args.server_log), read_log(args.client_log)), [args.server_log, args.client_log])
-        return _run_compared_pair(self.name, args.preset, "PairedAnimationNetPair", _PAIRED_ANIMATION_ITEM, _PAIRED_ANIMATION_SCENE, compare_paired_animation_logs, _report_paired_animation)
+        return _run_compared_pair(self.name, args.preset, "PairedAnimationNetPair", _PAIRED_ANIMATION_ITEM, _PAIRED_ANIMATION_SCENE, compare_paired_animation_logs, _report_paired_animation,
+                                  _PAIRED_ANIMATION_CLIENT_SCENARIO)
 
 
 # ------------------------------------------------------------------------------
@@ -317,8 +323,8 @@ def _run_hide_seek(preset: str) -> int:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"gv_firstScene": "dev/game/maps/gameplay/hide_seek.scene.xml"}
-        host = group.start_scenario("host", list_exe[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "gv_netListenPort": port})
-        client = group.start_scenario("client", list_exe[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"})
+        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], _HIDE_SEEK_HOST_SCENARIO, {**common, "gv_netListenPort": port}),
+                                            group.make_scenario_launch("client", list_exe[0], _HIDE_SEEK_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(SESSION_SCENARIO_SECONDS)
     problems = []
@@ -396,11 +402,11 @@ def _run_hub_match(game: str, preset: str) -> int:
         port = free_port(socket.SOCK_DGRAM)
         manual_roles = _MANUAL_ROLES_OF.get(game, ())
 
-        def start(role: str, scenario: str, link: dict[str, object]) -> ChildProcess:
-            return group.start_scenario(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
+        def make_launch(role: str, scenario: str, link: dict[str, object]) -> Launch:
+            return group.make_scenario_launch(role, list_exe[0], scenario, {"gv_firstMinigame": game, "gv_hubAutoPlay": int(role not in manual_roles), **link})
 
-        host = start("host", host_scenario, {"gv_netListenPort": port})
-        client = start("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"})
+        host, client = group.start_together(make_launch("host", host_scenario, {"gv_netListenPort": port}),
+                                            make_launch("client", client_scenario, {"gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_HUB_MATCH_TIMEOUT_SECONDS)
     problems = []
@@ -448,8 +454,8 @@ def _run_lockstep(preset: str) -> int:
             return int(ExitCode.USAGE_ERROR)
         port = free_port(socket.SOCK_DGRAM)
         common = {"gv_firstMinigame": "starskirmish", "gv_hubAutoPlay": 1}
-        host = group.start_scenario("host", list_exe[0], _LOCKSTEP_HOST_SCENARIO, {**common, "gv_netListenPort": port})
-        client = group.start_scenario("client", list_exe[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"})
+        host, client = group.start_together(group.make_scenario_launch("host", list_exe[0], _LOCKSTEP_HOST_SCENARIO, {**common, "gv_netListenPort": port}),
+                                            group.make_scenario_launch("client", list_exe[0], _LOCKSTEP_CLIENT_SCENARIO, {**common, "gv_netConnectAddress": f"127.0.0.1:{port}"}))
         for process in (client, host):
             process.wait(_LOCKSTEP_TIMEOUT_SECONDS)
     problems = []

@@ -141,7 +141,7 @@ namespace sw
         AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
         AutomationHangPayload::assign( _arrFailureKindName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
-        _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]()
+        _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]
         { run(); } );
     }
 

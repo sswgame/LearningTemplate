@@ -24,7 +24,7 @@ namespace sw
     {
         Body = 0,
         Head,
-        Limb
+        Limb,
     };
 
     /** @brief 입은 방어구 슬롯 하나입니다. */

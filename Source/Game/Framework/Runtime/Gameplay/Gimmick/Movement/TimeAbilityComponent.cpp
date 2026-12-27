@@ -23,7 +23,7 @@ namespace sw
     {
         Idle = 0,
         Frozen,
-        Rewinding
+        Rewinding,
     };
 
     /**

@@ -24,7 +24,7 @@ namespace sw
         Idle = 0,
         Compiling,
         Success,
-        Failed
+        Failed,
     };
 
     /**

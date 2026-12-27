@@ -89,7 +89,7 @@ namespace sw
     private:
         SharedAssetBinding<ReputationCatalog> _catalog; ///< 연 카탈로그와 평판이 가리키는 판. 카탈로그 없이 열었으면 비었다
         PROPERTY( CustomState )
-        optional<ReputationState> _reputation; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `valueMade` 로 싣는다
+        optional<ReputationState> _reputation; ///< 열린 뒤에만 있다(`initialize` · `onBeginPlay`). 상태는 `serializeState` 가 `DeferredStateRestore::serializeSlot` 으로 싣는다
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
         PROPERTY( Tooltip = "Open without a reputation catalog at begin play - only for scenes without a kit director (the hub); a director opens it with its own catalog" )

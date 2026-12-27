@@ -570,8 +570,9 @@ namespace sw
 
     void SurvivorsRun::settleRun( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules )
     {
-        const float32 bonus = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( SurvivorsStat::kGoldBonus ) );
-        _gold += static_cast<int32>( static_cast<float32>( _killCount / rules._killsPerGold ) * bonus );
+        const float32 bonus    = 1.0f + rules._heatGoldBonus * static_cast<float32>( getHeat( catalog ) ) + _stats.getValue( hashed_string( SurvivorsStat::kGoldBonus ) );
+        const int32   baseGold = _killCount / rules._killsPerGold; // 처치 수는 온 금화로 먼저 바꾼다(나머지는 버린다)
+        _gold += static_cast<int32>( static_cast<float32>( baseGold ) * bonus );
         if ( _keepsakeID.empty() == false )
             (void)_bondBuild.take( catalog, _keepsakeID ); // 최대 랭크면 그대로다
     }

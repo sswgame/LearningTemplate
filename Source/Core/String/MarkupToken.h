@@ -16,10 +16,10 @@ namespace sw
     /** @brief 표기 토큰 종류입니다. */
     enum class MarkupTokenKind : uint8
     {
-        Text,          ///< 표기가 아닌 글(형태가 아닌 `[` 포함)
-        OpenTag,       ///< `[이름]` · `[이름=값]`
-        CloseTag,      ///< `[/이름]`
-        EscapedBracket ///< `[[` — 글자 `[` 하나
+        Text,           ///< 표기가 아닌 글(형태가 아닌 `[` 포함)
+        OpenTag,        ///< `[이름]` · `[이름=값]`
+        CloseTag,       ///< `[/이름]`
+        EscapedBracket, ///< `[[` — 글자 `[` 하나
     };
 
     /**

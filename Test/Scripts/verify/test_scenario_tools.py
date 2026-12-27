@@ -43,15 +43,15 @@ from verify import golden_review as inspect_module  # noqa: E402
 from verify.golden_review import (REPLAY_SCRIPT, REQUEST_VARIABLE, Region, RenderDocInspectCommand, find_expect_image, find_latest_capture, find_replay_program,
                                   format_report, make_regen_command, make_row, read_golden_source, read_ppm, record_mismatched_goldens, reduce_box, resolve_golden,
                                   run_replay, to_golden_path, write_png)  # noqa: E402
-from verify.history_store import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
-from verify.scenario_determinism import SequenceResult, find_determinism_problems, make_sequence_command, make_stage_runs  # noqa: E402
-from verify.scenario_reports import (bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, describe_stage_skip,
+from verify.verify_record import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
+from verify.scenario_bisect import SequenceResult, find_determinism_problems, make_sequence_command, make_stage_runs  # noqa: E402
+from verify.scenario_bisect import (bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, describe_stage_skip,
                                      find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order,
                                      read_chain_failures, retry_failed_stages, select_failed_stages, stage_failed_in_reports, summarize_golden_margins)  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
-# `scenario_reports.py` 회귀 검사 — 이분 탐색 · 보고 판정 · 골든 여유, 진 단계 다시 돌기(--rerun-failed)가 고르는 백엔드 보고 폴더.
+# `scenario_bisect.py` 회귀 검사 — 이분 탐색 · 보고 판정 · 골든 여유, 진 단계 다시 돌기(--rerun-failed)가 고르는 백엔드 보고 폴더.
 # ------------------------------------------------------------------------------
 def _write_chain(folder: Path, stages_by_backend: dict[str, list[tuple[str, str | None]]], mtime: float, results: dict[str, str] | None = None) -> None:
     """per-backend 폴더 하나: 부모 보고(`parent.json`)와 백엔드마다 단계 보고(결과가 None 인 단계는 보고를 쓰지 않는다 — 죽은 자식)."""
@@ -124,7 +124,7 @@ class RetryFailedStagesTest(unittest.TestCase):
                 list_run.append(len(stage_paths))
                 return False   # 늘 통과
 
-            with mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: path):
+            with mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: path):
                 self.assertEqual(retry_failed_stages(['x', 'y'], [('vk', 'y')], run, change), want_code)
             self.assertEqual(len(list_run), want_runs, (change, list_run))
 
@@ -136,7 +136,7 @@ class RetryFailedStagesTest(unittest.TestCase):
             list_run.append(len(stage_paths))
             return 'c' in stage_paths[:-1]   # 혼자는 통과, 앞에 c 가 있으면 진다
 
-        with mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: path):
+        with mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: path):
             self.assertEqual(retry_failed_stages(['a', 'b', 'c', 'y'], [('vk', 'y')], run, None), 1)
         self.assertEqual(list_run.count(4), 1, list_run)
 
@@ -145,7 +145,7 @@ class SelectDeterminismStagesTest(unittest.TestCase):
     def test_split_chain_uses_backend_log_order_or_target_alone(self) -> None:
         """나눠 주는 체인은 ctest 목록의 이웃을 앞 단계로 쓰지 않는다. 백엔드 로그에 있으면 그 순서, 없으면 대상 하나만."""
         from verify.changed_tests import DETERMINISM_BACKEND, CtestItem, select_determinism_stages
-        with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_reports.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
+        with tempfile.TemporaryDirectory() as temp, mock.patch('verify.scenario_bisect.read_scenario_name', side_effect=lambda path: 'g.' + path.split('.')[0]):
             build_dir = Path(temp)
             plain = CtestItem('Scenario.c', ('App.exe', '-scenario=a.scenario.xml,new.scenario.xml,b.scenario.xml'), '')
             assert select_determinism_stages(plain, 'new.scenario.xml', 'g.new', build_dir) == (['a.scenario.xml', 'new.scenario.xml', 'b.scenario.xml'], 1, '')
@@ -249,7 +249,7 @@ class ScenarioRunsTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# scenario_determinism 회귀 검사 — 돌릴 차례, 바이트 비교, 진 실행 · 사진 없는 시나리오를 통과로 치지 않는 것.
+# scenario_bisect 회귀 검사 — 돌릴 차례, 바이트 비교, 진 실행 · 사진 없는 시나리오를 통과로 치지 않는 것.
 # ------------------------------------------------------------------------------
 class FakeApp:
     """단계마다 산출물 폴더 하나를 만드는 가짜 앱 — `contents` 가 그 단계에서 찍는 사진의 내용을 정한다. `skip_reason` 이 있으면 대상 단계가 모두 건너뛴다(`<SkipUnless>`)."""

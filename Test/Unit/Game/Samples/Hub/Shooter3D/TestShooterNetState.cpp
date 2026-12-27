@@ -60,15 +60,27 @@ SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
     sent._yaw         = -2.5f;
     sent._weaponIndex = 2;
     sent._bAlive      = SW_FALSE;
+    // 쏜 적 없는 플레이어의 발사 뒤 시간(10 초)은 복제 범위의 상한(1 초)으로 잘려 실린다 — 받는 쪽은 사격 동작(0.2 초) · 반동(0.12 초)이 끝난 뒤로만 읽는다.
+    sent._timeSinceShot = 10.0f;
     BitWriter writer;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( sent, writer ) );
     BitReader           reader( writer.getBytes().data(), static_cast<int32>( writer.getBytes().size() ) );
     ShooterPawnNetState received;
+    received._timeSinceShot = 0.0f;
     SW_REQUIRE_TRUE( ReplicatedLayout::readFull( reader, received, nullptr ) == LayoutReadResult::Ok );
     SW_EXPECT_TRUE( ( received._position - sent._position ).getLength() <= 0.01f );
     SW_EXPECT_TRUE( MathUtil::abs( received._yaw - sent._yaw ) <= 0.001f );
     SW_EXPECT_EQUAL( sent._weaponIndex, received._weaponIndex );
     SW_EXPECT_EQUAL( sent._bAlive, received._bAlive );
+    SW_EXPECT_NEAR( 1.0f, received._timeSinceShot, 0.005f );
+
+    // 막 쏜 몸: 반동이 돌아오는 시간 안의 값이 5 ms 간격으로 돌아온다.
+    sent._timeSinceShot = 0.033f;
+    BitWriter shotWriter;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( sent, shotWriter ) );
+    BitReader shotReader( shotWriter.getBytes().data(), static_cast<int32>( shotWriter.getBytes().size() ) );
+    SW_REQUIRE_TRUE( ReplicatedLayout::readFull( shotReader, received, nullptr ) == LayoutReadResult::Ok );
+    SW_EXPECT_NEAR( sent._timeSinceShot, received._timeSinceShot, 0.005f );
 
     sent._weaponIndex = 3;
     BitWriter badWriter;

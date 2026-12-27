@@ -39,7 +39,7 @@ namespace sw
         enum class Kind : uint8
         {
             Spawned = 0,
-            Expired ///< 아무도 줍지 않아 사라졌다(주운 것은 줍는 쪽이 안다)
+            Expired, ///< 아무도 줍지 않아 사라졌다(주운 것은 줍는 쪽이 안다)
         };
         float3        _position{}; ///< 놓인 자리
         hashed_string _itemID{};

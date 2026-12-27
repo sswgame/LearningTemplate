@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw
@@ -122,13 +123,13 @@ namespace sw
         {
             for ( const RenderGraphPassDesc& pass : listPass )
             {
-                if ( pass._type == RenderPassKind::Shadow || pass._type == RenderPassKind::DepthPrepass )
+                if ( RenderPassKindInfo::find( pass._type ).shouldDrawStrandHairDepth() )
                     ensureDepthPSO( psoManager, pass );
             }
         }
-        RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOpaque );
+        RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( "ForwardOpaque" );
         if ( opaquePSO == nullptr )
-            opaquePSO = psoManager.getEnginePSO( RenderPassKind::ForwardOnlyOpaque );
+            opaquePSO = psoManager.getEnginePSO( "ForwardOnlyOpaque" );
         if ( bHasHair == false || opaquePSO == nullptr )
         {
             _psoSource   = RHIPipelineStateHandle{ 0 };

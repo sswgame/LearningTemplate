@@ -1,6 +1,10 @@
 <TranslationTable culture="ko">
 	<entries>
 		<entry key="-1s" text="-1초" sourceHash="de541617ddf8b888" />
+		<entry key="ActionPlatformer.ChoiceCursed" text="{name} ({rooms}개 방 동안 저주)" />
+		<entry key="ActionPlatformer.ChoicePrice" text="{name} (금화 {price})" />
+		<entry key="ActionPlatformer.ChoiceSlot" text="{slot}. {choice}" />
+		<entry key="ActionPlatformer.FoodCount" text="{name} x{count}" />
 		<entry key="Already used by" text="이미 사용 중:" sourceHash="cbdae832bc5ce48d" />
 		<entry key="Amount" text="양" sourceHash="ba98a7152d80b949" />
 		<entry key="Apply" text="적용" sourceHash="b8f855b49234b81b" />

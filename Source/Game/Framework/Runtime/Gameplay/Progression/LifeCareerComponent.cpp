@@ -152,7 +152,7 @@ namespace sw
         _performance = MathUtil::min( kFullPerformance, _performance + MathUtil::roundToInt<int32>( static_cast<float32>( _shiftPerformance ) * MathUtil::clamp( mood, 0.0f, 1.0f ) ) );
         if ( _performance < kFullPerformance || _careerLevel + 1 >= levelCount )
             return pay;
-        const LifeCareerLevelDef& next       = pCareer->_listLevel[static_cast<size_t>( _careerLevel + 1 )];
+        const LifeCareerLevelDef& next       = pCareer->_listLevel[static_cast<size_t>( _careerLevel ) + 1];
         const int32               skillLevel = pSkills != nullptr ? pSkills->getLevel( next._skill ) : 1;
         if ( skillLevel >= next._skillLevel )
         {

@@ -26,11 +26,13 @@ namespace sw
         /**
          * @brief 풀을 준비합니다.
          * @param blockSize 블록 하나의 크기. 블록 정렬의 배수로 올림합니다.
+         * @param memoryTag 청크와 청크 표를 세는 용도입니다. 청크는 여러 호출자의 블록이 함께 드는 저장소라, 청크를 늘린 호출의 스레드 태그로 세면 먼저 부른 쪽 용도에 잡힌다
+         *                  (`Memory::allocate( size, tag )` — 태그 스코프를 보지 않는다). 기본값이 없어 용도 없는 풀은 지을 수 없다.
          * @param blocksPerChunk 한 번에 OS 에서 할당받을 청크 안의 블록 수
          * @param alignment 블록 정렬(2 의 거듭제곱). `kMinAlignment` 보다 작으면 그 값이다. 청크 헤더와 기반 할당도 이 정렬로 맞춘다(`alignas( 32 )` 컴포넌트 · AVX 타입).
          * @details 늘 잠근다. 잠그지 않는 선택은 테스트만 썼고, 다툼 없는 스핀 잠금은 원자 연산 하나라 따로 둘 까닭이 없다.
          */
-        PoolAllocator( size_t blockSize, uint32 blocksPerChunk = 1024, size_t alignment = kMinAlignment );
+        PoolAllocator( size_t blockSize, MemoryTag memoryTag, uint32 blocksPerChunk = 1024, size_t alignment = kMinAlignment );
         /** @brief 소유한 청크를 모두 해제합니다. */
         ~PoolAllocator();
 
@@ -99,6 +101,7 @@ namespace sw
         uint32 _usedBlockCount    SW_GUARDED_BY( _spinLock );
         mutable SpinLock          _spinLock; ///< 비트 하나를 켜고 끄는 짧은 구간이라 스핀(청크 할당은 드물고 잠금이 그때 잠든다, 교착 검출 밖)
         const uint32              _blocksPerChunk;
+        const MemoryTag           _memoryTag; ///< 청크 · 청크 표의 용도(생성자 인자)
     };
 
     /**
@@ -108,8 +111,9 @@ namespace sw
     class TypedPoolAllocator
     {
     public:
-        explicit TypedPoolAllocator( uint32 blocksPerChunk = 1024 )
-            : _pool{ sizeof( T ), blocksPerChunk, alignof( T ) }
+        /** @param memoryTag 청크를 세는 용도입니다(`PoolAllocator` 생성자와 같다). */
+        explicit TypedPoolAllocator( MemoryTag memoryTag, uint32 blocksPerChunk = 1024 )
+            : _pool{ sizeof( T ), memoryTag, blocksPerChunk, alignof( T ) }
         {
         }
 

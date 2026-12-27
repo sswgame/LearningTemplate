@@ -27,7 +27,7 @@ namespace
         return frame;
     }
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 } // namespace
 
 /** @brief [GPUFrameClockTest] 표본은 끝 슬롯 - 시작 슬롯(ms)이고 순번은 1 부터다. */

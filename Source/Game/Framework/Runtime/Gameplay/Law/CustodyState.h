@@ -27,7 +27,7 @@ namespace sw
     {
         Free = 0,
         Arrested, ///< 붙잡혀 압송 중이다
-        Jailed    ///< 갇혀 형기를 치른다
+        Jailed,   ///< 갇혀 형기를 치른다
     };
 
     /** @brief 보석 · 석방 결과입니다. */
@@ -37,7 +37,7 @@ namespace sw
         Ok = 0,
         NotJailed,
         NoBail, ///< 기한 없이 가둔 상대는 보석이 없다
-        NotEnoughMoney
+        NotEnoughMoney,
     };
 
     /** @brief 갇힌 쪽 하나의 기록입니다. */

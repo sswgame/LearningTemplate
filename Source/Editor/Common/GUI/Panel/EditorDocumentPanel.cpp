@@ -172,9 +172,9 @@ namespace sw::editor
 
         // 저장 순서는 기반 클래스가 정한다. 성공했을 때만 dirty 가 지워진다.
         const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice(
-            choice, [this]()
-        { return saveDocumentAndClearDirty(); }, [this]()
-        { clearDocumentDirty(); }, [this]()
+            choice, [this]
+        { return saveDocumentAndClearDirty(); }, [this]
+        { clearDocumentDirty(); }, [this]
         { acceptFocusedDocument(); } );
         if ( bActionRun )
             return;

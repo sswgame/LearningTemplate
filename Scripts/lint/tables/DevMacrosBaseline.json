@@ -60,8 +60,8 @@
     "Source/Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.cpp": {"k-shipping": 1},
     "Source/Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.cpp": {"k-shipping": 1},
     "Source/Host/App/App.cpp": {"k-shipping": 1},
-    "Source/Host/ModuleManager/Host/HostLaunch.cpp": {"k-shipping": 1},
-    "Source/Host/ModuleManager/Host/HostLaunch.h": {"k-shipping": 1},
+    "Source/Host/GameHost/HostLaunch.cpp": {"k-shipping": 1},
+    "Source/Host/GameHost/HostLaunch.h": {"k-shipping": 1},
     "Source/Host/Server/ServerApp.cpp": {"k-shipping": 1}
   }
 }

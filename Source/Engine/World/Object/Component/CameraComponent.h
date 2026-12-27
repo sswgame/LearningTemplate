@@ -102,7 +102,7 @@ namespace sw
     {
         Render, ///< 렌더 뷰를 만드는 쪽(`RenderViewCollector`) — 시간 누적(TAA 기록)을 버린다
         Follow, ///< 이 카메라를 뷰 타깃으로 따라가는 카메라 매니저 — 자기 화면도 끊는다
-        Count
+        Count,
     };
 
     /**

@@ -78,6 +78,7 @@ namespace sw
         if ( pRenderThread == nullptr )
         {
             // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
+            const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
             pFrameRenderer->onShaderRecompiled( listShaderPath );
             if ( bKeepsPrevious == false )
                 pFrameRenderer->releaseMaterialPSOVariants();

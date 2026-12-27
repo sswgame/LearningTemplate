@@ -244,7 +244,7 @@ namespace sw
                 const utf8* const pName = pRuntimeType->_name.c_str();
                 ByteWriter{ buffer }.writeString( pName != nullptr ? string_view( pName, pRuntimeType->_name.size() ) : string_view{} );
 
-                return writeSizedBlock( buffer, [&]()
+                return writeSizedBlock( buffer, [&]
                 { return BinarySerializer::serialize( pObject, *pRuntimeType, buffer, {}, context ); } );
             }
 
@@ -581,7 +581,7 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
         }
 
@@ -589,7 +589,7 @@ namespace sw
         if ( pTextWriter != nullptr )
         {
             const string text = ( *pTextWriter )( pValuePointer );
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             {
                 listBuffer.insert( listBuffer.end(), text.begin(), text.end() );
                 return true;
@@ -599,7 +599,7 @@ namespace sw
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             {
                 StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
                 return true;

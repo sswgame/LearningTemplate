@@ -44,7 +44,7 @@ namespace sw
         FlaskUsed,       ///< `_amount` 는 남은 충전 수
         EnemyKilled,     ///< `_id` 는 적 종류, `_amount` 는 얻은 통화
         BossDefeated,    ///< `_id` 는 보스 플래그
-        Count
+        Count,
     };
 
     /** @brief 죽음과 휴식 알림 하나입니다. */

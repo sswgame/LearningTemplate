@@ -25,7 +25,7 @@ namespace sw
         Fresh = 0,          ///< 새 판이다. 여는 디렉터가 시작값(시작 돈, 첫 플래그)을 넣는다
         Restored,           ///< 보관하고 있던 세이브나 핫 리로드 바이트로 복원했다. 시작값은 넣지 않는다
         AlreadyInitialized, ///< 앞 디렉터가 이미 열었다. 설정은 무시하며, 새 판인지는 `isFreshGame` 으로 확인한다
-        Refused             ///< 설정이 선언된 범위 밖이라 열지 않았다(오류를 남겼다). 여는 디렉터는 시작을 멈춘다
+        Refused,            ///< 설정이 선언된 범위 밖이라 열지 않았다(오류를 남겼다). 여는 디렉터는 시작을 멈춘다
     };
 
     /**
@@ -117,7 +117,7 @@ namespace sw
         {
             binding.relink( [this, &component, &reopen]( const auto& catalog )
             {
-                this->rebind( component, [&reopen, &catalog]() // 제네릭 람다 안의 의존 호출은 `this->` 가 없으면 clang 이 this 를 쓰지 않는다고 본다
+                this->rebind( component, [&reopen, &catalog] // 제네릭 람다 안의 의존 호출은 `this->` 가 없으면 clang 이 this 를 쓰지 않는다고 본다
                 { reopen( catalog ); } );
             } );
         }

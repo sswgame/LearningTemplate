@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TransformHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -9,7 +11,7 @@ SW_TEST_FILE_BEGIN( TestTransformHistory )
 
 using namespace sw;
 
-constexpr float32 kTolerance = 1.0e-4f;
+constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
 SW_TEST_CASE( TransformHistoryTest, RewindsThePathAndSkipsStandingStill )
 {

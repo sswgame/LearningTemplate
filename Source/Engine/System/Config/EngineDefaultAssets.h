@@ -141,6 +141,8 @@ namespace sw
         DataPath _render2DSettings; ///< 2D 렌더 설정 — 정렬 레이어 · 투명 정렬 축(`Render2DSettingsSubsystem`, `Render2DSettings`)
         PROPERTY( Required )
         DataPath _blendPresets; ///< 블렌드 프리셋 표 — 파이프라인 · 머티리얼이 이름으로 고른다(`RenderBlendPresetTable`)
+        PROPERTY( Required )
+        DataPath _passKinds; ///< 패스 종류 표 — 파이프라인 XML 의 `_type` 이 고르는 종류마다 한 줄(`RenderPassKindTable`). 줄의 `_defaultShader` 는 아래 셰이더 칸의 이름이다
 
         // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )
