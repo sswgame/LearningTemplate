@@ -510,7 +510,7 @@ namespace sw
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                       hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData, vector<hashed_string>{} );
+                                                                       hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData );
         if ( _pGameFeatureScope->activateFeatures( _gamePack._data._listGameFeature ) == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameFeaturesNotActivated", "The game features (GameSettings gameFeatures) could not be activated (see the messages above) - the game does not start" );

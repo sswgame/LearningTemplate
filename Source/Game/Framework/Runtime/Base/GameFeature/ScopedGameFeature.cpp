@@ -16,24 +16,21 @@
 namespace sw
 {
     ScopedGameFeature::ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name,
-                                          CatalogRule catalogRule, vector<hashed_string> listDeclaredCatalog )
+                                          CatalogRule catalogRule )
         : _gameScope( gameScope )
         , _variables( variables )
         , _gamePack( packConfig )
         , _pInputMap( pInputMap )
         , _name{ name }
-        , _listDeclaredCatalog{ std::move( listDeclaredCatalog ) }
         , _listCleanup{}
         , _listFollow{}
         , _listHeldObject{}
-        , _listLoadedCatalog{}
         , _before{}
         , _activated{}
         , _catalogRule{ catalogRule }
         , _bActivated{ SW_FALSE }
         , _bDeactivated{ SW_FALSE }
     {
-        SW_ASSERT( catalogRule == CatalogRule::Declared || _listDeclaredCatalog.empty() ); // 팩 데이터 규칙은 목록을 보지 않는다 — 적은 목록이 소리 없이 버려지지 않게
         _before = captureState();
     }
 
@@ -143,18 +140,6 @@ namespace sw
         }
     }
 
-    const hashed_string* ScopedGameFeature::findUnloadedCatalog() const
-    {
-        if ( _catalogRule != CatalogRule::Declared )
-            return nullptr;
-        for ( const hashed_string& catalog : _listDeclaredCatalog )
-        {
-            if ( VectorUtil::contains( _listLoadedCatalog, catalog ) == false )
-                return &catalog;
-        }
-        return nullptr;
-    }
-
     void ScopedGameFeature::finishActivation()
     {
         _activated  = captureState();
@@ -176,7 +161,6 @@ namespace sw
             cleanup();
         }
         _listHeldObject.clear(); // 범위의 칸을 푼 뒤에 놓는다 — 찾는 쪽이 이제 없다
-        _listLoadedCatalog.clear();
         _bDeactivated = SW_TRUE;
         return reportLeaks( captureState() );
     }
@@ -250,15 +234,9 @@ namespace sw
 
     bool ScopedGameFeature::resolveCatalogPath( const utf8* pKind, string& outPath ) const
     {
-        const hashed_string kind{ pKind };
-        if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _listDeclaredCatalog, kind ) == false )
-        {
-            SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
-            return false;
-        }
-        // 팩 데이터 규칙(게임 범위)은 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
-        const string_view    owner = _catalogRule == CatalogRule::Declared ? _name.view() : string_view{};
-        const expected<void> path  = _gamePack.makeOwnedDataPath( owner, kind.view(), outPath );
+        // 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
+        const string_view    owner = _catalogRule == CatalogRule::OwnedData ? _name.view() : string_view{};
+        const expected<void> path  = _gamePack.makeOwnedDataPath( owner, hashed_string( pKind ).view(), outPath );
         if ( path.has_value() )
             return true;
         SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pKind, path.error() );

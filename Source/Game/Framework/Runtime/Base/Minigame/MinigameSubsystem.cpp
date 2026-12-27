@@ -1115,15 +1115,9 @@ namespace sw
     {
         InputSubsystem* const         pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
         unique_ptr<ScopedGameFeature> scope  = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
-                                                                               definition._name, ScopedGameFeature::CatalogRule::Declared, definition._listCatalog );
+                                                                               definition._name, ScopedGameFeature::CatalogRule::OwnedData );
         if ( scope->activateFeatures( definition._listFeature ) == false )
             return nullptr;
-        // 적은 카탈로그를 아무 기능도 읽지 않았으면 데이터와 기능이 어긋났다 — 적지 않은 것을 읽는 쪽은 `ScopedGameFeature::registerCatalog` 가 막았다.
-        if ( const hashed_string* const pUnloaded = scope->findUnloadedCatalog() )
-        {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.CatalogNotLoaded", "Minigame '%#': catalog '%#' is declared but no feature in features=\"...\" loaded it", definition._name.c_str(), pUnloaded->c_str() );
-            return nullptr;
-        }
         // 보기만 하는 피어의 플레이어는 들지 않았다 — 조작과 화면은 그대로다.
         const bool bPlayer      = role == ActivationRole::Player;
         const bool bPlayerReady = bPlayer == false || ( pushInputLayers( *scope, definition ) && openLocalUsers( *scope, definition ) );

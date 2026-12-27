@@ -65,7 +65,7 @@ namespace
     };
 
     constexpr string_view kValidXML = R"(<Minigame name="arcade" map="testproject/minigame/arcade.scene.xml" entry="SceneSwitch" features="TestFeature"
-        inputContexts="arcade,menu" ui="testproject/minigame/hud.ui.xml" uiTheme="pixel" catalogs="abilities"/>)";
+        inputContexts="arcade,menu" ui="testproject/minigame/hud.ui.xml" uiTheme="pixel"/>)";
 
     /** @brief 정의 줄 @p linesXML 을 목록 파일(`<Minigames>`)의 글로 감쌉니다. */
     string makeCatalogText( string_view linesXML )
@@ -100,7 +100,6 @@ SW_TEST_CASE( MinigameTest, ReadsDefinition )
     SW_EXPECT_TRUE( definition._listInputContext[1] == hashed_string( "menu" ) );
     SW_REQUIRE_TRUE( definition._listUI.size() == 1 );
     SW_EXPECT_TRUE( definition._uiTheme == hashed_string( "pixel" ) );
-    SW_REQUIRE_TRUE( definition._listCatalog.size() == 1 );
 }
 
 /**

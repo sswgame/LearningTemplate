@@ -6,8 +6,9 @@
  *          기능의 켜기 함수는 게임 범위가 아니라 이 범위만 받는다 — 거는 길이 모두 되돌릴 일을 함께 적어, 끄기를 빠뜨린 등록을 쓸 수 없다.
  *          언리얼 Game Features(`UGameFeatureAction::OnGameFeatureActivating` · `OnGameFeatureDeactivating`)와 같은 자리다(액션마다 끄기를 손으로 적지 않는 점만 다르다).
  *          서비스는 게임 범위(`game::findSubsystem<T>()`)에 그대로 걸린다 — 찾는 쪽은 기능 묶음을 몰라도 된다.
- *          카탈로그 선언: 미니게임 범위는 정의의 `catalogs` 에 적힌 종류만 읽는다(`CatalogRule::Declared`). 게임 범위는 gamesettings 데이터 항목에 경로가 있는 종류면
- *          선언된 것으로 본다(`CatalogRule::PackData` — 게임 인스턴스의 필수 데이터와 같은 규칙, 따로 적을 목록이 없다).
+ *          카탈로그 선언: 기능이 읽는 종류는 켜기 함수(`registerCatalog`) 한 곳에만 적고, 팩 매니페스트에 그 종류의 줄이 있으면 선언된 것이다. 미니게임 범위는 제 이름이 소유인 줄을
+ *          먼저 본다(`CatalogRule::OwnedData`), 게임 범위는 팩 공용 줄만 본다(`CatalogRule::PackData` — 게임 인스턴스의 필수 데이터와 같은 규칙).
+ *          미니게임 정의에 종류 목록을 한 벌 더 적지 않는다 — 언리얼도 데이터 원천은 Game Feature 의 액션이 적고 Experience 정의가 되적지 않는다.
  *          해제 검사: 범위 밖으로 건 것(기능이 게임 범위 · 입력 맵 · 전역 변수를 직접 만진 것)은 되돌릴 일이 없으므로, 켜기 전 · 켠 뒤 · 끈 뒤의 사본을 견줘
  *          켜기가 바꾸고 끈 뒤에도 남은 칸 · 입력 레이어 · 전역 값을 오류로 알린다(시나리오 · 테스트의 로그 판정이 잡는다). 플레이 중 게임 · 시나리오가 바꾼 것은 기능의
  *          등록이 아니므로 보지 않는다. 언리얼은 기능을 내린 뒤 남은 것을 보지 않는다 — 형식이 막지 못하는 틈(직접 등록)을 여기서 잡는다.
@@ -46,12 +47,12 @@ namespace sw
     class SW_GAME_API ScopedGameFeature
     {
     public:
-        /** @brief 기능이 읽는 카탈로그(`registerCatalog`)를 선언된 것으로 보는 규칙입니다. */
+        /** @brief 기능이 읽는 카탈로그(`registerCatalog`)의 파일을 팩 매니페스트의 어느 줄에서 찾는지입니다. */
         ENUM()
         enum class CatalogRule : uint8
         {
-            Declared, ///< 만들 때 넘긴 목록에 있는 종류만(미니게임 정의의 `catalogs`) — 켜기 끝에 적은 것을 모두 읽었는지도 본다(`findUnloadedCatalog`)
-            PackData, ///< 팩 데이터 경로가 있는 종류면 모두(게임 범위 — gamesettings 데이터 항목, `GamePack::makeRequiredDataPath`)
+            OwnedData, ///< 범위 이름이 소유(`owner`)인 줄을 먼저, 없으면 팩 공용 줄(미니게임 범위 — `GamePack::makeOwnedDataPath`)
+            PackData,  ///< 팩 공용 줄만(게임 범위 — gamesettings 데이터 항목, `GamePack::makeRequiredDataPath`)
         };
 
         /**
@@ -59,13 +60,11 @@ namespace sw
          * @param variables 전역 변수 덮어쓰기의 매니저(이 범위보다 오래 산다)
          * @param packConfig 카탈로그 경로를 만드는 팩 설정(이 범위보다 오래 산다)
          * @param pInputMap 입력 레이어를 거는 입력 맵(이 범위보다 오래 산다). 입력 서비스가 없는 호스트(전용 서버 · 테스트)는 nullptr 이다
-         * @param name 로그에 적는 범위 이름(미니게임 이름 · `gameFeatures`)
-         * @param catalogRule 카탈로그 선언 규칙
-         * @param listDeclaredCatalog `CatalogRule::Declared` 의 목록(사본을 든다). `PackData` 면 비어 있어야 한다
+         * @param name 로그에 적는 범위 이름(미니게임 이름 · `gameFeatures`). `CatalogRule::OwnedData` 면 매니페스트 줄의 소유 이름이기도 하다
+         * @param catalogRule 카탈로그 파일을 찾는 줄
          * @details 만들 때 해제 검사의 "켜기 전" 사본을 찍는다 — 기능 켜기보다 먼저 만든다.
          */
-        ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule,
-                           vector<hashed_string> listDeclaredCatalog );
+        ScopedGameFeature( SubsystemCollection& gameScope, GlobalVariableManager& variables, const GamePack& packConfig, InputMap* pInputMap, const hashed_string& name, CatalogRule catalogRule );
         /** @brief 아직 켜져 있으면 `deactivate` 합니다. */
         ~ScopedGameFeature();
 
@@ -104,10 +103,10 @@ namespace sw
 
         /**
          * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataKind`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`game::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
-         * @details 종류는 선언되어 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
+         * @details 팩 매니페스트에 그 종류의 줄이 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
          *          (`GameInstance::loadRequiredCatalog` · `followScopedSubsystem`)와 같은 길이다. 스냅숏 사본은 두지 않는다(찾는 쪽이 옛 판을 계속 보지 않게).
-         * @return 선언되지 않은 종류이거나 경로를 못 만들거나 못 읽거나 이미 걸려 있으면 알리고 false 입니다.
+         * @return 경로를 못 만들거나(매니페스트에 줄이 없다) 못 읽거나 이미 걸려 있으면 알리고 false 입니다.
          */
         template <class TCatalog>
         [[nodiscard]] bool registerCatalog()
@@ -134,7 +133,6 @@ namespace sw
                     _listHeldObject.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
             } ) );
             _listHeldObject.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
-            _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );
             return true;
         }
 
@@ -189,9 +187,6 @@ namespace sw
         /** @brief 구독을 범위가 들고, 끌 때 되돌릴 일과 같은 차례(건 역순)로 풉니다. */
         void holdSubscription( Subscription subscription );
 
-        /** @brief `CatalogRule::Declared` 에서 적었지만 아무 기능도 읽지 않은 첫 종류입니다. 없거나 `PackData` 면 nullptr 입니다 — 데이터와 기능이 어긋났다. */
-        const hashed_string* findUnloadedCatalog() const;
-
         /** @brief 켜기가 끝났습니다 — 해제 검사의 "켠 뒤" 사본을 찍습니다. 부르지 않고 끄면(켜기 도중 실패) 끌 때 찍는다. */
         void finishActivation();
 
@@ -203,7 +198,7 @@ namespace sw
 
         /**
          * @brief 카탈로그만 거는 게임 기능의 켜기 함수입니다: `SW_GAME_FEATURE( Name, &ScopedGameFeature::activateCatalogFeature<ACatalog, BCatalog> )`. 적은 차례로 걸고 첫 실패에서 멈춘다.
-         * @details 미니게임 정의의 catalogs 에 @p TCatalog 가 모두 있어야 한다(`CatalogRule::Declared`).
+         * @details 카탈로그를 하나 더 읽게 할 때 고칠 곳은 이 줄 하나다(미니게임 정의에는 적지 않는다).
          */
         template <class... TCatalog>
         [[nodiscard]] static bool activateCatalogFeature( ScopedGameFeature& scope )
@@ -214,7 +209,7 @@ namespace sw
     private:
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
-        /** @brief `registerCatalog` 의 경로입니다 — 선언되지 않았거나 경로를 못 만들면 알리고 false 입니다. */
+        /** @brief `registerCatalog` 의 경로입니다 — 경로를 못 만들면 알리고 false 입니다. */
         [[nodiscard]] bool resolveCatalogPath( const utf8* pKind, string& outPath ) const;
         /** @brief 같은 타입이 이미 걸려 있음을 알립니다. */
         void reportServiceConflict( uint64 typeHash ) const;
@@ -236,21 +231,19 @@ namespace sw
         uint32 reportLeaks( const StateSnapshot& after ) const;
 
     private:
-        SubsystemCollection&           _gameScope;           ///< 서비스를 거는 게임 범위
-        GlobalVariableManager&         _variables;           ///< 전역 변수 덮어쓰기의 매니저
-        const GamePack&                _gamePack;            ///< 카탈로그 경로의 팩 설정
-        InputMap*                      _pInputMap;           ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
-        hashed_string                  _name;                ///< 로그에 적는 범위 이름
-        vector<hashed_string>          _listDeclaredCatalog; ///< `CatalogRule::Declared` 의 목록
-        vector<Delegate<void()>>       _listCleanup;         ///< 끌 때 역순으로 부를 일
-        vector<Delegate<void()>>       _listFollow;          ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
-        vector<shared_ptr<const void>> _listHeldObject;      ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
-        vector<hashed_string>          _listLoadedCatalog;   ///< 읽은 카탈로그 종류
-        StateSnapshot                  _before;              ///< 켜기 전 사본(만들 때)
-        StateSnapshot                  _activated;           ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
-        CatalogRule                    _catalogRule;         ///< 카탈로그 선언 규칙
-        uint8                          _bActivated   : 1;    ///< `_activated` 를 찍었으면 1
-        uint8                          _bDeactivated : 1;    ///< 끄고 검사했으면 1
+        SubsystemCollection&           _gameScope;        ///< 서비스를 거는 게임 범위
+        GlobalVariableManager&         _variables;        ///< 전역 변수 덮어쓰기의 매니저
+        const GamePack&                _gamePack;         ///< 카탈로그 경로의 팩 설정
+        InputMap*                      _pInputMap;        ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
+        hashed_string                  _name;             ///< 로그에 적는 범위 이름
+        vector<Delegate<void()>>       _listCleanup;      ///< 끌 때 역순으로 부를 일
+        vector<Delegate<void()>>       _listFollow;       ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
+        vector<shared_ptr<const void>> _listHeldObject;   ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
+        StateSnapshot                  _before;           ///< 켜기 전 사본(만들 때)
+        StateSnapshot                  _activated;        ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
+        CatalogRule                    _catalogRule;      ///< 카탈로그 파일을 찾는 줄
+        uint8                          _bActivated   : 1; ///< `_activated` 를 찍었으면 1
+        uint8                          _bDeactivated : 1; ///< 끄고 검사했으면 1
     };
 
 } // namespace sw

@@ -159,12 +159,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "areasurvival";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
-            { ".areasurvival.xml", AssetSuffixRole::Plain },
-        };
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_KIND( areasurvival );
 
         AreaSurvivalCatalog();
 

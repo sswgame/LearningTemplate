@@ -538,12 +538,7 @@ namespace sw
         friend class XMLCatalog<BeastHuntCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "beasthunt";
-        static constexpr AssetSuffix kArrAssetSuffix[] = {
-            { ".beasthunt.xml", AssetSuffixRole::Plain },
-        };
-        static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+        SW_PACK_CATALOG_KIND( beasthunt );
 
         BeastHuntCatalog();
 
