@@ -15,6 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletonBoneLOD )
 
@@ -36,6 +37,8 @@ namespace
             kKneeIK,
             kBoneCount
         };
+
+        static constexpr const utf8* kMaskSetField = "_boneLODMaskSet"; ///< `SkeletalMeshComponent` 가 쥔 마스크 한 벌
 
         /** @brief root → spine → (head, hand → finger), root → kneeIK(가중치 없는 IK 대상) 입니다. */
         static Skeleton makeSkeleton()
@@ -267,6 +270,42 @@ SW_TEST_CASE( SkeletonBoneLODTest, SkinnedBoundsCoverTheReferenceBones )
     pUnit->setSkinSourceMesh( SkeletonBoneLODTestUtil::makeMesh() ); // 정점은 원점에서 몇 m 안이다
     pUnit->setSkeleton( skeleton );
     SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale );
+}
+
+/**
+ * @brief [SkeletonBoneLODTest] 결함: 사용처가 같은 본을 다시 내면(외형 조립은 조립마다 소켓 본 구독을 새로 낸다) 마스크를 버리고 다시 지었다 — 모은 본이 같으면 쥔 벌을 그대로 쓰고, 다르면 다시 짓는다
+ * @details load/appearance_churn 200 명에서 교체 프레임마다 `Task.Animation.boneLODMasks` 가 200 번 돌았다. 옛 코드는 쥔 벌을 먼저 놓아(이 유닛이 유일한 주인) 약한 참조가 끊긴다.
+ */
+SW_TEST_CASE( SkeletonBoneLODTest, SameBonesRequiredAgainKeepTheMaskSet )
+{
+    using Util = SkeletonBoneLODTestUtil;
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SkeletalMeshComponent* pUnit   = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr );
+    pUnit->setSkinSourceMesh( Util::makeMesh() );
+    pUnit->setSkeleton( make_shared<Skeleton>( Util::makeSkeleton() ) );
+    Subscription requirement = pUnit->requireBones( { hashed_string( "finger" ) } );
+    (void)pUnit->beginAnimationFrame( 1.0f / 60.0f, 1, 1 );
+
+    const shared_ptr<const SkeletonBoneLODMaskSet>& maskSet = test::ReflectedFieldRead::readReference<shared_ptr<const SkeletonBoneLODMaskSet>>( *pUnit, Util::kMaskSetField );
+    SW_REQUIRE_TRUE( maskSet != nullptr );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_listMask.size() ) );
+    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kFinger] == SW_TRUE );
+    weak_ptr<const SkeletonBoneLODMaskSet> built;
+    built = maskSet;
+
+    requirement = pUnit->requireBones( { hashed_string( "finger" ) } ); // 새 구독을 받고 옛 구독을 놓는다 — 모은 본은 그대로다
+    (void)pUnit->beginAnimationFrame( 1.0f / 60.0f, 2, 2 );
+    SW_EXPECT_FALSE( built.expired() );
+    SW_EXPECT_TRUE( built.lock().get() == maskSet.get() );
+
+    requirement = pUnit->requireBones( { hashed_string( "kneeIK" ) } ); // 본이 바뀌면 다시 짓는다
+    (void)pUnit->beginAnimationFrame( 1.0f / 60.0f, 3, 3 );
+    SW_REQUIRE_TRUE( maskSet != nullptr );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_listMask.size() ) );
+    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kKneeIK] == SW_TRUE );
+    SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kFinger] == SW_FALSE );
 }
 
 /**

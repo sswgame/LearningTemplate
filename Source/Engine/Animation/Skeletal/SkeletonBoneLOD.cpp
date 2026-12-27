@@ -269,32 +269,32 @@ namespace sw
         key._skeletonID      = skeleton.getContentID();
         key._boneLODRevision = pBoneLOD != nullptr ? pBoneLOD->getRevision() : IdentityToken{};
         key._meshContentID   = bReadsMesh ? pMesh->getContentID() : IdentityToken{};
-        key._listUserBone    = listUserBone;
         {
             ScopedLock<mutex>                        lock{ _mutex };
-            shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key );
+            shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key, listUserBone );
             if ( found != nullptr )
                 return found;
         }
         // 잠금 밖에서 짓는다(오류 로그를 낸다). 같은 입력을 동시에 지은 워커가 있으면 먼저 넣은 벌을 쓴다.
         shared_ptr<const SkeletonBoneLODMaskSet> built = build( skeleton, pBoneLOD, pMesh, listUserBone, sourceLabel );
         ScopedLock<mutex>                        lock{ _mutex };
-        shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key );
+        shared_ptr<const SkeletonBoneLODMaskSet> found = acquireLocked( key, listUserBone );
         if ( found != nullptr )
             return found;
-        key._maskSet = built;
+        key._listUserBone = listUserBone; // 넣을 때만 베낀다 — 적중(같은 차림의 유닛 대부분)은 할당이 없다
+        key._maskSet      = built;
         _listEntry.push_back( std::move( key ) );
         return built;
     }
 
-    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquireLocked( const Entry& key )
+    shared_ptr<const SkeletonBoneLODMaskSet> SkeletonBoneLODMaskCache::acquireLocked( const Entry& key, const vector<hashed_string>& listUserBone )
     {
         VectorUtil::removeIf( _listEntry, []( const Entry& entry )
         { return entry._maskSet.expired(); } );
         for ( const Entry& entry : _listEntry )
         {
             const bool bSame = entry._skeletonID == key._skeletonID && entry._boneLODRevision == key._boneLODRevision && entry._meshContentID == key._meshContentID &&
-                               entry._listUserBone == key._listUserBone;
+                               entry._listUserBone == listUserBone;
             if ( bSame )
                 return entry._maskSet.lock();
         }
