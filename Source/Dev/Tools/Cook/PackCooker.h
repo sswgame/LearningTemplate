@@ -50,6 +50,13 @@ namespace sw
         Generated, ///< 쿠커가 만든 바이트(`AssetPackIndex`)
     };
 
+    /** @brief 쿠킹 끝의 팩 폴더 정리(`PackCooker::removeStalePacks`)가 옛 팩을 찾는 범위입니다. */
+    enum class PackSweepScope : uint8
+    {
+        WholeFolder,    ///< 팩 폴더의 모든 팩 — 모든 도메인을 굽는 쿠킹
+        WrittenDomains, ///< 이번에 쓴 도메인(팩 이름 줄기)의 팩만 — 일부 도메인만 쓰는 쿠킹(`-cook-dlc`)은 굽지 않은 도메인의 팩을 남긴다
+    };
+
     /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 고른 게임의 `Content/game/<게임>/resource/` 하나다. */
     struct PackCookParams
     {
@@ -117,13 +124,16 @@ namespace sw
          */
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 );
         /**
-         * @brief 장부(@p inoutUniqueLedger, 쿠커가 쓴 팩)의 팩 가운데 이 쿠킹이 굽지 않는 도메인(@p listCookedDomain 밖)의 팩을 모든 하위 폴더에서 지우고 장부에서 뺍니다.
-         * @details 형제 팩 정리는 이번에 굽는 도메인만 본다. 지우거나 옮긴 게임 팩, 이 구성이 빼는 자동화 전용 팩(`automationOnly`)은 아무도 다시 보지 않아 옛 판이 남고,
-         *          런타임이 도메인 폴더의 팩 · 청크 목록을 모두 읽다 거절한다. 굽는 도메인은 콘텐츠의 모든 도메인에서 이 구성이 빼는 것만 뺀 목록이다(`collectDomains`).
-         *          장부에 없는 파일은 건드리지 않는다.
-         * @return 지우지 못한 파일이 있으면 false 입니다.
+         * @brief 팩 폴더 @p packOutputDir 에서 이번 쿠킹이 쓰지 않은 팩(@p listWrittenPath 밖의 `.pack`)을 지우고, 파일이 하나도 없는 하위 폴더도 지웁니다.
+         * @details 팩 폴더는 쿠커의 산출 폴더다(언리얼 스테이징이 목록 밖 파일을 지우는 자리). 남는 옛 팩은 셋이다: 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절한다),
+         *          굽지 않게 된 도메인의 팩(지운 게임 · 이 구성이 빼는 자동화 전용 팩 — 런타임이 도메인 폴더의 팩을 모두 읽다 거절한다), 옛 배치의 팩(팩 폴더 바로 아래 — 읽히지 않고 자리만 차지한다).
+         *          팩이 아닌 파일(빌드 기록 · 굽기 기록 · 패치 목록)은 건드리지 않는다. 지우기 전에 둘을 본다.
+         *          - 소유 증거: 지난 쿠킹이 이 폴더에 남긴 빌드 기록(`PackBuildRecord::kFileName`)을 읽는다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어 아무것도 지우지 않는다.
+         *          - 가두기: 지울 자리마다 글과 링크를 푼 실제 자리가 팩 폴더 아래여야 하고(`FileWriteTarget::isUnder`), 판정한 그 값으로 지운다. 밖이면 지우지 않고 실패다.
+         * @param listWrittenPath 이번 쿠킹이 쓰거나 기록에서 다시 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`)입니다. 비면 아무것도 지우지 않습니다.
+         * @return 훑지 못했거나 지우지 못한 것이 있으면 false 입니다.
          */
-        [[nodiscard]] static bool removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutUniqueLedger );
+        [[nodiscard]] static bool removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope );
         /**
          * @brief 도메인 팩의 항목 @p listEntry 를 청크 규칙과 크기 한도(@p split)로 팩 몫들로 나눕니다. 결과는 기본 청크가 먼저이고 기본 청크 0 번은 늘 있다(빈 도메인도 첫 팩이 있다).
          * @details 청크는 규칙 순서대로 처음 맞는 패턴의 것, 아무것도 맞지 않으면 기본이다. 청크 안에서 경로 해시 순으로 놓고 합이 한도를 넘기 전에 다음 번호로 넘긴다 —
