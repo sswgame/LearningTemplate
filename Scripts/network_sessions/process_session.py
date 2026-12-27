@@ -1,36 +1,490 @@
 """
-여러 프로세스(전용 서버 · 게임 클라이언트 · 호스트)를 한 번에 띄워 시나리오를 돌리는 묶음 실행기 — 온라인 · 락스텝 · 파괴 복제 · 텔레메트리 실행기가 이것 위에 선다.
+Scripts/network_sessions/process_session.py
 
-언리얼 Gauntlet(서버 · 클라이언트 역할을 띄우고 로그를 모아 판정)과 유니티 Multiplayer Play Mode 의 자리다. 실행기마다 손으로 짜던 다섯 가지를 여기 하나로 둔다:
-- 빌드 산출물 찾기: `build/<프리셋>/Bin` 의 실행 파일, 없으면 "그 프리셋을 먼저 지어라" 로 멈춘다(`require`).
-- 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`).
-- 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
-- 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
-- 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
-- 멈추기: 표준 입력 `quit` 로 정상 종료를 청하고, 시간을 넘기면 죽인다. 묶음을 나갈 때 남은 프로세스는 모두 멈춘다(`with` 블록).
-- 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
+여러 프로세스 네트워크 실행의 공용 부품 — ctest 항목(`CtestItem` · `read_items`), 프레임 장벽 조정자(`FrameBarrier`), RESP 캐시 대역(`RESPCacheServer`), 프로세스 묶음 실행기(`MultiProcessSession`).
+세션 명령은 `game_sessions.py` · `login_connect_session.py` · `online_service_session.py` 에 있다.
 """
 
 from __future__ import annotations
 
+import importlib
 import math
 import os
 import shutil
 import socket
+import socketserver
 import subprocess
+import threading
 import time
+from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 from common import app_run
-from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
-from common.key_tables import ReportKey, read_script_time_limit
-from common.run_process import ExitCode, kill_process_tree, spawn_process, wait_until
-from common.host_platform import executable_name
 from common.app_run import PASSED_RESULTS, SERVER_ON_SHARED_HOST_LOG_IDS, count_id, free_port, problem_lines, read_log, read_stage_runs
+from common.host_platform import executable_name
+from common.key_tables import ReportKey, ScriptMember, read_script_time_limit
+from common.project_constants import DIR_AUTOMATION, ENV_SW_USER_DATA_ROOT, RELEASE_PRESET
 from common.project_paths import get_bin_dir
-from network_sessions.frame_barrier import FrameBarrier
+from common.run_process import ExitCode, kill_process_tree, spawn_process, wait_until
 
+
+# ------------------------------------------------------------------------------
+# 여러 프로세스 네트워크 실행의 ctest 항목 — 이 폴더의 세션 모듈(이 파일 밖 모두)을 훑어 `CTEST_ITEMS` 를 모은다. `generators/network_test_table.py` 가 그것을 CMake 표로 내고 `Test/Integration/Net/CMakeLists.txt` 가 항목을 만든다.
+#
+# 모듈마다 `CTEST_ITEMS` 를 반드시 둔다(없으면 구성이 멈춘다) — 판정 명령을 만들고 등록을 잊으면 아무도 돌리지 않아 썩는다(`online-service-session people` 의 거래 단계는 한 번도 통과할 수 없던 기대를 품고 있었다).
+# ------------------------------------------------------------------------------
+_SESSIONS_FOLDER = Path(__file__).resolve().parent
+#: ctest 시한 가운데 세션 마감 뒤에 남겨 두는 초 — 남은 프로세스를 멈추고(프로세스마다 10 ~ 20 초) 판정 줄을 찍을 몫이다.
+SESSION_STOP_MARGIN_SECONDS = 60
+
+
+@dataclass(frozen=True)
+class CtestItem:
+    """항목 하나 — `py -3 -m Scripts` 뒤의 인자(명령 · 하위 명령), 시한, 띄우는 시나리오(`Content/` 기준), 한때 함께 떠 있는 게임 · 서버 프로세스 수(ctest 의 `PROCESSORS`)."""
+
+    arguments: tuple[str, ...]
+    timeout_seconds: int
+    scenarios: tuple[str, ...] = ()
+    processes: int = 2   # 서버(또는 호스트) 하나와 클라이언트 하나
+
+    @property
+    def session_seconds(self) -> float:
+        """세션 하나의 마감(`MultiProcessSession` 의 `budget_seconds`). 기다림마다 시한을 따로 더하면 ctest TIMEOUT 을 넘겨 ctest 가 판정 줄 없이 죽였다."""
+        return float(self.timeout_seconds - SESSION_STOP_MARGIN_SECONDS)
+
+    @property
+    def test_name(self) -> str:
+        """`Net.<세션>.<하위 명령>` — 명령 이름에서 짓는다(`login-connect-session mmo` → `Net.loginConnect.mmo`). 따로 적으면 명령과 어긋났다."""
+        command, subcommand = self.arguments[0], self.arguments[1]
+        first, *rest = command.removesuffix("-session").split("-")
+        return f"Net.{first}{''.join(word.capitalize() for word in rest)}.{subcommand}"
+
+
+def read_items() -> list[CtestItem]:
+    list_item: list[CtestItem] = []
+    for path in sorted(_SESSIONS_FOLDER.glob("*.py")):
+        if path.stem in ("__init__", Path(__file__).stem):   # 이 파일은 세션 명령이 아니라 그것들이 쓰는 실행기다
+            continue
+        module = importlib.import_module(f"network_sessions.{path.stem}")
+        if not hasattr(module, "CTEST_ITEMS"):
+            raise RuntimeError(f"{path.name} 에 CTEST_ITEMS 가 없다 - 이 도구의 판정 명령을 ctest 항목으로 적는다(판정이 없으면 빈 튜플)")
+        list_item += module.CTEST_ITEMS
+    return list_item
+
+
+# ------------------------------------------------------------------------------
+# 여러 프로세스가 고정 프레임 시간을 프레임 장벽으로 맞춰 돌게 하는 조정자(loopback TCP). C++ 쪽은 `Dev/Tools/Diagnostics/FrameBarrierClient` 다.
+#
+# 프로토콜은 줄 하나씩이다. 참가자는 프레임 경계마다 `done <이름> <지난 보고 뒤 흘린 ns>` 를 보내고 `go` 를 받아야 다음 프레임을 돈다. 첫 보고는 참가라 ns 가 0 이다. 보고하기 전에 그 프레임의 패킷을 소켓에 썼으므로,
+# `go` 를 받은 쪽의 소켓 버퍼에는 상대가 그 시각까지 보낸 루프백 데이터그램이 들어 있다.
+#   shortcut: 루프백 `sendto` 가 돌아오면 받는 소켓 버퍼에 있다고 본다(리눅스는 그렇고 Windows 는 문서로 보장하지 않는다). 흔들리면 보고에 목적지별 송신 수를 싣는다.
+#
+# - 규칙: 참가자 P(끝낸 시각 T)는 다른 모두가 T 이상을 끝냈을 때 풀린다. 시각이 기준이라 틱 길이가 달라도(서버) 맞는다.
+# - 늦은 참가: `expect` 가 그때 가장 뒤처진 시각을 시작 시각으로 정하고, 그 참가자가 붙을 때까지 나머지는 선다. 돌려준 유닉스 시각은 명령줄(`gv_frameBarrierUnixTime`)로 간다 — 모든 프로세스의 만료 · 저장 시각이 같은 시계를 읽는다.
+# - 이탈 · 사망: 소켓이 닫히거나 `expect` 의 @p alive 가 거짓이면 뺀다.
+# - 멈춤: 남을 세워 둔 참가자가 벽시계 @p stall_seconds 안에 보고하지 않으면 뺀다. 빼는 까닭(틀린 줄 포함)은 `problems` 에 적고 세션 출력에 찍는다. 빠진 프로세스는 끊김을 보고 죽어 세션이 실패한다.
+# - 끝난 뒤: 스크립트가 끝나기를 기다리던 참가자(`hold_after`)가 나가면 나머지는 그 시각에 선다. 전속으로 풀어 두면 스크립트가 종료를 알아채기 전에 서버 혼자 수백 틱을 더 돈다.
+# - 속도: 벽시계에 묶지 않는다. 바깥 스크립트가 로그를 기다리는 동안만 `advance` 로 조금씩 나아간다 — 전속으로 풀어 두면 스크립트가 줄을 읽기 전에 시뮬레이션 몇십 초가 지난다.
+# ------------------------------------------------------------------------------
+_TICK_SECONDS = 0.002   # 사망 · 멈춤을 다시 보는 간격
+_EPSILON_NANOS = 1000   # 1/60 과 2 × 1/120 같은 나눗셈의 반올림 차이
+
+
+class _Participant:
+    def __init__(self, time_nanos: int) -> None:
+        self.alive: Callable[[], bool] = lambda: True
+        self.connection: socket.socket | None = None   # None 이면 아직 붙지 않은 예정 참가자
+        self.time = time_nanos             # 끝낸 시뮬레이션 시각(ns)
+        self.waiting = False               # 보고하고 `go` 를 기다리는 중
+        self.since = time.monotonic()      # 지금 상태(돌기 · 예정)에 들어선 벽시계 시각
+
+
+class FrameBarrier:
+    """조정자 하나 — `with FrameBarrier(...) as barrier:` 안에서 `expect` 하고 프로세스를 띄운다."""
+
+    def __init__(self, *, stall_seconds: float) -> None:
+        self.problems: list[str] = []
+        self._stall_seconds = stall_seconds
+        self._unix_start = time.time_ns() // 1_000_000   # 시뮬레이션 시각 0 의 유닉스 시각(ms)
+        self._now = 0                    # 모두가 끝낸 시뮬레이션 시각(ns). 참가자가 모두 나가도 되돌아가지 않는다
+        self._limit: int | None = None   # 이 시각을 끝낸 참가자는 풀지 않는다(`advance`)
+        self._awaited = ""               # 이 참가자가 나가면 그 시각을 `_limit` 으로 건다(`hold_after`)
+        self._map_participant: dict[str, _Participant] = {}
+        self._lock = threading.Lock()
+        self._advanced = threading.Condition(self._lock)
+        self._closed = False
+        self._listener = socket.create_server(("127.0.0.1", 0))
+        self.address = f"127.0.0.1:{self._listener.getsockname()[1]}"
+        for target in (self._accept, self._tick):
+            threading.Thread(target=target, daemon=True).start()
+
+    def __enter__(self) -> FrameBarrier:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.close()
+
+    def expect(self, name: str) -> int:
+        """프로세스를 띄우기 전에 예정 참가자를 적는다. 이 참가자가 붙어 보고할 때까지 나머지는 선다. 그 프로세스가 시작할 유닉스 시각(ms)을 돌려준다."""
+        with self._lock:
+            self._limit = None   # 세워 둔 나머지는 새 참가자가 붙은 뒤 함께 간다
+            start = min((other.time for other in self._map_participant.values()), default=self._now)
+            self._map_participant[name] = _Participant(start)
+            return self._unix_start + start // 1_000_000
+
+    def watch(self, name: str, alive: Callable[[], bool]) -> None:
+        """띄운 프로세스가 살아 있는지 묻는 법을 단다. 붙지 못하고 죽은 참가자를 뺀다."""
+        with self._lock:
+            participant = self._map_participant.get(name)
+            if participant is not None:
+                participant.alive = alive
+
+    def clock(self) -> float:
+        """시뮬레이션 시각(초) — 세션이 띄운 도우미(캐시 서버의 TTL)가 벽시계 대신 읽는다."""
+        with self._lock:
+            return self._now / 1e9
+
+    def advance(self, seconds: float) -> None:
+        """시뮬레이션 @p seconds 만큼만 나아가고 선다. 벽시계로도 @p seconds 까지만 기다린다(참가자가 읽는 중이거나 모두 나갔다). 푸는 것은 `clear_limit` · `hold_after` 다."""
+        with self._lock:
+            limit = self._limit = self._now + round(seconds * 1e9)
+            self._release()
+            self._advanced.wait_for(lambda: self._closed or self._now >= limit, seconds)
+
+    def clear_limit(self) -> None:
+        with self._lock:
+            self._limit = None
+            self._awaited = ""
+            self._release()
+
+    def hold_after(self, name: str) -> None:
+        """참가자 @p name 이 나갈 때까지 전속으로 돌고, 나가면 나머지를 그 시각에 세운다. 이미 나갔으면 지금 세운다. 푸는 것은 `clear_limit` 다."""
+        with self._lock:
+            joined = name in self._map_participant
+            self._limit = None if joined else self._now
+            self._awaited = name if joined else ""
+            self._release()
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            self._advanced.notify_all()
+            for name in list(self._map_participant):
+                self._drop(name)
+        self._listener.close()
+
+    def _add_problem(self, text: str) -> None:
+        self.problems.append(f"frame barrier: {text}")
+        print(self.problems[-1])
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                connection, _ = self._listener.accept()
+            except OSError:
+                return   # 닫혔다
+            threading.Thread(target=self._read, args=(connection,), daemon=True).start()
+
+    def _read(self, connection: socket.socket) -> None:
+        name = ""
+        try:
+            with connection.makefile("r", encoding="utf-8", newline="\n") as lines:
+                for line in lines:
+                    command, name, nanos = line.split()
+                    if command != "done":
+                        raise ValueError(f"unknown command '{command}'")
+                    self._report(name, connection, int(nanos))
+        except ValueError as error:
+            self._add_problem(f"bad line from '{name}': {error}")
+        except OSError:
+            pass   # 끊김 — 아래에서 뺀다
+        finally:
+            with self._lock:
+                participant = self._map_participant.get(name)
+                if participant is not None and participant.connection is connection:
+                    self._drop(name)
+                    self._release()
+            connection.close()
+
+    def _report(self, name: str, connection: socket.socket, nanos: int) -> None:
+        with self._lock:
+            participant = self._map_participant.get(name)
+            if participant is None:
+                raise ValueError("not an expected participant")
+            if participant.connection is None:
+                participant.connection = connection
+            participant.time += nanos
+            participant.waiting = True
+            self._release()
+
+    def _release(self) -> None:
+        """풀 수 있는 참가자에게 `go` 를 보낸다(잠금을 쥔 채 부른다)."""
+        if any(participant.connection is None for participant in self._map_participant.values()):
+            return   # 붙지 않은 예정 참가자가 있다
+        lowest = min((participant.time for participant in self._map_participant.values()), default=self._now)
+        if lowest > self._now:
+            self._now = lowest
+            self._advanced.notify_all()
+        for name, participant in list(self._map_participant.items()):
+            if not participant.waiting or participant.time > lowest + _EPSILON_NANOS:
+                continue
+            if self._limit is not None and participant.time >= self._limit:
+                continue
+            participant.waiting = False
+            participant.since = time.monotonic()
+            try:
+                participant.connection.sendall(b"go\n")
+            except OSError:
+                self._drop(name)
+
+    def _drop(self, name: str) -> None:
+        participant = self._map_participant.pop(name, None)
+        if name == self._awaited:
+            self._limit = self._now
+            self._awaited = ""
+        if participant is not None and participant.connection is not None:
+            try:
+                participant.connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def _tick(self) -> None:
+        while not self._closed:
+            time.sleep(_TICK_SECONDS)
+            with self._lock:
+                now = time.monotonic()
+                someone_waits = any(participant.waiting for participant in self._map_participant.values())
+                lowest = min((participant.time for participant in self._map_participant.values() if participant.connection is not None), default=0)
+                for name, participant in list(self._map_participant.items()):
+                    if not participant.alive():
+                        self._drop(name)
+                        continue
+                    holds_others = participant.connection is None or (not participant.waiting and participant.time <= lowest + _EPSILON_NANOS)
+                    if someone_waits and holds_others and now - participant.since > self._stall_seconds:
+                        self._add_problem(f"'{name}' reported no frame for {self._stall_seconds:g} s while the others waited")
+                        self._drop(name)
+                self._release()
+
+
+# ------------------------------------------------------------------------------
+# 온라인 세션이 띄우는 루프백 캐시 서버(RESP2) - 전용 서버의 `resp` 캐시 드라이버(`RESPCacheStore`)와 그 위의 서버 버스(`CacheServerBus`)를 바깥 Valkey 없이 실제 소켓으로 돌린다.
+# `login-connect-session`(서버 둘이 나눠 가짐)과 `online-service-session external_store` 가 함께 쓴다. 판정 명령이 아니라 도구다.
+# ------------------------------------------------------------------------------
+_CacheField = ScriptMember.ServerCacheEntry
+
+
+class _CacheState:
+    """RESP 서버의 값 - 모든 연결이 나눠 가진다(명령 하나가 잠금 하나 안에서 끝난다)."""
+
+    def __init__(self) -> None:
+        self.lock = threading.RLock()
+        self.clock: Callable[[], float] = time.monotonic   # 만료를 재는 초
+        self.command_counts: Counter[str] = Counter()   # 받은 명령 이름 → 수. 서버가 이 캐시를 정말 썼는지 판정이 본다
+        self.values: dict[bytes, bytes] = {}
+        self.scores: dict[bytes, dict[bytes, float]] = {}
+        self.expires: dict[bytes, float] = {}
+        self.channels: dict[bytes, set[_CacheHandler]] = {}
+        self.watchers: dict[bytes, set[_CacheHandler]] = {}
+
+    def drop_expired(self, key: bytes) -> None:
+        if key in self.expires and self.clock() >= self.expires[key]:
+            self.remove(key)
+
+    def remove(self, key: bytes) -> bool:
+        self.expires.pop(key, None)
+        return (self.values.pop(key, None) is not None) | (self.scores.pop(key, None) is not None)
+
+    def touch(self, key: bytes) -> None:
+        for handler in self.watchers.pop(key, set()):
+            handler.watch_broken = True
+
+
+class _CacheHandler(socketserver.StreamRequestHandler):
+    """RESP2 연결 하나 - `RESPCacheStore` 가 보내는 명령만 안다(모르는 명령은 오류로 답해 판정에 드러난다)."""
+
+    state: _CacheState
+
+    def setup(self) -> None:
+        super().setup()
+        self.watch_broken = False
+        self.queue: list[list[bytes]] | None = None
+        self.send_lock = threading.Lock()
+
+    def handle(self) -> None:
+        try:
+            while True:
+                command = self._read_command()
+                if command is None:
+                    return
+                with self.state.lock:
+                    self.state.command_counts[command[0].decode("ascii", "replace").upper()] += 1
+                    reply = self._answer(command)
+                self.write(reply)
+        except (ConnectionError, OSError, ValueError):
+            return
+        finally:
+            with self.state.lock:
+                for group in (*self.state.channels.values(), *self.state.watchers.values()):
+                    group.discard(self)
+
+    def write(self, data: bytes) -> None:
+        with self.send_lock:
+            self.wfile.write(data)
+
+    def _read_command(self) -> list[bytes] | None:
+        head = self.rfile.readline()
+        if not head:
+            return None
+        list_part = []
+        for _ in range(int(head[1:])):
+            size = int(self.rfile.readline()[1:])
+            list_part.append(self.rfile.read(size + 2)[:size])
+        return list_part
+
+    @staticmethod
+    def _bulk(value: bytes | None) -> bytes:
+        return b"$-1\r\n" if value is None else b"$%d\r\n%s\r\n" % (len(value), value)
+
+    @staticmethod
+    def _array(list_item: list[bytes]) -> bytes:
+        return b"*%d\r\n" % len(list_item) + b"".join(list_item)
+
+    @staticmethod
+    def _number(value: float) -> bytes:
+        return b"%d" % int(value)
+
+    def _answer(self, command: list[bytes]) -> bytes:
+        name = command[0].upper()
+        if self.queue is not None and name not in (b"EXEC", b"MULTI"):
+            self.queue.append(command)
+            return b"+QUEUED\r\n"
+        if name == b"MULTI":
+            self.queue = []
+            return b"+OK\r\n"
+        if name == b"EXEC":
+            list_queued, self.queue = self.queue or [], None
+            broken, self.watch_broken = self.watch_broken, False
+            self._unwatch()
+            return b"*-1\r\n" if broken else self._array([self._run(queued) for queued in list_queued])
+        if name == b"WATCH":
+            self.state.drop_expired(command[1])
+            self.state.watchers.setdefault(command[1], set()).add(self)
+            return b"+OK\r\n"
+        if name == b"UNWATCH":
+            self.watch_broken = False
+            self._unwatch()
+            return b"+OK\r\n"
+        return self._run(command)
+
+    def _unwatch(self) -> None:
+        for group in self.state.watchers.values():
+            group.discard(self)
+
+    def _run(self, command: list[bytes]) -> bytes:
+        state, name = self.state, command[0].upper()
+        if name == b"PING":
+            return self._array([self._bulk(b"pong"), self._bulk(b"")])
+        if name in (b"SUBSCRIBE", b"UNSUBSCRIBE"):
+            group = state.channels.setdefault(command[1], set())
+            group.add(self) if name == b"SUBSCRIBE" else group.discard(self)
+            return self._array([self._bulk(name.lower()), self._bulk(command[1]), b":%d\r\n" % len(group)])
+        if name == b"PUBLISH":
+            list_handler = list(state.channels.get(command[1], set()))
+            for handler in list_handler:
+                try:
+                    handler.write(self._array([self._bulk(b"message"), self._bulk(command[1]), self._bulk(command[2])]))
+                except OSError:
+                    state.channels[command[1]].discard(handler)
+            return b":%d\r\n" % len(list_handler)
+        key = command[1]
+        state.drop_expired(key)
+        if name == b"GET":
+            return self._bulk(state.values.get(key))
+        if name == b"SET":
+            list_option = [option.upper() for option in command[3:]]
+            exists = key in state.values or key in state.scores
+            if (b"NX" in list_option and exists) or (b"XX" in list_option and not exists):
+                return b"$-1\r\n"
+            state.remove(key)
+            state.values[key] = command[2]
+            if b"PX" in list_option:
+                state.expires[key] = state.clock() + int(command[3 + list_option.index(b"PX") + 1]) / 1000.0
+            state.touch(key)
+            return b"+OK\r\n"
+        if name == b"DEL":
+            removed = state.remove(key)
+            state.touch(key)
+            return b":%d\r\n" % removed
+        if name == b"PEXPIRE":
+            exists = key in state.values or key in state.scores
+            if exists:
+                state.expires[key] = state.clock() + int(command[2]) / 1000.0
+            return b":%d\r\n" % exists
+        if name == b"INCRBY":
+            value = int(state.values.get(key, b"0")) + int(command[2])
+            state.values[key] = b"%d" % value
+            state.touch(key)
+            return b":%d\r\n" % value
+        table = state.scores.get(key, {})
+        order = sorted(table, key=lambda member: (table[member], member), reverse=True)  # Valkey 의 ZREV* 차례(같은 점수는 멤버 역순)
+        if name in (b"ZADD", b"ZINCRBY"):
+            score, member = int(command[2]), command[3]
+            added = member not in table
+            table[member] = score if name == b"ZADD" else table.get(member, 0) + score
+            state.scores[key] = table
+            state.touch(key)
+            return b":%d\r\n" % added if name == b"ZADD" else self._bulk(self._number(table[member]))
+        if name == b"ZREM":
+            removed = table.pop(command[2], None) is not None
+            if not table:
+                state.remove(key)
+            state.touch(key)
+            return b":%d\r\n" % removed
+        if name == b"ZREVRANK":
+            return b":%d\r\n" % order.index(command[2]) if command[2] in table else b"$-1\r\n"
+        if name == b"ZSCORE":
+            return self._bulk(self._number(table[command[2]]) if command[2] in table else None)
+        if name == b"ZREVRANGE":
+            first, last = int(command[2]), int(command[3])
+            list_member = order[first:] if last < 0 else order[first:last + 1]
+            return self._array([part for member in list_member for part in (self._bulk(member), self._bulk(self._number(table[member])))])
+        return b"-ERR unknown command '%s'\r\n" % name
+
+
+class RESPCacheServer(socketserver.ThreadingTCPServer):
+    """세션의 캐시 서버(RESP) - 서버 프로세스들이 `resp` 드라이버로 나눠 가진다. 블록을 나가면 닫는다."""
+
+    daemon_threads = True
+
+    def __init__(self) -> None:
+        self.state = _CacheState()
+        super().__init__(("127.0.0.1", 0), type("_BoundCacheHandler", (_CacheHandler,), {"state": self.state}))
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    def make_config_entry(self, prefix: str, clock: Callable[[], float]) -> dict:
+        """서버 설정 `_mapCache` 의 한 줄 - 이 서버를 가리키고 키에 `<prefix>:` 를 붙인다. 만료는 그 서버들이 읽는 시계 @p clock(초, `MultiProcessSession.clock`)으로 잰다."""
+        self.state.clock = clock
+        return {_CacheField._driver: "resp", _CacheField._endpoint: f"127.0.0.1:{self.server_address[1]}?prefix={prefix}:"}
+
+    def __exit__(self, *exc: object) -> None:
+        self.shutdown()
+        super().__exit__(*exc)
+
+
+# ------------------------------------------------------------------------------
+# 여러 프로세스(전용 서버 · 게임 클라이언트 · 호스트)를 한 번에 띄워 시나리오를 돌리는 묶음 실행기 — 온라인 · 락스텝 · 파괴 복제 · 텔레메트리 실행기가 이것 위에 선다.
+#
+# 언리얼 Gauntlet(서버 · 클라이언트 역할을 띄우고 로그를 모아 판정)과 유니티 Multiplayer Play Mode 의 자리다. 실행기마다 손으로 짜던 다섯 가지를 여기 하나로 둔다:
+# - 빌드 산출물 찾기: `build/<프리셋>/Bin` 의 실행 파일, 없으면 "그 프리셋을 먼저 지어라" 로 멈춘다(`require`).
+# - 띄우기: 표준 출력 · 오류를 프로세스마다 로그 파일 하나로, 표준 입력은 개발 명령 줄용 파이프로(`start`).
+# - 시나리오: 클라이언트를 시나리오로 띄우고(`start_scenario`) 값 판정은 시나리오가 한다 — 실행기는 종료 코드 · 보고 JSON(`scenario_problems` · `records`)만 본다.
+# - 기다리기: 로그에 그 id 의 줄이 나오거나 프로세스가 끝날 때까지, 시간 제한과 함께(`ChildProcess.wait_for_log` — 글 정규식으로 기다리는 길은 없다).
+# - 포트: 포트는 `common/app_run.free_port` 로 받는다 — 고정 포트는 나란히 도는 실행 · 사람의 서버와 겹친다.
+# - 멈추기: 표준 입력 `quit` 로 정상 종료를 청하고, 시간을 넘기면 죽인다. 묶음을 나갈 때 남은 프로세스는 모두 멈춘다(`with` 블록).
+# - 판정 출력: `[태그] FAIL: …` · 로그 경로 · OK 한 줄 · 종료 코드(`report`). 로그 줄 읽기(id · 수준 · JSON 본문)는 `common/app_run.py`.
+# ------------------------------------------------------------------------------
 NET_LISTENING_ID = "NetSessionSubsystem.NetSessionListeningUDP"  # 서버(리슨 호스트)가 게임 UDP 포트를 열었다
 DEFAULT_PRESET = RELEASE_PRESET  # 손으로 부를 때의 build/<프리셋>/Bin (ctest 는 제 빌드 폴더를 준다 — Test/Integration/Net)
 PAIR_SCENARIO_FOLDER = "dev/game/automation/testbed/net_pair"  # 서버 · 클라이언트 짝 세션이 함께 쓰는 시나리오 폴더
@@ -193,7 +647,7 @@ class MultiProcessSession:
     - `preset`   : 실행 파일을 찾는 빌드 프리셋(`build/<프리셋>/Bin`).
     - `out_name` : 로그 · 설정을 쓰는 폴더(`<Bin>/Automation/<out_name>`). `clean` 이면 비우고 시작한다.
     - `budget_seconds` : 묶음 전체의 마감(초, 보통 그 ctest 항목의 `CtestItem.session_seconds`). 기다림마다 시한을 따로 두면 합이 ctest TIMEOUT 을 넘었다.
-    - `frame_barrier` : 참이면 띄우는 프로세스(`App` · `Server`)가 모두 고정 프레임 시간으로 프레임 장벽에 맞춰 전속으로 돈다(`frame_barrier.py`). 만료 · 저장 시각도 장벽의 시계를 읽는다.
+    - `frame_barrier` : 참이면 띄우는 프로세스(`App` · `Server`)가 모두 고정 프레임 시간으로 프레임 장벽에 맞춰 전속으로 돈다(`process_session.py`). 만료 · 저장 시각도 장벽의 시계를 읽는다.
     """
 
     def __init__(self, tag: str, preset: str, out_name: str, *, budget_seconds: float, clean: bool = False, frame_barrier: bool = False) -> None:

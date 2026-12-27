@@ -378,7 +378,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportThatVanishedIsNotAnError )
 
 /**
  * @brief [CrashReportSubsystemTest] 매니페스트의 키는 파이썬 도구가 읽고 쓰는 키(`ScriptReadKeys.json`)이고, 상태만 바꿔 다시 써도 다른 칸(원문 칸 포함)은 그대로다
- * @details 결함이면 `telemetry_session.py` 가 놓은 묶음을 읽지 못하거나, 동의를 바꾼 뒤 컨텍스트 · 파일 목록이 사라진다.
+ * @details 결함이면 `game_sessions.py` 가 놓은 묶음을 읽지 못하거나, 동의를 바꾼 뒤 컨텍스트 · 파일 목록이 사라진다.
  */
 SW_TEST_CASE_F( CrashReportSubsystemTest, ManifestKeysMatchTheScriptsAndSurviveARewrite )
 {

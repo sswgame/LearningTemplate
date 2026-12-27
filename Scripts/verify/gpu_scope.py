@@ -210,7 +210,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_passed, list_passed_scenario = read_changed_passed(build_dir, sha)
     if base is None:
         return apply_changed_passed(None, list_passed, "--full - 전체", list_passed_scenario)
-    from network_sessions.network_test_items import read_items as read_net_items
+    from network_sessions.process_session import read_items as read_net_items
     list_changed, map_reference = read_scope_inputs(project_root, sha, base)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     list_item = read_ctest_items(build_dir)

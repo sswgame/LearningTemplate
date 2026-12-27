@@ -10,6 +10,7 @@ import abc
 import argparse
 import functools
 import importlib
+import inspect
 import json
 import shutil
 import sys
@@ -59,8 +60,9 @@ class Command(abc.ABC):
     @classmethod
     def main(cls, argv: Sequence[str] | None = None) -> int:
         command = cls()
-        command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=sys.modules[cls.__module__].__doc__,
-                                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+        # `--help` 의 꼬리 글은 명령 클래스의 docstring 이다(사용 예 · 판정 규칙). 파일 하나에 명령이 하나뿐이라 클래스에 적지 않은 것은 모듈 머리말을 쓴다.
+        epilog = inspect.cleandoc(cls.__doc__) if cls.__doc__ else sys.modules[cls.__module__].__doc__
+        command.parser = argparse.ArgumentParser(prog=f"py -3 -m Scripts {cls.name}", description=COMMANDS[cls.name].help, epilog=epilog, formatter_class=argparse.RawDescriptionHelpFormatter)
         command.add_arguments(command.parser)
         args = command.parser.parse_args(argv)
         try:
@@ -110,16 +112,16 @@ COMMANDS: dict[str, CommandEntry] = {
     "lint": CommandEntry("lint.lint", "린트 — 인자 없음: 커밋 훅(스테이지된 파일), --all: 저장소 전체, --list: 규칙 목록, <규칙 id>: 규칙 하나"),
     "shader-syntax-check": CommandEntry("lint.shader_syntax_check", "바뀐 셰이더를 쿠커와 같은 인자로 dxc · fxc 에 넣어 컴파일만 해 본다(빌드 없이, 본 트리 App 의 컴파일 계획) — --changed [기준] · --files · --formats · --variants cover|all · --plan · --jobs"),
     "tidy": CommandEntry("lint.tidy", "clang-tidy 병렬 실행 · 검사별 집계(본 트리 컴파일 DB 를 읽기만 한다) — 인자 없음: 전체, --changed [기준]: 바뀐 파일만(묶음 검증), --files: 지정 파일"),
-    "destruction-session": CommandEntry("network_sessions.destruction_session", "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"),
-    "hide-seek-session": CommandEntry("network_sessions.hide_seek_session", "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"),
-    "hub-match-session": CommandEntry("network_sessions.hub_match_session", "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 · 구역 생존 명령 · 협동 수집 음성 · 초원 마을 협동 자리 · 레이드 판 · 숨은 역할의 가린 판이 건너가는지 본다"),
-    "local-store-session": CommandEntry("network_sessions.local_store_session", "로컬 저장 변조 거절 로컬 실행 — 게임이 남긴 고스트 기록 파일을 한 바이트 고치고 다시 띄워 거절하는지 본다(ghost)"),
-    "lockstep-session": CommandEntry("network_sessions.lockstep_session", "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"),
+    "destruction-session": CommandEntry("network_sessions.game_sessions", "파괴 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 구조 해시 맞대기(run · late_join · compare)"),
+    "hide-seek-session": CommandEntry("network_sessions.game_sessions", "칠하기 숨바꼭질 2 인 — dev/game/maps/gameplay/hide_seek 를 호스트 · 클라이언트 두 프로세스로 띄워 입력 · 몸 · 붓칠 복제를 본다(run)"),
+    "hub-match-session": CommandEntry("network_sessions.game_sessions", "허브 판 넷 2 프로세스 — 호스트 · 클라이언트를 띄워 배틀로얄 자기장 · 메카 아레나 · 비대칭 호러 스냅샷 · 격투 롤백 · 공격로 대전 · 구역 생존 명령 · 협동 수집 음성 · 초원 마을 협동 자리 · 레이드 판 · 숨은 역할의 가린 판이 건너가는지 본다"),
+    "local-store-session": CommandEntry("network_sessions.game_sessions", "로컬 저장 변조 거절 로컬 실행 — 게임이 남긴 고스트 기록 파일을 한 바이트 고치고 다시 띄워 거절하는지 본다(ghost)"),
+    "lockstep-session": CommandEntry("network_sessions.game_sessions", "락스텝 2 인 대전 — RTS 매치 미니게임(Hub starskirmish) 호스트 · 클라이언트 두 프로세스가 명령만 나눠 같은 판을 비동기 없이 도는지 본다(run)"),
     "login-connect-session": CommandEntry("network_sessions.login_connect_session", "두 프로세스 온라인 접속 시나리오 — 서버 · 클라이언트로 로그인 → 게임 접속 티켓 → 암호화 UDP 접속(mmo · match · overrun · floor · respawn · kick · room · bots · cards · cards_return · mod_refusal)"),
     "online-service-session": CommandEntry("network_sessions.online_service_session", "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · external_store · people · chat · friends · party · duplicate_login · resume · channel_queue · maintenance · drain · lobby · appeal · room · channels · channelkick · raid · raid_coop · stranger_road · world_boss · admin_live)"),
-    "paired-animation-session": CommandEntry("network_sessions.paired_animation_session", "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"),
-    "replay-session": CommandEntry("network_sessions.replay_session", "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"),
-    "telemetry-session": CommandEntry("network_sessions.telemetry_session", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
+    "paired-animation-session": CommandEntry("network_sessions.game_sessions", "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"),
+    "replay-session": CommandEntry("network_sessions.game_sessions", "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"),
+    "telemetry-session": CommandEntry("network_sessions.game_sessions", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
     "build-package": CommandEntry("packaging.build_package", "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"),
     "pack-file-server": CommandEntry("packaging.pack_file_server", "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"),
     "serialization-compat-check": CommandEntry("packaging.serialization_compat_check", "저장 형식(꾸미기 스키마 · 상태 배치 · 레코드 형식)을 출시 스냅숏과 견준다 — 출시 뒤 판을 올리지 않은 바뀜은 실패(쿠킹이 먼저 돈다), --fix 는 추론할 수 있는 제거 단계를 적고, accept 는 스냅숏을 쓴다"),

@@ -1,5 +1,5 @@
 // FrameBarrierClientTest — 프레임 장벽 참가자의 이름 검사와 조정자 프로토콜(nogpu): 보고 줄 `done <이름> <ns>`, 나뉘어 온 `go`, 조정자가 끊으면 멈춤.
-// 조정자(`Scripts/network_sessions/frame_barrier.py`) 대신 이 플랫폼의 스트림 전송이 루프백에서 듣는다.
+// 조정자(`Scripts/network_sessions/process_session.py`) 대신 이 플랫폼의 스트림 전송이 루프백에서 듣는다.
 #include "pch.h"
 
 #include "Core/String/StringBuilder.h"

@@ -66,7 +66,7 @@ from common.host_platform import executable_name, is_windows_host
 from common.project_paths import get_bin_dir, get_build_dir
 from common.script_command import run_cmake
 from assets.asset_guid import make_source_disk_path
-from network_sessions.replay_session import REPLAY_RECORD_TICKS, cut_replay_end
+from network_sessions.game_sessions import REPLAY_RECORD_TICKS, cut_replay_end
 from assets.pack_files import PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
 from assets.pack_index import PackIndexError, read_pack_paths
 from verify.shipping_image_scan import validate_shipping_images, validate_no_libraries

@@ -108,7 +108,7 @@ class MoveAssetCodeLiteralTest(unittest.TestCase):
 
     def test_code_files_are_source_test_and_scripts(self) -> None:
         self.assertTrue(is_rewrite_only_code_file("Source/Editor/Common/Asset/EditorAssetIndex.h"))
-        self.assertTrue(is_rewrite_only_code_file("Scripts/network_sessions/destruction_session.py"))
+        self.assertTrue(is_rewrite_only_code_file("Scripts/network_sessions/game_sessions.py"))
         self.assertFalse(is_rewrite_only_code_file("Tools/x/a.cpp"))
         self.assertFalse(is_rewrite_only_code_file("Source/Engine/a.json"))
 
