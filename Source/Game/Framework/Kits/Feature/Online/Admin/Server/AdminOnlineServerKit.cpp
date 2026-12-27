@@ -80,26 +80,7 @@ namespace sw
                         return unexpected( Error{ ErrorKind::InvalidArgument, "_listSeedAdmin needs a role of Viewer, Support, Operator or Super" } );
                 }
                 _listSeed                                  = std::move( kitConfig._listSeedAdmin );
-                _roleLimit._supportMaxSanction             = Duration::fromDays( kitConfig._supportMaxSanctionDays );
-                _roleLimit._operatorMaxSanction            = Duration::fromDays( kitConfig._operatorMaxSanctionDays );
-                _roleLimit._operatorMaxMatchBan            = Duration::fromHours( kitConfig._operatorMaxMatchBanHours );
-                _roleLimit._scopedRole                     = EnumArray<ServiceScopedSanctionKind, AdminRole>::makeKeyed( {
-                    {ServiceScopedSanctionKind::EntryBan, kitConfig._scopedEntryBanRole},
-                    {ServiceScopedSanctionKind::ChatMute, kitConfig._scopedChatMuteRole},
-                } );
-                _roleLimit._sanctionRole                   = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
-                    {ServiceSanctionKind::ChatMute, kitConfig._chatMuteRole},
-                    { ServiceSanctionKind::Suspend,  kitConfig._suspendRole},
-                    {     ServiceSanctionKind::Ban,      kitConfig._banRole},
-                    {ServiceSanctionKind::MatchBan, kitConfig._matchBanRole},
-                } );
-                _roleLimit._operatorMaxGrant               = kitConfig._operatorMaxGrantAmount;
-                _roleLimit._superMaxGrant                  = kitConfig._superMaxGrantAmount;
-                _roleLimit._operatorMaxEquipmentGrant      = kitConfig._operatorMaxEquipmentGrant;
-                _roleLimit._superMaxEquipmentGrant         = kitConfig._superMaxEquipmentGrant;
-                _roleLimit._rollbackRole                   = kitConfig._rollbackRole;
-                _roleLimit._rollbackMaxSpan                = Duration::fromDays( kitConfig._rollbackMaxDays );
-                _roleLimit._contentTakeDownRole            = kitConfig._contentTakeDownRole;
+                _roleLimit                                 = kitConfig._roleLimit;
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
