@@ -199,25 +199,6 @@ namespace sw
         Y,        ///< 세로 성분(위가 +)을 1D 값으로
     };
 
-    namespace InputMapDefaults
-    {
-        inline constexpr utf8 kTitleLayerName[]      = "Title";
-        inline constexpr utf8 kReloadShadersAction[] = "ReloadShaders";
-        inline constexpr utf8 kReloadGameAction[]    = "ReloadGame";
-        inline constexpr utf8 kReloadEditorAction[]  = "ReloadEditor";
-        // 개발 콘솔 디버그 키 맵(`default.input.xml`)의 기본값이다. 여는 키는 늘 켜진 Debug 레이어에 두고, 나머지 키는 콘솔이 열려 있는 동안만 켜지는 DevConsole 레이어에 둔다.
-        inline constexpr utf8 kDevConsoleLayerName[]            = "DevConsole";
-        inline constexpr utf8 kDevConsoleToggleAction[]         = "DevConsoleToggle";
-        inline constexpr utf8 kDevConsoleCloseAction[]          = "DevConsoleClose";
-        inline constexpr utf8 kDevConsoleSubmitAction[]         = "DevConsoleSubmit";
-        inline constexpr utf8 kDevConsoleCompleteAction[]       = "DevConsoleComplete";
-        inline constexpr utf8 kDevConsoleHistoryBackAction[]    = "DevConsoleHistoryBack";
-        inline constexpr utf8 kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
-        inline constexpr utf8 kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
-        // 판정 문턱(더블클릭 · 홀드 · 끌기 · 반복)은 여기 두지 않는다 — 엔진 설정 `_input`(`InputSettings`)의 필수 칸이다.
-        // 스틱 데드존 기본값도 여기 두지 않는다. 엔진 설정 `_input._stickDeadzone` 이다.
-    } // namespace InputMapDefaults
-
     /// @brief XML 레이어 정의입니다(우선순위, enabled, blockLower, alwaysOn).
     struct LayerDef
     {

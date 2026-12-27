@@ -17,6 +17,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/BuildFolders.cmake")
 #    - CookContract.*     : Config/Build/CookContract.json(RHI 백엔드 · 쿡 접미사) → C++ X-macro 와 CMake(RHI 백엔드의 빌드 칸 — RHIBackends.cmake 가 읽는다).
 #    - ProcessExitCodes.* : Config/Build/ProcessExitCodes.json(프로세스 종료 코드) → C++ 열거형 ProcessExitCode 와 CMake SW_EXIT_CODE_<이름>(CTest 건너뜀 코드).
 #    - ShippingHostDefaults.h : 엔진 설정 + 게임 프리셋 → Shipping/Dev 폴백 호스트 기본값(프리셋이 없으면 건너뛴다 — 아래 3) 이 멈춘다).
+#    - <구조체>.gen.h     : 입력 맵(Content 의 *.input.xml)의 액션 · 레이어 이름 → C++ 상수(UIActionName · CommonInputActions …, 에디터 코드 액션 목록). 이름의 원본은 맵 파일이다.
 #    - resolve-modules    : 모듈 매니페스트를 이 구성(BuildOptions.cmake 2-2 의 플랫폼 · 구성 · 빌드 타깃)으로 해석해 ModuleResolution.cmake 와 모듈 표 헤더를 쓴다.
 #    팩 레이아웃은 생성하지 않는다 — 원본은 손으로 쓴 C++ 헤더(Source/Engine/Data/Content/Pack/PackHeader.h)다(StructureSimplification PK1).
 # ------------------------------------------------------------------------------

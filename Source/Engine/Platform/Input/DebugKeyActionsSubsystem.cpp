@@ -11,15 +11,17 @@
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
+#include "sw/config/DefaultInputActions.gen.h"
+
 namespace sw
 {
     namespace
     {
         /** @brief `DebugKeyAction` 순서의 액션 이름입니다. */
         constexpr EnumArray<DebugKeyAction, const utf8*> kArrActionText = EnumArray<DebugKeyAction, const utf8*>::makeKeyed( {
-            {DebugKeyAction::ReloadShaders, InputMapDefaults::kReloadShadersAction},
-            {   DebugKeyAction::ReloadGame,    InputMapDefaults::kReloadGameAction},
-            { DebugKeyAction::ReloadEditor,  InputMapDefaults::kReloadEditorAction},
+            {DebugKeyAction::ReloadShaders, DefaultInputActions::kReloadShaders},
+            {   DebugKeyAction::ReloadGame,    DefaultInputActions::kReloadGame},
+            { DebugKeyAction::ReloadEditor,  DefaultInputActions::kReloadEditor},
         } );
     } // namespace
 
@@ -43,7 +45,7 @@ namespace sw
             {
                 _arrActionName[actionIndex] = hashed_string( kArrActionText[static_cast<DebugKeyAction>( actionIndex )] );
             }
-            _titleLayerName = hashed_string( InputMapDefaults::kTitleLayerName );
+            _titleLayerName = hashed_string( DefaultInputActions::Layer::kTitle );
             // 플레이어가 디버그 키(콘솔 여는 키 …)를 바꿨으면 에셋의 기본 위에 입힌다. 읽지 못한 파일은 로그가 알리고 기본 키로 돈다.
             if ( _userBindingsPath.empty() == false )
                 (void)InputRemapSerializer::load( *_mapDebugAction, _userBindingsPath ); // 실패는 load 가 경고 · 오류로 남긴다

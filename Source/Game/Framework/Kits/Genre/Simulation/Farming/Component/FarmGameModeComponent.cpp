@@ -33,6 +33,8 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
+#include "sw/config/FarmInputActions.gen.h" // 농장 미니게임 입력 맵(`game/input/harvest_valley/farm.input.xml`)의 액션 이름
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
@@ -65,23 +67,23 @@ namespace sw
                 return name;
             }
 
-            /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
+            /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름입니다(맵 파일에서 만든 상수 — 맵에 없는 이름은 컴파일되지 않는다). */
             static constexpr auto kArrButtonName = EnumArray<FarmButton, const utf8*>::makeKeyed( {
-                {       FarmButton::Tool1,                "Farm.Tool1"},
-                {       FarmButton::Tool2,                "Farm.Tool2"},
-                {       FarmButton::Tool3,                "Farm.Tool3"},
-                {       FarmButton::Tool4,                "Farm.Tool4"},
-                {FarmButton::SeedPrevious,         "Farm.SeedPrevious"},
-                {    FarmButton::SeedNext,             "Farm.SeedNext"},
-                {         FarmButton::Use,                  "Farm.Use"},
-                {        FarmButton::Ship,                 "Farm.Ship"},
-                {         FarmButton::Buy,                  "Farm.Buy"},
-                {       FarmButton::Sleep,                "Farm.Sleep"},
-                {        FarmButton::Talk,                 "Farm.Talk"},
-                {      FarmButton::Status, CommonInputActions::kStatus},
-                {    FarmButton::Interact,             "Farm.Interact"},
-                {        FarmButton::Gift,                 "Farm.Gift"},
-                {    FarmButton::ItemNext,             "Farm.ItemNext"},
+                {       FarmButton::Tool1,        FarmInputActions::kFarmTool1},
+                {       FarmButton::Tool2,        FarmInputActions::kFarmTool2},
+                {       FarmButton::Tool3,        FarmInputActions::kFarmTool3},
+                {       FarmButton::Tool4,        FarmInputActions::kFarmTool4},
+                {FarmButton::SeedPrevious, FarmInputActions::kFarmSeedPrevious},
+                {    FarmButton::SeedNext,     FarmInputActions::kFarmSeedNext},
+                {         FarmButton::Use,          FarmInputActions::kFarmUse},
+                {        FarmButton::Ship,         FarmInputActions::kFarmShip},
+                {         FarmButton::Buy,          FarmInputActions::kFarmBuy},
+                {       FarmButton::Sleep,        FarmInputActions::kFarmSleep},
+                {        FarmButton::Talk,         FarmInputActions::kFarmTalk},
+                {      FarmButton::Status,         CommonInputActions::kStatus},
+                {    FarmButton::Interact,     FarmInputActions::kFarmInteract},
+                {        FarmButton::Gift,         FarmInputActions::kFarmGift},
+                {    FarmButton::ItemNext,     FarmInputActions::kFarmItemNext},
             } );
         };
     } // namespace

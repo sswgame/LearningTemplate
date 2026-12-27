@@ -80,7 +80,7 @@ namespace sw
         /**
          * @brief 셸 InputMap 의 콘솔 액션과 이번 프레임 글자를 처리하고, 열려 있으면 오버레이에 그립니다. 디버그 키 맵을 갱신한 뒤 프레임마다 부릅니다.
          * @details 열기와 닫기가 발화한 프레임의 글자는 버린다. 여는 키가 같은 프레임에 내는 글자(`` ` ``, `~`)가 입력 줄에 들어가지 않게 하기 위해서다.
-         *          콘솔 레이어(`InputMapDefaults::kDevConsoleLayerName`)는 콘솔이 열리고 닫히는 것에 맞춰 켜고 끈다.
+         *          콘솔 레이어(`DefaultInputActions::Layer::kDevConsole` — 여는 키는 늘 켜진 Debug 레이어, 나머지 키는 이 레이어)는 콘솔이 열리고 닫히는 것에 맞춰 켜고 끈다.
          */
         void update( InputMap& shellMap );
 

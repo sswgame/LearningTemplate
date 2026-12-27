@@ -25,6 +25,7 @@
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
+#include "sw/config/DefaultInputActions.gen.h"
 
 // 개발 도구(DevTools.dll)에만 있다 — 배포는 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IDevToolsModule`)으로만 닿는다.
 namespace sw
@@ -215,12 +216,12 @@ namespace sw
         if ( debugKeys.wasActionTriggered( DebugKeyAction::ReloadGame ) )
         {
             requestReload( config::kTargetGameModule );
-            SW_LOG_INFO_ID( "App.ForceSWGameReload", "%#: force SWGame reload", InputMapDefaults::kReloadGameAction );
+            SW_LOG_INFO_ID( "App.ForceSWGameReload", "%#: force SWGame reload", DefaultInputActions::kReloadGame );
         }
         if ( hostKind == HostKind::Editor && debugKeys.wasActionTriggered( DebugKeyAction::ReloadEditor ) ) // 에디터를 올리는 App 만 — 배포본엔 리로드가 없다
         {
             requestReload( config::kTargetEditorModule );
-            SW_LOG_INFO_ID( "App.ForceEditorModuleReload", "%#: force EditorModule reload", InputMapDefaults::kReloadEditorAction );
+            SW_LOG_INFO_ID( "App.ForceEditorModuleReload", "%#: force EditorModule reload", DefaultInputActions::kReloadEditor );
         }
     }
 

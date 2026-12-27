@@ -51,11 +51,11 @@ namespace sw
             static constexpr uint32 kLoadMap     = 7;
             static constexpr uint32 kActionCount = 8;
 
-            static constexpr const utf8* kArrButtonName[kActionCount] = { "HS.Pick", "HS.Paint", "HS.Pose", "HS.Clone",
-                                                                          "HS.Whistle", "HS.Place", HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
+            // 버튼 이름은 공통 입력 맵의 액션 이름이다(`CommonInputActions` — 맵 파일에서 만든다). 맵 저장 · 불러오기는 호스트만 누른다.
+            static constexpr const utf8* kArrButtonName[kActionCount] = { CommonInputActions::kHSPick, CommonInputActions::kHSPaint, CommonInputActions::kHSPose, CommonInputActions::kHSClone,
+                                                                          CommonInputActions::kHSWhistle, CommonInputActions::kHSPlace, CommonInputActions::kHSSaveMap, CommonInputActions::kHSLoadMap };
             static constexpr float32     kNoYaw                       = 0.0f;
-            static constexpr float32     kBrushSpacing                = 0.5f;       ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
-            static constexpr const utf8* kBrushButton                 = "HS.Brush"; ///< 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
+            static constexpr float32     kBrushSpacing                = 0.5f; ///< 앞 자국에서 반지름의 이 비율 안이면 더하지 않는다
 
             static constexpr const utf8*    kUserMapSlot = "hideseek/usermap";
             static constexpr LocalStoreSeal kUserMapSeal = LocalStoreSeal::None; ///< 읽을 때 `HideSeekUserMap` 이 개수 · 범위를 검사한다
@@ -374,7 +374,7 @@ namespace sw
             }
             PaintColorComponent* pPaint    = pPlayer->getComponent<PaintColorComponent>();
             const bool           bCanPaint = pPaint != nullptr && _winner == kNoTeam && isSeeker( pPlayer->getObjectID() ) == false;
-            if ( bCanPaint && pPawn->getIntent().isDown( pPawn->findButton( hashed_string( HideSeekComponentInternal::kBrushButton ) ) ) )
+            if ( bCanPaint && pPawn->getIntent().isDown( pPawn->findButton( hashed_string( CommonInputActions::kHSBrush ) ) ) ) // 누르고 있는 동안 보는 쪽 몸 면을 붓칠한다
                 HideSeekComponentInternal::brush( *pPlayer, *pPawn, *pPaint, pAvatar->_brush, _brushRadius );
         }
     }

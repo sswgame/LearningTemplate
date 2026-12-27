@@ -2,7 +2,7 @@
 Scripts/generators/config_headers.py
 
 configure 생성기 — `Config/` 의 표를 C++ 헤더(`sw/config/*.gen.h`)로 옮긴다: 콘텐츠 뿌리, 쿠킹 계약, 개발 전용 소스 자리, 프로세스 종료 코드, 자동화 보고 키, 스크립트가 읽는 칸 이름, Shipping 호스트 기본값, 시한.
-에디터 데이터(아이콘 표 · 테마 벌)에 적힌 이름의 C++ 목록도 여기서 쓴다.
+에디터 데이터(아이콘 표 · 테마 벌)에 적힌 이름의 C++ 목록과 입력 맵(`*.input.xml`)에 적힌 액션 · 레이어 이름의 C++ 상수도 여기서 쓴다.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import json
 import re
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 from common.config_file import CONFIG_BASE_KEY, ConfigError, describe_path, require_config, require_table, require_value
 from common.content_layout import ContentLayout, load_content_layout, load_domain_roles
@@ -701,3 +702,138 @@ class EditorCheckedNamesGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
         for file_name, text in make_editor_checked_names_headers(get_project_root()).items():
             write_generated_file(header_dir / file_name, text, tag=EDITOR_CHECKED_NAMES_TAG)
+
+
+# ------------------------------------------------------------------------------
+# 입력 맵(`*.input.xml`)에 적힌 액션 · 레이어 이름을 C++ 상수로 옮긴다. 이름을 맵 파일과 C++ 에 따로 적지 않는다 — 액션을 더하는 곳은 맵 파일 하나이고,
+# 맵에 없는 이름을 쓴 코드는 컴파일되지 않는다.
+# - sw/config/<구조체>.gen.h: `INPUT_ACTION_TABLES` 의 맵마다 `struct <구조체>`(액션 상수)와 그 안의 `struct Layer`(레이어 상수).
+# - sw/config/EditorInputActions.gen.h: 에디터 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것, 곧 코드가 열거자로 읽는 액션의
+#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )`. 열거형과 이름 배열은 쓰는 쪽(`EditorInputActionNames.h`)이 펼친다.
+# 유니티 Input System 이 `.inputactions` 에서 C# 래퍼를 만드는 것과 같은 자리다. 언리얼은 Native Gameplay Tag 를 C++ 에 선언해 코드가 원본인데,
+# 여기는 키 재배치 · 미니게임 차이 파일이 맵 데이터 위에 얹혀 데이터가 원본이다.
+# ------------------------------------------------------------------------------
+INPUT_ACTION_NAMES_TAG = "InputActionNames"
+NAME_PART_SHAPE = re.compile(r"[A-Za-z][A-Za-z0-9]*")   # `.` · `_` 사이 마디 — C++ 식별자에 그대로 붙인다
+
+
+class InputActionTable(NamedTuple):
+    map_id: str        # 입력 맵의 에셋 id
+    struct_name: str   # 생성 구조체 이름. 헤더는 `<이름>.gen.h`
+    prefix: str        # 그 맵의 액션 이름이 모두 갖는 앞부분. 상수 이름에서는 뗀다(`UI.Accept` → `kAccept`)
+
+
+#: 코드가 액션 · 레이어 이름을 적는 입력 맵. C++ 는 `EngineDefaultAssets` 의 맵 칸(`_uiInputMap` · `_debugKeyInputMap` …)과 게임 설정의 `<inputMap>` 줄로 읽는다.
+#: 미니게임 차이 맵(`game/input/<미니게임>/`)은 키트 코드가 폰 버튼 이름을 적는 것만 든다(게임은 Hub 하나고 키트는 그 미니게임으로 돈다). 그 밖의 미니게임 액션은
+#: 뷰 · 폰의 PROPERTY 칸이 데이터로 받아 코드에 이름이 없다.
+INPUT_ACTION_TABLES = (
+    InputActionTable("engine/input/actions/ui.input.xml", "UIActionName", "UI."),
+    InputActionTable("engine/input/actions/default.input.xml", "DefaultInputActions", ""),
+    InputActionTable("engine/input/actions/photo_mode.input.xml", "PhotoModeInputActions", "Photo."),
+    InputActionTable("engine/input/actions/cutscene.input.xml", "CutsceneInputActions", "Cutscene."),
+    InputActionTable("common/input/common.input.xml", "CommonInputActions", ""),
+    InputActionTable("game/input/harvest_valley/farm.input.xml", "FarmInputActions", ""),
+    InputActionTable("game/input/ability_arena/arena.input.xml", "ArenaInputActions", ""),
+)
+EDITOR_INPUT_MAP_ID = "editor/input/editor.input.xml"   # C++ 는 `EditorToolDefaults::_editorInputMap` 으로 읽는다
+EDITOR_COMMAND_FOLDER_ID = "editor/commands"            # 명령의 표시 파일(`EditorCommandInfoTable`) 폴더
+EDITOR_COMMAND_SUFFIX = ".commands.xml"
+EDITOR_INPUT_ACTIONS_HEADER_NAME = "EditorInputActions.gen.h"
+
+
+def _parse_xml(path: Path) -> ElementTree.Element:
+    try:
+        return ElementTree.parse(path).getroot()
+    except (OSError, ElementTree.ParseError) as error:
+        raise GeneratorError(path, f"읽지 못했다({error})") from error
+
+
+def read_input_map_names(path: Path) -> tuple[list[str], list[str]]:
+    """입력 맵 @p path 의 액션 이름(적힌 차례)과 레이어 이름(처음 나온 차례, 한 번씩). 레이어는 `<layer name>` 과 액션 · 바인딩의 `layer` 속성이 적는다."""
+    root = _parse_xml(path)
+    list_action = _require_names(path, [element.get("name", "") for element in root.iter("action")])
+    list_layer = [element.get("name", "") if element.tag == "layer" else element.get("layer") for element in root.iter()]
+    return list_action, _require_names(path, list(dict.fromkeys(layer for layer in list_layer if layer is not None)))
+
+
+def _to_pascal_name(source: Path, name: str) -> str:
+    """`.` · `_` 로 나뉜 데이터 이름을 마디 첫 글자만 올려 붙인다(`viewport.flyBack` → `ViewportFlyBack`, `content_browser` → `ContentBrowser`)."""
+    list_part = re.split(r"[._]", name)
+    if any(NAME_PART_SHAPE.fullmatch(part) is None for part in list_part):
+        raise GeneratorError(source, f"이름 '{name}' 의 마디(`.` · `_` 사이)가 영문자로 시작하는 영문자 · 숫자가 아니라 C++ 이름으로 옮기지 못한다")
+    return "".join(part[0].upper() + part[1:] for part in list_part)
+
+
+def _make_name_rows(source: Path, list_name: list[str], prefix: str = "") -> list[tuple[str, str]]:
+    """(C++ 이름, 데이터 이름) 줄. @p prefix 가 없는 이름과 C++ 이름이 겹치는 이름(`Camera.Look` · `CameraLook`, 대소문자만 다른 이름)은 멈춘다."""
+    list_bad = [name for name in list_name if not name.startswith(prefix) or name == prefix]
+    if list_bad:
+        raise GeneratorError(source, f"이름 {', '.join(map(repr, list_bad))} 이 `{prefix}` 로 시작하지 않는다 — 이 맵의 액션은 그 접두어를 갖는다")
+    list_row = [(_to_pascal_name(source, name[len(prefix):]), name) for name in list_name]
+    list_clash = sorted(name for identifier, name in list_row if sum(identifier == other for other, _ in list_row) > 1)
+    if list_clash:
+        raise GeneratorError(source, f"C++ 이름이 겹친다: {', '.join(list_clash)}")
+    return list_row
+
+
+def make_input_action_names_header(source: Path, table: InputActionTable, list_action: list[str], list_layer: list[str]) -> str:
+    """입력 맵 하나의 액션 · 레이어 상수 구조체를 담은 헤더 글. @p source 는 그 맵 파일이다."""
+    def lines(indent: str, list_row: list[tuple[str, str]]) -> str:
+        return "\n".join(f'{indent}static constexpr utf8 k{identifier}[] = "{name}";' for identifier, name in list_row)
+
+    return make_generated_header(__file__, describe_path(source), f"""#include "Core/Base/TypeAliases.h"
+
+namespace sw
+{{
+    /** @brief 입력 맵 `{table.map_id}` 의 액션 이름입니다. 액션을 더하거나 이름을 바꾸는 곳은 그 맵 파일 하나입니다. */
+    struct {table.struct_name}
+    {{
+{lines("        ", _make_name_rows(source, list_action, table.prefix))}
+
+        /** @brief 그 맵의 레이어 이름입니다. */
+        struct Layer
+        {{
+{lines("            ", _make_name_rows(source, list_layer))}
+        }};
+    }};
+}} // namespace sw
+""")
+
+
+def read_command_input_actions(folder: Path) -> set[str]:
+    """명령 표시 파일 폴더 @p folder 의 명령들이 적은 입력 액션 이름(`_inputAction`, 빈 글은 "없음")."""
+    list_path = sorted(folder.glob(f"*{EDITOR_COMMAND_SUFFIX}"))
+    if not list_path:
+        raise GeneratorError(folder, f"명령 표시 파일(`*{EDITOR_COMMAND_SUFFIX}`)이 없다")
+    return {action for path in list_path for element in _parse_xml(path).iter("EditorCommandInfo") if (action := element.get("_inputAction", ""))}
+
+
+def make_editor_input_actions_header(source: Path, list_code_action: list[str]) -> str:
+    """에디터 코드 액션의 목록 매크로를 담은 헤더 글. 줄은 이름 차례다 — 번호가 붙은 액션(`viewport.bookmark1` … `9`)이 이어져야 열거자 덧셈으로 칸을 고른다."""
+    if not list_code_action:
+        raise GeneratorError(source, "명령의 액션이 아닌 액션이 하나도 없다")
+    list_row = [f'{identifier}, "{name}"' for identifier, name in _make_name_rows(source, sorted(list_code_action))]
+    return make_generated_header(__file__, f"{describe_path(source)} (명령의 액션은 `{EDITOR_COMMAND_FOLDER_ID}` 의 `*{EDITOR_COMMAND_SUFFIX}`)", f"""
+/** @brief 코드가 열거자로 읽는 에디터 입력 액션입니다. X( Enumerator, Name ) — Name 은 에디터 입력 맵의 액션 이름이고, 맵에 액션을 더하면 줄이 생깁니다. */
+{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", list_row)}
+""")
+
+
+def make_input_action_names_headers(root: Path) -> dict[str, str]:
+    """저장소 @p root 의 입력 맵에서 지은 생성 헤더(파일 이름 → 글)."""
+    layout = load_content_layout(root)
+    map_header: dict[str, str] = {}
+    for table in INPUT_ACTION_TABLES:
+        path = root / layout.make_content_path(table.map_id)
+        map_header[f"{table.struct_name}.gen.h"] = make_input_action_names_header(path, table, *read_input_map_names(path))
+    editor_path = root / layout.make_content_path(EDITOR_INPUT_MAP_ID)
+    command_actions = read_command_input_actions(root / layout.make_content_path(EDITOR_COMMAND_FOLDER_ID))
+    map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME] = make_editor_input_actions_header(
+        editor_path, [action for action in read_input_map_names(editor_path)[0] if action not in command_actions])
+    return map_header
+
+
+class InputActionNamesGenerator(CodeGenerator):
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        for file_name, text in make_input_action_names_headers(get_project_root()).items():
+            write_generated_file(header_dir / file_name, text, tag=INPUT_ACTION_NAMES_TAG)

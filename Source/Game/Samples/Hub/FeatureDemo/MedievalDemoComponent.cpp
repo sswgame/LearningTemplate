@@ -101,7 +101,7 @@ namespace sw
         updateLook( *pPawn, bag );
         updateCraft( *pPawn, bag, frameTime );
 
-        static const hashed_string s_saveButton{ "Med.Save" };
+        static const hashed_string s_saveButton{ CommonInputActions::kMedSave };
         if ( pPawn->wasNamedButtonTriggered( s_saveButton ) )
         {
             const Delegate<bool()> save = SW_DELEGATE_METHOD( Delegate<bool()>, &MedievalDemoComponent::writeSave, this );
@@ -116,14 +116,14 @@ namespace sw
 
     void MedievalDemoComponent::updateFight( const PawnComponent& pawn, Inventory& bag, GameSeconds frameTime )
     {
-        static const hashed_string s_guardUpButton{ "Med.GuardUp" };
-        static const hashed_string s_guardLeftButton{ "Med.GuardLeft" };
-        static const hashed_string s_guardRightButton{ "Med.GuardRight" };
-        static const hashed_string s_parryButton{ "Med.Parry" };
-        static const hashed_string s_foeLeftButton{ "Med.FoeLeft" };
-        static const hashed_string s_foeRightButton{ "Med.FoeRight" };
-        static const hashed_string s_punchButton{ "Med.Jab" };
-        static const hashed_string s_heavyButton{ "Med.Heavy" };
+        static const hashed_string s_guardUpButton{ CommonInputActions::kMedGuardUp };
+        static const hashed_string s_guardLeftButton{ CommonInputActions::kMedGuardLeft };
+        static const hashed_string s_guardRightButton{ CommonInputActions::kMedGuardRight };
+        static const hashed_string s_parryButton{ CommonInputActions::kMedParry };
+        static const hashed_string s_foeLeftButton{ CommonInputActions::kMedFoeLeft };
+        static const hashed_string s_foeRightButton{ CommonInputActions::kMedFoeRight };
+        static const hashed_string s_punchButton{ CommonInputActions::kMedJab };
+        static const hashed_string s_heavyButton{ CommonInputActions::kMedHeavy };
         static const hashed_string s_torsoPart{ "Torso" };
         static const hashed_string s_headPart{ "Head" };
 
@@ -168,11 +168,11 @@ namespace sw
 
     void MedievalDemoComponent::updateLook( const PawnComponent& pawn, Inventory& bag )
     {
-        static const hashed_string s_equipButton{ "Med.Dress" };
-        static const hashed_string s_dirtButton{ "Med.Mud" };
-        static const hashed_string s_washButton{ "Med.Wash" };
-        static const hashed_string s_approachButton{ "Med.Approach" };
-        static const hashed_string s_persuadeButton{ "Med.Persuade" };
+        static const hashed_string s_equipButton{ CommonInputActions::kMedDress };
+        static const hashed_string s_dirtButton{ CommonInputActions::kMedMud };
+        static const hashed_string s_washButton{ CommonInputActions::kMedWash };
+        static const hashed_string s_approachButton{ CommonInputActions::kMedApproach };
+        static const hashed_string s_persuadeButton{ CommonInputActions::kMedPersuade };
         static const hashed_string s_presenceStat{ MedievalDemoComponentInternal::kPresenceStat };
 
         if ( pawn.wasNamedButtonTriggered( s_equipButton ) )
@@ -210,22 +210,22 @@ namespace sw
 
     void MedievalDemoComponent::updateCraft( const PawnComponent& pawn, Inventory& bag, GameSeconds frameTime )
     {
-        static const hashed_string s_learnButton{ "Med.Study" };
-        static const hashed_string s_readButton{ "Med.Read" };
-        static const hashed_string s_alchemyButton{ "Med.Alchemy" };
-        static const hashed_string s_forgeButton{ "Med.Forge" };
-        static const hashed_string s_sharpenButton{ "Med.Hone" };
-        static const hashed_string s_grindButton{ "Med.Grind" };
+        static const hashed_string s_learnButton{ CommonInputActions::kMedStudy };
+        static const hashed_string s_readButton{ CommonInputActions::kMedRead };
+        static const hashed_string s_alchemyButton{ CommonInputActions::kMedAlchemy };
+        static const hashed_string s_forgeButton{ CommonInputActions::kMedForge };
+        static const hashed_string s_sharpenButton{ CommonInputActions::kMedHone };
+        static const hashed_string s_grindButton{ CommonInputActions::kMedGrind };
         static const hashed_string s_grindAction{ "Grind" };
-        static const hashed_string s_boilButton{ "Med.Boil" };
+        static const hashed_string s_boilButton{ CommonInputActions::kMedBoil };
         static const hashed_string s_boilAction{ "Boil" };
-        static const hashed_string s_stirButton{ "Med.Stir" };
+        static const hashed_string s_stirButton{ CommonInputActions::kMedStir };
         static const hashed_string s_stirAction{ "Stir" };
-        static const hashed_string s_heatButton{ "Med.Heat" };
+        static const hashed_string s_heatButton{ CommonInputActions::kMedHeat };
         static const hashed_string s_heatAction{ "Heat" };
-        static const hashed_string s_hammerButton{ "Med.Hammer" };
+        static const hashed_string s_hammerButton{ CommonInputActions::kMedHammer };
         static const hashed_string s_hammerAction{ "Hammer" };
-        static const hashed_string s_strokeButton{ "Med.Stroke" };
+        static const hashed_string s_strokeButton{ CommonInputActions::kMedStroke };
         static const hashed_string s_strokeAction{ "Stroke" };
 
         _handCraft.update( frameTime );

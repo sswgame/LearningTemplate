@@ -42,8 +42,6 @@ namespace sw
         SW_REGISTERED_COMPONENT( HideSeekComponent );
 
         static constexpr Duration kTickInterval      = kFixedStepTickInterval;
-        static constexpr utf8     kSaveMapButton[]   = "HS.SaveMap"; ///< 호스트만 누르는 버튼(아래도). 네트워크 판은 원격 입력에서 이 이름의 비트를 뺀다
-        static constexpr utf8     kLoadMapButton[]   = "HS.LoadMap";
         static constexpr utf8     kCloneObjectName[] = "HideSeekClone";
 
         explicit HideSeekComponent( GameObject& owner );

@@ -1,7 +1,7 @@
 """
 Scripts/Test/generators/test_config_headers.py
 
-`Config/` 표를 C++ 헤더로 옮기는 configure 생성기(`Scripts/generators/config_headers.py`) 검사 — 콘텐츠 뿌리, 개발 전용 소스 자리, 종료 코드, 보고 키, 스크립트가 읽는 칸 이름, Shipping 호스트 기본값, 시한, 에디터 이름 목록.
+`Config/` 표를 C++ 헤더로 옮기는 configure 생성기(`Scripts/generators/config_headers.py`) 검사 — 콘텐츠 뿌리, 개발 전용 소스 자리, 종료 코드, 보고 키, 스크립트가 읽는 칸 이름, Shipping 호스트 기본값, 시한, 에디터 이름 목록, 입력 맵의 액션 · 레이어 이름 상수.
 
 실행: python -X utf8 Scripts/Test/generators/test_config_headers.py (CTest `Scripts.ConfigHeaders`).
 """
@@ -25,11 +25,13 @@ from common.key_tables import (AppExitCode, AppExitLabel, MemberHeader, REPORT_K
 from common.project_constants import (CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY,
                                       GAME_NAME)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from generators.config_headers import (CONFIG_RELATIVE, ICON_HEADER_NAME, THEME_HEADER_NAME, collect_platform_overrides, get_member_header_name, load_render_quality,
-                                       load_rows, load_tables, make_checked_names_header, make_content_roots_header, make_dev_source_folders_header,
-                                       make_editor_checked_names_headers, make_exit_codes_cmake_text, make_exit_codes_header, make_keys_header_text,
-                                       make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines, read_icon_names,
-                                       read_theme_keys, require_script_limits, to_time_limit_constant_name)  # noqa: E402
+from generators.config_headers import (CONFIG_RELATIVE, EDITOR_INPUT_ACTIONS_HEADER_NAME, ICON_HEADER_NAME, INPUT_ACTION_TABLES, InputActionTable, THEME_HEADER_NAME,
+                                       collect_platform_overrides, get_member_header_name, load_render_quality, load_rows, load_tables, make_checked_names_header,
+                                       make_content_roots_header, make_dev_source_folders_header, make_editor_checked_names_headers, make_editor_input_actions_header,
+                                       make_exit_codes_cmake_text, make_exit_codes_header, make_input_action_names_header, make_input_action_names_headers,
+                                       make_keys_header_text, make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines,
+                                       read_command_input_actions, read_icon_names, read_input_map_names, read_theme_keys, require_script_limits,
+                                       to_time_limit_constant_name)  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 
 
@@ -422,6 +424,84 @@ class EditorCheckedNamesTest(unittest.TestCase):
         text = make_checked_names_header(Path("Content/a.xml"), {"FirstList": ["A", "B.C"], "SecondList": ["D"]})
         for line in ("namespace sw::editor", "    struct FirstList", '            "A",\n            "B.C",', "    struct SecondList", '            "D",', "// SSOT: Content/a.xml"):
             self.assertIn(line, text)
+
+
+# ------------------------------------------------------------------------------
+# 입력 맵 이름 상수 생성기 검사 — 저장소의 맵마다 헤더가 나오고 손으로 적던 이름이 그 안에 있으며, 액션은 적힌 차례 · 레이어는 한 번씩 읽히고,
+# 액션이 없거나 겹치거나 접두어가 빠졌거나 C++ 이름으로 못 옮기는 맵은 오류다. 에디터 목록은 명령의 액션을 뺀 것이 이름 차례로 나온다. 잘못된 맵은 임시 폴더에 만든다.
+# ------------------------------------------------------------------------------
+UI_TABLE = InputActionTable("engine/input/actions/ui.input.xml", "UIActionName", "UI.")
+PLAIN_TABLE = InputActionTable("common/input/common.input.xml", "CommonInputActions", "")
+
+
+class InputActionNamesTest(unittest.TestCase):
+    def _read_map(self, body: str) -> tuple[list[str], list[str]]:
+        with tempfile.TemporaryDirectory() as folder:
+            return read_input_map_names(write_fixture_file(Path(folder) / "test.input.xml", f"<InputMap>{body}</InputMap>"))
+
+    def _make_header(self, table: InputActionTable, list_action: list[str], list_layer: list[str]) -> str:
+        return make_input_action_names_header(Path("Content/a.input.xml"), table, list_action, list_layer)
+
+    def test_repository_maps_generate(self) -> None:
+        map_header = make_input_action_names_headers(get_project_root())
+        self.assertEqual([f"{table.struct_name}.gen.h" for table in INPUT_ACTION_TABLES] + [EDITOR_INPUT_ACTIONS_HEADER_NAME], list(map_header))
+        for file_name, list_line in {
+                "UIActionName.gen.h": ("struct UIActionName", 'static constexpr utf8 kAccept[] = "UI.Accept";', 'static constexpr utf8 kUIGlobal[] = "UIGlobal";',
+                                       "// SSOT: Content/engine/resource/input/actions/ui.input.xml"),
+                "CommonInputActions.gen.h": ('static constexpr utf8 kMove[] = "Move";', 'static constexpr utf8 kCameraLookHold[] = "Camera.LookHold";',
+                                             'static constexpr utf8 kMovement[] = "Movement";'),
+                "DefaultInputActions.gen.h": ('static constexpr utf8 kDevConsoleToggle[] = "DevConsoleToggle";', 'static constexpr utf8 kTitle[] = "Title";'),
+                "PhotoModeInputActions.gen.h": ('static constexpr utf8 kExposure[] = "Photo.Exposure";',),
+                "CutsceneInputActions.gen.h": ('static constexpr utf8 kSkip[] = "Cutscene.Skip";', 'static constexpr utf8 kCutscene[] = "Cutscene";'),
+                EDITOR_INPUT_ACTIONS_HEADER_NAME: ("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\", '    X( ViewportFlyBack, "viewport.flyBack" ) \\',
+                                                   '    X( ViewportBookmark1, "viewport.bookmark1" ) \\\n    X( ViewportBookmark2, "viewport.bookmark2" ) \\'),
+        }.items():
+            for line in list_line:
+                self.assertIn(line, map_header[file_name])
+        self.assertNotIn('"edit.undo"', map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME])   # 명령의 액션은 코드 액션이 아니다
+
+    def test_actions_come_in_file_order_and_layers_once(self) -> None:
+        body = ('<layers><layer name="Menu" enabled="1"/></layers>'
+                '<layer name="Menu"><action name="UI.Back" trigger="Pressed"><bind source="Key" code="Escape" layer="Global"/></action></layer>'
+                '<action name="UI.Accept" layer="Play"/>')
+        self.assertEqual((["UI.Back", "UI.Accept"], ["Menu", "Global", "Play"]), self._read_map(body))
+
+    def test_bad_maps_are_errors(self) -> None:
+        for body in ("", '<layer name="A"/>', '<action layer="A"/>', '<action name="A" layer="A"/><action name="A" layer="A"/>', '<action name="A&quot;" layer="A"/>',
+                     '<action name="A"/>', "<action"):
+            with self.subTest(body), self.assertRaises(GeneratorError):
+                self._read_map(body)
+
+    def test_header_has_one_constant_per_name(self) -> None:
+        text = self._make_header(UI_TABLE, ["UI.Accept", "UI.TabNext"], ["UI", "Editor.Panel.content_browser"])
+        for line in ("struct UIActionName", '        static constexpr utf8 kAccept[] = "UI.Accept";\n        static constexpr utf8 kTabNext[] = "UI.TabNext";', "        struct Layer",
+                     '            static constexpr utf8 kUI[] = "UI";', '            static constexpr utf8 kEditorPanelContentBrowser[] = "Editor.Panel.content_browser";',
+                     "`engine/input/actions/ui.input.xml`", "// SSOT: Content/a.input.xml"):
+            self.assertIn(line, text)
+
+    def test_bad_constant_names_are_errors(self) -> None:
+        for table, list_action in ((UI_TABLE, ["UI.Accept", "Back"]),            # 접두어가 빠진 액션
+                                   (UI_TABLE, ["UI."]),                         # 접두어뿐인 이름
+                                   (PLAIN_TABLE, ["Camera.Look", "CameraLook"]),   # 상수 이름이 겹친다
+                                   (PLAIN_TABLE, ["Move", "move"]),             # 대소문자만 다르다 — 엔진은 같은 이름으로 읽는다
+                                   (PLAIN_TABLE, ["Squad.1st"]),                # 숫자로 시작하는 마디
+                                   (PLAIN_TABLE, ["Squad..Fire"])):             # 빈 마디
+            with self.subTest(list_action), self.assertRaises(GeneratorError):
+                self._make_header(table, list_action, ["Layer"])
+
+    def test_editor_code_actions_are_the_map_minus_command_actions(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            write_fixture_file(Path(folder) / "a.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="edit.undo" _inputAction="edit.undo" />'
+                                                                '<EditorCommandInfo _id="edit.none" _inputAction="" /></_listCommand></EditorCommandInfoTable>')
+            write_fixture_file(Path(folder) / "b.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="asset.save" _inputAction="asset.save" /></_listCommand></EditorCommandInfoTable>')
+            self.assertEqual({"edit.undo", "asset.save"}, read_command_input_actions(Path(folder)))
+        with tempfile.TemporaryDirectory() as folder, self.assertRaises(GeneratorError):
+            read_command_input_actions(Path(folder))   # 표시 파일이 없으면 모든 액션이 코드 액션이 된다
+        text = make_editor_input_actions_header(Path("Content/a.input.xml"), ["viewport.flyUp", "tileMap.brush", "viewport.bookmark1"])
+        self.assertIn('#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\\n    X( TileMapBrush, "tileMap.brush" ) \\\n    X( ViewportBookmark1, "viewport.bookmark1" ) \\\n'
+                      '    X( ViewportFlyUp, "viewport.flyUp" )\n', text)
+        with self.assertRaises(GeneratorError):
+            make_editor_input_actions_header(Path("Content/a.input.xml"), [])
 
 
 if __name__ == "__main__":

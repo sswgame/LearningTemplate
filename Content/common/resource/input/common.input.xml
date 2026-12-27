@@ -2,7 +2,7 @@
 <!--
   공통 입력 맵 — 장소 · 미니게임이 함께 쓰는 액션을 모두 담는다. Hub 묶음(*.gamesettings.xml 의 <inputMap> 줄)의 첫 파일이고 미니게임 차이 파일이 뒤에 얹힌다(docs/agents/DataInheritance.md "입력 맵 묶음" 절).
   기능마다 레이어가 따로라 다른 레이어끼리는 같은 키를 쓴다. 한 장소만 쓰는 레이어는 꺼 두고(enabled="0") 그 폰의 _listInputLayer 가 켠다.
-  코드가 읽는 이름은 Engine/Platform/Input/Map/GameInputView.h 의 CommonInputActions 다. 패드 가상 커서는 여기 켜지 않는다 — Move 의 왼쪽 스틱, Jump · Duck 의 A · B 와 겹쳐 묶음이 거절된다. 쓰는 미니게임의 레이어에 적는다(<layer virtualCursor>).
+  코드는 이 파일에서 configure 때 만든 상수 CommonInputActions(sw/config/CommonInputActions.gen.h — Engine/Platform/Input/Map/GameInputView.h 가 include)로 이름을 읽는다. 액션 이름을 적는 곳은 여기 하나다. 패드 가상 커서는 여기 켜지 않는다 — Move 의 왼쪽 스틱, Jump · Duck 의 A · B 와 겹쳐 묶음이 거절된다. 쓰는 미니게임의 레이어에 적는다(<layer virtualCursor>).
 -->
 <InputMap>
 	<layers>

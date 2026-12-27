@@ -11905,6 +11905,7 @@
     "BaseSceneObjectIsOutsideTheSubLevelMinigame": "BaseGameObjectIsOutsideTheSubLevelMinigame — SceneObject 는 GameObject 로 통일했다",
     "setSocketed": "InventorySlot::replaceSocketed — 끼우는 것은 id 가 아니라 가방 묶음으로 넣어 칸이 겹침 키(id · 품질)를 지닌다. 있던 것은 묶음으로 돌아온다(2026-12-27)",
     "markProgressFile": "recordProgressRead — 이름만으로 무엇을 표시하는지 모른다 - 진행 파일을 읽은 결과를 적는 함수다",
+    "InputMapDefaults": "DefaultInputActions(sw/config/DefaultInputActions.gen.h) — 입력 맵의 액션 · 레이어 이름은 맵 파일에서 만든 상수다. 코드에 손으로 다시 적지 않는다(Scripts/generators/config_headers.py 의 INPUT_ACTION_TABLES, 2026-12-27)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
