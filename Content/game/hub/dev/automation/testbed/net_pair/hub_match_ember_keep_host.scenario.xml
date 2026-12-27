@@ -12,6 +12,6 @@
 	<Expect watch="Match.Result" is="Win"/>
 	<Expect watch="BossRaid.BossHealth" equals="0"/>
 	<Expect watch="BossRaid.Gold" equals="1000"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

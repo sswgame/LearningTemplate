@@ -9,6 +9,6 @@
 	<WaitUntil watch="Fighting.Drafting" equals="0" timeout="180"/>
 	<Expect watch="Fighting.StageHalfSize" atLeast="5"/>
 	<WaitUntil watch="FightingRollback.Frame" atLeast="240" timeout="180"/>
-	<WaitUntil watch="Log.Count" key="RollbackFighting.PeerLost" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="RollbackFighting.PeerLost" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

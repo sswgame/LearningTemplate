@@ -10,13 +10,13 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="30"/>
 	<DevCommand line="hub.online.login"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.liveevents"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineLiveEvents" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineLiveEvents" atLeast="1" timeout="30"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineMailList" atLeast="1" timeout="30"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
 	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="60"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>

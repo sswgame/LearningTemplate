@@ -7,7 +7,7 @@
 <Scenario name="game.testbed.netpair.hub_match_coop_scavenger_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="Seat.VoiceHeard" atLeast="1" timeout="180"/>
 	<DevCommand line="seat.voicetone Expedition 0"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
 	<Expect watch="Seat.VoiceHeard" equals="1"/>
 	<Pass/>
 </Scenario>

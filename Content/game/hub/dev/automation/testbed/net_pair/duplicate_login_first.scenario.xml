@@ -16,7 +16,7 @@
 	<WaitUntil watch="Online.SessionState" isOneOf="Disconnected,Connecting,Negotiating" timeoutWall="30"/>
 	<WaitUntil watch="Online.SessionState" is="Ready" timeoutWall="30"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="1" timeout="30"/>
 	<Expect watch="Hub.OnlineLoggedIn" equals="0"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

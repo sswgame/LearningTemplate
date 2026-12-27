@@ -14,7 +14,7 @@
 	<Expect watch="Hub.AnnouncementCount" equals="0"/>
 	<Expect watch="Hub.MaintenanceCount" equals="0"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="1" timeout="30"/>
 	<!-- ① -->
 	<WaitUntil watch="Hub.AnnouncementCount" equals="1" timeout="90"/>
 	<WaitUntil watch="Hub.MaintenanceCount" equals="1" timeout="90"/>
@@ -23,13 +23,13 @@
 	<WaitUntil watch="Hub.ChannelResult" is="Closed" timeout="30"/>
 	<Expect watch="Hub.Channel" equals="2"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="2" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="2" timeout="30"/>
 	<!-- ② -->
 	<WaitUntil watch="Hub.MaintenanceCount" equals="2" timeout="90"/>
 	<WaitUntil watch="Hub.Channel" equals="0" timeout="90"/>
 	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
 	<DevCommand line="hub.online.servicestatus"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" equals="3" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" equals="3" timeout="30"/>
 	<!-- ③ -->
 	<WaitUntil watch="Hub.MaintenanceCount" equals="0" timeout="90"/>
 	<WaitUntil watch="Hub.AnnouncementCount" equals="0" timeout="90"/>

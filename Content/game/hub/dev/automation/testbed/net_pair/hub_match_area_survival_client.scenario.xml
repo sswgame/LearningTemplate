@@ -9,6 +9,6 @@
 	<Press slot="Key.W"/>
 	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeout="180"/>
 	<Release slot="Key.W"/>
-	<Expect watch="Log.Count" key="AreaSurvivalNet.Desync" equals="0"/>
+	<Expect watch="Log.SimulationCount" key="AreaSurvivalNet.Desync" equals="0"/>
 	<Pass/>
 </Scenario>

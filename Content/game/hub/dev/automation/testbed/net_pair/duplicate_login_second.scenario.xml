@@ -9,8 +9,8 @@
 	<DevCommand line="hub.online.login 1"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.listmail"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineMailList" atLeast="1" timeoutWall="30"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineMailList" atLeast="1" timeout="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
 	<Expect watch="Hub.OnlineLoggedIn" equals="1"/>
 	<Expect watch="Hub.RevokedReason" is="None"/>
 	<DevCommand line="online.disconnect"/>

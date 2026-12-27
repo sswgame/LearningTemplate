@@ -30,7 +30,7 @@
 	<Expect watch="Hub.BlockedCount" equals="1"/>
 	<DevCommand line="hub.online.talk say world.hub blocked"/>
 	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
 	<Expect watch="Hub.ChatMessageCount" equals="1"/>
 	<DevCommand line="hub.online.peer unblock"/>
 	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>

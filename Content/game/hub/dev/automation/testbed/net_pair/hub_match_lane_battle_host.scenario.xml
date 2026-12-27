@@ -5,6 +5,6 @@
 -->
 <Scenario name="game.testbed.netpair.hub_match_lane_battle_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="LaneBattleNet.RemoteCommands" atLeast="1" timeout="240"/>
-	<WaitUntil watch="Log.Count" key="LaneBattleNet.PeerLeft" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="LaneBattleNet.PeerLeft" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

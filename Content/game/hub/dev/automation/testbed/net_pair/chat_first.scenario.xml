@@ -35,7 +35,7 @@
 	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>
 	<!-- ④ -->
 	<Expect watch="Hub.Channel" equals="1"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
 	<WaitUntil watch="Hub.ChannelModerationResult" is="Ok" timeout="90"/>
 	<DevCommand line="hub.online.talk say world.hub muted"/>
 	<WaitUntil watch="Hub.ChatResult" is="Ok" timeout="30"/>

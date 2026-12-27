@@ -14,6 +14,6 @@
 	<Action name="Role.Use"/>
 	<WaitUntil watch="HiddenRole.LastEvent" is="NobodyEjected" timeout="60"/>
 	<Expect watch="HiddenRole.Phase" is="Playing"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
 	<Pass/>
 </Scenario>

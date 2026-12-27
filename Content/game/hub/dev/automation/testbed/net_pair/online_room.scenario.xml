@@ -24,7 +24,7 @@
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="ContentRulesScreen.Open" target="ShooterRoomDesk" equals="0" timeoutFrames="30"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineRoomStarted" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineRoomStarted" atLeast="1" timeout="60"/>
 	<WaitUntil watch="Hub.OnlineMatchFound" equals="1" timeout="60"/>
 	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="60"/>
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="1" timeout="60"/>

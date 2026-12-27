@@ -9,6 +9,6 @@
 	<WaitUntil watch="Skirmish.LockstepTick" atLeast="600" timeout="120"/>
 	<Expect watch="Skirmish.LockstepDesynced" equals="0"/>
 	<Expect watch="Skirmish.LockstepClientCommands" equals="1"/>
-	<WaitUntil watch="Log.Count" key="LockstepSkirmish.PeerLost" atLeast="1" timeoutWall="180"/>
+	<WaitUntil watch="Log.SimulationCount" key="LockstepSkirmish.PeerLost" atLeast="1" timeout="180"/>
 	<Pass/>
 </Scenario>

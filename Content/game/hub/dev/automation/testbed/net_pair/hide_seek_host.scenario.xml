@@ -11,6 +11,6 @@
 	<WaitUntil watch="Paint.Strokes" target="PaintHider" atLeast="1" timeout="60"/>
 	<Intent pawn="PaintSeeker" move="-1,0" frames="45"/>
 	<WaitUntil watch="Object.X" target="PaintSeeker" atMost="-5" timeoutFrames="120"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="120"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="120"/>
 	<Pass/>
 </Scenario>

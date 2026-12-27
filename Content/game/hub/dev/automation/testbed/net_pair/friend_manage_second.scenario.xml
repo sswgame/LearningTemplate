@@ -9,7 +9,7 @@
 	<DevCommand line="hub.online.login 2"/>
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" atLeast="1" timeout="30"/>
 	<WaitUntil watch="Hub.FriendPendingCount" equals="1" timeout="90"/>
 	<DevCommand line="hub.online.friend accept"/>
 	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="30"/>
@@ -18,7 +18,7 @@
 	<DevCommand line="hub.online.peer presence seen"/>
 	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<WaitUntil watch="Hub.FriendCount" equals="0" timeout="90"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendRequested" equals="1" timeoutWall="90"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendRequested" equals="1" timeout="90"/>
 	<Expect watch="Hub.PeopleRefusedCount" equals="0"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>

@@ -11,7 +11,7 @@
 	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<!-- ① -->
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendList" atLeast="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" atLeast="1" timeout="30"/>
 	<DevCommand line="hub.online.friend request hub_dev2"/>
 	<WaitUntil watch="Hub.FriendCount" equals="1" timeout="90"/>
 	<DevCommand line="hub.online.peer presence match"/>
@@ -30,10 +30,10 @@
 	<DevCommand line="hub.online.peer list"/>
 	<WaitUntil watch="Hub.PeerResult" is="Ok" timeout="30"/>
 	<Expect watch="Hub.BlockedCount" equals="1"/>
-	<WaitUntil watch="Log.Count" key="Hub.OnlineServiceStatus" atLeast="1" timeoutWall="90"/>
-	<Store watch="Log.Count" key="Hub.FriendList" as="lists"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.OnlineServiceStatus" atLeast="1" timeout="90"/>
+	<Store watch="Log.SimulationCount" key="Hub.FriendList" as="lists"/>
 	<DevCommand line="hub.online.friend list"/>
-	<WaitUntil watch="Log.Count" key="Hub.FriendList" increaseFrom="lists" increaseBy="1" timeoutWall="30"/>
+	<WaitUntil watch="Log.SimulationCount" key="Hub.FriendList" increaseFrom="lists" increaseBy="1" timeout="30"/>
 	<Expect watch="Hub.FriendPendingCount" equals="0"/>
 	<Expect watch="Hub.FriendCount" equals="0"/>
 	<DevCommand line="hub.online.peer unblock"/>

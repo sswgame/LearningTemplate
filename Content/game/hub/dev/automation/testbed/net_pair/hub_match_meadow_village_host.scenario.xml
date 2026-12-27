@@ -14,7 +14,7 @@
 	<WaitUntil watch="Object.Exists" target="Pickup" equals="1" timeoutFrames="60"/>
 	<DevCommand line="pickup.give HerbBundleA CoopPawn0"/>
 	<WaitUntil watch="Object.Exists" target="HerbBundleA" equals="0" timeoutFrames="60"/>
-	<WaitUntil watch="Log.Count" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeoutWall="180"/>
+	<WaitUntil watch="Log.SimulationCount" key="NetSessionSubsystem.NetSessionClientDisconnected" atLeast="1" timeout="180"/>
 	<WaitUntil watch="Coop.HumanCount" target="VillageState" equals="1" timeoutFrames="120"/>
 	<Pass/>
 </Scenario>
