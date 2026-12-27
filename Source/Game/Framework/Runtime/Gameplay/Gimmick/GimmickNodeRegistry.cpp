@@ -492,7 +492,7 @@ namespace sw
                 return isInRange( pState[1], 1, kMaxElevatorFloor ) && isInRange( pState[0], 0, pState[1] - 1 );
             }
 
-            // 방향 [1] 은 진행에 더하는 걸음(±1), 모드 [3] · 곡선 [4] 는 열거형으로 바꿔 switch 한다.
+            // 방향 [1] 은 진행에 더하는 걸음(±1), 모드 [3] · 곡선 [4] 는 열거형으로 바꿔 쓴다.
             static bool isMoverStateInRange( const int32* pState )
             {
                 return MathUtil::abs( pState[1] ) == 1 && isEnumerator<LoopMode>( pState[3] ) && isEnumerator<BlendCurve>( pState[4] );
@@ -614,12 +614,89 @@ namespace sw
                 return true;
             }
 
+            /** @brief 무버가 한 스텝 간 결과입니다. */
+            struct MoverStep
+            {
+                bool _bMoving{ false };
+                bool _bArrive{ false };
+            };
+
+            /** @brief 모드 하나가 진행 스텝 `pState[0]`(방향 `[1]`, 남은 멈춤 `[2]`)을 한 걸음 옮기는 함수입니다. */
+            using MoverAdvanceFunction = MoverStep ( * )( int32* pState, int32 totalSteps, bool bReverse, int32 pauseSteps );
+
+            static MoverStep advanceMoverOnce( int32* pState, int32 totalSteps, bool bReverse, int32 /*pauseSteps*/ )
+            {
+                const int32 target = bReverse ? 0 : totalSteps;
+                if ( pState[0] == target )
+                    return MoverStep{};
+                pState[0] += pState[0] < target ? 1 : -1;
+                return MoverStep{ true, pState[0] == target };
+            }
+
+            static MoverStep advanceMoverLoop( int32* pState, int32 totalSteps, bool bReverse, int32 pauseSteps )
+            {
+                const int32 direction = bReverse ? -1 : 1;
+                if ( direction > 0 && pState[0] >= totalSteps )
+                    pState[0] = 0;
+                else if ( direction < 0 && pState[0] <= 0 )
+                    pState[0] = totalSteps;
+                pState[0] += direction;
+                const bool bArrive = direction > 0 ? pState[0] >= totalSteps : pState[0] <= 0;
+                if ( bArrive )
+                    pState[2] = pauseSteps;
+                return MoverStep{ true, bArrive };
+            }
+
+            static MoverStep advanceMoverPingPong( int32* pState, int32 totalSteps, bool /*bReverse*/, int32 pauseSteps )
+            {
+                pState[0] += pState[1];
+                const bool bAtEnd   = pState[0] >= totalSteps;
+                const bool bAtStart = bAtEnd == false && pState[0] <= 0;
+                if ( bAtEnd )
+                {
+                    pState[0] = totalSteps;
+                    pState[1] = kBackwardStep;
+                }
+                else if ( bAtStart )
+                {
+                    pState[0] = 0;
+                    pState[1] = 1;
+                }
+                const bool bArrive = bAtEnd || bAtStart;
+                if ( bArrive )
+                    pState[2] = pauseSteps;
+                return MoverStep{ true, bArrive };
+            }
+
+            /** @brief 무버가 @p mode 에서 한 걸음 가는 함수입니다. 모드를 더하면 이 표의 한 줄과 그 함수를 더한다. 줄이 없는 모드는 nullptr 이고 `initializeMover` 가 거절합니다. */
+            static MoverAdvanceFunction findMoverAdvance( LoopMode mode )
+            {
+                struct ModeRow
+                {
+                    LoopMode             _mode;
+                    MoverAdvanceFunction _pAdvance;
+                };
+                static constexpr ModeRow kArrMode[] = {
+                    {    LoopMode::Once,     &advanceMoverOnce},
+                    {    LoopMode::Loop,     &advanceMoverLoop},
+                    {LoopMode::PingPong, &advanceMoverPingPong},
+                };
+                for ( const ModeRow& row : kArrMode )
+                {
+                    if ( row._mode == mode )
+                        return row._pAdvance;
+                }
+                return nullptr;
+            }
+
             /** @brief Mover 의 초기화(`mode` · `curve` 읽기)입니다. `mode` 는 공용 `LoopMode` 의 열거자 이름(`Once` · `Loop` · `PingPong`)으로 적는다. 모르는 이름이면 이유를 적고 false 입니다. */
             [[nodiscard]] static bool initializeMover( GimmickNodeContext& context )
             {
                 const optional<LoopMode> mode = tryParseEnum<LoopMode>( context.getText( 1 ) );
                 if ( mode.has_value() == false )
                     return failParam( context, "mode must be Once, Loop or PingPong" );
+                if ( findMoverAdvance( *mode ) == nullptr )
+                    return failParam( context, "mode has no Mover step function" );
                 context._pIntState[3]            = static_cast<int32>( *mode );
                 const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( context.getText( 2 ) );
                 if ( curve.has_value() == false )
@@ -660,55 +737,10 @@ namespace sw
                 }
                 else if ( bEnabled )
                 {
-                    const int32 pauseSteps = context.toSteps( context.getNumber( 3 ), 0 );
-                    switch ( mode )
-                    {
-                        case LoopMode::Once:
-                        {
-                            const int32 target = bReverse ? 0 : totalSteps;
-                            if ( pState[0] != target )
-                            {
-                                pState[0] += pState[0] < target ? 1 : -1;
-                                bMoving = true;
-                                bArrive = pState[0] == target;
-                            }
-                            break;
-                        }
-                        case LoopMode::Loop:
-                        {
-                            const int32 direction = bReverse ? -1 : 1;
-                            if ( direction > 0 && pState[0] >= totalSteps )
-                                pState[0] = 0;
-                            else if ( direction < 0 && pState[0] <= 0 )
-                                pState[0] = totalSteps;
-                            pState[0] += direction;
-                            bMoving = true;
-                            bArrive = direction > 0 ? pState[0] >= totalSteps : pState[0] <= 0;
-                            if ( bArrive )
-                                pState[2] = pauseSteps;
-                            break;
-                        }
-                        case LoopMode::PingPong:
-                        {
-                            pState[0] += pState[1];
-                            bMoving = true;
-                            if ( pState[0] >= totalSteps )
-                            {
-                                pState[0] = totalSteps;
-                                pState[1] = kBackwardStep;
-                                bArrive   = true;
-                                pState[2] = pauseSteps;
-                            }
-                            else if ( pState[0] <= 0 )
-                            {
-                                pState[0] = 0;
-                                pState[1] = 1;
-                                bArrive   = true;
-                                pState[2] = pauseSteps;
-                            }
-                            break;
-                        }
-                    }
+                    const MoverAdvanceFunction pAdvance = findMoverAdvance( mode );
+                    const MoverStep            step     = pAdvance != nullptr ? pAdvance( pState, totalSteps, bReverse, context.toSteps( context.getNumber( 3 ), 0 ) ) : MoverStep{};
+                    bMoving                             = step._bMoving;
+                    bArrive                             = step._bArrive;
                 }
                 pState[0] = MathUtil::clamp( pState[0], 0, totalSteps );
                 BlendCurveDef curveDef;

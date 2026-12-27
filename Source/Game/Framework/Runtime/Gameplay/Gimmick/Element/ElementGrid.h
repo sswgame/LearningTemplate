@@ -113,6 +113,8 @@ namespace sw
         /** @brief 상태를 뗍니다. 비어 있으면 아무것도 하지 않습니다. */
         void removeStatus( Cell& cell, optional<int32> status ) const;
         void pushEvent( const hashed_string& name, const int2& cell );
+        /** @brief 스텝 규칙 종류 하나의 모으기 · 적용 함수 줄입니다(표와 함수는 .cpp). 종류를 더하면 그 표의 한 줄과 두 함수를 더한다. */
+        struct StepRuleOps;
         void collectSpread( const ElementStepRule& rule, int32 ruleIndex, const int2& position );
         /** @brief `step` 1 단계입니다. 상태의 시간을 넘깁니다. 셀마다 따로 처리하므로 순서와 상관없습니다. */
         void advanceStatusTimers();

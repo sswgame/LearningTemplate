@@ -3,6 +3,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -24,6 +25,7 @@ namespace sw
         Solid = 0, ///< 서 있을 수 있다
         Shaking,   ///< 누군가 올라섰다. `_crumbleDelay` 뒤에 무너진다
         Fallen,    ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
+        Count,
     };
 
     /** @class CrumblePlatformComponent */
@@ -45,8 +47,11 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
     private:
-        /** @brief 한 스텝(60 Hz)을 진행합니다. */
+        /** @brief 한 스텝(60 Hz)을 진행합니다. 상태마다의 걸음은 `stepOnce` 의 표 한 줄이다. */
         void stepOnce();
+        void stepSolid();
+        void stepShaking();
+        void stepFallen();
 
     private:
         PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0, Units = s )
@@ -85,41 +90,44 @@ namespace sw
 
     void CrumblePlatformComponent::stepOnce()
     {
-        GameObject& owner = getOwner();
+        using StepFunction             = void ( CrumblePlatformComponent::* )();
+        static constexpr auto kArrStep = EnumArray<CrumbleState, StepFunction>::makeKeyed( {
+            {  CrumbleState::Solid,   &CrumblePlatformComponent::stepSolid},
+            {CrumbleState::Shaking, &CrumblePlatformComponent::stepShaking},
+            { CrumbleState::Fallen,  &CrumblePlatformComponent::stepFallen},
+        } );
         ++_stepsInState;
-        switch ( _state )
+        ( this->*kArrStep[_state] )();
+    }
+
+    void CrumblePlatformComponent::stepSolid()
+    {
+        const GimmickTriggerComponent* pTrigger = getOwner().getComponent<GimmickTriggerComponent>();
+        if ( pTrigger != nullptr && pTrigger->getOccupantCount() > 0 )
         {
-            case CrumbleState::Solid:
-            {
-                const GimmickTriggerComponent* pTrigger = owner.getComponent<GimmickTriggerComponent>();
-                if ( pTrigger != nullptr && pTrigger->getOccupantCount() > 0 )
-                {
-                    _state        = CrumbleState::Shaking;
-                    _stepsInState = 0;
-                }
-                break;
-            }
-            case CrumbleState::Shaking:
-            {
-                // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
-                if ( _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _crumbleDelay, 1 ) )
-                {
-                    _state        = CrumbleState::Fallen;
-                    _stepsInState = 0;
-                    GimmickUtil::setBodyActive( owner, false, this );
-                }
-                break;
-            }
-            case CrumbleState::Fallen:
-            {
-                if ( _respawnDelay > Duration::zero() && _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _respawnDelay, 1 ) )
-                {
-                    _state        = CrumbleState::Solid;
-                    _stepsInState = 0;
-                    GimmickUtil::setBodyActive( owner, true, this );
-                }
-                break;
-            }
+            _state        = CrumbleState::Shaking;
+            _stepsInState = 0;
+        }
+    }
+
+    void CrumblePlatformComponent::stepShaking()
+    {
+        // 흔들리기 시작하면 내려와도 무너진다. 되돌리지 않는다.
+        if ( _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _crumbleDelay, 1 ) )
+        {
+            _state        = CrumbleState::Fallen;
+            _stepsInState = 0;
+            GimmickUtil::setBodyActive( getOwner(), false, this );
+        }
+    }
+
+    void CrumblePlatformComponent::stepFallen()
+    {
+        if ( _respawnDelay > Duration::zero() && _stepsInState >= TickSchedule::computeIntervalCount( kTickInterval, _respawnDelay, 1 ) )
+        {
+            _state        = CrumbleState::Solid;
+            _stepsInState = 0;
+            GimmickUtil::setBodyActive( getOwner(), true, this );
         }
     }
 } // namespace sw

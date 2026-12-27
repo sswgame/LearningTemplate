@@ -7,22 +7,22 @@
 <Scenario name="game.gameplay.time_ability" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:7c1e5a9b3d2f4860a1b7c8d9e0f12a34"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
-	<Expect watch="TimeAbility.Mode" target="Crate" is="idle"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="Idle"/>
 	<WaitUntil watch="Object.Speed" target="Crate" atMost="0.01" timeout="3"/>
 
 	<DevCommand line="exec Crate freeze 1.0"/>
-	<Expect watch="TimeAbility.Mode" target="Crate" is="frozen"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="Frozen"/>
 	<DevCommand line='exec Crate strike "30 0 0"'/>
 	<Expect watch="TimeAbility.Charge" target="Crate" near="30" tolerance="0.01"/>
 	<Expect watch="Object.X" target="Crate" atMost="-1.9"/>
 
-	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="idle" timeout="3"/>
+	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="Idle" timeout="3"/>
 	<WaitUntil watch="Object.X" target="Crate" atLeast="-1.0" timeout="3"/>
 	<WaitUntil watch="Object.Speed" target="Crate" atMost="0.01" timeout="5"/>
 
 	<DevCommand line="exec Crate recall 6.0"/>
-	<Expect watch="TimeAbility.Mode" target="Crate" is="rewinding"/>
-	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="idle" timeout="8"/>
+	<Expect watch="TimeAbility.Mode" target="Crate" is="Rewinding"/>
+	<WaitUntil watch="TimeAbility.Mode" target="Crate" is="Idle" timeout="8"/>
 	<Expect watch="Object.X" target="Crate" atMost="-1.8"/>
 	<Pass/>
 </Scenario>
