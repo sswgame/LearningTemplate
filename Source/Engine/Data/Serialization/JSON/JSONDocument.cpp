@@ -510,11 +510,9 @@ namespace sw
         return true;
     }
 
-// NOLINTBEGIN(bugprone-macro-parentheses): 인자가 형식 이름이라 괄호를 씌울 수 없다(`(Type)&` 는 형식이 아니다)
 #define SW_JSON_INSTANTIATE_READ( Type )                                              \
     template SW_API ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
     template SW_API ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
-    // NOLINTEND(bugprone-macro-parentheses)
     SW_JSON_READABLE_VALUE_LIST( SW_JSON_INSTANTIATE_READ )
 #undef SW_JSON_INSTANTIATE_READ
 

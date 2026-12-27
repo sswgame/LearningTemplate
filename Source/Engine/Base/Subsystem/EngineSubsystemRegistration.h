@@ -341,9 +341,6 @@ namespace sw
     } // namespace engine
 } // namespace sw
 
-// 인자가 타입 이름이라 괄호를 씌울 수 없다(`(Type)::s_subsystemSlot` 은 올바른 문법이 아니다).
-// NOLINTBEGIN(bugprone-macro-parentheses)
-
 /** @brief 서브시스템 칸을 정의하고 목록에 답니다. 필수 여부 · 노출은 형식의 칸 선언에서 읽는다. namespace `sw` 안에 둔다. */
 #define SW_ENGINE_SUBSYSTEM_SLOT( Type )                                                                                                                                                                 \
     SubsystemSlot                                              Type::s_subsystemSlot{ nullptr, nullptr }; /* 정의는 namespace `sw` 안이라야 한다(`::sw::SubsystemSlot ::sw::…` 는 한 이름으로 읽힌다) */ \
@@ -369,4 +366,3 @@ namespace sw
         ::sw::engine::EngineSubsystemRegistration::getChain(), #Type, ::sw::Hash::computeTypeKey<Type>(), ::sw::engine::EngineSubsystemPhase::stage,                                    \
             ::sw::engine::EngineRegistrationOps<Type>::makeFactory( Function ), ::sw::engine::EngineSubsystemMemoryTag<Type>::kValue, ::sw::engine::EngineSubsystemHostOf<Type>::kValue \
     }
-// NOLINTEND(bugprone-macro-parentheses)

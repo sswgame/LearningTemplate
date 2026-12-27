@@ -104,8 +104,12 @@ namespace sw
         // 열린 판(`_world`)만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 없어 어느 쪽이든 거절이다.
         if ( io.validateFilled( _world ) == false )
             return;
-        if ( io.isReading() && io.validate( openWorld( *pState, *pWallet ) ) == false )
-            return;
+        if ( io.isReading() )
+        {
+            const bool bOwnerReady = pState != nullptr && pWallet != nullptr;
+            if ( io.validate( bOwnerReady && openWorld( *pState, *pWallet ) ) == false )
+                return;
+        }
         io.value( requireWorld() );
         io.end();
     }

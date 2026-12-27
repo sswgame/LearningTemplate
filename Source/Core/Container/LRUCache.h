@@ -281,7 +281,7 @@ namespace sw
         {
             const uint32 older = this->_listDenseData[index]._older;
             const uint32 newer = this->_listDenseData[index]._newer;
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 뗄 때는 두 이웃을 서로에게 잇는다 — 이 차례가 맞다
+            // 뗄 때는 두 이웃을 서로에게 잇는다
             relinkNeighbors( older, newer, newer, older );
         }
 

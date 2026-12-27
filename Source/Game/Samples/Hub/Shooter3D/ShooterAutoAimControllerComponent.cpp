@@ -124,8 +124,8 @@ namespace sw
         // 무기: 0 소총 · 1 산탄총. 탄은 탄창 + 예비 — 트리가 남은 쪽만 고른다.
         const WeaponState& rifle   = pPlayer->getWeapon( 0 );
         const WeaponState& shotgun = pPlayer->getWeapon( 1 );
-        blackboard.set( Internal::kWeaponIndexKey, static_cast<int32>( pPlayer->getWeaponIndex() ) );
-        blackboard.set( Internal::kRifleAmmoKey, static_cast<int32>( rifle.getMagazineAmmo() + rifle.getReserveAmmo() ) );
-        blackboard.set( Internal::kShotgunAmmoKey, static_cast<int32>( shotgun.getMagazineAmmo() + shotgun.getReserveAmmo() ) );
+        blackboard.set( Internal::kWeaponIndexKey, pPlayer->getWeaponIndex() );
+        blackboard.set( Internal::kRifleAmmoKey, rifle.getMagazineAmmo() + rifle.getReserveAmmo() );
+        blackboard.set( Internal::kShotgunAmmoKey, shotgun.getMagazineAmmo() + shotgun.getReserveAmmo() );
     }
 } // namespace sw

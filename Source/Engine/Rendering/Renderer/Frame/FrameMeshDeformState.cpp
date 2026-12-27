@@ -10,18 +10,17 @@
 
 namespace sw
 {
-    namespace FrameMeshDeformStateInternal
+    namespace
     {
         void createDispatchBuffer( RHIConstantBuffer& buffer, IRHIDevice* pDevice, uint32 byteSize, const utf8* pUsage )
         {
             if ( buffer.create( pDevice, byteSize ) == false )
                 SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateConstantBuffer", "Failed to create the %# constant buffer - its compute dispatch is skipped", pUsage );
         }
-    } // namespace FrameMeshDeformStateInternal
+    } // namespace
 
     void FrameMeshDeformState::createConstantBuffers( IRHIDevice* pDevice )
     {
-        using namespace FrameMeshDeformStateInternal;
         createDispatchBuffer( _instanceAnimationCb, pDevice, static_cast<uint32>( sizeof( GPUAnimationParams ) ), "instance animation" );
         createDispatchBuffer( _meshMorphCb, pDevice, static_cast<uint32>( sizeof( GPUMorphParams ) ), "mesh morph" );
         createDispatchBuffer( _meshSkinCb, pDevice, static_cast<uint32>( sizeof( GPUSkinParams ) ), "mesh skin" );

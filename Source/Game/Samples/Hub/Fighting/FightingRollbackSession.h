@@ -36,7 +36,7 @@ namespace sw
         static constexpr uint8 kCorruptButtonMask = 0x0F; ///< `requestCorrupt` 가 뒤집는 입력 비트(버튼 넷)
 
         FightingRollbackSession();
-        ~FightingRollbackSession();
+        ~FightingRollbackSession() override;
 
         // 구독이 세션의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
         FightingRollbackSession( const FightingRollbackSession& )            = delete;

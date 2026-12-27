@@ -102,7 +102,7 @@ namespace sw
                     const InventorySlot& rhsSlot = inoutInventory.getSlot( rhs._slot );
                     if ( isConsumedBefore( recipe, lhsSlot, rhsSlot ) )
                         return true;
-                    // NOLINTNEXTLINE(readability-suspicious-call-argument): 비교자의 반대 방향 검사다 — 두 칸을 일부러 바꿔 넘긴다
+                    // 비교자의 반대 방향 검사다 — 두 칸을 일부러 바꿔 넘긴다
                     if ( isConsumedBefore( recipe, rhsSlot, lhsSlot ) )
                         return false;
                     return lhs._lineCount != rhs._lineCount ? lhs._lineCount < rhs._lineCount : lhs._quality < rhs._quality;

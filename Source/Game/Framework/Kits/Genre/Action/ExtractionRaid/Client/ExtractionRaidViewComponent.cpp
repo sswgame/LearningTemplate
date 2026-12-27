@@ -213,8 +213,10 @@ namespace sw
         const float32 cosine = MathUtil::cos( angle );
         const float32 sine   = MathUtil::sin( angle );
         const float2  edge{ facing._x * cosine - facing._y * sine, facing._x * sine + facing._y * cosine };
-        for ( float32 distance = kConeSpacing; distance <= range; distance += kConeSpacing )
+        const int32   markerCount = static_cast<int32>( MathUtil::floor( range / kConeSpacing ) );
+        for ( int32 marker = 1; marker <= markerCount; ++marker )
         {
+            const float32 distance = static_cast<float32>( marker ) * kConeSpacing;
             showFlat( manager, run.getPosition() + edge * distance, float2{ kMarkerSize, kMarkerSize }, kFlatHeight * 2.0f, _coneColor );
         }
     }

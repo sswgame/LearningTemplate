@@ -38,7 +38,7 @@ namespace sw
             const auto& right = readKey<First>( rhs );
             if ( isKeyLess( left, right ) )
                 return true;
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
+            // 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
             if ( isKeyLess( right, left ) )
                 return false;
             if constexpr ( sizeof...( Rest ) > 0 )
@@ -111,7 +111,7 @@ namespace sw
         template <typename TLeft, typename TRight>
         [[nodiscard]] bool operator()( const TLeft& lhs, const TRight& rhs ) const
         {
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 내림차순은 오름차순 비교를 뒤집어 부른다
+            // 내림차순은 오름차순 비교를 뒤집어 부른다
             return CompareUtil::isLessByMember<Member...>( rhs, lhs );
         }
     };
@@ -141,7 +141,7 @@ namespace sw
             const TFirst compare{};
             if ( compare( lhs, rhs ) )
                 return true;
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
+            // 반대쪽이 앞인지 보려고 일부러 뒤집어 견준다
             if ( compare( rhs, lhs ) )
                 return false;
             if constexpr ( sizeof...( TRest ) > 0 )

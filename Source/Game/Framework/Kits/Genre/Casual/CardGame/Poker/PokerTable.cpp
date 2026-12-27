@@ -635,9 +635,8 @@ namespace sw
             if ( pCard[index]._suit != pCard[0]._suit )
                 bFlush = false;
         }
-        uint8 arrGroupRank[PokerHandInternal::kHandSize]{};
-        uint8 arrGroupCount[PokerHandInternal::kHandSize]{};
-        // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 패의 숫자, 묶음 숫자 출력, 묶음 장수 출력 ) 차례가 맞다
+        uint8       arrGroupRank[PokerHandInternal::kHandSize]{};
+        uint8       arrGroupCount[PokerHandInternal::kHandSize]{};
         const int32 groupCount = PokerHandInternal::makeGroups( arrRank, arrGroupRank, arrGroupCount );
 
         uint8 straightHigh = 0;

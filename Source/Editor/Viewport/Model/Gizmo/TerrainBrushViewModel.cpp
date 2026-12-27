@@ -66,6 +66,28 @@ namespace sw::editor
             vector<uint8>               _listHoleBefore;
             vector<uint8>               _listHoleAfter;
             TerrainBrushTarget          _target{ TerrainBrushTarget::Height };
+
+            /** @brief 붓질 기록을 되돌리기 단계 인자로 씁니다(`UndoStep` — 리로드를 넘는 데이터). */
+            friend void writeUndoArgument( Archive& archive, const EditRecord& record )
+            {
+                editor::writeUndoArgument( archive, record._object );
+                editor::writeUndoArgument( archive, record._rect );
+                editor::writeUndoArgument( archive, record._listHeightBefore );
+                editor::writeUndoArgument( archive, record._listHeightAfter );
+                editor::writeUndoArgument( archive, record._listWeightBefore );
+                editor::writeUndoArgument( archive, record._listWeightAfter );
+                editor::writeUndoArgument( archive, record._listHoleBefore );
+                editor::writeUndoArgument( archive, record._listHoleAfter );
+                editor::writeUndoArgument( archive, record._target );
+            }
+
+            [[nodiscard]] friend bool readUndoArgument( Archive& archive, EditRecord& outRecord )
+            {
+                return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._rect ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listWeightBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._listWeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._listHoleAfter ) && editor::readUndoArgument( archive, outRecord._target );
+            }
         };
 
         /**
@@ -81,6 +103,26 @@ namespace sw::editor
             vector<float32>  _listHeightAfter;
             vector<uint8>    _listHoleBefore;
             vector<uint8>    _listHoleAfter;
+
+            /** @brief 크기 바꾸기 기록을 되돌리기 단계 인자로 씁니다. */
+            friend void writeUndoArgument( Archive& archive, const ResizeRecord& record )
+            {
+                editor::writeUndoArgument( archive, record._object );
+                editor::writeUndoArgument( archive, record._resolutionBefore );
+                editor::writeUndoArgument( archive, record._resolutionAfter );
+                editor::writeUndoArgument( archive, record._listHeightBefore );
+                editor::writeUndoArgument( archive, record._listHeightAfter );
+                editor::writeUndoArgument( archive, record._listHoleBefore );
+                editor::writeUndoArgument( archive, record._listHoleAfter );
+            }
+
+            [[nodiscard]] friend bool readUndoArgument( Archive& archive, ResizeRecord& outRecord )
+            {
+                return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._resolutionBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._resolutionAfter ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
+                       editor::readUndoArgument( archive, outRecord._listHoleAfter );
+            }
         };
 
         /** @brief 진행 중인 드래그입니다. 사본은 지형 전체이고 `_rect` 는 드래그가 지금까지 닿은 사각형입니다(구멍은 셀 좌표). */
@@ -607,48 +649,6 @@ namespace sw::editor
         }
         outHit = _lastHit;
         return _bLastHit;
-    }
-
-    /** @brief 붓질 기록을 되돌리기 단계 인자로 씁니다(`UndoStep` — 리로드를 넘는 데이터). */
-    void writeUndoArgument( Archive& archive, const TerrainBrushViewModelInternal::EditRecord& record )
-    {
-        editor::writeUndoArgument( archive, record._object );
-        editor::writeUndoArgument( archive, record._rect );
-        editor::writeUndoArgument( archive, record._listHeightBefore );
-        editor::writeUndoArgument( archive, record._listHeightAfter );
-        editor::writeUndoArgument( archive, record._listWeightBefore );
-        editor::writeUndoArgument( archive, record._listWeightAfter );
-        editor::writeUndoArgument( archive, record._listHoleBefore );
-        editor::writeUndoArgument( archive, record._listHoleAfter );
-        editor::writeUndoArgument( archive, record._target );
-    }
-
-    [[nodiscard]] bool readUndoArgument( Archive& archive, TerrainBrushViewModelInternal::EditRecord& outRecord )
-    {
-        return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._rect ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
-               editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listWeightBefore ) &&
-               editor::readUndoArgument( archive, outRecord._listWeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
-               editor::readUndoArgument( archive, outRecord._listHoleAfter ) && editor::readUndoArgument( archive, outRecord._target );
-    }
-
-    /** @brief 크기 바꾸기 기록을 되돌리기 단계 인자로 씁니다. */
-    void writeUndoArgument( Archive& archive, const TerrainBrushViewModelInternal::ResizeRecord& record )
-    {
-        editor::writeUndoArgument( archive, record._object );
-        editor::writeUndoArgument( archive, record._resolutionBefore );
-        editor::writeUndoArgument( archive, record._resolutionAfter );
-        editor::writeUndoArgument( archive, record._listHeightBefore );
-        editor::writeUndoArgument( archive, record._listHeightAfter );
-        editor::writeUndoArgument( archive, record._listHoleBefore );
-        editor::writeUndoArgument( archive, record._listHoleAfter );
-    }
-
-    [[nodiscard]] bool readUndoArgument( Archive& archive, TerrainBrushViewModelInternal::ResizeRecord& outRecord )
-    {
-        return editor::readUndoArgument( archive, outRecord._object ) && editor::readUndoArgument( archive, outRecord._resolutionBefore ) &&
-               editor::readUndoArgument( archive, outRecord._resolutionAfter ) && editor::readUndoArgument( archive, outRecord._listHeightBefore ) &&
-               editor::readUndoArgument( archive, outRecord._listHeightAfter ) && editor::readUndoArgument( archive, outRecord._listHoleBefore ) &&
-               editor::readUndoArgument( archive, outRecord._listHoleAfter );
     }
 
     TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()

@@ -72,9 +72,7 @@ namespace sw
     };
 } // namespace sw
 
-// 인자가 타입 이름이라 괄호를 씌울 수 없다(`const (Type)` 는 올바른 문법이 아니다).
 // 마지막 멤버 함수는 완전 클래스 문맥이라 형식이 완전할 때 칸을 다시 찾는다 — 그 전에 형식이 불완전한 채로 `SubsystemSlotOf<Type>` 을 쓴 TU 는 기본 템플릿이 굳어 여기서 멈춘다.
-// NOLINTBEGIN(bugprone-macro-parentheses)
 #define SW_SUBSYSTEM_SLOT_IMPL( Type, AccessType, requirement, visibility )                                                                                                                      \
     template <class, class>                                                                                                                                                                      \
     friend struct ::sw::SubsystemSlotOf;                                                                                                                                                         \
@@ -86,7 +84,6 @@ namespace sw
         static_assert( ::sw::SubsystemSlotOf<Type>::kRegistered, #Type " was used (getSubsystem / findSubsystem) while incomplete - include its header first" );                                 \
     }                                                                                                                                                                                            \
     static_assert( true, "" )
-// NOLINTEND(bugprone-macro-parentheses)
 
 /**
  * @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional`, @p visibility 는 `GameVisible` · `HostOnly`(`SubsystemSlotVisibility`)입니다.

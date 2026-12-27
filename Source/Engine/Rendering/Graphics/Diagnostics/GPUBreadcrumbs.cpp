@@ -92,7 +92,7 @@ namespace sw
         return report;
     }
 
-    namespace GPUBreadcrumbsInternal
+    namespace
     {
         /// @brief 소실 보고 한 줄을 크래시 빵부스러기에 싣고, @p bSetContext 면 문맥 @p key 에 패스 이름을 적는다. 처리기가 없으면(엔진 없는 도구) 로그만 남는다.
         void addCrashPass( CrashHandler* pCrashHandler, string_view lineFormat, const utf8* pBackendName, const utf8* pName, CrashContextKey key, bool bSetContext )
@@ -105,11 +105,10 @@ namespace sw
             if ( bSetContext )
                 pCrashHandler->setContextValue( key, pName );
         }
-    } // namespace GPUBreadcrumbsInternal
+    } // namespace
 
     void GPUBreadcrumbs::reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount )
     {
-        using GPUBreadcrumbsInternal::addCrashPass;
         // 보고 여부는 이 실행(서비스 범위)의 것이다. 표가 없으면(엔진 없는 도구) 막을 상태가 없어 늘 보고한다 — 이름은 풀지 못한다.
         GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
         if ( pLog != nullptr && pLog->claimLostReport() == false )

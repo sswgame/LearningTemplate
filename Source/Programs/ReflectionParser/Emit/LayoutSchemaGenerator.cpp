@@ -35,9 +35,9 @@ namespace sw
     {
     }
 
-    LayoutSchemaGenerator::LayoutSchemaGenerator( const ParsedHeader& header, const string& sourceFilePath )
+    LayoutSchemaGenerator::LayoutSchemaGenerator( const ParsedHeader& header, string sourceFilePath )
         : _header{ header }
-        , _sourceFilePath{ sourceFilePath }
+        , _sourceFilePath{ std::move( sourceFilePath ) }
         , _listPlan{}
     {
     }

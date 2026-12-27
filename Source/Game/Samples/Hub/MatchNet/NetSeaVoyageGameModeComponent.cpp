@@ -97,15 +97,13 @@ namespace sw
 
     void NetSeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( const SeaVoyageSnapshot* const pRemote = _session.findRemoteSea() )
+        // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
+        const SeaVoyageSnapshot* const pRemote = _session.findRemoteSea();
+        if ( pRemote != nullptr && applyHostSnapshot( *pRemote, _netSendInterval ) )
         {
-            // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
-            if ( applyHostSnapshot( *pRemote, _netSendInterval ) )
-            {
-                sendInput( frameTime );
-                predictPlayer( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
-                return;
-            }
+            sendInput( frameTime );
+            predictPlayer( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
+            return;
         }
         _session.takeSeaInputs( _listCrewInput );
         for ( const HubSeaCrewInput& remote : _listCrewInput )

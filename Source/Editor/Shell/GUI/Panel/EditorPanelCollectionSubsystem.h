@@ -301,11 +301,7 @@ namespace sw::editor
  * @brief 창 @p TPanel 을 여는 명령(`window.*`)을 등록합니다. 모델을 바꾸지 않으므로 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둔다.
  * @code SW_EDITOR_PANEL_OPEN_COMMAND( AudioMixerOpen, "window.audioMixer", AudioMixerPanel ); @endcode
  */
-// `TPanel` 은 형식 이름이라 괄호로 감싸면 `runOpenCommand<(TPanel)>` 이 되어 문법이 깨진다. 검사기는 `<TPanel>>` 를 식으로 본다.
-// 매크로 본문은 줄 연결이라 중간에 주석을 넣을 수 없어 정의 전체를 범위로 덮는다.
-// NOLINTBEGIN(bugprone-macro-parentheses)
 #define SW_EDITOR_PANEL_OPEN_COMMAND( name, pID, TPanel )                                                                                                          \
     SW_EDITOR_REGISTER( ::sw::editor::EditorCommandRegistration, Command_##name, { pID, 0 },                                                                       \
                         ::sw::editor::EditorCommandSubsystem::toAction<&::sw::editor::EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>(), nullptr, nullptr, \
                         ::sw::editor::EditorCommandEdit::NoScene, nullptr )
-// NOLINTEND(bugprone-macro-parentheses)

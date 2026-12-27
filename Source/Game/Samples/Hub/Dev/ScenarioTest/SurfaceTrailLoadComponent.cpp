@@ -91,8 +91,9 @@ namespace sw
         const float32           toAngle   = _walkRadius > 0.0f ? _walkedDistance / _walkRadius : 0.0f;
         for ( uint32 index = 0; index < walkerCount; ++index )
         {
+            const uint32  row   = index / columns;
             const float32 cellX = static_cast<float32>( index % columns ) + 0.5f;
-            const float32 cellZ = static_cast<float32>( index / columns ) + 0.5f;
+            const float32 cellZ = static_cast<float32>( row ) + 0.5f;
             const float3  home  = center + float3{ cellX * spacing - _fieldHalfExtent, 0.0f, cellZ * spacing - _fieldHalfExtent };
             const float32 phase = static_cast<float32>( index ); // 걷는 것마다 원 위의 다른 자리에서 시작한다
             const float3  from{ home._x + MathUtil::cos( fromAngle + phase ) * _walkRadius, home._y, home._z + MathUtil::sin( fromAngle + phase ) * _walkRadius };

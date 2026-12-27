@@ -2390,7 +2390,7 @@ namespace sw
             }
         }
         // 할 일이 없을 때 맞으면 되받아친다.
-        // NOLINTNEXTLINE(readability-suspicious-call-argument): 되받아치기라 맞은 쪽(target)이 때린 쪽(attacker)을 칠 수 있는지 묻는다 — 일부러 바꿔 넘긴다
+        // 되받아치기라 맞은 쪽(target)이 때린 쪽(attacker)을 칠 수 있는지 묻는다 — 일부러 바꿔 넘긴다
         const bool bShouldRetaliate = target.isMobile() && target._stance != RTSStance::Passive && target._listOrder.empty() && target._attackTarget.isValid() == false && canAttack( target, attacker );
         if ( bShouldRetaliate )
             target._attackTarget = attacker._id;

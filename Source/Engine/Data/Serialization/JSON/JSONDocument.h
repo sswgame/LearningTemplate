@@ -247,11 +247,9 @@ namespace sw
     };
 
     // `JSONValue::kIsReadableValue` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
-    // NOLINTBEGIN(bugprone-macro-parentheses): 인자가 형식 이름이라 괄호를 씌울 수 없다(`(Type)&` 는 형식이 아니다)
 #define SW_JSON_EXTERN_READ( Type )                                                                          \
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<Type>( string_view, Type& ) const; \
     extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Type>( string_view, Type& ) const;
-    // NOLINTEND(bugprone-macro-parentheses)
     SW_JSON_READABLE_VALUE_LIST( SW_JSON_EXTERN_READ )
 #undef SW_JSON_EXTERN_READ
 

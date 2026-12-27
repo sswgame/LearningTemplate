@@ -330,7 +330,7 @@ namespace sw
         _weapon.step( _weaponRules, frameTime, hand, listTarget, listHit );
         for ( const ReturningWeaponHit& hit : listHit )
         {
-            const bool bBarrel = hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
+            const bool bBarrel = pBarrel != nullptr && hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
             if ( bBarrel )
             {
                 static const hashed_string kDamageSource{ ReturningWeapon::kDamageType };

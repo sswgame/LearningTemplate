@@ -648,7 +648,7 @@ namespace sw
             static bool tryGetCapabilityFeature( SPIRVCapability capability, RHIDeviceFeature& outFeature )
             {
                 static constexpr FeatureCapabilities kArrFeatureCapabilities[] = {
-// NOLINTNEXTLINE(bugprone-macro-parentheses): `spirvCapabilities` 는 괄호째 넘어오는 호출 인자 목록이고 `id` 는 열거자 이름이다 — 괄호로 싸면 호출 · 한정 이름이 깨진다.
+// `spirvCapabilities` 는 괄호째 넘어오는 호출 인자 목록이고 `id` 는 열거자 이름이다
 #define SW_RHI_DEVICE_FEATURE_CAPABILITIES( id, vulkanSlot, spirvCapabilities ) makeFeatureCapabilities<RHIDeviceFeature::id> spirvCapabilities,
                     SW_RHI_DEVICE_FEATURE_LIST( SW_RHI_DEVICE_FEATURE_CAPABILITIES )
 #undef SW_RHI_DEVICE_FEATURE_CAPABILITIES

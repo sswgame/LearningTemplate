@@ -51,10 +51,10 @@ namespace sw
         /** @brief 플래그 한 줄입니다. */
         struct OptionRow
         {
-            const utf8*  _pFlag;
+            const utf8*  _pFlag{ nullptr };
             OptionTarget _target;
-            const utf8*  _pValueName;
-            const utf8*  _pHelp;
+            const utf8*  _pValueName{ nullptr };
+            const utf8*  _pHelp{ nullptr };
         };
 
         constexpr OptionRow kArrOptionRow[] = {
@@ -251,8 +251,8 @@ namespace sw
             /** @brief 설정 목록 칸 하나입니다. `_bRequired` 면 빈 목록이 오류다(`hasRequiredValues` 가 같은 표를 본다). */
             struct ListBinding
             {
-                vector<string> ParserConfig::* _member;
-                const utf8*                    _pKey;
+                vector<string> ParserConfig::* _member{ nullptr };
+                const utf8*                    _pKey{ nullptr };
                 bool                           _bRequired{ false };
             };
 

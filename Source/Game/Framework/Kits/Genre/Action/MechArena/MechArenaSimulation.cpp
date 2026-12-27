@@ -877,9 +877,8 @@ namespace sw
         if ( bKnockdown )
             finalDown = MathUtil::max( finalDown, pVictimMech->_downMax ); // 눕히는 기술은 다운치를 한 번에 채운다
 
-        const optional<int32> instigator = bAttacker ? optional<int32>( attacker ) : nullopt;
-        // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 체력 피해, 경직(다운) 피해 ) 차례가 맞다 — 이름 끝이 닮았을 뿐이다
-        const HealthDamageResult result = target._healthStateMachine.applyDamage( finalDamage, finalDown, instigator );
+        const optional<int32>    instigator = bAttacker ? optional<int32>( attacker ) : nullopt;
+        const HealthDamageResult result     = target._healthStateMachine.applyDamage( finalDamage, finalDown, instigator );
         target._healthStateMachine.discardEvents();
         if ( result._bIgnored == SW_TRUE )
             return;

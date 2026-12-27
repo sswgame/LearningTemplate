@@ -47,12 +47,9 @@ namespace sw
             SW_ASSERT( pSourceInput != nullptr ); // 입력 계약의 필수 역할이다(로드가 검사했다)
             if ( pSourceInput == nullptr )
                 return;
-            if ( bReplaces == false )
-            {
-                // 출력을 원본으로 채운다 — 머티리얼은 그 위에 무게만큼 섞는다(무게 0.5 면 반만 바뀐다). 둘은 형식 · 크기가 같다(검증 3-6).
-                if ( recorder.copyAttachment( context, pSourceInput->_attachment, target ) == false )
-                    return;
-            }
+            // 출력을 원본으로 채운다 — 머티리얼은 그 위에 무게만큼 섞는다(무게 0.5 면 반만 바뀐다). 둘은 형식 · 크기가 같다(검증 3-6).
+            if ( bReplaces == false && recorder.copyAttachment( context, pSourceInput->_attachment, target ) == false )
+                return;
             recorder.registerDeclaredInputs( context, input._passDesc );
             if ( recorder.beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                 return;

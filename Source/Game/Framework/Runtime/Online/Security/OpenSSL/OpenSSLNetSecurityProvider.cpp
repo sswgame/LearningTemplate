@@ -1055,7 +1055,7 @@ namespace sw
             {        NID_key_usage, "critical,keyCertSign,cRLSign"}
         };
         X509* pRoot = pRootKey != nullptr ? Internal::makeCertificate( pRootKey, "Test Root CA", nullptr, nullptr, listAuthorityExtension, {}, validDays ) : nullptr;
-        // NOLINTNEXTLINE(readability-suspicious-call-argument): 중간 CA 인증서다 — 그 키(pIssuerKey)가 주체이고 루트(pRoot · pRootKey)가 서명한다
+        // 중간 CA 인증서다 — 그 키(pIssuerKey)가 주체이고 루트(pRoot · pRootKey)가 서명한다
         X509*                                               pIssuer           = pRoot != nullptr && pIssuerKey != nullptr ? Internal::makeCertificate( pIssuerKey, "Test Intermediate CA", pRoot, pRootKey, listAuthorityExtension, issuerOid, validDays )
                                                                                                                           : nullptr;
         const std::initializer_list<Internal::ExtensionRow> listLeafExtension = {

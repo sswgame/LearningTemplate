@@ -155,8 +155,8 @@ namespace sw
      */
     struct ManifestDependency
     {
-        AbsolutePath _path;      /**< 절대 경로(슬래시) */
-        uint64       _writeTime; /**< 본 쓰기 시각. 이번 실행이 시작된 뒤에 바뀐 것은 0 — 다음 실행이 다시 본다 */
+        AbsolutePath _path;           /**< 절대 경로(슬래시) */
+        uint64       _writeTime{ 0 }; /**< 본 쓰기 시각. 이번 실행이 시작된 뒤에 바뀐 것은 0 — 다음 실행이 다시 본다 */
     };
 
     /**

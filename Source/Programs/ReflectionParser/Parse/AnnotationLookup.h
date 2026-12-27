@@ -61,11 +61,11 @@ namespace sw
     {
         string_view _id; ///< 소스에 적는 키 철자(`PredefinedAnnotationField.xxx` 의 Key)
         /** @brief 토큰 값을 대상에 넣습니다. 단독 토큰이면 값은 빈 문자열입니다(bool 로는 참). */
-        void ( *_pApply )( TParsed& target, string_view value );
+        void ( *_pApply )( TParsed& target, string_view value ){ nullptr };
         /** @brief 값을 @p outOutput 에 모읍니다(값이 없으면 아무것도 안 모읍니다). Manual 이면 nullptr 입니다. */
-        void ( *_pCollect )( AnnotationOutput& outOutput, const TParsed& parsed );
-        AnnotationValue _value;
-        AnnotationEmit  _emit;
+        void ( *_pCollect )( AnnotationOutput& outOutput, const TParsed& parsed ){ nullptr };
+        AnnotationValue _value{ AnnotationValue::Bool };
+        AnnotationEmit  _emit{ AnnotationEmit::Display };
     };
 
     // ------------------------------------------------------------------------------

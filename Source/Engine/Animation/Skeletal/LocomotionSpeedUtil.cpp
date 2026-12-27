@@ -80,8 +80,8 @@ namespace sw
         for ( const hashed_string& footName : arrFoot )
         {
             const optional<uint32> foot = skeleton.findBoneIndex( footName );
-            const int32            knee = foot.has_value() ? listParent[*foot] : int32( constant::invalid_index::kInt32 );
-            const int32            hip  = knee != constant::invalid_index::kInt32 ? listParent[static_cast<uint32>( knee )] : int32( constant::invalid_index::kInt32 );
+            const int32            knee = foot.has_value() ? listParent[*foot] : static_cast<int32>( constant::invalid_index::kInt32 );
+            const int32            hip  = knee != constant::invalid_index::kInt32 ? listParent[static_cast<uint32>( knee )] : static_cast<int32>( constant::invalid_index::kInt32 );
             if ( hip == constant::invalid_index::kInt32 || *foot >= listModel.size() ) // 루트 가까이의 발(조상 둘이 없다) · 아직 포즈가 없는 유닛
                 continue;
             const float32 referenceLength = legLength( listReference, *foot, static_cast<uint32>( knee ), static_cast<uint32>( hip ) );

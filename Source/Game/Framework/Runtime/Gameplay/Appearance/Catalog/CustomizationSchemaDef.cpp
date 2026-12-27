@@ -846,7 +846,6 @@ namespace sw
         if ( pParam == nullptr )
             return false;
         CustomizationValueSet upgraded;
-        // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 읽는 묶음, 올린 결과 ) 차례가 맞다 — 제자리 올림이라 읽는 쪽 이름이 inout 이다
         if ( migrate( inoutValues, upgraded ).has_value() == false )
             return false;
         inoutValues = std::move( upgraded );

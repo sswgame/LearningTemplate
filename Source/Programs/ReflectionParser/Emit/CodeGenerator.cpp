@@ -312,13 +312,13 @@ namespace sw
         };
     } // namespace
 
-    CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, const string& sourceFilePath,
-                                  const ParserSession& session, const string& moduleName )
+    CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session,
+                                  string moduleName )
         : _header{ header }
         , _layoutSchema{ layoutSchema }
         , _session{ session }
-        , _sourceFilePath{ sourceFilePath }
-        , _moduleName{ moduleName }
+        , _sourceFilePath{ std::move( sourceFilePath ) }
+        , _moduleName{ std::move( moduleName ) }
     {
     }
 
@@ -854,7 +854,7 @@ namespace sw
         };
         if ( enumInfo._listEnumerator.empty() == false )
         {
-            emitTable( "kArrEntry", [&]()
+            emitTable( "kArrEntry", [&]
             {
                 for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
                 {
@@ -867,7 +867,7 @@ namespace sw
         const bool bHasRedirect = enumInfo._listValueAlias.empty() == false || enumInfo._listRemovedEnumerator.empty() == false;
         if ( bHasRedirect )
         {
-            emitTable( "kArrRedirect", [&]()
+            emitTable( "kArrRedirect", [&]
             {
                 for ( const vector<pair<string, string>>* pListRedirect : { &enumInfo._listValueAlias, &enumInfo._listRemovedEnumerator } )
                 {

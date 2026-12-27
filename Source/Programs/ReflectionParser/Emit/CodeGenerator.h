@@ -29,8 +29,7 @@ namespace sw
          * @param layoutSchema 계획을 마친(`LayoutSchemaGenerator::makePlan`) 레이아웃 스키마 생성기입니다. 타입마다 스키마 등록과 멤버를 덧붙입니다.
          * @param moduleName 타입 · 열거형이 오르는 런타임 모듈 이름(`--module`, CMake 가 대상마다 정한다)입니다.
          */
-        CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, const string& sourceFilePath, const ParserSession& session,
-                       const string& moduleName );
+        CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session, string moduleName );
 
         /** @brief FQN을 C++ 식별자로 안전하게 바꿉니다. */
         static string sanitizeIdentifier( string_view fqn );

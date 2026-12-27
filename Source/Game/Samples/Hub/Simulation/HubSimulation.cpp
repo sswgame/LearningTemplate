@@ -126,7 +126,7 @@ namespace sw
         if ( _rules.isInside( avatar._profile._position._x, avatar._profile._position._z ) == false )
             avatar._profile._position = chooseAvatarStart();
         const uint32 avatarID = avatar._avatarID;
-        _mapAvatar[avatarID]  = avatar;
+        _mapAvatar[avatarID]  = std::move( avatar );
         return avatarID;
     }
 

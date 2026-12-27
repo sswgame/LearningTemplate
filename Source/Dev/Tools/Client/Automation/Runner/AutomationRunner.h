@@ -516,7 +516,7 @@ namespace sw
          *          디더는 다 읽힌 메시의 연출인데 에셋 일(`PrimitiveRegistry::countAssetWaiters`)에 세어, 씬을 열 때마다 그 길이(0.4 초 = 24 프레임)를 그리며 기다렸다. 게임 시간을 멈춘 정착 대기는
          *          경과 0 이라 끝나지도 않는다. 로드 대기는 남는다. 언리얼이 카메라 컷에서 거리 페이드 전환을 끄는(`bDisableDistanceBasedFadeTransitions`) 자리다.
          */
-        void finishAppearDither();
+        void finishAppearDither() const;
         /** @brief 감시 스레드가 읽을 스냅샷을 갱신합니다(@p position 은 `describeRunPosition`). 감시가 돌고 있지 않으면 아무것도 하지 않습니다. */
         void publishHangSnapshot( string_view position );
 

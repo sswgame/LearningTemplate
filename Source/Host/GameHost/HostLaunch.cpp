@@ -120,7 +120,7 @@ namespace sw
         return _hostLoop->loadModuleLibraries( _moduleCatalog, _moduleResolution );
     }
 
-    unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostType hostType )
+    unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostType hostType ) const
     {
         // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostType 를 보지 않는다).
         IDevToolsModule* const pDevToolsModule = findDevToolsModule();

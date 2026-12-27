@@ -111,8 +111,7 @@ namespace sw
                 if ( pSchema == nullptr )
                     return {};
                 CustomizationValueSet upgraded;
-                // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 읽는 묶음, 올린 결과 ) 차례가 맞다 — 제자리 올림이라 읽는 쪽 이름이 inout 이다
-                const expected<void> result = pSchema->migrate( inoutValues, upgraded, pOutListDropped );
+                const expected<void>  result = pSchema->migrate( inoutValues, upgraded, pOutListDropped );
                 if ( result.has_value() )
                     inoutValues = std::move( upgraded );
                 return result;

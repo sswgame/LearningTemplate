@@ -1240,7 +1240,8 @@ namespace sw
         const bool               bPredicted = pNetPawn != nullptr && pNetPawn->isClient();
         GameObject&              owner      = getOwner();
         const ShooterShotWorld   world( manager, *pGameMode, mask.value_or( 0u ), owner, wind, bRewound ? pNetPawn : nullptr, _listBulletRewind );
-        for ( float32 left = seconds; left > 0.0f; left -= Internal::kBulletStep )
+        float32                  left = seconds; // 남은 시간을 걸음만큼씩 덜며 돈다(셈을 바꾸지 않아 걸음 길이가 그대로다)
+        while ( left > 0.0f )
         {
             for ( const ProjectileEvent& event : _bullets.step( MathUtil::min( left, Internal::kBulletStep ), world ) )
             {
@@ -1332,6 +1333,7 @@ namespace sw
                 if ( bPredicted == false )
                     suppressEnemies( manager, projectile._previousPosition, projectile._position, _arrWeapon[projectile._payload].getDef() );
             }
+            left -= Internal::kBulletStep;
         }
         VectorUtil::removeIf( _listBulletRewind, [this]( const ShooterBulletRewind& rewind )
         { return VectorUtil::findBy<&ProjectileState::_id>( _bullets.getProjectiles(), rewind._bulletID ) == nullptr; } );

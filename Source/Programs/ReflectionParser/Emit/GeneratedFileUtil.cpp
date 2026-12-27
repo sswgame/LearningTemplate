@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -270,9 +271,7 @@ namespace sw
         }
         for ( const AbsolutePath& toolFile : listToolFile )
         {
-            const uint64 writeTime = GeneratedFileUtil::getWriteTime( toolFile );
-            if ( writeTime > _newestToolWriteTime )
-                _newestToolWriteTime = writeTime;
+            _newestToolWriteTime = MathUtil::max( _newestToolWriteTime, GeneratedFileUtil::getWriteTime( toolFile ) );
         }
     }
 

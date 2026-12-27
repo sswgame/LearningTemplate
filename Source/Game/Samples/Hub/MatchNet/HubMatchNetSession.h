@@ -112,7 +112,7 @@ namespace sw
     {
     public:
         HubMatchNetSession();
-        ~HubMatchNetSession();
+        ~HubMatchNetSession() override;
 
         // 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
         HubMatchNetSession( const HubMatchNetSession& )            = delete;

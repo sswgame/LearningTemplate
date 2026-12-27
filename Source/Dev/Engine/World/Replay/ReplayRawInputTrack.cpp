@@ -83,17 +83,14 @@ namespace sw
              */
             static bool isPlayableEvent( const RawInputEvent& event )
             {
-                if ( MathUtil::isFinite( event._frameFraction ) == false )
-                    return false;
-                switch ( event._type )
-                {
-#define SW_RAW_INPUT_EVENT_PLAYABLE( id, checkedPayload ) \
-    case RawInputEventType::id:                           \
-        return isPlayable##checkedPayload( event );
-                    SW_RAW_INPUT_EVENT_TYPE_LIST( SW_RAW_INPUT_EVENT_PLAYABLE )
+                using PayloadCheck = bool ( * )( const RawInputEvent& );
+#define SW_RAW_INPUT_EVENT_PLAYABLE( id, checkedPayload ) &isPlayable##checkedPayload,
+                static constexpr PayloadCheck kArrPayloadCheck[] = { SW_RAW_INPUT_EVENT_TYPE_LIST( SW_RAW_INPUT_EVENT_PLAYABLE ) };
 #undef SW_RAW_INPUT_EVENT_PLAYABLE
-                }
-                return false; // 파일의 종류 바이트가 열거 밖이다
+                const size_t typeIndex    = static_cast<size_t>( event._type );
+                const bool   bKnownType   = typeIndex < SW_COUNT_OF( kArrPayloadCheck ); // 파일의 종류 바이트가 열거 밖이면 거절한다
+                const bool   bFiniteFrame = MathUtil::isFinite( event._frameFraction );
+                return bFiniteFrame && bKnownType && kArrPayloadCheck[typeIndex]( event );
             }
         };
         static_assert( ReplayRawInputTrackInternal::matchesRecordedLayout(), "raw input chunk layout changed: bump the ReplayFile version" );
