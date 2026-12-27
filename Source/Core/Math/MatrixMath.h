@@ -221,13 +221,13 @@ namespace sw
 
         /**
          * @brief 16개 성분을 연속된 float 배열(행 우선)로 봅니다.
-         * @details GPU 업로드나 절두체 추출처럼 행렬을 배열로 훑는 코드는 `&m._11` 을 받아 `[0..15]` 로 읽습니다. 형식상으로는
-         *          배열이 아닌 멤버를 배열처럼 읽는 것이라 정적 분석기가 경계 위반으로 짚습니다. 그 가정을 이 함수 한 곳에 모으고,
-         *          아래 static_assert 가 가정(패딩 없음)을 컴파일 타임에 지킵니다.
+         * @details GPU 업로드나 절두체 추출처럼 행렬을 배열로 훑는 코드는 이 포인터를 받아 `[0..15]` 로 읽습니다(`&m._11` 을 직접 쓰지 않는다).
+         *          객체 주소를 돌려준다. 첫 멤버의 주소(`&_11`)를 돌려주면 정적 분석기가 float 한 칸짜리 영역으로 보고 `[1]` 부터 경계 위반으로 짚는다.
+         *          표준 배치 형식이라 두 주소는 같고, 아래 static_assert 가 가정(패딩 없이 16 칸)을 컴파일 타임에 지킵니다.
          */
-        const float32* data() const noexcept { return &_11; }
+        const float32* data() const noexcept { return reinterpret_cast<const float32*>( this ); }
         /** @brief 쓰기 가능한 오버로드입니다. */
-        float32* data() noexcept { return &_11; }
+        float32* data() noexcept { return reinterpret_cast<float32*>( this ); }
 
         /** @brief 단위 행렬로 둡니다. */
         constexpr float4x4() noexcept
@@ -457,8 +457,8 @@ namespace sw
         float4x4 operator-() const noexcept;
     };
 
-    // data() 로 [0..15] 를 읽을 수 있다는 가정을 여기서 고정한다. 패딩이 끼면 컴파일이 멈춘다.
-    static_assert( sizeof( float4x4 ) == 16 * sizeof( float32 ), "float4x4 must be 16 contiguous floats" );
+    // data() 로 [0..15] 를 읽을 수 있다는 가정을 여기서 고정한다. 패딩이 끼거나 첫 멤버가 객체 주소에서 벗어나면 컴파일이 멈춘다.
+    static_assert( std::is_standard_layout_v<float4x4> && sizeof( float4x4 ) == 16 * sizeof( float32 ), "float4x4 must be 16 contiguous floats" );
 
     /** @brief 성분별로 더합니다. */
     inline float4x4 operator+( const float4x4& lhs, const float4x4& rhs ) noexcept
