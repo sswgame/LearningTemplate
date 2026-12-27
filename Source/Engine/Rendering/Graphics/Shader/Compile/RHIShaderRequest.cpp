@@ -133,21 +133,28 @@ namespace sw
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
             ShaderMacroDefine::appendParsed( desc._listShaderDefine, pStage->_listDefine );
-            // 예외는 셰이더 메시지 하나다. 픽셀 앞 단계가 버퍼에 쓰지 못하는 장치에서 붙인 채로 두면 PSO 가 서지 않는다(WebGPU 는 WGSL 변환부터 진다). 빠진다는 것은 채널이 켜질 때
-            // 알린다(`GPUMessage.VertexStagesUnsupported`).
-            const bool bCannotWrite = pStage->_stage != ShaderStage::Pixel && capabilities._bVertexPipelineShaderWrites == SW_FALSE;
-            if ( bCannotWrite )
-            {
-                (void)VectorUtil::removeIf( pStage->_listDefine, []( const ShaderMacroDefine& define )
-                { return define._name == kGPUMessagesDefine; } );
-            }
-            // 이 능력이 참인 D3D11 장치(11_1 이상)는 UAV 도 64 칸이다. 거는 쪽(`D3D11RHICommandContext::setGraphicsUnorderedAccess`)이 같은 장치 질의로 같은 레지스터를 고른다.
-            const bool bBehindTargets = targetFormat == RHIBackend::DirectX11 && capabilities._bVertexPipelineShaderWrites != SW_FALSE &&
-                                        VectorUtil::findBy<&ShaderMacroDefine::_name>( pStage->_listDefine, string_view( kGPUMessagesDefine ) ) != nullptr;
-            if ( bBehindTargets )
-                pStage->_listDefine.push_back( ShaderMacroDefine::parse( kGPUMessagesBehindTargetsDefine ) );
+            applyDeviceDefines( *pStage, capabilities );
         }
         return request;
+    }
+
+    void RHIShaderRequest::applyDeviceDefines( ShaderCompileDesc& inoutStage, const RHICapabilities& capabilities )
+    {
+        if ( inoutStage._stage == ShaderStage::Compute )
+            return; // 컴퓨트의 메시지 링은 자리가 그대로다(`resolveCompute` 는 이 규칙을 타지 않는다)
+        // 셰이더 메시지 하나다. 픽셀 앞 단계가 버퍼에 쓰지 못하는 장치에서 붙인 채로 두면 PSO 가 서지 않는다(WebGPU 는 WGSL 변환부터 진다). 빠진다는 것은 채널이 켜질 때
+        // 알린다(`GPUMessage.VertexStagesUnsupported`).
+        const bool bCannotWrite = inoutStage._stage != ShaderStage::Pixel && capabilities._bVertexPipelineShaderWrites == SW_FALSE;
+        if ( bCannotWrite )
+        {
+            (void)VectorUtil::removeIf( inoutStage._listDefine, []( const ShaderMacroDefine& define )
+            { return define._name == kGPUMessagesDefine; } );
+        }
+        // 이 능력이 참인 D3D11 장치(11_1 이상)는 UAV 도 64 칸이다. 거는 쪽(`D3D11RHICommandContext::setGraphicsUnorderedAccess`)이 같은 장치 질의로 같은 레지스터를 고른다.
+        const bool bBehindTargets = inoutStage._targetFormat == RHIBackend::DirectX11 && capabilities._bVertexPipelineShaderWrites != SW_FALSE &&
+                                    VectorUtil::findBy<&ShaderMacroDefine::_name>( inoutStage._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr;
+        if ( bBehindTargets )
+            inoutStage._listDefine.push_back( ShaderMacroDefine::parse( kGPUMessagesBehindTargetsDefine ) );
     }
 
     ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat )

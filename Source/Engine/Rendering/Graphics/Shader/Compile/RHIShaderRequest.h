@@ -73,6 +73,12 @@ namespace sw
          *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
          */
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
+        /**
+         * @brief 그래픽스 스테이지 요청 @p inoutStage 의 define 을 장치 능력 @p capabilities 에 맞춥니다(`resolveGraphics` 가 스테이지마다 부른다).
+         * @details 장치마다 달라지는 define 은 이 함수 하나다. 실행은 셰이더를 컴파일하지 않으므로 개발 셰이더 굽기(`ShaderBatchCooker`)가 같은 함수로 그 변형도 굽는다 —
+         *          여기에 규칙을 더하면 굽기가 따라온다.
+         */
+        static void applyDeviceDefines( ShaderCompileDesc& inoutStage, const RHICapabilities& capabilities );
 
         /**
          * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `ShaderMacroDefine::appendParsed`).
