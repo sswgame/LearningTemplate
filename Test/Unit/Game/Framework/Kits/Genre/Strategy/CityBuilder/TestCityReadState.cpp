@@ -847,9 +847,7 @@ SW_TEST_CASE( CityCatalogTest, IncompleteRowsAreRefused )
                                                        "CityCatalogTest" ) );
     }
     {
-        SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-        SW_EXPECT_LOG( "CityCatalog.BuildingGivesUnknownService" );
-        SW_EXPECT_LOG( "CityCatalog.HouseLevelNeedsUnknown" );
+        SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 없는 서비스의 까닭은 참조 표가 남긴다(카탈로그 코드는 다시 적지 않는다)
         sw::CityCatalog catalog;
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( Util::makeXML( R"(
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>)" ),
