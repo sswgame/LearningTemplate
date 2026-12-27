@@ -368,4 +368,30 @@ SW_TEST_CASE( PhysicsShapeScaleTest, CharacterRescaleKeepsCharacter )
     SW_EXPECT_TRUE( character2D == pCharacter2D->getCharacterHandle() );
 }
 
+/**
+ * @brief [PhysicsShapeScaleTest] 크기 칸의 도형(상자 · 구 · 캡슐)은 로컬 경계 상자 반 크기를 답하고, 점으로 정해지는 모양(볼록 껍질 · 삼각 메시)은 답하지 않는다
+ * @details 스트리밍 경계(`RigidBodyComponent::tryComputeStreamingBounds`)와 내비 지오메트리(`NavMeshGeometry::addPhysicsShape`)가 이 값 하나를 쓴다. 캡슐은 로컬 Y 로 선다.
+ */
+SW_TEST_CASE( PhysicsShapeScaleTest, PrimitiveHalfExtentsFollowShapeType )
+{
+    PhysicsShapeDesc3D shape;
+    shape._halfExtents = float3{ 1.0f, 2.0f, 3.0f };
+    shape._radius      = 0.25f;
+    shape._halfHeight  = 0.5f;
+
+    shape._type = PhysicsShapeType3D::Box;
+    SW_REQUIRE_TRUE( shape.findPrimitiveHalfExtents().has_value() );
+    SW_EXPECT_TRUE( *shape.findPrimitiveHalfExtents() == ( float3{ 1.0f, 2.0f, 3.0f } ) );
+    shape._type = PhysicsShapeType3D::Sphere;
+    SW_REQUIRE_TRUE( shape.findPrimitiveHalfExtents().has_value() );
+    SW_EXPECT_TRUE( *shape.findPrimitiveHalfExtents() == ( float3{ 0.25f, 0.25f, 0.25f } ) );
+    shape._type = PhysicsShapeType3D::Capsule;
+    SW_REQUIRE_TRUE( shape.findPrimitiveHalfExtents().has_value() );
+    SW_EXPECT_TRUE( *shape.findPrimitiveHalfExtents() == ( float3{ 0.25f, 0.75f, 0.25f } ) );
+    shape._type = PhysicsShapeType3D::ConvexHull;
+    SW_EXPECT_FALSE( shape.findPrimitiveHalfExtents().has_value() );
+    shape._type = PhysicsShapeType3D::TriangleMesh;
+    SW_EXPECT_FALSE( shape.findPrimitiveHalfExtents().has_value() );
+}
+
 SW_TEST_FILE_END()

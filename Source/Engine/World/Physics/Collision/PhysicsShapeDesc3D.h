@@ -82,6 +82,12 @@ namespace sw
 
         /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 되어(AssetRef.h 머리말) 이 헤더가 메시 헤더 사슬을 끌어오지 않는다.
         PhysicsShapeDesc3D();
+
+        /**
+         * @brief 크기 칸으로 정해지는 도형(상자 · 구 · 캡슐)의 셰이프 로컬 경계 상자 반 크기입니다. 점으로 정해지는 모양(볼록 껍질 · 삼각 메시)은 nullopt 입니다.
+         * @details 경계 상자가 필요한 쪽(스트리밍 경계 · 내비 지오메트리)이 종류를 다시 가르지 않는다 — 크기 칸의 도형을 더할 때 고치는 곳은 이 함수 하나다. 점 모양은 부르는 쪽이 `_listPoint` 로 잰다.
+         */
+        [[nodiscard]] optional<float3> findPrimitiveHalfExtents() const;
     };
 
     /** @brief 2D 셰이프 하나입니다. 2D 물리는 XY 평면이고 각은 Z 축 둘레입니다. */

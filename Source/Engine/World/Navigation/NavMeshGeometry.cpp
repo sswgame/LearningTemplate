@@ -264,35 +264,21 @@ namespace sw
         using Internal       = NavMeshGeometryInternal;
         const float4x4 local = float4x4::makeTrs( shape._localPosition, shape._localRotation, float3{ 1.0f, 1.0f, 1.0f } );
         const float4x4 world = local * bodyWorld;
-        switch ( shape._type )
+        // 크기 칸의 도형(상자 · 구 · 캡슐)은 경계 상자로 넣는다 — 도형마다의 반 크기는 셰이프가 안다.
+        const optional<float3> primitiveHalfExtents = shape.findPrimitiveHalfExtents();
+        if ( primitiveHalfExtents.has_value() )
+            return addBox( *primitiveHalfExtents, world, area );
+        if ( shape._type == PhysicsShapeType3D::TriangleMesh )
         {
-            case PhysicsShapeType3D::Box:
-            {
-                return addBox( shape._halfExtents, world, area );
-            }
-            case PhysicsShapeType3D::Sphere:
-            {
-                return addBox( float3{ shape._radius, shape._radius, shape._radius }, world, area );
-            }
-            case PhysicsShapeType3D::Capsule:
-            {
-                return addBox( float3{ shape._radius, shape._halfHeight + shape._radius, shape._radius }, world, area );
-            }
-            case PhysicsShapeType3D::ConvexHull:
-            {
-                float3 center{};
-                float3 halfExtents{};
-                if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
-                    return false;
-                return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
-            }
-            case PhysicsShapeType3D::TriangleMesh:
-            {
-                return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(),
-                                     static_cast<uint32>( shape._listIndex.size() ), world, area );
-            }
+            return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(), static_cast<uint32>( shape._listIndex.size() ),
+                                 world, area );
         }
-        return false;
+        // 볼록 껍질은 점들의 경계 상자로 넣는다.
+        float3 center{};
+        float3 halfExtents{};
+        if ( Internal::tryComputePointBox( shape._listPoint, center, halfExtents ) == false )
+            return false;
+        return addBox( halfExtents, float4x4::makeTrs( center, float3{}, float3{ 1.0f, 1.0f, 1.0f } ) * world, area );
     }
 
     bool NavMeshGeometry::addHeightfield( const float32* pHeight, uint32 resolution, const float3& origin, const float2& cellSize, const uint8* pHoleCell, uint8 area )
