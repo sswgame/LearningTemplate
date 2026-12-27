@@ -2,6 +2,8 @@
 
 이름 규칙 전부(C++ · 용어 · CMake · Python · HLSL). 함수 첫 단어 · 금지 이름 · 약어 · 모든 낱말과 스크립트 이름 꼴은 린트 `naming-words` 강제(표 `Scripts/lint/tables/NamingWords.json`). 콘텐츠 파일 이름은 [FolderLayout](FolderLayout.md) "콘텐츠".
 
+이름의 기준은 게임 업계다(Unreal · Unity · Godot 와 상용 게임 엔진 · 게임 스튜디오의 코딩 표준). 일반 C++ 관례(STL · Google · 서버 업계)는 근거로 쓰지 않는다(사용자 결정 2026-12-28).
+
 ## Naming
 
 ### C++
@@ -9,7 +11,9 @@
 | 대상 | 꼴 |
 | --- | --- |
 | 네임스페이스 | `sw` 와 그 안(`sw::editor`) |
-| 클래스 · 구조체 · 열거 | `PascalCase`, 인터페이스는 `I` + `PascalCase` |
+| 클래스 · 구조체 · 열거 | `PascalCase`, 인터페이스는 `I` + `PascalCase`. 형식 종류를 말하는 접두(`F` · `U` · `E` · `T` · `C`)는 붙이지 않는다(유니티 · Godot 꼴. 언리얼 접두는 UHT 가 요구해서 쓰는 것이다) |
+| std 를 대신하는 컨테이너 · 문자열 · 스마트 포인터 | std 철자 그대로 `snake_case`(`vector` · `fixed_string` · `hashed_string` — EA 의 EASTL 꼴), 파일도 같은 철자(`fixed_string.h`). 엔진 고유 컨테이너는 `PascalCase`(`RingBuffer`) |
+| 소스 파일 | 대표 형식 이름과 같은 `PascalCase`(언리얼은 접두를 뗀 클래스 이름, 유니티는 클래스 이름이 파일 이름이다). 별칭 · 등록 매크로가 대표면 그 이름, 정적 함수 묶음은 `XxxUtil.h`, 형식 여럿을 담으면 `XxxTypes.h` · `XxxParams.h`(강제: 린트 `folder-layout` 의 main-type). 테스트는 `Test<대상>.cpp`, 벤치마크는 `Test<대상>Bench.cpp`, 에디터 자체 테스트는 `<대상>SelfTests.cpp` |
 | 함수 · 지역 · 매개변수 | `camelCase` |
 | 멤버 | `_camelCase` |
 | 상수 | `kPascalCase` |
@@ -78,6 +82,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
 | `Scoped…` | 만들 때 걸고 파괴될 때 푸는 RAII 객체(`ScopedLock`). 꼬리 `…Scope` 는 적용 범위 개념(`PackRuleScope`)만, `…Guard` 는 검증 보초만 |
 | `I…Listener` · `I…Sink` · `I…Hook` | 알림을 받는 인터페이스. 상태 변화 알림은 `…Listener`, 값을 흘려 넣는 출력은 `…Sink`, 확장점은 `…Hook`. 받는 능력의 계약은 `I…able` · `I…Collector`(`IHittable` · `IItemCollector`). `Observer` · `Receiver` · `Callback` 은 인터페이스 꼬리로 쓰지 않는다(델리게이트 형식은 `…Delegate`) |
+| `…Handler` | 메시지 · 알림 하나를 받아 처리까지 하는 객체나 그 인터페이스(`INetMessageHandler` · `CrashHandler` — 언리얼 `FGenericApplicationMessageHandler`). 듣기만 하면 `…Listener` |
 | `…Backend` | 인터페이스의 플랫폼 · 라이브러리 구현 |
 | `…API` | C 함수 표 |
 
@@ -147,6 +152,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |
 | `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings` |
 | `Params` | 호출 인자를 한 값으로 묶은 것. `Options` 꼬리 금지(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
+| `Input` · `Inputs` | 일 · 시뮬레이션 한 걸음에 흘려 넣는 자료(`CookInput` · `CharacterMotionInput` — 언리얼 `FShaderCompilerInput`), 렌더 패스가 받는 자원 묶음은 복수(`SkyLUTInputs` — 언리얼 `FPostProcessingInputs`). 호출의 선택 값은 `Params` |
 | `Context` | 호출 · 패스 · 프레임 하나 동안 피호출자에게 넘기는 환경. 주인이 보관하는 대상별 기록은 `Record` |
 | `Unit` | 게임플레이 단위, `AnimationSubsystem` 의 애니메이션 스켈레탈 메시, 또는 측정 단위 |
 
