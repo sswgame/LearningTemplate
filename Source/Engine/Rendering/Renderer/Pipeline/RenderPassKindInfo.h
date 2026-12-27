@@ -289,6 +289,7 @@ namespace sw
      * @brief 뷰 패스가 이번 뷰에서 할 일이 있는 조건입니다(패스 종류 표의 칸 `_viewCondition`). 값을 읽어 판정하는 곳은 뷰 패스 고르기 하나다(`FrameViewResources::applyViewPassSelection`).
      * @details 종류마다 `case` 를 두던 자리다 — 종류를 더할 때 고르기 코드를 고치지 않고 표의 줄이 조건을 고른다. 조건이 보는 값은 뷰 설정 · 프레임 설정 · 씬 상태(`ViewPassSceneState`)다.
      *          "장면을 그리는 뷰" 는 값 보기 · 와이어프레임이 아닌 뷰다(`RenderViewModeInfo::usesSceneEffects`).
+     *          강조 방식을 적은 종류(`_listHighlightStyle`)는 이 칸과 따로, 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 곧 조건이라 다시 적지 않는다.
      */
     ENUM()
     enum class RenderPassViewCondition : uint8
@@ -311,7 +312,12 @@ namespace sw
         CloudFarBake,            ///< 볼륨 구름이 있고 먼 구름 맵을 켰다
         SkyAtmosphere,           ///< 장면을 그리는 뷰의 하늘이 대기 모드다
         VolumetricFog,           ///< 장면을 그리는 뷰가 볼륨 안개를 계산한다
-        SceneEffects,            ///< 장면을 그리는 뷰다 — 값 보기 · 와이어프레임에서는 효과가 값 위를 덮어 뺀다(메시 외곽선 · 그 깊이 · 하늘 · 안개 · 인스턴스 강조 · 렌즈 플레어). 씬 상태(하늘 · 안개가 있는지)는 원형이 본다
+        Sky,                     ///< 장면을 그리는 뷰의 씬에 하늘이 있다(없으면 배경은 컬러 첨부의 클리어 색이다)
+        Fog,                     ///< 장면을 그리는 뷰에 안개가 있거나, 대기 모드라 패스가 읽는 공중 원근 LUT 가 돈다
+        LensFlares,              ///< 장면을 그리는 주 시점에 플레어를 단 빛이 있다(스프라이트는 주 시점의 투영으로 펼친다)
+        MainView,                ///< 주 시점이다 — 프레임에 한 번인 일(2 단계 가림의 뒤 단계)이라 추가 뷰에서는 뺀다
+        TransparentQueue,        ///< 투명 배치나 입자가 있다. 없어도 첨부의 첫 쓰기인 패스(`RenderGraphPassDesc::_bDrawsOverEarlierPass` 가 내림)는 돈다 — 원본 복사 · 깊이 지우기를 맡는다
+        OutlineBatches,          ///< 장면을 그리는 뷰에 외곽선 머티리얼 배치가 있다(메시 외곽선 · 그 깊이). 없어도 첨부의 첫 쓰기인 패스는 돈다. 값 보기 · 와이어프레임에서는 껍질이 값 위를 덮어 뺀다
     };
 
     /**
@@ -470,6 +476,16 @@ namespace sw
         RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
         /** @brief 이 패스가 이번 뷰에서 할 일이 있는 조건입니다(Always 면 늘 돈다). 뷰 패스 고르기가 본다. */
         RenderPassViewCondition getViewCondition() const { return _viewCondition; }
+        /**
+         * @brief 뷰 패스 고르기가 어느 뷰 · 프레임에서도 끄지 않는 종류인지 반환합니다 — 끄는 칸(조건 · 강조 방식 · 보여야 하는 배치 · 다시 읽는 출력 · 후처리로 꺼지는 깃발)이 모두 비었다.
+         * @details 고르기의 켜짐 판정(`isPassEnabledInView`)이 이 답으로 먼저 돌아가고, 파이프라인 로드가 "앞의 늘 도는 패스가 먼저 쓴 첨부" 를 셀 때 본다(`RenderGraphPassDesc::_bDrawsOverEarlierPass`).
+         *          종류를 끄는 칸을 새로 더하면 여기에 더한다.
+         */
+        bool isEnabledInEveryView() const
+        {
+            return _viewCondition == RenderPassViewCondition::Always && _highlightStyleMask == 0 && _requiredVisibleBatches == RenderPassVisibility::None &&
+                   _cacheInputs == RenderPassCacheInputs::None && shouldSkipWithoutPostProcess() == false;
+        }
         /**
          * @brief 이 종류를 그리는 실행 원형의 이름입니다. 빈 이름이면 일반 풀스크린 깃발이 원형을 고르거나 파이프라인 패스가 아니다.
          * @details 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기를 모른다 — 이름만 적는다. 이름과 함수의 짝은 원형의 .cpp 가 등록부에 올린다

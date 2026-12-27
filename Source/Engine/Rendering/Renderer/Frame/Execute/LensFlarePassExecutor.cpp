@@ -25,16 +25,15 @@ namespace sw
     template <>
     struct PassExecutorBody<LensFlarePassExecutor>
     {
-        /** @brief 렌즈 플레어 패스(`LensFlare`)를 실행합니다. 주 시점이 아니거나 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
+        /** @brief 렌즈 플레어 패스(`LensFlare`)를 실행합니다. 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
         static void executeLensFlarePass( const ViewPassExecuteContext& input )
         {
             FrameRecorder& recorder = input._recorder;
-            // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰에서는 그리지 않는다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
-            // 장면 효과를 빼는 보기 모드의 뷰는 고르기가 뺐다(줄의 `_viewCondition`).
+            // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰 · 장면 효과를 빼는 보기 모드 · 플레어를 단 빛이 없는 프레임은 뷰 패스 고르기가 뺐다(`RenderPassViewCondition::LensFlares`).
+            // 고르기는 스프라이트를 펼치기 전에 돌아, 빛이 모두 화면 밖인 프레임(스프라이트 0)은 여기서 거른다. 출력 위에 더하므로 "그리지 않음" 은 아무것도 하지 않는 것이다.
             const RHIPipelineStateHandle pso     = recorder._psoManager.getPassPSO( input._passDesc );
             const LensFlareSpriteBuffer& sprites = recorder._state._lensFlare;
-            const bool                   bDraws  = pso != nullptr && sprites.getSpriteCount() > 0 && recorder.isRenderingExtraView() == false;
-            if ( bDraws == false )
+            if ( pso == nullptr || sprites.getSpriteCount() == 0 )
                 return;
 
             FramePassContext&    context = input._context;

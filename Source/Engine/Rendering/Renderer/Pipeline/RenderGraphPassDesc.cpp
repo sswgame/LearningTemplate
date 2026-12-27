@@ -44,6 +44,7 @@ namespace sw
         , _bSuspendRenderPass{ SW_FALSE }
         , _bSelectable{ SW_FALSE }
         , _bConsumed{ SW_FALSE }
+        , _bDrawsOverEarlierPass{ SW_FALSE }
         , _reservedPassFlags{ 0 }
     {
     }

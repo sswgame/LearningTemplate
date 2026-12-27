@@ -645,9 +645,14 @@ namespace sw
                 return count;
             }
 
-            /** @brief 패스마다 `_bSelectable` · `_bConsumed` 를 정합니다(뜻은 `RenderGraphPassDesc` 칸). 해석한 첨부 · 입력(위의 2)을 본다. */
+            /** @brief 패스마다 `_bSelectable` · `_bConsumed` · `_bDrawsOverEarlierPass` 를 정합니다(뜻은 `RenderGraphPassDesc` 칸). 해석한 첨부 · 입력(위의 2)을 본다. */
             static void resolvePassSelection( RenderPipelineDesc& desc )
             {
+                // 선언한 첨부마다 "앞의 늘 도는 패스가 썼다" 입니다 — 선언 차례가 도는 차례다(읽는 쪽은 쓰는 쪽보다 뒤에 선언한다).
+                vector<uint8> listWrittenByAlwaysPass;
+                listWrittenByAlwaysPass.assign( desc._listAttachment.size(), SW_FALSE );
+                const auto isWrittenByAlwaysPass = [&listWrittenByAlwaysPass]( uint32 attachmentIndex )
+                { return listWrittenByAlwaysPass[attachmentIndex] == SW_TRUE; };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
@@ -660,6 +665,17 @@ namespace sw
                     const bool                bSoleWriter         = VectorUtil::allOf( pass._listResolvedColorOutput, [&desc]( const RenderGraphPassDesc::ResolvedAttachment& output )
                     { return countWriters( desc._listPass, output._attachment ) == 1; } );
                     pass._bSelectable                             = ( bKeptForSideEffects == false && bHasColorOutput && bSoleWriter ) ? SW_TRUE : SW_FALSE;
+
+                    // 깊이 첨부는 읽기만 해도 렌더 패스에 걸려 첫 사용이 지운다 — 쓰는 첨부로 센다. 뒤 패스의 근거가 되는 쓰기는 꺼지지 않는 패스의 선언한 출력뿐이다.
+                    const bool bDepthWritten    = pass._resolvedDepthIndex.has_value() == false || isWrittenByAlwaysPass( *pass._resolvedDepthIndex );
+                    pass._bDrawsOverEarlierPass = ( bDepthWritten && VectorUtil::allOf( pass._listResolvedOutputIndex, isWrittenByAlwaysPass ) ) ? SW_TRUE : SW_FALSE;
+                    if ( pass._bSelectable == SW_FALSE && info.isEnabledInEveryView() )
+                    {
+                        for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
+                        {
+                            listWrittenByAlwaysPass[outputIndex] = SW_TRUE;
+                        }
+                    }
 
                     bool bConsumed = false;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )

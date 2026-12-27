@@ -52,6 +52,14 @@ namespace sw
             uint8 _bDecals{ SW_FALSE };                  ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`GPUDecal::overlaps`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
             uint8 _bSkyAtmosphere{ SW_FALSE };           ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
             uint8 _bVolumetricFog{ SW_FALSE };           ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
+            // 아래 일곱은 그릴 것이 없는 덧그리기 패스를 뷰 계획에서 빼는 값이다(패스마다 표지 · 문맥 복사 · 바인딩 준비가 든다 — 렌더 텍스처 뷰 하나에 29 패스 542 us, 2026-12-28).
+            uint8 _bSky{ SW_FALSE };              ///< 씬에 하늘이 있다(`FrameRenderState::_bHasFrameSky`). 없으면 하늘 패스가 빠진다. 볼륨 구름 · 대기 모드 칸은 이 칸이 선 프레임에만 선다
+            uint8 _bFog{ SW_FALSE };              ///< 씬에 안개가 있다(`FrameFog::hasFrameFog`). 없고 대기 모드(공중 원근)도 아니면 안개 패스가 빠진다
+            uint8 _bLensFlares{ SW_FALSE };       ///< 플레어를 단 빛이 있다(`FrameRenderState::_listFrameLensFlare`). 없으면 렌즈 플레어 패스가 빠진다
+            uint8 _bTransparentQueue{ SW_FALSE }; ///< 투명 배치나 입자가 있다(`GPUScene::hasTransparentQueue`). 없으면 덧그리는 정렬 반투명 패스가 빠진다
+            uint8 _bOutlineBatches{ SW_FALSE };   ///< 외곽선 머티리얼 배치가 있다(`GPUScene::hasOutlineBatches`). 없으면 덧그리는 메시 외곽선 패스(색 · 깊이)가 빠진다
+            uint8 _bMainView{ SW_FALSE };         ///< 주 시점이다. 추가 뷰에서는 주 시점만 도는 패스(2 단계 가림의 뒤 단계 · 렌즈 플레어)가 빠진다
+            uint8 _highlightStyleMask{ 0 };       ///< 불투명 배치에 있는 강조 방식 비트의 합(`GPUScene::getHighlightStyleMask`). 제 방식의 비트가 없는 강조 패스가 빠진다
             /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
             ///        종류가 표의 칸(`RenderPassKindInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
             uint8 _hiddenBatchMask{ 0 };

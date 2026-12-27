@@ -493,6 +493,10 @@ namespace sw
         bool hasRefractionBatches() const { return _bRefractionBatches != SW_FALSE; }
         /** @brief 배치 가운데 순서 무관 반투명 머티리얼(`kMaterialOrderIndependentDefine`)이 있으면 true 입니다. 없으면 가중 누적 · 합성이 돌지 않는다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasOrderIndependentBatches() const { return _bOrderIndependentBatches != SW_FALSE; }
+        /** @brief 배치 가운데 외곽선 머티리얼(`kMaterialOutlineDefine`)이 있으면 true 입니다. 없으면 메시 외곽선 패스(색 · 깊이)가 그릴 배치가 없다. `hasDistortionBatches` 와 같은 때 정한다. */
+        bool hasOutlineBatches() const { return _bOutlineBatches != SW_FALSE; }
+        /** @brief 투명 큐(메시 투명 배치 · 입자 자리)에 그릴 것이 있으면 true 입니다. 없으면 정렬 반투명 패스가 그릴 것이 없다(`FrameRecorder::drawTransparentQueue` 가 도는 두 목록이다). */
+        bool hasTransparentQueue() const { return getTransparentBatches().empty() == false || getParticleSlots().empty() == false; }
         /**
          * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.
          * @details 주 시점 컬링이 그 배치를 그렸는지 몇 프레임 늦게 되읽어 보이지 않는 동안 그 패스를 뺀다(`PassVisibilityReadback`).
@@ -604,7 +608,7 @@ namespace sw
          * @return 업로드 결과입니다. 다음 업로드를 부르는 것은 호출한 쪽의 몫이다.
          */
         [[nodiscard]] RHISubmitResult uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
-        /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
+        /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 · 순서 무관 · 외곽선 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
 
     private:
@@ -722,5 +726,7 @@ namespace sw
         uint8 _bRefractionBatches{ SW_FALSE };
         /// @brief 배치에 순서 무관 반투명 머티리얼이 있는지입니다(`hasOrderIndependentBatches`).
         uint8 _bOrderIndependentBatches{ SW_FALSE };
+        /// @brief 배치에 외곽선 머티리얼이 있는지입니다(`hasOutlineBatches`).
+        uint8 _bOutlineBatches{ SW_FALSE };
     };
 } // namespace sw

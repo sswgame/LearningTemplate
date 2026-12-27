@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -17,6 +18,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
+#include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
@@ -34,7 +36,9 @@ namespace
 {
     constexpr float32 kTolerance = 1.0e-5f;
 
-    /** @brief 가짜 디바이스로 뷰 하나의 패스 고르기를 돌립니다(디퍼드 파이프라인, 64x64). */
+    constexpr const utf8* kDeferredPipeline = "engine/pipelines/deferred/deferred_pipeline.xml";
+
+    /** @brief 가짜 디바이스로 뷰 하나의 패스 고르기를 돌립니다(기본은 디퍼드 파이프라인, 64x64). */
     struct ViewSelectionFixture
     {
         test::FakeRHIDevice  _device;
@@ -51,10 +55,10 @@ namespace
 
         ~ViewSelectionFixture() { _viewResources.releaseViewTransients( _view ); }
 
-        [[nodiscard]] bool load()
+        [[nodiscard]] bool load( const utf8* pPipelinePath = kDeferredPipeline )
         {
             _device._nextTexture = 1;
-            if ( _pipeline.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) == false )
+            if ( _pipeline.load( AssetID{ string_view( pPipelinePath ) }, SerializeFormat::XML ) == false )
                 return false;
             _view._transientPool.setSize( 64, 64, 64, 64 );
             _view._shadowMapResolution       = _settings._shadowMapResolution;
@@ -80,6 +84,33 @@ namespace
         }
 
         bool has( const utf8* pName ) const { return _view._transientPool.contains( hashed_string( pName ) ); }
+
+        /** @brief 이름이 @p pPassName 인 패스의 번호(`FrameViewTarget::_listPassDisabled` 자리)입니다. 그런 패스가 없으면 패스 수입니다. */
+        size_t findPassIndex( const utf8* pPassName ) const
+        {
+            const vector<RenderGraphPassDesc>& listPass = _pipeline.getDesc()._listPass;
+            const hashed_string                name{ pPassName };
+            size_t                             passIndex = 0;
+            while ( passIndex < listPass.size() && listPass[passIndex]._name != name )
+            {
+                ++passIndex;
+            }
+            return passIndex;
+        }
+
+        /** @brief 마지막 고르기가 패스 @p pPassName 을 뷰 계획에서 뺐으면 true 입니다. 그런 패스가 없으면 false 입니다(`isRunning` 도 false 라 철자가 틀린 기대는 한쪽이 진다). */
+        bool isDropped( const utf8* pPassName ) const
+        {
+            const size_t passIndex = findPassIndex( pPassName );
+            return passIndex < _view._listPassDisabled.size() && _view._listPassDisabled[passIndex] == SW_TRUE;
+        }
+
+        /** @brief 마지막 고르기가 패스 @p pPassName 을 뷰 계획에 남겼으면 true 입니다. */
+        bool isRunning( const utf8* pPassName ) const
+        {
+            const size_t passIndex = findPassIndex( pPassName );
+            return passIndex < _view._listPassDisabled.size() && _view._listPassDisabled[passIndex] == SW_FALSE;
+        }
     };
 } // namespace
 
@@ -221,8 +252,8 @@ SW_TEST_CASE( FrameViewResourcesTest, ShadowMomentsExistOnlyForMomentFilters )
 
 /**
  * @brief [FrameViewResourcesTest] 메시 외곽선은 장면을 그리는 뷰에서만 돈다 — 선만 보이는 와이어프레임과 표면 값 보기에서는 고르기가 빼고, 겹침 와이어프레임에서는 돈다
- * @details 판정은 종류의 줄(`_viewCondition="SceneEffects"`)이고 일반 지오메트리 원형은 보기 모드를 다시 보지 않는다 — 고르기가 빼지 않으면 값 보기 위에 외곽선 껍질이 그려진다.
- *          변이: 표의 MeshOutline 줄에서 `_viewCondition` 을 빼면 둘째 · 셋째 기대가, `isPassEnabledInView` 의 SceneEffects 가 겹침 모드를 빼면 넷째 기대가 진다.
+ * @details 판정은 종류의 줄(`_viewCondition="OutlineBatches"`)이고 일반 지오메트리 원형은 보기 모드를 다시 보지 않는다 — 고르기가 빼지 않으면 값 보기 위에 외곽선 껍질이 그려진다.
+ *          변이: 표의 MeshOutline 줄에서 `_viewCondition` 을 빼면 둘째 · 셋째 기대가, `isPassEnabledInView` 의 OutlineBatches 가 겹침 모드를 빼면 넷째 기대가 진다.
  */
 SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
 {
@@ -230,8 +261,9 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
     SW_REQUIRE_TRUE( fixture.load() );
     const RenderGraphPassDesc* const pOutline = fixture._pipeline.findUniquePass( "MeshOutline" );
     SW_REQUIRE_NOT_NULL( pOutline );
-    const size_t                                 outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._listPass.data() );
-    const FrameViewResources::ViewPassSceneState sceneState{};
+    const size_t                           outlineIndex = static_cast<size_t>( pOutline - fixture._pipeline.getDesc()._listPass.data() );
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bOutlineBatches = SW_TRUE;
     (void)fixture.select( sceneState );
     SW_EXPECT_TRUE( fixture._view._listPassDisabled[outlineIndex] == SW_FALSE );
     fixture._view._settings._viewMode = RenderViewMode::Wireframe;
@@ -246,33 +278,83 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
 }
 
 /**
- * @brief [FrameViewResourcesTest] 하늘 · 안개 · 렌즈 플레어 · 인스턴스 강조 넷도 장면을 그리는 뷰에서만 돈다 — 실행 원형은 보기 모드를 다시 판정하지 않는다
- * @details 원형이 `usesSceneEffects` 를 직접 묻던 네 곳을 종류의 줄(`_viewCondition="SceneEffects"`)로 옮겼다. 고르기가 빼지 않으면 값 보기 위에 하늘 · 안개 · 강조가 그려진다.
- *          변이: 표의 일곱 줄 가운데 하나에서 `_viewCondition` 을 빼면 그 종류의 와이어프레임 · 값 보기 기대가 진다.
+ * @brief [FrameViewResourcesTest] 그릴 것이 없는 덧그리기 패스는 뷰 계획에서 빠지고, 그릴 것이 생기면 돈다 — 하늘 · 안개 · 렌즈 플레어 · 강조 넷 · 정렬 반투명 · 메시 외곽선 · 뒤 단계 가림
+ * @details 빈 패스도 표지 · 문맥 복사 · 바인딩 준비를 치른다(렌더 텍스처 뷰 하나에 29 패스 542 us, 2026-12-28). 첨부를 처음 쓰는 불투명 패스(G버퍼)는 그릴 것과 상관없이 돈다.
+ *          변이: 표의 줄에서 `_viewCondition` 을 빼면 그 패스의 첫 기대가, 씬 상태 칸을 채우지 않으면(늘 SW_FALSE) 둘째 기대가 진다 — 그 기능이 조용히 안 그려지는 쪽이다.
  */
-SW_TEST_CASE( FrameViewResourcesTest, SceneEffectPassesRunOnlyInSceneEffectViews )
+SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
+{
+    static constexpr const utf8* kArrOverdrawPass[] = { "Sky",              "Fog",                   "LensFlare",         "Transparent",    "MeshOutline",
+                                                        "HighlightOutline", "HighlightOccludedMask", "HighlightOccluded", "HighlightSense", "LateOcclusion" };
+    ViewSelectionFixture         fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    FrameViewResources::ViewPassSceneState sceneState{};
+    (void)fixture.select( sceneState );
+    for ( const utf8* pPassName : kArrOverdrawPass )
+    {
+        SW_EXPECT_TRUE_MSG( fixture.isDropped( pPassName ), pPassName );
+    }
+    SW_EXPECT_TRUE( fixture.isRunning( "GBuffer" ) );
+
+    sceneState._bSky               = SW_TRUE;
+    sceneState._bFog               = SW_TRUE;
+    sceneState._bLensFlares        = SW_TRUE;
+    sceneState._bTransparentQueue  = SW_TRUE;
+    sceneState._bOutlineBatches    = SW_TRUE;
+    sceneState._bMainView          = SW_TRUE;
+    sceneState._highlightStyleMask = 0xFF;
+    (void)fixture.select( sceneState );
+    for ( const utf8* pPassName : kArrOverdrawPass )
+    {
+        SW_EXPECT_TRUE_MSG( fixture.isRunning( pPassName ), pPassName );
+    }
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 빠지는 조건은 패스마다 제 칸만 본다 — 추가 뷰는 주 시점만 도는 둘을, 강조는 제 방식이 없는 패스를, 값 보기는 장면 효과를 빼고 반투명은 남긴다
+ * @details 변이: 강조 판정이 방식 비트를 가리지 않으면 Sense 인스턴스만 있는 씬에서 외곽선 · 실루엣 패스가 함께 돌고, 안개 조건이 대기 모드를 보지 않으면 안개 없는 대기 씬의 공중 원근이 사라진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, EmptyPassConditionsReadTheirOwnState )
 {
     ViewSelectionFixture fixture;
     SW_REQUIRE_TRUE( fixture.load() );
-    const FrameViewResources::ViewPassSceneState sceneState{};
-    for ( const utf8* pKind : { "Sky", "Fog", "LensFlare", "HighlightOutline", "HighlightSense", "HighlightOccludedMask", "HighlightOccluded" } )
-    {
-        const RenderGraphPassDesc* const pPass = fixture._pipeline.findUniquePass( hashed_string( pKind ) );
-        SW_REQUIRE_NOT_NULL( pPass );
-        const size_t passIndex            = static_cast<size_t>( pPass - fixture._pipeline.getDesc()._listPass.data() );
-        fixture._view._settings._viewMode = RenderViewMode::Lit;
-        (void)fixture.select( sceneState );
-        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_FALSE );
-        fixture._view._settings._viewMode = RenderViewMode::Wireframe;
-        (void)fixture.select( sceneState );
-        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_TRUE );
-        fixture._view._settings._viewMode = RenderViewMode::Normals;
-        (void)fixture.select( sceneState );
-        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_TRUE );
-        fixture._view._settings._viewMode = RenderViewMode::ShadedWireframe;
-        (void)fixture.select( sceneState );
-        SW_EXPECT_TRUE( fixture._view._listPassDisabled[passIndex] == SW_FALSE );
-    }
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSky               = SW_TRUE;
+    sceneState._bLensFlares        = SW_TRUE;
+    sceneState._bTransparentQueue  = SW_TRUE;
+    sceneState._highlightStyleMask = static_cast<uint8>( EnumUtil::bit<uint32>( InstanceHighlightStyle::Sense ) );
+    (void)fixture.select( sceneState ); // 추가 뷰(`_bMainView` 가 내려 있다)
+    SW_EXPECT_TRUE( fixture.isDropped( "LateOcclusion" ) && fixture.isDropped( "LensFlare" ) );
+    SW_EXPECT_TRUE( fixture.isRunning( "Sky" ) && fixture.isRunning( "Transparent" ) );
+    SW_EXPECT_TRUE( fixture.isRunning( "HighlightSense" ) );
+    SW_EXPECT_TRUE( fixture.isDropped( "HighlightOutline" ) && fixture.isDropped( "HighlightOccludedMask" ) && fixture.isDropped( "HighlightOccluded" ) );
+    SW_EXPECT_TRUE( fixture.isDropped( "Fog" ) );
+
+    // 안개가 없어도 대기 모드면 안개 패스가 공중 원근 LUT 를 덮는다.
+    sceneState._bSkyAtmosphere = SW_TRUE;
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture.isRunning( "Fog" ) );
+
+    // 값 보기는 장면 효과(하늘 · 안개 · 플레어 · 강조)를 그리지 않는다. 반투명과 주 시점의 뒤 단계 가림은 보기 모드와 무관하다.
+    sceneState._bMainView             = SW_TRUE;
+    fixture._view._settings._viewMode = RenderViewMode::Normals;
+    (void)fixture.select( sceneState );
+    SW_EXPECT_TRUE( fixture.isDropped( "Sky" ) && fixture.isDropped( "Fog" ) && fixture.isDropped( "LensFlare" ) && fixture.isDropped( "HighlightSense" ) );
+    SW_EXPECT_TRUE( fixture.isRunning( "Transparent" ) && fixture.isRunning( "LateOcclusion" ) );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 첨부의 첫 쓰기인 반투명 패스는 그릴 것이 없어도 남는다 — 멀티샘플 포워드의 반투명은 푼 장면 색과 프리패스 깊이 위에 그린다
+ * @details 그 둘을 쓰는 앞 패스(리졸브 · 깊이 프리패스)는 뷰에 따라 빠진다. 반투명 원형이 원본을 잇고 깊이를 지우므로, 빼면 뒤 패스(안개 · 피사계 심도)가 지우지 않은 깊이를 읽는다.
+ *          변이: `TransparentQueue` 판정에서 `_bDrawsOverEarlierPass` 를 빼면 진다. 디퍼드의 반투명은 G버퍼가 쓴 첨부 위라 빠진다(위 `EmptyOverdrawPassesLeaveTheViewPlan`).
+ */
+SW_TEST_CASE( FrameViewResourcesTest, EmptyTransparentKeepsItsFirstWrite )
+{
+    ViewSelectionFixture fixture;
+    SW_REQUIRE_TRUE( fixture.load( "engine/pipelines/forward/forward_multisample_pipeline.xml" ) );
+    (void)fixture.select( FrameViewResources::ViewPassSceneState{} );
+    SW_EXPECT_TRUE( fixture.isRunning( "Transparent" ) );
+    SW_EXPECT_TRUE( fixture.isDropped( "Sky" ) ); // 열기 전에 돌아가는 원형의 패스는 첫 쓰기와 상관없이 빠진다
 }
 
 /**
@@ -430,6 +512,7 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
     ViewSelectionFixture fixture;
     SW_REQUIRE_TRUE( fixture.load() );
     FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSky                           = SW_TRUE; // 읽는 하늘 패스가 돌아야 LUT 가 구워진다
     sceneState._bSkyAtmosphere                 = SW_TRUE;
     sceneState._skyLUTInputs._arrAtmosphere[0] = float4{ 0.0058f, 0.0135f, 0.0331f, 1.0f };
     sceneState._skyLUTInputs._toLight          = float4{ 0.0f, -1.0f, 0.0f, 0.0f };
@@ -459,6 +542,7 @@ SW_TEST_CASE( FrameViewResourcesTest, CloudFarMapBakesOnlyWhenCloudInputsChange 
     SW_REQUIRE_TRUE( fixture.load() );
     fixture._settings._bCloudFarBake = SW_TRUE;
     FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSky                  = SW_TRUE; // 구름을 얹는 하늘 패스가 돌아야 볼륨 구름과 그 먼 구름 맵이 읽힌다
     sceneState._bVolumetricClouds     = SW_TRUE;
     sceneState._cloudFarInputs._shape = float4{ 0.5f, 2.0f, 0.4f, 0.9f };
     SW_EXPECT_EQUAL( fixture.selectCloudFarBakeCount( sceneState, float4x4::Identity ), 1u );

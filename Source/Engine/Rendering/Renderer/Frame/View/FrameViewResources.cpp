@@ -165,7 +165,8 @@ namespace sw
 
             /**
              * @brief 패스가 이번 뷰에서 할 일이 있으면 true 입니다 — 판정은 이 하나다(언리얼 `ShouldRender<기능>` · `Is<효과>Enabled(View)` 처럼 긍정형).
-             * @details 꺼진 효과(`shouldSkipWithoutPostProcess` —후처리를 끈 뷰 · 품질 · DOF · 모션 블러 · 접촉 그림자 · 후처리 머티리얼)와 그릴 것이 없는 덧그리는 패스(SSR · 왜곡)가 false 다.
+             * @details 꺼진 효과(`shouldSkipWithoutPostProcess` —후처리를 끈 뷰 · 품질 · DOF · 모션 블러 · 접촉 그림자 · 후처리 머티리얼)와 그릴 것이 없는 덧그리는 패스
+             *          (SSR · 왜곡 · 하늘 · 안개 · 렌즈 플레어 · 강조 · 정렬 반투명 · 메시 외곽선 · 추가 뷰의 뒤 단계 가림)가 false 다.
              *          결과를 어떻게 쓰는지는 패스 성격이 정한다 — 고를 수 있는 효과는 출력이 원본을 가리키거나(`BypassesToSource`) 없고, 덧그리는 패스는 출력이 그대로다. 둘 다 실행 입구가 기록하지 않는다.
              *          예전에는 같은 뜻을 `isEffectOff`(꺼짐)와 `shouldRenderPass`(그림)가 반대 극성으로 따로 말했다.
              * @param bMotionStill 기록을 버리는 프레임(컷. 언리얼도 컷에서 모션 블러를 끈다)이거나, 이번 뷰-투영이 지난번 것과 같고 물체도 움직이지 않아 화면 속도가 모두 0 이다.
@@ -181,8 +182,16 @@ namespace sw
                 SW_ASSERT( bViewPass );
                 if ( bViewPass == false )
                     return false;
+                // 끄는 칸이 없는 종류는 아래 판정을 돌지 않는다. 새로 끄는 길을 아래에 더하면 이 질의에도 더해야 그 길이 돈다(같은 질의를 파이프라인 로드가 "늘 도는 패스" 로 읽는다).
+                if ( info.isEnabledInEveryView() )
+                    return true;
                 const RenderViewModeInfo& viewModeInfo = RenderViewModeInfo::find( settings._viewMode );
                 const bool                bShowsScene  = viewModeInfo.usesSceneEffects(); // 값 보기 · 와이어프레임이 아니라 장면 색을 그리는 뷰다
+                // 강조 방식을 적은 종류(`_listHighlightStyle`)는 장면을 그리는 뷰에 그 방식의 인스턴스가 있을 때만 돈다 — 방식 목록이 조건이라 줄에 조건 칸을 따로 적지 않는다.
+                const uint8 highlightStyles     = info.getHighlightStyleMask();
+                const bool  bHighlightInstances = bShowsScene && ( sceneState._highlightStyleMask & highlightStyles ) != 0;
+                if ( highlightStyles != 0 && bHighlightInstances == false )
+                    return false;
                 // 하늘 패스와 같은 판정이다(값 보기는 하늘을 그리지 않는다).
                 const bool bShowsClouds = bShowsScene && sceneState._bVolumetricClouds == SW_TRUE;
                 // 조건은 패스 종류 표의 칸이다(`RenderPassKindInfo::getViewCondition`) — 종류를 더해도 여기를 고치지 않는다. `default` 가 없어 조건을 더하면 -Werror=switch 가 여기서 멈춘다.
@@ -234,8 +243,21 @@ namespace sw
                     case RenderPassViewCondition::VolumetricFog:
                         // 안개 패스와 같은 판정이다(값 보기는 안개를 그리지 않는다).
                         return bShowsScene && sceneState._bVolumetricFog == SW_TRUE;
-                    case RenderPassViewCondition::SceneEffects:
-                        return bShowsScene;
+                    case RenderPassViewCondition::Sky:
+                        return bShowsScene && sceneState._bSky == SW_TRUE;
+                    case RenderPassViewCondition::Fog:
+                        // 안개가 없어도 대기 모드면 패스가 읽는 공중 원근 LUT 를 덮는다 — 여기서 켜져야 그 LUT 패스가 읽는 쪽을 얻어 돈다.
+                        return bShowsScene && ( sceneState._bFog == SW_TRUE || ( sceneState._bSkyAtmosphere == SW_TRUE && pass.findInputByRole( EngineTextureRole::SkyAerialPerspective ) != nullptr ) );
+                    case RenderPassViewCondition::LensFlares:
+                        // 빛이 모두 화면 밖이라 스프라이트가 0 인 프레임은 원형이 거른다(스프라이트는 고르기 뒤에 펼친다).
+                        return bShowsScene && sceneState._bMainView == SW_TRUE && sceneState._bLensFlares == SW_TRUE;
+                    case RenderPassViewCondition::MainView:
+                        return sceneState._bMainView == SW_TRUE;
+                    case RenderPassViewCondition::TransparentQueue:
+                        // 보기 모드와 무관하다(값 보기도 반투명을 그린다). 첫 쓰기인 패스는 그릴 것이 없어도 원형이 원본을 복사하고 깊이를 지운다 — 빼면 뒤 패스가 지우지 않은 첨부를 읽는다.
+                        return sceneState._bTransparentQueue == SW_TRUE || pass._bDrawsOverEarlierPass == SW_FALSE;
+                    case RenderPassViewCondition::OutlineBatches:
+                        return bShowsScene && ( sceneState._bOutlineBatches == SW_TRUE || pass._bDrawsOverEarlierPass == SW_FALSE );
                 }
                 return false;
             }
