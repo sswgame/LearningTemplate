@@ -182,11 +182,8 @@ namespace sw
         const float32 current    = VoxelBodyInternal::getAxis( _position, axis );
         const float32 lowExtent  = ( axis == 1 ) ? 0.0f : _settings._halfWidth;
         const float32 highExtent = ( axis == 1 ) ? _settings._height : _settings._halfWidth;
-        float32       snapped    = current;
-        if ( delta > 0.0f )
-            snapped = MathUtil::floor( current + highExtent + delta ) - highExtent - VoxelBodyInternal::kSkin * 0.5f;
-        else
-            snapped = MathUtil::floor( current - lowExtent + delta ) + 1.0f + lowExtent + VoxelBodyInternal::kSkin * 0.5f;
+        const float32 snapped    = ( delta > 0.0f ) ? MathUtil::floor( current + highExtent + delta ) - highExtent - VoxelBodyInternal::kSkin * 0.5f
+                                                    : MathUtil::floor( current - lowExtent + delta ) + 1.0f + lowExtent + VoxelBodyInternal::kSkin * 0.5f;
         // 붙인 위치가 처음보다 뒤로 가거나 그 위치도 막혔으면 움직이지 않는다.
         const bool bForward = ( delta > 0.0f ) ? ( snapped >= current ) : ( snapped <= current );
         VoxelBodyInternal::setAxis( target, axis, snapped );
