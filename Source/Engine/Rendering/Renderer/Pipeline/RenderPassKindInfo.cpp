@@ -101,7 +101,9 @@ namespace sw
         if ( info.shouldDrawSceneMeshes() )
             selection._listDefine.push_back( MaterialPermutation::makeTextureCountDefine( 0 ) );
         // 화면 속도 — 출력 선언(데이터)이 정한다. 내부 슬롯은 대신 그리는 패스의 선언을 본다(컬러 포맷과 같은 근거).
-        if ( RenderPassKindInfo::writesVelocityTo( type, pTargetDesc ) )
+        // G버퍼는 명세가 속도 칸을 늘 가져 셰이더가 패스 define 만으로 쓴다(binding_output.hlsli 의 세 갈래 모두 `SW_PASS_GBUFFER` 가 먼저다).
+        // 붙이면 그림은 같고 G버퍼로 그리는 머티리얼 변형마다 요청 · 바이너리 · PSO 가 한 벌 더 있다(표만으로 만든 G버퍼 PSO 의 변형과 글이 같다).
+        if ( info.usesGBufferLayout() == false && RenderPassKindInfo::writesVelocityTo( type, pTargetDesc ) )
             selection._listDefine.push_back( kPassVelocityDefine );
         // 셰이더 메시지 — 요구되면 모든 패스가 메시지 변형이다(Shipping 은 늘 없다). 메시지를 쓰지 않는 셰이더는 전처리한 글이 같아 산출물도 같다.
         if ( GPUMessageChannel::isRequested() )
@@ -157,6 +159,22 @@ namespace sw
             return;
         const string define{ kNoWaveOperationsDefine };
         VectorUtil::addUnique( inoutListDefine, define );
+    }
+
+    bool RenderPassKindInfo::mergeMaterialDefines( const vector<string>& listMaterialDefine, vector<string>& inoutListDefine ) const
+    {
+        const bool bMaterialShader = usesMaterialShader() || usesMaterialShaderForDepth( &listMaterialDefine );
+        const bool bFadeDither     = needsFadeDitherPixelStage( &listMaterialDefine );
+        bool       bMerged         = false;
+        for ( const string& define : listMaterialDefine )
+        {
+            const bool bTaken = bMaterialShader || ( bFadeDither && define == kAppearanceDitherDefine );
+            if ( bTaken == false || VectorUtil::contains( inoutListDefine, define ) )
+                continue;
+            MaterialPermutation::mergeDefine( inoutListDefine, define );
+            bMerged = true;
+        }
+        return bMerged;
     }
 
     bool RenderPassKindInfo::isDiagnosticRequested( hashed_string type )

@@ -694,7 +694,11 @@ namespace sw
                     {
                         listPassGroup.push_back( outListRequest.getOrCreateOriginGroupID( listOrigin ) );
                     }
-                    listDrawVariant.push_back( MeshDrawVariant{ passInfo._shaderPath, passInfo._listPermutation, passInfo._bHasPixelStage, false, std::move( listPassGroup ) } );
+                    listDrawVariant.push_back( MeshDrawVariant{ passInfo._shaderPath, passInfo._listPermutation, passInfo._bHasPixelStage, false, listPassGroup } );
+                    // 패스 셰이더로 그리는 변형은 머티리얼이 달라도 같은 요청이다(받는 것이 깊이 패스의 등장 디더뿐 — `RenderPassKindInfo::mergeMaterialDefines`).
+                    // define 집합마다 한 번만, 패스의 출처로 낸다. 머티리얼 없는 배치의 변형(위 첫 줄)이 그 첫 집합이다.
+                    unordered_set<uint64> uniquePassShaderVariant;
+                    uniquePassShaderVariant.insert( ShaderCooker::computePermutationHash( passInfo._listPermutation ) );
                     for ( size_t variantIndex = 0; variantIndex < listUniqueVariant.size(); ++variantIndex )
                     {
                         const MaterialVariantInfo& variant = *listUniqueVariant[variantIndex];
@@ -702,14 +706,23 @@ namespace sw
                         // 패스가 거르는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼, 풀스크린 변형만 쓰는 후처리 머티리얼).
                         if ( passKind.shouldDrawBatchListOf( &variant._listDefine ) == false || passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
                             continue;
-                        // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
+                        // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아타고 머티리얼 define 을 모두 받는다. 그림자 · 뎁스 · 인스턴스 강조는 자기 셰이더로 그리고, 모양을 머티리얼이 정하는
                         // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더로 그린다(createMaterialPSOVariant 와 같은 판정).
                         const bool    bMaterialDepthShader = passKind.usesMaterialShaderForDepth( &variant._listDefine );
-                        const string& shaderPath           = ( passInfo._bUsesMaterialShader || bMaterialDepthShader ) ? variant._shaderPath : passInfo._shaderPath;
+                        const bool    bMaterialShader      = passInfo._bUsesMaterialShader || bMaterialDepthShader;
+                        const string& shaderPath           = bMaterialShader ? variant._shaderPath : passInfo._shaderPath;
                         const bool    bHasPixelStage =
                             bMaterialDepthShader ? passKind.hasMaterialDepthPixelStage( &variant._listDefine )
                                                  : ( passInfo._bHasPixelStage || passKind.needsFadeDitherPixelStage( &variant._listDefine ) );
                         const bool     bTessellates = passKind.isMaterialTessellated( &variant._listDefine );
+                        vector<string> listDefine   = passInfo._listPermutation;
+                        passKind.mergeMaterialDefines( variant._listDefine, listDefine );
+                        if ( bMaterialShader == false )
+                        {
+                            if ( uniquePassShaderVariant.insert( ShaderCooker::computePermutationHash( listDefine ) ).second )
+                                listDrawVariant.push_back( MeshDrawVariant{ shaderPath, std::move( listDefine ), bHasPixelStage, bTessellates, listPassGroup } );
+                            continue;
+                        }
                         vector<uint32> listOriginGroup;
                         listOriginGroup.reserve( listPassOrigin.size() * listVariantOrigin[variantIndex].size() );
                         for ( const vector<string>& listOrigin : listPassOrigin )
@@ -725,8 +738,7 @@ namespace sw
                                 listOriginGroup.push_back( outListRequest.getOrCreateOriginGroupID( listUnion ) );
                             }
                         }
-                        listDrawVariant.push_back( MeshDrawVariant{ shaderPath, mergeDefines( passInfo._listPermutation, variant._listDefine ), bHasPixelStage, bTessellates,
-                                                                    std::move( listOriginGroup ) } );
+                        listDrawVariant.push_back( MeshDrawVariant{ shaderPath, std::move( listDefine ), bHasPixelStage, bTessellates, std::move( listOriginGroup ) } );
                     }
 
                     for ( const MeshDrawVariant& drawVariant : listDrawVariant )

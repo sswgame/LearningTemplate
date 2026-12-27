@@ -495,4 +495,45 @@ SW_TEST_CASE( RenderPassKindInfoTest, MeshPassDrawsOnlyItsBatchList )
     }
 }
 
+/**
+ * @brief [RenderPassKindInfoTest] 패스 자신의 셰이더로 그리는 배치는 머티리얼 define 가운데 깊이 패스의 등장 디더만 받고, 머티리얼 셰이더로 그리는 배치는 모두 받는다
+ * @details 패스 셰이더(shadow_depth.hlsl · highlight_outline.hlsl)는 머티리얼 코드를 품지 않아 나머지 define 은 글을 바꾸지 않는다. 모두 얹던 때는 같은 바이트코드를 머티리얼 변형마다
+ *          다른 해시로 구웠다(형식마다 2,916 요청 가운데 1,168). 런타임 PSO 변형과 쿠커가 `mergeMaterialDefines` 하나로 합친다.
+ *          변이: `mergeMaterialDefines` 가 늘 모두 얹으면 그림자 · 강조의 거짓 단언이, 등장 디더를 받지 않으면 깊이 패스의 디더 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, PassShaderBatchesTakeOnlyTheFadeDither )
+{
+    const string         materialCount = MaterialPermutation::makeTextureCountDefine( 4 );
+    const vector<string> listPass{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ) };
+    const vector<string> listPassDither{ "SW_PASS_TEST=1", MaterialPermutation::makeTextureCountDefine( 0 ), string( kAppearanceDitherDefine ) };
+    const vector<string> listPlain{ materialCount, "MATERIAL_PATTERN_WOOD=1" };
+    const vector<string> listDither{ materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
+    const vector<string> listCutoff{ materialCount, string( kMaterialAlphaCutoffDefine ) };
+    for ( const hashed_string depthKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
+    {
+        const RenderPassKindInfo& info       = RenderPassKindInfo::find( depthKind );
+        vector<string>            listDefine = listPass;
+        SW_EXPECT_FALSE( info.mergeMaterialDefines( listPlain, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPass );
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listDither, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPassDither ); // 칸 수는 패스의 0 그대로다 — 패스 셰이더는 머티리얼 칸을 읽지 않는다
+        // 컷오프는 머티리얼 셰이더로 그리므로 모두 받는다(칸 수가 머티리얼 값으로 바뀐다).
+        const vector<string> listCutoffMerged{ "SW_PASS_TEST=1", materialCount, string( kMaterialAlphaCutoffDefine ) };
+        listDefine = listPass;
+        SW_EXPECT_TRUE( info.mergeMaterialDefines( listCutoff, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listCutoffMerged );
+    }
+    // 인스턴스 강조는 깊이만 쓰는 패스가 아니라 디더도 받지 않는다(셰이더가 늘 켠다 — highlight_outline.hlsl).
+    for ( const hashed_string highlightKind : std::initializer_list<hashed_string>{ "HighlightOutline", "HighlightSense", "HighlightOccludedMask", "HighlightOccluded" } )
+    {
+        vector<string> listDefine = listPass;
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( highlightKind ).mergeMaterialDefines( listDither, listDefine ) );
+        SW_EXPECT_TRUE( listDefine == listPass );
+    }
+    const vector<string> listForwardMerged{ "SW_PASS_TEST=1", materialCount, "MATERIAL_PATTERN_WOOD=1", string( kAppearanceDitherDefine ) };
+    vector<string>       listForward = listPass;
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ForwardOpaque" ).mergeMaterialDefines( listDither, listForward ) );
+    SW_EXPECT_TRUE( listForward == listForwardMerged );
+}
+
 SW_TEST_FILE_END()

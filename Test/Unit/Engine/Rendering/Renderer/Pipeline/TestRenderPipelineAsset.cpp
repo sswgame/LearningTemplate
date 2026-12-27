@@ -1609,6 +1609,23 @@ SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputIsDeclaredByThePipeline )
     SW_EXPECT_FALSE( RenderPassKindInfo::writesVelocityTo( "ForwardOpaque", &withoutVelocity.getDesc()._listPass[0] ) );
 }
 
+/**
+ * @brief [RenderPipelineAssetTest] G버퍼 패스는 속도를 쓰지만 속도 define 은 받지 않는다 — 명세가 속도 칸을 늘 가져 셰이더가 `SW_PASS_GBUFFER` 만으로 쓴다(binding_output.hlsli)
+ * @details 붙이면 그림은 같고 G버퍼로 그리는 머티리얼 변형마다 요청 · 바이너리 · PSO 가 한 벌 더 있다(표만으로 만든 G버퍼 PSO 의 변형과 글이 같다 — 형식마다 248 요청).
+ *          변이: `RenderPassKindInfo::selectShader` 가 G버퍼에도 속도 define 을 붙이면 끝 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, GBufferWritesVelocityWithoutTheVelocityDefine )
+{
+    RenderPipelineAsset asset;
+    SW_REQUIRE_TRUE( asset.load( AssetID{ string_view( "engine/pipelines/deferred/deferred_pipeline.xml" ) }, SerializeFormat::XML ) );
+    const RenderGraphPassDesc* const pPass = asset.findUniquePass( "GBuffer" );
+    SW_REQUIRE_NOT_NULL( pPass );
+    SW_EXPECT_TRUE( RenderPassKindInfo::writesVelocityTo( "GBuffer", pPass ) );
+    const vector<string> listDefine = RenderPassKindInfo::selectShader( "GBuffer", pPass, pPass, engine::getSubsystem<EngineDefaultAssets>() )._listDefine;
+    SW_EXPECT_TRUE( VectorUtil::contains( listDefine, RenderPassKindInfo::find( "GBuffer" ).getPassDefine() ) );
+    SW_EXPECT_FALSE( VectorUtil::contains( listDefine, string( kPassVelocityDefine ) ) );
+}
+
 /** @brief [RenderPipelineAssetTest] 화면 속도 출력은 깊이를 쓰는 불투명 패스의 둘째 컬러 출력이고 명세의 포맷이다 — 어기면 읽기 오류다 */
 SW_TEST_CASE( RenderPipelineAssetTest, VelocityOutputFollowsTheRules )
 {
