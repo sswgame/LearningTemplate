@@ -65,7 +65,6 @@ namespace sw
                     const optional<int32> foundNext = _topology.findIndex( next );
                     if ( foundNext.has_value() == false )
                         continue;
-                    // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 지금 칸, 이웃 칸 ) 차례가 맞다 — 부르는 쪽 람다의 인자 이름과 견줘진 것이다
                     const int32 step = stepCost( cell, next );
                     if ( step < 0 || step > movePoints - entry._cost ) // 남은 이동력보다 비싸면 더하기 전에 거른다 — 큰 비용(막힘을 최대 정수로 적은 지형)을 더하면 int32 가 넘쳐 음수 비용으로 받아들였다
                         continue;

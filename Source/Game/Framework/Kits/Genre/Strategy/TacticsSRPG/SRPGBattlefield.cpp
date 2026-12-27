@@ -1164,7 +1164,7 @@ namespace sw
         SRPGCombatInternal::collectSyncStrikes( *this, attackerIndex, outForecast._supportAttack._attacker, defenderIndex, outForecast._listSync );
         const optional<int32> counterWeapon = findCounterWeapon( defenderIndex, attackerIndex, attackerCell );
         if ( counterWeapon.has_value() )
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다
+            // 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다
             outForecast._counter = computeStrike( defenderIndex, pDefender->_cell, *counterWeapon, attackerIndex, attackerCell );
         return outForecast._status;
     }
@@ -1184,7 +1184,7 @@ namespace sw
             if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =
-                SRPGCombatInternal::computeExpectedDamage( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) ); // NOLINT(readability-suspicious-call-argument): 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다
+                SRPGCombatInternal::computeExpectedDamage( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) ); // 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다
             if ( expected > bestExpected )
             {
                 bestExpected = expected;

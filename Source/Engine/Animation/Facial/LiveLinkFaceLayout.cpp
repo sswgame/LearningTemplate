@@ -179,8 +179,7 @@ namespace sw
         {
             const float32 raw = reader.readFloat32();
             bAllFinite        = bAllFinite && MathUtil::isFinite( raw );
-            // NOLINTNEXTLINE(readability-suspicious-call-argument): 차례가 맞다 — (값, 아래 끝, 위 끝)이다. 상수 이름 끝의 `Value` 가 첫 인자 이름과 닮았을 뿐이다
-            value = MathUtil::clamp( raw, LiveLinkFaceLayoutInternal::kMinChannelValue, LiveLinkFaceLayoutInternal::kMaxChannelValue );
+            value             = MathUtil::clamp( raw, LiveLinkFaceLayoutInternal::kMinChannelValue, LiveLinkFaceLayoutInternal::kMaxChannelValue );
         }
         if ( bAllFinite == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet has a non-finite channel value" } );

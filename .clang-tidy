@@ -3,8 +3,9 @@
 # @brief 결함을 찾는 검사를 켠다. 이름 · 포맷은 clang-format 과 저장소 린트(Scripts/lint)가 본다.
 #
 # 끈 검사는 **이 코드베이스에서 쓸 수 없다고 실측한 것만** 적는다. 끈 이유를 같이 남긴다 —
-# 이유가 없으면 다음 사람이 다시 켜고 같은 오탐을 다시 분류한다. 개별 자리의 예외는 여기가
-# 아니라 그 자리의 NOLINTNEXTLINE(검사명) 으로 두고, 왜 의도된 것인지 주석을 붙인다.
+# 이유가 없으면 다음 사람이 다시 켜고 같은 오탐을 다시 분류한다. 진단은 코드를 고쳐 없앤다.
+# 그 자리의 NOLINT(검사명) 는 설계가 그 꼴을 요구할 때만(std 와 같아야 하는 암시 변환 등) 까닭과 함께 둔다.
+# 한 검사의 억제가 쌓이면 자리마다 더 붙이지 말고 그 검사가 이 코드에 맞는지를 여기서 다시 정한다.
 # 실행: `py -3 -m Scripts tidy` (전체 · --changed · --files — Scripts/lint/tool_checks.py).
 # ==============================================================================
 Checks: >
@@ -105,9 +106,13 @@ Checks: >
   -bugprone-throwing-static-initialization,
   -readability-avoid-const-params-in-decls,
   -readability-trailing-comma,
-  -misc-override-with-different-visibility
+  -misc-override-with-different-visibility,
+  -readability-suspicious-call-argument,
+  -readability-redundant-lambda-parameter-list
 
 CheckOptions:
+  # 결과를 일부러 버릴 때는 `(void)` 로 적는다(`sw::expected` 머리 주석 · CppStyle "Errors"). 기본값(false)은 그 표기까지 짚는다.
+  bugprone-unused-return-value.AllowCastToVoid: true
   # 멤버를 옮기면 쓴 것으로 본다. 이름을 뺀 `T&&` 는 받고 버리는 자리(콜백 서명)다.
   cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove: true
   cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreUnnamedParams: true
@@ -213,6 +218,18 @@ CheckOptions:
 #                                                       CppStyle.md Helpers: 끝에서 전역 범위로 `.cpp.gen.inl` 을 포함한다). 검사가 이 형식만 빼는 길이 없다.
 #                                                       언리얼의 리플렉션 형식도 이름 있는 범위에 두고 이름으로 겹침을 막는다.
 #                                                       함께 안 보게 되는 것: 리플렉션이 아닌 `.cpp` 형식 약 170 개(에디터 패널 · 서브시스템)와 익명 밖 ENUM 11 개.
+#
+# 2026-12-28 추가. 고쳐도 다시 생기던 두 검사다(건수는 그날 워크트리에서 TU 하나씩 다시 돌린 값과 소스의 억제 주석 수).
+# -readability-suspicious-call-argument            53  (취향) 인자 이름과 매개변수 이름의 닮음(접두 · 접미 · 편집 거리)으로 "뒤바뀐 것 같다" 를 짚는 휴리스틱이다
+#                                                       (https://clang.llvm.org/extra/clang-tidy/checks/readability/suspicious-call-argument.html).
+#                                                       짚은 53 건이 모두 맞는 호출이었다: 이름을 바꿔 닫은 20(커밋 80ac4f5b89d · 5eae8100dd1), 억제 주석 31(비교자를 뒤집어 부르기 ·
+#                                                       반격 · 중간 CA), 남아 있던 2, 결함 0. 같은 뜻의 bugprone-easily-swappable-parameters 는 이미 꺼 두었다. 억제 주석 31 곳은 함께 지웠다.
+# -readability-redundant-lambda-parameter-list     26  (취향) `[this]() { … }` 의 빈 괄호를 빼라는 문체 제안이다. 12-27 에 367 곳을 뺐는데 같은 날 합친 갈래들이 26 곳을 다시 들였다.
+#                                                       쓸 때 막는 장치(clang-format 옵션 · 컴파일 경고)가 없어 갈래마다 되살아난다. 언리얼 코딩 표준에는 람다 괄호 규칙이 없고
+#                                                       (https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine),
+#                                                       Godot 의 `.clang-tidy` 는 결함 · 서식 검사 11 개만 이름으로 켠다(https://github.com/godotengine/godot/blob/master/.clang-tidy).
+# bugprone-unused-return-value.AllowCastToVoid 를 켠다(https://clang.llvm.org/extra/clang-tidy/checks/bugprone/unused-return-value.html — 기본 false).
+#                                                       `(void)make_unique<…>( … ).release();` 처럼 일부러 버린 것까지 짚었다.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.

@@ -155,7 +155,7 @@ namespace sw
          * @brief 이 구성의 게임 호스트 루프를 만듭니다(`initializeModuleReload` 뒤에). 적재기 · 호스트 모듈을 고르는 곳은 여기 하나다.
          * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) nullptr 입니다. 이유는 개발 계층이 남긴다. 기동 실패다.
          */
-        [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind );
+        [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind ) const;
 
     private:
         /**

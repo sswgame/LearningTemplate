@@ -49,7 +49,6 @@ namespace sw
             [[nodiscard]] static bool parseSeconds( string_view token, Duration& outDuration )
             {
                 float32 seconds = 0.0f;
-                // NOLINTNEXTLINE(readability-suspicious-call-argument): 차례가 맞다 — (값, 그 단위의 나노초)다. 지역 이름 `seconds` 가 둘째 인자 이름과 닮았을 뿐이다
                 return StringUtil::parseFloat( token, seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, outDuration );
             }
 

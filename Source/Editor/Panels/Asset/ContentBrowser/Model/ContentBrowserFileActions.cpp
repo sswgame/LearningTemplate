@@ -70,7 +70,7 @@ namespace sw::editor
     {
         // 인자 차례가 맞다 — `folderAbs` 는 옮겨 갈 부모 폴더다. 검사기는 그 이름이 첫 인자 `sourceFolderAbs` 와 닮았다고 짚는다.
         if ( FileUtil::isFolder( sourceAbs ) )
-            return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs ); // NOLINT(readability-suspicious-call-argument)
+            return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
         const AbsolutePath destinationAbs = folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) );
         if ( destinationAbs.isSamePath( sourceAbs ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathUtil::getFileNamePart( sourceAbs.str() ) } );
