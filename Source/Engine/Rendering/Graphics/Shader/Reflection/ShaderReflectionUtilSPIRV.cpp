@@ -14,6 +14,9 @@ namespace sw
     {
         struct ShaderReflectionUtilSPIRVInternal
         {
+            static constexpr uint32 kConstantBufferSizeAlignment = 256u;
+            static constexpr uint32 kScalarBits                  = 32; ///< bool · 벡터 · 행렬 성분의 비트 폭
+
             struct SPIRVType
             {
                 enum class Kind : uint8
@@ -196,7 +199,7 @@ namespace sw
                     bufferInfo._bindPoint     = slot._bindPoint;
                     bufferInfo._totalSize     = 0;
                     if ( appendBlockMembers( blockTypeID, bufferInfo ) )
-                        bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, 256u );
+                        bufferInfo._totalSize = MathUtil::align( bufferInfo._totalSize, kConstantBufferSizeAlignment );
                     outData._listConstantBuffer.push_back( std::move( bufferInfo ) );
                 }
 
@@ -549,7 +552,7 @@ namespace sw
                 unordered_map<uint32, SPIRVType>& mapType = module._mapType;
                 if ( opcode == SPIRVOp::TypeBool && wordCount >= 2 )
                 {
-                    mapType[pInst[1]] = SPIRVType{ Kind::Bool, 32, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Bool, kScalarBits, 1, 0, SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeInt && wordCount >= 4 )
                 {
@@ -563,12 +566,12 @@ namespace sw
                 else if ( opcode == SPIRVOp::TypeVector && wordCount >= 4 )
                 {
                     // 결과, 성분 타입, 성분 수.
-                    mapType[pInst[1]] = SPIRVType{ Kind::Vector, 32, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Vector, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeMatrix && wordCount >= 4 )
                 {
                     // 결과, 열 타입, 열 수.
-                    mapType[pInst[1]] = SPIRVType{ Kind::Matrix, 32, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
+                    mapType[pInst[1]] = SPIRVType{ Kind::Matrix, kScalarBits, pInst[3], pInst[2], SPIRVStorageClass::UniformConstant, {}, 0 };
                 }
                 else if ( opcode == SPIRVOp::TypeImage && wordCount >= 2 )
                 {

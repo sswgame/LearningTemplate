@@ -63,19 +63,20 @@ namespace sw
         /** @brief 명령줄 인자입니다(`LoadBotModuleEntryInternal::readParams` 가 `CommandLine` 으로 읽는다). 경로는 모두 기동 때 절대화된 것이다. */
         struct LoadBotParams
         {
-            AbsolutePath    _scenarioPath{};     ///< `--scenario=<json>` — 부하 값(`_load`)과 단계 나무(필수)
-            AbsolutePath    _onlineConfigPath{}; ///< `--online-config=<LoadBot.online.json>` — 로컬 서버의 키트 목록 · 옵션(`--local-server` 와 필수)
-            AbsolutePath    _storeConfigPath{};  ///< `--store-config=<서버 설정 json>` — 로컬 서버의 저장소 · 캐시(없으면 메모리)
-            AbsolutePath    _reportPath{};
-            string          _serverAddress{};
-            string          _gameAddress{};        ///< `--game=<ip:port>` — 전용 서버의 게임 UDP 포트. 시나리오의 `game_connect` 가 붙는다(서버 디버깅 S5)
-            string          _gameServerID{};       ///< `--game-server-id=<이름>` — 접속 티켓이 가리킬 서버(`--game` 과 필수)
-            AbsolutePath    _tlsTrustFile{};       ///< `--tls=<PEM>` — 신뢰할 인증서(필수 값 - 비우면 개발용 인증서로 대신하지 않는다)
-            uint32          _gameWireVersion{ 0 }; ///< `--game-wire-version=<16 진 8 자>` — 그 서버의 최종 와이어 버전(`--game` 과 필수)
-            int32           _maxErrorPercent{ 1 };
-            int32           _localServerPort{ -1 };      ///< `--local-server=<port>` — 0 이면 OS 가 고른다. 음수면 로컬 서버를 띄우지 않는다
-            optional<int32> _botCount{};                 ///< `--clients=N` — 시나리오의 봇 수를 바꾼다. 범위는 `LoadBotScenario::scaleToBotCount` 가 본다
-            bool            _bAutomationReport{ false }; ///< `--automation-report` — 보고서를 자동화 산출물 폴더에 쓴다
+            static constexpr int32 kNoLocalServer = -1; ///< 로컬 서버를 띄우지 않는다
+            AbsolutePath           _scenarioPath{};     ///< `--scenario=<json>` — 부하 값(`_load`)과 단계 나무(필수)
+            AbsolutePath           _onlineConfigPath{}; ///< `--online-config=<LoadBot.online.json>` — 로컬 서버의 키트 목록 · 옵션(`--local-server` 와 필수)
+            AbsolutePath           _storeConfigPath{};  ///< `--store-config=<서버 설정 json>` — 로컬 서버의 저장소 · 캐시(없으면 메모리)
+            AbsolutePath           _reportPath{};
+            string                 _serverAddress{};
+            string                 _gameAddress{};        ///< `--game=<ip:port>` — 전용 서버의 게임 UDP 포트. 시나리오의 `game_connect` 가 붙는다(서버 디버깅 S5)
+            string                 _gameServerID{};       ///< `--game-server-id=<이름>` — 접속 티켓이 가리킬 서버(`--game` 과 필수)
+            AbsolutePath           _tlsTrustFile{};       ///< `--tls=<PEM>` — 신뢰할 인증서(필수 값 - 비우면 개발용 인증서로 대신하지 않는다)
+            uint32                 _gameWireVersion{ 0 }; ///< `--game-wire-version=<16 진 8 자>` — 그 서버의 최종 와이어 버전(`--game` 과 필수)
+            int32                  _maxErrorPercent{ 1 };
+            int32                  _localServerPort{ kNoLocalServer }; ///< `--local-server=<port>` — 0 이면 OS 가 고른다. 음수면 로컬 서버를 띄우지 않는다
+            optional<int32>        _botCount{};                        ///< `--clients=N` — 시나리오의 봇 수를 바꾼다. 범위는 `LoadBotScenario::scaleToBotCount` 가 본다
+            bool                   _bAutomationReport{ false };        ///< `--automation-report` — 보고서를 자동화 산출물 폴더에 쓴다
         };
 
         struct LoadBotModuleEntryInternal

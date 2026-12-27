@@ -26,6 +26,10 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kOGGSegmentCountOffset = 26;  ///< OGG 쪽 머리의 세그먼트 수 칸
+        constexpr int32 kOGGFullLacing         = 255; ///< 이 값이면 패킷이 다음 세그먼트로 이어진다
+        constexpr int32 kVorbisDecodedBits     = 16;
+
         /**
          * @brief stb_vorbis 에 넘기기 전에, Vorbis 주석 헤더(두 번째 패킷)의 길이 필드들이 패킷 안에 들어오는지 확인합니다.
          * @details stb_vorbis 는 주석 헤더의 공급자 길이, 주석 수, 주석 길이를 패킷 크기와 대조하지 않는다. 1.22 는 값이 커 할당이 실패하면
@@ -46,7 +50,7 @@ namespace sw
                 {
                     if ( Memory::compare( pBytes + pageOffset, "OggS", 4 ) != 0 )
                         return false;
-                    const size_t segmentCount = pBytes[pageOffset + 26];
+                    const size_t segmentCount = pBytes[pageOffset + kOGGSegmentCountOffset];
                     if ( pageOffset + kPageHeaderSize + segmentCount > byteCount )
                         return false;
                     const uint8* pSegmentTable = pBytes + pageOffset + kPageHeaderSize;
@@ -59,7 +63,7 @@ namespace sw
                         if ( currentPacket == packetIndex )
                             outPacketBytes.insert( outPacketBytes.end(), pBytes + dataOffset, pBytes + dataOffset + lacing );
                         dataOffset += lacing;
-                        if ( lacing < 255 )
+                        if ( lacing < kOGGFullLacing )
                         {
                             if ( currentPacket == packetIndex )
                                 return true;
@@ -271,7 +275,7 @@ namespace sw
         pcm._channelMask    = channelMask;
         pcm._channelCount   = static_cast<uint16>( info.channels );
         pcm._sampleRate     = info.sample_rate;
-        pcm._bitsPerSample  = 16;
+        pcm._bitsPerSample  = kVorbisDecodedBits;
         const uint8* pBegin = reinterpret_cast<const uint8*>( listSample.data() );
         pcm._listData.assign( pBegin, pBegin + listSample.size() * sizeof( int16 ) );
         outPCM = std::move( pcm );

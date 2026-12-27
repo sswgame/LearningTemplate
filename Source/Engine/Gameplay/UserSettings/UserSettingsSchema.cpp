@@ -34,6 +34,9 @@ namespace sw
     {
         struct UserSettingsSchemaInternal
         {
+            static constexpr float64 kClampTolerance = 1.0e-6; ///< 범위에 맞춘 값이 원래 값과 달라졌는가
+            static constexpr float64 kRoundTolerance = 1.0e-9; ///< 정수로 맞춘 값이 원래 값과 달라졌는가
+
             static constexpr uint32 kBooleanVariable = EnumUtil::bit<uint32>( GlobalVariableType::Boolean );
             static constexpr uint32 kInt32Variable   = EnumUtil::bit<uint32>( GlobalVariableType::Int32 );
             static constexpr uint32 kFloatVariable   = EnumUtil::bit<uint32>( GlobalVariableType::Float );
@@ -54,7 +57,7 @@ namespace sw
                 if ( def._step > 0.0 )
                     inoutValue = def._minValue + MathUtil::round( ( inoutValue - def._minValue ) / def._step ) * def._step;
                 inoutValue = MathUtil::clamp( inoutValue, def._minValue, def._maxValue );
-                return MathUtil::abs( inoutValue - original ) > 1.0e-6;
+                return MathUtil::abs( inoutValue - original ) > kClampTolerance;
             }
 
             // ------------------------------------------------------------------------------
@@ -632,7 +635,7 @@ namespace sw
                     return UserSettingSetResult::Rejected;
                 const float64 rounded  = MathUtil::round( number );
                 float64       fitted   = rounded;
-                const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > 1.0e-9;
+                const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > UserSettingsSchemaInternal::kRoundTolerance;
                 outValue               = to_string( MathUtil::roundToInt<int64>( fitted ) );
                 return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }

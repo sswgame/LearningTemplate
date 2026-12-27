@@ -35,6 +35,10 @@ namespace sw
     {
         struct SceneStateHashInternal
         {
+            static constexpr int32 kLastControlByte = 0x20; ///< 공백과 그 아래 바이트는 퍼센트로 적는다
+            static constexpr int32 kDeleteByte      = 0x7F;
+            static constexpr int32 kHashTextSize    = 16; ///< 64 비트 해시의 16진 글자 수
+
             /** @brief 오브젝트 하나의 해시입니다 — 이름 · 활성, 그리고 컴포넌트마다(소유 순서, 파생 컴포넌트 빼고) `Component::hashCombineState` 가 접은 상태. */
             static uint64 hashObject( const GameObject& object )
             {
@@ -60,7 +64,7 @@ namespace sw
             /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
             static bool isKeptNameChar( utf8 ch )
             {
-                return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= 0x20 || static_cast<uint8>( ch ) == 0x7F ) == false;
+                return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= kLastControlByte || static_cast<uint8>( ch ) == kDeleteByte ) == false;
             }
         };
 
@@ -158,10 +162,10 @@ namespace sw
             if ( line.empty() )
                 return true;
             GameObjectHash object;
-            bValid = line.size() > 17 && line[16] == ' ' && Hash::tryParseText( line.substr( 0, 16 ), object._hash );
+            bValid = line.size() > SceneStateHashInternal::kHashTextSize + 1 && line[SceneStateHashInternal::kHashTextSize] == ' ' && Hash::tryParseText( line.substr( 0, SceneStateHashInternal::kHashTextSize ), object._hash );
             if ( bValid )
             {
-                object._name = string( line.substr( 17 ) );
+                object._name = string( line.substr( SceneStateHashInternal::kHashTextSize + 1 ) );
                 outListObject.push_back( std::move( object ) );
             }
             return bValid;
@@ -245,7 +249,7 @@ namespace sw
             {
                 const size_t   colon = item.find( ':' );
                 GameObjectHash object;
-                const bool     bHasHash = colon == 16 && Hash::tryParseText( item.substr( 0, colon ), object._hash );
+                const bool     bHasHash = colon == SceneStateHashInternal::kHashTextSize && Hash::tryParseText( item.substr( 0, colon ), object._hash );
                 const bool     bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {

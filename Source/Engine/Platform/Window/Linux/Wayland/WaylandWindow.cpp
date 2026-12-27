@@ -597,7 +597,7 @@ namespace sw
                 wl_display_flush( pDisplay );
                 bool           bCompleted = false;
                 const Deadline deadline   = Deadline::after( ClockReference::realTime(), GenericWindow::kClipboardTransferTimeout );
-                utf8           arrBuffer[4096];
+                utf8           arrBuffer[constant::buffer::kMax4096];
                 while ( deadline.isExpired() == false )
                 {
                     // 신호가 끊은 기다림 · 읽기(EINTR)는 실패가 아니다 — 시한 안에서 다시 한다.

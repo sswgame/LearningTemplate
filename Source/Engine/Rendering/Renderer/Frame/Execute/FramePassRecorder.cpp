@@ -46,6 +46,8 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kLODFadeMaxStep = 255.0f; ///< LOD 전환 진행은 0 ~ 255 로 센다
+
         /** @brief 투명 정렬(instance_sort.hlsl)의 매개변수입니다. 워크그룹 하나짜리와 다단 커널이 같은 표다. */
         ComputeShaderParameters<InstanceSortShader> makeSortParameters( const GPUScene& gpuScene, const RenderView& renderView, RHIBufferSRVIndex rankSRV )
         {
@@ -503,8 +505,8 @@ namespace sw
             return;
         }
         // 진행은 0 ~ 255 로 센다. 한 프레임에 적어도 1 은 간다(멈춘 전환이 남지 않는다).
-        const float32 progress = MathUtil::min( frameSeconds, kMaxFrameSeconds ) / fadeSeconds * 255.0f;
-        _lodFadeStep           = static_cast<uint32>( MathUtil::clamp( progress, 1.0f, 255.0f ) );
+        const float32 progress = MathUtil::min( frameSeconds, kMaxFrameSeconds ) / fadeSeconds * kLODFadeMaxStep;
+        _lodFadeStep           = static_cast<uint32>( MathUtil::clamp( progress, 1.0f, kLODFadeMaxStep ) );
     }
 
     void FramePassRecorder::collectCullJobs( uint32 instanceCount )

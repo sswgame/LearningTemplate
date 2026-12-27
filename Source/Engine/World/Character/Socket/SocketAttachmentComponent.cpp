@@ -17,12 +17,14 @@ namespace sw
     {
         struct SocketAttachmentComponentInternal
         {
+            static constexpr uint32 kMatrixElementCount = 16;
+
             /** @brief 같은 소켓 변환이면 로컬을 다시 쓰지 않는다(쉬는 단위는 비용이 없어야 한다). */
             static bool isSameTransform( const float4x4& lhs, const float4x4& rhs )
             {
                 const float32* pLhs = lhs.data();
                 const float32* pRhs = rhs.data();
-                for ( uint32 element = 0; element < 16; ++element )
+                for ( uint32 element = 0; element < kMatrixElementCount; ++element )
                 {
                     if ( MathUtil::abs( pLhs[element] - pRhs[element] ) > MathUtil::kEpsilon )
                         return false;

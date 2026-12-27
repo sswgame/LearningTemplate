@@ -15,6 +15,8 @@ namespace sw
 {
     namespace
     {
+        constexpr uint32 kCompressedBytesAlignmentMask = 15u; ///< ACL 압축 바이트는 16 바이트 정렬이다
+
         /**
          * @class ACLAllocator
          * @brief ACL 의 할당을 sw 할당자로 돌립니다(메모리 태그와 누수 검사에 나타납니다).
@@ -77,7 +79,7 @@ namespace sw
         const acl::compressed_tracks* findCompressedTracks( const uint8* pBytes, size_t byteCount )
         {
             constexpr size_t kHeaderSize             = sizeof( acl::acl_impl::raw_buffer_header ) + sizeof( acl::acl_impl::tracks_header );
-            const bool       bInvalidCompressedBytes = pBytes == nullptr || byteCount < kHeaderSize || ( reinterpret_cast<uintptr_t>( pBytes ) & 15u ) != 0;
+            const bool       bInvalidCompressedBytes = pBytes == nullptr || byteCount < kHeaderSize || ( reinterpret_cast<uintptr_t>( pBytes ) & kCompressedBytesAlignmentMask ) != 0;
             if ( bInvalidCompressedBytes )
                 return nullptr;
             acl::error_result             error;

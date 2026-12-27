@@ -19,6 +19,8 @@ namespace sw
     {
         struct Win32WindowInternal
         {
+            static constexpr uint32 kMinDisplayBitsPerPixel = 32;
+
             /** @brief 창 끌기 · 크기 조절 모달 루프 동안 프레임을 돌리는 타이머의 id 입니다(`WM_ENTERSIZEMOVE` 에 걸고 `WM_EXITSIZEMOVE` 에 끈다). */
             static constexpr UINT_PTR kModalLoopTimerID = 1;
 
@@ -64,7 +66,7 @@ namespace sw
                 mode.dmSize = sizeof( mode );
                 for ( DWORD modeIndex = 0; EnumDisplaySettingsW( info.szDevice, modeIndex, &mode ) != FALSE; ++modeIndex )
                 {
-                    if ( mode.dmBitsPerPel >= 32 )
+                    if ( mode.dmBitsPerPel >= kMinDisplayBitsPerPixel )
                         monitor._listResolution.push_back( int2{ static_cast<int32>( mode.dmPelsWidth ), static_cast<int32>( mode.dmPelsHeight ) } );
                 }
                 monitor.normalizeResolutions();

@@ -36,7 +36,7 @@ namespace sw
      *          프레임마다 여럿을 물어야 하는 소비자(공간 색인 · 물리의 바닥 묻기)는 번호를 훑지 않고 움직임 줄(`_arrMoveInterest`, `SceneMoveQueue`)을 듣는다 — 관심 없는 칸에는 비트 검사뿐이다.
      */
     // 페이지는 캐시 라인(64 바이트)에 맞춘다. 값 배열을 라인 단위로 읽는다.
-    struct alignas( 64 ) SceneTransformPage
+    struct alignas( constant::memory::kCacheLineBytes ) SceneTransformPage
     {
         using Owner = SceneComponent; ///< `ComponentDataPool` 페이지 계약
 

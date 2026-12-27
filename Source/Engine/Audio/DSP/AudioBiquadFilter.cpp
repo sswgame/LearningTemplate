@@ -5,10 +5,15 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Audio/AudioMath.h"
+
 namespace sw
 {
     namespace
     {
+        constexpr float64 kMaxFrequencyRatio = 0.999; ///< 나이퀴스트 바로 아래에서 멈춘다
+        constexpr float64 kMinQ              = 0.01;
+
         /** @brief cookbook 식이 쓰는 중간 값입니다. */
         struct BiquadTerm
         {
@@ -97,8 +102,8 @@ namespace sw
     AudioBiquadCoefficients AudioBiquadCoefficients::make( AudioBiquadKind type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate )
     {
         const float64 nyquist   = static_cast<float64>( sampleRate ) * 0.5;
-        const float64 frequency = MathUtil::clamp( static_cast<float64>( frequencyHz ), 1.0, nyquist * 0.999 );
-        const float64 safeQ     = MathUtil::max( static_cast<float64>( q ), 0.01 );
+        const float64 frequency = MathUtil::clamp( static_cast<float64>( frequencyHz ), 1.0, nyquist * kMaxFrequencyRatio );
+        const float64 safeQ     = MathUtil::max( static_cast<float64>( q ), kMinQ );
         const float64 omega     = 2.0 * MathUtil::kPi64 * frequency / static_cast<float64>( sampleRate );
         const float64 sinOmega  = MathUtil::sin( omega );
         const float64 cosOmega  = MathUtil::cos( omega );
@@ -161,8 +166,8 @@ namespace sw
                 sample               = output;
             }
             // 아주 작은 값(디노멀)이 남아 CPU 를 잡아먹지 않게 0 으로 민다.
-            _arrState1[channel] = MathUtil::abs( state1 ) < 1e-20f ? 0.0f : state1;
-            _arrState2[channel] = MathUtil::abs( state2 ) < 1e-20f ? 0.0f : state2;
+            _arrState1[channel] = MathUtil::abs( state1 ) < AudioMath::kMinFilterState ? 0.0f : state1;
+            _arrState2[channel] = MathUtil::abs( state2 ) < AudioMath::kMinFilterState ? 0.0f : state2;
         }
     }
 } // namespace sw

@@ -23,6 +23,8 @@ namespace sw
     {
         struct LiveLinkFaceLayoutInternal
         {
+            static constexpr uint32 kPacketFrameRate = 60u; ///< Live Link Face 패킷 머리의 프레임 속도 분자
+
             /** @brief 받는 채널 값의 범위입니다. 블렌드 셰이프는 0..1, 머리 · 눈 회전은 -1..1 이고 앱이 조금 넘게 보낼 수 있다. 망에서 온 값이라 밖은 자른다. */
             static constexpr float32 kMinChannelValue = -1.0f;
             static constexpr float32 kMaxChannelValue = 2.0f;
@@ -203,7 +205,7 @@ namespace sw
         Internal::appendString( outBytes, frame._subjectName );
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, static_cast<uint32>( frame._frameNumber ) );
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, BitUtil::floatToBits( 0.0f ) );
-        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, 60u );
+        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, LiveLinkFaceLayoutInternal::kPacketFrameRate );
         ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, 1u );
         outBytes.push_back( static_cast<uint8>( frame._listValue.size() ) );
         for ( const float32 value : frame._listValue )

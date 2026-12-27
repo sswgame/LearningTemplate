@@ -15,6 +15,9 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kHeightSampleMax = 65535.0f; ///< 높이 표본은 uint16 이다
+        constexpr float32 kLayerWeightMax  = 255.0f;   ///< 층 가중치는 uint8 이다
+
         /** @brief 스플랫 텍셀 하나(레이어 여덟 바이트)를 가중치(0..255 그대로, 합으로 나누기 전)로 읽습니다. */
         SurfaceLayerWeights loadTexel( const uint8* pTexel )
         {
@@ -94,7 +97,7 @@ namespace sw
         const float32 heightRange = heightMax - heightMin;
         for ( size_t sampleIndex = 0; sampleIndex < data._listHeight.size(); ++sampleIndex )
         {
-            _listHeight[sampleIndex] = origin._y + heightMin + static_cast<float32>( data._listHeight[sampleIndex] ) * ( 1.0f / 65535.0f ) * heightRange;
+            _listHeight[sampleIndex] = origin._y + heightMin + static_cast<float32>( data._listHeight[sampleIndex] ) * ( 1.0f / kHeightSampleMax ) * heightRange;
         }
         _listHoleCell = data._listHoleCell;
         return true;
@@ -304,7 +307,7 @@ namespace sw
         for ( size_t sampleIndex = 0; sampleIndex < listHeight.size(); ++sampleIndex )
         {
             const float32 normalized         = heightRange > 0.0f ? ( listHeight[sampleIndex] - _origin._y - heightMin ) / heightRange : 0.0f;
-            outData._listHeight[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * 65535.0f ), 0.0f, 65535.0f ) );
+            outData._listHeight[sampleIndex] = static_cast<uint16>( MathUtil::clamp( MathUtil::round( normalized * kHeightSampleMax ), 0.0f, kHeightSampleMax ) );
         }
     }
 
@@ -429,7 +432,7 @@ namespace sw
             const float32 c11   = _splatBytes[at11 + layer];
             const float32 lower = c00 + ( c10 - c00 ) * fracX;
             const float32 upper = c01 + ( c11 - c01 ) * fracX;
-            result.set( layer, ( lower + ( upper - lower ) * fracY ) * ( 1.0f / 255.0f ) );
+            result.set( layer, ( lower + ( upper - lower ) * fracY ) * ( 1.0f / kLayerWeightMax ) );
         }
         return result.computeNormalized();
     }

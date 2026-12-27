@@ -27,6 +27,9 @@ namespace sw
      */
     struct SW_API BitMath
     {
+        static constexpr int32 kUint16Bits = 16;
+        static constexpr int32 kUint64Bits = 64;
+
         static constexpr int32  kUint32Bits      = 32;
         static constexpr uint32 kVarIntByteLimit = 0x80u; ///< 가변 길이 정수의 한 바이트가 싣는 값의 끝(7 비트)
 

@@ -30,6 +30,12 @@ namespace sw
     {
         struct VisemeTrackInternal
         {
+            static constexpr float32 kNyquistMargin   = 0.95f; ///< 나이퀴스트 바로 아래에서 멈춘다
+            static constexpr float32 kMinBandHz       = 10.0f;
+            static constexpr float32 kMinBandWidthHz  = 5.0f;
+            static constexpr float32 kWeightTextScale = 1000.0f; ///< 가중치를 소수 셋째 자리까지 적는다
+            static constexpr float64 kLpcRatePerOrder = 1000.0;  ///< LPC 차수는 kHz 당 하나에 둘을 더한다
+
             /// 포먼트를 측정할 때 솎아 낼 목표 표본율입니다(포먼트는 4 kHz 아래라 그 두 배 남짓이면 된다).
             static constexpr uint32 kFormantTargetRate = 16000;
             /// LPC 차수의 상한입니다(표본율 kHz + 2 가 관례 — 16 kHz 면 18).
@@ -132,9 +138,9 @@ namespace sw
 
                 void configure( float32 lowHz, float32 highHz, float32 sampleRate )
                 {
-                    const float32 nyquist = sampleRate * 0.5f * 0.95f;
-                    const float32 low     = MathUtil::clamp( lowHz, 10.0f, nyquist - 10.0f );
-                    const float32 high    = MathUtil::clamp( highHz, low + 5.0f, nyquist );
+                    const float32 nyquist = sampleRate * 0.5f * kNyquistMargin;
+                    const float32 low     = MathUtil::clamp( lowHz, kMinBandHz, nyquist - kMinBandHz );
+                    const float32 high    = MathUtil::clamp( highHz, low + kMinBandWidthHz, nyquist );
                     const float32 center  = MathUtil::sqrt( low * high );
                     const float32 quality = center / ( high - low );
                     const float32 omega   = 2.0f * MathUtil::kPi * center / sampleRate;
@@ -374,7 +380,7 @@ namespace sw
             for ( uint32 visemeIndex = 0; visemeIndex < visemeCount; ++visemeIndex )
             {
                 const float32 weight = _listWeight[static_cast<size_t>( frameIndex ) * visemeCount + visemeIndex];
-                listWeight.push_back( MathUtil::round( weight * 1000.0f ) / 1000.0f );
+                listWeight.push_back( MathUtil::round( weight * VisemeTrackInternal::kWeightTextScale ) / VisemeTrackInternal::kWeightTextScale );
             }
         }
         XMLDocument document;
@@ -424,7 +430,7 @@ namespace sw
         const uint32  decimation    = MathUtil::max( sampleRate / VisemeTrackInternal::kFormantTargetRate, 1u );
         const float64 effectiveRate = static_cast<float64>( sampleRate ) / static_cast<float64>( decimation );
         const size_t  count         = sampleCount / decimation;
-        const uint32  order         = MathUtil::min( static_cast<uint32>( effectiveRate / 1000.0 ) + 2u, VisemeTrackInternal::kMaxLpcOrder );
+        const uint32  order         = MathUtil::min( static_cast<uint32>( effectiveRate / VisemeTrackInternal::kLpcRatePerOrder ) + 2u, VisemeTrackInternal::kMaxLpcOrder );
         if ( count <= static_cast<size_t>( order ) * 2u )
             return false;
         vector<float64> listFrame( count );

@@ -19,10 +19,12 @@ namespace sw
 {
     namespace
     {
+        [[maybe_unused]] constexpr int32 kMemoryTenthScale = 10; ///< 소수 첫째 자리까지 정수로 든다(X10)
+
         /** @brief 바이트를 KB 의 10 배로 바꿉니다(소수 한 자리를 정수로 찍기 위해). */
         [[maybe_unused]] constexpr uint64 toKilobytesX10( uint64 bytes )
         {
-            return ( bytes * 10 ) / constant::memory::kBytesPerKilobyte;
+            return ( bytes * kMemoryTenthScale ) / constant::memory::kBytesPerKilobyte;
         }
     } // namespace
 
@@ -105,7 +107,7 @@ namespace sw
         const uint64 liveCount = profiler.getLiveAllocationCount();
         const uint64 totalX10  = toKilobytesX10( liveBytes );
         SW_LOG_INFO_ID( "MemoryBudget.TagLiveSwAllocator", "[Memory] %# — by tag (live, sw allocator)  %#.%# KB in %# blocks   [live KB  share  blocks | peak KB  peak blocks | budget KB  use%%]", pTitle,
-                        totalX10 / 10, totalX10 % 10, liveCount );
+                        totalX10 / kMemoryTenthScale, totalX10 % kMemoryTenthScale, liveCount );
         for ( const MemoryTag tag : profiler.makeTagOrderByLiveBytes() )
         {
             const MemoryProfileStats& stats  = profiler.getStats( tag );
@@ -118,15 +120,15 @@ namespace sw
             const uint64 sharePermill = liveBytes == 0 ? 0 : (bytes * constant::ratio::kPermille<uint64>) / liveBytes;
             if ( budget == 0 )
             {
-                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kbX10 / 10, kbX10 % 10,
-                                sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10, peakX10 % 10,
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks", getMemoryTagName( tag ), kbX10 / kMemoryTenthScale, kbX10 % kMemoryTenthScale,
+                                sharePermill / kMemoryTenthScale, sharePermill % kMemoryTenthScale, stats._currentAllocationCount, peakX10 / kMemoryTenthScale, peakX10 % kMemoryTenthScale,
                                 stats._peakAllocationCount );
                 continue;
             }
             const uint64 usePermill = (bytes * constant::ratio::kPermille<uint64>) / budget;
             SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %#.%# KB  %#.%#%%  %# blocks | peak %#.%# KB  %# blocks | budget %# KB  %#.%#%%%#", getMemoryTagName( tag ),
-                            kbX10 / 10, kbX10 % 10, sharePermill / 10, sharePermill % 10, stats._currentAllocationCount, peakX10 / 10,
-                            peakX10 % 10, stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte, usePermill / 10, usePermill % 10,
+                            kbX10 / kMemoryTenthScale, kbX10 % kMemoryTenthScale, sharePermill / kMemoryTenthScale, sharePermill % kMemoryTenthScale, stats._currentAllocationCount, peakX10 / kMemoryTenthScale,
+                            peakX10 % kMemoryTenthScale, stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte, usePermill / kMemoryTenthScale, usePermill % kMemoryTenthScale,
                             bytes > budget ? "  OVER" : "" );
         }
 
@@ -135,7 +137,7 @@ namespace sw
         if ( platformBytes > swBlockBytes )
         {
             const uint64 outsideX10 = toKilobytesX10( platformBytes - swBlockBytes );
-            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorStd", "[Memory]   (outside the sw allocator — std::allocator · third-party · static init)  %#.%# KB", outsideX10 / 10, outsideX10 % 10 );
+            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorStd", "[Memory]   (outside the sw allocator — std::allocator · third-party · static init)  %#.%# KB", outsideX10 / kMemoryTenthScale, outsideX10 % kMemoryTenthScale );
         }
 
         uint64 platformTotalBytes{ 0 };
@@ -147,7 +149,7 @@ namespace sw
             const uint64 swBytes      = Memory::isInCRTHeap() ? profiler.getTotalAllocatedBytes() + swCount * Memory::getAllocationHeaderSize() : 0;
             const uint64 outsideCount = platformRequestCount > swCount ? platformRequestCount - swCount : 0;
             const uint64 outsideX10   = toKilobytesX10( platformTotalBytes > swBytes ? platformTotalBytes - swBytes : 0 );
-            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorCumulative", "[Memory]   (outside the sw allocator, cumulative since start)  %#.%# KB in %# allocations", outsideX10 / 10, outsideX10 % 10, outsideCount );
+            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorCumulative", "[Memory]   (outside the sw allocator, cumulative since start)  %#.%# KB in %# allocations", outsideX10 / kMemoryTenthScale, outsideX10 % kMemoryTenthScale, outsideCount );
         }
 #endif
     }

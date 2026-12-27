@@ -38,6 +38,8 @@ namespace sw
 
     namespace
     {
+        constexpr float32 kCameraFallbackAspectRatio = 16.0f / 9.0f; ///< 뷰 크기를 모를 때의 종횡비
+
         /** @brief 소유 씬의 프레임 번호입니다. 씬에 붙기 전이면 0 입니다. */
         uint64 getSceneFrame( const CameraComponent& camera )
         {
@@ -209,7 +211,7 @@ namespace sw
 
     float4x4 CameraComponent::getProjectionMatrix( float32 aspectRatio ) const
     {
-        const float32 aspect = aspectRatio > MathUtil::kLooseEpsilon ? aspectRatio : ( 16.0f / 9.0f );
+        const float32 aspect = aspectRatio > MathUtil::kLooseEpsilon ? aspectRatio : kCameraFallbackAspectRatio;
         const float32 nearZ  = _nearZ > MathUtil::kLooseEpsilon ? _nearZ : kDefaultNearZ;
         const float32 farZ   = _farZ > nearZ + MathUtil::kLooseEpsilon ? _farZ : ( nearZ + kDefaultFarZ );
 
@@ -224,7 +226,7 @@ namespace sw
         {
             const float32 fov = _fovY.radians() > MathUtil::kLooseEpsilon ? _fovY.radians() : kDefaultFOVY;
             // 시야 거리 사용자 설정(graphics.viewDistance)은 원근 카메라의 먼 평면을 늘이고 줄인다 — 절두체 컬링이 같은 평면으로 자른다. 직교(2D · 위에서 보기)는 데이터 그대로다.
-            const float32 viewFarZ = MathUtil::max( farZ * static_cast<float32>( gv_viewDistanceScale ), nearZ + 1e-3f );
+            const float32 viewFarZ = MathUtil::max( farZ * static_cast<float32>( gv_viewDistanceScale ), nearZ + MathUtil::kCoarseEpsilon );
             projection             = float4x4::makePerspectiveFieldOfView( fov, aspect, nearZ, viewFarZ );
         }
         // 렌즈 시프트 — 클립 공간에서 x · y 를 w 만큼 옮긴다(clip.xy -= 2 · shift · clip.w). NDC 가 -1..1 이라 화면 비율 shift 는 NDC 2 · shift 다.

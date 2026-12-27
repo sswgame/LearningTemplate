@@ -43,6 +43,8 @@ namespace sw
     {
         struct PrefabAssetInternal
         {
+            static constexpr int32 kMinArchiveBytes = 12; ///< 머리(표 + 판)보다 짧으면 프리팹 바이트가 아니다
+
             static constexpr const utf8* kRoot           = "Prefab";
             static constexpr const utf8* kGameObject     = "GameObject";
             static constexpr const utf8* kNestedInstance = "PrefabInstance";
@@ -640,7 +642,7 @@ namespace sw
         Archive       arch;
         if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) )
             arch = Archive( bytes.data(), bytes.size() );
-        if ( arch.getSize() < 12 )
+        if ( arch.getSize() < PrefabAssetInternal::kMinArchiveBytes )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryReadFailedToo", "Binary read failed or too small: %#", absPath );
             return false;

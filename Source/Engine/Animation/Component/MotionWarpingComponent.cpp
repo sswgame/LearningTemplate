@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMinRemainingWarpTime = 1.0e-5f;
+    } // namespace
+
     MotionWarpingRootMotionModifier::MotionWarpingRootMotionModifier( MotionWarpingComponent& owner )
         : _owner{ owner }
     {
@@ -146,7 +151,7 @@ namespace sw
                 continue;
             // 이번 프레임 앞에서 창 끝까지 남은 시간 — 이번 프레임이 그 몫만큼 고침을 맡는다(끝 프레임에 1).
             const float32 remainingBefore = window._endTime - inoutFrame._previousClipTime;
-            if ( remainingBefore <= 1.0e-5f )
+            if ( remainingBefore <= kMinRemainingWarpTime )
                 continue;
             const float32        frameTime = inoutFrame._clipTime - inoutFrame._previousClipTime;
             const float32        fraction  = MathUtil::clamp( frameTime / remainingBefore, 0.0f, 1.0f );

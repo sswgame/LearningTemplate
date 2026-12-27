@@ -87,6 +87,9 @@ namespace sw
 
         struct JoltPhysicsSceneInternal
         {
+            static constexpr float32 kVelocityLimitRatio  = 0.999f;
+            static constexpr float4  kCharacterShapeColor = float4{ 0.9f, 0.4f, 1.0f, 1.0f };
+
             /** @brief 삼각 메시 바디에 주는 질량 상자의 가장 얇은 변(m)입니다 — 평평한 메시의 질량이 0 이 되지 않게 한다. */
             static constexpr float32 kMinMeshMassBoxSize = 0.1f;
             /** @brief 캐릭터가 미는 충격량의 감쇠 · 겹침 해소 비율입니다 — Jolt `CharacterVirtual::HandleContact` 와 같은 값(그 셈을 확정 단계로 옮겼다). */
@@ -137,7 +140,7 @@ namespace sw
              */
             static JPH::Vec3 clampAngularVelocity( const JPH::Vec3& velocity, float32 maxLength )
             {
-                const float32 limit    = maxLength * 0.999f;
+                const float32 limit    = maxLength * kVelocityLimitRatio;
                 const float32 lengthSq = velocity.LengthSq();
                 return lengthSq > limit * limit ? velocity * ( limit / MathUtil::sqrt( lengthSq ) ) : velocity;
             }
@@ -847,7 +850,7 @@ namespace sw
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
         {
             IPhysicsDebugRenderer::drawShape3D( renderer, makeCharacterShapeDesc( record._desc._radius, record._desc._halfHeight ), record._state._position, quaternion{},
-                                                float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
+                                                JoltPhysicsSceneInternal::kCharacterShapeColor );
         } );
         _softBodies.drawDebug( renderer );
     }

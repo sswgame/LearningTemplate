@@ -8,6 +8,12 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kMinAttenuationDistance = 0.01f;
+        constexpr float32 kMinScreenHalfWidth     = 0.01f;
+    } // namespace
+
     void AudioListenerState::setPose( const float4x4& world )
     {
         _position = world.getTranslation();
@@ -17,7 +23,7 @@ namespace sw
 
     float32 AudioAttenuationDef::computeGain( float32 distance ) const
     {
-        const float32 minDistance = MathUtil::max( 0.01f, _minDistance );
+        const float32 minDistance = MathUtil::max( kMinAttenuationDistance, _minDistance );
         const float32 maxDistance = MathUtil::max( minDistance, _maxDistance );
         switch ( _curve )
         {
@@ -73,7 +79,7 @@ namespace sw
         if ( listener._mode == AudioSpatialMode::Screen2D )
         {
             // 화면 가로 거리 / 화면 반폭이다. 화면 세로(고도)는 팬에 쓰지 않고, 앞 두 채널에만 낸다.
-            const float32 halfWidth = MathUtil::max( 0.01f, listener._screenHalfWidth );
+            const float32 halfWidth = MathUtil::max( kMinScreenHalfWidth, listener._screenHalfWidth );
             return AudioPanDirection::makeStereoPan( offset.dot( right ) / halfWidth );
         }
         // 3D 방향은 수평면 위의 (오른쪽, 앞) 성분이다(고도는 쓰지 않는다). 머리 근처(centerRadius 안)는 길이를 줄여 퍼뜨린다 —

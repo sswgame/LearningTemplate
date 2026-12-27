@@ -16,6 +16,9 @@ namespace sw
     {
         struct FitSolverInternal
         {
+            static constexpr float32 kMinDisplacementSquared = 1.0e-14f;
+            static constexpr uint32  kBitsPerWord            = 32; ///< 보이는 삼각형 비트의 낱말 폭
+
             static constexpr uint32 kDefaultIterationCount = 3;
 
             /** @brief 쌍 (안쪽 @p inner, 바깥 @p outer)이 성립하는지 반환합니다. 순서가 작은 쪽이 안쪽이고, 같으면 입력에서 앞선 쪽이 안쪽입니다. */
@@ -106,7 +109,7 @@ namespace sw
                         if ( count == 0 )
                             continue;
                         const float3 displacement = part._listDisplacement[vertex] * ( 1.0f / static_cast<float32>( count ) );
-                        if ( displacement.getLengthSquared() <= 1.0e-14f )
+                        if ( displacement.getLengthSquared() <= kMinDisplacementSquared )
                             continue;
                         part._listPosition[vertex] += displacement;
                         part._bMoved = SW_TRUE;
@@ -220,8 +223,8 @@ namespace sw
     {
         _triangleCount    = triangleCount;
         _cutTriangleCount = 0;
-        _listVisibleBit.assign( ( triangleCount + 31 ) / 32, 0xFFFFFFFFu );
-        const uint32 tailBits = triangleCount % 32;
+        _listVisibleBit.assign( ( triangleCount + FitSolverInternal::kBitsPerWord - 1 ) / FitSolverInternal::kBitsPerWord, 0xFFFFFFFFu );
+        const uint32 tailBits = triangleCount % FitSolverInternal::kBitsPerWord;
         if ( tailBits != 0 )
             _listVisibleBit.back() &= ( 1u << tailBits ) - 1u;
         _listVertexDelta.assign( vertexCount, float3::Zero );
@@ -229,18 +232,18 @@ namespace sw
 
     bool FitPartResult::isTriangleVisible( uint32 triangle ) const
     {
-        const uint32 word = triangle / 32;
+        const uint32 word = triangle / FitSolverInternal::kBitsPerWord;
         if ( word >= _listVisibleBit.size() )
             return false;
-        return ( _listVisibleBit[word] & ( 1u << ( triangle % 32 ) ) ) != 0;
+        return ( _listVisibleBit[word] & ( 1u << ( triangle % FitSolverInternal::kBitsPerWord ) ) ) != 0;
     }
 
     void FitPartResult::setTriangleVisible( uint32 triangle, bool bVisible )
     {
-        const uint32 word = triangle / 32;
+        const uint32 word = triangle / FitSolverInternal::kBitsPerWord;
         if ( word >= _listVisibleBit.size() )
             return;
-        const uint32 bit = 1u << ( triangle % 32 );
+        const uint32 bit = 1u << ( triangle % FitSolverInternal::kBitsPerWord );
         if ( bVisible )
             _listVisibleBit[word] |= bit;
         else

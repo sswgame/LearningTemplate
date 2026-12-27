@@ -54,6 +54,16 @@ namespace sw
     {
         struct Win32SplashBackendInternal
         {
+            static constexpr int32 kBitmapBitsPerPixel = 32;
+            static constexpr int32 kStatusBarRed       = 16; ///< 상태 막대 그라디언트의 색
+            static constexpr int32 kStatusBarGreen     = 20;
+            static constexpr int32 kStatusBarBlue      = 26;
+            static constexpr int32 kStatusBarAlpha     = 230;
+            static constexpr int32 kStatusFontPixels   = 12;
+            static constexpr int32 kStatusMargin       = 24;
+            static constexpr int32 kStatusTextTop      = 36; ///< 창 아래에서 잰 상태 글의 위 · 아래
+            static constexpr int32 kStatusTextBottom   = 16;
+
             static constexpr const utf16* kSplashClassName = L"SWSplashWindowClass";
             /// @brief 아래 상태 띠(그라디언트, 텍스트, 진행 막대)의 높이입니다. 상태가 바뀌면 이 띠만 다시 그립니다.
             static constexpr int32 kStatusBarHeight = 54;
@@ -268,7 +278,7 @@ namespace sw
                 bmi.bmiHeader.biWidth       = static_cast<LONG>( _image._width );
                 bmi.bmiHeader.biHeight      = -static_cast<LONG>( _image._height ); // 위에서 아래로(top-down)
                 bmi.bmiHeader.biPlanes      = 1;
-                bmi.bmiHeader.biBitCount    = 32;
+                bmi.bmiHeader.biBitCount    = Win32SplashBackendInternal::kBitmapBitsPerPixel;
                 bmi.bmiHeader.biCompression = BI_RGB;
 
                 SetStretchBltMode( _hBackgroundDC, HALFTONE );
@@ -283,13 +293,13 @@ namespace sw
         const int32                  statusBarHeight = Win32SplashBackendInternal::kStatusBarHeight;
         Gdiplus::Graphics            graphics( hDC );
         Gdiplus::Rect                gradientRect( 0, rc.bottom - statusBarHeight, rc.right, statusBarHeight );
-        Gdiplus::LinearGradientBrush gradientBrush( gradientRect, Gdiplus::Color( 0, 16, 20, 26 ), Gdiplus::Color( 230, 16, 20, 26 ), Gdiplus::LinearGradientModeVertical );
+        Gdiplus::LinearGradientBrush gradientBrush( gradientRect, Gdiplus::Color( 0, Win32SplashBackendInternal::kStatusBarRed, Win32SplashBackendInternal::kStatusBarGreen, Win32SplashBackendInternal::kStatusBarBlue ), Gdiplus::Color( Win32SplashBackendInternal::kStatusBarAlpha, Win32SplashBackendInternal::kStatusBarRed, Win32SplashBackendInternal::kStatusBarGreen, Win32SplashBackendInternal::kStatusBarBlue ), Gdiplus::LinearGradientModeVertical );
         graphics.FillRectangle( &gradientBrush, gradientRect );
 
         // 3) 상태 진행 텍스트(Segoe UI). 폰트는 한 번 만들어 둔다.
         if ( _hStatusFont == nullptr )
         {
-            _hStatusFont = CreateFontW( -12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+            _hStatusFont = CreateFontW( -Win32SplashBackendInternal::kStatusFontPixels, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                                         DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI" );
         }
         SetBkMode( hDC, TRANSPARENT );
@@ -304,7 +314,7 @@ namespace sw
             progress = _progress;
         }
         const wstring wsStatus = StringUtil::utf8ToUTF16( status.c_str() );
-        RECT          rcStatus = { 24, rc.bottom - 36, rc.right - 24, rc.bottom - 16 };
+        RECT          rcStatus = { Win32SplashBackendInternal::kStatusMargin, rc.bottom - Win32SplashBackendInternal::kStatusTextTop, rc.right - Win32SplashBackendInternal::kStatusMargin, rc.bottom - Win32SplashBackendInternal::kStatusTextBottom };
         DrawTextW( hDC, wsStatus.c_str(), -1, &rcStatus, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX );
 
         // 4) 아래쪽 진행 막대 배경(어두운 차콜)

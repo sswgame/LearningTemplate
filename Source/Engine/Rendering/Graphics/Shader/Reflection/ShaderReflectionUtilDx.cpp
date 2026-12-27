@@ -17,6 +17,9 @@ namespace sw
     {
         struct ShaderReflectionUtilDxInternal
         {
+            static constexpr uint32 kRegisterBytes = 16; ///< 상수 버퍼의 레지스터(float4) 하나
+            static constexpr uint32 kRegisterMask  = 15u;
+
             static ShaderBindingKind toBindingKind( uint32 sit )
             {
                 // RWTexture2D 등은 RwTexture 다. 계약이 버퍼 UAV 와 구분한다(RWBuffer<T> 는 쓰지 않는다).
@@ -130,7 +133,7 @@ namespace sw
                         // 행렬은 벡터 하나가 16바이트 레지스터 하나를 쓴다(row_major 면 행, 아니면 열). 마지막 벡터만 실제 폭이다.
                         const uint32 vectorCount = ( desc.Class == D3D_SVC_MATRIX_ROWS ) ? rows : columns;
                         const uint32 vectorWidth = ( desc.Class == D3D_SVC_MATRIX_ROWS ) ? columns : rows;
-                        elementSize              = ( vectorCount - 1 ) * 16 + vectorWidth * 4;
+                        elementSize              = ( vectorCount - 1 ) * kRegisterBytes + vectorWidth * 4;
                     }
                     else
                     {
@@ -140,7 +143,7 @@ namespace sw
 
                 if ( desc.Elements > 1 )
                 {
-                    const uint32 stride = ( elementSize + 15u ) & ~15u;
+                    const uint32 stride = ( elementSize + kRegisterMask ) & ~kRegisterMask;
                     return ( desc.Elements - 1 ) * stride + elementSize;
                 }
                 return elementSize;

@@ -22,6 +22,8 @@ namespace sw
     {
         struct ReflectionProbeAssetInternal
         {
+            static constexpr float32 kNearVerticalNormal = 0.999f;
+
             /// @brief 머리말 바이트 수 — 매직 · 버전 · 찍은 위치 · 한 변 텍셀 수 · 단계 수.
             static constexpr FormatDesc kProbeFormat{ "SWEP" };
             static constexpr FormatDesc kRadianceMapFormat{ "SWRM" };
@@ -101,7 +103,7 @@ namespace sw
                 const float32 clampedRoughness = MathUtil::max( roughness, kMinRoughness );
                 const float32 alpha            = clampedRoughness * clampedRoughness;
                 const float32 alphaSquared     = alpha * alpha;
-                const float3  up               = MathUtil::abs( normal._y ) < 0.999f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
+                const float3  up               = MathUtil::abs( normal._y ) < kNearVerticalNormal ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
                 const float3  tangent          = up.cross( normal ).normalized();
                 const float3  bitangent        = normal.cross( tangent );
                 // 옥타헤드럴 텍셀의 평균 입체각 — 밉 고르기의 기준이다(텍셀마다 입체각이 다른 것은 무시한다, 큐브맵 거르기도 면 가운데 텍셀로 셈한다).

@@ -75,6 +75,10 @@ namespace sw
     /// @brief 게임 스레드 → 렌더 스레드로 넘기는 한 프레임 스냅샷입니다.
     struct RenderFramePacket
     {
+        static constexpr float32 kDefaultClearRed   = 0.12f; ///< 씬이 정하지 않았을 때의 바탕색
+        static constexpr float32 kDefaultClearGreen = 0.15f;
+        static constexpr float32 kDefaultClearBlue  = 0.18f;
+
         GPUSceneSnapshot _gpuScene{}; ///< GT 가 만든 것 모두. 소유권도 함께 실린다(GPUSceneSnapshot 참고)
         /** @brief 이 프레임의 렌더 설정 사본입니다 — 게임 스레드가 패킷을 짓기 시작할 때 뜬다(`RenderPacketBuilder::beginPacket`). 렌더 쪽은 전역 변수 대신 이것을 읽는다. 화면 밖 패킷은 주 패킷의 것을 받는다. */
         RenderFrameSettings _settings{};
@@ -213,7 +217,7 @@ namespace sw
          */
         void resetForFrame()
         {
-            _clearColor     = float4{ 0.12f, 0.15f, 0.18f, 1.0f };
+            _clearColor     = float4{ kDefaultClearRed, kDefaultClearGreen, kDefaultClearBlue, 1.0f };
             _cameraPosition = float3{};
             _viewProj       = float4x4{};
             // 장면 스냅샷(`_gpuScene`)은 여기서 비우지 않는다 — 채우는 쪽이 대입으로 통째로 덮어써(`GPUSceneBuilder::exportCPUSnapshot`) 그룹 · 원소의 저장소가 남는다.

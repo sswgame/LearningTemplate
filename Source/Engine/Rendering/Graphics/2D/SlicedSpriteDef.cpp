@@ -20,6 +20,8 @@ namespace sw
     {
         struct SlicedSpriteDefInternal
         {
+            static constexpr int32 kVertexReservePerCell = 12;
+
             /** @brief 한 축의 구간 하나입니다. 위치 [start, end] 와 그 구간이 읽는 프레임 좌표 [uvStart, uvEnd] 를 가집니다. */
             struct Span
             {
@@ -186,7 +188,7 @@ namespace sw
         // 세로는 아래에서 위로 자라고 v 는 위가 0 이므로 좌표를 뒤집는다. 아래 테두리가 시작 쪽이다.
         Internal::makeSpans( height, bottom, top, desc._bTiled != SW_FALSE, true, listRow );
 
-        outListVertex.reserve( listColumn.size() * listRow.size() * 12 );
+        outListVertex.reserve( listColumn.size() * listRow.size() * SlicedSpriteDefInternal::kVertexReservePerCell );
         const float32 arrMirror[2] = { 1.0f, -1.0f };
         for ( const float32 mirror : arrMirror )
         {

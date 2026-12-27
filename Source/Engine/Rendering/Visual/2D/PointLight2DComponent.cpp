@@ -78,7 +78,7 @@ namespace sw
         Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows );
 
         /** @brief 위치 칸 z 에 싣는 노멀 맵 높이입니다(0 이면 셰이더가 나눗셈에서 무너진다). */
-        float32 getGPUNormalMapHeight() const { return MathUtil::max( _normalMapHeight, 1e-3f ); }
+        float32 getGPUNormalMapHeight() const { return MathUtil::max( _normalMapHeight, MathUtil::kCoarseEpsilon ); }
         float32 getGPUCastShadows() const { return _bCastShadows ? 1.0f : 0.0f; }
         /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)입니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
         float4 makeGPUExtra( uint32 trailingCount ) const;
@@ -249,7 +249,7 @@ namespace sw
         outLight._positionRadius = float4{ position._x, position._y, getGPUNormalMapHeight(), _outerRadius };
         outLight._directionType  = float4{ direction2D._x, direction2D._y, _innerRadius, outLight._directionType._w };
         outLight._params         = float4{ getGPUCastShadows(), Internal::computeHalfAngleCos( _outerAngle.radians() ), Internal::computeHalfAngleCos( _innerAngle.radians() ),
-                                           MathUtil::max( _falloffExponent, 1e-3f ) };
+                                           MathUtil::max( _falloffExponent, MathUtil::kCoarseEpsilon ) };
         outLight._extra          = makeGPUExtra( 0 );
     }
 
@@ -277,7 +277,7 @@ namespace sw
     void FreeformLight2DComponent::setFalloff( float32 distance, float32 exponent )
     {
         _falloffDistance = MathUtil::max( distance, 0.0f );
-        _falloffExponent = MathUtil::max( exponent, 1e-3f );
+        _falloffExponent = MathUtil::max( exponent, MathUtil::kCoarseEpsilon );
     }
 
     void FreeformLight2DComponent::computeWorldPolygon( vector<float2>& outListPoint ) const
@@ -308,7 +308,7 @@ namespace sw
         // 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표 — 반경(w)은 원점에서 빛이 닿는 가장 먼 거리다.
         outLight._positionRadius = float4{ origin._x, origin._y, getGPUNormalMapHeight(), reach + _falloffDistance };
         outLight._directionType  = float4{ 0.0f, 0.0f, _falloffDistance, outLight._directionType._w };
-        outLight._params         = float4{ getGPUCastShadows(), 0.0f, 0.0f, MathUtil::max( _falloffExponent, 1e-3f ) };
+        outLight._params         = float4{ getGPUCastShadows(), 0.0f, 0.0f, MathUtil::max( _falloffExponent, MathUtil::kCoarseEpsilon ) };
         outLight._extra          = makeGPUExtra( bValidPolygon ? static_cast<uint32>( listWorld.size() ) : 0u );
     }
 

@@ -14,6 +14,9 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kStreamPCMBits   = 16;
+        constexpr int32 kStreamFloatBits = 32;
+
         /** @brief WAV 의 16 비트 정수나 32 비트 float 샘플을 바이트 안에서 바로 읽는 디코더입니다. */
         class WAVStreamDecoder final : public IAudioStreamDecoder
         {
@@ -205,8 +208,8 @@ namespace sw
             if ( AudioPCM::parseWAVLayout( inoutBytes.data(), inoutBytes.size(), format, dataOffset, dataBytes ) == false )
                 return nullptr;
             const bool bChannelsOk              = 1 <= format._channelCount && format._channelCount <= AudioDownmix::kMaxSourceChannelCount;
-            const bool bPCM16                   = format._bFloat == SW_FALSE && format._bitsPerSample == 16;
-            const bool bFloat32                 = format._bFloat == SW_TRUE && format._bitsPerSample == 32;
+            const bool bPCM16                   = format._bFloat == SW_FALSE && format._bitsPerSample == kStreamPCMBits;
+            const bool bFloat32                 = format._bFloat == SW_TRUE && format._bitsPerSample == kStreamFloatBits;
             const bool bUnsupportedStreamFormat = bChannelsOk == false || ( bPCM16 == false && bFloat32 == false ) || format._sampleRate == 0;
             if ( bUnsupportedStreamFormat )
                 return nullptr;

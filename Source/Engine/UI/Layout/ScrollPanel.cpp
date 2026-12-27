@@ -11,6 +11,12 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kScrollThumbDragAlpha = 0.65f; ///< 끄는 동안의 스크롤 손잡이 불투명도
+        constexpr float32 kScrollThumbIdleAlpha = 0.35f;
+    } // namespace
+
     ScrollPanel::ScrollPanel()
         : PanelWidget{}
         , _scrollOffset{}
@@ -189,7 +195,7 @@ namespace sw
                 continue;
             const float32 radius = _scrollBarThickness * 0.5f;
             CanvasBrush   thumb{};
-            thumb._color        = float4{ 1.0f, 1.0f, 1.0f, hasPointerCapture() && _dragAxis == axis ? 0.65f : 0.35f };
+            thumb._color        = float4{ 1.0f, 1.0f, 1.0f, hasPointerCapture() && _dragAxis == axis ? kScrollThumbDragAlpha : kScrollThumbIdleAlpha };
             thumb._cornerRadius = float4{ radius, radius, radius, radius };
             painter.fillRect( bar._thumbPosition, bar._thumbSize, thumb );
         }

@@ -21,6 +21,8 @@ namespace sw
     {
         struct SurfaceDeformGridInternal
         {
+            static constexpr int32 kFullByte = 255;
+
             /** @brief 텍셀 한 채널의 가장 큰 값(RGBA8) — 흰색이 평평 · 마름이다. */
             static constexpr float32 kTexelMax = 255.0f;
             /** @brief 젖은 자국 가장자리에서 젖음이 0 으로 줄어드는 폭(타원 안쪽 비율) — 칸 경계가 계단으로 보이지 않게. */
@@ -942,7 +944,7 @@ namespace sw
     void SurfaceDeformGrid::writeTexels( const TexelRect& rect, float32 depthRange, vector<uint8>& outListByte ) const
     {
         SW_ASSERT( rect._maxX <= _resolution && rect._maxZ <= _resolution );
-        outListByte.assign( static_cast<size_t>( rect.getWidth() ) * rect.getHeight() * 4, 255 );
+        outListByte.assign( static_cast<size_t>( rect.getWidth() ) * rect.getHeight() * 4, SurfaceDeformGridInternal::kFullByte );
         constexpr float32 kTexelMax   = SurfaceDeformGridInternal::kTexelMax;
         const float32     scale       = depthRange > 0.0f ? kTexelMax / depthRange : 0.0f;
         const float32     rippleScale = depthRange > 0.0f ? 1.0f / depthRange : 0.0f;

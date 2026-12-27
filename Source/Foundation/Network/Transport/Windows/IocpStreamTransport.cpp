@@ -73,6 +73,8 @@ namespace sw
 
         struct IocpStreamTransportInternal
         {
+            static constexpr int32 kManualRunTimeoutMilliseconds = 10;
+
             static constexpr ULONG_PTR kSocketKey       = 1;
             static constexpr ULONG_PTR kStopKey         = 2;
             static constexpr ULONG_PTR kRetireKey       = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
@@ -828,7 +830,7 @@ namespace sw
             {
                 state._progressBroadcast.cancelWait();
                 bool bStop = false;
-                (void)state.runOnce( 10, bStop );
+                (void)state.runOnce( IocpStreamTransportInternal::kManualRunTimeoutMilliseconds, bStop );
                 if ( state._bPortFailed.load( std::memory_order_acquire ) )
                     state.failPort(); // 스레드가 없으면 이 스레드가 맡은 것을 끝낸다
             }

@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
@@ -33,6 +34,8 @@ namespace sw
     {
         struct PlatformSocketUtilInternal
         {
+            static constexpr int32 kUDPConnectionResetCode = 12; ///< SIO_UDP_CONNRESET 의 번호(mstcpip.h 를 끌지 않는다)
+
 #if defined( SW_PLATFORM_WINDOWS )
             using NativeSocket                           = SOCKET;
             using SocketLength                           = int32;
@@ -154,7 +157,7 @@ namespace sw
         // Windows 는 저쪽 포트가 닫혀 ICMP 가 오면 다음 recvfrom 을 WSAECONNRESET 으로 실패시킨다 — UDP 서버는 그것을 끈다.
         BOOL  bReportReset  = FALSE;
         DWORD bytesReturned = 0;
-        (void)WSAIoctl( native, _WSAIOW( IOC_VENDOR, 12 ), &bReportReset, sizeof( bReportReset ), nullptr, 0, &bytesReturned, nullptr, nullptr );
+        (void)WSAIoctl( native, _WSAIOW( IOC_VENDOR, PlatformSocketUtilInternal::kUDPConnectionResetCode ), &bReportReset, sizeof( bReportReset ), nullptr, 0, &bytesReturned, nullptr, nullptr );
 #elif defined( SW_PLATFORM_POSIX )
         const int32 flags = fcntl( native, F_GETFL, 0 );
         bOk               = bOk && flags >= 0 && fcntl( native, F_SETFL, flags | O_NONBLOCK ) == 0;
@@ -449,7 +452,7 @@ namespace sw
         int32             port  = defaultPort;
         if ( host.empty() )
             return false;
-        const bool bBadPort = colon != string_view::npos && ( StringUtil::parseInt( hostAndPort.substr( colon + 1 ), port ) == false || port <= 0 || port > 65535 );
+        const bool bBadPort = colon != string_view::npos && ( StringUtil::parseInt( hostAndPort.substr( colon + 1 ), port ) == false || port <= 0 || port > constant::network::kMaxPort );
         if ( bBadPort || initialize() == false )
             return false;
         addrinfo hints{};

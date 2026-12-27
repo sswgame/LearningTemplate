@@ -17,6 +17,8 @@ namespace sw
     {
         struct FrameShadowDataInternal
         {
+            static constexpr float32 kNearVerticalDot = 0.99f; ///< 빛이 위아래와 거의 나란하면 위 방향을 갈아탄다
+
             /// @brief 점광 · 스폿 칸 가장자리의 여유 텍셀 — PCF 3x3(쌍선형 2x2 탭)이 칸 밖을 읽지 않게 시야각을 넓힌다.
             static constexpr float32 kLocalGuardTexels = 3.0f;
             /// @brief 점광 · 스폿 그림자의 가까운 면 — 반경의 이 비율(최소 kLocalMinNearPlane m).
@@ -384,7 +386,7 @@ namespace sw
                 if ( bSpot )
                 {
                     forward                 = float3{ light._directionType._x, light._directionType._y, light._directionType._z };
-                    up                      = MathUtil::abs( forward._y ) > 0.99f ? float3::Forward : float3::Up;
+                    up                      = MathUtil::abs( forward._y ) > FrameShadowDataInternal::kNearVerticalDot ? float3::Forward : float3::Up;
                     const float32 outerHalf = MathUtil::min( MathUtil::acos( MathUtil::clamp( light._params._y, -1.0f, 1.0f ) ), Internal::kMaxSpotHalfAngle );
                     tanHalf                 = MathUtil::tan( outerHalf ) * guardScale;
                 }

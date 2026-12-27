@@ -145,13 +145,13 @@ namespace sw
         const bool bInRange = minValue <= value && value <= maxValue;
         if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return false;
-        writer.writeBits64( BitUtil::doubleToBits( value ), 64 );
+        writer.writeBits64( BitUtil::doubleToBits( value ), BitMath::kUint64Bits );
         return true;
     }
 
     LayoutReadResult LayoutFieldCodec::readBoundedFloat64( BitReader& reader, const float64 minValue, const float64 maxValue, float64& outValue )
     {
-        const float64 value    = BitUtil::bitsToDouble( reader.readBits64( 64 ) );
+        const float64 value    = BitUtil::bitsToDouble( reader.readBits64( BitMath::kUint64Bits ) );
         const bool    bInRange = minValue <= value && value <= maxValue;
         if ( MathUtil::isFinite( value ) == false || bInRange == false )
             return LayoutReadResult::OutOfRange;
@@ -956,13 +956,13 @@ namespace sw
 
     bool LayoutSerializer::writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )
     {
-        writer.writeBits64( getSchemaHash( schema ), 64 );
+        writer.writeBits64( getSchemaHash( schema ), BitMath::kUint64Bits );
         return LayoutInterpreter::writeObject( schema, writer, pObject );
     }
 
     LayoutReadResult LayoutSerializer::readWithSchema( const LayoutSchema& schema, const hashed_string& typeFqn, BitReader& reader, void* pObject )
     {
-        const uint64 schemaHash = reader.readBits64( 64 );
+        const uint64 schemaHash = reader.readBits64( BitMath::kUint64Bits );
         if ( reader.hasFailed() )
             return LayoutReadResult::Truncated;
         if ( schemaHash != getSchemaHash( schema ) )

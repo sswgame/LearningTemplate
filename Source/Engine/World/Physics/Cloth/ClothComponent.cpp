@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kClothVertexReservePerCell = 12;
+    } // namespace
+
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
@@ -412,7 +417,7 @@ namespace sw
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 12 );
+        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothVertexReservePerCell );
         forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
             // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다.

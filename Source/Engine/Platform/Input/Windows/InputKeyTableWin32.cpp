@@ -10,6 +10,8 @@ namespace sw
     {
         struct InputKeyTableWin32Internal
         {
+            static constexpr int32 kScanCodeMask = 0x00FF0000; ///< 키 메시지 lParam 의 스캔 코드 칸(16 ~ 23 비트)
+
             static constexpr uint32 kExtendedKeyFlag = 0x01000000u;                  ///< lParam 24 번 비트입니다. 오른쪽 Ctrl, Alt, 숫자패드 Enter 에 켜집니다.
             static constexpr SHORT  kKeyDownBit      = static_cast<SHORT>( 0x8000 ); ///< GetAsyncKeyState 의 지금 눌림 비트입니다.
 
@@ -17,7 +19,7 @@ namespace sw
             {
                 if ( lParam != 0 )
                 {
-                    const uint32 scancode = ( static_cast<uint32>( lParam ) & 0x00FF0000 ) >> 16;
+                    const uint32 scancode = ( static_cast<uint32>( lParam ) & kScanCodeMask ) >> 16;
                     const uint32 mappedVk = MapVirtualKeyW( scancode, MAPVK_VSC_TO_VK_EX );
                     if ( mappedVk == VK_RSHIFT )
                         return Key::RightShift;

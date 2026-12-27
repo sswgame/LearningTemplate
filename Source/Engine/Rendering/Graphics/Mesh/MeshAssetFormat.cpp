@@ -24,6 +24,8 @@ namespace sw
          */
         struct MeshAssetFormatInternal
         {
+            static constexpr uint32 kMatrixElementCount = 16;
+
             static constexpr FormatDesc kFormat{ "SWMS", MeshAssetFormat::kVersion };
 
             /** @brief 정점 플래그의 비트 0 입니다 — 바이탄젠트 부호가 -1 이면 켭니다(탄젠트 w). */
@@ -528,7 +530,7 @@ namespace sw
                 ByteOrderCodec::appendUint64( outBytes, skinBinding._layoutHash );
                 for ( const float4x4& inverseBind : skinBinding._listInverseBind )
                 {
-                    for ( uint32 element = 0; element < 16; ++element )
+                    for ( uint32 element = 0; element < kMatrixElementCount; ++element )
                     {
                         ByteOrderCodec::appendFloat32( outBytes, inverseBind.data()[element] );
                     }
@@ -541,7 +543,7 @@ namespace sw
                 outSkinBinding._layoutHash = reader.readUint64();
                 return reader.readList( outSkinBinding._listInverseBind, boneCount, MeshAssetFormat::kInverseBindSize, [&]( float4x4& inverseBind ) -> bool
                 {
-                    for ( uint32 element = 0; element < 16; ++element )
+                    for ( uint32 element = 0; element < kMatrixElementCount; ++element )
                     {
                         inverseBind.data()[element] = reader.readFloat32(); // 유한하지 않은 값은 읽기가 넘침으로 거절한다(`ByteReader::readFloat32`)
                     }

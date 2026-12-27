@@ -108,6 +108,8 @@ namespace sw
      */
     struct AnimationCrowdBucketKey
     {
+        static constexpr uint32 kPointerHashMultiplier = 1315423911u;
+
         const Skeleton*      _pSkeleton{ nullptr };
         IdentityToken        _skinDataID{}; ///< 스킨 원본의 내용 토큰(`Mesh::getContentID`) — 키가 들고 있어 지운 원본의 주소가 다른 원본과 같아 보이지 않는다
         const AnimationClip* _pClip{ nullptr };
@@ -132,7 +134,7 @@ namespace sw
         /** @brief 묶음 표의 해시입니다(`DefaultHash` 가 부른다). */
         size_t computeHash() const
         {
-            size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * 1315423911u;
+            size_t hash = reinterpret_cast<size_t>( _pSkeleton ) * kPointerHashMultiplier;
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, _skinDataID.getKey() ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, reinterpret_cast<uint64>( _pClip ) ) );
             hash        = static_cast<size_t>( RandomMix::deriveSeed( hash, ( static_cast<uint64>( _variation ) * 2u + _bAnchorRootMotion ) * 2u + static_cast<uint32>( _skinningMethod ) ) );

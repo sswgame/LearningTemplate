@@ -90,6 +90,11 @@ namespace sw
 
         struct FractureBaseComponentInternal
         {
+            static constexpr float32 kLeafHullInset         = 0.01f; ///< 잎 셰이프를 안으로 들여 이웃 조각과 겹치지 않게 한다
+            static constexpr float32 kMinPushSquared        = 1.0e-8f;
+            static constexpr float32 kPushJitter            = 0.25f; ///< 흩는 방향을 조금 비튼다
+            static constexpr float32 kRotationChangeEpsilon = 1.0e-7f;
+
             /** @brief 잎이 가장 낮은 면에서 @p tolerance(월드 미터) 안에 닿는지 반환합니다(`Bottom` 모드). @p scale 은 오브젝트의 고른 배율입니다. */
             static bool isBottomLeaf( const FractureAsset& asset, uint32 leaf, float32 tolerance, float32 scale )
             {
@@ -185,7 +190,7 @@ namespace sw
             {
                 PhysicsShapeDesc3D shape;
                 shape._type = PhysicsShapeType3D::ConvexHull;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, shape._listPoint );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, shape._listPoint );
                 return shape;
             }
         };
@@ -203,7 +208,7 @@ namespace sw
             static PhysicsShapeDesc2D makeQueryShape( const FractureAsset& asset, uint32 leaf, float32 scale )
             {
                 vector<float3> listPoint;
-                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -0.01f, listPoint );
+                FractureLeafShapeManager::makeLeafHull( asset, leaf, scale, -FractureBaseComponentInternal::kLeafHullInset, listPoint );
                 PhysicsShapeDesc2D shape;
                 shape._type = PhysicsShapeType2D::Polygon;
                 FractureLeafShapeManager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
@@ -947,11 +952,11 @@ namespace sw
         float3        center{};
         const float32 groupMass = _state.computeGroupMass( group, center ); // 질량과 중심은 한 번 훑어 함께 나온다
         float3        push      = event._kind == DestructionDamageKind::Radial ? ( center - event._position ) : event._direction;
-        if ( push.getLengthSquared() < 1.0e-8f )
+        if ( push.getLengthSquared() < FractureBaseComponentInternal::kMinPushSquared )
             push = float3{ 0.0f, 1.0f, 0.0f };
         push = push.normalized();
         // 같은 시드와 같은 사건이면 같은 흩기가 나온다. 보기 좋게 조금 비틀지만 상태에는 영향이 없다.
-        push            = ( push + random.nextPointInUnitSphere() * 0.25f ).normalized();
+        push            = ( push + random.nextPointInUnitSphere() * FractureBaseComponentInternal::kPushJitter ).normalized();
         float32 falloff = 1.0f;
         if ( event._kind == DestructionDamageKind::Radial && event._radius > 0.0f )
             falloff = MathUtil::max( 0.0f, 1.0f - float3::getDistance( center, event._position ) / event._radius );
@@ -1174,7 +1179,7 @@ namespace sw
                 {
                     // 마지막으로 쓴 자세와 견준다. 바뀌었을 때만 옮겨야 문턱보다 느린 움직임도 쌓여 그려진다.
                     const bool bChanged = float3::getDistanceSquared( position, runtime._position ) > MathUtil::kLooseEpsilon * MathUtil::kLooseEpsilon ||
-                                          MathUtil::abs( rotation.dot( runtime._rotation ) ) < 1.0f - 1.0e-7f;
+                                          MathUtil::abs( rotation.dot( runtime._rotation ) ) < 1.0f - FractureBaseComponentInternal::kRotationChangeEpsilon;
                     if ( bChanged )
                     {
                         bMoved                = true;

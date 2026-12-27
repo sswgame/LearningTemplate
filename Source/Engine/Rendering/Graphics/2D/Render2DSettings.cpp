@@ -23,6 +23,8 @@ namespace sw
     {
         struct Render2DSettingsInternal
         {
+            static constexpr int32 kOrderBias = 0x8000; ///< 부호 있는 16 비트 순서를 부호 없는 정렬 키로 옮긴다
+
             static constexpr const utf8* kDefaultLayerName = "Default";
         };
     } // namespace
@@ -136,7 +138,7 @@ namespace sw
     {
         const int32  order  = MathUtil::clamp( orderInLayer, kMinOrderInLayer, kMaxOrderInLayer );
         const uint32 layer  = MathUtil::min( layerIndex, kMaxSortingLayerCount - 1u );
-        const uint32 biased = static_cast<uint32>( order + 0x8000 );
+        const uint32 biased = static_cast<uint32>( order + Render2DSettingsInternal::kOrderBias );
         return ( layer << 16 ) | biased;
     }
 

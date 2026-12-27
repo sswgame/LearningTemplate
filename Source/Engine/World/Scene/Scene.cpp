@@ -60,6 +60,9 @@ namespace sw
     {
         struct SceneInternal
         {
+            static constexpr float32 kDefaultCameraHeight   = 1.2f; ///< 카메라 없는 씬에 세우는 기본 카메라의 자리
+            static constexpr float32 kDefaultCameraDistance = 3.2f;
+
             /**
              * @brief 기본 머티리얼 경로를 반환합니다(-gv_defaultMaterial 이 있으면 그것, 없으면 엔진 데이터 설정, 그것도 없으면 빈 문자열).
              */
@@ -1752,7 +1755,7 @@ namespace sw
             {
                 _objectManager->flushSceneTransforms();
                 pCamera = CameraComponent::getOrCreateNamed( _objectManager.get(), hashed_string( kDefaultGameCameraName ), CameraRole::Game,
-                                                             float3( 0.0f, 1.2f, 3.2f ), float3( 0.0f, 0.0f, 0.0f ) );
+                                                             float3( 0.0f, SceneInternal::kDefaultCameraHeight, SceneInternal::kDefaultCameraDistance ), float3( 0.0f, 0.0f, 0.0f ) );
                 _objectManager->flushSceneTransforms();
             }
         }

@@ -10,13 +10,15 @@ namespace sw
     {
         struct BlendCurveInternal
         {
+            static constexpr float32 kMinSpringFrequency = 0.01f;
+            static constexpr float32 kMinExponent        = 0.01f;
 
             /** @brief 0 에서 출발해 1 로 다가가는 스프링의 값을 구합니다(속도 0 에서 출발하고, 감쇠비 ≥ 1 이라 넘치지 않습니다). */
             static float32 computeSpringPosition( float32 seconds, float32 angularFrequency, float32 dampingRatio )
             {
                 const float32 omegaTime = angularFrequency * seconds;
                 const float32 root      = MathUtil::sqrt( MathUtil::max( 0.0f, dampingRatio * dampingRatio - 1.0f ) );
-                if ( root < 1.0e-3f )
+                if ( root < MathUtil::kCoarseEpsilon )
                     return 1.0f - ( 1.0f + omegaTime ) * MathUtil::exp( -omegaTime );
                 // 과감쇠: 두 실근 r1, r2 의 지수 합이다.
                 const float32 rootSlow = -( dampingRatio - root );
@@ -27,7 +29,7 @@ namespace sw
 
             static float32 evaluateSpring( const BlendCurveDef& curveDef, float32 normalizedTime )
             {
-                const float32 angularFrequency = MathUtil::max( 0.01f, curveDef._springFrequency ) * MathUtil::kTwoPi;
+                const float32 angularFrequency = MathUtil::max( kMinSpringFrequency, curveDef._springFrequency ) * MathUtil::kTwoPi;
                 const float32 dampingRatio     = MathUtil::max( 1.0f, curveDef._springDamping );
                 const float32 durationSeconds  = curveDef._duration.toSecondsFloat32();
                 const float32 endPosition      = computeSpringPosition( durationSeconds, angularFrequency, dampingRatio );
@@ -118,7 +120,7 @@ namespace sw
     {
         const BlendCurveDef& curveDef = *this;
         const float32        time     = MathUtil::saturate( normalizedTime );
-        const float32        exponent = MathUtil::max( 0.01f, curveDef._exponent );
+        const float32        exponent = MathUtil::max( BlendCurveInternal::kMinExponent, curveDef._exponent );
         switch ( curveDef._curve )
         {
             case BlendCurve::Cut:

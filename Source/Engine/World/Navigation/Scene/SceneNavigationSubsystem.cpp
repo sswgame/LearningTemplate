@@ -75,6 +75,10 @@ namespace sw
 
         struct SceneNavigationSubsystemInternal
         {
+            static constexpr float32 kAlternateTriangleShade = 0.8f;
+            static constexpr float32 kLinkRibbonHalfWidth    = 0.06f;
+            static constexpr float32 kSearchReachRadiusScale = 4.0f;
+
             /** @brief 경로 일입니다. 풀이는 절대 자리에서 한다 — 원점이 그 사이 옮겨져도 같은 길이다. */
             static NavPathJob makePathJob( const WorldOrigin& origin, const hashed_string& agentType, const float3& start, const float3& end )
             {
@@ -100,14 +104,14 @@ namespace sw
 
             static float4 makeAreaColor( uint8 area, size_t triangleIndex )
             {
-                const float4 arrColor[4] = {
-                    float4{0.10f, 0.75f, 0.85f, 1.0f},
-                    float4{0.35f, 0.80f, 0.25f, 1.0f},
-                    float4{0.55f, 0.40f, 0.20f, 1.0f},
-                    float4{0.15f, 0.30f, 0.90f, 1.0f},
+                const float4 kArrAreaColor[4] = {
+                    {0.10f, 0.75f, 0.85f, 1.0f},
+                    {0.35f, 0.80f, 0.25f, 1.0f},
+                    {0.55f, 0.40f, 0.20f, 1.0f},
+                    {0.15f, 0.30f, 0.90f, 1.0f},
                 };
-                const float4& base  = arrColor[area % 4];
-                const float32 shade = ( triangleIndex / 2 ) % 2 == 0 ? 1.0f : 0.8f;
+                const float4& base  = kArrAreaColor[area % 4];
+                const float32 shade = ( triangleIndex / 2 ) % 2 == 0 ? 1.0f : kAlternateTriangleShade;
                 return float4{ base._x * shade, base._y * shade, base._z * shade, 1.0f };
             }
 
@@ -155,12 +159,12 @@ namespace sw
             {
                 const float3  delta  = to - from;
                 const float32 length = float3::getHorizontalDistance( from, to );
-                if ( length < 1.0e-3f )
+                if ( length < MathUtil::kCoarseEpsilon )
                     return;
-                const float3 side{ -delta._z / length * 0.06f, 0.0f, delta._x / length * 0.06f };
-                const float3 lift{ 0.0f, 0.1f, 0.0f };
-                const float3 arrCorner[4] = { from - side + lift, from + side + lift, to + side + lift, to - side + lift };
-                const uint32 arrIndex[12] = { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+                const float3 side{ -delta._z / length * kLinkRibbonHalfWidth, 0.0f, delta._x / length * kLinkRibbonHalfWidth };
+                const float3 kLift{ 0.0f, 0.1f, 0.0f };
+                const float3 arrCorner[4] = { from - side + kLift, from + side + kLift, to + side + kLift, to - side + kLift };
+                const uint32 arrIndex[]   = { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
                 for ( const uint32 index : arrIndex )
                 {
                     outListVertex.push_back( makeVertex( arrCorner[index], color ) );
@@ -736,7 +740,7 @@ namespace sw
         pRuntime->_pSurface               = pSurface;
         pRuntime->_filter                 = _settings.makeDefaultFilter();
         applyAreaCostOverrides( pType->_name, pRuntime->_filter );
-        const float32 reach     = MathUtil::max( 1.0f, pType->_radius * 4.0f );
+        const float32 reach     = MathUtil::max( 1.0f, pType->_radius * SceneNavigationSubsystemInternal::kSearchReachRadiusScale );
         pRuntime->_searchExtent = float3{ reach, MathUtil::max( 1.0f, pType->_height ), reach };
 
         shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
@@ -1456,12 +1460,12 @@ namespace sw
         SceneNavigationSubsystemInternal::AbsoluteLineRenderer absoluteRenderer{ renderer, origin };
         if ( ( flags & NavDebugDrawFlag::kCluster ) != 0 )
             drawClusterGraph( renderer, origin, listRuntime, listAgent );
-        const float4 meshColor{ 0.1f, 0.85f, 0.9f, 1.0f };
-        const float4 obstacleColor{ 1.0f, 0.25f, 0.2f, 1.0f };
+        const float4 kMeshColor{ 0.1f, 0.85f, 0.9f, 1.0f };
+        const float4 kObstacleColor{ 1.0f, 0.25f, 0.2f, 1.0f };
         for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
         {
             if ( ( flags & NavDebugDrawFlag::kMesh ) != 0 )
-                pRuntime->_pNavMesh->drawDebug( absoluteRenderer, meshColor );
+                pRuntime->_pNavMesh->drawDebug( absoluteRenderer, kMeshColor );
             if ( pRuntime->_pCrowd != nullptr && ( flags & ( NavDebugDrawFlag::kPath | NavDebugDrawFlag::kVelocity ) ) != 0 )
                 pRuntime->_pCrowd->drawDebug( absoluteRenderer, ( flags & NavDebugDrawFlag::kPath ) != 0, ( flags & NavDebugDrawFlag::kVelocity ) != 0 );
         }
@@ -1476,8 +1480,8 @@ namespace sw
             {
                 const float3& from = volume._listPoint[pointIndex];
                 const float3& to   = volume._listPoint[( pointIndex + 1 ) % volume._listPoint.size()];
-                renderer.drawLine( float3{ from._x, volume._minY, from._z }, float3{ to._x, volume._minY, to._z }, obstacleColor );
-                renderer.drawLine( float3{ from._x, volume._maxY, from._z }, float3{ to._x, volume._maxY, to._z }, obstacleColor );
+                renderer.drawLine( float3{ from._x, volume._minY, from._z }, float3{ to._x, volume._minY, to._z }, kObstacleColor );
+                renderer.drawLine( float3{ from._x, volume._maxY, from._z }, float3{ to._x, volume._maxY, to._z }, kObstacleColor );
             }
         }
     }
@@ -1574,7 +1578,7 @@ namespace sw
 
         // 에이전트 경로 띠 — 자리 → 다음 모퉁이 → 목적지. 움직이므로 프레임마다 짓는다.
         vector<MeshVertex> listPathVertex;
-        const float4       pathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
+        const float4       kPathColor{ 1.0f, 0.55f, 0.05f, 1.0f };
         if ( bWanted )
         {
             for ( const NavMeshAgentComponent* pAgent : listAgent )
@@ -1584,8 +1588,8 @@ namespace sw
                 if ( bNotFollowingPath )
                     continue;
                 const float3 corner = origin.toAbsolute( pAgent->_nextCorner );
-                Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, pathColor, listPathVertex );
-                Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), pathColor, listPathVertex );
+                Internal::appendRibbon( origin.toAbsolute( pAgent->_agentPosition ), corner, kPathColor, listPathVertex );
+                Internal::appendRibbon( corner, origin.toAbsolute( pAgent->_destination ), kPathColor, listPathVertex );
             }
         }
         MeshComponent* pPath = Internal::syncViewMesh( manager, _pathObject, hashed_string( "NavMeshDebugPathView" ), listPathVertex.empty() == false );

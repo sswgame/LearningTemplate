@@ -30,6 +30,9 @@ namespace sw
     {
         struct GPUSceneInternal
         {
+            static constexpr uint32 kMinSlotCapacity   = 256u;
+            static constexpr uint32 kMinBufferElements = 16u;
+
             /** @brief 풀 밖 메시 @p mesh 의 자기 정점 · 인덱스 버퍼(렌더 프록시)를 배치 값 @p inoutBinding 에 겁니다. 프록시가 만들어져 있어야 한다. */
             static void bindMeshBuffers( GPUMeshBatchBinding& inoutBinding, const Mesh& mesh )
             {
@@ -871,7 +874,7 @@ namespace sw
         // 인스턴스 슬롯 스트림: 항등 배열이다. 가시 칸 수(`GPUSceneSnapshot::getVisibleSlotCount`)만큼 커지면 다시 만든다.
         if ( _instanceSlotStreamCapacity >= slotCount && _instanceSlotStream.isValid() )
             return;
-        const uint32   capacity = MathUtil::max( slotCount, 256u );
+        const uint32   capacity = MathUtil::max( slotCount, GPUSceneInternal::kMinSlotCapacity );
         vector<uint32> listSlot( capacity );
         for ( uint32 slotIndex = 0; slotIndex < capacity; ++slotIndex )
         {
@@ -1186,7 +1189,7 @@ namespace sw
         // 만든다(용량 34 < 요구 36 → 36, 다음엔 38 …). stride 가 달라지면 슬롯이 알아서 다시 만든다. 구조버퍼의 stride 는 뷰에 박혀 있어
         // 셰이더 선언과 달라지면 안 된다.
         const bool   bFits            = ( gpu._slot._buffer != nullptr ) && ( gpu._slot._elementSize == stride ) && ( gpu._slot._capacityElements >= elementCount );
-        const uint32 capacityElements = bFits ? gpu._slot._capacityElements : MathUtil::max( elementCount * 2u, 16u );
+        const uint32 capacityElements = bFits ? gpu._slot._capacityElements : MathUtil::max( elementCount * 2u, GPUSceneInternal::kMinBufferElements );
         const bool   bRecreate        = ( bFits == false );
         if ( gpu._slot.ensureCapacity( pDevice, stride, capacityElements, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {

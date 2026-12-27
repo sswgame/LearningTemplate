@@ -18,6 +18,8 @@ namespace sw
     {
         struct IFitOperatorInternal
         {
+            static constexpr float32 kMinCorrectionSquared = 1.0e-14f;
+
             static constexpr float32 kDefaultMargin         = 0.002f;
             static constexpr float32 kDefaultSearchDistance = 0.05f;
             static constexpr float32 kRayStartOffset        = 1.0e-4f;
@@ -209,7 +211,7 @@ namespace sw
                     const float32 newRadius  = MathUtil::lerp( radius, targetRadius, MathUtil::saturate( weight * strength ) );
                     const float3  desired    = bindPosition + radial * ( ( newRadius - radius ) / radius );
                     const float3  correction = desired - inner._listPosition[vertex];
-                    if ( correction.getLengthSquared() > 1.0e-14f )
+                    if ( correction.getLengthSquared() > IFitOperatorInternal::kMinCorrectionSquared )
                         state.addDisplacement( innerIndex, vertex, correction );
                 }
             }

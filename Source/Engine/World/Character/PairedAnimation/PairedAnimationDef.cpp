@@ -19,13 +19,15 @@ namespace sw
     {
         struct PairedAnimationDefInternal
         {
+            static constexpr float32 kHalfTurnDegrees = 180.0f;
+
             static constexpr const utf8* kRootName = "PairedAnimation";
 
             /** @brief 각이 [-180, 180] 도 밖이거나 유한하지 않으면 오류를 남깁니다. 경계는 데이터 글 `180` 이 읽히는 것과 같은 라디안이다. */
             static void validateHalfTurn( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, const Radians angle )
             {
                 requireFinite( reader, node, pName, angle.radians() );
-                const Radians halfTurn = Radians::fromDegrees( 180.0f );
+                const Radians halfTurn = Radians::fromDegrees( kHalfTurnDegrees );
                 const bool    bInRange = -halfTurn <= angle && angle <= halfTurn;
                 if ( bInRange == false )
                 {

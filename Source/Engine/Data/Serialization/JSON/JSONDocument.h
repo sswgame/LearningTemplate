@@ -57,6 +57,8 @@ namespace sw
     class SW_API JSONValue
     {
     public:
+        static constexpr int32 kCompactIndent = -1; ///< 들여쓰기 없이 한 줄로 쓴다
+
         /** @brief 빈(무효) 값 핸들을 만듭니다. */
         JSONValue() = default;
 
@@ -179,7 +181,7 @@ namespace sw
          * @brief 이 서브트리를 JSON 문자열로 직렬화합니다. indent 가 음수이면 한 줄로 만듭니다.
          * @return 키 · 문자열에 잘못된 UTF-8 바이트가 있으면(`setString` 은 바이트를 검사하지 않는다) `InvalidArgument` 오류입니다. 바이트를 몰래 바꾸지 않습니다.
          */
-        [[nodiscard]] expected<string> dump( int32 indent = -1 ) const;
+        [[nodiscard]] expected<string> dump( int32 indent = kCompactIndent ) const;
         /**
          * @brief 한 줄 글입니다. 실패하지 않습니다 — 잘못된 UTF-8 은 U+FFFD 로 바꿉니다(`JSONWriter` 와 같은 규칙).
          * @details 바꿔 써도 되는 곳(로그 · 오류 세부 · 구조화 로그 줄 · 텔레메트리)만 쓴다. 다시 읽어 값으로 쓰는 저장 · 전송은 `dump` 다.
@@ -332,9 +334,9 @@ namespace sw
         /** @brief 루트를 빈 배열로 만들고 반환합니다. */
         JSONValue makeArray();
         /** @brief 현재 문서를 JSON 문자열로 직렬화합니다. indent 가 음수이면 한 줄로 만듭니다. 실패 규칙은 `JSONValue::dump` 와 같습니다. */
-        [[nodiscard]] expected<string> dump( int32 indent = -1 ) const;
+        [[nodiscard]] expected<string> dump( int32 indent = JSONValue::kCompactIndent ) const;
         /** @brief 현재 문서를 절대 경로에 씁니다. indent 가 음수이면 한 줄로 씁니다. 직렬화가 실패하면(잘못된 UTF-8) 오류를 남기고 쓰지 않습니다. */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, int32 indent = -1 ) const;
+        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, int32 indent = JSONValue::kCompactIndent ) const;
 
         // ------------------------------------------------------------------------------
         // 6) 문자열 유틸: 따옴표 안의 이스케이프

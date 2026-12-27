@@ -13,6 +13,10 @@ namespace sw
     {
         struct MSDFShapeInternal
         {
+            static constexpr float64 kFlatCurvatureEpsilon = 1e-12;
+            static constexpr float64 kNewtonStepEpsilon    = 1e-10;
+            static constexpr float64 kMinRangePx           = 1e-6;
+
             static constexpr float64 kInfinity     = std::numeric_limits<float64>::infinity();
             static constexpr float64 kParamEpsilon = 1e-9;
             /** @brief 닫힌 구간 [0, 1] 에서 가장 가까운 점을 찾을 때 먼저 훑는 표본 수입니다. 표본마다 가장 가까운 곳을 고른 뒤 뉴턴으로 다듬는다. */
@@ -160,10 +164,10 @@ namespace sw
                         const Vec     first  = evaluateDerivative( t );
                         const float64 slope  = dot( offset, first );
                         const float64 curv   = dot( first, first ) + dot( offset, evaluateSecondDerivative( t ) );
-                        if ( MathUtil::abs( curv ) < 1e-12 )
+                        if ( MathUtil::abs( curv ) < kFlatCurvatureEpsilon )
                             break;
                         const float64 next = MathUtil::clamp( t - slope / curv, lower, upper );
-                        if ( MathUtil::abs( next - t ) < 1e-10 )
+                        if ( MathUtil::abs( next - t ) < kNewtonStepEpsilon )
                         {
                             t = next;
                             break;
@@ -551,7 +555,7 @@ namespace sw
             }
         }
 
-        const float64   range     = MathUtil::max( static_cast<float64>( params._rangePx ), 1e-6 );
+        const float64   range     = MathUtil::max( static_cast<float64>( params._rangePx ), MSDFShapeInternal::kMinRangePx );
         const float64   invRange2 = 1.0 / ( 2.0 * range );
         vector<float32> field( texelCount * 4, 0.0f );
         for ( uint32 row = 0; row < params._height; ++row )

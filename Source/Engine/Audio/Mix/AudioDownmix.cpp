@@ -13,6 +13,8 @@ namespace sw
     {
         struct AudioDownmixInternal
         {
+            static constexpr uint32 kChannelMaskBits = 32;
+
             /** @brief 스피커 하나의 다운믹스 계수입니다. */
             struct SpeakerGain
             {
@@ -86,7 +88,7 @@ namespace sw
         const uint32 mask = channelMask == 0 ? ( ( 1u << channelCount ) - 1u ) : channelMask;
         uint32       arrSpeakerBit[kMaxSourceChannelCount]{};
         uint32       assigned = 0;
-        for ( uint32 bitIndex = 0; bitIndex < 32 && assigned < channelCount; ++bitIndex )
+        for ( uint32 bitIndex = 0; bitIndex < AudioDownmixInternal::kChannelMaskBits && assigned < channelCount; ++bitIndex )
         {
             const uint32 bit = 1u << bitIndex;
             if ( ( mask & bit ) == 0 )

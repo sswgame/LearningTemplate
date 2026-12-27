@@ -129,12 +129,14 @@ namespace sw
     class SW_API NetRequestClient
     {
     public:
+        static constexpr int32 kDefaultMaxPendingRequests = 1024;
+
         /** @brief 요청 시한을 실제 단조 시계로 잽니다. */
         NetRequestClient();
         /** @brief 요청 시한을 @p clock 으로 잽니다(테스트는 `ManualClock` 을 밀어 잠들지 않고 시한을 넘긴다). 시계는 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit NetRequestClient( ClockReference clock );
 
-        void initialize( StreamMessageEndpoint* pEndpoint, int32 maxPendingRequests = 1024 );
+        void initialize( StreamMessageEndpoint* pEndpoint, int32 maxPendingRequests = kDefaultMaxPendingRequests );
         /** @brief 남은 요청을 Cancelled 로 끝냅니다. */
         void shutdown();
 

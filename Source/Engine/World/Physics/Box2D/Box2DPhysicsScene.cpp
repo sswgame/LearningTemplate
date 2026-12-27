@@ -42,6 +42,8 @@ namespace sw
     {
         struct Box2DPhysicsSceneInternal
         {
+            static constexpr float4 kCharacterShapeColor = float4{ 0.9f, 0.4f, 1.0f, 1.0f };
+
             static void* allocate( size_t size, int32 alignment ) { return Memory::allocateAligned( size, static_cast<size_t>( alignment ) ); }
             static void  free( void* pBlock, size_t /*size*/ ) { Memory::free( pBlock ); }
 
@@ -515,7 +517,7 @@ namespace sw
         _bodies.forEachHandle( [&]( SlotHandle slot, const BodyRecord& )
         { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
-        { IPhysicsDebugRenderer::drawShape2D( renderer, makeInnerShape( record._desc ), record._state._position, 0.0f, float4{ 0.9f, 0.4f, 1.0f, 1.0f } ); } );
+        { IPhysicsDebugRenderer::drawShape2D( renderer, makeInnerShape( record._desc ), record._state._position, 0.0f, Box2DPhysicsSceneInternal::kCharacterShapeColor ); } );
     }
 
     // --- 셰이프와 필터 ----------------------------------------------------------------------------------------------------

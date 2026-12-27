@@ -14,12 +14,14 @@ namespace sw
     {
         struct RigSpringChainInternal
         {
+            static constexpr float32 kMinLength = 1e-8f;
+
             /** @brief 입자를 부모에서 @p length 만큼 떨어지게 둡니다. */
             static float3 keepLength( const float3& parent, const float3& child, float32 length )
             {
                 const float3  offset  = child - parent;
                 const float32 current = offset.getLength();
-                if ( current < 1e-8f )
+                if ( current < kMinLength )
                     return child;
                 return parent + offset * ( length / current );
             }
@@ -52,7 +54,7 @@ namespace sw
                     const float3  away     = result - closest;
                     const float32 distance = away.getLength();
                     const float32 minimum  = collider._radius + particleRadius;
-                    if ( distance < minimum && distance > 1e-8f )
+                    if ( distance < minimum && distance > kMinLength )
                         result = closest + away * ( minimum / distance );
                 }
                 return result;
@@ -223,7 +225,7 @@ namespace sw
                 const float3 animatedOffset = _listAnimated[index] - _listAnimated[index - 1];
                 const float3 goal           = _listPosition[index - 1] + animatedOffset;
                 next                        = next + ( goal - next ) * MathUtil::saturate( particle._stiffness );
-                if ( particle._axisPull != 0.0f && _listLength[index] > 1e-8f )
+                if ( particle._axisPull != 0.0f && _listLength[index] > RigSpringChainInternal::kMinLength )
                     next = next + animatedOffset * ( particle._axisPull * step / _listLength[index] );
                 if ( space._bPlanar == SW_TRUE )
                     next = next - planeNormal * ( next - root ).dot( planeNormal );

@@ -828,7 +828,7 @@ namespace sw
                     {
                         uint64 ver{ 0 };
                         // 읽지 못한 판을 0 으로 보면 옛 판 이주가 엉뚱한 문서에 돈다 — 거절한다.
-                        if ( StringUtil::parseUint64( pVer, ver, 10 ) == false || ver > MathUtil::kMaxUInt32 )
+                        if ( StringUtil::parseUint64( pVer, ver, StringUtil::kDecimalBase ) == false || ver > MathUtil::kMaxUInt32 )
                         {
                             SW_LOG_ERROR_ID( "Serialization.SchemaVersionUnreadable", "_schemaVersion '%#' of %# is not a 32-bit unsigned number - the document is not read", pVer,
                                              typeInfo._name.c_str() );

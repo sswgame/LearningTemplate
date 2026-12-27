@@ -625,6 +625,8 @@ namespace sw
 
         struct VulkanRHIDeviceInternal
         {
+            static constexpr int32 kAddressHexDigits = 16;
+
             static constexpr VkDeviceSize kDummyBufferSize = 256;
 
             /** @brief 안 건 슬롯이 가리키는 더미 버퍼(b# · u#)의 생성 정보입니다. 둘은 용도와 메모리 종류만 다르다. */
@@ -2241,7 +2243,7 @@ namespace sw
             const VkDeviceFaultAddressInfoEXT& address = listAddressInfo[index];
             SW_LOG_ERROR_ID( "Vulkan.FaultAddressXPrecision", "  fault address %#: %# at 0x%# (precision %# bytes)", index,
                              VulkanRHIDeviceInternal::getFaultAddressTypeName( address.addressType ),
-                             Fmt( static_cast<uint64>( address.reportedAddress ), Format( 16, Format::Padding::Zero ).hexUpper() ),
+                             Fmt( static_cast<uint64>( address.reportedAddress ), Format( VulkanRHIDeviceInternal::kAddressHexDigits, Format::Padding::Zero ).hexUpper() ),
                              static_cast<uint64>( address.addressPrecision ) );
         }
         for ( uint32 index = 0; index < counts.vendorInfoCount && index < listVendorInfo.size(); ++index )
@@ -3690,7 +3692,7 @@ namespace sw
                 samplerInfo.compareEnable    = samplerDesc._bCompare != 0 ? VK_TRUE : VK_FALSE;
                 samplerInfo.compareOp        = VK_COMPARE_OP_LESS_OR_EQUAL;
                 samplerInfo.borderColor      = VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
-                samplerInfo.maxLod           = 1000.0f;
+                samplerInfo.maxLod           = VK_LOD_CLAMP_NONE;
                 VkSampler sampler{ VK_NULL_HANDLE };
                 if ( isVkSuccess( vkCreateSampler( _device.get(), &samplerInfo, nullptr, &sampler ), "vkCreateSampler" ) == false )
                     return false;

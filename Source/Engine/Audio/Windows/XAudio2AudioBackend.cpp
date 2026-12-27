@@ -61,6 +61,10 @@ namespace sw
     {
         struct XAudio2AudioBackendInternal
         {
+            static constexpr int32 kDefaultSampleRate    = 44100;
+            static constexpr int32 kDefaultBitsPerSample = 16;
+            static constexpr int32 kFloatBitsPerSample   = 32;
+
             /** @brief 스트리밍 버퍼 하나의 길이(프레임)입니다. 10.7 ms 입니다. */
             static constexpr uint32 kStreamBufferFrameCount = 512;
             /** @brief 장치에 걸어 둘 버퍼 수입니다. 지연은 대략 (수 − 1) × 버퍼 길이입니다. */
@@ -253,8 +257,8 @@ namespace sw
                 }
                 AudioPCM pcm;
                 pcm._channelCount  = static_cast<uint16>( MFGetAttributeUINT32( pNative, MF_MT_AUDIO_NUM_CHANNELS, 2 ) );
-                pcm._sampleRate    = MFGetAttributeUINT32( pNative, MF_MT_AUDIO_SAMPLES_PER_SECOND, 44100 );
-                pcm._bitsPerSample = static_cast<uint16>( MFGetAttributeUINT32( pNative, MF_MT_AUDIO_BITS_PER_SAMPLE, 16 ) );
+                pcm._sampleRate    = MFGetAttributeUINT32( pNative, MF_MT_AUDIO_SAMPLES_PER_SECOND, kDefaultSampleRate );
+                pcm._bitsPerSample = static_cast<uint16>( MFGetAttributeUINT32( pNative, MF_MT_AUDIO_BITS_PER_SAMPLE, kDefaultBitsPerSample ) );
                 pNative->Release();
 
                 for ( ;; )
@@ -467,11 +471,11 @@ namespace sw
         format.Format.wFormatTag           = WAVE_FORMAT_EXTENSIBLE;
         format.Format.nChannels            = static_cast<WORD>( channelCount );
         format.Format.nSamplesPerSec       = AudioBlockView::kSampleRate;
-        format.Format.wBitsPerSample       = 32;
+        format.Format.wBitsPerSample       = XAudio2AudioBackendInternal::kFloatBitsPerSample;
         format.Format.nBlockAlign          = static_cast<WORD>( channelCount * sizeof( float32 ) );
         format.Format.nAvgBytesPerSec      = AudioBlockView::kSampleRate * format.Format.nBlockAlign;
         format.Format.cbSize               = sizeof( WAVEFORMATEXTENSIBLE ) - sizeof( WAVEFORMATEX );
-        format.Samples.wValidBitsPerSample = 32;
+        format.Samples.wValidBitsPerSample = XAudio2AudioBackendInternal::kFloatBitsPerSample;
         format.dwChannelMask               = AudioChannelLayoutInfo::getChannelMask( layout );
         format.SubFormat                   = XAudio2AudioBackendInternal::kSubFormatIeeeFloat;
         HRESULT hr                         = _impl->_pXAudio->CreateSourceVoice( &_impl->_pStreamVoice, &format.Format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &_impl->_callback );

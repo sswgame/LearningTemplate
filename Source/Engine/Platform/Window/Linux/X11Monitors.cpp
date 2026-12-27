@@ -37,6 +37,8 @@ namespace sw
 
         struct X11MonitorsInternal
         {
+            static constexpr int32 kLongPropertyFormat = 32; ///< X 속성 형식 32 는 C `long` 배열이다
+
             /** @brief XRRGetMonitors 가 생긴 RandR 판입니다(X.Org 1.18, 2015). 그 아래 서버는 RandR 이 없는 것과 같이 다룬다. */
             static constexpr int32 kRequiredMajor = 1;
             static constexpr int32 kRequiredMinor = 5;
@@ -84,7 +86,7 @@ namespace sw
                 uint64      bytesAfter = 0;
                 uint8*      pData      = nullptr;
                 const int32 result     = XGetWindowProperty( pDisplay, root, property, 0, maxLongs, 0, XA_CARDINAL, &type, &format, &itemCount, &bytesAfter, &pData );
-                const bool  bRead      = result == 0 && type == XA_CARDINAL && format == 32 && pData != nullptr;
+                const bool  bRead      = result == 0 && type == XA_CARDINAL && format == kLongPropertyFormat && pData != nullptr;
                 if ( bRead )
                 {
                     // 32 비트 형식의 속성은 Xlib 이 `long` 배열로 돌려준다.

@@ -13,6 +13,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr float32 kNegativeZeroEpsilon = 1.0e-7f; ///< 이보다 작은 값은 0 으로 적는다(-0 이 파일에 남지 않게)
+    } // namespace
+
     CharacterDataReader::CharacterDataReader( string_view sourceName )
         : _issues{ sourceName.empty() ? string_view( "<memory>" ) : sourceName }
     {
@@ -103,7 +108,7 @@ namespace sw
     {
         utf8 arrBuffer[constant::buffer::kMax64]{};
         // -0 을 0 으로 바꾼다. 쓴 파일이 "-0" 으로 흔들리지 않게 하려는 것이다.
-        const float32 cleanValue = MathUtil::abs( value ) < 1.0e-7f ? 0.0f : value;
+        const float32 cleanValue = MathUtil::abs( value ) < kNegativeZeroEpsilon ? 0.0f : value;
         const uint32  length     = StringUtil::formatNumber( arrBuffer, constant::buffer::kMax64, cleanValue );
         return string( arrBuffer, length );
     }

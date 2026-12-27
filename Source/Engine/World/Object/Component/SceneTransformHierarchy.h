@@ -70,8 +70,9 @@ namespace sw
          */
         static constexpr uint32 kParallelWriteCount = 1024;
 
+        static constexpr uint32 kFlushStackInlineCount = 64;
         /** @brief 서브트리 DFS 스택입니다. 인라인 슬롯이 64개라 보통 깊이의 계층은 힙을 쓰지 않습니다. */
-        using FlushStack = small_vector<pair<SceneComponent*, bool>, 64>;
+        using FlushStack = small_vector<pair<SceneComponent*, bool>, kFlushStackInlineCount>;
 
         /** @brief 빈 계층을 만듭니다. */
         SceneTransformHierarchy();

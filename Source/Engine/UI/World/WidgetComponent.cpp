@@ -46,6 +46,8 @@ namespace sw
     {
         struct WidgetComponentInternal
         {
+            static constexpr float32 kMinReferenceDistance = 0.01f;
+
             /** @brief 가장자리에 붙인 마커가 화면 변에서 띄우는 거리(UI 단위)입니다. */
             static constexpr float32 kEdgeMargin = 24.0f;
             /** @brief 거리 배율의 범위입니다(멀어도 읽을 수 있고, 가까워도 화면을 덮지 않게 합니다). */
@@ -263,7 +265,7 @@ namespace sw
     void WidgetComponent::setScaleWithDistance( bool bScale, float32 referenceDistance )
     {
         _bScaleWithDistance = bScale;
-        _referenceDistance  = MathUtil::max( 0.01f, referenceDistance );
+        _referenceDistance  = MathUtil::max( WidgetComponentInternal::kMinReferenceDistance, referenceDistance );
     }
 
     string WidgetComponent::getRenderTargetPath() const

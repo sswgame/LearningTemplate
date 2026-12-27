@@ -77,6 +77,9 @@ namespace sw
     {
         struct AnimationNotifyCatalogInternal
         {
+            static constexpr float32 kMinFootstepProbeDistance = 0.01f;
+            static constexpr float32 kMaxBladeSampleCount      = 16.0f;
+
             /** @brief 공유 캐시의 로더 — 엔진 기본 처리기 레지스트리로 읽습니다. */
             [[nodiscard]] static bool loadNotifyTable( const AssetID& assetID, AnimationNotifyCatalog& outTable ) { return outTable.loadFromAsset( assetID, sw::engine::getSubsystem<AnimationNotifyHandlerRegistrySubsystem>() ); }
 
@@ -285,7 +288,7 @@ namespace sw
                     static const hashed_string s_socket( kParamSocket );
                     static const hashed_string s_distance( kParamDistance );
                     const float3               foot     = context._component.findSocketWorldPosition( context._entry.getNameParam( s_socket ) );
-                    const float32              distance = MathUtil::max( context._entry.getFloatParam( s_distance ), 0.01f );
+                    const float32              distance = MathUtil::max( context._entry.getFloatParam( s_distance ), kMinFootstepProbeDistance );
                     // 발 위 반 거리에서 아래로 쏜다. 발이 바닥에 조금 묻혀 있어도 바닥을 맞힌다.
                     const float3                             from     = foot + float3{ 0.0f, distance * 0.5f, 0.0f };
                     const float3                             to       = foot - float3{ 0.0f, distance, 0.0f };
@@ -366,7 +369,7 @@ namespace sw
                         context._component.reportMissingSocket( bFoundA ? socketB : socketA );
                         return;
                     }
-                    const uint32 sampleCount = static_cast<uint32>( MathUtil::clamp( context._entry.getFloatParam( s_samples ), 2.0f, 16.0f ) );
+                    const uint32 sampleCount = static_cast<uint32>( MathUtil::clamp( context._entry.getFloatParam( s_samples ), 2.0f, kMaxBladeSampleCount ) );
                     MeleeHit::makeBlade( worldA.getTranslation(), worldB.getTranslation(), sampleCount, outListPoint );
                 }
 

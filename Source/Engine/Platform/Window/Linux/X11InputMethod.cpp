@@ -25,6 +25,11 @@ namespace sw
         /** @brief Xlib 이 부르는 C 콜백들입니다. 사용자 값이 `X11InputMethod*` 입니다. */
         struct X11InputMethodInternal
         {
+            static constexpr int32  kLatin1KeySymBegin        = 0xA0;
+            static constexpr uint32 kUnicodeKeySymMask        = 0xFF000000u; ///< 유니코드 키심은 0x01000000 + 코드 포인트다
+            static constexpr uint32 kUnicodeKeySymTag         = 0x01000000u;
+            static constexpr uint32 kUnicodeKeySymPayloadMask = 0x00FFFFFFu;
+
             static X11InputMethod& getSelf( XPointer pClient ) { return *reinterpret_cast<X11InputMethod*>( pClient ); }
 
             /** @brief xkbcommon 의 `xkb_keysym_to_utf32`(키심 → 코드 포인트, 0 은 글자 없음)입니다. */
@@ -313,13 +318,13 @@ namespace sw
             return;
         }
         const uint64 sym      = static_cast<uint64>( keySym );
-        const bool   bLatin1  = 0xA0 <= sym && sym <= 0xFF;           // Latin-1 키심은 코드 포인트와 번호가 같다
-        const bool   bUnicode = ( sym & 0xFF000000u ) == 0x01000000u; // 유니코드 키심(0x01000000 + 코드 포인트)
+        const bool   bLatin1  = X11InputMethodInternal::kLatin1KeySymBegin <= sym && sym <= 0xFF;                                  // Latin-1 키심은 코드 포인트와 번호가 같다
+        const bool   bUnicode = ( sym & X11InputMethodInternal::kUnicodeKeySymMask ) == X11InputMethodInternal::kUnicodeKeySymTag; // 유니코드 키심(0x01000000 + 코드 포인트)
         uint32       codePoint{ 0 };
         if ( bLatin1 )
             codePoint = static_cast<uint32>( sym );
         else if ( bUnicode )
-            codePoint = static_cast<uint32>( sym & 0x00FFFFFFu );
+            codePoint = static_cast<uint32>( sym & X11InputMethodInternal::kUnicodeKeySymPayloadMask );
         else if ( const X11InputMethodInternal::KeySymToUTF32Function pKeySymToUTF32 = X11InputMethodInternal::findKeySymToUTF32() )
             codePoint = pKeySymToUTF32( static_cast<uint32_t>( sym ) ); // 옛 키심(키릴 · 그리스 · 히브리 등) - 표는 xkbcommon 이 든다
         // 제어 문자(Backspace 등의 키심)는 위 ASCII 길이 이미 다뤘다 - 여기 남은 0 · 제어 코드는 글자가 아니다.

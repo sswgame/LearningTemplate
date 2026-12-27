@@ -23,6 +23,9 @@ namespace sw
     {
         struct PolygonFractureUtilInternal
         {
+            static constexpr float32 kMinPieceArea = 1.0e-10f;
+            static constexpr float32 kMinTwiceArea = 1.0e-12f;
+
             static constexpr int32 kOuterTag = -1;
 
             /** @brief 점들의 경계 상자입니다. 점이 없으면 `AABB2D::empty()` 입니다. */
@@ -210,7 +213,7 @@ namespace sw
                     collectPoints( listCell[site], listPoint );
                     float2        pieceCentroid{};
                     const float32 area = listPoint.size() >= 3 ? PolygonFractureUtil::computeArea( listPoint, pieceCentroid ) : 0.0f;
-                    if ( area <= 1.0e-10f )
+                    if ( area <= kMinPieceArea )
                         continue;
                     outPieces._listPieceOfSite[site] = static_cast<uint32>( outPieces._listSiteOfPiece.size() );
                     outPieces._listSiteOfPiece.push_back( site );
@@ -312,7 +315,7 @@ namespace sw
             twiceArea += cross;
             moment += ( from + to ) * cross;
         }
-        outCentroid = MathUtil::abs( twiceArea ) > 1.0e-12f ? moment / ( 3.0f * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
+        outCentroid = MathUtil::abs( twiceArea ) > PolygonFractureUtilInternal::kMinTwiceArea ? moment / ( 3.0f * twiceArea ) : ( count > 0 ? listPolygon[0] : float2{} );
         return MathUtil::abs( twiceArea ) * 0.5f;
     }
 

@@ -13,6 +13,9 @@ namespace sw
     {
         struct RigIKSolverInternal
         {
+            static constexpr float32 kMaxReachRatio           = 0.9999f;
+            static constexpr float32 kDegenerateLengthSquared = 1e-10f;
+
             /**
              * @brief 굽는 쪽 방향(`RigTwoBoneSettings::_bendDirection`)을 지금 굽은 방향에 더하는 크기입니다(위 마디 길이 대비).
              * @details 위 마디가 사슬 축(뿌리 → 끝)에서 약 2.9 도(sin = 0.05)보다 덜 벌어진 사슬은 굽는 쪽이 이기고, 그보다 굽은 사슬은 지금 평면이 이긴다. 모캡의 조금 거꾸로 꺾인 무릎(1 ~ 2 도)을 덮는 값이다.
@@ -125,7 +128,7 @@ namespace sw
         const bool    bReached         = goalDistance <= reach && softDistance >= goalDistance;
         // 곧게 펴진 무릎은 굽힘 방향을 잃는다. 아주 조금 남겨 다음 프레임도 같은 쪽으로 굽게 한다.
         const float32 minDistance = MathUtil::abs( upperLength - lowerLength ) + MathUtil::kLooseEpsilon;
-        const float32 distance    = MathUtil::clamp( softDistance, minDistance, reach * 0.9999f );
+        const float32 distance    = MathUtil::clamp( softDistance, minDistance, reach * RigIKSolverInternal::kMaxReachRatio );
 
         const float3 bendHint      = space.projectVector( ( pPole != nullptr ) ? ( *pPole - rootPosition ) : ( midPosition - rootPosition ) );
         float3       perpendicular = bendHint - direction * bendHint.dot( direction );
@@ -238,7 +241,7 @@ namespace sw
                 const float3 jointPosition = pose.getModelPosition( joint );
                 const float3 toEnd         = space.projectVector( pose.getModelPosition( endBone ) - jointPosition );
                 const float3 toGoal        = space.projectVector( goal - jointPosition );
-                if ( toEnd.getLengthSquared() < 1e-10f || toGoal.getLengthSquared() < 1e-10f )
+                if ( toEnd.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared || toGoal.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared )
                     continue;
                 pose.rotateModel( joint, quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( toEnd, toGoal ), settings._maxStepAngle ) );
                 if ( index - 1 < listLimit.size() && listLimit[index - 1]._type != RigJointLimitKind::None )
@@ -257,7 +260,7 @@ namespace sw
         const quaternion rotation = pose.getModelRotation( bone );
         const float3     current  = space.projectVector( float3::transform( localAxis, rotation ) );
         const float3     desired  = space.projectVector( target - position );
-        if ( current.getLengthSquared() < 1e-10f || desired.getLengthSquared() < 1e-10f )
+        if ( current.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared || desired.getLengthSquared() < RigIKSolverInternal::kDegenerateLengthSquared )
             return 0.0f;
         const quaternion limited = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( current, desired ), maxAngle );
         const quaternion delta   = RigIKSolverInternal::scaleRotation( limited, weight );

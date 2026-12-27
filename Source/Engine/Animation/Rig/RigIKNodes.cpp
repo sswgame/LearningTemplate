@@ -24,6 +24,8 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kRigDegenerateLengthSquared = 1e-8f; ///< 이보다 짧은 벡터는 방향이 없다
+
         /**
          * @brief 스프링 체인(꼬리, 머리 가닥, 망토)입니다. 키는 `bones`, `stiffness`, `axis_pull`, `damping`, `gravity`, `particle_radius`, `fixedStep`,`max_substeps`,
          *        `joints`(`[{ "stiffness", "axis_pull", "damping", "gravity", "radius" }]` — 본 수 − 1 개, 입자마다 값),
@@ -221,7 +223,7 @@ namespace sw
                             pivotSize = MathUtil::abs( listMatrix[row * size + column] );
                         }
                     }
-                    if ( pivotSize < 1e-8f )
+                    if ( pivotSize < kRigDegenerateLengthSquared )
                         return false;
                     if ( pivot != column )
                     {
@@ -1208,7 +1210,7 @@ namespace sw
                 }
                 const float3 aimAxis  = RigIKSolver::computeOffsetAimAxis( _aimAxis, offset, toTarget.getLength() );
                 const float3 animated = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) ).normalized();
-                if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < 1e-8f )
+                if ( animated.getLengthSquared() < 0.5f || toTarget.getLengthSquared() < kRigDegenerateLengthSquared )
                     return;
                 const float32    distance = toTarget.getLength();
                 const quaternion turn     = quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( animated, toTarget ), _maxAngle );
@@ -1218,7 +1220,7 @@ namespace sw
                 {
                     const float3 currentAim = space.projectVector( float3::transform( aimAxis, pose.getModelRotation( _bone ) ) );
                     const float3 desired    = space.projectVector( aimPoint - pose.getModelPosition( _bone ) );
-                    if ( currentAim.getLengthSquared() < 1e-8f || desired.getLengthSquared() < 1e-8f )
+                    if ( currentAim.getLengthSquared() < kRigDegenerateLengthSquared || desired.getLengthSquared() < kRigDegenerateLengthSquared )
                         continue;
                     const quaternion delta = quaternion::fromToRotation( currentAim, desired );
                     pose.rotateModel( entry._bone,

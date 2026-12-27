@@ -24,6 +24,8 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kWindowPropertyFormat = 32; ///< X 속성 형식 32 는 C `long` 배열이다
+
         /** @brief 위치를 정하지 않은 창의 시작 좌표입니다. X11 에는 `CW_USEDEFAULT` 같은 약속이 없어 좌표를 하나 정해 둡니다. */
         constexpr int32 kDefaultPositionX = 100;
         /** @brief 위와 같습니다(세로 좌표). */
@@ -459,7 +461,7 @@ namespace sw
         event.xclient.type         = ClientMessage;
         event.xclient.window       = static_cast<Window>( _x11Window );
         event.xclient.message_type = XInternAtom( pDisplay, "_NET_WM_STATE", 0 );
-        event.xclient.format       = 32;
+        event.xclient.format       = kWindowPropertyFormat;
         event.xclient.data.l[0]    = bFullscreen ? 1 : 0;
         event.xclient.data.l[1]    = static_cast<int64>( XInternAtom( pDisplay, "_NET_WM_STATE_FULLSCREEN", 0 ) );
         event.xclient.data.l[2]    = 0;
@@ -504,7 +506,7 @@ namespace sw
         request.xclient.type         = ClientMessage;
         request.xclient.window       = win;
         request.xclient.message_type = XInternAtom( pDisplay, "_NET_REQUEST_FRAME_EXTENTS", 0 );
-        request.xclient.format       = 32;
+        request.xclient.format       = kWindowPropertyFormat;
         XSendEvent( pDisplay, root, 0, SubstructureRedirectMask | SubstructureNotifyMask, &request );
         XFlush( pDisplay );
         const auto isFrameExtents = [frameExtents]( const XEvent& event )
@@ -958,7 +960,7 @@ namespace sw
         // 상대의 속성 삭제를 놓치지 않도록 표지를 적기 전에 그 창의 PropertyNotify 를 받기 시작한다(ICCCM 2.7.2).
         XSelectInput( pDisplay, static_cast<Window>( requestor ), PropertyChangeMask );
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
-        XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
+        XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), kWindowPropertyFormat, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
         _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( ClockReference::realTime(), kClipboardIncrIdle ) );
         return true;
@@ -1046,7 +1048,7 @@ namespace sw
         if ( bOwned && request.target == targets )
         {
             const Atom arrTarget[] = { targets, utf8String };
-            XChangeProperty( pDisplay, request.requestor, property, XA_ATOM, 32, PropModeReplace, reinterpret_cast<const uint8*>( arrTarget ), 2 );
+            XChangeProperty( pDisplay, request.requestor, property, XA_ATOM, kWindowPropertyFormat, PropModeReplace, reinterpret_cast<const uint8*>( arrTarget ), 2 );
             reply.property = property;
         }
         else if ( bOwned && request.target == utf8String )

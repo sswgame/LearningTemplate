@@ -22,13 +22,15 @@ namespace sw
      */
     struct PhysicsQueryFilter
     {
+        static constexpr uint8 kLayerCount = 32; ///< 레이어 마스크가 uint32 다
+
         PhysicsBodyHandle _ignoreBody{};        ///< 이 바디는 보지 않는다(쏘는 쪽 자신).
         uint64            _ignoreUserData{ 0 }; ///< 0 이 아니면 사용자 값이 이것인 바디는 모두 보지 않는다(쏘는 오브젝트의 래그돌 뼈와 무기 전부).
         uint32            _layerMask{ MathUtil::kMaxUInt32 };
         bool              _bIncludeTriggers{ SW_FALSE };
 
         /** @brief 레이어가 마스크에 포함되는지 반환합니다. */
-        bool canAcceptLayer( uint8 layer ) const { return layer < 32 && ( _layerMask & ( 1u << layer ) ) != 0; }
+        bool canAcceptLayer( uint8 layer ) const { return layer < kLayerCount && ( _layerMask & ( 1u << layer ) ) != 0; }
     };
 
     /** @brief 레이나 셰이프 캐스트가 처음 닿은 지점입니다. */

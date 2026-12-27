@@ -17,6 +17,8 @@ namespace sw
     {
         struct PluralRuleSetInternal
         {
+            static constexpr int32 kIntegerDecimalBase = 10; ///< 소수부 끝의 0 을 떼는 정수 산술
+
             /** @brief 보기 범위(`0.0~1.5`) 하나가 펼칠 수 있는 가장 많은 수입니다 — 틀린 글이 메모리를 채우지 않게 한다. CLDR 의 가장 긴 범위는 수십 개다. */
             static constexpr int64 kMaxSampleRange = 1000;
             /** @brief 보기 목록의 생략 표시 `…`(U+2026) 의 UTF-8 입니다. */
@@ -146,9 +148,9 @@ namespace sw
                     case 't':
                     {
                         int64 trimmed = operands._fractionDigits;
-                        while ( trimmed != 0 && trimmed % 10 == 0 )
+                        while ( trimmed != 0 && trimmed % kIntegerDecimalBase == 0 )
                         {
-                            trimmed /= 10;
+                            trimmed /= kIntegerDecimalBase;
                         }
                         return static_cast<float64>( trimmed );
                     }

@@ -220,7 +220,7 @@ namespace sw
                                                                    uint32 viewportHeight, bool bCropX, bool bCropY )
     {
         PixelPerfectLayout layout{};
-        const float32      ppu                 = MathUtil::max( pixelsPerUnit, 1e-3f );
+        const float32      ppu                 = MathUtil::max( pixelsPerUnit, MathUtil::kCoarseEpsilon );
         const bool         bInvalidLayoutInput = viewportWidth == 0 || viewportHeight == 0 || referenceResolution._x < 1.0f || referenceResolution._y < 1.0f;
         if ( bInvalidLayoutInput )
         {
@@ -270,7 +270,7 @@ namespace sw
         // Upscale Render Texture 면 렌더러가 뷰포트 / 배율(내림)로 그리고 점 샘플로 키운다 — 렌더 픽셀 하나가 자산 픽셀 하나라 직교 높이는 그 높이 / PPU 이고,
         // 눈은 자산 픽셀 격자에 붙인다(화면 픽셀로 붙이면 렌더 픽셀 사이에 걸려 장면이 반 픽셀씩 흔들린다). 유니티 Pixel Perfect Camera 의 Upscale Render Texture 와 같다.
         const uint32  upscaleZoom = _bUpscaleRenderTexture ? static_cast<uint32>( _layout._zoom ) : 0u;
-        const float32 orthoHeight = upscaleZoom > 0 ? static_cast<float32>( MathUtil::max( 1u, viewportHeight / upscaleZoom ) ) / MathUtil::max( _pixelsPerUnit, 1e-3f )
+        const float32 orthoHeight = upscaleZoom > 0 ? static_cast<float32>( MathUtil::max( 1u, viewportHeight / upscaleZoom ) ) / MathUtil::max( _pixelsPerUnit, MathUtil::kCoarseEpsilon )
                                                     : _layout._orthoHeight;
         const float32 eyeUnit     = upscaleZoom > 0 ? _layout._assetPixelUnit : _layout._screenPixelUnit;
         pCamera->setOrthographic( true );

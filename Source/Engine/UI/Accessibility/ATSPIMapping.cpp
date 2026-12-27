@@ -8,6 +8,8 @@ namespace sw
 {
     namespace
     {
+        constexpr int32 kStateBitsPerWord = 32; ///< AT-SPI 상태 집합은 32 비트 낱말 배열이다
+
         /** @brief `AtspiStateType` 번호 중 쓰는 것(atspi-constants.h). */
         namespace ATSPIState
         {
@@ -26,7 +28,7 @@ namespace sw
 
         void setBit( ATSPIStateSet& inoutSet, uint32 state )
         {
-            inoutSet._word[state / 32] |= 1u << ( state % 32 );
+            inoutSet._word[state / kStateBitsPerWord] |= 1u << ( state % kStateBitsPerWord );
         }
     } // namespace
 

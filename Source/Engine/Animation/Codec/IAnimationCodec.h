@@ -30,13 +30,14 @@ namespace sw
         Count,
     };
 
+    inline constexpr size_t kAnimationCodecBlockBytes = 16; ///< 코덱 바이트를 담는 정렬 단위
     /**
      * @struct AnimationCodecBlock
      * @brief 코덱 블롭을 담는 16 바이트 단위입니다. 이것의 배열로 보관하면 블롭 시작이 16 바이트 정렬입니다(ACL 이 요구합니다).
      */
-    struct alignas( 16 ) AnimationCodecBlock
+    struct alignas( kAnimationCodecBlockBytes ) AnimationCodecBlock
     {
-        uint8 _arrByte[16];
+        uint8 _arrByte[kAnimationCodecBlockBytes];
 
         /** @brief @p byteCount 바이트를 블록 배열 @p outListBlock 에 옮깁니다. 바이트 배열은 16 바이트 정렬을 보장하지 않는다. */
         static void copyAligned( const uint8* pData, size_t byteCount, vector<AnimationCodecBlock>& outListBlock );

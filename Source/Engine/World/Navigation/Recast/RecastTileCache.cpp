@@ -24,6 +24,8 @@ namespace sw
     {
         struct RecastTileCacheInternal
         {
+            static constexpr uint32 kAllocationAlignmentMask = 15u;
+
             /** @brief 층 묶음 바이트의 머리(`SWTC`)와 형식 버전입니다. */
             static constexpr FormatDesc kPackFormat{ "SWTC" };
             /** @brief 층에서 짓는 동안 쓰는 임시 메모리 상한(바이트)입니다. 가장 큰 타일(255 셀, `NavAgentTypeDef::_tileSize` 의 Max)의 층도 담는다. */
@@ -129,7 +131,7 @@ namespace sw
 
             void* alloc( const size_t size ) override
             {
-                const size_t aligned = ( size + 15u ) & ~static_cast<size_t>( 15u );
+                const size_t aligned = ( size + RecastTileCacheInternal::kAllocationAlignmentMask ) & ~static_cast<size_t>( RecastTileCacheInternal::kAllocationAlignmentMask );
                 if ( _top + aligned > _buffer.size() )
                     return nullptr;
                 void* const pResult = _buffer.data() + _top;

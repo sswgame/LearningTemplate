@@ -24,6 +24,8 @@ namespace sw
 {
     namespace
     {
+        constexpr float32 kFreeTypeSubpixelScale = 64.0f; ///< FreeType 의 26.6 고정 소수점
+
         /** @brief FreeType 의 할당을 엔진 할당기로 돌리는 콜백입니다(`FT_MemoryRec_`). */
         struct FreeTypeMemory
         {
@@ -35,7 +37,7 @@ namespace sw
         /** @brief 26.6 고정소수점을 픽셀로 바꿉니다. */
         float32 fromFixed26Dot6( FT_Pos value )
         {
-            return static_cast<float32>( value ) / 64.0f;
+            return static_cast<float32>( value ) / kFreeTypeSubpixelScale;
         }
 
         /** @brief FreeType 윤곽을 훑으며 `MSDFShape` 로 옮기는 상태입니다(`FT_Outline_Decompose` 의 사용자 값). */

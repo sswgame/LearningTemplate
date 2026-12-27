@@ -23,6 +23,8 @@ namespace sw
     {
         struct PackPatchManifestInternal
         {
+            static constexpr int32 kCountTextCapacity = 24; ///< 64 비트 십진수와 끝 NUL 이 든다
+
             static constexpr const utf8* kPayloadMagic       = "SWPackPatch2";
             static constexpr size_t      kSHA256HexDigits    = static_cast<size_t>( NetSecurityConstant::kSHA256Size ) * 2;
             static constexpr size_t      kSignatureSize      = 64; ///< ES256 은 r ‖ s(각 32 바이트)
@@ -308,7 +310,7 @@ namespace sw
         appendLine( "to", string_view{ manifest._toBuild } );
         appendLine( "pack", string_view{ manifest._packFileName } );
         appendLine( "indexSHA256", string_view{ manifest._indexSHA256Hex } );
-        utf8 arrCount[24];
+        utf8 arrCount[PackPatchManifestInternal::kCountTextCapacity];
         // 24 칸에 64 비트 십진수가 들어가므로 오류 코드는 보지 않는다.
         [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( arrCount, arrCount + sizeof( arrCount ), manifest._listRemovedPath.size() );
         appendLine( "removedCount", string_view{ arrCount, static_cast<size_t>( pCountEnd - arrCount ) } );
