@@ -243,21 +243,21 @@ namespace sw::editor
         };
     } // namespace
 
-    void* PropertyEditTarget::findInstance( GameObject& object, Component*& outComponent, const TypeInfo*& outType ) const
+    void* PropertyEditTarget::findInstance( GameObject& object, Component*& pOutComponent, const TypeInfo*& pOutType ) const
     {
-        outComponent = nullptr;
-        outType      = nullptr;
+        pOutComponent = nullptr;
+        pOutType      = nullptr;
         if ( _componentLocalID == 0 )
         {
-            outType = object.getTypeInfo();
+            pOutType = object.getTypeInfo();
             return &object;
         }
         for ( Component* pComponent : object.getComponents() )
         {
             if ( pComponent != nullptr && ComponentStableKey::getLocalID( pComponent ) == _componentLocalID )
             {
-                outComponent = pComponent;
-                outType      = pComponent->getTypeInfo();
+                pOutComponent = pComponent;
+                pOutType      = pComponent->getTypeInfo();
                 return pComponent;
             }
         }

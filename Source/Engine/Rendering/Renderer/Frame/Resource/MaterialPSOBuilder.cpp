@@ -89,14 +89,14 @@ namespace sw
         SW_ASSERT( bAccepted ); // 방금 띄웠거나 돌고 있다 — `shutdown` 과 같은 스레드(렌더 스레드)가 부른다
     }
 
-    bool MaterialPSOBuilder::popJobs( vector<Job>& outListJob, IRHIDevice*& outDevice, const size_t maxCount )
+    bool MaterialPSOBuilder::popJobs( vector<Job>& outListJob, IRHIDevice*& pOutDevice, const size_t maxCount )
     {
         ScopedLock<mutex> lock{ _mutex };
         const size_t      available = _listUrgent.size() + _listLow.size();
         const bool        bNothing  = available == 0 || maxCount == 0;
         if ( bNothing || _pDevice == nullptr )
             return false;
-        outDevice         = _pDevice;
+        pOutDevice        = _pDevice;
         const size_t cap  = maxCount < available ? maxCount : available;
         size_t       left = cap;
         for ( deque<Job>* pList : { &_listUrgent, &_listLow } )

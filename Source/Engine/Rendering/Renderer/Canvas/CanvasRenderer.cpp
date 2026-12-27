@@ -192,15 +192,15 @@ namespace sw
         return true;
     }
 
-    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& outImage ) const
+    RHITextureSRVIndex CanvasRenderer::findTextureSRV( const CanvasTextureRef& texture, const Texture2D*& pOutImage ) const
     {
-        outImage = nullptr;
+        pOutImage = nullptr;
         if ( texture._texture != nullptr )
-            outImage = texture._texture.get();
+            pOutImage = texture._texture.get();
         else if ( texture._texturePath.empty() == false )
-            outImage = _textures.findPathTexture( texture._texturePath );
+            pOutImage = _textures.findPathTexture( texture._texturePath );
         else
             return _atlas.findPageSRV( texture._atlasPage );
-        return outImage != nullptr && outImage->isRHIValid() ? outImage->getSRV() : kInvalidDescriptorIndex;
+        return pOutImage != nullptr && pOutImage->isRHIValid() ? pOutImage->getSRV() : kInvalidDescriptorIndex;
     }
 } // namespace sw

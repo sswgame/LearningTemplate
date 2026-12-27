@@ -81,14 +81,14 @@ namespace
             _bReady                = bLoaded && bRegistered ? SW_TRUE : SW_FALSE;
         }
 
-        CharacterEquipmentComponent* makeHero( GameObjectManager& manager, const utf8* pName, AbilitySystemComponent*& outAbility )
+        CharacterEquipmentComponent* makeHero( GameObjectManager& manager, const utf8* pName, AbilitySystemComponent*& pOutAbility )
         {
             GameObject* const                  pHero      = manager.createGameObject( hashed_string( pName ) );
             CharacterEquipmentComponent* const pEquipment = pHero->addComponent<CharacterEquipmentComponent>();
-            outAbility                                    = pHero->addComponent<AbilitySystemComponent>();
-            outAbility->setCatalog( &_abilities );
-            outAbility->setClassRegistry( &_classes );
-            (void)outAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            pOutAbility                                    = pHero->addComponent<AbilitySystemComponent>();
+            pOutAbility->setCatalog( &_abilities );
+            pOutAbility->setClassRegistry( &_classes );
+            (void)pOutAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             return pEquipment;
         }
 

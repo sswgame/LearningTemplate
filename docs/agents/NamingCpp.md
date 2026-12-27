@@ -35,6 +35,7 @@
 | C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
+| 함수 포인터 | `pfn`(Half-Life · Source SDK `pfnCallback`) | `_pfnScan`, `pfnCreate` |
 | 연관 컨테이너 | `map` | `_mapIDToName` |
 | 고정 배열 | `arr` | `_arrBuffer` |
 | 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
@@ -45,7 +46,7 @@
 
 #### Parameters
 
-- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `bOut` + PascalCase(`bOutChanged`, 입출력은 `bInOutChanged` — 언리얼 `bOutResult`. 포인터 출력 `pOutBuffer` 와 같은 차례다. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
+- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `bOut` + PascalCase(`bOutChanged`, 입출력은 `bInOutChanged` — 언리얼 `bOutResult`. 포인터 출력 `pOutBuffer` 와 같은 차례다. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 포인터를 참조로 돌려주는 출력(`T*& pOutTarget`)도 `pOut` 이고, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
 
 #### GPU resource verbs (closed vocabulary)
 

@@ -23,11 +23,11 @@ namespace sw
             static constexpr float32 kMinHorizontalLength = MathUtil::kLooseEpsilon;
 
             /** @brief 동작이 쓸 조종자 · 블랙보드입니다. 둘 중 하나라도 없으면(조종자가 아닌 실행기) false 입니다. 중단 호출도 false 입니다(뒷정리할 것이 없다). */
-            [[nodiscard]] static bool resolve( ActionContext& context, AIControllerComponent*& outController, const Blackboard*& outBlackboard )
+            [[nodiscard]] static bool resolve( ActionContext& context, AIControllerComponent*& pOutController, const Blackboard*& pOutBlackboard )
             {
-                outController = context._world.find<AIControllerSlot>();
-                outBlackboard = context._world.find<BlackboardContextKey>();
-                return context._bAborted == SW_FALSE && outController != nullptr && outBlackboard != nullptr;
+                pOutController = context._world.find<AIControllerSlot>();
+                pOutBlackboard = context._world.find<BlackboardContextKey>();
+                return context._bAborted == SW_FALSE && pOutController != nullptr && pOutBlackboard != nullptr;
             }
 
             static ActionResult runMoveTo( ActionContext& context, const AIMoveToParams& params )

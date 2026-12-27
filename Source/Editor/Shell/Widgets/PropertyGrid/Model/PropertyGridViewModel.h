@@ -177,7 +177,7 @@ namespace sw::editor
          * @brief 행 @p rowID 의 값 자리와 프로퍼티를 찾습니다. 값이 없는 행(카테고리 머리 · 화면 밖)이거나 없는 번호면 false 입니다.
          * @details Model 층의 값 모음(`GameObjectReferencePickerState`)이 행 하나의 값을 읽는 길이다. View 는 부르지 않는다(값은 행에 있다).
          */
-        [[nodiscard]] bool findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& outProp ) const;
+        [[nodiscard]] bool findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const;
         /** @brief 숫자 행 @p rowID 의 printf 서식입니다 — @p pNumberFormat 에 단위를 붙인다(`PropertyGridLayout::appendUnitSuffix`). 묶음에 든 프로퍼티는 처음 한 번만 짓습니다. */
         const utf8* getUnitNumberFormat( uint32 rowID, const utf8* pNumberFormat );
         /** @brief 배치 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */

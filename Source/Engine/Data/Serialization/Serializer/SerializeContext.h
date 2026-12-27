@@ -238,11 +238,11 @@ namespace sw
         }
 
         /**
-         * @brief 파일에 적힌 타입 이름 @p writtenName 으로 팩토리가 소유 포인터 인스턴스를 만들고, 그 타입을 @p outType 에 둡니다.
+         * @brief 파일에 적힌 타입 이름 @p writtenName 으로 팩토리가 소유 포인터 인스턴스를 만들고, 그 타입을 @p pOutType 에 둡니다.
          * @details 이름은 찾기만 한다(`hashed_string::findInterned`). 파일의 이름을 intern 하면 전역 이름 표가 파일 크기만큼 는다.
-         *          모르는 타입이거나 팩토리가 없거나 만들지 못하면 nullptr 이고 @p outType 도 nullptr 이다.
+         *          모르는 타입이거나 팩토리가 없거나 만들지 못하면 nullptr 이고 @p pOutType 도 nullptr 이다.
          */
-        void* createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const;
+        void* createOwnedPointer( string_view writtenName, const TypeInfo*& pOutType ) const;
 
         /** @brief 인스턴스의 런타임 TypeInfo 입니다. 조회 함수를 설정하지 않았거나 함수가 건너뛰기로 답하면 nullptr 입니다. */
         const TypeInfo* findRuntimeTypeInfo( const void* pInstance ) const

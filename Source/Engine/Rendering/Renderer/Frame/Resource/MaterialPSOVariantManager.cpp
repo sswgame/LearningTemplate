@@ -369,10 +369,10 @@ namespace sw
         }
     }
 
-    bool MaterialPSOVariantManager::tryGetRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& outPermutation ) const
+    bool MaterialPSOVariantManager::tryGetRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& pOutPermutation ) const
     {
-        outPermutation = request._shaderPermutation == kInvalidShaderPermutation ? nullptr : _gpuScene.findShaderPermutation( request._shaderPermutation );
-        return request._shaderPermutation == kInvalidShaderPermutation || outPermutation != nullptr;
+        pOutPermutation = request._shaderPermutation == kInvalidShaderPermutation ? nullptr : _gpuScene.findShaderPermutation( request._shaderPermutation );
+        return request._shaderPermutation == kInvalidShaderPermutation || pOutPermutation != nullptr;
     }
 
     bool MaterialPSOVariantManager::usesPassPSOAsIs( const MaterialPSORequest& request, RenderViewMode viewMode )
@@ -614,7 +614,7 @@ namespace sw
         appendRequests( _listTransparentPSORequestScratch );
     }
 
-    bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
+    bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
                                                      span<const uint32>& outListVariant ) const
     {
         const RenderViewMode pipelineMode = RenderViewModeInfo::getPipelineMode( viewMode ); // Lit 과 같은 PSO 인 모드(MarkerSlots)는 Lit 변형을 그대로 쓴다
@@ -625,7 +625,7 @@ namespace sw
             if ( row._bAppliesViewMode != SW_FALSE && row._viewMode != pipelineMode )
                 continue;
             const vector<uint32>& listVariant = bTransparentBatch ? _listTransparentVariant : _listOpaqueVariant;
-            outPSO                            = _listBatchPSO.data() + row._first;
+            pOutPSO                           = _listBatchPSO.data() + row._first;
             outListVariant                    = span<const uint32>( listVariant.data(), listVariant.size() );
             return true;
         }

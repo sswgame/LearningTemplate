@@ -830,10 +830,10 @@ namespace sw
         _impl->_variants.populateBatchPSOTable( viewModeMask );
     }
 
-    bool FramePSOManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
+    bool FramePSOManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& pOutPSO,
                                            span<const uint32>& outListVariant ) const
     {
-        return _impl->_variants.findBatchPSORow( passPSO, bTransparentBatch, viewMode, outPSO, outListVariant );
+        return _impl->_variants.findBatchPSORow( passPSO, bTransparentBatch, viewMode, pOutPSO, outListVariant );
     }
 
 } // namespace sw

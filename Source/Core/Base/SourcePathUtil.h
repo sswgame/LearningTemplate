@@ -114,13 +114,13 @@ namespace sw
         static constexpr bool hasFolder( const char* pPath, const char* pName )
         {
             const char* pSegment = pPath;
-            for ( const char* p = pPath; *p != '\0'; ++p )
+            for ( const char* pCursor = pPath; *pCursor != '\0'; ++pCursor )
             {
-                if ( CharUtil::isPathSeparator( *p ) )
+                if ( CharUtil::isPathSeparator( *pCursor ) )
                 {
-                    if ( equalsSegment( pSegment, p, pName ) )
+                    if ( equalsSegment( pSegment, pCursor, pName ) )
                         return true;
-                    pSegment = p + 1;
+                    pSegment = pCursor + 1;
                 }
             }
             return false;
@@ -147,15 +147,15 @@ namespace sw
         {
             SourceRoot  root;
             const char* pSegment = pPath;
-            for ( const char* p = pPath; *p != '\0'; ++p )
+            for ( const char* pCursor = pPath; *pCursor != '\0'; ++pCursor )
             {
-                if ( CharUtil::isPathSeparator( *p ) == false )
+                if ( CharUtil::isPathSeparator( *pCursor ) == false )
                     continue;
-                if ( equalsSegment( pSegment, p, "Source" ) )
-                    root = SourceRoot{ p + 1, false };
-                else if ( equalsSegment( pSegment, p, "Test" ) && startsWithTestFolder( p + 1 ) )
-                    root = SourceRoot{ p + 1, true };
-                pSegment = p + 1;
+                if ( equalsSegment( pSegment, pCursor, "Source" ) )
+                    root = SourceRoot{ pCursor + 1, false };
+                else if ( equalsSegment( pSegment, pCursor, "Test" ) && startsWithTestFolder( pCursor + 1 ) )
+                    root = SourceRoot{ pCursor + 1, true };
+                pSegment = pCursor + 1;
             }
             return root;
         }

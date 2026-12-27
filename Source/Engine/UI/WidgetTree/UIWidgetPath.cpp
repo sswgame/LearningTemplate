@@ -66,7 +66,7 @@ namespace sw
             }
 
             /** @brief 넓힌 상자 안에서 중심이 가장 가까운 조작을 찾습니다(`hitTestTouch`). 가려진 · 꺼진 위젯은 보지 않는다. */
-            static void findNearestTouchTarget( const Widget& widget, const float2& screenPoint, float32 minTargetSize, const Widget*& inoutBest, float32& inoutBestDistance )
+            static void findNearestTouchTarget( const Widget& widget, const float2& screenPoint, float32 minTargetSize, const Widget*& pInOutBest, float32& inoutBestDistance )
             {
                 const WidgetVisibility visibility = widget.getVisibility();
                 if ( isSubtreeHitTestSkipped( visibility ) )
@@ -86,14 +86,14 @@ namespace sw
                     const bool            bInside  = MathUtil::abs( dx ) <= halfX && MathUtil::abs( dy ) <= halfY;
                     if ( bInside && distance < inoutBestDistance )
                     {
-                        inoutBest         = &widget;
+                        pInOutBest        = &widget;
                         inoutBestDistance = distance;
                     }
                 }
                 const PanelWidget* pPanel = castTo<const PanelWidget>( &widget );
                 for ( uint32 index = 0; pPanel != nullptr && index < pPanel->getChildCount(); ++index )
                 {
-                    findNearestTouchTarget( *pPanel->getChild( index ), screenPoint, minTargetSize, inoutBest, inoutBestDistance );
+                    findNearestTouchTarget( *pPanel->getChild( index ), screenPoint, minTargetSize, pInOutBest, inoutBestDistance );
                 }
             }
 

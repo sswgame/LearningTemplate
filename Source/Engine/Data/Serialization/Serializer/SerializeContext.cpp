@@ -727,15 +727,15 @@ namespace sw
         return ( _pTypeRegistry != nullptr ) ? *_pTypeRegistry : engine::getSubsystem<TypeRegistry>();
     }
 
-    void* SerializeContext::createOwnedPointer( string_view writtenName, const TypeInfo*& outType ) const
+    void* SerializeContext::createOwnedPointer( string_view writtenName, const TypeInfo*& pOutType ) const
     {
-        outType                        = nullptr;
+        pOutType                       = nullptr;
         const hashed_string typeName   = hashed_string::findInterned( writtenName );
         const TypeInfo*     pType      = typeName.empty() ? nullptr : getTypeRegistry().findType( typeName );
         const bool          bCreatable = pType != nullptr && _pOwnedPointerCreateFn != nullptr;
         void* const         pObject    = bCreatable ? _pOwnedPointerCreateFn( _pOuterInstance, typeName ) : nullptr;
         if ( pObject != nullptr )
-            outType = pType;
+            pOutType = pType;
         return pObject;
     }
 

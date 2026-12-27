@@ -15,10 +15,10 @@
 
 namespace sw
 {
-    RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& outPass )
+    RHIPipelineStateHandle FrameRainOcclusion::findShadowPSO( const FramePSOManager& psoManager, const RenderPipelineAsset& pipeline, const RenderGraphPassDesc*& pOutPass )
     {
-        outPass = pipeline.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
-        return outPass != nullptr ? psoManager.getPassPSO( *outPass ) : psoManager.getEnginePSO( "Shadow" );
+        pOutPass = pipeline.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
+        return pOutPass != nullptr ? psoManager.getPassPSO( *pOutPass ) : psoManager.getEnginePSO( "Shadow" );
     }
 
     FrameRainOcclusion::FrameRainOcclusion()

@@ -42,7 +42,7 @@ namespace sw
         /** @brief 디렉터와 청크 번호를 정합니다. 월드 뷰가 청크를 스폰한 뒤에 부릅니다. */
         void assignChunk( GameObjectHandle gameMode, int32 chunkX, int32 chunkZ );
         /** @brief 불투명 메시(첫 메시 컴포넌트, 물 메시와 같으면 nullptr)와 물 메시(이름 `_waterMeshName`)입니다. 월드 뷰가 머티리얼 아틀라스 칸을 견줄 때 씁니다. */
-        void findMeshes( MeshComponent*& outOpaque, MeshComponent*& outWater ) const;
+        void findMeshes( MeshComponent*& pOutOpaque, MeshComponent*& pOutWater ) const;
         /** @brief 청크 판 @p revision 으로 다음 틱에 메시를 다시 만들도록 요청합니다. 월드 뷰가 틱 뒤 게임 스레드에서 부릅니다 — 블록 머티리얼의 아틀라스 칸을 견주기 전에는 부르지 않는다. */
         void requestRebuild( uint32 revision )
         {

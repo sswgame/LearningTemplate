@@ -87,7 +87,7 @@ namespace sw::editor
         return pObject != nullptr ? pObject->getObjectID() : 0;
     }
 
-    bool EditorWatchUtil::tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty )
+    bool EditorWatchUtil::tryGetWatchedProperty( GameObject* pObject, Component*& pOutComponent, const PropertyInfo*& pOutProperty )
     {
         const string watchedProperty = gv_editorWatchProperty.get();
         string_view  typeName;
@@ -100,8 +100,8 @@ namespace sw::editor
         const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( propertyName ) );
         if ( pProperty == nullptr )
             return false;
-        outComponent = pComponent;
-        outProperty  = pProperty;
+        pOutComponent = pComponent;
+        pOutProperty  = pProperty;
         return true;
     }
 

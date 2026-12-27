@@ -436,7 +436,7 @@ namespace sw
          */
         void bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /** @brief 컴퓨트로 그리는 패스(파이프라인 컴퓨트 · 일반 풀스크린의 컴퓨트 구현)의 PSO 와 RW 출력(첫 컬러 출력)을 찾습니다. 둘 중 하나가 없으면 오류를 한 번 남기고 false 입니다. */
-        [[nodiscard]] bool tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput );
+        [[nodiscard]] bool tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& pOutOutput );
         /**
          * @brief 첫 출력의 지난 기록을 이번 프레임에 읽을 수 있으면 셰이더 읽기로 옮기고 그 SRV 를 돌려줍니다(이름 바인딩 패스의 기록 칸).
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
@@ -736,9 +736,9 @@ namespace sw
         void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
         /**
          * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
-         * @details @p outTarget 은 이 뷰 풀의 첨부(참조)이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다). true 일 때 늘 채운다.
+         * @details @p pOutTarget 은 이 뷰 풀의 첨부(참조)이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다). true 일 때 늘 채운다.
          */
-        [[nodiscard]] bool tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const;
+        [[nodiscard]] bool tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& pOutTarget ) const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
         TransientAttachmentPool&       getActivePool() { return _pActiveView->_transientPool; }
         const TransientAttachmentPool& getActivePool() const { return _pActiveView->_transientPool; }

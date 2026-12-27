@@ -61,9 +61,9 @@ namespace sw
         return name;
     }
 
-    expected<void> GameActionCall::tryReadProperties( string_view text, const ActionEntry*& outEntry, InstancedStruct& outParams )
+    expected<void> GameActionCall::tryReadProperties( string_view text, const ActionEntry*& pOutEntry, InstancedStruct& outParams )
     {
-        outEntry  = nullptr;
+        pOutEntry = nullptr;
         outParams = InstancedStruct{};
         string_view name;
         string_view arguments;
@@ -76,7 +76,7 @@ namespace sw
         expected<void>  read = InstancedStructText::read( params.getInstance(), *params.getType(), InstancedStructText::splitList( arguments, ',' ) );
         if ( read.has_value() == false )
             return read;
-        outEntry  = pEntry;
+        pOutEntry = pEntry;
         outParams = std::move( params );
         return {};
     }

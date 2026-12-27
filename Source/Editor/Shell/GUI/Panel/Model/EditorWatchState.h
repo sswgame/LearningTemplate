@@ -61,7 +61,7 @@ namespace sw::editor
          * @brief @p pObject 에서 `gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`)의 컴포넌트와 프로퍼티를 찾습니다.
          * @return 오브젝트가 없거나 이름에 점이 없거나 컴포넌트 · 반사 형식 · 프로퍼티가 없으면 false 이고, 그때 출력은 쓰지 않습니다.
          */
-        [[nodiscard]] static bool tryGetWatchedProperty( GameObject* pObject, Component*& outComponent, const PropertyInfo*& outProperty );
+        [[nodiscard]] static bool tryGetWatchedProperty( GameObject* pObject, Component*& pOutComponent, const PropertyInfo*& pOutProperty );
 
         /** @brief 메인 씬에서 고른 첫 오브젝트의 주 씬 컴포넌트 로컬 회전(오일러, 라디안)을 @p outRotation 에 담습니다. 고른 것이 없으면 false 입니다. */
         [[nodiscard]] static bool tryGetSelectedObjectLocalRotation( float3& outRotation );

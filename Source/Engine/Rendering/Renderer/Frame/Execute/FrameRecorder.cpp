@@ -926,15 +926,15 @@ namespace sw
             cmd.transitionTextureToShaderRead( pTarget->_texture );
     }
 
-    bool FrameRecorder::tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const
+    bool FrameRecorder::tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& pOutTarget ) const
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
         const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
         const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
         if ( bNoInspector || pInspector->findVisualizedAttachment( outAttachment ) == false )
             return false;
-        outName   = hashed_string::findInterned( outAttachment );
-        outTarget = &findTransientAttachment( outName ); // 빈 이름도 풀에 없는 이름이라 빈 첨부다
+        outName    = hashed_string::findInterned( outAttachment );
+        pOutTarget = &findTransientAttachment( outName ); // 빈 이름도 풀에 없는 이름이라 빈 첨부다
         return true;
     }
 
@@ -3411,11 +3411,11 @@ namespace sw
         (void)markAttachmentCleared( target );
     }
 
-    bool FrameRecorder::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput )
+    bool FrameRecorder::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& pOutOutput )
     {
         outPipeline = _psoManager.findPipelineComputePSO( input._passDesc._name );
-        outOutput   = &getActivePool().find( input._listDeclaredColor[0]._attachment );
-        if ( outPipeline.isValid() && outOutput->_uav != kInvalidDescriptorIndex )
+        pOutOutput  = &getActivePool().find( input._listDeclaredColor[0]._attachment );
+        if ( outPipeline.isValid() && pOutOutput->_uav != kInvalidDescriptorIndex )
             return true;
         SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
         return false;

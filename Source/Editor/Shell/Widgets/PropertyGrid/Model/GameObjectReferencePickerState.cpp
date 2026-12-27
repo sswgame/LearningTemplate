@@ -59,13 +59,13 @@ namespace sw::editor
                 return nullptr;
             }
 
-            /** @brief 행 @p rowID 의 참조 값과 그 프로퍼티(@p outpProp)입니다. 행이 없거나 참조 칸이 아니면 nullptr 입니다. */
-            static const GameObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& outpProp )
+            /** @brief 행 @p rowID 의 참조 값과 그 프로퍼티(@p pOutProp)입니다. 행이 없거나 참조 칸이 아니면 nullptr 입니다. */
+            static const GameObjectReference* findRowReference( const PropertyGridViewModel& model, uint32 rowID, const PropertyInfo*& pOutProp )
             {
                 MutableObjectAddress instance{ nullptr };
-                if ( model.findRowValue( rowID, instance, outpProp ) == false )
+                if ( model.findRowValue( rowID, instance, pOutProp ) == false )
                     return nullptr;
-                return outpProp->getValuePointer<GameObjectReference>( instance.get() );
+                return pOutProp->getValuePointer<GameObjectReference>( instance.get() );
             }
         };
     } // namespace

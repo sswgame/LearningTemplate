@@ -71,12 +71,12 @@ namespace sw
         { chunk.applyMeshes(); } );
     }
 
-    void VoxelChunkComponent::findMeshes( MeshComponent*& outOpaque, MeshComponent*& outWater ) const
+    void VoxelChunkComponent::findMeshes( MeshComponent*& pOutOpaque, MeshComponent*& pOutWater ) const
     {
-        outOpaque = getOwner().getComponent<MeshComponent>();
-        outWater  = findWaterMesh();
-        if ( outOpaque == outWater )
-            outOpaque = nullptr; // 물 메시만 있으면 불투명은 없다
+        pOutOpaque = getOwner().getComponent<MeshComponent>();
+        pOutWater  = findWaterMesh();
+        if ( pOutOpaque == pOutWater )
+            pOutOpaque = nullptr; // 물 메시만 있으면 불투명은 없다
     }
 
     void VoxelChunkComponent::applyMeshes()

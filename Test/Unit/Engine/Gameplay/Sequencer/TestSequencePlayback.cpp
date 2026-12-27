@@ -70,12 +70,12 @@ namespace
         }
 
         /** @brief 꺼진 Hero(위치 X 1) 와 플레이어를 단 Director 입니다. */
-        static SequencePlayerComponent* makeScene( GameObjectManager& manager, GameObject*& outHero )
+        static SequencePlayerComponent* makeScene( GameObjectManager& manager, GameObject*& pOutHero )
         {
-            outHero                = manager.createGameObject( hashed_string( "Hero" ) );
-            SceneComponent* pScene = outHero->addComponent<SceneComponent>();
+            pOutHero                = manager.createGameObject( hashed_string( "Hero" ) );
+            SceneComponent* pScene = pOutHero->addComponent<SceneComponent>();
             pScene->setLocalPosition( float3{ 1.0f, 0.0f, 0.0f } );
-            outHero->setActive( false );
+            pOutHero->setActive( false );
             GameObject* pDirector = manager.createGameObject( hashed_string( "Director" ) );
             return pDirector->addComponent<SequencePlayerComponent>();
         }

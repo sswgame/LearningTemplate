@@ -20,7 +20,7 @@ namespace sw
     namespace
     {
         /** @brief 살아 있는 일정 시스템에서 NPC id @p npcID 를 찾아 지금 보기까지 채웁니다. 없으면 이유를 적고 false 입니다. */
-        [[nodiscard]] bool findNPC( string_view npcID, const ScheduleSimulation*& outpSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
+        [[nodiscard]] bool findNPC( string_view npcID, const ScheduleSimulation*& pOutSystem, NPCScheduleView& outView, AutomationWatchValue& outValue )
         {
             vector<const ScheduleSimulation*> listSystem;
             ScheduleSimulation::collectLiveSystems( listSystem );
@@ -30,7 +30,7 @@ namespace sw
                 const optional<int32> npcIndex = pSystem->findNPCIndex( id );
                 if ( npcIndex.has_value() )
                 {
-                    outpSystem = pSystem;
+                    pOutSystem = pSystem;
                     outView    = pSystem->getNPCView( *npcIndex );
                     return true;
                 }

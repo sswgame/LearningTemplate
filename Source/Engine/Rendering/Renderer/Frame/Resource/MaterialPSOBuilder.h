@@ -129,7 +129,7 @@ namespace sw
         /** @brief 전용 스레드의 처리 함수입니다. 신호 하나에 줄의 작업 하나를 만든다(멈추는 중이면 만들지 않는다 — `shutdown` 이 줄을 버린다). */
         void buildOneOnWorker( uint8& signal, bool bStopping );
         /** @brief 줄의 작업을 급한 줄 → 미리 만들기 줄 차례로 @p maxCount 개까지 @p outListJob 뒤에 옮깁니다. 꺼낸 수만큼 만드는 중으로 셉니다(`_inFlight`). 꺼낸 것이 없으면 false 입니다. */
-        bool popJobs( vector<Job>& outListJob, IRHIDevice*& outDevice, size_t maxCount );
+        bool popJobs( vector<Job>& outListJob, IRHIDevice*& pOutDevice, size_t maxCount );
         /** @brief 앞단만 지어 둔 미리 만들기 작업이 있고 급한 줄에 새 작업이 있으면, 남은 작업을 줄 앞으로 돌려 급한 것이 먼저 나가게 합니다(`_inFlight` 에서 뺀다). */
         void returnCarriedBehindUrgent();
         /** @brief 결과를 받은 차례로 완료 목록에 붙이고 만드는 중에서 뺍니다. */

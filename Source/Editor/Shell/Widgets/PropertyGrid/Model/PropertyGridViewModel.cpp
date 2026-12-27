@@ -969,13 +969,13 @@ namespace sw::editor
             PropertyGridViewModelInternal::formatReadOnlyBuiltin( builtin, pValue, row._scale, row._valueText );
     }
 
-    bool PropertyGridViewModel::findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& outProp ) const
+    bool PropertyGridViewModel::findRowValue( uint32 rowID, MutableObjectAddress& outInstance, const PropertyInfo*& pOutProp ) const
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
             return false;
         outInstance = pBinding->_instance;
-        outProp     = pBinding->_pProp;
+        pOutProp    = pBinding->_pProp;
         return true;
     }
 

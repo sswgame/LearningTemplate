@@ -53,13 +53,13 @@ namespace sw
 
             /**
              * @brief 칸 하나를 봅니다(값 순회는 `ReflectPropertyVisitor`, 기반 칸 · 구조체 값 · 구조체 원소까지). 경로 칸이면 그 값(시퀀스면 원소마다)을 알리고 내려가지 않는다.
-             * @param inoutTopProperty 지금 칸이 든 맨 위 칸이다 — 깊이 0 칸에서 정하고 안쪽 칸이 물려받는다
+             * @param pInOutTopProperty 지금 칸이 든 맨 위 칸이다 — 깊이 0 칸에서 정하고 안쪽 칸이 물려받는다
              */
-            static ReflectVisitFlow visitField( const ReflectVisitField& field, const PropertyInfo*& inoutTopProperty, const AssetPathVisitor& visit )
+            static ReflectVisitFlow visitField( const ReflectVisitField& field, const PropertyInfo*& pInOutTopProperty, const AssetPathVisitor& visit )
             {
                 const PropertyInfo& prop = field._property;
                 if ( field._depth == 0 )
-                    inoutTopProperty = &prop;
+                    pInOutTopProperty = &prop;
                 if ( field._pValue == nullptr || prop.hasValueAccessor() )
                     return ReflectVisitFlow::SkipChildren;                                                                             // 비트필드는 경로가 아니고, 접근자 칸은 값이 객체 밖이라 주소로 고칠 수 없다
                 const ISequenceContainerWrapper* const pSequence = prop._bIsContainer == SW_TRUE ? prop.findStateSequence() : nullptr; // 원소를 제자리에서 쓰는 평평한 시퀀스만 — 경로를 주소로 고친다
@@ -69,12 +69,12 @@ namespace sw
                     return ReflectVisitFlow::Continue;
                 if ( pSequence == nullptr )
                 {
-                    visitPathValue( field._pValue, prop._typeName, *inoutTopProperty, visit );
+                    visitPathValue( field._pValue, prop._typeName, *pInOutTopProperty, visit );
                     return ReflectVisitFlow::SkipChildren;
                 }
                 for ( size_t index = 0; index < pSequence->getSize( field._pValue ); ++index )
                 {
-                    visitPathValue( pSequence->getElement( field._pValue, index ), prop._container._elementTypeName, *inoutTopProperty, visit );
+                    visitPathValue( pSequence->getElement( field._pValue, index ), prop._container._elementTypeName, *pInOutTopProperty, visit );
                 }
                 return ReflectVisitFlow::SkipChildren;
             }
