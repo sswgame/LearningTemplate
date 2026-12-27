@@ -59,6 +59,8 @@ namespace
  *             얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 굽는다. 변이: `mergeMaterialDefines` 가 머티리얼 define 을 늘 모두 얹으면 진다.
  *          7) 어느 요청도 머티리얼 표지(`MATERIAL_TAG_…` — `MaterialPermutation::isMaterialTag`)를 들지 않는다. 표지는 패스 거르기만 읽어 글을 바꾸지 않는다.
  *             변이: 쿠커의 머티리얼 요청(`appendMaterialVariants`)이나 `mergeMaterialDefines` · `Material::getShaderLayoutDefines` 가 표지를 얹으면 진다.
+ *          8) 한 번만 두는 뷰 패스 종류(G버퍼 · 깊이 프리패스 · 외곽선 · 왜곡)의 머티리얼 변형은 그 종류를 선언한 파이프라인이 출처다. 표의 줄과 곱한 변형(머티리얼만 든 출처)은
+ *             런타임이 만들지 않고(`RenderPassKindInfo::hasEngineGraphicsSlot`) 팩에서 버릴 수도 없다. 변이: 표 단계가 모든 메시 패스 종류를 곱하면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField, ._tags = "slow", ._timeout = Duration::fromSeconds( 120 ) )
@@ -156,6 +158,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     uint32       arrQualityRequestCount[3]{}; // Low · Medium · High
     uint32       passShaderRequestCount  = 0;
     uint32       passShaderDitherCount   = 0;
+    uint32       passOnlyVariantCount    = 0;
     for ( const ShaderCookRequest& request : listRequest )
     {
         // 6) 패스 셰이더의 요청은 머티리얼 변형마다 갈리지 않는다 — 머티리얼에서 받는 것은 깊이 패스의 등장 디더뿐이고 칸 수는 패스의 0 이다.
@@ -191,12 +194,23 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             fixed_string<constant::buffer::kMax512> message;
             formatTruncated( message, "%# is cooked for the pass define %# although that pass never draws this material's batch list", request._shaderPath, meshPass._define );
             SW_EXPECT_TRUE_MSG( meshPass._pInfo->shouldDrawBatchListOf( &request._listPermutation ), message );
+            // 8) 엔진 슬롯이 없는 종류의 변형은 출처 묶음마다 그 패스를 선언한 파이프라인이 있다.
+            if ( meshPass._pInfo->hasEngineGraphicsSlot( true ) )
+                continue;
+            ++passOnlyVariantCount;
+            for ( const ShaderCookRequest::OriginAssets& pOrigin : request._listOrigin )
+            {
+                const bool bFromPipeline = ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".xml" ); } );
+                formatTruncated( message, "%# with the pass define %# is cooked without a pipeline origin - no pipeline pass draws it", request._shaderPath, meshPass._define );
+                SW_EXPECT_TRUE_MSG( bFromPipeline, message );
+            }
         }
     }
     SW_EXPECT_TRUE( opaqueListVariantCount > 0u );
     SW_EXPECT_TRUE( translucentRequestCount > 0u ); // 엔진 라이브러리의 유리 · 반투명 갈래 — 없으면 위 단언이 불투명만 본 채 지나간다
     SW_EXPECT_TRUE( passShaderRequestCount > 0u );
     SW_EXPECT_TRUE( passShaderDitherCount > 0u ); // 깊이 패스의 등장 디더 변형은 남는다(3 의 픽셀 스테이지 짝)
+    SW_EXPECT_TRUE( passOnlyVariantCount > 0u );  // 디퍼드 파이프라인의 G버퍼 변형 — 없으면 8) 이 아무것도 보지 않았다
     // 품질을 읽는 엔진 머티리얼(물 · 텍스처 PBR, 에셋 품질 High)은 Low 부터 에셋 품질까지 단계마다 굽는다.
     SW_EXPECT_TRUE( arrQualityRequestCount[2] > 0u );
     SW_EXPECT_TRUE( arrQualityRequestCount[0] >= arrQualityRequestCount[1] && arrQualityRequestCount[1] >= arrQualityRequestCount[2] );

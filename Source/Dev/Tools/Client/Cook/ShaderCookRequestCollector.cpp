@@ -443,10 +443,10 @@ namespace sw
 
             /**
              * @brief 2) 패스 종류 표(RenderPassKindInfo)의 엔진 셰이더입니다. 런타임이 패스 서술 없이도 만드는 PSO 의 셰이더다.
-             * @details 컴퓨트 패스는 CSMain, 나머지는 VSMain · PSMain 을 define 없이 쿠킹한다. 런타임(FrameRenderer::ensurePassResources)은 로드한
-             *          파이프라인과 무관하게 표의 모든 패스 종류로 엔진 PSO 를 만들고, 씬 메시 패스면 그 위에 머티리얼 · 뷰 모드 변형을 얹는다.
-             *          파이프라인에 그 종류가 없으면 서술 없이 표만으로 만든다 — 그 메시 패스도 5) 의 곱에 넣는다. XML 에 나오는 패스만 곱하면
-             *          어느 파이프라인에도 없는 종류의 변형이 빠진다.
+             * @details 컴퓨트 패스는 CSMain, 나머지는 VSMain · PSMain 을 define 없이 쿠킹한다. 런타임(`FramePSOManager::createPassPSOs`)은 표만으로 만드는 엔진 슬롯
+             *          (`RenderPassKindInfo::hasEngineGraphicsSlot` — 그림자 · 깊이 프리패스 뒤의 불투명 슬롯)의 PSO 위에 머티리얼 · 뷰 모드 변형을 얹는다. 그 메시 패스만 5) 의 곱에 넣는다.
+             *          한 번만 두는 뷰 패스 종류(G버퍼 · 깊이 프리패스 · 불투명 · 반투명 · 외곽선 · 왜곡)는 선언한 파이프라인의 패스(1)가 곱한다 — 표의 줄까지 곱하면 런타임이 만들지 않는 변형이
+             *          출처 없이(늘 필요) 남아, 그 패스가 없는 게임의 팩에도 실린다(포워드만 쓰는 게임의 G버퍼 변형).
              */
             static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outListMeshPass,
                                                       RequestList& outListRequest )
@@ -460,7 +460,8 @@ namespace sw
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.
                     const RenderPassShaderStages tableStages = RenderPassKindInfo::enumerateShaderStages( passType, nullptr, nullptr, {}, engineDefaultAssets );
-                    if ( info.shouldDrawSceneMeshes() )
+                    // 대신 그리는 종류를 선언했는지는 파이프라인마다 다르다 — 선언한 파이프라인이 있다고 보고 굽는다(런타임은 선언이 있을 때만 그 슬롯을 만든다).
+                    if ( info.shouldDrawSceneMeshes() && info.hasEngineGraphicsSlot( true ) )
                     {
                         const RenderPassShaderSelection passShader = RenderPassKindInfo::selectShader( passType, nullptr, nullptr, engineDefaultAssets );
                         outListMeshPass.push_back( makeMeshPassInfo( passType, passShader, tableStages, info.getDefaultMaterialFilter(), {}, {}, {} ) );

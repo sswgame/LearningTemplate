@@ -709,4 +709,30 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     psoManager.release();
 }
 
+/**
+ * @brief [FramePSOManagerTest] 파이프라인이 선언하지 않은 한 번만 두는 뷰 패스 종류(G버퍼 · 깊이 프리패스)는 PSO 를 만들지 않고, 엔진 슬롯(그림자 · 그림자 캐시 복원)은 만든다
+ * @details 예전에는 고정 포맷이 있는 종류를 모두 만들어, 포워드 파이프라인이 G버퍼 PSO 와 읽힌 머티리얼마다의 G버퍼 변형을 그리지 않으면서 들고 있었다(`MaterialPSOVariantManager::forEachSceneMeshPassPSO` 가 엔진 PSO 를 모두 돈다).
+ *          변이: `createPassPSOs` 가 `RenderPassKindInfo::hasEngineGraphicsSlot` 을 묻지 않으면 G버퍼 · 깊이 프리패스 단언이 진다.
+ */
+SW_TEST_CASE( FramePSOManagerTest, UndeclaredViewKindsHaveNoEnginePSO )
+{
+    test::FakeRHIDevice device;
+    RHICapabilities     startup  = device.getCapabilities();
+    startup._bGeometryStage      = SW_TRUE;
+    startup._bTessellationStages = SW_TRUE;
+    device.bindResourceFront( RHIBackend::Vulkan, startup );
+    IRHIDevice*                          pDevice = &device;
+    RenderPipelineAsset                  pipeline; // 패스가 없는 파이프라인 — 어느 뷰 패스 종류도 선언하지 않았다
+    GPUScene                             gpuScene;
+    RenderFrameSettings                  settings{};
+    FramePSOManager                      psoManager{ pDevice, pipeline, gpuScene, settings };
+    const test::ScopedFakeShaderBytecode shaders;
+    psoManager.createPassPSOs();
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "Shadow" ) != nullptr );
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "ShadowCacheRestore" ) != nullptr );
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "GBuffer" ) == nullptr );
+    SW_EXPECT_TRUE( psoManager.getEnginePSO( "DepthPrepass" ) == nullptr );
+    psoManager.release();
+}
+
 SW_TEST_FILE_END()

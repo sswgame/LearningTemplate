@@ -541,6 +541,27 @@ SW_TEST_CASE( RenderPassKindInfoTest, PassShaderBatchesTakeOnlyTheFadeDither )
 }
 
 /**
+ * @brief [RenderPassKindInfoTest] 표만으로 PSO 를 만드는 엔진 슬롯은 내부 슬롯 · 프레임 패스 · 여러 번 두는 뷰 패스(그림자)뿐이다 — 한 번만 두는 뷰 패스 종류는 선언한 파이프라인의 패스로만 돈다
+ * @details 런타임(`FramePSOManager::createPassPSOs`)과 쿠커의 표 단계가 이 판정을 함께 본다. G버퍼 · 깊이 프리패스가 참이면 그 패스가 없는 파이프라인이 PSO 와 머티리얼 변형을 그리지 않으면서 만든다.
+ *          변이: `hasEngineGraphicsSlot` 이 범위를 보지 않으면 G버퍼 · 깊이 프리패스 단언이, 포맷 근거를 보지 않으면 불투명 · 내부 슬롯의 거짓 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, OnlyEngineSlotsHavePSOsWithoutAPass )
+{
+    for ( const hashed_string passOnlyKind : std::initializer_list<hashed_string>{ "GBuffer", "DepthPrepass", "ForwardOpaque", "Transparent", "MeshOutline", "MeshOutlineDepth", "Distortion", "Lighting", "Present" } )
+    {
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( passOnlyKind ).hasEngineGraphicsSlot( true ) );
+    }
+    for ( const hashed_string slotKind : std::initializer_list<hashed_string>{ "Shadow", "ShadowCacheRestore", "AutoExposure", "DepthHistory" } )
+    {
+        SW_EXPECT_TRUE( RenderPassKindInfo::find( slotKind ).hasEngineGraphicsSlot( false ) );
+    }
+    // 깊이 프리패스 뒤의 불투명 슬롯은 컬러 포맷을 대신 그리는 패스의 선언에서 받는다 — 선언이 없는 파이프라인에는 없다.
+    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ForwardOpaqueNoDepthWrite" ).hasEngineGraphicsSlot( true ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "ForwardOpaqueNoDepthWrite" ).hasEngineGraphicsSlot( false ) );
+    SW_EXPECT_FALSE( RenderPassKindInfo::find( "GPUCull" ).hasEngineGraphicsSlot( true ) ); // 컴퓨트 PSO 는 이 판정 밖이다
+}
+
+/**
  * @brief [RenderPassKindInfoTest] 머티리얼 표지(`MATERIAL_TAG_…`)는 셰이더 컴파일 define 에 들지 않는다 — 표지만 다른 머티리얼이 같은 목록을 내고, 셰이더 원본의 `#if` 는 표지를 묻지 않는다
  * @details 표지는 패스 거르기와 렌더러만 읽는다(외곽선 · 그림자 끔 · 순서 무관 · meshlet 컬링). 얹던 때는 표지만 다른 머티리얼이 같은 바이트코드를 다른 해시로 요청했다(형식마다 1,498 요청 가운데 128).
  *          셰이더는 표지를 받지 못해 `#if defined( MATERIAL_TAG_… )` 는 늘 거짓이다 — 원본에 그런 줄이 있으면 진다(읽어야 하는 값은 그 머리 없이 적는다).
