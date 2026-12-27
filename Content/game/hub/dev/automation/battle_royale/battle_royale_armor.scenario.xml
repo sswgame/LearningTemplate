@@ -42,5 +42,18 @@
 	<DevCommand line="br.give BattleRoyaleGameMode br_frag 3"/>
 	<Expect watch="BattleRoyale.PlayerBagFree" equals="0"/>
 	<DevCommand line="br.give BattleRoyaleGameMode br_smoke 1" expect="Failed"/>
+	<!-- 이기는 판: 다른 두 분대(2 · 3, 4 · 5)가 모두 죽으면 마지막 분대로 Win 이다. 컴퓨터는 서 있다(br.hold). 동료가 산 사람은 두 번 맞아야 죽고(기절 → 사망),
+	     마지막 한 사람은 한 번만 때린다 — 곧바로 죽든 기절해 피를 흘리다 죽든 판이 끝나기를 기다린다 -->
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 2 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 2 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 3 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 3 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 4 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 4 0 1000"/>
+	<DevCommand line="br.hurt BattleRoyaleGameMode 5 0 1000"/>
+	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="3600"/>
+	<Expect watch="Match.Result" is="Win"/>
+	<Expect watch="BattleRoyale.Remaining" equals="2"/>
 	<Pass/>
 </Scenario>

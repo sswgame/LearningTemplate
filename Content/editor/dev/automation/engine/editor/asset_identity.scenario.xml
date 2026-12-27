@@ -21,6 +21,10 @@
 	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/flicker_light.prefab.xml guid:1fa9fc703a38fb1e65ea5f1b27820b0c"/>
 	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/0000_local_slot.sql guid:b1225245d5832b92deb01d634dd7c107"/>
 	<EditorWaitStable/>
+	<!-- 바꾸기가 쓰지 않고 성공만 답해도 GUID 는 그대로다 — 두 번 바꿨다는 사건과 새 글(다른 파일에만 있는 낱말)을 본다 -->
+	<ExpectLog id="Asset.ContentReplaced" count="2"/>
+	<DevCommand line="asset.expectScratchContains scratch/import/editor.asset_identity/flicker_light.prefab.xml HidingSpot"/>
+	<DevCommand line="asset.expectScratchContains scratch/import/editor.asset_identity/0000_local_slot.sql sw_record"/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.asset_identity"/>
 	<EditorWaitStable/>
 	<Pass/>
