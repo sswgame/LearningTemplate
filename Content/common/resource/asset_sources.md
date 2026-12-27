@@ -2,7 +2,7 @@
 
 저장소에 넣지 않은 무료 에셋 묶음이다. 넣는 절차와 라이선스 조건은 `docs/agents/FolderLayout.md` "5 콘텐츠". 일부 파일이 이미 저장소에 든 묶음은 어느 파일인지 `credits.md` 가 적는다.
 
-## 확인한 묶음 (55개, 합계 2,166,348,674 바이트)
+## 확인한 묶음 (60개, 합계 2,413,530,591 바이트)
 
 | 출처 | 묶음 | 원본 URL | 라이선스 | 라이선스 URL | 파일 | 크기(바이트) | SHA-256 | 받은 날짜 | 종류 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -61,8 +61,19 @@
 | Quiple | galmuri-2.40.4 | https://github.com/quiple/galmuri/releases/tag/v2.40.4 | OFL-1.1 | https://github.com/quiple/galmuri/blob/71e1cacf1437a11220307120e63e30bc275312d4/ofl.md | `Galmuri-v2.40.4.zip` | 19,938,873 | `c8b3d9861a62ae73c8b1178091401cd79994812437ef386413f6dd54856e60e7` | 2026-12-25 | 글꼴 |
 | neodgm | neodgm-1.601 | https://github.com/neodgm/neodgm/releases/tag/v1.601 | OFL-1.1 | https://github.com/neodgm/neodgm/blob/cbe9a3c6b7067c62612570ee1261b39a31e5061b/LICENSE.txt | `neodgm.ttf` | 651,044 | `77305267996073aae07bad9313dad2e306a4128e55bfafbed4c41558fee57b4d` | 2026-12-25 | 글꼴 |
 | Google Fonts | noto-sans-kr | https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosanskr | OFL-1.1 | https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosanskr/OFL.txt | `NotoSansKR[wght].ttf` | 10,414,588 | `194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252` | 2026-12-25 | 글꼴 |
+| Google Fonts | black-han-sans | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/blackhansans | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/blackhansans/OFL.txt | `BlackHanSans-Regular.ttf` | 998,424 | `31960809284026681774a8e52dc19ebcad26cf69b0ad9d560f288296fbb52739` | 2026-12-27 | 글꼴 |
+| Google Fonts | do-hyeon | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/dohyeon | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/dohyeon/OFL.txt | `DoHyeon-Regular.ttf` | 879,764 | `35644be7f28e0a68a447b1f7af351dcde5674b870f24f7b5f43e26d00b4ab653` | 2026-12-27 | 글꼴 |
+| Google Fonts | jua | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/jua | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/jua/OFL.txt | `Jua-Regular.ttf` | 2,119,352 | `769677aef240bfc3b9965f2b50748075bff885e6c6992fc591a3fb268279f898` | 2026-12-27 | 글꼴 |
+| Google Fonts | song-myung | https://github.com/google/fonts/tree/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/songmyung | OFL-1.1 | https://github.com/google/fonts/blob/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/songmyung/OFL.txt | `SongMyung-Regular.ttf` | 2,035,300 | `7f90ab20250911560212cc5819c7b205f9c6644bb96b65095d89fcae096bbf58` | 2026-12-27 | 글꼴 |
+| Komiku | poupis-incredible-adventures | https://loyaltyfreakmusic.com/music/poupis-incredible-adventures/ | CC0-1.0 | https://loyaltyfreakmusic.com/music/poupis-incredible-adventures/ | `komiku-poupi-adventures.zip` | 241,149,077 | `2e0b38eeccc6ff788e37b9f9e3f639c163eb69133329c778344a86a5724dfc62` | 2026-12-27 | 음악 |
 
 Xelu controller-key-prompts 에는 콘솔 플랫폼 로고 그림이 들어 있다. CC0 는 상표권을 넘기지 않으므로 그 그림은 저장소에 넣지 않는다.
+
+한글 제목 글꼴 넷(Black Han Sans · Do Hyeon · Jua · Song Myung)은 예약 이름 선언이 없는 OFL 이고 가변 글꼴이 아니다. 미니게임 UI 테마가 쓸 때 `fonts/` 에 들이고 저작권 줄을 `credits.md` 에 적는다.
+
+Komiku 앨범은 mp3 70 곡이고 동봉 `Licence CC0.txt` 가 CC0 를 밝힌다(Content ID 등록으로 사유화하지 말라는 당부가 붙어 있다). 아홉 곡이 저장소에 있다.
+
+USC Optical Sound Effects Library(archive.org `SSE_Library_*` 63 묶음, 묶음마다 `licenseurl` 이 CC0)는 파일 하나씩 받는다(`https://archive.org/download/SSE_Library_<묶음>/<경로>`, 해시는 `https://archive.org/metadata/SSE_Library_<묶음>` 의 `sha1`). 이름에 영화사 · 방송 제목이 붙은 파일은 쓰지 않는다.
 
 Noto Sans KR 은 넣지 않는다. Pretendard 가 화면의 한글을 모두 그리고, 가변 글꼴이라 지금 래스터라이저에서는 가장 가는 굵기로만 그려진다.
 
@@ -93,3 +104,5 @@ Noto Sans KR 은 넣지 않는다. Pretendard 가 화면의 한글을 모두 그
 | Sprite Fusion(Ben Leggett) | retro-gameboy | https://www.spritefusion.com/downloads/tilesets/retro-gameboy.zip | 뺌 — 원작자 페이지에 라이선스 칸이 없다('free to use or edit' 문구뿐, 재배포 언급 없음) |
 | Quaternius(poly.pizza) | SWAT · Character Soldier | https://poly.pizza/m/Btfn3G5Xv4 | 뺌 — CC0 이지만 두 손 소총 자세 클립이 없다(조준 · 사격에서 왼손이 내려가 있다) |
 | FreePD | 음악 | https://freepd.com/ | 뺌 — 사이트가 닫힘("permanently closed"), 받을 곳 없음 |
+| OpenGameArt | 전체 | https://opengameart.org/ | 손으로 받아야 함 — `robots.txt` 가 AI 에이전트(Claude-Code · Claude-User · anthropic-ai 등)를 `Disallow: /` 로 막는다(2026-12-27 확인). 사람이 브라우저로 받고 페이지의 License 칸을 확인한다 |
+| Kenney | 전체 | https://kenney.nl/assets | 손으로 받아야 함 — 자동 요청을 403 으로 막고 페이지에 `noai` · `tdm-reservation` 을 적는다(2026-12-27 확인). 내려받기는 기부 창을 거치는 브라우저 흐름 |
