@@ -115,7 +115,10 @@ namespace sw
     {
         if ( _pPlatform == nullptr || isActive() == false )
             return false; // 닫힌 동안(거절한 다시 읽기 뒤)은 쓰지 않는다 — 빈 상태가 플랫폼의 진행을 덮는다
-        const bool bSaved = writeStateFile( kStatsCloudFile, *_stats ) && writeStateFile( kAchievementsCloudFile, *_achievements );
+        // 따로 쓴다 — 읽지 못해 덮지 않는 파일(`readStateFile`)이 한쪽이어도 다른 쪽은 남긴다.
+        const bool bStatsSaved        = writeStateFile( kStatsCloudFile, *_stats );
+        const bool bAchievementsSaved = writeStateFile( kAchievementsCloudFile, *_achievements );
+        const bool bSaved             = bStatsSaved && bAchievementsSaved;
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.NotSaved", "Player stats: the progress could not be written to platform '%#'", _pPlatform->getStoreName() );
         return bSaved;
@@ -126,10 +129,10 @@ namespace sw
         return _pPlatform != nullptr && _pPlatform->writeCloudFile( fileName, std::move( bytes ) );
     }
 
-    bool PlayerStatsSubsystem::readProgressFile( string_view fileName, vector<uint8>& outBytes )
+    ReadResult PlayerStatsSubsystem::readProgressFile( string_view fileName, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        return _pPlatform != nullptr && _pPlatform->readCloudFile( fileName, outBytes );
+        return _pPlatform != nullptr ? _pPlatform->readCloudFile( fileName, outBytes ) : ReadResult::Missing;
     }
 
     bool PlayerStatsSubsystem::isProgressFileRefused( string_view fileName ) const
@@ -169,6 +172,7 @@ namespace sw
     void PlayerStatsSubsystem::loadFromPlatform()
     {
         // 읽기는 알림을 내지 않는다 - 지난 실행에 푼 업적을 다시 풀지 않고, 플랫폼에는 아래에서 한 번에 다시 알린다.
+        // 읽지 못한 파일은 이 실행이 빈 값으로 돌되 `save` 가 덮지 않는다(플랫폼 슬롯의 `_bStatsKept` 와 같은 규칙 — 일시적인 I/O 오류가 지난 기록을 지우지 않는다).
         if ( readStateFile( kStatsCloudFile, *_stats ) == false )
             SW_LOG_WARNING_ID( "PlayerStatsSubsystem.StatsUnreadable", "Player stats: '%#' on platform '%#' is damaged - the stats start empty", kStatsCloudFile, _pPlatform->getStoreName() );
         if ( readStateFile( kAchievementsCloudFile, *_achievements ) == false )

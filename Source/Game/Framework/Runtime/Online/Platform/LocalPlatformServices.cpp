@@ -77,22 +77,23 @@ namespace sw
         return true;
     }
 
-    bool LocalPlatformServices::readCloudFile( string_view fileName, vector<uint8>& outBytes )
+    ReadResult LocalPlatformServices::readCloudFile( string_view fileName, vector<uint8>& outBytes )
     {
         outBytes.clear();
         string slot( kCloudSlotPrefix );
         slot.append( fileName.data(), fileName.size() );
         if ( ILocalStore::isValidSlotName( slot ) == false )
-            return false;
+            return ReadResult::Invalid;
         LocalStoreCompletion completion = readSlot( slot );
         if ( completion._result == LocalStoreResult::Ok )
         {
             outBytes = std::move( completion._bytes );
-            return true;
+            return ReadResult::Read;
         }
-        if ( completion._result != LocalStoreResult::NotFound )
-            SW_LOG_WARNING_ID( "LocalPlatformServices.CloudFileUnreadable", "Local platform: cloud slot '%#' exists but could not be read (result %#)", slot, static_cast<uint32>( completion._result ) );
-        return false;
+        if ( completion._result == LocalStoreResult::NotFound )
+            return ReadResult::Missing;
+        SW_LOG_WARNING_ID( "LocalPlatformServices.CloudFileUnreadable", "Local platform: cloud slot '%#' exists but could not be read (result %#)", slot, static_cast<uint32>( completion._result ) );
+        return ReadResult::Invalid;
     }
 
     void LocalPlatformServices::update()
