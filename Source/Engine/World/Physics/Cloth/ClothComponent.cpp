@@ -415,20 +415,30 @@ namespace sw
         outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * 12 );
         forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
-            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다.
-            const uint32 arrFaceIndex[2][6] = {
-                {topLeft, bottomLeft,   topRight, topRight,  bottomLeft, bottomRight},
-                {topLeft,   topRight, bottomLeft, topRight, bottomRight,  bottomLeft}
+            // UV 는 격자 자리에만 달렸다 — 정점마다(칸에 12) 나누지 않고 칸의 네 귀에서 한 번 구한다.
+            const uint32  column          = topLeft % _columnCount;
+            const uint32  row             = topLeft / _columnCount;
+            const float32 arrU[2]         = { static_cast<float32>( column ) * uStep, static_cast<float32>( column + 1 ) * uStep };
+            const float32 arrV[2]         = { static_cast<float32>( row ) * vStep, static_cast<float32>( row + 1 ) * vStep };
+            const uint32  arrCellIndex[4] = { topLeft, bottomLeft, topRight, bottomRight };
+            const float2  arrCellUV[4]    = {
+                float2{arrU[0], arrV[0]},
+                float2{arrU[0], arrV[1]},
+                float2{arrU[1], arrV[0]},
+                float2{arrU[1], arrV[1]}
+            };
+            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다. 값은 칸의 귀 번호(`arrCellIndex` 의 자리)다.
+            const uint32 arrFaceCorner[2][6] = {
+                {0, 1, 2, 2, 1, 3},
+                {0, 2, 1, 2, 3, 1}
             };
             const float32 arrFaceSign[2] = { 1.0f, -1.0f };
             for ( uint32 face = 0; face < 2; ++face )
             {
-                for ( const uint32 index : arrFaceIndex[face] )
+                for ( const uint32 corner : arrFaceCorner[face] )
                 {
-                    const float32 u       = static_cast<float32>( index % _columnCount ) * uStep;
-                    const size_t  gridRow = index / _columnCount;
-                    const float32 v       = static_cast<float32>( gridRow ) * vStep;
-                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], float2{ u, v } ) );
+                    const uint32 index = arrCellIndex[corner];
+                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], arrCellUV[corner] ) );
                 }
             }
         } );

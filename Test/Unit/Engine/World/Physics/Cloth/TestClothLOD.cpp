@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
@@ -148,6 +149,60 @@ SW_TEST_CASE( ClothLODTest, RenderMeshIsCreatedOnce )
     pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_EXPECT_TRUE( pMesh->getRawMesh() != pFirst );
+}
+
+/**
+ * @brief [ClothLODTest] 천이 올린 정점의 탄젠트는 갱신마다 정렬부터 다시 구한 값(`Mesh::computeTangents`)과 비트까지 같고, UV 는 격자 자리(열 · 행을 0..1 로 편 값)다
+ * @details 변이: 동적 메시가 앞 갱신의 정점 순서로 구한 탄젠트가 다시 구한 값과 다르면 비트 대조가 지고, 천이 칸의 귀와 UV 를 어긋나게 풀면 UV 단언이 진다.
+ */
+SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
+{
+    using Util = ClothLODTestUtil;
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Curtain" ) );
+    MeshComponent*    pMesh   = pObject->addComponent<MeshComponent>();
+    ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    SW_REQUIRE_NOT_NULL( pCloth );
+    vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
+    pCloth->makeRestVertices( float3{}, quaternion{}, listVertex );
+    const vector<float3> listRest = listVertex;
+    for ( uint32 frame = 0; frame < 4; ++frame )
+    {
+        // 갱신마다 다른 만큼 휜다(z 가 x 의 제곱을 따른다) — 위치와 노멀이 함께 바뀐다. 첫 갱신은 쉬는 격자다.
+        for ( size_t index = 0; index < listVertex.size(); ++index )
+        {
+            listVertex[index]._z = listRest[index]._x * listRest[index]._x * static_cast<float32>( frame );
+        }
+        test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+        SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
+        const shared_ptr<const MeshDynamicVertices> pVertices = pMesh->getRawMesh()->getDynamicVertices();
+        SW_REQUIRE_TRUE( pVertices != nullptr );
+        // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
+        vector<MeshVertex> listExpected = pVertices->_listVertex;
+        Mesh::computeTangents( listExpected );
+        SW_EXPECT_TRUE( Memory::compare( listExpected.data(), pVertices->_listVertex.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0 );
+    }
+
+    // UV — 정점의 위치가 가리키는 격자 정점(행 우선 11 × 11)의 열 · 행이다.
+    constexpr uint32          kGridSize    = 11;
+    const vector<MeshVertex>& listRendered = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
+    SW_REQUIRE_EQUAL( size_t( 1200 ), listRendered.size() );
+    uint32 mismatchCount = 0;
+    for ( const MeshVertex& vertex : listRendered )
+    {
+        size_t gridIndex = 0;
+        while ( gridIndex < listVertex.size() && Util::isNear( listVertex[gridIndex], vertex.getPosition() ) == false )
+        {
+            ++gridIndex;
+        }
+        const float32 expectedU = static_cast<float32>( gridIndex % kGridSize ) / static_cast<float32>( kGridSize - 1 );
+        const float32 expectedV = static_cast<float32>( gridIndex / kGridSize ) / static_cast<float32>( kGridSize - 1 );
+        const bool    bSameUV   = MathUtil::abs( expectedU - vertex._arrUV[0] ) <= Util::kTolerance && MathUtil::abs( expectedV - vertex._arrUV[1] ) <= Util::kTolerance;
+        if ( gridIndex >= listVertex.size() || bSameUV == false )
+            ++mismatchCount;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
 }
 
 SW_TEST_FILE_END()
