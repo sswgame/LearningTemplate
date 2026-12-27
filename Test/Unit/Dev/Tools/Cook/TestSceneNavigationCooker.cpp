@@ -85,4 +85,51 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
     SW_EXPECT_TRUE( FileUtil::exists( cookedDir.join( NavMeshAsset::makeCookedPath( "scratch/navmeshcook/common/resource/navprefab.scene.xml" ) ) ) );
 }
 
+/**
+ * @brief [SceneNavigationCookerTest] 결함: 표면이 처음 꺼진 데이터 레이어에만 있는 에이전트 종류는 쿠킹본에 항목이 없는데 쿠킹은 말없이 지나갔다.
+ *        쿠킹 실행은 런타임에 굽지 않아 그 레이어를 켜면 그 종류의 내비가 없다(`SceneNavigationSubsystem.CookedNavmeshRefused`) — 쿠킹이 그 씬을 오류로 지게 한다
+ * @details 같은 표면을 늘 켜진 씬 오브젝트로 둔 씬은 그대로 굽는다. 변이: 끈 레이어의 표면을 보지 않으면 첫 씬도 실패 수 0 으로 지나간다.
+ */
+SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCook )
+{
+    const string_view ground  = "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent>"
+                                "<RigidBodyComponent _localPosition=\"0,-0.5,0\" _localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _bodyType=\"Static\" "
+                                "_layer=\"Default\" _material=\"None\" _mass=\"0\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"10,0.5,10\" _radius=\"0.5\" _halfHeight=\"0.5\" "
+                                "_localPosition=\"0,0,0\" _localRotation=\"0,0,0\" _material=\"None\"><_listPoint /><_listIndex /></PhysicsShapeDesc3D></_listShape></RigidBodyComponent>"
+                                "</_listComponent></GameObject></node>";
+    const string_view surface = "<GameObject _schemaVersion=\"0\" _name=\"Surface\" _bActive=\"true\"><_listComponent>"
+                                "<NavMeshSurfaceComponent _geometrySource=\"Both\" _boundsHalfExtents=\"0,0,0\"><_listAgentType><item>Humanoid</item></_listAgentType>"
+                                "<_listExcludeTag /></NavMeshSurfaceComponent></_listComponent></GameObject>";
+    test::SceneSettingsFixture settings;
+    settings._extraChildren = "<_listDataLayer><SceneDataLayerDef _name=\"Night\" _bInitiallyActive=\"false\" /></_listDataLayer>";
+    // 표면 씬 오브젝트의 레이어 칸 @p layerAttribute 만 다른 씬 글을 짓는다.
+    const auto makeSceneXML = [&]( string_view name, string_view layerAttribute )
+    {
+        StringBuilder<constant::buffer::kMax4096> body;
+        body.appendFormat( "<gameObjects>%#<node id=\"2\" name=\"Surface\" %#>%#</node></gameObjects>", ground, layerAttribute, surface );
+        return test::SceneXMLTestUtil::makeMinimal( name, body.view(), settings );
+    };
+    const AbsolutePath root = test::makeScratchPath( "LayerStore" );
+    const CookCache    cookCache{
+        root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
+            )
+    };
+    {
+        const ScratchContentRoot content;
+        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeroff.scene.xml" ), makeSceneXML( "NavLayerOff", "layers=\"Night\"" ) ).has_value() );
+        uint32 failedCount = 0;
+        SW_EXPECT_LOG( "SceneNavigationCooker.SurfaceOnlyInInactiveLayer" );
+        (void)SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::makeScratchPath( "LayerCookedOff" ), cookCache, 0, failedCount );
+        SW_EXPECT_EQUAL( 1u, failedCount );
+    }
+    const ScratchContentRoot content;
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeron.scene.xml" ), makeSceneXML( "NavLayerOn", "" ) ).has_value() );
+    uint32       failedCount  = 0;
+    const uint32 writtenCount = SceneNavigationCooker::cookAll( SceneEngineSubsystems::makeFromBoundEngine(), content._folder, test::makeScratchPath( "LayerCookedOn" ), cookCache, 0, failedCount );
+    SW_EXPECT_EQUAL( 0u, failedCount ); // 대조: 표면이 늘 켜져 있으면 끈 레이어가 선언돼 있어도 굽는다
+    SW_EXPECT_EQUAL( 1u, writtenCount );
+}
+
 SW_TEST_FILE_END()
