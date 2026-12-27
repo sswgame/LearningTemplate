@@ -251,11 +251,11 @@ namespace sw
          * @brief 대상의 주인 클라이언트에게 `Client` 함수를, 연결된 모든 클라이언트에게 `Multicast` 함수를 부릅니다. 채널은 함수의 `Reliable` 이 정합니다. 클라이언트에서도 같은 id 의 대상이 받습니다.
          * @return 대상이 없거나, 그 이름의 `Client` 함수가 없거나, 인자가 그 타입으로 바뀌지 않거나, 보내지 못하면 오류를 남기고 false 입니다
          */
-        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArgument );
+        [[nodiscard]] bool callClient( uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
         /** @brief 연결의 세션 대상에서 `Client` 함수를 부릅니다 — 클라이언트의 id 0 대상이 받습니다. 실패는 `callClient` 와 같습니다. */
-        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listArgument );
+        [[nodiscard]] bool callSession( int32 connectionID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
 
-        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& body );
+        NetHandleResult receive( NetRemoteCallMessage::Call, const NetMessageContext& context, const RemoteCallBody& call );
         /** @brief 보류의 열쇠는 대상 번호다 — 같은 대상의 호출끼리 순서를 지킨다. */
         uint64 getHoldKey( NetRemoteCallMessage::Call, const RemoteCallBody& body ) const { return body._targetID; }
         /** @brief 클라이언트가 대상이 서기를 기다리다 끝내 부르지 못했습니다 — 세고 알린다. */
@@ -269,7 +269,7 @@ namespace sw
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
-        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listArgument );
+        [[nodiscard]] bool sendClientCall( const RemoteCallTargets::Target* pTarget, uint32 targetID, string_view functionName, const vector<ReflectedValue>& listCallArgument );
         /** @brief 거절을 셉니다. 연결의 거절 알림 버킷이 비지 않았으면 알림도 보냅니다. */
         void sendRejected( int32 connectionID, uint32 sequence, RemoteCallError error );
         /** @brief 규칙을 어긴 연결을 끊고 셉니다. */

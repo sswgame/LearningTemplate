@@ -193,6 +193,7 @@ namespace sw
                 _bMalformed = SW_TRUE;
         }
         /** @brief `append` 의 임시 트랜잭션판입니다. 쓰기(값 바이트 포함)를 복사하지 않고 옮긴다 — 모아 만든 `pending` 을 본 트랜잭션에 붙일 때. */
+        // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 쓰기를 이동 반복자로 옮기고 `clear` 로 비운다 — `std::move( source )` 가 없을 뿐 옮겨 받는다
         void append( ServiceTransaction&& source )
         {
             _listWrite.insert( _listWrite.end(), std::make_move_iterator( source._listWrite.begin() ), std::make_move_iterator( source._listWrite.end() ) );

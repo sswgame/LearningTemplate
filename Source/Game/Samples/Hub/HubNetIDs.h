@@ -45,9 +45,9 @@ namespace sw
         HubMount           = 6,
         HubGimmick         = 7,
         ShooterPawn        = HubNetIDs::kShooterKindBase, ///< 사격장 번호는 16 부터 이어진다
-        ShooterEnemy,
-        ShooterOwnerSchema, ///< `ShooterOwnerNetState` 소유자 상태 스키마
-        ShooterGimmick,
+        ShooterEnemy       = HubNetIDs::kShooterKindBase + 1,
+        ShooterOwnerSchema = HubNetIDs::kShooterKindBase + 2, ///< `ShooterOwnerNetState` 소유자 상태 스키마
+        ShooterGimmick     = HubNetIDs::kShooterKindBase + 3,
     };
 
     using HubNetTypes = NetObjectTypeTable<HubNetObjectKind, HubNetObjectKind::HubAvatar, HubNetObjectKind::HubCreature, HubNetObjectKind::HubHerb,

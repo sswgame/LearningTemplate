@@ -302,7 +302,7 @@ namespace sw
                 continue;
             outScrap         = _listGroundScrap[index];
             outScrap._areaID = hashed_string{};
-            VectorUtil::removeAt( _listGroundScrap, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( _listGroundScrap, index );
             return true;
         }
         return false;

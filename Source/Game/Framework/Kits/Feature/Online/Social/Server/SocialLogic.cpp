@@ -825,11 +825,9 @@ namespace sw
             return;
         PresenceQuery& query = queryIt->second;
         SocialPresence presence{ string{}, friendID, SocialPresenceStatus::Offline };
-        if ( reply._result == ServiceStoreResult::Ok )
-        {
-            if ( CacheRecordTable<SocialPresence>{}.decode( reply, presence ) == false || presence._accountID != friendID )
-                presence = SocialPresence{ string{}, friendID, SocialPresenceStatus::Offline };
-        }
+        const bool     bUnusable = reply._result == ServiceStoreResult::Ok && ( CacheRecordTable<SocialPresence>{}.decode( reply, presence ) == false || presence._accountID != friendID );
+        if ( bUnusable )
+            presence = SocialPresence{ string{}, friendID, SocialPresenceStatus::Offline };
         query._listPresence.push_back( std::move( presence ) );
         if ( --query._outstandingCount > 0 )
             return;

@@ -256,7 +256,7 @@ namespace sw
          * @param previousThrottle 지난 걸음의 추력. 음수면 후진하던 중이라, 흘수를 막 넘은 자리에서 다시 섬으로 전진하지 않게 여유 수심까지 이어 뺀다.
          */
         void steerOffShoal( SeaShip& ship, float32 previousThrottle ) const;
-        void stepShip( SeaShip& ship, float32 deltaTime );
+        void stepShip( SeaShip& ship, float32 deltaTime ) const;
         void fire( int32 shooter, int32 side );
         void stepBalls( float32 deltaTime );
         void stepBoarding( const SeaVoyageCommand& orders, float32 deltaTime );

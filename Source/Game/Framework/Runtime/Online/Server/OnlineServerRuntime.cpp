@@ -129,10 +129,10 @@ namespace sw
         public:
             static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
 
-            OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, const OnlineServerKitEntry& entry, vector<const utf8*> listDependency,
+            OnlineServerKitSubsystem( unique_ptr<IOnlineServerKit> kit, const utf8* pName, OnlineServerKitEntry entry, vector<const utf8*> listDependency,
                                       OnlineServerKitContext& context, optional<Error>& startupError )
                 : _kit{ std::move( kit ) }
-                , _entry{ entry }
+                , _entry{ std::move( entry ) }
                 , _listDependency{ std::move( listDependency ) }
                 , _context{ context }
                 , _startupError{ startupError }

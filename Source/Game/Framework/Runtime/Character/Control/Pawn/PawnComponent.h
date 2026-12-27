@@ -111,7 +111,7 @@ namespace sw
         /** @brief 지금 조종 상태를 뜹니다. */
         [[nodiscard]] PawnControlState captureControlState() const;
         /** @brief 뜬 조종 상태를 되돌립니다. */
-        void restoreControlState( PawnControlState&& state );
+        void restoreControlState( const PawnControlState& state );
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }

@@ -326,7 +326,7 @@ namespace sw
 
     optional<int32> AreaRoutes::findReachedIndex( const hashed_string& toID ) const
     {
-        const optional<int32> toIndex = _pGraph->_catalog.findIndex( toID );
+        optional<int32> toIndex = _pGraph->_catalog.findIndex( toID );
         if ( toIndex.has_value() == false || _listStep[static_cast<size_t>( *toIndex )] < 0 )
             return nullopt;
         return toIndex;

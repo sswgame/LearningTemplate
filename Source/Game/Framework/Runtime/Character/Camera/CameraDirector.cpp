@@ -421,7 +421,7 @@ namespace sw
         if ( io.isWriting() )
             return;
         _listLayer  = std::move( listRestoredLayer );
-        _outputPose = outputPose;
+        _outputPose = std::move( outputPose );
         _bHasPose   = bHasPose == SW_TRUE ? SW_TRUE : SW_FALSE;
         _bCutQueued = SW_FALSE;
         _impulseListener.clear();

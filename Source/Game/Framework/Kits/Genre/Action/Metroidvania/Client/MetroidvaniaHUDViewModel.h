@@ -39,7 +39,7 @@ namespace sw
         /** @brief 나침반이 보이는 방 이름과 들은 속마음입니다. 빈 글이면 아무것도 보이지 않습니다. */
         void setNotes( const utf8* pCompassRoom, const string& thought );
         /** @brief 판을 지기까지 남은 죽음 수입니다. 상한이 없는 판이면(빈 값) 칸을 숨깁니다. */
-        void setDeathsLeft( optional<int32> deathsLeft );
+        void setDeathsLeft( const optional<int32>& deathsLeft );
         /** @brief 판의 결과에 맞춰 승리 · 패배 글을 보이거나 숨깁니다. */
         void setResult( MatchResult result );
 

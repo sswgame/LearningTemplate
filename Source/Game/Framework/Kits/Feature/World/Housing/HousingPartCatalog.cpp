@@ -102,7 +102,7 @@ namespace sw
         auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context );
         if ( bRootRead == false )
             return XMLElementReadResult::makeFailed();
-        _root                                  = std::move( rootDef );
+        _root                                  = rootDef;
         using Element                          = XMLCatalogElement<HousingPartCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),

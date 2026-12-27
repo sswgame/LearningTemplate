@@ -146,12 +146,9 @@ namespace sw::editor
 
                 const bool bUseSelection = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdMeshModifiers", "UseSelectionForParam" ) } );
                 recordMark( pMarkKey, "useSelection" );
-                if ( bUseSelection )
-                {
-                    // 모델링 도구는 레벨의 오브젝트를 고친다(언리얼 Modeling Mode 는 레벨 선택) — 메인 씬의 선택이다.
-                    if ( session.tryPickSelectedReference( def._pRequiredComponentHint, outPicked ) )
-                        bPicked = true;
-                }
+                // 모델링 도구는 레벨의 오브젝트를 고친다(언리얼 Modeling Mode 는 레벨 선택) — 메인 씬의 선택이다.
+                if ( bUseSelection && session.tryPickSelectedReference( def._pRequiredComponentHint, outPicked ) )
+                    bPicked = true;
                 if ( def._pRequiredComponentHint != nullptr )
                 {
                     ImGui::SameLine();
@@ -623,7 +620,7 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Axis:
             {
-                uint32 axis = static_cast<uint32>( modifier.getAxisIndex( paramIndex ) );
+                uint32 axis = modifier.getAxisIndex( paramIndex );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( MeshModifiersPanelInternal::drawAxisCombo( SW_WIDGET_ID( "##value" ), axis ) )
                 {

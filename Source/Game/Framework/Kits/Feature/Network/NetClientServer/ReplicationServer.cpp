@@ -164,9 +164,9 @@ namespace sw
         _pHost->collectInWorld( _listConnectionScratch ); // 씬을 읽는 중이거나 다른 씬에 있는 연결에는 보내지 않는다
         _listClientScratch.resize( _listConnectionScratch.size() );
         bool bNeedsAllIndex = false; // 첫 스냅샷을 받는 연결이 있으면 휴면 복제 객체까지 후보로 둔다
-        for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
+        for ( const int32 connectionID : _listConnectionScratch )
         {
-            bNeedsAllIndex = getOrCreateClient( _listConnectionScratch[index] )._bFullyEvaluated == SW_FALSE || bNeedsAllIndex;
+            bNeedsAllIndex = getOrCreateClient( connectionID )._bFullyEvaluated == SW_FALSE || bNeedsAllIndex;
         }
         for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
         {
@@ -457,7 +457,7 @@ namespace sw
 
     optional<uint32> ReplicationServer::popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim )
     {
-        const optional<uint32> oldestTick = findOldestInputTick( connectionID );
+        optional<uint32> oldestTick = findOldestInputTick( connectionID );
         if ( oldestTick.has_value() == false )
             return nullopt;
         ClientState& client = *_clientTable.find( connectionID ); // 입력 틱이 있으면 켜진 칸이다

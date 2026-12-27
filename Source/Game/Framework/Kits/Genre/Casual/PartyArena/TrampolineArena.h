@@ -294,7 +294,7 @@ namespace sw
         void               pickUpItems( PartyItemSpawnState& spawner );
         /** @brief 주운 아이템의 효과를 내고 `ItemPicked` 를 알립니다. `PartyItem` 조각이 없으면 false 입니다. */
         [[nodiscard]] bool takeItem( int32 player, const hashed_string& itemID );
-        void               applyItem( int32 player, const ItemDef& item, const PartyItemFragment& party );
+        void               applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
 
     private:

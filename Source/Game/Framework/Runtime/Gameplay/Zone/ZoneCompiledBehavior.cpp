@@ -63,6 +63,7 @@ namespace sw
 
             static const GameObject* findScopeObject( const ZoneSample& sample, ZoneValueScope scope )
             {
+                // NOLINTNEXTLINE(readability-trivial-switch): 열거자가 늘면 `-Werror=switch` 가 이 자리를 짚게 switch 로 둔다
                 switch ( scope )
                 {
                     case ZoneValueScope::Target:

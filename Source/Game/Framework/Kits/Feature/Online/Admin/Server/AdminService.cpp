@@ -59,7 +59,7 @@ namespace sw
         _store.linkStore( nullptr );
     }
 
-    void AdminService::submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, ReplyDelegate onReply )
+    void AdminService::submitCall( AccountID adminID, uint16 method, const AdminRequest& request, const NetIdempotencyKey& idempotencyKey, UnixMilliseconds now, const ReplyDelegate& onReply )
     {
         startCall( _localCalls.open( onReply ), adminID, method, request, idempotencyKey, now );
     }
@@ -189,7 +189,7 @@ namespace sw
         }
     }
 
-    bool AdminService::forwardDirectoryCall( uint64 callID, const AdminCallRecord& pending )
+    bool AdminService::forwardDirectoryCall( uint64 callID, const AdminCallRecord& pending ) const
     {
         IServerDirectoryControl* const pControl = _settings._pDirectoryControl;
         if ( pControl == nullptr )
@@ -239,7 +239,7 @@ namespace sw
         }
     }
 
-    bool AdminService::forwardLiveEventCall( uint64 callID, const AdminCallRecord& pending, AdminServiceResult& inoutServiceResult, AdminReply& inoutReply )
+    bool AdminService::forwardLiveEventCall( uint64 callID, const AdminCallRecord& pending, AdminServiceResult& inoutServiceResult, AdminReply& inoutReply ) const
     {
         ILiveEventControl* const pControl = _settings._pLiveEventControl;
         if ( pControl == nullptr )

@@ -213,10 +213,10 @@ namespace sw
         }
         // 마지막 층은 가운데 노드 하나로 모은다.
         const int32 bossIndex = getOrCreateNode( lastFloor, _columnCount / 2 );
-        for ( size_t index = 0; index < _listNode.size(); ++index )
+        for ( RunNode& node : _listNode )
         {
-            if ( _listNode[index]._floor == lastFloor - 1 )
-                _listNode[index]._listNext.push_back( bossIndex );
+            if ( node._floor == lastFloor - 1 )
+                node._listNext.push_back( bossIndex );
         }
         // 종류는 층 순서대로 정한다. 들어오는 노드 중 하나의 종류를 "바로 앞" 으로 본다.
         vector<int32> listOrder;

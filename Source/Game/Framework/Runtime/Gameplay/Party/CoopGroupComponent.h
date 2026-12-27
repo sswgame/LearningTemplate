@@ -168,7 +168,7 @@ namespace sw
         /** @brief 자리 @p seat 의 편성입니다. 자리 · 오브젝트 · 컴포넌트가 없으면 nullptr 입니다. */
         [[nodiscard]] PartyComponent* findParty( uint32 seat ) const;
         /** @brief 연결 @p connectionID 가 자기 자리의 편성에 낸 요청입니다. 자리가 없으면 거절합니다. */
-        [[nodiscard]] bool executeFrom( int32 connectionID, const PartyCommand& command );
+        [[nodiscard]] bool executeFrom( int32 connectionID, const PartyCommand& command ) const;
 
         /**
          * @brief @p pawnObject 가 한 일을 @p logOwner(자리의 플레이어 오브젝트)의 일지도 세면 true 입니다.

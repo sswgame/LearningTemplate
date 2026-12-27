@@ -111,7 +111,7 @@ namespace sw
             SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
             if ( pPlayer != nullptr )
                 (void)pPlayer->skipToEnd(); // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다. 원격 표지는 끝내기가 푼다
-            VectorUtil::removeAt( _listPlay, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( _listPlay, index );
             break;
         }
         return NetHandleResult::Handled; // 모르는 번호(이 연결 전의 재생 · 거절한 시작)는 할 일이 없다

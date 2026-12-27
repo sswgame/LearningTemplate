@@ -102,7 +102,7 @@ namespace sw
         void pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem );
         /** @brief `_aimingInputID` 에 맞춰 같은 오브젝트의 범위 표시를 켜거나 끕니다. 바닥 광선을 쏘므로 틱 뒤에 부른다. */
         void updateAimPreview( GameObjectManager& manager );
-        void deferAimPreview( TickContext& context );
+        void deferAimPreview( TickContext& context ) const;
         /** @brief 다른 적과 겹친 만큼의 절반을 자기 쪽으로 밀어냅니다(상대도 같은 일을 한다 — 물리 없이, 유닛 수가 적다). 몸 반지름은 탄이 맞는 반지름과 같은 디렉터 값이다. */
         void separateFromEnemies( const ArenaGameModeComponent& gameMode, float3& inoutPosition ) const;
 

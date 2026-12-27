@@ -259,7 +259,7 @@ namespace sw
             const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( attempt, transaction, &info );
             if ( committed == ServiceStoreResult::Ok )
             {
-                outSnapshot = trade;
+                outSnapshot = std::move( trade );
                 return TradeResult::Ok;
             }
             if ( committed != ServiceStoreResult::Conflict )
@@ -290,7 +290,7 @@ namespace sw
 
             if ( isIdleExpired( session._snapshot, _settings, now ) )
             {
-                const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
+                optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
                 if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                     return serviceResult;
                 return TradeResult::WrongState;

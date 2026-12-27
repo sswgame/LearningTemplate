@@ -202,9 +202,8 @@ namespace sw
         if ( target._bEliminated )
             return;
         target._bEliminated = SW_TRUE;
-        for ( size_t index = 0; index < _listParticipant.size(); ++index )
+        for ( MatchParticipant& participant : _listParticipant )
         {
-            MatchParticipant& participant = _listParticipant[index];
             if ( participant._team == team && participant._bEliminated == SW_FALSE )
             {
                 participant._bEliminated = SW_TRUE;

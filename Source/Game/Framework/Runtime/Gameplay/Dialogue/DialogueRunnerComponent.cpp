@@ -745,6 +745,7 @@ namespace sw
         return bSuccess;
     }
 
+    // NOLINTNEXTLINE(performance-unnecessary-value-param): 에디터가 리플렉션으로 부르는 `EditorPreview = "DialogueLine"` 계약의 인자 꼴( string, uint32, string )이다(`EditorViewportPreview`)
     GameObjectHandle DialogueRunnerComponent::previewLine( string graphPath, uint32 speakerID, string text )
     {
         if ( _graphPath.path() != graphPath )

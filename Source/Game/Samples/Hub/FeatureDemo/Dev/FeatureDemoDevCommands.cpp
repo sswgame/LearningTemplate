@@ -123,7 +123,7 @@ namespace sw
             {
                 if ( StringUtil::parseInt( listArgument[1], outCombatantID ) == false )
                     return DevCommandFailure::invalidArguments();
-                const expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
+                expected<TurnOrderDemoComponent*, DevCommandFailure> demo = FeatureDemoCommandInternal::findStarted<TurnOrderDemoComponent>( listArgument[0] );
                 if ( demo.has_value() == false || ( *demo )->hasCombatant( outCombatantID ) )
                     return demo;
                 return DevCommandFailure::makeFormat( "no actor %# in the turn order", outCombatantID );

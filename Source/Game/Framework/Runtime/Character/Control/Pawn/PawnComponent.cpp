@@ -204,7 +204,7 @@ namespace sw
             return;
         io.end();
         if ( io.isOk() )
-            restoreControlState( std::move( state ) );
+            restoreControlState( state );
     }
 
     PawnControlState PawnComponent::captureControlState() const
@@ -224,7 +224,7 @@ namespace sw
         return state;
     }
 
-    void PawnComponent::restoreControlState( PawnControlState&& state )
+    void PawnComponent::restoreControlState( const PawnControlState& state )
     {
         _intent._controlYaw   = state._controlYaw;
         _intent._controlPitch = state._controlPitch;

@@ -393,7 +393,7 @@ namespace sw
         stepFishing( orders, deltaTime );
     }
 
-    void SeaVoyageSimulation::stepShip( SeaShip& ship, float32 deltaTime )
+    void SeaVoyageSimulation::stepShip( SeaShip& ship, float32 deltaTime ) const
     {
         const SeaShipDef& def = *ship._pDef;
         ship._tasks           = assignCrew( ship, static_cast<int32>( ship._listCrew.size() ), isBoarding() );

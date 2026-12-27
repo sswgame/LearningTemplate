@@ -1509,8 +1509,8 @@ namespace sw
         for ( uint32 index = 0; index < generatorCount && io.isOk(); ++index )
         {
             float3 position = io.isWriting() ? _listGenerator[index]._position : float3{};
-            uint8  bKicked  = io.isWriting() ? _listGenerator[index]._bKicked : uint8( SW_FALSE );
-            uint8  bBlocked = io.isWriting() ? _listGenerator[index]._bBlocked : uint8( SW_FALSE );
+            uint8  bKicked  = io.isWriting() ? _listGenerator[index]._bKicked : SW_FALSE;
+            uint8  bBlocked = io.isWriting() ? _listGenerator[index]._bBlocked : SW_FALSE;
             io.value( position );
             io.flag( bKicked );
             io.flag( bBlocked );

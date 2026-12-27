@@ -135,9 +135,9 @@ namespace sw
         return bValid && GameDataXML::addUnique( def, context, _runCatalog );
     }
 
-    CardBattle::CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, const CardBattleEnemy& enemy, uint32 seed )
+    CardBattle::CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, CardBattleEnemy enemy, uint32 seed )
         : _listDefIndex{}
-        , _enemy{ enemy }
+        , _enemy{ std::move( enemy ) }
         , _settings{ settings }
         , _listImprint{}
         , _pCatalog{ &catalog }

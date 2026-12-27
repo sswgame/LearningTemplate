@@ -580,11 +580,8 @@ namespace sw
             return result;
         if ( hasMaterials( materials ) == false )
             return HousingPlaceResult::NotEnoughMaterials; // 돈보다 먼저 본다 — 어느 것도 내지 않고 거절한다
-        if ( charge > 0 )
-        {
-            if ( _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
-                return HousingPlaceResult::NotEnoughFunds;
-        }
+        if ( charge > 0 && _pWallet->trySpend( _pCatalog->getRoot()._currency, charge ) == false )
+            return HousingPlaceResult::NotEnoughFunds;
         for ( const ItemStack& item : materials.getItems() )
         {
             (void)_pMaterialBag->consumeItem( item._itemID, item._count ); // 위에서 수를 확인했다
@@ -736,7 +733,7 @@ namespace sw
         edit._kind      = EditKind::Remove;
         edit._before    = removed;
         edit._amount    = refund;
-        edit._materials = materialRefund;
+        edit._materials = std::move( materialRefund );
         recordEdit( edit );
         return HousingPlaceResult::Ok;
     }

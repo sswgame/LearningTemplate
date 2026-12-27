@@ -365,13 +365,10 @@ namespace sw
         body._attackCooldown.update( step );
         body._stunTimer.update( step );
         body._invulnerableTimer.update( step );
-        if ( body._heavyTimer.isActive() )
+        if ( body._heavyTimer.isActive() && body._heavyTimer.update( step ) )
         {
-            if ( body._heavyTimer.update( step ) )
-            {
-                body._knockbackTaken = 1.0f;
-                body._knockbackDealt = 1.0f;
-            }
+            body._knockbackTaken = 1.0f;
+            body._knockbackDealt = 1.0f;
         }
 
         switch ( body._state )

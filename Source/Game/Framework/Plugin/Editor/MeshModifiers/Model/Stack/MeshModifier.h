@@ -512,7 +512,7 @@ namespace sw::editor
          * @details 번호는 등록(`SW_GAME_MESH_MODIFIER` 의 마지막 인자)이 정하고 레지스트리가 만들 때 채운다 - id 와 번호를 잇는 표를 따로 두지 않는다.
          */
         optional<uint32> getGPUKind() const { return _gpuKind; }
-        void             setGPUKind( optional<uint32> gpuKind ) { _gpuKind = gpuKind; }
+        void             setGPUKind( const optional<uint32>& gpuKind ) { _gpuKind = gpuKind; }
         /**
          * @brief 이 인스턴스의 정체성 토큰입니다(`IdentityToken`). 만들 때 정한다 — 기억하는 쪽이 토큰을 들어 같은 주소가 다른 인스턴스에 다시 쓰이지 않는다.
          * @details 되돌리기 · 다시 읽기는 스택을 새 인스턴스로 다시 짓고 지운 자리는 같은 주소에 새 모디파이어가 올 수 있다 — 프레임을 넘어 "그 모디파이어" 를

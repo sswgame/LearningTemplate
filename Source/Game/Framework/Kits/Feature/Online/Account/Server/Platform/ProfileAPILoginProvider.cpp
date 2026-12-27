@@ -32,8 +32,8 @@ namespace sw
         return sw::make_unique<ProfileAPILoginProvider>( settings, pHTTPClient, key );
     }
 
-    ProfileAPILoginProvider::ProfileAPILoginProvider( const PlatformLoginProviderConfig& settings, HTTPClient* pHTTPClient, const SecretText& key )
-        : _settings{ settings }
+    ProfileAPILoginProvider::ProfileAPILoginProvider( PlatformLoginProviderConfig settings, HTTPClient* pHTTPClient, const SecretText& key )
+        : _settings{ std::move( settings ) }
         , _key{ key }
         , _mapRequestToVerification{}
         , _verificationBuffer{}

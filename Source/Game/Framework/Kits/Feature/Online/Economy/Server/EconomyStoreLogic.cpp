@@ -348,8 +348,7 @@ namespace sw
                         line._refundedQuantity += refunded._refundedQuantity;
                         ++matchedPendingCount;
                     }
-                    if ( line._refundedQuantity > line._quantity )
-                        line._refundedQuantity = line._quantity; // 스토어가 산 수보다 많이 돌려줬다고 했다 — 줄 수 이상은 거두지 않는다
+                    line._refundedQuantity      = MathUtil::min( line._refundedQuantity, line._quantity ); // 스토어가 산 수보다 많이 돌려줬다고 했다 — 줄 수 이상은 거두지 않는다
                     const int64 grantedQuantity = line._quantity - line._refundedQuantity;
                     grantedUnitCount += grantedQuantity;
                     for ( const LedgerAssetAmount& grant : pOffer->_listGrant )
@@ -686,8 +685,8 @@ namespace sw
             [[nodiscard]] static optional<EconomyServiceResult> commitStash( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
                                                                              const EconomyStashSettings& policy, uint64 accountID, EconomyStashReply& outReply )
             {
-                LedgerTransferResult                 serviceResult;
-                const optional<EconomyServiceResult> committed = EconomyStoreLogic::stageAndCommit( attempt, inoutTransaction, request, serviceResult );
+                LedgerTransferResult           serviceResult;
+                optional<EconomyServiceResult> committed = EconomyStoreLogic::stageAndCommit( attempt, inoutTransaction, request, serviceResult );
                 if ( committed.has_value() == false || *committed != EconomyResult::Ok )
                     return committed;
                 EconomyStoreLogic::collectAccountBalances( serviceResult, accountID, outReply._listBalance );

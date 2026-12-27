@@ -49,7 +49,7 @@ namespace sw
              */
             static void applyInteractionEffect( GameObject& owner, const InteractionDef& def, const hashed_string& effectID, const hashed_string& sourceName, bool bEndsWithSession )
             {
-                if ( effectID.size() == 0 )
+                if ( effectID.empty() )
                     return;
                 AbilitySystemComponent* const pAbility = owner.getComponent<AbilitySystemComponent>();
                 if ( pAbility == nullptr )
@@ -77,7 +77,7 @@ namespace sw
             /** @brief 진행 동안만 걸린 시작 효과를 지웁니다(`_bEndStartEffect`, 채널링 중 이동 금지 같은 것). */
             static void endStartEffect( GameObject& owner, const InteractionDef& def )
             {
-                if ( def._startEffect.size() == 0 || def._bEndStartEffect == SW_FALSE )
+                if ( def._startEffect.empty() || def._bEndStartEffect == SW_FALSE )
                     return;
                 // 하는 쪽 자신의 어빌리티 컴포넌트라 자기 틱에서 바로 쓴다. 한 오브젝트의 틱 항목은 한 워커가 돌아서 경쟁이 없다(`AbilitySystemComponent::canMutateNow` 와 같은 판정).
                 if ( AbilitySystemComponent* const pAbility = owner.getComponent<AbilitySystemComponent>() )

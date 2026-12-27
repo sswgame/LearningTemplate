@@ -57,7 +57,7 @@ namespace sw
         if ( _pCatalog == nullptr )
             return;
         _elapsed += context.getDeltaTime().count();
-        if ( _elapsed < _pCatalog.get()->getParams()._interval.toSecondsFloat32() )
+        if ( _elapsed < _pCatalog->getParams()._interval.toSecondsFloat32() )
             return;
         _elapsed = 0.0f;
         context.deferPostTickOnComponent( *this, []( PopulationComponent& self, GameObjectManager& manager )
@@ -77,7 +77,7 @@ namespace sw
         vector<PopulationViewer> listViewer = PopulationViewer::collect( manager );
         if ( listViewer.empty() )
             return; // 리스폰 · 컷신 · 폰 교체 사이다. 카메라 앞의 사람과 차를 그대로 둔다
-        const PopulationCatalog& catalog = *_pCatalog.get();
+        const PopulationCatalog& catalog = *_pCatalog;
         const float32            hour    = pState->getClock().getHour();
         for ( PopulationViewer& viewer : listViewer )
         {

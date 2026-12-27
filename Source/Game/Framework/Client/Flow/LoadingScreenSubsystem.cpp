@@ -94,14 +94,14 @@ namespace sw
             }
 
             /** @brief 실패 알림(다시 시도 · 취소)을 엽니다. 제목 · 글은 현지화 키다 — 바인딩이 지금 문화권으로 푼다(원문은 engine.strings.xml). */
-            static UIOwnedScreen openRetryDialog( UISubsystem& ui, const utf8* pTitleKey, const utf8* pMessageKey, ConfirmDialogScreen::ResultDelegate onResult )
+            static UIOwnedScreen openRetryDialog( UISubsystem& ui, const utf8* pTitleKey, const utf8* pMessageKey, const ConfirmDialogScreen::ResultDelegate& onResult )
             {
                 ConfirmDialogDesc desc{};
                 desc._title      = pTitleKey;
                 desc._message    = pMessageKey;
                 desc._acceptText = SW_LOCKEYREF( "SceneLoad", "Retry" );
                 desc._cancelText = SW_LOCKEYREF( "UIMenu", "Cancel" );
-                return UIOwnedScreen( ui, ConfirmDialogScreen::open( ui, desc, std::move( onResult ) ) );
+                return UIOwnedScreen( ui, ConfirmDialogScreen::open( ui, desc, onResult ) );
             }
         };
     } // namespace

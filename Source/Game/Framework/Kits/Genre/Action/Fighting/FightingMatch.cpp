@@ -197,7 +197,7 @@ namespace sw
 
     void FightingMatch::advanceFrame( const vector<uint8>& listInput )
     {
-        const InputFrame input0 = listInput.size() > 0 ? decodeInput( listInput[0] ) : InputFrame{};
+        const InputFrame input0 = listInput.empty() ? InputFrame{} : decodeInput( listInput[0] );
         const InputFrame input1 = listInput.size() > 1 ? decodeInput( listInput[1] ) : InputFrame{};
         advanceFrame( input0, input1 );
     }

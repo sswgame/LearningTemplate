@@ -179,7 +179,7 @@ namespace sw
             else if ( key == "hash" )
                 read._pinHash = string( value );
             else if ( StringUtil::parseInt64( value, number ) == false )
-                bValid = false;
+                bValid = false; // NOLINT(bugprone-branch-clone): 수로 못 읽은 값과 사슬 끝의 모르는 키는 까닭이 다른 거절이다 — 글 칸(salt · hash) 뒤 · 수 칸 앞이라는 자리가 뜻이다
             else if ( key == "band" )
                 read._band = static_cast<int32>( number );
             else if ( key == "lock" )

@@ -191,9 +191,9 @@ namespace sw
             _floodSearch.visit( *cellIndex, constant::invalid_index::kInt32 );
             while ( _floodSearch.hasNext() )
             {
-                const int32 index   = _floodSearch.popNext();
-                const int2  current = _topology.toCell( index );
-                addStatus( _listCell[static_cast<size_t>( index )], rule._floodStatus );
+                const int32 currentIndex = _floodSearch.popNext();
+                const int2  current      = _topology.toCell( currentIndex );
+                addStatus( _listCell[static_cast<size_t>( currentIndex )], rule._floodStatus );
                 pushEvent( rule._event, current );
                 for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
                 {
@@ -203,7 +203,7 @@ namespace sw
                     const int32 nextIndex = *foundNext;
                     if ( _floodSearch.isVisited( nextIndex ) || _pTable->hasFlag( _listCell[static_cast<size_t>( nextIndex )]._material, *rule._floodThrough ) == false )
                         continue;
-                    _floodSearch.visit( nextIndex, index );
+                    _floodSearch.visit( nextIndex, currentIndex );
                 }
             }
             return static_cast<int32>( _floodSearch.getVisitOrder().size() );

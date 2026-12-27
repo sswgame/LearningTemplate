@@ -29,7 +29,7 @@ namespace sw
             }
             auto [part, bPartRead] = XMLFields::readProperties<BodyPartDef>( child, context );
             bValid                 = bPartRead && bValid;
-            _listPart.push_back( std::move( part ) );
+            _listPart.push_back( part );
         }
         return bValid;
     }

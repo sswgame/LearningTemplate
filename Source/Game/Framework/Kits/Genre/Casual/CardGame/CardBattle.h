@@ -292,7 +292,7 @@ namespace sw
         MatchResult              getPhase() const { return _phase; }
 
     private:
-        CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, const CardBattleEnemy& enemy, uint32 seed );
+        CardBattle( const CardBattleCatalog& catalog, const CardBattleRules& settings, CardBattleEnemy enemy, uint32 seed );
 
         void startTurn();
         void drawCards( int32 count );

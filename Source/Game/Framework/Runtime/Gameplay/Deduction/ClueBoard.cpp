@@ -89,11 +89,10 @@ namespace sw
 
     bool ClueBoard::isConsistent() const
     {
-        for ( size_t index = 0; index < _listClue.size(); ++index )
+        for ( const ClueEntry& entry : _listClue )
         {
-            const ClueEntry& entry      = _listClue[index];
-            const bool       bBadEntry  = entry._id.empty() || entry._revision < 0;
-            const bool       bDuplicate = findClue( entry._id ) != &entry; // 뒤의 겹친 줄은 findClue 가 앞 줄을 준다
+            const bool bBadEntry  = entry._id.empty() || entry._revision < 0;
+            const bool bDuplicate = findClue( entry._id ) != &entry; // 뒤의 겹친 줄은 findClue 가 앞 줄을 준다
             if ( bBadEntry || bDuplicate )
                 return false;
         }

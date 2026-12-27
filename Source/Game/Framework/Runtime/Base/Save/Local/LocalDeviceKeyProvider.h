@@ -33,7 +33,7 @@ namespace sw
         static constexpr const utf8* kUnreadableKeySuffix = ".unreadable";
 
         /** @brief @p keyFilePath 에 키를 두고, 새 키의 난수는 @p pSecurityProvider 에서 얻는다(빌려 쓴다). */
-        LocalDeviceKeyProvider( const AbsolutePath& keyFilePath, INetSecurityProvider* pSecurityProvider );
+        LocalDeviceKeyProvider( AbsolutePath keyFilePath, INetSecurityProvider* pSecurityProvider );
         ~LocalDeviceKeyProvider() override;
 
         [[nodiscard]] bool tryGetSealKey( uint8 ( &outKey )[kKeySize] ) override;

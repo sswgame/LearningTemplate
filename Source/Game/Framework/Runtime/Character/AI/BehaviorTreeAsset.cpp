@@ -75,7 +75,7 @@ namespace sw
             /** @brief 칸을 읽은 노드 하나를 트리에 더합니다. 틀린 식 · 모르는 동작이면 더하지 않고 오류입니다(이유는 로그). */
             [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid );
             /** @brief `<SubTree tree="…">` 를 그 자리에 펼칩니다. 순환 · 없는 파일 · 틀린 파일은 오류입니다. */
-            [[nodiscard]] bool expandSubTree( const string& treePath, optional<int32> parent, uint32 depth );
+            [[nodiscard]] bool expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth );
 
         private:
             BehaviorTree&          _tree;
@@ -84,7 +84,7 @@ namespace sw
             vector<string>         _listChain; ///< 펼치는 중인 하위 트리 파일(순환 검사)
         };
 
-        bool BehaviorTreeReader::expandSubTree( const string& treePath, optional<int32> parent, uint32 depth )
+        bool BehaviorTreeReader::expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth )
         {
             for ( const string& active : _listChain )
             {
@@ -117,7 +117,7 @@ namespace sw
                 return false;
             }
             _listChain.push_back( treePath );
-            const bool bValid = readNode( first, std::move( parent ), depth );
+            const bool bValid = readNode( first, parent, depth );
             _listChain.pop_back();
             return bValid;
         }

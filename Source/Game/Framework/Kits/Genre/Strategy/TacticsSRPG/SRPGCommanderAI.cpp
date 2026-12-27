@@ -129,7 +129,7 @@ namespace sw
             SRPGCombatResult result;
             (void)field.executeAttack( unitIndex, plan._attack->_weapon, plan._attack->_target, result ); // 결과는 result 로 넘긴다
             if ( pOutResult != nullptr )
-                *pOutResult = result;
+                *pOutResult = std::move( result );
         }
         field.endUnitAction( unitIndex );
         return true;

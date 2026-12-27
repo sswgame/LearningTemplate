@@ -67,7 +67,7 @@ namespace sw
 
     void ScheduleReservationList::removeAt( size_t index )
     {
-        VectorUtil::removeAt( _listReservation, static_cast<size_t>( index ) );
+        VectorUtil::removeAt( _listReservation, index );
     }
 
     void ScheduleReservationList::release( uint32 reservationID )

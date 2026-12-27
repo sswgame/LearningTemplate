@@ -20,7 +20,7 @@ namespace sw
         auto [fragment, bFragmentRead] = XMLFields::readProperties<MonsterHuntAlchemyFragment>( node, context );
         if ( bFragmentRead == false )
             return false;
-        *this = std::move( fragment );
+        *this = fragment;
         if ( _kind == MonsterHuntAlchemyKind::Oil && _hits < 1 )
         {
             // 아이템 id 는 조각을 넣지 않은 아이템 쪽 오류(ItemCatalog.ItemInvalidFieldsSkipped)가 함께 남긴다.

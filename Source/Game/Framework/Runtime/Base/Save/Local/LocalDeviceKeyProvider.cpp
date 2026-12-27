@@ -66,8 +66,8 @@ namespace sw
         };
     } // namespace
 
-    LocalDeviceKeyProvider::LocalDeviceKeyProvider( const AbsolutePath& keyFilePath, INetSecurityProvider* pSecurityProvider )
-        : _keyFilePath{ keyFilePath }
+    LocalDeviceKeyProvider::LocalDeviceKeyProvider( AbsolutePath keyFilePath, INetSecurityProvider* pSecurityProvider )
+        : _keyFilePath{ std::move( keyFilePath ) }
         , _mutex{}
         , _pSecurityProvider{ pSecurityProvider }
         , _arrKey{}

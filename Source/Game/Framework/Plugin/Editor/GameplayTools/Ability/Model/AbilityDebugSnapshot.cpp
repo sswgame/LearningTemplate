@@ -72,7 +72,7 @@ namespace sw::editor
                 continue;
             AbilityDebugAbilityRow row;
             const hashed_string&   id = pAbility->getDef()._id;
-            row._name                 = id.size() > 0 ? id.c_str() : "(unnamed)";
+            row._name                 = id.empty() ? "(unnamed)" : id.c_str();
             row._bActive              = pAbility->isActive();
             row._cooldownRemaining    = pAbility->getCooldownRemaining();
             outSnapshot._listAbility.push_back( std::move( row ) );

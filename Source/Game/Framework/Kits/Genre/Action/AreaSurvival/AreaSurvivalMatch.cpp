@@ -277,7 +277,7 @@ namespace sw
             if ( bag.addItem( output._itemID, output._count ) == false )
                 return false;
         }
-        inoutBag = bag;
+        inoutBag = std::move( bag );
         return true;
     }
 

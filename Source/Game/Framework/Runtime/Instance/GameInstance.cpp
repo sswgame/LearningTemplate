@@ -490,11 +490,8 @@ namespace sw
     bool GameInstance::loadDeclaredCharacterData()
     {
         const map<string, string>& mapRequired = _gamePack._data._mapRequiredDataPack;
-        if ( mapRequired.find( ItemCatalog::kDataKind ) != mapRequired.end() )
-        {
-            if ( loadRequiredCatalog( _pItemCatalog ) == false )
-                return false;
-        }
+        if ( mapRequired.find( ItemCatalog::kDataKind ) != mapRequired.end() && loadRequiredCatalog( _pItemCatalog ) == false )
+            return false;
         if ( mapRequired.find( AppearanceDatabase::kDataKind ) == mapRequired.end() )
             return true;
         // 외형 데이터는 아이템을 가리킨다(장비 · 프리셋의 아이템 id 대조). 아이템 없이 읽는 길은 없다.
@@ -506,7 +503,7 @@ namespace sw
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
         const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
         {
-            if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog.get() ) == false )
+            if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog ) == false )
             {
                 const ValidationContext& issues = _pAppearanceDatabase->getLoadIssues();
                 (void)issues.report();
@@ -573,7 +570,7 @@ namespace sw
             getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
             getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
             if ( _pAppearanceWatcher != nullptr )
-                _pAppearanceWatcher->update( *_pAppearanceDatabase, *_pItemCatalog.get() );
+                _pAppearanceWatcher->update( *_pAppearanceDatabase, *_pItemCatalog );
             getSubsystem<SaveGameSubsystem>().updatePlayTime( deltaTime );
         }
         {

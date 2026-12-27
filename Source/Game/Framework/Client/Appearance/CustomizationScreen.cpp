@@ -224,8 +224,8 @@ namespace sw
             rotator->setChoices( { Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "Off" ) ), Internal::makeKey( Internal::kOptionKeyPrefix, hashed_string( "On" ) ) } );
             rotator->setSelectedIndex( bPlaced ? 1u : 0u );
             const size_t toggleRow = _listRow.size();
-            _listSubscription.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, toggleRow]( uint32 index )
-            { onMarkToggled( toggleRow, index ); } ) ) );
+            _listSubscription.push_back( rotator->getOnSelectionChanged().add( SW_DELEGATE_LAMBDA( Delegate<void( uint32 )>, [this, toggleRow]( uint32 selected )
+            { onMarkToggled( toggleRow, selected ); } ) ) );
             addRow( panel, Internal::makeKey( Internal::kMarkKeyPrefix, layer._id ), rowName, std::move( rotator ), Row{ nullptr, layer._id, kNoChannel, SW_TRUE } );
 
             const float32 arrValue[] = { value._offset._x, value._offset._y, value._scale._x, value._rotation.degrees() };

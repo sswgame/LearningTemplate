@@ -102,6 +102,7 @@ namespace sw
                     const InventorySlot& rhsSlot = inoutInventory.getSlot( rhs._slot );
                     if ( isConsumedBefore( recipe, lhsSlot, rhsSlot ) )
                         return true;
+                    // NOLINTNEXTLINE(readability-suspicious-call-argument): 비교자의 반대 방향 검사다 — 두 칸을 일부러 바꿔 넘긴다
                     if ( isConsumedBefore( recipe, rhsSlot, lhsSlot ) )
                         return false;
                     return lhs._lineCount != rhs._lineCount ? lhs._lineCount < rhs._lineCount : lhs._quality < rhs._quality;
@@ -157,9 +158,9 @@ namespace sw
                         }
                     }
                     if ( --inoutListOutput[outputIndex]._count <= 0 )
-                        inoutListOutput[outputIndex] = carrier;
+                        inoutListOutput[outputIndex] = std::move( carrier );
                     else
-                        inoutListOutput.push_back( carrier );
+                        inoutListOutput.push_back( std::move( carrier ) );
                     break;
                 }
                 inoutListOutput.insert( inoutListOutput.end(), listSocketed.begin(), listSocketed.end() );
@@ -344,7 +345,7 @@ namespace sw
         }
         if ( inventory.addStacks( listPiece ) == false )
             return false;
-        VectorUtil::removeAt( _listJob, static_cast<size_t>( index ) );
+        VectorUtil::removeAt( _listJob, index );
         return true;
     }
 

@@ -261,9 +261,8 @@ namespace sw
             vector<QueuedCall> listCall = std::move( _listQueuedCall );
             _listQueuedCall.clear();
             _listDrainingCall.push_back( &listCall );
-            for ( size_t index = 0; index < listCall.size(); ++index )
+            for ( QueuedCall& call : listCall )
             {
-                QueuedCall& call = listCall[index];
                 if ( call._bCancelled == SW_TRUE )
                     continue;
                 if ( call._kind == OnlineRequestKind::Anonymous || _state != OnlineClientState::Ready )
@@ -377,9 +376,8 @@ namespace sw
         vector<QueuedCall> listCall = std::move( _listQueuedCall );
         _listQueuedCall.clear();
         _listDrainingCall.push_back( &listCall ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
-        for ( size_t index = 0; index < listCall.size(); ++index )
+        for ( QueuedCall& call : listCall )
         {
-            QueuedCall& call = listCall[index];
             if ( call._bCancelled == SW_TRUE )
                 continue;
             if ( _state == OnlineClientState::Ready && isHeld( call._kind ) == false )
@@ -400,9 +398,8 @@ namespace sw
         vector<QueuedCall> listCall = std::move( _listQueuedCall );
         _listQueuedCall.clear();
         _listDrainingCall.push_back( &listCall ); // 콜백이 키트를 파괴하면 cancelRequests 가 남은 항목을 표시한다
-        for ( size_t index = 0; index < listCall.size(); ++index )
+        for ( const QueuedCall& call : listCall )
         {
-            const QueuedCall& call = listCall[index];
             if ( call._bCancelled == SW_FALSE )
                 deliverFailure( call._onResponse, call._requestID, status, errorCode );
         }

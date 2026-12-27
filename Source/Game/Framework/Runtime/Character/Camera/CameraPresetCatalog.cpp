@@ -72,7 +72,7 @@ namespace sw
                     context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", lens._farPlane, lens._nearPlane );
                     read._bValid = false;
                 }
-                inoutDef._lens = std::move( read._value );
+                inoutDef._lens = read._value;
                 return read._bValid;
             }
 
@@ -122,7 +122,7 @@ namespace sw
                     context.addError( "CameraPreset.FramingSoftZoneMustNot", "<Framing> softZone must not be smaller than deadZone" );
                     read._bValid = false;
                 }
-                inoutDef._framing = std::move( read._value );
+                inoutDef._framing = read._value;
                 return read._bValid;
             }
 
@@ -175,7 +175,7 @@ namespace sw
                 CameraOcclusionDef occlusion;
                 occlusion._mode     = CameraOcclusionMode::Fade;
                 const bool bValid   = XMLFields::overlayProperties( node, occlusion, context );
-                inoutDef._occlusion = occlusion;
+                inoutDef._occlusion = std::move( occlusion );
                 if ( inoutDef._occlusion._listLayer.empty() )
                 {
                     context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );

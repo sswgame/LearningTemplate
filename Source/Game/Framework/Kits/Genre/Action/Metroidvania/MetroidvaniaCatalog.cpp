@@ -65,7 +65,7 @@ namespace sw
         else
         {
             auto [motor, bMotorRead] = XMLFields::readProperties<PlatformerSettings>( motorNode, context );
-            baseMotor                = std::move( motor );
+            baseMotor                = motor;
             bValid                   = bMotorRead && bValid;
         }
         rules._currency = rootDef._currency;

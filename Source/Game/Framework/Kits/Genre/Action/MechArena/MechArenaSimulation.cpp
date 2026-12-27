@@ -801,7 +801,7 @@ namespace sw
         launch( pilotIndex, slotIndex, direction, lockTarget, ProjectileState::launch( ResolvedShot::resolve( def, {}, {} ), origin, direction, _settings._gravity ), slot );
     }
 
-    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, optional<int32> lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot )
+    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, const optional<int32>& lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot )
     {
         const MechPilot& pilot  = _listPilot[static_cast<size_t>( pilotIndex )];
         const float3     origin = computeCenter( pilot );
@@ -871,8 +871,9 @@ namespace sw
         if ( bKnockdown )
             finalDown = MathUtil::max( finalDown, pVictimMech->_downMax ); // 눕히는 기술은 다운치를 한 번에 채운다
 
-        const optional<int32>    instigator = bAttacker ? optional<int32>( attacker ) : nullopt;
-        const HealthDamageResult result     = target._healthStateMachine.applyDamage( finalDamage, finalDown, instigator );
+        const optional<int32> instigator = bAttacker ? optional<int32>( attacker ) : nullopt;
+        // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 체력 피해, 경직(다운) 피해 ) 차례가 맞다 — 이름 끝이 닮았을 뿐이다
+        const HealthDamageResult result = target._healthStateMachine.applyDamage( finalDamage, finalDown, instigator );
         target._healthStateMachine.discardEvents();
         if ( result._bIgnored == SW_TRUE )
             return;

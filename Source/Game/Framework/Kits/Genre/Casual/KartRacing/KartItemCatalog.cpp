@@ -25,7 +25,7 @@ namespace sw
         auto [fragment, bFragmentRead] = XMLFields::readProperties<KartItemFragment>( node, context );
         if ( bFragmentRead == false )
             return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
-        *this = std::move( fragment );
+        *this = fragment;
         if ( isProjectile() && _projectileID.empty() )
         {
             context.addError( "KartItems.ItemNeedsProjectile", "<KartItem kind=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", getEnumName( _kind ) );

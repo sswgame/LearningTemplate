@@ -293,7 +293,7 @@ namespace sw::editor
             float32           _maxDistance{ 0.0f };
             float32           _amount{ 0.0f };
 
-            void run( uint32 startChunk, uint32 endChunk )
+            void run( uint32 startChunk, uint32 endChunk ) const
             {
                 const size_t       first = static_cast<size_t>( startChunk ) * MeshModifier::kChunkVertexCount;
                 const size_t       last  = MathUtil::min( static_cast<size_t>( endChunk ) * MeshModifier::kChunkVertexCount, _vertexCount );

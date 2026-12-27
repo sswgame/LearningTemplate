@@ -520,7 +520,7 @@ namespace sw
         io.list( _listCounter );
         io.list( _listActive );
         io.list( _listLastCondition );
-        io.list( _listMoveTarget, uint32( sizeof( float32 ) * 3 ), [&io]( float3& target )
+        io.list( _listMoveTarget, static_cast<uint32>( sizeof( float32 ) * 3 ), [&io]( float3& target )
         { io.value( target ); } );
         io.list( _listMoveSerial );
         io.value( _ownMoveSerial );

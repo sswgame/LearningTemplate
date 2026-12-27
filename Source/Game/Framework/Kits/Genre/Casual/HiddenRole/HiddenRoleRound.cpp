@@ -839,13 +839,14 @@ namespace sw
             else
                 ++otherCount;
         }
+        // 사칭자가 남아 과반이면 사칭자가, 사칭자가 없거나 임무를 다 하면 승무원이 이긴다(과반이 임무 완료보다 먼저다).
+        const bool bImpostorMajority = impostorCount > 0 && impostorCount >= otherCount;
+        const bool bTasksDone        = getTaskTotalCount() > 0 && getTaskDoneCount() >= getTaskTotalCount();
         if ( rules._bVulture && _eatenCount >= rules._vultureBodyCount )
             _winner = HiddenRoleWinner::Vulture;
-        else if ( impostorCount == 0 )
-            _winner = HiddenRoleWinner::Crew;
-        else if ( impostorCount >= otherCount )
+        else if ( bImpostorMajority )
             _winner = HiddenRoleWinner::Impostor;
-        else if ( getTaskTotalCount() > 0 && getTaskDoneCount() >= getTaskTotalCount() )
+        else if ( impostorCount == 0 || bTasksDone )
             _winner = HiddenRoleWinner::Crew;
         if ( _winner != HiddenRoleWinner::None )
             _phase = HiddenRolePhase::Finished;

@@ -62,10 +62,9 @@ namespace sw
         const PendingLookup lookup{ call._callID, context._accountID, context._now };
         const bool          bFinding = _presenceFinds.findByDisplayName( request._peerDisplayName, context._accountID, [this, lookup]( const AccountPresenceResult& found, PendingRequestEndReason end )
         {
-            if ( end == PendingRequestEndReason::Cancelled )
-                (void)_calls.fail( lookup._callID, OnlineError::kUnavailable ); // 신청한 계정이 떠났다 — 호출을 표에 남기지 않는다. 닫힌 연결의 답은 호스트가 버린다
-            else if ( found.isLookupFailed() )
-                (void)_calls.fail( lookup._callID, OnlineError::kUnavailable ); // 상대가 접속해 있는지 모른다. PeerOffline 으로 답하지 않는다
+            // 신청한 계정이 떠났으면(Cancelled) 호출을 표에 남기지 않는다 — 닫힌 연결의 답은 호스트가 버린다. 찾기가 실패하면 상대가 접속해 있는지 몰라 PeerOffline 으로 답하지 않는다.
+            if ( end == PendingRequestEndReason::Cancelled || found.isLookupFailed() )
+                (void)_calls.fail( lookup._callID, OnlineError::kUnavailable );
             else
                 _listFound.push_back( FoundLookup{ lookup, found._identity._accountID } );
         } );

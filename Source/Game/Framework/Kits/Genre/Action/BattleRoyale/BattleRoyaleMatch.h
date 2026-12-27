@@ -182,7 +182,7 @@ namespace sw
         [[nodiscard]] bool initializePlayer( BattleRoyalePlayer& outPlayer, int32 team, int32 participant ) const;
         void               stepFixed( StepSeconds step );
         void               processHealthStateMachine( int32 player );
-        void               handleDowned( int32 player, optional<int32> instigator );
+        void               handleDowned( int32 player, const optional<int32>& instigator );
         void               handleDeath( int32 player, optional<int32> instigator );
         void               interruptRevive( int32 target, bool bNotify );
         void               finishRevive( int32 target );

@@ -21,7 +21,7 @@ namespace sw
             return;
         const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _sequenceAllocator.allocate() );
         (void)_pBroker->deliver( message.getTopic(), [&message]
-        { return message; } ); // 받는 버스마다 제 사본
+        { return ServerBusMessage( message ); } ); // 받는 버스마다 제 사본
     }
 
     void LocalServerBus::subscribe( string_view topic )

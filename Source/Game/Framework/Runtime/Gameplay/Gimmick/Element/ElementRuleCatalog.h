@@ -282,8 +282,8 @@ namespace sw
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool loadFlag( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool loadStatus( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadMaterial( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadStimulus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool loadMaterial( const XMLNode& child, ValidationContext& context );
+        [[nodiscard]] bool loadStimulus( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
         /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름이 정한다(원소 표의 줄, 몸통은 .cpp). */
         template <ElementStepRuleKind Kind>

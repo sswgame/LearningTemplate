@@ -145,6 +145,7 @@ namespace sw
         queueSend( deliveryID, makeMessageJSON( {}, topic, message ), now );
     }
 
+    // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 기기 토큰이 든 글을 받아 그 버퍼를 지운다. 값으로 받으면 왼값을 넘긴 호출자의 사본이 지워지지 않고 남는다
     void FCMPushProvider::queueSend( uint64 deliveryID, string&& bodyJSON, UnixMilliseconds now )
     {
         SecretBuffer bodyBytes;

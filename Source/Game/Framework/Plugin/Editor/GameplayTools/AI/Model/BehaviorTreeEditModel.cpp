@@ -115,9 +115,7 @@ namespace sw::editor
         uint32 height = 0;
         for ( const uint32 childID : pNode->_listChild )
         {
-            const uint32 childHeight = getSubtreeHeight( childID ) + 1;
-            if ( childHeight > height )
-                height = childHeight;
+            height = MathUtil::max( height, getSubtreeHeight( childID ) + 1 );
         }
         return height;
     }
@@ -198,13 +196,9 @@ namespace sw::editor
         const optional<int32> found     = VectorUtil::findIndex<int32>( listChild, id );
         if ( found.has_value() == false )
             return false; // 부모의 자식 목록에 없다 — 지울 자리가 없다(end() 를 지우지 않는다)
-        const int32 index  = *found;
-        int32       target = index + delta;
-        if ( target < 0 )
-            target = 0;
+        const int32 index     = *found;
         const int32 lastIndex = static_cast<int32>( listChild.size() ) - 1;
-        if ( target > lastIndex )
-            target = lastIndex;
+        const int32 target    = MathUtil::clamp( index + delta, 0, lastIndex );
         if ( target == index )
             return false;
         VectorUtil::removeAt( listChild, index );
@@ -448,7 +442,7 @@ namespace sw::editor
 
     expected<string> BehaviorTreeEditModel::makeSaveText() const
     {
-        const string fullText = write();
+        string fullText = write();
         if ( _baseID.empty() )
             return fullText;
         string                parentText;

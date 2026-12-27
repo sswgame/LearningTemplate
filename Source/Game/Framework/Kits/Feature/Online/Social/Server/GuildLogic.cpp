@@ -449,12 +449,12 @@ namespace sw
         class GuildStoreJobs final
         {
         public:
-            GuildStoreJobs( const GuildRequest& request, const GuildSettings& policy, const ExperienceCurve& levelCurve, const ILedgerPolicy& ledgerPolicy,
+            GuildStoreJobs( GuildRequest request, GuildSettings policy, ExperienceCurve levelCurve, const ILedgerPolicy& ledgerPolicy,
                             const IAccountNameIndex* pNameIndex )
-                : _request{ request }
+                : _request{ std::move( request ) }
                 , _serviceResult{}
-                , _levelCurve{ levelCurve }
-                , _policy{ policy }
+                , _levelCurve{ std::move( levelCurve ) }
+                , _policy{ std::move( policy ) }
                 , _ledgerPolicy{ ledgerPolicy }
                 , _pNameIndex{ pNameIndex }
                 , _bGrantRemovalPending{ SW_FALSE }
@@ -595,7 +595,7 @@ namespace sw
                 const ServiceStoreResult commitResult = connection.commit( transaction );
                 if ( commitResult == ServiceStoreResult::Ok )
                 {
-                    _serviceResult._info     = info;
+                    _serviceResult._info     = std::move( info );
                     _serviceResult._guildID  = nextID;
                     _serviceResult._joinedID = _request._accountID;
                 }
@@ -674,7 +674,7 @@ namespace sw
                 if ( commitResult == ServiceStoreResult::Ok )
                 {
                     _serviceResult._guildID = _request._guildID;
-                    _serviceResult._info    = info;
+                    _serviceResult._info    = std::move( info );
                 }
                 return commitResult;
             }
@@ -732,7 +732,7 @@ namespace sw
                 {
                     case GuildOperation::Get:
                     {
-                        _serviceResult._info = info;
+                        _serviceResult._info = std::move( info );
                         return ServiceStoreResult::Ok; // 멤버 목록은 collectMembers 가 채운다
                     }
                     case GuildOperation::Invite:

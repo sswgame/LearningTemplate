@@ -158,7 +158,7 @@ namespace sw::editor
                         case ModifierRangeKind::Direction:
                         {
                             const float3 modifierDirection = def._kind == MeshModifierParamKind::Vector3
-                                                               ? ( modifier.getVector3( index ) ).normalizedOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kEpsilon )
+                                                               ? modifier.getVector3( index ).normalizedOr( float3{ 0.0f, 0.0f, 0.0f }, MathUtil::kEpsilon )
                                                                : ModifierGizmoMath::computeDirectionVector( _axisIndex, modifier.getFloat( index ) );
                             const float3 worldFrom         = toWorld( center );
                             const float3 worldStep         = float3::transformVector( modifierDirection, _modifierToWorld );

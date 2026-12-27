@@ -17,7 +17,7 @@ namespace sw
         if ( pManager == nullptr )
             return nullptr;
         const ComponentRegistry::InterfaceView<IWantedLevelSource> view = pManager->getComponentRegistry().getAllInterfaces<IWantedLevelSource>();
-        if ( view.size() == 0 )
+        if ( view.empty() )
             return nullptr;
         if ( view.size() == 1 )
             return view[0];

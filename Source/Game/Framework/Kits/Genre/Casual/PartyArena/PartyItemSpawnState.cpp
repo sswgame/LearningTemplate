@@ -67,9 +67,8 @@ namespace sw
         // 1) 수명. 치운 것은 감독에 알려 동시 상한의 자리를 돌려준다.
         const float32 lifetime   = _pCatalog->getSettings()._lifetime.toSecondsFloat32();
         size_t        writeIndex = 0;
-        for ( size_t readIndex = 0; readIndex < _listInstance.size(); ++readIndex )
+        for ( PartyItemInstance& instance : _listInstance )
         {
-            PartyItemInstance& instance = _listInstance[readIndex];
             instance._age += deltaTime;
             const bool bExpired = lifetime > 0.0f && instance._age >= lifetime;
             if ( bExpired )

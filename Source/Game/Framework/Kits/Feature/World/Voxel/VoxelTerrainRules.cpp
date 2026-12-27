@@ -73,7 +73,7 @@ namespace sw
              */
             static optional<uint32> findTreeRoot( int32 x, int32 z, const VoxelTerrainRules& settings, int32 sizeX, int32 sizeZ )
             {
-                const optional<uint32> treeHash = findTreeSite( x, z, settings, sizeX, sizeZ );
+                optional<uint32> treeHash = findTreeSite( x, z, settings, sizeX, sizeZ );
                 if ( treeHash.has_value() == false )
                     return nullopt;
                 for ( int32 dz = -kTreeSpacing; dz <= kTreeSpacing; ++dz )

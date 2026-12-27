@@ -279,7 +279,7 @@ namespace sw
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
-        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, optional<uint32> unitID = nullopt );
+        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
 
     private:
         PROPERTY( CustomState )

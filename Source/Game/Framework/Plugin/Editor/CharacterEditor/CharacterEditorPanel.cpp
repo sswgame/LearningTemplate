@@ -1014,11 +1014,8 @@ namespace sw::editor
                 (void)appearance.removeSkinLayer( index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
-            if ( row._listSwatch.empty() )
-            {
-                if ( EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
-                    (void)appearance.setSkinLayer( index, value );
-            }
+            if ( row._listSwatch.empty() && EditorWidgets::colorEdit4( SW_WIDGET_ID( "##color" ), &value._color._r, ImGuiColorEditFlags_NoInputs ) )
+                (void)appearance.setSkinLayer( index, value );
             for ( size_t swatch = 0; swatch < row._listSwatch.size(); ++swatch )
             {
                 const float4& color = row._listSwatch[swatch];

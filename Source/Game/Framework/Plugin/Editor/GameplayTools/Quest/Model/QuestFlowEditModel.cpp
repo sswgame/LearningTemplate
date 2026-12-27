@@ -164,6 +164,7 @@ namespace sw::editor
             quest._listStage[*next]._depth      = depth;
             listOpen.push_back( *next );
         };
+        // NOLINTNEXTLINE(modernize-loop-convert): 도는 동안 `open` 이 listOpen 뒤에 붙인다(너비 우선 큐) — 범위 for 는 반복자가 무효가 된다
         for ( size_t index = 0; index < listOpen.size(); ++index )
         {
             const QuestStageRow& stage = quest._listStage[listOpen[index]];

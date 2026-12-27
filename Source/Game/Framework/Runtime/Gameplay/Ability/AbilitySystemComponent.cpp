@@ -1711,7 +1711,7 @@ namespace sw
         entry._sourceName = spec._context._sourceName;
         entry._time       = _time;
         entry._kind       = kind;
-        _listEffectLog.push( std::move( entry ) );
+        _listEffectLog.push( entry );
     }
 
     void AbilitySystemComponent::collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const

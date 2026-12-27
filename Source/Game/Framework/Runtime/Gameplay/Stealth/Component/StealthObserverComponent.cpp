@@ -236,6 +236,7 @@ namespace sw
             if ( bSkip )
                 continue;
             const float3 position = pScene->getWorldPosition();
+            // NOLINTNEXTLINE(readability-suspicious-call-argument): ( 눈 자리, 보는 쪽, 볼 대상의 자리 ) 차례가 맞다
             if ( _perception.canSee( eye, forward, position, nullptr, false ) == false ||
                  ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( eye, position, getOwner().getObjectID(), body.getObjectID() ) == false )
                 continue;

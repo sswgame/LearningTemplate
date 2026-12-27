@@ -43,7 +43,7 @@ namespace sw
             {
                 auto [cue, bCueRead] = XMLFields::readProperties<DefenseCueDef>( child, context );
                 bValid               = bCueRead && bValid;
-                _listCue.push_back( std::move( cue ) );
+                _listCue.push_back( cue );
             }
             else
             {

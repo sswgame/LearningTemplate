@@ -144,7 +144,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         releaseDeadClaimants();
         const GameObjectHandle handle = claimant.getHandle();
-        const optional<int32>  owned  = VectorUtil::findIndex<int32>( _listClaimant, handle );
+        optional<int32>        owned  = VectorUtil::findIndex<int32>( _listClaimant, handle );
         if ( owned.has_value() )
             return owned;
         for ( size_t slot = 0; slot < _def._listSlot.size(); ++slot )

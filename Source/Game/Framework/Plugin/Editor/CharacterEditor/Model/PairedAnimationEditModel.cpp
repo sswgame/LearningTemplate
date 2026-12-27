@@ -144,10 +144,10 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setRoleBlend( uint32 roleIndex, Duration enterSeconds, Duration exitSeconds )
     {
-        const expected<void> check = validateRoleIndex( roleIndex )
-                                         .and_then( [enterSeconds]
+        expected<void> check = validateRoleIndex( roleIndex )
+                                   .and_then( [enterSeconds]
         { return PairedAnimationEditModelInternal::validateNonNegative( enterSeconds.toSecondsFloat32(), "Enter blend" ); } )
-                                         .and_then( [exitSeconds]
+                                   .and_then( [exitSeconds]
         { return PairedAnimationEditModelInternal::validateNonNegative( exitSeconds.toSecondsFloat32(), "Exit blend" ); } );
         if ( check.has_value() == false )
             return check;

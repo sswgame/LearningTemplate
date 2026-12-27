@@ -161,9 +161,9 @@ namespace sw
         member._classID       = classID;
         if ( member._subClassID == classID )
             member._subClassID = hashed_string{};
-        for ( int32 index = 0; index < kJRPGStatCount; ++index )
+        for ( int32& stat : member._arrStat )
         {
-            member._arrStat[index] /= 2;
+            stat /= 2;
         }
         member._arrStat[static_cast<size_t>( JRPGStat::MaxHP )] = MathUtil::max( 1, member.getStat( JRPGStat::MaxHP ) );
         member._hp                                              = MathUtil::clamp( member._hp, 1, member.getStat( JRPGStat::MaxHP ) );

@@ -667,6 +667,7 @@ namespace sw
                 const MonsterMoveSlot& move = foe._arrMove[slot];
                 if ( move.isEmpty() || move._pp <= 0 )
                     continue;
+                // NOLINTNEXTLINE(readability-suspicious-call-argument): position 은 치는 적의 자리, targetPosition 은 맞는 쪽의 자리다
                 const float32 damage = battle.computeExpectedDamage( position, foe, move._moveID, targetPosition, battle.getActive( targetPosition ) );
                 if ( best.has_value() && damage <= bestDamage )
                     continue;

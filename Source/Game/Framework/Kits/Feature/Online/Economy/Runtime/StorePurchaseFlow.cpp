@@ -10,8 +10,8 @@
 
 namespace sw
 {
-    StorePurchaseFlow::StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, const ReportDelegate& onReport )
-        : _onReport{ onReport }
+    StorePurchaseFlow::StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, ReportDelegate onReport )
+        : _onReport{ std::move( onReport ) }
         , _bridge{ bridge }
         , _client{ client }
         , _offers{ offers }

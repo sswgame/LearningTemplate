@@ -594,7 +594,7 @@ namespace sw
         [[nodiscard]] bool           loadDefaultBlend( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPreset( const XMLNode& node, const XMLSourceText& source, ValidationContext& context );
         [[nodiscard]] bool           loadBlendRule( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadContext( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadContext( const XMLNode& node, ValidationContext& issues );
         /** @brief 상황 줄이 부르는 프리셋이 카탈로그에 있는지 봅니다(프리셋은 상황보다 뒤에 적어도 되어 다 읽은 뒤에 본다). 없는 줄마다 @p issues 에 오류를 적고 false 입니다. */
         [[nodiscard]] bool validateContextList( ValidationContext& issues ) const;
 

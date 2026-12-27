@@ -425,9 +425,9 @@ namespace sw
         class OpenSSLSession final : public ITLSSession
         {
         public:
-            OpenSSLSession( SSL_CTX* pContext, NetPeerRole role, const string& serverName, const string& pinnedSHA256Hex )
+            OpenSSLSession( SSL_CTX* pContext, NetPeerRole role, const string& serverName, string pinnedSHA256Hex )
                 : _pendingBytes{}
-                , _pinnedSHA256Hex{ pinnedSHA256Hex }
+                , _pinnedSHA256Hex{ std::move( pinnedSHA256Hex ) }
                 , _failureText{}
                 , _pSSL{ SSL_new( pContext ) }
                 , _pReadBio{ BIO_new( BIO_s_mem() ) }
@@ -1054,7 +1054,8 @@ namespace sw
             {NID_basic_constraints,             "critical,CA:TRUE"},
             {        NID_key_usage, "critical,keyCertSign,cRLSign"}
         };
-        X509*                                               pRoot             = pRootKey != nullptr ? Internal::makeCertificate( pRootKey, "Test Root CA", nullptr, nullptr, listAuthorityExtension, {}, validDays ) : nullptr;
+        X509* pRoot = pRootKey != nullptr ? Internal::makeCertificate( pRootKey, "Test Root CA", nullptr, nullptr, listAuthorityExtension, {}, validDays ) : nullptr;
+        // NOLINTNEXTLINE(readability-suspicious-call-argument): 중간 CA 인증서다 — 그 키(pIssuerKey)가 주체이고 루트(pRoot · pRootKey)가 서명한다
         X509*                                               pIssuer           = pRoot != nullptr && pIssuerKey != nullptr ? Internal::makeCertificate( pIssuerKey, "Test Intermediate CA", pRoot, pRootKey, listAuthorityExtension, issuerOid, validDays )
                                                                                                                           : nullptr;
         const std::initializer_list<Internal::ExtensionRow> listLeafExtension = {

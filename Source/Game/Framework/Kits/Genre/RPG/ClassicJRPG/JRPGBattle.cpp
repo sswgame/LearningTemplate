@@ -807,7 +807,7 @@ namespace sw
                 {
                     if ( enemy._listLock[lockIndex] != type )
                         continue;
-                    VectorUtil::removeAt( enemy._listLock, static_cast<size_t>( lockIndex ) );
+                    VectorUtil::removeAt( enemy._listLock, lockIndex );
                     pushEvent( JRPGBattleEvent::Kind::LockBroken, kJRPGPartyTeam, memberIndex, enemyIndex, static_cast<int32>( enemy._listLock.size() ), type );
                     break;
                 }

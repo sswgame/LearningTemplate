@@ -124,13 +124,10 @@ namespace sw
                 _fade.beginFadeIn( _pendingFadeInDuration );
             }
         }
-        else if ( _phase == Phase::FadeIn )
+        else if ( _phase == Phase::FadeIn && _fade.getPhase() == FadePhase::Idle )
         {
-            if ( _fade.getPhase() == FadePhase::Idle )
-            {
-                _phase = Phase::None;
-                SW_LOG_INFO_ID( "ScreenTransition.ScreenTransitionTransitionCompleteRestoring", "ScreenTransition: Transition complete." );
-            }
+            _phase = Phase::None;
+            SW_LOG_INFO_ID( "ScreenTransition.ScreenTransitionTransitionCompleteRestoring", "ScreenTransition: Transition complete." );
         }
     }
 

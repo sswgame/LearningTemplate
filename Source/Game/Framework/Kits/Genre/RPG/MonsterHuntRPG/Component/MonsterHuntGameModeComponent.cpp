@@ -66,10 +66,10 @@ namespace sw
         if ( bRulesBuilt == false || combat.has_value() == false )
             return nullopt;
         return MonsterHuntGameState{
-            std::move( *haggle ),
+            *haggle,
             std::move( *investigation ),
             MonsterHuntBestiary{ *_pCatalog, *_pChart },
-            std::move( *combat ),
+            *combat,
             MonsterHuntAlchemy{ *_pCatalog, *_pRecipes, *_pItemCatalog },
             MonsterHuntMutagens{ *_pCatalog, getHunterLevel() }
         };

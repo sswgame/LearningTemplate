@@ -94,7 +94,7 @@ namespace sw
         using ReportDelegate = Delegate<void( const StorePurchaseReport& )>;
 
         /** @param offers 결제 상품의 금액(`payAmount`)을 읽는 카탈로그입니다. 이 객체보다 오래 살아야 합니다. */
-        StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, const ReportDelegate& onReport );
+        StorePurchaseFlow( IStoreBillingBridge& bridge, EconomyClient& client, const OfferCatalog& offers, ReportDelegate onReport );
 
         StorePurchaseFlow( const StorePurchaseFlow& )            = delete;
         StorePurchaseFlow& operator=( const StorePurchaseFlow& ) = delete;

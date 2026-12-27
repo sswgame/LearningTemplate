@@ -51,7 +51,7 @@ namespace sw
 
     optional<int32> ElementRuleCatalog::addFlag( const hashed_string& id )
     {
-        const optional<int32> existing = findFlag( id );
+        optional<int32> existing = findFlag( id );
         if ( existing.has_value() )
             return existing;
         if ( static_cast<int32>( _listFlag.size() ) >= kMaxFlagCount )

@@ -311,7 +311,7 @@ namespace sw
     void GridInventory::removeItemAt( size_t itemIndex )
     {
         fillItemCells( _listItem[itemIndex], kNoInstance );
-        VectorUtil::removeAt( _listItem, static_cast<size_t>( itemIndex ) );
+        VectorUtil::removeAt( _listItem, itemIndex );
     }
 
     void GridInventory::serializeState( StateIO& io )

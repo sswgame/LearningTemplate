@@ -166,7 +166,7 @@ namespace sw
          */
         void submitDeviceWrite( AccountID accountID, string_view providerID, string_view token, optional<PushDeviceRegistration>&& registration, uint64 requestTag );
         /** @brief 저장소 일의 완료입니다. */
-        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration>&& listDevice, UnixMilliseconds now );
+        void applyDevices( AccountID accountID, const PushNotificationMessage& message, vector<PushDeviceRegistration> listDevice, UnixMilliseconds now );
         /** @brief 등록 · 해지의 완료를 쌓습니다. 요청 태그 0 은 완료가 없다. */
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
         void applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds now );
