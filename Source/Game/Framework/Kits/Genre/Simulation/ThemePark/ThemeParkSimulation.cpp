@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <algorithm>
 #include <limits>

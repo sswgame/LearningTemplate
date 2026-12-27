@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

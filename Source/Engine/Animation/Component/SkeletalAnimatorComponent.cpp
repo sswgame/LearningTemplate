@@ -22,7 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"

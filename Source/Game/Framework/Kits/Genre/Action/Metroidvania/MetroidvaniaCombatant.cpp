@@ -9,7 +9,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

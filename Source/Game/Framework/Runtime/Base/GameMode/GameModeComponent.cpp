@@ -26,7 +26,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

@@ -9,8 +9,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"

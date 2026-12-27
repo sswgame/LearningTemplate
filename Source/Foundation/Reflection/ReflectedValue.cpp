@@ -11,11 +11,11 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Foundation/Base/ComponentHandle.h"

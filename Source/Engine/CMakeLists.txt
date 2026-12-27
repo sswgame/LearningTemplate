@@ -94,11 +94,11 @@ sw_add_engine_library(Engine
 )
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
-# 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
+# 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIUtil.cpp`). 모듈도 같은 값을 박는다.
 sw_define_engine_abi_digest()
 add_dependencies(Engine SwEngineABIDigest)
 target_include_directories(Engine PRIVATE "${SW_GENERATED_DIR}/engineabi")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIDigest.cpp" PROPERTIES
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIUtil.cpp" PROPERTIES
 	OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 )
 

@@ -13,10 +13,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"

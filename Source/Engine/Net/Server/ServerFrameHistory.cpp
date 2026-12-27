@@ -2,8 +2,8 @@
 
 #include "Engine/Net/Server/ServerFrameHistory.h"
 
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 namespace sw
 {

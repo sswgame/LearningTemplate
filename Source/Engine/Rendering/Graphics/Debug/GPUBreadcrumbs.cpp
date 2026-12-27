@@ -6,7 +6,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

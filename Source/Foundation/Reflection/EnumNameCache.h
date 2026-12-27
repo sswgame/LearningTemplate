@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw

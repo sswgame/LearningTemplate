@@ -7,7 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 

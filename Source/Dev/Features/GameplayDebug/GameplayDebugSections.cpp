@@ -8,8 +8,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Container/vector.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"

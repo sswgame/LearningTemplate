@@ -6,7 +6,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

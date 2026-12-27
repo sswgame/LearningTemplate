@@ -7,8 +7,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

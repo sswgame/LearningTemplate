@@ -6,7 +6,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"

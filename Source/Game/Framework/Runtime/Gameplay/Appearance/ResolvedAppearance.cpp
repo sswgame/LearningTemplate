@@ -10,7 +10,7 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteOrderCodec.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 

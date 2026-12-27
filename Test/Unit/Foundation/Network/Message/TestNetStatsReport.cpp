@@ -3,7 +3,7 @@
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Framework/TestCaseRegistration.h"

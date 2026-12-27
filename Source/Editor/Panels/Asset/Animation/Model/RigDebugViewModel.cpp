@@ -3,8 +3,8 @@
 #include "Editor/Panels/Asset/Animation/Model/RigDebugViewModel.h"
 
 #include "Core/Delegate/Delegate.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"

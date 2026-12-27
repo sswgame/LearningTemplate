@@ -13,7 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

@@ -4,8 +4,8 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

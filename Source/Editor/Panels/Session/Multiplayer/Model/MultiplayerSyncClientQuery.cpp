@@ -3,8 +3,8 @@
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 

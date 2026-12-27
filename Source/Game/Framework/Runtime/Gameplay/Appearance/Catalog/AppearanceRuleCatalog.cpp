@@ -3,8 +3,8 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceRuleCatalog.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 

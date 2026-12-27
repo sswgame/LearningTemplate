@@ -24,8 +24,8 @@
 
 #include "sw/config/ScriptReadKeys.gen.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 #include <cstdio>
 

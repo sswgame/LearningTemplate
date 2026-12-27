@@ -5,9 +5,9 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"

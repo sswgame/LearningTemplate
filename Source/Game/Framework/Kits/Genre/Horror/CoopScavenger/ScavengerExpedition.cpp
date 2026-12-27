@@ -16,7 +16,7 @@
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <algorithm>
 #include <utility>

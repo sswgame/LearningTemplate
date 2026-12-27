@@ -9,7 +9,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 
 namespace sw

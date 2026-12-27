@@ -25,9 +25,9 @@
 #include "Engine/Base/EngineMinimal.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
-#include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeLookupCache.h"
 
 namespace sw

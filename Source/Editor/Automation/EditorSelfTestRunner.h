@@ -1,5 +1,5 @@
 /**
- * @file EditorSelfTest.h
+ * @file EditorSelfTestRunner.h
  * @brief 에디터 안에서 프레임을 돌며 도는 테스트(에디터 자체 테스트)를 Core 실행기(`test::TestRunner`)로 돌립니다. 언리얼 Automation(latent command), 유니티 PlayMode 테스트 자리입니다.
  *
  * @details 패널, 위젯, 도킹처럼 에디터 범위와 ImGui 프레임이 모두 있어야 재현되는 동작을 테스트한다. 케이스는 자기가 다루는 층을 비춘 `Test/Unit/Editor/<층>/` 의 .cpp 에서

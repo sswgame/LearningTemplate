@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Material/MaterialGraphCooker.h"

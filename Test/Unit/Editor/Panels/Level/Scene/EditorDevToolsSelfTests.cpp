@@ -10,7 +10,7 @@
 #include "Core/Process/Process.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 

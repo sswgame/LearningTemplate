@@ -14,7 +14,7 @@
 
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
-#include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIUtil.h"
 #include "Engine/Base/PathRemovalKind.h"
 
 namespace sw

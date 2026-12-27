@@ -3,8 +3,8 @@
 #include "Editor/Shell/GUI/EditorChrome.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"

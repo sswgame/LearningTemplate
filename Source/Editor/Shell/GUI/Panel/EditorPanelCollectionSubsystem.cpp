@@ -31,7 +31,7 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanelBase.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"

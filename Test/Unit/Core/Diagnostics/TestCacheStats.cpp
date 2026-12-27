@@ -4,7 +4,7 @@
 
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CacheStats.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

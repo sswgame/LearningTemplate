@@ -16,9 +16,9 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -29,7 +29,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleLibraryPatch.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Base/Module/EngineABIDigest.h"
+#include "Engine/Base/Module/EngineABIUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

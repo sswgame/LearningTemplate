@@ -12,8 +12,8 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 #include <utility>
 

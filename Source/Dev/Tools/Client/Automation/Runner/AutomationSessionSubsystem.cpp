@@ -17,7 +17,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
-#include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
+#include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationHangWatchdog.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"

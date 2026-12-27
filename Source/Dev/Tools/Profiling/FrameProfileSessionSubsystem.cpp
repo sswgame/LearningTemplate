@@ -16,8 +16,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"

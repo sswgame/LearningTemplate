@@ -4,7 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 

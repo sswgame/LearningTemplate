@@ -11,8 +11,8 @@
 
 #include "Game/Framework/Runtime/Character/Input/TimingJudge.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

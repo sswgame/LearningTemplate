@@ -10,8 +10,8 @@
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

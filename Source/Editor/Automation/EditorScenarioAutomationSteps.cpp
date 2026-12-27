@@ -8,10 +8,10 @@
 #include "pch.h"
 
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
@@ -22,7 +22,7 @@
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Editor/Automation/EditorScenarioStepValidation.h"
-#include "Editor/Automation/EditorSelfTest.h"
+#include "Editor/Automation/EditorSelfTestRunner.h"
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"

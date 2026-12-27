@@ -2,7 +2,7 @@
 
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"

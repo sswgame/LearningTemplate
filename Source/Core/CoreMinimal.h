@@ -26,8 +26,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h" // 읽기 상한 — 문서 입구 · 자산 · 리플렉션 사슬 헤더(TypeInfo.h)가 함께 써서 pch 에 둔다
+#include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 #include "Core/Time/TimeSeconds.h" // 시계별 시간 길이 — 프레임 시간을 받는 거의 모든 헤더가 쓴다

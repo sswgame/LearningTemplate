@@ -8,8 +8,8 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 

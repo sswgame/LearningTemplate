@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"

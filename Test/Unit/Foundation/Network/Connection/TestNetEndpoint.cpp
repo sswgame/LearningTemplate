@@ -4,7 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Connection/NetConnection.h"

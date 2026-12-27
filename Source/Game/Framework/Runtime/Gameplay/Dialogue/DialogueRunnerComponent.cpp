@@ -32,7 +32,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 #include <cmath>
 #include <utility>

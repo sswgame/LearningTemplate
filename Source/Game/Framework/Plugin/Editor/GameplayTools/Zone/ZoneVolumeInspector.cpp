@@ -11,8 +11,8 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"

@@ -2,7 +2,7 @@
 
 #include "Editor/Panels/Level/Inspector/InspectorPanel.h"
 
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/EditorCommandTarget.h"

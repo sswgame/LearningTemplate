@@ -7,8 +7,8 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Gameplay/Behavior/AttributeName.h"

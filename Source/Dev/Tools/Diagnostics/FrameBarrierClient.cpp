@@ -4,7 +4,7 @@
 
 #include "Core/Base/Duration.h"
 #include "Core/Log/FatalFormat.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 

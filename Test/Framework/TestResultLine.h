@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include <initializer_list>
 

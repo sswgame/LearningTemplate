@@ -175,12 +175,12 @@ namespace sw
     };
 
     // 빌드가 주는 경로 꼴은 저장소 루트 기준 상대 경로다(Windows 는 `\`). 절대 경로 사례는 뿌리를 어디서 찾는지 보는 것이다.
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
+    static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source\\Editor\\SelfTest\\EditorWatchUtil.h" ) );
     static_assert( SourcePathUtil::isDevFolderSourcePath( "Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
     static_assert( SourcePathUtil::isTestSourcePath( "Test\\Unit\\Engine\\Audio\\TestMixer.cpp" ) );
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source/Engine/Audio/AudioEngine.cpp" ) == false );
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
+    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchUtil.h" ) );
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
     static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );

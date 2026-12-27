@@ -18,7 +18,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewState.h"

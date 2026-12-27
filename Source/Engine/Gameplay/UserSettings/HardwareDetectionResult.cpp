@@ -7,8 +7,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"

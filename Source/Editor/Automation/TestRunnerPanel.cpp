@@ -9,14 +9,14 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
-#include "Editor/Automation/EditorSelfTest.h"
+#include "Editor/Automation/EditorSelfTestRunner.h"
 #include "Editor/Automation/Model/EditorTestSelection.h"
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Job/EditorExternalToolJob.h"

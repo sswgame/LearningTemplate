@@ -25,7 +25,7 @@
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
-    #include "Engine/Rendering/Graphics/RHI/DX/DXGITearing.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
     #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
     #include "Engine/System/Config/EngineDefaultAssets.h"
 

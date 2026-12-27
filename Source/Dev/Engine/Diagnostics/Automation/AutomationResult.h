@@ -1,15 +1,15 @@
 /**
  * @file AutomationResult.h
  * @brief 시나리오 한 편이 끝난 결과(`AutomationResult`)와 판정 값(`AutomationRunResult` — 결과 · 실패 종류 · 까닭 한 줄)을 정의합니다.
- *        숫자 값은 없습니다 — 프로세스 종료 코드로의 번역은 `AutomationExitCode.h` 가 맡습니다.
+ *        숫자 값은 없습니다 — 프로세스 종료 코드로의 번역은 `AutomationExitCodeUtil.h` 가 맡습니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/formatString.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

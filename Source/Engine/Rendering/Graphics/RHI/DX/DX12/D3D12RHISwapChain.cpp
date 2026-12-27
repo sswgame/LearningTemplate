@@ -7,7 +7,7 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
-    #include "Engine/Rendering/Graphics/RHI/DX/DXGITearing.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGITearingUtil.h"
 
 namespace sw
 {

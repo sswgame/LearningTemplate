@@ -3,7 +3,7 @@
 #include "Editor/Panels/Diagnostics/DebugStats/DebugStatsPanel.h"
 
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Shell/GUI/EditorChrome.h"

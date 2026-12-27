@@ -7,7 +7,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

@@ -11,7 +11,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntCatalog.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

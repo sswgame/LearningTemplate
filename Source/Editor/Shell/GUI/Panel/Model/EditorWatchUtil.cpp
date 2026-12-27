@@ -1,10 +1,10 @@
 /**
- * @file EditorWatchState.cpp
- * @brief 에디터 감시 값이 함께 쓰는 시나리오용 전역 변수의 정의와 읽기 보조 함수입니다(선언은 `EditorWatchState.h`).
+ * @file EditorWatchUtil.cpp
+ * @brief 에디터 감시 값이 함께 쓰는 시나리오용 전역 변수의 정의와 읽기 보조 함수입니다(선언은 `EditorWatchUtil.h`).
  */
 #include "pch.h"
 
-#include "Editor/Shell/GUI/Panel/Model/EditorWatchState.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorWatchUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/pair.h"

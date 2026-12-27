@@ -4,7 +4,7 @@
 
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

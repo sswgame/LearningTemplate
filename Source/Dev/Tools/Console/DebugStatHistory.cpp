@@ -3,9 +3,9 @@
 #include "Dev/Tools/Console/DebugStatHistory.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"

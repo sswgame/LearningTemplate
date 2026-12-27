@@ -7,7 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"

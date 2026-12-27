@@ -6,7 +6,7 @@
 #include "Game/Framework/Kits/Feature/World/Overworld/TileMap.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

@@ -19,7 +19,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Log/LogRecord.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #if !defined( SW_LOG_TAG )
     /** @brief 호출하는 모듈의 태그입니다. 모듈 헤드에서 재정의합니다. */

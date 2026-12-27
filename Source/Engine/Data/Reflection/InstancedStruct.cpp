@@ -3,8 +3,8 @@
 #include "Engine/Data/Reflection/InstancedStruct.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"

@@ -33,7 +33,7 @@
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
-#include "Foundation/Reflection/TypeFqn.h"
+#include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {

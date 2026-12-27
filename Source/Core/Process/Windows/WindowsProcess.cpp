@@ -10,8 +10,8 @@
 #include "Core/Process/JobObjectLimit.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/formatString.h"
 
 #include <cstdlib>
 #include <shellapi.h>

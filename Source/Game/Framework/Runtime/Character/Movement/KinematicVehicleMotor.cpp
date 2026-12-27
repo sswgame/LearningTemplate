@@ -14,8 +14,8 @@
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
+#include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
 {

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/BitUtil.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 

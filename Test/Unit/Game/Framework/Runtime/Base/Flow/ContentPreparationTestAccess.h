@@ -1,5 +1,5 @@
 /**
- * @file ContentPreparationTestToken.h
+ * @file ContentPreparationTestAccess.h
  * @brief 테스트가 게임 인스턴스 없이 준비 단계 증표(`ContentPreparationKey`)를 받는 입구입니다. 테스트(`Test/`)만 include 한다.
  * @details 배포 구성은 테스트를 짓지 않는다. 배포 구성이 짓는 파일이 이 헤더를 include 하면 아래 `#error` 로 멈춘다(`SceneIterationTestAccess.h` 와 같은 꼴).
  */
@@ -7,7 +7,7 @@
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 
 #if defined( SW_SHIPPING )
-    #error "ContentPreparationTestToken.h is test-only - product code gets ContentPreparationKey from GameInstance::onPrepareContent"
+    #error "ContentPreparationTestAccess.h is test-only - product code gets ContentPreparationKey from GameInstance::onPrepareContent"
 #endif
 
 namespace sw

@@ -4,7 +4,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
+#include "Core/String/FormatString.h"
 
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFileActions.h"
