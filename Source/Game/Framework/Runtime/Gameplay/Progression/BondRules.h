@@ -153,8 +153,8 @@ namespace sw
         int32 _yearDays{ 112 }; ///< 한 해의 날 수(네 계절 × 28)
 
         const BondActivityDef* findActivity( const hashed_string& activityID ) const;
-        /** @brief @p gift 에 맞는 취향입니다. 아이템을 적은 줄이 태그 줄보다 앞서고, 태그 줄끼리는 데이터에 먼저 적은 것입니다. 없으면 nullptr 입니다. */
-        const BondTasteDef* findTaste( const ItemDef& gift ) const;
+        /** @brief 품질 @p giftQuality(건넨 묶음의 `InventorySlot::_quality`)인 @p gift 에 맞는 취향입니다. 아이템을 적은 줄이 태그 줄보다 앞서고, 태그 줄끼리는 데이터에 먼저 적은 것입니다. 없으면 nullptr 입니다. */
+        const BondTasteDef* findTaste( const ItemDef& gift, int32 giftQuality ) const;
         /** @brief 값 이하인 마지막 단계입니다. 그런 단계가 없으면 0(가장 낮은 단계)이고, 단계가 아예 없으면 없음입니다. */
         optional<int32> computeTierIndex( int32 value ) const;
         /** @brief @p day 에 그 활동을 할 수 있는지 봅니다. 상태를 바꾸지 않습니다. */
@@ -162,7 +162,8 @@ namespace sw
         /**
          * @brief 활동 한 번을 기록하고 줄 점수를 @p outPoints 에 씁니다. 값은 바꾸지 않습니다(부른 쪽이 더한다).
          * @param pGift 선물이면 그 아이템(취향이 있으면 취향 점수), 아니면 nullptr
+         * @param giftQuality 건넨 묶음의 품질(`InventorySlot::_quality`). 태그 취향의 품질 하한이 봅니다
          */
-        BondResult consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32& outPoints ) const;
+        BondResult consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality, int32& outPoints ) const;
     };
 } // namespace sw

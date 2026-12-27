@@ -215,9 +215,8 @@ namespace sw
         int32 _value{ 0 }; ///< 팔 때 값
         PROPERTY()
         int32 _rarity{ 0 };
-        // shortcut: 품질은 아이템 정의에 하나다(큰 달걀은 다른 아이템), 같은 아이템이 수확마다 다른 품질을 가지면 `InventorySlot` 으로 올린다
         PROPERTY( Min = 0 )
-        int32 _quality{ 0 }; ///< 태그 재료(`RecipeTagInputDef`)와 태그 취향(`BondTasteDef`)의 품질 조건이 본다
+        int32 _quality{ 0 }; ///< 이 아이템의 품질 하한(큰 달걀은 1). 묶음마다의 품질은 `InventorySlot::_quality` 이고 조건은 `computeQuality` 로 읽는다
         PROPERTY( Name = "uniqueEquip" )
         hashed_string _uniqueEquipGroup{}; ///< 같은 값의 장비는 하나만 낀다(데스티니 2 의 경이 무기 · 방어구). 비면 제한이 없다
         PROPERTY( Name = "contentRule" )
@@ -259,8 +258,10 @@ namespace sw
         }
         /** @brief 태그 중 하나가 @p parentTag 이거나 그 하위 태그이면 true 입니다(`Armor.Heavy` 는 `Armor` 의 하위). */
         bool hasTagUnder( TagID parentTag ) const;
-        /** @brief `hasTagUnder` 이면서 품질이 @p minQuality 이상이면 true 입니다(태그로 고르는 재료 · 선물). */
-        bool matchesTag( TagID parentTag, int32 minQuality ) const { return _quality >= minQuality && hasTagUnder( parentTag ); }
+        /** @brief 품질 @p stackQuality(`InventorySlot::_quality`)인 이 아이템 묶음의 품질입니다. 정의의 하한과 묶음의 품질 중 높은 쪽이고, 품질 조건은 모두 이 값을 봅니다. */
+        int32 computeQuality( int32 stackQuality ) const { return _quality > stackQuality ? _quality : stackQuality; }
+        /** @brief `hasTagUnder` 이면서 품질 @p stackQuality 인 묶음의 품질(`computeQuality`)이 @p minQuality 이상이면 true 입니다(태그로 고르는 재료 · 선물). */
+        bool matchesTag( TagID parentTag, int32 minQuality, int32 stackQuality ) const { return computeQuality( stackQuality ) >= minQuality && hasTagUnder( parentTag ); }
         bool hasEquipConditions() const { return _listEquipCondition.empty() == false; }
         bool isEquipment() const { return _equipSlot.empty() == false; }
         /** @brief 한 개마다 상태(내구도 · 부옵션 · 칸 · 강화 · 진화 · 이전 횟수)가 생기면 true 입니다. 온라인 서버는 이런 아이템을 개수가 아니라 장비 개체로 발행합니다. */
