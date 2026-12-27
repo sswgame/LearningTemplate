@@ -4,7 +4,7 @@
 
 ## 000. 차례
 
-- 검증 · push → 시험 틀 개편(5 절, 전체 검증 20 분 — 작업은 `w-testspeed` 에서 도는 중) · 1 ms 성능 측정(0 절) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
+- 검증 · push → 시험 틀 개편(5 절, 전체 검증 20 분 — 작업은 `w-testspeed` 에서 도는 중) · 1 ms 성능(0 절 — 이미 잰 값(`reports/perf-candidates.md` · load 결과)으로 지금 고치고, push 뒤 다시 잰다) → GameFramework 층 재정리(3 차, 차마다 빌드 · 검증 · push) → 폴더별 code-simplifier(2 절) → 검증 · push → 미니게임(3 절). code-simplifier 동안에는 기능 갈래를 띄우지 않는다.
 - GameFramework 층 재정리: 모든 게임 공통은 올리고, 장르 공통 기능은 다시 만들고, 게임 고유만 하위에 남긴다. `Runtime` 의 Arcana · Taming · Population · Dispatch 는 남긴다. 조사는 세션 보고 `reports/gameframework-*.md` · `kit-rules-*.md`.
 
 ## 00. 진행 중인 물결
