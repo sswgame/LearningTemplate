@@ -93,7 +93,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    경로는 `ProcessRoots` · `UserDataPath` · 설정에서 얻는다.
 #    형식으로 못 막는 까닭: 걸리는 것은 문자열의 내용이다.
 #
-# 예외는 `Scripts/lint/tables/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
+# 예외는 `Scripts/lint/tables/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`lint_rule.ExceptionTable`)이 낸다.
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------
 SECTIONS = ("_enumNameSwitch", "_firstComponent", "_oneLineValidator", "_savedText", "_makeDelta", "_assetEntrance", "_engineChildCommand", "_nameHashKey",
@@ -1204,7 +1204,7 @@ class MutableStaticsPart(RulePart):
 # 뒤에 오는 표준 헤더(`<thread>` 의 gthr)까지 멈춘다. 그래서 이 모양만 목록과 맞춘다.
 #
 # - 모양: `std::thread`(형식으로 쓰는 곳 — `std::thread::id` 는 아니다) · `std::jthread` · `std::async` · `CreateThread` · `_beginthreadex` · `pthread_create`. 주석 · 문자열은 보지 않는다.
-# - 목록의 키는 확장자 없는 경로(`.h` · `.cpp` 둘 다 맞는다)다. 까닭 빈 줄 · 더는 그 모양을 쓰지 않는 줄은 표 형식(`rule_tables.ExceptionTable`)이 낸다.
+# - 목록의 키는 확장자 없는 경로(`.h` · `.cpp` 둘 다 맞는다)다. 까닭 빈 줄 · 더는 그 모양을 쓰지 않는 줄은 표 형식(`lint_rule.ExceptionTable`)이 낸다.
 # - 테스트(`is_test_path`)는 경합을 일부러 만들므로 보지 않는다.
 #
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -1748,7 +1748,7 @@ class LoaderHandReadsPart(RulePart):
 
 # ------------------------------------------------------------------------------
 # 「모양 패턴 + 까닭 있는 예외 표」 판정 — 갈래(이 파일이 import 하는 모듈)마다 C++ 글에서 막을 모양을 찾고, 예외는 표 하나(`Scripts/lint/tables/CodePatterns.json`)의
-# 갈래 칸에 줄마다 까닭과 함께 둔다. 까닭 빈 줄 · 낡은 예외는 표 형식(`rule_tables`)이 낸다. 갈래:
+# 갈래 칸에 줄마다 까닭과 함께 둔다. 까닭 빈 줄 · 낡은 예외는 표 형식(`lint_rule.ExceptionTable`)이 낸다. 갈래:
 # - `handWritten`: 공통 기반을 두고 손으로 적은 모양(열거 이름 표 · id 를 버리는 입구 · 손으로 짝지은 writeState · readState( Archive& ) · 프레임 함수 안의 리터럴 hashed_string …)
 # - `imguiCalls`: 에디터 코드가 ImGui 입력 · 위젯 · Push/Begin 함수를 감싼 파일 밖에서 직접 부르는 모양
 # - `resultTypes`: std::optional · string& outError 모양(어디서나 0 — 예외는 까닭과 함께)
