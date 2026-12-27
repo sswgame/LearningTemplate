@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  미니게임의 uiTheme 이 자막 글꼴을 정하고, 나오면 풀린다 — 마을(maps/hub)의 pixelgallery 입구로 들어가면 neodgm 테마의 NeoDunggeunmo, minigame.leave 로 나오면 Pretendard 다.
+  hub_portals 에 있던 단계다. 글꼴 감시 값은 렌더 값이라 이 시나리오만 네 백엔드에서 돌고, 입구 전부를 도는 hub_portals 는 백엔드 하나에서 돈다.
+  실행: App -scenario=dev/game/automation/hub/minigame_theme.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.hub.minigame_theme" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Store watch="Minigame.RestoreCount" as="before_pixelgallery"/>
+	<DevCommand line="teleport Player 25 0.05 81"/>
+	<WaitUntil watch="Minigame.Active" is="pixelgallery" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:c48ddae2d46e4a3291f4e037c0f00d40"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="audio.post SubtitleGuideLine"/>
+	<WaitUntil watch="UI.SubtitleFont" is="NeoDunggeunmo" timeoutFrames="60"/>
+	<DevCommand line="minigame.leave"/>
+	<WaitUntil watch="Minigame.RestoreCount" increaseFrom="before_pixelgallery" increaseBy="1" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<DevCommand line="audio.post SubtitleGuideLine"/>
+	<WaitUntil watch="UI.SubtitleFont" is="Pretendard" timeoutFrames="60"/>
+	<Pass/>
+</Scenario>

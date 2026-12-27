@@ -172,6 +172,33 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
 }
 
 /**
+ * @brief [AutomationPerBackendTest] 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 시나리오는 하나에게 가고, 같은 값을 단언하는(`<Expect>`) 시나리오는 모두에게 간다
+ * @details 변이: 정착 대기를 렌더 감시 값 읽기로 세면 첫 시나리오도 두 백엔드에 다 간다(에셋 대기 한 줄로 게임 규칙 시나리오 131 개가 네 번 돌았다).
+ */
+SW_TEST_CASE( AutomationPerBackendTest, StableWaitDoesNotPutAScenarioOnEveryBackend )
+{
+    const auto parseScenario = []( sw::string_view text )
+    {
+        sw::shared_ptr<sw::AutomationScenario> pScenario = sw::make_shared<sw::AutomationScenario>();
+        SW_EXPECT_TRUE( pScenario->parse( text, "test.scenario.xml" ).has_value() ); // 람다라 REQUIRE 의 빈 return 을 쓸 수 없다
+        return sw::shared_ptr<const sw::AutomationScenario>{ std::move( pScenario ) };
+    };
+    sw::AutomationScenarioTable table;
+    table.emplace( sw::string( "wait.scenario.xml" ), parseScenario( "<Scenario name=\"test.wait\"><WaitUntil watch=\"Assets.Pending\" equals=\"0\" timeoutWall=\"60\"/><Pass/></Scenario>" ) );
+    table.emplace( sw::string( "expect.scenario.xml" ), parseScenario( "<Scenario name=\"test.expect\"><Expect watch=\"Assets.Pending\" equals=\"0\"/><Pass/></Scenario>" ) );
+
+    sw::AutomationPerBackendParams params;
+    params._listBackend                       = { "dx11", "dx12" };
+    params._scenarioPath                      = "wait.scenario.xml,expect.scenario.xml";
+    params._split                             = sw::AutomationBackendSplit::Independent;
+    params._splitOffset                       = 0;
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, table );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
+    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[0] );
+    SW_EXPECT_EQUAL( sw::string( "expect.scenario.xml" ), listAssigned[1] );
+}
+
+/**
  * @brief [AutomationPerBackendTest] 그림 · 기록을 판정하는 단계는 등록이 백엔드 판정이라고 말하고, 이 프로세스에 등록이 없는 에디터 단계는 데이터의 `everyBackend` 로 모두에게 간다
  */
 SW_TEST_CASE( AutomationPerBackendTest, BackendEvaluationComesFromTheStepNotAKindTable )

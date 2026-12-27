@@ -175,6 +175,11 @@ namespace sw
                 // 렌더 스레드 · GPU 가 낸다고 등록한 감시 값(`AutomationReadSource::Render`)은 묶음 표에 없어도 백엔드마다 돈다 — 새 렌더 감시 값이 표를 고치지 않아도 빠지지 않는다.
                 // 표는 시뮬레이션으로 등록됐어도 값이 백엔드를 따르는 묶음(RHI · Display …)과 이 프로세스가 올리지 않은 모듈의 감시 값을 위한 것이다.
                 const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::find( watch );
+                // 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 단계는 판정이 아니라 준비다 — 그 대기 한 줄로 게임 규칙 시나리오 131 개가 네 백엔드에서 돌았다(2026-12-28, 체인 시간의 10 %).
+                // 백엔드마다의 에셋 정착은 사진을 찍는 시나리오의 렌더 정착이 모든 백엔드에서 지난다. 같은 값을 단언하는 `<Expect>` 는 판정이라 아래 줄이 모두에게 준다.
+                const bool bStableWait = pStep != nullptr && pStep->isWaitOnly() && pRegistration != nullptr && pRegistration->_bRenderStableOrder;
+                if ( bStableWait )
+                    return false;
                 if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render )
                     return true;
                 return VectorUtil::contains( kArrBackendWatchGroup, watch.substr( 0, watch.find( '.' ) ) );
