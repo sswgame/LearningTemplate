@@ -195,6 +195,7 @@
 	<Release slot="Key.U"/>
 	<AdvanceSimulation frames="8"/>
 	<WaitUntil watch="ActionPlatformer.RoguePhase" is="Won" timeoutFrames="30"/>
+	<Expect watch="Match.Result" is="Win"/> <!-- 마지막 방을 넘은 판은 Win 으로 끝난다 -->
 	<ExpectLog id="ActionPlatformer.RogueRunStarted" count="2"/>
 	<ExpectLog id="ActionPlatformer.RogueRoomCleared" count="6"/>
 	<ExpectLog id="ActionPlatformer.RogueBoon" count="4"/>

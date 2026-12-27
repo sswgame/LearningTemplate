@@ -16,6 +16,9 @@
 	<Expect watch="Clock.Day" equals="0"/>
 	<Expect watch="Schedule.Activity" target="pierre" is="Sleep"/>
 	<Expect watch="Schedule.Activity" target="harvey" is="Sleep"/>
+	<!-- 몸과 일정 NPC 는 이름이 아니라 NPCScheduleComponent 의 id 칸으로 이어진다(디버그 HUD npc 절이 읽는다) — 디렉터가 스폰하며 채웠는지 -->
+	<Expect watch="Object.Property" target="Villager.pierre" key="NPCScheduleComponent._npcID" is="pierre"/>
+	<Expect watch="Object.Property" target="Villager.harvey" key="NPCScheduleComponent._npcID" is="harvey"/>
 	<Expect watch="Object.X" target="Villager.pierre" near="22" tolerance="0.05"/>
 	<Expect watch="Object.Z" target="Villager.pierre" near="2" tolerance="0.05"/>
 	<!-- 7 시 30 분 — pierre 는 밭 어귀(농부에게서 2.5 m)에 있다. 플레이어 입력 Farm.Talk 가 끼어들기를 건다(20 게임 분 뒤 풀린다). -->

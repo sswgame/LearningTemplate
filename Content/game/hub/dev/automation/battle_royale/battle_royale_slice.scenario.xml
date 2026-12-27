@@ -39,6 +39,7 @@
 	<!-- 자동 플레이로 끝까지 — 구역은 44 초 안에 점이 되어 남은 사람도 구역 피해로 끝난다 -->
 	<Variable name="gv_hubAutoPlay" value="1"/>
 	<WaitUntil watch="BattleRoyale.Phase" is="Ended" timeoutFrames="5400"/>
+	<Expect watch="Match.Result" isOneOf="Win,Lose"/> <!-- 끝난 판은 결과를 낸다(어느 쪽인지는 씨앗 몫 — 정해진 승 · 패는 battle_royale_armor · battle_royale_revive) -->
 	<ExpectLog id="BattleRoyale.Downed" atLeast="1"/>
 	<!-- 컴퓨터는 바닥의 더 나은 총을 가지러 간다 -->
 	<ExpectLog id="BattleRoyale.WeaponTaken" atLeast="1"/>

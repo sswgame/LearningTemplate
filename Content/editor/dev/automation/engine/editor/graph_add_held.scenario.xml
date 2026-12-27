@@ -8,8 +8,11 @@
 	<DevCommand line="layout.reset"/>
 	<ResizeWindow width="1600" height="900"/>
 	<EditorWaitStable/>
+	<Store watch="Editor.SceneViewCameraX" as="heldStart"/>
 	<EditorClick mark="sceneView.canvas" button="1" state="Down"/>
 	<EditorKey key="D" state="Down"/>
 	<AdvanceSimulation frames="5"/> <!-- 누른 입력이 몇 프레임 들어간 채로 끝난다 — 눌린 시간이 테스트 내용이다 -->
+	<!-- 눌림이 에디터에 닿지 않았으면 다음 단계가 볼 것이 없다 — 비행 카메라가 움직였는지로 확인한다 -->
+	<Expect watch="Editor.SceneViewCameraX" differsFrom="heldStart"/>
 	<Pass/>
 </Scenario>
