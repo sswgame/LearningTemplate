@@ -18,8 +18,14 @@ namespace sw
 
     bool Wallet::add( const hashed_string& currency, int64 amount )
     {
-        if ( amount <= 0 || currency.empty() )
+        if ( amount <= 0 )
+            return false; // 줄 것이 없다 — 0 인 보상을 그대로 넘기는 부르는 쪽이 많아 알리지 않는다
+        if ( currency.empty() )
+        {
+            // 줄 돈은 있는데 통화가 비었다. 부르는 쪽 대부분이 반환값을 보지 않아, 여기서 알리지 않으면 그 지급이 말없이 사라진다.
+            SW_LOG_ERROR_ID( "Wallet.NoCurrency", "지갑에 %# 을 더하려 했지만 통화 이름이 비어 그 지급을 버린다 - 보상 · 가격 데이터의 통화 칸을 본다", amount );
             return false;
+        }
         WalletBalance& balance = getOrCreateBalance( currency );
         if ( balance._amount > MathUtil::kMaxInt64 - amount ) // int64 넘침은 정의되지 않은 동작이다 — 잔액을 바꾸지 않고 알린다
         {

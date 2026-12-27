@@ -70,7 +70,7 @@ namespace sw
         bool recenter( float32 centerX, float32 centerZ );
         /** @brief 창 밖 자국을 보관할 바이트 예산입니다(0 = 버린다). 넘치면 가장 오래전에 벗어난 타일부터 버립니다. `reset` 은 보관분을 비우고 예산은 둡니다. */
         void setStoreByteBudget( uint32 byteCount ) { _storeByteBudget = byteCount; }
-        /** @brief 칸의 내용은 그대로 두고 칸의 월드 자리만 옮깁니다(월드 원점 이동). 칸 단위로 옮겨 자국이 반 칸까지 어긋난다. */
+        /** @brief 칸의 내용은 그대로 두고 칸의 월드 자리만 옮깁니다(월드 원점 이동). 칸 단위로 옮겨 자국이 반 칸까지 어긋난다. 칸으로 옮기지 못한 나머지는 다음 이동에 얹어 어긋남이 쌓이지 않는다. */
         void applyWorldOffset( float32 deltaX, float32 deltaZ );
 
         /**
@@ -267,6 +267,8 @@ namespace sw
         float32       _texelSize;
         int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
         int32         _originCellZ;
+        float32       _offsetRemainderX; ///< 원점 이동에서 칸으로 옮기지 못한 나머지(칸 단위, ±0.5)
+        float32       _offsetRemainderZ;
         PROPERTY( Transient )
         vector<uint8>      _listActiveTile; ///< 타일마다 자국(높이 · 젖음)이 남은 칸이 있을 수 있는지(행은 z). 자국을 두는 곳이 켜고 메우기가 다 메워진 타일을 끈다 — 꺼진 타일에는 자국이 없다
         vector<uint8>      _listDirtyTile;  ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)

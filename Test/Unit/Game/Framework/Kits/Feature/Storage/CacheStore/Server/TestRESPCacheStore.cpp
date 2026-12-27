@@ -296,6 +296,35 @@ SW_TEST_CASE_F( RESPStoreTest, IncrementWithAndWithoutExpiry )
     SW_EXPECT_TRUE( run( CacheRequest::makeIncrement( "k", 3, sw::Duration::fromMilliseconds( 700 ) ) )._result == ServiceStoreResult::Invalid );
 }
 
+// 0 아래로 내리지 않는 감소: 지켜본 셈에 남은 만큼만 INCRBY 로 빼고, 없는 키 · 0 인 셈은 쓰지 않으며, 그 사이 바뀌면 EXEC 널로 충돌이다.
+SW_TEST_CASE_F( RESPStoreTest, DecrementClampedTakesOnlyWhatIsLeft )
+{
+    start();
+    _server.pushAll( { "+OK\r\n", "$1\r\n2\r\n", "+OK\r\n", "+QUEUED\r\n", "*1\r\n:0\r\n" } );
+    CacheReply reply = run( CacheRequest::makeDecrementClamped( "k", 5 ) );
+    SW_EXPECT_TRUE( reply._result == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( reply._integer, int64{ 0 } );
+    SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | INCRBY g:k -2 | EXEC" ) ); // 5 가 아니라 남은 2 만 뺀다
+
+    _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeDecrementClamped( "k", 5 ) )._result == ServiceStoreResult::NotFound ); // 없는 키는 만들지 않는다
+    SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
+
+    _server.pushAll( { "+OK\r\n", "$1\r\n0\r\n", "+OK\r\n" } );
+    reply = run( CacheRequest::makeDecrementClamped( "k", 1 ) );
+    SW_EXPECT_TRUE( reply._result == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( reply._integer, int64{ 0 } );
+    SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | UNWATCH" ) );
+
+    _server.pushAll( { "+OK\r\n", "$1\r\n4\r\n", "+OK\r\n", "+QUEUED\r\n", "*-1\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeDecrementClamped( "k", 1 ) )._result == ServiceStoreResult::Conflict );
+    SW_EXPECT_EQUAL( takeCommands(), string( "WATCH g:k | GET g:k | MULTI | INCRBY g:k -1 | EXEC" ) );
+
+    _server.pushAll( { "+OK\r\n", "$1\r\nv\r\n", "+OK\r\n", "$1\r\nv\r\n" } );
+    SW_EXPECT_TRUE( run( CacheRequest::makeDecrementClamped( "k", 1 ) )._result == ServiceStoreResult::Invalid ); // 정수가 아닌 값
+    SW_EXPECT_TRUE( run( CacheRequest::makeGet( "later" ) )._result == ServiceStoreResult::Ok );                   // 뒤 요청은 막히지 않는다
+}
+
 // 점수: 설정 · 더하기(실수 글로 온 점수) · 순위 · 범위 · 지우기.
 SW_TEST_CASE_F( RESPStoreTest, ScoreOperations )
 {

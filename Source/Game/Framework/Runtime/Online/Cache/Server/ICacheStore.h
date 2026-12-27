@@ -105,7 +105,8 @@ namespace sw
     X( CompareAndSet,   TTL,         Value   ) /* 지금 값이 _expected 일 때만 _value 로(임대 연장), 만료는 _ttl 로 */                                   \
     X( CompareAndErase, KeyOnly,     Value   ) /* 지금 값이 _expected 일 때만 지운다(임대 해제. 다른 쪽의 임대를 지우지 않는다) */                      \
     X( Increment,       TTL,         Value   ) /* _delta 를 더하고 새 값(_integer). 새로 생긴 키면 _ttl 을 설정한다(고정 창 카운터) */                  \
-    X( Expire,          KeyOnly,     Value   ) /* 만료를 _ttl 로 다시(0 이하면 바로 지운다) */                                                          \
+    X( DecrementClamped, Count,      Value   ) /* 있는 셈에서 _delta(양수)를 빼되 0 아래로 내리지 않고 새 값(_integer). 없는 키는 만들지 않는다(NotFound) */ \
+    X( Expire,         KeyOnly,     Value   ) /* 만료를 _ttl 로 다시(0 이하면 바로 지운다) */                                                          \
     X( ScoreSet,        MemberScore, Score   ) /* 정렬 집합 _key 의 _member 점수를 _score 로 */                                                         \
     X( ScoreAdd,        MemberScore, Score   ) /* _member 점수에 _score 를 더하고 새 점수(_integer · _score) */                                         \
     X( ScoreRemove,     Member,      Score   )                                                                                                          \
@@ -143,6 +144,12 @@ namespace sw
         static CacheRequest makeCompareAndSet( string_view key, CacheValue expected, CacheValue value, Duration ttl );
         static CacheRequest makeCompareAndErase( string_view key, CacheValue expected );
         static CacheRequest makeIncrement( string_view key, int64 delta, Duration ttlWhenCreated );
+        /**
+         * @brief 있는 셈에서 @p count(양수)를 빼되 0 아래로 내리지 않습니다. 없는 키는 만들지 않고(NotFound) 만료도 그대로입니다.
+         * @details `makeIncrement` 에 음수를 주면 없는 키가 음수로 생겨 뒤에 더한 몫을 삼킨다(좌석 예약 셈, 감사 6D-3). RESP 앞은 WATCH 로 견줘 쓰므로
+         *          그 사이 다른 곳이 셈을 바꾸면 Conflict 다 — 부른 쪽이 다시 맡긴다.
+         */
+        static CacheRequest makeDecrementClamped( string_view key, int64 count );
         static CacheRequest makeExpire( string_view key, Duration ttl );
         static CacheRequest makeScoreSet( string_view key, string_view member, int64 score );
         static CacheRequest makeScoreAdd( string_view key, string_view member, int64 delta );

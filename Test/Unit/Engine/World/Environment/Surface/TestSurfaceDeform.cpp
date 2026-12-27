@@ -840,4 +840,22 @@ SW_TEST_CASE( SurfaceDeformGridTest, OriginShiftKeepsTracksInPlace )
     SW_EXPECT_NEAR( 0.0f, grid.getHeightAt( 1.0f, 1.0f ), 1e-6f );
 }
 
+/**
+ * @brief [SurfaceDeformGridTest] 칸의 배수가 아닌 원점 이동이 거듭돼도 자국이 따라간다 — 칸으로 옮기지 못한 나머지를 다음 이동에 얹는다
+ * @details 칸은 0.125 m 이고 0.05 m(0.4 칸)씩 열 번 옮기면 0.5 m(4 칸)다. 변이: 나머지를 버리면 이동마다 0 칸으로 반올림돼 자국이 제자리에 남는다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, RepeatedSubTexelOriginShiftsDoNotDrift )
+{
+    SurfaceDeformGrid grid;
+    grid.reset( 64, 8.0f, 0.0f, 0.0f );
+    grid.applyStamp( SurfaceDeformTestUtil::makePrint(), 1.0f, 1.0f, 0.0f, 0.0f, 0.0f );
+    const float32 depth = grid.getHeightAt( 1.0f, 1.0f );
+    SW_REQUIRE_TRUE( depth < 0.0f );
+    for ( int32 step = 0; step < 10; ++step )
+    {
+        grid.applyWorldOffset( 0.05f, 0.0f );
+    }
+    SW_EXPECT_NEAR( depth, grid.getHeightAt( 1.5f, 1.0f ), 1e-6f );
+}
+
 SW_TEST_FILE_END()

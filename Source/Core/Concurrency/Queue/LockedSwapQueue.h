@@ -57,22 +57,6 @@ namespace sw
         }
 
     protected:
-        /** @brief 쌓인 것 가운데 @p isSame( 쌓인 것 ) 이 참인 첫 항목을 @p item 으로 바꿨으면 true 입니다. 잠금을 쥔 채 부릅니다. */
-        template <typename TMatch>
-        bool assignMatching( const T& item, TMatch& isSame ) SW_REQUIRES_LOCK( _lock )
-        {
-            for ( T& pending : _listPending )
-            {
-                if ( isSame( pending ) )
-                {
-                    pending = item;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-    protected:
         vector<T> _listPending SW_GUARDED_BY( _lock );
         mutable TLock          _lock;
     };
@@ -98,14 +82,6 @@ namespace sw
         {
             ScopedLock<TLock> lock{ Base::_lock };
             Base::_listPending.push_back( std::move( item ) );
-        }
-        /** @brief 쌓인 것 가운데 @p isSame( 쌓인 것 ) 이 참인 첫 항목을 @p item 으로 바꾸고, 없으면 뒤에 쌓습니다(같은 대상의 갱신은 마지막 것만 남긴다). */
-        template <typename TMatch>
-        void pushOrAssign( const T& item, TMatch&& isSame )
-        {
-            ScopedLock<TLock> lock{ Base::_lock };
-            if ( Base::assignMatching( item, isSame ) == false )
-                Base::_listPending.push_back( item );
         }
         /** @brief 여럿을 한 번의 잠금으로 쌓습니다(복사). */
         void pushRange( const vector<T>& listItem )
@@ -149,18 +125,6 @@ namespace sw
         {
             T copy( item );
             return push( std::move( copy ) );
-        }
-        /** @brief 같은 대상(@p isSame)이 쌓여 있으면 바꾸고 true 입니다(용량을 쓰지 않는다). 없으면 `push` 와 같습니다. */
-        template <typename TMatch>
-        [[nodiscard]] bool pushOrAssign( const T& item, TMatch&& isSame )
-        {
-            ScopedLock<TLock> lock{ Base::_lock };
-            if ( Base::assignMatching( item, isSame ) )
-                return true;
-            if ( Base::_listPending.size() >= _capacity )
-                return false;
-            Base::_listPending.push_back( item );
-            return true;
         }
 
     private:

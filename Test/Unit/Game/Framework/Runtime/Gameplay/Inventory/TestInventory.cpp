@@ -917,6 +917,19 @@ SW_TEST_CASE( WalletTest, RefusesAnAmountThatOverflowsTheBalance )
 }
 
 /**
+ * @brief [WalletTest] 통화 이름이 빈 지급은 오류로 알리고 버린다. 줄 것이 없는(0 이하) 더하기는 알리지 않는다
+ * @details 변이: 알리지 않으면 반환값을 보지 않는 부르는 쪽(대부분)의 지급이 말없이 사라진다.
+ */
+SW_TEST_CASE( WalletTest, AddWithoutACurrencyIsReported )
+{
+    sw::Wallet wallet;
+    SW_EXPECT_FALSE( wallet.add( sw::hashed_string{}, 0 ) );
+    SW_EXPECT_FALSE( wallet.add( sw::hashed_string{ "Gold" }, 0 ) );
+    SW_EXPECT_LOG( "Wallet.NoCurrency" );
+    SW_EXPECT_FALSE( wallet.add( sw::hashed_string{}, 5 ) );
+}
+
+/**
  * @brief [ShopTest] 판 돈을 더하면 지갑이 넘치는 팔기는 물건을 꺼내기 전에 `WalletFull` 로 거절한다
  * @details 결함: 지갑이 넘침을 거절해도 가게는 이미 물건을 꺼낸 뒤라 물건만 사라지고 `Ok` 였다. 변이: 팔기의 지갑 검사를 지우면 칼이 사라진다.
  */

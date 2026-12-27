@@ -133,8 +133,8 @@ SW_TEST_CASE( FontSubsystemTest, ChainFallsBackForMissingCodepoints )
 }
 
 /**
- * @brief [FontSubsystemTest] 전역 대체 가족이 사슬 칸보다 많아도 마지막 칸은 기본 가족이다 — 대체의 뒤쪽만 버린다
- * @details 변이: 기본 가족 몫의 칸을 남기지 않으면 고른 가족 + 대체 9 개가 8 칸을 다 채워 기본 가족이 빠진다.
+ * @brief [FontSubsystemTest] 전역 대체 가족이 사슬 칸보다 많아도 마지막 칸은 기본 가족이다 — 대체의 뒤쪽만 버리고, 버렸다고 한 번 알린다
+ * @details 변이: 기본 가족 몫의 칸을 남기지 않으면 고른 가족 + 대체가 칸을 다 채워 기본 가족이 빠진다. 버린 것을 알리지 않으면 그 글자가 상자로 그려질 때까지 드러나지 않는다.
  */
 SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow )
 {
@@ -150,6 +150,7 @@ SW_TEST_CASE( FontSubsystemTest, DefaultFamilyKeepsLastSlotWhenFallbacksOverflow
         sw::test::FakeFontSubsystemFixture::addFamily( catalog, name, path );
         catalog._listGlobalFallbackFamily.push_back( name );
     }
+    SW_EXPECT_LOG( "Text.FontFallbackOverflow" );
     SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
 
     sw::FontDesc latin{};
@@ -319,6 +320,35 @@ SW_TEST_CASE( FontSubsystemTest, CultureListPlacesTheDefaultFamily )
     const sw::FontFallbackChain iconChain = fixture._fontService->getFallbackChain( icons );
     SW_EXPECT_NOT_EQUAL( defaultFace, iconChain._arrFace[0] );
     SW_EXPECT_EQUAL( iconChain._arrFace[0], fixture._fontService->findFaceForCodepoint( iconChain, 0xE000u, glyphIndex ) );
+}
+
+/**
+ * @brief [FontSubsystemTest] 스타일이 언어를 적지 않은 글은 지금 문화권으로 셰이핑하고, 적은 글은 그 언어로 한다
+ * @details 변이: 배치기가 스타일의 빈 언어를 그대로 넘기면 UI 글이 `und` 로 셰이핑돼 일본어 화면의 한자가 언어별 글리프(`locl`)를 고르지 못한다.
+ */
+SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
+{
+    constexpr const utf8*     kShapingLanguageField = "_shapingLanguage"; ///< `TextLayoutEngine` 의 `PROPERTY( Transient )` 칸
+    sw::LocalizationSubsystem localization;
+    SW_REQUIRE_TRUE( localization.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ja" ) );
+
+    sw::test::FakeFontSubsystemFixture fixture( &localization );
+    FontSubsystemTestUtil::configureLatinHangul( *fixture._pRasterizer );
+    const sw::FontCatalogDef catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
+    SW_EXPECT_LOG( "Text.FontFamilyMissing" ); // 테스트 카탈로그에 없는 문화권 대체 가족이 한 번씩 경고한다
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), fixture._fontService->getCurrentLanguage() );
+
+    sw::TextLayoutEngine layout( *fixture._fontService );
+    sw::TextLayoutStyle  style{};
+    sw::TextLayoutResult result{};
+    layout.layout( "A", style, 0.0f, result );
+    SW_EXPECT_EQUAL( sw::string( "ja" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
+
+    style._language = "ko"; // 화면 언어와 다른 언어의 글
+    layout.layout( "A", style, 0.0f, result );
+    SW_EXPECT_EQUAL( sw::string( "ko" ), sw::test::ReflectedFieldRead::read<sw::string>( layout, kShapingLanguageField ) );
 }
 
 /** @brief [FontSubsystemTest] 문화권 대체 가족이 사슬에 들어가고, 문화권을 바꾸고 사슬을 비우면 새 문화권의 가족으로 다시 만든다 */

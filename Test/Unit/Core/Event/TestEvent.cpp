@@ -20,12 +20,9 @@ namespace sw
         {
             ScopedLock<SpinLock> lock{ dispatcher._queueSpinLock };
             size_t               count = 0;
-            for ( const auto& [channel, list] : dispatcher._mapChannelQueue )
+            for ( const EventBase* pCurrent = dispatcher._queue._pHead; pCurrent != nullptr; pCurrent = pCurrent->_pNext )
             {
-                for ( const EventBase* pCurrent = list._pHead; pCurrent != nullptr; pCurrent = pCurrent->_pNext )
-                {
-                    ++count;
-                }
+                ++count;
             }
             return count;
         }
@@ -316,6 +313,35 @@ SW_TEST_CASE( EventTest, QueuedEventsDispatchInPushOrder )
     }
     SW_EXPECT_EQUAL( size_t{ 0 }, sw::EventDispatcherSubsystemTestAccess::getPendingEventCount( dispatcher ) );
     subscription.reset();
+}
+
+/**
+ * @brief 큐의 차례는 채널을 가리지 않는다 — 다른 채널에 먼저 넣은 이벤트가 먼저 나간다
+ * @details 변이: 채널마다 줄을 따로 두면 처음 쓴 채널의 이벤트가 모두 앞에 나가 1 · 3 · 2 · 4 가 된다.
+ */
+SW_TEST_CASE( EventTest, QueuedEventsKeepPushOrderAcrossChannels )
+{
+    sw::EventDispatcherSubsystem dispatcher;
+    sw::vector<int32>            listWidth;
+    const sw::hashed_string      firstChannel( "First_Channel" );
+    const sw::hashed_string      secondChannel( "Second_Channel" );
+    sw::Subscription firstSubscription  = dispatcher.subscribe<ResizeProbeEvent>( firstChannel, [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
+    sw::Subscription secondSubscription = dispatcher.subscribe<ResizeProbeEvent>( secondChannel, [&listWidth]( const ResizeProbeEvent& event ) { listWidth.push_back( event._width ); } );
+
+    for ( int32 width = 1; width <= 4; ++width )
+    {
+        ResizeProbeEvent event;
+        event._width = width;
+        dispatcher.push( width % 2 == 1 ? firstChannel : secondChannel, event );
+    }
+    dispatcher.processEvents();
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listWidth.size() );
+    for ( int32 index = 0; index < 4; ++index )
+    {
+        SW_EXPECT_EQUAL( index + 1, listWidth[static_cast<size_t>( index )] );
+    }
+    firstSubscription.reset();
+    secondSubscription.reset();
 }
 
 /**

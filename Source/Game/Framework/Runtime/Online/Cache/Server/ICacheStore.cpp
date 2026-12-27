@@ -28,6 +28,7 @@ namespace sw
             // 연산 목록(`SW_CACHE_OPERATION_LIST`)의 둘째 칸마다 하나다 — 그 연산이 싣는 칸의 검사(키 · 값 크기는 `isWellFormed` 가 먼저 본다)
             static bool isWellFormedKeyOnly( const CacheRequest& ) { return true; }
             static bool isWellFormedTTL( const CacheRequest& request ) { return request._ttl >= Duration::zero(); }
+            static bool isWellFormedCount( const CacheRequest& request ) { return request._delta > 0; }
             static bool isWellFormedMemberScore( const CacheRequest& request ) { return isValidMember( request._member ) && isScoreInRange( request._score ); }
             static bool isWellFormedMember( const CacheRequest& request ) { return isValidMember( request._member ); }
             static bool isWellFormedRange( const CacheRequest& request ) { return request._offset >= 0 && request._count >= 0; }
@@ -113,6 +114,13 @@ namespace sw
         CacheRequest request = ICacheStoreInternal::makeKeyed( CacheOperation::Increment, key );
         request._delta       = delta;
         request._ttl         = ttlWhenCreated;
+        return request;
+    }
+
+    CacheRequest CacheRequest::makeDecrementClamped( string_view key, int64 count )
+    {
+        CacheRequest request = ICacheStoreInternal::makeKeyed( CacheOperation::DecrementClamped, key );
+        request._delta       = count;
         return request;
     }
 

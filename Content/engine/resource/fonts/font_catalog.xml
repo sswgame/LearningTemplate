@@ -1,5 +1,5 @@
 <FontCatalogDef _defaultFamily="Pretendard" _glyphAtlasPageSize="1024" _glyphAtlasMaxPageCount="8" _glyphRetainFrameCount="2">
-	<!-- 모든 문화권의 마지막 대체(한글 · 한중일 · 아랍어 — 사슬 면 상한 8 이라 넷만, 기본 패밀리가 밀려나지 않게) — 영어 UI 에서도 다른 문자 이름 · IME 조합이 상자로 그려지지 않는다 -->
+	<!-- 모든 문화권의 마지막 대체(한글 · 한중일 · 아랍어 — 사슬 면 상한 12 가 고른 가족 1 + 문화권 목록 5 + 이 넷 + 기본 1 을 담는다. 넘치면 뒤쪽을 버리고 경고한다) — 영어 UI 에서도 다른 문자 이름 · IME 조합이 상자로 그려지지 않는다 -->
 	<_listGlobalFallbackFamily>
 		<item>Pretendard</item>
 		<item>Noto Sans KR</item>

@@ -1,13 +1,14 @@
 /**
  * @file ServerRegistration.h
  * @brief 이 서버 프로세스를 등록합니다. 하트비트 주기마다(상태나 부하가 바뀌면 바로) 기록(시한)과 종류 색인을 다시 쓰고, 정상 종료 때 지웁니다.
- * @details 서비스 스레드 하나(라우터와 같은 스레드)에서 쓴다. 쓰기의 답은 보지 않는다. 놓친 쓰기는 다음 하트비트가 메운다.
+ * @details 서비스 스레드 하나(라우터와 같은 스레드)에서 쓴다. 기록 쓰기의 답은 보지 않는다. 놓친 쓰기는 다음 하트비트가 메운다.
  *          프로세스가 죽으면 기록은 시한(`kRecordTTL`) 뒤 사라지고 색인의 낡은 멤버는 읽는 쪽(`ServerDirectoryReader`)이 지운다.
  *          오케스트레이터(Agones, 쿠버네티스) 없이 두 플랫폼에서 도는 "서버가 스스로 보내는 하트비트" 구조다. 오케스트레이터를 연결하면 등록만 그쪽 상태로 바꾼다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
@@ -49,10 +50,12 @@ namespace sw
         /** @brief 정원을 바꿉니다(게임 서버가 씬을 연 뒤 자리 수를 정하는 매치 서버 — Agones SDK `SetPlayerCapacity` 와 같은 자리). */
         void setCapacity( int32 capacity );
         /**
-         * @brief 예약된 좌석 @p seatCount 개가 들어와 부하(`setLoad`)에 잡혔음을 알립니다 — 서버 사이의 예약 셈에서 뺍니다. 예약 창(@p reservationTTL)이 지났으면 셈은 이미 없다.
+         * @brief 좌석 @p seatCount 개가 들어와 부하(`setLoad`)에 잡혔음을 알립니다 — 서버 사이의 예약 셈에서 남은 만큼만 뺍니다. 예약 창이 지났으면 셈은 이미 없다.
          * @details 부하와 예약을 둘 다 세면 같은 사람이 두 번 자리를 차지한다. 부하를 올린 뒤 부른다.
+         *          예약 없이 들어온 부하는 뺄 셈이 없다(`CacheRequest::makeDecrementClamped`). 음수 셈을 만들면 다른 배정 서버가 뒤에 더한 예약을 삼켜 자리가 넘친다(감사 6D-3).
+         *          RESP 앞이 그 사이 바뀐 셈을 Conflict 로 답하면 다시 맡긴다.
          */
-        void confirmSeats( int32 seatCount, Duration reservationTTL );
+        void confirmSeats( int32 seatCount );
 
         const ServerStatus& getStatus() const { return _status; }
         /** @brief `initialize` 가 받아들였고 `shutdown` 이 아직 지우지 않았으면 true 입니다. 하트비트 · 부하 알림은 이때만 뜻이 있다. */
@@ -64,6 +67,7 @@ namespace sw
     private:
         ServerStatus      _status;
         CacheStoreRouter* _pRouter;
+        Subscription      _replyOwner; ///< 좌석 확정 답의 주인 몫. 놓으면 기다리던 답이 지워진다
         UnixMilliseconds  _lastWrittenMs;
         uint8             _bDirty;
     };

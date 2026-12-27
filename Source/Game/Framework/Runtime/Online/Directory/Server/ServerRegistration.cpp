@@ -27,6 +27,7 @@ namespace sw
     ServerRegistration::ServerRegistration()
         : _status{}
         , _pRouter{ nullptr }
+        , _replyOwner{}
         , _lastWrittenMs{ 0 }
         , _bDirty{ SW_TRUE }
     {
@@ -46,6 +47,7 @@ namespace sw
             return false;
         }
         _pRouter            = pRouter;
+        _replyOwner         = pRouter->createReplySubscription();
         _status._descriptor = descriptor;
         _status._state      = ServerState::Starting;
         _status._load       = 0;
@@ -60,6 +62,7 @@ namespace sw
         const ServerDescriptor& descriptor = _status._descriptor;
         _pRouter->submit( CacheRequest::makeErase( ServerRecord::RecordKey{ descriptor._serverID }.view() ) );
         _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ) ) );
+        _replyOwner.reset(); // 라우터가 이 객체보다 오래 살 수 있다 — 기다리던 확정 답이 사라진 객체를 부르지 않게 지운다
         _pRouter = nullptr;
     }
 
@@ -80,11 +83,16 @@ namespace sw
         _bDirty        = SW_TRUE;
     }
 
-    void ServerRegistration::confirmSeats( int32 seatCount, Duration reservationTTL )
+    void ServerRegistration::confirmSeats( int32 seatCount )
     {
         if ( _pRouter == nullptr || seatCount <= 0 )
             return;
-        _pRouter->submit( CacheRequest::makeIncrement( ServerRecord::SeatKey{ _status._descriptor._serverID }.view(), -static_cast<int64>( seatCount ), reservationTTL ) );
+        _pRouter->submit( CacheRequest::makeDecrementClamped( ServerRecord::SeatKey{ _status._descriptor._serverID }.view(), seatCount ), _replyOwner,
+                          [this, seatCount]( const CacheReply& reply )
+        {
+            if ( reply._result == ServiceStoreResult::Conflict ) // 그 사이 다른 배정 서버가 셈을 바꿨다 — 바뀐 셈에서 다시 뺀다
+                confirmSeats( seatCount );
+        } );
     }
 
     void ServerRegistration::setLoad( int32 load )

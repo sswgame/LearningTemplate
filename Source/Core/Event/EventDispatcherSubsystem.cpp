@@ -19,7 +19,8 @@ namespace sw
         : _busSpinLock{}
         , _queueSpinLock{}
         , _mapChannelDispatchTable{}
-        , _mapChannelQueue{}
+        , _queue{}
+        , _listQueuedChannel{}
         , _busThreadID{}
         , _listDispatchChannel{}
         , _arrFrameAllocator{ LinearAllocator{ LinearAllocator::kDefaultCapacity }, LinearAllocator{ LinearAllocator::kDefaultCapacity } }
@@ -62,20 +63,9 @@ namespace sw
 
     EventBase* EventDispatcherSubsystem::detachQueuedEvents()
     {
-        // 채널 사슬을 하나로 이어 넘긴다. 버리는 쪽은 차례를 보지 않는다.
-        EventBase* pHead = nullptr;
-        EventBase* pTail = nullptr;
-        for ( auto& [channel, list] : _mapChannelQueue )
-        {
-            if ( list._pHead == nullptr )
-                continue;
-            if ( pTail != nullptr )
-                pTail->_pNext = list._pHead;
-            else
-                pHead = list._pHead;
-            pTail = list._pTail;
-            list  = ChannelEventList{};
-        }
+        EventBase* const pHead = _queue._pHead;
+        _queue                 = QueuedEventList{};
+        _listQueuedChannel.clear();
         return pHead;
     }
 
@@ -103,8 +93,9 @@ namespace sw
             SW_LOG_ASSERT( false, "EventDispatcherSubsystem::processEvents was re-entered from an event callback - use push to defer to the next frame." );
             return;
         }
-        vector<pair<hashed_string, EventBase*>>& listActiveChannel = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
-        listActiveChannel.clear();
+        vector<hashed_string>& listChannel = _listDispatchChannel; // 프레임마다 새로 할당하지 않는다(재진입은 위에서 막았다)
+        listChannel.clear();
+        EventBase* pHead = nullptr;
         BLOCK( "Swap Event Queues" )
         {
             ScopedLock<SpinLock> lock{ _queueSpinLock };
@@ -116,47 +107,42 @@ namespace sw
             _arrFrameAllocator[newAllocIndex].reset();
             _activeAllocatorIndex.store( newAllocIndex, std::memory_order_relaxed );
 
-            for ( auto& [channel, list] : _mapChannelQueue )
-            {
-                if ( list._pHead != nullptr )
-                    listActiveChannel.emplace_back( channel, list._pHead );
-                list = ChannelEventList{};
-            }
+            pHead  = _queue._pHead;
+            _queue = QueuedEventList{};
+            listChannel.swap( _listQueuedChannel ); // 큐는 비운 목록(용량은 그대로)을 받는다
         }
 
-        if ( listActiveChannel.empty() )
+        if ( pHead == nullptr )
             return;
 
         BLOCK( "Dispatch Events" )
         {
             _bDispatching = SW_TRUE;
-            for ( auto& [channel, pHead] : listActiveChannel )
+            // 같은 (채널, 타입)이 이어지면 앞 이벤트가 찾은 멀티캐스트를 다시 쓴다(잠금 · 조회 · 참조 수 증감을 이벤트마다 하지 않는다).
+            // 찾은 칸은 나눠 주는 동안 사라지지 않는다 — 표를 지우는 `clear` 는 이 안에서 막혀 있고 구독 해제는 칸을 남긴다.
+            // 못 찾은 칸은 다시 찾는다 — 콜백이 그 타입을 새로 구독했을 수 있다.
+            shared_ptr<ChannelMulticast> pMulticast;
+            ChannelTypeKey               multicastKey{};
+            size_t                       eventIndex = 0; // `listChannel` 은 사슬과 같은 차례 · 같은 수다(둘 다 `push` 가 한 잠금 안에서 더한다)
+            for ( EventBase* pEvent = pHead; pEvent != nullptr; ++eventIndex )
             {
-                // 같은 타입이 이어지면 앞 이벤트가 찾은 멀티캐스트를 다시 쓴다(잠금 · 조회 · 참조 수 증감을 이벤트마다 하지 않는다).
-                // 찾은 칸은 나눠 주는 동안 사라지지 않는다 — 표를 지우는 `clear` 는 이 안에서 막혀 있고 구독 해제는 칸을 남긴다.
-                // 못 찾은 타입은 다시 찾는다 — 콜백이 그 타입을 새로 구독했을 수 있다.
-                shared_ptr<ChannelMulticast> pMulticast;
-                EventTypeID                  multicastType{ 0 };
-                for ( EventBase* pEvent = pHead; pEvent != nullptr; )
+                const ChannelTypeKey eventKey{ listChannel[eventIndex], pEvent->getEventType() };
+                if ( pMulticast == nullptr || ( multicastKey == eventKey ) == false )
                 {
-                    const EventTypeID eventType = pEvent->getEventType();
-                    if ( pMulticast == nullptr || multicastType != eventType )
-                    {
-                        ScopedLock<SpinLock> lock{ _busSpinLock };
-                        auto                 iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, eventType } );
-                        pMulticast                = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
-                        multicastType             = eventType;
-                    }
-
-                    if ( pMulticast != nullptr )
-                        pMulticast->broadcast( *pEvent );
-
-                    EventBase* pNextEvent = pEvent->_pNext;
-                    pEvent->~EventBase();
-                    pEvent = pNextEvent;
+                    ScopedLock<SpinLock> lock{ _busSpinLock };
+                    auto                 iter = _mapChannelDispatchTable.find( eventKey );
+                    pMulticast                = iter != _mapChannelDispatchTable.end() ? iter->second : nullptr;
+                    multicastKey              = eventKey;
                 }
+
+                if ( pMulticast != nullptr )
+                    pMulticast->broadcast( *pEvent );
+
+                EventBase* pNextEvent = pEvent->_pNext;
+                pEvent->~EventBase();
+                pEvent = pNextEvent;
             }
-            listActiveChannel.clear();
+            listChannel.clear();
             _bDispatching = SW_FALSE;
         }
     }
@@ -225,12 +211,7 @@ namespace sw
     const utf8* EventDispatcherSubsystem::findGameInstanceStateName() const
     {
         ScopedLock<SpinLock> lock{ _queueSpinLock };
-        for ( const auto& [channel, list] : _mapChannelQueue )
-        {
-            if ( list._pHead != nullptr )
-                return "queued events";
-        }
-        return nullptr;
+        return _queue._pHead != nullptr ? "queued events" : nullptr;
     }
 
     void EventDispatcherSubsystem::clear()
@@ -260,11 +241,8 @@ namespace sw
 
             ScopedLock<SpinLock> lock{ _queueSpinLock };
             // 소멸자나 다른 스레드가 그 사이에 넣은 이벤트가 있으면 그것이 든 아레나를 풀 수 없다. 그 이벤트는 큐에 남고 아레나는 다음 `processEvents` 가 되감는다.
-            const bool bHasQueuedEvent = ContainerUtil::containsIf( _mapChannelQueue, []( const auto& entry )
-            { return entry.second._pHead != nullptr; } );
-            if ( bHasQueuedEvent == false )
+            if ( _queue._pHead == nullptr )
             {
-                _mapChannelQueue.clear();
                 _arrListOverflowAllocation[0].clear();
                 _arrListOverflowAllocation[1].clear();
                 _arrFrameAllocator[0].clear();

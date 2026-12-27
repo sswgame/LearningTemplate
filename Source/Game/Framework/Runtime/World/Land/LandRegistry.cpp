@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
@@ -166,6 +167,13 @@ namespace sw
         io.count( sizeof( uint32 ), ownerCount );
         if ( io.isOk() == false )
             return;
+        // 읽기가 지면 그 사이 등록한 주인 이름을 되돌린다 — 칸은 그대로인데 이름만 남으면 쓰이지 않는 이름이 상한(`kMaxOwnerCount`)을 먹는다
+        const size_t    ownerCountBefore = _listOwnerName.size();
+        const ScopeExit dropOwnersOnFailure{ [this, &io, ownerCountBefore]()
+        {
+            if ( io.isReading() && io.isOk() == false )
+                _listOwnerName.resize( ownerCountBefore );
+        } };
         // 저장된 번호(1..) → 지금 번호. 이름이 지금 등록에 없으면 새로 등록한다(그 키트가 아직 묶이지 않았어도 칸은 그 이름의 것이다).
         vector<uint16> listOwnerMap;
         for ( uint32 index = 0; index < ownerCount; ++index )

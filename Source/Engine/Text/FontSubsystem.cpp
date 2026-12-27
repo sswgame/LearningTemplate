@@ -89,20 +89,23 @@ namespace sw
             /** @brief 대체 패밀리가 채울 수 있는 칸 수입니다. 마지막 칸은 기본 패밀리 몫이라 대체 목록이 길어도 사슬 끝에 기본 패밀리가 남는다. */
             static constexpr uint32 kFallbackFaceCapacity = FontFallbackChain::kMaxFaceCount - 1;
 
-            /** @brief 사슬 끝에 면과 그 면의 가짜 굵게 · 기울임을 더합니다(겹치거나 무효면 건너뛰고, @p capacity 칸이 차면 버린다). */
-            static void appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint8 bFauxBold, uint8 bFauxItalic, uint32 capacity )
+            /** @brief 사슬 끝에 면과 그 면의 가짜 굵게 · 기울임을 더합니다(겹치거나 무효면 건너뛴다). @p capacity 칸이 차서 새 면을 버렸으면 true 입니다. */
+            [[nodiscard]] static bool appendFace( FontFallbackChain& inoutChain, FontFaceID face, uint8 bFauxBold, uint8 bFauxItalic, uint32 capacity )
             {
-                if ( face == kInvalidFontFaceID || inoutChain._faceCount >= capacity )
-                    return;
+                if ( face == kInvalidFontFaceID )
+                    return false;
                 for ( uint32 index = 0; index < inoutChain._faceCount; ++index )
                 {
                     if ( inoutChain._arrFace[index] == face )
-                        return;
+                        return false;
                 }
+                if ( inoutChain._faceCount >= capacity )
+                    return true;
                 inoutChain._arrFace[inoutChain._faceCount]       = face;
                 inoutChain._arrFauxBold[inoutChain._faceCount]   = bFauxBold;
                 inoutChain._arrFauxItalic[inoutChain._faceCount] = bFauxItalic;
                 ++inoutChain._faceCount;
+                return false;
             }
         };
     } // namespace
@@ -195,12 +198,17 @@ namespace sw
         _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
     }
 
+    string FontSubsystem::getCurrentLanguage() const
+    {
+        return _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
+    }
+
     FontFallbackChain FontSubsystem::getFallbackChain( const FontDesc& desc )
     {
         FontFallbackChain chain{};
         if ( _bInitialized == false )
             return chain;
-        const string      culture  = _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
+        const string      culture  = getCurrentLanguage();
         const string_view family   = desc._family.empty() ? string_view{ _catalog._defaultFamily } : string_view{ desc._family };
         const string      chainKey = FontSubsystemInternal::makeChainKey( culture, FontSubsystemInternal::makeFamilyFaceKey( family, desc._weight, desc._slant ) );
         const auto        iter     = _mapChain.find( chainKey );
@@ -213,12 +221,14 @@ namespace sw
         // 연쇄 · 연 면 · 글꼴 바이트는 글자를 처음 그린 쪽(게임 · 에디터)이 아니라 이 서비스의 용도로 센다.
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         using Internal          = FontSubsystemInternal;
+        uint32     droppedCount = 0;
         const auto appendFamily = [&]( string_view familyName, uint32 capacity )
         {
             uint8            bFauxBold   = SW_FALSE;
             uint8            bFauxItalic = SW_FALSE;
             const FontFaceID face        = openFamilyFace( familyName, desc._weight, desc._slant, bFauxBold, bFauxItalic );
-            Internal::appendFace( chain, face, bFauxBold, bFauxItalic, capacity );
+            if ( Internal::appendFace( chain, face, bFauxBold, bFauxItalic, capacity ) )
+                ++droppedCount;
         };
         const vector<string> listCultureFamily = _pLocalization != nullptr ? _pLocalization->getFontFallback() : vector<string>{};
         // 1) 고른 패밀리. 기본 패밀리를 문화권 목록이 적었으면 2) 가 그 자리에 넣는다 — 한자가 없는 기본 패밀리를 앞에 두면 일본어의 가나와 한자가 다른 글꼴로 갈린다.
@@ -239,6 +249,13 @@ namespace sw
         }
         // 4) 카탈로그 기본 패밀리: 항상 열리고(initialize 가 확인했다) 남겨 둔 마지막 칸에 들어간다.
         appendFamily( _catalog._defaultFamily, FontFallbackChain::kMaxFaceCount );
+        // 칸이 모자라 버린 대체 가족은 그 글자가 상자로 그려질 때까지 드러나지 않는다 — 문화권마다 한 번 알린다
+        if ( droppedCount > 0 && tryClaimWarning( Internal::makeChainKey( culture, "fallback-overflow" ) ) )
+        {
+            SW_LOG_WARNING_ID( "Text.FontFallbackOverflow",
+                               "[Text] 문화권 '%#' 의 글꼴 대체 사슬이 %# 칸을 넘어 뒤쪽 가족 %# 개를 버렸다 - 문화권 표의 _listFont 나 카탈로그의 _listGlobalFallbackFamily 를 줄인다", culture.c_str(),
+                               FontFallbackChain::kMaxFaceCount, droppedCount );
+        }
         _mapChain.emplace( chainKey, chain );
         return chain;
     }

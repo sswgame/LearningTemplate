@@ -182,7 +182,7 @@ namespace sw::editor
         rule._mode        = mode;
         rule._priority    = priority;
         rule._pSuffix     = pSuffix;
-        rule._suffixCount = count;
+        rule._suffixCount = pSuffix != nullptr ? count : 0; // 단언은 기록만 하고 지나간다 — 널 목록이면 순회(`forEachRuleSuffix`)가 읽지 않게 0 개로 둔다
         rule._reload      = reload;
         return rule;
     }

@@ -332,6 +332,7 @@ namespace sw
             }
             case CacheOperation::CompareAndSet:
             case CacheOperation::CompareAndErase:
+            case CacheOperation::DecrementClamped:
             {
                 // WATCH 는 이 연결의 상태이므로 GET 답을 볼 때까지 뒤 요청을 내보내지 않는다.
                 _blockingRequestID = operation._reply._requestID;
@@ -467,6 +468,11 @@ namespace sw
                 handleIncrementReply( operation, step, value );
                 break;
             }
+            case CacheOperation::DecrementClamped:
+            {
+                handleDecrementClampedReply( operation, step, value );
+                break;
+            }
             case CacheOperation::ScoreSet:
             {
                 if ( value._type != RESPValueKind::Integer )
@@ -600,12 +606,7 @@ namespace sw
                     sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepCompareWrite );
                 sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepCompareExec );
             }
-            // 이 요청의 명령은 모두 전송됐으므로 뒤 요청이 이어서 나가도 WATCH 사이에 끼지 않는다.
-            if ( _blockingRequestID == operation._reply._requestID )
-            {
-                _blockingRequestID = 0;
-                sendDeferredOperations();
-            }
+            resumeAfterWatch( operation );
             return;
         }
         if ( step != RESPCacheStoreInternal::kStepCompareExec )
@@ -615,6 +616,58 @@ namespace sw
             reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
         else if ( bWritten == false )
             reply._result = ServiceStoreResult::Invalid; // 트랜잭션이 서지 않았거나 안의 쓰기가 졌다
+    }
+
+    void RESPCacheStore::handleDecrementClampedReply( Operation& operation, uint32 step, const RESPValue& value )
+    {
+        CacheReply& reply = operation._reply;
+        if ( step == RESPCacheStoreInternal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 읽기와 빼기가 한 덩어리가 아니다
+        {
+            if ( value.isText( "OK" ) == false )
+                reply._result = ServiceStoreResult::Invalid;
+            return;
+        }
+        if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 셈에 남은 만큼만 뺀다
+        {
+            int64 current = 0;
+            if ( reply._result == ServiceStoreResult::Ok && value.isNull() )
+                reply._result = ServiceStoreResult::NotFound; // 없는 키는 만들지 않는다
+            else if ( reply._result == ServiceStoreResult::Ok && value.tryReadIntegerText( current ) == false )
+                reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 다른 종류의 키(WRONGTYPE)
+            const int64 taken = current < operation._request._delta ? current : operation._request._delta;
+            if ( reply._result != ServiceStoreResult::Ok || taken <= 0 )
+            {
+                reply._integer = current; // 뺄 것이 없다 — 0 이하인 셈은 그대로 둔다
+                sendCommand( operation, RESPCommand{ "UNWATCH" }, RESPCacheStoreInternal::kStepCompareUnwatch );
+            }
+            else
+            {
+                // `INCRBY` 는 만료를 건드리지 않는다. 그 사이 다른 곳이 셈을 바꿨으면 EXEC 가 널이라 넘치게 빼지 않는다.
+                sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepCompareMulti );
+                sendCommand( operation, RESPCommand{ "INCRBY" }.addText( makeKey( operation._request._key ) ).addInteger( -taken ), RESPCacheStoreInternal::kStepCompareWrite );
+                sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepCompareExec );
+            }
+            resumeAfterWatch( operation );
+            return;
+        }
+        if ( step != RESPCacheStoreInternal::kStepCompareExec )
+            return;
+        const bool bWritten = value._type == RESPValueKind::Array && value._listElement.size() == 1 && value._listElement[0]._type == RESPValueKind::Integer;
+        if ( value.isNull() )
+            reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 셈을 바꿨다 — 부른 쪽이 다시 맡긴다
+        else if ( bWritten == false )
+            reply._result = ServiceStoreResult::Invalid;
+        else
+            reply._integer = value._listElement[0]._integer;
+    }
+
+    void RESPCacheStore::resumeAfterWatch( const Operation& operation )
+    {
+        // 이 요청의 명령은 모두 전송됐으므로 뒤 요청이 이어서 나가도 WATCH 사이에 끼지 않는다.
+        if ( _blockingRequestID != operation._reply._requestID )
+            return;
+        _blockingRequestID = 0;
+        sendDeferredOperations();
     }
 
     void RESPCacheStore::finishOperation( Operation& operation, ServiceStoreResult result )

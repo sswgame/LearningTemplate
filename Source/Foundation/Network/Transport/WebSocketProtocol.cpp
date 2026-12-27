@@ -122,6 +122,65 @@ namespace sw
                 return digest;
             }
 
+            static constexpr size_t kMaxHostFieldSize = 261; ///< 이름 255 + `:` + 포트 5 자리
+            static constexpr size_t kMaxPortDigits    = 5;
+
+            static bool isAlphaNumeric( utf8 character )
+            {
+                const bool bDigit = '0' <= character && character <= '9';
+                const bool bLower = 'a' <= character && character <= 'z';
+                const bool bUpper = 'A' <= character && character <= 'Z';
+                return bDigit || bLower || bUpper;
+            }
+
+            /** @brief @p text 의 글자가 모두 영숫자이거나 @p extraCharacters 안에 있으면 true 입니다(빈 글은 false). */
+            static bool hasOnly( string_view text, string_view extraCharacters )
+            {
+                for ( const utf8 character : text )
+                {
+                    if ( isAlphaNumeric( character ) == false && extraCharacters.find( character ) == string_view::npos )
+                        return false;
+                }
+                return text.empty() == false;
+            }
+
+            /**
+             * @brief Host 값이 `uri-host [ ":" port ]` 꼴이면 true 입니다(RFC 9112 3.2 · RFC 3986 3.2.2). 꼴이 아닌 요청은 받지 않는다.
+             * @details 값은 쓰지 않고(한 리슨에 한 끝점) 꼴만 본다. 출처 파서(`HTTPAddress`)는 Engine 에 있어 이 층에서 볼 수 없으므로 글자 규칙만 둔다 —
+             *          대괄호 안은 IP 리터럴 글자(16 진 · `:` · `.`), 밖은 이름 글자(unreserved · sub-delims · `%`)이고 포트는 숫자 다섯 자리까지다.
+             */
+            static bool isHostFieldValue( string_view value )
+            {
+                if ( value.empty() || value.size() > kMaxHostFieldSize )
+                    return false;
+                string_view host = value;
+                string_view port{};
+                const bool  bLiteral = value.front() == '[';
+                if ( bLiteral )
+                {
+                    const size_t closeIndex = value.find( ']' );
+                    if ( closeIndex == string_view::npos )
+                        return false;
+                    host                   = value.substr( 1, closeIndex - 1 );
+                    const string_view rest = value.substr( closeIndex + 1 );
+                    if ( rest.empty() == false && rest.front() != ':' )
+                        return false;
+                    port = rest.empty() ? string_view{} : rest.substr( 1 );
+                }
+                else
+                {
+                    const size_t colonIndex = value.rfind( ':' );
+                    const bool   bHasPort   = colonIndex != string_view::npos;
+                    host                    = bHasPort ? value.substr( 0, colonIndex ) : value;
+                    port                    = bHasPort ? value.substr( colonIndex + 1 ) : string_view{};
+                }
+                const bool bLiteralOk = host.empty() == false && host.find_first_not_of( "0123456789abcdefABCDEF:." ) == string_view::npos;
+                const bool bHostOk    = bLiteral ? bLiteralOk : hasOnly( host, "-._~%!$&'()*+,;=" );
+                // 포트는 비어도 된다(`port = *DIGIT`). 숫자 밖 글자와 다섯 자리를 넘는 값만 거절한다
+                const bool bPortOk = port.size() <= kMaxPortDigits && port.find_first_not_of( "0123456789" ) == string_view::npos;
+                return bHostOk && bPortOk;
+            }
+
             static bool isKnownKind( uint8 kind )
             {
                 switch ( static_cast<WebSocketFrameKind>( kind ) )
@@ -173,7 +232,7 @@ namespace sw
             if ( StringUtil::equals( name, "Host", TextCase::IgnoreCase ) )
             {
                 ++hostCount;
-                bHostValue = value.empty() == false;
+                bHostValue = WebSocketProtocolInternal::isHostFieldValue( value );
                 return;
             }
             if ( StringUtil::equals( name, "Upgrade", TextCase::IgnoreCase ) )
