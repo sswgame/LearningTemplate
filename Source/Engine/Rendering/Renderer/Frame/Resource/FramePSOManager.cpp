@@ -11,6 +11,7 @@
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -220,17 +221,17 @@ namespace sw
         {
             // 주 출력에 그리는 패스(Present · Canvas · Present 를 대신하는 FSR 의 RCAS)의 대상은 백버퍼(디바이스가 실제 채택한 포맷), 오프스크린 렌더 타깃(에디터 씬 뷰 · 게임 뷰 등,
             // 계약값 kOffscreenColorFormat), 스크린샷 캡처 텍스처(계약값 kBackBufferFormat)다. 모두 셋업에서 만들어 둔다.
-            // 출력 패스는 표의 kOutputPass 가 정하고, 파이프라인에 Tonemap 이 있으면 그것도 더한다(덧그릴 것이 없는 뷰는 출력에 바로 그린다 — `FrameRecorder::canDrawTonemapToOutput`).
+            // 출력 패스는 표의 OutputPass 가 정하고, 파이프라인에 Tonemap 이 있으면 그것도 더한다(덧그릴 것이 없는 뷰는 출력에 바로 그린다 — `FrameRecorder::canDrawTonemapToOutput`).
             // HDR 을 받는 모니터면 장면 출력 RT(`FrameDisplayEncode` — Present · RCAS 가 그린다)의 포맷도 더한다. 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다. 받지 않으면 Unknown(건너뛴다).
             const RHICapabilities caps        = _pDevice->getCapabilities();
             const bool            bDisplayHDR = caps.hasHDRDisplayOutput();
             // 첫 칸은 화면 UI 대상 포맷(SDR 이면 백버퍼 포맷)이다 — HDR 이면 백버퍼(R10G10B10A2 · R16F)에 그리는 출력 패스는 인코딩 하나뿐이라 그 포맷의 변형을 만들지 않는다.
             const RHIFormat arrTargetFormat[] = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
                                                   bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
-            for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+            for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
             {
                 const hashed_string        passType{ info.getName() };
-                const RenderGraphPassDesc* pTonemap       = passType == "Tonemap" ? _pipeline.findUniquePass( passType ) : nullptr;
+                const RenderGraphPassDesc* pTonemap       = info.isTonemapStage() ? _pipeline.findUniquePass( passType ) : nullptr;
                 const bool                 bDirectTonemap = pTonemap != nullptr && pTonemap->hasOptionalStage() == false;
                 if ( info.isOutputPass() == false && bDirectTonemap == false )
                     continue;
@@ -265,7 +266,7 @@ namespace sw
             // 파이프라인 패스는 XML 의 값(셰이더 · 진입점 · 렌더 상태 · 퍼뮤테이션 · 타깃)이 그대로 들어간다. 표는 XML 이 비운 셰이더의 기본값, 패스 define, XML 에 없는 내부 슬롯의 값이다.
             // 셰이더와 define 은 쿠커와 같은 함수(RenderPassKindInfo::selectShader)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
             const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
-            // 내부 슬롯은 대신 그리는 파이프라인 패스의 출력 선언으로 포맷 · 화면 속도 쓰기를 정한다(표의 `targetSource`).
+            // 내부 슬롯은 대신 그리는 파이프라인 패스의 출력 선언으로 포맷 · 화면 속도 쓰기를 정한다(표의 `_targetSourceKind`).
             const RenderGraphPassDesc* pTargetDesc =
                 ( pPassDesc == nullptr && info.getTargetSourceKind() != hashed_string{} ) ? _pipeline.findUniquePass( info.getTargetSourceKind() ) : pPassDesc;
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`RenderPassKindInfo::enumerateShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
@@ -410,20 +411,20 @@ namespace sw
         // 그래픽스 · 컴퓨트 패스는 desc 를 먼저 모으고(아래 1), 앞단(컴파일 · 레이아웃)을 워커가 나눠 지은 뒤(2), PSO 를 이 스레드가 차례로 만든다(3).
         vector<Impl::PassPSOJob>    listJob;
         vector<Impl::ComputePSOJob> listComputeJob;
-        // 엔진 PSO 는 패스 종류의 표(RenderPassKindInfo)를 enum 순서로 훑어 만든다. 셰이더 경로는 파이프라인 XML 패스 설정이 먼저이고
+        // 엔진 PSO 는 패스 종류의 표(RenderPassKindInfo)를 줄 차례로 훑어 만든다. 셰이더 경로는 파이프라인 XML 패스 설정이 먼저이고
         // 표의 EngineDefaultAssets 경로는 마지막 폴백일 뿐이다. 셰이더 쿠커가 같은 표를 훑는다.
         // 저장소에 이미 있는 패스는 만들지 않는다 — 미리보기 씬 렌더러는 주 렌더러의 저장소를 함께 쓰고(`shareCache`), 주 렌더러가 같은 파이프라인으로 먼저 만들었다.
         const EngineDefaultAssets& engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
         const RHICapabilities      caps                = _impl->_pDevice->getCapabilities();
-        for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+        for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
         {
             const hashed_string passType{ info.getName() };
-            const bool          bMissing = info.getDefaultShader() != nullptr && _impl->_pCache->findEnginePSO( passType ) == nullptr;
+            const bool          bMissing = info.hasDefaultShader() && _impl->_pCache->findEnginePSO( passType ) == nullptr;
             if ( bMissing == false || _impl->shouldCreatePassPSO( passType, caps ) == false )
                 continue;
             const bool bGraphics = info.isComputePass() == false;
             // 파이프라인이 선언한 그래픽스 종류는 아래 패스 단계가 패스마다 만든다(열쇠 = 패스 이름). 종류 하나에 PSO 하나면 같은 종류 둘째 패스의 서술이 버려진다.
-            // 셰이더가 파이프라인의 퍼뮤테이션을 요구하는 패스(kRequiresPassDesc)는 그래서 이 단계에서 늘 빠진다(서술이 없으면 실행도 없다).
+            // 셰이더가 파이프라인의 퍼뮤테이션을 요구하는 패스(RequiresPassDesc)는 그래서 이 단계에서 늘 빠진다(서술이 없으면 실행도 없다).
             if ( bGraphics && _impl->_pipeline.hasPass( passType ) )
                 continue;
             if ( info.needsPassDesc() && _impl->_pipeline.hasPass( passType ) == false )
@@ -445,7 +446,7 @@ namespace sw
                 if ( _impl->makePassPSODesc( passType, nullptr, nullptr, job._desc ) )
                     listJob.push_back( std::move( job ) );
                 else
-                    Impl::logPassPSOFailed( passType, ( engineDefaultAssets.*info.getDefaultShader() ).c_str() );
+                    Impl::logPassPSOFailed( passType, info.findDefaultShader( engineDefaultAssets )->c_str() ); // 기본 셰이더가 있는 줄만 여기 온다(bMissing)
                 continue;
             }
             // 컬링 · 정렬은 간접 인자 버퍼 능력(_bGPUCulling)을, 애니메이션 · 모프는 구조버퍼 UAV(_bCompute)만 요구한다.
@@ -476,7 +477,7 @@ namespace sw
             const RenderGraphPassDesc& pass = listGraphPass[passIndex];
             const RenderPassKindInfo&  info = RenderPassKindInfo::find( pass._type );
             // 표에 기본 셰이더가 없는 종류(Fullscreen)는 패스가 고른 셰이더로 만든다 — 둘 다 없으면 검증이 로드 오류로 알렸다.
-            const bool bHasShader = info.getDefaultShader() != nullptr || pass._shaderPath.empty() == false;
+            const bool bHasShader = info.hasDefaultShader() || pass._shaderPath.empty() == false;
             const bool bSkipped   = bHasShader == false || info.isComputePass() || _impl->shouldCreatePassPSO( pass._type, caps ) == false ||
                                     Impl::hasRenderTargetFormatSource( info, &pass ) == false;
             if ( bSkipped )
@@ -601,7 +602,7 @@ namespace sw
                 (void)validatePassInputContract( job._passType, job._readableRoleMask, *pLayout ); // 오류는 남겼다 — 그래도 그린다(다른 패스로 대신하지 않는다)
             }
             const bool bHasLayout      = pLayout != nullptr && pLayout->isEmpty() == false;
-            const bool bFullscreenPass = job._pPassDesc != nullptr && job._pPassDesc->_type == "Fullscreen";
+            const bool bFullscreenPass = job._pPassDesc != nullptr && RenderPassKindInfo::find( job._pPassDesc->_type ).usesNamedInputs();
             if ( bHasLayout && bFullscreenPass )
             {
                 static const vector<ShaderVariableInfo> kNoMember{};

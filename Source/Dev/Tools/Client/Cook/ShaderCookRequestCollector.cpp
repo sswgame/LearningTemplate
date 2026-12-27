@@ -383,7 +383,7 @@ namespace sw
                     {
                         // 셰이더 경로와 define 은 런타임 PSO 생성(FramePSOManager::makePassPSODesc)과 같은 함수로 정한다. 경로는 XML 의
                         // `_shaderPath`, 비어 있으면 패스 종류 표의 기본 셰이더다. define 은 XML 퍼뮤테이션 + 패스 define(G버퍼의
-                        // `SW_PASS_GBUFFER=1` 처럼 C++ 이 얹는 것)이다. 패스 종류는 로드 때 enum 으로 해석한 값을 본다.
+                        // `SW_PASS_GBUFFER=1` 처럼 종류 표의 줄이 얹는 것)이다. 패스 종류는 서술의 이름(`_type`)으로 표의 줄을 찾는다.
                         const RenderPassShaderSelection passShader = RenderPassKindInfo::selectShader( pass._type, &pass, &pass, engineDefaultAssets );
                         if ( passShader._shaderPath.empty() )
                             continue;
@@ -420,17 +420,17 @@ namespace sw
             }
 
             /**
-             * @brief 1-1) 파이프라인 패스 @p pass 를 대신 그리는 내부 슬롯(표의 `targetSource` 가 그 종류 — 깊이 프리패스 뒤의 `ForwardOpaqueNoDepthWrite`)의 메시 패스입니다.
+             * @brief 1-1) 파이프라인 패스 @p pass 를 대신 그리는 내부 슬롯(표의 `_targetSourceKind` 가 그 종류 — 깊이 프리패스 뒤의 `ForwardOpaqueNoDepthWrite`)의 메시 패스입니다.
              * @details 내부 슬롯은 서술 없이 표로 셰이더를 고르지만 화면 속도 쓰기는 대신 그리는 패스의 출력 선언이 정한다(`RenderPassKindInfo::selectShader` 의 대상 서술).
              *          런타임(`FramePSOManager::makePassPSODesc`)이 같은 대상 서술로 고르므로, 그 선언이 속도를 쓸 때의 define 조합을 여기서 더한다 — 표 단계(2)는 속도 없는 조합을 낸다.
              */
             static void appendInternalSlotMeshPasses( const RenderGraphPassDesc& pass, const RenderPipelineAsset& pipeline, const EngineDefaultAssets& engineDefaultAssets, const vector<string>& listOrigin,
                                                       vector<MeshPassInfo>& outListMeshPass, RequestList& outListRequest )
             {
-                for ( const RenderPassKindInfo& slotInfo : kRenderPassKindTable._arrRow )
+                for ( const RenderPassKindInfo& slotInfo : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
                 {
                     const hashed_string slotType{ slotInfo.getName() };
-                    const bool          bVelocitySlot = slotInfo.getTargetSourceKind() == pass._type && RenderPassKindInfo::writesVelocityTo( slotType, &pass ) && slotInfo.getDefaultShader() != nullptr;
+                    const bool          bVelocitySlot = slotInfo.getTargetSourceKind() == pass._type && RenderPassKindInfo::writesVelocityTo( slotType, &pass ) && slotInfo.hasDefaultShader();
                     if ( bVelocitySlot == false )
                         continue;
                     const RenderPassShaderSelection slotShader = RenderPassKindInfo::selectShader( slotType, nullptr, &pass, engineDefaultAssets );
@@ -450,11 +450,11 @@ namespace sw
             static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, vector<MeshPassInfo>& outListMeshPass,
                                                       RequestList& outListRequest )
             {
-                for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+                for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
                 {
                     const hashed_string passType{ info.getName() };
                     // 파이프라인 퍼뮤테이션을 요구하는 패스는 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
-                    if ( info.getDefaultShader() == nullptr || info.needsPassDesc() )
+                    if ( info.hasDefaultShader() == false || info.needsPassDesc() )
                         continue;
                     // 스테이지 · define 은 런타임이 서술 없이 만드는 엔진 PSO 와 같은 함수다(표의 패스 define 포함 — 간접 인자 되돌리기 같은 같은 파일의 다른 커널, FSR 의 RCAS).
                     // 빈 목록으로 쿠킹하면 패스 define 이 있는 종류는 런타임이 찾는 해시를 아무도 쿠킹하지 않아 Shipping 에서 PSO 가 없다.
@@ -491,7 +491,7 @@ namespace sw
                 {
                     outListRequest.appendDefaultGraphics( path, listNoMaterialDefine, {} );
                 }
-                // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 제 define(`kPassPresentDefine`)으로 굽고,
+                // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 제 define(종류 표의 `_passDefine` — `SW_PASS_PRESENT=1`)으로 굽고,
                 // 6) 은 이미 요청된 원본을 건너뛰므로 여기 적지 않으면 배포에 그 변형이 없다.
                 outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderFullscreenBlit.get(), {}, {} );
 

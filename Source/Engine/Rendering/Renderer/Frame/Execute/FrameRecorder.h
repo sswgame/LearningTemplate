@@ -260,7 +260,7 @@ namespace sw
             FramePassContext&                                      _context;
             hashed_string                                          _passType;
             const RenderGraphPassDesc&                             _passDesc;            ///< 패스 서술
-            const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColor;       ///< 선언한 컬러 출력(선언 순서). kDrawsDeclaredColor 패스는 비어 있지 않다
+            const vector<RenderGraphPassDesc::ResolvedAttachment>& _declaredColor;       ///< 선언한 컬러 출력(선언 순서). DrawsDeclaredColor 패스는 비어 있지 않다
             hashed_string                                          _passDepth;           ///< 바인딩할 뎁스. 선언이 없거나 이번 프레임에 없으면 빈 이름
             bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
         };
@@ -331,7 +331,7 @@ namespace sw
         void selectGraphPlan();
         /**
          * @brief 컴파일한 뷰 그래프의 수명(레벨)으로 트랜지언트 앨리어싱 계획을 세워 `FrameRenderState::_transientAliasPlan` 에 두고 세대를 올립니다.
-         * @details 깊이 · `Load` 첨부 · 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)은 나누지 않고, 꺼지면 원본을 가리키는 효과(`kBypassesToSource`)는 원본과 출력을 한 구간으로 묶는다. NaN 감시를 켠 실행은 나누지 않는다.
+         * @details 깊이 · `Load` 첨부 · 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)은 나누지 않고, 꺼지면 원본을 가리키는 효과(`BypassesToSource`)는 원본과 출력을 한 구간으로 묶는다. NaN 감시를 켠 실행은 나누지 않는다.
          */
         void rebuildTransientAliasPlan();
         /**
@@ -362,7 +362,7 @@ namespace sw
         /**
          * @brief 패스 타입에 맞는 실행 함수를 부릅니다. 공통 입력(`PassExecuteInput`)을 한 번 정하고 패스별 `execute*Pass` 로 나눠 줍니다.
          * @details 패스 서술을 참조로 받는다 — 서술 없이 원본 이름(SceneColor · TAAColor 등)으로 타깃을 짐작하던 길을 형식으로 막았다.
-         *          컬러 타깃은 서술의 `_listResolvedColorOutput` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::kDrawsDeclaredColor`).
+         *          컬러 타깃은 서술의 `_listResolvedColorOutput` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::DrawsDeclaredColor`).
          */
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
 
@@ -396,7 +396,7 @@ namespace sw
          * @param passBuffer 패스 전용 구조 버퍼 칸(`shaderslot::kPassBuffer`)에 걸 버퍼(반사의 HZB)입니다. 없으면 kInvalidDescriptorIndex.
          */
         void executeFullscreenOverOutput( const PassExecuteInput& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer = kInvalidDescriptorIndex );
-        /** @brief 일반 풀스크린 패스(테이블의 kGenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
+        /** @brief 일반 풀스크린 패스(테이블의 GenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
         void executeGenericFullscreenPass( const PassExecuteInput& input );
         /**
          * @brief 일반 풀스크린 원형의 그리기 앞 단계입니다 — 이 뷰에서 빠진 패스를 거르고, 컴퓨트 구현이면 그것으로 돌리고, 선언한 입력을 걸고, 톤맵 패스면 자동 노출을 기록합니다.

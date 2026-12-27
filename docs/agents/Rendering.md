@@ -1,6 +1,6 @@
 # Rendering
 
-렌더 파이프라인 · 패스 XML, 머티리얼 · 머티리얼 그래프, 셰이더 · RHI 를 고칠 때의 규칙. 파이프라인 XML 에 적힌 값이 곧 실행되는 값이다. 실행이 받아 줄 수 없는 조합은 읽기 오류다(로드 강제: `RenderPipelineAsset::validate` · `findInvalidReason`. enum 철자, 표가 끄기만 허락한 칸을 켠 XML, 그래프 순환, 입력 계약 밖 엔진 역할을 읽는 셰이더 `getReadableRoleMask`). `RenderPassKindInfo` 표는 내부 슬롯 · 비운 칸의 기본값 · 머티리얼에 내줄 범위만 정한다. 셰이더 이름은 [NamingCpp](NamingCpp.md), 플랫폼 차이는 [Platform](Platform.md).
+렌더 파이프라인 · 패스 XML, 머티리얼 · 머티리얼 그래프, 셰이더 · RHI 를 고칠 때의 규칙. 파이프라인 XML 에 적힌 값이 곧 실행되는 값이다. 실행이 받아 줄 수 없는 조합은 읽기 오류다(로드 강제: `RenderPipelineAsset::validate` · `findInvalidReason`. enum 철자, 표가 끄기만 허락한 칸을 켠 XML, 그래프 순환, 입력 계약 밖 엔진 역할을 읽는 셰이더 `getReadableRoleMask`). 패스 종류 표(`RenderPassKindInfo` 의 줄, 데이터)는 내부 슬롯 · 비운 칸의 기본값 · 머티리얼에 내줄 범위만 정한다. 셰이더 이름은 [NamingCpp](NamingCpp.md), 플랫폼 차이는 [Platform](Platform.md).
 
 ## 파이프라인 XML
 
@@ -11,6 +11,7 @@
 | `<도메인>/pipelines/**/*.xml` (`RenderPipelineDesc`) | 첨부, 패스 그래프, 패스별 PSO 설정 |
 | `engine/render/*.renderfeature.xml` (`RenderFeatureDesc`) | 여러 파이프라인이 함께 쓰는 묶음(`_listRenderFeatureRef`) |
 | `engine/render/blend_presets/default.blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
+| `engine/render/pass_kinds/default.passkinds.xml` (`RenderPassKindTable`) | 패스 종류 표(`_type` 이 고르는 줄). 있는 실행 원형으로 도는 종류는 줄을 더하면 코드 없이 새 종류 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면 렌더러가 다시 고른다.
@@ -38,7 +39,7 @@
 
 ### 화면 속도 · 왜곡
 
-- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
+- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`WritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/effects/distortion.material`).
 
 ### 순서 무관 반투명
@@ -80,7 +81,7 @@
 
 ### 프레임 그래프
 
-- 프레임에 한 번 모든 뷰 몫을 기록하는 일은 `_listFramePass`, 뷰마다 도는 일은 `_listPass`. 프레임 그래프가 통째로 앞이라 뷰 패스는 그 결과를 입력으로 적지 않는다. 비동기 묶음은 결과를 처음 읽는 뷰 패스 앞에서 조인하고, 선언 밖으로 읽지 않는 종류만 `kOverlapsAsyncCompute`(`RenderPassKindTable`)로 겹친다. 표시가 없는 종류는 늘 조인한다.
+- 프레임에 한 번 모든 뷰 몫을 기록하는 일은 `_listFramePass`, 뷰마다 도는 일은 `_listPass`. 프레임 그래프가 통째로 앞이라 뷰 패스는 그 결과를 입력으로 적지 않는다. 비동기 묶음은 결과를 처음 읽는 뷰 패스 앞에서 조인하고, 선언 밖으로 읽지 않는 종류만 `OverlapsAsyncCompute`(`RenderPassKindTable`)로 겹친다. 표시가 없는 종류는 늘 조인한다.
 - `_listResource` 는 자원의 종류를 적는다(버퍼 주인은 서브시스템). `Persistent` = 프레임을 넘는 히스토리, `External` = 서브시스템이 채우는 버퍼. `Transient` 는 적지 않는다.
 - 선언하지 않은 종류는 PSO 도 준비 작업도 없다. 선언한 접근의 전이는 그래프가 낸다. 패스는 한 패스 안에서 쓰고 읽어 상태가 바뀔 때만, 쓰기로 선언한 자원에 `transition` · `uavBarrier` 를 부른다.
 - `_queue="AsyncCompute"` 는 컴퓨트 프레임 패스에만. `_bAsyncCompute` 가 없으면 그래픽스 큐에서 같은 차례로 돈다(비교 `-gv_asyncCompute=0`). 켜서 느려지면 원인(큐 동기화 횟수 · 조인 위치)을 고친다. 속성을 지워 끄지 않는다(사용자 결정 2026-12-23).
@@ -96,7 +97,7 @@
 
 - 렌더 상태 칸은 `Engine/Rendering/Graphics/Core/RenderState.h` 하나와 각 백엔드 읽기에 더한다. 조합 규칙은 `findInvalidReason`, 머티리얼에 내주지 않을 칸은 `applyTo`. RHI ABI 는 손으로 올리지 않는다(빌드가 스탬프를 다시 만든다).
 - 그 밖의 패스 칸은 PSO(`makePassPSODesc`) · 쿠커(`ShaderCookRequestCollector`) · 검증(`validate`)을 함께 고친다(실행이 읽지 않는 칸은 XML 이 거짓말을 한다). 그림이 바뀌는지는 `<ExpectImagesDiffer>` 시나리오로 확인한다.
-- 패스 종류를 더할 때 고치는 곳은 `RenderPassKindTable::makeTable` 의 줄 하나다. 종류의 정체는 그 줄의 이름(XML `_type` 의 철자, 대소문자 무시)이고 열거가 없다. 종류를 가리키는 코드는 이름을 적는다(`RenderPassKindInfo::find( "GPUCull" )` · `getEnginePSO( "GPUCull" )` — 리터럴은 컴파일 때 해시가 되고, 표에 없는 이름은 `find` 가 오류로 멈춘다). 표에 없는 XML 이름은 로드 오류다(`PassKindUnknown`). 뷰에서 켜지는 조건은 줄의 `viewCondition`(`RenderPassViewCondition`), 실행 함수는 줄의 `executor`(실행 원형 이름, 실행기의 `PassExecutorTable` 이 컴파일 때 푼다)가 고른다. 실행기(`FrameRecorder` · `FrameViewResources`)에 종류마다의 `case` · 줄 · `_type ==` 비교를 더하지 않는다. 종류에만 있는 그리기 단계는 실행 원형 하나로 뗀다(`executeTonemapPass` 꼴: 공통 앞 단계 `prepareGenericFullscreenPass` 뒤에 제 단계).
+- 패스 종류를 더할 때 고치는 곳은 패스 종류 표 `engine/render/pass_kinds/default.passkinds.xml`(`RenderPassKindTable`, 엔진 기본 에셋 칸 `_passKinds`)의 줄 하나다. 있는 실행 원형으로 도는 종류는 코드를 고치지 않는다. 종류의 정체는 그 줄의 이름(XML `_type` 의 철자, 대소문자 무시)이고 열거도 코드의 사본도 없다. 종류를 가리키는 코드는 이름을 적는다(`RenderPassKindInfo::find( "GPUCull" )` · `getEnginePSO( "GPUCull" )` — 리터럴은 컴파일 때 해시가 되고, 표에 없는 이름은 `find` 가 오류로 멈춘다). 표에 없는 파이프라인 XML 이름은 로드 오류다(`PassKindUnknown`). 뷰에서 켜지는 조건은 줄의 `_viewCondition`(`RenderPassViewCondition`), 실행 함수는 줄의 `_executor`(실행 원형 이름, 실행기의 `PassExecutorTable` 이 푼다)가 고른다. 줄이 이름으로 가리키는 C++ 는 그 이름을 등록한 곳이 푼다: 기본 셰이더는 `EngineDefaultAssets` 의 칸 이름(`_defaultShader`), 컴퓨트 매개변수 표는 `SW_COMPUTE_SHADER` 로 올린 형식 이름(`_computeShader`), 진단 스위치는 `RenderDiagnosticSwitch`(`_diagnosticRequest`). 없는 이름 · 빠진 칸 · 줄 사이 규칙을 어긴 줄은 표 로드 오류라 기동이 멈춘다(`RenderPassKindTable::validate`, 대신 쓸 내장 줄이 없다). 표를 읽기 전에(정적 초기화) `find` 를 부르지 않는다. 실행기 · PSO · 파이프라인 검증에 종류마다의 `case` · 줄 · `_type ==` 비교를 더하지 않는다. 종류에 따라 갈리는 일은 줄의 칸으로 적고 코드는 질의로 읽는다: 패스가 하는 일은 깃발(`RenderPassTraitFlag` — `PostChain` · `DrawsStrandHair` · `CopiesSource` · `BindsInputsByName`), 파이프라인 XML 의 선언이 지켜야 하는 모양은 규칙(`_listRule`, `RenderPassRule` — `RenderPassKindInfo::hasRule`)이다. 깃발 32 칸이 다 찼으므로 새 성질은 있는 칸에서 풀 수 있는지 먼저 본다(예: 톤맵 자리 = `PostChain` 이고 `OutputPass` 가 아님). 종류에만 있는 그리기 단계는 실행 원형 하나로 뗀다(`executeTonemapPass` 꼴: 공통 앞 단계 `prepareGenericFullscreenPass` 뒤에 제 단계).
 - 쿠커 코드를 고쳐도 번호를 올리지 않는다(쿠킹 키 = 소스 지문). 새 쿠커는 `Config/Build/CookCodeInputs.json` 에 쿠커 파일과 쿠킹본을 계산하는 알고리즘 파일 · 폴더만 적는다. 리플렉션 · 직렬화 폴더는 적지 않는다(커밋마다 지문이 바뀌어 재사용이 0 이 된다). 그쪽은 설정 해시인 직렬화 형식 스냅숏(`CookReflectionDigest`)이 맡으므로, 쿠킹본 바이트나 XML 읽기 의미를 바꾸면 그 형식의 판(`kBinFormat` · `kFormat` · `AssetTypeDesc::_formatVersion` · `kCurrentBinaryWireVersion`)을 올린다(배포 전에도 올리는 무효화 키, [CppStyle](CppStyle.md) "Constants").
 - 셰이더 변형은 모두 굽고(DDC), 팩은 요청 출처(파이프라인 · 머티리얼)가 닿은 변형만 싣는다(`PackCooker::isStrippedShaderVariant`). 메시 패스 × 머티리얼 곱은 패스가 그리는 것만이다: 배치 목록(`RenderPassKindInfo::shouldDrawBatchListOf` — 반투명 패스는 `alphaMode="Blend"` 머티리얼만, 나머지는 그 밖만)과 패스 거르기(`MaterialPassFilter`)를 런타임 PSO 변형과 쿠커가 함께 본다. 런타임이 쓰는 조합은 요청 출처에 적혀야 하고, 코드가 경로 글로 고르는 파이프라인 · 머티리얼은 `AssetReferenceFields` 표에 들어야 팩에 남는다.
 - 실행에서 기록하는 PSO 번들은 두지 않는다. 머티리얼을 읽을 때 변형 PSO 를 짓고(`warmPinnedMaterialPSOs`) 드라이버 블롭(`RHIPipelineCacheFile`)이 다음 실행을 덮는다.

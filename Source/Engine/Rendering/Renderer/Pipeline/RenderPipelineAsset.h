@@ -272,13 +272,19 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            PassSlot _arrKindSlot[kRenderPassKindCount]{};                                       ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassKindInfo::getIndex`, `_listPass`)
-            PassSlot _arrFrameKindSlot[kRenderPassKindCount]{};                                  ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
-            PassSlot _arrShadowDepthRoleSlot[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
-            PassSlot _arrBlendableSlot[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
-            bool     _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
-            PassSlot _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
-            PassSlot _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            vector<PassSlot> _listKindSlot;                                                              ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassKindInfo::getIndex`, `_listPass`). 길이는 표의 줄 수다(`rebuildPassSlots`)
+            vector<PassSlot> _listFrameKindSlot;                                                         ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            PassSlot         _arrShadowDepthRoleSlot[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
+            PassSlot         _arrBlendableSlot[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
+            bool             _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
+            PassSlot         _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
+            PassSlot         _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+
+            /** @brief 종류 @p kind 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
+            static PassSlot getKindSlot( const vector<PassSlot>& listSlot, const RenderPassKindInfo& kind )
+            {
+                return kind.getIndex() < listSlot.size() ? listSlot[kind.getIndex()] : PassSlot{};
+            }
         };
         /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
         const RenderGraphPassDesc* findSlotPass( const PassSlot& slot, const utf8* pWhat ) const;

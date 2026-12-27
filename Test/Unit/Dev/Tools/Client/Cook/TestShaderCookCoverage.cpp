@@ -81,7 +81,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
         // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
-        if ( VectorUtil::contains( request._listPermutation, string( kPassWeightedTransparentDefine ) ) )
+        if ( VectorUtil::contains( request._listPermutation, RenderPassKindInfo::find( "WeightedTransparent" ).getPassDefine() ) )
         {
             ++weightedRequestCount;
             SW_EXPECT_TRUE( ContainerUtil::containsIf( request._listPermutation, []( const string& define )
@@ -97,8 +97,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     for ( const hashed_string depthKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
     {
         const RenderPassKindInfo& info = RenderPassKindInfo::find( depthKind );
-        SW_REQUIRE_NOT_NULL( info.getPassDefine() );
-        const string passDefine{ info.getPassDefine() };
+        SW_REQUIRE_TRUE( info.getPassDefine().empty() == false );
+        const string& passDefine = info.getPassDefine();
         uint32       discardVariantCount = 0;
         uint32       shadowOffCount      = 0;
         for ( const ShaderCookRequest& request : listRequest )
@@ -130,7 +130,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         string                    _define;
     };
     vector<MeshPassDefine> listMeshPassDefine;
-    for ( const RenderPassKindInfo& info : kRenderPassKindTable._arrRow )
+    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
     {
         if ( info.shouldDrawSceneMeshes() && info.getPassDefine() != nullptr )
             listMeshPassDefine.push_back( MeshPassDefine{ &info, string( info.getPassDefine() ) } );

@@ -200,7 +200,7 @@ namespace sw
         /**
          * @brief 컴퓨트 셰이더가 웨이브(서브그룹) 연산 WaveIsFirstLane · WaveReadLaneFirst · WaveActiveCountBits · WavePrefixCountBits 를 쓸 수 있는지입니다.
          * @details DX12 는 `D3D12_FEATURE_DATA_D3D12_OPTIONS1::WaveOps`, Vulkan 은 컴퓨트 단계의 서브그룹 BASIC + BALLOT, GL 은 GL_KHR_shader_subgroup 의 같은 두 비트다.
-         *          DX11(SM5.0) · WebGPU(subgroups 는 선택 기능)는 거짓이다. 거짓이면 그 연산을 쓰는 패스(`RenderPassTraitFlag::kUsesWaveOperations`)가 `SW_NO_WAVE_OPS` 변형으로
+         *          DX11(SM5.0) · WebGPU(subgroups 는 선택 기능)는 거짓이다. 거짓이면 그 연산을 쓰는 패스(`RenderPassTraitFlag::UsesWaveOperations`)가 `SW_NO_WAVE_OPS` 변형으로
          *          만들어진다(스레드마다 원자 연산 — 결과는 같고 경합만 늘어난다). 언리얼 `GRHISupportsWaveOperations` 와 웨이브 없는 퍼뮤테이션 자리다.
          */
         uint8 _bWaveOperations{ SW_FALSE };
