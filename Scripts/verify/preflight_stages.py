@@ -11,10 +11,12 @@ Scripts/verify/preflight_stages.py
 from __future__ import annotations
 
 import inspect
+import json
 import re
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Callable
 
 from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
 from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
@@ -22,10 +24,13 @@ from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import BUILD_RECORD, SCRIPTS, StageContext, StageFailedError, read_lines
-from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
-from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option
+from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER, make_one_line
+from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LINUX_STAGE, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, make_shader_warm_arguments, option, read_json_object
+from common.config_file import read_json
+from common.file_store import replace_text_atomically
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
-from common.git import list_tree_changes, read_head_commit
+from common.git import list_changed_files, list_tree_changes, read_head_commit
+from common.run_process import ExitCode
 from common.verify_config import get_machine_slots, read_verify_number
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_CLIENT_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
@@ -290,8 +295,10 @@ class BuildStage(Stage):
 class TidyStage(BackgroundStage):
     """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/Cache/TidyCache). 방금 지은 Release 의 컴파일 DB 를 쓴다(유니티 묶음은 tidy 가 원본 TU 로 펼친다).
     push 를 막는 단계가 모두 통과한 뒤 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
-    결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄을 찍는다(진단이 있으면 다음 묶음에서 고친다). 앞 tidy 가 아직 돌면 새 것은 잠금을
-    못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
+    소스는 메인 작업 폴더가 아니라 그 sha 에 고정한 트리(임시 폴더의 떼어 낸 워크트리, `pinned_tree.py`)에서 읽는다 — 도는 동안 메인 작업 폴더가 다음 묶음으로 옮겨 가도 결과는 그 커밋의 것이다.
+    빌드 폴더의 생성 헤더는 고정하지 못해, 도는 동안 빌드가 그것을 고쳤으면 결과를 버린다(TIDY_RESULT=STALE — 통과도 실패도 아니고 다음 tidy 가 다시 본다).
+    결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄과 남은 진단을 찍는다(다음 묶음에서 고친다). 그 sha 뒤 바뀐 파일의 진단은 낡은 것이라 가리고 수만 적는다.
+    앞 tidy 가 아직 돌면 새 것은 잠금을 못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
     name = "tidy"
     time_limit = "_preflightTidySeconds"
@@ -302,12 +309,62 @@ class TidyStage(BackgroundStage):
     result_prefix = "TIDY_RESULT="
     log = f"build/{RELEASE.preset}/Testing/Logs/verify.tidy.log"
     lock = f"{LOG_FOLDER}/tidy.lock"
+    diagnostics = f"{LOG_FOLDER}/tidy.diagnostics.json"   # {"sha", "diagnostics": [{path(저장소 기준) · line · check · message …}]} — 다음 실행의 시작 줄이 읽는다
+
+    def watch_inputs(self, shell: StageContext) -> Callable[[], str]:
+        """소스는 고정한 트리라 HEAD 를 보지 않는다. 고정하지 못한 생성 헤더(메인 작업 폴더의 빌드 폴더)가 도는 동안 그대로였는지 본다."""
+        before = shell.read_generated_digest(RELEASE.preset)
+
+        def find_moved() -> str:
+            try:
+                return "" if shell.read_generated_digest(RELEASE.preset) == before else f"도는 중에 빌드가 build/{RELEASE.preset} 의 생성 헤더를 고쳤다"
+            except (RuntimeError, OSError, ValueError) as error:   # 다시 구성하는 빌드가 컴파일 DB 를 쓰는 중이다
+                return f"도는 중에 빌드가 build/{RELEASE.preset} 의 컴파일 DB 를 고쳤다({make_one_line(str(error))})"
+
+        return find_moved
 
     def run_body(self, shell: StageContext) -> tuple[int, str]:
-        command = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
-        code = shell.run(command, self.log)
+        rerun = [*SCRIPTS, "tidy", "--changed", shell.find_scope_base(self.record)]
+        diagnostics = shell.root / self.diagnostics
+        diagnostics.unlink(missing_ok=True)   # tidy 가 진단을 못 쓰고 죽으면 앞 실행의 것을 이 커밋의 것으로 읽지 않게
+        try:
+            with shell.hold_pinned_tree(RELEASE.preset) as tree:
+                # 로그 · 진단은 메인 작업 폴더에 둔다(절대 경로 — `run` 은 로그를 작업 폴더 기준으로 푼다). 트리는 나갈 때 지워진다.
+                code = shell.run([*rerun, "--out", str(diagnostics)], str(shell.root / self.log), folder=str(tree))
+                self._write_diagnostics(diagnostics, tree, shell.sha)
+        except RuntimeError as error:
+            return ExitCode.FAILURE, f"{shell.sha[:10]} 에 고정한 트리를 만들지 못했다: {make_one_line(str(error))}"
         list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
-        return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(command)}"
+        return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(rerun)}"
+
+    @staticmethod
+    def _write_diagnostics(path: Path, tree: Path, sha: str) -> None:
+        """tidy 가 쓴 진단 목록(`--out`, 경로는 고정한 트리 안의 절대 경로)을 저장소 기준 경로와 그 커밋으로 다시 적는다. tidy 가 쓰지 못했으면 파일이 없다."""
+        if not path.is_file():
+            return
+        list_item = read_json(path)
+        for item in list_item:
+            found = Path(item["path"])
+            item["path"] = (found.relative_to(tree) if found.is_relative_to(tree) else found).as_posix()
+        replace_text_atomically(path, json.dumps({"sha": sha, "diagnostics": list_item}, ensure_ascii=False, indent=1))
+
+    def list_failed_lines(self, root: Path) -> list[str]:
+        """
+        지난 tidy 의 진단 가운데 그 커밋 뒤 바뀌지 않은 파일의 것(`MAX_FAILED_LINES` 줄까지)과, 그 앞에 가린 수를 적은 한 줄.
+        그 커밋 뒤 바뀐 파일의 진단은 이미 고쳤거나 줄이 밀린 낡은 것이다 — 그대로 알리면 고친 것을 다시 고치게 된다. 그 파일은 다음 tidy 가 범위로 다시 본다.
+        진단 파일이 없거나 마지막 결과 줄과 다른 커밋의 것이면(끝 줄 없이 죽은 실행) 빈 것이다.
+        """
+        record = read_json_object(root / self.diagnostics)
+        if record is None or not record.get("diagnostics") or f" sha={record.get('sha')} " not in self.read_last_result(root):
+            return []
+        sha, list_item = record["sha"], record["diagnostics"]
+        try:
+            set_changed = set(list_changed_files(root, sha))   # 그 커밋과 지금 작업 트리가 다른 파일(지운 것도 든다)
+            list_live = [item for item in list_item if item["path"] not in set_changed]
+            head = f"진단 {len(list_item)} 건 가운데 {len(list_item) - len(list_live)} 건은 {sha[:10]} 뒤 바뀐 파일의 것이라 가린다 - 남은 {len(list_live)} 건({self.diagnostics})"
+        except RuntimeError:   # 지워진 커밋 — 가르지 못하면 모두 보인다
+            list_live, head = list_item, f"진단 {len(list_item)} 건 - {sha[:10]} 과 견주지 못해 가리지 않는다({self.diagnostics})"
+        return [head, *(f"{item['path']}:{item['line']} {item['check']} - {item['message']}" for item in list_live[:MAX_FAILED_LINES])]
 
 
 class ChangedStage(Stage):
@@ -572,7 +629,9 @@ class PeriodicStage(BackgroundStage):
     상용 CI 의 presubmit / nightly 나누기와 같다(언리얼 Horde 의 제출 전 검사와 야간 전체 실행, 크로미움의 CQ 와 CI). 묶음 끝의 changed 가 새 시나리오를 체인의 나누기대로만 도는 것은 이 층이 나머지 백엔드를 덮기 때문이다.
     WINDOWS_OK 뒤 단계(linux)까지 끝난 뒤 `preflight periodic --sha <sha>` 를 떼어 띄우고 기다리지 않는다. 끝 줄 · WINDOWS_OK · build/Verify/ok 에 들지 않는다. 결과는 제 로그 끝 줄 PERIODIC_RESULT= 와 통과 기록 periodic 에만 남고,
     다음 실행이 시작에서 그 줄과 진 줄을 찍는다. 다음 묶음 검증 · merge-branch 가 시작하면 물러난다(INTERRUPTED — Bin 의 실행 파일과 GPU 를 내준다). 통과한 항목은 입력의 해시와 함께 남아(`item_inputs.py`) 다시 띄운 실행이
-    잇고, 마지막 주기 통과 뒤 들어온 · 바뀐 시나리오부터 돈다. 부하에서 진 묶음은 묶음 끝의 load 와 같은 기록(build/Verify/load_groups.json)에 남아 다음 load 가 맨 앞에서 다시 잰다. --from cpu 뒤로는 띄우지 않는다(changed 의 입력을 그대로 쓴다)."""
+    잇고, 마지막 주기 통과 뒤 들어온 · 바뀐 시나리오부터 돈다. 부하에서 진 묶음은 묶음 끝의 load 와 같은 기록(build/Verify/load_groups.json)에 남아 다음 load 가 맨 앞에서 다시 잰다. --from cpu 뒤로는 띄우지 않는다(changed 의 입력을 그대로 쓴다).
+    메인 작업 폴더의 App · Content 를 그대로 읽으므로 고정한 트리를 쓰지 못한다(에셋 1.4 GB 와 지은 바이너리). 도는 동안 HEAD 가 옮겨 가 입력이 바뀌었으면 결과 줄은 STALE 이고 통과 기록을 옮기지 않으며 진 줄을 알리지 않는다
+    (`BackgroundStage.watch_inputs`). 항목마다의 통과는 실행 앞뒤 입력 해시가 같을 때만 적혀(`item_inputs.PassedItems.record`) 그대로 유효하다."""
 
     name = "periodic"
     time_limit = "_preflightPeriodicSeconds"

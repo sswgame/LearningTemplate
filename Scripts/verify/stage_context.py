@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import sys
@@ -13,7 +14,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Iterator, Mapping, Sequence
 
 from common.key_tables import ReportKey, read_script_time_limit
 from common.script_command import COMMANDS, run_command
@@ -21,8 +22,10 @@ from common.run_process import CancellationToken, ExitCode, run_process, spawn_p
 from common.git import get_main_working_tree
 from common.host_platform import create_named_semaphore, is_windows_host
 from common.app_run import PASSED_RESULTS, find_result_lines, is_passed_result, read_last_result_line, read_stage_report
-from common.project_constants import DIR_AUTOMATION, PUSHED_BASE
+from common.project_constants import DIR_AUTOMATION, DIR_BUILD, PUSHED_BASE
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
+from assets.asset_guid import CONTENT_FOLDER
+from verify.pinned_tree import compute_folder_digest, find_head_drift, hold_pinned_tree, list_include_folders
 from verify.stage_scope import GpuPlan, read_failed_chain_stages, read_gpu_plan
 from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, add_seconds, mark_failed, read_load_plan
@@ -534,6 +537,28 @@ class StageContext:
     def find_resume(self, record: str, scope_base: str) -> tuple[str, tuple[str, ...]] | None:
         """앞 실행이 @p record 칸에 남긴 (진 커밋, 진 이름)을 이어 돌 수 있으면 그것(`verify_record.find_resume_point`). 테스트는 이것만 갈아 끼운다."""
         return find_resume_point(self.root, self.sha, record, scope_base)
+
+    @contextlib.contextmanager
+    def hold_pinned_tree(self, preset: str) -> Iterator[Path]:
+        """
+        이 실행의 커밋에 고정한 소스 트리(`pinned_tree.hold_pinned_tree`). Content(에셋 1.4 GB)는 @p preset 의 컴파일이 포함 폴더로 읽는 곳만 푼다.
+        테스트는 이것만 갈아 끼운다.
+        """
+        list_kept = [f"/{folder}/" for folder in list_include_folders(self.root, preset) if folder.startswith(f"{CONTENT_FOLDER}/")]
+        with hold_pinned_tree(self.root, self.sha, ["/*", f"!/{CONTENT_FOLDER}/", *list_kept]) as tree:
+            yield tree
+
+    def read_generated_digest(self, preset: str) -> str:
+        """
+        @p preset 의 컴파일이 빌드 폴더에서 포함 폴더로 읽는 곳(생성 헤더)의 내용 해시(`pinned_tree.compute_folder_digest`). 테스트는 이것만 갈아 끼운다.
+        shortcut: 생성 헤더는 사본으로 고정하지 않고 바뀌었는지만 본다, 그 때문에 버리는 결과가 잦으면 고정한 트리에 사본을 두고 명령의 경로를 바꾼다.
+        """
+        prefix = f"{DIR_BUILD}/{preset}/"
+        return compute_folder_digest(self.root / folder for folder in list_include_folders(self.root, preset) if folder.startswith(prefix))
+
+    def find_head_drift(self, record: str) -> str:
+        """메인 작업 폴더의 HEAD 가 이 실행의 커밋에서 옮겨 가 @p record 단계의 입력이 바뀐 까닭, 그대로면 빈 글(`pinned_tree.find_head_drift`). 테스트는 이것만 갈아 끼운다."""
+        return find_head_drift(self.root, record, self.sha)
 
     def list_resume_commits(self, stage: str) -> frozenset[str]:
         """@p stage 의 칸들이 이어 돌 진 커밋들 — 이 커밋에서 통과한 하위 일은 다시 돌지 않는다. 테스트는 이것만 갈아 끼운다."""
