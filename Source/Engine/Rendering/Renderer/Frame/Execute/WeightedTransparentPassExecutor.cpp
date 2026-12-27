@@ -7,22 +7,34 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
-#include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
 namespace sw
 {
     namespace
     {
-        void recordWeightedTransparentPass( const ViewPassExecuteContext& pass )
-        {
-            const RHIPipelineStateHandle pso = pass.getPassPSO();
-            if ( pso == nullptr || pass.beginDeclaredColorPass() == false )
-                return;
-            pass.drawSceneMeshes( pso );
-            pass._context.endRenderPass();
-        }
+        struct WeightedTransparentPassExecutor; ///< 이 파일 원형의 열쇠 형식입니다(`PassExecutorBody` 의 특수화 인자 — PassExecutorRegistration.h)
+    } // namespace
 
-        const ViewPassExecutorRegistration s_weightedTransparentExecutor{ "WeightedTransparent", &recordWeightedTransparentPass };
+    /** @brief 순서 무관 반투명 누적 원형의 몸통입니다. 실행기의 기록 면을 쓴다. */
+    template <>
+    struct PassExecutorBody<WeightedTransparentPassExecutor>
+    {
+        static void executeWeightedTransparentPass( const ViewPassExecuteContext& input )
+        {
+            FrameRecorder&               recorder = input._recorder;
+            const RHIPipelineStateHandle pso      = recorder._psoManager.getPassPSO( input._passDesc );
+            if ( pso == nullptr || recorder.beginDeclaredColorPass( input ) == false )
+                return;
+            recorder.drawSceneMeshes( input._context, pso, input._bTransparentBatch );
+            input._context.endRenderPass();
+        }
+    };
+
+    namespace
+    {
+        const ViewPassExecutorRegistration s_weightedTransparentExecutor{ "WeightedTransparent", &PassExecutorBody<WeightedTransparentPassExecutor>::executeWeightedTransparentPass };
     } // namespace
 } // namespace sw

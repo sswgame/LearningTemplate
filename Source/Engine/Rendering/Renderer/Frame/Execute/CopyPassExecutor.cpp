@@ -8,24 +8,37 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
 namespace sw
 {
     namespace
     {
-        void recordCopyPass( const ViewPassExecuteContext& pass )
+        struct CopyPassExecutor; ///< 이 파일 원형의 열쇠 형식입니다(`PassExecutorBody` 의 특수화 인자 — PassExecutorRegistration.h)
+    } // namespace
+
+    /** @brief 복사 원형의 몸통입니다. 실행기의 기록 면을 쓴다. */
+    template <>
+    struct PassExecutorBody<CopyPassExecutor>
+    {
+        static void executeCopyPass( const ViewPassExecuteContext& input )
         {
+            FrameRecorder& recorder = input._recorder;
             // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`CullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다
             // (풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
-            if ( pass.isOutputForwarded() )
+            if ( recorder.getActivePool().isForwarded( input._declaredColor[0]._attachment ) )
                 return;
-            const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = pass._passDesc.findInputByRole( EngineTextureRole::SourceColor );
+            const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
             SW_ASSERT( pSourceInput != nullptr );
             if ( pSourceInput != nullptr )
-                (void)pass.copyAttachment( pSourceInput->_attachment, pass._declaredColor[0]._attachment ); // 이번 프레임에 없는 첨부면 복사할 것이 없다
+                (void)recorder.copyAttachment( input._context, pSourceInput->_attachment, input._declaredColor[0]._attachment ); // 이번 프레임에 없는 첨부면 복사할 것이 없다
         }
+    };
 
-        const ViewPassExecutorRegistration s_copyExecutor{ "Copy", &recordCopyPass };
+    namespace
+    {
+        const ViewPassExecutorRegistration s_copyExecutor{ "Copy", &PassExecutorBody<CopyPassExecutor>::executeCopyPass };
     } // namespace
 } // namespace sw

@@ -8,20 +8,33 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
 namespace sw
 {
     namespace
     {
-        void recordGenericFullscreenPass( const ViewPassExecuteContext& pass )
+        struct GenericFullscreenPassExecutor; ///< 이 파일 원형의 열쇠 형식입니다(`PassExecutorBody` 의 특수화 인자 — PassExecutorRegistration.h)
+    } // namespace
+
+    /** @brief 일반 풀스크린 원형의 몸통입니다. 실행기의 기록 면을 쓴다. */
+    template <>
+    struct PassExecutorBody<GenericFullscreenPassExecutor>
+    {
+        static void executeGenericFullscreenPass( const ViewPassExecuteContext& input )
         {
-            if ( pass.prepareGenericFullscreen() == false )
+            FrameRecorder& recorder = input._recorder;
+            if ( recorder.prepareGenericFullscreenPass( input ) == false )
                 return;
             // PSO 가 0 이어도 첫 사용의 Clear 로 출력을 연다. 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
-            pass.drawFullscreenInto( pass.getPassPSO(), pass._declaredColor[0]._attachment );
+            recorder.executeFullscreenInto( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._declaredColor[0]._attachment );
         }
+    };
 
-        const ViewPassExecutorRegistration s_genericFullscreenExecutor{ ViewPassExecuteContext::kGenericFullscreenExecutor._pName, &recordGenericFullscreenPass };
+    namespace
+    {
+        const ViewPassExecutorRegistration s_genericFullscreenExecutor{ ViewPassExecuteContext::kGenericFullscreenExecutor._pName, &PassExecutorBody<GenericFullscreenPassExecutor>::executeGenericFullscreenPass };
     } // namespace
 } // namespace sw
