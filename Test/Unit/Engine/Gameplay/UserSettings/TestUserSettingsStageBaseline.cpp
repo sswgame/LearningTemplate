@@ -13,7 +13,7 @@ using namespace sw;
 namespace
 {
     /** @brief 핸들러가 마지막으로 받은 값을 적어 두는 대상입니다. */
-    struct UserSettingsHandlerProbe
+    struct UserSettingsHandlerTestState
     {
         string _lastValue{};
         uint32 _callCount{ 0 };
@@ -80,9 +80,9 @@ namespace
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTargets )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerProbe probe;
+    UserSettingsHandlerTestState probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreScenarioBaseline() ); // 기준이 없으면 아무 일도 없다
     manager.captureScenarioBaseline();
@@ -108,9 +108,9 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTarg
 SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerProbe probe;
+    UserSettingsHandlerTestState probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     manager.captureScenarioBaseline();
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
@@ -152,9 +152,9 @@ SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLangua
 SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 {
     UserSettingsSubsystem    manager;
-    UserSettingsHandlerProbe probe;
+    UserSettingsHandlerTestState probe;
     const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
-                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerTestState::apply, &probe ) );
     SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
     SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
 

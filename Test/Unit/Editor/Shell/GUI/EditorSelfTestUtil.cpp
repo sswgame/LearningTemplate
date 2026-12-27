@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
@@ -20,7 +20,7 @@
 
 namespace sw::editor
 {
-    void EditorSelfTestProbe::beginProbeWindow()
+    void EditorSelfTestUtil::beginProbeWindow()
     {
         // 주 뷰포트 안에 둔다 - 데스크톱 좌표 (40, 40) 은 에디터 창 밖이라 프로브가 자기 OS 창(뷰포트)으로 떠 화면 왼쪽 위에서 깜박였다(`input.tooltipOnHover` 와 같다).
         const ImGuiViewport* pMainViewport = ImGui::GetMainViewport();
@@ -30,14 +30,14 @@ namespace sw::editor
         ImGui::Begin( kProbeWindowName, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking );
     }
 
-    GameObjectManager* EditorSelfTestProbe::getActiveManager( test::TestStepContext& context )
+    GameObjectManager* EditorSelfTestUtil::getActiveManager( test::TestStepContext& context )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         (void)context.expect( pManager != nullptr, "the editor has no active scene" );
         return pManager;
     }
 
-    void EditorSelfTestProbe::destroyProbeObject( uint64 objectID )
+    void EditorSelfTestUtil::destroyProbeObject( uint64 objectID )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
@@ -46,7 +46,7 @@ namespace sw::editor
             pManager->destroyGameObject( pObject );
     }
 
-    ImGuiTable* EditorSelfTestProbe::findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount )
+    ImGuiTable* EditorSelfTestUtil::findActiveTable( const utf8* pFirstColumn, const utf8* pLastColumn, int32 columnCount )
     {
         ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
         for ( int32 tableIndex = 0; tableIndex < imguiContext.Tables.GetMapSize(); ++tableIndex )
@@ -63,7 +63,7 @@ namespace sw::editor
         return nullptr;
     }
 
-    bool EditorSelfTestProbe::queueTabFocus( const utf8* pTabName )
+    bool EditorSelfTestUtil::queueTabFocus( const utf8* pTabName )
     {
         ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
         for ( int32 barIndex = 0; barIndex < imguiContext.TabBars.GetMapSize(); ++barIndex )
@@ -84,7 +84,7 @@ namespace sw::editor
         return false;
     }
 
-    EditorSelfTestProbe::PressStep EditorSelfTestProbe::pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
+    EditorSelfTestUtil::PressStep EditorSelfTestUtil::pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
     {
         string              coverName;
         const EditorTagHit hit = EditorAutomationInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
@@ -111,7 +111,7 @@ namespace sw::editor
         return PressStep::Pressed;
     }
 
-    void EditorSelfTestProbe::releaseOnMark( const utf8* pKey )
+    void EditorSelfTestUtil::releaseOnMark( const utf8* pKey )
     {
         (void)EditorAutomationInput::releaseTag( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left );
     }

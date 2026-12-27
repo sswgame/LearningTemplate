@@ -27,7 +27,7 @@ using namespace sw;
 namespace
 {
     /** @brief 관리 채널을 빈 루프백 포트에 세우고, 요청하는 동안 다른 스레드가 `poll` 을 돌립니다(서버의 게임 스레드 자리). */
-    class AdminChannelRig
+    class AdminChannelFixture
     {
     public:
         ServiceHealthRegistry _health;
@@ -38,7 +38,7 @@ namespace
         static constexpr const utf8* kTokenEnvironment = "SW_TEST_ADMIN_CHANNEL_TOKEN_7F3D";
         static constexpr const utf8* kToken            = "admin-channel-test";
 
-        AdminChannelRig()
+        AdminChannelFixture()
             : _health{ Duration::fromSeconds( 600 ) }
             , _config{}
             , _status{ 42, 3, false }
@@ -50,7 +50,7 @@ namespace
             _health.markTick( MonotonicClock::now() );
         }
 
-        ~AdminChannelRig()
+        ~AdminChannelFixture()
         {
             _channel.stop();
             (void)Process::tryUnsetEnvironment( kTokenEnvironment );
@@ -105,12 +105,12 @@ namespace
 /** @brief 켰는데 토큰 환경 변수가 없으면 서지 않는다(토큰 없는 관리 채널로 뜨지 않는다). 꺼졌으면 토큰 없이도 성공이다. */
 SW_TEST_CASE( ServerAdminChannelTest, RefusesToStartWithoutAToken )
 {
-    AdminChannelRig rig;
+    AdminChannelFixture rig;
     SW_REQUIRE_TRUE( rig._config._adminChannelPort > 0 );
     SW_EXPECT_LOG( "Server.AdminChannelEnabledAdminChannelPort" );
     SW_EXPECT_FALSE( rig.start() );
     DebugChannelClient client;
-    SW_EXPECT_FALSE( rig.connect( client, AdminChannelRig::kToken ) );
+    SW_EXPECT_FALSE( rig.connect( client, AdminChannelFixture::kToken ) );
 
     rig._config._adminChannelPort = 0;
     SW_EXPECT_TRUE( rig.start() );
@@ -119,8 +119,8 @@ SW_TEST_CASE( ServerAdminChannelTest, RefusesToStartWithoutAToken )
 /** @brief 틀린 토큰의 줄은 실행되지 않고 연결이 거절된다. 같은 채널에서 맞는 토큰은 된다. */
 SW_TEST_CASE( ServerAdminChannelTest, WrongTokenExecutesNothing )
 {
-    AdminChannelRig rig;
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelRig::kTokenEnvironment, AdminChannelRig::kToken ) );
+    AdminChannelFixture rig;
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
     SW_REQUIRE_TRUE( rig.start() );
 
     SW_EXPECT_LOG( "DebugChannel.DebugChannelRejectedConnection" );
@@ -131,7 +131,7 @@ SW_TEST_CASE( ServerAdminChannelTest, WrongTokenExecutesNothing )
     SW_EXPECT_TRUE( rig.isReady() ); // 점검 모드가 켜지지 않았다
 
     DebugChannelClient operatorClient;
-    SW_REQUIRE_TRUE( rig.connect( operatorClient, AdminChannelRig::kToken ) );
+    SW_REQUIRE_TRUE( rig.connect( operatorClient, AdminChannelFixture::kToken ) );
     const DebugChannelReply state = rig.request( operatorClient, "maintenance state" );
     SW_REQUIRE_TRUE( state.has_value() );
     SW_EXPECT_TRUE( *state == "maintenance off" );
@@ -140,11 +140,11 @@ SW_TEST_CASE( ServerAdminChannelTest, WrongTokenExecutesNothing )
 /** @brief `status` 는 서버의 틱 · 접속 · 드레인을 그대로 보이고, 점검 모드는 준비 상태를 바꾸며, 드레인 중에는 바꿀 수 없다. 모르는 명령은 거절한다. */
 SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
 {
-    AdminChannelRig rig;
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelRig::kTokenEnvironment, AdminChannelRig::kToken ) );
+    AdminChannelFixture rig;
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
     SW_REQUIRE_TRUE( rig.start() );
     DebugChannelClient client;
-    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelRig::kToken ) );
+    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelFixture::kToken ) );
 
     const DebugChannelReply before = rig.request( client, "status" );
     SW_REQUIRE_TRUE( before.has_value() );
@@ -169,11 +169,11 @@ SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
 /** @brief `shutdown` 은 종료 신호(SIGTERM)와 같은 까닭으로 정상 종료를 요청한다. 프로세스에 하나인 깃발을 세우므로 격리로 돈다. */
 SW_TEST_CASE( ServerAdminChannelTest, ShutdownRequestsAGracefulStop, ._timeout = Duration::fromSeconds( 60 ), ._bIsolated = true )
 {
-    AdminChannelRig rig;
-    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelRig::kTokenEnvironment, AdminChannelRig::kToken ) );
+    AdminChannelFixture rig;
+    SW_REQUIRE_TRUE( Process::trySetEnvironment( AdminChannelFixture::kTokenEnvironment, AdminChannelFixture::kToken ) );
     SW_REQUIRE_TRUE( rig.start() );
     DebugChannelClient client;
-    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelRig::kToken ) );
+    SW_REQUIRE_TRUE( rig.connect( client, AdminChannelFixture::kToken ) );
     SW_EXPECT_FALSE( ShutdownSignal::isRequested() );
     SW_EXPECT_TRUE( rig.request( client, "shutdown" ).has_value() );
     SW_EXPECT_TRUE( ShutdownSignal::getRequestedCause() == ShutdownCause::Terminate );

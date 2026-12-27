@@ -31,7 +31,7 @@ using namespace sw;
 namespace
 {
     /** @brief 받은 바이트와 닫힘을 모으는 클라이언트입니다. 실제 전송에서는 I/O 스레드가 쓴다. */
-    class OpsHTTPProbe final : public IStreamHandler
+    class OpsHTTPTestClient final : public IStreamHandler
     {
     public:
         atomic<bool>           _bOpened{ false };
@@ -86,7 +86,7 @@ namespace
         ServiceHealthRegistry        _health{ Duration::fromSeconds( 10 ) };
         ManualClock                  _clock{ MonotonicMilliseconds{ 0 } }; ///< 요청 마감은 이 시계를 밀어 넘긴다
         OpsHTTPEndpoint              _endpoint{ _clock };
-        OpsHTTPProbe                 _probe{};
+        OpsHTTPTestClient                 _probe{};
 
         static constexpr Duration kRequestTimeout = Duration::fromMilliseconds( 5000 );
 
@@ -319,7 +319,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     ServiceHealthRegistry health{ Duration::fromSeconds( 10 ) };
     const SystemMonotonicClock clock{}; // 실제 소켓을 기다린다
     OpsHTTPEndpoint            endpoint{ clock };
-    OpsHTTPProbe          probe;
+    OpsHTTPTestClient          probe;
     OpsHTTPEndpointDesc   opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
     opsSettings._bindAddress    = NetAddress::makeLoopback( 0 );

@@ -30,7 +30,7 @@ using namespace sw;
 namespace
 {
     /** @brief 자동 저장 관리자를 게임 범위에 걸고 볼륨과 걷는 오브젝트를 둔 씬입니다. */
-    struct AutosaveVolumeRig
+    struct AutosaveVolumeFixture
     {
         MemoryLocalStoreBackend         _database;
         unique_ptr<LocalStoreSubsystem> _pStore;
@@ -42,7 +42,7 @@ namespace
         SceneComponent*                 _pWalkerRoot{ nullptr };
         TriggerComponent*               _pVolume{ nullptr };
 
-        AutosaveVolumeRig()
+        AutosaveVolumeFixture()
             : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveRules settings;
@@ -84,7 +84,7 @@ namespace
 /** @brief [TriggerComponentTest] 한 번만 하는 볼륨은 두 번째 활성자를 거절하고, 관리자에 체크포인트 이름을 넘긴다 */
 SW_TEST_CASE( TriggerComponentTest, OnceFiresOnlyTheFirstTime )
 {
-    AutosaveVolumeRig     rig;
+    AutosaveVolumeFixture     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     SW_EXPECT_FALSE( rig._pVolume->activate( nullptr ) );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
@@ -96,7 +96,7 @@ SW_TEST_CASE( TriggerComponentTest, OnceFiresOnlyTheFirstTime )
 /** @brief [TriggerComponentTest] 일을 못 하면(관리자가 없는 게임) 발동한 것으로 치지 않는다 */
 SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
 {
-    AutosaveVolumeRig   rig;
+    AutosaveVolumeFixture   rig;
     SubsystemCollection emptyScope;
     {
         game::ScopedGameScope scopedScope( emptyScope );
@@ -110,7 +110,7 @@ SW_TEST_CASE( TriggerComponentTest, RefusedJobDoesNotCountAsFired )
 /** @brief [TriggerComponentTest] 물리 몸이 없는 활성자는 거리로 들어오고, 반지름이 0 이면 재지 않는다(틱도 없다) */
 SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
 {
-    AutosaveVolumeRig     rig;
+    AutosaveVolumeFixture     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     SW_EXPECT_FALSE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) ); // 겹침만 받는 볼륨은 틱하지 않는다
     rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
@@ -129,7 +129,7 @@ SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
 /** @brief [TriggerComponentTest] 자동 저장 동작은 서버 판정이다(동작이 스스로 거른다) — 클라이언트 넷 월드는 진입을 받아도 저장을 부르지 않고(발동 아님), 서버 넷 월드는 부른다 */
 SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
 {
-    AutosaveVolumeRig     rig;
+    AutosaveVolumeFixture     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     {
         SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
@@ -149,7 +149,7 @@ SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
 SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
 {
     SW_EXPECT_LOG( "GameAction.Invalid" );
-    AutosaveVolumeRig     rig;
+    AutosaveVolumeFixture     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     SW_EXPECT_FALSE( rig._pVolume->setEnterActions( "save.autosave(Checkpoint, gate); no.such.action" ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
@@ -161,7 +161,7 @@ SW_TEST_CASE( TriggerComponentTest, BrokenEnterActionsDoNothing )
 /** @brief [TriggerComponentTest] 한 번만 하지 않는 볼륨은 재발동 대기(`_cooldown`) 동안 다시 들어와도 일하지 않고, 대기가 지나면 다시 한다 */
 SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
 {
-    AutosaveVolumeRig     rig;
+    AutosaveVolumeFixture     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( false );
     SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_cooldown", Duration::fromMilliseconds( 500 ) ) );

@@ -24,13 +24,13 @@ using namespace sw;
 namespace
 {
     /** @brief 사슬 스켈레톤(본 둘)에 묶인 삼각형 하나와 그 클립입니다. */
-    struct AnimationCrowdVertexAnimationRig
+    struct AnimationCrowdVertexAnimationFixture
     {
         shared_ptr<const Skeleton>      _skeleton;
         shared_ptr<const AnimationClip> _clip;
         shared_ptr<Mesh>                _mesh;
 
-        AnimationCrowdVertexAnimationRig()
+        AnimationCrowdVertexAnimationFixture()
             : _skeleton{ make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) ) }
             , _clip{}
             , _mesh{ Mesh::create( MeshCPUAccess::Keep ) }
@@ -69,7 +69,7 @@ namespace
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAndShares )
 {
     const test::ScopedDeterministicRunPolicy finishNow{ true };
-    const AnimationCrowdVertexAnimationRig rig;
+    const AnimationCrowdVertexAnimationFixture rig;
     AnimationCrowd                         crowd;
     const shared_ptr<Mesh>                 first = rig.find( crowd );
     SW_REQUIRE_TRUE( first != nullptr );
@@ -78,7 +78,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAnd
     SW_EXPECT_EQUAL( rig._mesh->getVertexCount(), first->getVertexCount() );
     SW_EXPECT_TRUE( rig.find( crowd ) == first );
 
-    AnimationCrowdVertexAnimationRig staticRig;
+    AnimationCrowdVertexAnimationFixture staticRig;
     SW_EXPECT_TRUE( staticRig._mesh->setSkin( {}, MeshSkinBinding{} ) );
     SW_EXPECT_LOG( "MeshVertexAnimationBaker.VertexAnimationBakeSkipped" );
     SW_EXPECT_LOG( "AnimationCrowd.VertexAnimationUnavailable" );
@@ -92,11 +92,11 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DeterministicRunBakesInPlaceAnd
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, DualQuaternionAndBadJointsGetNoVertexAnimation )
 {
     const test::ScopedDeterministicRunPolicy finishNow{ true };
-    const AnimationCrowdVertexAnimationRig rig;
+    const AnimationCrowdVertexAnimationFixture rig;
     AnimationCrowd                         crowd;
     SW_EXPECT_TRUE( rig.find( crowd, SkinningMethod::DualQuaternion ) == nullptr );
 
-    AnimationCrowdVertexAnimationRig badJointRig;
+    AnimationCrowdVertexAnimationFixture badJointRig;
     vector<MeshSkinVertex>           listSkin( 3u );
     for ( MeshSkinVertex& skin : listSkin )
     {
@@ -117,12 +117,12 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
     const test::ScopedDeterministicRunPolicy freeRun{ false };
     AnimationCrowd              crowd;
     {
-        const AnimationCrowdVertexAnimationRig rig;
+        const AnimationCrowdVertexAnimationFixture rig;
         SW_EXPECT_TRUE( rig.find( crowd ) == nullptr );
     }
     crowd.clear(); // 굽는 중인 일을 기다린 뒤 비운다
     {
-        const AnimationCrowdVertexAnimationRig rig;
+        const AnimationCrowdVertexAnimationFixture rig;
         SW_EXPECT_TRUE( rig.find( crowd ) == nullptr );
     }
     // 소멸자도 기다린다
@@ -134,7 +134,7 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, FreeRunNeverBakesOnTheCaller )
  */
 SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSkinSource )
 {
-    const AnimationCrowdVertexAnimationRig rig;
+    const AnimationCrowdVertexAnimationFixture rig;
     GameObjectManager                      manager;
     GameObject*                            pObject = manager.createGameObject( hashed_string( "CrowdEnemy" ) );
     SW_REQUIRE_NOT_NULL( pObject );

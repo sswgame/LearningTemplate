@@ -19,7 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
@@ -270,7 +270,7 @@ namespace
         unique_ptr<IStreamTransport> _adminTransport; ///< `bAdminListener` 일 때 GM 리슨의 전송
         FakeOnlineService            _serviceA;
         FakeOnlineService            _serviceB;
-        test::MemoryCacheRig         _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
+        test::MemoryCacheFixture         _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
@@ -773,7 +773,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     unique_ptr<IStreamTransport> lateTransport  = network.createTransport();
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
-    test::MemoryCacheRig  cache;
+    test::MemoryCacheFixture  cache;
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &cache._store;
     {
@@ -1157,7 +1157,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTw
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    test::MemoryCacheRig         cache;
+    test::MemoryCacheFixture         cache;
     {
         OnlineServiceHost host;
         SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음

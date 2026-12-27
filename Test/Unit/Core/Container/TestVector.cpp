@@ -24,37 +24,37 @@ namespace sw
      * @details 특수화는 `::sw` 에 있어야 해서 파일 이름공간 밖에 둔다.
      */
     template <bool kRelocatable>
-    struct VectorTestMoveProbe
+    struct VectorTestMoveItem
     {
         static int32 s_moveCount;
 
         int32 _value{ 0 };
 
-        explicit VectorTestMoveProbe( int32 value )
+        explicit VectorTestMoveItem( int32 value )
             : _value{ value }
         {
         }
 
-        VectorTestMoveProbe( VectorTestMoveProbe&& other ) noexcept
+        VectorTestMoveItem( VectorTestMoveItem&& other ) noexcept
             : _value{ other._value }
         {
             ++s_moveCount;
         }
 
-        VectorTestMoveProbe& operator=( VectorTestMoveProbe&& other ) noexcept
+        VectorTestMoveItem& operator=( VectorTestMoveItem&& other ) noexcept
         {
             _value = other._value;
             return *this;
         }
 
-        ~VectorTestMoveProbe() {} // 사용자 소멸자 — 기본 판정(복사 · 소멸에 사용자 코드 없음)에서는 바이트로 옮기지 않는다
+        ~VectorTestMoveItem() {} // 사용자 소멸자 — 기본 판정(복사 · 소멸에 사용자 코드 없음)에서는 바이트로 옮기지 않는다
     };
 
     template <bool kRelocatable>
-    int32 VectorTestMoveProbe<kRelocatable>::s_moveCount{ 0 };
+    int32 VectorTestMoveItem<kRelocatable>::s_moveCount{ 0 };
 
     template <>
-    struct is_bitwise_relocatable<VectorTestMoveProbe<true>> : std::true_type
+    struct is_bitwise_relocatable<VectorTestMoveItem<true>> : std::true_type
     {
     };
 } // namespace sw
@@ -1027,8 +1027,8 @@ SW_TEST_CASE( VectorTest, RelocatedOwnersKeepValuesAndLifetime )
  */
 SW_TEST_CASE( VectorTest, GrowthCallsTheMoveConstructorOnlyForUnmarkedTypes )
 {
-    using Relocatable = sw::VectorTestMoveProbe<true>;
-    using Moved       = sw::VectorTestMoveProbe<false>;
+    using Relocatable = sw::VectorTestMoveItem<true>;
+    using Moved       = sw::VectorTestMoveItem<false>;
     static_assert( sw::is_bitwise_relocatable_v<Relocatable>, "특수화로 올린 형식" );
     static_assert( sw::is_bitwise_relocatable_v<Moved> == false, "사용자 소멸자가 있어 기본 판정은 거짓" );
     constexpr int32 kElementCount = 40;

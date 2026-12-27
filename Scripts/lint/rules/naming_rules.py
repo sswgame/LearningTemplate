@@ -264,7 +264,7 @@ class NameTable:
                 if (prefix := rule.get("raiiPrefix")) and name.endswith(suffix) and not name.startswith(prefix):
                     if _is_non_copyable_raii(name, code[end - 1:match_brace(code, end - 1) + 1]):
                         record(suffix, name, f"는 비복사 + 소멸자 해제(RAII)인데 {prefix} 로 시작하지 않는다")
-                if (roots := rule.get("bannedUnder")) and name.endswith(suffix) and is_under(to_source_form(path), roots) and not any(word in name for word in rule.get("keepCompounds", ())):
+                if (roots := rule.get("bannedUnder")) and name.endswith(suffix) and (is_under(path, roots) or is_under(to_source_form(path), roots)) and not any(word in name for word in rule.get("keepCompounds", ())):
                     record(suffix, name, f"는 {' · '.join(roots)} 의 형식인데 끝말이 {suffix} 다")
         for suffix, rule in self.suffix_rules.items():
             if tail := rule.get("aliasTail"):

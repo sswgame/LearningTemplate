@@ -376,13 +376,13 @@ namespace
     };
 
     /** @brief 서버 월드 하나와 클라이언트 월드 둘을 이은 판입니다. 클라이언트마다 탁자를 레지스트리로 찾는다(개발 명령 `hub.cards` 의 길). */
-    struct HubCardTwoClientRig
+    struct HubCardTwoClientFixture
     {
         HubCardTestWorld       _server;
         HubCardTestWorld       _arrClient[2];
         HubCardTableComponent* _arrTable[2];
 
-        HubCardTwoClientRig()
+        HubCardTwoClientFixture()
             : _server( NetPeerRole::Server )
             , _arrClient{ HubCardTestWorld( NetPeerRole::Client ), HubCardTestWorld( NetPeerRole::Client ) }
             , _arrTable{ nullptr, nullptr }
@@ -443,7 +443,7 @@ namespace
 /** @brief [HubCardTableTest] 두 클라이언트가 탁자를 레지스트리에서 찾아 앉고(hub.cards 의 길), 서버가 나눈 패로 번갈아 둔다 — 서버가 보낸 모습만으로 낼 패를 고르고 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 {
-    HubCardTwoClientRig rig;
+    HubCardTwoClientFixture rig;
     rig.seatBoth( HubCardGameKind::Shedding );
     HubCardTableComponent* const* const arrTable = rig._arrTable;
     SW_EXPECT_TRUE( HubCardTableComponent::findClientTable( rig._server._manager ) == nullptr ); // 서버의 탁자는 앉는 자리가 아니다
@@ -485,7 +485,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayOnViewsDealtByTheServer )
 /** @brief [HubCardTableTest] 같은 중계로 맞고를 둔다 — 열 장씩 받고 바닥이 보이며 서버가 낼 수 있는 패를 골라 보내 거절이 없다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayMatgoOnTheSameRelay )
 {
-    HubCardTwoClientRig rig;
+    HubCardTwoClientFixture rig;
     rig.seatBoth( HubCardGameKind::Matgo );
     for ( HubCardTableComponent* pTable : rig._arrTable )
     {
@@ -512,7 +512,7 @@ SW_TEST_CASE( HubCardTableTest, TwoClientsPlayMatgoOnTheSameRelay )
 /** @brief [HubCardTableTest] 같은 중계로 포커를 둔다 — 콜과 체크로 플랍까지 가고, 폴드하면 판이 끝나 두 자리에 이긴 자리가 보인다 */
 SW_TEST_CASE( HubCardTableTest, TwoClientsPlayPokerOnTheSameRelay )
 {
-    HubCardTwoClientRig rig;
+    HubCardTwoClientFixture rig;
     rig.seatBoth( HubCardGameKind::Poker );
     for ( HubCardTableComponent* pTable : rig._arrTable )
     {

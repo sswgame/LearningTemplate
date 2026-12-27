@@ -17,7 +17,7 @@ using namespace sw;
 
 namespace
 {
-    struct SeatSessionTestRig
+    struct SeatSessionTestFixture
     {
         static constexpr int32   kSeatCount = 3;
         static constexpr int32   kHostSeats = 1;
@@ -28,7 +28,7 @@ namespace
         SeatSessionServer  _server{};
         SeatSessionClient  _client{};
 
-        SeatSessionTestRig()
+        SeatSessionTestFixture()
         {
             _server.initialize( &_serverPeers, kSeatCount, kHostSeats );
             _client.initialize( &_clientPeers );
@@ -66,7 +66,7 @@ namespace
 /** @brief [SeatSessionTest] 들어온 연결은 호스트 몫 뒤의 빈 자리를 받고, 자리가 다 차면 구경만 한다. 떠난 자리는 다시 쓴다 */
 SW_TEST_CASE( SeatSessionTest, PeersTakeFreeSeatsAfterTheHost )
 {
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig.join( 1 );
     rig.join( 2 );
@@ -83,7 +83,7 @@ SW_TEST_CASE( SeatSessionTest, PeersTakeFreeSeatsAfterTheHost )
 /** @brief [SeatSessionTest] 걸음은 길이 1 로 잘리고, 행동은 보낸 연결의 자리로 찍힌다 */
 SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
 {
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );
@@ -94,7 +94,7 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
     rig.deliverToServer( 0 );
     const SeatInput* pReceived = rig._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
-    SW_EXPECT_NEAR( 1.0f, pReceived->_move._x, SeatSessionTestRig::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, pReceived->_move._x, SeatSessionTestFixture::kTolerance );
     const vector<SeatAction> listAction = rig._server.takeActions();
     SW_REQUIRE_EQUAL( size_t( 1 ), listAction.size() );
     SW_EXPECT_EQUAL( 1, listAction[0]._seat );
@@ -105,7 +105,7 @@ SW_TEST_CASE( SeatSessionTest, InputIsClampedAndActionsCarryTheSendersSeat )
 /** @brief [SeatSessionTest] 늦게 온 낡은 입력은 더 새 입력을 덮지 않는다 */
 SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
 {
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );
@@ -126,7 +126,7 @@ SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
 /** @brief [SeatSessionTest] 늦게 온 낡은 상태는 버리고, 레코드는 바뀐 것만 보내며 늦게 들어온 연결도 받는다 */
 SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
 {
-    SeatSessionTestRig  rig;
+    SeatSessionTestFixture  rig;
     const vector<uint8> record{ uint8{ 9 } };
     rig._server.publishRecord( 4, record ); // 연결이 들어오기 전에 낸 값
     rig.join( 0 );
@@ -154,7 +154,7 @@ SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
 {
     SW_EXPECT_LOG( "SeatSession.RecordTooLarge" );
     SW_EXPECT_LOG( "SeatSession.TooManyRecords" );
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     (void)rig._serverPeers.takeSent();
@@ -173,7 +173,7 @@ SW_TEST_CASE( SeatSessionTest, RecordsOverTheirLimitsAreReportedAndNotSent )
 /** @brief [SeatSessionTest] 음성은 빈 것 · 상한 초과를 보내지 않고, 몰아 보낸 패킷은 몫만큼만 남으며 순번이 이어진다 */
 SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 {
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );
@@ -197,7 +197,7 @@ SW_TEST_CASE( SeatSessionTest, VoiceIsSizeCheckedAndRateLimited )
 /** @brief [SeatSessionTest] 다시 온 음성 패킷은 버리고, 넘겨받은 쪽은 흐름 · 순번 · 감쇠를 그대로 받으며 잘린 메시지는 거절한다 */
 SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected )
 {
-    SeatSessionTestRig rig;
+    SeatSessionTestFixture rig;
     rig.join( 0 );
     rig._server.flush( 0.0f );
     rig.deliverToClient( 0 );

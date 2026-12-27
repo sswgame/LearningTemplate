@@ -1,5 +1,5 @@
 /**
- * @file PairedAnimationTestRig.h
+ * @file PairedAnimationTestFixture.h
  * @brief 페어드 애니메이션 세션 테스트 틀입니다 — 케이스 도메인에 1 초 클립 둘을 쓰고, 애니메이터 둘(Attacker 앵커 · Victim)과 정의 하나로 세션을 시작합니다.
  * @details 역할 클립은 셋의 이름이다 — 케이스 도메인의 셋 `paired/paired.animset.xml` 이 이름을 클립 파일로 잇고, 애니메이터마다 그 셋을 건다(`useAnimationSet`).
  *          세션 갱신은 `update( manager, 0 )` 으로 시계를 멈춰 둔다 — 애니메이션 단계 없이 앵커 시각과 예측이 같아 시각 검사가 지나간다.
@@ -26,13 +26,13 @@
 namespace sw::test
 {
     /**
-     * @class PairedAnimationTestRig
+     * @class PairedAnimationTestFixture
      * @brief 두 역할(둘 다 필수, 정렬 없음)의 세션을 시작해 둔 픽스처입니다.
      */
-    class PairedAnimationTestRig
+    class PairedAnimationTestFixture
     {
     public:
-        PairedAnimationTestRig()
+        PairedAnimationTestFixture()
             : _domain{}
             , _manager{}
             , _pAttacker{ nullptr }
@@ -53,8 +53,8 @@ namespace sw::test
             };
             SW_REQUIRE_TRUE( _session->start( _manager, listBinding ) == PairedAnimationStartResult::Started );
         }
-        PairedAnimationTestRig( const PairedAnimationTestRig& )            = delete;
-        PairedAnimationTestRig& operator=( const PairedAnimationTestRig& ) = delete;
+        PairedAnimationTestFixture( const PairedAnimationTestFixture& )            = delete;
+        PairedAnimationTestFixture& operator=( const PairedAnimationTestFixture& ) = delete;
 
         GameObjectManager&         getManager() { return _manager; }
         PairedAnimationSession&    getSession() { return *_session; }

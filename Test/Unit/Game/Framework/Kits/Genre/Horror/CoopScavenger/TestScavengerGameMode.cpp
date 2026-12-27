@@ -52,7 +52,7 @@ namespace
     constexpr float32     kScavengerGameModeStep    = 1.0f / 30.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 위협 표를 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
-    struct ScavengerGameModeBench
+    struct ScavengerGameModeFixture
     {
         test::ScopedScratchDomain _domain{};
         ScavengerCatalog          _catalog{};
@@ -124,11 +124,11 @@ SW_TEST_CASE( ScavengerGameModeTest, CommandsBeforeTheExpeditionOpensAreRefused 
 SW_TEST_CASE( ScavengerGameModeTest, CompanyMustBeACompanyMoon )
 {
     SW_EXPECT_LOG( "Scavenger.NoCompanyMoon" );
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "rust", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "rust", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -138,11 +138,11 @@ SW_TEST_CASE( ScavengerGameModeTest, CompanyMustBeACompanyMoon )
 /** @brief [ScavengerGameModeTest] 레버로 내리고, 이웃 칸으로만 걸으며, 지도에 없는 쪽의 이웃은 없다 */
 SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -167,11 +167,11 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
 /** @brief [ScavengerGameModeTest] 로컬 사용자가 떠난 승무원은 봇이 이어받는다. 승무원 0 은 늘 사람이고, 접속한 사람이 잡은 승무원의 받아 둔 명령은 지우지 않는다 */
 SW_TEST_CASE( ScavengerGameModeTest, ReleasedCrewIsPlayedByTheBot )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_crewCount", "2" ) );
     manager.beginPlay();
@@ -198,11 +198,11 @@ SW_TEST_CASE( ScavengerGameModeTest, ReleasedCrewIsPlayedByTheBot )
 /** @brief [ScavengerGameModeTest] 자동 플레이 봇 혼자 자물쇠 따개를 사고 잠긴 문을 열어 고철을 모두 싣고 회사에 팔아 할당량을 채우면 이기고, 번 돈이 결과로 나간다 */
 SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", true );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", true );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -223,11 +223,11 @@ SW_TEST_CASE( ScavengerGameModeTest, BotFillsTheQuota )
 /** @brief [ScavengerGameModeTest] 착륙해 짐을 나르는 판의 상태를 다른 디렉터가 받으면 같은 바이트를 내고 이어서 이긴다 */
 SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", true );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", true );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -240,7 +240,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     pDirector->writeState( written );
 
     GameObjectManager           restoredManager;
-    ScavengerGameModeComponent* pRestored = ScavengerGameModeBench::addDirector( restoredManager, "company", true );
+    ScavengerGameModeComponent* pRestored = ScavengerGameModeFixture::addDirector( restoredManager, "company", true );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -259,11 +259,11 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
 /** @brief [ScavengerGameModeTest] 걸음 전에 받아 둔 레버 누름은 상태와 함께 실려 복원한 디렉터의 다음 걸음이 착륙시킨다 */
 SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsPendingPressIntoTheNextStep )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -274,7 +274,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsPendingPressIntoTheNextStep 
     pDirector->writeState( written );
 
     GameObjectManager           restoredManager;
-    ScavengerGameModeComponent* pRestored = ScavengerGameModeBench::addDirector( restoredManager, "company", false );
+    ScavengerGameModeComponent* pRestored = ScavengerGameModeFixture::addDirector( restoredManager, "company", false );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -290,11 +290,11 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsPendingPressIntoTheNextStep 
 /** @brief [ScavengerGameModeTest] 궤도의 터미널은 크레딧으로 팔고, 모자라거나 재고가 없으면 거절하며, 자물쇠 따개가 없으면 잠긴 문이 열리지 않는다 */
 SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -318,11 +318,11 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalSellsInOrbit )
 /** @brief [ScavengerGameModeTest] 궤도의 터미널은 비용을 받고 다른 위성으로 돌리고, 모르는 위성은 거절하며, 레버는 고른 위성에 내린다 */
 SW_TEST_CASE( ScavengerGameModeTest, TerminalRoutesToAnotherMoon )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -349,11 +349,11 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalRoutesToAnotherMoon )
 /** @brief [ScavengerGameModeTest] 시계는 내려 있는 동안만 흐르고 이륙하면 다음 날 도착 시각이며, 위성의 날씨가 고철 값과 위협에 걸린다 */
 SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheScrap )
 {
-    ScavengerGameModeBench bench;
+    ScavengerGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    ScavengerGameModeComponent* pDirector = ScavengerGameModeBench::addDirector( manager, "company", false );
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );

@@ -338,7 +338,7 @@ namespace
     };
 
     /** @brief 서버 색인 읽기의 답을 받아 둡니다(라우터 델리게이트는 멤버 함수다). */
-    struct DirectoryIndexProbe
+    struct DirectoryIndexTestState
     {
         int32 _replyCount{ 0 };
         int32 _memberCount{ 0 };
@@ -350,7 +350,7 @@ namespace
     };
 
     /** @brief 서버 기록 읽기의 답을 받아 둡니다. */
-    struct DirectoryRecordProbe
+    struct DirectoryRecordTestState
     {
         int32        _replyCount{ 0 };
         ServerStatus _status{};
@@ -362,7 +362,7 @@ namespace
     };
 
     /** @brief 캐시 읽기의 결과를 받아 둡니다. */
-    struct CacheResultProbe
+    struct CacheResultTestState
     {
         int32              _replyCount{ 0 };
         ServiceStoreResult _result{ ServiceStoreResult::Unavailable };
@@ -427,7 +427,7 @@ namespace
             runtime.update( now );
             CacheStoreRouter&  router = *runtime.getContext()._pRouter;
             const Subscription owner  = router.createReplySubscription();
-            CacheResultProbe   probe;
+            CacheResultTestState   probe;
             router.submit( CacheRequest::makeGet( key ), owner, [&probe]( const CacheReply& reply )
             { probe.onReply( reply ); } );
             for ( int32 tick = 0; tick < 10 && probe._replyCount == 0; ++tick )
@@ -829,7 +829,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, GameServerIsInTheDirectoryBeforeTheFirs
     SW_REQUIRE_TRUE( runtime.initialize( settings, UnixMilliseconds{ 1000 } ).has_value() );
     CacheStoreRouter&   router = *runtime.getContext()._pRouter;
     const Subscription  owner  = router.createReplySubscription();
-    DirectoryIndexProbe probe;
+    DirectoryIndexTestState probe;
     router.submit( CacheRequest::makeScoreRange( ServerRecord::IndexKey{ settings._config._serverKind }.view(), 0, 16 ),
                    owner, [&probe]( const CacheReply& reply )
     { probe.onReply( reply ); } );
@@ -853,7 +853,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, DirectoryLoadIsTheGameConnectionCount )
     runtime.update( UnixMilliseconds{ 1001 } );
     CacheStoreRouter&    router = *runtime.getContext()._pRouter;
     const Subscription   owner  = router.createReplySubscription();
-    DirectoryRecordProbe probe;
+    DirectoryRecordTestState probe;
     router.submit( CacheRequest::makeGet( ServerRecord::RecordKey{ runtime.getContext()._serverID }.view() ),
                    owner, [&probe]( const CacheReply& reply )
     { probe.onReply( reply ); } );

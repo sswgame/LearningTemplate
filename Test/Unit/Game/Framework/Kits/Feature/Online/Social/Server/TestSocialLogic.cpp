@@ -17,7 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"

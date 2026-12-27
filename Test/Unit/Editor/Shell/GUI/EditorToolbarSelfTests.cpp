@@ -13,7 +13,7 @@
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Shell/GUI/Model/EditorMainFrameSubsystem.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 namespace sw::editor
 {
@@ -42,7 +42,7 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
                     const bool bDrawn = getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar().getUIState()._bAutoplayOffered != SW_FALSE;
-                    if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
+                    if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );
                     probe._registration.setEnabled( true );

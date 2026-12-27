@@ -165,7 +165,7 @@ namespace
     }
 
     /** @brief 서버 하나와 클라이언트 둘의 사격장 월드입니다. 월드마다 같은 바닥 둘(`FloorA` · 바로 옆의 `FloorB`)이 있고, 몸의 의도는 테스트가 낸다. */
-    class ShooterNetRig
+    class ShooterNetFixture
     {
     public:
         static constexpr int32   kClientCount = 2;
@@ -184,7 +184,7 @@ namespace
             uint8                         _bStarted{ SW_FALSE };
         };
 
-        explicit ShooterNetRig( const float3& halfSize )
+        explicit ShooterNetFixture( const float3& halfSize )
             : _cluster{ 61u }
             , _params{}
             , _weapons{}
@@ -217,7 +217,7 @@ namespace
             start( 0 );
         }
 
-        ~ShooterNetRig()
+        ~ShooterNetFixture()
         {
             for ( Side& side : _arrSide )
             {
@@ -226,8 +226,8 @@ namespace
             }
         }
 
-        ShooterNetRig( const ShooterNetRig& )            = delete;
-        ShooterNetRig& operator=( const ShooterNetRig& ) = delete;
+        ShooterNetFixture( const ShooterNetFixture& )            = delete;
+        ShooterNetFixture& operator=( const ShooterNetFixture& ) = delete;
 
         /** @brief 월드 @p sideIndex(0 은 서버)의 플레이를 시작합니다. 클라이언트는 이때 서버의 월드에 들어온다. */
         void start( int32 sideIndex )
@@ -325,7 +325,7 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
     SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
-    ShooterNetRig rig{
+    ShooterNetFixture rig{
         float3{ 12.0f, 0.25f, 12.0f }
     };
     rig.start( 1 );
@@ -344,10 +344,10 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     for ( int32 frame = 0; frame < 240; ++frame )
     {
         rig.runFrame();
-        float3 arrGap[ShooterNetRig::kClientCount]{}; // 손님 − 씬의 몸
-        for ( int32 clientIndex = 0; clientIndex < ShooterNetRig::kClientCount; ++clientIndex )
+        float3 arrGap[ShooterNetFixture::kClientCount]{}; // 손님 − 씬의 몸
+        for ( int32 clientIndex = 0; clientIndex < ShooterNetFixture::kClientCount; ++clientIndex )
         {
-            ShooterNetRig::Side&             client = rig.getClient( clientIndex );
+            ShooterNetFixture::Side&             client = rig.getClient( clientIndex );
             const AbsolutePosition           own    = client._pMovement->getFeetPosition();
             const optional<AbsolutePosition> other  = client._pNetPawn->findNearestRemotePawn( own );
             SW_REQUIRE_TRUE( other.has_value() );
@@ -367,9 +367,9 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     SW_EXPECT_TRUE( rig.getClient( 0 )._pNetPawn->getCorrectionCount() <= firstCount + 1u );
     SW_EXPECT_TRUE( rig.getClient( 1 )._pNetPawn->getCorrectionCount() <= secondCount + 1u );
     // 남의 몸이 제 틱에서 읽는 자세(`tryComputeRemotePose`)는 그 프레임에 표가 적은 자리와 같다 — 따로 받아 둔 사본이 없다. 두 자리 번호 가운데 남의 것만 읽히고, 아무도 쏘지 않은 판은 반동이 없다.
-    for ( int32 clientIndex = 0; clientIndex < ShooterNetRig::kClientCount; ++clientIndex )
+    for ( int32 clientIndex = 0; clientIndex < ShooterNetFixture::kClientCount; ++clientIndex )
     {
-        ShooterNetRig::Side& client = rig.getClient( clientIndex );
+        ShooterNetFixture::Side& client = rig.getClient( clientIndex );
         ShooterAvatarPose    arrPose[2]{};
         const bool           bSceneBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID, arrPose[0] );
         const bool           bGuestBody = client._pNetPawn->tryComputeRemotePose( ShooterNetPawnComponent::kPawnNetObjectID + 1u, arrPose[1] );
@@ -389,12 +389,12 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, CrossingAndJumpingStayPredicted, ._time
     SW_EXPECT_LOG( "Control.IntentButtonNotInInputMap" ); // 클라이언트의 감독이 플레이어 조종자에게 폰을 쥐이는데 테스트에는 입력 맵이 없다
     SW_EXPECT_LOG( "Control.AxisActionNotInInputMap" );
     SW_EXPECT_LOG( "PrefabPool.PrefabPoolCannotSpawn" );
-    ShooterNetRig rig{
+    ShooterNetFixture rig{
         float3{ 8.0f, 0.25f, 2.0f }
     };
     rig.start( 1 );
     rig.run( 2.0f );
-    ShooterNetRig::Side& client      = rig.getClient( 0 );
+    ShooterNetFixture::Side& client      = rig.getClient( 0 );
     const uint32         beforeCount = client._pNetPawn->getCorrectionCount();
     const auto           walk        = [&rig, &client]( float32 forward, bool bJump, float32 seconds )
     {

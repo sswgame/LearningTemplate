@@ -20,7 +20,7 @@ using namespace sw;
 namespace
 {
     /** @brief 자리 둘(원점 · x 3)인 성소와 그 위에 선 폰 둘입니다. */
-    struct CoopRig
+    struct CoopFixture
     {
         static constexpr const utf8* kRoleField   = "_listRole";
         static constexpr const utf8* kButtonField = "_button";
@@ -31,7 +31,7 @@ namespace
         PawnComponent*           _pLead{ nullptr };
         PawnComponent*           _pHelper{ nullptr };
 
-        CoopRig()
+        CoopFixture()
         {
             GameObject* pShrine = _manager.createGameObject( hashed_string( "Shrine" ) );
             pShrine->addComponent<SceneComponent>();
@@ -76,7 +76,7 @@ namespace
 /** @brief [CoopActionComponentTest] 한 자리만 채우면 끝나지 않고, 시작한 쪽이 있을 때만 돕는 폰이 빈 자리를 맡는다 */
 SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
 {
-    CoopRig                rig;
+    CoopFixture                rig;
     const GameObjectHandle helper = rig._pHelper->getOwner().getHandle();
     rig.update( 2 );
     SW_EXPECT_FALSE( rig._pAction->claimRole( helper ).has_value() );
@@ -93,7 +93,7 @@ SW_TEST_CASE( CoopActionComponentTest, HelperClaimsTheEmptyRoleOnlyAfterAStart )
 /** @brief [CoopActionComponentTest] 돕던 폰이 꺼지거나 자리를 내놓으면 다른 폰이 맡는다 */
 SW_TEST_CASE( CoopActionComponentTest, RoleReturnsWhenTheHelperLeaves )
 {
-    CoopRig                rig;
+    CoopFixture                rig;
     GameObject*            pFirst  = rig._manager.createGameObject( hashed_string( "First" ) );
     const GameObjectHandle first   = pFirst->getHandle();
     const GameObjectHandle second  = rig._manager.createGameObject( hashed_string( "Second" ) )->getHandle();
@@ -113,7 +113,7 @@ SW_TEST_CASE( CoopActionComponentTest, RoleReturnsWhenTheHelperLeaves )
 /** @brief [CoopActionComponentTest] 두 자리를 함께 채우고 있으면 끝나고 신호가 들어간다 */
 SW_TEST_CASE( CoopActionComponentTest, CompletesWhenEveryRoleIsHeld )
 {
-    CoopRig rig;
+    CoopFixture rig;
     rig.hold( *rig._pLead, 120 );
     rig.hold( *rig._pHelper, 120 );
     rig.update( 90 );

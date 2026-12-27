@@ -1,5 +1,5 @@
 /**
- * @file ReplayBodyProbe.h
+ * @file ReplayBodyTestUtil.h
  * @brief 리플레이 키 테스트가 강체 자리를 기록하고 견주는 도우미입니다(Tests 폴더라 배포에 없다).
  * @details 되돌린 뒤 같은 걸음에서 비트까지 같은 자리인지 본다(결정론). 그래서 허용 오차 없이 성분마다 == 로 견준다.
  */
@@ -9,7 +9,7 @@
 
 namespace sw::test
 {
-    struct ReplayBodyProbe
+    struct ReplayBodyTestUtil
     {
         /** @brief @p pObject 의 첫 강체의 월드 자리입니다. 강체가 없으면 (-1e9, -1e9, -1e9) 입니다. */
         static float3 readPosition( const GameObject* pObject )

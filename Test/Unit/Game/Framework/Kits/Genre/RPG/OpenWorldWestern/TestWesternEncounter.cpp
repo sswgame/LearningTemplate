@@ -33,12 +33,12 @@ namespace
 </SpawnTable>)";
 
     /** @brief 카탈로그와 구성 표를 빌려 주는 판입니다. */
-    struct EncounterRig
+    struct EncounterFixture
     {
         WesternCatalog _catalog{};
         SpawnTable     _table{};
 
-        explicit EncounterRig( const utf8* pTableXML = kEncounterTableXML )
+        explicit EncounterFixture( const utf8* pTableXML = kEncounterTableXML )
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kEncounterCatalogXML, "WesternEncounterTest" ) );
             SW_REQUIRE_TRUE( _table.loadFromDetachedText( pTableXML, "WesternEncounterTestTable" ) );
@@ -49,7 +49,7 @@ namespace
 /** @brief [WesternEncounterTest] 터지기 전에는 아무도 서지 않고, 터지면 구성 표대로 서서 종류마다의 피해를 합쳐 준다. 쓰러뜨린 값의 합은 구성이 정한다 */
 SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost )
 {
-    EncounterRig               rig;
+    EncounterFixture               rig;
     optional<WesternEncounter> encounter = WesternEncounter::make( rig._catalog, rig._table, 7 );
     SW_REQUIRE_TRUE( encounter.has_value() );
     SW_EXPECT_FALSE( encounter->isTriggered() );
@@ -80,7 +80,7 @@ SW_TEST_CASE( WesternEncounterTest, CompositionTableSetsWhoStandsAndWhatTheyCost
 /** @brief [WesternEncounterTest] 선 습격자는 상태 왕복 뒤에도 서 있고, 씨앗이 같으면 쓰러지는 차례의 값도 같다 */
 SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 {
-    EncounterRig               rig;
+    EncounterFixture               rig;
     optional<WesternEncounter> saved = WesternEncounter::make( rig._catalog, rig._table, 7 );
     SW_REQUIRE_TRUE( saved.has_value() );
     (void)saved->update( GameSeconds{ 0.5f } );
@@ -105,7 +105,7 @@ SW_TEST_CASE( WesternEncounterTest, StandingRaidersSurviveAStateRoundTrip )
 SW_TEST_CASE( WesternEncounterTest, EntryThatIsNoRaiderRefusesToOpen )
 {
     SW_EXPECT_LOG( "WesternEncounter.EntryNotRaider" );
-    EncounterRig rig{ kStrangerTableXML };
+    EncounterFixture rig{ kStrangerTableXML };
     SW_EXPECT_FALSE( WesternEncounter::make( rig._catalog, rig._table, 7 ).has_value() );
 }
 

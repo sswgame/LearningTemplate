@@ -25,7 +25,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -38,7 +38,7 @@ namespace sw::editor
     {
         struct HierarchyInputSelfTestsInternal
         {
-            using PressStep = EditorSelfTestProbe::PressStep;
+            using PressStep = EditorSelfTestUtil::PressStep;
 
             // --------------------------------------------------------------------------------------------------
             // input.hierarchySearchTyping: 검색 입력란을 클릭하고 타이핑하면 `tag:` 필터가 걸리고, 없는 이름은 0건 안내를 그린다
@@ -82,7 +82,7 @@ namespace sw::editor
                         case 5:
                         {
                             // 검색 입력란을 누른다(InputText 는 누를 때 잡힌다). 두 번째(5)는 지운 입력란을 다시 잡는다.
-                            const PressStep press = EditorSelfTestProbe::pressOnMark( context, "hierarchy.filter", probe._hoverSteps );
+                            const PressStep press = EditorSelfTestUtil::pressOnMark( context, "hierarchy.filter", probe._hoverSteps );
                             if ( press == PressStep::Hovering )
                                 return test::TestStep::Continue;
                             if ( press == PressStep::Failed )
@@ -98,7 +98,7 @@ namespace sw::editor
                         {
                             if ( probe._phase == 2 )
                                 probe._pressDiagnosis = describeInputTarget( "hierarchy.filter" );
-                            EditorSelfTestProbe::releaseOnMark( "hierarchy.filter" );
+                            EditorSelfTestUtil::releaseOnMark( "hierarchy.filter" );
                             ++probe._phase;
                             return test::TestStep::Continue;
                         }

@@ -20,7 +20,7 @@ namespace
     constexpr Duration kFrame = Duration::fromSeconds( 1 ) / 60; ///< 게임 프레임 한 번
 
     /** @brief 샤드 둘(포트 4000 · 4001, 샤드마다 자리 하나)과 클라이언트 셋을 손 시각으로 돌립니다. */
-    struct ShardedNetPeersRig
+    struct ShardedNetPeersFixture
     {
         LoopbackNetwork      _network{}; ///< 엔드포인트보다 먼저 선언한다(전송을 소유한다)
         NetEndpoint          _firstShard{};
@@ -82,7 +82,7 @@ namespace
 /** @brief [ShardedNetPeersTest] 연결 ID 는 샤드 번호 × 간격 + 샤드 안의 ID 이고, 묻기 · 모으기가 그 ID 를 쓴다. 한 샤드가 가득 차도 다른 샤드의 연결은 그대로다 */
 SW_TEST_CASE( ShardedNetPeersTest, ConnectionIDsFoldTheShardIndex )
 {
-    ShardedNetPeersRig rig;
+    ShardedNetPeersFixture rig;
     rig.start();
     SW_EXPECT_EQUAL( 2, rig._peers.getShardCount() );
     SW_EXPECT_TRUE( rig._peers.isServer() );
@@ -121,7 +121,7 @@ SW_TEST_CASE( ShardedNetPeersTest, ConnectionIDsFoldTheShardIndex )
 /** @brief [ShardedNetPeersTest] 보내기는 ID 가 고른 샤드의 연결만 받고, 모두에게 보내기는 뺄 연결을 그 샤드에서만 뺀다 */
 SW_TEST_CASE( ShardedNetPeersTest, SendReachesTheShardOfTheConnection )
 {
-    ShardedNetPeersRig rig;
+    ShardedNetPeersFixture rig;
     rig.start();
     const vector<uint8> single    = NetTestUtil::makeMessage( 11 );
     const vector<uint8> broadcast = NetTestUtil::makeMessage( 22 );
@@ -131,14 +131,14 @@ SW_TEST_CASE( ShardedNetPeersTest, SendReachesTheShardOfTheConnection )
     SW_EXPECT_EQUAL( 2, rig._peers.send( NetSendTarget::all(), NetChannelKind::ReliableOrdered, broadcast ) );
     SW_EXPECT_EQUAL( 1, rig._peers.send( NetSendTarget::all( 0 ), NetChannelKind::ReliableOrdered, partial ) );
     rig.run( 30 );
-    SW_EXPECT_TRUE( ShardedNetPeersRig::takeValues( rig._firstClient ) == ( vector<int32>{ 22 } ) );
-    SW_EXPECT_TRUE( ShardedNetPeersRig::takeValues( rig._secondClient ) == ( vector<int32>{ 11, 22, 33 } ) );
+    SW_EXPECT_TRUE( ShardedNetPeersFixture::takeValues( rig._firstClient ) == ( vector<int32>{ 22 } ) );
+    SW_EXPECT_TRUE( ShardedNetPeersFixture::takeValues( rig._secondClient ) == ( vector<int32>{ 11, 22, 33 } ) );
 }
 
 /** @brief [ShardedNetPeersTest] 꺼낸 사건과 메시지의 연결 ID 는 접은 값이고, 둘째 샤드 메시지의 바이트 범위도 합친 버퍼를 가리킨다. 끊기는 그 연결 하나만 끊는다 */
 SW_TEST_CASE( ShardedNetPeersTest, InboundAndDisconnectUseFoldedIDs )
 {
-    ShardedNetPeersRig rig;
+    ShardedNetPeersFixture rig;
     rig.start();
     const vector<uint8> firstMessage  = NetTestUtil::makeMessage( 101 );
     const vector<uint8> secondMessage = NetTestUtil::makeMessage( 202 );

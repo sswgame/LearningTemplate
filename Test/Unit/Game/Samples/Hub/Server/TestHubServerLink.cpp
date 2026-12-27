@@ -106,7 +106,7 @@ namespace
     }
 
     /** @brief 서버 하나와 클라이언트 @p clientCount 개 — 클라이언트 i 의 계정은 1000 + i 입니다. 진행 저장소는 메모리이고 서버를 다시 세워도 데이터는 남습니다. */
-    struct HubLinkTestRig
+    struct HubLinkTestFixture
     {
         test::LoopbackCluster       _cluster{ 23u };
         MemoryServiceDatabase       _database;
@@ -119,7 +119,7 @@ namespace
         HubClientLink               _arrClient[2];
         int32                       _clientCount{ 0 };
 
-        explicit HubLinkTestRig( int32 clientCount )
+        explicit HubLinkTestFixture( int32 clientCount )
             : _clientCount{ clientCount }
         {
             const NetEndpointDesc settings;
@@ -180,7 +180,7 @@ namespace
 /** @brief [HubNetSessionTest] 계정으로 든 아바타가 반사 함수 호출로 짐승을 쓰러뜨리고, 서버가 판정한 결과 · 진행 · MMO 복제가 클라이언트에 온다. */
 SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     const HubPlayerController& agent = rig._arrClient[0].getPlayerController();
@@ -211,7 +211,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
 /** @brief [HubNetSessionTest] 가만히 있는 허브는 복제기에 다시 올리지 않고, 쓰러뜨린 짐승만 바뀐 것으로 올린다(감사 K-13). */
 SW_TEST_CASE( HubNetSessionTest, OnlyChangedNetObjectsArePublished )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     const uint64 settledCount = rig._server.getStats()._publishCount;
@@ -274,7 +274,7 @@ SW_TEST_CASE( HubNetSessionTest, UnchangedProfileIsNotWrittenAgain )
  */
 SW_TEST_CASE( HubNetSessionTest, ProfilesReachTheStoreBeforeItStops )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     ServiceStore*  pStore = &rig._store;
     SW_REQUIRE_TRUE( rig._server.initialize( *rig._pServerPeers, rig._serverRouter, makeHubLinkTestRules(), makeHubLinkTestGrid(),
                                              SW_DELEGATE_LAMBDA( HubServiceStoreSource, [&pStore]() -> ServiceStore*
@@ -384,7 +384,7 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountDropsItsWaitingLoad )
 /** @brief [HubNetSessionTest] 결함: 진행을 읽는 중에 연결이 닫히면 그 계정을 놓지 않아 진행 저장소가 계정 기억을 끝없이 쌓았다 */
 SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) ); // 붙어 있던 연결의 읽기를 맡긴다
     SW_REQUIRE_EQUAL( 1, rig._server.getProfiles().getPendingCount() );
     rig._server.onConnectionClosed( rig.getConnectionID( 0 ), NetDisconnectReason::Remote );
@@ -398,7 +398,7 @@ SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
 /** @brief [HubNetSessionTest] 결함: 진행을 읽지 못해 거절한 계정을 놓지 않아 진행 저장소가 그 계정을 끝없이 기억했다 */
 SW_TEST_CASE( HubNetSessionTest, AccountRefusedOnLoadFailureIsForgotten )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     rig._database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_LOG( "Hub.ProfileLoadFailed" );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
@@ -417,7 +417,7 @@ SW_TEST_CASE( HubNetSessionTest, AccountRefusedOnLoadFailureIsForgotten )
 /** @brief [HubNetSessionTest] 파티 초대 · 수락이 서버에서 서고, 쓰러뜨린 짐승의 경험을 두 클라이언트가 나눠 받는다. */
 SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
 {
-    HubLinkTestRig rig( 2 );
+    HubLinkTestFixture rig( 2 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     const HubPlayerController& leader = rig._arrClient[0].getPlayerController();
@@ -447,7 +447,7 @@ SW_TEST_CASE( HubNetSessionTest, PartyIsServerAuthoritative )
 /** @brief [HubNetSessionTest] 검증 짝이 지어낸 번호 · 자기 초대를 거르면 서버가 그 연결을 끊는다 — 몸(허브 규칙)은 돌지 않는다. */
 SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     SW_REQUIRE_TRUE( rig._arrClient[0].getPlayerController()._avatarID != 0u );
@@ -468,7 +468,7 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
 /** @brief [HubNetSessionTest] 접속이 끝나면 진행을 저장하고, 같은 계정이 다시 들면(서버를 다시 세워도) 그 진행을 읽는다. */
 SW_TEST_CASE( HubNetSessionTest, ProgressSurvivesReconnectAndServerRestart )
 {
-    HubLinkTestRig rig( 1 );
+    HubLinkTestFixture rig( 1 );
     SW_REQUIRE_TRUE( rig.startServer( rig._server ) );
     rig.run( rig._server, 0.5f );
     rig.defeat( rig._server, 0, kNearCreatureID );
@@ -501,7 +501,7 @@ SW_TEST_CASE( HubNetSessionTest, ProgressSurvivesReconnectAndServerRestart )
 /** @brief [HubNetSessionTest] 주체(티켓의 계정)가 없는 연결은 경고하고 끊는다 — 계정이 있는 연결은 그대로 든다. */
 SW_TEST_CASE( HubNetSessionTest, ConnectionWithoutAccountIsDisconnected )
 {
-    HubLinkTestRig rig( 2 );
+    HubLinkTestFixture rig( 2 );
     const int32    accountConnectionID = rig.getConnectionID( 0 );
     const int32    guestConnectionID   = rig.getConnectionID( 1 );
     rig._pServerPeers->setAccount( guestConnectionID, 0 );

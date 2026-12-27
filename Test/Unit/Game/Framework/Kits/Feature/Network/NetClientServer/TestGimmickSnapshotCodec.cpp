@@ -9,7 +9,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
@@ -96,10 +96,10 @@ namespace
     };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇습니다. */
-    struct GimmickReplicationTestRig : test::ReplicationTestRig
+    struct GimmickReplicationTestFixture : test::ReplicationTestFixture
     {
-        GimmickReplicationTestRig()
-            : ReplicationTestRig{ 13u, 4300, 4400 }
+        GimmickReplicationTestFixture()
+            : ReplicationTestFixture{ 13u, 4300, 4400 }
         {
         }
 
@@ -186,7 +186,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeNetObjectsAreIgnor
 SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickReplicationTestRig rig;
+    GimmickReplicationTestFixture rig;
     GimmickDoorCircuit        server;
     GimmickDoorCircuit        client;
     const uint64              ownerKey = GimmickStateSnapshot::makeOwnerKey( hashed_string( "Door" ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
 SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
 {
     using Internal = GimmickSnapshotCodecTestInternal;
-    GimmickReplicationTestRig rig;
+    GimmickReplicationTestFixture rig;
     GimmickDoorCircuit        server;
     GimmickStateSnapshot      state;
     GimmickStateEntry&        entry = state._listEntry.emplace_back();

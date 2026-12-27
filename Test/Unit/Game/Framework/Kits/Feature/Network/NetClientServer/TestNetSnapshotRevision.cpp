@@ -7,7 +7,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
 #include <type_traits>
 
@@ -41,12 +41,12 @@ namespace
     };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 클라이언트가 받은 스냅샷 메시지의 바이트 수를 셉니다. */
-    struct NetSnapshotRevisionTestRig : test::ReplicationTestRig
+    struct NetSnapshotRevisionTestFixture : test::ReplicationTestFixture
     {
         size_t _receivedBytes{ 0 }; ///< 마지막 `pollUntilDelivered` 동안 클라이언트가 받은 바이트
 
-        NetSnapshotRevisionTestRig()
-            : ReplicationTestRig{ 11u, 4300, 4400 }
+        NetSnapshotRevisionTestFixture()
+            : ReplicationTestFixture{ 11u, 4300, 4400 }
         {
         }
 
@@ -187,7 +187,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, WriteDeltaSendsOnlyRevisedNetObjects )
 /** @brief [NetSnapshotRevisionTest] 확인한 기준이 있으면 바뀐 조각만 싣고 복원이 서버와 같다 — 여러 틱을 건너뛰어도, 크기가 바뀌면 통째로 싣는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
 {
-    NetSnapshotRevisionTestRig rig;
+    NetSnapshotRevisionTestFixture rig;
     vector<uint8>              bytes = NetSnapshotRevisionTestInternal::makeBytes( 5, 66 ); // 마지막 조각은 2 바이트다
     const auto                 send  = [&rig, &bytes]( uint32 tick )
     {
@@ -357,7 +357,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
 /** @brief [NetSnapshotRevisionTest] 확인을 받은 뒤에는 확인한 틱의 기록이 기준이 되어 바뀐 복제 객체 하나만 싣는다. 아무것도 안 바뀌면 머리만 간다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedNetObject )
 {
-    NetSnapshotRevisionTestRig rig;
+    NetSnapshotRevisionTestFixture rig;
     rig.sendTick( 1, 0, 0 );
     const size_t fullBytes = rig._receivedBytes;
     SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( rig._client ) );

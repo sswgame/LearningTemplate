@@ -11,7 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 
 SW_TEST_FILE_BEGIN( TestCacheStore )
 
@@ -48,7 +48,7 @@ namespace
     };
 
     /** @brief 데이터 하나 + 앞 하나입니다. 시각은 1000 ms 에서 시작합니다. 리그의 라우터는 `poll` 하지 않아 앞의 답을 가져가지 않는다. */
-    struct CacheFixture : sw::test::MemoryCacheRig
+    struct CacheFixture : sw::test::MemoryCacheFixture
     {
 
         /** @brief 요청 하나를 맡기고 그 답을 꺼냅니다. 메모리 앞은 맡길 때 실행하므로 답이 바로 하나 있다. */

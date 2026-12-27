@@ -2429,7 +2429,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelRangeIntoHandsEachRangeItsOwnSlices )
 namespace
 {
     /** @brief 큐 용량을 넘겨 넣는 탐침의 상태입니다. 자식은 넣은 차례 번호를 들고 돌며, 우선순위 큐(High · Low)는 FIFO 라 그 차례대로 돌아야 한다. */
-    struct QueueOverflowProbe
+    struct QueueOverflowTestState
     {
         // 용량(High 1024 · Low 1024 · 워커 데크 4096 + Normal 전역 4096, `TaskSubsystem.h`)을 넉넉히 넘긴다.
         static constexpr int32 kHighCount   = 1024 * 2 + 16;
@@ -2466,11 +2466,11 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
-    QueueOverflowProbe  probe;
-    QueueOverflowProbe* pProbe   = &probe;
+    QueueOverflowTestState  probe;
+    QueueOverflowTestState* pProbe   = &probe;
     sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pProbe]()
          {
-        for ( int32 index = 0; index < QueueOverflowProbe::kHighCount; ++index )
+        for ( int32 index = 0; index < QueueOverflowTestState::kHighCount; ++index )
         {
             sw::TaskHandle high = manager.emplaceTask( "OverflowHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, index]()
                  {
@@ -2481,7 +2481,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
             high.setPriority( sw::Priority::High );
             high.submit();
         }
-        for ( int32 index = 0; index < QueueOverflowProbe::kLowCount; ++index )
+        for ( int32 index = 0; index < QueueOverflowTestState::kLowCount; ++index )
         {
             sw::TaskHandle low = manager.emplaceTask( "OverflowLow", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, index]()
                  {
@@ -2492,7 +2492,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
             low.setPriority( sw::Priority::Low );
             low.submit();
         }
-        for ( int32 index = 0; index < QueueOverflowProbe::kNormalCount; ++index )
+        for ( int32 index = 0; index < QueueOverflowTestState::kNormalCount; ++index )
         {
             sw::TaskHandle normal = manager.emplaceTask( "OverflowNormal", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
                  {
@@ -2510,9 +2510,9 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     }
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
-    SW_EXPECT_EQUAL( QueueOverflowProbe::kHighCount, probe._highNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowProbe::kLowCount, probe._lowNext.load() );
-    SW_EXPECT_EQUAL( QueueOverflowProbe::kNormalCount, probe._normalRanCount.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kHighCount, probe._highNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kLowCount, probe._lowNext.load() );
+    SW_EXPECT_EQUAL( QueueOverflowTestState::kNormalCount, probe._normalRanCount.load() );
     SW_EXPECT_EQUAL( 0, probe._highOutOfOrderCount.load() );
     SW_EXPECT_EQUAL( 0, probe._lowOutOfOrderCount.load() );
     manager.shutdown();
@@ -2652,7 +2652,7 @@ namespace
     thread_local uint32 t_nestedWaitBodyDepth = 0;
 
     /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
-    struct DeepNestedWaitProbe
+    struct DeepNestedWaitTestState
     {
         static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
 
@@ -2671,7 +2671,7 @@ namespace
             _ranCount.fetch_add( 1, std::memory_order_relaxed );
             if ( level + 1 < kDepth )
             {
-                DeepNestedWaitProbe* pProbe = this;
+                DeepNestedWaitTestState* pProbe = this;
                 sw::TaskGroupHandle  stage  = _pManager->createTaskGroup();
                 sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe, level]()
                         { pProbe->runLevel( level + 1 ); } ) );
@@ -2694,8 +2694,8 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepNestedWaitProbe  probe;
-    DeepNestedWaitProbe* pProbe   = &probe;
+    DeepNestedWaitTestState  probe;
+    DeepNestedWaitTestState* pProbe   = &probe;
     probe._pManager               = &manager;
     sw::TaskGroupHandle rootStage = manager.createTaskGroup();
     sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pProbe]()
@@ -2705,7 +2705,7 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     manager.waitTaskGroup( rootStage );
 
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepNestedWaitProbe::kDepth, probe._ranCount.load() );
+    SW_EXPECT_EQUAL( DeepNestedWaitTestState::kDepth, probe._ranCount.load() );
     SW_EXPECT_TRUE( probe._maxBodyDepth.load() <= sw::TaskSubsystem::kMaxHelpDepth + 1 );
     manager.shutdown();
 }
@@ -2829,7 +2829,7 @@ SW_TEST_CASE( TaskManagerTest, PromiseCopyKeepsTheFuturePendingUntilTheLastHandl
 namespace
 {
     /** @brief 본문에서 다음 태스크를 자식으로 만드는 사슬입니다. 부모는 자식이 끝나야 끝나므로 맨 끝 태스크의 완료가 사슬 전체를 거슬러 올라간다. */
-    struct DeepChildChainProbe
+    struct DeepChildChainTestState
     {
         static constexpr uint32 kDepth = 100000;
 
@@ -2840,7 +2840,7 @@ namespace
         {
             if ( _ranCount.fetch_add( 1, std::memory_order_acq_rel ) + 1 >= kDepth )
                 return;
-            sw::TaskHandle child = _pManager->emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainProbe::runLink, this ) );
+            sw::TaskHandle child = _pManager->emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, this ) );
             child.submit();
         }
     };
@@ -2855,12 +2855,12 @@ SW_TEST_CASE( TaskManagerTest, DeepChildChainCompletesWithoutRecursingPerAncesto
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    DeepChildChainProbe probe;
+    DeepChildChainTestState probe;
     probe._pManager     = &manager;
-    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainProbe::runLink, &probe ) );
+    sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &probe ) );
     root.submit();
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_EQUAL( DeepChildChainProbe::kDepth, probe._ranCount.load() );
+    SW_EXPECT_EQUAL( DeepChildChainTestState::kDepth, probe._ranCount.load() );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     SW_EXPECT_TRUE( root.isCompleted() );
     manager.shutdown();

@@ -17,7 +17,7 @@ namespace
 {
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
-    struct TransitionProbe
+    struct TransitionTestState
     {
         ScreenTransitionSubsystem* _pManager{ nullptr };
         int32                      _actionCount{ 0 };
@@ -36,7 +36,7 @@ namespace
         void onActionStartingAnother()
         {
             ++_actionCount;
-            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, this ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() ? 1 : 0;
+            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, this ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() ? 1 : 0;
         }
     };
 
@@ -114,11 +114,11 @@ SW_TEST_CASE( ScreenTransitionTest, FadeOutContinuesFromCurrentAlpha )
 SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
 {
     ScreenTransitionSubsystem manager;
-    TransitionProbe           probe;
+    TransitionTestState           probe;
     probe._pManager = &manager;
     SW_EXPECT_FALSE( manager.isBusy() );
 
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_TRUE( manager.isBusy() );
     SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeOut );
     manager.update( 0.5f );
@@ -142,9 +142,9 @@ SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
 SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
 {
     ScreenTransitionSubsystem manager;
-    TransitionProbe           probe;
+    TransitionTestState           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onActionStartingAnother, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onActionStartingAnother, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 1.0f );
     SW_EXPECT_EQUAL( 1, probe._actionCount );
     SW_EXPECT_EQUAL( 1, probe._chainedAcceptedCount );
@@ -160,9 +160,9 @@ SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
 SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
 {
     ScreenTransitionSubsystem manager;
-    TransitionProbe           probe;
+    TransitionTestState           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
     manager.reset();
     SW_EXPECT_FALSE( manager.isBusy() );
@@ -175,12 +175,12 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
 SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirstAction )
 {
     ScreenTransitionSubsystem manager;
-    TransitionProbe           probe;
+    TransitionTestState           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
 
-    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
+    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onChainedAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
     SW_REQUIRE_FALSE( second.has_value() );
     SW_EXPECT_TRUE( second.error().kind() == ErrorKind::AlreadyExists );
 
@@ -195,9 +195,9 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
 SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
 {
     ScreenTransitionSubsystem manager;
-    TransitionProbe           probe;
+    TransitionTestState           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
     manager.fadeInFromBlack( Duration::fromSeconds( 0.3 ) );
     manager.update( 0.5f );

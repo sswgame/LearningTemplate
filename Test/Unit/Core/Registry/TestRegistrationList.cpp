@@ -21,7 +21,7 @@ using namespace sw;
 namespace
 {
     /** @brief 등록 대상 역할만 하는 객체입니다. 레지스트리는 소유하지 않으므로 테스트가 들고 있습니다. */
-    struct RegistrationProbe
+    struct RegistrationTestItem
     {
         int32 _value{ 0 };
     };
@@ -30,9 +30,9 @@ namespace
     class SubscribedOwner
     {
     public:
-        RegistrationList<RegistrationProbe> _list{ "Test.SubscribedItem", SW_DELEGATE_METHOD( RegistrationList<RegistrationProbe>::ReleaseFunction, &SubscribedOwner::releaseItem, this ) };
+        RegistrationList<RegistrationTestItem> _list{ "Test.SubscribedItem", SW_DELEGATE_METHOD( RegistrationList<RegistrationTestItem>::ReleaseFunction, &SubscribedOwner::releaseItem, this ) };
         int32                               _releaseCount{ 0 };
-        void                                releaseItem( RegistrationProbe* pItem )
+        void                                releaseItem( RegistrationTestItem* pItem )
         {
             if ( _list.remove( pItem ) )
                 ++_releaseCount;
@@ -78,11 +78,11 @@ namespace
  */
 SW_TEST_CASE( RegistrationListTest, RejectsDuplicatesAndKeepsInsertionOrderOnRemove )
 {
-    RegistrationProbe first{ 1 };
-    RegistrationProbe second{ 2 };
-    RegistrationProbe third{ 3 };
+    RegistrationTestItem first{ 1 };
+    RegistrationTestItem second{ 2 };
+    RegistrationTestItem third{ 3 };
 
-    RegistrationList<RegistrationProbe> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{ "TestList" };
     SW_EXPECT_TRUE( list.add( &first ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &second ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &third ) == RegistrationResult::Added );
@@ -106,15 +106,15 @@ SW_TEST_CASE( RegistrationListTest, RejectsDuplicatesAndKeepsInsertionOrderOnRem
  */
 SW_TEST_CASE( RegistrationListTest, RemoveKeepsTheStorageAndReleasesItWhenEmpty )
 {
-    RegistrationProbe first{ 1 };
-    RegistrationProbe second{ 2 };
-    RegistrationProbe third{ 3 };
+    RegistrationTestItem first{ 1 };
+    RegistrationTestItem second{ 2 };
+    RegistrationTestItem third{ 3 };
 
-    RegistrationList<RegistrationProbe> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{ "TestList" };
     SW_EXPECT_TRUE( list.add( &first, "first registration with a name longer than the small buffer" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &third, "third" ) == RegistrationResult::Added );
-    RegistrationProbe* const* const pStorage = list.getItems().data();
+    RegistrationTestItem* const* const pStorage = list.getItems().data();
 
     SW_EXPECT_TRUE( list.remove( &first ) );
     SW_EXPECT_EQUAL( pStorage, list.getItems().data() );
@@ -138,18 +138,18 @@ SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsL
     const bool bWasKeeping = RegistrationListBase::setStorageKeptOnGrowth( false );
     const ScopeExit restoreKeeping{ [bWasKeeping]() { (void)RegistrationListBase::setStorageKeptOnGrowth( bWasKeeping ); } };
 
-    RegistrationProbe arrEarly[4]{};
-    RegistrationProbe late{};
-    RegistrationProbe lateSecond{};
+    RegistrationTestItem arrEarly[4]{};
+    RegistrationTestItem late{};
+    RegistrationTestItem lateSecond{};
 
-    RegistrationList<RegistrationProbe> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{ "TestList" };
     const string                        arrName[4] = { "early zero with a name longer than the small buffer", "early one", "early two", "early three" };
     for ( uint32 index = 0; index < 4; ++index )
     {
         SW_EXPECT_TRUE( list.add( &arrEarly[index], arrName[index] ) == RegistrationResult::Added );
     }
     SW_REQUIRE_EQUAL( list.getItems().size(), list.getItems().capacity() ); // 다음 넣기가 키운다
-    RegistrationProbe* const* const pEarlyStorage = list.getItems().data();
+    RegistrationTestItem* const* const pEarlyStorage = list.getItems().data();
     (void)RegistrationListBase::setStorageKeptOnGrowth( true );
 
     SW_EXPECT_TRUE( list.add( &late, "late" ) == RegistrationResult::Added );
@@ -184,11 +184,11 @@ SW_TEST_CASE( RegistrationListTest, GrowthReturnsToTheKeptStorageWhenLaterItemsL
  */
 SW_TEST_CASE( RegistrationListTest, CopiesNamesAndRejectsADuplicateName )
 {
-    RegistrationProbe material{};
-    RegistrationProbe impostor{};
-    RegistrationProbe nameless{};
+    RegistrationTestItem material{};
+    RegistrationTestItem impostor{};
+    RegistrationTestItem nameless{};
 
-    RegistrationList<RegistrationProbe> list{ "TestList" };
+    RegistrationList<RegistrationTestItem> list{ "TestList" };
     {
         string transientName = "Material";
         SW_EXPECT_TRUE( list.add( &material, transientName ) == RegistrationResult::Added );
@@ -215,10 +215,10 @@ SW_TEST_CASE( RegistrationListTest, CopiesNamesAndRejectsADuplicateName )
  */
 SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
 {
-    RegistrationProbe first{};
-    RegistrationProbe second{};
+    RegistrationTestItem first{};
+    RegistrationTestItem second{};
 
-    LockedRegistrationList<RegistrationProbe> list{ "TestLockedList" };
+    LockedRegistrationList<RegistrationTestItem> list{ "TestLockedList" };
     Subscription                              firstRegistration  = list.subscribe( &first, "Probe", "First" );
     Subscription                              secondRegistration = list.subscribe( &second, "Probe", "Second" );
     SW_EXPECT_TRUE( firstRegistration.isActive() );
@@ -235,7 +235,7 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
     // 같은 항목을 다시 올리면 빈 구독이고, 구독이 범위를 벗어나면 그 항목만 빠진다.
     const Subscription again = list.subscribe( &first, "Probe", "Again" );
     SW_EXPECT_FALSE( again.isActive() );
-    RegistrationProbe scoped{};
+    RegistrationTestItem scoped{};
     {
         const Subscription scopedRegistration = list.subscribe( &scoped, "Probe", "Scoped" );
         SW_EXPECT_TRUE( list.contains( &scoped ) );
@@ -256,9 +256,9 @@ SW_TEST_CASE( RegistrationListTest, LockedListCallsMatchTheListOnes )
 SW_TEST_CASE( RegistrationListTest, RejectPolicyKeepsTheFirstAndReturnsDuplicateName )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    RegistrationProbe                   first{ 1 };
-    RegistrationProbe                   second{ 2 };
-    RegistrationList<RegistrationProbe> list{ "TestRejectPolicyList" };
+    RegistrationTestItem                   first{ 1 };
+    RegistrationTestItem                   second{ 2 };
+    RegistrationList<RegistrationTestItem> list{ "TestRejectPolicyList" };
     SW_EXPECT_TRUE( list.addOrLogError( &first, "Probe", "Same" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.addOrLogError( &second, "Probe", "Same" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_EQUAL( &first, list.findByName( "Same" ) );
@@ -269,9 +269,9 @@ SW_TEST_CASE( RegistrationListTest, RejectPolicyKeepsTheFirstAndReturnsDuplicate
 /** @brief [RegistrationListTest] 자식 역할: `Fatal` 목록에 같은 이름을 두 번 올린다. 둘째 `addOrLogError` 에서 멈춰야 한다. */
 SW_TEST_CHILD_ROLE( RegistrationListTest, FatalPolicyDuplicateChild )
 {
-    RegistrationProbe                                               first{ 1 };
-    RegistrationProbe                                               second{ 2 };
-    RegistrationList<RegistrationProbe, DuplicateNamePolicy::Fatal> list{ "TestFatalPolicyList" };
+    RegistrationTestItem                                               first{ 1 };
+    RegistrationTestItem                                               second{ 2 };
+    RegistrationList<RegistrationTestItem, DuplicateNamePolicy::Fatal> list{ "TestFatalPolicyList" };
     SW_EXPECT_TRUE( list.addOrLogError( &first, "Fatal probe", "Same" ) == RegistrationResult::Added );
     (void)list.addOrLogError( &second, "Fatal probe", "Same" );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
@@ -291,12 +291,12 @@ SW_TEST_CASE( RegistrationListTest, FatalPolicyStopsTheProcessOnDuplicateName, .
  */
 SW_TEST_CASE( RegistrationListTest, OrdersByOrderThenNameAndRequiresNames )
 {
-    RegistrationProbe late{};
-    RegistrationProbe earlyB{};
-    RegistrationProbe earlyA{};
-    RegistrationProbe unnamed{};
+    RegistrationTestItem late{};
+    RegistrationTestItem earlyB{};
+    RegistrationTestItem earlyA{};
+    RegistrationTestItem unnamed{};
 
-    RegistrationList<RegistrationProbe> list{ "TestList", RegistrationOrder::ByOrderThenName };
+    RegistrationList<RegistrationTestItem> list{ "TestList", RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( list.add( &late, "Late", 10 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyB, "B", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( list.add( &earlyA, "A", 0 ) == RegistrationResult::Added );
@@ -317,11 +317,11 @@ SW_TEST_CASE( RegistrationListTest, OrdersByOrderThenNameAndRequiresNames )
  */
 SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemoval )
 {
-    RegistrationProbe upper{ 1 };
-    RegistrationProbe lower{ 2 };
-    RegistrationProbe middle{ 3 };
+    RegistrationTestItem upper{ 1 };
+    RegistrationTestItem lower{ 2 };
+    RegistrationTestItem middle{ 3 };
 
-    RegistrationList<RegistrationProbe> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName };
+    RegistrationList<RegistrationTestItem> caseSensitive{ "TestList", RegistrationOrder::ByOrderThenName };
     SW_EXPECT_TRUE( caseSensitive.add( &upper, "Foo", 5 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &lower, "foo", 0 ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( caseSensitive.add( &middle, "Bar", 1 ) == RegistrationResult::Added );
@@ -333,7 +333,7 @@ SW_TEST_CASE( RegistrationListTest, NameIndexFollowsTheCaseRuleAndSurvivesRemova
     SW_EXPECT_NULL( caseSensitive.findByName( "Bar" ) );
     SW_EXPECT_EQUAL( &upper, caseSensitive.findByName( "Foo" ) );
 
-    RegistrationList<RegistrationProbe> ignoreCase{ "TestList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
+    RegistrationList<RegistrationTestItem> ignoreCase{ "TestList", RegistrationOrder::Insertion, TextCase::IgnoreCase };
     SW_EXPECT_TRUE( ignoreCase.add( &upper, "Foo" ) == RegistrationResult::Added );
     SW_EXPECT_TRUE( ignoreCase.add( &lower, "FOO" ) == RegistrationResult::DuplicateName );
     SW_EXPECT_TRUE( ignoreCase.add( &middle, "Bar" ) == RegistrationResult::Added );
@@ -360,9 +360,9 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
 {
     const uint32 listCountBefore = RegistrationListBase::getListCount();
     {
-        RegistrationProbe                   first{ 1 };
-        RegistrationProbe                   second{ 2 };
-        RegistrationList<RegistrationProbe> list{ "EnumerationProbeList" };
+        RegistrationTestItem                   first{ 1 };
+        RegistrationTestItem                   second{ 2 };
+        RegistrationList<RegistrationTestItem> list{ "EnumerationProbeList" };
         SW_EXPECT_TRUE( list.add( &first, "first" ) == RegistrationResult::Added );
         SW_EXPECT_TRUE( list.add( &second, "second" ) == RegistrationResult::Added );
         SW_EXPECT_EQUAL( listCountBefore + 1u, RegistrationListBase::getListCount() );
@@ -403,8 +403,8 @@ SW_TEST_CASE( RegistrationListTest, ListAppearsInTheGlobalEnumerationWhileAlive 
 SW_TEST_CASE( RegistrationListTest, SubscriptionReleaseCallsTheOwnerWithTheItem )
 {
     SubscribedOwner   owner;
-    RegistrationProbe first;
-    RegistrationProbe second;
+    RegistrationTestItem first;
+    RegistrationTestItem second;
     Subscription      firstSubscription  = owner._list.subscribe( &first, "Test item", "First" );
     Subscription      secondSubscription = owner._list.subscribe( &second, "Test item", "Second" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );
@@ -418,7 +418,7 @@ SW_TEST_CASE( RegistrationListTest, SubscriptionReleaseCallsTheOwnerWithTheItem 
 SW_TEST_CASE( RegistrationListTest, RejectedSubscribedAddIsAnEmptySubscription )
 {
     SubscribedOwner    owner;
-    RegistrationProbe  item;
+    RegistrationTestItem  item;
     const Subscription subscription = owner._list.subscribe( &item, "Test item" );
     const Subscription again        = owner._list.subscribe( &item, "Test item" ); // 이미 올라 있다 — 먼저 받은 구독이 쥔다
     SW_EXPECT_TRUE( subscription.isActive() );
@@ -429,7 +429,7 @@ SW_TEST_CASE( RegistrationListTest, RejectedSubscribedAddIsAnEmptySubscription )
 SW_TEST_CASE( RegistrationListTest, ClearInvalidatesSubscriptionsWithoutCallingTheOwner )
 {
     SubscribedOwner   owner;
-    RegistrationProbe item;
+    RegistrationTestItem item;
     Subscription      subscription = owner._list.subscribe( &item, "Test item" );
     owner._list.clear();
     SW_EXPECT_FALSE( subscription.isActive() );
@@ -441,11 +441,11 @@ SW_TEST_CASE( RegistrationListTest, ClearInvalidatesSubscriptionsWithoutCallingT
 SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutlivesTheList )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    RegistrationProbe first;
-    RegistrationProbe impostor;
+    RegistrationTestItem first;
+    RegistrationTestItem impostor;
     Subscription      survivor;
     {
-        LockedRegistrationList<RegistrationProbe> list{ "Test.LockedSubscribedItem" };
+        LockedRegistrationList<RegistrationTestItem> list{ "Test.LockedSubscribedItem" };
         survivor                    = list.subscribe( &first, "Test item", "Name" );
         const Subscription rejected = list.subscribe( &impostor, "Test item", "Name" );
         SW_EXPECT_FALSE( rejected.isActive() );
@@ -458,8 +458,8 @@ SW_TEST_CASE( RegistrationListTest, LockedSubscriptionRejectsADuplicateAndOutliv
 /** @brief [RegistrationListTest] 칸의 `bind` 구독이 풀리면 칸이 비고(원자 사본까지) 세대가 오른다 */
 SW_TEST_CASE( RegistrationListTest, SlotBindSubscriptionClearsTheSlot )
 {
-    RegistrationSlot<RegistrationProbe> slot{ "Test.SubscribedSlot" };
-    RegistrationProbe                   item;
+    RegistrationSlot<RegistrationTestItem> slot{ "Test.SubscribedSlot" };
+    RegistrationTestItem                   item;
     Subscription                        subscription = slot.bind( &item, "Test slot item" );
     SW_EXPECT_TRUE( subscription.isActive() );
     SW_EXPECT_TRUE( slot.get() == &item );
@@ -491,9 +491,9 @@ SW_TEST_CASE( RegistrationListTest, FunctionSlotBindSubscriptionClearsTheSlot )
 SW_TEST_CASE( RegistrationListTest, SlotBindRejectsASecondItem )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
-    RegistrationSlot<RegistrationProbe> slot{ "Test.SubscribedSlot" };
-    RegistrationProbe                   first;
-    RegistrationProbe                   second;
+    RegistrationSlot<RegistrationTestItem> slot{ "Test.SubscribedSlot" };
+    RegistrationTestItem                   first;
+    RegistrationTestItem                   second;
     const Subscription                  firstSubscription  = slot.bind( &first, "Test slot item" );
     const Subscription                  secondSubscription = slot.bind( &second, "Test slot item" );
     SW_EXPECT_TRUE( firstSubscription.isActive() );

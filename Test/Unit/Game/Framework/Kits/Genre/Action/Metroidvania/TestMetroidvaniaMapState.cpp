@@ -48,7 +48,7 @@ namespace
     constexpr float32 kMapTolerance = sw::MathUtil::kCoarseEpsilon;
 
     /** @brief 방 넷: 교차로 지역에 hall · cave, 깊은 지역에 pit, 무료 지역에 glade 입니다. 연결은 없어서 들어가도 이웃이 드러나지 않습니다. */
-    struct MapBench
+    struct MapFixture
     {
         sw::MetroidvaniaCatalog  _catalog;
         sw::AreaGraph            _graph;
@@ -98,7 +98,7 @@ namespace
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, BuyingAMapSpendsAndReveals )
 {
-    MapBench bench;
+    MapFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kCurrency, 40 );
 
@@ -124,7 +124,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, BuyingAMapSpendsAndReveals )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, RoomsNeedTheRegionMapToBeDrawn )
 {
-    MapBench bench;
+    MapFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kCurrency, 40 );
 
@@ -146,7 +146,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, RoomsNeedTheRegionMapToBeDrawn )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
 {
-    MapBench bench;
+    MapFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     bench._wallet.add( kCurrency, 40 );
 
@@ -181,7 +181,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, ItemMarkersNeedAllThreeConditions )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
 {
-    MapBench bench;
+    MapFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     SW_EXPECT_FALSE( bench._map.activateSite( kBenchSite ) ); // 아직 방문 전
     SW_EXPECT_FALSE( bench._map.activateSite( sw::hashed_string( "ghost" ) ) );
@@ -208,7 +208,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
 {
-    MapBench bench;
+    MapFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     SW_EXPECT_NEAR( 0.0f, bench._map.computeExplorationRatio(), kMapTolerance );
     SW_EXPECT_NEAR( 0.0f, bench._map.computeCollectionRatio(), kMapTolerance );
@@ -234,7 +234,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, RatiosCountRoomsAndPickups )
  */
 SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
 {
-    MapBench original;
+    MapFixture original;
     SW_REQUIRE_TRUE( original.setUp() );
     original._wallet.add( kCurrency, 100 );
     SW_REQUIRE_TRUE( original._map.buyRegionMap( kDeep, original._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
@@ -244,7 +244,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     sw::Archive written;
     original._map.writeState( written );
 
-    MapBench restored;
+    MapFixture restored;
     SW_REQUIRE_TRUE( restored.setUp() );
     SW_REQUIRE_NOT_NULL( restored._map.collectPickup( kVessel ) );
     const auto expectRejected = [&restored]( const sw::vector<sw::hashed_string>& listRegion, const sw::vector<sw::hashed_string>& listSite, const sw::vector<sw::hashed_string>& listPickup,
@@ -268,7 +268,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     expectRejected( { kDeep }, {}, {}, { ghost } );
     expectRejected( { kDeep }, {}, {}, { kHallArea, kHallArea } );
     // 대조: 같은 도우미로 짠 맞는 목록은 읽힌다(위 거절이 바이트 모양 탓이 아님을 본다).
-    MapBench control;
+    MapFixture control;
     SW_REQUIRE_TRUE( control.setUp() );
     sw::Archive controlBytes;
     MetroidvaniaMapTestUtil::writeListBytes( controlBytes, control._map, { kDeep }, { kBenchSite }, { kMask }, { kHallArea } );
@@ -294,9 +294,9 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, VisitedRoomsAreDrawnOnlyAfterRecording )
 {
     sw::string xml( kMapXML );
     xml.insert( xml.find( "</Metroidvania>" ), "<Rules mapVisitedOnRest=\"true\"/>" );
-    const auto setUp = [&xml]( MapBench& bench )
+    const auto setUp = [&xml]( MapFixture& bench )
     { return bench.setUp() && bench._catalog.loadFromDetachedText( xml, "MetroidvaniaMapStateTest" ); };
-    MapBench original;
+    MapFixture original;
     SW_REQUIRE_TRUE( setUp( original ) );
     original._wallet.add( kCurrency, 40 );
     SW_REQUIRE_TRUE( original._map.buyRegionMap( kCrossroads, original._wallet, kCurrency ) == sw::MetroidvaniaMapPurchase::Bought );
@@ -315,7 +315,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, VisitedRoomsAreDrawnOnlyAfterRecording )
 
     sw::Archive written;
     original._map.writeState( written );
-    MapBench restored;
+    MapFixture restored;
     SW_REQUIRE_TRUE( setUp( restored ) );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored._map.readState( reading ) );

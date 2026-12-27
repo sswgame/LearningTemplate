@@ -42,7 +42,7 @@ namespace
     constexpr utf8 kMoverBatchScopeName[] = "GT.Scene.tickBatch.TickModeMoverTestComponent";
 
     /** @brief 무버 여럿(일부는 남의 오브젝트에 쓰고 일부는 팔로워가 기다린다)을 둔 씬입니다. 병렬 분배 임계값(16)을 넘게 둔다. */
-    struct TickModeRig
+    struct TickModeFixture
     {
         static constexpr uint32  kMoverCount = 40;
         static constexpr float32 kDeltaTime  = 1.0f / 60.0f;
@@ -52,7 +52,7 @@ namespace
         vector<SceneComponent*>                _listMoverRoot;
         vector<TickModeFollowerTestComponent*> _listFollower;
 
-        TickModeRig( const SceneEngineSubsystems& services, bool bBatchPath )
+        TickModeFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
             _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
@@ -163,8 +163,8 @@ namespace
 SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeRig                 batched{ services, true };
-    TickModeRig                 reference{ services, false };
+    TickModeFixture                 batched{ services, true };
+    TickModeFixture                 reference{ services, false };
     batched.run( 12 );
     reference.run( 12 );
     SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
@@ -173,7 +173,7 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
     const TickRegistry& registry = batched._manager.getTickRegistry();
     const uint32        group    = static_cast<uint32>( TickGroup::DuringPhysics );
     SW_EXPECT_TRUE( registry.getEntries( group ).empty() );
-    SW_EXPECT_TRUE( countWaveElements( registry, group ) >= TickModeRig::kMoverCount * 3 );
+    SW_EXPECT_TRUE( countWaveElements( registry, group ) >= TickModeFixture::kMoverCount * 3 );
     SW_EXPECT_TRUE( reference._manager.getTickRegistry().getWaves( group ).empty() );
 }
 
@@ -183,10 +183,10 @@ SW_TEST_CASE( TickModesTest, WavePathMatchesObjectEntryPath )
 SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeRig                 first{ services, true };
-    TickModeRig                 second{ services, true };
+    TickModeFixture                 first{ services, true };
+    TickModeFixture                 second{ services, true };
     const uint32                group = static_cast<uint32>( TickGroup::DuringPhysics );
-    for ( TickModeRig* pRig : { &first, &second } )
+    for ( TickModeFixture* pRig : { &first, &second } )
     {
         pRig->run( 2 );
         // 팔로워가 기다리지 않는 무버(5 의 배수가 아닌 칸)를 지우고 새로 만든다. 남은 무버 하나는 다시 짓게 표시한다.
@@ -202,7 +202,7 @@ SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
             (void)pObject->addComponent<TickModeMoverTestComponent>();
         }
         pRig->_manager.getTickRegistry().markObjectDirty( &pRig->_listMover[13]->getOwner() );
-        pRig->_manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        pRig->_manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
     }
     const vector<uint64> listFirstKey = collectSortedKeys( first._manager.getTickRegistry(), group );
     SW_EXPECT_FALSE( listFirstKey.empty() );
@@ -229,7 +229,7 @@ SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
     SW_EXPECT_FALSE( unlinked.tryLink( nullptr ) );
     SW_EXPECT_FALSE( unlinked.isTargetAlive() );
     manager.beginPlay();
-    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
     SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
     SW_EXPECT_EQUAL( pOtherWriter->_elapsed, pTargetRoot->getLocalPosition()._x );
     SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalRotation()._y );
@@ -241,7 +241,7 @@ SW_TEST_CASE( TickModesTest, SlotRefWritesLikeTheSetterAndDropsDestroyedTarget )
     SW_EXPECT_FALSE( pOtherWriter->_target.isTargetAlive() );
     const SceneComponent* const pReused = manager.createGameObject( hashed_string( "Reused" ) )->addComponent<SceneComponent>();
     SW_EXPECT_EQUAL( targetSlot, pReused->getTransformSlot() ); // 놓인 칸을 다시 받았다
-    manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+    manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
     SW_EXPECT_EQUAL( 0.0f, pReused->getLocalPosition()._x );
     SW_EXPECT_EQUAL( pOwnWriter->_elapsed, pOwnRoot->getLocalPosition()._x );
 }
@@ -263,7 +263,7 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
     SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
     services._pTickBatchRegistry   = &tickBatchRegistry;
     {
-        TickModeRig                       batched{ services, true };
+        TickModeFixture                       batched{ services, true };
         TickModeMainTestComponent*        pMain    = batched._manager.createGameObject( hashed_string( "Main" ) )->addComponent<TickModeMainTestComponent>();
         TickModeMainDerivedTestComponent* pDerived = batched._manager.createGameObject( hashed_string( "Derived" ) )->addComponent<TickModeMainDerivedTestComponent>();
         batched.run( 6 );
@@ -285,7 +285,7 @@ SW_TEST_CASE( TickModesTest, DeclaredModesRunWhereDeclared )
         }
         SW_EXPECT_TRUE( bTypedList );
 
-        TickModeRig reference{ SceneEngineSubsystems::makeFromBoundEngine(), false };
+        TickModeFixture reference{ SceneEngineSubsystems::makeFromBoundEngine(), false };
         (void)reference._manager.createGameObject( hashed_string( "Main" ) )->addComponent<TickModeMainTestComponent>();
         (void)reference._manager.createGameObject( hashed_string( "Derived" ) )->addComponent<TickModeMainDerivedTestComponent>();
         reference.run( 6 );
@@ -534,8 +534,8 @@ SW_TEST_CASE( TickModesTest, MainFrameSystemDefersComponentRemoval )
 SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickModeRig                 batched{ services, true };
-    TickModeRig                 reference{ services, false };
+    TickModeFixture                 batched{ services, true };
+    TickModeFixture                 reference{ services, false };
     batched.run( 4 );
     reference.run( 4 );
     SW_EXPECT_EQUAL( reference.computeHash(), batched.computeHash() );
@@ -592,19 +592,19 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
         GameObjectManager                manager{ services };
         const TickModeMainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainTestComponent>();
         manager.beginPlay();
-        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
 
         GameObject*                    pObject = manager.createGameObject( hashed_string( "Pair" ) );
         TickModeFollowerTestComponent* pFirst  = bAltFirst ? pObject->addComponent<TickModeFollowerAltTestComponent>() : pObject->addComponent<TickModeFollowerTestComponent>();
         TickModeFollowerTestComponent* pSecond = bAltFirst ? pObject->addComponent<TickModeFollowerTestComponent>() : pObject->addComponent<TickModeFollowerAltTestComponent>();
-        manager.update( GameSeconds{ TickModeRig::kDeltaTime } ); // beginPlay 가 서브틱을 등록한다
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } ); // beginPlay 가 서브틱을 등록한다
 
         // 선행 조건을 걸면 말단 오브젝트의 항목만 끼운다 — 증분
         for ( TickModeFollowerTestComponent* pFollower : { pFirst, pSecond } )
         {
             SW_REQUIRE_TRUE( pFollower->addTickPrerequisite( pFollower->_followSubTickID, pLeader->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
         }
-        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
         const TickRegistry& registry = manager.getTickRegistry();
         SW_EXPECT_TRUE( findStageIndex( registry, pSecond ) < registry.getStages().size() );
         SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
@@ -612,7 +612,7 @@ SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
         // 일괄 경로를 껐다 켜면 처음부터 다시 짓는다 — 전체 재구축
         manager.getTickRegistry().setBatchPathEnabled( false );
         manager.getTickRegistry().setBatchPathEnabled( true );
-        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
         SW_EXPECT_TRUE( findStageIndex( registry, pSecond ) < registry.getStages().size() );
         SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
     }
@@ -637,7 +637,7 @@ namespace
      * @brief 사슬 고리를 둔 씬입니다 — 머리(0) ← 1 ← 2 ← 3 ←(쓰기를 봄) 4 ← 5 ← 6 ← 7, 그리고 2 번 오브젝트의 둘째 고리(2b ← 3). 4 번만 `ReadsWrites` 이고 나머지는 순서만이다.
      * @details 레벨 0 은 {1, 2, 3} 한 스테이지(간선 둘)와 같은 오브젝트라 칸이 갈린 {2b}, 레벨 1 은 {4..7} 한 스테이지(간선 셋, 적용 먼저)가 된다.
      */
-    struct TickChainRig
+    struct TickChainFixture
     {
         static constexpr uint32  kLinkCount       = 8;
         static constexpr uint32  kReadsWritesLink = 4;
@@ -647,7 +647,7 @@ namespace
         vector<TickModeChainTestComponent*> _listLink;
         TickModeChainTestComponent*         _pSecond{ nullptr }; ///< 2 번 오브젝트의 둘째 고리(3 번을 기다린다)
 
-        TickChainRig( const SceneEngineSubsystems& services, bool bBatchPath )
+        TickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
             _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
@@ -695,13 +695,13 @@ namespace
 SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    TickChainRig                batched{ services, true };
-    TickChainRig                reference{ services, false };
+    TickChainFixture                batched{ services, true };
+    TickChainFixture                reference{ services, false };
     batched.run( 6 );
     reference.run( 6 );
     batched.expectChainValues();
     reference.expectChainValues();
-    for ( uint32 index = 0; index < TickChainRig::kLinkCount; ++index )
+    for ( uint32 index = 0; index < TickChainFixture::kLinkCount; ++index )
     {
         SW_EXPECT_EQUAL( reference._listLink[index]->_value, batched._listLink[index]->_value );
     }
@@ -730,7 +730,7 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
     SW_EXPECT_TRUE( listStage[2]._bApplyBefore == SW_TRUE );  // 쓰기를 보는 간선이 넘는 레벨
 
     // 종류를 바꾸면 스테이지가 다시 갈린다 — 모두 쓰기를 보면 고리마다 레벨 하나(간선 없는 스테이지, 2b 는 4 와 같은 레벨).
-    for ( uint32 index = 1; index < TickChainRig::kLinkCount; ++index )
+    for ( uint32 index = 1; index < TickChainFixture::kLinkCount; ++index )
     {
         SW_REQUIRE_TRUE( batched._listLink[index]->addTickPrerequisite( TickModeChainTestComponent::kChainSubTick, batched._listLink[index - 1]->_chainHandle,
                                                                         TickPrerequisiteKind::ReadsWrites ) );
@@ -746,7 +746,7 @@ SW_TEST_CASE( TickModesTest, OrderOnlyPrerequisitesBecomeTaskEdges )
         SW_EXPECT_TRUE( stage._listEdge.empty() );
         maxLevel = stage._level > maxLevel ? stage._level : maxLevel;
     }
-    SW_EXPECT_EQUAL( TickChainRig::kLinkCount - 2, maxLevel ); // 고리 1..7 이 레벨 0..6
+    SW_EXPECT_EQUAL( TickChainFixture::kLinkCount - 2, maxLevel ); // 고리 1..7 이 레벨 0..6
 }
 
 namespace
@@ -771,7 +771,7 @@ namespace
      * @brief 주 틱 고리를 둔 씬입니다. 머리(0) ←(순서만) 1 ←(쓰기를 봄) 2 ←(순서만) 3 이고, 선행 조건은 모두 주 틱에 건다(`addTickPrerequisite`).
      * @details 1 은 기본 경로의 머리를 기다려 레벨 0, 2 는 쓰기를 보는 간선이라 레벨 1, 3 은 순서만이라 2 와 같은 스테이지의 태스크 간선이 된다.
      */
-    struct MainTickChainRig
+    struct MainTickChainFixture
     {
         static constexpr uint32 kLinkCount       = 4;
         static constexpr uint32 kReadsWritesLink = 2;
@@ -779,7 +779,7 @@ namespace
         GameObjectManager                       _manager;
         vector<TickModeMainChainTestComponent*> _listLink;
 
-        MainTickChainRig( const SceneEngineSubsystems& services, bool bBatchPath )
+        MainTickChainFixture( const SceneEngineSubsystems& services, bool bBatchPath )
             : _manager{ services }
         {
             _manager.getTickRegistry().setBatchPathEnabled( bBatchPath );
@@ -811,13 +811,13 @@ namespace
     };
 
     /** @brief 뒤 그룹(PostPhysics)의 주 틱 리더와, 그 리더를 주 틱 선행 조건으로 기다리는 기본 그룹(DuringPhysics) 팔로워입니다. */
-    struct MainTickLeaderRig
+    struct MainTickLeaderFixture
     {
         GameObjectManager                   _manager;
         TickModeProtectedTickTestComponent* _pLeader{ nullptr };
         TickModeMainChainTestComponent*     _pFollower{ nullptr };
 
-        MainTickLeaderRig( const SceneEngineSubsystems& services, TickPrerequisiteKind kind )
+        MainTickLeaderFixture( const SceneEngineSubsystems& services, TickPrerequisiteKind kind )
             : _manager{ services }
         {
             _pLeader   = _manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeProtectedTickTestComponent>();
@@ -835,13 +835,13 @@ namespace
 SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickChainRig            batched{ services, true };
-    MainTickChainRig            reference{ services, false };
+    MainTickChainFixture            batched{ services, true };
+    MainTickChainFixture            reference{ services, false };
     batched.run( 6 );
     reference.run( 6 );
     batched.expectChainValues();
     reference.expectChainValues();
-    for ( uint32 index = 0; index < MainTickChainRig::kLinkCount; ++index )
+    for ( uint32 index = 0; index < MainTickChainFixture::kLinkCount; ++index )
     {
         SW_EXPECT_EQUAL( reference._listLink[index]->_value, batched._listLink[index]->_value );
     }
@@ -866,7 +866,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisitesOrderTheMainTick )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 {
     const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderRig               rig{ services, TickPrerequisiteKind::OrderOnly };
+    MainTickLeaderFixture               rig{ services, TickPrerequisiteKind::OrderOnly };
     TickModeMainChainTestComponent* pFollower = rig._pFollower;
     SW_EXPECT_FALSE( pFollower->addTickPrerequisite( Component::kMainTickID, pFollower->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
@@ -896,7 +896,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
 SW_TEST_CASE( TickModesTest, MainTickPrerequisiteOnDestroyedTargetKeepsTicking )
 {
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
-    MainTickLeaderRig           rig{ services, TickPrerequisiteKind::ReadsWrites };
+    MainTickLeaderFixture           rig{ services, TickPrerequisiteKind::ReadsWrites };
     rig._manager.update( GameSeconds{ kMainChainDeltaTime } );
     const TickRegistry& registry = rig._manager.getTickRegistry();
     const TickStage*    pStage   = findMainTickStage( registry, rig._pFollower );

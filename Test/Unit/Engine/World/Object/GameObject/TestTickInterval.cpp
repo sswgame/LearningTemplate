@@ -31,7 +31,7 @@ namespace
     constexpr utf8 kIntervalBatchScopeName[] = "GT.Scene.tickBatch.TickIntervalTestComponent";
 
     /** @brief 주기 컴포넌트 여럿을 둔 씬입니다. 일괄 경로 · 기준 길(오브젝트 칸) · 메인 모드(같은 오브젝트에 Main 형식)로 나눠 세운다. */
-    struct TickIntervalRig
+    struct TickIntervalFixture
     {
         TickBatchRegistrySubsystem         _batchRegistry;
         TickBatchRegistrySubsystem::Entry  _intervalEntry{ TickBatchOf<TickIntervalTestComponent, kIntervalBatchScopeName>::makeDeclaredTickEntry() };
@@ -42,7 +42,7 @@ namespace
         vector<TickIntervalTestComponent*> _listComponent;
         uint32                             _frame = 0;
 
-        TickIntervalRig( bool bBatchPath, bool bMainMode )
+        TickIntervalFixture( bool bBatchPath, bool bMainMode )
             : _manager{ makeServices( _batchRegistry ) }
             , _intervalBinding{ _batchRegistry.subscribeEntry( _intervalEntry ) }
             , _mainBinding{ _batchRegistry.subscribeEntry( _mainEntry ) }
@@ -62,8 +62,8 @@ namespace
             _manager.beginPlay();
         }
 
-        TickIntervalRig( const TickIntervalRig& )            = delete;
-        TickIntervalRig& operator=( const TickIntervalRig& ) = delete;
+        TickIntervalFixture( const TickIntervalFixture& )            = delete;
+        TickIntervalFixture& operator=( const TickIntervalFixture& ) = delete;
 
         /** @brief 엔진 서비스 묶음에 이 씬의 일괄 함수 표를 끼웁니다. */
         static SceneEngineSubsystems makeServices( TickBatchRegistrySubsystem& batchRegistry )
@@ -112,7 +112,7 @@ SW_TEST_CASE( TickIntervalTest, EveryPathTicksOnTheSameFrames )
     const uint32 frameCount = kFramesPerTick * kPeriodCount;
     for ( uint32 path = 0; path < 3; ++path )
     {
-        TickIntervalRig rig{ path != 1, path == 2 };
+        TickIntervalFixture rig{ path != 1, path == 2 };
         rig.run( frameCount, kFrameSeconds );
         for ( const TickIntervalTestComponent* pComponent : rig._listComponent )
         {
@@ -127,7 +127,7 @@ SW_TEST_CASE( TickIntervalTest, EveryPathTicksOnTheSameFrames )
 /** @brief [TickIntervalTest] 같은 주기의 컴포넌트가 한 프레임에 몰리지 않는다 — 한 주기 안의 모든 프레임에 고르게 흩어진다 */
 SW_TEST_CASE( TickIntervalTest, SameIntervalSpreadsOverFrames )
 {
-    TickIntervalRig rig{ true, false };
+    TickIntervalFixture rig{ true, false };
     rig.run( kFramesPerTick, kFrameSeconds );
     uint32 arrCount[kFramesPerTick] = {};
     for ( const TickIntervalTestComponent* pComponent : rig._listComponent )
@@ -144,7 +144,7 @@ SW_TEST_CASE( TickIntervalTest, SameIntervalSpreadsOverFrames )
 /** @brief [TickIntervalTest] 프레임이 주기보다 길면 한 번에 찬 주기 수를 넘기고, 꺼진 동안 찬 주기는 다시 켜진 뒤 몰아 돌지 않는다 */
 SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped )
 {
-    TickIntervalRig            rig{ true, false };
+    TickIntervalFixture            rig{ true, false };
     TickIntervalTestComponent& component = *rig._listComponent[0];
     rig.run( 1, kIntervalSeconds * 3.0f );
     SW_EXPECT_EQUAL( 1u, component._tickCount );
@@ -190,7 +190,7 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
 SW_TEST_CASE( TickIntervalTest, InvalidSubTickIntervalIsRefused )
 {
     SW_EXPECT_LOG( "Component.SubTickInterval" );
-    TickIntervalRig rig{ true, false };
+    TickIntervalFixture rig{ true, false };
     SW_EXPECT_FALSE( ComponentTestAccess::registerSubTick( *rig._listComponent[0], TickGroup::DuringPhysics, 7, TickPhase::Normal, 0, Duration::fromSeconds( -1 ) ).isValid() );
 }
 

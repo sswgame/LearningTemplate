@@ -8,7 +8,7 @@
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 namespace sw::editor
 {
@@ -46,10 +46,10 @@ namespace sw::editor
                 }
                 if ( ( stepIndex % 2 ) == 1 )
                 {
-                    (void)context.expect( EditorSelfTestProbe::queueTabFocus( UserSettingsViewModel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
+                    (void)context.expect( EditorSelfTestUtil::queueTabFocus( UserSettingsViewModel::getCategoryLabel( listCategory[categoryIndex] ) ), "a user settings category tab is missing" );
                     return test::TestStep::Continue;
                 }
-                (void)context.expect( EditorSelfTestProbe::findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );
+                (void)context.expect( EditorSelfTestUtil::findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );
                 return test::TestStep::Continue;
             }
         };

@@ -92,7 +92,7 @@ namespace
         };
 
         /** @brief 소켓을 가진 쪽(캐릭터)과 붙을 단위(무기) 한 벌. */
-        struct Rig
+        struct Fixture
         {
             GameObjectManager       _manager;
             GameObject*             _pHolder{ nullptr };
@@ -101,7 +101,7 @@ namespace
             SceneComponent*         _pUnitScene{ nullptr };
             SocketAttachmentComponent* _pBinding{ nullptr };
 
-            Rig()
+            Fixture()
                 : _pHolder( _manager.createGameObject( hashed_string( "Holder" ) ) )
             {
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
@@ -128,7 +128,7 @@ namespace
 SW_TEST_CASE( SocketBindingTest, BoundUnitFollowsHolderWithoutTicking )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig rig;
+    Internal::Fixture rig;
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_EXPECT_TRUE( rig._pBinding->getState() == SocketBindingState::Attached );
     SW_EXPECT_FALSE( rig._pBinding->canEverTick() );
@@ -152,7 +152,7 @@ SW_TEST_CASE( SocketBindingTest, BoundUnitFollowsHolderWithoutTicking )
 SW_TEST_CASE( SocketBindingTest, ReleaseKeepsBoundWorldTransform )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig rig;
+    Internal::Fixture rig;
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     const float4x4 boundWorld = rig._pUnitScene->getWorldMatrix();
     SW_EXPECT_FALSE( rig._pBinding->release( SocketReleaseMode::Physics ) ); // 바디가 없으면 물리로 뗄 수 없다
@@ -173,7 +173,7 @@ SW_TEST_CASE( SocketBindingTest, ReleaseKeepsBoundWorldTransform )
 SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig             rig;
+    Internal::Fixture             rig;
     Internal::FakePhysicsBody body;
     rig._pBinding->setPhysicsBody( rig._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
@@ -201,7 +201,7 @@ SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
 SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOnes )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig            rig;
+    Internal::Fixture            rig;
     SocketPartPoolSubsystem& pool = rig._manager.getSubsystem<SocketPartPoolSubsystem>();
     const hashed_string      sword( "p/sword.prefab.xml" );
     SW_REQUIRE_TRUE( rig._pBinding->attachToSocket( rig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
@@ -230,7 +230,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_EXPECT_EQUAL( uint64{ 2 }, pool.getTakeMissCount().get() ); // 없는 에셋 하나 + 다 꺼낸 뒤 하나
 
     // 물리로 떨어진 부품(떨군 무기)은 받지 않는다 — 부르는 쪽이 지운다.
-    Internal::Rig             dropRig;
+    Internal::Fixture             dropRig;
     Internal::FakePhysicsBody body;
     dropRig._pBinding->setPhysicsBody( dropRig._pUnitScene, &body );
     SW_REQUIRE_TRUE( dropRig._pBinding->attachToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
@@ -253,7 +253,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
 SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig rig;
+    Internal::Fixture rig;
     BlendCurveDef blend;
     blend._curve    = BlendCurve::Linear;
     blend._duration = Duration::fromSeconds( 1 );
@@ -292,7 +292,7 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
 SW_TEST_CASE( SocketBindingTest, TransferHandsUnitToNewHolderWithoutRespawn )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Rig   rig;
+    Internal::Fixture   rig;
     GameObject*     pPickup      = rig._manager.createGameObject( hashed_string( "Pickup" ) );
     SceneComponent* pPickupScene = pPickup->addComponent<SceneComponent>();
     pPickupScene->setLocalPosition( float3( 20.0f, 0.0f, 0.0f ) );

@@ -122,14 +122,14 @@ using namespace sw;
 namespace
 {
     /** @brief 바디 단계 기록 하나와 캐릭터 단계 기록 하나를 둔 씬입니다. 캐릭터 쪽을 먼저 만들어 단계 차례가 만든 차례가 아님을 본다. */
-    struct FixedStepRig
+    struct FixedStepFixture
     {
         GameObjectManager                   _manager;
         vector<FixedStepCallRecord>         _listLog;
         FixedStepLateRecorderTestComponent* _pLate{ nullptr };
         FixedStepRecorderTestComponent*     _pBody{ nullptr };
 
-        FixedStepRig()
+        FixedStepFixture()
             : _pLate( _manager.createGameObject( hashed_string( "Late" ) )->addComponent<FixedStepLateRecorderTestComponent>() )
         {
             _pBody = _manager.createGameObject( hashed_string( "Body" ) )->addComponent<FixedStepRecorderTestComponent>();
@@ -169,7 +169,7 @@ namespace
  */
 SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
 {
-    FixedStepRig  rig;
+    FixedStepFixture  rig;
     const float32 step = rig.configure();
     SW_REQUIRE_TRUE( step > 0.0f );
     rig.getPhysics().step( GameSeconds{ step * 2.5f } );
@@ -206,7 +206,7 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
  */
 SW_TEST_CASE( FixedStepGroupTest, ZeroStepFrameRunsOnlyFrameGroups )
 {
-    FixedStepRig  rig;
+    FixedStepFixture  rig;
     const float32 step = rig.configure();
     rig.getPhysics().step( GameSeconds{ step * 0.25f } );
     SW_EXPECT_EQUAL( 2u, rig.count( FixedStepGroup::FrameBegin ) );
@@ -222,7 +222,7 @@ SW_TEST_CASE( FixedStepGroupTest, ZeroStepFrameRunsOnlyFrameGroups )
  */
 SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
 {
-    FixedStepRig  rig;
+    FixedStepFixture  rig;
     const float32 step         = rig.configure();
     rig._pBody->_pToggleTarget = rig._pLate;
     rig._pBody->_toggleFrame   = rig._pBody->_frameIndex; // 다음 물리 프레임
@@ -251,7 +251,7 @@ SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
  */
 SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
 {
-    FixedStepRig       rig;
+    FixedStepFixture       rig;
     FixedStepTickList& list = rig._manager.getFixedStepTickList();
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
     rig._pLate->getOwner().setActive( false );
@@ -271,7 +271,7 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
  */
 SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
 {
-    FixedStepRig       rig;
+    FixedStepFixture       rig;
     FixedStepTickList& list    = rig._manager.getFixedStepTickList();
     const float32      step    = rig.configure();
     rig._pBody->_pRemoveTarget = rig._pLate;

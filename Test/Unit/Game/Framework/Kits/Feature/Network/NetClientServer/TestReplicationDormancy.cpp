@@ -5,7 +5,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationDormancy )
 
@@ -32,15 +32,15 @@ namespace
     };
 
     /** @brief 서버 하나(휴면 문턱 4 틱)와 클라이언트 하나를 루프백으로 잇습니다. 복제 객체 1~100 중 1~5 만 틱마다 바뀐다. */
-    struct ReplicationDormancyTestRig : test::ReplicationTestRig
+    struct ReplicationDormancyTestFixture : test::ReplicationTestFixture
     {
         static constexpr uint32 kNetObjectCount = 100;
         static constexpr uint32 kChangedCount   = 5;
 
         DormancyCountingPolicy _policy;
 
-        ReplicationDormancyTestRig()
-            : ReplicationTestRig{ 13u, 4500, 4600 }
+        ReplicationDormancyTestFixture()
+            : ReplicationTestFixture{ 13u, 4500, 4600 }
         {
             ReplicationServerDesc serverSettings;
             serverSettings._dormancyTicks = 4;
@@ -70,8 +70,8 @@ namespace
 /** @brief [ReplicationDormancyTest] 안 바뀐 복제 객체는 문턱 뒤 휴면에 들어 평가가 깨어 있는 수만큼이 되고, 받는 쪽에서는 지워지지 않는다. */
 SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnClient )
 {
-    ReplicationDormancyTestRig rig;
-    using Rig = ReplicationDormancyTestRig;
+    ReplicationDormancyTestFixture rig;
+    using Rig = ReplicationDormancyTestFixture;
     SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, rig.sendTick( 1, 0 ) ); // 새 연결의 첫 스냅샷은 전부 평가한다
     size_t lastEvaluated = 0;
     for ( uint32 tick = 2; tick <= 10; ++tick )
@@ -87,8 +87,8 @@ SW_TEST_CASE( ReplicationDormancyTest, QuietNetObjectsLeaveEvaluationButStayOnCl
 /** @brief [ReplicationDormancyTest] 휴면 복제 객체는 상태를 쓰는 창구(`setNetObject` → `endTick` 의 판 오름)만으로 깨어 그 틱 스냅샷에 실린다. */
 SW_TEST_CASE( ReplicationDormancyTest, ChangedNetObjectWakesAndIsSentNextSnapshot )
 {
-    ReplicationDormancyTestRig rig;
-    using Rig = ReplicationDormancyTestRig;
+    ReplicationDormancyTestFixture rig;
+    using Rig = ReplicationDormancyTestFixture;
     for ( uint32 tick = 1; tick <= 10; ++tick )
     {
         (void)rig.sendTick( tick, 0 );

@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestDevFeatureRegistry )
 namespace
 {
     /** @brief 붙이기 함수가 쥐는 관찰자 칸과 되돌린 횟수입니다. 붙이기 함수는 함수 포인터라 상태를 파일 범위에 둔다. */
-    struct DevFeatureProbe
+    struct DevFeatureTestState
     {
         static inline sw::DelegateSlot<sw::Delegate<void()>> s_observerSlot{};
         static inline int32                                  s_attachCount  = 0;
@@ -48,40 +48,40 @@ namespace
         }
     };
 
-    const sw::DevFeatureRegistration kOldImage{ "Probe", &DevFeatureProbe::attachOld };
-    const sw::DevFeatureRegistration kNewImage{ "Probe", &DevFeatureProbe::attachNew };
-    const sw::DevFeatureRegistration kOther{ "Other", &DevFeatureProbe::attachFailing };
+    const sw::DevFeatureRegistration kOldImage{ "Probe", &DevFeatureTestState::attachOld };
+    const sw::DevFeatureRegistration kNewImage{ "Probe", &DevFeatureTestState::attachNew };
+    const sw::DevFeatureRegistration kOther{ "Other", &DevFeatureTestState::attachFailing };
 } // namespace
 
 // 등록하면 붙고, 구독을 놓으면(기능 DLL 이 내려가거나 매니페스트에서 빠져 올라오지 않으면) 쥔 관찰자 · 되돌릴 일이 모두 풀린다.
 SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnRegisterAndReleasesOnUnregister )
 {
-    DevFeatureProbe::reset();
+    DevFeatureTestState::reset();
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     sw::Subscription registration = registry.subscribeEntry( &kOldImage );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_TRUE( registry.isAttached( "probe" ) );
-    SW_EXPECT_TRUE( DevFeatureProbe::s_observerSlot.isBound() );
+    SW_EXPECT_TRUE( DevFeatureTestState::s_observerSlot.isBound() );
     SW_EXPECT_EQUAL( size_t{ 2 }, registry.getCleanupCount() );
     registration.reset();
     SW_EXPECT_FALSE( registry.isAttached( "Probe" ) );
-    SW_EXPECT_FALSE( DevFeatureProbe::s_observerSlot.isBound() );
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getCleanupCount() );
 }
 
 // 붙이기가 지면 그때까지 쥔 것을 바로 풀고, 같은 등록으로 다시 붙이지 않는다.
 SW_TEST_CASE( DevFeatureRegistryTest, FailedAttachReleasesAtOnce )
 {
-    DevFeatureProbe::reset();
+    DevFeatureTestState::reset();
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     SW_EXPECT_LOG( "DevFeatureRegistry.AttachFailed" );
     const sw::Subscription registration = registry.subscribeEntry( &kOther );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_FALSE( registry.isAttached( "Other" ) );
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 }
 
@@ -89,7 +89,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, FailedAttachReleasesAtOnce )
 // 거절된 새 이미지의 빈 구독은 놓아도 할 일이 없어 옛 이미지가 붙은 채다.
 SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
 {
-    DevFeatureProbe::reset();
+    DevFeatureTestState::reset();
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     sw::Subscription oldRegistration = registry.subscribeEntry( &kOldImage );
@@ -97,17 +97,17 @@ SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     sw::Subscription newRegistration = registry.subscribeEntry( &kNewImage );
     SW_EXPECT_FALSE( newRegistration.isActive() );
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_lastAttached );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_lastAttached );
     newRegistration.reset();
     SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
-    SW_EXPECT_EQUAL( 0, DevFeatureProbe::s_cleanupCount );
+    SW_EXPECT_EQUAL( 0, DevFeatureTestState::s_cleanupCount );
 
     oldRegistration.reset();
     newRegistration = registry.subscribeEntry( &kNewImage );
     SW_REQUIRE_TRUE( newRegistration.isActive() );
-    SW_EXPECT_EQUAL( 2, DevFeatureProbe::s_lastAttached );
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
-    SW_EXPECT_TRUE( DevFeatureProbe::s_observerSlot.isBound() );
+    SW_EXPECT_EQUAL( 2, DevFeatureTestState::s_lastAttached );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
+    SW_EXPECT_TRUE( DevFeatureTestState::s_observerSlot.isBound() );
     newRegistration.reset();
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 }
@@ -115,7 +115,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, ReloadReattachesWithTheNewImage )
 // 내린 뒤 기능 DLL 이 떨어지며 놓은 구독은 남은 기능을 다시 붙이지 않는다(붙이기가 찾는 서브시스템이 이미 내려갔다).
 SW_TEST_CASE( DevFeatureRegistryTest, ShutdownDoesNotReattach )
 {
-    DevFeatureProbe::reset();
+    DevFeatureTestState::reset();
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     const sw::Subscription probeRegistration = registry.subscribeEntry( &kOldImage );
@@ -124,20 +124,20 @@ SW_TEST_CASE( DevFeatureRegistryTest, ShutdownDoesNotReattach )
     sw::Subscription otherRegistration = registry.subscribeEntry( &kOther );
     SW_REQUIRE_TRUE( otherRegistration.isActive() );
     registry.shutdownSubsystem();
-    SW_EXPECT_FALSE( DevFeatureProbe::s_observerSlot.isBound() );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
     otherRegistration.reset();
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_attachCount );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_attachCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 }
 
 // 엔진이 서기 전의 등록(정적 구성은 반사 초기화 중)은 적어만 두고 엔진이 선 뒤 붙인다. 엔진을 내리면 풀되 등록은 남아, 다시 서면 다시 붙는다.
 SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
 {
-    DevFeatureProbe::reset();
+    DevFeatureTestState::reset();
     sw::DevFeatureRegistrySubsystem registry;
     const sw::Subscription          registration = registry.subscribeEntry( &kOldImage );
     SW_REQUIRE_TRUE( registration.isActive() );
-    SW_EXPECT_EQUAL( 0, DevFeatureProbe::s_attachCount );
+    SW_EXPECT_EQUAL( 0, DevFeatureTestState::s_attachCount );
     SW_EXPECT_EQUAL( size_t{ 0 }, registry.getAttachedCount() );
 
     registry.setEngineRunning( true );
@@ -145,8 +145,8 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.getAttachTotal() );
 
     registry.setEngineRunning( false );
-    SW_EXPECT_FALSE( DevFeatureProbe::s_observerSlot.isBound() );
-    SW_EXPECT_EQUAL( 1, DevFeatureProbe::s_cleanupCount );
+    SW_EXPECT_FALSE( DevFeatureTestState::s_observerSlot.isBound() );
+    SW_EXPECT_EQUAL( 1, DevFeatureTestState::s_cleanupCount );
 
     registry.setEngineRunning( true );
     SW_EXPECT_TRUE( registry.isAttached( "Probe" ) );
@@ -156,14 +156,14 @@ SW_TEST_CASE( DevFeatureRegistryTest, AttachesOnlyWhileTheEngineRuns )
 namespace
 {
     /** @brief 기능이 데코레이터를 더하는 칸입니다(RHI 의 bindless 검사 칸과 같은 형식 — RHI 없이 세운다). */
-    struct ValidatorSlotProbe
+    struct ValidatorTestSlot
     {
         static inline sw::DecoratorChain<sw::IBindlessIndexValidator>* s_pSlot = nullptr;
     };
 
     bool attachValidationLayer( sw::DevFeatureCleanupList& cleanupList )
     {
-        cleanupList.addCleanup( ValidatorSlotProbe::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorChain<sw::IBindlessIndexValidator>::FactoryDelegate, []( sw::IBindlessIndexValidator& inner )
+        cleanupList.addCleanup( ValidatorTestSlot::s_pSlot->add( SW_DELEGATE_LAMBDA( sw::DecoratorChain<sw::IBindlessIndexValidator>::FactoryDelegate, []( sw::IBindlessIndexValidator& inner )
         { return sw::unique_ptr<sw::IBindlessIndexValidator>{ sw::make_unique<sw::BindlessIndexValidationLayer>( inner ) }; } ) ) );
         return true;
     }
@@ -176,7 +176,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )
 {
     sw::BindlessIndexValidatorBase                 base;
     sw::DecoratorChain<sw::IBindlessIndexValidator> slot{ base };
-    ValidatorSlotProbe::s_pSlot = &slot;
+    ValidatorTestSlot::s_pSlot = &slot;
     sw::DevFeatureRegistrySubsystem registry;
     registry.setEngineRunning( true );
     sw::Subscription registration = registry.subscribeEntry( &kValidationLayer );
@@ -191,7 +191,7 @@ SW_TEST_CASE( DevFeatureRegistryTest, DecoratorFollowsTheFeature )
     SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
     (void)slot.applyAtFrameBoundary();
     SW_EXPECT_EQUAL( size_t{ 0 }, slot.getBuiltCount() );
-    ValidatorSlotProbe::s_pSlot = nullptr;
+    ValidatorTestSlot::s_pSlot = nullptr;
 }
 
 SW_TEST_FILE_END()

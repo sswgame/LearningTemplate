@@ -31,7 +31,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
-#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
+#include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -418,7 +418,7 @@ namespace
         FakeReceiptValidator     _validator;
         ReceiptValidatorRegistry _registry;
         MetricRegistry           _metricRegistry;
-        test::MemoryCacheRig     _cache; ///< 영수증 지급 요청 창을 센다(`attachCache`)
+        test::MemoryCacheFixture     _cache; ///< 영수증 지급 요청 창을 센다(`attachCache`)
         EconomyService           _service;
         EconomyReplySink         _sink;
         EconomyServiceResult     _lastServiceResult; ///< 마지막 `call` 의 결과이다
@@ -498,7 +498,7 @@ namespace
         DeliveryRecordingValidator _validator;
         ReceiptValidatorRegistry   _registry;
         MetricRegistry             _metricRegistry;
-        test::MemoryCacheRig       _cache;
+        test::MemoryCacheFixture       _cache;
         ServiceScheduler           _scheduler; ///< 보존 검사의 예약 테이블이다(이 테스트는 갱신하지 않는다)
         EconomyService             _service;
         EconomyReplySink           _sink;
@@ -1849,7 +1849,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry       metricRegistry;
-    test::MemoryCacheRig cache;
+    test::MemoryCacheFixture cache;
     EconomyService       service{ metricRegistry };
     SW_REQUIRE_TRUE( service.initialize( store, settings ) );
     service.attachCache( cache._router );

@@ -22,7 +22,7 @@ using namespace sw;
 
 namespace
 {
-    struct StreamNetRig
+    struct StreamNetFixture
     {
         unique_ptr<LoopbackStreamNetwork> _network{ make_unique<LoopbackStreamNetwork>( 7u ) };
         unique_ptr<StreamNetTransport>    _server{};
@@ -73,7 +73,7 @@ namespace
 /** @brief [StreamNetTransportTest] 데이터그램의 경계 · 보낸 주소가 양쪽으로 지켜지고, 크기가 틀린 것은 보내지 않는다 */
 SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
 {
-    StreamNetRig rig;
+    StreamNetFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     rig.pollAll();
 
@@ -111,7 +111,7 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
 SW_TEST_CASE( StreamNetTransportTest, OneConnectionCannotFillTheInbox )
 {
     constexpr int32 kFloodCount = 5000;
-    StreamNetRig    rig;
+    StreamNetFixture    rig;
     SW_REQUIRE_TRUE( rig.start() );
     unique_ptr<StreamNetTransport> quiet = rig.makeClient();
     SW_REQUIRE_TRUE( quiet != nullptr );
@@ -184,11 +184,11 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
         int32                  _closedCount{ 0 };
     };
 
-    StreamNetRig rig;
+    StreamNetFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     Ignore                       stranger;
     unique_ptr<IStreamTransport> raw = rig._network->createTransport();
-    SW_REQUIRE_TRUE( raw->initialize( &stranger, StreamNetRig::makeConfig() ) );
+    SW_REQUIRE_TRUE( raw->initialize( &stranger, StreamNetFixture::makeConfig() ) );
     SW_REQUIRE_TRUE( raw->connect( rig._serverAddress ).isValid() );
     (void)raw->pollIO( 0 );
     const uint8 arrTooLong[] = { 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00 }; // 몸 65533 바이트 — 패킷 상한을 넘는다
@@ -208,7 +208,7 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     rig._server->close();
     (void)rig._client->pollIO( 0 );
     rig._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( rig._network->createTransport() ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetRig::makeConfig() ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetFixture::makeConfig() ) );
     const uint8 arrByte[] = { 9 };
     SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
     rig.pollAll();
@@ -324,7 +324,7 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
 /** @brief [StreamNetTransportTest] 엔드포인트가 UDP 와 같은 길로 붙고 신뢰 메시지가 순서대로 닿는다 */
 SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
 {
-    StreamNetRig rig;
+    StreamNetFixture rig;
     SW_REQUIRE_TRUE( rig.start() );
     NetEndpoint server;
     NetEndpoint client;

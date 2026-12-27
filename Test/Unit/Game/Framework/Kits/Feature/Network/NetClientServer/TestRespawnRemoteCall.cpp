@@ -57,7 +57,7 @@ namespace
     };
 
     /** @brief 서버 하나 · 클라이언트 하나를 루프백으로 잇고, 서버에 부활 흐름 하나(MMO 꼴 — 고르기, 요청 전용 제자리 비용 50, 마을)를 둡니다. */
-    struct RespawnRemoteCallRig
+    struct RespawnRemoteCallFixture
     {
         test::LoopbackCluster     _cluster{ 21u };
         NetMessageRouter          _router; ///< 월드 세대만 쓴다(메시지는 루프백이 직접 전달한다)
@@ -72,7 +72,7 @@ namespace
         int32                     _connectionID{ -1 };
         vector<Subscription>      _listRegistration;
 
-        RespawnRemoteCallRig()
+        RespawnRemoteCallFixture()
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4500, 4600 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _router, kRoomyCallLimit ) );
@@ -139,7 +139,7 @@ namespace
  */
 SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
 {
-    RespawnRemoteCallRig rig;
+    RespawnRemoteCallFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._serverTarget, rig._connectionID ) ) );
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._clientTarget ) ) );
 
@@ -175,7 +175,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
  */
 SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
 {
-    RespawnRemoteCallRig rig;
+    RespawnRemoteCallFixture rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._serverTarget, rig._connectionID ) ) );
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kPlayerID, *RespawnRemoteTarget::StaticType(), &rig._clientTarget ) ) );
     SW_REQUIRE_TRUE( rig._flow.notifyDied( float3{ 5.0f, 1.0f, 0.0f }, 0.0f ) );

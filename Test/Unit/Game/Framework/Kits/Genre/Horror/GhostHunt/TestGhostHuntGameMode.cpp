@@ -44,7 +44,7 @@ namespace
     constexpr float32     kGhostHuntGameModeStep  = 1.0f / 60.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 방 그래프 · 전리품을 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
-    struct GhostHuntGameModeBench
+    struct GhostHuntGameModeFixture
     {
         test::ScopedScratchDomain _domain{};
         GhostCatalog              _catalog{};
@@ -97,11 +97,11 @@ SW_TEST_CASE( GhostHuntGameModeTest, CommandsBeforeTheMansionOpensAreRefused )
 SW_TEST_CASE( GhostHuntGameModeTest, UnknownStartRoomDoesNotOpen )
 {
     SW_EXPECT_LOG( "GhostHunt.UnknownStartRoom" );
-    GhostHuntGameModeBench bench;
+    GhostHuntGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeBench::addDirector( manager, "attic" );
+    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "attic" );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_EXPECT_FALSE( pDirector->isStarted() );
@@ -111,11 +111,11 @@ SW_TEST_CASE( GhostHuntGameModeTest, UnknownStartRoomDoesNotOpen )
 /** @brief [GhostHuntGameModeTest] 손전등을 비춘 채 빨아들여 현관을 밝히고, 열쇠로 응접실 문을 열어 들어가 마저 밝히면 이긴다 — 도중의 상태는 다른 디렉터로 왕복한다 */
 SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
 {
-    GhostHuntGameModeBench bench;
+    GhostHuntGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeBench::addDirector( manager, "foyer" );
+    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
@@ -127,12 +127,12 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     GhostHuntCommand tools;
     tools._bLight  = SW_TRUE;
     tools._bVacuum = SW_TRUE;
-    GhostHuntGameModeBench::hold( manager, *pDirector, tools, 6.0f );
+    GhostHuntGameModeFixture::hold( manager, *pDirector, tools, 6.0f );
     SW_EXPECT_EQUAL( 1, pDirector->countLitRooms() );
     SW_EXPECT_EQUAL( 10, pDirector->getCoins() );
     SW_EXPECT_EQUAL( 1, pDirector->getKeyCount() );
 
-    GhostHuntGameModeBench::hold( manager, *pDirector, north, 1.5f );
+    GhostHuntGameModeFixture::hold( manager, *pDirector, north, 1.5f );
     SW_EXPECT_TRUE( pDirector->getPlayerZ() > 8.0f );
     SW_EXPECT_EQUAL( 0, pDirector->getKeyCount() );
     SW_EXPECT_EQUAL( 1, pDirector->getRemainingGhosts() );
@@ -140,7 +140,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     Archive written;
     pDirector->writeState( written );
     GameObjectManager           restoredManager;
-    GhostHuntGameModeComponent* pRestored = GhostHuntGameModeBench::addDirector( restoredManager, "foyer" );
+    GhostHuntGameModeComponent* pRestored = GhostHuntGameModeFixture::addDirector( restoredManager, "foyer" );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
@@ -148,7 +148,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
 
-    GhostHuntGameModeBench::hold( manager, *pDirector, tools, 8.0f );
+    GhostHuntGameModeFixture::hold( manager, *pDirector, tools, 8.0f );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     vector<MinigameResultValue> listValue;
     pDirector->collectMinigameResult( listValue );
@@ -160,17 +160,17 @@ SW_TEST_CASE( GhostHuntGameModeTest, HunterLightsEveryRoom )
 /** @brief [GhostHuntGameModeTest] 열쇠 없이 잠긴 문을 밀면 방 안에 멈춘다 */
 SW_TEST_CASE( GhostHuntGameModeTest, LockedDoorStopsTheHunter )
 {
-    GhostHuntGameModeBench bench;
+    GhostHuntGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeBench::addDirector( manager, "foyer" );
+    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     GhostHuntCommand north;
     north._move = float2{ 0.0f, 1.0f };
-    GhostHuntGameModeBench::hold( manager, *pDirector, north, 1.5f );
+    GhostHuntGameModeFixture::hold( manager, *pDirector, north, 1.5f );
     SW_EXPECT_TRUE( pDirector->getPlayerZ() < 8.0f );
     SW_EXPECT_TRUE( pDirector->getPlayerZ() > 7.5f );
     manager.endPlay();
@@ -179,15 +179,15 @@ SW_TEST_CASE( GhostHuntGameModeTest, LockedDoorStopsTheHunter )
 /** @brief [GhostHuntGameModeTest] 빛을 비추지 않으면 다가온 유령의 공격이 닿아 진다 */
 SW_TEST_CASE( GhostHuntGameModeTest, UnlitGhostDefeatsTheHunter )
 {
-    GhostHuntGameModeBench bench;
+    GhostHuntGameModeFixture bench;
     SW_REQUIRE_TRUE( bench.setUp() );
     game::ScopedGameScope       scopedScope( bench._scope );
     GameObjectManager           manager;
-    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeBench::addDirector( manager, "foyer" );
+    GhostHuntGameModeComponent* pDirector = GhostHuntGameModeFixture::addDirector( manager, "foyer" );
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
-    GhostHuntGameModeBench::hold( manager, *pDirector, GhostHuntCommand{}, 10.0f );
+    GhostHuntGameModeFixture::hold( manager, *pDirector, GhostHuntCommand{}, 10.0f );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
     SW_EXPECT_EQUAL( 0.0f, test::ReflectedFieldRead::read<float32>( *pDirector, "_health" ) );
     manager.endPlay();

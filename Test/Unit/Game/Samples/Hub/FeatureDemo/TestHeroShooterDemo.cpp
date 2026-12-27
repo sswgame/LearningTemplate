@@ -18,12 +18,12 @@ using namespace sw;
 namespace
 {
     /** @brief 씬 데이터(`dev/game/maps/gameplay/hero_shooter`)와 같은 규칙으로 연 시연입니다. 칸 이름은 여기 한 곳에 둡니다. */
-    struct HeroShooterDemoRig
+    struct HeroShooterDemoFixture
     {
         GameObjectManager         _manager;
         HeroShooterDemoComponent* _pDemo{ nullptr };
 
-        HeroShooterDemoRig()
+        HeroShooterDemoFixture()
         {
             _pDemo = _manager.createGameObject( hashed_string( "HeroDemo" ) )->addComponent<HeroShooterDemoComponent>();
             HeroDef hero;
@@ -88,7 +88,7 @@ namespace
 /** @brief [HeroShooterDemoTest] 체간이 남은 보스는 처치할 수 없고, 체간을 무너뜨린 뒤의 첫 일격은 보스를 다시 세우며 둘째 일격이 죽인다. 처치한 자리는 궁극기와 회생 표식을 얻는다 */
 SW_TEST_CASE( HeroShooterDemoTest, DeathblowNeedsABrokenPostureAndTakesTwoMarks )
 {
-    HeroShooterDemoRig rig;
+    HeroShooterDemoFixture rig;
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
     SW_REQUIRE_TRUE( rig._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
@@ -118,7 +118,7 @@ SW_TEST_CASE( HeroShooterDemoTest, DeathblowNeedsABrokenPostureAndTakesTwoMarks 
 /** @brief [HeroShooterDemoTest] 쓰러진 영웅은 회생 표식이 있으면 그 자리에서 일어나고, 없으면 동료가 일으켜야 한다. 일으킨 자리는 궁극기를 얻고 쓰러진 사람은 남을 일으키지 못한다 */
 SW_TEST_CASE( HeroShooterDemoTest, DownedHeroResurrectsWithAMarkOrIsRevivedByATeammate )
 {
-    HeroShooterDemoRig rig;
+    HeroShooterDemoFixture rig;
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
     SW_REQUIRE_TRUE( rig._pDemo->pickHero( 0, hashed_string( "anvil" ), true ) == HeroPickResult::Ok );
@@ -144,7 +144,7 @@ SW_TEST_CASE( HeroShooterDemoTest, DownedHeroResurrectsWithAMarkOrIsRevivedByATe
 /** @brief [HeroShooterDemoTest] 전투 강도는 타격 · 일격 처치가 올렸다가 싸움이 멎으면 식고, 공동 이벤트와 쓰러진 영웅이 바닥을 올린다(둠의 겹 음악 네 단계) */
 SW_TEST_CASE( HeroShooterDemoTest, CombatIntensityRisesWithHitsAndFloorsWhileSomeoneIsDown )
 {
-    HeroShooterDemoRig rig;
+    HeroShooterDemoFixture rig;
     rig._manager.beginPlay();
     SW_REQUIRE_TRUE( rig._pDemo->isStarted() );
     SW_EXPECT_EQUAL( 0, rig._pDemo->getMusicIntensity() ); // 탐색

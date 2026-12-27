@@ -31,7 +31,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
 
 #include <imgui.h>
@@ -47,13 +47,13 @@ namespace sw::editor
         {
             static bool isSameColor( const Color& left, const Color& right )
             {
-                return EditorSelfTestProbe::isNear( left._r, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left._g, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left._b, right._b, MathUtil::kLooseEpsilon ) &&
-                       EditorSelfTestProbe::isNear( left._a, right._a, MathUtil::kLooseEpsilon );
+                return EditorSelfTestUtil::isNear( left._r, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left._g, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left._b, right._b, MathUtil::kLooseEpsilon ) &&
+                       EditorSelfTestUtil::isNear( left._a, right._a, MathUtil::kLooseEpsilon );
             }
 
             static bool isSameRGB( const ImVec4& left, const Color& right )
             {
-                return EditorSelfTestProbe::isNear( left.x, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left.y, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestProbe::isNear( left.z, right._b, MathUtil::kLooseEpsilon );
+                return EditorSelfTestUtil::isNear( left.x, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left.y, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left.z, right._b, MathUtil::kLooseEpsilon );
             }
 
             // ------------------------------------------------------------------------------
@@ -83,7 +83,7 @@ namespace sw::editor
                 }
                 (void)context.expect( bAnyPresetDiffers, "every preset has the same window colour - the palette getters prove nothing" );
 
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 const ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
                 const int32         colorDepth   = imguiContext.ColorStack.Size;
 
@@ -106,12 +106,12 @@ namespace sw::editor
                     mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, EditorPx{ 1.0f }, EditorPx{ 1.0f } } );
                     // px 값은 DPI 배율을 곱해 넣고, 비율 값은 그대로 넣는다
                     constexpr float32 kHalfAlpha = 0.5f;
-                    (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), MathUtil::kLooseEpsilon ), "EditorStyleVar does not apply the DPI scale to a px value" );
+                    (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), MathUtil::kLooseEpsilon ), "EditorStyleVar does not apply the DPI scale to a px value" );
                     const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
                                                                                                 { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
                                                                                             { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, EditorStyleVar::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
-                    (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().Alpha, kHalfAlpha, MathUtil::kLooseEpsilon ), "EditorStyleVar::ratio scales a unitless value" );
+                    (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().Alpha, kHalfAlpha, MathUtil::kLooseEpsilon ), "EditorStyleVar::ratio scales a unitless value" );
                     ScopedEditorStyle::popDetached( pushed );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "ScopedEditorStyle push / pushDetached do not balance" );
@@ -210,10 +210,10 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runHelpMarkerDrawsTheMarker( test::TestStepContext& context )
             {
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 EditorWidgets::drawHelpMarker( "help text" );
                 const float32 markerWidth = ImGui::GetItemRectSize().x;
-                (void)context.expect( markerWidth > 0.0f && EditorSelfTestProbe::isNear( markerWidth, ImGui::CalcTextSize( SW_EDITOR_ICON( "Help" ) ).x, 0.5f ), "drawHelpMarker does not draw the Help icon marker" );
+                (void)context.expect( markerWidth > 0.0f && EditorSelfTestUtil::isNear( markerWidth, ImGui::CalcTextSize( SW_EDITOR_ICON( "Help" ) ).x, 0.5f ), "drawHelpMarker does not draw the Help icon marker" );
                 ImGui::End();
                 return test::TestStep::Done;
             }
@@ -221,7 +221,7 @@ namespace sw::editor
             // 위 32 비트만 다른 64 비트 id(오브젝트 · 컴포넌트 id)는 다른 위젯 id 다 — `int32` 로 줄여 넣으면 두 줄이 같은 id 가 되어 한쪽 클릭 · 펼침이 다른 쪽에 간다.
             static test::TestStep runIDScopeKeepsUpperBits( test::TestStepContext& context )
             {
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 ImGuiID lowID  = 0;
                 ImGuiID highID = 0;
                 {
@@ -240,12 +240,12 @@ namespace sw::editor
             static test::TestStep runPropertyRowPlacesTheValueColumn( test::TestStepContext& context )
             {
                 const float32 labelWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 라벨 열은 테마 토큰이다
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 // 테스트 소스는 글 수집이 건너뛰므로 배포 코드가 표에 올린 키를 빌려 쓴다
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Name" ) );
-                (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetCursorPosX(), labelWidth, 0.5f ), "the value column does not start at the label width" );
+                (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetCursorPosX(), labelWidth, 0.5f ), "the value column does not start at the label width" );
                 const float32 expectedWidth = ImGui::GetContentRegionAvail().x - 1.0f;
-                (void)context.expect( EditorSelfTestProbe::isNear( ImGui::CalcItemWidth(), expectedWidth, 1.0f ), "the value does not fill the rest of the row" );
+                (void)context.expect( EditorSelfTestUtil::isNear( ImGui::CalcItemWidth(), expectedWidth, 1.0f ), "the value does not fill the rest of the row" );
                 ImGui::TextUnformatted( "value" );
                 ImGui::End();
                 return test::TestStep::Done;
@@ -254,7 +254,7 @@ namespace sw::editor
             // 경로 칸의 아이콘 기록(감시 값 `Editor.AssetKindIconShown`)은 아는 종류만 센다 — 빈 칸의 일반 파일 아이콘도 세던 때는 빈 Startup Scene 칸만 보고 ui_audit 이 통과했다.
             static test::TestStep runAssetKindIconCountsKnownKinds( test::TestStepContext& context )
             {
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 const bool bDrawnElsewhere = EditorWidgets::wasAssetKindIconDrawnRecently(); // 열려 있는 다른 패널의 경로 칸
                 EditorWidgets::drawAssetKindIcon( {} );
                 ImGui::NewLine();
@@ -271,7 +271,7 @@ namespace sw::editor
             // 빈 상태 그림의 기록(감시 값 `Editor.EmptyStateIconShown`)은 그린 창에만 남는다 — 자식 창 안에 그려도 그 패널 창이고, 다른 창은 아니다.
             static test::TestStep runEmptyStateIconBelongsToItsWindow( test::TestStepContext& context )
             {
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 const uint32 windowID = EditorChrome::getCurrentWindowID();
                 (void)context.expect( EditorWidgets::wasEmptyStateIconDrawnRecently( windowID ) == false, "the probe window already has an empty-state icon" );
                 {
@@ -447,12 +447,12 @@ namespace sw::editor
                         scaledStyle.FramePadding.x = SW_THEME_METRIC( "Spacing", "FramePaddingX" ) * SW_THEME_METRIC( "Layout", "Density" );
                         scaledStyle.ScaleAllSizes( probe._fakeScale );
                         const float32 expectedPadding = scaledStyle.FramePadding.x;
-                        (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetMainViewport()->DpiScale, probe._fakeScale, 0.001f ), "the main viewport did not take the window DPI" );
-                        (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().FontScaleDpi, probe._fakeScale, 0.001f ), "fonts did not follow the window DPI" );
-                        (void)context.expect( EditorSelfTestProbe::isNear( EditorThemeUtil::getDPIScale(), probe._fakeScale, 0.001f ), "the theme scale did not follow the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetMainViewport()->DpiScale, probe._fakeScale, 0.001f ), "the main viewport did not take the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().FontScaleDpi, probe._fakeScale, 0.001f ), "fonts did not follow the window DPI" );
+                        (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), probe._fakeScale, 0.001f ), "the theme scale did not follow the window DPI" );
                         fixed_string<constant::buffer::kMax256> text;
                         formatstring( text, "%# - padding %# (expected %#)", "frame padding stayed at the old DPI while fonts grew", ImGui::GetStyle().FramePadding.x, expectedPadding );
-                        (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetStyle().FramePadding.x, expectedPadding, 0.01f ), text.c_str() );
+                        (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().FramePadding.x, expectedPadding, 0.01f ), text.c_str() );
                         probe.restorePlatformCallback();
 #if defined( SW_PLATFORM_WINDOWS )
                         // 창 쪽에는 OS 가 보내는 것과 같은 메시지(새 DPI 와 그 비율만큼 큰 권장 사각형)를 보낸다. SendMessage 로 보내야 하며, PostMessage 로 게시한 WM_DPICHANGED 는 창 프로시저에 닿지 않는다.
@@ -491,7 +491,7 @@ namespace sw::editor
                         return test::TestStep::WaitStable;
                     }
                     // 실제 DPI 로 돌아왔으므로 테마도 따라 돌아와야 한다. 모니터를 옮겼다가 돌아오는 것과 같다.
-                    (void)context.expect( EditorSelfTestProbe::isNear( EditorThemeUtil::getDPIScale(), probe._baseScale, 0.001f ), "the theme scale did not follow the DPI back" );
+                    (void)context.expect( EditorSelfTestUtil::isNear( EditorThemeUtil::getDPIScale(), probe._baseScale, 0.001f ), "the theme scale did not follow the DPI back" );
                     return test::TestStep::Done;
                 }
 

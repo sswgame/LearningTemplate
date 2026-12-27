@@ -25,7 +25,7 @@
 
 #include "Framework/TestTags.h"
 
-#include "Unit/Editor/Shell/GUI/EditorSelfTestProbe.h"
+#include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <imgui.h>
@@ -64,8 +64,8 @@ namespace sw::editor
                     constexpr float32 kShareTolerance = 0.03f;
 
                     const ImGuiViewport* pMain = ImGui::GetMainViewport();
-                    (void)context.expect( EditorSelfTestProbe::isNear( pMain->Size.x, static_cast<float32>( window.getWidth() ), kPixelTolerance ) &&
-                                              EditorSelfTestProbe::isNear( pMain->Size.y, static_cast<float32>( window.getHeight() ), kPixelTolerance ),
+                    (void)context.expect( EditorSelfTestUtil::isNear( pMain->Size.x, static_cast<float32>( window.getWidth() ), kPixelTolerance ) &&
+                                              EditorSelfTestUtil::isNear( pMain->Size.y, static_cast<float32>( window.getHeight() ), kPixelTolerance ),
                                           "the main viewport does not match the window client size" );
 
                     const ImGuiDockNode* pRoot = EditorDockLayout::findMainDockspace();
@@ -94,7 +94,7 @@ namespace sw::editor
                         {
                             if ( share._id != pLeaf->ID )
                                 continue;
-                            (void)context.expect( EditorSelfTestProbe::isNear( share._shareX, shareX, kShareTolerance ) && EditorSelfTestProbe::isNear( share._shareY, shareY, kShareTolerance ),
+                            (void)context.expect( EditorSelfTestUtil::isNear( share._shareX, shareX, kShareTolerance ) && EditorSelfTestUtil::isNear( share._shareY, shareY, kShareTolerance ),
                                                   "a dock node did not keep its share of the window - side panels kept their pixel size" );
                         }
                     }
@@ -173,8 +173,8 @@ namespace sw::editor
                 const ImGuiDockNode* pRoot  = EditorDockLayout::findMainDockspace();
                 const float32        width  = static_cast<float32>( window.getWidth() );
                 const float32        height = static_cast<float32>( window.getHeight() );
-                return pRoot != nullptr && EditorSelfTestProbe::isNear( pMain->Size.x, width, 1.0f ) && EditorSelfTestProbe::isNear( pMain->Size.y, height, 1.0f ) && EditorSelfTestProbe::isNear( pRoot->Size.x, pMain->WorkSize.x, 1.0f ) &&
-                       EditorSelfTestProbe::isNear( pRoot->Size.y, pMain->WorkSize.y, 1.0f );
+                return pRoot != nullptr && EditorSelfTestUtil::isNear( pMain->Size.x, width, 1.0f ) && EditorSelfTestUtil::isNear( pMain->Size.y, height, 1.0f ) && EditorSelfTestUtil::isNear( pRoot->Size.x, pMain->WorkSize.x, 1.0f ) &&
+                       EditorSelfTestUtil::isNear( pRoot->Size.y, pMain->WorkSize.y, 1.0f );
             }
 
             static void expectTransformBarStaysInSceneView( test::TestStepContext& context )
@@ -220,7 +220,7 @@ namespace sw::editor
                     const uint32 stepIndex = context.getStepIndex();
                     if ( stepIndex == 0 )
                     {
-                        GameObjectManager* pManager = EditorSelfTestProbe::getActiveManager( context );
+                        GameObjectManager* pManager = EditorSelfTestUtil::getActiveManager( context );
                         if ( pManager == nullptr )
                             return test::TestStep::Done;
                         GameObject* pObject = pManager->createGameObject( hashed_string( "EditorSelfTestTagged" ) );
@@ -244,7 +244,7 @@ namespace sw::editor
                     }
 
                     pHierarchy->setFilterText( "" );
-                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
+                    EditorSelfTestUtil::destroyProbeObject( probe._objectID );
                     return test::TestStep::Done;
                 }
 
@@ -309,7 +309,7 @@ namespace sw::editor
                         {
                             // 빈 공간의 높이가 그린 행의 높이와 같아야 스크롤 길이가 같다. 다르면 스크롤이 튄다.
                             if ( pTree != nullptr )
-                                (void)context.expect( EditorSelfTestProbe::isNear( pTree->ScrollMax.y, probe._scrollMaxWithSkip, 0.5f ), "skipped rows changed the scroll length" );
+                                (void)context.expect( EditorSelfTestUtil::isNear( pTree->ScrollMax.y, probe._scrollMaxWithSkip, 0.5f ), "skipped rows changed the scroll length" );
                             HierarchyPanelTestAccess::setOffscreenRowSkip( *pHierarchy, true );
                             if ( pTree != nullptr )
                                 ImGui::SetScrollY( pTree, pTree->ScrollMax.y ); // 맨 아래로 내린다. 다음 프레임에 반영된다
@@ -335,7 +335,7 @@ namespace sw::editor
                         ImGui::SetScrollY( pTree, 0.0f );
                     for ( const uint64 objectID : probe._listObjectID )
                     {
-                        EditorSelfTestProbe::destroyProbeObject( objectID );
+                        EditorSelfTestUtil::destroyProbeObject( objectID );
                     }
                     return test::TestStep::Done;
                 }
@@ -406,7 +406,7 @@ namespace sw::editor
                 sent._width  = width;
                 sent._height = height;
 
-                EditorSelfTestProbe::beginProbeWindow();
+                EditorSelfTestUtil::beginProbeWindow();
                 if ( view._pTextureID != nullptr )
                     EditorWidgets::image( view._pTextureID, EditorSize::measured( static_cast<float32>( width ) * 0.5f, static_cast<float32>( height ) * 0.5f ) );
                 ImGui::End();

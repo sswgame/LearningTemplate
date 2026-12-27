@@ -18,11 +18,11 @@ using namespace sw;
 namespace
 {
     /** @brief 살아 있는 개수를 세는 풀 원소 — 소멸자가 두 번 돌면 음수가 된다. */
-    struct PoolLifeProbe
+    struct PoolLifeTestItem
     {
         static inline int32 s_liveCount = 0;
-        PoolLifeProbe() { ++s_liveCount; }
-        ~PoolLifeProbe() { --s_liveCount; }
+        PoolLifeTestItem() { ++s_liveCount; }
+        ~PoolLifeTestItem() { --s_liveCount; }
     };
 
     struct PooledTestStruct
@@ -52,23 +52,23 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
 {
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
     test::ScopedAssertCapture assertCapture;
-    PoolLifeProbe::s_liveCount = 0;
+    PoolLifeTestItem::s_liveCount = 0;
     {
-        sw::LockFreeObjectPool<PoolLifeProbe, 4> pool;
-        PoolLifeProbe*                           pFirst  = pool.allocate();
-        PoolLifeProbe*                           pSecond = pool.allocate();
+        sw::LockFreeObjectPool<PoolLifeTestItem, 4> pool;
+        PoolLifeTestItem*                           pFirst  = pool.allocate();
+        PoolLifeTestItem*                           pSecond = pool.allocate();
         SW_REQUIRE_NOT_NULL( pFirst );
         SW_REQUIRE_NOT_NULL( pSecond );
-        PoolLifeProbe* pAlias = pFirst;
+        PoolLifeTestItem* pAlias = pFirst;
 
         pool.free( pFirst );
         pool.free( pAlias ); // 이중 반납 — 단언 로그를 남기고 거절한다
         SW_EXPECT_NULL( pAlias );
         SW_EXPECT_EQUAL( 1u, pool.getActiveCount() );
-        SW_EXPECT_EQUAL( 1, PoolLifeProbe::s_liveCount ); // 소멸자는 한 번만
+        SW_EXPECT_EQUAL( 1, PoolLifeTestItem::s_liveCount ); // 소멸자는 한 번만
 
         // 남은 셋은 모두 다른 블록이고, 넷째는 없다(같은 블록이 자유 목록에 두 번 들었다면 넷째가 나온다).
-        PoolLifeProbe* arrTaken[4]{ pool.allocate(), pool.allocate(), pool.allocate(), pool.allocate() };
+        PoolLifeTestItem* arrTaken[4]{ pool.allocate(), pool.allocate(), pool.allocate(), pool.allocate() };
         SW_EXPECT_NOT_NULL( arrTaken[0] );
         SW_EXPECT_NOT_NULL( arrTaken[1] );
         SW_EXPECT_NOT_NULL( arrTaken[2] );
@@ -76,13 +76,13 @@ SW_TEST_CASE( LockFreeObjectPoolTest, CatchesDoubleReleaseWhileOthersAreOut )
         SW_EXPECT_TRUE( arrTaken[0] != arrTaken[1] && arrTaken[1] != arrTaken[2] && arrTaken[0] != arrTaken[2] );
         SW_EXPECT_TRUE( arrTaken[0] != pSecond && arrTaken[1] != pSecond && arrTaken[2] != pSecond );
 
-        for ( PoolLifeProbe*& pTaken : arrTaken )
+        for ( PoolLifeTestItem*& pTaken : arrTaken )
         {
             pool.free( pTaken );
         }
         pool.free( pSecond );
     }
-    SW_EXPECT_EQUAL( 0, PoolLifeProbe::s_liveCount );
+    SW_EXPECT_EQUAL( 0, PoolLifeTestItem::s_liveCount );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
 }

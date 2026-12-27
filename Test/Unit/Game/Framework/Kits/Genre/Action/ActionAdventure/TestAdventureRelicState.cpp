@@ -13,7 +13,7 @@ using namespace sw;
 
 namespace
 {
-    struct RelicBench
+    struct RelicFixture
     {
         static constexpr float32 kStep = 1.0f / 60.0f;
 
@@ -83,7 +83,7 @@ namespace
 /** @brief [AdventureRelicStateTest] 자석으로 옮겨 내려놓은 금속만 발판을 누른다 */
 SW_TEST_CASE( AdventureRelicStateTest, MagnetCarriesMetalOntoThePlate )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     const AdventurePuzzleDef& plate = bench._regions.getAll().front()._listPlate.front();
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Grabbed );
@@ -99,7 +99,7 @@ SW_TEST_CASE( AdventureRelicStateTest, MagnetCarriesMetalOntoThePlate )
 /** @brief [AdventureRelicStateTest] 멈춘 물체는 때린 만큼 모았다가 풀리며 날아가고, 되돌리면 처음 자리로 온다 */
 SW_TEST_CASE( AdventureRelicStateTest, StasisLaunchesThenRecallRewinds )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench.select( AdventurePower::Stasis );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Froze );
@@ -118,7 +118,7 @@ SW_TEST_CASE( AdventureRelicStateTest, StasisLaunchesThenRecallRewinds )
 /** @brief [AdventureRelicStateTest] 폭탄은 반경 안의 바위를 부수고, 부순 자리는 더 막지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, BombBreaksRock )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     SW_EXPECT_TRUE( bench._relicState.isBlocked( float2{ 2.0f, 0.0f }, float2{ 2.0f, -2.0f } ) );
     bench.select( AdventurePower::Bomb );
@@ -133,7 +133,7 @@ SW_TEST_CASE( AdventureRelicStateTest, BombBreaksRock )
 /** @brief [AdventureRelicStateTest] 두 판자를 붙이면 장치가 되어 타고 빨라진다. 베낀 물체는 상한까지만 불러낸다 */
 SW_TEST_CASE( AdventureRelicStateTest, AttachedDeviceCarriesAndCopyIsCapped )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench._position = float2{ -3.0f, -2.5f };
     bench.select( AdventurePower::Attach );
@@ -152,7 +152,7 @@ SW_TEST_CASE( AdventureRelicStateTest, AttachedDeviceCarriesAndCopyIsCapped )
 /** @brief [AdventureRelicStateTest] 타고 있는 장치를 무기에 합치면 내리고, 붙어 있던 것은 떨어진다 */
 SW_TEST_CASE( AdventureRelicStateTest, FusingTheRiddenDeviceEndsTheRide )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench._position = float2{ -3.0f, -2.5f };
     bench.select( AdventurePower::Attach );
@@ -172,7 +172,7 @@ SW_TEST_CASE( AdventureRelicStateTest, FusingTheRiddenDeviceEndsTheRide )
 /** @brief [AdventureRelicStateTest] 합친 재료가 무기 피해를 더하고, 얼음 기둥은 셋을 넘지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, FuseAddsDamageAndPillarsAreCapped )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     SW_EXPECT_EQUAL( 0, bench._relicState.computeFuseBonus( bench._rules ) );
     bench.select( AdventurePower::Fuse );
@@ -188,7 +188,7 @@ SW_TEST_CASE( AdventureRelicStateTest, FuseAddsDamageAndPillarsAreCapped )
 /** @brief [AdventureRelicStateTest] 녹은 기둥은 목록에 남지 않아, 아무리 세워도 판 상태가 커지지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, MeltedPillarsLeaveTheList )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     const size_t placedCount = bench._relicState.getProps().size();
     for ( int32 index = 0; index < 200; ++index )
@@ -202,7 +202,7 @@ SW_TEST_CASE( AdventureRelicStateTest, MeltedPillarsLeaveTheList )
 /** @brief [AdventureRelicStateTest] 바위에 매달려 오르면 윗면에 서고, 벗어나면 땅으로 떨어진다 */
 SW_TEST_CASE( AdventureRelicStateTest, ClimbingEndsOnTopOfTheRock )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     const float2 rock{ 2.0f, -2.0f };
     bench._position        = float2{ 2.0f, -1.3f };
@@ -223,7 +223,7 @@ SW_TEST_CASE( AdventureRelicStateTest, ClimbingEndsOnTopOfTheRock )
 /** @brief [AdventureRelicStateTest] 상승 기류는 몸을 띄우고, 벗어나면 활공해 천천히 내려오고, 지구력이 다하면 바로 떨어진다 */
 SW_TEST_CASE( AdventureRelicStateTest, UpdraftLiftsThenGlidesDown )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench._lift._bUpdraft = true;
     bench.run( 2.0f );
@@ -246,7 +246,7 @@ SW_TEST_CASE( AdventureRelicStateTest, UpdraftLiftsThenGlidesDown )
 /** @brief [AdventureRelicStateTest] 걸음의 지구력 행동은 매달리기 · 활공 · 헤엄 · 질주 차례로 고르고, 떠 있는 동안은 헤엄 · 질주가 아니다 */
 SW_TEST_CASE( AdventureRelicStateTest, StaminaActionFollowsTheBody )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     AdventureBodyInput input;
     SW_EXPECT_TRUE( bench._relicState.chooseStaminaAction( input ) == AdventureStaminaAction::Idle );
@@ -267,7 +267,7 @@ SW_TEST_CASE( AdventureRelicStateTest, StaminaActionFollowsTheBody )
 /** @brief [AdventureRelicStateTest] 정해진 날수가 지나면 물체가 처음 자리로 돌아간다 */
 SW_TEST_CASE( AdventureRelicStateTest, DaysRunOutAndTheWorldReturns )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench._rules._dayLength    = Duration::fromSeconds( 1 );
     bench._rules._loopDayCount = 2;
@@ -284,7 +284,7 @@ SW_TEST_CASE( AdventureRelicStateTest, DaysRunOutAndTheWorldReturns )
 /** @brief [AdventureRelicStateTest] 금속 장비를 지니면 불꽃이 튄 뒤 벼락이 치고, 넣으면 놓인 금속을 친다 */
 SW_TEST_CASE( AdventureRelicStateTest, LightningStrikesCarriedMetalUnlessStowed )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench._bMetalGear = true;
     bench.callStorm();
@@ -303,7 +303,7 @@ SW_TEST_CASE( AdventureRelicStateTest, LightningStrikesCarriedMetalUnlessStowed 
 /** @brief [AdventureRelicStateTest] 달리기는 시간 안에 끝에 닿아야 풀린다 */
 SW_TEST_CASE( AdventureRelicStateTest, RaceNeedsTheEndInTime )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     AdventurePuzzleDef race;
     race._id        = hashed_string( "race" );
@@ -320,7 +320,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RaceNeedsTheEndInTime )
 /** @brief [AdventureRelicStateTest] 타고 있는 바위 장치와 이미 겹친 바위는 걸음을 막지 않고, 멈춘 금속은 자석에 들리지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, RidingOrOverlappingRockDoesNotTrapThePlayer )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     const float2 rock{ 2.0f, -2.0f };
     SW_EXPECT_FALSE( bench._relicState.isBlocked( rock, float2{ 2.3f, -2.0f } ) );
@@ -341,7 +341,7 @@ SW_TEST_CASE( AdventureRelicStateTest, RidingOrOverlappingRockDoesNotTrapThePlay
 /** @brief [AdventureRelicStateTest] 날린 물체는 지역 밖으로 나가지 않는다 */
 SW_TEST_CASE( AdventureRelicStateTest, LaunchedPropStaysInsideTheRegion )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench.select( AdventurePower::Stasis );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Froze );
@@ -356,7 +356,7 @@ SW_TEST_CASE( AdventureRelicStateTest, LaunchedPropStaysInsideTheRegion )
 /** @brief [AdventureRelicStateTest] 방패 타기는 잠깐 빨라지고, 횟수를 다 쓰면 방패가 닳아 못 탄다 */
 SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
 {
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench.open() );
     bench.select( AdventurePower::ShieldSurf );
     for ( int32 index = 0; index < bench._rules._surfCharges; ++index )
@@ -373,14 +373,14 @@ SW_TEST_CASE( AdventureRelicStateTest, ShieldSurfSpeedsUpThenWears )
 SW_TEST_CASE( AdventureRelicStateTest, AscendMovesUpOverTimeAndDropsOutsideTheCeiling )
 {
     test::declareTestFlags( { "adventureRelicTest.visited" } );
-    RelicBench bench;
+    RelicFixture bench;
     SW_REQUIRE_TRUE( bench._regions.loadFromDetachedText( "<AdventureRegionCatalog><Region id=\"a\" min=\"-10,-8\" max=\"10,8\" respawn=\"0,0\" visitedFlag=\"adventureRelicTest.visited\">"
                                                           "<Prop id=\"arch\" at=\"0,0\" kind=\"Ceiling\"/></Region></AdventureRegionCatalog>",
                                                           "AdventureRelicStateTest" ) );
     bench._relicState.reset( bench._regions, bench._rules );
     bench.select( AdventurePower::Ascend );
     SW_EXPECT_TRUE( bench.use()._result == AdventureRelicResult::Ascended );
-    bench.run( RelicBench::kStep );
+    bench.run( RelicFixture::kStep );
     SW_EXPECT_FALSE( bench._relicState.isHigh() );
     SW_EXPECT_TRUE( bench._relicState.getAltitude() > 0.0f );
     bench.run( 0.5f );

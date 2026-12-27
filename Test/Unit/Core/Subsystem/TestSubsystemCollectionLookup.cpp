@@ -14,10 +14,10 @@ using namespace sw;
 namespace
 {
     /** @brief 멤버 부분으로 공개하는 조회 대상 인터페이스입니다(`publishPart`). */
-    class IScopeProbe
+    class IScopePart
     {
     public:
-        virtual ~IScopeProbe()         = default;
+        virtual ~IScopePart()         = default;
         virtual int32 getValue() const = 0;
     };
 
@@ -108,7 +108,7 @@ namespace
     // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
     static_assert( kSubsystemLifetimeConsistent<ScopeProbeSubsystem> );
     static_assert( kSubsystemLifetimeConsistent<ScopeInstanceSubsystem> );
-    static_assert( kSubsystemLifetimeConsistent<IScopeProbe> );
+    static_assert( kSubsystemLifetimeConsistent<IScopePart> );
     static_assert( kSubsystemLifetimeConsistent<ScopeHalfInstanceSubsystem> == false );       // 함수 하나만 재정의했다
     static_assert( kSubsystemLifetimeConsistent<ScopeUndeclaredInstanceSubsystem> == false ); // 재정의했지만 키 선언이 없다
     static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::Process> );
@@ -117,7 +117,7 @@ namespace
     static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::Process> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::Process> == false );
-    static_assert( kSubsystemLifetimeMatches<IScopeProbe, SubsystemLifetime::Process> ); // 서브시스템이 아닌 창구
+    static_assert( kSubsystemLifetimeMatches<IScopePart, SubsystemLifetime::Process> ); // 서브시스템이 아닌 창구
     // 게임 인스턴스 수명은 키 선언까지 있어야 한다. 선언이 있으면 프로세스 수명이 될 수 없다.
     static_assert( kSubsystemLifetimeMatches<ScopeUndeclaredInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
     static_assert( kSubsystemSimulationStateDeclared<ScopeInstanceSubsystem> );
@@ -142,7 +142,7 @@ namespace
     {
     public:
         /** @brief 멤버로 드는 인터페이스 구현입니다. */
-        class Part final : public IScopeProbe
+        class Part final : public IScopePart
         {
         public:
             int32 getValue() const override { return 9; }
@@ -458,11 +458,11 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, PublishedPartFollowsItsOwner )
     SubsystemCollection      parent;
     SubsystemCollection&     child = parent.mountChildScope( "ModuleA" );
     ScopePartOwnerSubsystem& owner = child.emplaceSubsystem<ScopePartOwnerSubsystem>();
-    SW_EXPECT_TRUE( child.publishPart<IScopeProbe>( owner, owner.getPart() ) );
-    SW_EXPECT_EQUAL( 9, parent.find<IScopeProbe>()->getValue() );
+    SW_EXPECT_TRUE( child.publishPart<IScopePart>( owner, owner.getPart() ) );
+    SW_EXPECT_EQUAL( 9, parent.find<IScopePart>()->getValue() );
 
     child.destroyAll();
-    SW_EXPECT_TRUE( parent.find<IScopeProbe>() == nullptr ); // 주인의 칸처럼 소유 칸이라 지운 멤버를 가리키지 않는다
+    SW_EXPECT_TRUE( parent.find<IScopePart>() == nullptr ); // 주인의 칸처럼 소유 칸이라 지운 멤버를 가리키지 않는다
 }
 
 namespace
