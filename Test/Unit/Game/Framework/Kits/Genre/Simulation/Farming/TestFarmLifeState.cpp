@@ -304,6 +304,54 @@ SW_TEST_CASE( FarmLifeTest, HarvestQualityOnTheStackPicksTheRecipeAndTheGiftPoin
     SW_EXPECT_EQUAL( bag.getItemCount( egg ), 0 );
 }
 
+/**
+ * @brief [FarmLifeTest] 결함: 받지 않은 선물이 꺼낸 칸이 아니라 앞쪽 빈 칸으로 돌아왔다. 받지 않으면 가방이 그대로다
+ * @details 변이: `give` 가 조각을 먼저 꺼내고 `addStack` 으로 돌려놓으면 달걀이 빈 0 번 칸으로 가 1 번 칸 단언이 진다.
+ */
+SW_TEST_CASE( FarmLifeTest, RefusedGiftStaysInItsSlot )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 4 );
+    const hashed_string egg( "egg" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( hashed_string( "berry" ), 1 );   // 0 번 칸
+    (void)bag.addItem( egg, 1, 1 );                     // 1 번 칸: 품질 1 달걀 하나
+    (void)bag.addItem( hashed_string( "sardine" ), 1 ); // 2 번 칸
+    (void)bag.takeFromSlot( 0, 1 );                     // 0 번 칸을 비운다
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, hashed_string( "sardine" ), reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Refused ); // 선물은 하루 한 번이다
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 1 );
+}
+
+/**
+ * @brief [FarmLifeTest] 복구 사업에 내는 재료는 품질이 낮은 묶음부터 나간다 — 품질을 보지 않는 기부가 좋은 묶음을 먼저 쓰지 않는다
+ * @details 변이: `Inventory::consumeItem` 이 뒤쪽 칸부터 빼면 품질 2 약초 둘이 먼저 나가 남은 칸의 품질이 0 이다.
+ */
+SW_TEST_CASE( FarmLifeTest, DonationSpendsThePlainStacksFirst )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    Inventory           bag( data._items, 4 );
+    const hashed_string herb( "herb" );
+    (void)bag.addItem( herb, 2 );    // 0 번 칸: 보통 둘
+    (void)bag.addItem( herb, 2, 2 ); // 1 번 칸: 품질 2 둘
+
+    const FarmProjectDef* pBridge = data._life.findProject( hashed_string( "bridge" ) );
+    SW_REQUIRE_TRUE( pBridge != nullptr );
+    SW_REQUIRE_TRUE( state.donate( *pBridge, bag ) ); // 셋을 낸다: 보통 둘 + 품질 2 하나
+    SW_EXPECT_TRUE( state.isProjectDone( *pBridge ) );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 2 );
+}
+
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
 {
     const FarmLifeStateTestInternal data;

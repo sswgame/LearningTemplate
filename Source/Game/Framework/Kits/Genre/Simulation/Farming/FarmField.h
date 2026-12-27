@@ -12,7 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -21,33 +21,39 @@ namespace sw
 {
     class Archive;
     class CropCatalog;
-    class Inventory;
     class ItemCatalog;
     class Wallet;
 
     /**
      * @class FarmShippingBin
      * @brief 출하함입니다. 넣은 것은 하루 끝에 카탈로그 가격으로 팔립니다. 가방과 지갑은 빌려 씁니다(`Inventory&`, `Wallet&`).
-     * @details 담긴 것은 "팔릴 목록" 이라서 `ItemStackList`(값 목록)로 보관한다. 슬롯, 무게, 꾸미기는 없다.
+     * @details 담긴 것은 가방에서 꺼낸 조각 그대로다(`InventorySlot` — 경매 · 택배 · 노점이 맡은 물건과 같은 꼴). id 와 수만 적으면 묶음의 품질이 사라져 품질별 값을 매길 수 없다.
+     *          조각은 합치지 않고 넣은 차례로 둔다(합치면 수가 int32 를 넘는다).
      */
     class SW_KIT_API FarmShippingBin
     {
     public:
         static constexpr StateFormatDesc kStateFormat{ "FSHP" };
 
-        /** @brief @p inoutBag 에서 꺼내 출하함에 넣습니다. 가방에 모자라면 아무것도 바꾸지 않고 false 를 반환합니다. */
+        /** @brief @p inoutBag 에서 꺼내 출하함에 넣습니다(품질째). 가방에 모자라면 아무것도 바꾸지 않고 false 를 반환합니다. */
         [[nodiscard]] bool shipItem( Inventory& inoutBag, const hashed_string& itemID, int32 count );
-        /** @brief 가방을 거치지 않고 출하함에 넣습니다(밭에서 바로 거둔 것). 개수가 0 이하면 넣지 않는다. */
-        void  addItem( const hashed_string& itemID, int32 count );
-        int32 getShippedItemCount() const { return _bin.getTotalCount(); }
-        /** @brief 하루 끝에 정산합니다. @p pGoods 에 있는 물건은 그 `value`, 나머지는 작물 카탈로그 가격으로 팔아 카탈로그의 통화로 @p inoutWallet 에 더하고 비운 뒤, 번 돈을 반환합니다(가격을 모르는 아이템은 0 으로 팝니다). */
+        /** @brief 가방을 거치지 않고 출하함에 넣습니다(밭에서 바로 거둔 것). 개수가 0 이하이거나 품질이 음수면 넣지 않는다. */
+        void addItem( const hashed_string& itemID, int32 count, int32 quality = 0 );
+        /** @brief 든 것의 수입니다(합이 int32 를 넘으면 상한에서 멈춘다). */
+        int32 getShippedItemCount() const;
+        /**
+         * @brief 하루 끝에 정산합니다. @p pGoods 에 있는 물건은 그 `value`, 나머지는 작물 카탈로그 가격으로 팔아 카탈로그의 통화로 @p inoutWallet 에 더하고 비운 뒤, 번 돈을 반환합니다(가격을 모르는 아이템은 0 으로 팝니다).
+         * @details 값은 묶음의 품질마다 `CropCatalog::findSellPercent` 를 곱한다(물건은 정의의 품질 하한까지 본 `ItemDef::computeQuality`).
+         */
         int64 settleShipping( const CropCatalog& catalog, Wallet& inoutWallet, const ItemCatalog* pGoods = nullptr );
 
-        /** @brief 출하함에 든 것을 씁니다(핫 리로드와 세이브용). 통화는 카탈로그의 것이라 담지 않습니다. */
+        /** @brief 출하함에 든 조각을 씁니다(핫 리로드와 세이브용, `Inventory::serializeSlot`). 통화는 카탈로그의 것이라 담지 않습니다. 빈 조각이 실려 있으면 거절합니다. */
         SW_DECLARE_STATE_IO();
 
     private:
-        ItemStackList _bin{};
+        static constexpr int64 kPercentBase = 100; ///< `sellPercent` 의 분모
+
+        vector<InventorySlot> _listPiece{};
     };
 
     struct CropDef;
