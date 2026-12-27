@@ -40,7 +40,7 @@ namespace sw
     {
         Display, ///< Editor 와 같은 자리에 쓰는 표시 메타 — 어느 멤버(이벤트 포함)에나 붙는다
         Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataField`)
-        Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataTextKind` · `FunctionMetadataFlag`)
+        Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataTextType` · `FunctionMetadataFlag`)
         Manual,  ///< CodeGenerator 가 직접 쓴다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
     };
 
@@ -107,10 +107,10 @@ namespace sw
         static vector<string> splitAnnotationArgs( string_view args );
 
         /**
-         * @brief `REFLECT_CONTAINER(Kind [, WrapperStem])` 철자를 읽습니다. 선언 검사와 칸 읽기가 이 판정 하나를 쓴다.
+         * @brief `REFLECT_CONTAINER(Type [, WrapperStem])` 철자를 읽습니다. 선언 검사와 칸 읽기가 이 판정 하나를 쓴다.
          * @return 종류가 None 이 아닌 컨테이너 종류이고 인자가 둘 이하면 true. 래퍼를 적지 않으면 종류의 기본 stem 입니다.
          */
-        [[nodiscard]] static bool parseReflectContainer( string_view spelling, ContainerKind& outKind, string& outWrapperStem );
+        [[nodiscard]] static bool parseReflectContainer( string_view spelling, ContainerCategory& outType, string& outWrapperStem );
 
         /**
          * @brief 애노테이션 문자열의 토큰을 대상 DTO 에 넣습니다. 스코프는 DTO 타입이 정합니다.

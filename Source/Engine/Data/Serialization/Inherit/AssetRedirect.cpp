@@ -72,7 +72,7 @@ namespace sw
     expected<vector<AssetIdentityRedirect>> AssetRedirect::parseIdentityRows( string_view text, string_view sourceName )
     {
         using Internal = AssetRedirectInternal;
-        const Error malformed{ ErrorKind::InvalidArgument, "the asset redirect table is malformed", sourceName };
+        const Error malformed{ ErrorType::InvalidArgument, "the asset redirect table is malformed", sourceName };
         XMLDocument doc;
         if ( doc.parse( text, sourceName ) == false )
         {

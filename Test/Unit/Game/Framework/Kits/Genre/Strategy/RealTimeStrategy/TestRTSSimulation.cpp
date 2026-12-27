@@ -32,9 +32,9 @@ namespace
     }
 
     constexpr const utf8* kUnitXML = R"(
-  <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="supply_depot" name="supply_depot" kind="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
+  <Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="1500" footprint="1"/>
+  <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" producedBy="worker" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="supply_depot" name="supply_depot" type="Building" hp="500" armor="1" footprint="2" provides="8" producedBy="worker" buildTime="25" sight="6" cost="Minerals:100"/>
   <Unit id="worker" name="worker" hp="60" speed="2.8" radius="0.35" damage="5" range="0.2" cooldown="1.1" worker="true" producedBy="command_center" supply="1" buildTime="13" gatherTime="2.8" cargo="8" sight="7" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
@@ -283,7 +283,7 @@ namespace
                 sw::StateIO::writeInt2( written, sw::int2{ -1, -1 } );
                 written << static_cast<uint64>( 0 );
                 written << _arriveRadius;
-                written << static_cast<uint8>( sw::RTSOrderKind::Move );
+                written << static_cast<uint8>( sw::RTSOrderType::Move );
                 written << _bFlowField;
                 written << sw::float3{}; // 순찰의 반대쪽 끝
             }
@@ -694,9 +694,9 @@ SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
     sw::RTSCatalog partial;
-    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05"/><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
+    SW_EXPECT_FALSE( partial.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Rules fixedStep="0.05"/><Unit id="minerals" name="minerals" type="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );
 }
 
 /** @brief [RTSSimulationTest] 공격 이동(A + 클릭): 싸울 수 있는 유닛은 `AttackMove` 명령을 받고 쉬프트 입력은 뒤에 붙는다. 건물과 없는 유닛은 거절한다. */
@@ -715,7 +715,7 @@ SW_TEST_CASE( RTSSimulationTest, AttackMoveOrdersFightersAndRefusesBuildings )
     const sw::RTSUnit* pMarine = match._world->findUnit( marine );
     SW_REQUIRE_NOT_NULL( pMarine );
     SW_REQUIRE_EQUAL( size_t( 2 ), pMarine->_listOrder.size() );
-    SW_EXPECT_TRUE( pMarine->_listOrder.front()._type == sw::RTSOrderKind::AttackMove );
+    SW_EXPECT_TRUE( pMarine->_listOrder.front()._type == sw::RTSOrderType::AttackMove );
     SW_EXPECT_NEAR( first._z, pMarine->_listOrder.front()._target._z, 0.001f );
     SW_EXPECT_NEAR( second._z, pMarine->_listOrder.back()._target._z, 0.001f );
 
@@ -744,7 +744,7 @@ SW_TEST_CASE( RTSSimulationTest, CancelTrainRefundsTheLastQueuedUnit )
 
     // 게임 길과 같다: 입력은 명령 값(`CancelTrain`)으로 `applyCommand` 에 들어간다. 남의 건물은 주인 검사가 거른다.
     sw::RTSCommand cancel;
-    cancel._kind     = sw::RTSCommandKind::CancelTrain;
+    cancel._type     = sw::RTSCommandType::CancelTrain;
     cancel._listUnit = { depot };
     SW_REQUIRE_EQUAL( 1, match._world->applyCommand( 0, cancel ) );
     const sw::RTSUnit* pDepot = match._world->findUnit( depot );
@@ -907,13 +907,13 @@ SW_TEST_CASE( RTSSimulationTest, WorldDeterminism )
 SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
 {
     constexpr const utf8* kTechXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" buildTime="10" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="3" provides="20" buildTime="10" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2" damage="6" range="4" producedBy="hall" buildTime="1" supply="1" cost="Minerals:50"/>
   <Unit id="knight" name="knight" hp="80" speed="3" damage="10" producedBy="hall" buildTime="1" supply="1" requires="castle_age" cost="Minerals:50"/>
   <Unit id="zealot" name="zealot" hp="80" speed="2" damage="10" producedBy="hall" buildTime="1" supply="1" faction="protoss" cost="Minerals:50"/>
-  <Unit id="weapons" name="weapons" kind="Research" producedBy="hall" buildTime="2" damageBonus="2" armorBonus="1" affects="marine" cost="Minerals:100"/>
-  <Unit id="castle_age" name="castle_age" kind="Research" producedBy="hall" buildTime="2" age="true" cost="Minerals:100"/>
-  <Unit id="protoss" name="protoss" kind="Research" speedBonus="0.5" cost="Minerals:50"/>
+  <Unit id="weapons" name="weapons" type="Research" producedBy="hall" buildTime="2" damageBonus="2" armorBonus="1" affects="marine" cost="Minerals:100"/>
+  <Unit id="castle_age" name="castle_age" type="Research" producedBy="hall" buildTime="2" age="true" cost="Minerals:100"/>
+  <Unit id="protoss" name="protoss" type="Research" speedBonus="0.5" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kTechXML ) );
@@ -946,8 +946,8 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
 SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
 {
     constexpr const utf8* kSiloXML = R"(
-  <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" power="-60" blastDamage="100" blastRadius="3" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="silo" name="silo" type="Building" hp="800" footprint="2" power="-60" blastDamage="100" blastRadius="3" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="plant" name="plant" type="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" hp="40" speed="2" producedBy="silo" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
@@ -977,7 +977,7 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
 SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
 {
     constexpr const utf8* kOrderXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="3" provides="20" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="3" provides="20" producedBy="worker" cost="Minerals:50"/>
   <Unit id="hero" name="hero" hero="true" hp="100" speed="4" producedBy="hall" buildTime="1" cost="Minerals:50"/>
   <Unit id="scout" name="scout" hp="40" speed="4" producedBy="hall" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
@@ -1009,13 +1009,13 @@ SW_TEST_CASE( RTSSimulationTest, PatrolFormationAndSingleHero )
 SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
 {
     constexpr const utf8* kHoldXML = R"(
-  <Unit id="bunker" name="bunker" kind="Building" hp="300" footprint="2" garrison="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="bunker" name="bunker" type="Building" hp="300" footprint="2" garrison="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="apc" name="apc" hp="100" speed="3" garrison="2" producedBy="bunker" cost="Minerals:50"/>
-  <Unit id="silo" name="silo" kind="Building" hp="800" footprint="2" blastDamage="1000" blastRadius="1" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="silo" name="silo" type="Building" hp="800" footprint="2" blastDamage="1000" blastRadius="1" chargeTime="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="marine" name="marine" infantry="true" hp="40" speed="3" damage="5" range="6" cooldown="0.5" producedBy="bunker" cost="Minerals:50"/>
   <Unit id="dummy" name="dummy" hp="400" speed="1" producedBy="bunker" cost="Minerals:50"/>
-  <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="wall" name="wall" kind="Building" wall="true" hp="400" footprint="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="gate" name="gate" type="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="wall" name="wall" type="Building" wall="true" hp="400" footprint="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kHoldXML ) );
@@ -1072,8 +1072,8 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
 SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
 {
     constexpr const utf8* kWallXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="200" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="wall" name="wall" kind="Building" wall="true" hp="40" footprint="1" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="200" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="wall" name="wall" type="Building" wall="true" hp="40" footprint="1" producedBy="worker" cost="Minerals:50"/>
   <Unit id="fighter" name="fighter" hp="400" speed="3" damage="20" range="1" cooldown="0.5" sight="10" producedBy="hall" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
@@ -1101,8 +1101,8 @@ SW_TEST_CASE( RTSSimulationTest, AttackersBreakTheBlockingWall )
 SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
 {
     constexpr const utf8* kSpyXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="plant" name="plant" kind="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="plant" name="plant" type="Building" hp="500" footprint="2" power="100" producedBy="worker" cost="Minerals:50"/>
   <Unit id="trooper" name="trooper" hp="40" speed="3" producedBy="hall" buildTime="30" supply="1" cost="Minerals:50"/>
   <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
   <Unit id="spy" name="spy" infantry="true" spy="true" hp="30" speed="3" producedBy="hall" cost="Minerals:50"/>
@@ -1144,9 +1144,9 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
 SW_TEST_CASE( RTSSimulationTest, CapturedExtractorStopsFeedingThePreviousOwner )
 {
     constexpr const utf8* kGasXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
-  <Unit id="refinery" name="refinery" kind="Building" extractor="true" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="2" depot="true" provides="20" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="geyser" name="geyser" type="Resource" resource="Gas" amount="2500" footprint="2" needsExtractor="true"/>
+  <Unit id="refinery" name="refinery" type="Building" extractor="true" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="engineer" name="engineer" infantry="true" capturer="true" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="4" gatherTime="0.5" cargo="8" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
@@ -1213,8 +1213,8 @@ SW_TEST_CASE( RTSSimulationTest, AutoTargetIntervalSpreadsTheSearch )
 SW_TEST_CASE( RTSSimulationTest, BuildSiteAvoidsUnitsAndOpenGates )
 {
     constexpr const utf8* kSiteXML = R"(
-  <Unit id="depot" name="depot" kind="Building" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="gate" name="gate" kind="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="depot" name="depot" type="Building" hp="500" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="gate" name="gate" type="Building" wall="true" gate="true" hp="600" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="worker" name="worker" worker="true" hp="60" speed="2" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kSiteXML ) );
@@ -1242,7 +1242,7 @@ SW_TEST_CASE( RTSSimulationTest, NavalUnitsSailOnWater )
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits(
         catalog,
-        R"(<Unit id="shipyard" name="shipyard" kind="Building" hp="500" footprint="3" cost="Minerals:50"/><Unit id="gunboat" name="gunboat" naval="true" hp="100" speed="2.5" radius="0.4" producedBy="shipyard" sight="6" cost="Minerals:50"/>)"
+        R"(<Unit id="shipyard" name="shipyard" type="Building" hp="500" footprint="3" cost="Minerals:50"/><Unit id="gunboat" name="gunboat" naval="true" hp="100" speed="2.5" radius="0.4" producedBy="shipyard" sight="6" cost="Minerals:50"/>)"
         R"(<Unit id="transport_ship" name="transport_ship" naval="true" garrison="4" hp="100" speed="2.5" radius="0.6" producedBy="shipyard" sight="6" cost="Minerals:50"/><Unit id="marine" name="marine" infantry="true" hp="40" speed="2.25" radius="0.35" sight="6" cost="Minerals:50"/>)" ) );
     constexpr int32                   kSize = 32;
     sw::optional<sw::RTSSimulation>   world;
@@ -1286,7 +1286,7 @@ SW_TEST_CASE( RTSSimulationTest, ResourceListAndTrade )
 {
     sw::RTSCatalog catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits(
-        catalog, R"(<Unit id="market" name="market" kind="Building" market="true" hp="500" footprint="2"/><Unit id="trooper" name="trooper" hp="40" speed="2" producedBy="market" cost="Minerals:50,Crystal:20"/>)",
+        catalog, R"(<Unit id="market" name="market" type="Building" market="true" hp="500" footprint="2"/><Unit id="trooper" name="trooper" hp="40" speed="2" producedBy="market" cost="Minerals:50,Crystal:20"/>)",
         "Minerals,Gas,Crystal", R"(tradeSellAmount="100" tradeBuyAmount="70")" ) );
     sw::optional<sw::RTSSimulation> world;
     SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 24, 24 ) );

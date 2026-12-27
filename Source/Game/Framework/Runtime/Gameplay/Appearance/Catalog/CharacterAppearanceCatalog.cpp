@@ -370,14 +370,14 @@ namespace sw
                     if ( pParam == nullptr )
                         continue;
                     const uint64 key = value._parameter.getHash();
-                    switch ( pParam->_kind )
+                    switch ( pParam->_type )
                     {
-                        case CustomizationKind::Slider:
+                        case CustomizationType::Slider:
                         {
                             inoutSpec._customization.setNumber( value._parameter, value._min + ( value._max - value._min ) * CharacterAppearanceCatalog::pickUnit( seed, key ) );
                             break;
                         }
-                        case CustomizationKind::Color:
+                        case CustomizationType::Color:
                         {
                             if ( value._listColor.empty() == false )
                             {
@@ -386,8 +386,8 @@ namespace sw
                             }
                             break;
                         }
-                        case CustomizationKind::Choice:
-                        case CustomizationKind::Attachment:
+                        case CustomizationType::Choice:
+                        case CustomizationType::Attachment:
                         {
                             if ( value._listOption.empty() == false )
                                 inoutSpec._customization.setOption( value._parameter, pickName( value._listOption, seed, key ) );
@@ -520,11 +520,11 @@ namespace sw
     {
         using Internal = CharacterAppearanceCatalogInternal;
         if ( def._id.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a preset needs an id" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a preset needs an id" } );
         for ( const CharacterAppearanceSlotDef& slot : def._listSlot )
         {
             if ( slot._customization.isEmpty() == false )
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
+                return unexpected( Error{ ErrorType::Unsupported, "the slot has item instance values, which a preset asset cannot carry yet", slot._slot.c_str() } );
         }
         outNode.setAttribute( "id", def._id.c_str() );
         Internal::appendName( outNode, "parent", def._parent );

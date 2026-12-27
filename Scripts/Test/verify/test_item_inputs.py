@@ -97,7 +97,7 @@ class ItemInputsTest(unittest.TestCase):
     def make_stage_report(name: str, failed: bool) -> dict:
         return make_scenario_report({
             ReportKey.name: name, ReportKey.backend: "dx12", ReportKey.result: "Failed" if failed else "Passed", ReportKey.exitCode: 0, ReportKey.milliseconds: 1,
-            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureKind: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: []})
+            ReportKey.startedAtUnixMs: 1, ReportKey.reason: "", ReportKey.failureType: "Assertion" if failed else "", ReportKey.step: "", ReportKey.failures: []})
 
     def fake_determinism(self, command: Sequence[str], working: Path) -> ProcessResult:
         """결정성 실행의 흉내 — 단계마다 실제 앱처럼 시나리오 이름 아래 산출물 폴더 하나와 사진, 단계 보고를 남긴다."""

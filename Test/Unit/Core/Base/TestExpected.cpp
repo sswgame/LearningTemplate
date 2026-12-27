@@ -18,7 +18,7 @@ namespace
         if ( character < '0' || character > '9' )
         {
             return sw::unexpected( sw::Error{
-                sw::ErrorKind::InvalidArgument, "not a digit", sw::string_view{ &character, 1 }
+                sw::ErrorType::InvalidArgument, "not a digit", sw::string_view{ &character, 1 }
             } );
         }
         return character - '0';
@@ -34,7 +34,7 @@ namespace
     sw::expected<void> requirePositive( int32 value )
     {
         if ( value <= 0 )
-            return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "not positive" } );
+            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "not positive" } );
         return {};
     }
 } // namespace
@@ -50,7 +50,7 @@ SW_TEST_CASE( ExpectedTest, ValueAndError )
 
     const sw::expected<int32> bad = parseDigit( 'x' );
     SW_REQUIRE_FALSE( bad.has_value() );
-    SW_EXPECT_TRUE( bad.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( bad.error().type() == sw::ErrorType::InvalidArgument );
     SW_EXPECT_TRUE( bad.error().message() == "not a digit" );
     SW_EXPECT_TRUE( bad.error().detail() == "x" );
     SW_EXPECT_EQUAL( bad.value_or( -1 ), -1 );
@@ -59,7 +59,7 @@ SW_TEST_CASE( ExpectedTest, ValueAndError )
 SW_TEST_CASE( ExpectedTest, ErrorDetailIsCopiedAndTruncated )
 {
     sw::string_view detail;
-    sw::Error       error{ sw::ErrorKind::NotFound, "missing" };
+    sw::Error       error{ sw::ErrorType::NotFound, "missing" };
     {
         const sw::string temporary( sw::Error::kDetailCapacity + 20, 'a' );
         error.appendDetail( temporary ); // 입력이 사라져도 오류는 제 사본을 든다
@@ -73,17 +73,17 @@ SW_TEST_CASE( ExpectedTest, ErrorDetailIsCopiedAndTruncated )
 
 SW_TEST_CASE( ExpectedTest, ErrorPrependDetailKeepsTheFrontAndDropsTheTail )
 {
-    sw::Error error{ sw::ErrorKind::InvalidArgument, "not a number", "x" };
+    sw::Error error{ sw::ErrorType::InvalidArgument, "not a number", "x" };
     error.prependDetail( "material 3: " );
     SW_EXPECT_TRUE( error.detail() == "material 3: x" );
     SW_EXPECT_TRUE( error.message() == "not a number" ); // 문장은 안쪽 리터럴 그대로
 
-    sw::Error full{ sw::ErrorKind::NotFound, "missing", sw::string( sw::Error::kDetailCapacity, 'b' ) };
+    sw::Error full{ sw::ErrorType::NotFound, "missing", sw::string( sw::Error::kDetailCapacity, 'b' ) };
     full.prependDetail( "ctx:" ); // 넘치면 원래 대상의 끝을 버린다
     SW_EXPECT_EQUAL( full.detail().size(), sw::Error::kDetailCapacity );
     SW_EXPECT_TRUE( full.detail().substr( 0, 4 ) == "ctx:" && full.detail().back() == 'b' );
 
-    sw::Error huge{ sw::ErrorKind::NotFound, "missing", "tail" };
+    sw::Error huge{ sw::ErrorType::NotFound, "missing", "tail" };
     huge.prependDetail( sw::string( sw::Error::kDetailCapacity + 5, 'c' ) ); // 앞 글이 칸보다 길면 앞 글만 남는다
     SW_EXPECT_EQUAL( huge.detail().size(), sw::Error::kDetailCapacity );
     SW_EXPECT_TRUE( huge.detail().back() == 'c' );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ExpectedTest, Chaining )
     const sw::expected<int32> chained = parseDigit( '3' ).and_then( []( int32 value ) -> sw::expected<int32>
     {
         if ( value < 5 )
-            return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "too small" } );
+            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "too small" } );
         return value;
     } );
     SW_REQUIRE_FALSE( chained.has_value() );

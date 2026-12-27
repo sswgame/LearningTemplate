@@ -128,11 +128,11 @@ namespace sw::editor
         return nullptr;
     }
 
-    EditorPanel* EditorPanelCollectionSubsystem::findDocumentPanel( const EditorAssetType& kind ) const
+    EditorPanel* EditorPanelCollectionSubsystem::findDocumentPanel( const EditorAssetType& type ) const
     {
         for ( const EditorPanelEntry& entry : _listPanel )
         {
-            if ( entry._pInstance != nullptr && entry._pInstance->getDocumentKind() == kind )
+            if ( entry._pInstance != nullptr && entry._pInstance->getDocumentType() == type )
                 return entry._pInstance.get();
         }
         return nullptr;
@@ -525,7 +525,7 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorPanelRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPanelRegistration )
 
     namespace
     {

@@ -128,7 +128,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( schemaText, "engine.settings.xml" ) );
     const UserSettingDef* pSetting = schema.findSetting( hashed_string( "graphics.renderQuality" ) );
     SW_REQUIRE_NOT_NULL( pSetting );
-    SW_EXPECT_TRUE( pSetting->_targetKind == UserSettingTargetKind::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );
+    SW_EXPECT_TRUE( pSetting->_targetType == UserSettingTargetType::GlobalVariable && pSetting->_targetName == hashed_string( "gv_renderQuality" ) );
 
     JSONDocument tiers;
     SW_REQUIRE_TRUE( tiers.parse( shipping_host::kRenderQualityJSON, "RenderQuality.json (configure-time copy)" ) );
@@ -165,7 +165,7 @@ SW_TEST_CASE( UserSettingsScalabilityTest, RenderQualityOptionNamesAreTierNames 
  * @brief [UserSettingsScalabilityTest] 자이로 조준의 커밋된 기본값은 기기 종류를 따른다 — 데스크톱은 "조준하는 동안", Android · 웹은 끔
  * @details 변이: `<_when>` 줄을 지우면 폰 · 웹이 "조준하는 동안" 으로 떠 센서를 켜고 웹은 모션 권한을 청한다.
  */
-SW_TEST_CASE( UserSettingsScalabilityTest, GyroAimDefaultFollowsDeviceKind )
+SW_TEST_CASE( UserSettingsScalabilityTest, GyroAimDefaultFollowsDeviceType )
 {
     constexpr const char* kPlatformAndDefault[][2] = {
         { "platform.windows", "WhileAiming" }, { "platform.linux", "WhileAiming" }, { "platform.android", "Off" }, { "platform.web", "Off" }

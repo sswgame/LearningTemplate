@@ -72,19 +72,19 @@ namespace sw
                 params._bAdvanced = prop._bAdvanced;
 
                 outOmitted = MaterialPropertyParams{};
-                if ( prop._type == MaterialPropertyKind::Range )
+                if ( prop._type == MaterialPropertyType::Range )
                 {
                     params._min     = prop._min;
                     params._max     = prop._max;
                     outOmitted._min = prop._min == 0.0f ? 1.0f : 0.0f;
                     outOmitted._max = prop._max == 0.0f ? 1.0f : 0.0f;
                 }
-                if ( prop._type == MaterialPropertyKind::Color )
+                if ( prop._type == MaterialPropertyType::Color )
                 {
                     params._bHdr     = prop._bHDR;
                     outOmitted._bHdr = prop._bHDR != SW_FALSE ? SW_FALSE : SW_TRUE;
                 }
-                if ( prop._type == MaterialPropertyKind::Color || MaterialPacking::isTextureType( prop._type ) )
+                if ( prop._type == MaterialPropertyType::Color || MaterialPacking::isTextureType( prop._type ) )
                 {
                     params._bSrgb     = prop._bSRGB;
                     outOmitted._bSrgb = prop._bSRGB != SW_FALSE ? SW_FALSE : SW_TRUE;
@@ -153,12 +153,12 @@ namespace sw
         prop._bAdvanced     = params._bAdvanced ? SW_TRUE : SW_FALSE;
         prop._listEnumEntry = params._listEnumEntry;
         // 불리언 · 키워드 값은 읽을 때 확인한다 — 틀린 글이 패킹 · 순열 계산에서 조용히 false 가 되지 않게.
-        const bool bBooleanValue = prop._type == MaterialPropertyKind::Bool || ( prop._type == MaterialPropertyKind::Keyword && prop._shaderKeyword.empty() == false );
+        const bool bBooleanValue = prop._type == MaterialPropertyType::Bool || ( prop._type == MaterialPropertyType::Keyword && prop._shaderKeyword.empty() == false );
         bool       bUnused{ false };
         if ( bBooleanValue && MaterialPacking::parseBoolToken( prop._value, prop._name, "Material.BooleanValueUnreadable", bUnused ) == false )
             return nullopt;
         // 숫자 값도 읽을 때 확인한다 — 패커가 못 읽는 글을 0 으로 쓰지 않고 거절하므로 로드를 멈춘다. 같은 패커로 확인해 규칙이 하나다.
-        const bool bNumericValue = prop._type <= MaterialPropertyKind::Int4 || prop._type == MaterialPropertyKind::Range || prop._type == MaterialPropertyKind::Color;
+        const bool bNumericValue = prop._type <= MaterialPropertyType::Int4 || prop._type == MaterialPropertyType::Range || prop._type == MaterialPropertyType::Color;
         // 값 쓰기 도우미는 프로퍼티를 고치지 않으므로 사본(문자열 열 개)을 뜨지 않는다. 방금 비운 칸이라 크기 · 셰이더 타입은 종류 기본이다(`packPropertyIntoBuffer` 가 채우는 값과 같다).
         vector<uint8> listScratch;
         if ( bNumericValue && MaterialPacking::packValueIntoBuffer( prop, prop._value, listScratch ) == false )

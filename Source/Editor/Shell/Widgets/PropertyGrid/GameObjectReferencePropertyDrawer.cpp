@@ -77,10 +77,10 @@ namespace sw::editor
              */
             void acceptReferenceDrop( const PropertyValueRow& row, PropertyGridViewModel& model )
             {
-                const EditorPayloadKindSet kinds{ EditorPayloadKind::GameObject };
+                const EditorPayloadTypeSet types{ EditorPayloadType::GameObject };
                 EditorDragPayload          dragged{};
                 EditorDropResult           drop{};
-                const bool                 bDropped = EditorInputGUI::peekPayload( kinds, dragged ) && GameObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop );
+                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && GameObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
                 if ( bDropped == false )
                     return;
                 string     valueText;

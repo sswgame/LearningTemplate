@@ -286,7 +286,7 @@ namespace sw
             }
             outSnapshot = session._snapshot;
             if ( session._snapshot.isClosed() )
-                return command._kind == TradeCommandKind::Confirm ? session._snapshot.getConfirmResult() : TradeResult::WrongState; // 재시도이거나 다른 서버가 먼저 처리한 경우이다
+                return command._type == TradeCommandType::Confirm ? session._snapshot.getConfirmResult() : TradeResult::WrongState; // 재시도이거나 다른 서버가 먼저 처리한 경우이다
 
             if ( isIdleExpired( session._snapshot, _settings, now ) )
             {
@@ -300,14 +300,14 @@ namespace sw
             const TradeServiceResult result = TradeStateMachine::apply( next, command, _policy, now );
             if ( result != TradeResult::Ok )
                 return result;
-            if ( command._kind == TradeCommandKind::SetOffer || command._kind == TradeCommandKind::Lock )
+            if ( command._type == TradeCommandType::SetOffer || command._type == TradeCommandType::Lock )
             {
                 // 위에서 당사자를 확인했다 — 그래도 클라이언트 명령 경로라 멈추지 않고 거절한다.
                 const optional<int32> sideIndex = next.findSideIndex( command._instigatorID );
                 if ( sideIndex.has_value() == false )
                     return TradeResult::NotParty;
                 TradeSide&               side    = next._arrSide[*sideIndex];
-                const TradeServiceResult checked = command._kind == TradeCommandKind::SetOffer ? fillOfferedItems( attempt, side ) : evaluateFunds( attempt, side );
+                const TradeServiceResult checked = command._type == TradeCommandType::SetOffer ? fillOfferedItems( attempt, side ) : evaluateFunds( attempt, side );
                 if ( checked != TradeResult::Ok )
                     return checked;
             }
@@ -475,7 +475,7 @@ namespace sw
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
         request._reason         = "trade.settle";
         request._time           = now;
-        request._instigatorKind = LedgerInstigatorKind::Player;
+        request._instigatorType = LedgerInstigatorType::Player;
         request._instigatorID   = command._instigatorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다
         for ( int32 sideIndex = 0; sideIndex < 2; ++sideIndex )
         {
@@ -596,7 +596,7 @@ namespace sw
         inoutSide._listItem.clear();
         for ( const LedgerAssetAmount& leg : inoutSide._listLeg )
         {
-            if ( leg._assetID.getKind() != LedgerAssetKind::ItemInstance )
+            if ( leg._assetID.getType() != LedgerAssetType::ItemInstance )
                 continue;
             // 남의 장비를 올려 상대에게 보이지 못하게, 개체는 잠금을 기다리지 않고 올릴 때 소유를 본다
             LedgerBalance balance;

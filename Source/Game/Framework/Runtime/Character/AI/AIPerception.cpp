@@ -56,7 +56,7 @@ namespace sw
         VectorUtil::removeIf( _listCandidate, [this, &manager, &eyePosition, &forward]( const AIStimulus& stimulus )
         {
             const float3& position = stimulus.getPosition();
-            if ( stimulus.getKind() == AIStimulusKind::Hearing )
+            if ( stimulus.getType() == AIStimulusType::Hearing )
             {
                 const bool bAudible = _bDeafened == SW_FALSE && float3::getDistance( eyePosition, position ) <= stimulus.getNoiseRadius() * _settings._hearingScale;
                 return bAudible == false || NoiseMaskComponent::isMasked( manager, position, stimulus.getNoiseRadius() );
@@ -132,7 +132,7 @@ namespace sw
         for ( const AIStimulus& stimulus : listCandidate )
         {
             AIPerceivedTarget* pTarget = VectorUtil::findBy<&AIPerceivedTarget::_id>( _listTarget, stimulus.getID() );
-            const bool         bSight  = stimulus.getKind() == AIStimulusKind::Sight;
+            const bool         bSight  = stimulus.getType() == AIStimulusType::Sight;
             if ( ( bSight ? _bBlinded : _bDeafened ) == SW_TRUE )
                 continue;
             const bool bAlreadySeen = pTarget != nullptr && pTarget->_bWasSeen != SW_FALSE;
@@ -220,7 +220,7 @@ namespace sw
         // 빛은 씬의 컴포넌트 레지스트리가 종류별 칸으로 든다(`LightComponent::onRegister`). 씬을 훑지 않고 오브젝트마다 컴포넌트를 세 번 찾지 않는다.
         // 칸 번호가 곧 빛 종류라 그 칸의 항목은 그 타입이다. 활성(`isActive`)은 소유 오브젝트의 계층 활성을 함께 본다.
         const ComponentRegistry& registry = manager.getComponentRegistry();
-        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Directional ) ) )
         {
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
             if ( pSun->isPendingDestroy() || pSun->isActiveInHierarchy() == false )
@@ -229,7 +229,7 @@ namespace sw
             if ( bOcclusion == false || ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, toward, ignoreObjectID, pSun->getOwner().getObjectID() ) )
                 exposure += pSun->getIntensity();
         }
-        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Point ) ) )
         {
             const PointLightComponent* pPoint            = static_cast<const PointLightComponent*>( pLight );
             const bool                 bPointLightActive = pPoint->isPendingDestroy() == false && pPoint->isActiveInHierarchy() && pPoint->getRadius() > 0.0f;
@@ -241,7 +241,7 @@ namespace sw
             if ( bBlocked == false )
                 exposure += pPoint->getIntensity() * falloff * falloff;
         }
-        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Spot ) ) )
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Spot ) ) )
         {
             const SpotLightComponent* pSpot            = static_cast<const SpotLightComponent*>( pLight );
             const bool                bSpotLightActive = pSpot->isPendingDestroy() == false && pSpot->isActiveInHierarchy() && pSpot->getRadius() > 0.0f;

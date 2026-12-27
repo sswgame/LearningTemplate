@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -72,7 +72,7 @@ namespace sw
         };
     } // namespace
 
-    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceKindCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
+    bool SurfaceSample::sampleBelow( GameObjectManager& manager, const SurfaceTypeCatalog& table, const float3& from, const float3& to, uint64 ignoreObjectID, bool bIs2D,
                                      SurfaceSample& outSample )
     {
         const float3       direction = to - from;
@@ -91,7 +91,7 @@ namespace sw
         return pSettings != nullptr ? pSettings->_defaultMaterial : hashed_string{};
     }
 
-    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceKindCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample )
+    bool SurfaceSample::resolveHit( GameObjectManager& manager, const SurfaceTypeCatalog& table, const CharacterHitResult& hit, SurfaceSample& outSample )
     {
         SurfaceSample sample;
         sample._point           = hit._point;
@@ -108,17 +108,17 @@ namespace sw
             const WaterBodyComponent* pWater = WaterBodyComponent::findUnderwaterAt( manager, hit._point, depth );
             if ( pWater != nullptr )
             {
-                sample._material   = pWater->getSurfaceKind().empty() ? table._waterKind : pWater->getSurfaceKind(); // 용암 호수는 같은 물 질의에 제 종류를 낸다
+                sample._material   = pWater->getSurfaceType().empty() ? table._waterType : pWater->getSurfaceType(); // 용암 호수는 같은 물 질의에 제 종류를 낸다
                 sample._waterDepth = depth;
                 sample._wetness    = 1.0f;
                 sample._source     = SurfaceSource::Water;
             }
         }
-        sample._pKind = table.findKind( sample._material );
-        if ( sample._pKind == nullptr )
+        sample._pType = table.findType( sample._material );
+        if ( sample._pType == nullptr )
         {
             const string_view name( sample._material.c_str() );
-            SW_LOG_ERROR_ONCE_FOR_ID( "Surface.KindMissing", name, "Surface '%#' (%#) has no surface kind in the surface kinds table - add one (footsteps and footprints skip it)",
+            SW_LOG_ERROR_ONCE_FOR_ID( "Surface.TypeMissing", name, "Surface '%#' (%#) has no surface kind in the surface kinds table - add one (footsteps and footprints skip it)",
                                       sample._material.c_str(), getEnumName( sample._source ) );
             return false;
         }

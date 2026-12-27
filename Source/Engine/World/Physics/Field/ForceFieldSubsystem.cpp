@@ -16,7 +16,7 @@
 namespace sw
 {
     // 단계는 병렬 틱 · 물리 앞이다 — 틱과 다음 물리 프레임이 이번 바람을 읽는다.
-    SW_SCENE_SUBSYSTEM( ForceFieldSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( ForceFieldSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{} ) )
 
     namespace
     {

@@ -32,7 +32,7 @@ namespace sw
 
         uint32               _magic{ kMagic };
         uint8                _version{ kVersion };
-        CompressionCodecKind _codecType{ CompressionCodecKind::None }; ///< 1바이트. enum 의 기반 타입이 uint8 이다
+        CompressionCodecType _codecType{ CompressionCodecType::None }; ///< 1바이트. enum 의 기반 타입이 uint8 이다
         uint16               _flags{ 0 };                              ///< kFlagChecksum 등의 조합
         uint64               _uncompressedSize{ 0 };
         uint64               _compressedSize{ 0 };
@@ -70,7 +70,7 @@ namespace sw
         [[nodiscard]] static bool compressBuffer( const void*                              pSource,
                                                   size_t                                   sourceSize,
                                                   vector<uint8>&                           outBytes,
-                                                  CompressionCodecKind                     codecType        = CompressionCodecKind::RLE,
+                                                  CompressionCodecType                     codecType        = CompressionCodecType::RLE,
                                                   int32                                    compressionLevel = 0,
                                                   const CompressionCodecRegistrySubsystem* pRegistry        = nullptr );
 

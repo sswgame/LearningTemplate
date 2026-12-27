@@ -103,7 +103,7 @@ namespace sw
                     return result;
                 // 관계 줄 전부가 목록 응답 하나에 담겨야 한다 — 넘는 설정으로 서면 목록이 잘려 클라이언트가 관계를 잃는다.
                 if ( kitConfig._links.isWithinWireLimits() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the social kit setting _links adds up to more than one link page can carry (SocialLimit::kMaxLinkPage)" } );
                 _linkPolicy             = kitConfig._links;
                 _guildSettings          = kitConfig._guild;
                 expected<void> activity = _guildSettings._activity.validate();
@@ -183,12 +183,12 @@ namespace sw
             /** @brief 길드 이벤트를 길드 채널 멤버로 옮깁니다. */
             void onGuildEvent( const GuildEvent& event )
             {
-                if ( event._kind == GuildEvent::Kind::Left )
+                if ( event._type == GuildEvent::Type::Left )
                 {
-                    _pGroupChannels->removeGroupMember( GroupChannelKind::Guild, event._guildID, event._accountID );
+                    _pGroupChannels->removeGroupMember( GroupChannelType::Guild, event._guildID, event._accountID );
                     return;
                 }
-                _pGroupChannels->addGroupMember( GroupChannelKind::Guild, event._guildID, event._accountID, event._now );
+                _pGroupChannels->addGroupMember( GroupChannelType::Guild, event._guildID, event._accountID, event._now );
             }
 
         private:

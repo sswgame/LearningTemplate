@@ -113,7 +113,7 @@ static void VolumetricFog::computeRay( float2 screenUv, out float3 outOrigin, ou
 static float3 VolumetricFog::computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy )
 {
     const uint   lightType = (uint)( light._directionType.w + 0.5f );
-    const bool   bLocal    = LightKindMask::has( SW_LIGHT_KIND_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightKindTable 이 정한다
+    const bool   bLocal    = LightTypeMask::has( SW_LIGHT_TYPE_VOLUMETRIC_FOG_MASK, lightType ); // 받는 종류는 C++ LightTypeTable 이 정한다
     const float3 delta     = light._positionRadius.xyz - worldPosition;
     const float  distance  = length( delta );
     const float3 toLight   = delta / max( distance, kLightFalloffEpsilon );

@@ -114,7 +114,7 @@ namespace sw
         const float3 color       = getLinearColor();
         outLight._colorIntensity = float4{ color._x, color._y, color._z, getIntensity() };
         outLight._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( _lightType ) };
-        writeGPULightKindProperties( outLight );
+        writeGPULightTypeProperties( outLight );
         if ( const LightShadowSettings* pShadowSettings = findShadowSettings() )
             pShadowSettings->writeGPULightProperties( outLight );
     }

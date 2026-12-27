@@ -117,11 +117,11 @@ namespace sw
         void linkDevice( IRHIDevice* pDevice );
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
-        static constexpr const utf8* kAssetKindName = "Mesh";
+        static constexpr const utf8* kAssetTypeName = "Mesh";
         /** @brief 메시와 표를 세는 용도입니다(로드 작업 · `AssetLoadTable` 이 이 태그 구간에서 돈다 — 요청한 쪽의 용도로 잡히지 않는다). */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Mesh;
         /** @brief 레지스트리의 종류 이름("Mesh")입니다. 에디터 에셋 종류 목록이 이 이름으로 핫 리로드를 보냅니다. */
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 경로의 메시가 사용 중이면 true 입니다. */
         bool isCached( string_view relativePath ) const override;
         /** @brief 사용 중이면 제자리에서 다시 읽습니다(`reloadShared`). 물리 셰이프 캐시는 사용 중인 메시가 없어도 비웁니다(다음 셰이프가 새 정점을 읽습니다). */

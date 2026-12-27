@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief `PrefabAsset` 이 완전하지 않은 곳에서도 칸의 종류를 안다. */
     template <>
-    struct AssetKindOf<PrefabAsset>
+    struct AssetTypeOf<PrefabAsset>
     {
         static constexpr const AssetTypeDesc& get() { return PrefabAssetType::kAssetType; }
     };

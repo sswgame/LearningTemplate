@@ -642,7 +642,7 @@ namespace sw
         // pid 는 한 번만 읽어 지역 변수에 담는다. 아래 `terminate` 주석과 같은 이유다.
         const pid_t childPid = static_cast<pid_t>( _processID.load() );
         if ( childPid <= 0 )
-            return unexpected( Error{ ErrorKind::NotFound, "there is no child process to wait for (never launched or already reaped)" } );
+            return unexpected( Error{ ErrorType::NotFound, "there is no child process to wait for (never launched or already reaped)" } );
 
         int32       status = 0;
         const pid_t reaped = retryOnInterrupt( [&]()
@@ -655,10 +655,10 @@ namespace sw
         _pNativeHandle = nullptr;
 
         if ( reaped < 0 )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "waitpid failed on the child process" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "waitpid failed on the child process" } );
         const optional<int32> exitCode = toExitCode( status );
         if ( exitCode.has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "waitpid returned a status that is neither an exit nor a signal" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "waitpid returned a status that is neither an exit nor a signal" } );
         return *exitCode;
     }
 

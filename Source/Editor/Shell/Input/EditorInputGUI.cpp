@@ -50,7 +50,7 @@ namespace sw::editor
             }
 
             /** @brief 끌려 오는 페이로드가 우리 형식이고 받을 종류면 @p outPayload 에 담고 true 입니다(놓기 전에 보는 것 — 집합 밖이면 강조하지 않는다). */
-            static bool peekAcceptedPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
+            static bool peekAcceptedPayload( EditorPayloadTypeSet acceptedTypes, EditorDragPayload& outPayload )
             {
                 const ImGuiPayload* pPeek       = ImGui::GetDragDropPayload();
                 const bool          bOurPayload = pPeek != nullptr && pPeek->IsDataType( EditorInputGUI::kPayloadTypeName ) &&
@@ -58,7 +58,7 @@ namespace sw::editor
                 if ( bOurPayload == false )
                     return false;
                 Memory::copy( &outPayload, pPeek->Data, sizeof( outPayload ) );
-                return acceptedKinds.contains( outPayload._kind );
+                return acceptedTypes.contains( outPayload._type );
             }
 
             /** @brief `BeginDragDropTarget` 이 열린 뒤 우리 형식을 받습니다. 받았으면 @p outPayload 에 담고 true 이며, 놓인 것이면 @p outbDelivered 가 true 입니다. */
@@ -103,7 +103,7 @@ namespace sw::editor
             bool                        bSelectOnlyHovered = false;
             static const vector<uint64> s_listNone{};
             const vector<uint64>&       listSelectedID = subject._pListSelectedID != nullptr ? *subject._pListSelectedID : s_listNone;
-            EditorCommandTarget         target         = EditorCommandTarget::makeMenuTarget( subject._kind, subject._hoveredID, listSelectedID, bSelectOnlyHovered );
+            EditorCommandTarget         target         = EditorCommandTarget::makeMenuTarget( subject._type, subject._hoveredID, listSelectedID, bSelectOnlyHovered );
             target._worldPosition                      = subject._worldPosition;
             target._bHasWorldPosition                  = subject._bHasWorldPosition;
             registry.gatherContextMenu( target, menuState );
@@ -166,7 +166,7 @@ namespace sw::editor
         if ( desc._bEnabled == false )
             return desc;
         // 경로 문자열을 싣지 않는다 — 끌기는 `{Asset, id}` 한 형식이고 경로는 id 표가 든다(받는 쪽이 이름을 비교하지 않는다).
-        desc._payload       = EditorDragPayload{ EditorPayloadKind::Asset, EditorDragPayload::registerAssetID( pAssetPath ) };
+        desc._payload       = EditorDragPayload{ EditorPayloadType::Asset, EditorDragPayload::registerAssetID( pAssetPath ) };
         desc._pPreviewLabel = pAssetPath;
         desc._itemID        = itemID;
         return desc;
@@ -177,7 +177,7 @@ namespace sw::editor
         if ( desc._bEnabled == false )
             return;
         const ImGuiDragDropFlags flags = desc._itemID == EditorDragItemIDPolicy::AllowNull ? ImGuiDragDropFlags_SourceAllowNullID : ImGuiDragDropFlags_None;
-        const ScopedEditorPopup  source( ImGui::BeginDragDropSource( flags ), ScopedEditorPopup::Kind::DragSource );
+        const ScopedEditorPopup  source( ImGui::BeginDragDropSource( flags ), ScopedEditorPopup::Type::DragSource );
         if ( source.isOpen() == false )
             return;
         (void)ImGui::SetDragDropPayload( kPayloadTypeName, &desc._payload, sizeof( desc._payload ) ); // 처음 실은 프레임인지는 쓰지 않는다
@@ -196,10 +196,10 @@ namespace sw::editor
     {
         outResult._bDelivered = false;
         EditorDragPayload peeked{};
-        if ( EditorInputGUIInternal::peekAcceptedPayload( desc._acceptedKinds, peeked ) == false )
+        if ( EditorInputGUIInternal::peekAcceptedPayload( desc._acceptedTypes, peeked ) == false )
             return false;
         // 놓을 자리를 열기 전에 거른다. 맞지 않는 에셋을 강조했다가 놓을 때 버리면 놓은 사람은 왜 안 됐는지 모른다(R11).
-        const bool bFilterAsset = StringUtil::isNullOrEmpty( desc._pAssetExtensions ) == false && peeked._kind == EditorPayloadKind::Asset;
+        const bool bFilterAsset = StringUtil::isNullOrEmpty( desc._pAssetExtensions ) == false && peeked._type == EditorPayloadType::Asset;
         if ( bFilterAsset )
         {
             const optional<string_view> draggedAssetID = EditorDragPayload::findAssetIDView( peeked._id );
@@ -210,7 +210,7 @@ namespace sw::editor
         const bool              bRect = desc._pRectID != nullptr;
         const ImRect            rect( ImVec2( desc._rectMin._x, desc._rectMin._y ), ImVec2( desc._rectMax._x, desc._rectMax._y ) );
         const ScopedEditorPopup target( bRect ? ImGui::BeginDragDropTargetCustom( rect, ImGui::GetID( desc._pRectID ) ) : ImGui::BeginDragDropTarget(),
-                                        ScopedEditorPopup::Kind::DragTarget );
+                                        ScopedEditorPopup::Type::DragTarget );
         if ( target.isOpen() == false )
             return false;
         const bool               bHover     = desc._phase == EditorDropPhase::Hover;
@@ -222,31 +222,31 @@ namespace sw::editor
             return false;
         outResult._bDelivered = bDelivered;
         // 오브젝트 id 는 그 자체가 대상이다. 다른 종류는 이름 표로 이름을 되찾는다.
-        const bool bNamed = outResult._payload._kind != EditorPayloadKind::GameObject;
-        return bNamed == false || EditorDragPayload::findName( outResult._payload._kind, outResult._payload._id, outResult._name );
+        const bool bNamed = outResult._payload._type != EditorPayloadType::GameObject;
+        return bNamed == false || EditorDragPayload::findName( outResult._payload._type, outResult._payload._id, outResult._name );
     }
 
-    bool EditorInputGUI::peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload )
+    bool EditorInputGUI::peekPayload( EditorPayloadTypeSet acceptedTypes, EditorDragPayload& outPayload )
     {
-        return EditorInputGUIInternal::peekAcceptedPayload( acceptedKinds, outPayload );
+        return EditorInputGUIInternal::peekAcceptedPayload( acceptedTypes, outPayload );
     }
 
     ScopedEditorPopup::~ScopedEditorPopup()
     {
         if ( _bOpen == 0 )
             return;
-        switch ( _kind )
+        switch ( _type )
         {
-            case Kind::Popup:
+            case Type::Popup:
                 ImGui::EndPopup();
                 break;
-            case Kind::Tooltip:
+            case Type::Tooltip:
                 ImGui::EndTooltip();
                 break;
-            case Kind::DragSource:
+            case Type::DragSource:
                 ImGui::EndDragDropSource();
                 break;
-            case Kind::DragTarget:
+            case Type::DragTarget:
                 ImGui::EndDragDropTarget();
                 break;
         }
@@ -256,19 +256,19 @@ namespace sw::editor
     {
         // 막힌 항목에도 띄운다 — 막혔을 때 까닭이 가장 필요한 글이다(`EditorWidgets::drawTooltip` 과 같은 판정).
         const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
-        return ScopedEditorPopup( bHovered && ImGui::BeginTooltip(), ScopedEditorPopup::Kind::Tooltip );
+        return ScopedEditorPopup( bHovered && ImGui::BeginTooltip(), ScopedEditorPopup::Type::Tooltip );
     }
 
     ScopedEditorPopup EditorInputGUI::beginTooltip()
     {
-        return ScopedEditorPopup( ImGui::BeginTooltip(), ScopedEditorPopup::Kind::Tooltip );
+        return ScopedEditorPopup( ImGui::BeginTooltip(), ScopedEditorPopup::Type::Tooltip );
     }
 
     ScopedEditorPopup EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )
     {
         if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Kind::Popup );
+        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Type::Popup );
     }
 
     ScopedEditorPopup EditorInputGUI::beginWindowContextMenu( const utf8* pPopupID )
@@ -276,22 +276,22 @@ namespace sw::editor
         const bool bOverEmpty = ImGui::IsWindowHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && ImGui::IsAnyItemHovered() == false;
         if ( bOverEmpty && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
-        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Kind::Popup );
+        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Type::Popup );
     }
 
     ScopedEditorPopup EditorInputGUI::beginPopup( const utf8* pPopupID, int32 windowFlags )
     {
-        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID, windowFlags ), ScopedEditorPopup::Kind::Popup );
+        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID, windowFlags ), ScopedEditorPopup::Type::Popup );
     }
 
     ScopedEditorPopup EditorInputGUI::beginSizedPopup( const utf8* pPopupID, int32 windowFlags )
     {
-        return ScopedEditorPopup( ImGui::BeginPopupEx( ImGui::GetID( pPopupID ), windowFlags ), ScopedEditorPopup::Kind::Popup );
+        return ScopedEditorPopup( ImGui::BeginPopupEx( ImGui::GetID( pPopupID ), windowFlags ), ScopedEditorPopup::Type::Popup );
     }
 
     ScopedEditorPopup EditorInputGUI::beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags )
     {
-        return ScopedEditorPopup( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ), ScopedEditorPopup::Kind::Popup );
+        return ScopedEditorPopup( ImGui::BeginPopupModal( pPopupID, pOpen, windowFlags ), ScopedEditorPopup::Type::Popup );
     }
 
     bool EditorInputGUI::wasItemClicked( EditorMouseButton button )

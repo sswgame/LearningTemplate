@@ -236,7 +236,7 @@ namespace sw::editor
             // 실패는 saveToAsset 가 오류로 남기고 사본은 그대로다. 단추는 고치기 전 Edit 단추 자리(데이터 파일 열기 옆)에 선다
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "audioevents", SW_LOCKEY( "EditorAudioEvents", "SaveEditsTip" ) );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "StopEditing" ) } ) )
         {
             // 저장하지 않은 사본은 버리기 전에 묻는다(패널 닫기 확인과 같은 Save / Don't Save / Cancel). 묻지 않으면 편집과 되돌리기 기록이 함께 사라진다.
             if ( isDocumentDirty() )
@@ -275,13 +275,13 @@ namespace sw::editor
         AudioEventDef* pEvent = _edit.findEvent();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
             {
                 _edit.duplicateEvent();
                 pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
             }
             EditorAutomationTags::record( "audioevents.duplicate" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
                 pEvent = _edit.findEvent();
             EditorAutomationTags::record( "audioevents.delete" );
         }
@@ -298,7 +298,7 @@ namespace sw::editor
         }
 
         // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 `HideInInspector` 다.
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};
             target._pInstance = &_edit.editLibrary();
@@ -392,11 +392,11 @@ namespace sw::editor
         ImGui::TextUnformatted( _selectedEvent.c_str() );
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
 
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
         EditorAutomationTags::record( "audioevents.postEvent" );
         // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) && AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) && AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
             ImGui::SetClipboardText( _selectedLibrary.c_str() );
         EditorAutomationTags::record( "audioevents.openDataFile" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "OpenDataFileTip" ) );
@@ -409,7 +409,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( isDocumentDirty() ); // 다른 파일을 고치는 중에 저장하지 않은 것이 있으면 바꾸지 않는다
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "EditEvent" ) } ) )
             {
                 // 콘텐츠 브라우저와 같은 문서 열기 길이다. "고치기 그만" 뒤의 같은 라이브러리는 이미 열린 문서라 포커스가 바뀌지 않으므로 다시 읽는다.
                 if ( getLoadedAssetPath() == _selectedLibrary.view() )
@@ -440,7 +440,7 @@ namespace sw::editor
         }
         if ( eventDesc._listClip.empty() )
             return;
-        if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
+        if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, SW_LOCKEY( "EditorAudioEvents", "Clips" ) } ) )
         {
             for ( const AudioClipEntry& clip : eventDesc._listClip )
             {
@@ -451,7 +451,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::drawPlayingInstances()
     {
-        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
+        (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorAudioEvents", "OnlySelected" ) }, _bOnlySelectedEvent );
         AudioEventEditModel::collectInstanceStatuses( _listInstanceStatus ); // 이 탭이 열린 프레임에만 오디오 스레드의 게시 사본을 복사한다
         const hashed_string eventFilter = _bOnlySelectedEvent == SW_TRUE ? _selectedEvent : hashed_string{};
         AudioEventEditModel::makeInstanceRows( _listInstanceStatus, eventFilter, _listInstanceRow );

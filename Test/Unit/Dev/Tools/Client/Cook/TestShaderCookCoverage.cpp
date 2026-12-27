@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -47,15 +47,15 @@ namespace
  *          2) `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다. 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만
  *             "Precompiled shader binary not found" 로 진다. 기본 VS · PS 원본은 enginedefaultassets.xml 의 참조를 쿠킹 목록(6 단계)이 모으고, define · 컴퓨트 진입점이 붙는
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
- *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
+ *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassTypeInfo::hasMaterialDepthPixelStage` ·
  *             `needsFadeDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
  *             그림자를 끈 머티리얼의 그림자 변형은 요청에 없다.
  *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsFadeDitherPixelStage` 를 빼거나 표의 그림자 줄에서 `excludedMaterialDefine` 을 빼면 3) 이 진다.
- *          4) 메시 패스의 머티리얼 변형은 그 패스의 배치 목록에 가는 머티리얼의 것만 있다(`RenderPassKindInfo::shouldDrawBatchListOf`). 반투명 머티리얼의 G버퍼 · 그림자 변형처럼
+ *          4) 메시 패스의 머티리얼 변형은 그 패스의 배치 목록에 가는 머티리얼의 것만 있다(`RenderPassTypeInfo::shouldDrawBatchListOf`). 반투명 머티리얼의 G버퍼 · 그림자 변형처럼
  *             런타임이 만들지 않는 곱을 구우면 요청 · 컴파일 · 팩만 늘어난다. 변이: 쿠커의 곱에서 그 판정을 빼면 진다.
  *          5) 품질 define(`MATERIAL_QUALITY`)은 품질을 읽는다고 적은 머티리얼(`kMaterialQualitySwitchDefine`)의 요청에만 있고, 그 머티리얼은 Low 부터 에셋 품질까지 굽는다.
  *             변이: `Material::computeShaderDefines` 가 품질 define 을 늘 얹으면 진다.
- *          6) 패스 자신의 셰이더(shadow_depth.hlsl · highlight_outline.hlsl)로 그리는 요청은 머티리얼 define 을 들지 않는다(`RenderPassKindInfo::mergeMaterialDefines` — 깊이 패스의 등장 디더만).
+ *          6) 패스 자신의 셰이더(shadow_depth.hlsl · highlight_outline.hlsl)로 그리는 요청은 머티리얼 define 을 들지 않는다(`RenderPassTypeInfo::mergeMaterialDefines` — 깊이 패스의 등장 디더만).
  *             얹으면 같은 바이트코드를 머티리얼 변형마다 다른 해시로 굽는다. 변이: `mergeMaterialDefines` 가 머티리얼 define 을 늘 모두 얹으면 진다.
  */
 // 엔진 파이프라인 열둘을 모두 읽어 ASan 에서 25 초 안팎이다 — 기본 30 초는 기계가 바쁘면 넘는다.
@@ -86,7 +86,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, listDefaultAsset );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
         // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
-        if ( VectorUtil::contains( request._listPermutation, RenderPassKindInfo::find( "WeightedTransparent" ).getPassDefine() ) )
+        if ( VectorUtil::contains( request._listPermutation, RenderPassTypeInfo::find( "WeightedTransparent" ).getPassDefine() ) )
         {
             ++weightedRequestCount;
             SW_EXPECT_TRUE( ContainerUtil::containsIf( request._listPermutation, []( const string& define )
@@ -99,9 +99,9 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_EXPECT_TRUE( bParticleFromReferrer );
 
     // 3) 그림자 · 깊이 프리패스 변형의 VS 마다, 픽셀에서 버리는 변형(알파 컷오프 · 등장 디더)이면 같은 셰이더 · 퍼뮤테이션의 PS 요청이 짝으로 있다.
-    for ( const hashed_string depthKind : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
+    for ( const hashed_string depthType : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( depthKind );
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( depthType );
         SW_REQUIRE_TRUE( info.getPassDefine().empty() == false );
         const string& passDefine = info.getPassDefine();
         uint32       discardVariantCount = 0;
@@ -125,18 +125,18 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
         // 그림자를 끈 머티리얼(풀)은 그림자 패스가 그리지 않으므로 그 변형도 굽지 않는다. 프리패스는 그린다.
-        SW_EXPECT_EQUAL( depthKind == "DepthPrepass", shadowOffCount > 0u );
+        SW_EXPECT_EQUAL( depthType == "DepthPrepass", shadowOffCount > 0u );
     }
 
     // 4) 패스 define 으로 종류를 아는 메시 패스(G버퍼 · 그림자 · 깊이 프리패스 · 외곽선 · 가중 누적 · 왜곡)의 머티리얼 변형은 배치 목록이 맞는 것뿐이다.
     struct MeshPassDefine
     {
-        const RenderPassKindInfo* _pInfo{ nullptr };
+        const RenderPassTypeInfo* _pInfo{ nullptr };
         string                    _define;
     };
     vector<MeshPassDefine> listMeshPassDefine;
     vector<string>         listPassShader; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
-    for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
+    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
     {
         if ( info.shouldDrawSceneMeshes() && info.getPassDefine().empty() == false )
             listMeshPassDefine.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
@@ -145,7 +145,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             VectorUtil::addUnique( listPassShader, PathUtil::normalizeSeparators( info.findDefaultShader( *pAssets )->get() ) );
     }
     const string translucentDefine{ kMaterialTranslucentDefine };
-    const string passTextureCountDefine = MaterialPermutation::makeTextureCountDefine( 0 ); // 머티리얼 없는 배치의 칸 수(`RenderPassKindInfo::selectShader`)
+    const string passTextureCountDefine = MaterialPermutation::makeTextureCountDefine( 0 ); // 머티리얼 없는 배치의 칸 수(`RenderPassTypeInfo::selectShader`)
     uint32       opaqueListVariantCount  = 0;
     uint32       translucentRequestCount = 0;
     uint32       arrQualityRequestCount[3]{}; // Low · Medium · High

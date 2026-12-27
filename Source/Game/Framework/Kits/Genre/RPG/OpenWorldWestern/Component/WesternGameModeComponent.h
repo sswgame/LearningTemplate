@@ -285,8 +285,8 @@ namespace sw
         uint32 _encounterSeed{ 1 };
         PROPERTY( Category = "Encounter", DisplayName = "Raider Bodies", Tooltip = "Objects turned on as the raiders standing, in standing order; more raiders than bodies stand unseen" )
         vector<GameObjectHandle> _listRaiderBody{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "LawEventKind Sounds", Tooltip = "Sound event per LawEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<LawEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "LawEventType Sounds", Tooltip = "Sound event per LawEventType; an empty value is silent (every key must be written)" )
+        EnumArray<LawEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
         hashed_string _honorTierSound;
 

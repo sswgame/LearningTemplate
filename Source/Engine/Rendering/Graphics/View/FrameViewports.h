@@ -53,7 +53,7 @@ namespace sw
     /**
      * @struct FrameViewports
      * @brief 이번 프레임에 호스트가 그려 달라고 요청한 뷰포트들입니다(`Engine::update`) — 활성 씬의 게임 · 씬 뷰포트와 미리보기 씬 목록입니다.
-     * @details 게임 뷰는 게임 카메라, 화면 UI, 화면 사각형 뷰를 담는 주 출력이고, 씬 뷰는 호스트 카메라의 추가 뷰(`RenderViewOutputKind::ViewportTarget`)다.
+     * @details 게임 뷰는 게임 카메라, 화면 UI, 화면 사각형 뷰를 담는 주 출력이고, 씬 뷰는 호스트 카메라의 추가 뷰(`RenderViewOutputType::ViewportTarget`)다.
      *          게임 뷰가 없고 씬 뷰만 있으면 씬 뷰가 주 출력이 된다(화면 UI와 화면 사각형 뷰 없이). 둘 다 없으면 백버퍼에 게임 카메라로 그린다(에디터 없는 실행).
      *          미리보기 씬 뷰(`_arrPreviewView`)는 활성 씬이 아닌 씬을 자기 타깃에 그린다. 고정 배열인 까닭은 호스트가 프레임마다 이 값을 새로 채우기 때문이다(힙을 건드리지 않는다).
      */

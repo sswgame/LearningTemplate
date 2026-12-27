@@ -137,15 +137,15 @@ namespace sw::editor
                 return pSession != nullptr ? pSession->getStack().findModifier( pSession->getSelectedIndex() ) : nullptr;
             }
 
-            /** @brief 고른 모디파이어의 첫 @p kind 매개변수 값입니다. 없으면 nullptr 입니다. */
-            static const editor::MeshModifierParamValue* findSelectedParam( editor::MeshModifierParamKind kind )
+            /** @brief 고른 모디파이어의 첫 @p type 매개변수 값입니다. 없으면 nullptr 입니다. */
+            static const editor::MeshModifierParamValue* findSelectedParam( editor::MeshModifierParamType type )
             {
                 const editor::MeshModifier* pModifier = findSelected();
                 if ( pModifier == nullptr )
                     return nullptr;
                 for ( uint32 index = 0; index < pModifier->getParamCount(); ++index )
                 {
-                    if ( pModifier->getParamDefs()[index]._kind == kind )
+                    if ( pModifier->getParamDefs()[index]._type == type )
                         return &pModifier->getParamValue( index );
                 }
                 return nullptr;
@@ -198,7 +198,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readCurveListKeyCount( const GameObjectManager*, float64& outValue )
             {
-                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamKind::CurveList );
+                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamType::CurveList );
                 if ( pValue == nullptr )
                     return false;
                 size_t keyCount = 0;
@@ -212,7 +212,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readCurveListItemCount( const GameObjectManager*, float64& outValue )
             {
-                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamKind::CurveList );
+                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamType::CurveList );
                 if ( pValue == nullptr )
                     return false;
                 outValue = static_cast<float64>( pValue->_listCurve.size() );
@@ -222,7 +222,7 @@ namespace sw::editor
             /** @brief 이름이 들어간(비지 않은) 참조 목록 항목 수입니다. */
             [[nodiscard]] static bool readReferenceListCount( const GameObjectManager*, float64& outValue )
             {
-                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamKind::ReferenceList );
+                const editor::MeshModifierParamValue* pValue = findSelectedParam( editor::MeshModifierParamType::ReferenceList );
                 if ( pValue == nullptr )
                     return false;
                 size_t count = 0;
@@ -361,23 +361,23 @@ namespace sw::editor
     expected<void> MeshModifierEditorSubsystem::setTarget( GameObject* pObject )
     {
         if ( isStackUnsaved() )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
         if ( pObject == nullptr )
         {
             clearTarget();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no object to modify" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no object to modify" } );
         }
         const MeshComponent* pMesh = pObject->getComponent<MeshComponent>();
         if ( pMesh == nullptr || MeshAssetFormat::isMeshAssetPath( pMesh->getMeshID() ) == false )
         {
             clearTarget();
-            return unexpected( Error{ ErrorKind::Unsupported, "the object has no mesh component with a .mesh asset" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the object has no mesh component with a .mesh asset" } );
         }
         MeshAssetData sourceData;
         if ( MeshAssetFormat::loadFromAsset( AssetID{ pMesh->getMeshID() }, sourceData ) == false )
         {
             clearTarget();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "mesh modifier target could not be read", pMesh->getMeshID().c_str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "mesh modifier target could not be read", pMesh->getMeshID().c_str() } );
         }
         return setTargetData( pObject->getHandle(), pMesh->getMeshID().c_str(), std::move( sourceData ) );
     }
@@ -385,7 +385,7 @@ namespace sw::editor
     expected<void> MeshModifierEditorSubsystem::setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData )
     {
         if ( isStackUnsaved() )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
         clearTarget();
         _sourceData = std::move( sourceData );
         MeshModifierEditorSubsystemInternal::expandToTriangleList( _sourceData );
@@ -422,7 +422,7 @@ namespace sw::editor
     expected<string> MeshModifierEditorSubsystem::tryMakeSidecarText() const
     {
         if ( hasTarget() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "no mesh is picked" } );
+            return unexpected( Error{ ErrorType::NotFound, "no mesh is picked" } );
         return _stack.makeJSONText();
     }
 
@@ -816,7 +816,7 @@ namespace sw::editor
         // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
         const AssetReadBaseline baseline{ *path };
         if ( _stack.loadFromFile( *path ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
         _pDocument->getWriter().acceptRead( baseline );
         _savedStackText = _stack.makeJSONText( -1 );
         _pDocument->markSaved();

@@ -576,21 +576,21 @@ SW_TEST_CASE( AccountClientTest, RevokedPush )
     OnlineServiceHost& host = rig._rig._server._host;
 
     const BitWriter junk = AccountClientTestUtil::toWriter( vector<uint8>( 8, uint8( 0xFF ) ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kKind, junk ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kKind, BitWriter{} ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, junk ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, BitWriter{} ) );
     AccountRevokedPush push;
     push._reasonCode = "ban.spam";
     push._reason     = LoginRevokeReason::Sanctioned;
     BitWriter body;
     SW_REQUIRE_TRUE( AccountProtocol::MessageTypes::write( body, push ) );
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kKind + 1 ), body ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, static_cast<uint16>( AccountMethod::Revoked::kType + 1 ), body ) );
     rig.poll();
     vector<AccountRevokedPush> listEvent;
     SW_EXPECT_EQUAL( 0, rig._account.pollEvents( listEvent ) );
     SW_EXPECT_TRUE( rig._account.isLoggedIn() );
     SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
 
-    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kKind, body ) );
+    SW_EXPECT_TRUE( host.sendPush( kAccountID, AccountMethod::Revoked::kType, body ) );
     rig.poll();
     SW_REQUIRE_EQUAL( 1, rig._account.pollEvents( listEvent ) );
     SW_EXPECT_EQUAL( string( "ban.spam" ), listEvent[0]._reasonCode );

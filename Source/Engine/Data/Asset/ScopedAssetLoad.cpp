@@ -20,7 +20,7 @@ namespace sw
         return total;
     }
 
-    ScopedAssetLoad::ScopedAssetLoad( const utf8* pKind, string_view path )
+    ScopedAssetLoad::ScopedAssetLoad( const utf8* pType, string_view path )
         : _pListener{ engine::findSubsystem<IAssetLoadListener>() }
         , _record{}
         , _phaseStart{}
@@ -29,7 +29,7 @@ namespace sw
     {
         if ( _pListener == nullptr || _pListener->isRecording() == false )
             return;
-        _record._kind       = hashed_string( pKind );
+        _record._type       = hashed_string( pType );
         _record._path       = string( path );
         const bool bWorker  = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<TaskSubsystem>().isMainThread() == false;
         _record._bAsync     = bWorker ? SW_TRUE : SW_FALSE;

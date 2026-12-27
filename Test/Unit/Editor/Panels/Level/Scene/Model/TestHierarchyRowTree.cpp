@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestHierarchyRowTree )
 SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots )
 {
     using Internal = sw::test::SceneTestObject;
-    using Kind     = sw::editor::HierarchyRowKind;
+    using Type     = sw::editor::HierarchyRowType;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pParent = Internal::spawn( manager, "RowParent" );
@@ -42,7 +42,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pChild->getObjectID() ).has_value() );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pOther->getObjectID() ).value_or( 99u ) == 1u );
 
-    rows.setExpanded( Kind::Object, pParent->getObjectID(), true );
+    rows.setExpanded( Type::Object, pParent->getObjectID(), true );
     rows.refresh( manager, "", 0, unlimited );
     SW_EXPECT_TRUE( rows.getRebuildCount() == 1u );
     SW_EXPECT_TRUE( rows.findObjectRowIndex( pChild->getObjectID() ).value_or( 99u ) == 1u );
@@ -52,7 +52,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
     SW_EXPECT_TRUE( rows.getRows()[*childRow]._depth == 1u );
     SW_EXPECT_TRUE( rows.getRows()[*childRow]._parentRow == 0u );
 
-    rows.setExpanded( Kind::Object, pParent->getObjectID(), false );
+    rows.setExpanded( Type::Object, pParent->getObjectID(), false );
     rows.refresh( manager, "", 0, unlimited );
     SW_EXPECT_FALSE( rows.findObjectRowIndex( pChild->getObjectID() ).has_value() );
 }
@@ -63,7 +63,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, ExpansionAddsChildRowsWithoutRebuildingRoots
 SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
 {
     using Internal = sw::test::SceneTestObject;
-    using Kind     = sw::editor::HierarchyRowKind;
+    using Type     = sw::editor::HierarchyRowType;
 
     sw::GameObjectManager manager;
     sw::GameObject*       pParent = Internal::spawn( manager, "OffsetParent" );
@@ -74,7 +74,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, RowOffsetAndRowAtOffsetAgree )
     sw::editor::HierarchyRowTree rows;
     sw::FrameTimeBudget          unlimited; // 예산 없이 늘 바로 짓는다
     rows.refresh( manager, "", 0, unlimited );                                 // 처음 보는 매니저는 펼침을 비우므로 먼저 매니저를 잡는다
-    rows.setExpanded( Kind::Object, pParent->getObjectID(), true ); // 컴포넌트 행이 오브젝트 행 사이에 든다
+    rows.setExpanded( Type::Object, pParent->getObjectID(), true ); // 컴포넌트 행이 오브젝트 행 사이에 든다
     rows.refresh( manager, "", 0, unlimited );
     const sw::optional<uint32> lastRow = rows.findRowOfObject( pLast->getObjectID() );
     SW_REQUIRE_TRUE( lastRow.has_value() );
@@ -127,7 +127,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, FilterKeepsAncestorsAndHiddenRootIsLeftOut )
 SW_TEST_CASE( HierarchyRowTreeTest, StructureOnlyRebuildWaitsForBudgetAndThenCatchesUp )
 {
     using Internal = sw::test::SceneTestObject;
-    using Kind     = sw::editor::HierarchyRowKind;
+    using Type     = sw::editor::HierarchyRowType;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
 
     sw::GameObjectManager manager;
@@ -165,7 +165,7 @@ SW_TEST_CASE( HierarchyRowTreeTest, StructureOnlyRebuildWaitsForBudgetAndThenCat
     SW_REQUIRE_TRUE( refilled.isExhausted() );
     rows.refresh( manager, "", 0, refilled );
     SW_EXPECT_TRUE( rows.getRebuildCount() == 2u );
-    rows.setExpanded( Kind::Object, lateID, true );
+    rows.setExpanded( Type::Object, lateID, true );
     rows.refresh( manager, "", 0, refilled );
     SW_EXPECT_TRUE( rows.getRebuildCount() == 3u );
     SW_EXPECT_TRUE( rows.findRowOfObject( pChild->getObjectID() ).has_value() );

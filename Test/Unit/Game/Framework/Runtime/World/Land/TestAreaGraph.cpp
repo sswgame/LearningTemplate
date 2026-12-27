@@ -14,7 +14,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kAreaWalkXML = R"(<AreaGraph><Area id="hall" x="0" y="0" w="4" h="4"/><Area id="vault" x="4" y="0" w="4" h="4"/><Area id="yard" x="0" y="4" w="4" h="4"/>
-  <Link from="hall" to="vault" kind="vaultDoor" requires="vaultOpen"/><Link from="hall" to="yard" kind="Passage"/></AreaGraph>)";
+  <Link from="hall" to="vault" type="vaultDoor" requires="vaultOpen"/><Link from="hall" to="yard" type="Passage"/></AreaGraph>)";
 } // namespace
 
 /** @brief [AreaGraphTest] 방 안의 걸음은 그대로 걷고, 열린 이웃의 사각형에 닿으면 그 방으로 넘어간다 */
@@ -42,7 +42,7 @@ SW_TEST_CASE( AreaGraphTest, WalkStopsAtALockedLinkAndAtAWall )
     GameFlags      flags;
     const AreaWalkResult locked = graph.walk( hashed_string( "hall" ), float2{ 3.5f, 1.0f }, float2{ 1.0f, 0.0f }, flags );
     SW_REQUIRE_NOT_NULL( locked._pBlocked );
-    SW_EXPECT_TRUE( locked._pBlocked->_kind == hashed_string( "vaultDoor" ) );
+    SW_EXPECT_TRUE( locked._pBlocked->_type == hashed_string( "vaultDoor" ) );
     SW_EXPECT_NULL( locked._pEntered );
     SW_EXPECT_TRUE( locked._position._x < 4.0f );
     flags.setFlag( sw::test::declareTestFlag( "vaultOpen" ) );

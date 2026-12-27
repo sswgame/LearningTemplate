@@ -252,7 +252,7 @@ namespace sw
         const optional<AbsolutePath> path = AbsolutePath::tryMake( string_view( text.c_str(), text.size() ) );
         if ( path.has_value() == false )
         {
-            ReplayBarInternal::warnRefused( "load", Error{ ErrorKind::InvalidArgument, "the file path is not absolute", text.c_str() } );
+            ReplayBarInternal::warnRefused( "load", Error{ ErrorType::InvalidArgument, "the file path is not absolute", text.c_str() } );
             return;
         }
         expected<ReplayFile> file = ReplaySubsystem::readFile( *path );

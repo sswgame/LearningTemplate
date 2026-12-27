@@ -49,7 +49,7 @@ namespace sw::editor
 
     bool LootTableEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void LootTableEditModel::rebuildRows()

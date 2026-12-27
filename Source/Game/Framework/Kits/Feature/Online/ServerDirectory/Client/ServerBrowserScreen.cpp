@@ -36,20 +36,20 @@ namespace sw
     ServerBrowserScreen::ServerBrowserScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
         : UIModelScreen{ desc, std::move( root ) }
         , _onPicked{}
-        , _kind{}
+        , _type{}
         , _model{}
     {
     }
 
-    UIScreenHandle ServerBrowserScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerSelectedDelegate& onPicked )
+    UIScreenHandle ServerBrowserScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view type, const ServerSelectedDelegate& onPicked )
     {
-        return ui.openScreen<ServerBrowserScreen>( documentPath, [&model, kind, &onPicked]( ServerBrowserScreen& screen )
+        return ui.openScreen<ServerBrowserScreen>( documentPath, [&model, type, &onPicked]( ServerBrowserScreen& screen )
         {
             screen._model    = WeakRef<ServerList>{ model };
-            screen._kind     = string( kind );
+            screen._type     = string( type );
             screen._onPicked = onPicked;
             if ( model.getState() == AsyncLoadState::Idle )
-                (void)model.refresh( kind ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
+                (void)model.refresh( type ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
             screen.rebuild();
             return true;
         } );
@@ -98,7 +98,7 @@ namespace sw
     void ServerBrowserScreen::refresh()
     {
         if ( ServerList* const pModel = _model.get() )
-            (void)pModel->refresh( _kind ); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
+            (void)pModel->refresh( _type ); // 묻는 중이면 보내지 않는다 — 상태 글이 이미 받는 중이다
     }
 
     void ServerBrowserScreen::rebuild()

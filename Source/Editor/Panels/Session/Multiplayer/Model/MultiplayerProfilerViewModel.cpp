@@ -67,7 +67,7 @@ namespace sw::editor
                     &MultiplayerProfilerViewModelInternal::runProfile );
 
     MultiplayerProfilerViewModel::MultiplayerProfilerViewModel()
-        : _listKindEntryScratch{}
+        : _listTypeEntryScratch{}
     {
     }
 
@@ -77,7 +77,7 @@ namespace sw::editor
         session.getProfilerHistory().update( session, MonotonicClock::now() );
     }
 
-    void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessKinds, bool bSentKinds, MultiplayerProfilerViewState& outState )
+    void MultiplayerProfilerViewModel::gather( optional<int32> targetIndex, bool bAllProcessTypes, bool bSentTypes, MultiplayerProfilerViewState& outState )
     {
         const EditorNetProfilerHistory& history = MultiplayerSessionViewModel::getSession().getProfilerHistory();
         const EditorNetProfilerTrack*   pTrack  = targetIndex.has_value() && *targetIndex >= 0 ? history.findTrack( *targetIndex ) : nullptr;
@@ -93,13 +93,13 @@ namespace sw::editor
             graph._latest = pLatest != nullptr ? pLatest->_arrValue[channel] : 0.0f;
             graph._peak   = track._series.computePeak( channel );
         }
-        _listKindEntryScratch.clear();
-        const NetStatsKindDirection direction = bSentKinds ? NetStatsKindDirection::Sent : NetStatsKindDirection::Received;
-        if ( bAllProcessKinds )
-            history.collectKindEntries( direction, _listKindEntryScratch );
+        _listTypeEntryScratch.clear();
+        const NetStatsTypeDirection direction = bSentTypes ? NetStatsTypeDirection::Sent : NetStatsTypeDirection::Received;
+        if ( bAllProcessTypes )
+            history.collectTypeEntries( direction, _listTypeEntryScratch );
         else
-            _listKindEntryScratch = track._lastReport.getKindEntries( direction );
-        EditorNetProfilerSample::computeKindShares( _listKindEntryScratch, outState._listKindShare );
+            _listTypeEntryScratch = track._lastReport.getTypeEntries( direction );
+        EditorNetProfilerSample::computeTypeShares( _listTypeEntryScratch, outState._listTypeShare );
         outState._listReplicaRate = track._listReplicaRate;
         outState._connectionCount = track._lastReport._connectionCount;
         outState._sampleCount     = track._series.getCount();

@@ -47,9 +47,9 @@ namespace sw::editor
     protected:
         /**
          * @param desc 틀 설정입니다. 표식 앞말이 `<앞말>.entry`(항목 콤보) · `.entry.<id>` · `.node.<id>`(목록의 노드) · `.addNode` · `.removeNode` 에도 붙는다.
-         * @param pNodeKind 더하기 검색 팝업에 보일 노드 이름(데이터의 원소 이름)입니다. 프로그램이 끝날 때까지 사는 글입니다.
+         * @param pNodeType 더하기 검색 팝업에 보일 노드 이름(데이터의 원소 이름)입니다. 프로그램이 끝날 때까지 사는 글입니다.
          */
-        CatalogGraphPanel( const CatalogPanelDesc& desc, const utf8* pNodeKind );
+        CatalogGraphPanel( const CatalogPanelDesc& desc, const utf8* pNodeType );
 
         // 파생이 답한다 — 항목(트리 · 퀘스트)과 그 안의 노드(스킬 · 단계). 번호는 문서 순서다.
         virtual uint32        getEntryCount() const                        = 0;
@@ -96,13 +96,13 @@ namespace sw::editor
         void drawGraph();
         void drawNodes();
         bool tryGetPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
-        void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        void collectAddTypes( vector<EditorGraphNodeType>& outListType );
 
     private:
         EditorNodeGraph          _nodeGraph;
         vector<CatalogGraphNode> _listNode; ///< 이번 프레임에 그리는 노드
         vector<CatalogGraphLink> _listLink; ///< 이번 프레임에 그리는 연결(링크 id = 번호 + 1)
-        const utf8*              _pNodeKind;
+        const utf8*              _pNodeType;
         optional<uint32>         _pickOutput; ///< 이을 노드를 고르는 중이면 그 나가는 핀 번호
         uint32                   _selectedEntry;
         uint32                   _selectedNode;       ///< 고른 노드 번호. 노드 수 이상이면 고른 노드가 없다

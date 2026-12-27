@@ -23,13 +23,13 @@ namespace sw
         RingBuffer<NetFlowEvent, NetFlowLog::kCapacity, RingThreading::SeqlockMultipleWriters> s_ring;
     } // namespace
 
-    uint64 NetFlowLog::makeFlowID( uint64 connectionToken, NetPeerRole sender, NetChannelKind channel, uint64 wireIndex )
+    uint64 NetFlowLog::makeFlowID( uint64 connectionToken, NetPeerRole sender, NetChannelType channel, uint64 wireIndex )
     {
         constexpr uint64 kIndexBits      = 24;
         constexpr uint64 kChannelBits    = 2;
         constexpr uint64 kConnectionBits = 27;
         static_assert( kIndexBits + kChannelBits + kConnectionBits == 53, "the flow id must fit a double's mantissa" );
-        static_assert( static_cast<uint64>( NetChannelKind::Count ) <= ( 1ull << kChannelBits ), "the channel field must hold every channel" );
+        static_assert( static_cast<uint64>( NetChannelType::Count ) <= ( 1ull << kChannelBits ), "the channel field must hold every channel" );
         // 방향은 토큰에 황금비를 섞어 가른다 — 같은 연결의 두 방향이 같은 번호를 쓴다.
         const uint64 direction  = sender == NetPeerRole::Server ? RandomMix::kGoldenRatio64 : 0ull;
         const uint64 connection = RandomMix::mix64( connectionToken ^ direction ) & ( ( 1ull << kConnectionBits ) - 1ull );
@@ -37,14 +37,14 @@ namespace sw
         return ( connection << ( kIndexBits + kChannelBits ) ) | ( channelBit << kIndexBits ) | ( wireIndex & ( ( 1ull << kIndexBits ) - 1ull ) );
     }
 
-    void NetFlowLog::record( uint64 id, uint8 kind, NetFlowDirection direction )
+    void NetFlowLog::record( uint64 id, uint8 type, NetFlowDirection direction )
     {
         if ( ProfilerTimeline::isAnyTimelineRecording() == false )
             return;
         NetFlowEvent flow;
         flow._nanos     = static_cast<uint64>( MonotonicClock::now().count() );
         flow._id        = id;
-        flow._kind      = kind;
+        flow._type      = type;
         flow._direction = direction;
         s_ring.push( flow );
     }

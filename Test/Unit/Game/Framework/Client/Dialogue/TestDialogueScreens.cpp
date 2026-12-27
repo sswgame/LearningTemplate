@@ -44,18 +44,18 @@ namespace
             DialogueGraphAsset graph{};
             DialogueAssetNode  start{};
             start._id   = 1;
-            start._type = DialogueAssetNodeKind::Start;
+            start._type = DialogueAssetNodeType::Start;
             DialogueAssetNode ask{};
             ask._id         = 2;
-            ask._type       = DialogueAssetNodeKind::Choice;
+            ask._type       = DialogueAssetNodeType::Choice;
             ask._text       = "Where?";
             ask._listChoice = { "Leave", "Stay" };
             DialogueAssetNode end{};
             end._id   = 3;
-            end._type = DialogueAssetNodeKind::End;
+            end._type = DialogueAssetNodeType::End;
             DialogueAssetNode stay{};
             stay._id        = kStayNode;
-            stay._type      = DialogueAssetNodeKind::Dialogue;
+            stay._type      = DialogueAssetNodeType::Dialogue;
             stay._text      = "Then stay";
             graph._listNode = { start, ask, end, stay };
             graph._listLink.push_back( DialogueAssetLink{ 1, DialogueGraphAsset::encodePin( 1, DialogueGraphAsset::kPinOffsetOut ), DialogueGraphAsset::encodeInputPin( 2 ) } );
@@ -97,7 +97,7 @@ namespace
             ControlSystem& control = ControlSystem::getOrCreate( live._manager );
             live.update();
             control.setRecording( false );
-            const optional<int32> track = control.getHistory().findTrack( ControlIntentTrackKind::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
+            const optional<int32> track = control.getHistory().findTrack( ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ) );
             vector<ControlIntent> listTick;
             if ( track.has_value() == false || control.getHistory().copyTrack( *track, listTick ) == false )
                 return false;

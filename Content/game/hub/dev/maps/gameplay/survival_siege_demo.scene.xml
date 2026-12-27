@@ -149,8 +149,8 @@
 					<PointLightComponent _localID="6048688584444471341" _localPosition="0,1.4,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _color="1,0.85,0.6,1" _intensity="2" _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _stepTime="0.016666668">
 						<_listNode>
-							<GimmickNodeDesc _id="switch" _kind="Interaction" _params="" />
-							<GimmickNodeDesc _id="light" _kind="Light" _params="startOn=0; intensity=1" />
+							<GimmickNodeDesc _id="switch" _type="Interaction" _params="" />
+							<GimmickNodeDesc _id="light" _type="Light" _params="startOn=0; intensity=1" />
 						</_listNode>
 						<_listNodeTarget>
 							<item>0</item>

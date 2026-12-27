@@ -143,7 +143,7 @@ namespace sw::editor
                     return true;
                 }
                 bool       bValue   = *pValue;
-                const bool bChanged = EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, _pLabel, &bValue } );
+                const bool bChanged = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, _pLabel, &bValue } );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ bValue } );
@@ -170,7 +170,7 @@ namespace sw::editor
                     ImGui::SetNextItemWidth( ( itemWidth > buttonsWidth + kMinFieldWidth ) ? itemWidth - buttonsWidth : itemWidth );
                     // 칸 앞에 그 에셋의 종류 아이콘을 종류 색으로 둔다(빈 칸 · 모르는 종류는 흐린 파일 아이콘) — 경로를 읽지 않아도 무슨 에셋인지 보인다(언리얼 에셋 칸의 썸네일 자리).
                     // 위에서 건 입력란 폭에서 아이콘 몫이 빠진다.
-                    EditorWidgets::drawAssetKindIcon( currentPath );
+                    EditorWidgets::drawAssetTypeIcon( currentPath );
 
                     drawInput( "##assetInput" );
                     inputItem = ImGui::GetCurrentContext()->LastItemData;
@@ -179,7 +179,7 @@ namespace sw::editor
                     string           draggedPath;
                     EditorDropResult drop{};
                     const bool       bRefused = EditorWidgets::peekAssetDrag( draggedPath ) && model.canAcceptAssetPath( row._rowID, draggedPath ) == false;
-                    if ( bRefused == false && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) )
+                    if ( bRefused == false && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
                     {
                         outDroppedPath = drop._name;
                         action         = AssetFieldAction::Dropped;
@@ -282,7 +282,7 @@ namespace sw::editor
         public:
             bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
             {
-                if ( row._kind == PropertyRowKind::BitField )
+                if ( row._type == PropertyRowType::BitField )
                     return drawBitFieldCheckbox( row, model );
                 const T* pValue = findRowValue<T>( row );
                 if ( pValue == nullptr )
@@ -482,12 +482,12 @@ namespace sw::editor
             {
                 if constexpr ( std::is_same_v<T, bool> )
                 {
-                    return EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, id.c_str(), &value } );
+                    return EditorWidgets::drawToggle( { EditorToggleType::Checkbox, id.c_str(), &value } );
                 }
                 else
                 {
                     bool bValue = value.load( std::memory_order_relaxed );
-                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, id.c_str(), &bValue } ) == false )
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, id.c_str(), &bValue } ) == false )
                         return false;
                     value.store( bValue, std::memory_order_relaxed );
                     return true;
@@ -704,11 +704,11 @@ namespace sw::editor
              */
             static bool acceptComponentDrop( const PropertyValueRow& row, const PropertyGridViewModel& model, ComponentHandle current, ComponentHandle& outPicked )
             {
-                const EditorPayloadKindSet kinds{ EditorPayloadKind::GameObject };
+                const EditorPayloadTypeSet types{ EditorPayloadType::GameObject };
                 EditorDragPayload          dragged{};
                 ComponentHandle            handle{};
                 EditorDropResult           drop{};
-                const bool                 bDropped = EditorInputGUI::peekPayload( kinds, dragged ) && model.findObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop );
+                const bool                 bDropped = EditorInputGUI::peekPayload( types, dragged ) && model.findObjectComponent( row._handleTargetTypeName, dragged._id, handle ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ types }, drop );
                 if ( bDropped == false )
                     return false;
                 if ( handle == current )
@@ -1116,5 +1116,5 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorPropertyDrawerRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorPropertyDrawerRegistration )
 } // namespace sw::editor

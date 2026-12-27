@@ -20,7 +20,7 @@ namespace sw
                 return name.empty() == false && name.view().find_first_of( kSeparators ) == string_view::npos;
             }
 
-            /** @brief `step=` 뒤의 `Kind:id,키=값,…` 를 읽습니다. */
+            /** @brief `step=` 뒤의 `Type:id,키=값,…` 를 읽습니다. */
             static optional<GameMacroStep> parseStep( string_view text )
             {
                 GameMacroStep step;
@@ -38,10 +38,10 @@ namespace sw
                             bValid = false;
                             return;
                         }
-                        const optional<QuickSlotKind> kind = tryParseEnum<QuickSlotKind>( key );
-                        bValid                             = kind.has_value() && value.empty() == false;
+                        const optional<QuickSlotType> type = tryParseEnum<QuickSlotType>( key );
+                        bValid                             = type.has_value() && value.empty() == false;
                         if ( bValid )
-                            step._action = QuickSlotEntry{ *kind, hashed_string( value ) };
+                            step._action = QuickSlotEntry{ *type, hashed_string( value ) };
                         return;
                     }
                     if ( token == "target" )
@@ -122,8 +122,8 @@ namespace sw
             return false;
         for ( const GameMacroStep& step : _listStep )
         {
-            const bool bAllowedKind = step._action._kind == QuickSlotKind::Item || step._action._kind == QuickSlotKind::Ability;
-            if ( bAllowedKind == false || GameMacroInternal::isPlainName( step._action._entryID ) == false )
+            const bool bAllowedType = step._action._type == QuickSlotType::Item || step._action._type == QuickSlotType::Ability;
+            if ( bAllowedType == false || GameMacroInternal::isPlainName( step._action._entryID ) == false )
                 return false;
         }
         return true;
@@ -131,9 +131,9 @@ namespace sw
 
     bool GameMacro::addStep( const QuickSlotEntry& action, const GameMacroPolicy& policy )
     {
-        const bool bAllowedKind = action._kind == QuickSlotKind::Item || action._kind == QuickSlotKind::Ability;
+        const bool bAllowedType = action._type == QuickSlotType::Item || action._type == QuickSlotType::Ability;
         const bool bHasRoom     = static_cast<int32>( _listStep.size() ) < policy._maxSteps;
-        const bool bAccepted    = bAllowedKind && bHasRoom;
+        const bool bAccepted    = bAllowedType && bHasRoom;
         if ( bAccepted == false || action.isEmpty() )
             return false;
         GameMacroStep step;
@@ -182,7 +182,7 @@ namespace sw
         for ( const GameMacroStep& step : _listStep )
         {
             builder.clear();
-            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._kind ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
+            builder.appendFormat( "|step=%#:%#,delay=%#,minhp=%#,maxhp=%#", getEnumName( step._action._type ), step._action._entryID.c_str(), step._delay.toSecondsFloat32(),
                                   step._minHealthRatio, step._maxHealthRatio );
             if ( step._attribute.empty() == false )
                 builder.appendFormat( ",res=%#:%#", step._attribute.c_str(), step._minAttribute );

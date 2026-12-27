@@ -110,7 +110,7 @@ namespace sw
         [[nodiscard]] static GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
 
         /** @brief 일꾼 모습의 색입니다. 서비스 행이 있는 서비스 일꾼은 그 행의 색, 나머지는 종류의 색(`_arrWalkerColor`)이다. */
-        SRGBColor computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const;
+        SRGBColor computeWalkerColor( const CityCatalog& catalog, CityWalkerType type, int32 serviceIndex ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Building Views", Tooltip = "Building id to kit model table (*.views.xml); a building without a row (or a city without a table) is drawn as a coloured block" )
@@ -132,7 +132,7 @@ namespace sw
         SRGBColor _roadColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Walker Colors",
                   Tooltip = "Colour per walker kind; a service walker with a service row takes that row's colour, so Service is the colour of one without a service (every key must be written)" )
-        EnumArray<CityWalkerKind, SRGBColor> _arrWalkerColor{};
+        EnumArray<CityWalkerType, SRGBColor> _arrWalkerColor{};
 
         SharedAssetRef<RuleViewCatalog>   _pBuildingViewCatalog;
         shared_ptr<const RuleViewCatalog> _shownBuildingViews; ///< 세운 모습이 쓴 모델 표의 판 — 다시 읽히면 모습을 새 판으로 다시 세운다

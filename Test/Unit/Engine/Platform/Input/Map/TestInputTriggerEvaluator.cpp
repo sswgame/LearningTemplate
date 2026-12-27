@@ -34,7 +34,7 @@ namespace
         static ActionBinding makeMouseBinding( ActionTrigger trigger )
         {
             ActionBinding binding           = makeBinding( trigger );
-            binding._arrSlot[0]._deviceKind = InputDeviceKind::Mouse;
+            binding._arrSlot[0]._deviceType = InputDeviceType::Mouse;
             return binding;
         }
 

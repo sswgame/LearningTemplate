@@ -45,7 +45,7 @@ ARGUMENT_TABLES = (
     (Path('Source/Dev/Engine/Net/HTTP/FileServeArgumentList.xxx'), 'AndroidDev'),
     (Path('Source/Host/Server/ServerArgumentList.xxx'), 'Server'),
 )
-# 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineRunKind::… | , CommandLineTextRule::…] )`.
+# 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineRunMode::… | , CommandLineTextRule::…] )`.
 ARGUMENT_LINE = re.compile(r'^SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*([^,]+?)\s*,\s*(.+?)\s*\)\s*$', re.MULTILINE)
 # RHI 백엔드 인자(`-dx12` · `-vk` …)는 줄로 적지 않고 쿠킹 표의 X 매크로 `SW_RHI_BACKEND_TABLE` 이 펼친다. 기본값은 그 줄을 바꾸는 #define 에서 읽고, 철자는 쿠킹 표에서 읽는다.
 RHI_BACKEND_ARGUMENT_LINE = re.compile(r'^#define SW_REGISTER_RHI_BACKEND_ARGUMENT\([^)]*\)\s*SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*([^,]+?)\s*,\s*CommandLineName\s*\)\s*$', re.MULTILINE)
@@ -368,9 +368,9 @@ def to_stage_report(document: dict, source: object) -> dict | None:
     읽은 JSON 하나가 단계 보고(테스트 보고 공통 형식, 종류 Scenario)면 편 사전(`flatten_scenario_report`), 다른 파일(측정 파일 · 부모 보고)이면 None.
     머리 없이 `name` · `result` · `startedAtUnixMs` 를 위에 둔 옛 단계 보고는 StaleReportError 다(다시 돌려야 읽는다).
     """
-    if document.get(ReportKey.kind) == ReportKind.Scenario:
+    if document.get(ReportKey.type) == ReportKind.Scenario:
         return flatten_scenario_report(require_test_report(document, ReportKind.Scenario, source))
-    if ReportKey.kind not in document and {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys():
+    if ReportKey.type not in document and {ReportKey.name, ReportKey.result, ReportKey.startedAtUnixMs} <= document.keys():
         raise StaleReportError(f"{source}: 옛 앱이 쓴 단계 보고다(테스트 보고 공통 형식이 아니다). 다시 빌드해 돌린다")
     return None
 
@@ -403,7 +403,7 @@ def _make_crash_report(name: str, backend: str, entry: dict, cause: str = "보�
     # 편 단계 보고(`flatten_scenario_report`)와 같은 칸이다 — 읽는 쪽이 지은 보고와 자식 보고를 가르지 않는다.
     return {ReportKey.name: name, ReportKey.backend: backend, ReportKey.result: CRASH_RESULT, ReportKey.exitCode: exit_code if isinstance(exit_code, int) else -1,
             ReportKey.milliseconds: 0, ReportKey.startedAtUnixMs: int(entry[ReportKey.startedAtUnixMs]), ReportKey.reason: reason,
-            ReportKey.failureKind: CRASH_RESULT, ReportKey.step: "", ReportKey.failures: [], ReportKey.log: log}
+            ReportKey.failureType: CRASH_RESULT, ReportKey.step: "", ReportKey.failures: [], ReportKey.log: log}
 
 
 def read_stage_runs(entry: dict) -> list[StageRun]:

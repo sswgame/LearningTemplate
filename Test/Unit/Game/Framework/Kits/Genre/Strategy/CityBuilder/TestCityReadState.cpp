@@ -41,8 +41,8 @@ namespace
   <Service id="Water" name="Water" color="0.25,0.5,0.95,1"/>
   <Service id="Tax" name="Tax" color="0.95,0.55,0.15,1" tax="true"/>
   <Good id="grain" name="Grain"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="garden" name="Garden" kind="Decoration" size="2" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="garden" name="Garden" type="Decoration" size="2" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
 
@@ -165,7 +165,7 @@ namespace
                 written << walker._targetBuilding;
                 written << walker._stepsLeft;
                 written << walker._cargoAmount;
-                written << static_cast<uint8>( walker._kind );
+                written << static_cast<uint8>( walker._type );
                 written << walker._service;
                 written << walker._bReturning;
                 written << walker._bAlive;
@@ -296,8 +296,8 @@ SW_TEST_CASE( CitySimulationTest, NeighbourTradeMovesGoodsAndMoney )
   <Good id="grain" name="Grain"/>
   <Trade id="buy" neighbor="Reed Delta" good="grain" direction="Import" amount="6" price="12"/>
   <Trade id="sell" neighbor="Stone Ford" good="grain" direction="Export" amount="4" price="9"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" type="Storage" goods="grain" capacity="100" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
     sw::CityCatalog       catalog;
@@ -340,9 +340,9 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
   <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Good id="grain" name="Grain"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" type="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" type="Storage" goods="grain" capacity="100" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
     sw::CityCatalog       catalog;
@@ -385,10 +385,10 @@ SW_TEST_CASE( CitySimulationTest, CartsReserveStorageAndWellsServeTheirRadius )
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Good id="grain" name="Grain"/>
   <Service id="Water" name="Water" color="0.1,0.4,0.9,1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" kind="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="4" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="well" name="Well" kind="Service" service="Water" delivery="Radius" range="2" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="farm" name="Farm" type="Producer" goods="grain" production="1" amount="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" type="Storage" goods="grain" capacity="4" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="well" name="Well" type="Service" service="Water" delivery="Radius" range="2" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
     sw::CityCatalog       catalog;
@@ -684,7 +684,7 @@ SW_TEST_CASE( CityCatalogTest, CatalogWithoutRulesIsRefused )
     // 땅 · 집 단계는 적어서 빠진 것은 규칙 하나뿐이다(땅이 없으면 CityCatalog.TerrainCount 도 함께 난다)
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
     sw::CityCatalog bare;
-    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
+    SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<CityCatalog roadCost="1"><Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/><Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/><HouseLevel name="Hut" population="5"/></CityCatalog>)", "CityCatalogTest" ) );
 }
 
 namespace
@@ -702,8 +702,8 @@ namespace
 )" );
             text.append( rows );
             text.append( R"(
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="tree" name="Shade Tree" kind="Service" service="Shade" delivery="Radius" range="3" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="tree" name="Shade Tree" type="Service" service="Shade" delivery="Radius" range="3" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
   <HouseLevel name="Shaded Hut" population="7" services="Shade"/>
 </CityCatalog>)" );
@@ -867,8 +867,8 @@ SW_TEST_CASE( CitySimulationTest, ZonesDevelopUtilitiesGateAndDisastersStrike )
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Utility id="Refuse" name="Refuse" perPerson="1"/>
   <Disaster id="fire" name="Fire" radius="4" destroys="true" casualties="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="dump" name="Dump" kind="Decoration" utility="Refuse" supply="3" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="dump" name="Dump" type="Decoration" utility="Refuse" supply="3" size="1" cost="1"/>
   <Zone id="homes" name="Homes" building="hut" demand="Residential" color="0.3,0.8,0.3,1" cost="2" base="5"/>
   <HouseLevel name="Hut" population="5"/>
   <HouseLevel name="Clean Hut" population="6" utilities="Refuse"/>

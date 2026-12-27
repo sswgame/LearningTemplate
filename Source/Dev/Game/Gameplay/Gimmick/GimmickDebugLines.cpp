@@ -36,32 +36,32 @@ namespace sw
         writer.setRemainingLineLimit( maxLines ); // 머리 줄(step)은 상한에 들지 않는다
         for ( int32 node = 0; node < circuit.getNodeCount(); ++node )
         {
-            const GimmickNodeKind&                   kind = circuit.getKind( node );
+            const GimmickNodeType&                   type = circuit.getType( node );
             StringBuilder<constant::buffer::kMax256> value;
             value.append( "out " );
-            appendPortNames( value, kind._listOutput, circuit.getOutputBits( node ) );
+            appendPortNames( value, type._listOutput, circuit.getOutputBits( node ) );
             value.append( "  in " );
-            appendPortNames( value, kind._listInput, circuit.getPreviousInputBits( node ) );
-            if ( kind._category == GimmickNodeCategory::Trigger )
+            appendPortNames( value, type._listInput, circuit.getPreviousInputBits( node ) );
+            if ( type._category == GimmickNodeCategory::Trigger )
                 value.appendFormat( "  trigger %#", circuit.getTriggerValue( node ) );
-            if ( kind._floatStateCount > 0 )
+            if ( type._floatStateCount > 0 )
                 value.appendFormat( "  value %#", circuit.getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
-            formatTruncated( label, "%# (%#)", circuit.getNodeID( node ).c_str(), kind._name.c_str() );
+            formatTruncated( label, "%# (%#)", circuit.getNodeID( node ).c_str(), type._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
         vector<GimmickOutputTransition> listTransition;
         circuit.collectRecentTransitions( listTransition );
         for ( auto it = listTransition.rbegin(); it != listTransition.rend(); ++it )
         {
-            const GimmickNodeKind&                 kind = circuit.getKind( it->_node );
+            const GimmickNodeType&                 type = circuit.getType( it->_node );
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "step %#", it->_stepIndex );
             StringBuilder<constant::buffer::kMax256> value;
             value.appendFormat( "%# ", circuit.getNodeID( it->_node ).c_str() );
-            appendPortNames( value, kind._listOutput, it->_beforeBits );
+            appendPortNames( value, type._listOutput, it->_beforeBits );
             value.append( " -> " );
-            appendPortNames( value, kind._listOutput, it->_afterBits );
+            appendPortNames( value, type._listOutput, it->_afterBits );
             writer.addLine( label.view(), value.view() );
         }
     }

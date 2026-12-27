@@ -65,7 +65,7 @@ namespace sw
         PROPERTY()
         hashed_string _uiTheme{}; ///< 켜 있는 동안의 UI 테마(테마 목록 `UIThemeCatalog` 의 이름, 글꼴 · 색을 정하고 자막에도 걸린다). 비우면 기본 테마, 사용자가 고른 고대비가 이긴다. 이름은 켤 때 본다(서버에는 테마 목록이 없다)
         PROPERTY( Name = "catalogs" )
-        vector<hashed_string> _listCatalog{}; ///< 기능이 읽을 데이터 종류(`kDataKind`). 기능이 적지 않은 종류를 읽거나 적은 종류를 아무도 읽지 않으면 켜기가 진다
+        vector<hashed_string> _listCatalog{}; ///< 기능이 읽을 데이터 종류(`kDataType`). 기능이 적지 않은 종류를 읽거나 적은 종류를 아무도 읽지 않으면 켜기가 진다
         // 언리얼 · 유니티에는 이 자리의 엔진 기능이 없고 게임마다 "세이브 가능?" 깃발을 둔다(RDR2 · 용과 같이는 미니게임 동안 막고, 농장 · 도시 건설처럼 긴 판은 안에서 저장한다).
         PROPERTY( Name = "saveAllowed" )
         bool _bSaveAllowed{ true }; ///< 참이면 안에서 저장한다(세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다 — `MinigameSubsystem::travelToSavedMinigame`). 거짓이면 판이 끝날 때까지 저장을 막는다(`SaveBlockList`, 대전 · 오락기처럼 되돌려 다시 하면 안 되는 짧은 판)

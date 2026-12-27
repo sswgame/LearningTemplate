@@ -313,7 +313,7 @@ SW_TEST_CASE( CacheStoreTest, ScoreAddRefusesOutOfRangeAndEmptySetVanishes )
 /**
  * @brief [CacheStoreTest] 값 키에 정렬 집합 연산은 Invalid(WRONGTYPE), 정렬 집합 키에 Set 은 덮어쓰고 Get 은 NotFound, Erase 는 두 종류를 다 지운다
  */
-SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetKindsDoNotMix )
+SW_TEST_CASE( CacheStoreTest, ValueAndScoreSetTypesDoNotMix )
 {
     CacheFixture rig;
     SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeSet( "k", makeValue( "v" ), sw::Duration::zero() ) ) == sw::ServiceStoreResult::Ok );

@@ -88,7 +88,7 @@ namespace sw
 
     bool PlayerStats::increment( const hashed_string& id, int64 amount )
     {
-        const StatDef* pDef = findDefForUse( id, StatKind::Counter, StatKind::Counter );
+        const StatDef* pDef = findDefForUse( id, StatType::Counter, StatType::Counter );
         if ( pDef == nullptr || amount <= 0 )
             return false;
         return applyValue( *pDef, getValue( id ) + static_cast<float64>( amount ) );
@@ -96,13 +96,13 @@ namespace sw
 
     bool PlayerStats::submit( const hashed_string& id, float64 value )
     {
-        const StatDef* pDef = findDefForUse( id, StatKind::Max, StatKind::Min );
+        const StatDef* pDef = findDefForUse( id, StatType::Max, StatType::Min );
         if ( pDef == nullptr )
             return false;
         const float64* const pCurrent = findValue( id );
         if ( pCurrent != nullptr )
         {
-            const bool bBetter = pDef->_kind == StatKind::Max ? value > *pCurrent : value < *pCurrent;
+            const bool bBetter = pDef->_type == StatType::Max ? value > *pCurrent : value < *pCurrent;
             if ( bBetter == false )
                 return false;
         }
@@ -111,7 +111,7 @@ namespace sw
 
     bool PlayerStats::addTime( const hashed_string& id, float64 seconds )
     {
-        const StatDef* pDef = findDefForUse( id, StatKind::Time, StatKind::Time );
+        const StatDef* pDef = findDefForUse( id, StatType::Time, StatType::Time );
         if ( pDef == nullptr || seconds <= 0.0 )
             return false;
         return applyValue( *pDef, getValue( id ) + seconds );
@@ -150,7 +150,7 @@ namespace sw
         return _changedMulticast.add( listener );
     }
 
-    const StatDef* PlayerStats::findDefForUse( const hashed_string& id, StatKind expectedKind, StatKind alternateKind ) const
+    const StatDef* PlayerStats::findDefForUse( const hashed_string& id, StatType expectedType, StatType alternateType ) const
     {
         const StatDef* pDef = _catalog.findStat( id );
         if ( pDef == nullptr )
@@ -158,9 +158,9 @@ namespace sw
             SW_LOG_WARNING_ID( "PlayerStats.UnknownStatIgnored", "Unknown stat '%#' - ignored", id.c_str() );
             return nullptr;
         }
-        if ( pDef->_kind != expectedKind && pDef->_kind != alternateKind )
+        if ( pDef->_type != expectedType && pDef->_type != alternateType )
         {
-            SW_LOG_WARNING_ID( "PlayerStats.StatStatNotHow", "Stat '%#' is a %# stat - %# is not how it takes values", id.c_str(), getEnumName( pDef->_kind ), getEnumName( expectedKind ) );
+            SW_LOG_WARNING_ID( "PlayerStats.StatStatNotHow", "Stat '%#' is a %# stat - %# is not how it takes values", id.c_str(), getEnumName( pDef->_type ), getEnumName( expectedType ) );
             return nullptr;
         }
         return pDef;
@@ -189,7 +189,7 @@ namespace sw
         change._id       = def._id;
         change._oldValue = oldValue;
         change._newValue = newValue;
-        change._kind     = def._kind;
+        change._type     = def._type;
         // 듣는 쪽이 순회 중에 등록하거나 해제해도 된다(멀티캐스트가 해제를 방송 뒤로 미룬다).
         _changedMulticast.broadcast( change );
         return true;

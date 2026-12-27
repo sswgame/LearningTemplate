@@ -59,7 +59,7 @@
 namespace sw
 {
     /** @brief 미룬 해제 줄의 칸 종류입니다. 부르는 쪽은 핸들 형식으로 `IRHIDevice::releaseHandle` 오버로드를 고르고, 줄은 packed 값과 이 종류를 든다. */
-    enum class RHIHandleKind : uint8
+    enum class RHIHandleType : uint8
     {
         BindlessResource = 0, ///< `registerBindlessBufferSRV` 가 돌려준 인덱스이며 `unregisterBindlessResource` 로 해제한다.
         BindlessTexture,      ///< `registerBindlessTexture` 가 돌려준 인덱스이며 `unregisterBindlessTexture` 로 해제한다.
@@ -74,33 +74,33 @@ namespace sw
      * @details 백엔드가 "산 핸들이 아니었다" 고 하면 같은 핸들을 두 번 놓았거나(또는 다른 장치의 핸들) — 검사 구성에서 단언한다. 핸들 표의 세대가 있어 두 번째 해제가
      *          다른 자원을 놓지는 않지만, 그 자리는 소유가 둘로 갈린 결함이다(언리얼 `FRHIResource` 의 참조 수 0 아래 해제 검사와 같은 자리).
      */
-    void IRHIDevice::releaseNow( RHIHandleKind kind, uint64 packed )
+    void IRHIDevice::releaseNow( RHIHandleType type, uint64 packed )
     {
         requireRegistryMutableNow( "releaseHandle" );
         bool bLive = true;
-        switch ( kind )
+        switch ( type )
         {
-            case RHIHandleKind::BindlessResource:
+            case RHIHandleType::BindlessResource:
             {
                 unregisterBindlessResource( RHIBufferSRVIndex{ packed } );
                 return;
             }
-            case RHIHandleKind::BindlessTexture:
+            case RHIHandleType::BindlessTexture:
             {
                 unregisterBindlessTexture( RHITextureSRVIndex{ packed } );
                 return;
             }
-            case RHIHandleKind::Buffer:
+            case RHIHandleType::Buffer:
             {
                 _pContractValidator->removeBuffer( RHIBufferHandle{ packed } );
                 RHIReleasedResource released;
                 bLive = destroyBufferNative( RHIBufferHandle{ packed }, released );
-                removeBufferKind( RHIBufferHandle{ packed } );
+                removeBufferType( RHIBufferHandle{ packed } );
                 if ( bLive )
                     retireResource( std::move( released ), RHIMemoryKey::makeBuffer( RHIBufferHandle{ packed } ) );
                 break;
             }
-            case RHIHandleKind::Texture:
+            case RHIHandleType::Texture:
             {
                 _pContractValidator->removeTexture( RHITextureHandle{ packed } );
                 RHIReleasedResource released;
@@ -110,7 +110,7 @@ namespace sw
                     retireResource( std::move( released ), RHIMemoryKey::makeTexture( RHITextureHandle{ packed } ) );
                 break;
             }
-            case RHIHandleKind::PipelineState:
+            case RHIHandleType::PipelineState:
             {
                 RHIReleasedResource released;
                 bLive = destroyPipelineStateNative( RHIPipelineStateHandle{ packed }, released );
@@ -119,7 +119,7 @@ namespace sw
                 removePipelineShaderInfo( RHIPipelineStateHandle{ packed } );
                 break;
             }
-            case RHIHandleKind::TransientHeap:
+            case RHIHandleType::TransientHeap:
             {
                 bLive = destroyTransientHeapNative( RHITransientHeapHandle{ packed } );
                 break;
@@ -133,8 +133,8 @@ namespace sw
     {
         struct Entry
         {
-            uint64        _handle{ 0 }; ///< packed 값(종류는 `_kind`) — 줄 안에서만 형식을 지운다
-            RHIHandleKind _kind{ RHIHandleKind::BindlessResource };
+            uint64        _handle{ 0 }; ///< packed 값(종류는 `_type`) — 줄 안에서만 형식을 지운다
+            RHIHandleType _type{ RHIHandleType::BindlessResource };
         };
 
         mutable mutex     _mutex;
@@ -294,13 +294,13 @@ namespace sw
                     SW_LOG_ERROR_ID( "RHI.BindlessIndexNotOwned", "%#: index %# is not a live index of this table - released twice, or an index of another kind", pCaller, index );
             }
             /**
-             * @brief 버퍼 종류 칸(`_listBufferKind`)의 값입니다: 세대 << kKindBits | (종류 + 1). 아래 바이트 0 은 빈 칸이다(종류에 1 을 더해 0 번 종류와 가르고, 세대 0 인 핸들도 담는다).
+             * @brief 버퍼 종류 칸(`_listBufferType`)의 값입니다: 세대 << kTypeBits | (종류 + 1). 아래 바이트 0 은 빈 칸이다(종류에 1 을 더해 0 번 종류와 가르고, 세대 0 인 핸들도 담는다).
              * @details 칸은 핸들의 칸 번호이고 세대가 맞아야 산 핸들이다. 놓은 핸들 · 칸을 다시 쓴 핸들은 세대가 달라 모르는 핸들로 읽힌다.
              */
-            static constexpr uint32 kKindBits = 8;
-            static constexpr uint64 kKindMask = 0xFF;
-            static uint64           makeKindEntry( uint32 generation, RHIBufferKind kind ) { return ( uint64{ generation } << kKindBits ) | ( static_cast<uint64>( kind ) + 1u ); }
-            static bool             isKindEntryOf( uint64 entry, uint32 generation ) { return ( entry & kKindMask ) != 0 && ( entry >> kKindBits ) == generation; }
+            static constexpr uint32 kTypeBits = 8;
+            static constexpr uint64 kTypeMask = 0xFF;
+            static uint64           makeTypeEntry( uint32 generation, RHIBufferType type ) { return ( uint64{ generation } << kTypeBits ) | ( static_cast<uint64>( type ) + 1u ); }
+            static bool             isTypeEntryOf( uint64 entry, uint32 generation ) { return ( entry & kTypeMask ) != 0 && ( entry >> kTypeBits ) == generation; }
             /** @brief 컴퓨트 스테이지의 groupshared 바이트가 장치 한도 안이면 true 입니다. 넘으면 PSO 를 만들지 않는다(드라이버마다 링크 실패 · 장치 소실로 갈리는 일을 한 곳에서 거절한다). */
             static bool validateGroupShared( const RHICompiledShaderStage& stage, const RHICapabilities& capabilities, const utf8* pCaller, string_view shaderPath )
             {
@@ -722,37 +722,37 @@ namespace sw
 
     void IRHIDevice::releaseHandle( RHIBufferHandle buffer )
     {
-        releaseHandleInternal( RHIHandleKind::Buffer, buffer.getPacked() );
+        releaseHandleInternal( RHIHandleType::Buffer, buffer.getPacked() );
     }
 
     void IRHIDevice::releaseHandle( RHITextureHandle texture )
     {
-        releaseHandleInternal( RHIHandleKind::Texture, texture.getPacked() );
+        releaseHandleInternal( RHIHandleType::Texture, texture.getPacked() );
     }
 
     void IRHIDevice::releaseHandle( RHIPipelineStateHandle pso )
     {
-        releaseHandleInternal( RHIHandleKind::PipelineState, pso.getPacked() );
+        releaseHandleInternal( RHIHandleType::PipelineState, pso.getPacked() );
     }
 
     void IRHIDevice::releaseHandle( RHITransientHeapHandle heap )
     {
-        releaseHandleInternal( RHIHandleKind::TransientHeap, heap.getPacked() );
+        releaseHandleInternal( RHIHandleType::TransientHeap, heap.getPacked() );
     }
 
     void IRHIDevice::releaseBindlessIndex( RHITextureSRVIndex index )
     {
-        releaseHandleInternal( RHIHandleKind::BindlessTexture, index );
+        releaseHandleInternal( RHIHandleType::BindlessTexture, index );
     }
 
     void IRHIDevice::releaseBindlessIndex( RHIBufferSRVIndex index )
     {
-        releaseHandleInternal( RHIHandleKind::BindlessResource, index );
+        releaseHandleInternal( RHIHandleType::BindlessResource, index );
     }
 
-    void IRHIDevice::releaseHandleInternal( RHIHandleKind kind, uint64 packed )
+    void IRHIDevice::releaseHandleInternal( RHIHandleType type, uint64 packed )
     {
-        const bool bBindless = kind == RHIHandleKind::BindlessResource || kind == RHIHandleKind::BindlessTexture;
+        const bool bBindless = type == RHIHandleType::BindlessResource || type == RHIHandleType::BindlessTexture;
         if ( packed == 0 && bBindless == false )
             return;
         const ScopedRHIDeviceMemoryTag memoryScope{}; // 미룬 해제 줄 · 해제 큐 · 백엔드의 빈 번호 목록은 놓는 쪽(에셋 언로드)의 것이 아니다
@@ -764,12 +764,12 @@ namespace sw
         if ( bFrameMayRead && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ) )
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };
-            _pDeferredHandleQueue->_listHandle.push( RHIDeferredHandleQueue::Entry{ packed, kind }, queuedFrameCount + 1 );
+            _pDeferredHandleQueue->_listHandle.push( RHIDeferredHandleQueue::Entry{ packed, type }, queuedFrameCount + 1 );
             return;
         }
-        if ( kind == RHIHandleKind::BindlessTexture )
+        if ( type == RHIHandleType::BindlessTexture )
             activateReservedBindlessTextures(); // 예약만 하고 아직 살리지 않은 번호일 수 있다 — 살려야 해제가 그 칸을 놓는다
-        releaseNow( kind, packed );
+        releaseNow( type, packed );
     }
 
     void IRHIDevice::flushDeferredHandleReleases()
@@ -805,7 +805,7 @@ namespace sw
             activateReservedBindlessTextures(); // 예약한 번호를 먼저 살린다 — 해제할 번호가 아직 살지 않았으면 놓지 못한다
         for ( const RHIDeferredHandleQueue::Entry& entry : listDue )
         {
-            releaseNow( entry._kind, entry._handle );
+            releaseNow( entry._type, entry._handle );
         }
     }
 
@@ -901,7 +901,7 @@ namespace sw
         RHISwapChainDesc& swapChainDesc = deviceDesc._swapChain;
         swapChainDesc._pWindowHandle    = _pSurface->getSurfaceHandle();
         swapChainDesc._pWindowDisplay   = _pSurface->findSurfaceDisplay();
-        swapChainDesc._surfaceKind      = _pSurface->getSurfaceKind();
+        swapChainDesc._surfaceType      = _pSurface->getSurfaceType();
         swapChainDesc._extent           = _pSurface->getSurfaceExtent();
         _backBufferExtent               = swapChainDesc._extent;
         swapChainDesc._sdrFormat        = requestedFormat;
@@ -1109,7 +1109,7 @@ namespace sw
     void IRHIDevice::reportResourceCounts() const
     {
         // 할당 수 지표(감사 R-4 측정 — 머티리얼 인스턴스 5000 씬의 전후 비교). 카운터는 프레임 합이라 프레임에 한 번 내면 그 프레임의 값이다.
-        const RHIMemoryKindStats buffers = _memoryTracker->getStats( RHIMemoryKind::Buffer );
+        const RHIMemoryTypeStats buffers = _memoryTracker->getStats( RHIMemoryType::Buffer );
         SW_PROFILE_COUNT( "RT.RHI.liveBuffers", buffers._liveCount + buffers._unknownSizeCount ); // DX12 는 버퍼마다 커밋 자원 하나다
         SW_PROFILE_COUNT( "RT.RHI.constantBufferPages", _pConstantBufferPagePool->getOpenPageCount() );
 #if !defined( SW_SHIPPING )
@@ -1164,10 +1164,10 @@ namespace sw
 
     bool IRHIDevice::isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller )
     {
-        const bool bOtherKind = EnumUtil::hasAnyFlag( desc._usage, RHIBufferUsage::Vertex | RHIBufferUsage::Index | RHIBufferUsage::Constant );
-        if ( bOtherKind )
+        const bool bOtherType = EnumUtil::hasAnyFlag( desc._usage, RHIBufferUsage::Vertex | RHIBufferUsage::Index | RHIBufferUsage::Constant );
+        if ( bOtherType )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferDescOtherKind", "%#: vertex, index and constant buffers have their own buffer kinds (RHIBufferDesc::_kind, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
+            SW_LOG_ERROR_ID( "RHI.BufferDescOtherType", "%#: vertex, index and constant buffers have their own buffer kinds (RHIBufferDesc::_type, usage %#)", pCaller, static_cast<uint32>( desc._usage ) );
             return false;
         }
         // 간접 인자 버퍼는 모든 백엔드에서 원시 버퍼 하나의 꼴이다. D3D11 은 DRAWINDIRECT_ARGS 버퍼에 BUFFER_STRUCTURED 를 줄 수 없고 ALLOW_RAW_VIEWS 는 준다
@@ -1199,7 +1199,7 @@ namespace sw
 
     RHIBufferHandle IRHIDevice::uploadInitialContent( RHIBufferHandle buffer, const RHIBufferDesc& desc )
     {
-        recordBufferKind( buffer, RHIBufferKind::Structured );
+        recordBufferType( buffer, RHIBufferType::Structured );
         if ( buffer == nullptr || desc._pInitialData == nullptr )
             return buffer;
         return releaseIfUploadFailed( buffer, updateBuffer( buffer, desc._pInitialData, desc._sizeBytes ) == RHISubmitResult::Accepted, desc._sizeBytes, "createBuffer" );
@@ -1215,11 +1215,11 @@ namespace sw
         return RHIBufferHandle{ 0 };
     }
 
-    RHIBufferHandle IRHIDevice::trackCreated( RHIBufferHandle buffer, RHIBufferKind kind )
+    RHIBufferHandle IRHIDevice::trackCreated( RHIBufferHandle buffer, RHIBufferType type )
     {
-        recordBufferKind( buffer, kind );
+        recordBufferType( buffer, type );
         if ( buffer != nullptr && _bResourceFrontBound != SW_FALSE )
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryKind::Buffer, findAllocationBytesNative( buffer ) );
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( buffer ), RHIMemoryType::Buffer, findAllocationBytesNative( buffer ) );
         return buffer;
     }
 
@@ -1251,116 +1251,116 @@ namespace sw
         // 입구는 하나이고 종류마다 검사가 갈린다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리). 백엔드 생성도 가상 하나(`createBufferNative`)다.
         using Internal         = IRHIDeviceInternal;
         const uint32 sizeBytes = desc._sizeBytes;
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
+            case RHIBufferType::Constant:
             {
                 // 페이지(`ConstantPage`)는 구간만 묶으니 한도는 구간 등록이 본다. 이 버퍼는 통째로 묶는다.
                 const bool bValid = Internal::isValidConstantRing( sizeBytes, "createBuffer(Constant)" ) &&
                                     Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxConstantBufferBytes, "_maxConstantBufferBytes", "createBuffer(Constant)" );
-                return bValid ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+                return bValid ? trackCreated( createBufferNative( desc ), RHIBufferType::Constant ) : RHIBufferHandle{ 0 };
             }
-            case RHIBufferKind::ConstantPage:
+            case RHIBufferType::ConstantPage:
             {
-                return Internal::isValidConstantRing( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferKind::Constant ) : RHIBufferHandle{ 0 };
+                return Internal::isValidConstantRing( sizeBytes, "createBuffer(ConstantPage)" ) ? trackCreated( createBufferNative( desc ), RHIBufferType::Constant ) : RHIBufferHandle{ 0 };
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 const bool bValid = isValidBufferDesc( desc, "createBuffer" ) &&
                                     Internal::isWithinLimit( sizeBytes, getDeviceLimits()._maxStorageBufferBytes, "_maxStorageBufferBytes", "createBuffer" );
-                return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferKind::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
+                return bValid ? recordContent( trackCreated( createBufferNative( desc ), RHIBufferType::Structured ), desc._pInitialData ) : RHIBufferHandle{ 0 };
             }
-            case RHIBufferKind::Vertex:
-            case RHIBufferKind::Index:
+            case RHIBufferType::Vertex:
+            case RHIBufferType::Index:
             {
-                const utf8* const pCaller = desc._kind == RHIBufferKind::Vertex ? "createBuffer(Vertex)" : "createBuffer(Index)";
+                const utf8* const pCaller = desc._type == RHIBufferType::Vertex ? "createBuffer(Vertex)" : "createBuffer(Index)";
                 if ( Internal::isValidContent( desc._pInitialData, sizeBytes, pCaller ) == false )
                     return RHIBufferHandle{ 0 };
                 const RHIBufferHandle buffer = Internal::createWithAlignedContent( desc._pInitialData, sizeBytes, pCaller, [this, &desc]( const void* pContent, uint32 contentBytes )
                 { return createBufferNative( Internal::withContent( desc, pContent, contentBytes ) ); } );
-                return recordContent( trackCreated( buffer, desc._kind ), desc._pInitialData );
+                return recordContent( trackCreated( buffer, desc._type ), desc._pInitialData );
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 if ( Internal::isValidBytes( sizeBytes, "createBuffer(GPUVertex)" ) == false )
                     return RHIBufferHandle{ 0 };
                 const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
-                return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferKind::GPUVertex ) : RHIBufferHandle{ 0 };
+                return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferType::GPUVertex ) : RHIBufferHandle{ 0 };
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
                 if ( Internal::isValidElements( desc._elementSize, desc._elementCount, "createBuffer(Readback)" ) == false )
                     return RHIBufferHandle{ 0 };
                 // 백엔드는 원소 곱을 다시 하지 않고 검사한 `_sizeBytes` 만 읽는다(백엔드마다 uint32 · uint64 로 갈려 곱하면 넘침 검사가 한 곳에 모이지 않는다).
                 const uint32 readbackBytes = desc._elementSize * desc._elementCount;
-                return trackCreated( createBufferNative( Internal::withContent( desc, nullptr, readbackBytes ) ), RHIBufferKind::Readback );
+                return trackCreated( createBufferNative( Internal::withContent( desc, nullptr, readbackBytes ) ), RHIBufferType::Readback );
             }
         }
-        SW_LOG_ERROR_ID( "RHI.BufferDescUnknownKind", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._kind ) );
+        SW_LOG_ERROR_ID( "RHI.BufferDescUnknownType", "createBuffer: unknown buffer kind %#", static_cast<uint32>( desc._type ) );
         return RHIBufferHandle{ 0 };
     }
 
-    bool IRHIDevice::validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const
+    bool IRHIDevice::validateBufferType( RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pCaller ) const
     {
-        constexpr uint32 kUnknownKind = 0xFF;
-        RHIBufferKind    kind         = RHIBufferKind::Constant;
-        const bool       bKnown       = findBufferKind( buffer, kind );
-        if ( bKnown && allowed.contains( kind ) )
+        constexpr uint32 kUnknownType = 0xFF;
+        RHIBufferType    type         = RHIBufferType::Constant;
+        const bool       bKnown       = findBufferType( buffer, type );
+        if ( bKnown && allowed.contains( type ) )
             return true;
-        SW_LOG_ERROR_ID( "RHI.BufferKindRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(),
-                         bKnown ? static_cast<uint32>( kind ) : kUnknownKind, kUnknownKind );
+        SW_LOG_ERROR_ID( "RHI.BufferTypeRejected", "%#: buffer %# (kind %#, %# = unknown or released) is not a kind this call takes; skipped", pCaller, buffer.getPacked(),
+                         bKnown ? static_cast<uint32>( type ) : kUnknownType, kUnknownType );
         return false;
     }
 
-    bool IRHIDevice::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
+    bool IRHIDevice::findBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const
     {
         // 기록 명령마다 불리는 길이라 잠금이 없다 — 칸 하나를 acquire 로 한 번 읽는다(핸들 표의 `find` 와 같은 계약).
         using Internal                     = IRHIDeviceInternal;
         const SlotHandle            slot   = buffer.getSlot();
-        const atomic<uint64>* const pEntry = _listBufferKind.find( slot.index() );
+        const atomic<uint64>* const pEntry = _listBufferType.find( slot.index() );
         if ( pEntry == nullptr )
             return false;
         const uint64 entry = pEntry->load( std::memory_order_acquire );
-        if ( Internal::isKindEntryOf( entry, slot.generation() ) == false )
+        if ( Internal::isTypeEntryOf( entry, slot.generation() ) == false )
             return false;
-        outKind = static_cast<RHIBufferKind>( ( entry & Internal::kKindMask ) - 1u );
+        outType = static_cast<RHIBufferType>( ( entry & Internal::kTypeMask ) - 1u );
         return true;
     }
 
     uint32 IRHIDevice::findConstantPageBytes( RHIBufferHandle buffer ) const
     {
-        RHIBufferKind kind = RHIBufferKind::Structured;
-        if ( findBufferKind( buffer, kind ) == false || kind != RHIBufferKind::Constant )
+        RHIBufferType type = RHIBufferType::Structured;
+        if ( findBufferType( buffer, type ) == false || type != RHIBufferType::Constant )
             return 0;
         return static_cast<uint32>( findBufferAccessBytesNative( buffer ) ); // 상수 버퍼는 32 비트 크기로 만든다(createBuffer(Constant))
     }
 
-    void IRHIDevice::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
+    void IRHIDevice::recordBufferType( RHIBufferHandle buffer, RHIBufferType type )
     {
         using Internal = IRHIDeviceInternal;
         if ( buffer == nullptr )
             return;
         const SlotHandle slot   = buffer.getSlot();
-        atomic<uint64>*  pEntry = _listBufferKind.getOrCreate( slot.index() );
+        atomic<uint64>*  pEntry = _listBufferType.getOrCreate( slot.index() );
         if ( pEntry == nullptr )
         {
             // 백엔드 핸들 표와 같은 칸 수(`PagedArray` 기본)라 표가 낸 핸들은 늘 들어간다. 못 담으면 그 버퍼는 종류를 모르는 핸들로 거절된다.
-            SW_LOG_ERROR_ID( "RHI.BufferKindTableFull", "recordBufferKind: slot %# of buffer %# is outside the kind table - the buffer is rejected by every kind check", slot.index(), buffer.getPacked() );
+            SW_LOG_ERROR_ID( "RHI.BufferTypeTableFull", "recordBufferType: slot %# of buffer %# is outside the kind table - the buffer is rejected by every kind check", slot.index(), buffer.getPacked() );
             return;
         }
-        pEntry->store( Internal::makeKindEntry( slot.generation(), kind ), std::memory_order_release );
+        pEntry->store( Internal::makeTypeEntry( slot.generation(), type ), std::memory_order_release );
     }
 
-    void IRHIDevice::removeBufferKind( RHIBufferHandle buffer )
+    void IRHIDevice::removeBufferType( RHIBufferHandle buffer )
     {
         using Internal          = IRHIDeviceInternal;
         const SlotHandle slot   = buffer.getSlot();
-        atomic<uint64>*  pEntry = _listBufferKind.find( slot.index() );
+        atomic<uint64>*  pEntry = _listBufferType.find( slot.index() );
         if ( pEntry != nullptr )
         {
             // 같은 핸들을 두 번 놓아도 그사이 칸을 다시 쓴 새 핸들의 칸은 지우지 않는다(세대가 맞을 때만 비운다).
             uint64 expected = pEntry->load( std::memory_order_acquire );
-            if ( Internal::isKindEntryOf( expected, slot.generation() ) )
+            if ( Internal::isTypeEntryOf( expected, slot.generation() ) )
                 (void)pEntry->compare_exchange_strong( expected, uint64{ 0 }, std::memory_order_acq_rel, std::memory_order_acquire );
         }
         ScopedLock<mutex> lock{ _queuedUploadMutex };
@@ -1376,7 +1376,7 @@ namespace sw
             return false;
         }
         // 종류 · 크기는 다섯 백엔드가 같이 여기서 본다(크기는 Vulkan 만 알리지 않고 false 였고, 종류는 백엔드마다 힙 형식 · 용도 비트로 따로 가렸다).
-        if ( validateBufferKind( readback, { RHIBufferKind::Readback }, "readReadbackBuffer" ) == false )
+        if ( validateBufferType( readback, { RHIBufferType::Readback }, "readReadbackBuffer" ) == false )
             return false;
         const uint64 bufferBytes = findBufferAccessBytesNative( readback );
         if ( sizeBytes > bufferBytes )
@@ -1542,7 +1542,7 @@ namespace sw
     {
         const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessBufferSRV" );
         // 읽기 자리는 구조 버퍼(t)와 상수 버퍼(b)가 같은 표를 쓴다. 정점 버퍼를 SRV 로 거는 곳은 없다(RHIStructuredBuffer · RHIConstantBuffer 만 부른다).
-        if ( validateBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
+        if ( validateBufferType( buffer, { RHIBufferType::Structured, RHIBufferType::Constant }, "registerBindlessBufferSRV" ) == false )
             return kInvalidDescriptorIndex;
         return IRHIDeviceInternal::validateIndex( registerBindlessBufferSRVNative( buffer ), "registerBindlessBufferSRV", buffer.getPacked() );
     }
@@ -1576,7 +1576,7 @@ namespace sw
     {
         const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessBufferUAV" );
         // 쓰기 자리에 거는 곳은 RHIStructuredBuffer 하나다. Vulkan 정점 버퍼에는 STORAGE 용도가 없다.
-        if ( validateBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
+        if ( validateBufferType( buffer, { RHIBufferType::Structured }, "registerBindlessBufferUAV" ) == false )
             return kInvalidDescriptorIndex;
         return IRHIDeviceInternal::validateIndex( registerBindlessBufferUAVNative( buffer ), "registerBindlessBufferUAV", buffer.getPacked() );
     }
@@ -1621,7 +1621,7 @@ namespace sw
     void IRHIDevice::writeConstantBufferSlice( const RHIResourceCreateKey&, const RHIBufferSlice& slice, const void* pData, uint32 size )
     {
         // 쓰기 칸은 구간이다. 구간이 페이지 밖이면 쓰기 칸이 없다(등록 검사 `registerBindlessBufferSRV(slice)` 와 같은 조건).
-        if ( validateBufferKind( slice._buffer, { RHIBufferKind::Constant }, "writeConstantBufferSlice" ) == false )
+        if ( validateBufferType( slice._buffer, { RHIBufferType::Constant }, "writeConstantBufferSlice" ) == false )
             return;
         // 위 검사가 상수 버퍼임을 확인했으니 종류 표를 다시 찾지 않고(공유 잠금 + 맵 조회) 크기만 묻는다.
         const uint64 pageBytes = findBufferAccessBytesNative( slice._buffer );
@@ -1703,8 +1703,8 @@ namespace sw
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
         const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, pWhat ) : IRHIDevice::BufferUploadRoute::Record;
         // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
-        const RHIBufferKindSet kWritable{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex, RHIBufferKind::Vertex, RHIBufferKind::Index };
-        if ( route == IRHIDevice::BufferUploadRoute::Reject || validateBufferKind( buffer, kWritable, pWhat ) == false )
+        const RHIBufferTypeSet kWritable{ RHIBufferType::Structured, RHIBufferType::GPUVertex, RHIBufferType::Vertex, RHIBufferType::Index };
+        if ( route == IRHIDevice::BufferUploadRoute::Reject || validateBufferType( buffer, kWritable, pWhat ) == false )
             return IRHIDevice::BufferUploadRoute::Reject;
         return route;
     }
@@ -1756,7 +1756,7 @@ namespace sw
                 listKept.push_back( std::move( upload ) );
                 continue;
             }
-            // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 `removeBufferKind` 가 이미 뺐다.
+            // 넣은 뒤 버퍼 크기가 바뀌지 않으므로 다시 본 검사는 늘 지난다. 놓은 버퍼의 갱신은 `removeBufferType` 가 이미 뺐다.
             const uint32                  regionCount = static_cast<uint32>( upload._listRegion.size() );
             const RHICheckedBufferRegions regions     = RHICheckedBufferRegions::check( upload._buffer, findBufferAccessBytesNative( upload._buffer ), upload._bytes.data(), upload._bytes.size(),
                                                                                         upload._listRegion.data(), regionCount, "flushQueuedBufferUploads" );

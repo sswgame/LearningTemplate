@@ -44,14 +44,14 @@ namespace sw::editor
     bool EditorAssetClassifier::classifyAsset( string_view displayID, EditorAssetIndexEntry& outEntry )
     {
         // 작업 도메인(시나리오 사본)은 실행마다의 사본이라 목록에 넣지 않는다 — 색인은 그것도 들지만 고를 에셋이 아니다.
-        const bool bListed = displayID.empty() == false && AssetPaths::isScratchAssetID( displayID ) == false && AssetPaths::findRootKind( displayID ) != ContentRootKind::Source;
+        const bool bListed = displayID.empty() == false && AssetPaths::isScratchAssetID( displayID ) == false && AssetPaths::findRootType( displayID ) != ContentRootType::Source;
         if ( bListed == false )
             return false;
-        const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findKindInfoForPath( displayID );
+        const EditorAssetTypeRegistration* pInfo = EditorAssetTypeRegistry::findTypeInfoForPath( displayID );
         if ( pInfo == nullptr )
             return false;
         const string assetID = AssetPaths::normalizeAssetID( displayID );
-        outEntry._kind       = pInfo->getType();
+        outEntry._type       = pInfo->getType();
         outEntry._category   = pInfo->_pDisplayName;
         outEntry._title      = PathUtil::getFileNamePart( displayID );
         outEntry._detail     = assetID;
@@ -110,38 +110,38 @@ namespace sw::editor
             collectEntries( assetPaths, outList ); // 첫 전체 스캔 전 — 한 번 걷는다
     }
 
-    void EditorAssetClassifier::collectKindCounts( const EditorAssetIndex& index, EditorAssetKindCounts& outCounts )
+    void EditorAssetClassifier::collectTypeCounts( const EditorAssetIndex& index, EditorAssetTypeCounts& outCounts )
     {
         vector<string> listDisplayPath;
         index.collectDisplayPaths( listDisplayPath );
         countFiles( listDisplayPath, outCounts );
     }
 
-    void EditorAssetClassifier::countFiles( const vector<string>& listAssetID, EditorAssetKindCounts& outCounts )
+    void EditorAssetClassifier::countFiles( const vector<string>& listAssetID, EditorAssetTypeCounts& outCounts )
     {
-        const uint32 kindCount = EditorAssetTypeRegistry::getKindCount();
-        outCounts._listKindCount.clear();
-        outCounts._listKindCount.reserve( kindCount );
-        unordered_map<string, uint32> mapKindRow; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
-        for ( uint32 index = 0; index < kindCount; ++index )
+        const uint32 typeCount = EditorAssetTypeRegistry::getTypeCount();
+        outCounts._listTypeCount.clear();
+        outCounts._listTypeCount.reserve( typeCount );
+        unordered_map<string, uint32> mapTypeRow; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
+        for ( uint32 index = 0; index < typeCount; ++index )
         {
-            const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getKindAt( index );
-            mapKindRow.emplace( string{ registration.getType().getID() }, index );
-            outCounts._listKindCount.push_back( EditorAssetKindCount{ registration.getType(), registration._pBrowserLabel, 0 } );
+            const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getTypeAt( index );
+            mapTypeRow.emplace( string{ registration.getType().getID() }, index );
+            outCounts._listTypeCount.push_back( EditorAssetTypeCount{ registration.getType(), registration._pBrowserLabel, 0 } );
         }
 
         for ( const string& assetID : listAssetID )
         {
-            if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
+            if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
                 continue; // 원본과 그 산출물을 두 번 세지 않는다(`classifyAsset` 과 같은 규칙)
-            const EditorAssetType kind   = EditorAssetTypeRegistry::findKind( assetID );
-            const auto            itKind = ContainerUtil::find( mapKindRow, kind.getID() );
-            if ( itKind != mapKindRow.end() )
-                ++outCounts._listKindCount[itKind->second]._count;
+            const EditorAssetType type   = EditorAssetTypeRegistry::findType( assetID );
+            const auto            itType = ContainerUtil::find( mapTypeRow, type.getID() );
+            if ( itType != mapTypeRow.end() )
+                ++outCounts._listTypeCount[itType->second]._count;
         }
     }
 
-    void EditorAssetClassifier::collectKindCounts( const AssetPaths& assetPaths, EditorAssetKindCounts& outCounts, const StopToken& stopToken )
+    void EditorAssetClassifier::collectTypeCounts( const AssetPaths& assetPaths, EditorAssetTypeCounts& outCounts, const StopToken& stopToken )
     {
         vector<string> listID;
         EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다

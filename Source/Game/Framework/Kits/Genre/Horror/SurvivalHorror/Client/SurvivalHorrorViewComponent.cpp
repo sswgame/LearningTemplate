@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
         PROPERTY( Required, Category = "Look", DisplayName = "Spot Looks", Tooltip = "Marker per spot kind (every key must be written)" )
-        EnumArray<SurvivalHorrorInteractionPointKind, SurvivalHorrorInteractionPointVisual> _arrSpotLook{};
+        EnumArray<SurvivalHorrorInteractionPointType, SurvivalHorrorInteractionPointVisual> _arrSpotLook{};
         PROPERTY( Required, Category = "Look", DisplayName = "Room Color" )
         SRGBColor _roomColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Dark Room Color", Tooltip = "Rooms of the stage's dark region" )
@@ -145,7 +145,7 @@ namespace sw
         {
             const SurvivalHorrorInteractionPoint& spot = stage._listSpot[index];
             if ( director.isSpotUsed( index ) == false )
-                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( spot._position ), _arrSpotLook[spot._kind]._size, _arrSpotLook[spot._kind]._color );
+                _markers.showStanding( manager, _markerPrefab, AbsolutePosition::fromGround( spot._position ), _arrSpotLook[spot._type]._size, _arrSpotLook[spot._type]._color );
         }
         _markers.showStanding( manager, _markerPrefab, director.getPlayerPosition(), kPlayerSize, _playerColor );
     }

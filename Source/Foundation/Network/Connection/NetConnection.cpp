@@ -21,7 +21,7 @@ namespace sw
 
             /** @brief 비신뢰 · 순서만 메시지의 흐름 번호입니다 — (패킷 번호 << 8 | 패킷 안 자리). 자리는 `kMessageCountMax`(255) 아래다. */
             static uint64 makeWirePosition( uint16 sequence, int32 position ) { return ( static_cast<uint64>( sequence ) << 8 ) | static_cast<uint64>( position & 0xFF ); }
-            static_assert( static_cast<int32>( NetChannelKind::Count ) <= ( 1 << kChannelBits ), "every channel must fit in the channel field" );
+            static_assert( static_cast<int32>( NetChannelType::Count ) <= ( 1 << kChannelBits ), "every channel must fit in the channel field" );
             static constexpr float64  kRttSmoothing         = 0.1;
             static constexpr float64  kRttVarianceSmoothing = 0.25; ///< RFC 6298 의 β
             static constexpr float64  kLossSmoothing        = 0.1;
@@ -37,11 +37,11 @@ namespace sw
             static constexpr Duration kBandwidthSpan   = Duration::fromSeconds( 1 );        ///< 대역폭 통계의 윈도우.
 
             /** @brief 메시지 하나가 차지하는 비트 수입니다(채널, ID, 조각 비트, 비신뢰의 순서 비트와 ID, 길이, 본문). */
-            static int32 computeMessageBits( NetChannelKind channel, int32 size, bool bAfterReliable )
+            static int32 computeMessageBits( NetChannelType channel, int32 size, bool bAfterReliable )
             {
-                const int32 idBits    = channel == NetChannelKind::Unreliable ? 0 : kReliableIDBits;
-                const int32 moreBits  = channel == NetChannelKind::ReliableOrdered ? 1 : 0;
-                const int32 orderBits = channel != NetChannelKind::Unreliable ? 0 : ( bAfterReliable ? 1 + kReliableIDBits : 1 );
+                const int32 idBits    = channel == NetChannelType::Unreliable ? 0 : kReliableIDBits;
+                const int32 moreBits  = channel == NetChannelType::ReliableOrdered ? 1 : 0;
+                const int32 orderBits = channel != NetChannelType::Unreliable ? 0 : ( bAfterReliable ? 1 + kReliableIDBits : 1 );
                 return kChannelBits + idBits + moreBits + orderBits + NetConnection::kMessageSizeBits + size * 8;
             }
 
@@ -141,19 +141,19 @@ namespace sw
         return getPendingReliableCount() + NetConnectionInternal::computeFragmentCount( size ) > kReliableBulkWindow;
     }
 
-    bool NetConnection::sendMessage( NetChannelKind channel, const uint8* pData, int32 size, NetReliableOrder order )
+    bool NetConnection::sendMessage( NetChannelType channel, const uint8* pData, int32 size, NetReliableOrder order )
     {
-        const bool bInvalidMessage = size < 0 || ( size > 0 && pData == nullptr ) || channel == NetChannelKind::Count;
-        const bool bReliable       = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
-        const bool bInvalidOrder   = ( order == NetReliableOrder::AfterReliable && channel != NetChannelKind::Unreliable ) || ( order == NetReliableOrder::Barrier && bReliable == false );
+        const bool bInvalidMessage = size < 0 || ( size > 0 && pData == nullptr ) || channel == NetChannelType::Count;
+        const bool bReliable       = channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered;
+        const bool bInvalidOrder   = ( order == NetReliableOrder::AfterReliable && channel != NetChannelType::Unreliable ) || ( order == NetReliableOrder::Barrier && bReliable == false );
         if ( bInvalidMessage || bInvalidOrder )
             return false;
         if ( reportOversizeMessage( channel, size ) )
             return false;
         switch ( channel )
         {
-            case NetChannelKind::ReliableOrdered:
-            case NetChannelKind::ReliableUnordered:
+            case NetChannelType::ReliableOrdered:
+            case NetChannelType::ReliableUnordered:
             {
                 if ( queueReliable( channel, pData, size ) == false )
                     return false;
@@ -161,7 +161,7 @@ namespace sw
                     _barrierEndID = _nextReliableSendID;
                 return true;
             }
-            case NetChannelKind::UnreliableSequenced:
+            case NetChannelType::UnreliableSequenced:
             {
                 // 흐름은 메시지 첫 바이트(종류)마다 따로 둔다. 같은 종류의 아직 나가지 않은 옛 메시지만 새 메시지로 바꾸고, 다른 종류는 서로 지우지 않는다.
                 // 바꿀 때는 옛 버퍼에 덮어 써서, 틱마다 같은 종류를 보내는 흐름이 메시지마다 할당하지 않게 한다.
@@ -178,7 +178,7 @@ namespace sw
                 _listOutgoingSequenced.emplace_back().assign( pData, static_cast<size_t>( size ) );
                 return true;
             }
-            case NetChannelKind::Unreliable:
+            case NetChannelType::Unreliable:
             {
                 QueuedUnreliable& queued = _listOutgoingUnreliable.emplace_back();
                 queued._buffer           = allocateBuffer();
@@ -187,7 +187,7 @@ namespace sw
                     queued._afterReliableID = _barrierEndID;
                 return true;
             }
-            case NetChannelKind::Count:
+            case NetChannelType::Count:
             {
                 break;
             }
@@ -227,16 +227,16 @@ namespace sw
         sent._bNotificationCompleted = SW_TRUE;
         for ( int32 index = 0; index < sent._notifiedCount; ++index )
         {
-            _listDeliveryNotification.push_back( NetDeliveryNotification{ sent._arrNotifiedTag[index], constant::invalid_index::kInt32, sent._arrNotifiedKind[index], result } );
+            _listDeliveryNotification.push_back( NetDeliveryNotification{ sent._arrNotifiedTag[index], constant::invalid_index::kInt32, sent._arrNotifiedType[index], result } );
         }
     }
 
-    int32 NetConnection::getMaxMessageSize( NetChannelKind channel )
+    int32 NetConnection::getMaxMessageSize( NetChannelType channel )
     {
-        return channel == NetChannelKind::ReliableOrdered ? kMaxReliableMessageSize : kMaxSingleMessageSize;
+        return channel == NetChannelType::ReliableOrdered ? kMaxReliableMessageSize : kMaxSingleMessageSize;
     }
 
-    bool NetConnection::reportOversizeMessage( NetChannelKind channel, int32 size )
+    bool NetConnection::reportOversizeMessage( NetChannelType channel, int32 size )
     {
         if ( size <= getMaxMessageSize( channel ) )
             return false;
@@ -245,13 +245,13 @@ namespace sw
         return true;
     }
 
-    bool NetConnection::queueReliable( NetChannelKind channel, const uint8* pData, int32 size )
+    bool NetConnection::queueReliable( NetChannelType channel, const uint8* pData, int32 size )
     {
         // 조각 하나가 신뢰 ID 하나다. 재전송과 확인도 조각마다 한다. 창이 메시지 전체를 받을 수 없으면 조각을 하나도 넣지 않는다.
         // 신뢰 순서 없음은 조각나지 않는다(`getMaxMessageSize` 가 이미 1KB 로 막았다). 조각은 연속으로 ID를 받으므로 사이에 다른 메시지가 끼지 않는다.
         const int32 fragmentCount = NetConnectionInternal::computeFragmentCount( size );
         if ( isReliableWindowFull( size ) )
-            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Kind::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
+            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Type::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
         for ( int32 fragment = 0; fragment < fragmentCount; ++fragment )
         {
             const int32       offset   = fragment * kMaxSingleMessageSize;
@@ -263,7 +263,7 @@ namespace sw
             pMessage->_channel      = channel;
             ++_nextReliableSendID;
         }
-        if ( channel == NetChannelKind::ReliableOrdered )
+        if ( channel == NetChannelType::ReliableOrdered )
         {
             recordFlow( channel, _orderedSentCount, pData, static_cast<size_t>( size ), NetFlowDirection::Send );
             ++_orderedSentCount;
@@ -278,34 +278,34 @@ namespace sw
         _flowLocalRole = localRole;
     }
 
-    void NetConnection::recordFlow( [[maybe_unused]] NetChannelKind channel, [[maybe_unused]] uint64 wireIndex, [[maybe_unused]] const uint8* pData, [[maybe_unused]] size_t size, [[maybe_unused]] NetFlowDirection direction ) const
+    void NetConnection::recordFlow( [[maybe_unused]] NetChannelType channel, [[maybe_unused]] uint64 wireIndex, [[maybe_unused]] const uint8* pData, [[maybe_unused]] size_t size, [[maybe_unused]] NetFlowDirection direction ) const
     {
 #if !defined( SW_SHIPPING )
         if ( _bFlowIdentity == SW_FALSE )
             return;
         // 보낸 쪽은 보낼 때 이쪽, 받을 때 상대다.
         const NetPeerRole sender = direction == NetFlowDirection::Send ? _flowLocalRole : ( _flowLocalRole == NetPeerRole::Server ? NetPeerRole::Client : NetPeerRole::Server );
-        const uint8       kind   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
-        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), kind, direction );
+        const uint8       type   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
+        NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), type, direction );
 #endif
     }
 
-    bool NetConnection::receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer )
+    bool NetConnection::receiveMessage( NetChannelType channel, SecretBuffer& outBuffer )
     {
         outBuffer.secureZero(); // 용량은 남는다 — 같은 버퍼로 계속 꺼내면 할당이 없다
         return receiveMessageAppend( channel, outBuffer );
     }
 
-    bool NetConnection::receiveMessageAppend( NetChannelKind channel, SecretBuffer& inoutBytes )
+    bool NetConnection::receiveMessageAppend( NetChannelType channel, SecretBuffer& inoutBytes )
     {
         const int32 channelIndex       = static_cast<int32>( channel );
-        const bool  bNoIncomingMessage = channelIndex < 0 || channelIndex >= static_cast<int32>( NetChannelKind::Count ) || _arrIncoming[channel]._listMessage.empty();
+        const bool  bNoIncomingMessage = channelIndex < 0 || channelIndex >= static_cast<int32>( NetChannelType::Count ) || _arrIncoming[channel]._listMessage.empty();
         if ( bNoIncomingMessage )
             return false;
         IncomingQueue&      queue   = _arrIncoming[channel];
         const SecretBuffer& message = queue._listMessage.front();
         inoutBytes.append( message.data(), message.size() );
-        if ( channel == NetChannelKind::ReliableOrdered )
+        if ( channel == NetChannelType::ReliableOrdered )
         {
             recordFlow( channel, _orderedReceivedCount, message.data(), message.size(), NetFlowDirection::Receive );
             ++_orderedReceivedCount;
@@ -322,7 +322,7 @@ namespace sw
         queue._listMessage.pop_front();
     }
 
-    void NetConnection::pushIncoming( NetChannelKind channel, SecretBuffer& buffer )
+    void NetConnection::pushIncoming( NetChannelType channel, SecretBuffer& buffer )
     {
         IncomingQueue& queue = _arrIncoming[channel];
         const int32    bytes = static_cast<int32>( buffer.size() ) + kIncomingMessageOverheadBytes;
@@ -406,7 +406,7 @@ namespace sw
         return ackBits;
     }
 
-    bool NetConnection::PacketBody::tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID )
+    bool NetConnection::PacketBody::tryWriteMessage( NetChannelType channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID )
     {
         const int32 bits = 1 + NetConnectionInternal::computeMessageBits( channel, static_cast<int32>( buffer.size() ), afterReliableID.has_value() );
         if ( _usedBits + bits > _budgetBits || _written >= NetConnectionInternal::kMessageCountMax )
@@ -414,11 +414,11 @@ namespace sw
         BitWriter& writer = *_pWriter;
         writer.writeBool( true );
         writer.writeBits( static_cast<uint32>( channel ), NetConnectionInternal::kChannelBits );
-        if ( channel != NetChannelKind::Unreliable )
+        if ( channel != NetChannelType::Unreliable )
             writer.writeBits( messageID, NetConnectionInternal::kReliableIDBits );
-        if ( channel == NetChannelKind::ReliableOrdered )
+        if ( channel == NetChannelType::ReliableOrdered )
             writer.writeBool( bMore );
-        if ( channel == NetChannelKind::Unreliable )
+        if ( channel == NetChannelType::Unreliable )
         {
             writer.writeBool( afterReliableID.has_value() );
             if ( afterReliableID.has_value() )
@@ -474,7 +474,7 @@ namespace sw
                 if ( pMessage->_bResendNow == SW_FALSE && pMessage->_backoffShift < kMaxResendBackoffShift )
                     ++pMessage->_backoffShift;
             }
-            else if ( pMessage->_channel == NetChannelKind::ReliableUnordered )
+            else if ( pMessage->_channel == NetChannelType::ReliableUnordered )
             {
                 recordFlow( pMessage->_channel, messageID, pMessage->_buffer.data(), pMessage->_buffer.size(), NetFlowDirection::Send ); // 재전송은 같은 메시지라 처음만 찍는다
             }
@@ -484,11 +484,11 @@ namespace sw
         }
     }
 
-    NetConnection::SequencedStream& NetConnection::getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 kind )
+    NetConnection::SequencedStream& NetConnection::getOrCreateSequencedStream( vector<SequencedStream>& listStream, uint8 type )
     {
-        if ( SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_kind>( listStream, kind ) )
+        if ( SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( listStream, type ) )
             return *pStream;
-        return listStream.emplace_back( SequencedStream{ 0, kind } );
+        return listStream.emplace_back( SequencedStream{ 0, type } );
     }
 
     void NetConnection::writeSequencedMessages( PacketBody& body )
@@ -500,9 +500,9 @@ namespace sw
             const SecretBuffer& pending = _listOutgoingSequenced[sequencedWritten];
             SequencedStream&    stream  = getOrCreateSequencedStream( _listSequencedSend, pending.empty() ? static_cast<uint8>( 0 ) : pending.data()[0] );
             const uint16        id      = static_cast<uint16>( stream._lastID + 1 );
-            if ( body.tryWriteMessage( NetChannelKind::UnreliableSequenced, id, pending, false ) == false )
+            if ( body.tryWriteMessage( NetChannelType::UnreliableSequenced, id, pending, false ) == false )
                 break;
-            recordFlow( NetChannelKind::UnreliableSequenced, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), pending.data(), pending.size(), NetFlowDirection::Send );
+            recordFlow( NetChannelType::UnreliableSequenced, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), pending.data(), pending.size(), NetFlowDirection::Send );
             stream._lastID = id;
             ++sequencedWritten;
         }
@@ -522,14 +522,14 @@ namespace sw
             optional<uint16> afterReliableID;
             if ( front._afterReliableID.has_value() && NetSequence::isGreater( *front._afterReliableID, _oldestUnackedReliableID ) )
                 afterReliableID = front._afterReliableID;
-            if ( body.tryWriteMessage( NetChannelKind::Unreliable, 0, front._buffer, false, afterReliableID ) == false )
+            if ( body.tryWriteMessage( NetChannelType::Unreliable, 0, front._buffer, false, afterReliableID ) == false )
                 break;
-            recordFlow( NetChannelKind::Unreliable, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), front._buffer.data(), front._buffer.size(),
+            recordFlow( NetChannelType::Unreliable, NetConnectionInternal::makeWirePosition( body._sequence, body._written - 1 ), front._buffer.data(), front._buffer.size(),
                         NetFlowDirection::Send );
             if ( front._bNotified == SW_TRUE )
             {
                 sent._arrNotifiedTag[sent._notifiedCount]  = front._notificationTag;
-                sent._arrNotifiedKind[sent._notifiedCount] = front._buffer.data()[0];
+                sent._arrNotifiedType[sent._notifiedCount] = front._buffer.data()[0];
                 ++sent._notifiedCount;
             }
             freeBuffer( front._buffer );
@@ -601,13 +601,13 @@ namespace sw
         {
             ParsedMessage& message = _listParsedScratch.emplace_back();
             message._buffer        = allocateBuffer();
-            message._channel       = static_cast<NetChannelKind>( reader.readBits( NetConnectionInternal::kChannelBits ) );
-            if ( message._channel >= NetChannelKind::Count )
+            message._channel       = static_cast<NetChannelType>( reader.readBits( NetConnectionInternal::kChannelBits ) );
+            if ( message._channel >= NetChannelType::Count )
                 return false; // 채널 슬롯 넷을 모두 쓰면 닿지 않는 분기다. 채널이 늘어도 깨진 값을 거르도록 남겨 둔다.
-            message._id    = message._channel != NetChannelKind::Unreliable ? static_cast<uint16>( reader.readBits( NetConnectionInternal::kReliableIDBits ) ) : static_cast<uint16>( 0 );
-            message._bMore = message._channel == NetChannelKind::ReliableOrdered && reader.readBool() ? SW_TRUE : SW_FALSE;
+            message._id    = message._channel != NetChannelType::Unreliable ? static_cast<uint16>( reader.readBits( NetConnectionInternal::kReliableIDBits ) ) : static_cast<uint16>( 0 );
+            message._bMore = message._channel == NetChannelType::ReliableOrdered && reader.readBool() ? SW_TRUE : SW_FALSE;
             message._afterReliableID.reset(); // 스크래치 칸은 다시 쓴다
-            if ( message._channel == NetChannelKind::Unreliable && reader.readBool() )
+            if ( message._channel == NetChannelType::Unreliable && reader.readBool() )
             {
                 message._afterReliableID = static_cast<uint16>( reader.readBits( NetConnectionInternal::kReliableIDBits ) );
                 // 보내는 쪽의 다음 신뢰 ID 는 이쪽 커서보다 창 하나를 넘게 앞서지 못한다 — 넘으면 깨진 것이다(영영 차지 않는 대기를 만들지 않는다).
@@ -630,8 +630,8 @@ namespace sw
     {
         switch ( message._channel )
         {
-            case NetChannelKind::ReliableOrdered:
-            case NetChannelKind::ReliableUnordered:
+            case NetChannelType::ReliableOrdered:
+            case NetChannelType::ReliableUnordered:
             {
                 // 이미 넘긴 것과 창 밖의 것은 버린다. 신뢰 순서는 슬롯에 두었다가 순서대로 넘기고(`deliverReliable`), 신뢰 순서 없음은 앞의 신뢰 메시지를
                 // 기다리지 않고 받는 대로 넘기되 슬롯에 "넘겼다" 표시만 남겨 순서 커서가 지나가게 하고 늦게 온 중복을 거른다.
@@ -642,32 +642,32 @@ namespace sw
                 IncomingReliable* pIncoming = _incomingReliable.insert( message._id );
                 if ( pIncoming == nullptr )
                     return;
-                if ( message._channel == NetChannelKind::ReliableUnordered )
+                if ( message._channel == NetChannelType::ReliableUnordered )
                 {
                     recordFlow( message._channel, message._id, message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                     pIncoming->_bDelivered = SW_TRUE;
-                    pushIncoming( NetChannelKind::ReliableUnordered, message._buffer );
+                    pushIncoming( NetChannelType::ReliableUnordered, message._buffer );
                     return;
                 }
                 pIncoming->_buffer.swap( message._buffer ); // 슬롯의 옛 용량은 받은 메시지 쪽으로 가 다음 패킷이 재사용 목록에 돌려 놓는다
                 pIncoming->_bMore = message._bMore;
                 return;
             }
-            case NetChannelKind::UnreliableSequenced:
+            case NetChannelType::UnreliableSequenced:
             {
                 // 번호는 종류(흐름)마다 따로 센다. 종류마다 마지막 번호와 비교해 늦게 온 같은 종류의 옛 메시지만 버린다.
-                const uint8      kind    = message._buffer.empty() ? static_cast<uint8>( 0 ) : message._buffer.data()[0];
-                SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_kind>( _listSequencedReceive, kind );
+                const uint8      type    = message._buffer.empty() ? static_cast<uint8>( 0 ) : message._buffer.data()[0];
+                SequencedStream* pStream = VectorUtil::findBy<&SequencedStream::_type>( _listSequencedReceive, type );
                 if ( pStream != nullptr && NetSequence::isGreater( message._id, pStream->_lastID ) == false )
                     return; // 늦게 온 옛 메시지.
                 if ( pStream == nullptr )
-                    pStream = &_listSequencedReceive.emplace_back( SequencedStream{ message._id, kind } ); // 처음 본 종류 — 어떤 번호든 받는다
+                    pStream = &_listSequencedReceive.emplace_back( SequencedStream{ message._id, type } ); // 처음 본 종류 — 어떤 번호든 받는다
                 pStream->_lastID = message._id;
                 recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
-                pushIncoming( NetChannelKind::UnreliableSequenced, message._buffer );
+                pushIncoming( NetChannelType::UnreliableSequenced, message._buffer );
                 return;
             }
-            case NetChannelKind::Unreliable:
+            case NetChannelType::Unreliable:
             {
                 recordFlow( message._channel, NetConnectionInternal::makeWirePosition( sequence, static_cast<int32>( position ) ), message._buffer.data(), message._buffer.size(), NetFlowDirection::Receive );
                 if ( message._afterReliableID.has_value() && NetSequence::computeDifference( *message._afterReliableID, _nextReliableReceiveID ) > 0 )
@@ -685,10 +685,10 @@ namespace sw
                     _listHeldUnreliable.push_back( HeldUnreliable{ std::move( message._buffer ), *message._afterReliableID } );
                     return;
                 }
-                pushIncoming( NetChannelKind::Unreliable, message._buffer );
+                pushIncoming( NetChannelType::Unreliable, message._buffer );
                 return;
             }
-            case NetChannelKind::Count:
+            case NetChannelType::Count:
             {
                 return;
             }
@@ -759,7 +759,7 @@ namespace sw
                 continue;
             }
             _heldByteCount -= static_cast<int32>( held._buffer.size() ) + kIncomingMessageOverheadBytes;
-            pushIncoming( NetChannelKind::Unreliable, held._buffer );
+            pushIncoming( NetChannelType::Unreliable, held._buffer );
         }
         _listHeldUnreliable.erase( _listHeldUnreliable.begin() + static_cast<std::ptrdiff_t>( keptCount ), _listHeldUnreliable.end() );
     }
@@ -798,7 +798,7 @@ namespace sw
         const bool bDeliverSingleFragment = bLast && _listReliableAssembly.empty() && _bDiscardingAssembly == SW_FALSE;
         if ( bDeliverSingleFragment )
         {
-            pushIncoming( NetChannelKind::ReliableOrdered, incoming._buffer );
+            pushIncoming( NetChannelType::ReliableOrdered, incoming._buffer );
             return;
         }
         if ( _bDiscardingAssembly == SW_FALSE )
@@ -819,7 +819,7 @@ namespace sw
         if ( bLast == false )
             return;
         if ( _bDiscardingAssembly == SW_FALSE )
-            pushIncoming( NetChannelKind::ReliableOrdered, _listReliableAssembly );
+            pushIncoming( NetChannelType::ReliableOrdered, _listReliableAssembly );
         _listReliableAssembly.secureZero(); // 옮겼으면 빈 버퍼다. 다음 메시지가 새로 할당한다.
         _bDiscardingAssembly = SW_FALSE;
     }

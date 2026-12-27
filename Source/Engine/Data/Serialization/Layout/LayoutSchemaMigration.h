@@ -22,7 +22,7 @@ namespace sw
      */
     struct SW_API LayoutSchemaMigration
     {
-        static constexpr const utf8* kEntryKind = "Layout schema migration";
+        static constexpr const utf8* kEntryType = "Layout schema migration";
 
         const utf8*                   _pTypeFqn;       ///< `TypeInfo::_fullyQualifiedName` 과 같은 글
         uint64                        _fromSchemaHash; ///< 바이트 머리에 적힌 옛 스키마 해시

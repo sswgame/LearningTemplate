@@ -28,7 +28,7 @@ namespace sw
     /** @brief 고르기 질의입니다. */
     struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
     {
-        string   _kind{};
+        string   _type{};
         string   _region{};
         Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
         uint32   _buildVersion{ 0 };
@@ -66,7 +66,7 @@ namespace sw
         ServerDirectoryReader& operator=( const ServerDirectoryReader& ) = delete;
 
         /** @brief @p pRouter 는 빌려 쓴다. 첫 읽기는 다음 `update` 에. @p seatReservationTTL 은 좌석 예약 창이다(서버 설정 `_seatReservation`, 필수 — 0 보다 길다). */
-        void initialize( CacheStoreRouter* pRouter, string_view kind, Duration refreshPeriod, Duration seatReservationTTL );
+        void initialize( CacheStoreRouter* pRouter, string_view type, Duration refreshPeriod, Duration seatReservationTTL );
         /** @brief 기다리던 캐시 요청을 취소하고 스냅숏을 비웁니다. 두 번 불러도 됩니다. */
         void shutdown();
 
@@ -81,7 +81,7 @@ namespace sw
         const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
         /** @brief 스냅숏을 새로 읽을 때마다 오르는 판입니다. 스냅숏 사이에는 부하가 늘기만 하므로, 서버를 고르지 못한 쪽은 판이 바뀐 뒤에만 다시 고르면 된다. */
         uint32        getSnapshotRevision() const { return _snapshotRevision; }
-        const string& getKind() const { return _kind; }
+        const string& getType() const { return _type; }
 
     private:
         void startRefresh( UnixMilliseconds now );
@@ -94,7 +94,7 @@ namespace sw
         vector<ServerStatus>         _listSnapshot;
         vector<ServerStatus>         _listBuilding;
         unordered_map<uint64, int32> _mapServerToReserved; ///< 이번 읽기에서 본 서버마다의 예약 좌석 수
-        string                       _kind;
+        string                       _type;
         CacheStoreRouter*            _pRouter;
         Subscription                 _replyOwner; ///< 라우터 답의 주인 몫(`createReplySubscription`). 놓으면 기다리던 답이 지워진다
         Duration                     _refreshPeriod;

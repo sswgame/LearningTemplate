@@ -69,7 +69,7 @@ namespace sw
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
                 claimInput._claimedRetention             = input._claimedRetention;
-                claimInput._kind                         = request._kind;
+                claimInput._type                         = request._type;
                 claimInput._issueSeed                    = input._issueSeed;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, input._policy, outReply );
                 outReply._result                         = serviceResult._result;
@@ -176,7 +176,7 @@ namespace sw
         }
         ScheduleDef schedule;
         schedule._jobID    = kSweepJobID;
-        schedule._kind     = ScheduleKind::Interval;
+        schedule._type     = ScheduleType::Interval;
         schedule._interval = settings._sweepInterval;
         if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &MailboxService::onScheduledRun, this ) ) == false )
         {
@@ -254,7 +254,7 @@ namespace sw
             MailboxNewMail  newMail{ std::move( notification._mailKey ), std::move( notification._titleKey ) };
             BitWriter       body;
             const bool      bWritten = MailboxProtocol::MessageTypes::write( body, newMail );
-            if ( bWritten && pHost->sendPush( accountID, MailboxMethod::NewMail::kKind, body ) )
+            if ( bWritten && pHost->sendPush( accountID, MailboxMethod::NewMail::kType, body ) )
                 continue; // 이 서버에 붙어 있다
             const bool bFinding = _presenceFinds.findByAccount( accountID, accountID, [this, accountID, newMail = std::move( newMail )]( const AccountPresenceResult& result )
             { handleMailPresenceResult( accountID, result, newMail ); } );

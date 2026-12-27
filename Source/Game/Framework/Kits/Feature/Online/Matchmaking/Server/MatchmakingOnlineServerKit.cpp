@@ -116,11 +116,11 @@ namespace sw
                 {
                     _pCatalog = kitConfig._catalog.acquire();
                     if ( _pCatalog == nullptr )
-                        return unexpected( Error{ ErrorKind::NotFound, "the match mode catalog could not be read", kitConfig._catalog.path() } );
+                        return unexpected( Error{ ErrorType::NotFound, "the match mode catalog could not be read", kitConfig._catalog.path() } );
                     _listMode = _pCatalog->getModes();
                 }
                 if ( _listMode.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the matchmaking kit needs at least one mode (_catalog)" } );
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_server );
                 if ( registerServerServiceResult.has_value() == false )
                     return registerServerServiceResult;
@@ -142,9 +142,9 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking needs a cache (authority leases and server lists)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "matchmaking needs a cache (authority leases and server lists)" } );
                 if ( _partyLobby.initialize( context._pRouter, context._pStore, context._serverID, _settings._partyLobby, _settings._maxPartySize ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "matchmaking setting _maxPartySize is out of range (the party lobby service logged the range)" } );
                 _partyLobby.setBlockList( interfaces.find<const IAccountBlockList>() ); // 친구 키트(초대의 차단 확인)
                 MatchQueueDependencies dependencies;
                 _matchSanction.linkStore( context._pStore );
@@ -161,7 +161,7 @@ namespace sw
                 if ( _queue.initialize( dependencies, _listMode ) == false )
                 {
                     _partyLobby.shutdown(); // 실패한 start 는 `stop` 이 보지 않으므로 세운 파티 · 로비를 여기서 내린다
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the match queue refused its settings (it logged which one - lease times, cancel wait, seat reservation or a rated mode without the leaderboard kit)" } );
                 }
                 if ( _settings._bGameServer )
                 {

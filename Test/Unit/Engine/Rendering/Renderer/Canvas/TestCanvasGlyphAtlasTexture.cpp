@@ -43,7 +43,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, ManySmallUploadsMergeToBoundingRect )
  */
 SW_TEST_CASE( CanvasGlyphAtlasTextureTest, MissedBatchHealsWithFullUpload )
 {
-    sw::GlyphAtlas     atlas{ sw::GlyphFieldKind::MSDF, sw::test::kTestGlyphAtlasLayout };
+    sw::GlyphAtlas     atlas{ sw::GlyphFieldType::MSDF, sw::test::kTestGlyphAtlasLayout };
     sw::GlyphAtlasRect rect{};
     SW_REQUIRE_TRUE( atlas.allocate( 4, 4, rect ) );
     sw::vector<sw::GlyphAtlasUpload> listDropped;
@@ -104,7 +104,7 @@ SW_TEST_CASE( CanvasGlyphAtlasTextureTest, PageWithoutFinishedUploadIsPending )
 {
     sw::CanvasGlyphAtlasTexture texture;
     SW_EXPECT_TRUE( texture.isPagePending( 0 ) ); // 글리프 묶음이 아직 오지 않았다
-    sw::GlyphAtlas     atlas{ sw::GlyphFieldKind::MSDF, sw::test::kTestGlyphAtlasLayout };
+    sw::GlyphAtlas     atlas{ sw::GlyphFieldType::MSDF, sw::test::kTestGlyphAtlasLayout };
     sw::GlyphAtlasRect rect{};
     SW_REQUIRE_TRUE( atlas.allocate( 4, 4, rect ) );
     sw::vector<sw::GlyphAtlasUpload> listUpload;

@@ -54,11 +54,11 @@ namespace sw
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 
         /**
-         * @param pAssetKindName 레지스트리의 종류 이름("UIDocument")입니다.
+         * @param pAssetTypeName 레지스트리의 종류 이름("UIDocument")입니다.
          * @param pAssetLabel    오류와 로그 텍스트에 쓰는 이름("UI document")입니다.
          * @param pParse         텍스트를 에셋으로 바꾸는 파서입니다.
          */
-        UITextAssetCache( const utf8* pAssetKindName, const utf8* pAssetLabel, UITextAssetParseFunction pParse );
+        UITextAssetCache( const utf8* pAssetTypeName, const utf8* pAssetLabel, UITextAssetParseFunction pParse );
         ~UITextAssetCache() override;
 
         /**
@@ -67,7 +67,7 @@ namespace sw
          */
         UIAssetReloadedEvent& onReloaded() { return _onReloaded; }
 
-        const utf8* getAssetKindName() const override { return _pAssetKindName; }
+        const utf8* getAssetTypeName() const override { return _pAssetTypeName; }
         bool        isCached( string_view relativePath ) const override;
         /** @brief 에셋(엔진 판과 변형)을 다시 읽어 파싱합니다(에디터 핫 리로드 · 태그 다시 읽기). 하나라도 되면 바꾸고 알림을 한 번 부릅니다. 디바이스는 쓰지 않습니다. */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
@@ -131,7 +131,7 @@ namespace sw
         AssetLoadTable<EntryPolicy>   _table;               ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
         unordered_map<string, string> _mapPathToMemoryText; ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
         UIAssetReloadedEvent          _onReloaded;
-        const utf8*                   _pAssetKindName;
+        const utf8*                   _pAssetTypeName;
         const utf8*                   _pAssetLabel;
         UITextAssetParseFunction      _pParse;
         DevCounter                    _parseCount;

@@ -164,7 +164,7 @@ SW_TEST_CASE( CardDeckTest, DealRoundRobinAndReportsShortDeck )
 SW_TEST_CASE( CardDeckTest, ActionBytesRoundTripAndRejectBadFrames )
 {
     sw::CardAction action;
-    action._kind     = 3;
+    action._type     = 3;
     action._cardID   = 0x1234;
     action._targetID = sw::Card::kNoCard;
     action._amount   = -500;
@@ -177,7 +177,7 @@ SW_TEST_CASE( CardDeckTest, ActionBytesRoundTripAndRejectBadFrames )
 
     sw::CardAction decoded;
     SW_REQUIRE_TRUE( sw::CardAction::decodeAction( listByte, decoded ) );
-    SW_EXPECT_EQUAL( uint8( 3 ), decoded._kind );
+    SW_EXPECT_EQUAL( uint8( 3 ), decoded._type );
     SW_EXPECT_EQUAL( uint16( 0x1234 ), decoded._cardID );
     SW_EXPECT_EQUAL( sw::Card::kNoCard, decoded._targetID );
     SW_EXPECT_EQUAL( -500, decoded._amount );

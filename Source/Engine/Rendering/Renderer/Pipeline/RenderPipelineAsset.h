@@ -21,7 +21,7 @@
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -70,7 +70,7 @@ namespace sw
         PROPERTY()
         vector<RenderPassAttachment> _listAttachment;
 
-        /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `RenderPassKindInfo::isViewPass` 이다. */
+        /** @brief 뷰 그래프 노드(이름, 타입, 입력, 출력)입니다. 뷰(주 시점 · 추가 뷰)마다 다시 돈다. 타입은 `RenderPassTypeInfo::isViewPass` 이다. */
         PROPERTY()
         vector<RenderGraphPassDesc> _listPass;
 
@@ -82,7 +82,7 @@ namespace sw
         vector<RenderGraphResourceDesc> _listResource;
 
         /**
-         * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassKindInfo::isFramePass`).
+         * @brief 프레임 그래프 노드입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돌며 모든 뷰의 몫을 기록한다(컬링 · 라이트 그리드 · 깊이 히스토리 · 스키닝 등 — `RenderPassTypeInfo::isFramePass`).
          * @details 순서는 `_listResource` 이름의 읽기 · 쓰기가 정한다(뷰 그래프와 같은 규칙). 선언하지 않은 종류는 PSO 도 없고 돌지 않는다.
          *          `_listRenderFeatureRef` 의 프레임 패스가 읽을 때 앞에 합쳐진다(여러 파이프라인이 `engine/render/features/frame_compute.renderfeature.xml` 한 벌을 쓴다).
          */
@@ -178,9 +178,9 @@ namespace sw
          * @brief 이 파이프라인이 프레임 패스 @p type 을 선언했는지입니다(조회 표 한 칸을 읽는다 — 프레임마다 패스마다 부른다). 선언하지 않은 종류의 일(컬링이 채울 간접 인자 · GPU 라이트 그리드 · 스킨 결과 · 볼륨 안개 등)은
          *        준비 단계부터 하지 않는다 — 채우는 패스가 없는 버퍼를 읽게 두지 않는다.
          */
-        bool hasFramePass( RenderPassKindKey type ) const;
+        bool hasFramePass( RenderPassTypeKey type ) const;
         /** @brief 이 파이프라인이 종류 @p type 의 뷰 패스를 하나라도 선언했는지입니다(있는지만 묻는다 — 여러 번 둘 수 있는 종류도 된다). */
-        bool hasPass( RenderPassKindKey type ) const;
+        bool hasPass( RenderPassTypeKey type ) const;
         /** @brief 이 파이프라인이 게임이 요구한 기능 @p feature 를 받는지입니다. 기능마다 그것을 그리는 패스가 있는지로 답한다(따로 적는 선언이 없어 패스 구성과 어긋나지 않는다). */
         bool supportsFeature( RenderPipelineFeature feature ) const;
         /// @brief `findMissingMaterialPass` 가 "장면 색을 그리는 패스가 없다" 를 알리는 글입니다(define 이름과 겹치지 않는다).
@@ -207,11 +207,11 @@ namespace sw
          */
         bool supportsViewMode( RenderViewMode viewMode ) const;
         /**
-         * @brief 종류 @p type 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)는 오류를 남기고 nullptr 이다 — 그 종류는 패스 서술 · 이름으로 고른다.
+         * @brief 종류 @p type 의 뷰 패스 하나입니다. 없으면 nullptr 입니다. 여러 번 둘 수 있는 종류(`RenderPassTypeInfo::isRepeatableViewPass`)는 오류를 남기고 nullptr 이다 — 그 종류는 패스 서술 · 이름으로 고른다.
          * @details 종류 하나의 상태를 쥐는 실행(조명 타일 · 톤맵 · 입자 원본 · 출력 PSO)이 쓴다. 로드 검증의 차례에 기대지 않는다 — 같은 종류가 둘이면 여기서도 오류를 남기고 nullptr 이다.
-         *          표에 없는 종류 이름은 오류로 멈춘다(`RenderPassKindInfo::find`).
+         *          표에 없는 종류 이름은 오류로 멈춘다(`RenderPassTypeInfo::find`).
          */
-        const RenderGraphPassDesc* findUniquePass( RenderPassKindKey type ) const;
+        const RenderGraphPassDesc* findUniquePass( RenderPassTypeKey type ) const;
         /**
          * @brief 그림자 패스(`Shadow`) 가운데 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 패스 하나입니다(방향광 = ShadowMap, 점광 · 스폿 = LocalShadowMap).
          *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않고 이 역할 칸으로 고른다.
@@ -232,7 +232,7 @@ namespace sw
          */
         const RenderGraphPassDesc* findTemporalJitterPass() const;
         /**
-         * @brief 디퍼드 조명을 타일 분류로 그리는 뷰 패스(`RenderPassKindInfo::usesDeferredTiles` — 종류의 줄이 타일 목록 자원을 쓴다) 하나입니다. 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다.
+         * @brief 디퍼드 조명을 타일 분류로 그리는 뷰 패스(`RenderPassTypeInfo::usesDeferredTiles` — 종류의 줄이 타일 목록 자원을 쓴다) 하나입니다. 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다.
          * @details 타일 PSO 표 · 타일 버퍼 등록 · 타일 수 산정이 이 답 하나를 본다(종류 이름을 견주지 않는다). 쿠커는 같은 칸으로 타일 변형을 굽는다.
          */
         const RenderGraphPassDesc* findDeferredTilePass() const;
@@ -277,19 +277,19 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            vector<PassSlot> _listKindSlot;                                                              ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassKindInfo::getIndex`, `_listPass`). 길이는 표의 줄 수다(`rebuildPassSlots`)
-            vector<PassSlot> _listFrameKindSlot;                                                         ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            vector<PassSlot> _listTypeSlot;                                                              ///< 뷰 패스 종류마다(번호는 종류 표의 줄 번호 `RenderPassTypeInfo::getIndex`, `_listPass`). 길이는 표의 줄 수다(`rebuildPassSlots`)
+            vector<PassSlot> _listFrameTypeSlot;                                                         ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
             PassSlot         _arrShadowDepthRoleSlot[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
             PassSlot         _arrBlendableSlot[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`PostProcessMaterial`)를 자리(`_blendableLocation`)마다
             bool             _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
             PassSlot         _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
             PassSlot         _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
-            PassSlot         _deferredTileSlot;                                                          ///< 종류가 `RenderPassKindInfo::usesDeferredTiles` 인 뷰 패스
+            PassSlot         _deferredTileSlot;                                                          ///< 종류가 `RenderPassTypeInfo::usesDeferredTiles` 인 뷰 패스
 
-            /** @brief 종류 @p kind 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
-            static PassSlot getKindSlot( const vector<PassSlot>& listSlot, const RenderPassKindInfo& kind )
+            /** @brief 종류 @p type 의 칸입니다. 표를 아직 짓지 않은 에셋(읽기 전)은 빈 칸입니다. */
+            static PassSlot getTypeSlot( const vector<PassSlot>& listSlot, const RenderPassTypeInfo& type )
             {
-                return kind.getIndex() < listSlot.size() ? listSlot[kind.getIndex()] : PassSlot{};
+                return type.getIndex() < listSlot.size() ? listSlot[type.getIndex()] : PassSlot{};
             }
         };
         /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
@@ -297,7 +297,7 @@ namespace sw
         /** @brief `_desc` 의 패스 목록으로 조회 표를 짓습니다. 서술이 바뀌는 자리(`validate` · `replaceDesc`)가 부른다. */
         void rebuildPassSlots();
         /** @brief 2-0a) 뷰 패스 종류 · 톤맵하는 패스가 한 번인지 봅니다. 첫 패스 번호는 조회 표가 쥔 것을 쓴다(`validate` 가 표를 먼저 짓는다). 문제 수를 돌려줍니다. */
-        [[nodiscard]] uint32 validatePassKindsUnique( string_view sourcePath ) const;
+        [[nodiscard]] uint32 validatePassTypesUnique( string_view sourcePath ) const;
 
     private:
         RenderPipelineDesc _desc;

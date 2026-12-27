@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
@@ -65,7 +65,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Projectile.BounceNormalMissing", "Projectile '%#' hit a surface without a normal - it ends there instead of bouncing", projectile._defID.c_str() );
             }
 
-            static void pushEvent( vector<ProjectileEvent>& outListEvent, const ProjectileState& projectile, const ProjectileHit& hit, ProjectileEvent::Kind kind,
+            static void pushEvent( vector<ProjectileEvent>& outListEvent, const ProjectileState& projectile, const ProjectileHit& hit, ProjectileEvent::Type type,
                                    const SurfaceReactionDef* pReaction = nullptr )
             {
                 ProjectileEvent event;
@@ -73,7 +73,7 @@ namespace sw
                 event._hit        = hit;
                 event._pReaction  = pReaction;
                 event._result     = pReaction != nullptr ? pReaction->_result : SurfaceProjectileResult::Default;
-                event._kind       = kind;
+                event._type       = type;
                 outListEvent.push_back( event );
             }
 
@@ -83,7 +83,7 @@ namespace sw
                 projectile._bAlive = SW_FALSE;
                 ProjectileHit none;
                 none._position = projectile._position;
-                pushEvent( outListEvent, projectile, none, ProjectileEvent::Kind::Expired );
+                pushEvent( outListEvent, projectile, none, ProjectileEvent::Type::Expired );
             }
 
             /** @brief 박힌 탄의 걸음입니다. 맞은 물체를 따라가고, 시간이 다하거나 물체가 없어지면 끝납니다. */
@@ -211,25 +211,25 @@ namespace sw
                         const float3 direction = projectile._velocity.normalized();
                         projectile._position   = hit._position + direction * kBounceLift;
                         if ( pReaction != nullptr )
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
+                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                         if ( ( to - projectile._position ).dot( direction ) <= 0.0f || ++surfaceHits >= kMaxSurfaceHits )
                             return;
                         hit = ProjectileHit{};
                         continue;
                     }
                     // 선분의 시작이 곧 맞은 자리면 뚫던 물체 안이다. 관통 깊이보다 두꺼운 것은 거기서 멈춘다(반응은 처음 맞은 한 번만 낸다).
-                    const bool bAtStart = hit._kind == ProjectileHitKind::Surface && distance <= kTiny;
+                    const bool bAtStart = hit._type == ProjectileHitType::Surface && distance <= kTiny;
                     if ( bAtStart && result == SurfaceProjectileResult::Pierce )
                     {
                         projectile._bAlive = SW_FALSE;
-                        pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit );
+                        pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit );
                         return;
                     }
                     switch ( result )
                     {
                         case SurfaceProjectileResult::Default:
                         {
-                            const bool bBounce = hit._kind == ProjectileHitKind::Surface && projectile._bounceLeft > 0;
+                            const bool bBounce = hit._type == ProjectileHitType::Surface && projectile._bounceLeft > 0;
                             if ( bBounce && bNoNormal )
                             {
                                 logBounceNormalMissing( projectile );
@@ -240,14 +240,14 @@ namespace sw
                                 projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * projectile._restitution, planeNormal );
                                 projectile._position = hit._position + hit._normal * kBounceLift;
                                 projectile.clearHits();
-                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Bounced, pReaction );
+                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
                                 return;
                             }
-                            if ( hit._kind == ProjectileHitKind::Target && projectile._pierceLeft > 0 )
+                            if ( hit._type == ProjectileHitType::Target && projectile._pierceLeft > 0 )
                             {
                                 --projectile._pierceLeft;
                                 projectile.rememberHit( hit._other );
-                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
+                                pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                                 hit = ProjectileHit{}; // 다음 답이 채우지 않은 칸(법선)을 이 답에서 물려받지 않는다
                                 continue;
                             }
@@ -265,7 +265,7 @@ namespace sw
                         case SurfaceProjectileResult::Stick:
                         {
                             stick( projectile, hit, *pReaction, world );
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
+                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                             return;
                         }
                         case SurfaceProjectileResult::Bounce:
@@ -278,7 +278,7 @@ namespace sw
                             projectile._velocity = constrain( float3::reflect( projectile._velocity, hit._normal ) * ( projectile._restitution * pReaction->_speedScale ), planeNormal );
                             projectile._position = hit._position + hit._normal * kBounceLift;
                             projectile.clearHits();
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Bounced, pReaction );
+                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Bounced, pReaction );
                             return;
                         }
                         case SurfaceProjectileResult::Pierce:
@@ -296,7 +296,7 @@ namespace sw
                             if ( bSink )
                                 projectile._fluidDrag = pReaction->_fluidDrag;
                             projectile.rememberHit( hit._other );
-                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
+                            pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                             // 뚫은 두께가 남은 선분보다 길거나 횟수를 다 쓰면 그 걸음은 뚫고 나온 자리에서 끝난다.
                             if ( ( to - projectile._position ).dot( direction ) <= 0.0f || ++surfaceHits >= kMaxSurfaceHits )
                                 return;
@@ -305,7 +305,7 @@ namespace sw
                         }
                     }
                     projectile._bAlive = SW_FALSE;
-                    pushEvent( outListEvent, projectile, hit, ProjectileEvent::Kind::Hit, pReaction );
+                    pushEvent( outListEvent, projectile, hit, ProjectileEvent::Type::Hit, pReaction );
                     return;
                 }
                 projectile._travelled = bRangeEnd ? projectile._range : projectile._travelled + float3::getDistance( projectile._position, to );
@@ -424,7 +424,7 @@ namespace sw
         {
             for ( const ProjectileEvent& event : simulation.step( stepSeconds, world ) )
             {
-                if ( event._kind == ProjectileEvent::Kind::Hit )
+                if ( event._type == ProjectileEvent::Type::Hit )
                     return event._hit._position;
             }
         }

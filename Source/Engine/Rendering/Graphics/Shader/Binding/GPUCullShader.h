@@ -1,7 +1,7 @@
 /**
  * @file GPUCullShader.h
  * @brief 엔진 컴퓨트 셰이더의 매개변수 구조체입니다 — 셰이더 파일 하나(또는 커널 묶음)에 형식 하나, 이름은 셰이더의 선언 이름 그대로입니다.
- * @details PSO 저장소가 컴퓨트 PSO 를 만들 때 패스 종류의 표(`RenderPassKindInfo::getComputeParameterTable`)로 이 표를 리플렉션에 풀고, 패스 몸통은
+ * @details PSO 저장소가 컴퓨트 PSO 를 만들 때 패스 종류의 표(`RenderPassTypeInfo::getComputeParameterTable`)로 이 표를 리플렉션에 풀고, 패스 몸통은
  *          `ComputeShaderParameters<형식>` 에 서수로 값을 채워 건다. 셰이더에 자원을 더하면 여기 줄을 더한다 — 빠뜨리면 PSO 생성이 이름과 함께 오류로 멈춘다.
  *          셰이더 메시지 링(`g_GPUMessageRW`, gpu_message.hlsli)은 표에 적지 않는다. 명령 컨텍스트가 PSO 를 걸 때 건다(`IRHICommandContext::bindGPUMessageRing`).
  */
@@ -16,7 +16,7 @@ namespace sw
     namespace computeshader
     {
         // RW 텍스처 칸(에뮬 u4..u6 — g_SwRWSlot0..2)은 표에 적지 않는다. `IRHIPassCommandList::bindComputeRWTexture` 가 셰이더 형식의 칸 상수(`ComputeRWTextureSlot`)로 건다.
-        using Kind = ComputeShaderParameterKind;
+        using Type = ComputeShaderParameterType;
     } // namespace computeshader
 
     /** @brief gpu_cull.hlsl — 컬링과 같은 파일의 간접 인자 되돌리기 · 모으기 커널(`GPUCull` · `IndirectArgsReset` · `IndirectArgsCompact`)이 같은 표를 쓴다. */
@@ -37,15 +37,15 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {        CullParams, { shaderslot::cbname::kCull, computeshader::Kind::ConstantBuffer }},
-            {         Instances,                     { "g_Instances", computeshader::Kind::Buffer }},
-            {         BatchInfo,                     { "g_BatchInfo", computeshader::Kind::Buffer }},
-            {               HZB,                           { "g_HZB", computeshader::Kind::Buffer }},
-            {     InstanceOrder,                 { "g_InstanceOrder", computeshader::Kind::Buffer }},
-            {      IndirectArgs,                     { "g_IndirectArgs", computeshader::Kind::UAV }},
-            {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
-            {          LODState,                         { "g_LODState", computeshader::Kind::UAV }},
-            {    OccludedOrders,                   { "g_OccludedOrders", computeshader::Kind::UAV }},
+            {        CullParams, { shaderslot::cbname::kCull, computeshader::Type::ConstantBuffer }},
+            {         Instances,                     { "g_Instances", computeshader::Type::Buffer }},
+            {         BatchInfo,                     { "g_BatchInfo", computeshader::Type::Buffer }},
+            {               HZB,                           { "g_HZB", computeshader::Type::Buffer }},
+            {     InstanceOrder,                 { "g_InstanceOrder", computeshader::Type::Buffer }},
+            {      IndirectArgs,                     { "g_IndirectArgs", computeshader::Type::UAV }},
+            {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Type::UAV }},
+            {          LODState,                         { "g_LODState", computeshader::Type::UAV }},
+            {    OccludedOrders,                   { "g_OccludedOrders", computeshader::Type::UAV }},
         } );
     };
 
@@ -64,12 +64,12 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            { MeshletCullParams, { shaderslot::cbname::kMeshletCull, computeshader::Kind::ConstantBuffer }},
-            {         Instances,                            { "g_Instances", computeshader::Kind::Buffer }},
-            {          Meshlets,                             { "g_Meshlets", computeshader::Kind::Buffer }},
-            {               HZB,                                  { "g_HZB", computeshader::Kind::Buffer }},
-            {      IndirectArgs,                            { "g_IndirectArgs", computeshader::Kind::UAV }},
-            {VisibleInstanceIDs,                      { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
+            { MeshletCullParams, { shaderslot::cbname::kMeshletCull, computeshader::Type::ConstantBuffer }},
+            {         Instances,                            { "g_Instances", computeshader::Type::Buffer }},
+            {          Meshlets,                             { "g_Meshlets", computeshader::Type::Buffer }},
+            {               HZB,                                  { "g_HZB", computeshader::Type::Buffer }},
+            {      IndirectArgs,                            { "g_IndirectArgs", computeshader::Type::UAV }},
+            {VisibleInstanceIDs,                      { "g_VisibleInstanceIDs", computeshader::Type::UAV }},
         } );
     };
 
@@ -89,13 +89,13 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {        SortParams, { shaderslot::cbname::kSort, computeshader::Kind::ConstantBuffer }},
-            {         Instances,                     { "g_Instances", computeshader::Kind::Buffer }},
-            {         BatchInfo,                     { "g_BatchInfo", computeshader::Kind::Buffer }},
-            {          ViewRank,                      { "g_ViewRank", computeshader::Kind::Buffer }},
-            {     InstanceOrder,                 { "g_InstanceOrder", computeshader::Kind::Buffer }},
-            {      IndirectArgs,                     { "g_IndirectArgs", computeshader::Kind::UAV }},
-            {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Kind::UAV }},
+            {        SortParams, { shaderslot::cbname::kSort, computeshader::Type::ConstantBuffer }},
+            {         Instances,                     { "g_Instances", computeshader::Type::Buffer }},
+            {         BatchInfo,                     { "g_BatchInfo", computeshader::Type::Buffer }},
+            {          ViewRank,                      { "g_ViewRank", computeshader::Type::Buffer }},
+            {     InstanceOrder,                 { "g_InstanceOrder", computeshader::Type::Buffer }},
+            {      IndirectArgs,                     { "g_IndirectArgs", computeshader::Type::UAV }},
+            {VisibleInstanceIDs,               { "g_VisibleInstanceIDs", computeshader::Type::UAV }},
         } );
     };
 
@@ -110,8 +110,8 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {AnimationParams, { shaderslot::cbname::kAnimation, computeshader::Kind::ConstantBuffer }},
-            {      Instances,                           { "g_InstancesRW", computeshader::Kind::UAV }},
+            {AnimationParams, { shaderslot::cbname::kAnimation, computeshader::Type::ConstantBuffer }},
+            {      Instances,                           { "g_InstancesRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -128,10 +128,10 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   MorphParams, { shaderslot::cbname::kMorph, computeshader::Kind::ConstantBuffer }},
-            {  RestVertices,                   { "g_RestVertices", computeshader::Kind::Buffer }},
-            {DeformPrograms,                 { "g_DeformPrograms", computeshader::Kind::Buffer }},
-            { MorphVertices,                   { "g_MorphVerticesRW", computeshader::Kind::UAV }},
+            {   MorphParams, { shaderslot::cbname::kMorph, computeshader::Type::ConstantBuffer }},
+            {  RestVertices,                   { "g_RestVertices", computeshader::Type::Buffer }},
+            {DeformPrograms,                 { "g_DeformPrograms", computeshader::Type::Buffer }},
+            { MorphVertices,                   { "g_MorphVerticesRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -150,12 +150,12 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   SkinParams, { shaderslot::cbname::kSkin, computeshader::Kind::ConstantBuffer }},
-            { RestVertices,                  { "g_RestVertices", computeshader::Kind::Buffer }},
-            {  SkinWeights,                   { "g_SkinWeights", computeshader::Kind::Buffer }},
-            {  SkinPalette,                   { "g_SkinPalette", computeshader::Kind::Buffer }},
-            {SkinInstances,                 { "g_SkinInstances", computeshader::Kind::Buffer }},
-            {MorphVertices,                  { "g_MorphVerticesRW", computeshader::Kind::UAV }},
+            {   SkinParams, { shaderslot::cbname::kSkin, computeshader::Type::ConstantBuffer }},
+            { RestVertices,                  { "g_RestVertices", computeshader::Type::Buffer }},
+            {  SkinWeights,                   { "g_SkinWeights", computeshader::Type::Buffer }},
+            {  SkinPalette,                   { "g_SkinPalette", computeshader::Type::Buffer }},
+            {SkinInstances,                 { "g_SkinInstances", computeshader::Type::Buffer }},
+            {MorphVertices,                  { "g_MorphVerticesRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -172,10 +172,10 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {StrandHairParams, { shaderslot::cbname::kStrandHair, computeshader::Kind::ConstantBuffer }},
-            {      RestPoints,                      { "g_StrandHairRest", computeshader::Kind::Buffer }},
-            {           State,                        { "g_StrandHairState", computeshader::Kind::UAV }},
-            {         Density,                      { "g_StrandHairDensity", computeshader::Kind::UAV }},
+            {StrandHairParams, { shaderslot::cbname::kStrandHair, computeshader::Type::ConstantBuffer }},
+            {      RestPoints,                      { "g_StrandHairRest", computeshader::Type::Buffer }},
+            {           State,                        { "g_StrandHairState", computeshader::Type::UAV }},
+            {         Density,                      { "g_StrandHairDensity", computeshader::Type::UAV }},
         } );
     };
 
@@ -192,9 +192,9 @@ namespace sw
         };
         static constexpr ComputeRWTextureSlot kOutputSlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            { Sources,  { "g_WaterRippleSources", computeshader::Kind::Buffer }},
-            {Previous, { "g_WaterRipplePrevious", computeshader::Kind::Buffer }},
-            {   State,     { "g_WaterRippleStateRW", computeshader::Kind::UAV }},
+            { Sources,  { "g_WaterRippleSources", computeshader::Type::Buffer }},
+            {Previous, { "g_WaterRipplePrevious", computeshader::Type::Buffer }},
+            {   State,     { "g_WaterRippleStateRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -210,9 +210,9 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {Lights, { "g_LightGridLights", computeshader::Kind::Buffer }},
-            { Views,  { "g_LightGridViews", computeshader::Kind::Buffer }},
-            {  Grid,        { "g_LightGridRW", computeshader::Kind::UAV }},
+            {Lights, { "g_LightGridLights", computeshader::Type::Buffer }},
+            { Views,  { "g_LightGridViews", computeshader::Type::Buffer }},
+            {  Grid,        { "g_LightGridRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -228,8 +228,8 @@ namespace sw
         };
         static constexpr ComputeRWTextureSlot kDepthHistorySlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters       = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {       HZB,            { "g_HZBRW", computeshader::Kind::UAV }},
-            {TileDepths, { "g_OcclusionTilesRW", computeshader::Kind::UAV }},
+            {       HZB,            { "g_HZBRW", computeshader::Type::UAV }},
+            {TileDepths, { "g_OcclusionTilesRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -248,11 +248,11 @@ namespace sw
         };
         static constexpr ComputeRWTextureSlot kSceneDepthSlot = ComputeRWTextureSlot::Slot0;
         static constexpr auto                 kParameters     = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   Params,   { "g_VFXParams", computeshader::Kind::Buffer }},
-            {    State,     { "g_VFXStateRW", computeshader::Kind::UAV }},
-            {Particles, { "g_VFXParticlesRW", computeshader::Kind::UAV }},
-            {     Args,      { "g_VFXArgsRW", computeshader::Kind::UAV }},
-            {   Lights,    { "g_VFXLightsRW", computeshader::Kind::UAV }},
+            {   Params,   { "g_VFXParams", computeshader::Type::Buffer }},
+            {    State,     { "g_VFXStateRW", computeshader::Type::UAV }},
+            {Particles, { "g_VFXParticlesRW", computeshader::Type::UAV }},
+            {     Args,      { "g_VFXArgsRW", computeshader::Type::UAV }},
+            {   Lights,    { "g_VFXLightsRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -269,10 +269,10 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
-            {Particles, { "g_VFXParticles", computeshader::Kind::Buffer }},
-            {     Args,      { "g_VFXArgs", computeshader::Kind::Buffer }},
-            {    Order,      { "g_VFXOrderRW", computeshader::Kind::UAV }},
+            {   Params,    { "g_VFXParams", computeshader::Type::Buffer }},
+            {Particles, { "g_VFXParticles", computeshader::Type::Buffer }},
+            {     Args,      { "g_VFXArgs", computeshader::Type::Buffer }},
+            {    Order,      { "g_VFXOrderRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -289,10 +289,10 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   Params,    { "g_VFXParams", computeshader::Kind::Buffer }},
-            {Particles, { "g_VFXParticles", computeshader::Kind::Buffer }},
-            {     Args,      { "g_VFXArgs", computeshader::Kind::Buffer }},
-            {Instances,  { "g_VFXInstancesRW", computeshader::Kind::UAV }},
+            {   Params,    { "g_VFXParams", computeshader::Type::Buffer }},
+            {Particles, { "g_VFXParticles", computeshader::Type::Buffer }},
+            {     Args,      { "g_VFXArgs", computeshader::Type::Buffer }},
+            {Instances,  { "g_VFXInstancesRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -309,10 +309,10 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {     Jobs,      { "g_VoxelJobs", computeshader::Kind::Buffer }},
-            {Positions, { "g_VoxelPositions", computeshader::Kind::Buffer }},
-            {  Indices,   { "g_VoxelIndices", computeshader::Kind::Buffer }},
-            {VoxelGrid,           { "g_VoxelRW", computeshader::Kind::UAV }},
+            {     Jobs,      { "g_VoxelJobs", computeshader::Type::Buffer }},
+            {Positions, { "g_VoxelPositions", computeshader::Type::Buffer }},
+            {  Indices,   { "g_VoxelIndices", computeshader::Type::Buffer }},
+            {VoxelGrid,           { "g_VoxelRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -330,11 +330,11 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {   Lights, { "g_ProbeLights", computeshader::Kind::Buffer }},
-            {   Params, { "g_ProbeParams", computeshader::Kind::Buffer }},
-            {VoxelGrid, { "g_ProbeVoxels", computeshader::Kind::Buffer }},
-            {  History, { "g_ProbeHistoryRW", computeshader::Kind::UAV }},
-            {   Output,     { "g_ProbeOutRW", computeshader::Kind::UAV }},
+            {   Lights, { "g_ProbeLights", computeshader::Type::Buffer }},
+            {   Params, { "g_ProbeParams", computeshader::Type::Buffer }},
+            {VoxelGrid, { "g_ProbeVoxels", computeshader::Type::Buffer }},
+            {  History, { "g_ProbeHistoryRW", computeshader::Type::UAV }},
+            {   Output,     { "g_ProbeOutRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -350,9 +350,9 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {     MarkerRows,      { "g_MarkerRows", computeshader::Kind::Buffer }},
-            {MarkerInstances, { "g_MarkerInstances", computeshader::Kind::Buffer }},
-            {          Quads,      { "g_MarkerQuadsRW", computeshader::Kind::UAV }},
+            {     MarkerRows,      { "g_MarkerRows", computeshader::Type::Buffer }},
+            {MarkerInstances, { "g_MarkerInstances", computeshader::Type::Buffer }},
+            {          Quads,      { "g_MarkerQuadsRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -367,8 +367,8 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            {TileArgs, { "g_DeferredTileArgsRW", computeshader::Kind::UAV }},
-            {TileList, { "g_DeferredTileListRW", computeshader::Kind::UAV }},
+            {TileArgs, { "g_DeferredTileArgsRW", computeshader::Type::UAV }},
+            {TileList, { "g_DeferredTileListRW", computeshader::Type::UAV }},
         } );
     };
 
@@ -382,7 +382,7 @@ namespace sw
             Count,
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            { Counts, { "g_NanCountRW", computeshader::Kind::UAV } },
+            { Counts, { "g_NanCountRW", computeshader::Type::UAV } },
         } );
     };
 

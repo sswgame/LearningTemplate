@@ -27,9 +27,9 @@ namespace sw::editor
         };
     } // namespace
 
-    void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& kind )
+    void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& type )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( kind );
+        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( type );
     }
 
     bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outListRequest )
@@ -93,12 +93,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> secondsBuffer;
                 formatstring( secondsBuffer, "%#", Fmt( static_cast<float64>( duration ), Format().precision( 2 ) ) );
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationKind::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
             }
             else if ( state == BuildState::Failed )
             {
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationKind::Error, EditorMenuBarViewModelInternal::kFailedToast } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error, EditorMenuBarViewModelInternal::kFailedToast } );
             }
         }
 

@@ -117,9 +117,9 @@ namespace sw
     {
         SecureURL result;
         if ( HTTPAddress::parse( url, result._address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed URL", url } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "malformed URL", url } );
         if ( result._address._bSecure == SW_FALSE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a provider URL must be https - secrets and tokens would go out in plain text", url } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a provider URL must be https - secrets and tokens would go out in plain text", url } );
         result._text = string( url );
         return result;
     }
@@ -136,12 +136,12 @@ namespace sw
         // 오류의 대상 글에 요청 주소를 싣지 않는다. 경로 · 쿼리에 키 · 토큰이 있고, 오류는 로그로 나간다. 대상은 출처(호스트 · 포트)만이다.
         SecureURL result;
         if ( empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the base URL of a same-origin request is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the base URL of a same-origin request is empty" } );
         if ( HTTPAddress::parse( url, result._address ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "malformed request URL", _address.makeAuthority() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "malformed request URL", _address.makeAuthority() } );
         const bool bSameOrigin = result._address._bSecure == _address._bSecure && result._address._host == _address._host && result._address._port == _address._port;
         if ( bSameOrigin == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the request URL leaves the scheme, host or port of its configured base URL", result._address.makeAuthority() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the request URL leaves the scheme, host or port of its configured base URL", result._address.makeAuthority() } );
         result._text = string( url );
         return result;
     }

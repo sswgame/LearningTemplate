@@ -58,7 +58,7 @@ namespace sw
             const GameObject* const             pObject  = pManager->findGameObjectByID( stimulus.getID() );
             const AbilitySystemComponent* const pAbility = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
             const bool                          bLiving  = pAbility != nullptr && pAbility->getHealthReading()._bDead == SW_FALSE;
-            if ( stimulus.getKind() != AIStimulusKind::Sight || bLiving == false )
+            if ( stimulus.getType() != AIStimulusType::Sight || bLiving == false )
                 continue;
             const float32 distance = float3::getHorizontalDistance( feet, stimulus.getPosition() );
             if ( distance > nearestDistance )

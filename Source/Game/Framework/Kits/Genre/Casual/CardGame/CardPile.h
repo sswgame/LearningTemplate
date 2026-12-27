@@ -160,7 +160,7 @@ namespace sw
 
     /**
      * @struct CardAction
-     * @brief 한 게임의 행동 하나입니다. 뜻은 게임이 정합니다(`_kind` 는 게임의 행동 enum 이고, 카드, 대상, 금액을 함께 가진다).
+     * @brief 한 게임의 행동 하나입니다. 뜻은 게임이 정합니다(`_type` 는 게임의 행동 enum 이고, 카드, 대상, 금액을 함께 가진다).
      * @details 포커는 종류와 금액을, 맞고는 낸 카드와 고를 바닥 카드를, 셰딩 카드 게임은 낸 카드와 고른 색(`_targetID`)과 셰딩 카드 게임 선언(`_amount`)을 쓴다.
      */
     struct SW_KIT_API CardAction
@@ -168,7 +168,7 @@ namespace sw
         int32  _amount{ 0 };
         uint16 _cardID{ Card::kNoCard };
         uint16 _targetID{ Card::kNoCard };
-        uint8  _kind{ 0 };
+        uint8  _type{ 0 };
 
         static constexpr uint8 kTag         = 0xCAu;
         static constexpr int32 kEncodedSize = 10;

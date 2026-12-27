@@ -23,10 +23,10 @@ namespace
         <Enemy id="dummy" name="Dummy" hp="6" intents="Damage:4"/>
         <Enemy id="wall" name="Wall" hp="50" intents="Damage:4"/>
         <Run id="line" deck="pair" maxHP="30" restHeal="10" floors="4" columns="1" paths="1" rewards="strike" secret="beast">
-            <Node kind="Battle"/>
-            <Floor index="1" kind="Altar"/>
-            <Floor index="2" kind="Rest"/>
-            <Encounter kind="Battle" enemy="dummy"/>
+            <Node type="Battle"/>
+            <Floor index="1" type="Altar"/>
+            <Floor index="2" type="Rest"/>
+            <Encounter type="Battle" enemy="dummy"/>
         </Run>
     </CardBattleCatalog>)";
 
@@ -126,15 +126,15 @@ SW_TEST_CASE( CardRunTest, PathRewardsAltarAndRest )
 }
 
 /** @brief [CardRunTest] 쉼터 · 제단의 종류 이름은 판 정의가 정하고, 상대가 없는 종류는 고정 층에 적어도 읽기 오류다 */
-SW_TEST_CASE( CardRunTest, NodeKindsComeFromTheRunData )
+SW_TEST_CASE( CardRunTest, NodeTypesComeFromTheRunData )
 {
     CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CardBattleCatalog>
         <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Deck id="pair" cards="strike"/>
-        <Run id="camp" deck="pair" maxHP="30" floors="2" restKind="Camp" altarKind="Forge">
-            <Node kind="Camp"/>
-            <Floor index="1" kind="Forge"/>
+        <Run id="camp" deck="pair" maxHP="30" floors="2" restType="Camp" altarType="Forge">
+            <Node type="Camp"/>
+            <Floor index="1" type="Forge"/>
         </Run>
     </CardBattleCatalog>)",
                                                    "CardRunTest" ) );
@@ -156,8 +156,8 @@ SW_TEST_CASE( CardRunTest, NodeKindsComeFromTheRunData )
         <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
         <Deck id="pair" cards="strike"/>
         <Run id="camp" deck="pair" maxHP="30" floors="2">
-            <Node kind="Rest"/>
-            <Floor index="1" kind="Boss"/>
+            <Node type="Rest"/>
+            <Floor index="1" type="Boss"/>
         </Run>
     </CardBattleCatalog>)",
                                                   "CardRunTest" ) );

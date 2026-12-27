@@ -223,11 +223,11 @@ namespace sw
         return DevToolsHostSubsystemInternal::getClientSlot().get();
     }
 
-    void DevToolsHostSubsystem::startConsole( HostKind hostKind )
+    void DevToolsHostSubsystem::startConsole( HostType hostType )
     {
         stopConsole();
         _pConsole = make_unique<DevConsoleHost>();
-        _pConsole->initialize( hostKind, findClientSubsystem() );
+        _pConsole->initialize( hostType, findClientSubsystem() );
     }
 
     void DevToolsHostSubsystem::stopConsole()

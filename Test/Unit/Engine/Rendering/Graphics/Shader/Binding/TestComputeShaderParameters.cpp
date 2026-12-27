@@ -31,10 +31,10 @@ namespace
             Count
         };
         static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            { Input, { "g_Input", ComputeShaderParameterKind::Buffer } },
-            { Extra, { "g_Extra", ComputeShaderParameterKind::Buffer } },
-            { Output, { "g_OutputRW",    ComputeShaderParameterKind::UAV } },
-            { Unused, { "g_NotInThisVariant",    ComputeShaderParameterKind::UAV } },
+            { Input, { "g_Input", ComputeShaderParameterType::Buffer } },
+            { Extra, { "g_Extra", ComputeShaderParameterType::Buffer } },
+            { Output, { "g_OutputRW",    ComputeShaderParameterType::UAV } },
+            { Unused, { "g_NotInThisVariant",    ComputeShaderParameterType::UAV } },
         } );
     };
 
@@ -46,21 +46,21 @@ namespace
 
     struct ComputeShaderParametersTestUtil
     {
-        static void addResource( ShaderReflectionData& reflection, const utf8* pName, ShaderBindingKind kind, uint32 bindPoint, uint32 space = 0 )
+        static void addResource( ShaderReflectionData& reflection, const utf8* pName, ShaderBindingType type, uint32 bindPoint, uint32 space = 0 )
         {
-            test::ShaderTestReflection::addResource( reflection, pName, kind, space, bindPoint, 1 );
+            test::ShaderTestReflection::addResource( reflection, pName, type, space, bindPoint, 1 );
         }
 
         /** @brief 셰이더가 g_Input(t3) · g_Extra(t1) · g_OutputRW(u2) 와 bindless 배열(space 1)을 선언한 레이아웃입니다. */
         static ShaderBindingLayout makeLayout( bool bUndeclaredBuffer )
         {
             ShaderReflectionData reflection{};
-            addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
-            addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
-            addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-            addResource( reflection, "g_SwBindlessRWTex2D", ShaderBindingKind::RwTexture, 0, 1 ); // 번호로 고르는 표 — 이름으로 걸지 않는다
+            addResource( reflection, "g_Input", ShaderBindingType::StructuredBuffer, 3 );
+            addResource( reflection, "g_Extra", ShaderBindingType::StructuredBuffer, 1 );
+            addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
+            addResource( reflection, "g_SwBindlessRWTex2D", ShaderBindingType::RwTexture, 0, 1 ); // 번호로 고르는 표 — 이름으로 걸지 않는다
             if ( bUndeclaredBuffer )
-                addResource( reflection, "g_Forgotten", ShaderBindingKind::StructuredBuffer, 0 );
+                addResource( reflection, "g_Forgotten", ShaderBindingType::StructuredBuffer, 0 );
             vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
             listStage.push_back( { ShaderStage::Compute, &reflection } );
             return ShaderBindingLayout::make( listStage );
@@ -118,11 +118,11 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
 {
     using Util = ComputeShaderParametersTestUtil;
     ShaderReflectionData reflection{};
-    Util::addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
-    Util::addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
-    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingKind::RwTexture, 5 );
-    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingKind::RwTexture, 6 );
+    Util::addResource( reflection, "g_Input", ShaderBindingType::StructuredBuffer, 3 );
+    Util::addResource( reflection, "g_Extra", ShaderBindingType::StructuredBuffer, 1 );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, "g_SwRWSlot1", ShaderBindingType::RwTexture, 5 );
+    Util::addResource( reflection, "g_SwRWSlot2", ShaderBindingType::RwTexture, 6 );
     vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
@@ -135,8 +135,8 @@ SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
 {
     using Util = ComputeShaderParametersTestUtil;
     ShaderReflectionData reflection{};
-    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-    Util::addResource( reflection, shaderslot::resname::kGPUMessageRing, ShaderBindingKind::RwStructuredBuffer, shaderslot::kGPUMessageUAV );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, shaderslot::resname::kGPUMessageRing, ShaderBindingType::RwStructuredBuffer, shaderslot::kGPUMessageUAV );
     vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
@@ -149,10 +149,10 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
 {
     using Util = ComputeShaderParametersTestUtil;
     ShaderReflectionData reflection{};
-    Util::addResource( reflection, "g_Input", ShaderBindingKind::StructuredBuffer, 3 );
-    Util::addResource( reflection, "g_Extra", ShaderBindingKind::StructuredBuffer, 1 );
-    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwStructuredBuffer, 2 );
-    Util::addResource( reflection, "g_OutputRW", ShaderBindingKind::RwTexture, 5 );
+    Util::addResource( reflection, "g_Input", ShaderBindingType::StructuredBuffer, 3 );
+    Util::addResource( reflection, "g_Extra", ShaderBindingType::StructuredBuffer, 1 );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
+    Util::addResource( reflection, "g_OutputRW", ShaderBindingType::RwTexture, 5 );
     vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );

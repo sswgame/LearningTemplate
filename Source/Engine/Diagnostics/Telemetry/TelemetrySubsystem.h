@@ -175,7 +175,7 @@ namespace sw
         string                makeEventLineLocked( const TelemetryEvent& event, const TelemetryEventDef& def ) const SW_REQUIRES_LOCK( _mutex );
         void                  pushBreadcrumbLocked( const TelemetryEvent& event ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 묶음을 담은 일을 스풀 워커에 넘깁니다. 넘긴 일의 id 입니다. */
-        uint64 submitSpoolJobLocked( TelemetrySpoolJobKind kind ) SW_REQUIRES_LOCK( _mutex );
+        uint64 submitSpoolJobLocked( TelemetrySpoolJobType type ) SW_REQUIRES_LOCK( _mutex );
         void   emitSceneSummaryLocked() SW_REQUIRES_LOCK( _mutex );
 
     private:

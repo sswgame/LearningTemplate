@@ -79,7 +79,7 @@ namespace sw
 
             /** @brief @p TComponent 를 가진 오브젝트마다 누르면 대상이 되는 줄을 적습니다(번호순 — 순회 차례는 실행마다 다르다). */
             template <typename TComponent>
-            static void writeObjects( DebugHUDSectionWriter& writer, const GameObjectManager& manager, string_view kind )
+            static void writeObjects( DebugHUDSectionWriter& writer, const GameObjectManager& manager, string_view type )
             {
                 vector<const GameObject*> listObject;
                 manager.forEachComponentOfType<TComponent>( writer.getSceneIterationKey(), [&listObject]( const TComponent* pComponent )
@@ -88,24 +88,24 @@ namespace sw
                 { return pLhs->getObjectID() < pRhs->getObjectID(); } );
                 for ( const GameObject* const pObject : listObject )
                 {
-                    writer.addObjectLine( pObject->getName().c_str(), kind, pObject->getHandle() );
+                    writer.addObjectLine( pObject->getName().c_str(), type, pObject->getHandle() );
                 }
             }
 
             /** @brief 기믹을 종류별로 세고, 꺼진 것(계층에서 비활성)과 틱이 없는 것(사건으로만 도는 것)을 따로 셉니다. */
-            static void writeGimmickKinds( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
+            static void writeGimmickTypes( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
             {
-                DebugHUDCountTable tableKind;
+                DebugHUDCountTable tableType;
                 DebugHUDCountTable tableState;
-                manager.forEachComponentOfType<GimmickComponent>( writer.getSceneIterationKey(), [&tableKind, &tableState]( const GimmickComponent* pGimmick )
+                manager.forEachComponentOfType<GimmickComponent>( writer.getSceneIterationKey(), [&tableType, &tableState]( const GimmickComponent* pGimmick )
                 {
-                    tableKind.add( pGimmick->getTypeName().c_str() );
+                    tableType.add( pGimmick->getTypeName().c_str() );
                     if ( pGimmick->isActiveInHierarchy() == false )
                         tableState.add( "off" );
                     else
                         tableState.add( pGimmick->canEverTick() ? "on" : "sleeping" );
                 } );
-                tableKind.write( writer, "gimmick kind" );
+                tableType.write( writer, "gimmick kind" );
                 tableState.write( writer, "gimmick state" );
             }
 
@@ -125,7 +125,7 @@ namespace sw
                 writeCount<RagdollComponent>( writer, *pManager, "ragdolls" );
                 writeCount<LightComponent>( writer, *pManager, "lights" );
                 writeCount<VFXComponent>( writer, *pManager, "effects" );
-                writeGimmickKinds( writer, *pManager );
+                writeGimmickTypes( writer, *pManager );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 writeObjects<PawnComponent>( writer, *pManager, "pawn" );
                 writeObjects<GimmickComponent>( writer, *pManager, "gimmick" );

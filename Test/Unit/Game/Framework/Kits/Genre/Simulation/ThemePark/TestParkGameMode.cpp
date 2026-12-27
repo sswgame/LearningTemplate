@@ -85,10 +85,10 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     (void)domain.makeDiskFolder( "data" ); // 폴더만 만든다
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/coasters.xml" ), kParkCoasters ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), layoutText.view() ).has_value() );
-    // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`) — 두 파일을 선언한다.
+    // 로더는 같은 팩의 코스터 레이아웃을 매니페스트 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingTypePath`) — 두 파일을 선언한다.
     SW_REQUIRE_TRUE( pack.declareData( {
-        {          ParkLayout::kDataKind,    "data/rides.xml"},
-        {CoasterLayoutCatalog::kDataKind, "data/coasters.xml"}
+        {          ParkLayout::kDataType,    "data/rides.xml"},
+        {CoasterLayoutCatalog::kDataType, "data/coasters.xml"}
     } ) );
 
     GameObjectManager     manager;

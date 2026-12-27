@@ -4,35 +4,35 @@
   능력치 이름: melee(근접 피해) · spell(주문 피해) · health(최대 체력) · mana(최대 마나) · taken(받는 피해) · gold(방마다 금화)
 -->
 <RunUpgradeCatalog>
-	<Upgrade id="iron_tongue" name="Iron Tongue" kind="Boon" tags="iron" maxRank="2">
+	<Upgrade id="iron_tongue" name="Iron Tongue" type="Boon" tags="iron" maxRank="2">
 		<Stats melee="1"/>
 		<PerRank melee="1"/>
 	</Upgrade>
-	<Upgrade id="cracked_rim" name="Cracked Rim" kind="Boon" tags="iron" curseRooms="1">
+	<Upgrade id="cracked_rim" name="Cracked Rim" type="Boon" tags="iron" curseRooms="1">
 		<Stats melee="2"/>
 		<Curse taken="1"/>
 	</Upgrade>
-	<Upgrade id="steady_rope" name="Steady Rope" kind="Boon" tags="rope" maxRank="2">
+	<Upgrade id="steady_rope" name="Steady Rope" type="Boon" tags="rope" maxRank="2">
 		<Stats health="2"/>
 		<PerRank health="2"/>
 	</Upgrade>
-	<Upgrade id="frayed_rope" name="Frayed Rope" kind="Boon" tags="rope" curseRooms="2">
+	<Upgrade id="frayed_rope" name="Frayed Rope" type="Boon" tags="rope" curseRooms="2">
 		<Stats health="5"/>
 		<Curse taken="1"/>
 	</Upgrade>
-	<Upgrade id="long_wick" name="Long Wick" kind="Boon" tags="ember" maxRank="2">
+	<Upgrade id="long_wick" name="Long Wick" type="Boon" tags="ember" maxRank="2">
 		<Stats spell="1"/>
 		<PerRank spell="1"/>
 	</Upgrade>
-	<Upgrade id="tallow_store" name="Tallow Store" kind="Boon" tags="ember" maxRank="2">
+	<Upgrade id="tallow_store" name="Tallow Store" type="Boon" tags="ember" maxRank="2">
 		<Stats mana="3"/>
 		<PerRank mana="2"/>
 	</Upgrade>
-	<Upgrade id="borrowed_flame" name="Borrowed Flame" kind="Boon" tags="ember" curseRooms="1">
+	<Upgrade id="borrowed_flame" name="Borrowed Flame" type="Boon" tags="ember" curseRooms="1">
 		<Stats spell="2"/>
 		<Curse mana="-3"/>
 	</Upgrade>
-	<Upgrade id="toll_box" name="Toll Box" kind="Boon" curseRooms="1">
+	<Upgrade id="toll_box" name="Toll Box" type="Boon" curseRooms="1">
 		<Stats gold="10"/>
 		<Curse taken="1"/>
 	</Upgrade>
@@ -54,23 +54,23 @@
 			<Stats spell="1"/>
 		</Bonus>
 	</TagSet>
-	<Upgrade id="warm_belly" name="Warm Belly" kind="Passive" maxRank="3">
+	<Upgrade id="warm_belly" name="Warm Belly" type="Passive" maxRank="3">
 		<Stats health="1"/>
 		<PerRank health="1"/>
 	</Upgrade>
-	<Upgrade id="strong_arm" name="Strong Arm" kind="Passive" maxRank="2">
+	<Upgrade id="strong_arm" name="Strong Arm" type="Passive" maxRank="2">
 		<Stats melee="1"/>
 		<PerRank melee="1"/>
 	</Upgrade>
-	<Upgrade id="clear_voice" name="Clear Voice" kind="Passive" maxRank="3">
+	<Upgrade id="clear_voice" name="Clear Voice" type="Passive" maxRank="3">
 		<Stats mana="1" spell="1"/>
 		<PerRank mana="1"/>
 	</Upgrade>
-	<Upgrade id="tempered_edge" name="Tempered Edge" kind="Permanent" price="40" maxRank="3">
+	<Upgrade id="tempered_edge" name="Tempered Edge" type="Permanent" price="40" maxRank="3">
 		<Stats melee="1"/>
 		<PerRank melee="1"/>
 	</Upgrade>
-	<Upgrade id="lucky_knot" name="Lucky Knot" kind="Permanent" price="50" maxRank="3">
+	<Upgrade id="lucky_knot" name="Lucky Knot" type="Permanent" price="50" maxRank="3">
 		<Stats health="2"/>
 		<PerRank health="2"/>
 	</Upgrade>

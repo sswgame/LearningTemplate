@@ -157,20 +157,20 @@ namespace sw
     expected<void> AppleReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( isNumericID( payload ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "apple receipt must be the numeric transaction id" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "apple receipt must be the numeric transaction id" } );
         outQuery._transactionID = string( payload );
         return {};
     }
 
     expected<HTTPClientRequest> AppleReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now )
     {
-        const bool          bRefundPage = call._kind == ReceiptCall::Kind::RefundPage;
+        const bool          bRefundPage = call._type == ReceiptCall::Type::RefundPage;
         expected<SecureURL> url         = _settings._baseURL.parseSameOrigin( bRefundPage ? makeHistoryURL( call._pageToken ) : makeTransactionURL( call._query._transactionID ) );
         if ( url.has_value() == false )
             return unexpected( url.error() );
         const HTTPHeader* pAuthorization = makeAuthorization( now );
         if ( pAuthorization == nullptr )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
+            return unexpected( Error{ ErrorType::ExternalFailure, "the App Store Server API token could not be signed" } ); // 틀이 보내지 않고 다시 시도로 끝낸다
         HTTPClientRequest request;
         request._url     = std::move( *url );
         request._timeout = _settings._requestTimeout;

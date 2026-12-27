@@ -22,7 +22,7 @@ namespace
     constexpr const utf8* kQuestXML = "<QuestCatalog>\n"
                                       "  <Quest id=\"herbs\">\n"
                                       "    <!-- 첫 단계 -->\n"
-                                      "    <Stage id=\"talk\" next=\"bring\" text=\"Talk\" time=\"30\"><Objective kind=\"Talk\" target=\"sprout\"/><Branch choice=\"no\" next=\"refuse\"/></Stage>\n"
+                                      "    <Stage id=\"talk\" next=\"bring\" text=\"Talk\" time=\"30\"><Objective type=\"Talk\" target=\"sprout\"/><Branch choice=\"no\" next=\"refuse\"/></Stage>\n"
                                       "    <Stage id=\"bring\" next=\"done\"><Branch choice=\"again\" next=\"talk\"/></Stage>\n"
                                       "    <Stage id=\"done\" complete=\"true\"/>\n"
                                       "    <Stage id=\"refuse\" fail=\"true\"/>\n"

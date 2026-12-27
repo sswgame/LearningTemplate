@@ -131,7 +131,7 @@ namespace sw
         /** @brief 키를 박은 AEAD 를 만듭니다(@p pKey 는 kAEADKeySize 바이트). 실패하면 nullptr. */
         virtual unique_ptr<INetAEAD> createAEAD( NetAEADAlgorithm algorithm, const uint8* pKey ) = 0;
 
-        /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorKind::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
+        /** @brief TLS 컨텍스트를 만듭니다. 실패하면 오류(바깥 라이브러리 실패는 `ErrorType::ExternalFailure`, 대상은 그 쪽 오류 글)입니다. */
         virtual expected<unique_ptr<ITLSContext>> createTLSContext( const TLSContextDesc& settings ) = 0;
         /** @brief 개발용 자체 서명 인증서(EC P-256, SAN = @p commonName · localhost · 127.0.0.1)와 키를 PEM 으로 만듭니다. 키는 지우는 그릇에만 담는다(`TLSContextDesc::_privateKeyPEM` 과 같은 형식). */
         [[nodiscard]] virtual bool tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePEM, SecretBuffer& outPrivateKeyPEM ) = 0;

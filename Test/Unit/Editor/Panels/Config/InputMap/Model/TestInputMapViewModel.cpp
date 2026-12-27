@@ -41,7 +41,7 @@ namespace
             (void)domain.makeDiskFolder( "data" );
             if ( FileUtil::writeFile( domain.makeDiskPath( kSourceListRelative ), kSourceListText ).has_value() == false )
                 return false;
-            return pack.declareData( { { constant::path::kGameSettingsKind, kSourceListRelative } } );
+            return pack.declareData( { { constant::path::kGameSettingsType, kSourceListRelative } } );
         }
 
         /** @brief 액션 @p pAction 을 만들고 키 @p key 를 잡아 바인딩 하나를 더합니다. */
@@ -200,7 +200,7 @@ SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
     Util::addKeyBinding( document, "Jump", Key::B, static_cast<uint8>( ModifierKey::Ctrl ) );
     SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
     SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 1 ) == hashed_string( "Menu" ) );
-    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_kind == BindingKind::Shortcut );
+    SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_type == BindingType::Shortcut );
 }
 
 // 결함: 다시 잡기가 수식 키를 볼 수 없어 Ctrl+S 를 Ctrl+D 로 옮기지 못했고, Ctrl 을 누르는 순간 Ctrl 이 키로 잡혔다.
@@ -227,7 +227,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     SW_EXPECT_FALSE( document.isCapturingKey() );
     const ActionBinding* pBinding = document.getInputMap().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
-    SW_EXPECT_TRUE( pBinding->_kind == BindingKind::Shortcut );
+    SW_EXPECT_TRUE( pBinding->_type == BindingType::Shortcut );
     SW_EXPECT_TRUE( pBinding->_arrSlot[0] == InputKey::fromKey( Key::D ) );
     SW_EXPECT_EQUAL( ctrl, pBinding->_modifierMask );
 
@@ -238,7 +238,7 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
     document.advanceKeyCapture( single );
     pBinding = document.getInputMap().getBinding( action, 0 );
     SW_REQUIRE_NOT_NULL( pBinding );
-    SW_EXPECT_TRUE( pBinding->_kind == BindingKind::SingleSlot );
+    SW_EXPECT_TRUE( pBinding->_type == BindingType::SingleSlot );
     SW_EXPECT_EQUAL( uint8{ 0 }, pBinding->_modifierMask );
 }
 
@@ -305,16 +305,16 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
 // 결함: 2D 합성 · 마우스 축의 발화 규칙 · Negate 를 고칠 수 있었지만 파일 형식에 그 칸이 없어 저장 뒤 말없이 사라졌다.
 SW_TEST_CASE( InputMapViewModelTest, PropertiesTheFileCannotKeepAreNotEditable )
 {
-    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingKind::SingleSlot ) );
-    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingKind::Shortcut ) );
-    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingKind::Chord ) );
-    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingKind::Axis1DComposite ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::Vector2DComposite ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::GamepadStick2D ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::MouseDelta2D ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::MouseWheel1D ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::VirtualJoystick2D ) );
-    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingKind::AnyKey ) );
+    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingType::SingleSlot ) );
+    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingType::Shortcut ) );
+    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingType::Chord ) );
+    SW_EXPECT_TRUE( InputMapViewModel::canSaveTriggerProperties( BindingType::Axis1DComposite ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::Vector2DComposite ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::GamepadStick2D ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::MouseDelta2D ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::MouseWheel1D ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::VirtualJoystick2D ) );
+    SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::AnyKey ) );
 }
 
 // 표기는 수식 키까지 보인다. 슬롯 하나만 보이면 Ctrl+S 가 S 로 읽힌다.
@@ -506,7 +506,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     StringBuilder<constant::buffer::kMax512> sourceListText;
     sourceListText.appendFormat( R"(<GameSettings><inputMap path="guid:%#"/><inputMap path="guid:%#"/></GameSettings>)", commonGUID.toString(), diffGUID.toString() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( Util::kSourceListRelative ), sourceListText.view() ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { { constant::path::kGameSettingsKind, Util::kSourceListRelative } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { { constant::path::kGameSettingsType, Util::kSourceListRelative } } ) );
 
     InputMapViewModelTestRecorder recorder;
     InputMapViewModel             document{ recorder._recorder };

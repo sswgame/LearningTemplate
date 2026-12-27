@@ -31,9 +31,9 @@ namespace
     constexpr const utf8* kSlotsXML = R"(<SlotCatalog><Slot name="Torso"/><Slot name="Feet"/><Slot name="Head"/></SlotCatalog>)";
 
     constexpr const utf8* kVisualsXML = R"(<ItemVisualCatalog>
-        <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
         <ItemVisual id="corset" customization="Cloth">
-          <Part name="Coat" kind="Skinned" mesh="coat.mesh">
+          <Part name="Coat" type="Skinned" mesh="coat.mesh">
             <Section name="mi_coat" material="coat.material" alias="cloth_main" groups="cloth"/>
             <Section name="mi_trim" material="trim.material" alias="trim" groups="cloth"/>
             <Section name="mi_buckle" material="buckle.material" alias="buckle" groups="cloth,metal" dyeable="false"/>
@@ -41,16 +41,16 @@ namespace
           <BodyChannel name="Bust.Compression" value="0.6" priority="10"/>
           <BodyChannel name="Waist.Width" value="-0.2" blend="Additive"/>
         </ItemVisual>
-        <ItemVisual id="heels"><Part name="Shoe" kind="SocketPrefab" prefab="shoe.prefab" socket="Foot"/><BodyChannel name="Heel.Height" value="0.08" blend="Max"/></ItemVisual>
-        <ItemVisual id="boots"><Part name="Boot" kind="SocketPrefab" prefab="boot.prefab" socket="Foot"/><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
+        <ItemVisual id="heels"><Part name="Shoe" type="SocketPrefab" prefab="shoe.prefab" socket="Foot"/><BodyChannel name="Heel.Height" value="0.08" blend="Max"/></ItemVisual>
+        <ItemVisual id="boots"><Part name="Boot" type="SocketPrefab" prefab="boot.prefab" socket="Foot"/><BodyChannel name="Heel.Height" value="0.03" blend="Max"/></ItemVisual>
     </ItemVisualCatalog>)";
 
     constexpr const utf8* kSchemaXML = R"(<CustomizationSchemaCatalog>
         <Palette id="Fabric"><Swatch name="Crimson" color="0.8 0.1 0.1 1"/><Swatch name="Navy" color="0.1 0.1 0.5 1"/></Palette>
-        <Schema id="Human"><Slider name="Bust" min="-1" max="1" default="0"><Drive kind="BoneProportion" target="Bust.Compression"/></Slider></Schema>
+        <Schema id="Human"><Slider name="Bust" min="-1" max="1" default="0"><Drive type="BoneProportion" target="Bust.Compression"/></Slider></Schema>
         <Schema id="Cloth">
-          <Color name="Primary" palette="Fabric" default="0.8 0.1 0.1 1"><Drive kind="DyeChannel" target="_dye" channel="0" include="cloth" exclude="trim"/></Color>
-          <Slider name="Shine" min="0" max="1" default="0.5"><Drive kind="MaterialScalar" target="_dyeRoughness0" include="cloth_main"/></Slider>
+          <Color name="Primary" palette="Fabric" default="0.8 0.1 0.1 1"><Drive type="DyeChannel" target="_dye" channel="0" include="cloth" exclude="trim"/></Color>
+          <Slider name="Shine" min="0" max="1" default="0.5"><Drive type="MaterialScalar" target="_dyeRoughness0" include="cloth_main"/></Slider>
         </Schema>
     </CustomizationSchemaCatalog>)";
 
@@ -185,17 +185,17 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
     AppearanceDatabase database;
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
-        <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-        <ItemVisual id="tunic"><Part name="Top" kind="Skinned" mesh="tunic.mesh"><Section name="mi_cloth" material="cloth.material"/>
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        <ItemVisual id="tunic"><Part name="Top" type="Skinned" mesh="tunic.mesh"><Section name="mi_cloth" material="cloth.material"/>
           <Section name="mi_skin" material="skin.material" dyeable="false"/></Part></ItemVisual>
     </ItemVisualCatalog>)",
                                                            "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
         <Choice name="Outfit" default="Tunic"><Option name="Tunic" visual="tunic"/></Choice>
         <Choice name="Dyed" default="Off"><Option name="Off"/><Option name="On"/></Choice>
-        <Color name="DyeCloth" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="0" owner="Outfit"/></Color>
-        <Color name="DyeLeather" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="1" owner="Outfit"/></Color>
-        <Color name="DyeMetal" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive kind="DyeChannel" target="_dye" channel="2" owner="Outfit"/></Color>
+        <Color name="DyeCloth" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive type="DyeChannel" target="_dye" channel="0" owner="Outfit"/></Color>
+        <Color name="DyeLeather" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive type="DyeChannel" target="_dye" channel="1" owner="Outfit"/></Color>
+        <Color name="DyeMetal" default="1 1 1 0"><Condition parameter="Dyed" options="On"/><Drive type="DyeChannel" target="_dye" channel="2" owner="Outfit"/></Color>
     </Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
@@ -240,10 +240,10 @@ SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
     SW_EXPECT_LOG( "Appearance.SectionTagUnknown" );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog><ItemVisual id="cape" customization="Cape">
-        <Part name="Cape" kind="Skinned" mesh="cape.mesh"><Section name="mi_cape" material="cape.material" alias="cloth_main"/></Part></ItemVisual></ItemVisualCatalog>)",
+        <Part name="Cape" type="Skinned" mesh="cape.mesh"><Section name="mi_cape" material="cape.material" alias="cloth_main"/></Part></ItemVisual></ItemVisualCatalog>)",
                                                            "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Cape">
-        <Color name="Primary"><Drive kind="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
+        <Color name="Primary"><Drive type="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
     SW_EXPECT_FALSE( database.finishLoad( noItems ) );
@@ -274,7 +274,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
 {
     DataInheritanceSchema schema{ "BodyProfileCatalog" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "BodyProfileCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "BodyProfileCatalog", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     test::MapDataInheritanceSource source;
     string                         flatText;
@@ -368,16 +368,16 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     AppearanceDatabase database;
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
-        <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-        <ItemVisual id="hair_long"><Part name="Hair" kind="Skinned" mesh="hair.mesh" material="hair.material">
+        <ItemVisual id="body"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+        <ItemVisual id="hair_long"><Part name="Hair" type="Skinned" mesh="hair.mesh" material="hair.material">
           <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.4" valueMax="1"/></Part></ItemVisual>
-        <ItemVisual id="cap"><Part name="Cap" kind="SocketPrefab" prefab="cap.prefab" socket="Head"/><BodyChannel name="Hair.Length" value="-0.5" blend="Additive"/></ItemVisual>
+        <ItemVisual id="cap"><Part name="Cap" type="SocketPrefab" prefab="cap.prefab" socket="Head"/><BodyChannel name="Hair.Length" value="-0.5" blend="Additive"/></ItemVisual>
     </ItemVisualCatalog>)",
                                                            "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
         <Choice name="Hair" default="Long"><Option name="Long" visual="hair_long"/></Choice>
-        <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length"/></Slider>
-        <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
+        <Slider name="HairLength" min="-1" max="0" default="0"><Drive type="BoneProportion" target="Hair.Length"/></Slider>
+        <Color name="HairRoot" default="1 1 1 1"><Drive type="MaterialColor" target="_rootColor" owner="Hair"/></Color>
     </Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
@@ -434,8 +434,8 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
     // 지는 읽기다 — 위 SW_EXPECT_LOG 가 오류를 본다
     (void)database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
-        <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
-        <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length" owner="Hair"/></Slider>
+        <Color name="HairRoot" default="1 1 1 1"><Drive type="MaterialColor" target="_rootColor" owner="Hair"/></Color>
+        <Slider name="HairLength" min="-1" max="0" default="0"><Drive type="BoneProportion" target="Hair.Length" owner="Hair"/></Slider>
     </Schema></CustomizationSchemaCatalog>)",
                                                 "test" );
     const ItemCatalog noItems;

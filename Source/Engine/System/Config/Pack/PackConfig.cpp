@@ -93,7 +93,7 @@ namespace sw
     {
         if ( ( _blockSize & ( _blockSize - 1 ) ) != 0 )
             context.addError( "PackConfig.BlockSizeNotPowerOfTwo", "_compression._blockSize %# is not a power of two", _blockSize );
-        if ( CompressionCodecKindInfo::isLevelSupported( _codec, _level ) == false )
+        if ( CompressionCodecTypeInfo::isLevelSupported( _codec, _level ) == false )
             context.addError( "PackConfig.LevelOutOfCodecRange", "_compression._level %# is outside what codec %# accepts", _level, getEnumName( _codec ) );
     }
 
@@ -152,7 +152,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "PackEntryStorageRule.CompressedTextureEntry", "Pack: '%#' would be block-compressed - mip streaming reads texture ranges; add '.dds' to the stored extensions",
                              relativePath );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a range-read texture must be stored uncompressed", relativePath } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a range-read texture must be stored uncompressed", relativePath } );
         }
         return PackEntryStorage::Blocks;
     }

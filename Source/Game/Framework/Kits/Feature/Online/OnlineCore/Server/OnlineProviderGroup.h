@@ -3,7 +3,7 @@
  * @brief 온라인 서버 키트의 외부 제공자 그룹(외부 로그인 · 영수증 · 푸시)입니다. 제공자 파일을 읽어 제공자를 만들고, 제공자마다 쓸 HTTP 클라이언트와 TLS 컨텍스트를 소유합니다.
  * @details 그룹의 틀(파일 읽기, 항목마다 클라이언트와 제공자 만들기, 하나라도 틀리면 모두 버리기, 클라이언트를 제공자보다 먼저 종료)은 이 템플릿 하나다.
  *          키트마다 다른 계약(제공자 인터페이스, 항목 읽기, 비밀 읽기와 TLS 등록)은 설정 형식 `TConfig` 의 정적 멤버가 준다.
- *          언리얼 Online Subsystem 이 인터페이스(Identity · Purchase 등)마다 설정으로 제공자를 고르는 자리이고, 모듈 등록 대신 설정 파일의 `kind` 가 구현을 고른다.
+ *          언리얼 Online Subsystem 이 인터페이스(Identity · Purchase 등)마다 설정으로 제공자를 고르는 자리이고, 모듈 등록 대신 설정 파일의 `type` 가 구현을 고른다.
  *          `TConfig` 가 줄 것:
  *          - `using Provider` — 제공자 인터페이스
  *          - `kProvidersOption` · `kTrustOption` — 키트 설정의 옵션 이름(오류 글과 TLS 등록 이름에 쓴다)
@@ -110,7 +110,7 @@ namespace sw
                 Entry&                         entry    = _listEntry.emplace_back( clock, http2Settings );
                 expected<unique_ptr<Provider>> provider = TConfig::createProvider( config, trustText, entry._clients );
                 if ( provider.has_value() && *provider == nullptr )
-                    provider = unexpected( Error{ ErrorKind::InvalidArgument, "the online provider has invalid settings" } );
+                    provider = unexpected( Error{ ErrorType::InvalidArgument, "the online provider has invalid settings" } );
                 if ( provider.has_value() == false )
                 {
                     Error error = provider.error();

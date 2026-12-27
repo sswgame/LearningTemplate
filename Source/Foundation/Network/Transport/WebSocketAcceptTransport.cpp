@@ -58,7 +58,7 @@ namespace sw
             }
             case ConnectionMode::WebSocket:
             {
-                return sendFrameLocked( handle, *connection, WebSocketFrameKind::Binary, pData, size );
+                return sendFrameLocked( handle, *connection, WebSocketFrameType::Binary, pData, size );
             }
             case ConnectionMode::Raw:
             {
@@ -72,10 +72,10 @@ namespace sw
         return _pInner->send( handle, pData, size );
     }
 
-    StreamSendResult WebSocketAcceptTransport::sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size )
+    StreamSendResult WebSocketAcceptTransport::sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameType type, const uint8* pData, int32 size )
     {
         SecretBuffer& frame = connection._sendFrame; // 늘 빈 채로 온다(아래에서 지운다)
-        WebSocketProtocol::appendFrame( frame, kind, pData, size );
+        WebSocketProtocol::appendFrame( frame, type, pData, size );
         const StreamSendResult result = _pInner->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
         StreamLimit::releaseScratch( frame ); // 지우고, 큰 메시지 한 번이 연결마다 그 용량을 붙잡지 않게 상한을 넘은 블록은 놓는다
         return result;
@@ -92,7 +92,7 @@ namespace sw
                 // 닫는 까닭 코드를 앞에 둔 Close 프레임(RFC 6455 5.5.1) — 브라우저의 close 이벤트가 깨끗한 닫힘(wasClean)으로 본다
                 uint8 arrCode[sizeof( uint16 )]{};
                 ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeNormal );
-                (void)sendFrameLocked( handle, *connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                (void)sendFrameLocked( handle, *connection, WebSocketFrameType::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
             }
         }
         _pInner->close( handle, mode );
@@ -102,7 +102,7 @@ namespace sw
     {
         {
             ScopedLock<mutex> lock{ connection._sendMutex };
-            (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, pPayload, payloadSize );
+            (void)sendFrameLocked( handle, connection, WebSocketFrameType::Close, pPayload, payloadSize );
             connection._mode = ConnectionMode::Rejected; // Close 뒤의 프레임(RFC 6455 5.5.1 은 보내지 않는다)은 위로 올리지 않는다
         }
         _pInner->close( handle, StreamCloseMode::Graceful );
@@ -230,7 +230,7 @@ namespace sw
             (void)_pInner->send( handle, reinterpret_cast<const uint8*>( response.data() ), static_cast<int32>( response.size() ) );
             connection._mode = ConnectionMode::WebSocket;
             if ( connection._pendingSend.empty() == false )
-                (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Binary, connection._pendingSend.data(), static_cast<int32>( connection._pendingSend.size() ) );
+                (void)sendFrameLocked( handle, connection, WebSocketFrameType::Binary, connection._pendingSend.data(), static_cast<int32>( connection._pendingSend.size() ) );
             connection._pendingSend = SecretBuffer{};
         }
         // 머리 뒤에 붙어 온 프레임은 사본 없이 그 자리에서 해독기로 넘긴다. 옮겨 받은 지역 버퍼가 사라지며 지운다.
@@ -254,16 +254,16 @@ namespace sw
                 _pInner->close( handle, StreamCloseMode::Abort ); // 위 층은 onStreamClosed 로 안다
                 return;
             }
-            switch ( frame._kind )
+            switch ( frame._type )
             {
-                case WebSocketFrameKind::Binary:
-                case WebSocketFrameKind::Continuation: // 조각난 이진 메시지 — 스트림이라 몸을 그대로 잇는다
+                case WebSocketFrameType::Binary:
+                case WebSocketFrameType::Continuation: // 조각난 이진 메시지 — 스트림이라 몸을 그대로 잇는다
                 {
                     if ( frame._payloadSize > 0 )
                         _pHandler->onStreamReceived( handle, frame._pPayload, frame._payloadSize );
                     break;
                 }
-                case WebSocketFrameKind::Ping:
+                case WebSocketFrameType::Ping:
                 {
                     if ( connection._pingBucket.tryConsume( MonotonicClock::now() ) == false )
                     {
@@ -272,20 +272,20 @@ namespace sw
                         return;
                     }
                     ScopedLock<mutex> lock{ connection._sendMutex };
-                    (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Pong, frame._pPayload, frame._payloadSize );
+                    (void)sendFrameLocked( handle, connection, WebSocketFrameType::Pong, frame._pPayload, frame._payloadSize );
                     break;
                 }
-                case WebSocketFrameKind::Pong:
+                case WebSocketFrameType::Pong:
                 {
                     break;
                 }
-                case WebSocketFrameKind::Close:
+                case WebSocketFrameType::Close:
                 {
                     // 저쪽이 닫는다 — 같은 코드로 답하고 닫는다(RFC 6455 5.5.1). 위 층은 안쪽의 닫힘 까닭을 받는다.
                     replyCloseAndClose( handle, connection, frame._pPayload, frame._payloadSize );
                     return;
                 }
-                case WebSocketFrameKind::Text: // 이 관은 이진만 쓴다 — 텍스트는 프로토콜 오류다
+                case WebSocketFrameType::Text: // 이 관은 이진만 쓴다 — 텍스트는 프로토콜 오류다
                 {
                     uint8 arrCode[sizeof( uint16 )]{};
                     ByteOrderCodec::writeUint16<ByteOrder::Big>( arrCode, WebSocketProtocol::kCloseCodeProtocol );

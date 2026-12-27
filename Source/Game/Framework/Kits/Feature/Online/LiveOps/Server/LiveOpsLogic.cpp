@@ -228,7 +228,7 @@ namespace sw
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
             state._eventID        = definition._eventID;
-            state._kind           = definition._kind;
+            state._type           = definition._type;
             state._windowEnd      = windowEnd;
             for ( const LiveEventParameter& parameter : definition._listParameter )
             {

@@ -134,21 +134,8 @@
     "should"
   ],
   "_keep": {
-    "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
-    "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
     "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
     "IDirectoryWatcher": "언리얼 고유명 `IDirectoryWatcher`(folder 낱말 통일의 예외)",
-    "GlobalVariableType": "전역 변수의 C++ 형식을 가리킨다(kind 규칙의 예외)",
-    "PredefinedNameType": "미리 정한 이름 번호표 — 형식 이름 표다(kind 규칙의 예외)",
-    "GamepadBatteryType": "XInput XINPUT_BATTERY_TYPE 의 자기 용어(kind 규칙의 예외)",
-    "HTTP2FrameType": "HTTP/2 RFC 9113 의 Frame Type 용어(kind 규칙의 예외)",
-    "RESPValueKind": "Redis RESP 프로토콜의 type 용어(kind 규칙의 예외)",
-    "SQLValueType": "SQL 값 형식(SQLite sqlite3_column_type)의 자기 용어(kind 규칙의 예외)",
-    "JSONType": "JSON 값 형식(nlohmann value_t · RFC 8259 type)의 자기 용어(kind 규칙의 예외)",
-    "InputActionValueType": "언리얼 Enhanced Input EInputActionValueType 과 같은 이름(kind 규칙의 예외)",
-    "TeleportType": "언리얼 ETeleportType 과 같은 이름(kind 규칙의 예외)",
-    "PhysicsBodyType": "Box2D b2BodyType · Jolt EMotionType 대응의 자기 용어(kind 규칙의 예외)",
-    "PhysicsJointType": "Box2D b2JointType 의 자기 용어(kind 규칙의 예외)",
     "checkCondition": "테스트 프레임워크의 단언 함수 — Catch2 CHECK · CHECK_EQ 계열 매크로(SW_EXPECT_*)를 받친다(check 금지 동사의 예외)",
     "checkConditionWithMessage": "테스트 프레임워크의 단언 함수 — Catch2 CHECK · CHECK_EQ 계열 매크로(SW_EXPECT_*)를 받친다(check 금지 동사의 예외)",
     "checkEqual": "테스트 프레임워크의 단언 함수 — Catch2 CHECK · CHECK_EQ 계열 매크로(SW_EXPECT_*)를 받친다(check 금지 동사의 예외)",
@@ -165,7 +152,7 @@
     "admitGuest": "손님 입장(게임 말)",
     "drainProgress": "게임 수치 소모(발전기 진행도)",
     "drainServer": "서버 드레인(운영 용어)",
-    "drainKind": "서버 드레인 종류",
+    "drainType": "서버 드레인 종류",
     "noteList": "메모 목록(명사)",
     "XMLFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
     "JSONFields": "도구 이름 — 칸 이름 표 자체를 다룬다(파생 이름은 _keepTerms)",
@@ -3590,8 +3577,6 @@
       "kilobytes",
       "kilogram",
       "kilometer",
-      "kind",
-      "kinds",
       "kinematic",
       "kit",
       "kitchen",
@@ -8333,6 +8318,36 @@
     ]
   },
   "_scopedWords": {
+    "kind": {
+      "exceptPaths": [
+        "Source",
+        "Test"
+      ],
+      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind)와 포커 족보(FourOfAKind)만 keepCompounds",
+      "keepCompounds": [
+        "CursorKind",
+        "cursorKind",
+        "TypeKind",
+        "typeKind",
+        "TokenKind",
+        "OfAKind"
+      ]
+    },
+    "kinds": {
+      "exceptPaths": [
+        "Source",
+        "Test"
+      ],
+      "hint": "값의 갈래는 Type(무엇인가) · Mode(어떻게 하는가)다 — 게임 엔진 관례(언리얼 ELightComponentType · EBlendMode, 유니티 LightType · ForceMode, Godot Variant::Type). Type 이 C++ · 리플렉션 형식 뜻과 부딪히는 자리는 Category(ContainerCategory). 바깥 API 철자(libclang CXCursorKind 를 든 cursorKind · typeKind)와 포커 족보(FourOfAKind)만 keepCompounds",
+      "keepCompounds": [
+        "CursorKind",
+        "cursorKind",
+        "TypeKind",
+        "typeKind",
+        "TokenKind",
+        "OfAKind"
+      ]
+    },
     "ledger": {
       "paths": [
         "Source/Game/Framework/Runtime/Online",
@@ -9393,6 +9408,13 @@
     }
   },
   "_concepts": {
+    "갈래": {
+      "word": "Type",
+      "synonyms": [
+        "Kind",
+        "Kinds"
+      ]
+    },
     "시뮬레이션": {
       "word": "Simulation",
       "synonyms": [

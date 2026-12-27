@@ -40,15 +40,15 @@ namespace sw::test
             limit._superMaxGrant       = kSuperMaxGrant;
             limit._operatorMaxEquipmentGrant = kOperatorMaxEquipment;
             limit._superMaxEquipmentGrant    = kSuperMaxEquipment;
-            limit._sanctionRole        = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
-                {ServiceSanctionKind::ChatMute,  AdminRole::Support},
-                { ServiceSanctionKind::Suspend, AdminRole::Operator},
-                {     ServiceSanctionKind::Ban,    AdminRole::Super},
-                {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+            limit._sanctionRole        = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
+                {ServiceSanctionType::ChatMute,  AdminRole::Support},
+                { ServiceSanctionType::Suspend, AdminRole::Operator},
+                {     ServiceSanctionType::Ban,    AdminRole::Super},
+                {ServiceSanctionType::MatchBan, AdminRole::Operator},
             } );
-            limit._scopedRole          = EnumArray<ServiceScopedSanctionKind, AdminRole>::makeKeyed( {
-                {ServiceScopedSanctionKind::EntryBan, AdminRole::Support},
-                {ServiceScopedSanctionKind::ChatMute, AdminRole::Support},
+            limit._scopedRole          = EnumArray<ServiceScopedSanctionType, AdminRole>::makeKeyed( {
+                {ServiceScopedSanctionType::EntryBan, AdminRole::Support},
+                {ServiceScopedSanctionType::ChatMute, AdminRole::Support},
             } );
             limit._rollbackRole        = AdminRole::Super;
             limit._rollbackMaxSpan     = Duration::fromDays( 30 );

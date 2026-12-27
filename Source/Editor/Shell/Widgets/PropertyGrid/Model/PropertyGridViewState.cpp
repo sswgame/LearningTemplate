@@ -36,7 +36,7 @@ namespace sw::editor
         _ordinal              = 0;
         _elementCount         = 0;
         _depth                = 0;
-        _kind                 = PropertyRowKind::Builtin;
+        _type                 = PropertyRowType::Builtin;
         _child                = PropertyRowChild::None;
         _widget               = PropertyGridValueWidget::None;
         _handleState          = PropertyGridHandleState{};

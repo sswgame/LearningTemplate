@@ -58,9 +58,9 @@ namespace sw
         WriteFailed, ///< 쓰기가 거절됐다(저장 아이템과 횟수는 그대로다)
     };
 
-    /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `SurvivalHorrorEvent` 의 종류입니다(`SurvivalHorrorEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class SurvivalHorrorEventKind : uint8
+    enum class SurvivalHorrorEventType : uint8
     {
         SanityLost = 0, ///< `_value` 는 깎인 양, `_id` 는 원인이다(괴물, 퍼즐, 추리이며 어둠에 의한 감소는 알리지 않는다)
         HallucinationStarted,
@@ -81,9 +81,9 @@ namespace sw
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
     struct SurvivalHorrorEvent
     {
-        using Kind = SurvivalHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SurvivalHorrorEventKind` 이다
+        using Type = SurvivalHorrorEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `SurvivalHorrorEventType` 이다
 
-        Kind          _kind{ Kind::SanityLost };
+        Type          _type{ Type::SanityLost };
         hashed_string _id{};
         float32       _value{ 0.0f };
     };
@@ -202,7 +202,7 @@ namespace sw
     private:
         SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );
 
-        void pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value = 0.0f );
+        void pushEvent( SurvivalHorrorEvent::Type type, const hashed_string& id, float32 value = 0.0f );
         void refreshHallucination();
         bool markSolved( const hashed_string& puzzleID, const FlagName& flag );
         /** @brief 읽은 상태가 카탈로그와 맞는지 봅니다(체력과 세이브 수의 범위, 정의가 있는 id, 다이얼 시도의 범위, 가진 단서의 연결, 그래프에 있는 방). */

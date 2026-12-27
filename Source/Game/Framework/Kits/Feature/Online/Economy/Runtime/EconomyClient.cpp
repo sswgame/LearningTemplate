@@ -186,7 +186,7 @@ namespace sw
         // 잔액에는 개체 상태가 없다 — 처음 보는 장비 개체가 들어오면 지갑을 다시 받는다
         const LedgerBalance* const pUnknown = VectorUtil::findIf( listBalance, [this]( const LedgerBalance& balance )
         {
-            const bool bInstance = balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount > 0;
+            const bool bInstance = balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount > 0;
             return bInstance && VectorUtil::findBy<&LedgerItem::_assetID>( _listItem, balance._assetID ) == nullptr;
         } );
         if ( pUnknown != nullptr )

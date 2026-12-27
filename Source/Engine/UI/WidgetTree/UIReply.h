@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 포인터 이벤트의 종류입니다. Enter 와 Leave 는 경로를 타지 않는 알림(`Widget::onHoverChanged`)이라 여기에 없습니다. */
     ENUM()
-    enum class UIPointerEventKind : uint8
+    enum class UIPointerEventType : uint8
     {
         Down,
         Up,
@@ -46,7 +46,7 @@ namespace sw
         float2             _position{};
         float2             _delta{};
         float32            _wheel{ 0.0f };
-        UIPointerEventKind _kind{ UIPointerEventKind::Move };
+        UIPointerEventType _type{ UIPointerEventType::Move };
         MouseButton        _button{ MouseButton::Left };
         uint8              _pointerIndex{ 0 };
         uint8              _clickCount{ 1 };         ///< 두 번 누르면 2 입니다(InputMap doubleClickTime 과 같은 판정).

@@ -28,7 +28,7 @@ namespace
     constexpr AccountID        kAuthor   = 22;
     constexpr AccountID        kStranger = 33;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr const utf8*      kKind       = "voxel_island";
+    constexpr const utf8*      kType       = "voxel_island";
     constexpr const utf8*      kAuthorName = "builder";
     constexpr int32            kMaxBytes   = 128;
     constexpr Duration         kWindow     = Duration::fromMilliseconds( 60000 );
@@ -50,7 +50,7 @@ namespace
     UserContentKitConfig makeConfig()
     {
         UserContentKitConfig config;
-        config._listKind.push_back( kKind );
+        config._listType.push_back( kType );
         config._maxContentBytes      = kMaxBytes;
         config._maxContentPerAccount = 4;
         config._uploadLimit          = 8;
@@ -60,7 +60,7 @@ namespace
         config._reportedTTL._expireAfterDays   = 90;
         config._reportedTTL._maxScanPerSweep   = 100;
         config._reportedTTL._maxDeletePerSweep = 100;
-        config._listHiddenAuthorSanction.push_back( ServiceSanctionKind::Ban );
+        config._listHiddenAuthorSanction.push_back( ServiceSanctionType::Ban );
         return config;
     }
 
@@ -115,10 +115,10 @@ namespace
             return result;
         }
 
-        OnlineResult<UserContentUploadReply> upload( UserContentClient& client, size_t byteCount = 64, string_view kind = kKind, const NetIdempotencyKey& key = NetIdempotencyKey{} )
+        OnlineResult<UserContentUploadReply> upload( UserContentClient& client, size_t byteCount = 64, string_view type = kType, const NetIdempotencyKey& key = NetIdempotencyKey{} )
         {
             UserContentUploadRequest request;
-            request._kind = string( kind );
+            request._type = string( type );
             request._bytes.assign( byteCount, uint8( 0x5A ) );
             return call<UserContentMethod::Upload>( client, request, key );
         }
@@ -126,7 +126,7 @@ namespace
         OnlineResult<UserContentListReply> list( UserContentClient& client )
         {
             UserContentListRequest request;
-            request._kind = kKind;
+            request._type = kType;
             return call<UserContentMethod::List>( client, request );
         }
 
@@ -150,7 +150,7 @@ namespace
     };
 } // namespace
 
-/** @brief [UserContentServiceTest] 입구: 로그인 전은 kUnauthenticated, 빈 바이트는 kInvalidRequest, 설정에 없는 종류는 UnknownKind, 설정 상한을 넘으면 TooLarge 이고 아무것도 저장하지 않는다 */
+/** @brief [UserContentServiceTest] 입구: 로그인 전은 kUnauthenticated, 빈 바이트는 kInvalidRequest, 설정에 없는 종류는 UnknownType, 설정 상한을 넘으면 TooLarge 이고 아무것도 저장하지 않는다 */
 SW_TEST_CASE( UserContentServiceTest, EntryRules )
 {
     {
@@ -160,9 +160,9 @@ SW_TEST_CASE( UserContentServiceTest, EntryRules )
     }
     UserContentFixture rig( makeConfig() );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.upload( rig._authorClient, 0 )._errorCode );
-    const OnlineResult<UserContentUploadReply> unknownKind = rig.upload( rig._authorClient, 64, "hide_seek_map" );
-    SW_EXPECT_EQUAL( OnlineError::kOk, unknownKind._errorCode );
-    SW_EXPECT_TRUE( unknownKind._reply._result == UserContentResult::UnknownKind );
+    const OnlineResult<UserContentUploadReply> unknownType = rig.upload( rig._authorClient, 64, "hide_seek_map" );
+    SW_EXPECT_EQUAL( OnlineError::kOk, unknownType._errorCode );
+    SW_EXPECT_TRUE( unknownType._reply._result == UserContentResult::UnknownType );
     const OnlineResult<UserContentUploadReply> tooLarge = rig.upload( rig._authorClient, static_cast<size_t>( kMaxBytes ) + 1 );
     SW_EXPECT_EQUAL( OnlineError::kOk, tooLarge._errorCode );
     SW_EXPECT_TRUE( tooLarge._reply._result == UserContentResult::TooLarge );
@@ -234,7 +234,7 @@ SW_TEST_CASE( UserContentServiceTest, ReplayAfterTheUploadWindowGetsItsKey )
     // 서버가 받아 놓고 답을 잃은 올리기다. 호스트의 멱등 응답이 아니라 저장소에만 남아 있다
     const NetIdempotencyKey  key = NetIdempotencyKey::create();
     UserContentUploadRequest request;
-    request._kind = kKind;
+    request._type = kType;
     request._bytes.assign( 64, uint8( 0x5A ) );
     UserContentCallInput input;
     input._accountID            = kAuthor;
@@ -247,7 +247,7 @@ SW_TEST_CASE( UserContentServiceTest, ReplayAfterTheUploadWindowGetsItsKey )
     SW_REQUIRE_TRUE( UserContentStoreLogic::upload( rig._rig._database, request, input, lost ) == UserContentResult::Ok );
 
     SW_EXPECT_TRUE( rig.upload( rig._authorClient ).isOk() ); // 창을 채운다
-    const OnlineResult<UserContentUploadReply> replayed = rig.upload( rig._authorClient, 64, kKind, key );
+    const OnlineResult<UserContentUploadReply> replayed = rig.upload( rig._authorClient, 64, kType, key );
     SW_EXPECT_TRUE( replayed.isOk() );
     SW_EXPECT_EQUAL( lost._contentKey, replayed._reply._contentKey );
     SW_EXPECT_EQUAL( OnlineError::kRateLimited, rig.upload( rig._authorClient )._errorCode );
@@ -262,7 +262,7 @@ SW_TEST_CASE( UserContentServiceTest, BannedAuthorsContentIsHidden )
     SW_REQUIRE_TRUE( rig.list( rig._strangerClient )._reply._listContent.size() == 1 );
 
     ServiceSanctionState banned;
-    banned._arrUntil[ServiceSanctionKind::Ban] = ServiceSanctionState::kPermanent;
+    banned._arrUntil[ServiceSanctionType::Ban] = ServiceSanctionState::kPermanent;
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kAuthor, banned );
     SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -290,8 +290,8 @@ SW_TEST_CASE( UserContentServiceTest, ReplayedUploadKeepsOneContent )
 {
     UserContentFixture                         rig( makeConfig() );
     const NetIdempotencyKey                    key    = NetIdempotencyKey::create();
-    const OnlineResult<UserContentUploadReply> first  = rig.upload( rig._authorClient, 64, kKind, key );
-    const OnlineResult<UserContentUploadReply> second = rig.upload( rig._authorClient, 64, kKind, key );
+    const OnlineResult<UserContentUploadReply> first  = rig.upload( rig._authorClient, 64, kType, key );
+    const OnlineResult<UserContentUploadReply> second = rig.upload( rig._authorClient, 64, kType, key );
     SW_REQUIRE_TRUE( first.isOk() && second.isOk() );
     SW_EXPECT_EQUAL( first._reply._contentKey, second._reply._contentKey );
     SW_EXPECT_EQUAL( 1, rig.countContentRows() );
@@ -305,18 +305,18 @@ SW_TEST_CASE( UserContentServiceTest, BrokenSettingsAreRefused )
     MetricRegistry        metricRegistry;
     UserContentService    service;
 
-    UserContentKitConfig noKind = makeConfig();
-    noKind._listKind.clear();
+    UserContentKitConfig noType = makeConfig();
+    noType._listType.clear();
     SW_EXPECT_LOG( "UserContentService.SettingsMissing" );
-    SW_EXPECT_FALSE( service.initialize( store, noKind, nullptr, metricRegistry ) );
+    SW_EXPECT_FALSE( service.initialize( store, noType, nullptr, metricRegistry ) );
 
-    UserContentKitConfig badKind = makeConfig();
-    badKind._listKind.push_back( "Voxel Island" );
-    SW_EXPECT_LOG( "UserContentService.KindInvalid" );
-    SW_EXPECT_FALSE( service.initialize( store, badKind, nullptr, metricRegistry ) );
+    UserContentKitConfig badType = makeConfig();
+    badType._listType.push_back( "Voxel Island" );
+    SW_EXPECT_LOG( "UserContentService.TypeInvalid" );
+    SW_EXPECT_FALSE( service.initialize( store, badType, nullptr, metricRegistry ) );
 
     UserContentKitConfig badSanction = makeConfig();
-    badSanction._listHiddenAuthorSanction.push_back( ServiceSanctionKind::Count );
+    badSanction._listHiddenAuthorSanction.push_back( ServiceSanctionType::Count );
     SW_EXPECT_LOG( "UserContentService.SanctionInvalid" );
     SW_EXPECT_FALSE( service.initialize( store, badSanction, nullptr, metricRegistry ) );
 

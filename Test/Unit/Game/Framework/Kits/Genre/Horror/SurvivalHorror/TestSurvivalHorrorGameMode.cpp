@@ -37,14 +37,14 @@ namespace
 </SurvivalHorrorCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeItemsXML = R"(<ItemCatalog>
-  <Item id="keyRed"><SurvivalHorrorItem kind="Key"/></Item>
-  <Item id="herb" maxStack="2"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>
-  <Item id="mix"><SurvivalHorrorItem kind="Heal" heal="60"/></Item>
-  <Item id="ammo" maxStack="10"><SurvivalHorrorItem kind="Ammo"/></Item>
+  <Item id="keyRed"><SurvivalHorrorItem type="Key"/></Item>
+  <Item id="herb" maxStack="2"><SurvivalHorrorItem type="Heal" heal="25"/></Item>
+  <Item id="mix"><SurvivalHorrorItem type="Heal" heal="60"/></Item>
+  <Item id="ammo" maxStack="10"><SurvivalHorrorItem type="Ammo"/></Item>
 </ItemCatalog>)";
 
     constexpr const utf8* kSurvivalGameModeAreas = R"(<AreaGraph><Area id="hall" region="House" x="0" y="0" w="8" h="8"/><Area id="cellar" region="Dark" x="8" y="0" w="8" h="8"/>
-  <Area id="exit" region="House" x="16" y="0" w="8" h="8"/><Link from="hall" to="cellar" kind="redDoor" requires="redDoorOpen"/><Link from="cellar" to="exit" kind="Passage"/></AreaGraph>)";
+  <Area id="exit" region="House" x="16" y="0" w="8" h="8"/><Link from="hall" to="cellar" type="redDoor" requires="redDoorOpen"/><Link from="cellar" to="exit" type="Passage"/></AreaGraph>)";
     constexpr float32     kSurvivalGameModeStep  = 1.0f / 60.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 방 그래프를 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */
@@ -80,7 +80,7 @@ namespace
             monster._id       = "zombie";
             monster._area     = "cellar";
             monster._position = float2{ 12.0f, 5.0f };
-            monster._kind     = SurvivalHorrorInteractionPointKind::Monster;
+            monster._type     = SurvivalHorrorInteractionPointType::Monster;
             stage._listSpot.push_back( monster );
             return stage;
         }
@@ -95,11 +95,11 @@ namespace
                               PropertyTestUtil::applyText( *pDirector, "_shotSound", "SurvivalHorrorShot" ) && PropertyTestUtil::applyText( *pDirector, "_hurtSound", "SurvivalHorrorHurt" ) &&
                               PropertyTestUtil::applyText( *pDirector, "_wonSound", "SurvivalHorrorWon" ) && PropertyTestUtil::applyText( *pDirector, "_lostSound", "SurvivalHorrorLost" );
             // 사건별 소리는 씬이 채우는 데이터다 — 코드로 지은 감독에는 테스트가 세는 칸만 씬과 같은 값으로 넣는다.
-            using SoundTable              = EnumArray<SurvivalHorrorEventKind, hashed_string>;
+            using SoundTable              = EnumArray<SurvivalHorrorEventType, hashed_string>;
             SoundTable* const pEventSound = bSet ? PropertyTestUtil::findValue<SoundTable>( *pDirector, "_arrEventSound" ) : nullptr;
             if ( pEventSound == nullptr || PropertyTestUtil::write( *pDirector, "_stage", stage ) == false )
                 return nullptr; // 결과 유지 시간이 길어 미니게임 흐름이 없는 테스트가 끝내기를 부르지 않는다
-            ( *pEventSound )[SurvivalHorrorEventKind::AreaEntered] = hashed_string( "SurvivalHorrorArea" );
+            ( *pEventSound )[SurvivalHorrorEventType::AreaEntered] = hashed_string( "SurvivalHorrorArea" );
             return pDirector;
         }
 
@@ -318,7 +318,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, ItemBoxHoldsMoreThanOneStack )
     herb._count    = 2;
     stage._listSpot.push_back( herb );
     SurvivalHorrorInteractionPoint box;
-    box._kind     = SurvivalHorrorInteractionPointKind::ItemBox;
+    box._type     = SurvivalHorrorInteractionPointType::ItemBox;
     box._area     = "hall";
     box._position = float2{ 3.4f, 4.0f };
     stage._listSpot.push_back( box );

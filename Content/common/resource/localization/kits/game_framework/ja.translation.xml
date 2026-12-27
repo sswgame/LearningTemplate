@@ -136,10 +136,10 @@
 		       sourceHash="25e6fccce85d11f8" />
 		<entry key="Enum.EnhanceResult.None" text="まだ強化していません。" sourceHash="5f2e05dab794c0e8" />
 		<entry key="Enum.EnhanceResult.Success" text="強化に成功しました。" sourceHash="de612b5bd2a0f0b2" />
-		<entry key="Enum.ForensicKind.Bloodstain" text="血痕" sourceHash="5a981c4f60fbd768" />
-		<entry key="Enum.ForensicKind.Prints" text="指紋" sourceHash="4c40422e90628ac1" />
-		<entry key="Enum.ForensicKind.Video" text="映像" sourceHash="85186a61e0d55bac" />
-		<entry key="Enum.ForensicKind.Voice" text="声" sourceHash="47a9f592c61daa59" />
+		<entry key="Enum.ForensicType.Bloodstain" text="血痕" sourceHash="5a981c4f60fbd768" />
+		<entry key="Enum.ForensicType.Prints" text="指紋" sourceHash="4c40422e90628ac1" />
+		<entry key="Enum.ForensicType.Video" text="映像" sourceHash="85186a61e0d55bac" />
+		<entry key="Enum.ForensicType.Voice" text="声" sourceHash="47a9f592c61daa59" />
 		<entry key="Enum.GameMacroRunMode.Priority" text="優先順位" sourceHash="a4e407b3a0fe4669" />
 		<entry key="Enum.GameMacroRunMode.Sequence" text="順番に" sourceHash="5eb9c175b78abf88" />
 		<entry key="Enum.HeistHireResult.AlreadyHired" text="すでに雇っています。" sourceHash="5512fdf913413725" />

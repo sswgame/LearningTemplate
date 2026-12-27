@@ -239,7 +239,7 @@ namespace sw
             return;
         UINotificationDef notification{};
         notification._text = SW_LOCALIZED_MESSAGE( "Notification", "ClipboardWriteFailed" ).str();
-        notification._kind = UINotificationKind::Warning;
+        notification._type = UINotificationType::Warning;
         engine::getSubsystem<UINotificationSubsystem>().post( notification );
     }
 
@@ -341,7 +341,7 @@ namespace sw
 
     UIReply TextInputWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
     {
-        const bool bNotLeftDown = phase != UIRoutePhase::Bubble || event._kind != UIPointerEventKind::Down || event._button != MouseButton::Left;
+        const bool bNotLeftDown = phase != UIRoutePhase::Bubble || event._type != UIPointerEventType::Down || event._button != MouseButton::Left;
         if ( bNotLeftDown )
             return UIReply::makeUnhandled();
         if ( hasFocus() == false )

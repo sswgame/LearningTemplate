@@ -64,7 +64,7 @@ namespace sw
             if ( index == getLocalPlayer() )
                 continue; // 플레이어 자리는 자동 플레이 설정이 정한다(`applyPlayerBot`)
             SurvivalCommand command;
-            command._kind     = SurvivalCommandKind::SetBot;
+            command._type     = SurvivalCommandType::SetBot;
             command._survivor = index;
             command._value    = enabled != 0 ? 1 : 0;
             bAccepted         = _match.submit( command ) && bAccepted;
@@ -91,7 +91,7 @@ namespace sw
             return true;
         SurvivalCommand command;
         command._survivor = getLocalPlayer();
-        command._kind     = SurvivalCommandKind::SetBot;
+        command._type     = SurvivalCommandType::SetBot;
         command._value    = bWanted ? 1 : 0;
         return _match.submit( command );
     }
@@ -131,7 +131,7 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( SurvivalCommand& command )
         {
-            io.enumValue( command._kind, SurvivalCommandKind::SetBot );
+            io.enumValue( command._type, SurvivalCommandType::SetBot );
             io.value( command._survivor );
             io.value( command._value );
             io.value( command._point._x );

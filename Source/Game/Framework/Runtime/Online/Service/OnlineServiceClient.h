@@ -57,7 +57,7 @@ namespace sw
     using OnlineResponseDelegate = Delegate<void( const OnlineResponse& )>;
 
     /** @brief 요청이 세션(로그인한 주체)을 요구하는지입니다. 세션 요청 보류(`OnlineServiceClient::holdSessionRequests`) 동안 세션 요청만 모읍니다. */
-    enum class OnlineRequestKind : uint8
+    enum class OnlineRequestType : uint8
     {
         Session = 0, ///< 로그인한 주체가 필요하다(기본값)
         Anonymous,   ///< 로그인 없이 부른다(로그인 · 재접속). 보류 중에도 바로 간다
@@ -66,7 +66,7 @@ namespace sw
     /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 메서드 서술자의 `kAnonymous` 로 채웁니다. */
     struct OnlineRequestParams : NetRequestParams
     {
-        OnlineRequestKind _kind{ OnlineRequestKind::Session };
+        OnlineRequestType _type{ OnlineRequestType::Session };
     };
 
     /**
@@ -91,7 +91,7 @@ namespace sw
         /** @brief 이 키트의 프로토콜 항목입니다. 영역은 여기서 나오고, 항목은 온라인 스키마 해시에 섞입니다. */
         virtual const OnlineProtocolEntry& getProtocol() const = 0;
         uint16                             getMethodRange() const;
-        virtual void                       onServicePush( uint16 kind, BitReader& body ) = 0;
+        virtual void                       onServicePush( uint16 type, BitReader& body ) = 0;
         /** @brief Hello 가 끝났을 때(처음 연결과 다시 연결) 불립니다. 계정 키트는 여기서 재접속 요청을 보냅니다. */
         virtual void onClientReady( OnlineServiceClient& /*client*/ ) {}
         /** @brief 연결이 끊겼을 때 불립니다(이쪽에서 `shutdown` 으로 닫을 때도). 계정 키트는 로그인 상태를 해제합니다. */
@@ -133,7 +133,7 @@ namespace sw
     struct SW_GAME_API OnlineClientSecurity
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Tls,
             SharedEndpoint,
@@ -141,21 +141,21 @@ namespace sw
         };
 
         /** @brief 이 컨텍스트로 모든 연결을 TLS 로 맺는다. 컨텍스트는 클라이언트보다 오래 산다. */
-        static OnlineClientSecurity tls( ITLSContext& context ) { return OnlineClientSecurity{ Kind::Tls, &context }; }
+        static OnlineClientSecurity tls( ITLSContext& context ) { return OnlineClientSecurity{ Type::Tls, &context }; }
         /** @brief 연결을 호출하는 쪽의 공유 엔드포인트가 맺는다(`initializeOnSharedEndpoint`) — TLS 는 그 엔드포인트의 설정이 정한다. */
-        static OnlineClientSecurity sharedEndpoint() { return OnlineClientSecurity{ Kind::SharedEndpoint, nullptr }; }
+        static OnlineClientSecurity sharedEndpoint() { return OnlineClientSecurity{ Type::SharedEndpoint, nullptr }; }
         /**
          * @brief 평문 — 같은 기계의 서버(루프백 주소)에만 맺는다: 개발 구성의 같은 프로세스 로컬 서버(`OnlineSessionSubsystem::startLocalServer`) · 테스트 서버.
          * @details 루프백이 아닌 주소면 `OnlineServiceClient::initialize` 가 거절한다 — 평문이 기계 밖으로 나가면 토큰 · 게임 데이터가 노출 · 변조된다.
          */
-        static OnlineClientSecurity plaintextLoopback() { return OnlineClientSecurity{ Kind::PlaintextLoopback, nullptr }; }
+        static OnlineClientSecurity plaintextLoopback() { return OnlineClientSecurity{ Type::PlaintextLoopback, nullptr }; }
 
-        Kind         _kind;
+        Type         _type;
         ITLSContext* _pTLSContext;
 
     private:
-        OnlineClientSecurity( Kind kind, ITLSContext* pContext )
-            : _kind{ kind }
+        OnlineClientSecurity( Type type, ITLSContext* pContext )
+            : _type{ type }
             , _pTLSContext{ pContext }
         {
         }
@@ -262,7 +262,7 @@ namespace sw
         void notifyAccountChanged();
 
         /** @brief 공유 엔드포인트 모드에서 프레임을 받습니다. Message 프레임(알림)이면 영역의 서비스 `onServicePush` 로 넘깁니다. 요청 응답은 부르는 쪽이 `NetRequestClient::handleFrame` 으로 먼저 거릅니다. */
-        void handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        void handleFrame( StreamFrameType type, const uint8* pBody, int32 bodySize );
         void handleClosed( StreamCloseReason reason );
 
         /** @brief `initialize` · `initializeOnSharedEndpoint` 뒤 `shutdown` 전이면 true 입니다(연결이 끊겨 다시 거는 중에도). */
@@ -273,7 +273,7 @@ namespace sw
 
         // IStreamEndpointListener 구현이다. 자기 엔드포인트 모드의 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
@@ -288,7 +288,7 @@ namespace sw
             ExponentialBackoff     _retryBackoff{ Duration::zero(), 1 }; ///< 첫 재시도에 씨앗을 운영체제 난수로 바꾼다
             int32                  _retryCount{ 0 };
             uint16                 _method{ 0 };
-            OnlineRequestKind      _kind{ OnlineRequestKind::Session };
+            OnlineRequestType      _type{ OnlineRequestType::Session };
             uint8                  _bCancelled{ SW_FALSE }; ///< 꺼내 처리하던 중 `cancelRequests` 가 취소 표시했다. 부르지도 보내지도 않는다
         };
 
@@ -301,7 +301,7 @@ namespace sw
         void sendQueuedCall( QueuedCall&& call );
         void flushQueuedCalls();
         /** @brief 세션 요청 보류에 걸리는 요청인지입니다. */
-        bool isHeld( OnlineRequestKind kind ) const;
+        bool isHeld( OnlineRequestType type ) const;
         /** @brief Hello 가 끝내 실패한 상태(`VersionMismatch` · `HandshakeFailed`)인가입니다. 이 상태에서는 다시 연결하지 않고 요청은 바로 실패합니다. */
         bool isStopped() const;
         /** @brief @p state 로 멈추고 모은 요청을 @p errorCode 로 끝낸 뒤 연결을 닫습니다. */

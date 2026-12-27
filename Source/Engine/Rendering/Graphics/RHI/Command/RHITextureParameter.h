@@ -26,42 +26,42 @@ namespace sw
     public:
         /** @brief 엔진 역할의 칸입니다. 암시 변환이라 `bindTextureParameter( EngineTextureRole::SourceColor, srv )` 로 쓴다. */
         constexpr RHITextureParameter( EngineTextureRole role ) noexcept // NOLINT(misc-explicit-constructor) — 위 주석의 암시 변환이 이 형식의 쓰는 꼴이다
-            : _kind{ Kind::EngineRole }
+            : _type{ Type::EngineRole }
             , _value{ static_cast<uint32>( role ) }
         {
         }
         /** @brief 머티리얼 텍스처 칸 @p ordinal(0..`shaderslot::kMaterialTextureCount`-1)입니다. 에뮬은 t(16 + @p ordinal) 에 건다. */
-        [[nodiscard]] static constexpr RHITextureParameter makeMaterialSlot( uint32 ordinal ) noexcept { return RHITextureParameter{ Kind::MaterialSlot, ordinal }; }
+        [[nodiscard]] static constexpr RHITextureParameter makeMaterialSlot( uint32 ordinal ) noexcept { return RHITextureParameter{ Type::MaterialSlot, ordinal }; }
 
         /** @brief 에뮬 백엔드가 이 입력을 거는 레지스터(t#)입니다. */
         [[nodiscard]] constexpr uint32 getEmulatedRegister() const noexcept
         {
-            return ( _kind == Kind::EngineRole ? shaderslot::kEngineTexture0 : shaderslot::kMaterialTexture0 ) + _value;
+            return ( _type == Type::EngineRole ? shaderslot::kEngineTexture0 : shaderslot::kMaterialTexture0 ) + _value;
         }
         /** @brief 셰이더에 넘길 번호입니다. 네이티브 bindless 는 @p srv, 에뮬은 머티리얼 칸이면 서수, 엔진 역할이면 0 이다. */
         [[nodiscard]] constexpr uint32 getShaderIndex( bool bNativeBindless, RHITextureSRVIndex srv ) const noexcept
         {
             if ( bNativeBindless )
                 return srv.getValue();
-            return _kind == Kind::MaterialSlot ? _value : 0u;
+            return _type == Type::MaterialSlot ? _value : 0u;
         }
 
     private:
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             EngineRole,
             MaterialSlot,
         };
 
-        constexpr RHITextureParameter( Kind kind, uint32 value ) noexcept
-            : _kind{ kind }
+        constexpr RHITextureParameter( Type type, uint32 value ) noexcept
+            : _type{ type }
             , _value{ value }
         {
         }
 
     private:
-        Kind   _kind;
+        Type   _type;
         uint32 _value; ///< 역할 번호 · 머티리얼 칸 서수
     };
 

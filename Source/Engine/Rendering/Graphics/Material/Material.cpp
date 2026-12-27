@@ -112,8 +112,8 @@ namespace sw
     } // namespace
 
     MaterialProperty::MaterialProperty() noexcept
-        : _type{ MaterialPropertyKind::Unknown }
-        , _shaderType{ MaterialPropertyKind::Unknown }
+        : _type{ MaterialPropertyType::Unknown }
+        , _shaderType{ MaterialPropertyType::Unknown }
         , _min{ 0.0f }
         , _max{ 1.0f }
         , _offset{ 0 }
@@ -700,7 +700,7 @@ namespace sw
             }
             const ShaderVariableInfo& var = *pVar;
             // 텍스처 칸은 셰이더에서 번호 하나(스칼라 uint)다. 선언과 셰이더 칸이 어긋나면 번호가 다른 뜻의 칸에 들어간다.
-            const bool bScalarUint = var._scalar == ShaderScalarKind::Uint && var._rows == 1 && var._columns == 1;
+            const bool bScalarUint = var._scalar == ShaderScalarType::Uint && var._rows == 1 && var._columns == 1;
             if ( MaterialPacking::isTextureType( prop._type ) && bScalarUint == false )
             {
                 SW_LOG_ERROR_ID( "Material.TextureFieldNotUint", "머티리얼 '%#' 의 텍스처 프로퍼티 '%#' 에 맞는 셰이더 칸이 스칼라 uint 가 아니다 - 셰이더 구조체의 칸을 uint 로 선언한다(%#)", _desc._name.c_str(),
@@ -709,8 +709,8 @@ namespace sw
                 continue;
             }
             // 칸 형식은 셰이더가 정한다 — `.material` 에는 적지 않는다(언리얼 머티리얼 파라미터 · 유니티 ShaderLab Properties 도 칸 형식을 셰이더에서 얻는다). 리플렉션 전의 기본 형식(`getDefaultShaderTypeFor`)은 여기서 바뀐다.
-            const MaterialPropertyKind reflected = MaterialPacking::shaderTypeFromReflection( var );
-            if ( reflected != MaterialPropertyKind::Unknown )
+            const MaterialPropertyType reflected = MaterialPacking::shaderTypeFromReflection( var );
+            if ( reflected != MaterialPropertyType::Unknown )
             {
                 prop._shaderType = reflected;
             }
@@ -782,7 +782,7 @@ namespace sw
                 prop._size   = 0;
                 continue;
             }
-            if ( prop._shaderType == MaterialPropertyKind::Unknown )
+            if ( prop._shaderType == MaterialPropertyType::Unknown )
                 prop._shaderType = MaterialPacking::getDefaultShaderTypeFor( prop._type );
             if ( prop._size == 0 )
                 prop._size = MaterialPacking::computePackedSizeOf( prop._shaderType );
@@ -825,9 +825,9 @@ namespace sw
         MaterialProperty* pProp = findProperty( name );
         if ( pProp == nullptr )
             return false;
-        const bool                 bKeyword = pProp->_type == MaterialPropertyKind::Keyword || pProp->_type == MaterialPropertyKind::Bool;
-        const MaterialChangeKind   kind     = bKeyword ? MaterialChangeKind::Permutation : MaterialChangeKind::Parameter;
-        const ScopedMaterialChange change( kind, this, getName(), name, [pProp]
+        const bool                 bKeyword = pProp->_type == MaterialPropertyType::Keyword || pProp->_type == MaterialPropertyType::Bool;
+        const MaterialChangeType   type     = bKeyword ? MaterialChangeType::Permutation : MaterialChangeType::Parameter;
+        const ScopedMaterialChange change( type, this, getName(), name, [pProp]
         { return pProp->_value.empty() == false ? pProp->_value : pProp->_defaultValue; } );
         // 쓰지 못한 글(모르는 enum 이름 등)은 프로퍼티 값으로도 남기지 않는다 — 버퍼와 저장되는 값이 어긋나지 않게.
         string previousValue = std::move( pProp->_value );
@@ -877,7 +877,7 @@ namespace sw
         }
         if ( pSwitch->_bEnabled != bEnabled )
         {
-            const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getName(), name, [pSwitch]
+            const ScopedMaterialChange change( MaterialChangeType::Permutation, this, getName(), name, [pSwitch]
             { return string( pSwitch->_bEnabled ? "on" : "off" ); } );
             pSwitch->_bEnabled = bEnabled;
             _defineCache.markChanged( this );
@@ -1001,7 +1001,7 @@ namespace sw
 
         for ( const MaterialProperty& prop : listProperty )
         {
-            if ( prop._type != MaterialPropertyKind::Keyword && prop._type != MaterialPropertyKind::Bool )
+            if ( prop._type != MaterialPropertyType::Keyword && prop._type != MaterialPropertyType::Bool )
                 continue;
             if ( prop._shaderKeyword.empty() )
                 continue;

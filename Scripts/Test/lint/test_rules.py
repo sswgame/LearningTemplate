@@ -334,7 +334,7 @@ class ModuleDependencyTest(unittest.TestCase):
         self.assertEqual(find_includes('#include "A/B.h"\n#include <vector>\n#include "Local.h"\n// #include "C/D.h"\n'), [[1, "A/B.h"]])
 
     def test_extract_manifest(self) -> None:
-        self.assertEqual(extract_manifest("x", '{"_name": "A", "_kind": "Kit", "_listDependency": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
+        self.assertEqual(extract_manifest("x", '{"_name": "A", "_type": "Kit", "_listDependency": [{"_name": "B"}]}'), ["A", "Kit", ["B"], [], True])
         self.assertIsNone(extract_manifest("x", "{ broken"))
 
     def test_game_includes_kits_it_does_not_list(self) -> None:
@@ -343,7 +343,7 @@ class ModuleDependencyTest(unittest.TestCase):
         list_module = add_game_kit_dependencies([
             make_manifest("Source/Game/Samples/Hub/SWGame.module.json", "SWGame", "Game", ["GameFramework"]),
             make_manifest(f"Source/{kit}/Rhythm/Game_Rhythm.module.json", "Game_Rhythm", "Kit", []),
-            make_manifest(f"Source/{kit}/Solo/Game_Solo.module.json", *extract_manifest("x", '{"_name": "Game_Solo", "_kind": "Kit", "_bGameDependency": false}')),
+            make_manifest(f"Source/{kit}/Solo/Game_Solo.module.json", *extract_manifest("x", '{"_name": "Game_Solo", "_type": "Kit", "_bGameDependency": false}')),
             make_manifest(f"Source/{CORE_FOLDER}/Game_Server_OnlineCore.module.json", "Game_Server_OnlineCore", "Kit", [])])
         includes = {"Source/Game/Samples/Hub/Hub.cpp": [[1, f"{kit}/Rhythm/Chart.h"], [2, f"{kit}/Solo/Solo.h"], [3, f"{CORE_FOLDER}/OnlineCore.h"]]}
         list_problem = find_dependency_problems(includes, list_module)

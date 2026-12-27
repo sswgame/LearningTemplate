@@ -43,7 +43,7 @@ namespace sw
             {
                 using KeyType                                    = TextureInstanceKey;
                 using ValueType                                  = MaterialInstance;
-                static constexpr const utf8*      kAssetKindName = "SpriteTextureInstance";
+                static constexpr const utf8*      kAssetTypeName = "SpriteTextureInstance";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
                 static constexpr MemoryTag        kMemoryTag     = MemoryTag::Material;
             };

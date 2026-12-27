@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 볼륨 모양의 종류입니다. */
     ENUM()
-    enum class VolumeShapeKind : uint8
+    enum class VolumeShapeType : uint8
     {
         Box = 0, ///< 축 정렬 상자(반 크기)
         Sphere,  ///< 구(반지름, 0 이면 점)
@@ -29,7 +29,7 @@ namespace sw
     /**
      * @struct VolumeBox
      * @brief 축 정렬 상자만 받는 볼륨 칸입니다. 격자 · 시차 보정이 상자 식이라 구 · 무한을 받을 수 없는 탐침 컴포넌트(`LightProbeVolumeComponent` · `ReflectionProbeComponent`)가 든다.
-     * @details 종류 칸이 없어 구 · 무한은 코드로 지을 수 없고 데이터(`<_volume _halfExtents="4,3,4" />`)에 `_kind` 를 적으면 모르는 속성으로 읽혀 보고된다(종류를 둔 채 실행에서 건너뛰던 것을 형식으로 바꿨다).
+     * @details 종류 칸이 없어 구 · 무한은 코드로 지을 수 없고 데이터(`<_volume _halfExtents="4,3,4" />`)에 `_type` 를 적으면 모르는 속성으로 읽혀 보고된다(종류를 둔 채 실행에서 건너뛰던 것을 형식으로 바꿨다).
      */
     REFLECT( DisplayName = "Volume Box", Tooltip = "Axis-aligned box volume centred on the component" )
     struct SW_API VolumeBox
@@ -59,7 +59,7 @@ namespace sw
      * @struct VolumeShape
      * @brief 볼륨 모양 하나입니다(파일 머리말 참고). 질의는 모두 가운데에서 잰 오프셋 @p offset(= 자리 - 컴포넌트 월드 위치)을 받는다.
      * @code
-     *     <_volume _kind="Box" _halfExtents="4,3,4" _radius="4" />
+     *     <_volume _type="Box" _halfExtents="4,3,4" _radius="4" />
      * @endcode
      */
     REFLECT( DisplayName = "Volume Shape", Tooltip = "Box, sphere or unbound volume centred on the component" )
@@ -68,17 +68,17 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( DisplayName = "Shape", Tooltip = "Box, Sphere (radius 0 is a point) or Unbound (everywhere)" )
-        VolumeShapeKind _kind{ VolumeShapeKind::Box };
-        PROPERTY( DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, EditCondition = "_kind == Box", Meta = "Shape=Box, ShapeSelector=_kind, ShapeAxes=World" )
+        VolumeShapeType _type{ VolumeShapeType::Box };
+        PROPERTY( DisplayName = "Half Extents", Tooltip = "Box half size", Units = m, EditCondition = "_type == Box", Meta = "Shape=Box, ShapeSelector=_type, ShapeAxes=World" )
         float3 _halfExtents{ 5.0f, 5.0f, 5.0f };
-        PROPERTY( DisplayName = "Radius", Min = 0.0, Tooltip = "Sphere radius", Units = m, EditCondition = "_kind == Sphere", Meta = "Shape=Sphere, ShapeSelector=_kind, ShapeAxes=World" )
+        PROPERTY( DisplayName = "Radius", Min = 0.0, Tooltip = "Sphere radius", Units = m, EditCondition = "_type == Sphere", Meta = "Shape=Sphere, ShapeSelector=_type, ShapeAxes=World" )
         float32 _radius{ 5.0f };
 
         /** @brief 반 크기 @p halfExtents 의 상자입니다. 음수 축은 0 으로 자른다. */
         static VolumeShape makeBox( const float3& halfExtents )
         {
             VolumeShape shape;
-            shape._kind        = VolumeShapeKind::Box;
+            shape._type        = VolumeShapeType::Box;
             shape._halfExtents = VolumeBox::clampHalfExtents( halfExtents );
             return shape;
         }
@@ -86,7 +86,7 @@ namespace sw
         static VolumeShape makeSphere( float32 radius )
         {
             VolumeShape shape;
-            shape._kind   = VolumeShapeKind::Sphere;
+            shape._type   = VolumeShapeType::Sphere;
             shape._radius = MathUtil::max( radius, 0.0f );
             return shape;
         }
@@ -94,26 +94,26 @@ namespace sw
         static VolumeShape makeUnbound()
         {
             VolumeShape shape;
-            shape._kind = VolumeShapeKind::Unbound;
+            shape._type = VolumeShapeType::Unbound;
             return shape;
         }
 
         /** @brief 모양 밖으로 나간 거리(m)입니다. 안이면 0 이다. 상자는 축마다 밖으로 나간 양의 길이다(모서리 밖은 모서리까지의 거리). */
         [[nodiscard]] float32 computeOutsideDistance( const float3& offset ) const
         {
-            switch ( _kind )
+            switch ( _type )
             {
-                case VolumeShapeKind::Box:
+                case VolumeShapeType::Box:
                 {
                     const float3 excess{ MathUtil::max( MathUtil::abs( offset._x ) - _halfExtents._x, 0.0f ), MathUtil::max( MathUtil::abs( offset._y ) - _halfExtents._y, 0.0f ),
                                          MathUtil::max( MathUtil::abs( offset._z ) - _halfExtents._z, 0.0f ) };
                     return excess.getLength();
                 }
-                case VolumeShapeKind::Sphere:
+                case VolumeShapeType::Sphere:
                 {
                     return MathUtil::max( offset.getLength() - _radius, 0.0f );
                 }
-                case VolumeShapeKind::Unbound:
+                case VolumeShapeType::Unbound:
                 {
                     return 0.0f;
                 }
@@ -136,21 +136,21 @@ namespace sw
         /** @brief 모양 안에서 @p offset 에 가장 가까운 점의 오프셋입니다. 안이면 @p offset 그대로다(영역 앰비언트가 리스너 쪽 가장자리에서 소리 내는 자리). */
         [[nodiscard]] float3 computeClosestOffset( const float3& offset ) const
         {
-            switch ( _kind )
+            switch ( _type )
             {
-                case VolumeShapeKind::Box:
+                case VolumeShapeType::Box:
                 {
                     return float3{ MathUtil::clamp( offset._x, -_halfExtents._x, _halfExtents._x ), MathUtil::clamp( offset._y, -_halfExtents._y, _halfExtents._y ),
                                    MathUtil::clamp( offset._z, -_halfExtents._z, _halfExtents._z ) };
                 }
-                case VolumeShapeKind::Sphere:
+                case VolumeShapeType::Sphere:
                 {
                     const float32 distance = offset.getLength();
                     if ( distance <= _radius )
                         return offset;
                     return offset * ( _radius / distance );
                 }
-                case VolumeShapeKind::Unbound:
+                case VolumeShapeType::Unbound:
                 {
                     return offset;
                 }
@@ -160,9 +160,9 @@ namespace sw
         /** @brief 가운데 @p center 의 모양을 @p margin(블렌드 반경)만큼 넓혀 덮는 월드 상자입니다. 무한 모양은 덮는 자리가 없어 false 입니다(셀 나누기 · 스트리밍). */
         [[nodiscard]] bool computeBounds( const float3& center, float32 margin, AABB& outBox ) const
         {
-            if ( _kind == VolumeShapeKind::Unbound )
+            if ( _type == VolumeShapeType::Unbound )
                 return false;
-            const float3 half = ( _kind == VolumeShapeKind::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
+            const float3 half = ( _type == VolumeShapeType::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
             outBox            = AABB::fromCenterHalfSize( center, half );
             return true;
         }

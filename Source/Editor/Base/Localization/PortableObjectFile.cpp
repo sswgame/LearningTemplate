@@ -245,7 +245,7 @@ namespace sw
         if ( bMissingTranslation )
             pError = "msgid without msgstr";
         if ( pError != nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, pError, "line " }.appendDetail( to_string( lineNumber ) ) );
+            return unexpected( Error{ ErrorType::InvalidArgument, pError, "line " }.appendDetail( to_string( lineNumber ) ) );
         state.finishEntry();
         _language    = state._language;
         _projectName = state._projectName;

@@ -25,7 +25,7 @@ namespace sw::editor
     struct EditorVisualizerLine;
 
     /** @brief 배치 검사가 찾은 문제의 종류입니다(언리얼 Map Check 처럼 저장 전에 눈으로 본다). */
-    enum class ParkRideIssueKind : uint8
+    enum class ParkRideIssueType : uint8
     {
         Overlap = 0,             ///< 다른 놀이기구와 바닥 영역이 겹친다
         EntranceInsideFootprint, ///< 줄 입구가 자기 바닥 영역 안이다
@@ -35,7 +35,7 @@ namespace sw::editor
     /** @brief 놀이기구 하나에 달린 문제입니다. */
     struct ParkRideIssue
     {
-        ParkRideIssueKind _kind{ ParkRideIssueKind::Overlap };
+        ParkRideIssueType _type{ ParkRideIssueType::Overlap };
         uint32            _otherRide{ 0 }; ///< 상대 놀이기구 번호(`Overlap` · `DuplicateID`)
     };
 

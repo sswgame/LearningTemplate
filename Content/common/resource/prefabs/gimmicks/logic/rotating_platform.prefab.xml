@@ -24,7 +24,7 @@
 			               _bVisible="true" />
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="spin" _kind="Rotator" _params="speed=45; axis=0 1 0" />
+					<GimmickNodeDesc _id="spin" _type="Rotator" _params="speed=45; axis=0 1 0" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

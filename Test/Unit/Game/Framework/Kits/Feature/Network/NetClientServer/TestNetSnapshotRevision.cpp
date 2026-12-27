@@ -21,7 +21,7 @@ namespace
 {
     struct NetSnapshotRevisionTestInternal
     {
-        static constexpr NetObjectTypeID kFirstType = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+        static constexpr NetObjectTypeID kFirstType = test::ReplicationTestTypes::get<test::ReplicationTestType::First>();
 
         static NetObjectState makeNetObject( uint32 netObjectID, uint8 value, uint64 revision )
         {
@@ -54,8 +54,8 @@ namespace
         void pollUntilDelivered()
         {
             _receivedBytes = 0;
-            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind )
-            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelKind )
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
+            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
             {
                 _receivedBytes += buffer.size();
                 (void)_client.handleMessage( 0, buffer );
@@ -69,7 +69,7 @@ namespace
             for ( uint32 netObjectID = 1; netObjectID <= 10; ++netObjectID )
             {
                 const uint8 value = netObjectID == changedNetObjectID ? changedValue : static_cast<uint8>( netObjectID );
-                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
+                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
             }
             _server.endTick();
             _server.sendSnapshots();
@@ -81,8 +81,8 @@ namespace
 /** @brief [NetSnapshotRevisionTest] 종류 · 바이트가 같으면 판을 물려받고, 바뀌거나 지웠다 다시 만든 복제 객체는 겹치지 않는 새 판을 받는다. */
 SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
 {
-    static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
-    static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestKind::Second>();
+    static constexpr NetObjectTypeID kFirst  = test::ReplicationTestTypes::get<test::ReplicationTestType::First>();
+    static constexpr NetObjectTypeID kSecond = test::ReplicationTestTypes::get<test::ReplicationTestType::Second>();
     ReplicationServer                server;
     SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
     const auto setTick = [&server]( uint32 tick, uint8 secondValue, NetObjectTypeID secondType, bool bWithThird )
@@ -122,7 +122,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, EndTickRevisesOnlyChangedNetObjects )
  */
 SW_TEST_CASE( NetSnapshotRevisionTest, DuplicateNetObjectIDKeepsOneState )
 {
-    static constexpr NetObjectTypeID kFirst = test::ReplicationTestTypes::get<test::ReplicationTestKind::First>();
+    static constexpr NetObjectTypeID kFirst = test::ReplicationTestTypes::get<test::ReplicationTestType::First>();
     ReplicationServer                server;
     SW_REQUIRE_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
     server.beginTick( 1 );
@@ -192,7 +192,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     const auto                 send  = [&rig, &bytes]( uint32 tick )
     {
         rig._server.beginTick( tick );
-        rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
+        rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
         rig._server.endTick();
         rig._server.sendSnapshots();
         rig.pollUntilDelivered();
@@ -213,7 +213,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, AckedBaselineCarriesOnlyChangedChunks )
     // 보내지 않은 틱 사이에 다른 조각 둘이 차례로 바뀌어도 기준 뒤에 바뀐 조각을 모두 싣는다.
     bytes[0] = 1;
     rig._server.beginTick( 4 );
-    rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>(), bytes );
+    rig._server.setNetObject( 1, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), bytes );
     rig._server.endTick();
     bytes[20] = 2;
     send( 5 );
@@ -337,9 +337,9 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
         body._listFull.push_back( NetSnapshotObjectBody{ 5, wireTypeID, vector<uint8>{ 1, 2 } } );
         return NetSnapshot::readDelta( body, nullptr, acceptedTypes, outRestored );
     };
-    constexpr NetObjectTypeID kGimmick = test::ReplicationTestTypes::get<test::ReplicationTestKind::Gimmick>();
+    constexpr NetObjectTypeID kGimmick = test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>();
     NetSnapshot               restored;
-    SW_REQUIRE_TRUE( read( static_cast<uint32>( test::ReplicationTestKind::Gimmick ), test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
+    SW_REQUIRE_TRUE( read( static_cast<uint32>( test::ReplicationTestType::Gimmick ), test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Ok );
     const NetObjectState* pNetObject = restored.findNetObject( 5 );
     SW_REQUIRE_NOT_NULL( pNetObject );
     SW_EXPECT_TRUE( pNetObject->_typeID == kGimmick );
@@ -347,10 +347,10 @@ SW_TEST_CASE( NetSnapshotRevisionTest, FullNetObjectRejectsUnknownType )
     SW_EXPECT_LOG( "NetSnapshot.UnknownNetObjectType" );
     SW_EXPECT_TRUE( read( 5u, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에 없는 번호
     SW_EXPECT_LOG( "NetSnapshot.UnknownNetObjectType" );
-    SW_EXPECT_TRUE( read( static_cast<uint32>( test::ReplicationTestKind::Gimmick ), NetObjectTypeSet{ test::kArrIndexedTestType[0] }, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에는 있지만 받지 않는 번호
+    SW_EXPECT_TRUE( read( static_cast<uint32>( test::ReplicationTestType::Gimmick ), NetObjectTypeSet{ test::kArrIndexedTestType[0] }, restored ) == NetSnapshot::ReadResult::Malformed ); // 표에는 있지만 받지 않는 번호
 
     NetSnapshotBody twice; // 새 복제 객체 하나를 두 번 실은 메시지
-    twice._listFull.assign( 2, NetSnapshotObjectBody{ 5, static_cast<uint32>( test::ReplicationTestKind::Gimmick ), vector<uint8>{ 1 } } );
+    twice._listFull.assign( 2, NetSnapshotObjectBody{ 5, static_cast<uint32>( test::ReplicationTestType::Gimmick ), vector<uint8>{ 1 } } );
     SW_EXPECT_TRUE( NetSnapshot::readDelta( twice, nullptr, test::kReplicationTestTypes, restored ) == NetSnapshot::ReadResult::Malformed );
 }
 

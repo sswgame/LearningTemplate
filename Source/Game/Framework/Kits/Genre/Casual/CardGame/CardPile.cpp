@@ -193,7 +193,7 @@ namespace sw
         outBuffer.clear();
         outBuffer.reserve( kEncodedSize );
         outBuffer.push_back( kTag );
-        outBuffer.push_back( action._kind );
+        outBuffer.push_back( action._type );
         ByteOrderCodec::appendUint16( outBuffer, action._cardID );
         ByteOrderCodec::appendUint16( outBuffer, action._targetID );
         ByteOrderCodec::appendUint32( outBuffer, static_cast<uint32>( action._amount ) );
@@ -205,7 +205,7 @@ namespace sw
             return false;
         ByteReader reader( buffer.data(), buffer.size() );
         (void)reader.readUint8(); // 위에서 본 표식
-        outAction._kind     = reader.readUint8();
+        outAction._type     = reader.readUint8();
         outAction._cardID   = reader.readUint16();
         outAction._targetID = reader.readUint16();
         outAction._amount   = static_cast<int32>( reader.readUint32() );

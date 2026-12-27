@@ -136,7 +136,7 @@ namespace sw
     {
         TradeCommand command;
         command._instigatorID = responderID;
-        command._kind         = bAccept ? TradeCommandKind::Accept : TradeCommandKind::Decline;
+        command._type         = bAccept ? TradeCommandType::Accept : TradeCommandType::Decline;
         submitCommand( TradeOperation::Respond, tradeID, command, now, requestTag );
     }
 
@@ -144,7 +144,7 @@ namespace sw
     {
         TradeCommand command;
         command._instigatorID = instigatorID;
-        command._kind         = TradeCommandKind::SetOffer;
+        command._type         = TradeCommandType::SetOffer;
         command._listLeg      = listLeg;
         submitCommand( TradeOperation::SetOffer, tradeID, command, now, requestTag );
     }
@@ -153,7 +153,7 @@ namespace sw
     {
         TradeCommand command;
         command._instigatorID = instigatorID;
-        command._kind         = TradeCommandKind::Lock;
+        command._type         = TradeCommandType::Lock;
         submitCommand( TradeOperation::Lock, tradeID, command, now, requestTag );
     }
 
@@ -161,7 +161,7 @@ namespace sw
     {
         TradeCommand command;
         command._instigatorID     = instigatorID;
-        command._kind             = TradeCommandKind::Confirm;
+        command._type             = TradeCommandType::Confirm;
         command._seenOwnRevision  = seenOwnRevision;
         command._seenPeerRevision = seenPeerRevision;
         submitCommand( TradeOperation::Confirm, tradeID, command, now, requestTag );
@@ -171,7 +171,7 @@ namespace sw
     {
         TradeCommand command;
         command._instigatorID = instigatorID;
-        command._kind         = TradeCommandKind::Cancel;
+        command._type         = TradeCommandType::Cancel;
         command._reason       = TradeCloseReason::CancelledByParty;
         submitCommand( TradeOperation::Cancel, tradeID, command, now, requestTag );
     }

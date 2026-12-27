@@ -24,7 +24,7 @@
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetGUID.h"
@@ -136,18 +136,18 @@ namespace sw::editor
             }
 
             /** @brief 원본 폴더 @p folderName 의 원본이 사는 종류들입니다. 팩 포함 줄은 에셋이 사는 종류(배포 · 개발 전용)이고 나머지는 임포트 원본이다. */
-            static vector<ContentRootKind> findSourceKinds( string_view folderName )
+            static vector<ContentRootType> findSourceTypes( string_view folderName )
             {
                 if ( isPackedSourceFolder( folderName ) )
-                    return { ContentRootKind::Authored, ContentRootKind::Development };
-                return { ContentRootKind::Source };
+                    return { ContentRootType::Authored, ContentRootType::Development };
+                return { ContentRootType::Source };
             }
 
-            /** @brief 콘텐츠 뿌리 @p contentRoot 에 있는 @p listKind 종류의 도메인 폴더들입니다(`AssetPaths::collectContentDomains`). */
-            static vector<AbsolutePath> collectDomainFolders( const AbsolutePath& contentRoot, const vector<ContentRootKind>& listKind )
+            /** @brief 콘텐츠 뿌리 @p contentRoot 에 있는 @p listType 종류의 도메인 폴더들입니다(`AssetPaths::collectContentDomains`). */
+            static vector<AbsolutePath> collectDomainFolders( const AbsolutePath& contentRoot, const vector<ContentRootType>& listType )
             {
                 vector<AbsolutePath> listFolder;
-                for ( const string& domain : AssetPaths::collectContentDomains( contentRoot, listKind ) )
+                for ( const string& domain : AssetPaths::collectContentDomains( contentRoot, listType ) )
                 {
                     listFolder.push_back( AssetPaths::joinContentPath( contentRoot, domain ) );
                 }
@@ -1032,7 +1032,7 @@ namespace sw::editor
                         listStaleResult.push_back( metaPath );
                 }
                 vector<uint8> listStaleRemoved;
-                (void)engine::PathRemovalUtil::removePaths( listStaleResult, engine::PathRemovalKind::File, listStaleRemoved );
+                (void)engine::PathRemovalUtil::removePaths( listStaleResult, engine::PathRemovalType::File, listStaleRemoved );
                 for ( size_t index = 0; index < listStaleResult.size(); ++index )
                 {
                     if ( listStaleRemoved[index] == SW_TRUE )
@@ -1086,7 +1086,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 폴더들(@p listSourceRoot — `findSourceKinds` 의 도메인 폴더)을 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다.
+             * @brief 원본 폴더들(@p listSourceRoot — `findSourceTypes` 의 도메인 폴더)을 한 번 훑어 원본 폴더마다 파일을 모읍니다(폴더 경로 순). 원본 폴더를 먼저 찾고 다시 훑지 않는다.
              * @details 폴더 구간은 도메인 폴더 아래 상대 경로에서만 찾는다(그 위 디스크 폴더 이름이 `textures` 여도 걸리지 않는다).
              */
             [[nodiscard]] static bool collectRawFolders( const vector<AbsolutePath>& listSourceRoot, string_view rawFolderName, map<string, vector<EditorContentFile>>& outMapFolder )
@@ -1119,7 +1119,7 @@ namespace sw::editor
             {
                 const string_view    digestFileName = importer.getDigestFileName();
                 vector<AbsolutePath> listDigest;
-                for ( const AbsolutePath& root : collectDomainFolders( contentRoot, { ContentRootKind::Authored, ContentRootKind::Development } ) )
+                for ( const AbsolutePath& root : collectDomainFolders( contentRoot, { ContentRootType::Authored, ContentRootType::Development } ) )
                 {
                     (void)EditorContentScan::collectFiles( root, PathUtil::getExtension( digestFileName ), listDigest, ScanDepth::Recursive ); // 덜 훑었으면 다음 전체 대조가 거둔다
                 }
@@ -1173,7 +1173,7 @@ namespace sw::editor
                 }
                 else
                 {
-                    const vector<AbsolutePath> listSourceRoot = collectDomainFolders( rootDir, findSourceKinds( importer.getSourceFolderName() ) );
+                    const vector<AbsolutePath> listSourceRoot = collectDomainFolders( rootDir, findSourceTypes( importer.getSourceFolderName() ) );
                     if ( collectRawFolders( listSourceRoot, importer.getSourceFolderName(), mapRawFolder ) == false )
                     {
                         StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1309,7 +1309,7 @@ namespace sw::editor
             listMetaOwner.push_back( index );
         }
         vector<uint8> listMetaRemoved;
-        (void)engine::PathRemovalUtil::removePaths( listMeta, engine::PathRemovalKind::File, listMetaRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listMeta, engine::PathRemovalType::File, listMetaRemoved );
         vector<uint8> listOK( listTarget.size(), SW_TRUE ); // 지워야 할 것이 없거나 지웠으면 SW_TRUE
         for ( size_t metaIndex = 0; metaIndex < listMeta.size(); ++metaIndex )
         {
@@ -1326,7 +1326,7 @@ namespace sw::editor
             listFileOwner.push_back( index );
         }
         vector<uint8> listFileRemoved;
-        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::File, listFileRemoved );
+        (void)engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalType::File, listFileRemoved );
         for ( size_t fileIndex = 0; fileIndex < listFile.size(); ++fileIndex )
         {
             if ( listFileRemoved[fileIndex] == SW_FALSE )
@@ -1573,7 +1573,7 @@ namespace sw::editor
         _mapFileRecord.clear();
         _mapDependent.clear();
         // 장부는 산출물 곁(배포 · 개발 전용 폴더의 `import.stamp`)과 작업 도메인 사본(`scratch/…`)에 있다.
-        vector<AbsolutePath> listRoot = AssetImportPipelineInternal::collectDomainFolders( assetPaths.getRootFolderPath(), { ContentRootKind::Authored, ContentRootKind::Development } );
+        vector<AbsolutePath> listRoot = AssetImportPipelineInternal::collectDomainFolders( assetPaths.getRootFolderPath(), { ContentRootType::Authored, ContentRootType::Development } );
         listRoot.push_back( AssetPaths::getScratchFolderPath() );
         vector<EditorContentFile> listFile;
         bool                      bComplete = true;

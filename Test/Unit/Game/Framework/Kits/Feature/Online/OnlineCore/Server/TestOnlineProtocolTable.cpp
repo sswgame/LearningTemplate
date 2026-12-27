@@ -86,7 +86,7 @@ namespace
 SW_TEST_CASE( OnlineProtocolTableTest, DescriptorsCarryNumbersAndRules )
 {
     SW_EXPECT_EQUAL( TestMethod::toMethod( TestMethodID::Write ), TestMethod::WriteCall::kID );
-    SW_EXPECT_EQUAL( TestMethod::toPush( TestPushID::Changed ), TestMethod::Changed::kKind );
+    SW_EXPECT_EQUAL( TestMethod::toPush( TestPushID::Changed ), TestMethod::Changed::kType );
     SW_EXPECT_EQUAL( 1, TestMethod::WriteCall::kIndex );
     SW_EXPECT_TRUE( TestMethod::WriteCall::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::ReadCall::kRequiresIdempotencyKey );
@@ -110,16 +110,16 @@ SW_TEST_CASE( OnlineProtocolTableTest, HashSeesMethodTypePairs )
  * @brief [OnlineProtocolTableTest] 호출 종류가 키를 정한다 — 상태 변경만 키가 필수이고(클라이언트가 만들고 서버가 없으면 거절), 읽기 · 본래 멱등(덮어쓰기 · 지우기 · 발급)은 키가 없다.
  *        종류를 빠뜨리거나 둘 적은 서술자는 `static_assert` 로 컴파일되지 않으므로 실행 테스트로는 재지 않는다.
  */
-SW_TEST_CASE( OnlineProtocolTableTest, CallKindDecidesTheKey )
+SW_TEST_CASE( OnlineProtocolTableTest, CallTypeDecidesTheKey )
 {
     SW_EXPECT_TRUE( TestMethod::WriteCall::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::ReadCall::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::UnkeyedWrite::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::RemoveWrite::kRequiresIdempotencyKey );
     SW_EXPECT_FALSE( TestMethod::LoginCall::kRequiresIdempotencyKey );
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::ReadOnly ), TestMethod::ReadCall::kCallKindBits );
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentIssue ), TestMethod::LoginCall::kCallKindBits ); // 익명은 종류가 아니다
-    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentSet ), TestMethod::UnkeyedWrite::kCallKindBits );
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::ReadOnly ), TestMethod::ReadCall::kCallTypeBits );
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentIssue ), TestMethod::LoginCall::kCallTypeBits ); // 익명은 종류가 아니다
+    SW_EXPECT_EQUAL( static_cast<uint8>( OnlineMethodFlag::IdempotentSet ), TestMethod::UnkeyedWrite::kCallTypeBits );
 }
 
 /** @brief [OnlineProtocolTableTest] 번호로 서술자를 찾아 부르고, 표에 없는 번호는 false 이다 */
@@ -128,7 +128,7 @@ SW_TEST_CASE( OnlineProtocolTableTest, VisitFindsDescriptorByNumber )
     TestVisitor visitor;
     SW_EXPECT_TRUE( TestTable::visitMethod( TestMethod::WriteCall::kID, visitor ) );
     SW_EXPECT_EQUAL( 1, visitor._lastIndex );
-    SW_EXPECT_TRUE( TestTable::visitPush( TestMethod::Changed::kKind, visitor ) );
+    SW_EXPECT_TRUE( TestTable::visitPush( TestMethod::Changed::kType, visitor ) );
     SW_EXPECT_EQUAL( 0, visitor._lastIndex );
     visitor._lastIndex = -1;
     SW_EXPECT_FALSE( TestTable::visitMethod( static_cast<uint16>( OnlineMethodRange::kGame + 0x7F ), visitor ) );

@@ -413,7 +413,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, FaintedSwitchReportsRightAway )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitSwitch( 1 ) );
     const vector<MonsterBattleEvent>& listEvent = test::ReflectedFieldRead::readReference<vector<MonsterBattleEvent>>( *fixture._pGameMode, "_listBattleEvent" );
     SW_REQUIRE_EQUAL( 1u, listEvent.size() );
-    SW_EXPECT_EQUAL( MonsterBattleEvent::Kind::Switched, listEvent.front()._kind );
+    SW_EXPECT_EQUAL( MonsterBattleEvent::Type::Switched, listEvent.front()._type );
     fixture._manager.endPlay();
 }
 

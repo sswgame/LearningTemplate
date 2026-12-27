@@ -95,7 +95,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopCancelsTravelInFlight )
     PlaySessionData data;
     SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::captureSnapshot( data ) );
     const uint64            generation = sceneManager.getSceneGeneration();
-    TaskFuture<SceneHandle> travel     = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel     = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadType::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
     SW_REQUIRE_TRUE( sceneManager.isTransitioning() );
     EditorPlaySessionSubsystem::restoreSnapshot( data );
@@ -187,14 +187,14 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );
     const string            nextID = test::ScopedScratchDomain::makeID( "next.scene.xml" ).str();
-    TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( nextID, SceneLoadKind::Travel );
+    TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( nextID, SceneLoadType::Travel );
     SW_REQUIRE_TRUE( travel.isValid() );
 
     sceneManager.suspendPendingLoad();
     SW_EXPECT_TRUE( sceneManager.isTransitioning() );
     SW_EXPECT_FALSE( travel.isReady() );
     vector<string> listReplayed;
-    sceneManager.replayPendingLoadRequests( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&listReplayed]( const string& path, SceneLoadKind, const TaskFuture<SceneHandle>& )
+    sceneManager.replayPendingLoadRequests( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&listReplayed]( const string& path, SceneLoadType, const TaskFuture<SceneHandle>& )
     { listReplayed.push_back( path ); } ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listReplayed.size() );
     SW_EXPECT_TRUE( listReplayed[0] == nextID );
@@ -225,7 +225,7 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, AnOutsideWriteWhileOpeningASceneIsSe
     EditorSelectionSubsystem selection;
     EditorWorkspaceSubsystem workspace{ selection, EditorPlaySessionRestoreTestInternal::kUndoLimit };
     SW_REQUIRE_TRUE( workspace.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    const TaskFuture<SceneHandle> opened = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadKind::Tool );
+    const TaskFuture<SceneHandle> opened = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "next.scene.xml" ).str(), SceneLoadType::Tool );
     SW_REQUIRE_TRUE( opened.isValid() );
     sceneManager.waitForPendingLoad();
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Scene note=\"outside\"/>" ).has_value() );

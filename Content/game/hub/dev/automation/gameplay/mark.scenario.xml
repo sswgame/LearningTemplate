@@ -11,20 +11,20 @@
 	<Expect watch="Mark.Count" target="Player" equals="0"/>
 
 	<DevCommand line="exec Player markAhead Enemy"/>
-	<Expect watch="Mark.Kinds" target="Player" is="Enemy"/>
+	<Expect watch="Mark.Types" target="Player" is="Enemy"/>
 	<AdvanceSimulation frames="20"/>
 	<DevCommand line="exec Player markAhead Danger"/>
 	<AdvanceSimulation frames="20"/>
 	<DevCommand line="exec Player markAhead Move"/>
-	<Expect watch="Mark.Kinds" target="Player" is="Danger,Move"/>
+	<Expect watch="Mark.Types" target="Player" is="Danger,Move"/>
 
 	<AdvanceSimulation frames="20"/>
 	<DevCommand line="exec Player markAhead Move"/>
-	<Expect watch="Mark.Kinds" target="Player" is="Danger"/>
+	<Expect watch="Mark.Types" target="Player" is="Danger"/>
 
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>
 	<DevCommand line="exec Player markAhead Item"/>
-	<Expect watch="Mark.Kinds" target="Player" is="Item"/>
+	<Expect watch="Mark.Types" target="Player" is="Item"/>
 
 	<!-- ⑸ 조준선의 전투원(MarkTarget)에 단 적 태그는 대상을 따라간다. -->
 	<WaitUntil watch="Mark.Count" target="Player" equals="0" timeoutFrames="200"/>

@@ -39,7 +39,7 @@ namespace sw
     class SW_API LZ4CompressionCodec final : public ICompressionCodec
     {
     public:
-        CompressionCodecKind getCodecType() const override;
+        CompressionCodecType getCodecType() const override;
         const utf8*          getCodecName() const override;
         size_t               compressBound( size_t uncompressedSize ) const override;
         size_t               decompressBound( size_t compressedSize ) const override;
@@ -74,7 +74,7 @@ namespace sw
         ZstdCompressionCodec( const ZstdCompressionCodec& )            = delete;
         ZstdCompressionCodec& operator=( const ZstdCompressionCodec& ) = delete;
 
-        CompressionCodecKind getCodecType() const override;
+        CompressionCodecType getCodecType() const override;
         const utf8*          getCodecName() const override;
         size_t               compressBound( size_t uncompressedSize ) const override;
         size_t               decompressBound( size_t compressedSize ) const override;
@@ -111,7 +111,7 @@ namespace sw
         ZlibCompressionCodec( const ZlibCompressionCodec& )            = delete;
         ZlibCompressionCodec& operator=( const ZlibCompressionCodec& ) = delete;
 
-        CompressionCodecKind getCodecType() const override;
+        CompressionCodecType getCodecType() const override;
         const utf8*          getCodecName() const override;
         size_t               compressBound( size_t uncompressedSize ) const override;
         size_t               decompressBound( size_t compressedSize ) const override;

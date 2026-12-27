@@ -27,7 +27,7 @@ namespace sw
     /** @struct SceneSubsystemRegistration @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있고, 그 주소가 서브시스템을 찾는 키입니다. */
     struct SceneSubsystemRegistration
     {
-        static constexpr const utf8* kEntryKind = "Scene subsystem";
+        static constexpr const utf8* kEntryType = "Scene subsystem";
 
         /**
          * @brief 서브시스템을 만들어 씬 범위에 넣는 함수입니다. 서브시스템 타입이 완전한 자리(그 서브시스템의 .cpp)에서 실체화합니다. `TService( GameObjectManager& )` 생성자가 있어야 합니다.

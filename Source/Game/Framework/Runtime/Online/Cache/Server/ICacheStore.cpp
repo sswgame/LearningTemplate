@@ -178,7 +178,7 @@ namespace sw
             return false;
         switch ( _operation )
         {
-#define SW_CACHE_OPERATION_CHECK( id, carried, keyKind ) \
+#define SW_CACHE_OPERATION_CHECK( id, carried, keyType ) \
     case CacheOperation::id:                             \
         return ICacheStoreInternal::isWellFormed##carried( *this );
             SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다

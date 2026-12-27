@@ -147,9 +147,9 @@ namespace sw
         return call<AccountMethod::IssueLoginNonce>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::IssueLoginNonce>, &AccountClient::onNonceReply, this ) );
     }
 
-    uint64 AccountClient::submitAppeal( ServiceSanctionKind kind, string_view text )
+    uint64 AccountClient::submitAppeal( ServiceSanctionType type, string_view text )
     {
-        return call<AccountMethod::SubmitAppeal>( AccountAppealRequest{ string( text ), kind }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::SubmitAppeal>, &AccountClient::onSanctionReply, this ) );
+        return call<AccountMethod::SubmitAppeal>( AccountAppealRequest{ string( text ), type }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::SubmitAppeal>, &AccountClient::onSanctionReply, this ) );
     }
 
     uint64 AccountClient::readSanctions()

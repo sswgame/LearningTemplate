@@ -674,7 +674,7 @@ namespace sw
         if ( static_cast<int32>( pAssembly->_bytes.size() ) < totalSize )
             return NetHandleResult::Handled;
         PendingOp op;
-        op._kind          = OpKind::Snapshot;
+        op._type          = OpType::Snapshot;
         op._plotHash      = plotHash;
         op._owner         = owner;
         op._funds         = funds;
@@ -693,7 +693,7 @@ namespace sw
     NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, const HousingPlotDeltaBody& body )
     {
         PendingOp op;
-        op._kind            = OpKind::Delta;
+        op._type            = OpType::Delta;
         op._plotHash        = body._plotHash;
         op._owner           = body._owner;
         op._funds           = body._funds;
@@ -798,7 +798,7 @@ namespace sw
             if ( plotIndex.has_value() == false )
             {
                 // 버린 부지의 델타는 더 들지 않는다 — 앞이 빠져 이어 붙일 수 없다
-                const bool bStaleDelta = op._kind == OpKind::Delta && VectorUtil::contains( _listStalePlot, op._plotHash );
+                const bool bStaleDelta = op._type == OpType::Delta && VectorUtil::contains( _listStalePlot, op._plotHash );
                 if ( bStaleDelta )
                     continue;
                 if ( keptCount != opIndex )
@@ -807,7 +807,7 @@ namespace sw
                 continue;
             }
             const HousingNetPlotRef& plot = listPlot[*plotIndex];
-            if ( op._kind == OpKind::Snapshot )
+            if ( op._type == OpType::Snapshot )
             {
                 Archive archive( op._snapshotBytes.data(), op._snapshotBytes.size() );
                 if ( plot._pLayout->readState( archive ) == false )

@@ -70,12 +70,12 @@ namespace sw
         return kNoLaneIndex;
     }
 
-    int32 LaneBattleGameModeComponent::countPlayerCommands( LaneCommandKind kind ) const
+    int32 LaneBattleGameModeComponent::countPlayerCommands( LaneCommandType type ) const
     {
         int32 count = 0;
         for ( const LaneCommand& command : _match.getCommandLog() )
         {
-            count += command._kind == kind && command._champion == getLocalPlayer() ? 1 : 0;
+            count += command._type == type && command._champion == getLocalPlayer() ? 1 : 0;
         }
         return count;
     }
@@ -86,7 +86,7 @@ namespace sw
         for ( size_t index = listCommand.size(); index > 0; --index )
         {
             const LaneCommand& command = listCommand[index - 1];
-            if ( command._kind == LaneCommandKind::Cast && command._champion == getLocalPlayer() )
+            if ( command._type == LaneCommandType::Cast && command._champion == getLocalPlayer() )
                 return command._point._x;
         }
         return -1.0f;
@@ -166,7 +166,7 @@ namespace sw
     bool LaneBattleGameModeComponent::buyItem( const hashed_string& item )
     {
         LaneCommand command;
-        command._kind = LaneCommandKind::Buy;
+        command._type = LaneCommandType::Buy;
         command._id   = item;
         return submitPlayerCommand( command );
     }
@@ -174,7 +174,7 @@ namespace sw
     bool LaneBattleGameModeComponent::castAt( int32 slot, float32 x, float32 z )
     {
         LaneCommand command;
-        command._kind  = LaneCommandKind::Cast;
+        command._type  = LaneCommandType::Cast;
         command._slot  = slot;
         command._point = float2{ x, z };
         return submitPlayerCommand( command );
@@ -201,7 +201,7 @@ namespace sw
             return true;
         LaneCommand command;
         command._champion = getLocalPlayer();
-        command._kind     = LaneCommandKind::SetBot;
+        command._type     = LaneCommandType::SetBot;
         command._value    = bWanted ? 1 : 0;
         return _match.submit( command );
     }
@@ -243,7 +243,7 @@ namespace sw
         io.value( stepCount );
         io.list( listLog, sizeof( uint32 ), [&io]( LaneCommand& command )
         {
-            io.enumValue( command._kind, LaneCommandKind::Guard );
+            io.enumValue( command._type, LaneCommandType::Guard );
             io.value( command._champion );
             io.value( command._slot );
             io.value( command._value );

@@ -60,7 +60,7 @@ namespace sw
 
     /** @brief 백엔드 종류입니다. */
     ENUM()
-    enum class AsyncIOBackendKind : uint8
+    enum class AsyncIOBackendType : uint8
     {
         Auto,       ///< 플랫폼 것(Windows IOCP · 리눅스 io_uring), 쓸 수 없으면 스레드 풀
         ThreadPool, ///< 스레드 몇 개가 위치 지정 읽기를 막고 기다린다. 어디서나 돈다
@@ -182,7 +182,7 @@ namespace sw
     /** @brief `AsyncFileIOSubsystem::initialize` 의 설정입니다. */
     struct AsyncFileIODesc
     {
-        AsyncIOBackendKind _backendKind{ AsyncIOBackendKind::Auto }; ///< 쓸 백엔드
+        AsyncIOBackendType _backendType{ AsyncIOBackendType::Auto }; ///< 쓸 백엔드
         uint32             _maxInFlightCount{ 32 };                  ///< OS 에 동시에 걸어 둘 요청 수(IOCP · io_uring). 큐의 우선순위는 이 너머에서 일한다
         uint32             _threadPoolThreadCount{ 2 };              ///< 스레드 풀 백엔드의 스레드 수(= 동시에 진행하는 요청 수)
         TaskSubsystem*     _pTaskManager{ nullptr };                 ///< 있으면 완료 콜백을 그 워커에서 부른다. 없으면 IO 스레드에서
@@ -228,7 +228,7 @@ namespace sw
         /** @brief 시작했고 요청을 받으면 true 입니다(내렸거나 백엔드가 죽었으면 false). */
         bool isInitialized() const;
         /** @brief 실제로 고른 백엔드입니다(`Auto` 가 무엇이 됐는지). 시작 전이면 `Auto`, 내린 뒤에는 쓰던 백엔드입니다. */
-        AsyncIOBackendKind getBackendKind() const;
+        AsyncIOBackendType getBackendType() const;
 
         /**
          * @brief 파일의 @p range 를 읽습니다(전체는 `ByteRange::whole()`).

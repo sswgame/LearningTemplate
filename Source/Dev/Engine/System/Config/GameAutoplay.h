@@ -26,7 +26,7 @@ namespace sw
         const utf8*         _pVariableName; ///< 켜짐을 든 전역 변수 이름(`gv_hubAutoPlay`)
         GlobalValue<int32>* _pValue;        ///< 그 전역 변수(0 = 꺼짐)
 
-        static constexpr const utf8* kEntryKind = "Game autoplay";
+        static constexpr const utf8* kEntryType = "Game autoplay";
 
         const utf8* getEntryName() const { return _pVariableName; }
         bool        isEntryValid() const { return _pValue != nullptr; }

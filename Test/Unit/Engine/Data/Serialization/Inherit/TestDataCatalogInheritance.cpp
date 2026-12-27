@@ -38,9 +38,9 @@ namespace
             return DataCatalogInheritance::flatten( pText, "test.xml", makeSchema(), source, flatText ) && outDoc.parse( flatText );
         }
 
-        static XMLNode findEntry( const XMLDocument& doc, const utf8* pKind, string_view id )
+        static XMLNode findEntry( const XMLDocument& doc, const utf8* pType, string_view id )
         {
-            for ( const XMLNode entry : doc.getRoot().children( pKind ) )
+            for ( const XMLNode entry : doc.getRoot().children( pType ) )
             {
                 if ( entry.getAttributeText( "id" ) == id )
                     return entry;
@@ -137,7 +137,7 @@ SW_TEST_CASE( DataCatalogInheritance, MultiLevelAndListOperations )
             <Part name="Drop" _op="Remove" />
         </Visual>
         <Visual id="root" level="1" kept="k">
-            <Part name="Hair" mesh="r.mesh" kind="Skinned" />
+            <Part name="Hair" mesh="r.mesh" type="Skinned" />
             <Part name="Drop" mesh="d.mesh" />
             <Part name="Brows" mesh="b.mesh" />
         </Visual>
@@ -148,7 +148,7 @@ SW_TEST_CASE( DataCatalogInheritance, MultiLevelAndListOperations )
     SW_EXPECT_EQUAL( string( "k" ), string( leaf.getAttributeText( "kept" ) ) );
     SW_EXPECT_EQUAL( string( "Hair,New,Brows" ), Util::partOrder( leaf ) );
     SW_EXPECT_EQUAL( string( "m.mesh" ), string( Util::findPart( leaf, "Hair" ).getAttributeText( "mesh" ) ) );
-    SW_EXPECT_EQUAL( string( "Skinned" ), string( Util::findPart( leaf, "Hair" ).getAttributeText( "kind" ) ) );
+    SW_EXPECT_EQUAL( string( "Skinned" ), string( Util::findPart( leaf, "Hair" ).getAttributeText( "type" ) ) );
     SW_EXPECT_FALSE( Util::findPart( leaf, "New" ).hasAttribute( DataInheritance::kBeforeAttribute ) );
     // 파일 순서를 지킨다(가게 진열 · 블록 번호가 순서를 쓴다).
     SW_EXPECT_EQUAL( string( "leaf" ), string( doc.getRoot().findChild( "Visual" ).getAttributeText( "id" ) ) );
@@ -178,7 +178,7 @@ SW_TEST_CASE( DataCatalogInheritance, BrokenChainsAreErrors )
         SW_EXPECT_FALSE( DataCatalogInheritance::flatten( R"(<Catalog><Visual id="a" _base="common/none.xml#x" /></Catalog>)", "test.xml", schema, source, flatText ) );
     }
     {
-        SW_EXPECT_LOG( "DataCatalogInheritance.KindNotListed" );
+        SW_EXPECT_LOG( "DataCatalogInheritance.TypeNotListed" );
         SW_EXPECT_FALSE( DataCatalogInheritance::flatten( R"(<Catalog><Unlisted id="a" _base="b" /></Catalog>)", "test.xml", schema, source, flatText ) );
     }
     {
@@ -243,7 +243,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "ItemVisualCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "ItemVisualCatalog", schema, bListed ) );
     SW_EXPECT_TRUE( bListed );
     const DataInheritanceSchema* pVisual = schema.findField( "ItemVisual" );
     SW_REQUIRE_TRUE( pVisual != nullptr );
@@ -251,7 +251,7 @@ SW_TEST_CASE( DataCatalogInheritance, RuleTableAndPassThrough )
     SW_REQUIRE_TRUE( pVisual->findField( "Part" ) != nullptr );
     SW_EXPECT_EQUAL( string( "name" ), pVisual->findField( "Part" )->_keyAttribute );
 
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "NoSuchCatalog", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "NoSuchCatalog", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 
     test::MapDataInheritanceSource source;
@@ -278,7 +278,7 @@ SW_TEST_CASE( DataCatalogInheritance, InputMapLayersMergeByName )
 {
     DataInheritanceSchema schema{ "x" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "InputMap", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "InputMap", schema, bListed ) );
     SW_REQUIRE_TRUE( bListed );
     const DataInheritanceSchema* pLayers = schema.findField( "layers" );
     SW_REQUIRE_TRUE( pLayers != nullptr );

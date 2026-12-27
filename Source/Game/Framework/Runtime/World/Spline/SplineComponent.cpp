@@ -77,7 +77,7 @@ namespace sw
         bakeWorldPath();
     }
 
-    void SplineComponent::setControlPoints( const vector<float3>& listControlPoint, SplineKind type, bool bClosed )
+    void SplineComponent::setControlPoints( const vector<float3>& listControlPoint, SplineType type, bool bClosed )
     {
         _listControlPoint = listControlPoint;
         _type             = type;

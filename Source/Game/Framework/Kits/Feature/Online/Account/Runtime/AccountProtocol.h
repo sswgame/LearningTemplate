@@ -226,7 +226,7 @@ namespace sw
         PROPERTY( MaxCount = ServiceReportConstant::kMaxLineTextSize )
         string _text{};
         PROPERTY()
-        ServiceSanctionKind _kind{ ServiceSanctionKind::Suspend };
+        ServiceSanctionType _type{ ServiceSanctionType::Suspend };
     };
 
     /** @brief 이의 신청 · 제재 조회의 응답입니다. */

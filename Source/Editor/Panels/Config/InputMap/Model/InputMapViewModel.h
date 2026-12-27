@@ -50,7 +50,7 @@ namespace sw::editor
         uint32        _bindIndexA{ 0 }; ///< A 의 그 바인딩 번호
         uint32        _bindIndexB{ 0 }; ///< B 의 그 바인딩 번호
 
-        // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingKinds::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
+        // 바인딩 충돌을 모읍니다. 슬롯 수는 `BindingTypes::getConflictSlotCount` 가 정한다(합성 축의 네 방향 · Chord 의 수식 키 포함).
         // 같은 액션 안의 겹침(Enter · Space 가 둘 다 Confirm)은 충돌이 아니다. 쌍은 액션 순서대로 한 번만 담는다.
         /** @brief @p inputMap 의 충돌을 @p outListConflict 에 담습니다(먼저 비운다). */
         static void collect( const InputMap& inputMap, vector<InputMapConflict>& outListConflict );
@@ -221,7 +221,7 @@ namespace sw::editor
          * @brief 이 종류의 바인딩이 발화 규칙 · 시간 · 횟수 · Negate 를 파일에 쓰면 true 입니다.
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
-        static bool canSaveTriggerProperties( BindingKind kind );
+        static bool canSaveTriggerProperties( BindingType type );
         /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerEvaluator::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
         static float32 getEffectiveTriggerTime( const ActionBinding& binding );
         // ------------------------------------------------------------------------------

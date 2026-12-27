@@ -34,7 +34,7 @@ namespace sw
     /** @struct AudioRenderListenerRegistration @brief 등록 항목 하나입니다. 이름과 리스너는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AudioRenderListenerRegistration
     {
-        static constexpr const utf8* kEntryKind = "audio render listener";
+        static constexpr const utf8* kEntryType = "audio render listener";
 
         const utf8*           _pName; ///< 리스너 이름(예: `AudioDump`)
         IAudioRenderListener* _pListener;

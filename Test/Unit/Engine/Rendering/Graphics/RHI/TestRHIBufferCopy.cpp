@@ -35,8 +35,8 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyOutsideABufferIsRejected )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Vertex );
-    device.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::GPUVertex );
+    device.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Vertex );
+    device.recordBufferType( RHIBufferHandle{ 2 }, RHIBufferType::GPUVertex );
     SW_EXPECT_LOG( "RHI.CopyBufferRegionOutside" );
     context.copyBufferRegion( RHIBufferHandle{ 2 }, 192, RHIBufferHandle{ 1 }, 0, 64 );
     SW_EXPECT_EQUAL( 1u, context._copyRegionCount );
@@ -63,8 +63,8 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
 
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    const RHIBufferHandle       from = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle       to   = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       from = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle       to   = device.makeBuffer( RHIBufferType::Structured );
     context.copyBufferRegion( to, 0, from, 0, 6 );
     SW_EXPECT_EQUAL( 0u, context._copyRegionCount );
     context.copyBufferRegion( to, 4, from, 8, 12 );
@@ -75,15 +75,15 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
  * @brief [RHIBufferCopyTest] 종류 표는 핸들의 세대까지 맞아야 안다 — 칸을 다시 쓴 새 핸들의 종류가 옛 핸들에 보이지 않는다
  * @details 변이: 칸 번호만 보면 옛 핸들이 새 버퍼의 종류로 통과해 진다.
  */
-SW_TEST_CASE( RHIBufferCopyTest, BufferKindFollowsHandleGeneration )
+SW_TEST_CASE( RHIBufferCopyTest, BufferTypeFollowsHandleGeneration )
 {
     test::FakeRHIDevice    factory;
     const RHIBufferHandle  stale{ ( uint64{ 1 } << 32 ) | 5 };
     const RHIBufferHandle  reused{ ( uint64{ 2 } << 32 ) | 5 };
-    const RHIBufferKindSet allowed{ RHIBufferKind::Structured };
-    factory.recordBufferKind( stale, RHIBufferKind::Structured );
-    factory.recordBufferKind( reused, RHIBufferKind::Structured );
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    const RHIBufferTypeSet allowed{ RHIBufferType::Structured };
+    factory.recordBufferType( stale, RHIBufferType::Structured );
+    factory.recordBufferType( reused, RHIBufferType::Structured );
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
     SW_EXPECT_FALSE( RHICheckedUAVBarrier::check( &factory, reused, allowed, "test" ).isEmpty() );
     SW_EXPECT_TRUE( RHICheckedUAVBarrier::check( &factory, stale, allowed, "test" ).isEmpty() );
 }
@@ -92,13 +92,13 @@ SW_TEST_CASE( RHIBufferCopyTest, BufferKindFollowsHandleGeneration )
  * @brief [RHIBufferCopyTest] UAV 배리어 검사는 팩터리가 받은 종류의 버퍼만 담고, 팩터리가 없으면 비운다
  * @details 변이: 검사가 팩터리 판정을 보지 않으면 상수 버퍼 · 팩터리 없는 줄이 차서 진다.
  */
-SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryKind )
+SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryType )
 {
     test::FakeRHIDevice    factory;
-    const RHIBufferHandle  structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle  constant   = factory.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferKindSet allowed{ RHIBufferKind::Structured };
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    const RHIBufferHandle  structured = factory.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle  constant   = factory.makeBuffer( RHIBufferType::Constant );
+    const RHIBufferTypeSet allowed{ RHIBufferType::Structured };
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
     const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &factory, structured, allowed, "test" );
     SW_EXPECT_FALSE( barrier.isEmpty() );
     SW_EXPECT_EQUAL( structured, barrier.getBuffer() );
@@ -111,17 +111,17 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierCheckFollowsFactoryKind )
  * @details Vulkan 의 상수 · 인덱스 버퍼에는 TRANSFER_SRC 가 없고 WebGPU 는 용도 없는 버퍼를 넣으면 프레임 기록 전체를 버린다. 놓은 핸들은 종류가 지워져 거절된다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다. 장치가 놓을 때 종류를 지우지 않으면 마지막 복사가 나가 진다.
  */
-SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesCopyIndirectAndReadback )
+SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesCopyIndirectAndReadback )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferHandle       index      = device.makeBuffer( RHIBufferKind::Index );
-    const RHIBufferHandle       vertex     = device.makeBuffer( RHIBufferKind::Vertex );
-    const RHIBufferHandle       readback   = device.makeBuffer( RHIBufferKind::Readback );
-    const RHIBufferHandle       released   = device.makeBuffer( RHIBufferKind::Structured );
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferType::Constant );
+    const RHIBufferHandle       index      = device.makeBuffer( RHIBufferType::Index );
+    const RHIBufferHandle       vertex     = device.makeBuffer( RHIBufferType::Vertex );
+    const RHIBufferHandle       readback   = device.makeBuffer( RHIBufferType::Readback );
+    const RHIBufferHandle       released   = device.makeBuffer( RHIBufferType::Structured );
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
 
     context.copyBufferRegion( structured, 0, constant, 0, 16 ); // 원본이 상수 버퍼
     context.copyBufferRegion( structured, 0, index, 0, 16 );    // 원본이 인덱스 버퍼
@@ -188,7 +188,7 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsOutsideABufferAreRejected )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferType::Structured );
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
     SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
 
@@ -217,10 +217,10 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsAreRecordedAsBufferUse )
         return; // 배포 구성은 버퍼 쓰임을 적지 않는다
     test::FakeRHIDevice            device;
     test::FakeRHICommandContext    context{ device };
-    const RHIBufferHandle          outside = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          args    = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          count   = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle          compute = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle          outside = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle          args    = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle          count   = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle          compute = device.makeBuffer( RHIBufferType::Structured );
     RHIUploadLog<RHIBufferHandle>& log     = RHIDeviceTestAccess::getBufferUploadLog( device );
     log.beginFrame();
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
@@ -245,9 +245,9 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferKind::Constant );
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    const RHIBufferHandle       structured = device.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle       constant   = device.makeBuffer( RHIBufferType::Constant );
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
     context.uavBarrier( RHIBufferHandle{ 0 } );
     context.uavBarrier( constant );
     SW_EXPECT_EQUAL( 0u, context._uavBarrierNativeCount );
@@ -257,13 +257,13 @@ SW_TEST_CASE( RHIBufferCopyTest, UAVBarrierTakesOnlyStructuredBuffers )
 
 /**
  * @brief [RHIBufferCopyTest] 장치가 만들지 않은 PSO 를 걸고 장치가 만들지 않은 버퍼로 간접 인자 · 배리어를 내면 종류를 알 수 없어 알리고 버린다
- * @details 변이: `setComputePipelineState` 가 모르는 PSO 의 셰이더 정보를 확인 없이 읽으면 죽고, `validateBufferKind` 가 모르는 핸들을 받으면 백엔드 수가 올라 진다.
+ * @details 변이: `setComputePipelineState` 가 모르는 PSO 의 셰이더 정보를 확인 없이 읽으면 죽고, `validateBufferType` 가 모르는 핸들을 받으면 백엔드 수가 올라 진다.
  */
 SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
 {
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
     context.setComputePipelineState( RHIPipelineStateHandle{ 1 } );
     context.dispatchIndirect( RHIBufferHandle{ 1 }, 0 );
     context.uavBarrier( RHIBufferHandle{ 1 } );
@@ -276,18 +276,18 @@ SW_TEST_CASE( RHIBufferCopyTest, UnknownHandlesAreRejected )
  * @details 부르는 곳 전수: 갱신은 RHIStructuredBuffer · GPUDeformPool · GPUScene(모두 구조 버퍼)과 GPUMeshVertexPool(GPU 정점 풀 · 인덱스 버퍼), SRV 는 RHIStructuredBuffer · RHIConstantBuffer, UAV 는 RHIStructuredBuffer 다.
  *          변이: 입구가 종류를 보지 않으면 백엔드 수가 올라 진다.
  */
-SW_TEST_CASE( RHIBufferCopyTest, BufferKindDecidesUpdateAndBindlessViews )
+SW_TEST_CASE( RHIBufferCopyTest, BufferTypeDecidesUpdateAndBindlessViews )
 {
     test::FakeRHIDevice   factory;
-    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferKind::Structured );
-    const RHIBufferHandle gpuVertex  = factory.makeBuffer( RHIBufferKind::GPUVertex );
-    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferKind::Constant );
-    const RHIBufferHandle index      = factory.makeBuffer( RHIBufferKind::Index );
-    const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferKind::Vertex );
+    const RHIBufferHandle structured = factory.makeBuffer( RHIBufferType::Structured );
+    const RHIBufferHandle gpuVertex  = factory.makeBuffer( RHIBufferType::GPUVertex );
+    const RHIBufferHandle constant   = factory.makeBuffer( RHIBufferType::Constant );
+    const RHIBufferHandle index      = factory.makeBuffer( RHIBufferType::Index );
+    const RHIBufferHandle vertex     = factory.makeBuffer( RHIBufferType::Vertex );
     const uint32          value      = 1;
-    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    SW_EXPECT_LOG( "RHI.BufferTypeRejected" );
 
-    const RHIBufferHandle readback = factory.makeBuffer( RHIBufferKind::Readback );
+    const RHIBufferHandle readback = factory.makeBuffer( RHIBufferType::Readback );
     SW_EXPECT_TRUE( factory.updateBuffer( readback, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
     SW_EXPECT_TRUE( factory.updateBuffer( constant, &value, sizeof( value ) ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );

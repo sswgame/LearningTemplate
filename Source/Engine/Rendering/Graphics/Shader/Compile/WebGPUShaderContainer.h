@@ -27,7 +27,7 @@ namespace sw
     {
         /** @brief 선언의 종류입니다. */
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             UniformBuffer,         ///< `var<uniform>`
             StorageBuffer,         ///< `var<storage, read_write>`
@@ -40,7 +40,7 @@ namespace sw
         };
         /** @brief 텍스처 표본의 스칼라 형식(`T`)입니다. */
         ENUM()
-        enum class SampleKind : uint8
+        enum class SampleType : uint8
         {
             Float,       ///< f32
             SignedInt,   ///< i32
@@ -67,8 +67,8 @@ namespace sw
         };
 
         uint32      _binding{ 0 };
-        Kind        _kind{ Kind::UniformBuffer };
-        SampleKind  _sampleKind{ SampleKind::Float };
+        Type        _type{ Type::UniformBuffer };
+        SampleType  _sampleType{ SampleType::Float };
         Dimension   _dimension{ Dimension::D2 };
         Access      _access{ Access::Read };
         uint8       _bMultisample{ SW_FALSE };

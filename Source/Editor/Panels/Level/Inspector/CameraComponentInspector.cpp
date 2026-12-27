@@ -42,7 +42,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CameraFar" ) );
 
                 bool bOrtho = values._bOrthographic != SW_FALSE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Orthographic" ), &bOrtho } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Orthographic" ), &bOrtho } ) )
                 {
                     values._bOrthographic = bOrtho ? SW_TRUE : SW_FALSE;
                     bChanged              = true;

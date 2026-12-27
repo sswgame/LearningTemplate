@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 매개변수 하나의 종류입니다 — 거는 명령과 리플렉션 종류가 갈린다. */
     ENUM()
-    enum class ComputeShaderParameterKind : uint8
+    enum class ComputeShaderParameterType : uint8
     {
         ConstantBuffer, ///< `cbuffer` (b#)
         Buffer,         ///< `StructuredBuffer` · `ByteAddressBuffer` (t#)
@@ -36,7 +36,7 @@ namespace sw
     struct ComputeShaderParameterInfo
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
-        ComputeShaderParameterKind _kind;
+        ComputeShaderParameterType _type;
     };
 
     /** @brief 셰이더 형식 하나의 매개변수 표입니다(그 형식의 `kParameters`). 표가 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
@@ -67,7 +67,7 @@ namespace sw
      */
     struct SW_API ComputeShaderRegistration
     {
-        static constexpr const utf8* kEntryKind = "Compute shader";
+        static constexpr const utf8* kEntryType = "Compute shader";
 
         const utf8*                 _pName{ nullptr };
         ComputeShaderParameterTable _parameters;
@@ -156,13 +156,13 @@ namespace sw
         /** @brief 상수 버퍼 · 읽기 버퍼 매개변수를 채웁니다. */
         void set( Parameter parameter, RHIBufferSRVIndex value )
         {
-            SW_ASSERT( TShader::kParameters[parameter]._kind != ComputeShaderParameterKind::UAV );
+            SW_ASSERT( TShader::kParameters[parameter]._type != ComputeShaderParameterType::UAV );
             _arrValue[parameter] = static_cast<uint32>( value );
         }
         /** @brief 쓰기(UAV) 매개변수를 채웁니다. */
         void set( Parameter parameter, RHIUnorderedAccessIndex value )
         {
-            SW_ASSERT( TShader::kParameters[parameter]._kind == ComputeShaderParameterKind::UAV );
+            SW_ASSERT( TShader::kParameters[parameter]._type == ComputeShaderParameterType::UAV );
             _arrValue[parameter] = static_cast<uint32>( value );
         }
 

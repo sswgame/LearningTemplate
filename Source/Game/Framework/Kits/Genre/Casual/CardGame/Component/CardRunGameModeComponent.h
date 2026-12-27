@@ -62,7 +62,7 @@ namespace sw
         /** @brief 제물로 표시했거나 제단에 바치기로 고른 자리면 true 입니다. */
         bool isSlotMarked( int32 slot ) const;
         /** @brief 지도 단계의 @p slot 번째 노드 종류입니다. 그 밖이면 빈 이름입니다. */
-        hashed_string findSlotKind( int32 slot ) const;
+        hashed_string findSlotType( int32 slot ) const;
         /** @brief 지도 단계의 @p slot 번째 노드로 가면 열리는 단계입니다. 지도 단계가 아니거나 자리 밖이면 없습니다. */
         optional<CardRunPhase> findSlotPhase( int32 slot ) const;
         /** @brief @p slot 번째 자리의 이름입니다(노드 종류 · 카드 이름 · 카드 id). 자리 밖이면 빈 글입니다. */

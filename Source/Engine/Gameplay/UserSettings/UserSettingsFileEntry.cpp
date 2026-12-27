@@ -179,9 +179,9 @@ namespace sw
         for ( const UserSettingsWriteEntry& entry : listEntry )
         {
             const JSONValue field = values.set( entry._def._id.c_str() );
-            switch ( UserSettingsSchema::getTypeTraits( entry._def._type )._storageKind )
+            switch ( UserSettingsSchema::getTypeTraits( entry._def._type )._storageType )
             {
-                case UserSettingStorageKind::Bool:
+                case UserSettingStorageType::Bool:
                 {
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( entry._value, bValue ) )
@@ -190,7 +190,7 @@ namespace sw
                         field.setString( entry._value ); // 읽지 못한 글을 false 로 바꿔 저장하지 않는다 — 다음 읽기가 거절하고 알린다
                     break;
                 }
-                case UserSettingStorageKind::Number:
+                case UserSettingStorageType::Number:
                 {
                     float64 number{ 0.0 };
                     if ( StringUtil::parseDouble( entry._value, number ) )
@@ -199,7 +199,7 @@ namespace sw
                         field.setString( entry._value );
                     break;
                 }
-                case UserSettingStorageKind::Text:
+                case UserSettingStorageType::Text:
                 {
                     field.setString( entry._value );
                     break;

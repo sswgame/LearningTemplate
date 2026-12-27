@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 매개변수 종류입니다. */
     ENUM()
-    enum class CustomizationKind : uint8
+    enum class CustomizationType : uint8
     {
         Slider = 0, ///< 범위 안의 수. 모프 가중치, 본 비율, 머티리얼 스칼라에 쓴다
         Color,      ///< rgba 값. 머티리얼 값, 마스크 염색 채널, 스프라이트 팔레트에 쓴다
@@ -39,7 +39,7 @@ namespace sw
 
     /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. */
     ENUM()
-    enum class CustomizationDriveKind : uint8
+    enum class CustomizationDriveType : uint8
     {
         Morph = 0,      ///< 모프 가중치(슬라이더)
         BoneProportion, ///< 본 비율 보정(슬라이더, `BoneProportion` 대상 이름)
@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Min = 0, Max = 2 )
         int32 _channel{ 0 }; ///< DyeChannel 0 천 · 1 가죽 · 2 금속(머티리얼 매개변수 `<target><channel>`)
         PROPERTY( Required )
-        CustomizationDriveKind _kind{ CustomizationDriveKind::Morph };
+        CustomizationDriveType _type{ CustomizationDriveType::Morph };
         /**
          * @brief 머티리얼 드라이브가 값을 거는 주인입니다(`owner="Hair"` — 몸 스키마의 고르기 매개변수 이름). 비어 있으면 스키마의 주인(몸이면 몸 부품)이다.
          * @details 몸 꾸미기의 고르기(`<Choice name="Hair">`)가 낸 부품은 그 매개변수 이름을 주인으로 가진다 — 머리카락 뿌리 · 끝 색처럼 몸 스키마의 색이
@@ -82,7 +82,7 @@ namespace sw
         PROPERTY( Name = "exclude" )
         vector<hashed_string> _listExclude{};
 
-        bool isMaterialDrive() const { return _kind == CustomizationDriveKind::MaterialScalar || _kind == CustomizationDriveKind::MaterialColor || _kind == CustomizationDriveKind::DyeChannel; }
+        bool isMaterialDrive() const { return _type == CustomizationDriveType::MaterialScalar || _type == CustomizationDriveType::MaterialColor || _type == CustomizationDriveType::DyeChannel; }
         /** @brief 구간을 골라 거는 드라이브면 true 입니다(`include` · `exclude` 를 적었다). */
         bool isSectionTargeted() const { return _listInclude.empty() == false || _listExclude.empty() == false; }
         /** @brief 구간 @p section 이 이 드라이브의 대상이면 true 입니다 — `include`(비면 모두) 안이고 `exclude` 밖이며, 염색이면 `dyeable` 구간이다(해석과 편집 창 강조가 같은 판정을 쓴다). */
@@ -218,7 +218,7 @@ namespace sw
     };
 
     /** @brief 스키마 판 올림의 단계 종류입니다(`<Migration>` 의 자식 원소 이름). */
-    enum class CustomizationMigrationKind : uint8
+    enum class CustomizationMigrationType : uint8
     {
         Rename = 0,          ///< `<Rename from to/>` — 매개변수 이름을 바꾼다
         Split,               ///< `<Split from to="A B"/>` — 값 하나를 여러 매개변수에 똑같이 나눠 준다(염색 채널 하나 → 둘)
@@ -233,7 +233,7 @@ namespace sw
         vector<float4>             _listSwatch{}; ///< PaletteIndexToColor: 견본 묶음의 색(읽기가 채운다)
         hashed_string              _from{};       ///< 옛 이름(Rename · Split) 또는 대상 이름(PaletteIndexToColor · Remove)
         hashed_string              _palette{};    ///< PaletteIndexToColor: 견본 묶음 id
-        CustomizationMigrationKind _kind{ CustomizationMigrationKind::Rename };
+        CustomizationMigrationType _type{ CustomizationMigrationType::Rename };
     };
 
     /** @brief 판 `_toVersion - 1` 의 값을 `_toVersion` 으로 올리는 단계들(`<Migration toVersion>`)입니다. 적은 순서로 한다. */
@@ -264,10 +264,10 @@ namespace sw
         float32                           _min{ 0.0f };
         float32                           _max{ 1.0f };
         float32                           _default{ 0.0f };
-        CustomizationKind                 _kind{ CustomizationKind::Slider };
+        CustomizationType                 _type{ CustomizationType::Slider };
 
         /** @brief 항목을 고르는 종류(`Choice` · `Attachment`)면 true 입니다. 값은 항목 이름이다. */
-        static bool                   isOptionKind( CustomizationKind kind ) { return kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment; }
+        static bool                   isOptionType( CustomizationType type ) { return type == CustomizationType::Choice || type == CustomizationType::Attachment; }
         const CustomizationOptionDef* findOption( const hashed_string& option ) const;
         /** @brief 이 매개변수의 기본값입니다. */
         CustomizationValue makeDefaultValue() const;
@@ -340,8 +340,8 @@ namespace sw
 
     /**
      * @class CustomizationSchemaCatalog
-     * @brief `<CustomizationSchemaCatalog><Schema id="Human"><Slider name="Height" category="Body" min="0" max="1" default="0.5"><Drive kind="BoneProportion" target="Height"/></Slider>
-     *        <Color name="Hair" default="0.2 0.1 0.05 1"><Drive kind="DyeChannel" target="Hair" channel="0"/></Color><Choice name="Beard" default="None"><Option name="None"/>
+     * @brief `<CustomizationSchemaCatalog><Schema id="Human"><Slider name="Height" category="Body" min="0" max="1" default="0.5"><Drive type="BoneProportion" target="Height"/></Slider>
+     *        <Color name="Hair" default="0.2 0.1 0.05 1"><Drive type="DyeChannel" target="Hair" channel="0"/></Color><Choice name="Beard" default="None"><Option name="None"/>
      *        <Option name="Full" visual="beard_full"/></Choice><Slider name="BeardLength"><Condition parameter="Beard" options="Full"/></Slider></Schema></CustomizationSchemaCatalog>` 형식으로 읽습니다.
      * @details 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 그래서 조건끼리 순환할 수 없고, 정규화가 앞에서 뒤로 한 번에 끝난다.
      */

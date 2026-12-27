@@ -12,7 +12,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<DevCommand line="camera.preset thirdperson_fade"/>
 	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeout="2"/>

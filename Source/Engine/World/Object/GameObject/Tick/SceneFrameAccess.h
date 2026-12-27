@@ -1,6 +1,6 @@
 /**
  * @file SceneFrameAccess.h
- * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 `SceneDataKind` 의 열거자입니다.
+ * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 `SceneDataType` 의 열거자입니다.
  * @details 프레임 시스템은 붙인 순서가 의미입니다(겹치는 접근은 그 순서로 돈다). 그 순서가 뜻을 갖는 곳(쓰는 시스템이 먼저, 읽는 시스템이 나중)을 코드로 말하는 것이 이 선언이고,
  *          `GameObjectManager::addFrameSystem` 이 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다. 같은 선언이 나중에 시스템을 병렬로 돌릴 때
  *          "서로 겹치는 접근이 없는 것끼리만 같이 돈다" 의 입력입니다(`FrameSystemParallelPlan` 이 파도로 묶고 `GameObjectManager::runFrameStep` 의 FrameSystems 칸 가 병렬 시스템(`ISceneParallelFrameSystem`)을 워커로 보낸다 — 워커에서 돌지는 선언이 아니라 서명이 정한다).
@@ -25,7 +25,7 @@ namespace sw
      *          언리얼 Mass 프로세서의 fragment 읽기 · 쓰기 요구, 유니티 잡 시스템의 읽기 전용 · 읽기 쓰기 접근과 같은 자리입니다.
      */
     ENUM()
-    enum class SceneDataKind : uint8
+    enum class SceneDataType : uint8
     {
         Structure,     ///< 오브젝트 · 컴포넌트의 생성 · 파괴와 등록부(`ComponentRegistry`). 만들고 지우거나 목록을 훑는 일
         Transform,     ///< 씬 컴포넌트의 로컬 · 월드 자리(읽기 · `setWorldTransform` 같은 쓰기)
@@ -37,48 +37,48 @@ namespace sw
         Count,
     };
 
-    /** @brief `SceneDataKind` 의 집합입니다(비트 하나가 종류 하나). */
-    class SceneDataKindSet
+    /** @brief `SceneDataType` 의 집합입니다(비트 하나가 종류 하나). */
+    class SceneDataTypeSet
     {
     public:
-        static_assert( kEnumCount<SceneDataKind> <= 64, "SceneDataKindSet holds 64 kinds - widen _bits before adding a 65th SceneDataKind" );
+        static_assert( kEnumCount<SceneDataType> <= 64, "SceneDataTypeSet holds 64 kinds - widen _bits before adding a 65th SceneDataType" );
 
-        constexpr SceneDataKindSet()
+        constexpr SceneDataTypeSet()
             : _bits{ 0 }
         {
         }
 
-        constexpr SceneDataKindSet( std::initializer_list<SceneDataKind> listKind )
+        constexpr SceneDataTypeSet( std::initializer_list<SceneDataType> listType )
             : _bits{ 0 }
         {
-            for ( const SceneDataKind kind : listKind )
+            for ( const SceneDataType type : listType )
             {
-                _bits |= toBit( kind );
+                _bits |= toBit( type );
             }
         }
 
-        constexpr bool contains( SceneDataKind kind ) const { return ( _bits & toBit( kind ) ) != 0; }
+        constexpr bool contains( SceneDataType type ) const { return ( _bits & toBit( type ) ) != 0; }
         constexpr bool isEmpty() const { return _bits == 0; }
         /** @brief 두 집합에 함께 든 종류만 모읍니다. */
-        constexpr SceneDataKindSet intersect( const SceneDataKindSet& other ) const
+        constexpr SceneDataTypeSet intersect( const SceneDataTypeSet& other ) const
         {
-            SceneDataKindSet result;
+            SceneDataTypeSet result;
             result._bits = _bits & other._bits;
             return result;
         }
         /** @brief 집합에 든 값이 가장 작은 종류입니다. 비어 있으면 `Count` 입니다. */
-        constexpr SceneDataKind getFirstKind() const
+        constexpr SceneDataType getFirstType() const
         {
-            for ( const SceneDataKind kind : EnumRange<SceneDataKind>{} )
+            for ( const SceneDataType type : EnumRange<SceneDataType>{} )
             {
-                if ( ( _bits & toBit( kind ) ) != 0 )
-                    return kind;
+                if ( ( _bits & toBit( type ) ) != 0 )
+                    return type;
             }
-            return SceneDataKind::Count;
+            return SceneDataType::Count;
         }
 
     private:
-        static constexpr uint64 toBit( SceneDataKind kind ) { return EnumUtil::bit<uint64>( kind ); }
+        static constexpr uint64 toBit( SceneDataType type ) { return EnumUtil::bit<uint64>( type ); }
 
         uint64 _bits;
     };
@@ -95,12 +95,12 @@ namespace sw
      */
     struct SceneFrameAccess
     {
-        SceneDataKindSet _writes{};
-        SceneDataKindSet _reads{};
-        SceneDataKindSet _readsPrevious{};
+        SceneDataTypeSet _writes{};
+        SceneDataTypeSet _reads{};
+        SceneDataTypeSet _readsPrevious{};
 
         /** @brief 세 집합으로 접근 선언을 만듭니다. 등록 매크로의 인자처럼 쉼표가 괄호 밖에 나오면 안 되는 자리에서 씁니다(`SW_SCENE_SUBSYSTEM`). */
-        [[nodiscard]] static constexpr SceneFrameAccess make( SceneDataKindSet writes, SceneDataKindSet reads, SceneDataKindSet readsPrevious )
+        [[nodiscard]] static constexpr SceneFrameAccess make( SceneDataTypeSet writes, SceneDataTypeSet reads, SceneDataTypeSet readsPrevious )
         {
             return SceneFrameAccess{ writes, reads, readsPrevious };
         }

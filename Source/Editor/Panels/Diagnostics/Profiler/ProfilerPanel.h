@@ -54,7 +54,7 @@ namespace sw::editor
         /** @brief 실시간 FPS 와 씬 성능 진단 탭을 그립니다. */
         void drawPerformanceTab();
         /** @brief 구간 테이블 탭을 그립니다. CPU 구간과 카운터 또는 GPU 패스를 보여 주며, 위쪽에 프레임 그래프와 계측, Tracy 행이 있습니다. */
-        void drawScopeTab( ProfilerScopeKind kind );
+        void drawScopeTab( ProfilerScopeType type );
         /** @brief 계측 켜기 · 지우기 · 정지 · 스파이크 · 캡처 저장 · 불러오기 단추입니다. */
         void drawCaptureHistoryControls();
         /** @brief Tracy 상태와 RenderDoc 캡처 단추입니다. */
@@ -62,7 +62,7 @@ namespace sw::editor
         /** @brief 최근 N 프레임의 GT.Frame · RT.Frame · GPU.Frame 그래프를 그립니다. */
         void drawFrameGraph();
         /** @brief 현재 조건으로 구간 테이블을 그립니다. 헤더를 눌러 정렬을 바꿉니다. */
-        void drawScopeTable( ProfilerScopeKind kind );
+        void drawScopeTable( ProfilerScopeType type );
         /** @brief 스레드 미니 타임라인 탭을 그립니다. 녹화, 최근 프레임 수, Freeze, 휠 확대, 드래그 이동, 툴팁, 프레임 경계선을 지원합니다. */
         void drawTimelineTab();
         /** @brief 타임라인 탭의 위쪽 막대(녹화 · 프레임 수 · Freeze · Fit · 트레이스 저장)입니다. */

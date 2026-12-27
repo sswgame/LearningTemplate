@@ -135,7 +135,7 @@ namespace sw
                 const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
                 const KartRacer&         kart          = _race._listRacer[racerIndex];
                 const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGrace.toSecondsFloat32();
-                const bool               bNotTarget    = pItem->_kind == KartItemKind::LeaderShell && racerID != projectile._target;
+                const bool               bNotTarget    = pItem->_type == KartItemType::LeaderShell && racerID != projectile._target;
                 const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
                 if ( bSkipHitCheck )
                     continue;
@@ -144,7 +144,7 @@ namespace sw
                 outHit._position = to;
                 outHit._normal   = ProjectileHit::makeBodyNormal( to, kart._motor.getPosition(), to - from );
                 outHit._other    = racerID;
-                outHit._kind     = ProjectileHitKind::Target;
+                outHit._type     = ProjectileHitType::Target;
                 return true;
             }
             return false;
@@ -248,7 +248,7 @@ namespace sw
     {
         const bool bCannotAddRacer = _phase != MatchPhase::Waiting || _pTrack == nullptr || _pTrack->isValid() == false;
         if ( bCannotAddRacer )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the race is not waiting or the track is missing" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the race is not waiting or the track is missing" } );
         _listRacer.emplace_back();
         KartRacer& kart    = _listRacer.back();
         kart._baseSettings = vehicleSettings;
@@ -299,7 +299,7 @@ namespace sw
         if ( _countdown.isActive() == false )
         {
             _phase = MatchPhase::InProgress;
-            pushEvent( KartRaceEvent::Kind::RaceStarted, nullopt, nullopt, 0, 0.0f );
+            pushEvent( KartRaceEvent::Type::RaceStarted, nullopt, nullopt, 0, 0.0f );
         }
     }
 
@@ -340,7 +340,7 @@ namespace sw
             {
                 _phase = MatchPhase::InProgress;
                 applyStartBoost();
-                pushEvent( KartRaceEvent::Kind::RaceStarted, nullopt, nullopt, 0, 0.0f );
+                pushEvent( KartRaceEvent::Type::RaceStarted, nullopt, nullopt, 0, 0.0f );
             }
             return;
         }
@@ -366,7 +366,7 @@ namespace sw
             kart._previousPosition = kart._motor.getPosition();
             kart._motor.update( input, step );
             if ( _pTrack->applyBoostPad( kart._motor, kart._lastBoostPad ) )
-                pushEvent( KartRaceEvent::Kind::BoostPad, racer, nullopt, kart._lastBoostPad, getRaceTime() );
+                pushEvent( KartRaceEvent::Type::BoostPad, racer, nullopt, kart._lastBoostPad, getRaceTime() );
             if ( const optional<float32> coinScale = _pTrack->collectCoin( kart._motor.getPosition(), kart._lastCoin, kart._coinCount ) )
             {
                 kart._coinScale = *coinScale;
@@ -445,36 +445,36 @@ namespace sw
 
     void KartRace::pushVehicleEvents( int32 racer )
     {
-        using VehicleKind = KinematicVehicleEvent::Kind;
+        using VehicleType = KinematicVehicleEvent::Type;
         _listVehicleEvent.clear();
         _listRacer[static_cast<size_t>( racer )]._motor.pollEvents( _listVehicleEvent );
         for ( const KinematicVehicleEvent& event : _listVehicleEvent )
         {
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case VehicleKind::DriftTierReached:
+                case VehicleType::DriftTierReached:
                 {
-                    pushEvent( KartRaceEvent::Kind::DriftCharged, racer, nullopt, event._value, getRaceTime() );
+                    pushEvent( KartRaceEvent::Type::DriftCharged, racer, nullopt, event._value, getRaceTime() );
                     break;
                 }
-                case VehicleKind::MiniTurbo:
+                case VehicleType::MiniTurbo:
                 {
-                    pushEvent( KartRaceEvent::Kind::MiniTurbo, racer, nullopt, event._value, getRaceTime() );
+                    pushEvent( KartRaceEvent::Type::MiniTurbo, racer, nullopt, event._value, getRaceTime() );
                     break;
                 }
-                case VehicleKind::Landed:
+                case VehicleType::Landed:
                 {
-                    pushEvent( KartRaceEvent::Kind::Landed, racer, nullopt, 0, getRaceTime() );
+                    pushEvent( KartRaceEvent::Type::Landed, racer, nullopt, 0, getRaceTime() );
                     break;
                 }
-                case VehicleKind::DriftStarted: // 드리프트의 시작 · 끝과 부스트 상태는 차(`getMotor`)가 든다
-                case VehicleKind::DriftEnded:
-                case VehicleKind::BoostStarted: // 부스트 패드 · 아이템 · 미니터보가 저마다 알린다
-                case VehicleKind::BoostEnded:
-                case VehicleKind::NitroCharged:
-                case VehicleKind::Jumped:
-                case VehicleKind::LeftGround:
-                case VehicleKind::RailEnded: // 경기 트랙에는 레일이 없다
+                case VehicleType::DriftStarted: // 드리프트의 시작 · 끝과 부스트 상태는 차(`getMotor`)가 든다
+                case VehicleType::DriftEnded:
+                case VehicleType::BoostStarted: // 부스트 패드 · 아이템 · 미니터보가 저마다 알린다
+                case VehicleType::BoostEnded:
+                case VehicleType::NitroCharged:
+                case VehicleType::Jumped:
+                case VehicleType::LeftGround:
+                case VehicleType::RailEnded: // 경기 트랙에는 레일이 없다
                 {
                     break;
                 }
@@ -500,7 +500,7 @@ namespace sw
             context._bShielded            = kart._shieldTime.isActive() ? SW_TRUE : SW_FALSE;
             const KartItemFragment* pItem = findKartItem( kart._itemID );
             if ( pItem != nullptr )
-                context._itemKind = pItem->_kind;
+                context._itemType = pItem->_type;
             const optional<int32> ahead  = findRacerAtPlace( kart._place - 1 );
             const optional<int32> behind = findRacerAtPlace( kart._place + 1 );
             if ( ahead.has_value() )
@@ -557,7 +557,7 @@ namespace sw
             }
             else
             {
-                pushEvent( KartRaceEvent::Kind::CheckpointMissed, racer, nullopt, kart._nextCheckpoint, getRaceTime() );
+                pushEvent( KartRaceEvent::Type::CheckpointMissed, racer, nullopt, kart._nextCheckpoint, getRaceTime() );
             }
         }
         else if ( bCrossedFinishBackward )
@@ -586,7 +586,7 @@ namespace sw
                         _bestLapTime = other._bestLapTime;
                 }
             }
-            pushEvent( KartRaceEvent::Kind::LapRevoked, racer, nullopt, kart._lap, getRaceTime() );
+            pushEvent( KartRaceEvent::Type::LapRevoked, racer, nullopt, kart._lap, getRaceTime() );
         }
 
         // 역주행: 트랙 방향 속도가 계속 음수이면 역주행이다.
@@ -600,7 +600,7 @@ namespace sw
             if ( kart._bWrongWay == SW_FALSE && wrongWayTime.count() >= _settings._wrongWayDelay.toSecondsFloat32() )
             {
                 kart._bWrongWay = SW_TRUE;
-                pushEvent( KartRaceEvent::Kind::WrongWay, racer, nullopt, 1, getRaceTime() );
+                pushEvent( KartRaceEvent::Type::WrongWay, racer, nullopt, 1, getRaceTime() );
             }
         }
         else
@@ -609,7 +609,7 @@ namespace sw
             if ( alongSpeed > _settings._wrongWaySpeed && kart._bWrongWay == SW_TRUE )
             {
                 kart._bWrongWay = SW_FALSE;
-                pushEvent( KartRaceEvent::Kind::WrongWay, racer, nullopt, 0, getRaceTime() );
+                pushEvent( KartRaceEvent::Type::WrongWay, racer, nullopt, 0, getRaceTime() );
             }
         }
         kart._progress = computeProgress( kart );
@@ -635,11 +635,11 @@ namespace sw
             const float32 lapTime      = toSeconds( lapStepCount );
             kart._listLapStepCount.push_back( lapStepCount );
             kart._bestLapTime = kart._bestLapTime.has_value() ? MathUtil::min( *kart._bestLapTime, lapTime ) : lapTime;
-            pushEvent( KartRaceEvent::Kind::LapCompleted, racer, nullopt, kart._lap, lapTime );
+            pushEvent( KartRaceEvent::Type::LapCompleted, racer, nullopt, kart._lap, lapTime );
             if ( _bestLapTime.has_value() == false || lapTime < *_bestLapTime )
             {
                 _bestLapTime = lapTime;
-                pushEvent( KartRaceEvent::Kind::NewBestLap, racer, nullopt, kart._lap, lapTime );
+                pushEvent( KartRaceEvent::Type::NewBestLap, racer, nullopt, kart._lap, lapTime );
             }
         }
         ++kart._lap;
@@ -651,7 +651,7 @@ namespace sw
             return;
         }
         if ( kart._lap == _pTrack->getLapCount() )
-            pushEvent( KartRaceEvent::Kind::FinalLap, racer, nullopt, kart._lap, getRaceTime() );
+            pushEvent( KartRaceEvent::Type::FinalLap, racer, nullopt, kart._lap, getRaceTime() );
     }
 
     bool KartRace::setKnockoutPerCut( int32 countPerCut )
@@ -712,7 +712,7 @@ namespace sw
             _firstFinishStep = _raceStep;
         if ( _pGhost != nullptr && racer == _ghostRacer )
             _pGhost->setFinishTime( getRaceTime() );
-        pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
+        pushEvent( KartRaceEvent::Type::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
     }
 
     void KartRace::eliminateRacer( int32 racer )
@@ -722,7 +722,7 @@ namespace sw
         kart._bEliminated = SW_TRUE;
         kart._finishPlace = static_cast<int32>( _listRacer.size() ) - _eliminatedCount;
         ++_eliminatedCount;
-        pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
+        pushEvent( KartRaceEvent::Type::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
     }
 
     float32 KartRace::computeProgress( const KartRacer& kart ) const
@@ -759,7 +759,7 @@ namespace sw
                     continue;
                 for ( KartRacer* const pKart : { &left, &right } )
                 {
-                    const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneKind::AntiGravity );
+                    const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneType::AntiGravity );
                     if ( pZone == nullptr || pKart->_motor.isBoosting() )
                         continue;
                     boostKart( *pKart, pZone->_spinBoost );
@@ -800,7 +800,7 @@ namespace sw
                         itemID              = rolled;
                     }
                 }
-                pushEvent( KartRaceEvent::Kind::ItemBoxTaken, static_cast<int32>( racerIndex ), nullopt, static_cast<int32>( boxIndex ), getRaceTime() );
+                pushEvent( KartRaceEvent::Type::ItemBoxTaken, static_cast<int32>( racerIndex ), nullopt, static_cast<int32>( boxIndex ), getRaceTime() );
                 _eventBuffer.getLast()._itemID = itemID;
                 break;
             }
@@ -835,7 +835,7 @@ namespace sw
         const hashed_string itemID = kart._itemID;
         kart._itemID               = hashed_string{};
         kart._itemTakenStep.reset();
-        pushEvent( KartRaceEvent::Kind::ItemUsed, racer, nullopt, static_cast<int32>( pItem->_kind ), getRaceTime() );
+        pushEvent( KartRaceEvent::Type::ItemUsed, racer, nullopt, static_cast<int32>( pItem->_type ), getRaceTime() );
         _eventBuffer.getLast()._itemID = itemID;
 
         // 아이템은 공통 발사체다. 운동(속력 · 유도 · 반지름 · 수명 · 폭발 반지름)은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다.
@@ -848,9 +848,9 @@ namespace sw
         projectile._owner          = ProjectileTargetID::fromIndex( racer );
         const float32 launch       = _settings._kartRadius + projectile._radius + 0.5f;
         projectile._position       = float3{ position._x + forward._x * launch, position._y, position._z + forward._z * launch };
-        switch ( pItem->_kind )
+        switch ( pItem->_type )
         {
-            case KartItemKind::Banana:
+            case KartItemType::Banana:
             {
                 projectile._velocity = float3{};
                 projectile._turnRate = 0.0f;
@@ -859,29 +859,29 @@ namespace sw
                 (void)_projectiles.spawn( projectile ); // 탄 id 는 쓰지 않는다
                 break;
             }
-            case KartItemKind::GreenShell:
+            case KartItemType::GreenShell:
             {
                 (void)_projectiles.spawn( projectile );
                 break;
             }
-            case KartItemKind::RedShell:
+            case KartItemType::RedShell:
             {
                 projectile._target = ProjectileTargetID::fromIndex( pickHomingShellTarget( racer ) ); // 못 고르면 곧게 나간다
                 (void)_projectiles.spawn( projectile );
                 break;
             }
-            case KartItemKind::LeaderShell:
+            case KartItemType::LeaderShell:
             {
                 projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
                 (void)_projectiles.spawn( projectile );
                 break;
             }
-            case KartItemKind::Booster:
+            case KartItemType::Booster:
             {
                 boostKart( kart, pItem->_boostTime );
                 break;
             }
-            case KartItemKind::Shield:
+            case KartItemType::Shield:
             {
                 kart._shieldTime.start( pItem->_shieldTime );
                 break;
@@ -937,7 +937,7 @@ namespace sw
             const KartItemFragment* pItem = findKartItem( projectile._defID );
             if ( pItem == nullptr )
                 projectile._bAlive = SW_FALSE;
-            else if ( pItem->_kind == KartItemKind::LeaderShell )
+            else if ( pItem->_type == KartItemType::LeaderShell )
                 projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
         }
         _projectiles.removeDead();
@@ -955,9 +955,9 @@ namespace sw
         for ( const ProjectileEvent& event : listEvent )
         {
             const KartItemFragment* pItem = findKartItem( event._projectile._defID );
-            if ( event._kind != ProjectileEvent::Kind::Hit || pItem == nullptr )
+            if ( event._type != ProjectileEvent::Type::Hit || pItem == nullptr )
                 continue;
-            if ( pItem->_kind == KartItemKind::LeaderShell )
+            if ( pItem->_type == KartItemType::LeaderShell )
                 explode( event._projectile, *pItem );
             else
                 (void)applyHit( event._hit._other.toIndex(), event._projectile._owner.toIndex(), event._projectile._defID, *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
@@ -983,8 +983,8 @@ namespace sw
         const bool              bHolding = kart._bAI == SW_FALSE && kart._input._bGuardItem != SW_FALSE;
         if ( pItem == nullptr || bHolding == false )
             return false;
-        const bool bShell = pItem->_kind == KartItemKind::GreenShell || pItem->_kind == KartItemKind::RedShell;
-        return bShell || pItem->_kind == KartItemKind::Banana;
+        const bool bShell = pItem->_type == KartItemType::GreenShell || pItem->_type == KartItemType::RedShell;
+        return bShell || pItem->_type == KartItemType::Banana;
     }
 
     bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )
@@ -997,7 +997,7 @@ namespace sw
         if ( kart._shieldTime.isActive() && def._bIgnoresShield == SW_FALSE )
         {
             kart._shieldTime.clear();
-            pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, getRaceTime() );
+            pushEvent( KartRaceEvent::Type::ShieldBlocked, victim, attacker, 0, getRaceTime() );
             _eventBuffer.getLast()._itemID = itemID;
             return false;
         }
@@ -1006,7 +1006,7 @@ namespace sw
             kart._itemID = hashed_string{};
             kart._itemTakenStep.reset();
             ++kart._guardCount;
-            pushEvent( KartRaceEvent::Kind::ShieldBlocked, victim, attacker, 0, getRaceTime() );
+            pushEvent( KartRaceEvent::Type::ShieldBlocked, victim, attacker, 0, getRaceTime() );
             _eventBuffer.getLast()._itemID = itemID;
             return false;
         }
@@ -1015,7 +1015,7 @@ namespace sw
         const float32 cut      = 1.0f - MathUtil::saturate( def._hitSpeedScale );
         kart._motor.addImpulse( float3{ -velocity._x * cut, 0.0f, -velocity._z * cut } );
         kart._spinTime.extendTo( def._spinTime );
-        pushEvent( KartRaceEvent::Kind::Hit, victim, attacker, static_cast<int32>( def._kind ), getRaceTime() );
+        pushEvent( KartRaceEvent::Type::Hit, victim, attacker, static_cast<int32>( def._type ), getRaceTime() );
         _eventBuffer.getLast()._itemID = itemID;
         if ( isBattle() && --kart._balloonCount <= 0 )
             eliminateRacer( victim );
@@ -1057,7 +1057,7 @@ namespace sw
                 const bool bAnnounce = kart._place != 0 && _phase == MatchPhase::InProgress;
                 kart._place          = newPlace;
                 if ( bAnnounce )
-                    pushEvent( KartRaceEvent::Kind::PlaceChanged, _listPlaceOrder[static_cast<size_t>( place )], nullopt, newPlace, getRaceTime() );
+                    pushEvent( KartRaceEvent::Type::PlaceChanged, _listPlaceOrder[static_cast<size_t>( place )], nullopt, newPlace, getRaceTime() );
             }
         }
     }
@@ -1118,11 +1118,11 @@ namespace sw
                 continue;
             kart._bFinished   = SW_TRUE;
             kart._finishPlace = ++_finishedCount;
-            pushEvent( KartRaceEvent::Kind::Finished, racer, nullopt, kart._finishPlace, 0.0f );
+            pushEvent( KartRaceEvent::Type::Finished, racer, nullopt, kart._finishPlace, 0.0f );
         }
         _phase = MatchPhase::Ended;
         updatePlaces();
-        pushEvent( KartRaceEvent::Kind::RaceEnded, findRacerAtPlace( 1 ), nullopt, 0, getRaceTime() );
+        pushEvent( KartRaceEvent::Type::RaceEnded, findRacerAtPlace( 1 ), nullopt, 0, getRaceTime() );
     }
 
     const KartRacer* KartRace::findRacer( int32 racer ) const
@@ -1217,10 +1217,10 @@ namespace sw
         return itemID.empty() || findKartItem( itemID ) != nullptr;
     }
 
-    void KartRace::pushEvent( KartRaceEvent::Kind kind, optional<int32> racer, optional<int32> other, int32 value, float32 time )
+    void KartRace::pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time )
     {
         KartRaceEvent event;
-        event._kind  = kind;
+        event._type  = type;
         event._racer = std::move( racer );
         event._other = std::move( other );
         event._value = value;

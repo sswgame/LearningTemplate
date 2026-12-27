@@ -20,7 +20,7 @@ namespace sw
 {
     namespace
     {
-        constexpr const utf8* kBladeDamageKind = "blade";
+        constexpr const utf8* kBladeDamageType = "blade";
         /** @brief 한 걸음에 한 포탑에서 되받아치는 탄의 상한입니다. */
         constexpr uint32 kMaxDeflectPerStep = 16;
     } // namespace
@@ -69,7 +69,7 @@ namespace sw
                     continue;
                 ++_reflectCount;
                 // shortcut: 되받아친 탄은 날아가지 않고 쏜 포탑에 바로 닿는다, 되받아친 탄이 다른 것을 맞혀야 하면 투사체 시뮬레이션을 이 컴포넌트에 둔다
-                GimmickUtil::applyDamage( turret.getOwner(), &getOwner(), hashed_string{ kBladeDamageKind }, _damage * _rules._reflectDamage );
+                GimmickUtil::applyDamage( turret.getOwner(), &getOwner(), hashed_string{ kBladeDamageType }, _damage * _rules._reflectDamage );
             }
         } );
     }
@@ -91,9 +91,9 @@ namespace sw
         }
 
         const DefenseResult result = _defense.resolve( _rules, attack, &_guardGauge );
-        if ( result._kind == DefenseKind::GuardBroken )
+        if ( result._type == DefenseType::GuardBroken )
             ++_guardBreakCount;
-        else if ( result._kind != DefenseKind::Hit )
+        else if ( result._type != DefenseType::Hit )
             ++_blockCount;
         (void)_health.applyDamage( hit._damage * result._damageScale );
         if ( _health.isAlive() == false )
@@ -139,7 +139,7 @@ namespace sw
             ++pOther->_clashCount;
             return true;
         }
-        GimmickUtil::applyDamage( target, &getOwner(), hashed_string{ kBladeDamageKind }, _damage );
+        GimmickUtil::applyDamage( target, &getOwner(), hashed_string{ kBladeDamageType }, _damage );
         return true;
     }
 } // namespace sw

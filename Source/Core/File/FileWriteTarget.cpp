@@ -13,7 +13,7 @@ namespace sw
         const string trimmed = PathUtil::trimTrailingSlashes( path.str() );
         const string name{ PathUtil::getFileNamePart( trimmed ) };
         if ( path.empty() || name.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a write target needs a file or folder name", path.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a write target needs a file or folder name", path.str() } );
 
         FileWriteTarget target;
         target._path = path;
@@ -26,20 +26,20 @@ namespace sw
             const string                   parent{ PathUtil::getFolderPart( folder ) };
             const bool                     bExists = PlatformFileSystem::queryStatus( folder, status );
             // 열기와 조회 사이에 다른 스레드가 만든 평범한 폴더는 열 수 없는 항목이 아니다(병렬 임포트 · 쿠킹). 한 번 더 연다.
-            const bool bPlainFolder = bExists && status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false;
+            const bool bPlainFolder = bExists && status._type == PlatformFileSystem::FileType::Folder && status._bLink == false;
             if ( bPlainFolder && PlatformFileSystem::openHeldFolder( folder, target._folder ) )
                 break;
             const bool bBlocked = bExists || status._bLink; // 파일 · 링크 · 권한 없는 폴더가 길을 막는다
             const bool bAtRoot  = parent.empty() || parent == folder;
             if ( bBlocked || bAtRoot )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "the parent folder of the write target cannot be opened", folder } );
             target._listMissing.insert( target._listMissing.begin(), string{ PathUtil::getFileNamePart( folder ) } );
             folder = parent;
         }
 
         optional<AbsolutePath> realPath = AbsolutePath::tryMake( target._folder._realPath );
         if ( realPath.has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the opened folder has no absolute real path", target._folder._realPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the opened folder has no absolute real path", target._folder._realPath } );
         for ( const string& missing : target._listMissing )
         {
             realPath = realPath->join( missing );
@@ -140,7 +140,7 @@ namespace sw
             bCreated = PlatformFileSystem::createChildFolder( _folder, missing ) || bCreated;
             HeldFolder child;
             if ( PlatformFileSystem::openHeldChildFolder( _folder, missing, child ) == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "a missing parent folder could not be created as a plain folder", missing } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "a missing parent folder could not be created as a plain folder", missing } );
             PlatformFileSystem::closeHeldFolder( _folder );
             _folder = std::move( child );
             _listMissing.erase( _listMissing.begin() );

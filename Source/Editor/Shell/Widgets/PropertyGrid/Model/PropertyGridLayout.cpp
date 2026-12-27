@@ -97,15 +97,15 @@ namespace sw::editor
     PropertyGridDisplayUnit PropertyGridLayout::getDisplayUnit( const PropertyInfo& prop )
     {
         PropertyGridDisplayUnit unit{};
-        const ReflectUnitKind   kind = prop._metadata->_unit;
-        if ( kind == ReflectUnitKind::Radian )
+        const ReflectUnitType   type = prop._metadata->_unit;
+        if ( type == ReflectUnitType::Radian )
         {
             unit._scale     = MathUtil::kRadianToDegree;
             unit._dragSpeed = kAngleDragSpeed;
             unit._suffix    = "deg";
             return unit;
         }
-        if ( kind == ReflectUnitKind::Ratio )
+        if ( type == ReflectUnitType::Ratio )
         {
             unit._scale     = 100.0f;
             unit._dragSpeed = kPercentDragSpeed;
@@ -113,13 +113,13 @@ namespace sw::editor
             return unit;
         }
         // 0..100 으로 저장한 백분율은 그대로 보이고 글자만 `%` 다.
-        if ( kind == ReflectUnitKind::Percent )
+        if ( type == ReflectUnitType::Percent )
         {
             unit._dragSpeed = kPercentDragSpeed;
             unit._suffix    = "%";
             return unit;
         }
-        if ( const ReflectUnit* pUnit = ReflectUnit::findUnit( kind ) )
+        if ( const ReflectUnit* pUnit = ReflectUnit::findUnit( type ) )
         {
             unit._suffix = pUnit->_pName;
             return unit;

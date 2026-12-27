@@ -383,7 +383,7 @@ SW_TEST_CASE( GameFeatureTest, SubscriptionOwnsRegistration )
 }
 
 /** @brief [GameFeatureTest] 카탈로그 선언: 미니게임 목록 규칙은 적었지만 아무도 읽지 않은 종류를 알려 주고, 팩 데이터 규칙(게임 범위)은 따로 적을 목록이 없다 */
-SW_TEST_CASE( GameFeatureTest, CatalogRuleDeclaredListsUnloadedKinds )
+SW_TEST_CASE( GameFeatureTest, CatalogRuleDeclaredListsUnloadedTypes )
 {
     GameFeatureScopeFixture            fixture;
     const unique_ptr<ScopedGameFeature> pDeclared = fixture.makeScope( "minigame", ScopedGameFeature::CatalogRule::Declared, { hashed_string( "abilities" ) } );

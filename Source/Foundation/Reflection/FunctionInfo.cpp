@@ -76,24 +76,24 @@ namespace sw
         for ( uint32 index = 0; index < _textCount; ++index )
         {
             const utf8* const pText = _pText[index]._pText;
-            switch ( _pText[index]._kind )
+            switch ( _pText[index]._type )
             {
-                case PropertyMetadataTextKind::DefaultValue:
+                case PropertyMetadataTextType::DefaultValue:
                     outMetadata._defaultValue = pText;
                     break;
-                case PropertyMetadataTextKind::AssetType:
+                case PropertyMetadataTextType::AssetType:
                     outMetadata._assetType = pText;
                     break;
-                case PropertyMetadataTextKind::CatalogKeyTag:
+                case PropertyMetadataTextType::CatalogKeyTag:
                     outMetadata._catalogKeyTag = pText;
                     break;
-                case PropertyMetadataTextKind::RepNotify:
+                case PropertyMetadataTextType::RepNotify:
                     outMetadata._repNotify = hashed_string{ pText };
                     break;
-                case PropertyMetadataTextKind::NameSource:
+                case PropertyMetadataTextType::NameSource:
                     outMetadata._nameSource = hashed_string{ pText };
                     break;
-                case PropertyMetadataTextKind::ItemElement:
+                case PropertyMetadataTextType::ItemElement:
                     outMetadata._itemElement = pText;
                     break;
             }

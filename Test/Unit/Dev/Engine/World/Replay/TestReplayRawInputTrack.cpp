@@ -195,9 +195,9 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
     refuses( RawInputEvent::makeMouseWheel( std::numeric_limits<float32>::quiet_NaN() ) );
     refuses( RawInputEvent::makeMouseHorizontalWheel( std::numeric_limits<float32>::infinity() ) );
     refuses( RawInputEvent::makeMouseRawDelta( 1.0f, std::numeric_limits<float32>::quiet_NaN() ) );
-    RawInputEvent unknownKind = RawInputEvent::makeFocusChange( true );
-    unknownKind._type         = static_cast<RawInputEventKind>( 200 ); // 열거 밖 종류 바이트
-    refuses( unknownKind );
+    RawInputEvent unknownType = RawInputEvent::makeFocusChange( true );
+    unknownType._type         = static_cast<RawInputEventType>( 200 ); // 열거 밖 종류 바이트
+    refuses( unknownType );
 
     ReplayFile file{ 1 };
     file.addChunk( ReplayTrack::RawInput, 0, makeChunk( RawInputEvent::makeTextInput( "abc" ) ) );

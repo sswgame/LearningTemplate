@@ -23,7 +23,7 @@ namespace sw
     /** @struct UIScreenSwitchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct UIScreenSwitchRegistration
     {
-        static constexpr const utf8* kEntryKind = "UI screen switch";
+        static constexpr const utf8* kEntryType = "UI screen switch";
 
         const utf8*            _pName; ///< 스위치 이름(예: `UIDemo`). `UISubsystem` 이 연 화면을 이 이름으로 기억합니다.
         int32                  _order; ///< 도는 순서(작을수록 먼저). 같은 레이어의 화면은 먼저 연 것이 아래에 쌓입니다.

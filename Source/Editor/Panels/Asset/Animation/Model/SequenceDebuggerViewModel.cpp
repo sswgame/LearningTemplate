@@ -105,7 +105,7 @@ namespace sw::editor
         unordered_set<uint32> uniqueSpawnBinding;
         for ( const SequenceTrackItem& item : asset._listItem )
         {
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo != nullptr && pInfo->_bSpawns )
                 uniqueSpawnBinding.insert( item._binding );
         }
@@ -135,12 +135,12 @@ namespace sw::editor
             const SequenceHistoryEntry& entry = history.getEntry( index - 1 );
             SequenceDebuggerHistoryRow& row   = outState._listHistory.emplace_back();
             row._frame                        = entry._frame;
-            row._pKindLabel                   = LocalizedText::findEnum( entry._kind );
+            row._pTypeLabel                   = LocalizedText::findEnum( entry._type );
             row._what                         = entry._name.c_str();
-            if ( entry._kind == SequenceHistoryKind::CameraSignal )
+            if ( entry._type == SequenceHistoryType::CameraSignal )
             {
                 row._what += " - ";
-                row._what += LocalizedText::findEnum( static_cast<SequenceCameraSignalKind>( entry._detail ) );
+                row._what += LocalizedText::findEnum( static_cast<SequenceCameraSignalType>( entry._detail ) );
             }
         }
 

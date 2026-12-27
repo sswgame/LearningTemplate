@@ -150,7 +150,7 @@ namespace sw
         _listAlive.push_back( alive );
 
         SpawnEvent event;
-        event._kind    = SpawnEvent::Kind::Spawned;
+        event._type    = SpawnEvent::Type::Spawned;
         event._entryID = entry._id;
         event._time    = _time;
         event._cost    = cost;
@@ -220,7 +220,7 @@ namespace sw
         _budget              = MathUtil::min( _pTable->getMaxBudget(), _budget + refund );
 
         SpawnEvent event;
-        event._kind    = SpawnEvent::Kind::Despawned;
+        event._type    = SpawnEvent::Type::Despawned;
         event._entryID = entry._id;
         event._time    = _time;
         event._cost    = refund;

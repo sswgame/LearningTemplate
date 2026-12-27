@@ -87,7 +87,7 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API MemorySnapshotSourceRegistration
     {
-        static constexpr const utf8* kEntryKind = "Memory snapshot source";
+        static constexpr const utf8* kEntryType = "Memory snapshot source";
 
         const utf8*                      _pName;     ///< 원천 이름(중복 검사 · 로그)
         MemorySnapshotSourceFillFunction _pFunction; ///< 채우는 함수

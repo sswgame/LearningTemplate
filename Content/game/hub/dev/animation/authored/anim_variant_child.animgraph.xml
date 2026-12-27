@@ -1,7 +1,7 @@
 <!-- 바탕 그래프의 Idle 상태만 바꾼 차이 — 이름이 열쇠라 id · 반복은 물려받는다. -->
 <AnimationGraphAsset _base="guid:3324774a823d44dee2697c279310ee2f">
 	<parameters>
-		<parameter name="Speed" kind="Float" />
+		<parameter name="Speed" type="Float" />
 	</parameters>
 	<nodes>
 		<node name="Idle">

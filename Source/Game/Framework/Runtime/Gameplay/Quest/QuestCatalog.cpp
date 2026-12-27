@@ -48,29 +48,29 @@ namespace sw
         }
 
         /** @brief 스스로 세는 종류마다 태그로 세는가입니다. 쓰러뜨림만 태그로 센다(Lyra 처럼 대상을 게임플레이 태그로 맞춘다). */
-        constexpr EnumArray<QuestTrackedObjectiveKind, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveKind, bool>::makeKeyed( {
-            {  QuestTrackedObjectiveKind::Defeat,  true},
-            {QuestTrackedObjectiveKind::Interact, false},
-            {     QuestTrackedObjectiveKind::Cue, false},
+        constexpr EnumArray<QuestTrackedObjectiveType, bool> kArrTagTarget = EnumArray<QuestTrackedObjectiveType, bool>::makeKeyed( {
+            {  QuestTrackedObjectiveType::Defeat,  true},
+            {QuestTrackedObjectiveType::Interact, false},
+            {     QuestTrackedObjectiveType::Cue, false},
         } );
     } // namespace
 
-    hashed_string QuestObjective::getCountedKindName( QuestTrackedObjectiveKind kind )
+    hashed_string QuestObjective::getCountedTypeName( QuestTrackedObjectiveType type )
     {
-        const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveKind>();
+        const EnumInfo* const pInfo = EnumNameCache::findEnumInfo<QuestTrackedObjectiveType>();
         if ( pInfo == nullptr )
         {
-            EnumNameCache::reportMissing( typeFqn<QuestTrackedObjectiveKind>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
+            EnumNameCache::reportMissing( typeFqn<QuestTrackedObjectiveType>() ); // 데이터가 아니라 호스트 결함이다. 빈 이름은 어떤 목표에도 세이지 않는다
             return hashed_string{};
         }
-        return pInfo->getNameByValue( static_cast<int64>( kind ) );
+        return pInfo->getNameByValue( static_cast<int64>( type ) );
     }
 
-    bool QuestObjective::isTagTargetKind( const hashed_string& kind )
+    bool QuestObjective::isTagTargetType( const hashed_string& type )
     {
-        for ( const QuestTrackedObjectiveKind counted : EnumRange<QuestTrackedObjectiveKind>{} )
+        for ( const QuestTrackedObjectiveType counted : EnumRange<QuestTrackedObjectiveType>{} )
         {
-            if ( kind == getCountedKindName( counted ) )
+            if ( type == getCountedTypeName( counted ) )
                 return kArrTagTarget[counted];
         }
         return false;
@@ -114,16 +114,16 @@ namespace sw
             {
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
-                // 대상은 아이템 · 이름 · 태그 하나다. 태그로 세는 종류(`isTagTargetKind`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
-                const bool bTagKind      = QuestObjective::isTagTargetKind( objective._kind );
+                // 대상은 아이템 · 이름 · 태그 하나다. 태그로 세는 종류(`isTagTargetType`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
+                const bool bTagType      = QuestObjective::isTagTargetType( objective._type );
                 const bool bTagTarget    = objective._tag.isValid();
                 const bool bNameTarget   = objective._target.empty() == false || objective._item.empty() == false;
                 const bool bBothNames    = objective._target.empty() == false && objective._item.empty() == false;
-                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagKind || bBothNames;
+                const bool bTargetBroken = bTagTarget == bNameTarget || bTagTarget != bTagType || bBothNames;
                 if ( bObjectiveRead && bTargetBroken )
                 {
                     context.addError( "QuestCatalog.ObjectiveTargetInvalid", "quest '%#' stage '%#': objective '%#' needs exactly one of item=\"id\", target=\"name\" or tag=\"Tag\" (Defeat counts tags, other kinds count names)",
-                                      pID, stage._id.c_str(), objective._kind.c_str() );
+                                      pID, stage._id.c_str(), objective._type.c_str() );
                     bValid = false;
                 }
                 stage._listObjective.push_back( objective );

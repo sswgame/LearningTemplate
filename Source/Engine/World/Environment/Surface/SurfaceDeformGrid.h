@@ -99,7 +99,7 @@ namespace sw
         void setRippleMedium( float32 speed, float32 damping );
         /**
          * @brief 칸 크기 @p texelSize(m)의 격자가 속도 @p speed(m/s)의 물결을 프레임마다 정해진 걸음 수 안에서 발산 없이 풀 수 있는지입니다. 속도 0(물결 끔)은 참입니다.
-         * @details 표가 읽을 때 본다(`SurfaceKindCatalog::postLoad`) — 풀 수 없는 조합은 읽기 오류다.
+         * @details 표가 읽을 때 본다(`SurfaceTypeCatalog::postLoad`) — 풀 수 없는 조합은 읽기 오류다.
          */
         [[nodiscard]] static bool isRippleMediumStable( float32 texelSize, float32 speed );
         /** @brief 물결 @p def 를 월드 (@p centerX, @p centerZ) 수면에 냅니다 — 가운데가 깊이만큼 눌리고 그 자국이 고리로 퍼진다. 창 밖 칸은 버린다. 누른 칸이 있으면 true 입니다. */

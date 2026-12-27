@@ -133,7 +133,7 @@ namespace sw
         {
             case WeatherSceneTarget::SunIntensity:
             {
-                for ( LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
+                for ( LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Directional ) ) )
                 {
                     pLight->setIntensityScale( scale );
                 }

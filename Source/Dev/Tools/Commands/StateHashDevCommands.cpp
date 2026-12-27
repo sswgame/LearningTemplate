@@ -23,9 +23,9 @@ namespace sw
             {
                 const StateHashHistorySubsystem* pHistory = engine::findSubsystem<StateHashHistorySubsystem>();
                 if ( pHistory == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "state hash history service is not running in this host" } );
+                    return unexpected( Error{ ErrorType::NotFound, "state hash history service is not running in this host" } );
                 if ( pHistory->isRecording() == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "state hash history is off - start with -gv_stateHashHistory=<ticks>" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "state hash history is off - start with -gv_stateHashHistory=<ticks>" } );
                 return pHistory;
             }
 
@@ -77,10 +77,10 @@ namespace sw
                     return unexpected( history.error() );
                 StateHashSample latest;
                 if ( ( *history )->tryGetLatest( latest ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "state hash history has no tick yet" } );
+                    return unexpected( Error{ ErrorType::NotFound, "state hash history has no tick yet" } );
                 GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "no active scene" } );
+                    return unexpected( Error{ ErrorType::NotFound, "no active scene" } );
                 GameObjectHash::collectObjects( key, *pManager, outListObject );
                 return latest._tick;
             }

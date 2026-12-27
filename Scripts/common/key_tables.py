@@ -93,7 +93,7 @@ REPORT_SCHEMA_VERSION = 0
 
 
 class ReportKind:
-    """보고의 `kind`(C++ `TestReportKind` 이름)."""
+    """보고의 `kind`(C++ `TestReportType` 이름)."""
     UnitTest = "UnitTest"
     Scenario = "Scenario"
     ScenarioParent = "ScenarioParent"
@@ -105,7 +105,7 @@ class StaleReportError(ValueError):
 
 def require_test_report(document: object, kind: str, source: object) -> dict:
     """@p document 가 @p kind 의 테스트 보고 공통 형식(`schemaVersion` · `kind` · `run` · `items[]`)인지 보고 그대로 돌려준다. 아니면 StaleReportError."""
-    if (not isinstance(document, dict) or document.get(ReportKey.schemaVersion) != REPORT_SCHEMA_VERSION or document.get(ReportKey.kind) != kind
+    if (not isinstance(document, dict) or document.get(ReportKey.schemaVersion) != REPORT_SCHEMA_VERSION or document.get(ReportKey.type) != kind
             or not isinstance(document.get(ReportKey.run), dict) or not isinstance(document.get(ReportKey.items), list)):
         raise StaleReportError(f"{source}: {kind} 테스트 보고 형식(schemaVersion {REPORT_SCHEMA_VERSION} · kind · run · items)이 아니다 — 옛 앱이 쓴 보고다. 다시 빌드해 돌린다")
     return document
@@ -131,7 +131,7 @@ SCENARIO_RUN_KEYS = (ReportKey.backend, ReportKey.game, ReportKey.startedAt, Rep
 
 def make_test_report(kind: str, run: dict, list_item: list[dict]) -> dict:
     """공통 형식의 보고 사전(`TestReportWriter` 와 같은 모양). 테스트가 고정 보고를 지을 때 쓴다."""
-    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.kind: kind, ReportKey.run: run, ReportKey.items: list_item}
+    return {ReportKey.schemaVersion: REPORT_SCHEMA_VERSION, ReportKey.type: kind, ReportKey.run: run, ReportKey.items: list_item}
 
 
 def make_scenario_report(flat: dict) -> dict:

@@ -77,7 +77,7 @@
 // 에뮬 백엔드는 머티리얼 변형이 가진 텍스처 칸만 읽는다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines)나 씬 메시 패스 define(0 — 머티리얼 없는 배치)이 낸다.
 // 둘 다 없는 컴파일은 쿠킹 요청의 결함이다 — 기본 칸 수로 대신하지 않는다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
 #if !SW_MATERIAL_TEXTURE_SLOTS_DECLARED
-    #error "material shader for a slot-bound backend compiled without MATERIAL_TEXTURE_COUNT - the material defines (Material::computeShaderDefines) or the scene-mesh pass define (RenderPassKindInfo::selectShader) must provide it"
+    #error "material shader for a slot-bound backend compiled without MATERIAL_TEXTURE_COUNT - the material defines (Material::computeShaderDefines) or the scene-mesh pass define (RenderPassTypeInfo::selectShader) must provide it"
 #endif
 
 // ------------------------------------------------------------------------------
@@ -117,7 +117,7 @@
 // 픽셀 깊이 오프셋(SW_MATERIAL_PIXEL_DEPTH_OFFSET)이 받지 않는 조합 — 셋 다 깊이가 오류 없이 어긋나는 자리라 컴파일을 멈춘다.
 //   머티리얼 없는 셰이더: 오프셋을 실을 표면 훅이 없다.
 //   변위: 보간 칸을 도메인 스테이지가 만들어(material_displacement.hlsli) 그림자 패스의 뷰-투영 열(2 절 MaterialInterpolants)을 싣지 않는다.
-//   알파 컷오프가 없는 깊이 패스: C++ 가 깊이 패스에 픽셀 단계를 붙이지 않아(RenderPassKindInfo::hasMaterialDepthPixelStage) 그림자 맵만 지오메트리 깊이로 남는다.
+//   알파 컷오프가 없는 깊이 패스: C++ 가 깊이 패스에 픽셀 단계를 붙이지 않아(RenderPassTypeInfo::hasMaterialDepthPixelStage) 그림자 맵만 지오메트리 깊이로 남는다.
 #if defined( SW_MATERIAL_PIXEL_DEPTH_OFFSET )
     #if defined( SW_MATERIAL_NONE )
         #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET needs a surface hook: SW_MATERIAL_NONE is invalid"
@@ -126,7 +126,7 @@
         #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET is not carried through the hull and domain stages - do not enable MATERIAL_DISPLACEMENT on a pixel depth offset material"
     #endif
     #if defined( SW_MATERIAL_DEPTH_PASS ) && !defined( MATERIAL_ALPHA_CUTOFF )
-        #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET needs the depth pass pixel stage: the material must be alphaMode Mask (RenderPassKindInfo::hasMaterialDepthPixelStage)"
+        #error "SW_MATERIAL_PIXEL_DEPTH_OFFSET needs the depth pass pixel stage: the material must be alphaMode Mask (RenderPassTypeInfo::hasMaterialDepthPixelStage)"
     #endif
 
     // 픽셀 깊이를 내는 시맨틱. 보수적 깊이(래스터 깊이 이상 — 깊이 규약은 가까울수록 작다)면 가려진 픽셀을 이른 깊이 시험이 거른다(언리얼 Pixel Depth Offset 과 같다).

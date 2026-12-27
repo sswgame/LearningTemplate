@@ -9,7 +9,7 @@
  *          <OutfitAtlas group="Outfit" size="1024" padding="4">
  *            <Part name="Torso" mesh="game/x/models/torso.mesh"/>
  *            <Part name="Legs" mesh="game/x/models/legs.mesh"/>
- *            <Map name="BaseColor" kind="Color">
+ *            <Map name="BaseColor" type="Color">
  *              <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
  *              <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
  *            </Map>
@@ -84,7 +84,7 @@ namespace sw::editor
         hashed_string _name{};
         /** @brief 아틀라스를 DDS 로 구울 텍스처 쓰임입니다. 압축 설정은 `TextureImportConfig.json` 의 그 쓰임 값이다. */
         PROPERTY()
-        TextureKind                  _kind{ TextureKind::Color };
+        TextureType                  _type{ TextureType::Color };
         vector<OutfitAtlasSourceDef> _listSource{};
     };
 

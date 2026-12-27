@@ -54,18 +54,18 @@ namespace sw
             }
 
             /** @brief 항목 하나가 불렸다고 적습니다. 경로 · GUID 참조는 참조 칸이 푼다. */
-            static void appendNamedKey( string_view kind, string_view id, PackDependencyText& inoutText )
+            static void appendNamedKey( string_view type, string_view id, PackDependencyText& inoutText )
             {
                 const bool bPlainName = id.empty() == false && id.find( '/' ) == string_view::npos;
                 if ( bPlainName && AssetIndex::isReferenceText( id ) == false )
-                    inoutText._listNamedKey.push_back( makeTabKey( kind, id ) );
+                    inoutText._listNamedKey.push_back( makeTabKey( type, id ) );
             }
 
-            /** @brief 값 @p value 를 낱말로 갈라 @p kind 의 항목으로 부릅니다. */
-            static void appendNamedTokens( string_view kind, string_view value, PackDependencyText& inoutText )
+            /** @brief 값 @p value 를 낱말로 갈라 @p type 의 항목으로 부릅니다. */
+            static void appendNamedTokens( string_view type, string_view value, PackDependencyText& inoutText )
             {
                 StringUtil::forEachToken( value, XMLReadUtil::kListSeparators, [&]( string_view token )
-                { appendNamedKey( kind, token, inoutText ); } );
+                { appendNamedKey( type, token, inoutText ); } );
             }
 
             /** @brief 열린 카탈로그의 항목 하나입니다(이번 고르기에서 닿은 카탈로그 — 그래프의 항목을 가리킨다). */
@@ -340,7 +340,7 @@ namespace sw
                             bool bListed = false;
                             for ( const ContentPackEntry& entry : manifest->getEntries() )
                             {
-                                if ( entry._kind != file._pKind )
+                                if ( entry._type != file._pType )
                                     continue;
                                 bListed              = true;
                                 const string tableID = makeEntryID( domain, entry );
@@ -359,7 +359,7 @@ namespace sw
                             const bool bRequired = file._bRequiredInEnginePack && bEngine;
                             if ( bRequired && bListed == false )
                             {
-                                SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pKind );
+                                SW_LOG_ERROR_ID( "PackReachability.DeclarationTableMissing", "Pack cook: the engine pack manifest does not list its '%#' table - a shipped build stops at startup", file._pType );
                                 _bFailed = SW_TRUE;
                             }
                         }
@@ -405,7 +405,7 @@ namespace sw
                     const string manifestID = makeManifestID( packRoot );
                     string       text;
                     if ( _graph.getSource().readText( manifestID, text ) == false )
-                        return unexpected( Error{ ErrorKind::NotFound, "the pack has no readable manifest - its data cannot be found", manifestID } );
+                        return unexpected( Error{ ErrorType::NotFound, "the pack has no readable manifest - its data cannot be found", manifestID } );
                     return ContentPackManifest::parseText( text, manifestID );
                 }
 
@@ -475,7 +475,7 @@ namespace sw
                 }
 
                 /**
-                 * @brief 굽는 게임마다 그 게임이 싣는 팩(`ContentPackList`)의 매니페스트 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData kind pack>` 이 가리키는 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
+                 * @brief 굽는 게임마다 그 게임이 싣는 팩(`ContentPackList`)의 매니페스트 줄(카탈로그 · 미니게임 · 게임 설정)을 뿌리로 담고, 게임 설정의 `<RequiredData type pack>` 이 가리키는 팩의 줄을 담습니다. 뿌리 수를 돌려준다.
                  * @details 런타임이 같은 목록으로 찾으므로(`GamePackDataUtil`) 목록의 매니페스트에 적은 것이 곧 런타임이 이름 없이 읽는 것이다.
                  *          공용 팩(`ContentPackList::isSharedPack`)은 게임과 상관없이 늘 굽는 팩이라 그 줄은 여기서 담지 않는다. 선언 표는 `addDeclarationTableRoots`, 데이터는 `<RequiredData>` 가 통째로 담는다.
                  *          그래서 게임이 읽는 공용 팩 종류(게임 기능이 거는 카탈로그 포함)는 게임 설정의 `<RequiredData>` 에 적는다.
@@ -504,11 +504,11 @@ namespace sw
                                 const string entryID = makeEntryID( pack._packRoot, entry );
                                 if ( entryID.empty() || isExcludedAutomationFile( entryID ) )
                                     continue;
-                                resolve( entryID, ContentPackManifest::makeAssetID( pack._packRoot ), entry._kind, PackCatalogDependency::Whole );
+                                resolve( entryID, ContentPackManifest::makeAssetID( pack._packRoot ), entry._type, PackCatalogDependency::Whole );
                                 ++rootCount;
                             }
                         }
-                        const expected<ContentPackKindMatch> settingsEntry = packs->findKind( constant::path::kGameSettingsKind, {} );
+                        const expected<ContentPackTypeMatch> settingsEntry = packs->findType( constant::path::kGameSettingsType, {} );
                         if ( settingsEntry.has_value() == false )
                         {
                             SW_LOG_ERROR_ID( "PackReachability.GameSettingsMissing", "Pack cook: game pack %# has no game settings - %#", gameDomain, settingsEntry.error() );
@@ -538,7 +538,7 @@ namespace sw
                         {
                             const auto [requiredData, bRead] = XMLFields::readProperties<RequiredDataParams>( line, context );
                             if ( bRead )
-                                rootCount += addRequiredData( *packs, settingsID, requiredData._kind, requiredData._pack );
+                                rootCount += addRequiredData( *packs, settingsID, requiredData._type, requiredData._pack );
                             else
                                 _bFailed = SW_TRUE;
                         }
@@ -548,11 +548,11 @@ namespace sw
                 }
 
                 /** @brief 필수 데이터 한 줄을 팩 @p pack 이 싣는 팩 목록으로 풉니다(런타임 `GamePack::makeRequiredDataPath` 와 같다). 그 팩이 게임의 팩 목록 @p gamePacks 에 없거나 종류를 적지 않았으면 오류다. */
-                uint32 addRequiredData( const ContentPackList& gamePacks, const string& settingsID, string_view kind, string_view pack )
+                uint32 addRequiredData( const ContentPackList& gamePacks, const string& settingsID, string_view type, string_view pack )
                 {
-                    if ( kind.empty() || pack.empty() )
+                    if ( type.empty() || pack.empty() )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataNeedsBoth", "Pack cook: %#: <RequiredData> needs both kind and pack (kind='%#' pack='%#')", settingsID, kind, pack );
+                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataNeedsBoth", "Pack cook: %#: <RequiredData> needs both kind and pack (type='%#' pack='%#')", settingsID, type, pack );
                         _bFailed = SW_TRUE;
                         return 0;
                     }
@@ -568,10 +568,10 @@ namespace sw
                         _bFailed = SW_TRUE;
                         return 0;
                     }
-                    const expected<ContentPackKindMatch> entry = packs->findKind( kind, {} );
+                    const expected<ContentPackTypeMatch> entry = packs->findType( type, {} );
                     if ( entry.has_value() == false )
                     {
-                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataKindUnknown", "Pack cook: %#: <RequiredData kind=\"%#\"> - %#", settingsID, kind, entry.error() );
+                        SW_LOG_ERROR_ID( "PackReachability.RequiredDataTypeUnknown", "Pack cook: %#: <RequiredData type=\"%#\"> - %#", settingsID, type, entry.error() );
                         _bFailed = SW_TRUE;
                         return 0;
                     }
@@ -659,8 +659,8 @@ namespace sw
         , _files{ files }
         , _source{ source }
         , _uniqueUnfollowedField{}
-        , _mapIDFieldKind{}
-        , _mapTagKind{}
+        , _mapIDFieldType{}
+        , _mapTagType{}
         , _mapPackableUnder{}
         , _uniqueExistingFolder{}
         , _mapFile{}
@@ -682,12 +682,12 @@ namespace sw
         }
         for ( const PackEntryIDField& idField : rules._listEntryIDField )
         {
-            _mapIDFieldKind[idField._field].push_back( &idField );
+            _mapIDFieldType[idField._field].push_back( &idField );
         }
         for ( const PackEntryCatalog& catalog : rules._listEntryCatalog )
         {
             if ( catalog._catalogKeyTag.empty() == false )
-                _mapTagKind.try_emplace( catalog._catalogKeyTag, &catalog._kind );
+                _mapTagType.try_emplace( catalog._catalogKeyTag, &catalog._type );
         }
     }
 
@@ -721,15 +721,15 @@ namespace sw
         return nullptr;
     }
 
-    const string* PackDependencyGraph::findIDFieldKind( string_view fieldName, string_view assetID ) const
+    const string* PackDependencyGraph::findIDFieldType( string_view fieldName, string_view assetID ) const
     {
-        const auto itField = ContainerUtil::find( _mapIDFieldKind, fieldName );
-        if ( itField == _mapIDFieldKind.end() )
+        const auto itField = ContainerUtil::find( _mapIDFieldType, fieldName );
+        if ( itField == _mapIDFieldType.end() )
             return nullptr;
         for ( const PackEntryIDField* pField : itField->second )
         {
             if ( pField->_scope.isApplicableTo( assetID ) )
-                return &pField->_kind;
+                return &pField->_type;
         }
         return nullptr;
     }
@@ -739,19 +739,19 @@ namespace sw
         using Internal = PackDependencySetInternal;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
-            const string* pKind = findIDFieldKind( attribute.getName(), assetID );
-            if ( pKind != nullptr )
-                Internal::appendNamedTokens( *pKind, attribute.getValue(), inoutText );
+            const string* pType = findIDFieldType( attribute.getName(), assetID );
+            if ( pType != nullptr )
+                Internal::appendNamedTokens( *pType, attribute.getValue(), inoutText );
         }
         for ( const XMLNode child : node.children() )
         {
-            const string* pKind = findIDFieldKind( child.getName(), assetID );
-            if ( pKind != nullptr )
+            const string* pType = findIDFieldType( child.getName(), assetID );
+            if ( pType != nullptr )
             {
-                Internal::appendNamedTokens( *pKind, child.getText(), inoutText );
+                Internal::appendNamedTokens( *pType, child.getText(), inoutText );
                 for ( const XMLNode item : child.children( kXMLItemTag ) )
                 {
-                    Internal::appendNamedTokens( *pKind, item.getText(), inoutText );
+                    Internal::appendNamedTokens( *pType, item.getText(), inoutText );
                 }
             }
             collectNamedEntries( child, assetID, inoutText );
@@ -760,9 +760,9 @@ namespace sw
 
     void PackDependencyGraph::appendKeyUse( const DataCatalogKeyUse& use, PackDependencyText& inoutText ) const
     {
-        const auto itKind = ContainerUtil::find( _mapTagKind, use._pField->_tag );
-        if ( itKind != _mapTagKind.end() )
-            PackDependencySetInternal::appendNamedTokens( *itKind->second, use._id, inoutText );
+        const auto itType = ContainerUtil::find( _mapTagType, use._pField->_tag );
+        if ( itType != _mapTagType.end() )
+            PackDependencySetInternal::appendNamedTokens( *itType->second, use._id, inoutText );
     }
 
     void PackDependencyGraph::collectReferences( string_view text, const string& assetID, PackDependencyText& inoutText ) const
@@ -781,7 +781,7 @@ namespace sw
                 if ( pRule != nullptr )
                 {
                     const string_view rest = text.substr( after + 1 );
-                    PackDependencySetInternal::appendNamedKey( pRule->_kind, rest.substr( 0, MathUtil::min( rest.find_first_of( ",; \t\r\n\"'<" ), rest.size() ) ), inoutText );
+                    PackDependencySetInternal::appendNamedKey( pRule->_type, rest.substr( 0, MathUtil::min( rest.find_first_of( ",; \t\r\n\"'<" ), rest.size() ) ), inoutText );
                 }
             }
             inoutText._listReference.push_back( PackDependencyReference{ std::move( reference._path ), std::move( reference._field ), bEntry ? PackCatalogDependency::Named : PackCatalogDependency::Whole } );
@@ -814,8 +814,8 @@ namespace sw
             return;
         }
         collectReferences( text, assetID, outFile._text );
-        const bool bNoKindTables = _mapIDFieldKind.empty() && _mapTagKind.empty();
-        if ( bNoKindTables || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
+        const bool bNoTypeTables = _mapIDFieldType.empty() && _mapTagType.empty();
+        if ( bNoTypeTables || AssetReferenceFields::getSyntaxOf( assetID ) != AssetReferenceSyntax::XML )
             return;
         XMLDocument document;
         // 깨진 글은 런타임도 읽지 못한다 - 경로 칸은 위에서 이미 모았고, 이 글이 부르는 항목은 없다.
@@ -887,11 +887,11 @@ namespace sw
                 continue;
             }
             PackDependencyEntry& entry = outFile._listEntry.emplace_back();
-            entry._key                 = Internal::makeTabKey( rule._kind, span._node.getAttributeText( rule._idAttribute.c_str() ) );
+            entry._key                 = Internal::makeTabKey( rule._type, span._node.getAttributeText( rule._idAttribute.c_str() ) );
             collectReferences( element, assetID, entry._text );
             collectNamedEntries( span._node, assetID, entry._text );
             appendUsesBefore( end, entry._text );
-            Internal::appendNamedKey( rule._kind, span._node.getAttributeText( Internal::kEntryBaseAttribute ), entry._text );
+            Internal::appendNamedKey( rule._type, span._node.getAttributeText( Internal::kEntryBaseAttribute ), entry._text );
         }
         for ( ; useCursor < listUse.size(); ++useCursor )
         {

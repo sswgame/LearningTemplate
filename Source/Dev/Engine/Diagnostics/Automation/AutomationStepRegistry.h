@@ -219,7 +219,7 @@ namespace sw
      */
     struct AutomationStepRegistration : AutomationStepDesc
     {
-        const utf8*            _pKind{};  ///< 요소 이름입니다.
+        const utf8*            _pType{};  ///< 요소 이름입니다.
         AutomationStepFunction _pRun{};   ///< nullptr 이면 프레임에 할 일이 없습니다(입력 단계 — 준비에서 가상 입력으로 옮긴다).
         AutomationStepSchema   _schema{}; ///< 인자 형식과 의미 검사
         /**
@@ -240,9 +240,9 @@ namespace sw
         /** @brief 그 프레임의 처음(입력 재생 · 게임 틱 전)에 도는 단계(입력 · `_bBeforeInput`)면 true 입니다. 기다리기만 하는 단계는 아니다. */
         [[nodiscard]] bool isFrameStartStep() const { return isWaitOnly() == false && ( _pRun == nullptr || _bBeforeInput ); }
 
-        static constexpr const utf8* kEntryKind = "Automation step";
+        static constexpr const utf8* kEntryType = "Automation step";
 
-        const utf8* getEntryName() const { return _pKind; }
+        const utf8* getEntryName() const { return _pType; }
         /** @brief 실행 · 준비 함수 가운데 하나는 있습니다. */
         bool isEntryValid() const { return _pRun != nullptr || _pPrepare != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다. 게임 스레드와 정적 초기화에서만 만진다. */
@@ -292,7 +292,7 @@ namespace sw
         AutomationBlockScope                 _scope{};               ///< 등록 매크로가 꼭 받는다(`SW_AUTOMATION_BLOCKER`)
         AutomationConditionConfigureFunction _pConfigure{ nullptr }; ///< 문턱을 받는 함수(없으면 문턱이 없는 조건)
 
-        static constexpr const utf8* kEntryKind = "Automation blocker";
+        static constexpr const utf8* kEntryType = "Automation blocker";
         /// 남은 캡처 일(`countPendingCaptureJobs`)을 내는 감시 값의 이름. 실패 문구가 시나리오에 적을 수 있는 이름을 대게 한다(등록은 `CaptureWatches.cpp`)
         static constexpr const utf8* kPendingCaptureWatch = "Assets.Pending";
 
@@ -336,7 +336,7 @@ namespace sw
      */
     struct AutomationScenarioResetRegistration
     {
-        static constexpr const utf8* kEntryKind = "Automation stage reset";
+        static constexpr const utf8* kEntryType = "Automation stage reset";
 
         const utf8*                     _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
         AutomationScenarioResetFunction _pFunction; ///< 되돌리는 함수
@@ -381,12 +381,12 @@ namespace sw
  *     SW_AUTOMATION_STEP( controlMount, "Mount", &runMount, AutomationStepSchema::of<MountStepParams>(), AutomationStepDesc{}, Simulation );
  *     SW_AUTOMATION_STEP( runnerPress, "Press", nullptr, AutomationStepSchema::of<AutomationSlotParams>( &validateSlot ), AutomationStepDesc{}.withPrepare( &preparePress ), Simulation );
  * @endcode
- *          @p pKind 는 글자 리터럴만 받는다(`"" pKind` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_tests.py` 가 등록 줄의 글자를 읽는다.
+ *          @p pType 는 글자 리터럴만 받는다(`"" pType` — 상수 변수면 컴파일 오류). 바뀐 소스가 닿는 시나리오를 고르는 `Scripts/verify/affected_tests.py` 가 등록 줄의 글자를 읽는다.
  *          @p source 는 `Simulation` 이나 `Render` 낱말이다(`AutomationStepRegistration::_source`). 단계 구현이 렌더 결과를 읽으면 `Render`, 애매해도 `Render` 다.
  */
-#define SW_AUTOMATION_STEP( id, pKind, pRun, schema, desc, source ) \
+#define SW_AUTOMATION_STEP( id, pType, pRun, schema, desc, source ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STEP" );         \
-    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepAutoRegister, id, desc, "" pKind, pRun, schema, ::sw::AutomationReadSource::source )
+    SW_STATIC_REGISTRATION( automationStep, ::sw::AutomationStepRegistration, ::sw::AutomationStepAutoRegister, id, desc, "" pType, pRun, schema, ::sw::AutomationReadSource::source )
 
 /**
  * @brief 차단 조건을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 진행 중(`AutomationReadiness::waiting`)인 동안 @p scope 가 정한 것을 미룬다.

@@ -239,10 +239,10 @@ namespace sw
             const AnimationParameterEntry* pSame = VectorUtil::findBy<&AnimationParameterEntry::_name>( listMerged, declared._name );
             if ( pSame != nullptr )
             {
-                if ( pSame->_kind != declared._kind )
+                if ( pSame->_type != declared._type )
                 {
-                    SW_LOG_ERROR_ID( "AnimationParameter.KindConflict", "animation parameter '%#' is declared twice with different kinds (%# and %#)", declared._name.c_str(),
-                                     getEnumName( pSame->_kind ), getEnumName( declared._kind ) );
+                    SW_LOG_ERROR_ID( "AnimationParameter.TypeConflict", "animation parameter '%#' is declared twice with different kinds (%# and %#)", declared._name.c_str(),
+                                     getEnumName( pSame->_type ), getEnumName( declared._type ) );
                     bValid = false;
                 }
                 continue;
@@ -255,7 +255,7 @@ namespace sw
         for ( AnimationParameterEntry& merged : listMerged )
         {
             const AnimationParameterEntry* pCurrent = VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, merged._name );
-            if ( pCurrent != nullptr && pCurrent->_kind == merged._kind )
+            if ( pCurrent != nullptr && pCurrent->_type == merged._type )
                 merged._value = pCurrent->_value;
         }
         _listEntry = std::move( listMerged );
@@ -269,12 +269,12 @@ namespace sw
         return bValid;
     }
 
-    optional<uint32> AnimationParameterSet::findIndex( NameHash hash, AnimationParameterKind kind ) const
+    optional<uint32> AnimationParameterSet::findIndex( NameHash hash, AnimationParameterType type ) const
     {
         for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
         {
             const AnimationParameterEntry& entry = _listEntry[index];
-            if ( entry._name.getHash() == hash && entry._kind == kind )
+            if ( entry._name.getHash() == hash && entry._type == type )
                 return index;
         }
         return nullopt;
@@ -285,25 +285,25 @@ namespace sw
         return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listEntry, name );
     }
 
-    void AnimationParameterSet::store( NameHash hash, const utf8* pName, AnimationParameterKind kind, float32 value )
+    void AnimationParameterSet::store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value )
     {
         if ( _bDeclared == SW_FALSE )
             return; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
-        const optional<uint32> index = findIndex( hash, kind );
+        const optional<uint32> index = findIndex( hash, type );
         if ( index.has_value() == false )
-            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that kind", pName, getEnumName( kind ) );
+            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that kind", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         if ( index.has_value() )
             _listEntry[*index]._value = value;
     }
 
-    float32 AnimationParameterSet::load( NameHash hash, const utf8* pName, AnimationParameterKind kind ) const
+    float32 AnimationParameterSet::load( NameHash hash, const utf8* pName, AnimationParameterType type ) const
     {
         if ( _bDeclared == SW_FALSE )
             return 0.0f; // 그래프를 읽는 중이다 — 선언의 기본값도 아직 없다
-        const optional<uint32> index = findIndex( hash, kind );
+        const optional<uint32> index = findIndex( hash, type );
         if ( index.has_value() == false )
-            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that kind", pName, getEnumName( kind ) );
+            SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that kind", pName, getEnumName( type ) );
         SW_ASSERT( index.has_value() );
         return index.has_value() ? _listEntry[*index]._value : 0.0f;
     }
@@ -320,7 +320,7 @@ namespace sw
     void AnimationParameterSet::consumeTriggerByName( const hashed_string& name )
     {
         AnimationParameterEntry* pEntry = findEntryByName( name );
-        SW_ASSERT( pEntry != nullptr && pEntry->_kind == AnimationParameterKind::Trigger ); // 그래프 로드가 트리거 전이의 키를 트리거 선언과 대조했다
+        SW_ASSERT( pEntry != nullptr && pEntry->_type == AnimationParameterType::Trigger ); // 그래프 로드가 트리거 전이의 키를 트리거 선언과 대조했다
         if ( pEntry != nullptr )
             pEntry->_value = 0.0f;
     }
@@ -334,16 +334,16 @@ namespace sw
             if ( pPending != nullptr )
                 pPending->_value = value;
             else
-                _listPendingByName.push_back( AnimationParameterEntry{ name, value, AnimationParameterKind::Float } );
+                _listPendingByName.push_back( AnimationParameterEntry{ name, value, AnimationParameterType::Float } );
             return true;
         }
         AnimationParameterEntry* pEntry = findEntryByName( name );
-        if ( pEntry == nullptr || pEntry->_kind == AnimationParameterKind::Trigger )
+        if ( pEntry == nullptr || pEntry->_type == AnimationParameterType::Trigger )
         {
             SW_LOG_ERROR_ID( "AnimationParameter.NotNumberName", "animation parameter '%#' is not a Float or Bool parameter the animation graph declares", name.c_str() );
             return false;
         }
-        pEntry->_value = pEntry->_kind == AnimationParameterKind::Bool ? ( value != 0.0f ? 1.0f : 0.0f ) : value;
+        pEntry->_value = pEntry->_type == AnimationParameterType::Bool ? ( value != 0.0f ? 1.0f : 0.0f ) : value;
         return true;
     }
 } // namespace sw

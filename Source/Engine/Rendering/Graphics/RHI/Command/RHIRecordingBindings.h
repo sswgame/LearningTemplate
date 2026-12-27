@@ -78,7 +78,7 @@ namespace sw
 
     /** @brief 셰이더 슬롯의 종류(레지스터 글자)입니다. */
     ENUM()
-    enum class RHIShaderSlotKind : uint8
+    enum class RHIShaderSlotType : uint8
     {
         ConstantBuffer,  ///< b#
         ShaderResource,  ///< t# — `RHIShaderSlots::kBufferResourceCount` 앞은 버퍼, 뒤는 텍스처(에뮬 백엔드의 머티리얼 · 엔진 칸)
@@ -97,31 +97,31 @@ namespace sw
         static constexpr uint32 kBufferResourceCount  = shaderslot::kSRVSlotCount;
         static constexpr uint32 kShaderResourceCount  = shaderslot::kEngineTexture0 + shaderslot::kEngineTextureCount;
         static constexpr uint32 kUnorderedAccessCount = shaderslot::kComputeUAVSlotCount;
-        static constexpr uint32 kKindCount            = static_cast<uint32>( RHIShaderSlotKind::Count );
+        static constexpr uint32 kTypeCount            = static_cast<uint32>( RHIShaderSlotType::Count );
         static_assert( kBufferResourceCount <= shaderslot::kMaterialTexture0, "버퍼 슬롯 띠는 텍스처 슬롯 앞에서 끝난다" );
 
         /// @brief 종류 하나의 칸 비트입니다. 폭은 가장 넓은 t 를 따른다.
         using Mask = RHISlotMask<kShaderResourceCount>;
 
-        RHIDescriptorIndex _arrIndex[kKindCount][kShaderResourceCount];
-        Mask               _arrBoundMask[kKindCount]{}; ///< 걸린 칸
-        Mask               _arrDirtyMask[kKindCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
+        RHIDescriptorIndex _arrIndex[kTypeCount][kShaderResourceCount];
+        Mask               _arrBoundMask[kTypeCount]{}; ///< 걸린 칸
+        Mask               _arrDirtyMask[kTypeCount]{}; ///< 마지막으로 낸 뒤 바뀐 칸(걸림 · 뗌 모두)
 
         RHIShaderSlots();
 
         /** @brief 칸에 번호를 겁니다(무효 번호는 뗀다). 같은 번호면 아무것도 바뀌지 않습니다. @p slot 은 종류의 슬롯 수보다 작아야 합니다. */
-        void bind( RHIShaderSlotKind kind, uint32 slot, RHIDescriptorIndex index );
+        void bind( RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index );
         /** @brief 걸린 칸을 모두 뗍니다(파이프라인이 바뀌었다). */
         void clear();
         /** @brief 네이티브 쪽 바인딩을 다른 것이 지웠습니다 — 걸린 칸을 모두 다시 냅니다. */
         void markAllDirty();
         /** @brief 걸린 칸 하나를 다시 냅니다(네이티브에서 그 칸만 뗐다). */
-        void markDirty( RHIShaderSlotKind kind, uint32 slot );
+        void markDirty( RHIShaderSlotType type, uint32 slot );
 
-        [[nodiscard]] bool isBound( RHIShaderSlotKind kind, uint32 slot ) const { return _arrBoundMask[static_cast<uint32>( kind )].test( slot ); }
-        [[nodiscard]] bool isDirty( RHIShaderSlotKind kind ) const { return _arrDirtyMask[static_cast<uint32>( kind )].any(); }
+        [[nodiscard]] bool isBound( RHIShaderSlotType type, uint32 slot ) const { return _arrBoundMask[static_cast<uint32>( type )].test( slot ); }
+        [[nodiscard]] bool isDirty( RHIShaderSlotType type ) const { return _arrDirtyMask[static_cast<uint32>( type )].any(); }
         /** @brief 칸에 건 번호입니다. 걸리지 않았으면 무효 번호입니다. */
-        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotKind kind, uint32 slot ) const { return _arrIndex[static_cast<uint32>( kind )][slot]; }
+        [[nodiscard]] RHIDescriptorIndex get( RHIShaderSlotType type, uint32 slot ) const { return _arrIndex[static_cast<uint32>( type )][slot]; }
 
         /** @brief 종류를 가리지 않고 바뀐 칸이 있었는지 돌려주고 바뀐 비트를 모두 지웁니다. 칸마다 내지 않고 슬롯 전부로 그룹 하나를 짓는 백엔드(WebGPU)가 쓴다. */
         [[nodiscard]] bool consumeDirty()
@@ -136,12 +136,12 @@ namespace sw
         }
         /** @brief 바뀐 칸마다 @p visit( 칸 번호, 번호 )를 부르고 바뀐 비트를 지웁니다. 뗀 칸은 무효 번호로 옵니다. 템플릿이라 간접 호출이 없습니다. */
         template <typename VisitFn>
-        void flush( RHIShaderSlotKind kind, VisitFn&& visit )
+        void flush( RHIShaderSlotType type, VisitFn&& visit )
         {
-            const Mask dirty                           = _arrDirtyMask[static_cast<uint32>( kind )];
-            _arrDirtyMask[static_cast<uint32>( kind )] = Mask{};
-            dirty.forEachSet( [this, kind, &visit]( uint32 slot )
-            { visit( slot, get( kind, slot ) ); } );
+            const Mask dirty                           = _arrDirtyMask[static_cast<uint32>( type )];
+            _arrDirtyMask[static_cast<uint32>( type )] = Mask{};
+            dirty.forEachSet( [this, type, &visit]( uint32 slot )
+            { visit( slot, get( type, slot ) ); } );
         }
     };
 

@@ -67,7 +67,7 @@ namespace sw
 
     /** @brief 채널 종류입니다. 메시지마다 고르며, 값은 와이어 형식이므로 바꾸면 `NetWireVersion::kCore` 를 올려야 합니다. */
     ENUM()
-    enum class NetChannelKind : uint8
+    enum class NetChannelType : uint8
     {
         ReliableOrdered = 0, ///< 반드시 도착하고, 보낸 순서대로 처리한다(채팅, 거래, 턴 행동, 생성과 파괴 스냅샷). 64KB까지 보낼 수 있다(조각으로 나눈다).
         ReliableUnordered,   ///< 반드시 도착하고, 받는 대로 처리한다. 앞 신뢰 메시지를 잃어도 기다리지 않는다(번호로 스스로 순서를 맞추는 파괴 사건 등). 1KB까지이며 조각나지 않는다.
@@ -77,9 +77,9 @@ namespace sw
     };
 
     /** @brief 반드시 도착하는 채널(순서 · 무순서 신뢰)이면 true 입니다. */
-    constexpr bool isReliable( NetChannelKind channel )
+    constexpr bool isReliable( NetChannelType channel )
     {
-        return channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        return channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered;
     }
 
     /** @brief 메시지가 이쪽에서 나갔는지 들어왔는지입니다(`NetFlowLog` 의 흐름 사건). */
@@ -144,22 +144,22 @@ namespace sw
          * @brief 라우터(`NetMessageRouter`)가 쓰는 종류 하나(엔진 영역의 마지막 0x0F) — 처리기는 맡지 못한다.
          * @details 영역마다 쓰는 메시지 표의 와이어 판(`INetMessageHandler::getWireVersion`)을 상대와 맞춰 보는 알림이다. 몸: 수(varuint) · (영역 8 비트, 판 32 비트) 들.
          */
-        static constexpr uint8 kRouterWireVersionKind = kEngine + kSize - 1;
+        static constexpr uint8 kRouterWireVersionType = kEngine + kSize - 1;
         /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0D, 서버 → 클라이언트) — 서버의 월드 세대 알림이다(`NetMessageRouter::openWorld`). 몸: 세대 8 비트 · 씬 번호(varuint). 처리기는 맡지 못한다. */
-        static constexpr uint8 kRouterWorldKind = kEngine + kSize - 3;
+        static constexpr uint8 kRouterWorldType = kEngine + kSize - 3;
 
         /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0C, 양방향) — 보류한 메시지를 끝내 전하지 못했다고 보낸 쪽에 알린다. 몸: 종류 8 비트 · 까닭 2 비트 · 보류 열쇠(varuint). */
-        static constexpr uint8 kRouterDeliveryFailedKind = kEngine + kSize - 4;
+        static constexpr uint8 kRouterDeliveryFailedType = kEngine + kSize - 4;
 
         /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0B, 서버 → 클라이언트, 비신뢰) — 월드의 서버 시계 알림이다(`NetMessageRouter::advanceWorldClock`). 몸: 세대 8 비트 · 서버 틱(varuint). */
-        static constexpr uint8 kRouterClockKind = kEngine + kSize - 5;
+        static constexpr uint8 kRouterClockType = kEngine + kSize - 5;
 
         /** @brief 라우터가 쓰는 또 한 종류(엔진 영역 0x0A, 클라이언트 → 서버) — 클라이언트가 서버의 월드에 들어왔다(세대) · 나갔다(0)(`NetMessageRouter::setLocalScene`). 몸: 세대 8 비트. */
-        static constexpr uint8 kRouterPresenceKind = kEngine + kSize - 6;
+        static constexpr uint8 kRouterPresenceType = kEngine + kSize - 6;
 
         /** @brief 라우터가 스스로 읽는 종류면 true 입니다. 처리기 · 메시지 표가 쓰지 못한다. */
-        static constexpr bool isRouterKind( int32 kind ) { return kind == kRouterWireVersionKind || kind == kRouterWorldKind || kind == kRouterDeliveryFailedKind || kind == kRouterClockKind || kind == kRouterPresenceKind; }
+        static constexpr bool isRouterType( int32 type ) { return type == kRouterWireVersionType || type == kRouterWorldType || type == kRouterDeliveryFailedType || type == kRouterClockType || type == kRouterPresenceType; }
 
-        static constexpr bool isInRange( uint8 kind, uint8 rangeBase ) { return rangeBase <= kind && kind < rangeBase + kSize; }
+        static constexpr bool isInRange( uint8 type, uint8 rangeBase ) { return rangeBase <= type && type < rangeBase + kSize; }
     };
 } // namespace sw

@@ -154,9 +154,9 @@ namespace sw
         _playerPosition           = walk._position;
         if ( walk._pBlocked != nullptr )
         {
-            const GhostDoorResult door = requireMansion().unlockDoor( walk._pBlocked->_kind ); // 연결의 종류가 문 id 다
+            const GhostDoorResult door = requireMansion().unlockDoor( walk._pBlocked->_type ); // 연결의 종류가 문 id 다
             if ( door == GhostDoorResult::Opened )
-                SW_LOG_INFO_ID( "GhostHunt.DoorOpened", "[GhostHunt] door '%#' opened", walk._pBlocked->_kind.c_str() );
+                SW_LOG_INFO_ID( "GhostHunt.DoorOpened", "[GhostHunt] door '%#' opened", walk._pBlocked->_type.c_str() );
         }
         if ( walk._pEntered == nullptr )
             return;
@@ -299,7 +299,7 @@ namespace sw
         for ( const GhostEvent& event : _listGhostEvent )
         {
             const GhostInstance* const pGhost = requireMansion().getEncounter().findGhost( event._ghostID );
-            const bool                 bHit   = event._type == GhostEventKind::AttackLanded && pGhost != nullptr &&
+            const bool                 bHit   = event._type == GhostEventType::AttackLanded && pGhost != nullptr &&
                                                 float3::getHorizontalDistance( pGhost->_position, getPlayerPosition()._value ) <= _ghostReach;
             if ( bHit )
                 (void)DepletionUtil::take( _health, event._amount ); // 다했는지는 아래에서 본다
@@ -312,18 +312,18 @@ namespace sw
         for ( const GhostMansionEvent& event : _listMansionEvent )
         {
             getSoundQueue().queueEvent( _arrMansionSound[event._type] );
-            if ( event._type == GhostMansionEventKind::RoomLit )
+            if ( event._type == GhostMansionEventType::RoomLit )
             {
                 const int32 litCount  = countLitRooms();
                 const int32 roomCount = countRooms();
                 bAllLit               = litCount == roomCount;
                 SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), litCount, roomCount );
             }
-            else if ( event._type == GhostMansionEventKind::BooEscaped )
+            else if ( event._type == GhostMansionEventType::BooEscaped )
             {
                 SW_LOG_INFO_ID( "GhostHunt.BooEscaped", "[GhostHunt] '%#' fled to '%#'", event._id.c_str(), event._room.c_str() );
             }
-            else if ( event._type == GhostMansionEventKind::KeyAwarded )
+            else if ( event._type == GhostMansionEventType::KeyAwarded )
             {
                 SW_LOG_INFO_ID( "GhostHunt.KeyAwarded", "[GhostHunt] got key '%#'", event._id.c_str() );
             }

@@ -472,8 +472,8 @@ namespace sw
         int32 _classChangeLevel{ JRPGParty::kClassChangeMinLevel };
         PROPERTY( Category = "Class", DisplayName = "Passive Budget", Tooltip = "Cost points a member may spend on learned passives", Min = 0 )
         int32 _passiveBudget{ 6 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventKind Sounds", Tooltip = "Sound event per JRPGBattleEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<JRPGBattleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "JRPGBattleEventType Sounds", Tooltip = "Sound event per JRPGBattleEventType; an empty value is silent (every key must be written)" )
+        EnumArray<JRPGBattleEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Hurt Sound", Tooltip = "Sound event when an enemy damages the party" )
         hashed_string _hurtSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )

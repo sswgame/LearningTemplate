@@ -104,7 +104,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     {
         for ( const ProjectileEvent& event : clear.step( 1.0f / 60.0f, openWorld ) )
         {
-            targetHits += event._kind == ProjectileEvent::Kind::Hit && event._hit._kind == ProjectileHitKind::Target ? 1 : 0;
+            targetHits += event._type == ProjectileEvent::Type::Hit && event._hit._type == ProjectileHitType::Target ? 1 : 0;
         }
     }
     SW_EXPECT_EQUAL( 1, targetHits );
@@ -122,9 +122,9 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
         wall._bWall = step >= 5 ? SW_TRUE : SW_FALSE; // 탄이 약 2 m 나간 뒤
         for ( const ProjectileEvent& event : blocked.step( 1.0f / 60.0f, wallWorld ) )
         {
-            const bool bHit = event._kind == ProjectileEvent::Kind::Hit;
-            blockedTargetHits += bHit && event._hit._kind == ProjectileHitKind::Target ? 1 : 0;
-            if ( bHit && event._hit._kind == ProjectileHitKind::Surface )
+            const bool bHit = event._type == ProjectileEvent::Type::Hit;
+            blockedTargetHits += bHit && event._hit._type == ProjectileHitType::Target ? 1 : 0;
+            if ( bHit && event._hit._type == ProjectileHitType::Surface )
             {
                 ++surfaceHits;
                 surfacePoint = event._hit._position;
@@ -148,7 +148,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     {
         for ( const ProjectileEvent& event : toBody.step( 1.0f / 60.0f, bodyWorld ) )
         {
-            bodyHits += event._kind == ProjectileEvent::Kind::Hit && event._hit._kind == ProjectileHitKind::Target ? 1 : 0;
+            bodyHits += event._type == ProjectileEvent::Type::Hit && event._hit._type == ProjectileHitType::Target ? 1 : 0;
         }
     }
     SW_EXPECT_EQUAL( 1, bodyHits );

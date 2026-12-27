@@ -59,26 +59,26 @@ namespace sw::editor
             static constexpr float32 kLineThickness = 1.5f;
 
             /** @brief 메타 `Shape=` 에서 여러 모양을 가르는 글자입니다(`Box|Cylinder`). */
-            static constexpr string_view kKindSeparator = "|";
+            static constexpr string_view kTypeSeparator = "|";
 
             /**
-             * @brief 모양 목록 @p listKind 의 모양마다 같은 이름의 열거자가 열거 @p info 에 있으면 true 입니다. 고를 수 없는 모양을 막는다.
+             * @brief 모양 목록 @p listType 의 모양마다 같은 이름의 열거자가 열거 @p info 에 있으면 true 입니다. 고를 수 없는 모양을 막는다.
              * @details 적지 않은 열거자는 된다. 그 값을 고르면 이 프로퍼티를 그리지 않는다(강체 셰이프의 볼록 껍질 · 삼각 메시는 크기 손잡이가 없다).
              */
-            static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
+            static bool isEveryTypeEnumerator( const EnumInfo& info, const vector<PropertyShapeType>& listType )
             {
-                return ContainerUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
+                return ContainerUtil::containsIf( listType, [&]( PropertyShapeType type )
                 {
                     return ContainerUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
-                    { return tryParseEnum<PropertyShapeKind>( enumerator._name.view() ) == kind; } ) == false;
+                    { return tryParseEnum<PropertyShapeType>( enumerator._name.view() ) == type; } ) == false;
                 } ) == false;
             }
 
-            /** @brief 모양 @p kind 의 표식 비트입니다(`PropertyShapeInfo::_kindMask`). */
-            static constexpr uint16 toKindBit( PropertyShapeKind kind ) { return EnumUtil::bit<uint16>( kind ); }
+            /** @brief 모양 @p type 의 표식 비트입니다(`PropertyShapeInfo::_typeMask`). */
+            static constexpr uint16 toTypeBit( PropertyShapeType type ) { return EnumUtil::bit<uint16>( type ); }
 
-            /** @brief 모양 @p kind 가 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이)을 쓰면 true 입니다. */
-            static constexpr bool usesRange( PropertyShapeKind kind ) { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Capsule || kind == PropertyShapeKind::Rect; }
+            /** @brief 모양 @p type 가 둘째 값(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이)을 쓰면 true 입니다. */
+            static constexpr bool usesRange( PropertyShapeType type ) { return type == PropertyShapeType::Cone || type == PropertyShapeType::Capsule || type == PropertyShapeType::Rect; }
 
             /**
              * @brief 축 규칙 @p axes 로 틀 @p inoutFrame 의 축을 바꿉니다(원점 · 배율은 그대로).
@@ -112,11 +112,11 @@ namespace sw::editor
                 if ( rule == PropertyShapeScaleRule::Transform )
                 {
                     // 월드 행렬 그대로 — 쓰는 쪽이 로컬 공간에서 판정한다(지역 볼륨 `trySampleInWorld`). 구 · 원기둥은 축마다 다른 배율이 타원이 된다.
-                    if ( inoutValue._kind == PropertyShapeKind::Sphere )
+                    if ( inoutValue._type == PropertyShapeType::Sphere )
                     {
                         inoutValue._axisScale = scale;
                     }
-                    else if ( inoutValue._kind == PropertyShapeKind::Cylinder )
+                    else if ( inoutValue._type == PropertyShapeType::Cylinder )
                     {
                         inoutValue._vectorScale = float3{ 1.0f, scale._y, 1.0f };
                         inoutValue._axisScale   = float3{ scale._x, 1.0f, scale._z };
@@ -128,38 +128,38 @@ namespace sw::editor
                     return;
                 }
                 const PhysicsShapeScale shapeScale = rule == PropertyShapeScaleRule::Physics2D ? PhysicsComponent::computeShapeScale2D( scale ) : PhysicsComponent::computeShapeScale3D( scale );
-                switch ( inoutValue._kind )
+                switch ( inoutValue._type )
                 {
-                    case PropertyShapeKind::Box:
+                    case PropertyShapeType::Box:
                     {
                         inoutValue._vectorScale = shapeScale._halfExtents;
                         break;
                     }
-                    case PropertyShapeKind::Sphere:
+                    case PropertyShapeType::Sphere:
                     {
                         inoutValue._numberScale = shapeScale._sphereRadius;
                         break;
                     }
-                    case PropertyShapeKind::Circle:
+                    case PropertyShapeType::Circle:
                     {
                         inoutValue._numberScale = shapeScale._radius;
                         break;
                     }
-                    case PropertyShapeKind::Capsule:
+                    case PropertyShapeType::Capsule:
                     {
                         inoutValue._numberScale = shapeScale._capsuleRadius;
                         inoutValue._rangeScale  = shapeScale._halfHeight;
                         break;
                     }
-                    case PropertyShapeKind::Cylinder: // 반지름(x)은 캡슐 반지름, 반 높이(y)는 Y — 내비 장애물의 원기둥 식과 같다
+                    case PropertyShapeType::Cylinder: // 반지름(x)은 캡슐 반지름, 반 높이(y)는 Y — 내비 장애물의 원기둥 식과 같다
                     {
                         inoutValue._vectorScale = float3{ shapeScale._capsuleRadius, shapeScale._halfHeight, 1.0f };
                         break;
                     }
-                    case PropertyShapeKind::Cone:
-                    case PropertyShapeKind::Arrow:
-                    case PropertyShapeKind::Points:
-                    case PropertyShapeKind::Rect: // 면광원 크기는 배율을 먹지 않는다(스폿 반경과 같다)
+                    case PropertyShapeType::Cone:
+                    case PropertyShapeType::Arrow:
+                    case PropertyShapeType::Points:
+                    case PropertyShapeType::Rect: // 면광원 크기는 배율을 먹지 않는다(스폿 반경과 같다)
                     {
                         break;
                     }
@@ -201,17 +201,17 @@ namespace sw::editor
             static bool isVectorType( const PropertyInfo& prop ) { return isSpatialType( prop ) || isPlanarType( prop ); }
 
             /**
-             * @brief 모양 @p kind 가 받는 값 형식이면 true 입니다.
+             * @brief 모양 @p type 가 받는 값 형식이면 true 입니다.
              * @details 상자 · 화살표 · 원기둥은 벡터(float3 · float2), 원뿔은 Radians, 점 목록은 vector<float3>, 숫자 모양(구 · 원 · 캡슐)은 float32 또는 벡터 칸의 x 다.
              */
-            static bool isValueTypeAccepted( PropertyShapeKind kind, const PropertyInfo& prop )
+            static bool isValueTypeAccepted( PropertyShapeType type, const PropertyInfo& prop )
             {
                 static const hashed_string s_listFloat3( "vector<float3>" );
-                if ( kind == PropertyShapeKind::Points )
+                if ( type == PropertyShapeType::Points )
                     return prop._typeName == s_listFloat3;
-                if ( kind == PropertyShapeKind::Cone )
+                if ( type == PropertyShapeType::Cone )
                     return isPlainType( prop, getAngleTypeName() );
-                if ( isVectorShapeKind( kind ) )
+                if ( isVectorShapeType( type ) )
                     return isVectorType( prop );
                 return isNumberType( prop ) || isVectorType( prop );
             }
@@ -274,7 +274,7 @@ namespace sw::editor
                     // 조건이 거짓인 프로퍼티(모양 열거가 다른 쪽을 고른 부피)는 인스펙터가 막는 것처럼 그리지도 끌지도 않는다.
                     if ( PropertyGridLayout::getEditState( *decl._pProperty, ObjectAddress{ pInstance } ) != PropertyEditState::Enabled )
                         continue;
-                    if ( decl.findSelectedKind( pInstance ).has_value() == false )
+                    if ( decl.findSelectedType( pInstance ).has_value() == false )
                         continue; // 고르는 열거가 열거자 밖 값이거나 이 프로퍼티에 적지 않은 모양이다
 
                     visit( decl, decl.makeValue( pInstance, frame ), owner );
@@ -344,12 +344,12 @@ namespace sw::editor
             }
 
             /** @brief float32 하나를 든 모양 종류(반지름 · 반각)이면 true 입니다. */
-            static constexpr bool isNumberShapeKind( PropertyShapeKind kind ) { return isVectorShapeKind( kind ) == false && kind != PropertyShapeKind::Points; }
+            static constexpr bool isNumberShapeType( PropertyShapeType type ) { return isVectorShapeType( type ) == false && type != PropertyShapeType::Points; }
             /** @brief 점 목록 모양이면 true 입니다. */
-            static constexpr bool isPointsShapeKind( PropertyShapeKind kind ) { return kind == PropertyShapeKind::Points; }
+            static constexpr bool isPointsShapeType( PropertyShapeType type ) { return type == PropertyShapeType::Points; }
 
             /** @brief 메인 선택(하나)의 모양 값 가운데 @p pAccept 가 받는 종류의 첫 값입니다. 셸 · 선택 · 맞는 값이 없으면 비어 있습니다(감시 값 `Editor.PropertyShape*`). */
-            static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeKind ) )
+            static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeType ) )
             {
                 optional<PropertyShapeValue>          found;
                 const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
@@ -359,7 +359,7 @@ namespace sw::editor
                     return found;
                 forEachShape( *pObject, pSceneView->getPropertyShapeSession(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
                 {
-                    if ( found.has_value() == false && pAccept( value._kind ) )
+                    if ( found.has_value() == false && pAccept( value._type ) )
                         found = value;
                 } );
                 return found;
@@ -368,7 +368,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.PropertyShapeNumber` — 첫 float32 모양 값입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool tryGetFirstNumber( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const optional<PropertyShapeValue> value = findFirstShapeValue( &isNumberShapeKind );
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isNumberShapeType );
                 outValue                                 = value.has_value() ? static_cast<float64>( value->_number ) : 0.0;
                 return true;
             }
@@ -376,7 +376,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.PropertyShapeVectorX` — 첫 float3 모양 값(상자 반 크기 · 원기둥 · 화살표)의 저장 x 입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool tryGetFirstVectorX( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const optional<PropertyShapeValue> value = findFirstShapeValue( &isVectorShapeKind );
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isVectorShapeType );
                 outValue                                 = value.has_value() ? static_cast<float64>( value->_vector._x ) : 0.0;
                 return true;
             }
@@ -384,7 +384,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.PropertyShapePointSum` — 첫 점 목록의 저장 값 성분 합입니다. 없으면 0 입니다. */
             [[nodiscard]] static bool tryGetFirstPointSum( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const optional<PropertyShapeValue> value = findFirstShapeValue( &isPointsShapeKind );
+                const optional<PropertyShapeValue> value = findFirstShapeValue( &isPointsShapeType );
                 outValue                                 = 0.0;
                 if ( value.has_value() == false )
                     return true;
@@ -432,71 +432,71 @@ namespace sw::editor
             if ( pShape == nullptr )
                 continue;
             // `Box|Cylinder` — 여럿이면 고르는 열거가 정한다.
-            vector<PropertyShapeKind> listKind;
-            for ( const string_view part : StringUtil::split( *pShape, Internal::kKindSeparator ) )
+            vector<PropertyShapeType> listType;
+            for ( const string_view part : StringUtil::split( *pShape, Internal::kTypeSeparator ) )
             {
-                const optional<PropertyShapeKind> kind = tryParseEnum<PropertyShapeKind>( StringUtil::trim( part ) );
-                if ( kind.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown Shape (a PropertyShapeKind enumerator name)", prop._name.view() } );
-                if ( Internal::isValueTypeAccepted( *kind, prop ) == false )
+                const optional<PropertyShapeType> shapeType = tryParseEnum<PropertyShapeType>( StringUtil::trim( part ) );
+                if ( shapeType.has_value() == false )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown Shape (a PropertyShapeType enumerator name)", prop._name.view() } );
+                if ( Internal::isValueTypeAccepted( *shapeType, prop ) == false )
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument,
+                    return unexpected( Error{ ErrorType::InvalidArgument,
                                               "Shape value type mismatch (Box/Arrow/Cylinder: float3 or float2, Cone: Radians, Points: vector<float3>, the others: float32 or the x of a float3/float2)",
                                               prop._name.view() } );
                 }
-                listKind.push_back( *kind );
+                listType.push_back( *shapeType );
             }
             PropertyShapeInfo decl{};
             decl._pProperty = &prop;
-            decl._kind      = listKind.front();
-            for ( const PropertyShapeKind kind : listKind )
+            decl._type      = listType.front();
+            for ( const PropertyShapeType shapeType : listType )
             {
-                decl._kindMask = static_cast<uint16>( decl._kindMask | Internal::toKindBit( kind ) );
+                decl._typeMask = static_cast<uint16>( decl._typeMask | Internal::toTypeBit( shapeType ) );
             }
             const string* pSelector = prop.findCustomMeta( s_selectorKey );
             if ( pSelector != nullptr )
             {
                 const PropertyInfo* pSelectorProp = type.findProperty( hashed_string{ pSelector->c_str() } );
                 const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
-                if ( pEnum == nullptr || Internal::isEveryKindEnumerator( *pEnum, listKind ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
+                if ( pEnum == nullptr || Internal::isEveryTypeEnumerator( *pEnum, listType ) == false )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
                 decl._pSelectorProperty = pSelectorProp;
                 decl._pSelectorEnum     = pEnum;
             }
-            else if ( listKind.size() > 1 )
+            else if ( listType.size() > 1 )
             {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
-            const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
-            { return Internal::usesRange( kind ); } );
+            const bool    bRange    = ContainerUtil::containsIf( listType, []( PropertyShapeType shapeType )
+            { return Internal::usesRange( shapeType ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
             {
                 const PropertyInfo* pRangeProp = pRange != nullptr ? type.findProperty( hashed_string{ pRange->c_str() } ) : nullptr;
                 if ( pRangeProp == nullptr || Internal::isNumberType( *pRangeProp ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=Cone/Capsule/Rect needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "Shape=Cone/Capsule/Rect needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
                 decl._pRangeProperty = pRangeProp;
             }
             else if ( pRange != nullptr )
             {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRange is only for Shape=Cone/Capsule/Rect", prop._name.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "ShapeRange is only for Shape=Cone/Capsule/Rect", prop._name.view() } );
             }
             const string* pAxes = prop.findCustomMeta( s_axesKey );
             if ( pAxes != nullptr )
             {
                 const optional<PropertyShapeAxes> axes = tryParseEnum<PropertyShapeAxes>( *pAxes );
                 if ( axes.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeAxes is Local, World or Yaw", prop._name.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "ShapeAxes is Local, World or Yaw", prop._name.view() } );
                 decl._axes = *axes;
             }
             const string* pOrigin = prop.findCustomMeta( s_originKey );
             if ( pOrigin != nullptr )
             {
-                const bool bSingleCapsule = decl._kind == PropertyShapeKind::Capsule && bSelected == false;
+                const bool bSingleCapsule = decl._type == PropertyShapeType::Capsule && bSelected == false;
                 const bool bKnownOrigin   = *pOrigin == "Base" || *pOrigin == "Center";
                 if ( bSingleCapsule == false || bKnownOrigin == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeOrigin is Base or Center, only for a single Shape=Capsule", prop._name.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "ShapeOrigin is Base or Center, only for a single Shape=Capsule", prop._name.view() } );
                 decl._bBaseOrigin = *pOrigin == "Base" ? 1 : 0;
             }
             const string* pCenter = prop.findCustomMeta( s_centerKey );
@@ -504,7 +504,7 @@ namespace sw::editor
             {
                 const PropertyInfo* pCenterProp = type.findProperty( hashed_string{ pCenter->c_str() } );
                 if ( pCenterProp == nullptr || Internal::isVectorType( *pCenterProp ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeCenter needs a float3 or float2 property of the same type", prop._name.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "ShapeCenter needs a float3 or float2 property of the same type", prop._name.view() } );
                 decl._pCenterProperty = pCenterProp;
             }
             const string* pRotation = prop.findCustomMeta( s_rotationKey );
@@ -513,25 +513,25 @@ namespace sw::editor
                 const PropertyInfo* pRotationProp = type.findProperty( hashed_string{ pRotation->c_str() } );
                 const bool          bAccepted     = pRotationProp != nullptr && ( Internal::isSpatialType( *pRotationProp ) || Internal::isPlainType( *pRotationProp, Internal::getAngleTypeName() ) );
                 if ( bAccepted == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRotation needs a float3 (Euler angles in radians) or Radians (turn about local Z) property of the same type", prop._name.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "ShapeRotation needs a float3 (Euler angles in radians) or Radians (turn about local Z) property of the same type", prop._name.view() } );
                 decl._pRotationProperty = pRotationProp;
             }
             const string* pScale = prop.findCustomMeta( s_scaleKey );
             if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
-                const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
-                { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
-                const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
+                const bool                             bScalable = ContainerUtil::containsIf( listType, []( PropertyShapeType shapeType ) // 반각 · 방향은 배율과 상관없다
+                { return shapeType == PropertyShapeType::Cone || shapeType == PropertyShapeType::Arrow; } ) == false;
+                const bool                             bPoints   = VectorUtil::contains( listType, PropertyShapeType::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
-                const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
-                { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
-                         kind != PropertyShapeKind::Cylinder; } ) == false;
+                const bool bPerAxisScale = ContainerUtil::containsIf( listType, []( PropertyShapeType shapeType )
+                { return shapeType != PropertyShapeType::Points && shapeType != PropertyShapeType::Box && shapeType != PropertyShapeType::Sphere &&
+                         shapeType != PropertyShapeType::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&
                                            ( *rule == PropertyShapeScaleRule::None || ( *rule == PropertyShapeScaleRule::Transform ? bPerAxisScale : bPoints == false ) );
                 if ( bFits == false || bScalable == false )
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument,
+                    return unexpected( Error{ ErrorType::InvalidArgument,
                                               "ShapeScale is None, Physics, Physics2D or Transform, not for Shape=Cone/Arrow; Transform is for Points/Box/Sphere/Cylinder, Points takes None or Transform",
                                               prop._name.view() } );
                 }
@@ -542,25 +542,25 @@ namespace sw::editor
         return {};
     }
 
-    optional<PropertyShapeKind> PropertyShapeInfo::findSelectedKind( const void* pInstance ) const
+    optional<PropertyShapeType> PropertyShapeInfo::findSelectedType( const void* pInstance ) const
     {
         if ( _pSelectorProperty == nullptr )
-            return _kind;
+            return _type;
         const void* pValue = _pSelectorProperty->getRawPointer( pInstance );
         if ( pValue == nullptr )
             return nullopt;
         const hashed_string         name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
-        optional<PropertyShapeKind> kind = tryParseEnum<PropertyShapeKind>( name.view() );
-        if ( kind.has_value() == false || ( _kindMask & PropertyShapeViewModelInternal::toKindBit( *kind ) ) == 0 )
+        optional<PropertyShapeType> type = tryParseEnum<PropertyShapeType>( name.view() );
+        if ( type.has_value() == false || ( _typeMask & PropertyShapeViewModelInternal::toTypeBit( *type ) ) == 0 )
             return nullopt;
-        return kind;
+        return type;
     }
 
     PropertyShapeValue PropertyShapeInfo::makeValue( const void* pInstance, const PropertyShapeFrame& frame ) const
     {
         PropertyShapeValue value{};
         value._frame       = frame;
-        value._kind        = findSelectedKind( pInstance ).value_or( _kind ); // 열거자 밖 값은 부르는 쪽(`forEachShape`)이 미리 거른다
+        value._type        = findSelectedType( pInstance ).value_or( _type ); // 열거자 밖 값은 부르는 쪽(`forEachShape`)이 미리 거른다
         value._bBaseOrigin = _bBaseOrigin;
         using Internal     = PropertyShapeViewModelInternal;
         if ( _pCenterProperty != nullptr )
@@ -592,17 +592,17 @@ namespace sw::editor
             }
         }
         Internal::applyAxes( _axes, value._frame );
-        if ( isVectorShapeKind( value._kind ) )
+        if ( isVectorShapeType( value._type ) )
         {
             value._vector  = Internal::getVectorValue( *_pProperty, pInstance );
             value._bPlanar = Internal::isPlanarType( *_pProperty ) ? 1 : 0;
         }
-        else if ( value._kind == PropertyShapeKind::Cone )
+        else if ( value._type == PropertyShapeType::Cone )
         {
             const Radians* pAngle = _pProperty->getValuePointer<Radians>( pInstance );
             value._number         = pAngle != nullptr ? pAngle->radians() : 0.0f;
         }
-        else if ( value._kind == PropertyShapeKind::Points )
+        else if ( value._type == PropertyShapeType::Points )
         {
             const vector<float3>* pListPoint = _pProperty->getValuePointer<vector<float3>>( pInstance );
             if ( pListPoint != nullptr )
@@ -687,7 +687,7 @@ namespace sw::editor
             const float3 before = Internal::getVectorValue( *pProp, pTarget );
             if ( before == next )
                 return false;
-            request._kind  = PropertyEditKind::SetValue;
+            request._type  = PropertyEditType::SetValue;
             request._value = Internal::isPlanarType( *pProp ) ? TaskValue{
                                                                     float2{ next._x, next._y }
             }
@@ -696,21 +696,21 @@ namespace sw::editor
         };
         if ( handle.isVectorValue() )
             return writeVector( handle.computeDraggedVector( ray ) );
-        if ( handle._kind != PropertyShapeHandleKind::Point && Internal::isVectorType( *pProp ) )
+        if ( handle._type != PropertyShapeHandleType::Point && Internal::isVectorType( *pProp ) )
         {
             // 숫자 모양을 벡터 칸에 단 것이다(지역 볼륨의 구 반지름 = `_halfExtents.x`) — x 만 바꾸고 나머지 축은 지킨다.
             float3 next = Internal::getVectorValue( *pProp, pTarget );
             next._x     = handle.computeDraggedNumber( ray );
             return writeVector( next );
         }
-        if ( handle._kind == PropertyShapeHandleKind::Point )
+        if ( handle._type == PropertyShapeHandleType::Point )
         {
             const vector<float3>* pListPoint   = pProp->getValuePointer<vector<float3>>( pTarget );
             const float3          dragged      = handle.computeDraggedVector( ray );
             const bool            bPointExists = pListPoint != nullptr && handle._elementIndex < pListPoint->size();
             if ( bPointExists == false || ( *pListPoint )[handle._elementIndex] == dragged )
                 return false; // 끄는 사이 점이 사라졌다
-            request._kind  = PropertyEditKind::SetValue;
+            request._type  = PropertyEditType::SetValue;
             request._value = TaskValue{ dragged };
             request._path._listNode.push_back( PropertyPathNode{ hashed_string{}, handle._elementIndex, PropertyPathStep::Element } );
             return request.applyTo( root, type, registry ) == PropertyEditResult::Applied;
@@ -721,7 +721,7 @@ namespace sw::editor
             if ( pCurrent == nullptr )
                 return false;
             const Radians before = *pCurrent;
-            request._kind        = PropertyEditKind::SetNumber; // 각의 숫자는 도다(`PackedValueTraits<Radians>`) — 끈 라디안을 도로 넘겨 범위도 도로 자른다
+            request._type        = PropertyEditType::SetNumber; // 각의 숫자는 도다(`PackedValueTraits<Radians>`) — 끈 라디안을 도로 넘겨 범위도 도로 자른다
             request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) ) * Radians::kDegreesPerRadian;
             return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && *pProp->getValuePointer<Radians>( pTarget ) != before;
         }
@@ -729,7 +729,7 @@ namespace sw::editor
         if ( pCurrent == nullptr )
             return false;
         const float32 before = *pCurrent;
-        request._kind        = PropertyEditKind::SetNumber; // 허용 범위(`Min` · `Max`)로 자른다 — 인스펙터 칸과 같은 길
+        request._type        = PropertyEditType::SetNumber; // 허용 범위(`Min` · `Max`)로 자른다 — 인스펙터 칸과 같은 길
         request._number      = static_cast<float64>( handle.computeDraggedNumber( ray ) );
         return request.applyTo( root, type, registry ) == PropertyEditResult::Applied && *pProp->getValuePointer<float32>( pTarget ) != before;
     }
@@ -749,15 +749,15 @@ namespace sw::editor
     {
         for ( const PropertyShapeHandleCommand& command : listCommand )
         {
-            switch ( command._kind )
+            switch ( command._type )
             {
-                case EditorDragCommandKind::Capture:
+                case EditorDragCommandType::Capture:
                     capture( command );
                     break;
-                case EditorDragCommandKind::Drag:
+                case EditorDragCommandType::Drag:
                     drag( command );
                     break;
-                case EditorDragCommandKind::End:
+                case EditorDragCommandType::End:
                     end( command._bCommit );
                     break;
             }

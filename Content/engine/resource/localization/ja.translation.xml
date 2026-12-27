@@ -182,13 +182,13 @@
 		       sourceHash="3283503dabc4228f" />
 		<entry key="Enum.InputGlyphStyle.GamepadXbox" text="Xbox ゲームパッド" sourceHash="33f8c6dd16d1b80b" />
 		<entry key="Enum.InputGlyphStyle.KeyboardMouse" text="キーボードとマウス" sourceHash="b83f9919638da259" />
-		<entry key="Enum.ModuleKind.DevFeature" text="開発機能" sourceHash="12d92b39a8ae8cd3" />
-		<entry key="Enum.ModuleKind.Editor" text="エディター" sourceHash="a75b95980cd80e78" />
-		<entry key="Enum.ModuleKind.EditorExtension" text="エディター拡張" sourceHash="b55408d6f77faff2" />
-		<entry key="Enum.ModuleKind.Game" text="ゲーム" sourceHash="b568a67e05a19907" />
-		<entry key="Enum.ModuleKind.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
-		<entry key="Enum.ModuleKind.Kit" text="キット" sourceHash="708d8cde3abc020c" />
-		<entry key="Enum.ModuleKind.RHI" text="RHI バックエンド" sourceHash="46dd3ed1d542d6e3" />
+		<entry key="Enum.ModuleType.DevFeature" text="開発機能" sourceHash="12d92b39a8ae8cd3" />
+		<entry key="Enum.ModuleType.Editor" text="エディター" sourceHash="a75b95980cd80e78" />
+		<entry key="Enum.ModuleType.EditorExtension" text="エディター拡張" sourceHash="b55408d6f77faff2" />
+		<entry key="Enum.ModuleType.Game" text="ゲーム" sourceHash="b568a67e05a19907" />
+		<entry key="Enum.ModuleType.GameFramework" text="GameFramework" sourceHash="d13d3042ead7b919" />
+		<entry key="Enum.ModuleType.Kit" text="キット" sourceHash="708d8cde3abc020c" />
+		<entry key="Enum.ModuleType.RHI" text="RHI バックエンド" sourceHash="46dd3ed1d542d6e3" />
 		<entry key="Enum.ParkGuestThought.Accident" text="事故にあった" sourceHash="19bd9264f809c91c" />
 		<entry key="Enum.ParkGuestThought.AnimalLoose" text="動物が逃げ出した" sourceHash="7da793d0a8e8d7fa" />
 		<entry key="Enum.ParkGuestThought.DirtyPaths" text="道が汚い" sourceHash="f0967e0223497046" />
@@ -232,19 +232,19 @@
 		<entry key="Enum.RenderViewMode.Unlit" text="ライティングなし" sourceHash="2435a2b51ac7281f" />
 		<entry key="Enum.RenderViewMode.Velocity" text="速度" sourceHash="da19653ea580e9b2" />
 		<entry key="Enum.RenderViewMode.Wireframe" text="ワイヤーフレーム" sourceHash="96f013195da95865" />
-		<entry key="Enum.SequenceCameraSignalKind.CinematicBegin" text="ブレンドイン" sourceHash="32e8d27078f977a7" />
-		<entry key="Enum.SequenceCameraSignalKind.CinematicEnd" text="ブレンドアウト" sourceHash="b0c4581daeca75ac" />
-		<entry key="Enum.SequenceCameraSignalKind.CutBegin" text="カット" sourceHash="f5b9f7190cc182e3" />
-		<entry key="Enum.SequenceCameraSignalKind.CutPrewarm" text="待機ビュー" sourceHash="af29d929d5327b73" />
-		<entry key="Enum.SequenceCameraSignalKind.PlaybackEnd" text="再生終了" sourceHash="99639487ced1e979" />
-		<entry key="Enum.SequenceCameraSignalKind.Shake" text="シェイク" sourceHash="6ddba2493a836a55" />
-		<entry key="Enum.SequenceHistoryKind.CameraSignal" text="カメラ" sourceHash="54d1b2a64667e32e" />
-		<entry key="Enum.SequenceHistoryKind.Event" text="イベント" sourceHash="d0ea7366ebc403ff" />
-		<entry key="Enum.SequenceHistoryKind.Finished" text="終了" sourceHash="bb99d4ec27fbb263" />
-		<entry key="Enum.SequenceHistoryKind.Span" text="区間" sourceHash="b60bc1250aad44c1" />
-		<entry key="Enum.SequenceHistoryKind.Started" text="開始" sourceHash="3fd6bd99e3f6a5be" />
-		<entry key="Enum.SequenceHistoryKind.Stopped" text="停止" sourceHash="c5fcb9351a03ab2e" />
-		<entry key="Enum.SequenceHistoryKind.UnboundBinding" text="未バインド" sourceHash="e7a38a6492965c7a" />
+		<entry key="Enum.SequenceCameraSignalType.CinematicBegin" text="ブレンドイン" sourceHash="32e8d27078f977a7" />
+		<entry key="Enum.SequenceCameraSignalType.CinematicEnd" text="ブレンドアウト" sourceHash="b0c4581daeca75ac" />
+		<entry key="Enum.SequenceCameraSignalType.CutBegin" text="カット" sourceHash="f5b9f7190cc182e3" />
+		<entry key="Enum.SequenceCameraSignalType.CutPrewarm" text="待機ビュー" sourceHash="af29d929d5327b73" />
+		<entry key="Enum.SequenceCameraSignalType.PlaybackEnd" text="再生終了" sourceHash="99639487ced1e979" />
+		<entry key="Enum.SequenceCameraSignalType.Shake" text="シェイク" sourceHash="6ddba2493a836a55" />
+		<entry key="Enum.SequenceHistoryType.CameraSignal" text="カメラ" sourceHash="54d1b2a64667e32e" />
+		<entry key="Enum.SequenceHistoryType.Event" text="イベント" sourceHash="d0ea7366ebc403ff" />
+		<entry key="Enum.SequenceHistoryType.Finished" text="終了" sourceHash="bb99d4ec27fbb263" />
+		<entry key="Enum.SequenceHistoryType.Span" text="区間" sourceHash="b60bc1250aad44c1" />
+		<entry key="Enum.SequenceHistoryType.Started" text="開始" sourceHash="3fd6bd99e3f6a5be" />
+		<entry key="Enum.SequenceHistoryType.Stopped" text="停止" sourceHash="c5fcb9351a03ab2e" />
+		<entry key="Enum.SequenceHistoryType.UnboundBinding" text="未バインド" sourceHash="e7a38a6492965c7a" />
 		<entry key="Enum.SequenceItemField.Clip" text="クリップ" sourceHash="3e092e9d1ee2c5bb" />
 		<entry key="Enum.SequenceItemField.Clip.Tooltip"
 		       text="区間の間、バインドしたオブジェクトのアニメーションに重ねてブレンドするアニメーションクリップです。アセット ID を入力するか、コンテンツブラウザーからドロップしてください。"

@@ -46,7 +46,7 @@ namespace sw::editor
     };
 
     /** @brief 지도 칸 하나에 그릴 것입니다. `Player` 는 주인 번호를 더한 값이다. */
-    enum class RTSMapCellKind : uint8
+    enum class RTSMapCellType : uint8
     {
         Ground = 0,
         Cliff,

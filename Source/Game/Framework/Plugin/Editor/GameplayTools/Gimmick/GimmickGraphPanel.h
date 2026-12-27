@@ -91,7 +91,7 @@ namespace sw::editor
         void drawIssueSection();
         void handleCanvasInteractions();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
-        static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void        collectAddTypes( vector<EditorGraphNodeType>& outListType );
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 핀 @p pinID 가 가리키는 포트 이름입니다. 노드나 포트가 없으면 nullptr 입니다. */
         [[nodiscard]] const hashed_string* findPinPort( uint32 pinID ) const;
@@ -100,7 +100,7 @@ namespace sw::editor
 
         // 편집 — 모델을 고치고 컴포넌트에 쓰고 Undo 에 올린다
         void commitEdit( const utf8* pLabel );
-        void editAddNode( const hashed_string& kind, const float2* pPosition );
+        void editAddNode( const hashed_string& type, const float2* pPosition );
         void editRemove( const EditorGraphRemoval& removal );
         /** @brief 노드를 비켜 복제합니다(Ctrl+D · 붙여 넣기). 한 편집으로 남깁니다. */
         void editDuplicate( const vector<uint32>& listNode, const float2& offset );

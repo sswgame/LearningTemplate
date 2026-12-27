@@ -1522,7 +1522,7 @@ class PlatformChainsPart(RulePart):
 # ------------------------------------------------------------------------------
 # id 도메인 이름(`scratch` · 원본 뿌리 · `automation` · `autosave`)을 코드가 글자로 적은 자리를 찾는다.
 #
-# 왜 린트인가. 이름은 `Config/Build/ContentFolders.json` 의 `_kindFolders` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
+# 왜 린트인가. 이름은 `Config/Build/ContentFolders.json` 의 `_typeFolders` · `_domainRoles` 표 하나가 정하고, C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`,
 # 파이썬은 `common.content_layout.load_domain_roles` 로만 묻는다. 그래도 문자열 리터럴 `"scratch/…"` 는 형식이 막지 못한다(어느 글이 도메인 이름인지 컴파일러는 모른다).
 # 상수 이름은 금지 이름 표가 막고, 이 갈래는 리터럴 글을 막는다.
 #
@@ -1586,7 +1586,7 @@ def _find_python_literals(text: str, exact: frozenset[str], prefixes: tuple[str,
 
 def _find_domain_name_problems(found: Mapping[str, list[tuple[int, str]]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
     list_problem = [f"{path}:{line}: 도메인 이름 '{hit}' 를 글자로 적었다 — C++ 은 `AssetPaths::getDomainName( AssetDomainRole::… )`, 파이썬은 "
-                    f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _kindFolders · _domainRoles 하나다."
+                    f"`common.content_layout.load_domain_roles` 로 묻는다(이름은 Config/Build/ContentFolders.json 의 _typeFolders · _domainRoles 하나다."
                     f" 같은 낱말의 다른 뜻이면 {table.hint('_domainName')})"
                     for path, list_hit in found.items() for line, hit in list_hit if not table.allows("_domainName", f"{path}|{hit}")]
     return list_problem + table.list_problems(whole_repo)
@@ -1756,7 +1756,7 @@ class LoaderHandReadsPart(RulePart):
 # - `threadOwners`: 표준 · OS 함수로 스레드를 바로 만드는 파일(엔진 스레드는 ThreadCreationKey 가 막는다)
 # - `platformChains`: 빠진 플랫폼을 컴파일 오류로 내지 않는 #if 사슬
 # - `loaderHandReads`: 로더가 데이터 문서(XML · JSON)의 값을 손으로 읽는 모양(예외 없음 — 가공 코드는 폴더로 갈린다)
-# - `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_kindFolders` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
+# - `domainNames`: id 도메인 이름(`ContentFolders.json` 의 `_typeFolders` · `_domainRoles`)을 글자로 적은 C++ · 파이썬 리터럴
 #
 #   py -3 -m Scripts lint code-patterns [--self-check]
 # ------------------------------------------------------------------------------

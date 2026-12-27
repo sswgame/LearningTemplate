@@ -311,9 +311,9 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
         return halfOpenHandler.getClosedCount() == 1;
     } ) );
 
-    SW_REQUIRE_TRUE( clientHost.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, vector<uint8>( 1, 7u ) ) );
+    SW_REQUIRE_TRUE( clientHost.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, vector<uint8>( 1, 7u ) ) );
     int32          connectionID = -1;
-    NetChannelKind channel      = NetChannelKind::Unreliable;
+    NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     SW_EXPECT_TRUE( runUntil( [&]()
     { return serverHost.receiveMessage( connectionID, channel, buffer ); } ) );
@@ -351,11 +351,11 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
 
     for ( int32 index = 0; index < 8; ++index )
     {
-        SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, vector<uint8>( 1, static_cast<uint8>( index ) ) ) );
+        SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, vector<uint8>( 1, static_cast<uint8>( index ) ) ) );
     }
     int32          received     = 0;
     int32          connectionID = -1;
-    NetChannelKind channel      = NetChannelKind::Unreliable;
+    NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     for ( int32 step = 0; step < 300 && received < 8; ++step )
     {

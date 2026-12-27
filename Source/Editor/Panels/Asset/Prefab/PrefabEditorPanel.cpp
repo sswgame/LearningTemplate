@@ -129,9 +129,9 @@ namespace sw::editor
     {
         const bool bNested = _viewState._bNested != SW_FALSE;
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "prefabwindow", nullptr ); // 열기 막대의 콤보가 줄을 채워 다음 줄 첫 항목이 된다
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bNested ? "Save & Back" : "Save & Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, bNested ? "Save & Back" : "Save & Close" } ) )
             (void)exitIsolation( true );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bNested ? "Back" : "Close" } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, bNested ? "Back" : "Close" } ) )
             (void)exitIsolation( false );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "prefabwindow", nullptr );
     }

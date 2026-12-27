@@ -2,7 +2,7 @@
 <!-- 비 · 물: 안에 있는 동안 몸 상태 입력 wet 이 1 이다(옷이 젖는다). -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="rain" _kind="NeedsEnvironment">
+		<ZoneBehaviorDef _name="rain" _type="NeedsEnvironment">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="wet" />
 			</_listParam>

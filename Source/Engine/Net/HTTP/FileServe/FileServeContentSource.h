@@ -67,7 +67,7 @@ namespace sw
     private:
         /** @brief 서버가 답한 자원의 종류입니다. */
         ENUM()
-        enum class RemoteKind : uint8
+        enum class RemoteType : uint8
         {
             Missing,
             File,
@@ -79,9 +79,9 @@ namespace sw
         {
             uint64     _sizeBytes{ 0 };
             uint64     _modifiedNanos{ 0 };
-            RemoteKind _kind{ RemoteKind::Missing };
+            RemoteType _type{ RemoteType::Missing };
 
-            bool operator==( const RemoteStat& other ) const { return _sizeBytes == other._sizeBytes && _modifiedNanos == other._modifiedNanos && _kind == other._kind; }
+            bool operator==( const RemoteStat& other ) const { return _sizeBytes == other._sizeBytes && _modifiedNanos == other._modifiedNanos && _type == other._type; }
         };
 
         /** @brief 경로 @p path 를 서버 상대 경로로 옮깁니다. 걸린 폴더 밖이면 false 입니다. */

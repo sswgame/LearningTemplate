@@ -96,8 +96,8 @@ namespace sw
             return false;
 
         // 헤더는 바이트 그대로 복사했다 — 코덱 칸이 열거자 밖 값이면 코덱을 찾기 전에 거절한다.
-        CompressionCodecKind codec = CompressionCodecKind::None;
-        if ( CompressionCodecKindInfo::tryFromByte( CompressionCodecKindInfo::toByte( outHeader._codecType ), codec ) == false )
+        CompressionCodecType codec = CompressionCodecType::None;
+        if ( CompressionCodecTypeInfo::tryFromByte( CompressionCodecTypeInfo::toByte( outHeader._codecType ), codec ) == false )
             return false;
 
         // 쓰는 쪽(`compressBuffer`)은 언제나 체크섬을 켠다. 꺼졌거나 모르는 비트가 선 스트림은 이 코드가 쓴 것이 아니다(꺼진 스트림은 무결성 검사 없이 통과했다).
@@ -126,7 +126,7 @@ namespace sw
     bool CompressionStream::compressBuffer( const void*                              pSource,
                                             size_t                                   sourceSize,
                                             vector<uint8>&                           outBytes,
-                                            CompressionCodecKind                     codecType,
+                                            CompressionCodecType                     codecType,
                                             int32                                    compressionLevel,
                                             const CompressionCodecRegistrySubsystem* pRegistry )
     {
@@ -145,7 +145,7 @@ namespace sw
         const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codecType, pRegistry );
         if ( pCodec == nullptr )
         {
-            SW_LOG_ERROR_ID( "Compression.CodecNotRegistered", "Requested codec %# is not registered", CompressionCodecKindInfo::toByte( codecType ) );
+            SW_LOG_ERROR_ID( "Compression.CodecNotRegistered", "Requested codec %# is not registered", CompressionCodecTypeInfo::toByte( codecType ) );
             return false;
         }
 

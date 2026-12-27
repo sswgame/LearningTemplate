@@ -94,7 +94,7 @@ namespace sw::editor
         const int32                  targetIndex = *context._targetProcessIndex; // `_bActive` 는 대상이 있을 때만 참이다
         const MultiplayerProcessRow& status      = context._pState->_listProcess[static_cast<size_t>( targetIndex )];
 
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bApplyToAll );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsApplyToAll" ) );
         ImGui::SameLine();
         const bool bApplyToAll = _bApplyToAll == SW_TRUE;
@@ -106,7 +106,7 @@ namespace sw::editor
         for ( size_t presetIndex = 0; presetIndex < _viewState._listPresetLabel.size(); ++presetIndex )
         {
             const string&          label = _viewState._listPresetLabel[presetIndex];
-            const EditorButtonDesc presetDesc{ EditorButtonKind::Text, label.c_str() };
+            const EditorButtonDesc presetDesc{ EditorButtonType::Text, label.c_str() };
             const bool             bApply = presetIndex > 0 ? EditorWidgets::drawInlineButton( presetDesc ) : EditorWidgets::drawButton( presetDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bApply )
                 _viewModel.applyPreset( presetIndex, targetIndex, bApplyToAll );
@@ -138,21 +138,21 @@ namespace sw::editor
             _viewModel.sendLink( NetEmulationDirection::Down, targetIndex, bApplyToAll );
 
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
             _viewModel.disconnect( targetIndex, bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsDisconnect" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Reconnect" ), SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Reconnect" ), SW_LOCKEY( "EditorMultiplayer", "ConditionsReconnect" ) ) ) )
             _viewModel.reconnect( targetIndex, bApplyToAll );
         ImGui::SameLine();
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
         EditorWidgets::dragDuration( SW_WIDGET_ID( "##SpikeSeconds" ), _spike, Duration::zero(), Duration::zero(), "%.1f s" );
         if ( _spike < Duration::zero() )
             _spike = Duration::zero();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spike" ), SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Spike" ), SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) ) ) )
             _viewModel.spike( _spike, targetIndex, bApplyToAll );
 
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RefreshStats" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RefreshStats" ) } ) )
             _viewModel.refreshStats( targetIndex, bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsRefreshStats" ) );
         ImGui::SameLine();

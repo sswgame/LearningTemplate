@@ -38,7 +38,7 @@ namespace sw
                 MeleeHit& melee  = inoutScratch._listHit.emplace_back();
                 melee._target    = target;
                 melee._hit       = CharacterHitResult::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
-                melee._hit._kind = params._kind;
+                melee._hit._type = params._type;
             }
         }
     } // namespace

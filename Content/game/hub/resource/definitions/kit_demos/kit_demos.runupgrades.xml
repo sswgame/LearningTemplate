@@ -5,15 +5,15 @@
   거래(bargain) 태그의 축복을 둘 · 셋 모으면 <TagSet> 의 단계가 함께 걸린다.
 -->
 <RunUpgradeCatalog>
-	<Upgrade id="glass_edge" name="Glass Edge" kind="Boon" tags="bargain" curseRooms="1">
+	<Upgrade id="glass_edge" name="Glass Edge" type="Boon" tags="bargain" curseRooms="1">
 		<Stats melee="1"/>
 		<Curse taken="1"/>
 	</Upgrade>
-	<Upgrade id="hex_focus" name="Hex Focus" kind="Boon" tags="bargain" curseRooms="1">
+	<Upgrade id="hex_focus" name="Hex Focus" type="Boon" tags="bargain" curseRooms="1">
 		<Stats spell="2"/>
 		<Curse mana="-4"/>
 	</Upgrade>
-	<Upgrade id="debt_of_gold" name="Debt of Gold" kind="Boon" tags="bargain" curseRooms="1">
+	<Upgrade id="debt_of_gold" name="Debt of Gold" type="Boon" tags="bargain" curseRooms="1">
 		<Stats gold="10"/>
 		<Curse taken="1"/>
 	</Upgrade>
@@ -25,11 +25,11 @@
 			<Stats health="2"/>
 		</Bonus>
 	</TagSet>
-	<Upgrade id="vitality" name="Vitality" kind="Permanent" price="10" maxRank="3">
+	<Upgrade id="vitality" name="Vitality" type="Permanent" price="10" maxRank="3">
 		<Stats health="2"/>
 		<PerRank health="2"/>
 	</Upgrade>
-	<Upgrade id="might" name="Might" kind="Permanent" price="20" maxRank="2">
+	<Upgrade id="might" name="Might" type="Permanent" price="20" maxRank="2">
 		<Stats melee="1"/>
 		<PerRank melee="1"/>
 	</Upgrade>

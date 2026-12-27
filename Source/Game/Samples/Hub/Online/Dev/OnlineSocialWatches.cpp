@@ -248,7 +248,7 @@ namespace sw
             {
                 for ( const LedgerBalance& balance : economy.getBalances() )
                 {
-                    const bool bOwned = balance._assetID.getKind() == LedgerAssetKind::ItemInstance && balance._amount > 0;
+                    const bool bOwned = balance._assetID.getType() == LedgerAssetType::ItemInstance && balance._amount > 0;
                     if ( bOwned && balance._assetID.getDefinitionID().getName() == definition )
                         return balance._assetID;
                 }
@@ -419,7 +419,7 @@ namespace sw
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
-                outValue.setNumber( pSession->get<LiveOpsClient>().hasEventKind( query._key ) ? 1.0 : 0.0 );
+                outValue.setNumber( pSession->get<LiveOpsClient>().hasEventType( query._key ) ? 1.0 : 0.0 );
                 return true;
             }
 

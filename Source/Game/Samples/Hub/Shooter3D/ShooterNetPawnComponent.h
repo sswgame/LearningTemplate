@@ -86,7 +86,7 @@ namespace sw
         uint8 _phase{ 0 }; ///< `ShooterEnemyPhase`(Rising ~ Dying). 끝 값은 cpp 의 static_assert 가 열거와 맞춘다
 
         PROPERTY( Replicated )
-        uint8 _kindIndex{ 0 }; ///< 적 종류(`ShooterGameModeComponent::kEliteKindIndex` 는 정예)
+        uint8 _typeIndex{ 0 }; ///< 적 종류(`ShooterGameModeComponent::kEliteTypeIndex` 는 정예)
 
         PROPERTY( Replicated )
         uint32 _appearanceSeed{ 0 };
@@ -181,10 +181,10 @@ namespace sw
         static constexpr uint32           kMaxSeat                = HubNetIDs::kShooterPawnIDs.getCount(); ///< 한 서버의 자리 상한
         static constexpr uint32           kEnemyNetObjectIDBase   = HubNetIDs::kShooterEnemyIDs._first;
         static constexpr uint32           kGimmickNetObjectIDBase = HubNetIDs::kShooterGimmickIDs._first;
-        static constexpr NetObjectTypeID  kPawnTypeID             = HubNetTypes::get<HubNetObjectKind::ShooterPawn>();        ///< 플레이어 몸의 복제 객체 타입
-        static constexpr NetObjectTypeID  kEnemyTypeID            = HubNetTypes::get<HubNetObjectKind::ShooterEnemy>();       ///< 적의 복제 객체 타입
-        static constexpr NetObjectTypeID  kOwnerStateSchemaID     = HubNetTypes::get<HubNetObjectKind::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(복제 객체 타입이 아니다)
-        static constexpr NetObjectTypeID  kGimmickTypeID          = HubNetTypes::get<HubNetObjectKind::ShooterGimmick>();     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
+        static constexpr NetObjectTypeID  kPawnTypeID             = HubNetTypes::get<HubNetObjectType::ShooterPawn>();        ///< 플레이어 몸의 복제 객체 타입
+        static constexpr NetObjectTypeID  kEnemyTypeID            = HubNetTypes::get<HubNetObjectType::ShooterEnemy>();       ///< 적의 복제 객체 타입
+        static constexpr NetObjectTypeID  kOwnerStateSchemaID     = HubNetTypes::get<HubNetObjectType::ShooterOwnerSchema>(); ///< 소유자 상태(`ShooterOwnerNetState`)의 복제 스키마 번호(복제 객체 타입이 아니다)
+        static constexpr NetObjectTypeID  kGimmickTypeID          = HubNetTypes::get<HubNetObjectType::ShooterGimmick>();     ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
         static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kEnemyTypeID, kGimmickTypeID };                        ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
         /** @brief 조종을 맡고 아직 입력을 받지 못했다. 클라이언트 입력 틱은 1 부터다. */
         static constexpr uint32 kInputTickUnknown = 0;

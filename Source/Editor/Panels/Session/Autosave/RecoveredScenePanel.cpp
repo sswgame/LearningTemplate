@@ -106,13 +106,13 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
                             outRestoreIndex = rowIndex;
                     }
                     EditorWidgets::drawTooltip( desc._pRestoreTooltip );
                     EditorAutomationTags::recordFormat( desc._pRestoreMark, rowIndex );
                     ImGui::SameLine();
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
                         outDiscardIndex = rowIndex;
                     EditorWidgets::drawTooltip( desc._pDiscardTooltip );
                     EditorAutomationTags::recordFormat( desc._pDiscardMark, rowIndex );

@@ -169,16 +169,16 @@ namespace sw
         // 머티리얼 상수 버퍼는 게임 스레드(Material::initialize)에서 만든다. 컨텍스트가 없으면 핸들만 받고 생성은 렌더 스레드로 미룬다(`createGlBuffer`).
         OpenGLRHIDevice::OpenGLBufferCreateDesc createDesc{};
         vector<uint8>                           listZero; // GPUVertex 의 0 내용(생성이 끝날 때까지 산다)
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage: // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다.
+            case RHIBufferType::Constant:
+            case RHIBufferType::ConstantPage: // UBO 하나를 구간이 나눠 쓴다(감사 R-4). 프레임 칸 복제는 드라이버의 이름 바꾸기가 맡는다.
             {
                 createDesc._sizeBytes = MathUtil::align( desc._sizeBytes, constant::render::kConstantBufferAlignment );
                 createDesc._usage     = GL_DYNAMIC_DRAW;
                 break;
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 // SSBO 다. 같은 이름을 GL_DRAW_INDIRECT_BUFFER · GL_DISPATCH_INDIRECT_BUFFER 로도 건다(버퍼 객체는 대상을 가리지 않는다).
                 // 할당은 정렬 크기, 첫 내용은 실제 크기다(`createGlBufferName` 이 둘을 나눠 올린다).
@@ -188,7 +188,7 @@ namespace sw
                 createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
                 break;
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 // GL 버퍼는 어느 것이든 glCopyBufferSubData 의 도착이 된다. 0 으로 채운 정점 버퍼와 같다.
                 listZero.assign( desc._sizeBytes, uint8{ 0 } );
@@ -198,8 +198,8 @@ namespace sw
                 createDesc._dataBytes = desc._sizeBytes;
                 break;
             }
-            case RHIBufferKind::Vertex:
-            case RHIBufferKind::Index:
+            case RHIBufferType::Vertex:
+            case RHIBufferType::Index:
             {
                 createDesc._sizeBytes = desc._sizeBytes;
                 createDesc._usage     = GL_STATIC_DRAW;
@@ -207,7 +207,7 @@ namespace sw
                 createDesc._dataBytes = desc._pInitialData != nullptr ? desc._sizeBytes : 0;
                 break;
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
                 // GL_STREAM_READ: GPU 가 쓰고 CPU 가 읽는 용도 힌트.
                 createDesc._sizeBytes = desc._sizeBytes;

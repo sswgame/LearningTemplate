@@ -35,7 +35,7 @@ namespace sw
     bool EGLPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
     {
         const bool bNoWindow = desc._pWindowDisplay == nullptr || desc._pWindowHandle == nullptr;
-        if ( desc._surfaceKind != NativeSurfaceKind::Wayland || bNoWindow )
+        if ( desc._surfaceType != NativeSurfaceType::Wayland || bNoWindow )
         {
             SW_LOG_ERROR_ID( "OpenGL.EGLNeedsWaylandSurface", "EGL needs a Wayland surface (wl_display and wl_surface)" );
             return false;

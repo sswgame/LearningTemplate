@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @brief 서버 디렉터리 업무 결과입니다. 배정 응답 본문과 변경 완료에 씁니다.
-     * @details 공통 범주(규칙 밖 값 · 일시 장애)와 키트 오류(모르는 종류 `ServerDirectoryError::kUnknownKind`)는 여기 두지 않는다 — 로직은 `ServerDirectoryServiceResult::fail` 로 낸다.
+     * @details 공통 범주(규칙 밖 값 · 일시 장애)와 키트 오류(모르는 종류 `ServerDirectoryError::kUnknownType`)는 여기 두지 않는다 — 로직은 `ServerDirectoryServiceResult::fail` 로 낸다.
      */
     ENUM()
     enum class ServerDirectoryResult : uint8
@@ -93,10 +93,10 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
 
         bool isActive( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); }
-        bool isApplicableTo( string_view kind ) const { return _scope == kScopeAll || _scope == kind; }
+        bool isApplicableTo( string_view type ) const { return _scope == kScopeAll || _scope == type; }
         bool allowsAccount( AccountID accountID ) const { return VectorUtil::contains( _listAllowedAccount, accountID ); }
-        /** @brief 지금 @p kind 서버에 들어오려는 @p accountID 를 이 창이 막으면 true 입니다. 배정과 게임 포트 받아들이기가 같은 판정을 쓴다. */
-        bool isBlocking( string_view kind, AccountID accountID, UnixMilliseconds now ) const { return isActive( now ) && isApplicableTo( kind ) && allowsAccount( accountID ) == false; }
+        /** @brief 지금 @p type 서버에 들어오려는 @p accountID 를 이 창이 막으면 true 입니다. 배정과 게임 포트 받아들이기가 같은 판정을 쓴다. */
+        bool isBlocking( string_view type, AccountID accountID, UnixMilliseconds now ) const { return isActive( now ) && isApplicableTo( type ) && allowsAccount( accountID ) == false; }
         /** @brief 클라이언트에 보이는 부분입니다. 허용 목록은 빠집니다. */
         MaintenanceView makeView() const { return MaintenanceView{ _scope, _messageKey, _start, _end }; }
     };
@@ -142,7 +142,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
-        string _kind{};
+        string _type{};
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
         string _region{};
         PROPERTY()

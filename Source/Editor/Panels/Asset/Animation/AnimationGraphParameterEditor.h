@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    enum class AnimationParameterKind : uint8;
+    enum class AnimationParameterType : uint8;
 
     class AnimationGraphAsset;
 } // namespace sw
@@ -34,11 +34,11 @@ namespace sw::editor
         bool draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder );
 
         /**
-         * @brief 파라미터 이름 칸입니다. 선언 가운데 종류가 @p kind 나 @p otherKind 인 것만 보이고, @p bAllowNone 이면 맨 앞에 "(none)" 이 있습니다.
+         * @brief 파라미터 이름 칸입니다. 선언 가운데 종류가 @p type 나 @p otherType 인 것만 보이고, @p bAllowNone 이면 맨 앞에 "(none)" 이 있습니다.
          * @details 상자는 @p pMark, 항목은 `<pMark>.<이름>` · `<pMark>.none` 으로 시나리오 표지를 남긴다. 선언에 없는 이름이 들어 있으면(손으로 고친 파일) 미리보기에 그렇게 보인다.
          * @return 고른 이름이 바뀌었으면 true 입니다.
          */
-        static bool drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, AnimationParameterKind kind, AnimationParameterKind otherKind,
+        static bool drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, AnimationParameterType type, AnimationParameterType otherType,
                                 bool bAllowNone );
 
     private:

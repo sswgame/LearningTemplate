@@ -205,23 +205,23 @@ namespace sw
         for ( const AsymmetricHorrorEvent& event : _listEvent )
         {
             using Internal               = AsymmetricHorrorGameModeComponentInternal;
-            const bool           bResult = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckResult;
-            const bool           bCheck  = event._kind == AsymmetricHorrorEvent::Kind::SkillCheckStarted || bResult;
+            const bool           bResult = event._type == AsymmetricHorrorEvent::Type::SkillCheckResult;
+            const bool           bCheck  = event._type == AsymmetricHorrorEvent::Type::SkillCheckStarted || bResult;
             const bool           bOthers = bCheck && event._subject != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
-            const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._kind];
+            const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._type];
             if ( bResult && bOthers == false )
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
             if ( pSound != nullptr )
                 getSoundQueue().queueEvent( *pSound );
             if ( bResult && bOthers == false )
                 SW_LOG_INFO_ID( "AsymmetricHorror.SkillCheck", "[AsymmetricHorror] skill check %#", event._value > 0.0f ? "passed" : "failed" );
-            else if ( event._kind == AsymmetricHorrorEvent::Kind::GeneratorCompleted )
+            else if ( event._type == AsymmetricHorrorEvent::Type::GeneratorCompleted )
                 SW_LOG_INFO_ID( "AsymmetricHorror.GeneratorCompleted", "[AsymmetricHorror] a generator runs (%# done)", match.getCompletedGeneratorCount() );
-            else if ( event._kind == AsymmetricHorrorEvent::Kind::Hooked )
+            else if ( event._type == AsymmetricHorrorEvent::Type::Hooked )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Hooked", "[AsymmetricHorror] a survivor is on a hook (stage %#)", event._value );
-            else if ( event._kind == AsymmetricHorrorEvent::Kind::KillerAbilityUsed )
+            else if ( event._type == AsymmetricHorrorEvent::Type::KillerAbilityUsed )
                 SW_LOG_INFO_ID( "AsymmetricHorror.KillerAbility", "[AsymmetricHorror] '%#' uses its ability for %# s", _killer.c_str(), event._value );
-            else if ( event._kind == AsymmetricHorrorEvent::Kind::Escaped )
+            else if ( event._type == AsymmetricHorrorEvent::Type::Escaped )
                 SW_LOG_INFO_ID( "AsymmetricHorror.Escaped", "[AsymmetricHorror] a survivor escaped through the %#", event._value > 0.0f ? "hatch" : "gate" );
         }
         if ( match.isMatchEnded() == false )

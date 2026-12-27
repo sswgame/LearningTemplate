@@ -40,7 +40,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     PrefabInstanceRegistrySubsystem::PrefabInstanceRegistrySubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

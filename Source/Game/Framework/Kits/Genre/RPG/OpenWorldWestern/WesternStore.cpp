@@ -51,17 +51,17 @@ namespace sw
         _pItemCatalog = &itemCatalog;
     }
 
-    bool WesternStore::performInteraction( WesternInteractionKind kind, const hashed_string& itemID )
+    bool WesternStore::performInteraction( WesternInteractionType type, const hashed_string& itemID )
     {
-        switch ( kind )
+        switch ( type )
         {
-            case WesternInteractionKind::PickGoods:
+            case WesternInteractionType::PickGoods:
                 return pick( itemID );
-            case WesternInteractionKind::ReturnGoods:
+            case WesternInteractionType::ReturnGoods:
                 return returnAll();
-            case WesternInteractionKind::Checkout:
+            case WesternInteractionType::Checkout:
                 return checkout();
-            case WesternInteractionKind::Cargo:
+            case WesternInteractionType::Cargo:
                 return toggleCargo();
             default:
                 return false; // 가게 행동이 아니다 — 나머지는 `WesternOutlaw::performInteraction` 이 맡는다

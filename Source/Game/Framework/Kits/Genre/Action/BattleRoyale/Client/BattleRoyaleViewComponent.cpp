@@ -207,10 +207,10 @@ namespace sw
         MarkComponent* const pMark = getOwner().getComponent<MarkComponent>();
         if ( pMark == nullptr )
             return;
-        PingKind kind = PingKind::Move;
+        PingType type = PingType::Move;
         float3   position{};
-        director.describePing( kind, position );
-        (void)pMark->markAt( kind, position ); // 너무 잦은 핑은 표시판이 거절한다
+        director.describePing( type, position );
+        (void)pMark->markAt( type, position ); // 너무 잦은 핑은 표시판이 거절한다
     }
 
     void BattleRoyaleViewComponent::updateField( GameObjectManager& manager, const BattleRoyaleGameModeComponent& director ) const
@@ -235,7 +235,7 @@ namespace sw
                 continue;
             }
             const BattleRoyaleHazard& hazard = listHazard[index];
-            const float32             height = hazard._kind == BattleRoyaleHazardKind::Smoke && hazard.isWaiting() == false ? kSmokeHeight : kFlatHazardHeight;
+            const float32             height = hazard._type == BattleRoyaleHazardType::Smoke && hazard.isWaiting() == false ? kSmokeHeight : kFlatHazardHeight;
             (void)placeBody( manager, _listHazardBody[index], director.toAbsolute( hazard._position ) + float3( 0.0f, height * 0.5f, 0.0f ),
                              float3( hazard._radius * 2.0f, height, hazard._radius * 2.0f ) );
         }

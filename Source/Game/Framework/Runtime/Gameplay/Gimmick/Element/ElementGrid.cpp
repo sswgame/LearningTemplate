@@ -132,7 +132,7 @@ namespace sw
         const int32             status = *foundStatus;
         const ElementStatusDef& def    = _pTable->getStatuses()[static_cast<size_t>( status )];
         cell._statusBits |= static_cast<uint8>( 1u << static_cast<uint32>( status ) );
-        cell._arrStatusValue[status] = def._kind == ElementStatusKind::Countdown
+        cell._arrStatusValue[status] = def._type == ElementStatusType::Countdown
                                          ? static_cast<uint8>( MathUtil::clamp( def._steps, 1, ElementGridInternal::kMaxStatusValue ) )
                                          : static_cast<uint8>( 0 );
     }
@@ -251,7 +251,7 @@ namespace sw
                 if ( ( cell._statusBits & ( 1u << status ) ) == 0 )
                     continue;
                 uint8& value = cell._arrStatusValue[status];
-                if ( listStatus[status]._kind == ElementStatusKind::Age )
+                if ( listStatus[status]._type == ElementStatusType::Age )
                 {
                     if ( value < ElementGridInternal::kMaxStatusValue )
                         ++value;
@@ -282,9 +282,9 @@ namespace sw
                     if ( hasStatus( position, *rule._status ) == false )
                         continue;
                     const int32 value = getStatusValue( position, *rule._status );
-                    switch ( rule._kind )
+                    switch ( rule._type )
                     {
-                        case ElementStepRuleKind::Expire:
+                        case ElementStepRuleType::Expire:
                         {
                             const ElementMaterialDef& material = _pTable->getMaterials()[static_cast<size_t>( getMaterial( position ) )];
                             // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
@@ -293,7 +293,7 @@ namespace sw
                                 _listPending.push_back( PendingChange{ position, static_cast<int32>( ruleIndex ) } );
                             break;
                         }
-                        case ElementStepRuleKind::Convert:
+                        case ElementStepRuleType::Convert:
                         {
                             for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
                             {
@@ -304,7 +304,7 @@ namespace sw
                             }
                             break;
                         }
-                        case ElementStepRuleKind::Spread:
+                        case ElementStepRuleType::Spread:
                         {
                             if ( value >= rule._after )
                                 collectSpread( rule, static_cast<int32>( ruleIndex ), position );
@@ -326,16 +326,16 @@ namespace sw
                 continue;
             const ElementStepRule& rule = listRule[static_cast<size_t>( change._rule )];
             Cell&                  cell = _listCell[*cellIndex];
-            switch ( rule._kind )
+            switch ( rule._type )
             {
-                case ElementStepRuleKind::Expire:
+                case ElementStepRuleType::Expire:
                 {
                     cell           = Cell{};
                     cell._material = static_cast<uint8>( rule._setMaterial.value_or( 0 ) );
                     pushEvent( rule._event, change._cell );
                     break;
                 }
-                case ElementStepRuleKind::Convert:
+                case ElementStepRuleType::Convert:
                 {
                     if ( rule._material != static_cast<int32>( cell._material ) )
                         break;
@@ -343,7 +343,7 @@ namespace sw
                     pushEvent( rule._event, change._cell );
                     break;
                 }
-                case ElementStepRuleKind::Spread:
+                case ElementStepRuleType::Spread:
                 {
                     const bool bAlready   = ( cell._statusBits & ( 1u << static_cast<uint32>( *rule._status ) ) ) != 0;
                     const bool bCanSpread = bAlready == false && rule._toFlag.has_value();

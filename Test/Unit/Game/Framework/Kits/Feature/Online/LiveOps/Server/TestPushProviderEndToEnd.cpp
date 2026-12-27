@@ -329,8 +329,8 @@ namespace
             const string                             fcmURL = _fcm.makeBaseURL();
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( R"({"providers":[
-                {"kind":"fcm","serviceAccountEnvironment":"%#","tokenUrl":"%#/token","sendUrl":"%#"},
-                {"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}
+                {"type":"fcm","serviceAccountEnvironment":"%#","tokenUrl":"%#/token","sendUrl":"%#"},
+                {"type":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}
             ]})",
                                       kFCMEnv, fcmURL, fcmURL, kAPNSEnv, kTopic, _apns.getPort() );
             const string text{ textBuilder.view() };
@@ -536,7 +536,7 @@ SW_TEST_CASE( HTTPClientALPNTest, RequireHTTP2FailsWithoutNegotiatedH2 )
     server._bOfferHTTP2 = SW_FALSE;
     server.start();
     const HTTPClientResponse response = sendToFakeAPNS( server, HTTPProtocolMode::RequireHTTP2 );
-    SW_EXPECT_TRUE( response.getKind() == HTTPResponseKind::TransportFailed );
+    SW_EXPECT_TRUE( response.getType() == HTTPResponseType::TransportFailed );
     SW_EXPECT_EQUAL( string( "server did not negotiate h2" ), response.getFailureText() );
     SW_EXPECT_EQUAL( size_t( 0 ), server._listRequest.size() );
 }
@@ -562,7 +562,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     SW_REQUIRE_TRUE( game::getSubsystem<INetSecurityProvider>().tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
-    textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
+    textBuilder2.appendFormat( R"({"providers":[{"type":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
     const string providersFile = test::ProviderEndpointTestUtil::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
 
     constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";

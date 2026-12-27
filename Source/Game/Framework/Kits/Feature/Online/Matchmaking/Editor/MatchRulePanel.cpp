@@ -135,7 +135,7 @@ namespace sw::editor
             }
         }
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.isRuntimeLoaded() == false );
-        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdMatchRule", "AddMode" ) } );
+        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMatchRule", "AddMode" ) } );
         EditorAutomationTags::record( "matchRule.addMode" );
         if ( bAdd == false )
             return;
@@ -156,7 +156,7 @@ namespace sw::editor
             return;
         }
         ImGui::TextUnformatted( pMode->_modeID.c_str() );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
         EditorAutomationTags::record( "matchRule.removeMode" );
         drawFieldRows( "mode", _model.getModeElements()[_selectedMode], *MatchModeDef::StaticType(), pMode );
         drawSummary( *pMode );

@@ -141,9 +141,9 @@ namespace sw
         int32 completedCount = 0;
         for ( const QuestEvent& event : listEvent )
         {
-            if ( event._kind == QuestEvent::Kind::Completed )
+            if ( event._type == QuestEvent::Type::Completed )
                 ++completedCount;
-            if ( event._kind != QuestEvent::Kind::StageEntered || event._pReward == nullptr )
+            if ( event._type != QuestEvent::Type::StageEntered || event._pReward == nullptr )
                 continue;
             for ( const StatValue& reward : event._pReward->_values.getValues() )
             {

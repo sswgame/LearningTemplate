@@ -27,7 +27,7 @@ namespace sw
 
     /** @brief 편성 대상의 종류입니다. */
     ENUM()
-    enum class PartyMemberKind : uint8
+    enum class PartyMemberType : uint8
     {
         Companion = 0, ///< 함께 싸우는 동료
         Pet,           ///< 따라다니며 줍고 주인에게 효과를 거는 펫(싸우지 않는다)
@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        PartyMemberKind _kind{ PartyMemberKind::Companion };
+        PartyMemberType _type{ PartyMemberType::Companion };
         PROPERTY( Tooltip = "Condition to recruit (flag names, reputation(x), questDone(x)); empty is always", Meta = "NotLocalizable" )
         string _recruitWhen{};
         PROPERTY( Tooltip = "While true the member leaves the party; empty is never", Meta = "NotLocalizable" )
@@ -117,7 +117,7 @@ namespace sw
 
     /** @brief 편성을 바꾸는 요청의 종류입니다. */
     ENUM()
-    enum class PartyCommandKind : uint8
+    enum class PartyCommandType : uint8
     {
         Recruit = 0, ///< `_memberID` 영입
         RecruitNext, ///< 정의 차례에서 첫 영입 가능 일원
@@ -131,7 +131,7 @@ namespace sw
     /** @brief 편성 요청 하나입니다. 입력 · 넷 메시지가 같은 값을 만들어 `PartyComponent::submit` · `execute` 로 넘긴다. 누구의 편성인지는 싣지 않는다(받는 쪽이 요청자에서 정한다). */
     struct PartyCommand
     {
-        optional<PartyCommandKind> _kind{}; ///< 비면 종류를 정하지 않은 요청이다(`execute` 가 거절한다)
+        optional<PartyCommandType> _type{}; ///< 비면 종류를 정하지 않은 요청이다(`execute` 가 거절한다)
         bool                       _bValue{ false };
         hashed_string              _memberID{};
         float3                     _point{}; ///< 절대 좌표(`SendTo`)
@@ -260,7 +260,7 @@ namespace sw
         /** @brief @p expr 를 이 플레이어의 문맥(플래그 · 평판 · 퀘스트)으로 평가합니다. */
         bool  evaluateRule( const ConditionExpr& expr ) const;
         bool  isLeaving( const PartyMember& member ) const;
-        int32 countActiveKind( PartyMemberKind kind ) const;
+        int32 countActiveType( PartyMemberType type ) const;
         bool  hasAuthority() const;
 
     private:

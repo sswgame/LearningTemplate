@@ -220,8 +220,8 @@ namespace sw
         done._revocationID            = revocationID;
         if ( response.isSuccess() )
             return; // 철회했다
-        const HTTPResponseKind kind = response.getKind();
-        if ( kind == HTTPResponseKind::Refused && response.getBodyText().find( "invalid_grant" ) != string_view::npos )
+        const HTTPResponseType type = response.getType();
+        if ( type == HTTPResponseType::Refused && response.getBodyText().find( "invalid_grant" ) != string_view::npos )
             return; // 이미 무효인 토큰이다 — 더 철회할 것이 없다
         if ( response.isTransientFailure() == false )
             SW_LOG_ERROR_ID( "AppleLoginProvider.LoginProviderRejectedRevocation", "Login provider '%#' rejected the revocation (status %#) - check teamId, signingKeyId and the signing key", _settings._name.c_str(), response.getStatusCode() );

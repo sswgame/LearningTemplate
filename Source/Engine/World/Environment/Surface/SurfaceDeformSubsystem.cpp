@@ -13,14 +13,14 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/World/Environment/EnvironmentUtil.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SurfaceDeformSubsystem::PersistentStamp::PersistentStamp()
         : _def{}
@@ -191,7 +191,7 @@ namespace sw
             return false;
         if ( _grid.isReady() )
             return true;
-        const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+        const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
         if ( pTable == nullptr )
             return false; // 표를 읽지 못한 까닭은 findDefault 가 남겼다
         // 창은 카메라 앞이다. 카메라가 없는 씬(헤드리스 테스트)은 처음 찍은 자리를 창 가운데에 둔다 — 그 뒤로 카메라가 생기면 따라간다.

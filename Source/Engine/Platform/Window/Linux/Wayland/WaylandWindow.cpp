@@ -129,10 +129,10 @@ namespace sw
         void pushInput( const PlatformInputEvent& event ) { _inputQueue.pushInput( event ); }
 
         /** @brief 종류만 있는 입력(포커스 · 들어옴 · 나감)을 줄 세웁니다. */
-        void pushInput( PlatformInputKind kind )
+        void pushInput( PlatformInputType type )
         {
             PlatformInputEvent event;
-            event._kind = kind;
+            event._type = type;
             pushInput( event );
         }
 
@@ -141,7 +141,7 @@ namespace sw
         {
             _lastPointer = int2{ x, y };
             PlatformInputEvent event;
-            event._kind = PlatformInputKind::PointerMove;
+            event._type = PlatformInputType::PointerMove;
             event._x    = x;
             event._y    = y;
             pushInput( event );
@@ -151,7 +151,7 @@ namespace sw
         void pushKey( xkb_keycode_t keyCode, bool bDown )
         {
             PlatformInputEvent event;
-            event._kind    = bDown ? PlatformInputKind::KeyDown : PlatformInputKind::KeyUp;
+            event._type    = bDown ? PlatformInputType::KeyDown : PlatformInputType::KeyUp;
             event._keySym  = xkb_state_key_get_one_sym( _pXkbState, keyCode );
             event._keyCode = static_cast<int32>( keyCode );
             pushInput( event );
@@ -164,7 +164,7 @@ namespace sw
             const string_view text( arrText, static_cast<size_t>( byteCount ) );
             size_t            offset = 0;
             if ( WindowTextInputEvent::isControlCodePoint( StringUtil::decodeUTF8( text, offset ) ) == false )
-                pushText( WindowTextInputKind::Commit, text );
+                pushText( WindowTextInputType::Commit, text );
         }
 
         /** @brief 반복할 때가 된 키의 누름을 다시 줄 세웁니다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`). */
@@ -183,7 +183,7 @@ namespace sw
                 _nextRepeat = now + interval;
         }
 
-        void pushText( WindowTextInputKind kind, string_view text ) { _inputQueue.pushText( kind, text ); }
+        void pushText( WindowTextInputType type, string_view text ) { _inputQueue.pushText( type, text ); }
 
         /** @brief 입력기의 켜짐을 맞춥니다. 프로토콜상 `enter` 와 `leave` 사이에만 켤 수 있다 - 켜기는 상태를 초기화하므로 바뀔 때만 보낸다. */
         void syncTextInput()
@@ -207,7 +207,7 @@ namespace sw
         void clearComposition()
         {
             if ( _textInputFrame.reset() )
-                pushText( WindowTextInputKind::Composition, string_view{} );
+                pushText( WindowTextInputType::Composition, string_view{} );
         }
 
         WaylandOutput* findOutput( const wl_output* pOutput )
@@ -266,7 +266,7 @@ namespace sw
             wl_keyboard_destroy( _pKeyboard );
             _pKeyboard     = nullptr;
             _repeatKeyCode = 0;
-            pushInput( PlatformInputKind::FocusLost ); // `leave` 도 오지 않는다 — 눌린 키가 남지 않게 여기서 놓는다
+            pushInput( PlatformInputType::FocusLost ); // `leave` 도 오지 않는다 — 눌린 키가 남지 않게 여기서 놓는다
         }
 
         /**
@@ -297,7 +297,7 @@ namespace sw
                 (void)VectorUtil::addUnique( _listPressedButton, button );
             else
                 (void)VectorUtil::removeSingle( _listPressedButton, button );
-            event._kind = bDown ? PlatformInputKind::PointerDown : PlatformInputKind::PointerUp;
+            event._type = bDown ? PlatformInputType::PointerDown : PlatformInputType::PointerUp;
             event._x    = _lastPointer._x;
             event._y    = _lastPointer._y;
             pushInput( event );
@@ -310,7 +310,7 @@ namespace sw
             {
                 pushPointerButton( _listPressedButton.back(), false );
             }
-            pushInput( PlatformInputKind::PointerLeave );
+            pushInput( PlatformInputType::PointerLeave );
         }
 
         /** @brief 자리에서 포인터가 사라졌습니다. 걸어 둔 잠금의 방식은 남겨 다시 생긴 포인터에 잇습니다. */
@@ -735,7 +735,7 @@ namespace sw
                 if ( state._bPointerLocked == false )
                     return; // 잠기지 않았으면 같은 움직임이 `wl_pointer.motion` 으로 오고, 이중으로 세지 않는다
                 PlatformInputEvent event;
-                event._kind      = PlatformInputKind::PointerRelative;
+                event._type      = PlatformInputType::PointerRelative;
                 event._relativeX = static_cast<float32>( wl_fixed_to_double( dxUnaccelerated ) );
                 event._relativeY = static_cast<float32>( wl_fixed_to_double( dyUnaccelerated ) );
                 state.pushInput( event );
@@ -788,14 +788,14 @@ namespace sw
             static void onKeyboardEnter( void* pData, wl_keyboard* /*pKeyboard*/, uint32 serial, wl_surface* /*pSurface*/, wl_array* /*pKeys*/ )
             {
                 static_cast<State*>( pData )->_inputSerial = serial;
-                static_cast<State*>( pData )->pushInput( PlatformInputKind::FocusGained );
+                static_cast<State*>( pData )->pushInput( PlatformInputType::FocusGained );
             }
 
             static void onKeyboardLeave( void* pData, wl_keyboard* /*pKeyboard*/, uint32 /*serial*/, wl_surface* /*pSurface*/ )
             {
                 State& state         = *static_cast<State*>( pData );
                 state._repeatKeyCode = 0; // 뗌은 이 표면에 더 오지 않는다
-                state.pushInput( PlatformInputKind::FocusLost );
+                state.pushInput( PlatformInputType::FocusLost );
             }
 
             static void onKeyboardKey( void* pData, wl_keyboard* /*pKeyboard*/, uint32 serial, uint32 /*time*/, uint32 key, uint32 keyState )
@@ -860,9 +860,9 @@ namespace sw
                 const bool bPreeditChanged = state._textInputFrame.finish( commit, preedit );
                 // 프로토콜의 순서다 - 확정 글이 먼저이고, 새 조합이 뒤다.
                 if ( commit.empty() == false )
-                    state.pushText( WindowTextInputKind::Commit, commit );
+                    state.pushText( WindowTextInputType::Commit, commit );
                 if ( bPreeditChanged )
-                    state.pushText( WindowTextInputKind::Composition, preedit );
+                    state.pushText( WindowTextInputType::Composition, preedit );
             }
 
             static void onKeyboardModifiers( void* pData, wl_keyboard* /*pKeyboard*/, uint32 /*serial*/, uint32 depressed, uint32 latched, uint32 locked, uint32 group )
@@ -885,7 +885,7 @@ namespace sw
             {
                 State& state         = *static_cast<State*>( pData );
                 state._pointerSerial = serial;
-                state.pushInput( PlatformInputKind::PointerEnter );
+                state.pushInput( PlatformInputType::PointerEnter );
                 state.pushPointerMove( wl_fixed_to_int( x ), wl_fixed_to_int( y ) );
                 if ( state._bCursorVisible == false )
                     wl_pointer_set_cursor( state._pPointer, serial, nullptr, 0, 0 );
@@ -915,7 +915,7 @@ namespace sw
                 // 축 값은 아래(세로) · 오른쪽(가로)이 + 다. 엔진 휠은 위가 + 라 세로는 부호를 뒤집는다(X11 Button4 = +1 과 같은 뜻).
                 const float32      notches = static_cast<float32>( wl_fixed_to_double( value ) ) / kAxisUnitsPerNotch;
                 PlatformInputEvent event;
-                event._kind = PlatformInputKind::Wheel;
+                event._type = PlatformInputType::Wheel;
                 if ( axis == WL_POINTER_AXIS_VERTICAL_SCROLL )
                     event._wheel = -notches;
                 else
@@ -1337,12 +1337,12 @@ namespace sw
             [this]( const PlatformInputEvent& input )
         {
             // 포커스는 처리기가 없어도 적는다(앱 루프의 프레임 페이싱이 읽는다). 뒤에 줄 선 글 · 포커스 바뀜은 처리기가 없어도 넘긴다.
-            if ( input._kind == PlatformInputKind::FocusGained || input._kind == PlatformInputKind::FocusLost )
-                setFocusState( input._kind == PlatformInputKind::FocusGained );
+            if ( input._type == PlatformInputType::FocusGained || input._type == PlatformInputType::FocusLost )
+                setFocusState( input._type == PlatformInputType::FocusGained );
             dispatchPlatformInput( input );
         },
-            [this]( WindowTextInputKind kind, const string& text )
-        { dispatchTextInput( kind, text ); } );
+            [this]( WindowTextInputType type, const string& text )
+        { dispatchTextInput( type, text ); } );
 
         const bool bResized = state._configuredWidth > 0 && state._configuredHeight > 0 &&
                               ( static_cast<uint32>( state._configuredWidth ) != _width || static_cast<uint32>( state._configuredHeight ) != _height );

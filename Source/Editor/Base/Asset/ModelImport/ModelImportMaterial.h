@@ -128,11 +128,11 @@ namespace sw::editor
 
         /**
          * @brief 내장 이미지를 이 모델의 텍스처 원본 폴더 @p rawTextureFolder(`makeRawTextureFolder`)에 이미지 이름으로 꺼내고 텍스처 임포트가 만들 DDS 의 에셋 경로를 @p outAssetPath 에 담습니다.
-         * @details 쓰임 @p kind 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 원본의 `.meta` 에 선언한다. 같은 이미지를 두 쓰임으로 쓰면 뒤의 것은 이름에 쓰임을 붙인다(`x_normal`).
+         * @details 쓰임 @p type 는 이미지를 쓰는 glTF 머티리얼 칸이 정하고(기본색 · 노멀 · 금속도 거칠기) 원본의 `.meta` 에 선언한다. 같은 이미지를 두 쓰임으로 쓰면 뒤의 것은 이름에 쓰임을 붙인다(`x_normal`).
          *          같은 이름에 다른 이미지가 있으면(원본 안의 이름 겹침 · 손 텍스처) 덮지 않는다.
          * @return 이름이 겹치거나 쓰지 못하면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool writeEmbeddedImage( const ModelImportTexture& texture, TextureKind kind, const AbsolutePath& rawTextureFolder, string& outAssetPath );
+        [[nodiscard]] static bool writeEmbeddedImage( const ModelImportTexture& texture, TextureType type, const AbsolutePath& rawTextureFolder, string& outAssetPath );
 
         /**
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content/<x>/raw/models/<y>.vrm` → `Content/<x>/raw/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.

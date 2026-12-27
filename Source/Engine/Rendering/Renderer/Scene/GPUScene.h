@@ -175,7 +175,7 @@ namespace sw
 
     /** @brief 다단 정렬(instance_sort.hlsl 의 `SW_SORT_MULTI_PASS`)의 단계 종류입니다. 값은 셰이더의 kSortStage* 와 같은 정의(binding_slots.hlsli)다. */
     ENUM()
-    enum class GPUSortStepKind : uint32
+    enum class GPUSortStepType : uint32
     {
         Block    = SW_SORT_STAGE_BLOCK,    ///< 블록(`kGPUSortMaxElements` 칸)마다 그룹공유 정렬
         Flip     = SW_SORT_STAGE_FLIP,     ///< 블록 합치기의 첫 비교(뒤 절반을 뒤집어 견준다)
@@ -187,7 +187,7 @@ namespace sw
     /** @brief 다단 정렬의 디스패치 하나입니다. */
     struct GPUSortStep
     {
-        GPUSortStepKind _kind{ GPUSortStepKind::Block };
+        GPUSortStepType _type{ GPUSortStepType::Block };
         uint32          _span{ 0 };        ///< 뒤집기의 블록 칸 수 · 펼치기의 거리
         uint32          _threadCount{ 0 }; ///< 디스패치 스레드 수(그룹 크기의 배수가 아니면 올림한다 — 셰이더가 개수 밖을 건너뛴다)
     };

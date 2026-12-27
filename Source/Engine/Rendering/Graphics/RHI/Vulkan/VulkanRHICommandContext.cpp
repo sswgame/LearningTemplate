@@ -539,11 +539,11 @@ namespace sw
         vkCmdCopyBuffer( cmd, pSource->_buffer, pTarget->_buffer, 1, &region );
     }
 
-    void VulkanRHICommandContext::resolveSlot( VulkanSlotState& state, RHIShaderSlotKind kind, uint32 slot, RHIDescriptorIndex index ) const
+    void VulkanRHICommandContext::resolveSlot( VulkanSlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const
     {
         namespace vk              = shaderslot::vk;
-        const bool   bUAV         = kind == RHIShaderSlotKind::UnorderedAccess;
-        const bool   bConstant    = kind == RHIShaderSlotKind::ConstantBuffer;
+        const bool   bUAV         = type == RHIShaderSlotType::UnorderedAccess;
+        const bool   bConstant    = type == RHIShaderSlotType::ConstantBuffer;
         const uint32 bindingIndex = slot + ( bConstant ? vk::kBShift : ( bUAV ? vk::kUShift : vk::kTShift ) );
         // 텍스처 칸(t16..)과 RW 텍스처 칸(u4..u6)은 에뮬 백엔드의 것이다 — 여기서는 네이티브 bindless 세트(set 1)를 셰이더가 번호로 읽는다.
         const bool bUAVOutside = bUAV && shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false;
@@ -639,12 +639,12 @@ namespace sw
 
         VulkanSlotState& state = _pState->_arrSlotState[static_cast<uint32>( point )];
         RHIShaderSlots&  slots = _bindings.getSlots( point );
-        for ( const RHIShaderSlotKind kind : { RHIShaderSlotKind::ConstantBuffer, RHIShaderSlotKind::ShaderResource, RHIShaderSlotKind::UnorderedAccess } )
+        for ( const RHIShaderSlotType type : { RHIShaderSlotType::ConstantBuffer, RHIShaderSlotType::ShaderResource, RHIShaderSlotType::UnorderedAccess } )
         {
-            if ( slots.isDirty( kind ) )
+            if ( slots.isDirty( type ) )
             {
-                slots.flush( kind, [this, &state, kind]( uint32 slot, RHIDescriptorIndex index )
-                { resolveSlot( state, kind, slot, index ); } );
+                slots.flush( type, [this, &state, type]( uint32 slot, RHIDescriptorIndex index )
+                { resolveSlot( state, type, slot, index ); } );
             }
         }
         if ( state._bDirty == SW_FALSE && state._bOffsetDirty == SW_FALSE )

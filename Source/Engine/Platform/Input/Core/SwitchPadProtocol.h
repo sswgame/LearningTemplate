@@ -21,7 +21,7 @@
 namespace sw
 {
     /** @brief Switch 컨트롤러 종류입니다. */
-    enum class SwitchPadKind : uint8
+    enum class SwitchPadType : uint8
     {
         Pro = 0,
         JoyConLeft,
@@ -47,20 +47,20 @@ namespace sw
         SwitchPadProtocol();
 
         /** @brief 제품 번호의 컨트롤러 종류입니다. 모르는 번호는 없음입니다. */
-        [[nodiscard]] static optional<SwitchPadKind> findKind( uint16 productID );
+        [[nodiscard]] static optional<SwitchPadType> findType( uint16 productID );
 
         /**
          * @brief 두 HID 장치를 패드 하나로 묶을 수 있습니다. 블루투스 Joy-Con 은 좌우 한 짝, 충전 그립은 그립의 두 칸입니다.
          * @details 그립의 칸은 초기화 전에는 좌우를 모른다 — 답하지 않는 칸(Joy-Con 이 빠진 자리)은 초기화가 실패로 알린다.
          */
-        static bool canPair( SwitchPadKind first, SwitchPadKind second );
+        static bool canPair( SwitchPadType first, SwitchPadType second );
 
         /**
          * @brief 처음부터 다시 초기화합니다(장치를 새로 열 때). 블루투스 Joy-Con 은 USB 핸드셰이크를 건너뛰고 가로로 쥔 것으로 읽습니다.
          * @details 충전 그립은 USB 핸드셰이크 뒤 장치 정보(부명령 0x02)로 좌우를 정하고 세로로 쥔 것으로 읽습니다. 핸드셰이크에 답이 없으면 실패입니다(hid-nintendo `joycon_init`).
          */
-        void          reset( SwitchPadKind kind = SwitchPadKind::Pro );
-        SwitchPadKind getKind() const { return _kind; }
+        void          reset( SwitchPadType type = SwitchPadType::Pro );
+        SwitchPadType getType() const { return _type; }
         /** @brief Joy-Con 좌우 한 쌍으로 쓰면 false 로 둡니다(세로로 쥔 Pro 와 같은 자리). */
         void setSideways( bool bSideways ) { _bSideways = bSideways ? SW_TRUE : SW_FALSE; }
 
@@ -142,7 +142,7 @@ namespace sw
         float32       _vibrationHigh;
         uint32        _attempts;
         Step          _step;
-        SwitchPadKind _kind;
+        SwitchPadType _type;
         uint8         _packetNumber; ///< 출력 보고마다 0 ~ 15 로 돈다
         uint8         _bSideways       : 1;
         uint8         _bVibrationDirty : 1;

@@ -145,14 +145,14 @@ namespace sw
     /** @brief MMO 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). */
     struct NetMMOMessage
     {
-        using Enter  = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MMOEnterBody>;
-        using Leave  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MMOLeaveBody>;
-        using Update = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::Unreliable, MMOUpdateBody>; ///< 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다
+        using Enter  = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOEnterBody>;
+        using Leave  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MMOLeaveBody>;
+        using Update = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::Unreliable, MMOUpdateBody>; ///< 서버 → 클라이언트(비신뢰, 전달 통지). 통지 값은 서버 틱이다
         using Table  = NetWorldMessageTable<NetKitMessageRange::kMMO, Enter, Leave, Update>;                            ///< 복제 객체 id · 서버 틱은 서버 월드의 것이다
 
-        static constexpr uint8 kEnter  = Table::getKindOf<Enter>();
-        static constexpr uint8 kLeave  = Table::getKindOf<Leave>();
-        static constexpr uint8 kUpdate = Table::getKindOf<Update>();
+        static constexpr uint8 kEnter  = Table::getTypeOf<Enter>();
+        static constexpr uint8 kLeave  = Table::getTypeOf<Leave>();
+        static constexpr uint8 kUpdate = Table::getTypeOf<Update>();
 
         static constexpr uint32 kMaxUnconfirmedTicks = 64; ///< 이만큼 지나도 판정이 없으면 잃은 것으로 본다. 서버 판정 테이블의 크기이기도 하다
     };
@@ -229,7 +229,7 @@ namespace sw
 
     /**
      * @brief 서버 쪽 복제기입니다. 관찰자는 연결과 그 연결이 조종하는 복제 객체이며, 그 복제 객체의 위치가 관심의 중심입니다.
-     * @details 받는 메시지는 없다. 갱신(`kUpdate`)의 전달 판정을 라우터에서 받는다(`getNotifiedKindMask` · `onDeliveryNotification`).
+     * @details 받는 메시지는 없다. 갱신(`kUpdate`)의 전달 판정을 라우터에서 받는다(`getNotifiedTypeMask` · `onDeliveryNotification`).
      *          라우터에 등록하면 연결이 닫힐 때 그 관찰자를 스스로 지운다(`onConnectionClosed`).
      */
     REFLECT( DevOnly )
@@ -242,9 +242,9 @@ namespace sw
 
         uint8                   getMessageRangeBase() const override { return NetMMOMessage::Table::kRangeBase; }
         uint32                  getWireVersion() const override { return NetMMOMessage::Table::computeWireVersion(); } // 받지 않고 보내기만 한다 — 보내는 표의 판을 낸다
-        uint16                  getMessageKindMask() const override { return 0; }
+        uint16                  getMessageTypeMask() const override { return 0; }
         NetMessageDirectionMask getMessageDirectionMask() const override { return NetMessageDirectionMask{}; }
-        uint16                  getNotifiedKindMask() const override { return NetMMOMessage::Table::makeMask<NetMMOMessage::Update>(); }
+        uint16                  getNotifiedTypeMask() const override { return NetMMOMessage::Table::makeMask<NetMMOMessage::Update>(); }
         /** @brief 갱신 하나(값 = 그 틱)의 판정을 그 관찰자의 판정 테이블에 적습니다. 다음 `update` 가 전송 중인 갱신을 판정할 때 읽는다. */
         void onDeliveryNotification( const NetDeliveryNotification& notification ) override;
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
@@ -396,7 +396,7 @@ namespace sw
     struct MMOClientEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Entered = 0,
             Left,
@@ -405,7 +405,7 @@ namespace sw
             Unbound,
         };
         uint32 _netObjectID{ 0 };
-        Kind   _kind{ Kind::Entered };
+        Type   _type{ Type::Entered };
         uint64 _staticObjectID{ 0 }; ///< `Bound` · `Unbound` · 정적 복제 객체의 `Updated` 일 때 묶인 셀 오브젝트의 런타임 id
     };
 

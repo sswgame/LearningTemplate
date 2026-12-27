@@ -1,6 +1,6 @@
 {
     "_name": "Game_EditorPlugin_KartRacing",
-    "_kind": "EditorExtension",
+    "_type": "EditorExtension",
     "_description": "KartRacing 키트의 에디터 확장 — 코스 목록(*.karttracks.xml)의 조절점을 지도에서 끌고 체크포인트 · 코인 · 아이템 상자 · 부스트 패드 · 노면 구간을 한 바퀴 시간축에 놓는 Kart Track Editor 패널과 씬 뷰 겹쳐 그리기",
     "_listDependency": [
         {

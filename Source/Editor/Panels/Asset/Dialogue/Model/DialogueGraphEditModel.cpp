@@ -37,19 +37,19 @@ namespace sw::editor
         outGraph._listSpeaker.push_back( DialogueSpeaker{ 1, kNewSpeakerName } );
 
         // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
-        const auto addDefaultNode = [&outGraph]( DialogueAssetNodeKind type, const float2& position )
+        const auto addDefaultNode = [&outGraph]( DialogueAssetNodeType type, const float2& position )
         {
             DialogueAssetNode node = DialogueCursor::makeNode( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
             node._position         = position;
-            if ( type == DialogueAssetNodeKind::Dialogue )
+            if ( type == DialogueAssetNodeType::Dialogue )
                 node._speaker = 1;
             outGraph._listNode.push_back( std::move( node ) );
         };
-        addDefaultNode( DialogueAssetNodeKind::Start, float2{ 50.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeKind::Dialogue, float2{ 250.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeKind::Choice, float2{ 650.0f, 100.0f } );
-        addDefaultNode( DialogueAssetNodeKind::Action, float2{ 1050.0f, 220.0f } );
-        addDefaultNode( DialogueAssetNodeKind::End, float2{ 1350.0f, 120.0f } );
+        addDefaultNode( DialogueAssetNodeType::Start, float2{ 50.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeType::Dialogue, float2{ 250.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeType::Choice, float2{ 650.0f, 100.0f } );
+        addDefaultNode( DialogueAssetNodeType::Action, float2{ 1050.0f, 220.0f } );
+        addDefaultNode( DialogueAssetNodeType::End, float2{ 1350.0f, 120.0f } );
 
         const auto pinIn  = &DialogueGraphAsset::encodeInputPin;
         const auto pinOut = &DialogueGraphAsset::encodeOutputPin;
@@ -60,7 +60,7 @@ namespace sw::editor
         outGraph._listLink.push_back( DialogueAssetLink{ 5, pinOut( 4 ), pinIn( 5 ) } );
     }
 
-    void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeKind type, uint32 nodeID )
+    void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID )
     {
         DialogueAssetNode       node        = DialogueCursor::makeNode( type, nodeID );
         const DialogueNodeInfo* pInfo       = DialogueGraphAsset::findNodeInfo( type );

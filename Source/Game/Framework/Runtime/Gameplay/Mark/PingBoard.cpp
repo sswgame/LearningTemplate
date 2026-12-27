@@ -13,7 +13,7 @@ namespace sw
     {
     }
 
-    MarkResult PingBoard::place( PingKind kind, const float3& position, const MarkRules& rules, const GameObjectHandle& target )
+    MarkResult PingBoard::place( PingType type, const float3& position, const MarkRules& rules, const GameObjectHandle& target )
     {
         if ( _cooldown.isActive() )
             return MarkResult::TooSoon;
@@ -22,7 +22,7 @@ namespace sw
         for ( size_t index = 0; index < _listMark.size(); ++index )
         {
             const bool bHere = target.isValid() ? _listMark[index]._target == target : float3::getDistanceSquared( position, _listMark[index]._position ) <= radiusSquared;
-            const bool bSame = _listMark[index]._kind == kind && bHere;
+            const bool bSame = _listMark[index]._type == type && bHere;
             if ( bSame == false )
                 continue;
             _listMark.erase( _listMark.begin() + static_cast<ptrdiff_t>( index ) );
@@ -30,7 +30,7 @@ namespace sw
         }
         Mark mark{};
         mark._position = position;
-        mark._kind     = kind;
+        mark._type     = type;
         mark._target   = target;
         mark._remaining.start( rules._lifetime );
         VectorUtil::pushKeepingLast( _listMark, mark, rules._maxMarks );

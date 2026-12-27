@@ -456,7 +456,7 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     const LedgerBalance* pInstance = nullptr;
     for ( const LedgerBalance& balance : reply._listBalance )
     {
-        if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+        if ( balance._assetID.getType() == LedgerAssetType::ItemInstance )
             pInstance = &balance;
     }
     SW_REQUIRE_TRUE( pInstance != nullptr );
@@ -680,7 +680,7 @@ namespace
         SW_EXPECT_TRUE( EconomyStoreLogic::purchase( fixture.database, fixture.currencies, fixture.shop, input, reply ) == EconomyResult::Ok );
         for ( const LedgerBalance& balance : reply._listBalance )
         {
-            if ( balance._assetID.getKind() == LedgerAssetKind::ItemInstance )
+            if ( balance._assetID.getType() == LedgerAssetType::ItemInstance )
                 return balance._assetID;
         }
         return LedgerAssetID{};

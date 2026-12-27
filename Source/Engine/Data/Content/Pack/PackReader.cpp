@@ -76,7 +76,7 @@ namespace sw
         , _file{}
         , _packFilePath{}
         , _header{}
-        , _compression{ CompressionCodecKind::None }
+        , _compression{ CompressionCodecType::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}
@@ -97,7 +97,7 @@ namespace sw
         , _file{}
         , _packFilePath{}
         , _header{}
-        , _compression{ CompressionCodecKind::None }
+        , _compression{ CompressionCodecType::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}
@@ -179,9 +179,9 @@ namespace sw
         }
 
         // 암호화한 팩은 받지 않는다. 풀 방법이 없으므로 플래그 · 방식을 보고 거절한다(평문으로 풀지 않는다).
-        PackEncryptionKind headerEncryption = PackEncryptionKind::None;
+        PackEncryptionType headerEncryption = PackEncryptionType::None;
         const bool         bPlain           = ( _header._flags & static_cast<uint16>( PackFlag::Encrypted ) ) == 0 &&
-                                              PackEncryptionKindInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionKind::None;
+                                              PackEncryptionTypeInfo::tryFromByte( _header._encryptionType, headerEncryption ) && headerEncryption == PackEncryptionType::None;
         if ( bPlain == false )
         {
             const uint32 encryptionType = static_cast<uint32>( _header._encryptionType );
@@ -191,8 +191,8 @@ namespace sw
             return false;
         }
         // 모르는 압축 방식인 팩을 열어 두면 항목마다 읽을 때 진다. 여는 자리에서 한 번 거절한다(코덱이 등록됐는지는 읽을 때 본다 — 레지스트리 없이 여는 도구가 있다).
-        CompressionCodecKind headerCompression = CompressionCodecKind::None;
-        if ( CompressionCodecKindInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
+        CompressionCodecType headerCompression = CompressionCodecType::None;
+        if ( CompressionCodecTypeInfo::tryFromByte( _header._compressionType, headerCompression ) == false )
         {
             const uint32 compressionType = static_cast<uint32>( _header._compressionType );
             closeLocked();
@@ -212,8 +212,8 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const CompressionCodecKind compression = headerCompression;
-        const PackEncryptionKind   encryption  = headerEncryption;
+        const CompressionCodecType compression = headerCompression;
+        const PackEncryptionType   encryption  = headerEncryption;
         const uint32               fileCount   = _header._fileCount;
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
@@ -257,7 +257,7 @@ namespace sw
         _file.close();
         _packFilePath = DiskPath{};
         _header       = PackHeader{};
-        _compression  = CompressionCodecKind::None;
+        _compression  = CompressionCodecType::None;
         _listEntry.clear();
         _listBlock.clear();
         _listFolderEntry.clear();
@@ -422,7 +422,7 @@ namespace sw
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
         const bool bStored         = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression       = bStored ? CompressionCodecKind::None : _compression;
+        outPlan._compression       = bStored ? CompressionCodecType::None : _compression;
         outPlan._bVerifyCRC        = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         const ptrdiff_t tableFirst = static_cast<ptrdiff_t>( tableBegin );
         const ptrdiff_t tableEnd   = tableFirst + ( endBlock - firstBlock );
@@ -439,7 +439,7 @@ namespace sw
         outBytes.clear();
         // 블록 k(항목 안 번호 first + k)의 저장 바이트는 [끝(k-1), 끝(k)) 에서 계획의 시작(`_storedBegin`)을 뺀 자리다.
         shared_ptr<ICompressionCodec> pCodec;
-        if ( plan._compression != CompressionCodecKind::None )
+        if ( plan._compression != CompressionCodecType::None )
         {
             pCodec = CompressionCodecRegistrySubsystem::findCodec( plan._compression );
             if ( pCodec == nullptr )

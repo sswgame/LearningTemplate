@@ -72,10 +72,10 @@ namespace sw::editor
                 vector<string> listWarning;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
-                    const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
-                    if ( pKind == nullptr )
+                    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
+                    if ( pType == nullptr )
                         continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
-                    const bool bLoaded = CatalogValidation::validate( *pKind, assetID, listWarning );
+                    const bool bLoaded = CatalogValidation::validate( *pType, assetID, listWarning );
                     for ( const string& warning : listWarning )
                     {
                         outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
@@ -89,10 +89,10 @@ namespace sw::editor
 
     SW_EDITOR_MAP_CHECK( CatalogFiles, "catalog.files", CatalogValidationInternal::kOrder, &CatalogValidationInternal::validateCatalogs );
 
-    bool CatalogValidation::validate( const AssetTypeDesc& kind, string_view assetID, vector<string>& outListWarning )
+    bool CatalogValidation::validate( const AssetTypeDesc& type, string_view assetID, vector<string>& outListWarning )
     {
-        return validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&kind, assetID]()
-        { return AssetTypeRegistry::validateLoad( kind, AssetID{ assetID } ); } ),
+        return validateWithLoader( SW_DELEGATE_LAMBDA( Delegate<bool()>, [&type, assetID]()
+        { return AssetTypeRegistry::validateLoad( type, AssetID{ assetID } ); } ),
                                    outListWarning );
     }
 

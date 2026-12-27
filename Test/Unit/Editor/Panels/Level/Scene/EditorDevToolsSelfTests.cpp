@@ -381,7 +381,7 @@ namespace sw::editor
                     const EditorGridStats&      grid      = client.getGridStats();
                     const bool                  bGrid     = grid._frame == frame;
                     const bool                  bGizmo    = wasGizmoDrawn( client, frame );
-                    const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene );
+                    const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene );
                     const bool                  bAllDrawn = bGrid && bGizmo && bSceneRan;
                     if ( bAllDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
                         return test::TestStep::Continue;
@@ -409,14 +409,14 @@ namespace sw::editor
                         (void)context.expect( probe._objectID != 0, "could not create the probe object" );
                         return test::TestStep::Continue;
                     }
-                    const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Game );
+                    const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
                     int32                        vertexCount = 0;
                     const bool                   bImage      = view._pTextureID != nullptr && countVerticesAfterGameImage( reinterpret_cast<ImTextureID>( view._pTextureID ), vertexCount );
                     if ( bImage == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                         return test::TestStep::Continue;
                     (void)context.expect( bImage, "the game view image was not drawn while its tab was in front" );
-                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Game ), "the game view did not mark itself drawn" );
-                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene ) == false, "the scene view was drawn behind the game view tab" );
+                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Game ), "the game view did not mark itself drawn" );
+                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene ) == false, "the scene view was drawn behind the game view tab" );
                     const SceneViewPanel* pSceneView    = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<SceneViewPanel>();
                     const bool            bGridDrawnNow = pSceneView != nullptr && pSceneView->getViewportClient().getGridStats()._frame == ImGui::GetFrameCount();
                     (void)context.expect( bGridDrawnNow == false, "the grid was drawn while only the game view was visible" );
@@ -479,12 +479,12 @@ namespace sw::editor
                 // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorUIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.
                 const uint32              stepIndex = context.getStepIndex();
                 const EditorUIFrameOutput frame     = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
-                const bool                bDrawn    = frame.wasViewDrawn( EditorViewKind::Game );
+                const bool                bDrawn    = frame.wasViewDrawn( EditorViewType::Game );
                 if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the game view was not drawn while its tab was in front" );
 
-                const EditorUIFrameOutput::ViewMark& view    = frame._arrView[EditorViewKind::Game];
+                const EditorUIFrameOutput::ViewMark& view    = frame._arrView[EditorViewType::Game];
                 const ImGuiWindow*                   pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( GameViewPanel::kPanelTitle ).c_str() );
                 if ( context.expect( pWindow != nullptr, "the Game window does not exist" ) == false )
                     return test::TestStep::Done;

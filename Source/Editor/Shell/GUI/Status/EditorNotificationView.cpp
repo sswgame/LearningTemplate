@@ -97,18 +97,18 @@ namespace sw::editor
                     if ( item._revealPath.empty() == false )
                     {
                         // 콘텐츠 브라우저 메뉴와 같은 글이다(그쪽도 지역화 전 글).
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ShowInExplorer" ) } ) )
                             revealPath = item._revealPath;
                         EditorAutomationTags::record( "notification.showInExplorer" );
                     }
 
                     if ( item._bReloadShaders != SW_FALSE )
                     {
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Compile" ) } ) )
                             bReloadShaders = true;
                         ImGui::SameLine();
                     }
-                    if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
+                    if ( item._key.empty() == false && EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Close" ) } ) )
                         dismissKey = item._key;
 
                     if ( item._progress >= 0.0f )

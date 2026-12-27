@@ -588,9 +588,9 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, AddStampsSimulationStateDeclaration
     const Subsystem&    process  = collection.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
     const Subsystem&    instance = collection.emplaceSubsystem<ScopeInstanceSubsystem>();
     const Subsystem&    derived  = collection.emplaceSubsystem<ScopeDeclaredDerivedSubsystem>();
-    SW_EXPECT_TRUE( process.getSimulationState().getKind() == SubsystemSimulationStateKind::Process );
-    SW_EXPECT_TRUE( instance.getSimulationState().getKind() == SubsystemSimulationStateKind::Presentation );
-    SW_EXPECT_TRUE( derived.getSimulationState().getKind() == SubsystemSimulationStateKind::Derived );
+    SW_EXPECT_TRUE( process.getSimulationState().getType() == SubsystemSimulationStateType::Process );
+    SW_EXPECT_TRUE( instance.getSimulationState().getType() == SubsystemSimulationStateType::Presentation );
+    SW_EXPECT_TRUE( derived.getSimulationState().getType() == SubsystemSimulationStateType::Derived );
 }
 
 SW_TEST_FILE_END()

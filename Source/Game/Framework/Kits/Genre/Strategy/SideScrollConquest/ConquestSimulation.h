@@ -117,9 +117,9 @@ namespace sw
         uint8 _bAlive{ SW_TRUE };
     };
 
-    /** @brief `ConquestEvent` 의 종류입니다(`ConquestEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `ConquestEvent` 의 종류입니다(`ConquestEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class ConquestEventKind : uint8
+    enum class ConquestEventType : uint8
     {
         UnitTrained = 0,  ///< `_id` 는 병종, `_unitID` 는 병사 번호이다
         UnitDied,         ///< `_id` 는 병종, `_unitID` 는 병사 번호이다
@@ -139,9 +139,9 @@ namespace sw
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */
     struct ConquestEvent
     {
-        using Kind = ConquestEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ConquestEventKind` 이다
+        using Type = ConquestEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ConquestEventType` 이다
 
-        Kind             _kind{ Kind::UnitTrained };
+        Type             _type{ Type::UnitTrained };
         hashed_string    _id{};
         int32            _value{ 0 }; ///< 양 · 수(병사 번호는 `_unitID`)
         int32            _team{ kNoTeam };
@@ -279,7 +279,7 @@ namespace sw
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
-        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
+        void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
 
     private:
         PROPERTY( CustomState )

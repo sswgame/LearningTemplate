@@ -17,11 +17,11 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kQuestXML = R"(<QuestCatalog>
-  <Quest id="intro"><Stage id="talk" next="end"><Objective kind="Talk" target="elder"/></Stage><Stage id="end" complete="true"><Reward xp="10"/></Stage></Quest>
+  <Quest id="intro"><Stage id="talk" next="end"><Objective type="Talk" target="elder"/></Stage><Stage id="end" complete="true"><Reward xp="10"/></Stage></Quest>
   <Quest id="wolves" level="2" requires="intro">
     <Stage id="hunt" next="report">
-      <Objective kind="Kill" target="wolf" count="2"/>
-      <Objective kind="Collect" target="pelt" count="3" optional="true"/>
+      <Objective type="Kill" target="wolf" count="2"/>
+      <Objective type="Collect" target="pelt" count="3" optional="true"/>
     </Stage>
     <Stage id="report" complete="true"/>
   </Quest>

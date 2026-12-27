@@ -122,14 +122,14 @@ namespace
         }
 
         /** @brief 파일 한 종류 — 프로젝트 루트 기준 경로와 실제 로더입니다. 로더가 nullptr 이면 다른 검사가 맡거나 설정이 아닌 파일입니다(까닭을 적는다). */
-        struct ConfigKind
+        struct ConfigType
         {
             const utf8* _pPath;
             const utf8* _pCheckedBy;
             bool ( *_pLoad )( const sw::AbsolutePath& absolutePath );
         };
 
-        static constexpr ConfigKind kArrKind[] = {
+        static constexpr ConfigType kArrType[] = {
             {          "Config/Editor/ModelImportConfig.json",                                                                           "",   &loadModelImportConfig},
             {        "Config/Editor/TextureImportConfig.json",                                                                           "", &loadTextureImportConfig},
             {         "Config/Editor/EditorToolDefaults.json",                                                                           "",  &loadEditorToolDefaults},
@@ -161,20 +161,20 @@ SW_TEST_CASE( EditorConfigFileSchemaTest, EveryEditorAndDevConfigFileLoadsStrict
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( projectRoot.join( pFolder ), "", listFilePath, sw::ScanDepth::Recursive ) );
         for ( const sw::AbsolutePath& filePath : listFilePath )
         {
-            const EditorConfigFileSchemaInternal::ConfigKind* pKind = nullptr;
-            for ( const EditorConfigFileSchemaInternal::ConfigKind& kind : EditorConfigFileSchemaInternal::kArrKind )
+            const EditorConfigFileSchemaInternal::ConfigType* pType = nullptr;
+            for ( const EditorConfigFileSchemaInternal::ConfigType& type : EditorConfigFileSchemaInternal::kArrType )
             {
-                if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( kind._pPath ).str() ) )
-                    pKind = &kind;
+                if ( sw::PathUtil::isSameDiskPath( filePath.str(), projectRoot.join( type._pPath ).str() ) )
+                    pType = &type;
             }
-            sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;
-            formatTruncated( kindMessage, "the config file is not in the kind table: %#", filePath.str() );
-            SW_EXPECT_TRUE_MSG( pKind != nullptr, kindMessage );
-            if ( pKind == nullptr || pKind->_pLoad == nullptr )
+            sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
+            formatTruncated( typeMessage, "the config file is not in the kind table: %#", filePath.str() );
+            SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );
+            if ( pType == nullptr || pType->_pLoad == nullptr )
                 continue;
             sw::fixed_string<sw::constant::buffer::kMax512> loadMessage;
-            formatTruncated( loadMessage, "%# could not be read strictly (the reason is in the log above)", pKind->_pPath );
-            SW_EXPECT_TRUE_MSG( pKind->_pLoad( filePath ), loadMessage );
+            formatTruncated( loadMessage, "%# could not be read strictly (the reason is in the log above)", pType->_pPath );
+            SW_EXPECT_TRUE_MSG( pType->_pLoad( filePath ), loadMessage );
             ++loadedCount;
         }
     }

@@ -212,7 +212,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( ThermalStatus, gv_thermalStatusForce, ThermalStatus::Unknown,
                              "Pretend the device is in this thermal state for the auto render scale (None, Light, Moderate, Severe, Critical, Emergency, Shutdown; Unknown = ask the platform)" );
     /**
-     * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionKind` 입니다.
+     * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionType` 입니다.
      * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
      */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
@@ -248,7 +248,7 @@ namespace sw
     {
         /**
          * @class StartupFaultSwitchSubsystem
-         * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-gv_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-gv_crashTest=N` 은 일부러 죽는다(`CrashInjectionKind`).
+         * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-gv_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-gv_crashTest=N` 은 일부러 죽는다(`CrashInjectionType`).
          * @details 엔진 렌더러(RHI 뒤)가 선 뒤라 백엔드 이름이 크래시 문맥에 들어가 있고, 덮은 정책은 설정 읽기(`EngineRenderer::onStartupFinished`)보다 이긴다.
          *          런타임 렌더러가 이 변수들을 읽지 않도록 개발 도구 클라이언트가 붙인다.
          */
@@ -267,7 +267,7 @@ namespace sw
                 if ( gv_deviceLostPolicy != RHIDeviceLostPolicy::None )
                     _engineRenderer.overrideDeviceLostPolicy( gv_deviceLostPolicy );
                 if ( gv_crashTest != 0 )
-                    CrashInjector::crash( static_cast<CrashInjectionKind>( static_cast<int32>( gv_crashTest ) ) );
+                    CrashInjector::crash( static_cast<CrashInjectionType>( static_cast<int32>( gv_crashTest ) ) );
                 return SubsystemInitResult::Succeeded;
             }
             span<const utf8* const> getSubsystemDependencies() const override

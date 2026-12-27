@@ -99,17 +99,17 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetMergesByName )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.sockets.xml" ), R"(<SocketSet>
-        <Socket name="Eyes" parent="head" translation="0 1 0" kind="Attach"/>
-        <Socket name="Chest" parent="spine" kind="Attach"/>
+        <Socket name="Eyes" parent="head" translation="0 1 0" type="Attach"/>
+        <Socket name="Chest" parent="spine" type="Attach"/>
     </SocketSet>)" )
                          .has_value() );
     const string    baseID = test::ScopedScratchDomain::makeID( "base.sockets.xml" ).str();
-    SocketKindTable kinds;
-    kinds.addKind( hashed_string( "Attach" ) );
+    SocketTypeTable types;
+    types.addType( hashed_string( "Attach" ) );
     SocketSet                                sockets;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<SocketSet _base=\"%#\"><Socket name=\"Eyes\" parent=\"head_b\"/><Socket name=\"Chest\" _op=\"Remove\"/></SocketSet>", baseID );
-    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", kinds ) );
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", types ) );
     const SocketDef* pEyes = sockets.findSocket( hashed_string( "Eyes" ) );
     SW_REQUIRE_TRUE( pEyes != nullptr );
     SW_EXPECT_TRUE( pEyes->_parent == hashed_string( "head_b" ) );
@@ -124,17 +124,17 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.sockets.xml" ), R"(<SocketSet>
-        <Socket name="Eyes" parent="head" translation="0 1 0" kind="Attach"/>
-        <Socket name="Chest" parent="spine" kind="Attach"/>
+        <Socket name="Eyes" parent="head" translation="0 1 0" type="Attach"/>
+        <Socket name="Chest" parent="spine" type="Attach"/>
     </SocketSet>)" )
                          .has_value() );
     const string    baseID = test::ScopedScratchDomain::makeID( "base.sockets.xml" ).str();
-    SocketKindTable kinds;
-    kinds.addKind( hashed_string( "Attach" ) );
+    SocketTypeTable types;
+    types.addType( hashed_string( "Attach" ) );
     SocketSet                                sockets;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<SocketSet _base=\"%#\"><Socket name=\"Eyes\" parent=\"head_b\"/><Socket name=\"Chest\" _op=\"Remove\"/></SocketSet>", baseID );
-    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", kinds ) );
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", types ) );
     SW_EXPECT_EQUAL( baseID, sockets.getBaseID() );
     SocketDef eyes    = *sockets.findSocket( hashed_string( "Eyes" ) );
     eyes._translation = float3{ 0.0f, 2.0f, 0.0f };
@@ -142,7 +142,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.sockets.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );
-    SW_REQUIRE_TRUE( sockets.saveToFile( *childPath, kinds ) );
+    SW_REQUIRE_TRUE( sockets.saveToFile( *childPath, types ) );
     string saved;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( *childPath, saved ).has_value() );
     SW_EXPECT_TRUE( saved.find( baseID ) != string::npos );
@@ -150,11 +150,11 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SW_EXPECT_TRUE( saved.find( "Attach" ) == string::npos ); // 물려받은 종류는 적지 않는다
 
     SocketSet reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.sockets.xml" ), kinds ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.sockets.xml" ), types ) );
     const SocketDef* pEyes = reloaded.findSocket( hashed_string( "Eyes" ) );
     SW_REQUIRE_TRUE( pEyes != nullptr );
     SW_EXPECT_TRUE( pEyes->_parent == hashed_string( "head_b" ) );
-    SW_EXPECT_TRUE( pEyes->_kind == hashed_string( "Attach" ) );
+    SW_EXPECT_TRUE( pEyes->_type == hashed_string( "Attach" ) );
     SW_EXPECT_NEAR( 2.0f, pEyes->_translation._y, 1e-6f );
     SW_EXPECT_TRUE( reloaded.findSocket( hashed_string( "Chest" ) ) == nullptr );
     SW_EXPECT_EQUAL( baseID, reloaded.getBaseID() );

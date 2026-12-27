@@ -141,7 +141,7 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             clearAllAbilities();
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveEffect& )
+            (void)removeActiveEffectsIf( AbilityEffectLogType::RemovedExplicitly, []( const ActiveEffect& )
             { return true; } );
         }
         // 이펙트 · 어빌리티가 준 몫을 걷은 뒤 남은 태그는 코드가 붙인 것(쓰러짐 표시)이다 — 개수째 거둔다(사라짐 알림은 보낸다).
@@ -504,7 +504,7 @@ namespace sw
                 {
                     if ( isOfModule( pExecution->getTypeInfo() ) )
                     {
-                        removeActiveEffectInternal( activeEffect, AbilityEffectLogKind::RemovedUnloaded );
+                        removeActiveEffectInternal( activeEffect, AbilityEffectLogType::RemovedUnloaded );
                         break;
                     }
                 }
@@ -598,7 +598,7 @@ namespace sw
         // 같은 어빌리티가 더 없으면 그것이 자기에게 건 끝없는 이펙트(패시브)를 뗀다 — 남으면 뗄 주인이 없다.
         if ( abilityID.empty() == false && findAbilitySpecHandle( abilityID ).isValid() == false )
         {
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&abilityID]( const ActiveEffect& activeEffect )
+            (void)removeActiveEffectsIf( AbilityEffectLogType::RemovedExplicitly, [&abilityID]( const ActiveEffect& activeEffect )
             { return activeEffect._spec._context._sourceAbility == abilityID && activeEffect._spec._pDef->_durationPolicy == EffectDurationPolicy::Infinite; } );
         }
         return true;
@@ -1430,7 +1430,7 @@ namespace sw
         spec._pDef                  = std::move( pDef );
         spec._context._instigator   = hit._pInstigator != nullptr ? hit._pInstigator->getHandle() : GameObjectHandle{};
         spec._context._effectCauser = spec._context._instigator;
-        spec._context._sourceName   = hit._kind;
+        spec._context._sourceName   = hit._type;
         spec.setSetByCallerMagnitude( names._damage, damage );
         spec.setHit( hit ); // 이 맞음으로 쓰러지면 치명 신호가 맞은 바디 · 방향을 쓴다(`notifyAttributeChanged`)
         (void)applyEffectSpecToTarget( spec, this );
@@ -1479,8 +1479,8 @@ namespace sw
     {
         if ( spec.isValid() == false )
             return ActiveEffectHandle{};
-        const AbilityEffectLogKind rejection = findApplicationRejection( spec );
-        if ( rejection != AbilityEffectLogKind::Applied )
+        const AbilityEffectLogType rejection = findApplicationRejection( spec );
+        if ( rejection != AbilityEffectLogType::Applied )
         {
             recordEffectLog( spec, rejection );
             return ActiveEffectHandle{};
@@ -1491,7 +1491,7 @@ namespace sw
         if ( def._removeEffectsWithTags.getTagCount() > 0 )
             (void)removeActiveEffectsWithTags( def._removeEffectsWithTags ); // 지울 이펙트가 없어도 된다
 
-        recordEffectLog( spec, AbilityEffectLogKind::Applied );
+        recordEffectLog( spec, AbilityEffectLogType::Applied );
         if ( def._durationPolicy == EffectDurationPolicy::Instant )
         {
             executeSpec( spec, 1 );
@@ -1572,7 +1572,7 @@ namespace sw
             computeModifiedAttributes( *pActiveEffect );
             return true;
         }
-        removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedExplicitly );
+        removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogType::RemovedExplicitly );
         return true;
     }
 
@@ -1593,7 +1593,7 @@ namespace sw
     {
         if ( sourceName.empty() )
             return 0;
-        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, [&sourceName]( const ActiveEffect& activeEffect )
+        return removeActiveEffectsIf( AbilityEffectLogType::RemovedExplicitly, [&sourceName]( const ActiveEffect& activeEffect )
         { return activeEffect._spec._context._sourceName == sourceName; } );
     }
 
@@ -1601,7 +1601,7 @@ namespace sw
     {
         if ( tags.getTagCount() == 0 )
             return 0;
-        return removeActiveEffectsIf( AbilityEffectLogKind::RemovedByTag, [&tags]( const ActiveEffect& activeEffect )
+        return removeActiveEffectsIf( AbilityEffectLogType::RemovedByTag, [&tags]( const ActiveEffect& activeEffect )
         { return activeEffect._spec._pDef->_assetTags.hasAnyTag( tags ) || activeEffect._grantedTags.hasAnyTag( tags ); } );
     }
 
@@ -1694,23 +1694,23 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 7) 내부: 이펙트
     // ------------------------------------------------------------------------------
-    AbilityEffectLogKind AbilitySystemComponent::findApplicationRejection( const AbilityEffectSpec& spec ) const
+    AbilityEffectLogType AbilitySystemComponent::findApplicationRejection( const AbilityEffectSpec& spec ) const
     {
         const AbilityEffectDef& def = *spec._pDef;
         if ( _ownedTagCounts.hasAllMatchingTags( def._applicationRequiredTags ) == false )
-            return AbilityEffectLogKind::RejectedMissingTag;
+            return AbilityEffectLogType::RejectedMissingTag;
         if ( _ownedTagCounts.hasAnyMatchingTags( def._applicationBlockedTags ) )
-            return AbilityEffectLogKind::RejectedBlockedTag;
-        return AbilityEffectLogKind::Applied;
+            return AbilityEffectLogType::RejectedBlockedTag;
+        return AbilityEffectLogType::Applied;
     }
 
-    void AbilitySystemComponent::recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind )
+    void AbilitySystemComponent::recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogType type )
     {
         AbilityEffectLogEntry entry;
         entry._effectID   = spec._pDef != nullptr ? spec._pDef->_id : hashed_string{};
         entry._sourceName = spec._context._sourceName;
         entry._time       = _time;
-        entry._kind       = kind;
+        entry._type       = type;
         _listEffectLog.push( entry );
     }
 
@@ -1917,7 +1917,7 @@ namespace sw
         return pActiveEffect->_handle;
     }
 
-    void AbilitySystemComponent::removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogKind cause )
+    void AbilitySystemComponent::removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogType cause )
     {
         if ( activeEffect._bPendingRemove == SW_TRUE )
             return;
@@ -2038,7 +2038,7 @@ namespace sw
                     }
                     else
                     {
-                        removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogKind::RemovedExpired );
+                        removeActiveEffectInternal( *pActiveEffect, AbilityEffectLogType::RemovedExpired );
                     }
                 }
             }
@@ -2309,7 +2309,7 @@ namespace sw
         {
             const ScopedListLock lock{ *this };
             // 해제 큐 · 알림을 낸다 — 버프 아이콘 · 걸린 동안의 연출이 지금 상태를 따라가야 한다.
-            (void)removeActiveEffectsIf( AbilityEffectLogKind::RemovedExplicitly, []( const ActiveEffect& )
+            (void)removeActiveEffectsIf( AbilityEffectLogType::RemovedExplicitly, []( const ActiveEffect& )
             { return true; } );
 
             // 배운 어빌리티를 세이브에 맞춘다: 없는 것은 거두고, 모자란 것은 주고, 레벨은 세이브의 것으로 둔다(이펙트를 걷은 뒤라 남은 스펙은 모두 자기 것이다).

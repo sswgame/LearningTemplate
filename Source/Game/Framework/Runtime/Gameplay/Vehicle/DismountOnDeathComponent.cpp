@@ -23,13 +23,13 @@ namespace sw
     void DismountOnDeathComponent::onHealthChanged( const HealthChangedEvent& event )
     {
         const GameObjectManager* pManager        = findManager();
-        const bool               bResetAfterFall = event._kind == HealthChangeKind::Reset && _bFallen == SW_TRUE;
+        const bool               bResetAfterFall = event._type == HealthChangeType::Reset && _bFallen == SW_TRUE;
         if ( pManager != nullptr && bResetAfterFall )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( DismountOnDeathComponent& component )
             { component.resumeAfterFall(); } );
         }
-        if ( pManager != nullptr && event._kind == HealthChangeKind::Died )
+        if ( pManager != nullptr && event._type == HealthChangeType::Died )
         {
             pManager->executeOrDeferPostTickOnComponent( *this, []( DismountOnDeathComponent& component )
             { component.forceDismount(); } );

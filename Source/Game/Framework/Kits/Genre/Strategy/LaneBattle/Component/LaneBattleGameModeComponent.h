@@ -55,11 +55,11 @@ namespace sw
         FUNCTION( Watch = "LaneBattle.DraftPicked", Tooltip = "1 once every seat is picked (the swap time runs)" )
         int32 getDraftPicked() const { return _match.getDraft().isPicked() ? 1 : 0; }
         FUNCTION( Watch = "LaneBattle.DraftSwaps", Tooltip = "Seat swaps the match accepted from the local player" )
-        int32 countPlayerSwaps() const { return countPlayerCommands( LaneCommandKind::DraftSwap ); }
+        int32 countPlayerSwaps() const { return countPlayerCommands( LaneCommandType::DraftSwap ); }
         FUNCTION( Watch = "LaneBattle.PlayerCasts", Tooltip = "Casts the match accepted from the local player's commands" )
-        int32 countPlayerCasts() const { return countPlayerCommands( LaneCommandKind::Cast ); }
+        int32 countPlayerCasts() const { return countPlayerCommands( LaneCommandType::Cast ); }
         FUNCTION( Watch = "LaneBattle.PlayerGuards", Tooltip = "Guards the match accepted from the local player" )
-        int32 countPlayerGuards() const { return countPlayerCommands( LaneCommandKind::Guard ); }
+        int32 countPlayerGuards() const { return countPlayerCommands( LaneCommandType::Guard ); }
         FUNCTION( Watch = "LaneBattle.LastCastX", Tooltip = "Board x of the local player's last accepted cast, -1 before the first" )
         float32 findLastCastX() const;
         FUNCTION( Watch = "LaneBattle.PlayerZ", Tooltip = "Board y (scene z) of the player champion's body" )
@@ -104,7 +104,7 @@ namespace sw
         LaneBattleMatch& getMutableMatch() { return _match; }
 
     private:
-        int32 countPlayerCommands( LaneCommandKind kind ) const;
+        int32 countPlayerCommands( LaneCommandType type ) const;
         /** @brief 플레이어의 챔피언입니다. 판이 열리지 않았으면 nullptr 입니다. */
         const LaneChampion* findPlayerChampion() const;
         /** @brief 플레이어 챔피언의 몸입니다. 전투 전이면 nullptr 입니다. */

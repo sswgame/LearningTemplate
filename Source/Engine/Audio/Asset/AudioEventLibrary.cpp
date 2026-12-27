@@ -87,7 +87,7 @@ namespace sw
                 bHasSubtitle = bHasSubtitle || clip._subtitleKey.empty() == false;
             }
             const bool bNoCandidate = bHasWeight == false && event._listClip.empty() == false;
-            if ( event._container == AudioContainerKind::Random && bNoCandidate )
+            if ( event._container == AudioContainerType::Random && bNoCandidate )
                 context.addError( "AudioEventLibrary.EventNoWeight", "무작위 이벤트 '%#' 에 가중치가 0 보다 큰 클립이 없다", pName );
             if ( event._subtitleSpeakerKey.empty() == false && bHasSubtitle == false )
                 context.addError( "AudioEventLibrary.EventNamesSubtitleSpeaker", "event '%#' names a subtitle speaker but no clip has a subtitle key", pName );

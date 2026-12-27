@@ -35,7 +35,7 @@ namespace sw
         /** @brief 피해를 더하고 겉모습을 맞춥니다(게임 스레드, 틱 밖). 음수는 무시합니다. 단계가 바뀌었으면 true 입니다. */
         bool addDamage( float32 amount );
 
-        VehiclePartKind getKind() const { return _kind; }
+        VehiclePartType getType() const { return _type; }
         /** @brief 지금 단계입니다. */
         VehiclePartCondition getStage() const { return computeVehiclePartStage( _damage, _dentDamage, _breakDamage ); }
         FUNCTION( Watch = "Vehicle.PartStage", Tooltip = "Damage stage of the vehicle part on target: 0 intact, 1 dented, 2 broken" )
@@ -49,7 +49,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Part", DisplayName = "Kind" )
-        VehiclePartKind _kind{ VehiclePartKind::Body };
+        VehiclePartType _type{ VehiclePartType::Body };
         PROPERTY( Category = "Part", DisplayName = "Dent Damage", Min = 0.0 )
         float32 _dentDamage{ 30.0f };
         PROPERTY( Category = "Part", DisplayName = "Break Damage", Min = 0.0 )

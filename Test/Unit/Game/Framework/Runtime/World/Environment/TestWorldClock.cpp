@@ -28,12 +28,12 @@ namespace
             return settings;
         }
 
-        static uint32 countEvents( const vector<WorldClockEvent>& listEvent, WorldClockEvent::Kind kind )
+        static uint32 countEvents( const vector<WorldClockEvent>& listEvent, WorldClockEvent::Type type )
         {
             uint32 count = 0;
             for ( const WorldClockEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1u : 0u;
+                count += event._type == type ? 1u : 0u;
             }
             return count;
         }
@@ -166,8 +166,8 @@ SW_TEST_CASE( WorldClockTest, CrossingADayRaisesItsEvents )
     listEvent.clear();
     clock.update( 25.0f ); // 하루 하고 한 시간
     clock.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::DayChanged ) );
-    SW_EXPECT_TRUE( WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::HourChanged ) >= 1u );
+    SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Type::DayChanged ) );
+    SW_EXPECT_TRUE( WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Type::HourChanged ) >= 1u );
     SW_EXPECT_NEAR( 1.0f, clock.getHour(), 0.01f );
 }
 
@@ -224,8 +224,8 @@ SW_TEST_CASE( WorldClockTest, AdvancesAcrossEveryHourForAnyDayLength )
         }
         vector<WorldClockEvent> listEvent;
         clock.pollEvents( listEvent );
-        SW_EXPECT_EQUAL( 24u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::HourChanged ) );
-        SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Kind::DayChanged ) );
+        SW_EXPECT_EQUAL( 24u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Type::HourChanged ) );
+        SW_EXPECT_EQUAL( 1u, WorldClockTestUtil::countEvents( listEvent, WorldClockEvent::Type::DayChanged ) );
     }
 }
 

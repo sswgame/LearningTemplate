@@ -21,12 +21,12 @@ namespace sw::editor
         BendModifier()
             : MeshModifier()
             , _angleParam{
-                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamKind::Float, { -1080.0f, 1080.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamType::Float, { -1080.0f, 1080.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Bend", "Total bend angle along the main axis", "deg" ) )
         },
-            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Bend", "Direction the bend leans toward, around the main axis", "deg" ) ) },
-            _lowerParam{ addParam( makeLimitParam( ModifierRangeKind::LowerLimit, "Start of the bent range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( makeLimitParam( ModifierRangeKind::UpperLimit, "End of the bent range along the main axis (1 = top)" ) ) }
+            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Bend", "Direction the bend leans toward, around the main axis", "deg" ) ) },
+            _lowerParam{ addParam( makeLimitParam( ModifierRangeType::LowerLimit, "Start of the bent range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( makeLimitParam( ModifierRangeType::UpperLimit, "End of the bent range along the main axis (1 = top)" ) ) }
         {
         }
 
@@ -54,11 +54,11 @@ namespace sw::editor
         TwistModifier()
             : MeshModifier()
             , _angleParam{
-                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamType::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Twist", "Total twist angle from bottom to top", "deg" ) )
         },
-            _lowerParam{ addParam( makeLimitParam( ModifierRangeKind::LowerLimit, "Start of the twisted range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( makeLimitParam( ModifierRangeKind::UpperLimit, "End of the twisted range along the main axis (1 = top)" ) ) }
+            _lowerParam{ addParam( makeLimitParam( ModifierRangeType::LowerLimit, "Start of the twisted range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( makeLimitParam( ModifierRangeType::UpperLimit, "End of the twisted range along the main axis (1 = top)" ) ) }
         {
         }
 
@@ -87,13 +87,13 @@ namespace sw::editor
         RollModifier()
             : MeshModifier()
             , _radiusParam{
-                  addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
-                                .withRange( ModifierRangeKind::Radius )
+                  addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
+                                .withRange( ModifierRangeType::Radius )
                                 .withLayout( "Roll", "Radius of the roll cylinder (0 = no change)", "m" ) )
         },
-            _startParam{ addParam( MeshModifierParamDef{ "Start", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Where rolling begins along the main axis (0 = bottom, 1 = top)" ) ) },
-            _turnsParam{ addParam( MeshModifierParamDef{ "Turns", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Number of full turns rolled up (0 = no change)" ) ) },
-            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Roll", "Side the mesh rolls toward, around the main axis", "deg" ) ) }
+            _startParam{ addParam( MeshModifierParamDef{ "Start", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Where rolling begins along the main axis (0 = bottom, 1 = top)" ) ) },
+            _turnsParam{ addParam( MeshModifierParamDef{ "Turns", MeshModifierParamType::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Roll", "Number of full turns rolled up (0 = no change)" ) ) },
+            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Roll", "Side the mesh rolls toward, around the main axis", "deg" ) ) }
         {
         }
 
@@ -127,11 +127,11 @@ namespace sw::editor
         PageFlipModifier()
             : MeshModifier()
             , _progressParam{
-                  addParam( MeshModifierParamDef{ "Progress", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Progress", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "How far the page is turned; 0 is flat, 1 is fully turned" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Curl Radius", MeshModifierParamKind::Float, kWavelengthRange, float3{ kDefaultCurlRadius, 0.0f, 0.0f } }.withLayout( nullptr, "Radius of the curl roll", "m" ) ) },
-            _flipAxisParam{ addParam( MeshModifierParamDef{ "Flip Axis", MeshModifierParamKind::Axis, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Axis the page turns across" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Curl Radius", MeshModifierParamType::Float, kWavelengthRange, float3{ kDefaultCurlRadius, 0.0f, 0.0f } }.withLayout( nullptr, "Radius of the curl roll", "m" ) ) },
+            _flipAxisParam{ addParam( MeshModifierParamDef{ "Flip Axis", MeshModifierParamType::Axis, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Axis the page turns across" ) ) }
         {
         }
 

@@ -512,7 +512,7 @@ namespace sw::editor
             ImGui::Separator();
 
             // 5) 덮어쓴 강조색 · 둥글기를 버리고 토큰 값으로 되돌린다.
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdButton", "ResetToThemeDefaults" ), "Reset to Theme Defaults" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdButton", "ResetToThemeDefaults" ), "Reset to Theme Defaults" ) } ) )
             {
                 (void)applyThemeByName( editorConfig._name ); // 목록에 있는 벌이다(콤보가 고른 것)
                 saveToConfig();
@@ -533,14 +533,14 @@ namespace sw::editor
         return bOpened ? SW_EDITOR_ICON( "FolderOpen" ) : SW_EDITOR_ICON( "Folder" );
     }
 
-    const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetType& kind )
+    const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetType& type )
     {
-        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findTypeInfo( type ) );
     }
 
-    Color EditorThemeUtil::getAssetTypeColor( const EditorAssetType& kind )
+    Color EditorThemeUtil::getAssetTypeColor( const EditorAssetType& type )
     {
-        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfo( kind ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findTypeInfo( type ) );
     }
 
     const utf8* EditorThemeUtil::getAssetTypeIcon( const EditorAssetTypeRegistration* pRegistration )
@@ -557,14 +557,14 @@ namespace sw::editor
     {
         if ( bIsFolder )
             return SW_EDITOR_ICON( "Folder" );
-        return getAssetTypeIcon( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeIcon( EditorAssetTypeRegistry::findTypeInfoForPath( path ) );
     }
 
     Color EditorThemeUtil::getAssetColorForPath( string_view path, bool bIsFolder )
     {
         if ( bIsFolder )
             return getFolderColor();
-        return getAssetTypeColor( EditorAssetTypeRegistry::findKindInfoForPath( path ) );
+        return getAssetTypeColor( EditorAssetTypeRegistry::findTypeInfoForPath( path ) );
     }
 
     void EditorThemeUtil::drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio )

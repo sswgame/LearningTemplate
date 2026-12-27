@@ -103,7 +103,7 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY()
-        StrikeKind _kind{ StrikeKind::Blunt };
+        StrikeType _type{ StrikeType::Blunt };
         PROPERTY( Min = 0.1 )
         float32 _reach{ 4.0f };
         PROPERTY( Min = 0.0 )
@@ -120,7 +120,7 @@ namespace sw
 
     /** @brief 무기 동작의 쓰임입니다. */
     ENUM()
-    enum class BeastHuntMoveKind : uint8
+    enum class BeastHuntMoveType : uint8
     {
         Combo = 0, ///< 땅 위 연속 동작의 한 마디
         Jump,      ///< 점프 입력이 내는 공격(위를 친다)
@@ -146,7 +146,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _mount{ 0.0f }; ///< 점프 공격이 쌓는 올라타기 값
         PROPERTY()
-        BeastHuntMoveKind _kind{ BeastHuntMoveKind::Combo };
+        BeastHuntMoveType _type{ BeastHuntMoveType::Combo };
         PROPERTY()
         bool _bHeavy{ false }; ///< 상처를 터뜨리는 강타
     };
@@ -176,7 +176,7 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY()
-        StrikeKind _kind{ StrikeKind::Slash };
+        StrikeType _type{ StrikeType::Slash };
         PROPERTY( Min = 0.1 )
         float32 _reach{ 2.5f };
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -538,12 +538,12 @@ namespace sw
         friend class XMLCatalog<BeastHuntCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "beasthunt";
+        static constexpr const utf8* kDataType         = "beasthunt";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".beasthunt.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BeastHuntCatalog();
 

@@ -108,7 +108,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Arena", DisplayName = "Kind", Tooltip = "Player units are not pushed apart; enemies are" )
-        ArenaUnitKind _kind{ ArenaUnitKind::Grunt };
+        ArenaUnitType _type{ ArenaUnitType::Grunt };
         PROPERTY( Category = "Arena", DisplayName = "Facing", Tooltip = "Face the move direction (player) or the control yaw the AI turns to its focus (enemies)" )
         PawnFacingMode _facingMode{ PawnFacingMode::ControlYaw };
         PROPERTY( Category = "Arena", DisplayName = "Ability Buttons", Tooltip = "Pawn buttons and the ability input each presses; a unit without rows presses no ability" )

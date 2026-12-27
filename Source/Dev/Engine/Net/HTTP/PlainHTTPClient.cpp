@@ -91,7 +91,7 @@ namespace sw
     HTTPResponseParseStatus PlainHTTPClient::parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse )
     {
         HTTPMessageParser parser;
-        parser.reset( HTTPMessageKind::Response, maxBodyBytes, maxHeaderBytes );
+        parser.reset( HTTPMessageType::Response, maxBodyBytes, maxHeaderBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( bytes.data() ), bytes.size() );
         return PlainHTTPClientInternal::takeResponse( parser, bStreamEnded, outResponse );
     }
@@ -135,7 +135,7 @@ namespace sw
         }
 
         HTTPMessageParser parser;
-        parser.reset( HTTPMessageKind::Response, _settings._maxResponseBodyBytes, _settings._maxResponseHeaderBytes );
+        parser.reset( HTTPMessageType::Response, _settings._maxResponseBodyBytes, _settings._maxResponseHeaderBytes );
         vector<uint8> buffer( static_cast<size_t>( Internal::kReceiveBytes ) );
         for ( ;; )
         {

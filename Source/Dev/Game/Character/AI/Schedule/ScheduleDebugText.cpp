@@ -35,10 +35,10 @@ namespace sw
 
             /** @brief 후보 칸 한 줄(통과 표시, 출처, 블록, 막은 절)을 덧붙입니다. 줄 끝은 부르는 쪽이 맺습니다. */
             template <uint32 Capacity>
-            static void appendBlock( StringBuilder<Capacity>& inoutText, const utf8* pSourceKind, const hashed_string& sourceID, int32 priority, const ScheduleBlockDef& block,
+            static void appendBlock( StringBuilder<Capacity>& inoutText, const utf8* pSourceType, const hashed_string& sourceID, int32 priority, const ScheduleBlockDef& block,
                                      int32 blockIndex, const ScheduleConditionResult& result )
             {
-                inoutText.appendFormat( "    %# %# '%#' p%# block #%# %#", result.isPassed() ? "+" : "-", pSourceKind, sourceID.c_str(), priority, blockIndex, block._activity.c_str() );
+                inoutText.appendFormat( "    %# %# '%#' p%# block #%# %#", result.isPassed() ? "+" : "-", pSourceType, sourceID.c_str(), priority, blockIndex, block._activity.c_str() );
                 for ( const ScheduleConditionClause clause : EnumRange<ScheduleConditionClause>{} )
                 {
                     if ( result.hasFailed( clause ) )

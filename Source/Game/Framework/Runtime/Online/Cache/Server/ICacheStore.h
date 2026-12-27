@@ -114,7 +114,7 @@ namespace sw
     X( Publish,         KeyOnly,     Publish ) /* 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다 */
     // clang-format on
 
-#define SW_CACHE_OPERATION_ENUMERATOR( id, carried, keyKind ) id,
+#define SW_CACHE_OPERATION_ENUMERATOR( id, carried, keyType ) id,
     /** @brief 연산 종류입니다(`SW_CACHE_OPERATION_LIST`). */
     enum class CacheOperation : uint8
     {

@@ -203,7 +203,7 @@ namespace sw
             ModeState& state = _mapModeState[mode._modeID]; // 모드 정의의 정본은 매처가 든 것 하나다(`findMode`)
             state._maker     = std::move( maker );
             state._reader    = make_unique<ServerDirectoryReader>();
-            state._reader->initialize( dependencies._pRouter, mode._serverKind, dependencies._registryRefreshPeriod, dependencies._seatReservationTTL );
+            state._reader->initialize( dependencies._pRouter, mode._serverType, dependencies._registryRefreshPeriod, dependencies._seatReservationTTL );
             if ( dependencies._pBus == nullptr )
                 state._bAuthority = SW_TRUE; // 서버가 한 대이므로 항상 권한을 가진다
         }
@@ -810,7 +810,7 @@ namespace sw
     {
         const MatchModeDef&  mode = state._maker.getDefinition(); // 경기는 이 모드의 매처가 만들었다
         ServerSelectionQuery query;
-        query._kind         = mode._serverKind;
+        query._type         = mode._serverType;
         query._region       = match._region;
         query._buildVersion = mode._buildVersion;
         query._seatCount    = 0;
@@ -843,7 +843,7 @@ namespace sw
         }
         if ( bPlaced == false )
         {
-            SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerMatch", "MatchQueue: no '%#' server for match %# in region '%#' — gave up", mode._serverKind, match._matchID, match._region );
+            SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueNoServerMatch", "MatchQueue: no '%#' server for match %# in region '%#' — gave up", mode._serverType, match._matchID, match._region );
             return false;
         }
         storeMatchRecord( std::move( placement ), match, ServiceKeyUtil::makeHex64( match._matchID ), picked._descriptor._serverID, now ); // 게임 서버가 수락을 판정하는 원본이다. Found 는 기록이 남은 뒤에 간다
@@ -923,7 +923,7 @@ namespace sw
         const LobbySnapshot& lobby = unplaced._lobby;
         const MatchModeDef&  mode  = state._maker.getDefinition();
         ServerSelectionQuery query;
-        query._kind              = mode._serverKind;
+        query._type              = mode._serverType;
         query._buildVersion      = mode._buildVersion;
         query._seatCount         = MathUtil::max( static_cast<int32>( lobby._listMember.size() ), mode.computeMatchCapacity() ); // 덜 찬 로비도 경기 하나 몫을 통째로 잡는다 — 남은 자리에 다른 경기가 들어오지 않는다
         query._bAllowOtherRegion = SW_TRUE;                                                                                      // 로비는 지역을 고르지 않았으므로 다른 지역도 허용한다

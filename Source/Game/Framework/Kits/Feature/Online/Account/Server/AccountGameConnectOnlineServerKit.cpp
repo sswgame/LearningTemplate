@@ -53,7 +53,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return result;
                 if ( kitConfig._serverName.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect needs _serverName - the name game tickets are issued for" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect needs _serverName - the name game tickets are issued for" } );
                 _serverName = std::move( kitConfig._serverName );
                 uint8          arrTicketKey[LoginTicketAuthority::kMasterKeySize];
                 expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._ticketKeySecretEnvironment, arrTicketKey );
@@ -72,7 +72,7 @@ namespace sw
                 {
                     // 매칭이 배정하는 서버의 티켓 이름은 서버 id 다. 다르면 받은 티켓이 모두 거절되므로 기동을 멈춘다.
                     if ( pAdmission->needsServerIDTicketName() && _serverName != ServiceKeyUtil::makeHex64( context._serverID ) )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect _serverName of a matchmaking game server must be its _serverID as 16 hex digits", _serverName } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect _serverName of a matchmaking game server must be its _serverID as 16 hex digits", _serverName } );
                 }
                 _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), listAdmission );
                 _pAuthenticator->setNow( context._now );
@@ -81,13 +81,13 @@ namespace sw
                 if ( pNetSession == nullptr )
                 {
                     _pAuthenticator.reset();
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect needs the engine net session service to bind the game connect authenticator" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect needs the engine net session service to bind the game connect authenticator" } );
                 }
                 NetConnectSecurity& security = pNetSession->getConnectSecurity();
                 if ( security.registerAuthenticator( _pAuthenticator.get() ) == false )
                 {
                     _pAuthenticator.reset();
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "gameConnect could not bind the game connect authenticator (another assembly already did)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "gameConnect could not bind the game connect authenticator (another assembly already did)" } );
                 }
                 _pSecurity = &security;
                 return {};

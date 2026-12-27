@@ -14,36 +14,36 @@
 	<_listResource>
 		<!-- 뷰마다 지난 프레임의 장면 깊이 — 뷰 그래프가 쓰고 프레임 사이에 남은 첨부다(이번 프레임 뷰 그래프 전에 읽는다).
 		     `_viewable` 기본은 버퍼다 — 입력은 SRV, 출력은 UAV(텍스처 출력은 렌더 타깃). 규칙 밖 접근은 패스의 `_listIndirectArgs` · `_listCopySource` · `_listCopyDestination`. -->
-		<RenderGraphResourceDesc _name="PreviousSceneDepth" _kind="External" _viewable="Texture" />
+		<RenderGraphResourceDesc _name="PreviousSceneDepth" _type="External" _viewable="Texture" />
 		<!-- 지난 프레임의 비 가림 맵 깊이 — 셰이더 읽기에서 시작해 장면 깊이와 이름을 나눈다(그래프는 이름마다 상태 하나). 비 가림 맵이 있는 프레임에만 등록된다. -->
-		<RenderGraphResourceDesc _name="RainOcclusionDepth" _kind="External" _viewable="Texture" />
-		<RenderGraphResourceDesc _name="DepthHistory" _kind="Persistent" _viewable="Texture" />
-		<RenderGraphResourceDesc _name="HZB" _kind="Persistent" />
+		<RenderGraphResourceDesc _name="RainOcclusionDepth" _type="External" _viewable="Texture" />
+		<RenderGraphResourceDesc _name="DepthHistory" _type="Persistent" _viewable="Texture" />
+		<RenderGraphResourceDesc _name="HZB" _type="Persistent" />
 		<!-- 주 시점 HZB 의 16 px 밉 최대 깊이(가림 타일) — 게임 스레드가 몇 프레임 늦게 되읽는다. 이름은 코드가 안다(ViewGraphResource::occlusionTiles · hzb — 뷰 그래프와 같은 이름). -->
-		<RenderGraphResourceDesc _name="OcclusionTiles" _kind="Persistent" />
+		<RenderGraphResourceDesc _name="OcclusionTiles" _type="Persistent" />
 		<!-- GPU 방출기 버퍼 — 이름은 코드가 안다(VFXGPUSimulation::registerFrameResources). 이번 프레임 시뮬레이션하는 방출기는 ParticleState · Particles · ParticleArgs,
 		     시뮬레이션하지 않고 정렬 · 메시 쓰기만 읽는 방출기는 IdleParticles · IdleParticleArgs 다(그래프는 이름마다 상태 하나 — 쓰는 패스가 다르면 이름을 나눈다). -->
-		<RenderGraphResourceDesc _name="ParticleState" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="Particles" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="ParticleArgs" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="IdleParticles" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="IdleParticleArgs" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="ParticleOrder" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="InstanceBuffer" _kind="External" />
-		<RenderGraphResourceDesc _name="LightBuffer" _kind="External" />
-		<RenderGraphResourceDesc _name="DeformVertices" _kind="External" />
+		<RenderGraphResourceDesc _name="ParticleState" _type="Persistent" />
+		<RenderGraphResourceDesc _name="Particles" _type="Persistent" />
+		<RenderGraphResourceDesc _name="ParticleArgs" _type="Persistent" />
+		<RenderGraphResourceDesc _name="IdleParticles" _type="Persistent" />
+		<RenderGraphResourceDesc _name="IdleParticleArgs" _type="Persistent" />
+		<RenderGraphResourceDesc _name="ParticleOrder" _type="Persistent" />
+		<RenderGraphResourceDesc _name="InstanceBuffer" _type="External" />
+		<RenderGraphResourceDesc _name="LightBuffer" _type="External" />
+		<RenderGraphResourceDesc _name="DeformVertices" _type="External" />
 		<!-- 컬링 슬롯마다의 산출물 — 이름은 코드가 안다(FramePassRecorder::registerCullResources). 등록 접근(프레임 시작이자 끝)이 달라 나눈다:
 		     인자는 간접 그리기, 가시 목록은 정점 셰이더 읽기, 전환 상태 · 2 단계 가림 차례 표시는 컬링만 읽고 쓴다. -->
-		<RenderGraphResourceDesc _name="CullArgs" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="CullVisibleInstances" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="CullLODState" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="OccludedOrders" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="LightGrid" _kind="External" />
+		<RenderGraphResourceDesc _name="CullArgs" _type="Persistent" />
+		<RenderGraphResourceDesc _name="CullVisibleInstances" _type="Persistent" />
+		<RenderGraphResourceDesc _name="CullLODState" _type="Persistent" />
+		<RenderGraphResourceDesc _name="OccludedOrders" _type="Persistent" />
+		<RenderGraphResourceDesc _name="LightGrid" _type="External" />
 		<!-- 실시간 프로브가 광선을 쏘는 점유 복셀 — 장면이 바뀐 프레임에만 다시 칠하고 프레임 사이에 남는다. -->
-		<RenderGraphResourceDesc _name="SceneVoxels" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="ProbeIrradiance" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="ProbeHistory" _kind="Persistent" />
-		<RenderGraphResourceDesc _name="CanvasMarkers" _kind="External" />
+		<RenderGraphResourceDesc _name="SceneVoxels" _type="Persistent" />
+		<RenderGraphResourceDesc _name="ProbeIrradiance" _type="Persistent" />
+		<RenderGraphResourceDesc _name="ProbeHistory" _type="Persistent" />
+		<RenderGraphResourceDesc _name="CanvasMarkers" _type="External" />
 	</_listResource>
 	<_listFramePass>
 		<!-- 지난 장면 깊이를 R32 실수 히스토리로 옮기는 풀스크린(depth_history.hlsl). 그래픽스 드로우라 그래픽스 큐다. -->

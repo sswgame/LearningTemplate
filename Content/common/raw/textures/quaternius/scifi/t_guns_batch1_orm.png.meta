@@ -1,6 +1,6 @@
 <AssetMeta _guid="f1ac6d4cd6e31788ff003ffa0ee82be0" _source="t_guns_batch1_orm.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_guns_batch1_normal.png&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>

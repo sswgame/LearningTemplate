@@ -12,7 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestType.h"
 
 namespace sw::test
 {
@@ -52,8 +52,8 @@ namespace sw::test
         /** @brief 망을 @p stepCount 걸음 돌리고 받은 메시지를 양쪽에 넘깁니다. 클라이언트는 받은 스냅샷마다 곧 확인을 보낸다. */
         void poll( int32 stepCount = 1 )
         {
-            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind )
-            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelKind )
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
+            { (void)_server.handleMessage( connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
             { (void)_client.handleMessage( 0, buffer ); }, stepCount );
         }
 

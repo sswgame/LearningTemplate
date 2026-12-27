@@ -33,7 +33,7 @@ namespace sw
     struct NetQueuedMessage
     {
         SecretBuffer   _bytes{};
-        NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
+        NetChannelType _channel{ NetChannelType::ReliableOrdered };
     };
 
     /**
@@ -43,7 +43,7 @@ namespace sw
      *          - 표 메시지(`writeMessage`)는 서술자의 채널로만 나간다 — `send` 는 채널을 받지 않고
      *            대상(`NetSendTarget`)과 방식(`NetSendMode`)만 받는다. 보내는 쪽이 고르는 메시지(`NetChannelPolicy::SenderChooses`)는
      *            `writeMessage( body, channel )` 에서 한 번 고른다 — 서술자가 허락하지 않으면 컴파일되지 않는다.
-     *          - 채널을 받는 `sendRaw` 는 표 밖 종류(`begin( kind )` — 라우터 판 알림, 채널 등록 메시지)만 보낸다. 표 메시지를 그쪽으로 보내려 하면
+     *          - 채널을 받는 `sendRaw` 는 표 밖 종류(`begin( type )` — 라우터 판 알림, 채널 등록 메시지)만 보낸다. 표 메시지를 그쪽으로 보내려 하면
      *            오류 로그와 함께 보내지 않는다(서술자와 다른 채널로 나가던 스냅샷 확인 · 복제 입력 자리).
      * @code
      *     if ( _messageWriter.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( body ) )
@@ -58,7 +58,7 @@ namespace sw
         NetMessageWriter();
 
         /** @brief 비우고 표 밖 종류 바이트를 씁니다(라우터 판 알림 · 채널 등록 메시지 · 테스트). 채널을 받는 `sendRaw` 로만 보냅니다. 표 메시지는 `writeMessage` 입니다. */
-        BitWriter& begin( uint8 kind );
+        BitWriter& begin( uint8 type );
         /**
          * @brief 비우고 표 @p TTable 의 메시지 @p TMessage 의 종류 바이트와 본문(스키마 결합형, `NetMessageBodyDesc`)을 씁니다.
          * @return 범위 밖 값이 있으면 오류를 남기고 false 입니다 — 쓰다 만 바이트이므로 보내지 않는다.
@@ -71,20 +71,20 @@ namespace sw
         }
         /** @brief 보내는 쪽이 채널을 고르는 표 메시지(`NetChannelPolicy::SenderChooses`)를 @p channel 로 씁니다. 서술자가 허락하지 않으면 컴파일되지 않는다. */
         template <typename TTable, typename TMessage>
-        [[nodiscard]] bool writeMessage( const typename TMessage::Body& body, NetChannelKind channel )
+        [[nodiscard]] bool writeMessage( const typename TMessage::Body& body, NetChannelType channel )
         {
             static_assert( TMessage::kChannelPolicy == NetChannelPolicy::SenderChooses, "this message travels on its descriptor channel - use writeMessage( body )" );
             return writeDescribed<TTable, TMessage>( body, channel );
         }
         /** @brief 손으로 쓴 본문(`begin`)을 @p channel 로 @p target 에 보냅니다. `writeMessage` 로 쓴 메시지는 받지 않습니다(`send`). 반환값은 보낸 연결 수입니다. */
-        [[nodiscard]] int32 sendRaw( INetPeers& peers, NetSendTarget target, NetChannelKind channel ) const;
+        [[nodiscard]] int32 sendRaw( INetPeers& peers, NetSendTarget target, NetChannelType channel ) const;
         /**
          * @brief `writeMessage` 로 쓴 메시지를 서술자의 채널로 @p target 에 보냅니다. 반환값은 보낸 연결 수입니다.
          * @details 쓰지 못했거나 손으로 쓴 본문이면 오류 로그와 0 이다. 월드 범위 메시지는 같은 월드의 연결에만 나간다. `NetSendMode::notified` 는 서술자 채널이 `Unreliable` 이어야 한다.
          */
         [[nodiscard]] int32 send( INetPeers& peers, NetSendTarget target, NetSendMode mode = NetSendMode{} );
         /** @brief `writeMessage` 로 쓴 메시지의 채널입니다(줄에 세웠다가 나중에 보내는 쪽이 바이트와 함께 든다). 손으로 쓴 본문이면 nullopt 입니다. */
-        optional<NetChannelKind> getMessageChannel() const;
+        optional<NetChannelType> getMessageChannel() const;
         /** @brief 서술자에 묶인 메시지를 줄에 세울 사본으로 만듭니다. 표 밖 종류(`begin`)이거나 쓰지 못한 메시지면 오류 로그와 nullopt 입니다. */
         [[nodiscard]] optional<NetQueuedMessage> makeQueuedMessage() const; ///< 월드 범위 표의 메시지는 세울 수 없다(보낼 때의 월드가 정해지지 않았다 — 오류 로그와 nullopt)
 
@@ -103,11 +103,11 @@ namespace sw
 
         [[nodiscard]] bool allowsCallerChannel() const;
         [[nodiscard]] bool allowsDescriptorChannel() const;
-        BitWriter&         beginDescribed( uint8 kind, NetChannelKind channel, bool bWorldScoped );
+        BitWriter&         beginDescribed( uint8 type, NetChannelType channel, bool bWorldScoped );
         template <typename TTable, typename TMessage>
-        [[nodiscard]] bool writeDescribed( const typename TMessage::Body& body, NetChannelKind channel )
+        [[nodiscard]] bool writeDescribed( const typename TMessage::Body& body, NetChannelType channel )
         {
-            const bool bWritten = TMessage::writeBody( body, beginDescribed( TTable::template getKindOf<TMessage>(), channel, TTable::kWorldScoped ) );
+            const bool bWritten = TMessage::writeBody( body, beginDescribed( TTable::template getTypeOf<TMessage>(), channel, TTable::kWorldScoped ) );
             _state              = bWritten ? State::Typed : State::Failed;
             return bWritten;
         }
@@ -118,7 +118,7 @@ namespace sw
         /// 보낼 메시지 평문(자리 토큰 같은 비밀이 실린다). 비밀 쓰개(`BitWriter::makeSecret`)라 다음 메시지를 쓸 때 지난 바이트를 지운다. 테스트만 개발 구성 칸으로 읽고 공개 API 로는 꺼내지 않는다
         PROPERTY( Transient )
         BitWriter      _writer;
-        NetChannelKind _messageChannel;
+        NetChannelType _messageChannel;
         State          _state;
         uint8          _bWorldScoped; ///< 종류 뒤의 한 바이트가 월드 세대다(보낼 때 적는다)
     };

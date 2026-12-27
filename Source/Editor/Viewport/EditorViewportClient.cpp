@@ -343,7 +343,7 @@ namespace sw::editor
 
         EditorContextMenuSubject subject{};
         subject._pPopupID           = _contextMenuObjectID != 0 ? "##ViewportObjectMenu" : "##ViewportContextMenu";
-        subject._kind               = _contextMenuObjectID != 0 ? EditorCommandTargetKind::GameObject : EditorCommandTargetKind::Viewport;
+        subject._type               = _contextMenuObjectID != 0 ? EditorCommandTargetType::GameObject : EditorCommandTargetType::Viewport;
         subject._hoveredID          = _contextMenuObjectID;
         subject._worldPosition      = _contextMenuWorldPosition;
         subject._bHasWorldPosition  = _bContextMenuHasWorldPosition;

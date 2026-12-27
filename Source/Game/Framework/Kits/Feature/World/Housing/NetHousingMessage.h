@@ -196,22 +196,22 @@ namespace sw
     struct NetHousingMessage
     {
         /** @brief 클라이언트 → 서버. 편집 요청(`HousingEditBody`). */
-        using Edit = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingEditBody>, NetRequestLimit::kBurst>;
+        using Edit = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingEditBody>, NetRequestLimit::kBurst>;
         /** @brief 서버 → 요청한 클라이언트. 판정(`HousingReplyBody`). */
-        using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingReplyBody>;
+        using Reply = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingReplyBody>;
         /** @brief 서버 → 클라이언트. 부지 상태 조각(`HousingPlotSnapshotBody`) — 부지 전체를 메시지 하나(64 KB 상한)가 아니라 조각으로 나눠 보낸다. */
-        using PlotSnapshot = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingPlotSnapshotBody>;
+        using PlotSnapshot = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotSnapshotBody>;
         /** @brief 서버 → 클라이언트. 부지 델타(`HousingPlotDeltaBody`). */
-        using PlotDelta = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HousingPlotDeltaBody>;
+        using PlotDelta = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HousingPlotDeltaBody>;
         /** @brief 클라이언트 → 서버. 부지 상태를 처음부터 다시 달라는 요청(`HousingSnapshotRequestBody`). */
-        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
+        using SnapshotRequest = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HousingSnapshotRequestBody>, NetRequestLimit::kPerTick>;
         using Table           = NetWorldMessageTable<NetKitMessageRange::kHousing, Edit, Reply, PlotSnapshot, PlotDelta, SnapshotRequest>;
 
-        static constexpr uint8 kEdit            = Table::getKindOf<Edit>();
-        static constexpr uint8 kReply           = Table::getKindOf<Reply>();
-        static constexpr uint8 kPlotSnapshot    = Table::getKindOf<PlotSnapshot>();
-        static constexpr uint8 kPlotDelta       = Table::getKindOf<PlotDelta>();
-        static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
+        static constexpr uint8 kEdit            = Table::getTypeOf<Edit>();
+        static constexpr uint8 kReply           = Table::getTypeOf<Reply>();
+        static constexpr uint8 kPlotSnapshot    = Table::getTypeOf<PlotSnapshot>();
+        static constexpr uint8 kPlotDelta       = Table::getTypeOf<PlotDelta>();
+        static constexpr uint8 kSnapshotRequest = Table::getTypeOf<SnapshotRequest>();
 
         static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
         static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
@@ -450,7 +450,7 @@ namespace sw
 
     private:
         ENUM()
-        enum class OpKind : uint8
+        enum class OpType : uint8
         {
             Snapshot = 0,
             Delta,
@@ -466,7 +466,7 @@ namespace sw
             int64                         _funds{ 0 };
             uint32                        _nextPlacementID{ 0 };
             HousingPlotOwner              _owner{ HousingPlotOwner::None };
-            OpKind                        _kind{ OpKind::Delta };
+            OpType                        _type{ OpType::Delta };
         };
 
         struct Assembly

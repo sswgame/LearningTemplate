@@ -258,11 +258,11 @@ namespace sw
         void computeEffects();
         void updateMeal( GameSeconds frameTime );
         void updateHunter( GameSeconds frameTime, const BeastHuntCommand& command );
-        void startSwing( BeastHuntMoveKind kind );
+        void startSwing( BeastHuntMoveType type );
         /** @brief 지금 동작의 무기 판정을 괴물에게 냅니다. */
         void resolveSwing();
         /** @brief 괴물에게 타격 하나를 줍니다(사냥꾼 · 동행 공용). @p aimedPart 가 있으면 그 부위를 치고, 터진 상처의 전리품을 얻습니다. */
-        void strikeMonster( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy, optional<int32> aimedPart );
+        void strikeMonster( float32 damage, float32 poise, HitZone zone, StrikeType type, bool bHeavy, optional<int32> aimedPart );
         /** @brief 지금 계절입니다. 계절이 없는 데이터면 nullptr 입니다. */
         const BeastHuntSeasonDef* findSeason() const;
         void                      updateMounted( const BeastHuntCommand& command );
@@ -290,8 +290,8 @@ namespace sw
         void finishSlain();
         /** @brief 점 @p point 가 괴물의 어느 쪽인지입니다. */
         HitZone findZone( const float2& point ) const;
-        /** @brief @p kind 동작입니다. 연속 동작은 지금 마디입니다. 무기에 없으면 nullptr 입니다. */
-        const BeastHuntMoveDef* findMove( BeastHuntMoveKind kind ) const;
+        /** @brief @p type 동작입니다. 연속 동작은 지금 마디입니다. 무기에 없으면 nullptr 입니다. */
+        const BeastHuntMoveDef* findMove( BeastHuntMoveType type ) const;
 
     private:
         const BeastHuntCatalog* _pCatalog{ nullptr };
@@ -464,7 +464,7 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _corpseCarves{ 0 };
         PROPERTY( RuntimeState )
-        BeastHuntMoveKind _swing{ BeastHuntMoveKind::Combo };
+        BeastHuntMoveType _swing{ BeastHuntMoveType::Combo };
         PROPERTY( RuntimeState )
         bool _bFocusing{ false };
         PROPERTY( RuntimeState )

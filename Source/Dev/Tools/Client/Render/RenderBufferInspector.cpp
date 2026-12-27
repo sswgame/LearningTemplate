@@ -63,7 +63,7 @@ namespace sw
                 vector<RenderBufferEntry> listEntry;
                 for ( const RenderGraphImportedResourceTable::Entry& entry : table.getEntries() )
                 {
-                    if ( entry._viewable == RenderGraphViewableKind::Buffer )
+                    if ( entry._viewable == RenderGraphViewableType::Buffer )
                         listEntry.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
                 }
                 registry.publishBufferList( std::move( listEntry ) );
@@ -97,7 +97,7 @@ namespace sw
         const hashed_string key = hashed_string::findInterned( name );
         for ( const RenderGraphImportedResourceTable::Entry& entry : table.getEntries() )
         {
-            const bool bTarget = entry._name == key && entry._slot == slot && entry._viewable == RenderGraphViewableKind::Buffer;
+            const bool bTarget = entry._name == key && entry._slot == slot && entry._viewable == RenderGraphViewableType::Buffer;
             if ( bTarget == false )
                 continue;
             failure._entry                            = RenderBufferEntry{ name, slot, entry._elementSize, entry._elementCount, {} };

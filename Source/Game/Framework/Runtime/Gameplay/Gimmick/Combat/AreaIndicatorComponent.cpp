@@ -29,14 +29,14 @@ namespace sw
 
     bool AreaShape::contains( float32 x, float32 z ) const
     {
-        if ( _kind == AreaShapeKind::Line )
+        if ( _type == AreaShapeType::Line )
         {
             const bool bAlong = 0.0f <= z && z <= _radius;
             return bAlong && MathUtil::abs( x ) <= _width * 0.5f;
         }
         const float32 distance = float2{ x, z }.getLength();
         const bool    bInRing  = _innerRadius <= distance && distance <= _radius;
-        if ( bInRing == false || _kind == AreaShapeKind::Circle )
+        if ( bInRing == false || _type == AreaShapeType::Circle )
             return bInRing;
         return MathUtil::abs( MathUtil::atan2( x, z ) ) <= _halfAngle.radians();
     }
@@ -49,9 +49,9 @@ namespace sw
 
     float2 AreaShape::computePoint( float32 u, float32 v ) const
     {
-        if ( _kind == AreaShapeKind::Line )
+        if ( _type == AreaShapeType::Line )
             return float2{ ( u - 0.5f ) * _width, v * _radius };
-        const float32 halfAngle = _kind == AreaShapeKind::Circle ? MathUtil::kPi : _halfAngle.radians();
+        const float32 halfAngle = _type == AreaShapeType::Circle ? MathUtil::kPi : _halfAngle.radians();
         const float32 angle     = ( u * 2.0f - 1.0f ) * halfAngle;
         const float32 distance  = _innerRadius + ( _radius - _innerRadius ) * v;
         return float2{ MathUtil::sin( angle ) * distance, MathUtil::cos( angle ) * distance };
@@ -136,7 +136,7 @@ namespace sw
 
     AreaShape AreaIndicatorComponent::makeShape() const
     {
-        return AreaShape{ _shapeKind, _radius, _innerRadius, _halfAngle, _width };
+        return AreaShape{ _shapeType, _radius, _innerRadius, _halfAngle, _width };
     }
 
     bool AreaIndicatorComponent::tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const
@@ -161,14 +161,14 @@ namespace sw
         if ( _bPlaying == SW_TRUE || tryComputeShapeAxes( origin, right, up, forward ) == false )
             return;
         const float3 ahead      = origin + forward;
-        const bool   bSameShape = shape._kind == _shapeKind && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
+        const bool   bSameShape = shape._type == _shapeType && shape._radius == _radius && shape._innerRadius == _innerRadius && shape._width == _width;
         const bool   bSamePlace = float3::getDistance( origin, _previewOrigin ) < MathUtil::kCoarseEpsilon && float3::getDistance( ahead, _previewAhead ) < MathUtil::kCoarseEpsilon;
         const bool   bSameAngle = shape._halfAngle.radians() == _halfAngle.radians();
         const bool   bSameLook  = bSameShape && bSameAngle;
         const bool   bBuilt     = bSamePlace && _listPoint.empty() == false;
         if ( bSameLook && bBuilt )
             return;
-        _shapeKind     = shape._kind;
+        _shapeType     = shape._type;
         _radius        = shape._radius;
         _innerRadius   = shape._innerRadius;
         _halfAngle     = shape._halfAngle;
@@ -307,7 +307,7 @@ namespace sw
             if ( bInside == false )
                 continue;
             ++_hitCount;
-            GimmickUtil::applyDamage( *pTarget, &getOwner(), _damageKind, _damage );
+            GimmickUtil::applyDamage( *pTarget, &getOwner(), _damageType, _damage );
         }
     }
 

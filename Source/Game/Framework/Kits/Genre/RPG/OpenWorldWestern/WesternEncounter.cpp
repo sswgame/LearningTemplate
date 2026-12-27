@@ -54,7 +54,7 @@ namespace sw
         for ( const SpawnEvent& event : _director.takeEvents() )
         {
             const WesternRaiderDef* const pRaider = _pCatalog->findRaider( event._entryID );
-            if ( event._kind == SpawnEvent::Kind::Despawned && pRaider != nullptr )
+            if ( event._type == SpawnEvent::Type::Despawned && pRaider != nullptr )
                 reward += pRaider->_reward;
         }
         return reward;

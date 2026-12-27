@@ -13,16 +13,16 @@ namespace sw
     namespace
     {
         /** @brief 매개변수 종류가 받는 리플렉션 종류인지입니다(UAV 는 버퍼 · 텍스처 둘 다). */
-        bool isAcceptedBindingKind( ComputeShaderParameterKind parameterKind, ShaderBindingKind bindingKind )
+        bool isAcceptedBindingType( ComputeShaderParameterType parameterType, ShaderBindingType bindingType )
         {
-            switch ( parameterKind )
+            switch ( parameterType )
             {
-                case ComputeShaderParameterKind::ConstantBuffer:
-                    return bindingKind == ShaderBindingKind::ConstantBuffer;
-                case ComputeShaderParameterKind::Buffer:
-                    return bindingKind == ShaderBindingKind::StructuredBuffer;
-                case ComputeShaderParameterKind::UAV:
-                    return bindingKind == ShaderBindingKind::RwStructuredBuffer || bindingKind == ShaderBindingKind::RwTexture;
+                case ComputeShaderParameterType::ConstantBuffer:
+                    return bindingType == ShaderBindingType::ConstantBuffer;
+                case ComputeShaderParameterType::Buffer:
+                    return bindingType == ShaderBindingType::StructuredBuffer;
+                case ComputeShaderParameterType::UAV:
+                    return bindingType == ShaderBindingType::RwStructuredBuffer || bindingType == ShaderBindingType::RwTexture;
             }
             return false;
         }
@@ -34,9 +34,9 @@ namespace sw
          */
         bool isNamedParameterSlot( const ShaderBindingSlot& slot )
         {
-            const bool bParameterKind = slot._kind == ShaderBindingKind::ConstantBuffer || slot._kind == ShaderBindingKind::StructuredBuffer ||
-                                        slot._kind == ShaderBindingKind::RwStructuredBuffer || slot._kind == ShaderBindingKind::RwTexture;
-            return bParameterKind && slot._space == 0 && slot._arrayCount != 0 && slot._name.view() != string_view( shaderslot::cbname::kRootConstants );
+            const bool bParameterType = slot._type == ShaderBindingType::ConstantBuffer || slot._type == ShaderBindingType::StructuredBuffer ||
+                                        slot._type == ShaderBindingType::RwStructuredBuffer || slot._type == ShaderBindingType::RwTexture;
+            return bParameterType && slot._space == 0 && slot._arrayCount != 0 && slot._name.view() != string_view( shaderslot::cbname::kRootConstants );
         }
     } // namespace
 
@@ -89,10 +89,10 @@ namespace sw
                 bResolved = false;
                 continue;
             }
-            if ( isAcceptedBindingKind( table._pInfo[found]._kind, slot._kind ) == false || slot._registerIndex >= kAbsentSlot )
+            if ( isAcceptedBindingType( table._pInfo[found]._type, slot._type ) == false || slot._registerIndex >= kAbsentSlot )
             {
-                SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterKindMismatch", "Compute shader '%#' declares '%#' as kind %# register %# - the C++ parameter table disagrees, the PSO is not used",
-                                 label, slot._name.c_str(), static_cast<uint32>( slot._kind ), slot._registerIndex );
+                SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterTypeMismatch", "Compute shader '%#' declares '%#' as kind %# register %# - the C++ parameter table disagrees, the PSO is not used",
+                                 label, slot._name.c_str(), static_cast<uint32>( slot._type ), slot._registerIndex );
                 bResolved = false;
                 continue;
             }
@@ -125,7 +125,7 @@ namespace sw
             return false;
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
-            const bool bSameRow = _pInfo[ordinal]._kind == table._pInfo[ordinal]._kind && string_view( _pInfo[ordinal]._pName ) == string_view( table._pInfo[ordinal]._pName );
+            const bool bSameRow = _pInfo[ordinal]._type == table._pInfo[ordinal]._type && string_view( _pInfo[ordinal]._pName ) == string_view( table._pInfo[ordinal]._pName );
             if ( bSameRow == false )
                 return false;
         }
@@ -146,15 +146,15 @@ namespace sw
             const uint32 value = pValues[ordinal];
             if ( slot == kAbsentSlot || value == static_cast<uint32>( kInvalidDescriptorIndex ) )
                 continue;
-            switch ( _pInfo[ordinal]._kind )
+            switch ( _pInfo[ordinal]._type )
             {
-                case ComputeShaderParameterKind::ConstantBuffer:
+                case ComputeShaderParameterType::ConstantBuffer:
                     commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
-                case ComputeShaderParameterKind::Buffer:
+                case ComputeShaderParameterType::Buffer:
                     commands.bindComputeStructuredBuffer( RHIBufferSRVIndex{ value }, slot );
                     break;
-                case ComputeShaderParameterKind::UAV:
+                case ComputeShaderParameterType::UAV:
                     commands.bindComputeUAV( RHIUnorderedAccessIndex{ value }, slot );
                     break;
             }

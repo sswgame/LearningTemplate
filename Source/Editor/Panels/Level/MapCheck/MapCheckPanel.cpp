@@ -50,7 +50,7 @@ namespace sw::editor
                     const ScopedEditorStyle textColor{
                         { ImGuiCol_Text, color }
                     };
-                    bOpen = EditorWidgets::drawButton( { EditorButtonKind::SmallText, label.c_str() } );
+                    bOpen = EditorWidgets::drawButton( { EditorButtonType::SmallText, label.c_str() } );
                 }
                 EditorAutomationTags::record( "statusBar.mapCheck" );
                 if ( bOpen )
@@ -99,7 +99,7 @@ namespace sw::editor
 
     void MapCheckPanel::drawToolbar()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )
             (void)MapCheckViewModel::validateActiveScene(); // 검사한 수는 로그에 남는다
         EditorAutomationTags::record( "mapCheck.checkMap" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "CheckMap" ) );
@@ -108,14 +108,14 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax64> errorLabel;
         formatstring( errorLabel, "Errors (%#)", _viewState._counts._errorCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( errorLabel.c_str() ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
             _viewModel.setShowErrors( bShowErrors );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowErrors" ) );
         bool                                   bShowWarnings = _viewModel.isShowingWarnings();
         fixed_string<constant::buffer::kMax64> warningLabel;
         formatstring( warningLabel, "Warnings (%#)", _viewState._counts._warningCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( warningLabel.c_str() ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
             _viewModel.setShowWarnings( bShowWarnings );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowWarnings" ) );
         // 보이는 줄 가운데 안전한 고침이 있는 것을 한 번에 고친다(되돌리기 한 단계). 고칠 것이 없으면 꺼 둔다
@@ -125,7 +125,7 @@ namespace sw::editor
         bool bFixAll = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( fixableCount == 0 );
-            bFixAll                                = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
+            bFixAll                                = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, fixAllLabel.c_str(), SW_LOCKEY( "EditorMapCheck", "FixAllTooltip" ) ) );
         }
         EditorAutomationTags::record( "mapCheck.fixAll" );
         if ( bFixAll )
@@ -211,7 +211,7 @@ namespace sw::editor
                     if ( row._bFixable != SW_FALSE )
                     {
                         // 고칠 수 없는 줄은 단추를 두지 않는다(빈 칸) — 손으로 고칠 줄이다
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Fix" ) } ) )
                             fixRowIndex = rowIndex;
                         EditorWidgets::drawTooltip( issue._fix._description.c_str() );
                         EditorAutomationTags::recordFormat( "mapCheck.fix.%#", rowIndex );

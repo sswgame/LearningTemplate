@@ -16,7 +16,7 @@ namespace sw
     {
     }
 
-    void SequencePlaybackHistory::record( [[maybe_unused]] SequenceHistoryKind kind, [[maybe_unused]] int32 frame, [[maybe_unused]] uint32 bindingID, [[maybe_unused]] string_view name, [[maybe_unused]] uint8 detail )
+    void SequencePlaybackHistory::record( [[maybe_unused]] SequenceHistoryType type, [[maybe_unused]] int32 frame, [[maybe_unused]] uint32 bindingID, [[maybe_unused]] string_view name, [[maybe_unused]] uint8 detail )
     {
         if constexpr ( build::kShipping == false )
         {
@@ -24,7 +24,7 @@ namespace sw
             entry._name.assignTruncated( name ); // 진단 표시 글이라 글자 경계에서 자르고 표지를 붙인다
             entry._binding = bindingID;
             entry._frame   = frame;
-            entry._kind    = kind;
+            entry._type    = type;
             entry._detail  = detail;
             _listEntry.push( entry );
             ++_recordedCount;
@@ -49,13 +49,13 @@ namespace sw
         return _listEntry.empty() ? nullptr : &_listEntry.back();
     }
 
-    uint32 SequencePlaybackHistory::countKind( SequenceHistoryKind kind ) const
+    uint32 SequencePlaybackHistory::countOfType( SequenceHistoryType type ) const
     {
-        uint32 kindCount = 0;
+        uint32 typeCount = 0;
         for ( const SequenceHistoryEntry& entry : _listEntry )
         {
-            kindCount += entry._kind == kind ? 1u : 0u;
+            typeCount += entry._type == type ? 1u : 0u;
         }
-        return kindCount;
+        return typeCount;
     }
 } // namespace sw

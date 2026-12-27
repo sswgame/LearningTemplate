@@ -47,7 +47,7 @@ namespace sw
         static constexpr int32 kMaxPortCount = 64;
 
         PROPERTY( MaxCount = 16 )
-        string _kind{}; ///< `ServerRecord::kMaxNameSize`
+        string _type{}; ///< `ServerRecord::kMaxNameSize`
         PROPERTY( MaxCount = 16 )
         string _region{};
         PROPERTY( MaxCount = 128 )

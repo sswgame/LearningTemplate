@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 namespace sw
@@ -182,19 +182,19 @@ namespace sw
             // 디스크 쓰기는 스풀 잠금 아래다 — 이 잠금은 워커와 조회만 잡고 게임 루프(`record` · `update`)는 잡지 않는다.
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            if ( job._kind == TelemetrySpoolJobKind::RemoveAll )
+            if ( job._type == TelemetrySpoolJobType::RemoveAll )
             {
                 removeFilesLocked();
             }
             else
             {
                 writeLinesLocked( job );
-                if ( job._kind == TelemetrySpoolJobKind::Close )
+                if ( job._type == TelemetrySpoolJobType::Close )
                     closeCurrentFileLocked();
                 enforceLimitsLocked( job._settings );
             }
         }
-        if ( job._kind != TelemetrySpoolJobKind::RemoveAll )
+        if ( job._type != TelemetrySpoolJobType::RemoveAll )
             uploadClosedFiles( job );
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -320,7 +320,7 @@ namespace sw
         if ( dropCount == 0 )
             return;
         vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
-        (void)engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalKind::File, listRemoved );
+        (void)engine::PathRemovalUtil::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemovalType::File, listRemoved );
         _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
     }
 
@@ -396,7 +396,7 @@ namespace sw
         VectorUtil::removeIf( listFile, []( const AbsolutePath& path )
         { return FileUtil::exists( path ) == false; } );
         vector<uint8> listRemoved;
-        _stats._removedFiles += engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalKind::File, listRemoved );
+        _stats._removedFiles += engine::PathRemovalUtil::removePaths( listFile, engine::PathRemovalType::File, listRemoved );
         _listClosedFile.clear();
         if ( _currentFile.empty() == false )
             ++_fileIndex;

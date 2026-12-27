@@ -19,16 +19,16 @@
 		<SequenceBinding _id="4" _name="Marker" />
 	</_listBinding>
 	<_listItem>
-		<SequenceTrackItem _name="CutA" _binding="1" _start="30" _end="59" _kind="CameraCut" />
-		<SequenceTrackItem _name="CutB" _binding="2" _start="60" _end="86" _kind="CameraCut" />
-		<SequenceTrackItem _name="Armor" _binding="3" _start="60" _end="61" _kind="Appearance" _preset="SkeletonWarrior" />
-		<SequenceTrackItem _name="Cue" _binding="0" _start="30" _end="40" _kind="Audio" _sound="CinematicCue" />
-		<SequenceTrackItem _name="Chop" _binding="3" _start="72" _end="86" _amplitude="1" _kind="Animation" _clip="1H_Melee_Attack_Chop" />
-		<SequenceTrackItem _name="Line" _binding="3" _start="72" _end="86" _kind="Subtitle" _text="Welcome to Dry Gulch." />
+		<SequenceTrackItem _name="CutA" _binding="1" _start="30" _end="59" _type="CameraCut" />
+		<SequenceTrackItem _name="CutB" _binding="2" _start="60" _end="86" _type="CameraCut" />
+		<SequenceTrackItem _name="Armor" _binding="3" _start="60" _end="61" _type="Appearance" _preset="SkeletonWarrior" />
+		<SequenceTrackItem _name="Cue" _binding="0" _start="30" _end="40" _type="Audio" _sound="CinematicCue" />
+		<SequenceTrackItem _name="Chop" _binding="3" _start="72" _end="86" _amplitude="1" _type="Animation" _clip="1H_Melee_Attack_Chop" />
+		<SequenceTrackItem _name="Line" _binding="3" _start="72" _end="86" _type="Subtitle" _text="Welcome to Dry Gulch." />
 	</_listItem>
 	<_listTrack>
 		<!-- 프로퍼티 트랙: 보이지 않는 Marker 의 위치(벡터 3 채널 중 Y)를 0 → 100 동안 -5 → 5 로 옮긴다(cinematic_playback 이 값으로 본다). -->
-		<SequenceKeyTrack _name="Marker Rise" _propertyPath="SceneComponent._localPosition" _binding="4" _kind="Property">
+		<SequenceKeyTrack _name="Marker Rise" _propertyPath="SceneComponent._localPosition" _binding="4" _type="Property">
 			<_listChannel>
 				<FloatCurve><_listKey /></FloatCurve>
 				<FloatCurve>
@@ -40,7 +40,7 @@
 				<FloatCurve><_listKey /></FloatCurve>
 			</_listChannel>
 		</SequenceKeyTrack>
-		<SequenceKeyTrack _name="CutA Dolly" _propertyPath="" _binding="1" _kind="Transform">
+		<SequenceKeyTrack _name="CutA Dolly" _propertyPath="" _binding="1" _type="Transform">
 			<_listChannel>
 				<FloatCurve>
 					<_listKey>
@@ -58,7 +58,7 @@
 				<FloatCurve><_listKey /></FloatCurve>
 			</_listChannel>
 		</SequenceKeyTrack>
-		<SequenceKeyTrack _name="CutA Zoom" _propertyPath="" _binding="1" _kind="CameraLens">
+		<SequenceKeyTrack _name="CutA Zoom" _propertyPath="" _binding="1" _type="CameraLens">
 			<_listChannel>
 				<FloatCurve>
 					<_listKey>
@@ -73,7 +73,7 @@
 			</_listChannel>
 		</SequenceKeyTrack>
 		<!-- 리그 슬롯 트랙: Hero 의 리그 노드 ElbowGuide 의 가중치를 30 → 50 동안 1 → 0 으로 뺀다(cinematic_camera 가 값으로 본다). -->
-		<SequenceKeyTrack _name="Elbow Guide" _propertyPath="ElbowGuide" _binding="3" _kind="RigSlot">
+		<SequenceKeyTrack _name="Elbow Guide" _propertyPath="ElbowGuide" _binding="3" _type="RigSlot">
 			<_listChannel>
 				<FloatCurve>
 					<_listKey>

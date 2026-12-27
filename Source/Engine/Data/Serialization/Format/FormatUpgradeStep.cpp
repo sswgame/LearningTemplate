@@ -48,15 +48,15 @@ namespace sw
             };
 
             /**
-             * @brief @p kind 의 판 @p fromVersion 을 @p toVersion 까지 한 판씩 올리는 사슬 하나입니다. 바이트 형식 단계(`upgrade`)와 등록 단계(`upgrade`)가 함께 쓴다.
+             * @brief @p type 의 판 @p fromVersion 을 @p toVersion 까지 한 판씩 올리는 사슬 하나입니다. 바이트 형식 단계(`upgrade`)와 등록 단계(`upgrade`)가 함께 쓴다.
              * @p fnRunStep( version ) 은 그 판의 단계를 돌린다.
              */
             template <typename FnRunStep>
-            static bool runChain( string_view kind, uint32 fromVersion, uint32 toVersion, FnRunStep&& fnRunStep )
+            static bool runChain( string_view type, uint32 fromVersion, uint32 toVersion, FnRunStep&& fnRunStep )
             {
                 if ( fromVersion > toVersion )
                 {
-                    FormatDesc::reportCannotUpgrade( kind, fromVersion, toVersion );
+                    FormatDesc::reportCannotUpgrade( type, fromVersion, toVersion );
                     return false;
                 }
                 for ( uint32 version = fromVersion; version < toVersion; ++version )
@@ -64,26 +64,26 @@ namespace sw
                     const StepResult result = fnRunStep( version );
                     if ( result == StepResult::Missing )
                     {
-                        FormatDesc::reportCannotUpgrade( kind, version, toVersion );
+                        FormatDesc::reportCannotUpgrade( type, version, toVersion );
                         return false;
                     }
                     if ( result == StepResult::Failed )
                     {
-                        SW_LOG_ERROR_ID( "FormatUpgrade.StepFailed", "%# format upgrade %# -> %# failed", kind, version, version + 1 );
+                        SW_LOG_ERROR_ID( "FormatUpgrade.StepFailed", "%# format upgrade %# -> %# failed", type, version, version + 1 );
                         return false;
                     }
                 }
                 return true;
             }
 
-            static const FormatUpgradeStep* findStep( FormatUpgradeDomain domain, string_view kind, uint32 fromVersion )
+            static const FormatUpgradeStep* findStep( FormatUpgradeDomain domain, string_view type, uint32 fromVersion )
             {
                 const RegistrationList<const FormatUpgradeStep>& steps = FormatUpgradeStep::getEntries();
                 for ( uint32 index = 0; index < steps.getCount(); ++index )
                 {
                     const FormatUpgradeStep* pStep       = steps.getAt( index );
                     const bool               bSameSource = pStep->_domain == domain && pStep->_fromVersion == fromVersion;
-                    if ( bSameSource && string_view{ pStep->_pKind } == kind )
+                    if ( bSameSource && string_view{ pStep->_pType } == type )
                         return pStep;
                 }
                 return nullptr;
@@ -114,17 +114,17 @@ namespace sw
                 name.append( "ReflectedType" );
                 break;
         }
-        name.appendFormat( ":%#:%#", _pKind != nullptr ? _pKind : "", _fromVersion );
+        name.appendFormat( ":%#:%#", _pType != nullptr ? _pType : "", _fromVersion );
         return name.toString();
     }
 
-    bool FormatUpgradeStep::upgrade( string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
+    bool FormatUpgradeStep::upgrade( string_view type, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload )
     {
         using StepResult                 = FormatUpgradeStepInternal::StepResult;
         const FormatUpgradeDomain domain = payload.getDomain();
-        return FormatUpgradeStepInternal::runChain( kind, fromVersion, toVersion, [&]( uint32 version ) -> StepResult
+        return FormatUpgradeStepInternal::runChain( type, fromVersion, toVersion, [&]( uint32 version ) -> StepResult
         {
-            const FormatUpgradeStep* pStep = FormatUpgradeStepInternal::findStep( domain, kind, version );
+            const FormatUpgradeStep* pStep = FormatUpgradeStepInternal::findStep( domain, type, version );
             if ( pStep == nullptr )
                 return StepResult::Missing;
             return pStep->_pFunction( payload ) ? StepResult::Done : StepResult::Failed;

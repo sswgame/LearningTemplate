@@ -78,7 +78,7 @@ namespace sw::editor
          * @brief @p parentID 아래 맨 뒤에 @p type 노드를 더합니다. @p parentID 가 `kNoNode` 이면 루트이고 이미 루트가 있으면 거절합니다.
          * @return 새 노드 번호입니다. 거절하면(잎 아래, 자식이 이미 있는 데코레이터 아래, 루트 중복, 없는 부모, 깊이 상한) 이유를 돌려줍니다.
          */
-        [[nodiscard]] expected<uint32> addNode( uint32 parentID, BehaviorNodeKind type );
+        [[nodiscard]] expected<uint32> addNode( uint32 parentID, BehaviorNodeType type );
         /** @brief 노드들과 그 아래를 모두 지웁니다(여럿이어도 되돌리기 한 단계). 지운 것이 없으면 false 입니다 — 앞서 부모와 함께 지워진 번호는 건너뛴다. 루트를 지우면 빈 문서가 됩니다. 아래 편집 연산은 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). */
         [[nodiscard]] bool removeNodes( const vector<uint32>& listID );
         /** @brief 형제 사이에서 @p delta 칸(음수는 앞으로 = 우선순위 높게) 옮깁니다. 끝에 닿으면 거기서 멈추고, 움직였으면 true 입니다. */
@@ -133,7 +133,7 @@ namespace sw::editor
         /** @brief @p next 의 트리(노드 · 번호 · 부모 id)를 넘겨받습니다. 편집 알림 창구 · 상태 줄은 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다). */
         void applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept;
         /** @brief 편집 연산의 본문입니다 — 알리지 않는다(읽기 · 붙여 넣기의 사본 모델도 쓴다). */
-        [[nodiscard]] expected<uint32> addNodeWithoutNotify( uint32 parentID, BehaviorNodeKind type );
+        [[nodiscard]] expected<uint32> addNodeWithoutNotify( uint32 parentID, BehaviorNodeType type );
         [[nodiscard]] bool             removeNodeWithoutNotify( uint32 id );
         [[nodiscard]] bool             shiftChild( uint32 id, int32 delta );
         [[nodiscard]] bool             moveUnderParent( uint32 id, uint32 newParentID );

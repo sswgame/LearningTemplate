@@ -43,7 +43,7 @@ SW_TEST_CASE( TouchDeviceTest, ReinitializeCachesTheNewTouchDevice )
     input.shutdown();
     SW_EXPECT_NULL( input.getTouch() );
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
-    SW_EXPECT_TRUE( input.getTouch() != nullptr && input.getTouch() == input.getDevice( InputDeviceKind::Touch, 0 ) );
+    SW_EXPECT_TRUE( input.getTouch() != nullptr && input.getTouch() == input.getDevice( InputDeviceType::Touch, 0 ) );
     input.shutdown();
 }
 
@@ -65,14 +65,14 @@ SW_TEST_CASE( TouchDeviceTest, RawEventsReachTheDevice )
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getTouch() != nullptr );
 
-    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, 100, 200 ) );
+    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchDown, 0, 100, 200 ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_TRUE( input.getTouch()->isControlDown( 0 ) );
     SW_EXPECT_EQUAL( 200, input.getTouch()->getPointerPosition( 0 )._y );
     input.endFrame();
 
-    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchMove, 0, 110, 210 ) );
-    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, 110, 210 ) );
+    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchMove, 0, 110, 210 ) );
+    input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchUp, 0, 110, 210 ) );
     input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_FALSE( input.getTouch()->isControlDown( 0 ) );
     SW_EXPECT_EQUAL( 110, input.getTouch()->getPointerPosition( 0 )._x );

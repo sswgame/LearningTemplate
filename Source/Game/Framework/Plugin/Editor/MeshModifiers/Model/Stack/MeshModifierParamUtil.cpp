@@ -26,7 +26,7 @@ namespace sw::editor
         for ( uint32 index = 0; index < def._columnCount; ++index )
         {
             const MeshModifierListColumn& column = def._pColumn[index];
-            if ( column._kind == MeshModifierListColumnKind::Combo && getComboItemCount( column._pComboItems ) == 0 )
+            if ( column._type == MeshModifierListColumnType::Combo && getComboItemCount( column._pComboItems ) == 0 )
                 return false;
         }
         return true;

@@ -36,7 +36,7 @@ namespace sw
 
     /** @brief 준비 화면의 칸 종류입니다. */
     ENUM()
-    enum class BossRaidRowKind : uint8
+    enum class BossRaidRowType : uint8
     {
         Gate = 0,
         Class,
@@ -51,7 +51,7 @@ namespace sw
     {
         hashed_string   _group{};    ///< 트라이포드 묶음
         int32           _index{ 0 }; ///< 스킬 · 각인 번호
-        BossRaidRowKind _kind{ BossRaidRowKind::Gate };
+        BossRaidRowType _type{ BossRaidRowType::Gate };
     };
 
     /**

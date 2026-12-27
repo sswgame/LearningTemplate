@@ -22,8 +22,8 @@ namespace sw
             // 프레임 머리(RFC 6455 5.2): 첫 바이트 = FIN · RSV1..3 · opcode, 둘째 = 가리개 · 길이 7 비트(126 = 16 비트 길이가 뒤따른다, 127 = 64 비트).
             static constexpr uint8  kFinBit         = 0x80u;
             static constexpr uint8  kReservedBits   = 0x70u;
-            static constexpr uint8  kKindBits       = 0x0Fu;
-            static constexpr uint8  kControlKindBit = 0x08u;
+            static constexpr uint8  kTypeBits       = 0x0Fu;
+            static constexpr uint8  kControlTypeBit = 0x08u;
             static constexpr uint8  kMaskedBit      = 0x80u;
             static constexpr uint8  kLengthBits     = 0x7Fu;
             static constexpr uint8  kLength16       = 126;
@@ -122,16 +122,16 @@ namespace sw
                 return digest;
             }
 
-            static bool isKnownKind( uint8 kind )
+            static bool isKnownType( uint8 type )
             {
-                switch ( static_cast<WebSocketFrameKind>( kind ) )
+                switch ( static_cast<WebSocketFrameType>( type ) )
                 {
-                    case WebSocketFrameKind::Continuation:
-                    case WebSocketFrameKind::Text:
-                    case WebSocketFrameKind::Binary:
-                    case WebSocketFrameKind::Close:
-                    case WebSocketFrameKind::Ping:
-                    case WebSocketFrameKind::Pong:
+                    case WebSocketFrameType::Continuation:
+                    case WebSocketFrameType::Text:
+                    case WebSocketFrameType::Binary:
+                    case WebSocketFrameType::Close:
+                    case WebSocketFrameType::Ping:
+                    case WebSocketFrameType::Pong:
                         return true;
                 }
                 return false;
@@ -204,13 +204,13 @@ namespace sw
         return "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
     }
 
-    void WebSocketProtocol::appendFrame( SecretBuffer& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size )
+    void WebSocketProtocol::appendFrame( SecretBuffer& outBytes, WebSocketFrameType type, const uint8* pData, int32 size )
     {
         using Internal = WebSocketProtocolInternal;
         SW_ASSERT( size >= 0 );
         uint8  arrHeader[Internal::kShortHeader + sizeof( uint64 )]{};
         size_t headerSize   = Internal::kShortHeader;
-        arrHeader[0]        = static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( kind ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
+        arrHeader[0]        = static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( type ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
         const uint64 length = static_cast<uint64>( size );
         if ( length < Internal::kLength16 )
         {
@@ -251,12 +251,12 @@ namespace sw
             return FrameDecodeResult::NeedMore;
         uint8* const pHead        = _buffer.getUnreadData();
         const bool   bFinal       = ( pHead[0] & Internal::kFinBit ) != 0;
-        const uint8  kind         = pHead[0] & Internal::kKindBits;
+        const uint8  type         = pHead[0] & Internal::kTypeBits;
         const bool   bMasked      = ( pHead[1] & Internal::kMaskedBit ) != 0;
         const bool   bClientFrame = bMasked && ( pHead[0] & Internal::kReservedBits ) == 0;
-        if ( bClientFrame == false || Internal::isKnownKind( kind ) == false )
+        if ( bClientFrame == false || Internal::isKnownType( type ) == false )
             return FrameDecodeResult::Malformed;
-        const bool bControl = ( kind & Internal::kControlKindBit ) != 0;
+        const bool bControl = ( type & Internal::kControlTypeBit ) != 0;
         uint64     length   = pHead[1] & Internal::kLengthBits;
         size_t     header   = Internal::kShortHeader;
         if ( length == Internal::kLength16 || length == Internal::kLength64 )
@@ -283,7 +283,7 @@ namespace sw
         }
         outFrame._pPayload    = pPayload;
         outFrame._payloadSize = static_cast<int32>( length );
-        outFrame._kind        = static_cast<WebSocketFrameKind>( kind );
+        outFrame._type        = static_cast<WebSocketFrameType>( type );
         _buffer.consume( header + Internal::kMaskSize + static_cast<size_t>( length ) );
         return FrameDecodeResult::Frame;
     }

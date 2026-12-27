@@ -85,7 +85,7 @@ namespace sw
         /** @brief 이름의 대상 번호입니다. 없으면 없음입니다. */
         optional<uint32> findTargetIndex( const hashed_string& name ) const;
         /** @brief 호스트가 값을 넣어야 하는 대상인지 반환합니다(다른 유닛, 오브젝트, 다른 유닛의 해석된 소켓). */
-        bool isTargetExternal( uint32 targetIndex ) const { return _listTargetAnchor[targetIndex]._kind == TargetAnchorKind::External; }
+        bool isTargetExternal( uint32 targetIndex ) const { return _listTargetAnchor[targetIndex]._type == TargetAnchorType::External; }
         /** @brief 바깥 대상의 이번 프레임 값을 넣습니다(평가 전). */
         void setExternalTarget( uint32 targetIndex, const RigTargetValue& value );
         /**
@@ -96,7 +96,7 @@ namespace sw
         [[nodiscard]] bool tryGetOwnTargetBinding( uint32 targetIndex, optional<uint32>& outBone, BoneTransform& outCombinedOffset ) const;
         /**
          * @brief 대상의 지금 모델 공간 변환입니다(워커). 값이 없으면 false 입니다.
-         * @details 접촉 대상(`RigTargetKind::Trace`)은 닿은 면 + 법선 × `surface_offset` 이고, 회전은 모델 +Y 를 면 법선으로 돌린 것 × 데이터 회전이다. 가중치가 0 이면 false 다.
+         * @details 접촉 대상(`RigTargetType::Trace`)은 닿은 면 + 법선 × `surface_offset` 이고, 회전은 모델 +Y 를 면 법선으로 돌린 것 × 데이터 회전이다. 가중치가 0 이면 false 다.
          */
         [[nodiscard]] bool tryResolveTarget( uint32 targetIndex, RigPoseBuffer& pose, RigidTransform& outTarget ) const;
         /** @brief 대상의 이번 프레임 가중치입니다(0..1). 접촉 대상은 닿고 놓을 때 `blend_speed` 로 오르내리고, 그 밖의 대상은 늘 1 입니다. */
@@ -169,7 +169,7 @@ namespace sw
     private:
         /** @brief 대상이 무엇에 붙는지입니다. 본 번호는 `Bone` 일 때만 뜻이 있다(예전에는 한 int 칸에 -1 · -2 를 섞었다). */
         ENUM()
-        enum class TargetAnchorKind : uint8
+        enum class TargetAnchorType : uint8
         {
             External = 0, ///< 호스트가 값을 넣는 대상(다른 유닛, 오브젝트, 다른 유닛의 해석된 소켓)
             ModelOrigin,  ///< 유닛 루트(모델 원점) 기준 소켓
@@ -179,8 +179,8 @@ namespace sw
         /** @brief 자기 유닛 대상의 붙는 곳입니다. */
         struct TargetAnchor
         {
-            TargetAnchorKind _kind{ TargetAnchorKind::External };
-            uint32           _bone{ 0 }; ///< `_kind` 가 `Bone` 일 때만 쓴다
+            TargetAnchorType _type{ TargetAnchorType::External };
+            uint32           _bone{ 0 }; ///< `_type` 가 `Bone` 일 때만 쓴다
         };
 
         /** @brief 접촉 대상 하나의 상태입니다. 원점은 워커(평가)가, 닿은 점 · 가중치는 게임 스레드(준비)가 쓴다 — 프레임 순서로 갈린다. */
@@ -204,7 +204,7 @@ namespace sw
         vector<RigTargetValue>      _listTargetValue;
         vector<TargetAnchor>        _listTargetAnchor; ///< 대상마다 붙는 곳(바깥 · 모델 원점 · 자기 유닛 본)이다.
         vector<BoneTransform>       _listTargetOffset; ///< 자기 유닛 대상의 본 기준 오프셋이다(소켓 로컬이나 데이터 오프셋).
-        vector<ContactState>        _listContact;      ///< 대상마다 접촉 상태다(`RigTargetKind::Trace` 인 칸만 쓴다).
+        vector<ContactState>        _listContact;      ///< 대상마다 접촉 상태다(`RigTargetType::Trace` 인 칸만 쓴다).
         vector<unique_ptr<RigNode>> _listNode;
         vector<vector<uint32>>      _listNodeWrittenBone;
         vector<AnimationLODFade>    _listNodeLODFade; ///< 노드마다 LOD 가중치다(`_listNode` 와 인덱스가 같다).

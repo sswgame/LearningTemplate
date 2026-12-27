@@ -6,14 +6,14 @@
 	<Place id="ben_home" position="4 0 0"/>
 	<NPC id="anna" home="anna_home" speed="60">
 		<Routine id="day">
-			<Block start="10:00" end="12:00" activity="UseObject" objectKind="Bench"/>
-			<Block start="14:00" end="15:00" activity="UseObject" objectKind="Bench"/>
+			<Block start="10:00" end="12:00" activity="UseObject" objectType="Bench"/>
+			<Block start="14:00" end="15:00" activity="UseObject" objectType="Bench"/>
 		</Routine>
 	</NPC>
 	<NPC id="ben" home="ben_home" speed="60">
 		<Routine id="day">
-			<Block start="10:00" end="12:00" activity="UseObject" objectKind="Bench"/>
-			<Block start="14:00" end="15:00" activity="UseObject" objectKind="Bench"/>
+			<Block start="10:00" end="12:00" activity="UseObject" objectType="Bench"/>
+			<Block start="14:00" end="15:00" activity="UseObject" objectType="Bench"/>
 		</Routine>
 	</NPC>
 </Schedules>

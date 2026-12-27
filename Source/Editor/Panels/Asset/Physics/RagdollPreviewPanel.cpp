@@ -202,7 +202,7 @@ namespace sw::editor
         (void)_handleTracker.step( bAvailable, ImGui::IsMouseDown( ImGuiMouseButton_Left ), bRay ? &ray : nullptr, _listHandleCommand ); // 이어지는지는 isDragging 이 답한다
         for ( const EditorHandleDragCommand<PropertyShapeHandle>& command : _listHandleCommand )
         {
-            if ( command._kind == EditorDragCommandKind::Drag )
+            if ( command._type == EditorDragCommandType::Drag )
                 _model.dragShapeHandle( command._handle, command._ray );
         }
         if ( bWasDragging && _handleTracker.isDragging() == false )
@@ -272,7 +272,7 @@ namespace sw::editor
 
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
         {
             reloadDocument();
             _model.requestRespawn(); // 다시 읽은 에셋으로 몸을 다시 놓는다
@@ -283,7 +283,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalMeshOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationTags::record( "ragdoll.bodyField" );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.commitBodyPrefabPath();
         EditorAutomationTags::record( "ragdoll.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewSceneAlt" ) );
@@ -293,19 +293,19 @@ namespace sw::editor
         _model.gatherRagdoll( getPreviewScene(), _ragdollState );
         if ( _ragdollState._bHasRagdoll != SW_FALSE )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Ragdoll" ), SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Ragdoll" ), SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) ) ) )
                 _model.startRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.drop" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Impulse" ), SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Impulse" ), SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) ) ) )
                 _model.applyImpulse( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.impulse" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Partial" ), SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Partial" ), SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) ) ) )
                 _model.startPartialRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.partial" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Release" ), SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Release" ), SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) ) ) )
                 _model.stopPartialRagdoll( getPreviewScene() );
             EditorAutomationTags::record( "ragdoll.release" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) ) ) )
                 _model.requestRespawn(); // 다음 그리기가 몸을 처음 자세로 다시 놓는다
             EditorAutomationTags::record( "ragdoll.reset" );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
@@ -318,11 +318,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoBodyYetEnterAPrefabPathAnd" ) );
         }
 
-        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ) }, _model.editDrawSkeleton() );
+        (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Skeleton" ) }, _model.editDrawSkeleton() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Bodies" ) ) );
-        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ) }, _model.editDrawBodies() );
+        (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Bodies" ) }, _model.editDrawBodies() );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Joints" ) ) );
-        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ) }, _model.editDrawJoints() );
+        (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Joints" ) }, _model.editDrawJoints() );
         drawBodyTable();
 
         // 왼쪽은 미리보기, 오른쪽은 고른 바디의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.

@@ -37,20 +37,20 @@ namespace sw::editor
         SceneViewRequest request;
         while ( SceneViewModel::takeRequest( request ) )
         {
-            switch ( request._kind )
+            switch ( request._type )
             {
-                case SceneViewRequestKind::CameraReset:
+                case SceneViewRequestType::CameraReset:
                 {
                     _viewportClient.resetCameraToDefault();
                     break;
                 }
-                case SceneViewRequestKind::CameraSet:
+                case SceneViewRequestType::CameraSet:
                 {
                     const float32* pPose = request._arrPose;
                     _viewportClient.setCameraPose( float3{ pPose[0], pPose[1], pPose[2] }, float3{ pPose[3], pPose[4], 0.0f } );
                     break;
                 }
-                case SceneViewRequestKind::CameraFocus:
+                case SceneViewRequestType::CameraFocus:
                 {
                     const float32* pFocus = request._arrPose;
                     _viewportClient.framePoint( float3{ pFocus[0], pFocus[1], pFocus[2] }, pFocus[3] );
@@ -70,17 +70,17 @@ namespace sw::editor
         _viewportClient.update( dt, bFocused, bHovered );
 
         if ( bFocused )
-            EditorViewSurface::recordFocusedView( EditorViewKind::Scene );
+            EditorViewSurface::recordFocusedView( EditorViewType::Scene );
 
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
-                EditorViewSurface::captureScreenshot( EditorViewKind::Scene );
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##SceneViewScreenshot" ) } ) )
+                EditorViewSurface::captureScreenshot( EditorViewType::Scene );
             EditorAutomationTags::record( "sceneView.screenshot" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "SceneViewScreenshot" ) );
             EditorWidgets::drawToolbarSeparator();
 
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "DebugDraw" ), "Debug Draw" ) } ) ) // 예전 "Dbg Cat" — 줄임말이 무엇을 거르는지 말하지 않았다
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "DebugDraw" ), "Debug Draw" ) } ) ) // 예전 "Dbg Cat" — 줄임말이 무엇을 거르는지 말하지 않았다
                 EditorInputGUI::openPopup( "##DebugDrawCategories" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "DebugDrawCategories" ) );
             drawDebugCategoryPopup();
@@ -93,12 +93,12 @@ namespace sw::editor
         const EditorViewRect rect      = EditorViewRect::fit( float2{ available.x, available.y }, EditorGameViewAspect::Free );
         const ImVec2         size{ rect._size._x, rect._size._y };
         if ( size.x > 1.0f && size.y > 1.0f )
-            EditorViewSurface::fitTargetSize( EditorViewKind::Scene, static_cast<uint32>( size.x ), static_cast<uint32>( size.y ) );
+            EditorViewSurface::fitTargetSize( EditorViewType::Scene, static_cast<uint32>( size.x ), static_cast<uint32>( size.y ) );
         // 이 패널이 보이는 프레임만 씬 뷰를 그린다(접힘 · 닫힘 · 다른 탭이면 drawContent 가 불리지 않는다).
         const ImVec2 imagePosition = ImGui::GetCursorScreenPos();
-        EditorViewSurface::markDrawn( EditorViewKind::Scene, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
+        EditorViewSurface::markDrawn( EditorViewType::Scene, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
 
-        _viewportClient.draw( EditorViewSurface::getTextureID( EditorViewKind::Scene ), float2{ size.x, size.y } );
+        _viewportClient.draw( EditorViewSurface::getTextureID( EditorViewType::Scene ), float2{ size.x, size.y } );
 
         _viewportClient.drawOverlays( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y } );
     }
@@ -114,7 +114,7 @@ namespace sw::editor
         for ( const SceneViewDebugCategoryRow& row : _listDebugCategory )
         {
             bool bEnabled = row._bEnabled;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, row._name.c_str(), &bEnabled } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, row._name.c_str(), &bEnabled } ) )
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );
         }
     }

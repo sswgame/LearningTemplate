@@ -107,7 +107,7 @@ namespace sw
         /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 는 바로 칸으로 모으고(`collectField`), 단독 상태 선언은 검증 뒤 `collectDevProperties` 가 본다. */
         StateDeclaration recordField( CXCursor cursor, string& outSpelling );
         /** @brief 단독 상태 선언 멤버가 개발 구성 칸이 되는 꼴입니다(`classifyDevProperty`). */
-        enum class DevPropertyKind : uint8
+        enum class DevPropertyCategory : uint8
         {
             None = 0, ///< 칸이 되지 않는다(참조 · const · C 배열 · 여러 비트 비트 필드, 기반 · RemovedField 와 같은 이름, 매크로가 바꾼 이름)
             Value,    ///< 평범한 값(수 · bool · `ENUM()` · 글 · 그 `vector`, 1 비트 비트 필드) — 형식 이름 · 컨테이너 정보가 있어 `getValue<T>` 로 읽는다
@@ -122,7 +122,7 @@ namespace sw
          */
         [[nodiscard]] bool validateStateDeclarations( CXCursor recordCursor );
         /** @brief 단독 상태 선언 멤버 @p field 가 개발 구성 칸이 되는 꼴입니다. @p listBaseFieldName 은 기반 클래스들의 데이터 멤버 이름입니다. 오류를 내지 않는다. */
-        DevPropertyKind classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const;
+        DevPropertyCategory classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const;
         /**
          * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독)를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
          * @details 판정은 `classifyDevProperty` 하나다. 평범한 값은 형식 · 컨테이너 정보까지, 그 밖의 형식은 자리(오프셋)와 형식 이름만 든 칸이 된다.
@@ -132,7 +132,7 @@ namespace sw
          */
         void collectDevProperties( CXCursor recordCursor );
         /** @brief 함수 꼴 멤버 하나 — 마커 · 생성자 · 메서드로 나눕니다. */
-        void collectFunctionMember( CXCursor cursor, CXCursorKind kind );
+        void collectFunctionMember( CXCursor cursor, CXCursorKind cursorKind );
         /**
          * @brief REFLECT 타입 멤버를 한 번의 자식 순회로 수집합니다.
          * @details 오류가 나도 순회를 멈추지 않는다 — 한 번의 실행이 그 타입의 오류를 모두 알린다. 오류 난 멤버는 수집 함수가 목록에

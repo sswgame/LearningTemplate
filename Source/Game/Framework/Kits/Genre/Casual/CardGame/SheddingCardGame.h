@@ -69,8 +69,8 @@ namespace sw
         uint8 _bStrictWildDrawFour{ SW_TRUE }; ///< 지금 색의 카드가 있으면 +4 를 낼 수 없다
     };
 
-    /** @brief 행동의 종류입니다(`CardAction::_kind`). */
-    enum class SheddingCardActionKind : uint8
+    /** @brief 행동의 종류입니다(`CardAction::_type`). */
+    enum class SheddingCardActionType : uint8
     {
         Play = 0, ///< `_cardID` 는 낼 카드이고, 와일드이면 `_targetID` 가 고른 색이다. `_amount` 가 0 이 아니면 셰딩 카드 게임 선언이다
         Draw,
@@ -81,7 +81,7 @@ namespace sw
     struct SheddingCardEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Played = 0, ///< `_cardID` 가 낸 카드이다
             Drew,       ///< `_value` 는 뽑은 장수이다
@@ -96,7 +96,7 @@ namespace sw
         optional<int32> _player{};
         int32           _value{ 0 };
         uint16          _cardID{ Card::kNoCard };
-        Kind            _kind{ Kind::Played };
+        Type            _type{ Type::Played };
     };
 
     /** @brief 판의 시작 배치입니다(테스트와 리플레이용). */

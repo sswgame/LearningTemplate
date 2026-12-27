@@ -67,7 +67,7 @@
 			<GameObject _schemaVersion="0" _name="CrtVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:1069137e37e5a6fc19edf660183d0d06" _weight="1" _location="BeforeTonemap" />
@@ -82,7 +82,7 @@
 			<GameObject _schemaVersion="0" _name="VhsVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:1bf2240b465e571a316d12d007cff00a" _weight="1" _location="BeforeTonemap" />
@@ -97,7 +97,7 @@
 			<GameObject _schemaVersion="0" _name="LowResVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:0a0006eaf96d186c4a46d4be37c3997d" _weight="1" _location="BeforeTonemap" />
@@ -112,7 +112,7 @@
 			<GameObject _schemaVersion="0" _name="DitherVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:a4191cf8fd5a68ff0240318dc568fd99" _weight="1" _location="BeforeTonemap" />
@@ -127,7 +127,7 @@
 			<GameObject _schemaVersion="0" _name="LensBloodVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:29c4d878a76be865b323447a3104d246" _weight="1" _location="BeforeTonemap" />
@@ -142,7 +142,7 @@
 			<GameObject _schemaVersion="0" _name="LensWaterVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:3e04b4b433923480b8fda506457bb026" _weight="1" _location="BeforeTonemap" />
@@ -157,7 +157,7 @@
 			<GameObject _schemaVersion="0" _name="LensLeakVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:2a2265f381344d3f6b832547c6b86116" _weight="1" _location="BeforeTonemap" />
@@ -172,7 +172,7 @@
 			<GameObject _schemaVersion="0" _name="SightCircleVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:687697890a73a8887945e9b12a909b48" _weight="1" _location="BeforeTonemap" />
@@ -187,7 +187,7 @@
 			<GameObject _schemaVersion="0" _name="SightConeVolume" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:18441ecb6255ac41408254f36b23e7f0" _weight="1" _location="BeforeTonemap" />

@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief 생활 종류입니다. 낮은 번호부터 `LifeSkillComponent` 의 경험치 칸 순서다. */
     ENUM()
-    enum class LifeSkillKind : uint8
+    enum class LifeSkillType : uint8
     {
         Gathering = 0,
         Fishing,
@@ -49,7 +49,7 @@ namespace sw
 
         /** @brief 생활 상태를 코덱 상태 바이트로만 싣습니다(`io.reflected`). */
         static constexpr bool   kStateBytesRoot = true;
-        static constexpr uint32 kSkillCount     = static_cast<uint32>( LifeSkillKind::Trading ) + 1;
+        static constexpr uint32 kSkillCount     = static_cast<uint32>( LifeSkillType::Trading ) + 1;
 
         explicit LifeSkillComponent( GameObject& owner );
         ~LifeSkillComponent() override;
@@ -59,19 +59,19 @@ namespace sw
 
         bool isOpen() const { return _restore.isOpen(); }
 
-        /** @brief @p kind 의 경험치를 더하고 오른 레벨 수를 돌려줍니다. 0 이하는 무시합니다. */
-        int32 gain( LifeSkillKind kind, int64 xp );
-        int64 getTotalXP( LifeSkillKind kind ) const;
-        int32 getLevel( LifeSkillKind kind ) const;
-        /** @brief @p kind 의 레벨이 채집 · 낚시 · 가공 · 요리 · 조련 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). 무역은 이 값만큼 단가를 올립니다. */
-        int32 getYieldBonus( LifeSkillKind kind ) const;
+        /** @brief @p type 의 경험치를 더하고 오른 레벨 수를 돌려줍니다. 0 이하는 무시합니다. */
+        int32 gain( LifeSkillType type, int64 xp );
+        int64 getTotalXP( LifeSkillType type ) const;
+        int32 getLevel( LifeSkillType type ) const;
+        /** @brief @p type 의 레벨이 채집 · 낚시 · 가공 · 요리 · 조련 · 작업 산출에 더 얹는 개수입니다(`_levelsPerBonus` 레벨마다 하나). 무역은 이 값만큼 단가를 올립니다. */
+        int32 getYieldBonus( LifeSkillType type ) const;
         /** @brief 기운 @p cost 를 씁니다. 모자라면 아무것도 쓰지 않고 false 입니다. */
         [[nodiscard]] bool trySpendEnergy( int32 cost );
         /** @brief 게임 시간 @p hours 만큼 기운이 찹니다. */
         void recoverEnergy( int32 hours );
         FUNCTION( Watch = "Life.Energy", Tooltip = "Production energy left (LifeSkillComponent)" )
         int32 getEnergy() const;
-        /** @brief 감시 값용 레벨입니다. @p skill 은 `LifeSkillKind` 이름이고 모르는 이름이면 값이 없습니다. */
+        /** @brief 감시 값용 레벨입니다. @p skill 은 `LifeSkillType` 이름이고 모르는 이름이면 값이 없습니다. */
         FUNCTION( Watch = "Life.Level", Tooltip = "Life-skill level of the skill named key" )
         optional<int32> findLevel( const hashed_string& skill ) const;
 

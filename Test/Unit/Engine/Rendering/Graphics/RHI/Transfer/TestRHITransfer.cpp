@@ -524,7 +524,7 @@ SW_TEST_CASE( RHITransferTest, FenceQueueStopsAtTheSlowerOfTwoQueues )
  * @brief [RHITransferTest] 전송 작업 풀: 큐 종류별로 따로 돌려주고, 비면 false 이며 꺼낼 칸을 건드리지 않고, takeAll 이 두 쪽을 모두 비운다
  * @details 변이: 복사 큐 쪽과 그 밖 쪽을 한 목록으로 두면 둘째 단언(복사 큐에서 꺼낸 값)이 7 대신 3 이다.
  */
-SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueKindsApart )
+SW_TEST_CASE( RHITransferTest, TransferJobPoolKeepsQueueTypesApart )
 {
     RHITransferJobPool<uint32> pool;
     pool.release( true, 7u );

@@ -44,7 +44,7 @@ namespace sw
         formatTruncated( label, "kit '%#' settings", _name );
         if ( ConfigSubsystem::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the kit settings are invalid (see the errors above)", _name } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the kit settings are invalid (see the errors above)", _name } );
     }
 
     expected<optional<AbsolutePath>> OnlineServerKitEntry::resolveFile( const string& text, const utf8* pFieldName ) const
@@ -54,7 +54,7 @@ namespace sw
         optional<AbsolutePath> path = AbsolutePath::tryResolve( text, ProcessRoots::get()._project );
         if ( path.has_value() )
             return path;
-        Error error{ ErrorKind::InvalidArgument, "a kit setting must be a file path (absolute or relative to the project root)", pFieldName };
+        Error error{ ErrorType::InvalidArgument, "a kit setting must be a file path (absolute or relative to the project root)", pFieldName };
         error.appendDetail( " = '" ).appendDetail( text ).appendDetail( "'" );
         return unexpected( error );
     }

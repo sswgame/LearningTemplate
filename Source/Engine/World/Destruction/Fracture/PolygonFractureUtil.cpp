@@ -322,14 +322,14 @@ namespace sw
         using Corner   = Internal::Corner;
         outAsset.clear();
         if ( settings.isWithinLimits() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
         const bool     bNonFinitePoint = ContainerUtil::containsIf( listShape, []( const float2& point )
         { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
         const bool     bBadOutline     = listShape.size() < 3 || bNonFinitePoint;
         if ( bBadOutline || ( computeArea( listShape, centroid ) > 0.0f ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the outline needs at least three points and an area" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the outline needs at least three points and an area" } );
         vector<uint32> listOrder( listShape.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listOrder.size() ); ++index )
         {
@@ -360,7 +360,7 @@ namespace sw
         FracturePieceSet pieces;
         Internal::numberPieces( listCell, pieces );
         if ( pieces._listSiteOfPiece.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has area" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no piece has area" } );
         Internal::linkPieces( listCell, pieces );
         vector<uint32> listLeafOrder;
         FractureGraph::populateHierarchy( pieces._graph, settings._listLevelCount, listLeafOrder );
@@ -378,7 +378,7 @@ namespace sw
         if ( valid.has_value() == false )
         {
             outAsset.clear();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "polygon fracture produced an invalid asset", valid.error() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "polygon fracture produced an invalid asset", valid.error() } );
         }
         return {};
     }

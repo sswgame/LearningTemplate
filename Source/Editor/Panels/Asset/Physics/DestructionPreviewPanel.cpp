@@ -221,13 +221,13 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorDestruction", "SubjectMesh", "Mesh to break (.mesh with a .fracture beside it)" ) );
         (void)EditorWidgets::drawTextField( "##destructionPreview.mesh", _model.editSubjectMeshPath(), EditorWidth::fill() );
         EditorAutomationTags::record( "destruction.meshField" );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.commitSubjectMeshPath();
         EditorAutomationTags::record( "destruction.spawn" );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "SpawnTip", "Place the mesh in the preview scene as a destructible that uses the open profile" ) );
         ImGui::SameLine();
         bool bAnchorBottom = _model.isBottomAnchored();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCTEXT( "EditorDestruction", "AnchorBottom", "Anchor bottom" ), &bAnchorBottom } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCTEXT( "EditorDestruction", "AnchorBottom", "Anchor bottom" ), &bAnchorBottom } ) )
             _model.setBottomAnchored( bAnchorBottom );
         EditorAutomationTags::record( "destruction.anchorBottom" );
         EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "AnchorBottomTip", "Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)" ) );
@@ -240,11 +240,11 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorDestruction", "NoSubject", "No destructible yet - enter a mesh path and press Spawn" ) );
             return;
         }
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EditorDestruction", "Impact", "Impact" ),
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorDestruction", "Impact", "Impact" ),
                                                                    SW_LOCTEXT( "EditorDestruction", "ImpactTip", "Radial damage at the middle of the subject with the strain, radius and impulse below" ) ) ) )
             _model.applyImpact( getPreviewScene() );
         EditorAutomationTags::record( "destruction.impact" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCTEXT( "EditorDestruction", "ResetTip", "Place the subject again, intact" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Reset" ), SW_LOCTEXT( "EditorDestruction", "ResetTip", "Place the subject again, intact" ) ) ) )
             _model.requestRespawn();
         EditorAutomationTags::record( "destruction.reset" );
         // 충격 값은 미리보기에서만 쓴다(문서가 아니다) — 되돌리기에 남기지 않는다.
@@ -314,12 +314,12 @@ namespace sw::editor
                 _model.setStrainThreshold( depth, value );
             EditorAutomationTags::recordFormat( "destruction.threshold.%#", depth );
         }
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCTEXT( "EditorDestruction", "AddDepth", "Add depth" ),
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "AddDepth", "Add depth" ),
                                                                    SW_LOCTEXT( "EditorDestruction", "AddDepthTip", "Give the next depth its own threshold (starts at the last value, so nothing changes until it is edited)" ) ) ) )
             _model.addStrainThreshold();
         EditorAutomationTags::record( "destruction.addThreshold" );
         {
-            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
+            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCTEXT( "EditorDestruction", "RemoveDepth", "Remove depth" ),
                                                                        SW_LOCTEXT( "EditorDestruction", "RemoveDepthTip", "Drop the last threshold; that depth uses the value before it" ) );
             if ( listThreshold.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorDestruction", "RemoveDepthNeedsTwo", "A profile keeps at least one threshold" );

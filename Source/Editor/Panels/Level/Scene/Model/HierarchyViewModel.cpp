@@ -236,7 +236,7 @@ namespace sw::editor
             // 다시 짓기를 미룬 사이에 지워진 행 — 같은 높이의 빈 줄로 둬 아래 행이 밀리지 않는다(다음 다시 짓기에 빠진다).
             if ( fillRowDetail( row, *pManager, workspace, selection, pScene, entry ) == false )
             {
-                uint32& skippedRows = _rowModel.getRows()[row]._kind == HierarchyRowKind::Object ? entry._skippedObjectRows : entry._skippedComponentRows;
+                uint32& skippedRows = _rowModel.getRows()[row]._type == HierarchyRowType::Object ? entry._skippedObjectRows : entry._skippedComponentRows;
                 skippedRows         = 1;
             }
             nextRow = row + 1;
@@ -322,7 +322,7 @@ namespace sw::editor
                                             HierarchyRowEntry& outEntry ) const
     {
         const HierarchyTreeRow& treeRow    = _rowModel.getRows()[row];
-        const bool              bObjectRow = treeRow._kind == HierarchyRowKind::Object;
+        const bool              bObjectRow = treeRow._type == HierarchyRowType::Object;
         // 행은 id 만 든다. 세부를 채우는 행(화면에 보이는 수십 개)마다 찾고, 찾기는 잠금 · 해시 없는 칸 읽기다(`GameObjectRegistry::findGameObjectByID` 의 빠른 길).
         GameObject* const pObject    = manager.findGameObjectByID( treeRow._objectID );
         Component* const  pComponent = pObject != nullptr && bObjectRow == false ? pObject->findComponentByID( treeRow._id ) : nullptr;
@@ -333,7 +333,7 @@ namespace sw::editor
         outEntry._id        = treeRow._id;
         outEntry._objectID  = treeRow._objectID;
         outEntry._depth     = treeRow._depth;
-        outEntry._kind      = treeRow._kind;
+        outEntry._type      = treeRow._type;
         outEntry._bExpanded = treeRow._bExpanded;
         outEntry._bLeaf     = treeRow._bLeaf;
         outEntry._name.assignTruncated( object.getName().view() );
@@ -343,7 +343,7 @@ namespace sw::editor
         const string_view compName   = bObjectRow ? string_view{} : pComponent->getComponentName().view();
         const uint64      textKey    = Hasher{}
                                            .add( treeRow._id )
-                                           .add( treeRow._kind )
+                                           .add( treeRow._type )
                                            .add( _rowModel.getRebuildCount() )
                                            .add( editor::getSubsystem<TypeRegistry>().getGeneration() )
                                            .add( object.getName().view(), TextCase::Exact )
@@ -375,7 +375,7 @@ namespace sw::editor
         if ( bBuildText == false )
             return true;
         outEntry._badge.clear(); // 앞 프레임에 오브젝트 행이던 칸일 수 있다
-        if ( treeRow._kind == HierarchyRowKind::SceneComponent )
+        if ( treeRow._type == HierarchyRowType::SceneComponent )
         {
             // 행 앞에 컴포넌트 아이콘을 그린다. 언리얼의 Outliner 나 Godot 의 씬 트리처럼 종류를 한눈에 알 수 있다.
             const utf8* pName = component.getComponentName().empty() == false ? component.getComponentName().c_str() : "SceneComponent";

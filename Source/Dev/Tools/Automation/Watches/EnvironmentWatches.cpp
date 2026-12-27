@@ -44,8 +44,8 @@
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainMeshBuilder.h"
 #include "Engine/World/Environment/Water/BoatComponent.h"
@@ -101,7 +101,7 @@ namespace sw
             static const SurfaceFootstepRecord* findLastStep( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
                 const SurfaceFootstepRecord* pRecord = findRecord( query, bTarget, outValue );
-                if ( pRecord != nullptr && pRecord->_lastKind.empty() )
+                if ( pRecord != nullptr && pRecord->_lastType.empty() )
                 {
                     outValue.setText( "no footstep yet" );
                     return nullptr;
@@ -109,13 +109,13 @@ namespace sw
                 return pRecord;
             }
 
-            /** @brief 반응을 볼 종류의 기록입니다 — @p bByKind 면 키의 종류, 아니면 마지막 발걸음. 없으면 까닭을 적고 nullptr 입니다. */
-            static const SurfaceFootstepKindStats* findNote( const AutomationWatchQuery& query, bool bTarget, bool bByKind, AutomationWatchValue& outValue )
+            /** @brief 반응을 볼 종류의 기록입니다 — @p bByType 면 키의 종류, 아니면 마지막 발걸음. 없으면 까닭을 적고 nullptr 입니다. */
+            static const SurfaceFootstepTypeStats* findNote( const AutomationWatchQuery& query, bool bTarget, bool bByType, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepRecord* pRecord = bByKind ? findRecord( query, bTarget, outValue ) : findLastStep( query, bTarget, outValue );
+                const SurfaceFootstepRecord* pRecord = bByType ? findRecord( query, bTarget, outValue ) : findLastStep( query, bTarget, outValue );
                 if ( pRecord == nullptr )
                     return nullptr;
-                const SurfaceFootstepKindStats* pNote = bByKind ? pRecord->findKind( hashed_string( query._key ) ) : pRecord->findLast();
+                const SurfaceFootstepTypeStats* pNote = bByType ? pRecord->findType( hashed_string( query._key ) ) : pRecord->findLast();
                 if ( pNote == nullptr )
                     outValue.setText( "no footstep on that surface kind yet" );
                 return pNote;
@@ -136,12 +136,12 @@ namespace sw
 
             /** @brief 마지막 발걸음의 표면 종류 이름입니다. */
             template <bool bTarget>
-            [[nodiscard]] static bool tryGetLastKind( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastType( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SurfaceFootstepRecord* pRecord = findLastStep( query, bTarget, outValue );
                 if ( pRecord == nullptr )
                     return false;
-                outValue.setText( pRecord->_lastKind.c_str() );
+                outValue.setText( pRecord->_lastType.c_str() );
                 return true;
             }
 
@@ -149,7 +149,7 @@ namespace sw
             template <bool bTarget>
             [[nodiscard]] static bool tryGetLastState( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepKindStats* pNote = findNote( query, bTarget, false, outValue );
+                const SurfaceFootstepTypeStats* pNote = findNote( query, bTarget, false, outValue );
                 if ( pNote == nullptr )
                     return false;
                 outValue.setText( pNote->_bLastWet == SW_TRUE ? "wet" : "dry" );
@@ -157,10 +157,10 @@ namespace sw
             }
 
             /** @brief 마지막 발걸음 반응의 글 칸 @p kField(소리 이벤트 · 효과 경로)입니다. 빈 칸은 "none" 입니다. */
-            template <auto kField, bool bTarget, bool bByKind = false>
+            template <auto kField, bool bTarget, bool bByType = false>
             [[nodiscard]] static bool tryGetLastText( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceFootstepKindStats* pNote = findNote( query, bTarget, bByKind, outValue );
+                const SurfaceFootstepTypeStats* pNote = findNote( query, bTarget, bByType, outValue );
                 if ( pNote == nullptr )
                     return false;
                 const auto& text = pNote->*kField;
@@ -275,18 +275,18 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.GroundKind` 입니다. 대상의 `GroundSurfaceComponent` 가 마지막으로 읽은 표면 종류입니다(디딘 것이 없으면 값이 없다). */
-            [[nodiscard]] static bool tryGetGroundKind( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            /** @brief 감시 값 `Surface.GroundType` 입니다. 대상의 `GroundSurfaceComponent` 가 마지막으로 읽은 표면 종류입니다(디딘 것이 없으면 값이 없다). */
+            [[nodiscard]] static bool tryGetGroundType( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GroundSurfaceComponent* pGround = query.findTargetComponent<GroundSurfaceComponent>( outValue );
                 if ( pGround == nullptr )
                     return false;
-                if ( pGround->getGroundKind().empty() )
+                if ( pGround->getGroundType().empty() )
                 {
                     outValue.setText( "no ground under the target" );
                     return false;
                 }
-                outValue.setText( pGround->getGroundKind().c_str() );
+                outValue.setText( pGround->getGroundType().c_str() );
                 return true;
             }
 
@@ -300,15 +300,15 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::makeFormat( "surface.probe: %#", found.error() );
-                const SharedAssetRef<SurfaceKindCatalog> table = SurfaceKindCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
+                const SharedAssetRef<SurfaceTypeCatalog> table = SurfaceTypeCatalog::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
                 SurfaceSample                            sample;
                 if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
-                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
-                return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
-                                                  sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
+                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.TypeMissing in the log)", listArgument[0] );
+                return DevCommandReply::okFormat( "surface %# type=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
+                                                  sample._pType->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
                                                   sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
                                                   sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
-                                                  sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
+                                                  sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pType->_moveScale );
             }
 
             /** @brief `surface.ripple <x> <z> <depth> <radius>` — 활성 씬의 수면 (x, z) 를 깊이 · 반지름(m)만큼 눌러 물결을 냅니다(반응 줄의 `_ripple` 과 같은 길 — 값을 맞춰 볼 때와 시나리오가 쓴다). */
@@ -381,22 +381,22 @@ namespace sw
                          &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
                                false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastKind<false>, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastType<false>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepCount, "Surface.ObjectFootstepCount", "Footsteps of the target object on the surface kind named key (cumulative; 0 before its first step)",
                                &EnvironmentWatchesInternal::tryGetCount<true>, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &EnvironmentWatchesInternal::tryGetLastKind<true>,
+    SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstep, "Surface.ObjectLastFootstep", "Surface kind of the target object's last footstep", &EnvironmentWatchesInternal::tryGetLastType<true>,
                                true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
                                &EnvironmentWatchesInternal::tryGetLastState<true>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepSound, "Surface.ObjectLastFootstepSound", "Audio event of the target object's last footstep response (none: silent)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastSound, true>), true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastSound, true>), true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastEffect, true>), true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true>), true, false, Simulation );
     // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface kind named key (none: silent)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastSound, true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastSound, true, true>), true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
-                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastEffect, true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepTypeStats::_lastEffect, true, true>), true, true, Simulation );
 
     // 표면 변형 층의 값은 씬 틱(`SurfaceDeformSubsystem::update` · `stamp` · `applyRipple`)이 게임 걸음마다 CPU 격자에 쓴다. 텍스처는 그 격자를 보낸 사본이라 그리지 않아도 값이 바뀐다 — `Simulation` 이다.
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,
@@ -422,7 +422,7 @@ namespace sw
 
     SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &EnvironmentWatchesInternal::tryGetSpeed, false, false, Simulation );
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceGroundKind, "Surface.GroundKind", "Surface kind the target's GroundSurfaceComponent stood on last", &EnvironmentWatchesInternal::tryGetGroundKind, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceGroundType, "Surface.GroundType", "Surface kind the target's GroundSurfaceComponent stood on last", &EnvironmentWatchesInternal::tryGetGroundType, true, false, Simulation );
     SW_DEV_COMMAND( SurfaceProbe, "surface.probe", "surface.probe <object> [length]",
                     "Print the surface under an object's feet: kind, source (collider, terrain layer, water), material, normal, surface velocity, water depth, wetness, move scale",
                     &EnvironmentWatchesInternal::runProbe );

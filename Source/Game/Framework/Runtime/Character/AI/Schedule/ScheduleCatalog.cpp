@@ -236,9 +236,9 @@ namespace sw
             context.addError( "ScheduleCatalog.SpotInvalidFieldsSkipped", "spot '%#' has invalid fields", pID );
             return false;
         }
-        if ( spot._kind.empty() )
+        if ( spot._type.empty() )
         {
-            context.addError( "ScheduleCatalog.SpotNoKindSkipped", "spot '%#' has no kind", pID );
+            context.addError( "ScheduleCatalog.SpotNoTypeSkipped", "spot '%#' has no kind", pID );
             return false;
         }
         return GameDataXML::addUnique( spot, context, _spotCatalog );
@@ -437,9 +437,9 @@ namespace sw
             }
             case ScheduleActivityTarget::SmartObject:
             {
-                if ( outBlock._objectKind.empty() )
+                if ( outBlock._objectType.empty() )
                 {
-                    context.addWarning( "Schedule.BlockWithoutObjectKind", "'%#' has a %# block without an objectKind - skipped", ownerName, outBlock._activity.c_str() );
+                    context.addWarning( "Schedule.BlockWithoutObjectType", "'%#' has a %# block without an objectType - skipped", ownerName, outBlock._activity.c_str() );
                     return false;
                 }
                 break;

@@ -138,7 +138,7 @@ endfunction()
 #
 # 모듈마다 다른 것만 받고 나머지는 여기서 정한다(언리얼 ModuleRules 의 기본값 자리). 꺼진 모듈 건너뛰기(`sw_skip_inactive_module`)는
 # 부르는 쪽이 먼저 한다 — 함수는 부른 쪽을 return 시킬 수 없다.
-# 종류(rhi | kit | game | gameframework | editor | editorextension)는 인자로 받지 않고 매니페스트 `_kind` 를 소문자로 읽는다 — 같은 사실을 호출과
+# 종류(rhi | kit | game | gameframework | editor | editorextension)는 인자로 받지 않고 매니페스트 `_type` 를 소문자로 읽는다 — 같은 사실을 호출과
 # 매니페스트 두 곳에 적으면 어긋나도 아무도 모른다(언리얼 `.uplugin` 의 모듈 `Type` 이 한 곳인 것과 같다).
 #
 #   DEV_TYPE    SHARED | MODULE                              동적 모듈 구성의 라이브러리 종류. 정적 모듈 구성(SW_STATIC_MODULES — 배포 · 웹 · Android 개발)은 늘 STATIC 이다
@@ -172,7 +172,7 @@ function(sw_add_module_library TARGET_NAME)
 	endif()
 	get_property(manifest_kind GLOBAL PROPERTY SW_MODULE_${ARG_MODULE_NAME}_KIND)
 	if(NOT manifest_kind)
-		sw_log(Build FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): module '${ARG_MODULE_NAME}' has no manifest kind - add ${ARG_MODULE_NAME}.module.json with \"_kind\"")
+		sw_log(Build FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): module '${ARG_MODULE_NAME}' has no manifest kind - add ${ARG_MODULE_NAME}.module.json with \"_type\"")
 	endif()
 	string(TOLOWER "${manifest_kind}" ARG_KIND)
 	if(NOT ARG_CONTENT_OWNER)

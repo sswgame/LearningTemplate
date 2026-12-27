@@ -52,10 +52,10 @@ namespace sw
             }
 
             /** @brief 작업에 내용 입력(에셋 · 디스크 파일) 하나를 기록합니다. */
-            static void recordContentInput( CookJob& job, CookInputKind kind, string source, optional<uint64> contentHash )
+            static void recordContentInput( CookJob& job, CookInputType type, string source, optional<uint64> contentHash )
             {
                 CookInput input;
-                input._kind        = kind;
+                input._type        = type;
                 input._source      = std::move( source );
                 input._contentHash = std::move( contentHash );
                 job.recordInput( input );
@@ -134,37 +134,37 @@ namespace sw
                 return unexpected( hash.error() );
             return optional<uint64>{ *hash };
         };
-        switch ( _kind )
+        switch ( _type )
         {
-            case CookInputKind::Asset:
+            case CookInputType::Asset:
             {
                 const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 없음
                 if ( absPath.has_value() == false )
                     return optional<uint64>{};
                 return toPresent( ContentHash::computeFile( *absPath ) );
             }
-            case CookInputKind::DiskFile:
+            case CookInputType::DiskFile:
             {
                 const AbsolutePath diskFile = FileUtil::toDiskPath( _source );
                 if ( FileUtil::isRegularFile( diskFile ) == false )
                     return optional<uint64>{};
                 return toPresent( ContentHash::computeFile( diskFile ) );
             }
-            case CookInputKind::Listing:
+            case CookInputType::Listing:
             {
                 return CookJob::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
             }
-            case CookInputKind::Count:
+            case CookInputType::Count:
             {
                 break;
             }
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown cook input kind" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "unknown cook input kind" } );
     }
 
     void CookInput::write( ByteWriter& writer ) const
     {
-        writer.writeUint8( static_cast<uint8>( _kind ) );
+        writer.writeUint8( static_cast<uint8>( _type ) );
         writer.writeString( _source );
         writer.writeString( _extension );
         writer.writeUint8( _contentHash.has_value() ? 1 : 0 );
@@ -173,10 +173,10 @@ namespace sw
 
     bool CookInput::read( ByteReader& reader )
     {
-        const uint8 kind = reader.readUint8();
-        if ( kind >= kEnumCount<CookInputKind> )
+        const uint8 type = reader.readUint8();
+        if ( type >= kEnumCount<CookInputType> )
             return false;
-        _kind                 = static_cast<CookInputKind>( kind );
+        _type                 = static_cast<CookInputType>( type );
         _source               = reader.readString();
         _extension            = reader.readString();
         const uint8  presence = reader.readUint8();
@@ -195,7 +195,7 @@ namespace sw
         string inputID;
         if ( CookJobInternal::tryMakeInputID( id, inputID ) == false )
             return false;
-        CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), ContentHash::computeBytesHash( pData, size ) );
+        CookJobInternal::recordContentInput( *pJob, CookInputType::Asset, std::move( inputID ), ContentHash::computeBytesHash( pData, size ) );
         return true;
     }
 
@@ -226,7 +226,7 @@ namespace sw
         CookJob* pJob = CookJobInternal::_t_pCurrent;
         string   inputID;
         if ( pJob != nullptr && CookJobInternal::tryMakeInputID( id, inputID ) ) // 루트 밖 id 는 오류 로그로 남는다 — 읽기는 이미 실패다
-            CookJobInternal::recordContentInput( *pJob, CookInputKind::Asset, std::move( inputID ), nullopt );
+            CookJobInternal::recordContentInput( *pJob, CookInputType::Asset, std::move( inputID ), nullopt );
     }
 
     void CookJob::recordMissingDiskRead( const DiskPath& diskPath )
@@ -248,7 +248,7 @@ namespace sw
         if ( pJob == nullptr )
             return true;
         CookInput input;
-        input._kind = CookInputKind::Listing;
+        input._type = CookInputType::Listing;
         // 폴더는 절대 경로로 둔다 — 도메인 폴더(`engine`)는 에셋 id 로 줄이면 다시 풀 때 같은 폴더로 돌아오지 않는다.
         if ( CookJobInternal::validateInputDiskPath( folderPath ) == false )
             return false;
@@ -267,7 +267,7 @@ namespace sw
         vector<AbsolutePath> listFile;
         // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
         if ( FileUtil::collectFiles( folderPath, extension, listFile, ScanDepth::Recursive ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
         return optional<uint64>{ computeListingHash( folderPath, listFile ) };
     }
 
@@ -299,7 +299,7 @@ namespace sw
         // 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)이다.
         CookInput input;
         input._source      = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
-        input._kind        = input._source.empty() ? CookInputKind::DiskFile : CookInputKind::Asset;
+        input._type        = input._source.empty() ? CookInputType::DiskFile : CookInputType::Asset;
         input._source      = input._source.empty() ? diskPath.str() : input._source;
         input._contentHash = std::move( contentHash );
         return input;
@@ -350,8 +350,8 @@ namespace sw
         }
         VectorUtil::sort( listSorted, []( const CookInput* pLeft, const CookInput* pRight )
         {
-            if ( pLeft->_kind != pRight->_kind )
-                return pLeft->_kind < pRight->_kind;
+            if ( pLeft->_type != pRight->_type )
+                return pLeft->_type < pRight->_type;
             if ( pLeft->_source != pRight->_source )
                 return pLeft->_source < pRight->_source;
             return pLeft->_extension < pRight->_extension;
@@ -366,7 +366,7 @@ namespace sw
             canonical.append( "output=" ).append( desc._output ).append( "\n" );
         for ( const CookInput* pInput : listSorted )
         {
-            canonical.append( getEnumName( pInput->_kind ) ).append( "\t" ).append( pInput->_source ).append( "\t" );
+            canonical.append( getEnumName( pInput->_type ) ).append( "\t" ).append( pInput->_source ).append( "\t" );
             canonical.append( pInput->_extension ).append( "\t" );
             canonical.append( pInput->_contentHash.has_value() ? sw::to_string( *pInput->_contentHash ) : string( "missing" ) ).append( "\n" ); // 찾지 못한 입력은 해시 0 과 다른 글이다
         }

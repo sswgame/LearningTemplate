@@ -58,7 +58,7 @@ namespace sw
         bool isCancelled( const NetRequestToken& token ) const;
 
         /** @brief Request 와 Cancel 프레임이면 처리하고 true 를 반환합니다. */
-        [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize );
         void               onConnectionClosed( StreamConnectionHandle handle );
         /**
          * @brief 멱등 기억의 수명을 정리하고 시한이 지난 처리 중 요청을 다룹니다.

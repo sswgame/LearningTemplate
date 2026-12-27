@@ -86,7 +86,7 @@ namespace sw
                     nearest          = ratio;
                     outHit._position = float3::fromPlanar( point );
                     outHit._other    = ProjectileTargetID::fromIndex( target._index );
-                    outHit._kind     = ProjectileHitKind::Target;
+                    outHit._type     = ProjectileHitType::Target;
                 }
                 // 벽은 선분이 지나는 칸을 차례로 본다(끝 칸만 보면 한 걸음에 칸보다 멀리 가는 도구가 얇은 벽을 건너뛴다). 벽이 적보다 앞이면 벽에서 멈춘다.
                 const optional<PlatformTileHit> wall = _terrain.findSolidOnSegment( start, float2{ to._x, to._y } );
@@ -99,7 +99,7 @@ namespace sw
                 outHit                  = ProjectileHit{};
                 outHit._position        = float3::fromPlanar( wall->_position );
                 outHit._normal          = bEnteredFace ? float3{ wall->_normal._x, wall->_normal._y, 0.0f } : float3{ segment._x > 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
-                outHit._kind            = ProjectileHitKind::Surface;
+                outHit._type            = ProjectileHitType::Surface;
                 return true;
             }
 
@@ -497,7 +497,7 @@ namespace sw
         attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist ) * damageScale;
         attack._poiseDamage = _playerPoiseDamage * strength._poiseScale;
         attack._bHeavy      = strength._bHeavy;
-        attack._kind        = StrikeKind::Slash;
+        attack._type        = StrikeType::Slash;
         attack._bBack       = offset._x * enemy._facing < 0.0f ? SW_TRUE : SW_FALSE;
         attack._zone        = offset._y > MetroidvaniaGameModeComponentInternal::kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
         attack._bCounter    = enemy._startup.isActive() && StrikeState::isCounter( rules, enemy._startup.getRemaining(), attack._bBack == SW_FALSE ) ? SW_TRUE : SW_FALSE;
@@ -505,11 +505,11 @@ namespace sw
         const StrikeResult          strike = enemy._strike.plan( rules, health, attack );
         const MetroidvaniaHitResult hit    = enemy._duelist.receiveAttack( strike._damage, strike._poiseDamage, constant::invalid_index::kInt32, attack._bBack == SW_TRUE ? -1.0f : 1.0f );
         // 가드가 깨진 적은 피해를 다 받는다 — 큐의 히트스톱 · 흔들림은 두고 소리는 적 피격음이다(큐 소리는 플레이어 몫이다).
-        const DefenseKind kind = hit._defense._kind;
-        if ( kind == DefenseKind::Hit )
+        const DefenseType type = hit._defense._type;
+        if ( type == DefenseType::Hit )
             getSoundQueue().queueEvent( _enemyHitSound );
         else
-            presentDefense( kind, enemy._position, kind == DefenseKind::GuardBroken ? &_enemyHitSound : nullptr );
+            presentDefense( type, enemy._position, type == DefenseType::GuardBroken ? &_enemyHitSound : nullptr );
 
         const StrikePartEvent event      = enemy._strike.record( rules, strike, attack, hit._healthDamage );
         const bool            bCountered = attack._bCounter == SW_TRUE && hit._healthDamage > 0.0f;
@@ -764,20 +764,20 @@ namespace sw
                 const float32               facingDot = ( enemy._position._x - _motor.getPosition()._x ) * facing >= 0.0f ? 1.0f : -1.0f;
                 const MetroidvaniaHitResult hit =
                     run._player.receiveAttack( enemy._bBoss == SW_TRUE ? _bossDamage : _enemyDamage, 0.0f, constant::invalid_index::kInt32, facingDot );
-                const DefenseKind kind = hit._defense._kind;
-                presentDefense( kind, _motor.getPosition(), nullptr );
+                const DefenseType type = hit._defense._type;
+                presentDefense( type, _motor.getPosition(), nullptr );
                 if ( hit._healthDamage > 0.0f )
                     _focusedDuration = Duration::zero(); // 맞으면 집중이 끊긴다
-                if ( kind == DefenseKind::Parried )
+                if ( type == DefenseType::Parried )
                 {
                     ++_parryCount;
                     enemy._stagger.start( _pCatalog->getRules()._defense._parryStagger );
                 }
-                else if ( kind == DefenseKind::Blocked || kind == DefenseKind::JustBlocked )
+                else if ( type == DefenseType::Blocked || type == DefenseType::JustBlocked )
                 {
                     ++_blockCount;
                 }
-                else if ( kind == DefenseKind::GuardBroken )
+                else if ( type == DefenseType::GuardBroken )
                 {
                     ++_guardBreakCount;
                 }
@@ -790,17 +790,17 @@ namespace sw
         }
     }
 
-    void MetroidvaniaGameModeComponent::presentDefense( DefenseKind kind, const float2& position, const hashed_string* pSoundOverride )
+    void MetroidvaniaGameModeComponent::presentDefense( DefenseType type, const float2& position, const hashed_string* pSoundOverride )
     {
         const DefenseRules&        rules = _pCatalog->getRules()._defense;
-        const DefenseCueDef* const pCue  = rules.findCue( kind );
+        const DefenseCueDef* const pCue  = rules.findCue( type );
         if ( pCue == nullptr )
             return;
         getSoundQueue().queueEvent( pSoundOverride != nullptr ? *pSoundOverride : pCue->_sound );
         (void)_hitStop.request( HitStopClock::computeFrames( pCue->_hitstop, _timer.getStep().count() ) );
         const GameObjectManager* const pManager = getOwner().getManager();
         if ( pManager != nullptr )
-            rules.presentCue( kind, *pManager, toAbsolute( position )._value );
+            rules.presentCue( type, *pManager, toAbsolute( position )._value );
     }
 
     optional<float32> MetroidvaniaGameModeComponent::findEnemyStartup() const
@@ -998,7 +998,7 @@ namespace sw
         const MetroidvaniaToolWorld world{ _terrain, listTarget };
         for ( const ProjectileEvent& event : _tools.step( step.count(), world ) )
         {
-            if ( event._kind != ProjectileEvent::Kind::Hit || event._hit._kind != ProjectileHitKind::Target )
+            if ( event._type != ProjectileEvent::Type::Hit || event._hit._type != ProjectileHitType::Target )
                 continue;
             MetroidvaniaEnemy& enemy = _listEnemy[static_cast<size_t>( event._hit._other.toIndex() )];
             if ( isFighting( enemy ) == false )
@@ -1222,17 +1222,17 @@ namespace sw
         for ( const MetroidvaniaDeathRestEvent& event : _listEvent )
         {
             getSoundQueue().queueEvent( _arrEventSound[event._type] );
-            if ( event._type == MetroidvaniaDeathRestEventKind::Rested )
+            if ( event._type == MetroidvaniaDeathRestEventType::Rested )
                 SW_LOG_INFO_ID( "Metroidvania.Rested", "[Metroidvania] rested at '%#'", event._id.c_str() );
-            else if ( event._type == MetroidvaniaDeathRestEventKind::Died )
+            else if ( event._type == MetroidvaniaDeathRestEventType::Died )
                 SW_LOG_INFO_ID( "Metroidvania.Died", "[Metroidvania] died - back to '%#'", event._id.empty() ? "start" : event._id.c_str() );
-            else if ( event._type == MetroidvaniaDeathRestEventKind::CorpseDropped )
+            else if ( event._type == MetroidvaniaDeathRestEventType::CorpseDropped )
                 SW_LOG_INFO_ID( "Metroidvania.CorpseDropped", "[Metroidvania] dropped %# currency in '%#'", event._amount, event._id.c_str() );
-            else if ( event._type == MetroidvaniaDeathRestEventKind::CurrencyLost )
+            else if ( event._type == MetroidvaniaDeathRestEventType::CurrencyLost )
                 SW_LOG_INFO_ID( "Metroidvania.CurrencyLost", "[Metroidvania] %# currency left in '%#' is gone for good", event._amount, event._id.c_str() );
-            else if ( event._type == MetroidvaniaDeathRestEventKind::CorpseRecovered )
+            else if ( event._type == MetroidvaniaDeathRestEventType::CorpseRecovered )
                 SW_LOG_INFO_ID( "Metroidvania.CorpseRecovered", "[Metroidvania] recovered %# currency", event._amount );
-            else if ( event._type == MetroidvaniaDeathRestEventKind::EnemyKilled )
+            else if ( event._type == MetroidvaniaDeathRestEventType::EnemyKilled )
                 SW_LOG_INFO_ID( "Metroidvania.EnemyKilled", "[Metroidvania] '%#' felled (+%#)", event._id.c_str(), event._amount );
         }
     }

@@ -171,7 +171,7 @@ namespace sw
     struct ShopEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Bought = 0, ///< 손님이 샀다
             Sold,       ///< 손님이 팔았다
@@ -182,7 +182,7 @@ namespace sw
         hashed_string _itemID{};
         int64         _money{ 0 }; ///< 낸 돈이나 받은 돈
         int32         _count{ 0 };
-        Kind          _kind{ Kind::Bought };
+        Type          _type{ Type::Bought };
     };
 
     /**

@@ -92,8 +92,8 @@
 			<Field name="_listLabel" key="_name"/>
 		</Field>
 	</Document>
-	<Document root="SurfaceKindCatalog">
-		<Field name="_listKind" key="_name">
+	<Document root="SurfaceTypeCatalog">
+		<Field name="_listType" key="_name">
 			<Field name="_listReaction" key="_name">
 				<Field name="_footprint"/>
 				<Field name="_ripple"/>
@@ -238,8 +238,8 @@
 		<Entry name="Socket" key="name"/>
 		<Entry name="VirtualBone" key="name"/>
 	</Catalog>
-	<Catalog root="SocketKinds">
-		<Entry name="Kind" key="name"/>
+	<Catalog root="SocketTypes">
+		<Entry name="Type" key="name"/>
 	</Catalog>
 	<Catalog root="AnimationNotifies">
 		<Entry name="Notify" key="name"/>

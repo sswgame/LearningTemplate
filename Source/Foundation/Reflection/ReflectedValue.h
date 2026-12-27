@@ -112,9 +112,9 @@ namespace sw
 
     struct ReflectedValue;
 
-    // `ReflectBuiltinKind` 의 갈래 목록이다. 갈래를 더하면 여기 한 줄이다 — 갈래마다 한 줄인 표(UI 바인딩의 읽기 · 쓰기 `UIBindingValue.cpp`)가 이 목록에서 줄을 낸다.
+    // `ReflectBuiltinType` 의 갈래 목록이다. 갈래를 더하면 여기 한 줄이다 — 갈래마다 한 줄인 표(UI 바인딩의 읽기 · 쓰기 `UIBindingValue.cpp`)가 이 목록에서 줄을 낸다.
     // clang-format off
-#define SW_REFLECT_BUILTIN_KIND_LIST( X )                                                                          \
+#define SW_REFLECT_BUILTIN_TYPE_LIST( X )                                                                          \
     X( None )   /* 값이 없다(UI 바인딩의 빈 값). 내장 타입 표는 이 갈래를 내지 않는다(표 밖 자리는 Other) */        \
     X( Bool )   /* bool */                                                                                         \
     X( Number ) /* 정수 · 실수 · 성분이 하나인 압축 타입(half · unorm · snorm) */                                   \
@@ -124,42 +124,42 @@ namespace sw
 
     /**
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
-     * @details 갈래는 타입에서 한 곳(아래 `getReflectBuiltinKind`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
-     *          UI 바인딩 값(`UIBindingValue::_kind`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
+     * @details 갈래는 타입에서 한 곳(아래 `getReflectBuiltinType`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
+     *          UI 바인딩 값(`UIBindingValue::_type`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
      */
     ENUM()
-    enum class ReflectBuiltinKind : uint8
+    enum class ReflectBuiltinType : uint8
     {
-#define SW_REFLECT_BUILTIN_KIND_ENUMERATOR( id ) id,
-        SW_REFLECT_BUILTIN_KIND_LIST( SW_REFLECT_BUILTIN_KIND_ENUMERATOR )
-#undef SW_REFLECT_BUILTIN_KIND_ENUMERATOR
+#define SW_REFLECT_BUILTIN_TYPE_ENUMERATOR( id ) id,
+        SW_REFLECT_BUILTIN_TYPE_LIST( SW_REFLECT_BUILTIN_TYPE_ENUMERATOR )
+#undef SW_REFLECT_BUILTIN_TYPE_ENUMERATOR
         Count, ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /**
      * @brief @p T 의 갈래입니다. 새 갈래의 타입은 여기에 분기를 더한다(분기가 없으면 Other 라 숫자로 읽히지 않는다).
-     * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinKind` 가 같은 값을 돌려줍니다.
+     * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinType` 가 같은 값을 돌려줍니다.
      */
     template <typename T>
-    constexpr ReflectBuiltinKind getReflectBuiltinKind()
+    constexpr ReflectBuiltinType getReflectBuiltinType()
     {
         if constexpr ( std::is_same_v<T, bool> )
-            return ReflectBuiltinKind::Bool;
+            return ReflectBuiltinType::Bool;
         else if constexpr ( std::is_integral_v<T> || std::is_floating_point_v<T> )
-            return ReflectBuiltinKind::Number;
+            return ReflectBuiltinType::Number;
         else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
-            return ReflectBuiltinKind::Text;
+            return ReflectBuiltinType::Text;
         else if constexpr ( kIsPackedValue<T> )
-            return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinKind::Number : ReflectBuiltinKind::Other;
+            return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinType::Number : ReflectBuiltinType::Other;
         else
-            return ReflectBuiltinKind::Other;
+            return ReflectBuiltinType::Other;
     }
 
     /** @brief 내장 타입 자리(`ReflectBuiltinIndex`) 하나를 묻는 정적 함수 모음입니다. 몸통은 `ReflectedValue.cpp` 에 있습니다. */
     struct ReflectBuiltinInfo
     {
-        /** @brief 내장 타입 자리의 갈래입니다(`ReflectBuiltinKind`). 표 밖 자리(`kNone`)는 Other 입니다. */
-        SW_API static ReflectBuiltinKind getBuiltinKind( ReflectBuiltinIndex builtinIndex );
+        /** @brief 내장 타입 자리의 갈래입니다(`ReflectBuiltinType`). 표 밖 자리(`kNone`)는 Other 입니다. */
+        SW_API static ReflectBuiltinType getBuiltinType( ReflectBuiltinIndex builtinIndex );
         /**
          * @brief 내장 타입 자리의 성분 수입니다 — Layout 이 f32 · i32 면 멤버 수, num · angle 이면 1, none 이거나 표 밖이면 0 입니다.
          * @details 멤버 수가 타입 크기와 맞는지는 `ReflectedValue.cpp` 가 컴파일 때 본다.

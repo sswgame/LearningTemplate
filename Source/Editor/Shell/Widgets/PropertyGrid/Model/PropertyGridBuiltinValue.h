@@ -62,7 +62,7 @@ namespace sw::editor
     struct PropertyGridWidgetFor;
 
     template <PropertyGridValueWidget Widget>
-    struct PropertyGridWidgetKind
+    struct PropertyGridWidgetType
     {
         static constexpr PropertyGridValueWidget kWidget = Widget;
     };
@@ -70,7 +70,7 @@ namespace sw::editor
     // 위젯 종류는 `ReflectBuiltins.xxx` 의 Widget 칸이 정본이다 — 줄을 더하면 특수화가 따라오고, 칸 철자가 열거자에 없으면 컴파일이 멈춘다.
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, ... )                        \
     template <>                                                                                     \
-    struct PropertyGridWidgetFor<CppType> : PropertyGridWidgetKind<PropertyGridValueWidget::Widget> \
+    struct PropertyGridWidgetFor<CppType> : PropertyGridWidgetType<PropertyGridValueWidget::Widget> \
     {                                                                                               \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"

@@ -117,13 +117,13 @@ namespace sw
         /** @brief 지금 단계의 선택지를 화면 글로 적습니다(칸 순서). 글은 현지화 키 · 메시지라 그리는 쪽이 `LocalizedText::resolve` 로 풉니다. */
         void describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const;
         /** @brief 지금 방의 종류입니다. 갈림길에서 아직 고르지 않았으면 빈 이름입니다. */
-        hashed_string getRoomKind() const;
+        hashed_string getRoomType() const;
         /** @brief 같은 종류의 방 가운데 고르는 번호(층 + 열)입니다. */
         int32 getRoomVariant() const;
         /** @brief 지금 방의 조각 · 음식을 정하는 씨앗입니다(`ActionPlatformerCatalog::makeRoom`). 방을 고를 때 정해져 저장한 판도 같은 방을 연다. */
         uint32 getRoomSeed() const { return _roomSeed; }
         /** @brief 갈림길에서 고른 방에 서 있으면 true 입니다(준비 단계와 첫 갈림길은 false). */
-        bool isInDungeon() const { return _phase != ActionRoguePhase::Prepare && getRoomKind().empty() == false; }
+        bool isInDungeon() const { return _phase != ActionRoguePhase::Prepare && getRoomType().empty() == false; }
 
         /** @brief 주문이 맞히는 적의 번호(@p listPosition 의 자리)를 담습니다. `Bolt` 는 겨눈 방향(@p aim, 길이 1)의 줄에서 옆으로 @p width 안의 가장 가까운 하나, `Nova` 는 범위 안 모두입니다. */
         static void findSpellTargets( const ActionSpellDef& spell, const float2& origin, const float2& aim, float32 width, const vector<float2>& listPosition, vector<int32>& outListIndex );

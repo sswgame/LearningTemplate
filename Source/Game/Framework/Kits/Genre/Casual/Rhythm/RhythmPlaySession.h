@@ -71,7 +71,7 @@ namespace sw
     struct RhythmEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Judged = 0, ///< 판정 하나이다(`_grade` 가 비어 있으면 Miss)
             HoldBroken, ///< 롱노트를 끝 창보다 먼저 뗐다(끝 놓침의 `Judged` 에 이어 온다)
@@ -84,7 +84,7 @@ namespace sw
         optional<int32> _noteIndex{};    ///< 판정한 노트(Judged 에만 있다)
         optional<int32> _lane{};         ///< 누른 줄(Judged · HoldBroken · EmptyPress 에만 있다)
         int32           _combo{ 0 };
-        Kind            _kind{ Kind::Judged };
+        Type            _type{ Type::Judged };
         uint8           _bTail{ SW_FALSE }; ///< 롱노트 끝 판정이다
     };
 

@@ -35,7 +35,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -242,8 +242,8 @@ namespace sw
 
     FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( hashed_string type )
     {
-        // 프레임 패스 종류의 줄이 원형을 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 프레임 패스는 표 검사가 거절한다.
-        const RenderPassKindInfo& info           = RenderPassKindInfo::find( type );
+        // 프레임 패스 종류의 줄이 원형을 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 프레임 패스는 표 검사가 거절한다.
+        const RenderPassTypeInfo& info           = RenderPassTypeInfo::find( type );
         const bool                bNamesExecutor = info.isFramePass() && info.getExecutorName().empty() == false;
         return bNamesExecutor ? FramePassExecutorRegistration::find( info.getExecutorName() ) : nullptr;
     }
@@ -274,7 +274,7 @@ namespace sw
         {
             for ( const CullJob& job : _listCullJob )
             {
-                listView.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._kind, job._kindIndex } );
+                listView.push_back( PassVisibilityReadback::CullViewSlot{ job._cullViewIndex, job._type, job._typeIndex } );
             }
         }
         _state._passVisibility.requestReadback( *_pDevice, cmd, _state._gpuScene, isGPUCullingActive(), _pDevice->getFrameNumber(), std::move( listView ) );
@@ -548,9 +548,9 @@ namespace sw
                 pView->_bRenderThisFrame = SW_FALSE;
                 continue;
             }
-            const bool bSceneQueued  = enqueueCullView( CullJob{ pView->_cullSlot, &pView->_cullInput, pView.get(), RenderCullViewKind::SceneView, viewIndex } );
+            const bool bSceneQueued  = enqueueCullView( CullJob{ pView->_cullSlot, &pView->_cullInput, pView.get(), RenderCullViewType::SceneView, viewIndex } );
             const bool bShadowQueued = ( bMainView && bMainShadowSlotUnused ) ||
-                                       enqueueCullView( CullJob{ pView->_shadowCullSlot, &pView->_shadowCullInput, nullptr, RenderCullViewKind::ViewShadow, viewIndex } );
+                                       enqueueCullView( CullJob{ pView->_shadowCullSlot, &pView->_shadowCullInput, nullptr, RenderCullViewType::ViewShadow, viewIndex } );
             if ( bMainView )
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
@@ -559,19 +559,19 @@ namespace sw
         {
             RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
             cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
-            bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewKind::SunCascade, cascadeIndex } ) && bAllViewsCulled;
+            bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewType::SunCascade, cascadeIndex } ) && bAllViewsCulled;
         }
         // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
         for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
         {
-            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewKind::LocalShadow, tileIndex };
+            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewType::LocalShadow, tileIndex };
             bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
         // 비 가림 맵도 자기 정사영 상자로 거른다.
         if ( _state._rainOcclusion.isActive() )
         {
-            const CullJob job{ _state._rainOcclusion.getCullSlot(), &_state._rainOcclusion.getCullInput(), nullptr, RenderCullViewKind::RainOcclusion, 0 };
+            const CullJob job{ _state._rainOcclusion.getCullSlot(), &_state._rainOcclusion.getCullInput(), nullptr, RenderCullViewType::RainOcclusion, 0 };
             bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
@@ -580,7 +580,7 @@ namespace sw
         {
             if ( _state._virtualShadow.isLevelDrawn( level ) == false )
                 continue;
-            const CullJob job{ _state._virtualShadow.getCullSlot( level ), &_state._virtualShadow.getCullInput( level ), nullptr, RenderCullViewKind::VirtualShadow, level };
+            const CullJob job{ _state._virtualShadow.getCullSlot( level ), &_state._virtualShadow.getCullInput( level ), nullptr, RenderCullViewType::VirtualShadow, level };
             bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
@@ -1036,7 +1036,7 @@ namespace sw
             {
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
                 graphContext.uavBarrier( ViewGraphResource::getCullVisibleInstances(), 0 );
-                const shadermath::InstanceSortRootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
+                const shadermath::InstanceSortRootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._type ), stage._span };
                 cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
                 cmd.dispatchThreads( stage._threadCount, 1, 1 );
             }

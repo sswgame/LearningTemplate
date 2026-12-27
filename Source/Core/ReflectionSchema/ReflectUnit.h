@@ -36,7 +36,7 @@ namespace sw
     };
 
 /**
- * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitKind` 와 표 `kArrReflectUnit` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
+ * @brief 단위 표의 행(종류, 철자, 차원, 기준 단위로의 배율)입니다. 열거 `ReflectUnitType` 와 표 `kArrReflectUnit` 가 이 한 목록에서 나와 순서가 어긋날 수 없다.
  * @details `PROPERTY( Units = … )`는 `deg`를 받지 않습니다. 도 단위 입력은 `Radians` · `EulerAngles`에서만 허용하며, 값은 라디안으로 저장합니다.
  *          기준 단위는 m · rad · s · ratio · m/s · rad/s · m/s2 · Hz · kg · N · N*m · N*s · K · nits 입니다.
  */
@@ -74,18 +74,18 @@ namespace sw
      * @brief `PROPERTY( Units = … )` 의 단위입니다 — 프로퍼티 메타데이터가 글이 아니라 이 값으로 든다(`PropertyMetadata::_unit`). None 은 단위 없음입니다.
      * @details 예전에는 검증한 철자를 커스텀 메타 글로 실어 인스펙터가 `== "rad"` 로 다시 풀었다. None 다음부터 `SW_REFLECT_UNIT_LIST` 의 순서다.
      */
-    enum class ReflectUnitKind : uint8
+    enum class ReflectUnitType : uint8
     {
         None,
-#define SW_REFLECT_UNIT_KIND( kind, name, dimension, toBase ) kind,
-        SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_KIND )
-#undef SW_REFLECT_UNIT_KIND
+#define SW_REFLECT_UNIT_TYPE( type, name, dimension, toBase ) type,
+        SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_TYPE )
+#undef SW_REFLECT_UNIT_TYPE
     };
 
     /** @brief 단위 하나 — 종류 · 철자 · 차원 · 기준 단위로의 배율(값 × 배율 = 기준 단위 값). */
     struct ReflectUnit
     {
-        ReflectUnitKind      _kind;
+        ReflectUnitType      _type;
         const utf8*          _pName;
         ReflectUnitDimension _dimension;
         float64              _toBase;
@@ -94,18 +94,18 @@ namespace sw
         /** @brief 철자(대소문자 구분 — `m` 과 `M` 은 다른 단위다)로 단위를 찾습니다. 없으면 nullptr 입니다. */
         static const ReflectUnit* findUnit( const string_view name ) noexcept;
         /** @brief 종류로 단위를 찾습니다. None 이면 nullptr 입니다. */
-        static const ReflectUnit* findUnit( ReflectUnitKind kind ) noexcept;
+        static const ReflectUnit* findUnit( ReflectUnitType type ) noexcept;
         /** @brief 철자의 종류입니다(없으면 None). 생성 코드가 상수 문맥에서 불러 철자 오타를 컴파일 오류로 만든다. */
-        static constexpr ReflectUnitKind getKindOf( string_view name ) noexcept;
+        static constexpr ReflectUnitType getTypeOf( string_view name ) noexcept;
         /** @brief 철자의 종류입니다. 상수 문맥에서만 부른다 — 표에 없는 철자는 상수 식이 아니라 컴파일이 멈춘다(생성 코드의 메타데이터 표). */
-        static constexpr ReflectUnitKind getRequiredKindOf( string_view name ) noexcept;
-        /** @brief `getRequiredKindOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
+        static constexpr ReflectUnitType getRequiredTypeOf( string_view name ) noexcept;
+        /** @brief `getRequiredTypeOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
         static void failUnknownUnitInConstant() noexcept {}
         /**
-         * @brief 시간 단위 @p kind 한 단위의 나노초입니다. 시간 단위가 아니면 0 입니다.
+         * @brief 시간 단위 @p type 한 단위의 나노초입니다. 시간 단위가 아니면 0 입니다.
          * @details `Duration` 칸은 데이터 글(JSON · XML) · 인스펙터 · Min · Max 의 수를 이 단위로 센다(`PropertyInfo::getDurationKeyUnit`). 정수 상수로 바꿔 `_toBase` 실수 곱의 반올림을 거치지 않는다.
          */
-        static constexpr int64 getNanosecondsOf( ReflectUnitKind kind ) noexcept;
+        static constexpr int64 getNanosecondsOf( ReflectUnitType type ) noexcept;
 
         /**
          * @brief @p value 를 @p fromUnit 에서 @p toUnit 으로 바꿉니다.
@@ -121,56 +121,56 @@ namespace sw
         [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
     };
 
-    /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( kind )` 가 `kind - 1` 로 짚는다). */
+    /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */
     inline constexpr ReflectUnit kArrReflectUnit[] = {
-#define SW_REFLECT_UNIT_ROW( kind, name, dimension, toBase ) { ReflectUnitKind::kind, name, ReflectUnitDimension::dimension, toBase },
+#define SW_REFLECT_UNIT_ROW( type, name, dimension, toBase ) { ReflectUnitType::type, name, ReflectUnitDimension::dimension, toBase },
         SW_REFLECT_UNIT_LIST( SW_REFLECT_UNIT_ROW )
 #undef SW_REFLECT_UNIT_ROW
     };
 
-    constexpr ReflectUnitKind ReflectUnit::getKindOf( const string_view name ) noexcept
+    constexpr ReflectUnitType ReflectUnit::getTypeOf( const string_view name ) noexcept
     {
         for ( const ReflectUnit& unit : kArrReflectUnit )
         {
             if ( name == unit._pName )
-                return unit._kind;
+                return unit._type;
         }
-        return ReflectUnitKind::None;
+        return ReflectUnitType::None;
     }
 
-    constexpr ReflectUnitKind ReflectUnit::getRequiredKindOf( const string_view name ) noexcept
+    constexpr ReflectUnitType ReflectUnit::getRequiredTypeOf( const string_view name ) noexcept
     {
-        const ReflectUnitKind kind = getKindOf( name );
-        if ( kind == ReflectUnitKind::None )
+        const ReflectUnitType type = getTypeOf( name );
+        if ( type == ReflectUnitType::None )
             failUnknownUnitInConstant();
-        return kind;
+        return type;
     }
 
-    constexpr int64 ReflectUnit::getNanosecondsOf( const ReflectUnitKind kind ) noexcept
+    constexpr int64 ReflectUnit::getNanosecondsOf( const ReflectUnitType type ) noexcept
     {
-        if ( kind == ReflectUnitKind::Nanosecond )
+        if ( type == ReflectUnitType::Nanosecond )
             return 1;
-        if ( kind == ReflectUnitKind::Microsecond )
+        if ( type == ReflectUnitType::Microsecond )
             return constant::time::kNanosecondsPerMicrosecond;
-        if ( kind == ReflectUnitKind::Millisecond )
+        if ( type == ReflectUnitType::Millisecond )
             return constant::time::kNanosecondsPerMillisecond;
-        if ( kind == ReflectUnitKind::Second )
+        if ( type == ReflectUnitType::Second )
             return constant::time::kNanosecondsPerSecond;
-        if ( kind == ReflectUnitKind::Minute )
+        if ( type == ReflectUnitType::Minute )
             return constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerMinute;
-        if ( kind == ReflectUnitKind::Hour )
+        if ( type == ReflectUnitType::Hour )
             return constant::time::kNanosecondsPerSecond * constant::time::kSecondsPerHour;
         return 0;
     }
 
-    inline const ReflectUnit* ReflectUnit::findUnit( const ReflectUnitKind kind ) noexcept
+    inline const ReflectUnit* ReflectUnit::findUnit( const ReflectUnitType type ) noexcept
     {
-        return kind == ReflectUnitKind::None ? nullptr : &kArrReflectUnit[static_cast<size_t>( kind ) - 1];
+        return type == ReflectUnitType::None ? nullptr : &kArrReflectUnit[static_cast<size_t>( type ) - 1];
     }
 
     inline const ReflectUnit* ReflectUnit::findUnit( const string_view name ) noexcept
     {
-        return findUnit( getKindOf( name ) );
+        return findUnit( getTypeOf( name ) );
     }
 
     inline bool ReflectUnit::convert( const float64 value, const string_view fromUnit, const string_view toUnit, float64& outValue ) noexcept

@@ -89,7 +89,7 @@ namespace sw
 
     AutomationStepTimeline::AutomationStepTimeline()
         : _listPendingScreenshot{}
-        , _currentStepKind{}
+        , _currentStepType{}
         , _clockHolderName{}
         , _exitDeadline{}
         , _expectedExitCode{ 0 }
@@ -166,7 +166,7 @@ namespace sw
              */
             static AbsolutePath makeOutputFolder( string_view scenarioName )
             {
-                return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
+                return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryType::Folder );
             }
         };
     } // namespace
@@ -266,7 +266,7 @@ namespace sw
         {
             const string error = toString( loaded.error() );
             SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::LoadError, error, {} ) );
             return;
         }
         _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
@@ -302,10 +302,10 @@ namespace sw
                 _startScenePath.clear();
                 return false;
             }
-            _startSceneLoad = sceneManager.loadSceneAsync( _startScenePath, SceneLoadKind::Travel );
+            _startSceneLoad = sceneManager.loadSceneAsync( _startScenePath, SceneLoadType::Travel );
             if ( _startSceneLoad.isValid() == false )
             {
-                finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' could not be requested", _startScenePath ) );
+                finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "the start scene '%#' could not be requested", _startScenePath ) );
                 return true;
             }
             SW_LOG_INFO_ID( "Automation.OpeningStartScene", "[Scenario] %#: opening the start scene %#", _scenario.getName().c_str(), _startScenePath.c_str() );
@@ -316,7 +316,7 @@ namespace sw
             return true;
         if ( progress == SceneLoadProgress::Failed )
         {
-            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' failed to load (see the log)", _startScenePath ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "the start scene '%#' failed to load (see the log)", _startScenePath ) );
             return true;
         }
         if ( progress == SceneLoadProgress::Loaded )
@@ -336,7 +336,7 @@ namespace sw
             {
                 const string error = toString( prepared.error() );
                 SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error );
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, error, {} ) );
                 return false;
             }
             SW_LOG_INFO_ID( "Automation.CopiedFreshRun", "[Scenario] %#: %# copied to %# (fresh for this run)", _scenario.getName().c_str(), folder._sourceID.c_str(), folder._scratchID.c_str() );
@@ -456,7 +456,7 @@ namespace sw
             if ( holdForStartScene() )
             {
                 if ( isActive() && ++_run._waitFrameCount > _scenario.getStartTimeoutFrames() )
-                    finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "the start scene did not become active within startTimeoutFrames", {} ) );
+                    finish( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "the start scene did not become active within startTimeoutFrames", {} ) );
                 return;
             }
             if ( bReady == false || bForegroundMissing )
@@ -466,16 +466,16 @@ namespace sw
                 if ( bReady )
                     finish( AutomationRunResult::skipped( "the window could not become the foreground window in this session", false ) );
                 else if ( bBlocked )
-                    finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "a start blocker (loading screen, content watch fence) never cleared within startTimeoutFrames", {} ) );
+                    finish( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "a start blocker (loading screen, content watch fence) never cleared within startTimeoutFrames", {} ) );
                 else
-                    finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "the start condition never became true", {} ) );
+                    finish( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "the start condition never became true", {} ) );
                 return;
             }
             _pInputSubsystem                      = &input;
             const expected<void, string> prepared = prepare();
             if ( prepared.has_value() == false )
             {
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, prepared.error(), {} ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, prepared.error(), {} ) );
                 return;
             }
             _bStarted = SW_TRUE;
@@ -530,10 +530,10 @@ namespace sw
         const vector<AutomationStep>& listStep = _scenario.getSteps();
         for ( size_t stepIndex = _run._nextStepIndex; stepIndex < listStep.size() && listStep[stepIndex]._frameIndex == _run._frameIndex; ++stepIndex )
         {
-            const AutomationStepRegistration* pRegistration    = AutomationStepRegistry::find( listStep[stepIndex]._kind );
+            const AutomationStepRegistration* pRegistration    = AutomationStepRegistry::find( listStep[stepIndex]._type );
             const bool                        bRunsBeforeInput = pRegistration != nullptr && pRegistration->_bBeforeInput && pRegistration->_pRun != nullptr;
             if ( bRunsBeforeInput && pRegistration->_pRun( *this, listStep[stepIndex] ) == false )
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "the step could not run", listStep[stepIndex].describe() ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "the step could not run", listStep[stepIndex].describe() ) );
         }
     }
 
@@ -550,7 +550,7 @@ namespace sw
         const vector<AutomationStep>& listStep = _scenario.getSteps();
         for ( size_t stepIndex = _run._nextStepIndex; stepIndex < listStep.size() && listStep[stepIndex]._frameIndex <= _run._frameIndex; ++stepIndex )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( listStep[stepIndex]._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( listStep[stepIndex]._type );
             if ( pRegistration != nullptr && pRegistration->_pStepReadiness != nullptr )
                 return true;
         }
@@ -582,19 +582,19 @@ namespace sw
                 if ( bNextStepDue == false )
                     break;
                 const AutomationStep&             step          = listStep[_run._nextStepIndex];
-                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                 const AutomationStepReadiness     hold          = pRegistration != nullptr && pRegistration->_pStepReadiness != nullptr ? pRegistration->_pStepReadiness( *this, step, input )
                                                                                                                                         : AutomationStepReadiness::Run;
                 _run._pRetiredStepState.reset(); // 놓이거나 포기한 단계의 상태는 대기 함수가 돌아온 지금 지운다
                 if ( hold == AutomationStepReadiness::Wait )
                 {
                     // 붙잡은 단계가 지금 자리다 — 시한 초과 줄 · 크래시 문맥이 앞서 돈 단계가 아니라 기다리는 단계를 가리키게 한다.
-                    _run._currentStepKind   = step._kind;
+                    _run._currentStepType   = step._type;
                     _run._currentStepNumber = step._orderInFile;
                     break;
                 }
                 ++_run._nextStepIndex;
-                _wallProfile.closeWait( step._kind, step._orderInFile, _run._frameIndex ); // 앞서 쌓인 고정 대기 · 조건 대기를 이 단계 앞의 대기로 닫는다
+                _wallProfile.closeWait( step._type, step._orderInFile, _run._frameIndex ); // 앞서 쌓인 고정 대기 · 조건 대기를 이 단계 앞의 대기로 닫는다
                 if ( hold == AutomationStepReadiness::Skip )
                     continue;
                 // 등록이 없으면 검사 뒤에 그 단계를 등록한 모듈이 내려갔다(핫 리로드). 실행 함수가 없는 단계(입력)는 준비에서 이미 끝났다.
@@ -604,16 +604,16 @@ namespace sw
                 const bool bHasRunFunction = pRegistration != nullptr && pRegistration->_pRun != nullptr;
                 if ( bHasRunFunction )
                 {
-                    _run._currentStepKind   = step._kind;
+                    _run._currentStepType   = step._type;
                     _run._currentStepNumber = step._orderInFile;
-                    const string stepLine   = AutomationRunTitleInput::makeStepLogLine( _scenario.getName(), _run._currentStepNumber, _run._currentStepKind, _run._frameIndex );
+                    const string stepLine   = AutomationRunTitleInput::makeStepLogLine( _scenario.getName(), _run._currentStepNumber, _run._currentStepType, _run._frameIndex );
                     SW_LOG_INFO_ID( "Automation.Step", "%#", stepLine.c_str() );
                     engine::getSubsystem<CrashHandler>().addBreadcrumb( stepLine ); // 크래시 보고에 최근 단계 전환이 남는다
                     updateCrashContext();
                 }
                 const bool bStepFailed = pRegistration == nullptr || ( bRunsNow && pRegistration->_pRun( *this, step ) == false );
                 if ( bStepFailed )
-                    finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "the step could not run", step.describe() ) );
+                    finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "the step could not run", step.describe() ) );
                 // 사진은 다음 렌더 패킷이 찍는다 — 같은 프레임에 뒤 단계가 돌면 그 변화가 사진에 들어간다. 사진을 요청한 프레임은 여기서 닫고 뒤 단계는 다음 프레임에 돈다.
                 if ( _run._screenshotRequestedCount != requestedBefore )
                 {
@@ -623,7 +623,7 @@ namespace sw
             }
             const bool bExitDeadlineExceeded = isActive() && _run._exitDeadline.has_value() && *_run._exitDeadline < MonotonicClock::now();
             if ( bExitDeadlineExceeded )
-                finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window was asked to close but the loop kept running past ExpectExitWithin", {} ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "the window was asked to close but the loop kept running past ExpectExitWithin", {} ) );
             // 단계 시점(`_frameIndex`)은 붙잡은 프레임(`WaitUntil` · 입력 대상 자리 잡기 · 씬 로드 …)에 서 있다(뒤 단계가 그만큼 밀린다). 프레임 시한도 이 축으로 본다 —
             // 붙잡기마다 제 시한(`waitUntilReady` 의 `timeoutFrames`)이 있어 늦게 선 조건은 그 단계의 이름으로 지고, 바깥 시한은 시나리오에 적은 프레임(고정 대기 · 단계)만의 예산이다.
             // 예전에는 붙잡힌 프레임까지 세어, 대기 시한의 합보다 작게 잡은 바깥 시한(45 편)이 늦게 선 조건을 "timeoutFrames reached" 로만 지게 했다.
@@ -698,7 +698,7 @@ namespace sw
         FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>();
         if ( pProfileSession == nullptr )
         {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "<Load> needs the frame profile session (DevTools host did not register it)", {} ) );
             return;
         }
         pProfileSession->resetMeasureWindow(); // 앞 단계(같은 시나리오의 앞 규모)가 이미 창 하나를 닫았을 수 있다
@@ -706,7 +706,7 @@ namespace sw
         pProfileSession->setLoadScale( _scenario.getTestParams()._loadScale );
         if ( gv_profileFrames.trySet( static_cast<int32>( load._frames ) ) == false )
         {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::LoadError, "<Load> frames is outside the range of gv_profileFrames", {} ) );
             return;
         }
         // 측정 창의 기계 판독 보고(`profile.report.json`)를 산출물 폴더에 쓴다. 예산과 견주는 `load-budget check`(Scripts/verify/load_budget.py)가 로그 글 대신 칸으로 읽는다. 명령줄로 경로를 이미 줬으면 그것을 둔다.
@@ -733,31 +733,31 @@ namespace sw
 
     void AutomationRunner::recordTimelineFrame( size_t stepIndexBefore )
     {
-        AutomationFrameKind kind = AutomationFrameKind::Start;
+        AutomationFrameType type = AutomationFrameType::Start;
         if ( _bStarted == SW_TRUE )
         {
             const bool                      bStepRan        = _run._nextStepIndex != stepIndexBefore;
             const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
             // 그리지 않고 진행한 프레임은 따로 센다 — 고정 대기를 얼마나 줄였는지 보고(`timeline` 의 simulationOnly)에 남는다.
             if ( pSimulationOnly != nullptr && pSimulationOnly->wasLastFrameSimulationOnly() )
-                kind = AutomationFrameKind::SimulationOnly;
+                type = AutomationFrameType::SimulationOnly;
             else if ( _run._bClockHeld == SW_TRUE )
-                kind = AutomationFrameKind::BackgroundHold;
+                type = AutomationFrameType::BackgroundHold;
             else if ( _run._holdFrameCount > 0 )
-                kind = AutomationFrameKind::ConditionHold;
+                type = AutomationFrameType::ConditionHold;
             else
-                kind = bStepRan ? AutomationFrameKind::StepRan : AutomationFrameKind::ScheduledWait;
+                type = bStepRan ? AutomationFrameType::StepRan : AutomationFrameType::ScheduledWait;
         }
         const MonotonicNanoseconds now       = MonotonicClock::now();
         const Duration             frameTime = now - _run._lastFrameEnd;
-        _wallProfile.recordFrame( kind, frameTime );
-        if ( kind == AutomationFrameKind::StepRan )
-            _wallProfile.recordStepFrame( _run._currentStepKind, frameTime );
+        _wallProfile.recordFrame( type, frameTime );
+        if ( type == AutomationFrameType::StepRan )
+            _wallProfile.recordStepFrame( _run._currentStepType, frameTime );
         // 프레임마다 꺼내야 다음 프레임의 구간이 이 프레임을 물지 않는다. 글은 남길 프레임일 때만 복사한다(프레임마다 할당하지 않게).
         const bool       bSlow  = _wallProfile.isAmongSlowestFrames( frameTime );
         AutomationLogGap logGap = _evaluator.takeLongestLogGap( bSlow );
         if ( bSlow )
-            _wallProfile.recordSlowFrame( AutomationSlowFrame{ kind, _run._currentStepKind, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
+            _wallProfile.recordSlowFrame( AutomationSlowFrame{ type, _run._currentStepType, _run._currentStepNumber, _run._frameIndex, frameTime, std::move( logGap ) } );
         _run._lastFrameEnd = now;
     }
 
@@ -768,7 +768,7 @@ namespace sw
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
-            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
         // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다. 이 함수는 구간의 첫 프레임에 불린다(`onFrameBegin`).
@@ -787,7 +787,7 @@ namespace sw
         // 맡긴 프레임이 줄에 남아 있으면 더 맡기지 않는다 — 수가 쌓이면 구간 뒤의 그릴 프레임까지 건너뛴다.
         const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
         if ( bHanded == false )
-            finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
     }
 
     bool AutomationRunner::canPackGameSteps( const InputSubsystem& input ) const
@@ -858,7 +858,7 @@ namespace sw
     {
         const bool bWatchesFrames = isActive() && _run._exitDeadline.has_value() == false && _scenario.getTestParams()._load.has_value() == false;
         if ( bWatchesFrames && _run._frameIndex > _scenario.getTimeoutFrames() )
-            finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
+            finish( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "timeoutFrames reached without <Pass/>", {} ) );
     }
 
     void AutomationRunner::reportOngoingWait()
@@ -885,7 +885,7 @@ namespace sw
         else
         {
             SW_LOG_INFO_ID( "Automation.StillWaiting", "[Scenario] step %# %# has waited %# s (%# frame(s)) for %# - active blockers: %#", _run._currentStepNumber,
-                            _run._currentStepKind.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationBlocker::describeActiveBlockers().c_str() );
+                            _run._currentStepType.c_str(), waitedSeconds, _run._holdFrameCount, _run._waitingFor.c_str(), AutomationBlocker::describeActiveBlockers().c_str() );
         }
     }
 
@@ -902,7 +902,7 @@ namespace sw
             limit += AutomationTimeLimits::kLoadFrameWall * static_cast<int64>( load->_frames ) + AutomationTimeLimits::kLoadDeadlineSlack;
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration != nullptr )
                 limit += pRegistration->_wallBudget;
             // 렌더 정착을 기다리는 단계(`<WaitRenderStable/>`, `stability="Render"` 인 사진)는 제 벽시계 상한을 든다 — 옛 사진 앞 정착 대기(`<WaitUntil … timeoutWall="30">`)가 더하던 몫이다.
@@ -956,7 +956,7 @@ namespace sw
             reason.appendFormat( ", the current step has held the scenario clock for %# frame(s), waiting for %#", _run._holdFrameCount, _run._waitingFor );
         if ( _run._clockHoldFrameCount > 0 )
             reason.appendFormat( ", %# has held the scenario clock for %# frame(s)", _run._clockHolderName, _run._clockHoldFrameCount );
-        finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, reason.view(), {} ) );
+        finish( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, reason.view(), {} ) );
     }
 
     string AutomationRunner::findBackendName()
@@ -976,7 +976,7 @@ namespace sw
         AutomationRunTitleInput input;
         input._scenarioName = scenarioName;
         input._backendName  = backendName;
-        input._stepKind     = _run._currentStepKind;
+        input._stepType     = _run._currentStepType;
         input._stepNumber   = _run._currentStepNumber;
         input._frame        = _run._frameIndex;
         return AutomationRunTitleInput::makeSummary( input );
@@ -1055,15 +1055,15 @@ namespace sw
                 const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
-                    finish( AutomationRunResult::failedFormat( AutomationFailureKind::Assertion, "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode ) );
+                    finish( AutomationRunResult::failedFormat( AutomationFailureType::Assertion, "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode ) );
                 else if ( now <= *_run._exitDeadline )
                     finish( AutomationRunResult::passed() );
                 else
-                    finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
+                    finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
             }
             else
             {
-                finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed before the scenario ended", {} ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "the window closed before the scenario ended", {} ) );
             }
         }
         endRun();
@@ -1087,7 +1087,7 @@ namespace sw
             }
             case AutomationStepEnd::Fail:
             {
-                finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, reason, {} ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::Assertion, reason, {} ) );
                 return;
             }
             case AutomationStepEnd::Skip:
@@ -1107,7 +1107,7 @@ namespace sw
         endPlannedSteps(); // 건 배속도 남기지 않는다(걸음 처리기는 `endRun` 이 푼다 — 처리기 안에서 끝맺을 수 있다)
         // 통과로 끝맺었는데 적힌 실패가 있으면 첫 실패 줄이 까닭이다 — 끝 단계 이름(`<Pass/>`)이 실패의 까닭으로 남지 않는다.
         const vector<string>& listFailure = _evaluator.getFailures();
-        _runResult                        = runResult.concludeWithFailures( listFailure.empty() ? string_view{} : string_view{ listFailure.front() }, _evaluator.getFirstFailureKind() );
+        _runResult                        = runResult.concludeWithFailures( listFailure.empty() ? string_view{} : string_view{ listFailure.front() }, _evaluator.getFirstFailureType() );
     }
 
     expected<void, string> AutomationRunner::prepare()
@@ -1140,7 +1140,7 @@ namespace sw
             return unexpected( toString( scenarioChecked.error() ) );
         for ( const AutomationStep& step : _scenario.getSteps() )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration == nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> reason;
@@ -1246,7 +1246,7 @@ namespace sw
             _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         // 시한은 `AutomationTimeLimits` 한 곳에 있다(저장 검증은 쉬는 기계에서 몇 초, 빌드가 겹치면 30 초를 넘긴다).
         if ( now - _run._clockHoldStart > AutomationTimeLimits::kClockHoldTimeout )
-            finish( AutomationRunResult::failedFormat( AutomationFailureKind::WaitTimeout, "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureType::WaitTimeout, "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) ) );
         return true;
     }
 
@@ -1291,16 +1291,16 @@ namespace sw
         if ( _run._bDrawnProbe )
         {
             const uint32                heldFrames = _run._drawnProbeHeldFrames;
-            const AutomationFailureKind kind       = _run.finishDrawnProbe( bReady, readValueText() );
-            if ( kind == AutomationFailureKind::WatchSourceMismatch )
+            const AutomationFailureType type       = _run.finishDrawnProbe( bReady, readValueText() );
+            if ( type == AutomationFailureType::WatchSourceMismatch )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "watch '%#' only changed after a drawn frame - register it as Render", watchName );
-                giveUpWait( step, kind, watchName, textBuilder.view() );
+                giveUpWait( step, type, watchName, textBuilder.view() );
             }
             else
             {
-                giveUpAfterFrames( step, kind, watchName, heldFrames, describeWait() );
+                giveUpAfterFrames( step, type, watchName, heldFrames, describeWait() );
             }
             return false;
         }
@@ -1349,7 +1349,7 @@ namespace sw
         if ( bReady && heldFrameCount == 0 )
             SW_LOG_INFO_ID( "Automation.AlreadyTrue", "[Scenario] %# was already true", step.describe().c_str() );
         if ( bReady == false )
-            giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, watchName, heldFrameCount, describeWait() );
+            giveUpAfterFrames( step, AutomationFailureType::WaitTimeout, watchName, heldFrameCount, describeWait() );
         return false;
     }
 
@@ -1368,7 +1368,7 @@ namespace sw
             return true;
         StringBuilder<constant::buffer::kMax256> textBuilder;
         textBuilder.appendFormat( "WaitUntil stalled - %# made no progress (activity %#) for %# s", pRegistration->_pName, activity, static_cast<uint32>( unchanged.toSeconds() ) );
-        giveUpWait( step, AutomationFailureKind::WaitStalled, watchName, textBuilder.view() );
+        giveUpWait( step, AutomationFailureType::WaitStalled, watchName, textBuilder.view() );
         return false;
     }
 
@@ -1390,7 +1390,7 @@ namespace sw
             const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
             if ( runPolicy.has_value() == false )
             {
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( runPolicy.error() ), step.describe() ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, toString( runPolicy.error() ), step.describe() ) );
                 return nullptr;
             }
             _runPolicy = *runPolicy;
@@ -1398,23 +1398,23 @@ namespace sw
         return &*_runPolicy;
     }
 
-    void AutomationRunner::giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason )
+    void AutomationRunner::giveUpWait( const AutomationStep& step, AutomationFailureType type, string_view target, string_view reason )
     {
         StringBuilder<constant::buffer::kMax256> repeatKey;
-        repeatKey.appendFormat( "%# %#", step._kind, target );
-        _evaluator.addFailure( step, reason, kind );
+        repeatKey.appendFormat( "%# %#", step._type, target );
+        _evaluator.addFailure( step, reason, type );
         _run._holdFrameCount = 0;
         _run.clearHeldStepState();
         _run.clearScreenshotStability();
         _renderStablePause.reset();
-        finish( AutomationRunResult::failed( kind, reason, step.describe() ).withRepeatKey( repeatKey.view() ) );
+        finish( AutomationRunResult::failed( type, reason, step.describe() ).withRepeatKey( repeatKey.view() ) );
     }
 
-    void AutomationRunner::giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor )
+    void AutomationRunner::giveUpAfterFrames( const AutomationStep& step, AutomationFailureType type, string_view target, uint32 frameCount, string_view waitingFor )
     {
         StringBuilder<constant::buffer::kMax512> reason;
         reason.appendFormat( "gave up after %# frame(s) waiting for %#", frameCount, waitingFor );
-        giveUpWait( step, kind, target, reason.view() );
+        giveUpWait( step, type, target, reason.view() );
     }
 
     uint32 AutomationRunner::convertToFrames( Duration gameTime ) const
@@ -1442,7 +1442,7 @@ namespace sw
         _stepHandler.reset();
         _evaluator.stopLogCapture();
         if ( _runResult.has_value() == false )
-            _runResult = AutomationRunResult::failed( AutomationFailureKind::Assertion, "the run ended without a result", describeRunPosition() ); // 끝맺는 길은 모두 판정을 정한다 — 남은 틈을 통과로 두지 않는다
+            _runResult = AutomationRunResult::failed( AutomationFailureType::Assertion, "the run ended without a result", describeRunPosition() ); // 끝맺는 길은 모두 판정을 정한다 — 남은 틈을 통과로 두지 않는다
         // 시작한 시나리오는 결과와 상관없이 로그 게이트를 지난다 — 시작하지 못한 실행은 허용 목록도 로그 수집도 준비되지 않았다.
         string logAdvice;
         if ( _bStarted == SW_TRUE )

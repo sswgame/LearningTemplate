@@ -12,7 +12,7 @@ namespace sw::test
     class TradeTestPolicy final : public ITradePolicy
     {
     public:
-        bool  isTradable( const LedgerAssetID& assetID ) const override { return assetID.getKind() != LedgerAssetKind::Custom; }
+        bool  isTradable( const LedgerAssetID& assetID ) const override { return assetID.getType() != LedgerAssetType::Custom; }
         int32 getMaxLegsPerSide() const override { return TradeConstant::kMaxLegsPerSide; }
     };
 } // namespace sw::test

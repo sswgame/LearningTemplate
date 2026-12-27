@@ -261,7 +261,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ClearReportsOnce )
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     ActionCombatRoomTestUtil::startHallWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
-    SW_EXPECT_TRUE( room.getKind() == sw::ActionCombatRoomKind::Hall );
+    SW_EXPECT_TRUE( room.getType() == sw::ActionCombatRoomType::Hall );
     SW_EXPECT_NEAR( 0.0f, room.getBossHPFill(), kRoomTolerance ); // 보스 룸이 아니다
     const sw::ActionCombatRoomFrameResult cleared = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
     SW_EXPECT_TRUE( cleared._bClearedThisFrame == SW_TRUE );
@@ -781,7 +781,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     sw::Archive          reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( gateCountBefore, gateCount );
-    SW_EXPECT_TRUE( restored.getKind() == sw::ActionCombatRoomKind::Boss );
+    SW_EXPECT_TRUE( restored.getType() == sw::ActionCombatRoomType::Boss );
     SW_EXPECT_EQUAL( 1, restored.getAliveEnemyCount() );
     SW_EXPECT_NEAR( 1.0f, restored.getBossHPFill(), kRoomTolerance );
 
@@ -815,8 +815,8 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     // 리플렉션 머리 뒤 종류(열거는 int64, 8), 적 수(4)와 적 하나, 탄, 쿨다운 셋(12), 클리어(1). 다음이 손 본문의 종 수(4), 이름 길이(4) + "gunner"(6).
     // 적: 위치(8) 체력(4) 사격(4) 무적(4) 붙잡힘(4) 종 인덱스(2) 생존 · 휴면 깃발(1). 탄은 공통 발사체의 바이트다: 다음 id(4) 수(4), 끝 탄 한 줄(이름 "bolt" 4 글자 + 칸 자리는 탄 끝에서 센 `StateOffsetFromEnd`).
     using ProjectileAt             = sw::ProjectileSimulation::StateOffsetFromEnd;
-    const size_t     kindAt        = sw::StateIO::kReflectedHeaderBytes;
-    const size_t     kCombatantAt  = kindAt + sizeof( int64 ) + 4;
+    const size_t     typeAt        = sw::StateIO::kReflectedHeaderBytes;
+    const size_t     kCombatantAt  = typeAt + sizeof( int64 ) + 4;
     constexpr size_t kProjectile   = ProjectileAt::kNameLength + 4;
     const size_t     projectileEnd = kCombatantAt + 27 + 4 + 4 + kProjectile;
     const size_t     clearedAt     = projectileEnd + 12;
@@ -833,7 +833,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     };
     const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
     const float32 infinity = std::numeric_limits<float32>::infinity();
-    expectRejected( kindAt, static_cast<int64>( 9 ) );                               // 종류
+    expectRejected( typeAt, static_cast<int64>( 9 ) );                               // 종류
     expectRejected( clearedAt, static_cast<uint8>( 2 ) );                            // 클리어 표시
     expectRejected( kCombatantAt, nan );                                             // 위치
     expectRejected( kCombatantAt + 4, infinity );                                    // 위치

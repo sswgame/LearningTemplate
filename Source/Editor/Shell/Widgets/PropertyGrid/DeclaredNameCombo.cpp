@@ -158,7 +158,7 @@ namespace sw::editor
                 // 노드는 화살표만 그리고(이름표 없음, 펼침은 ImGui 가 전체 이름 id 로 기억한다) 이름은 그 뒤의 고르기 줄이다.
                 // 화살표 누름은 펴고 접기만 하고, 이름 누름은 고르고 콤보를 닫는다.
                 const utf8*        pName = row._name.getString();
-                EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, "", EditorTreeNodeFlags::None, pName };
+                EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, "", EditorTreeNodeFlags::None, pName };
                 desc._bLeaf                   = row._bHasChildren == false;
                 const bool bAncestorOfCurrent = currentName.has_value() && currentName->getID() != row._name.getID() && currentName->isSubtagOf( row._name );
                 if ( desc._bLeaf == false && bAncestorOfCurrent )

@@ -68,10 +68,10 @@ namespace sw
         _skillCheckCountdown.start( _config._skillCheckInterval > Duration::zero() ? _config._skillCheckInterval.scaledBy( _random.nextRange( 0.5f, 1.5f ) ) : Duration::zero() );
     }
 
-    void InteractionProgress::pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value )
+    void InteractionProgress::pushEvent( InteractionEvent::Type type, uint32 participantID, float32 value )
     {
         InteractionEvent event;
-        event._kind          = kind;
+        event._type          = type;
         event._participantID = participantID;
         event._value         = value;
         _eventBuffer.push( event );
@@ -90,7 +90,7 @@ namespace sw
             return false;
         _listParticipant.push_back( participantID );
         _bRegressing = SW_FALSE;
-        pushEvent( InteractionEvent::Kind::Joined, participantID, _progress );
+        pushEvent( InteractionEvent::Type::Joined, participantID, _progress );
         return true;
     }
 
@@ -100,12 +100,12 @@ namespace sw
             return false;
         if ( _bSkillCheckPending == SW_TRUE && _skillCheckParticipant == participantID )
             _bSkillCheckPending = SW_FALSE; // 떠난 사람의 체크는 취소한다
-        pushEvent( InteractionEvent::Kind::Left, participantID, _progress );
+        pushEvent( InteractionEvent::Type::Left, participantID, _progress );
         if ( _listParticipant.empty() && _bCompleted == SW_FALSE )
         {
             if ( _config._bResetOnInterrupt == SW_TRUE )
                 _progress = 0.0f;
-            pushEvent( InteractionEvent::Kind::Interrupted, participantID, _progress );
+            pushEvent( InteractionEvent::Type::Interrupted, participantID, _progress );
         }
         return true;
     }
@@ -119,7 +119,7 @@ namespace sw
             return;
         _bCompleted         = SW_TRUE;
         _bSkillCheckPending = SW_FALSE;
-        pushEvent( InteractionEvent::Kind::Completed, _listParticipant.empty() ? 0u : _listParticipant.front(), 1.0f );
+        pushEvent( InteractionEvent::Type::Completed, _listParticipant.empty() ? 0u : _listParticipant.front(), 1.0f );
     }
 
     void InteractionProgress::setProgress( float32 progress )
@@ -141,7 +141,7 @@ namespace sw
             if ( bCanRegress && _bRegressing == SW_FALSE )
             {
                 _bRegressing = SW_TRUE;
-                pushEvent( InteractionEvent::Kind::RegressionStarted, 0, _progress );
+                pushEvent( InteractionEvent::Type::RegressionStarted, 0, _progress );
             }
             if ( bCanRegress )
                 _progress = MathUtil::max( 0.0f, _progress - _config._regressionRate * deltaTime );
@@ -168,7 +168,7 @@ namespace sw
                 _skillCheckParticipant = _listParticipant[static_cast<size_t>( pick )];
                 _skillCheckTarget      = _time + MathUtil::max( 0.0f, _config._skillCheckLeadTime.toSecondsFloat32() );
                 _bSkillCheckPending    = SW_TRUE;
-                pushEvent( InteractionEvent::Kind::SkillCheckStarted, _skillCheckParticipant, _skillCheckTarget );
+                pushEvent( InteractionEvent::Type::SkillCheckStarted, _skillCheckParticipant, _skillCheckTarget );
             }
         }
     }
@@ -194,7 +194,7 @@ namespace sw
             const optional<float32> gradeBonus = _config._gradeBonus.findValue( pWindow->_grade );
             const float32           bonus      = gradeBonus.has_value() ? *gradeBonus : _config._skillCheckBonus;
             InteractionEvent        event;
-            event._kind          = InteractionEvent::Kind::SkillCheckSucceeded;
+            event._type          = InteractionEvent::Type::SkillCheckSucceeded;
             event._participantID = participantID;
             event._grade         = pWindow->_grade;
             event._value         = bonus;
@@ -203,7 +203,7 @@ namespace sw
             return;
         }
         InteractionEvent event;
-        event._kind          = InteractionEvent::Kind::SkillCheckFailed;
+        event._type          = InteractionEvent::Type::SkillCheckFailed;
         event._participantID = participantID;
         event._value         = -_config._skillCheckPenalty;
         event._bNoise        = _config._bSkillCheckFailNoise;

@@ -96,10 +96,10 @@ namespace sw
                 return incidentID;
             }
             _listPending.push_back( report );
-            pushEvent( LawEvent::Kind::Witnessed, regionID, 0, incidentID, crimeID, witness._id );
+            pushEvent( LawEvent::Type::Witnessed, regionID, 0, incidentID, crimeID, witness._id );
         }
         if ( bWitnessed == false )
-            pushEvent( LawEvent::Kind::Unwitnessed, regionID, 0, incidentID, crimeID );
+            pushEvent( LawEvent::Type::Unwitnessed, regionID, 0, incidentID, crimeID );
         return incidentID;
     }
 
@@ -134,7 +134,7 @@ namespace sw
             const bool bEarlierOfIncident = std::any_of( listRemoved.begin(), listRemoved.begin() + static_cast<ptrdiff_t>( index - 1 ), [&report]( const PendingReport& earlier )
             { return earlier._incidentID == report._incidentID; } );
             if ( bEarlierOfIncident == false )
-                pushEvent( LawEvent::Kind::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
+                pushEvent( LawEvent::Type::ReportPrevented, report._regionID, 0, report._incidentID, report._crimeID, witnessID );
         }
         return listRemoved.empty() == false;
     }
@@ -226,7 +226,7 @@ namespace sw
             while ( record._wantedLevel > 0 && record._unseenCycle.takeOne() )
             {
                 setWantedLevel( record, record._wantedLevel - 1 );
-                pushEvent( LawEvent::Kind::WantedLowered, record._regionID, record._wantedLevel );
+                pushEvent( LawEvent::Type::WantedLowered, record._regionID, record._wantedLevel );
             }
             if ( record._wantedLevel == 0 )
                 record._unseenCycle.reset();
@@ -258,13 +258,13 @@ namespace sw
         if ( inoutWallet.trySpend( _pCatalog->getCurrency(), bounty ) == false )
             return LawPayResult::NotEnoughMoney;
         pRecord->_bounty = 0;
-        pushEvent( LawEvent::Kind::BountyPaid, regionID, bounty );
+        pushEvent( LawEvent::Type::BountyPaid, regionID, bounty );
         if ( bBountyHunter )
         {
             // 사냥꾼은 현상금을 받으면 물러난다(숨어서는 식지 않으므로 이것이 푸는 길이다).
             setWantedLevel( *pRecord, 0 );
             pRecord->_unseenCycle.reset();
-            pushEvent( LawEvent::Kind::WantedLowered, regionID, 0 );
+            pushEvent( LawEvent::Type::WantedLowered, regionID, 0 );
         }
         return LawPayResult::Ok;
     }
@@ -281,7 +281,7 @@ namespace sw
         if ( pRecord->_wantedLevel > 0 )
         {
             setWantedLevel( *pRecord, 0 );
-            pushEvent( LawEvent::Kind::WantedLowered, regionID, 0 );
+            pushEvent( LawEvent::Type::WantedLowered, regionID, 0 );
         }
     }
 
@@ -360,12 +360,12 @@ namespace sw
         record._bounty += MathUtil::roundToInt<int32>( static_cast<float32>( pCrime->_bounty ) * scale );
         record._unseenCycle.reset();
         _bDisguised = SW_FALSE; // 새로 신고된 모습이므로 갈아입은 옷도 이제 알려졌다
-        pushEvent( LawEvent::Kind::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );
+        pushEvent( LawEvent::Type::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );
         const int32 raisedLevel = MathUtil::min( pRegion->_maxWanted, record._wantedLevel + pCrime->_wanted );
         if ( raisedLevel > record._wantedLevel ) // 상한에서는 오르지 않는다 — 오른 것처럼 알리지 않는다
         {
             setWantedLevel( record, raisedLevel );
-            pushEvent( LawEvent::Kind::WantedRaised, report._regionID, record._wantedLevel, report._incidentID, report._crimeID );
+            pushEvent( LawEvent::Type::WantedRaised, report._regionID, record._wantedLevel, report._incidentID, report._crimeID );
         }
     }
 
@@ -374,14 +374,14 @@ namespace sw
         const LawPursuitDef* pBefore = _pCatalog->findPursuit( record._wantedLevel );
         record._wantedLevel          = MathUtil::max( 0, wantedLevel );
         if ( _pCatalog->findPursuit( record._wantedLevel ) != pBefore )
-            pushEvent( LawEvent::Kind::PursuitChanged, record._regionID, record._wantedLevel );
+            pushEvent( LawEvent::Type::PursuitChanged, record._regionID, record._wantedLevel );
     }
 
-    void LawState::pushEvent( LawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID, const hashed_string& crimeID,
+    void LawState::pushEvent( LawEvent::Type type, const hashed_string& regionID, int32 value, uint32 incidentID, const hashed_string& crimeID,
                               uint64 witnessID )
     {
         LawEvent event;
-        event._kind       = kind;
+        event._type       = type;
         event._regionID   = regionID;
         event._value      = value;
         event._incidentID = incidentID;

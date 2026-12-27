@@ -18,7 +18,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
 {
-    const AutomationRunResult      failed = AutomationRunResult::failed( AutomationFailureKind::Assertion, "frame 3: got 2", "<Expect> #1" );
+    const AutomationRunResult      failed = AutomationRunResult::failed( AutomationFailureType::Assertion, "frame 3: got 2", "<Expect> #1" );
     const vector<string>           listFailure{ "frame 3: got 2" };
     const vector<AutomationRecord> listRecord{
         {3, "Object.X(Player)", "1.5", false},
@@ -38,7 +38,7 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     const expected<AutomationStageReport> read = AutomationStageReport::load( reportPath );
     SW_REQUIRE_TRUE( read.has_value() );
     SW_EXPECT_EQUAL( string( "game.probe" ), read->_name );
-    SW_EXPECT_EQUAL( string( "Assertion" ), read->_kind );
+    SW_EXPECT_EQUAL( string( "Assertion" ), read->_type );
     SW_EXPECT_EQUAL( string( "frame 3: got 2" ), read->_reason );
     SW_EXPECT_EQUAL( 7, read->_exitCode );
     SW_EXPECT_TRUE( read->_listRecord == listRecord );
@@ -52,7 +52,7 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
     params.write( reportPath );
     const expected<AutomationStageReport> readPassed = AutomationStageReport::load( reportPath );
     SW_REQUIRE_TRUE( readPassed.has_value() );
-    SW_EXPECT_TRUE( readPassed->_kind.empty() );
+    SW_EXPECT_TRUE( readPassed->_type.empty() );
     SW_EXPECT_TRUE( readPassed->_listRecord.empty() );
 }
 
@@ -60,12 +60,12 @@ SW_TEST_CASE( AutomationReportTest, WrittenReportReadsBack )
 SW_TEST_CASE( AutomationReportTest, UnreadableReportsAreErrors )
 {
     const AbsolutePath reportPath = test::makeScratchPath( "broken.report.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "kind": "Scenario", "run": {}, "items": [] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "type": "Scenario", "run": {}, "items": [] })" } ).has_value() );
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( AutomationStageReport::load( reportPath ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "kind": "Scenario", "run": { "exitCode": 0 }, "items": [] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "type": "Scenario", "run": { "exitCode": 0 }, "items": [] })" } ).has_value() );
     SW_EXPECT_FALSE( AutomationStageReport::load( reportPath ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "kind": "Unit", "run": { "exitCode": 0 }, "items": [ { "name": "x", "records": [] } ] })" } ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( reportPath, string_view{ R"({ "type": "Unit", "run": { "exitCode": 0 }, "items": [ { "name": "x", "records": [] } ] })" } ).has_value() );
     SW_EXPECT_FALSE( AutomationStageReport::load( reportPath ).has_value() );
 }
 

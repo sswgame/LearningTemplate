@@ -123,9 +123,9 @@ namespace sw
 
     void FriendList::applyNotification( const SocialNotification& notification )
     {
-        switch ( notification._kind )
+        switch ( notification._type )
         {
-            case SocialNotificationKind::PresenceChanged:
+            case SocialNotificationType::PresenceChanged:
             {
                 if ( applyPresence( notification._presence ) )
                 {
@@ -134,16 +134,16 @@ namespace sw
                 }
                 break;
             }
-            case SocialNotificationKind::FriendRequested:
-            case SocialNotificationKind::FriendAdded:
-            case SocialNotificationKind::FriendRemoved:
+            case SocialNotificationType::FriendRequested:
+            case SocialNotificationType::FriendAdded:
+            case SocialNotificationType::FriendRemoved:
             {
                 _bStale = SW_TRUE;
                 break;
             }
-            case SocialNotificationKind::GuildInvited:
-            case SocialNotificationKind::GuildChanged:
-            case SocialNotificationKind::Count:
+            case SocialNotificationType::GuildInvited:
+            case SocialNotificationType::GuildChanged:
+            case SocialNotificationType::Count:
             {
                 break; // 길드 알림은 친구 목록과 상관없다
             }

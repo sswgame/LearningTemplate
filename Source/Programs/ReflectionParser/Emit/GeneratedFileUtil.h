@@ -83,7 +83,7 @@ namespace sw
         /** @brief 플래그 이름들을 엔진 상수의 OR 식(`PropertyMetadataFlag::kReadOnly | …`)으로 만듭니다. 없으면 `0u` 입니다. */
         static string flagExpr( const vector<string>& listFlag, const utf8* pFlagStruct );
 
-        /** @brief 열거자를 생성 코드의 식(`sw::ContainerKind::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
+        /** @brief 열거자를 생성 코드의 식(`sw::ContainerCategory::Map`)으로 씁니다. 열거자 글은 그 열거의 `toString` 이 준다(런타임 헤더에 식 변환을 따로 두지 않는다). */
         static string enumeratorExpr( const string_view qualifiedEnumName, const string_view enumeratorName );
 
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */

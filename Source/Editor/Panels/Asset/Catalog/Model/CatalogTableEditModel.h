@@ -22,7 +22,7 @@ namespace sw::editor
     struct CatalogTableEditModel
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             None = 0,
             SetCell,
@@ -47,7 +47,7 @@ namespace sw::editor
             OverrideChildGroup,
         };
 
-        Kind             _kind{ Kind::None };
+        Type             _type{ Type::None };
         optional<int32>  _element; ///< 고칠 원소. 원소가 없는 편집(`None` · `AddRow`)은 비어 있다
         string           _column{};
         string           _text{}; ///< 칸의 새 값(`SetCell`) 또는 표 이름(`AddRow`)

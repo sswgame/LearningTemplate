@@ -161,7 +161,7 @@ SW_TEST_CASE( RHIRenderPassInterruptTest, SuspendedPassStaysOpenForCommandsTheBa
     context._insideSuspendedPassMask    = 1u << static_cast<uint32>( RHIOutOfPassCommand::Transition );
     const RHIRenderPassBeginInfo resume = RHIRenderPassBeginInfo::backBuffer( nullptr, RHIRenderPassLoadOp::Load );
     // 장치가 만든 구조 버퍼여야 배리어가 종류 검사를 지나 패스 판정까지 간다.
-    const RHIBufferHandle structured = device.makeBuffer( RHIBufferKind::Structured );
+    const RHIBufferHandle structured = device.makeBuffer( RHIBufferType::Structured );
 
     context.beginRenderPass( backBufferPass() );
     context.suspendRenderPass();

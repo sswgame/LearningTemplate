@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    enum class ReflectUnitKind : uint8; // `ReflectUnit.h` — 칸만 든다(표 · 변환은 읽는 쪽이 include 한다)
+    enum class ReflectUnitType : uint8; // `ReflectUnit.h` — 칸만 든다(표 · 변환은 읽는 쪽이 include 한다)
     struct FunctionEditorMetadata;
     struct PropertyEditorMetadata;
     struct TypeEditorMetadata;
@@ -210,7 +210,7 @@ namespace sw
          */
         uint32 _maxCount;
         /** @brief `PROPERTY( Units = … )` 의 저장 단위입니다(없으면 None). 표 · 변환은 `ReflectUnit.h`. 자유 글 단위(`Meta = "Units=HP"`)는 커스텀 메타로 남는다. */
-        ReflectUnitKind _unit;
+        ReflectUnitType _unit;
         /** @brief 켜진 플래그(`PropertyMetadataFlag`) 비트입니다. 서술자(`PropertyMetadataDesc::_flags`)와 같은 비트라 등록이 그대로 옮긴다. */
         uint32 _flags;
 

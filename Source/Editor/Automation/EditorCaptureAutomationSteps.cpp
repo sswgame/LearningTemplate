@@ -85,7 +85,7 @@ namespace sw::editor
              */
             static AutomationStepReadiness giveUpCapture( IAutomationStepContext& runner, const AutomationStep& step, string_view reason, string_view phase )
             {
-                runner.giveUpAfterFrames( step, AutomationFailureKind::WaitTimeout, phase, kCaptureWaitFrames, reason );
+                runner.giveUpAfterFrames( step, AutomationFailureType::WaitTimeout, phase, kCaptureWaitFrames, reason );
                 return AutomationStepReadiness::Skip;
             }
 

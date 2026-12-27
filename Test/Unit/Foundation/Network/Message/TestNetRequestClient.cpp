@@ -87,9 +87,9 @@ namespace
             if ( _principalID != 0 )
                 _server.setPrincipal( handle, _principalID );
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
-            (void)_server.handleFrame( handle, kind, pBody, bodySize );
+            (void)_server.handleFrame( handle, type, pBody, bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
@@ -112,9 +112,9 @@ namespace
             (void)origin;
             ++_openedCount;
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
-            (void)_client.handleFrame( handle, kind, pBody, bodySize );
+            (void)_client.handleFrame( handle, type, pBody, bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
         {
@@ -216,7 +216,7 @@ SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
     writer.writeBool( false );
     writer.writeBool( false );
     writer.alignToByte();
-    SW_EXPECT_TRUE( rig._pair._client.sendFrame( rig._pair._clientHandle, StreamFrameKind::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
+    SW_EXPECT_TRUE( rig._pair._client.sendFrame( rig._pair._clientHandle, StreamFrameType::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
     rig._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( atLimitLog._listStatus.size() ) );
     SW_EXPECT_TRUE( atLimitLog._listStatus[0] == NetRequestStatus::Ok );

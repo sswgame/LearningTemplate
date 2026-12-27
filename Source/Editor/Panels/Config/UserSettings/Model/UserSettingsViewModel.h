@@ -26,7 +26,7 @@ namespace sw::editor
         string _label{}; ///< 보일 이름(스키마 `text` 현지화, 없으면 값)
     };
 
-    /** @brief 설정 한 줄의 값입니다. 종류(`_kind`)에 맞는 칸만 뜻이 있다. */
+    /** @brief 설정 한 줄의 값입니다. 종류(`_type`)에 맞는 칸만 뜻이 있다. */
     struct UserSettingsRow
     {
         hashed_string   _id{};
@@ -39,7 +39,7 @@ namespace sw::editor
         float64         _maxValue{ 0.0 };
         float32         _floatValue{ 0.0f };
         int32           _intValue{ 0 };
-        UserSettingKind _kind{ UserSettingKind::Bool };
+        UserSettingType _type{ UserSettingType::Bool };
         bool            _bTypedValue{ false }; ///< bool · int · float 읽기 핸들이 풀렸다(못 풀면 매니저가 오류를 남기고 칸을 그리지 않는다)
         bool            _bBoolValue{ false };
         bool            _bPending{ false };

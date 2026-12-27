@@ -31,7 +31,7 @@ namespace sw::editor
     struct CatalogFileRow
     {
         string _assetID{};
-        string _kindLabel{};
+        string _typeLabel{};
 
         /** @brief 종류 이름, 같으면 에셋 id 순입니다. */
         static bool isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs );
@@ -40,7 +40,7 @@ namespace sw::editor
     /** @brief 거르개에 맞는 파일이 있는 종류 하나입니다. */
     struct CatalogFileGroup
     {
-        string         _kindLabel{};
+        string         _typeLabel{};
         vector<uint32> _listRow{}; ///< 맞는 파일의 번호(`CatalogFileList::getRows`)
     };
 
@@ -81,7 +81,7 @@ namespace sw::editor
     /** @brief 읽기 단계가 채우는 파일 하나입니다(`CatalogFileSession::readDocument`). */
     struct CatalogFileText
     {
-        string _kindLabel{};
+        string _typeLabel{};
         string _text{};
     };
 
@@ -103,12 +103,12 @@ namespace sw::editor
          */
         explicit CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. 두 글은 세션이 가져간다(값으로 받아 옮긴다). */
-        void open( string kindLabel, string text );
+        /** @brief 글 @p text 를 종류 @p typeLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. 두 글은 세션이 가져간다(값으로 받아 옮긴다). */
+        void open( string typeLabel, string text );
 
-        const string& getKindLabel() const { return _kindLabel; }
-        /** @brief 열린 파일의 종류를 @p kindLabel(등록된 종류 이름)로 정합니다. 종류가 정해진 편집 모델(`CatalogDomainEditModel`)이 경로로 가린 값 대신 자기 종류를 적는다. */
-        void                   setKindLabel( string_view kindLabel ) { _kindLabel = string( kindLabel ); }
+        const string& getTypeLabel() const { return _typeLabel; }
+        /** @brief 열린 파일의 종류를 @p typeLabel(등록된 종류 이름)로 정합니다. 종류가 정해진 편집 모델(`CatalogDomainEditModel`)이 경로로 가린 값 대신 자기 종류를 적는다. */
+        void                   setTypeLabel( string_view typeLabel ) { _typeLabel = string( typeLabel ); }
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
         void                   setStatus( string_view status ) { _status = string( status ); }
@@ -159,7 +159,7 @@ namespace sw::editor
         CatalogDocument        _document;
         DataInheritanceSource* _pInheritanceSource; ///< 항목 상속의 부모를 읽는 곳(창이 쥔다). 없으면 원문만 본다
         vector<string>         _listWarning;
-        string                 _kindLabel;
+        string                 _typeLabel;
         string                 _previousText;
         ValidationState        _validationState;
     };

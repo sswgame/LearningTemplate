@@ -24,7 +24,7 @@ namespace sw
     void CommerceKioskComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _kind.empty() )
+        if ( _type.empty() )
             return; // 개발 명령으로만 여는 창구다
         _usedSubscription = InteractableComponent::registerCompleted<&CommerceKioskComponent::handleUsed>( *this );
         if ( _usedSubscription.isActive() == false )
@@ -38,12 +38,12 @@ namespace sw
         Component::onEndPlay();
     }
 
-    bool CommerceKioskComponent::openPanel( const hashed_string& kind )
+    bool CommerceKioskComponent::openPanel( const hashed_string& type )
     {
         UISubsystem* const           pUI    = game::findSubsystem<UISubsystem>();
         CommerceDemoComponent* const pDemo  = findDemo();
         const bool                   bReady = pUI != nullptr && pDemo != nullptr;
-        if ( bReady == false || pDemo->selectKiosk( kind, _place ) == false )
+        if ( bReady == false || pDemo->selectKiosk( type, _place ) == false )
             return false;
         // 화면은 `_screen` 이 쥐고 이 컴포넌트와 함께 닫히므로 this 를 그대로 붙인다.
         const RowPanelScreen::FillRowsDelegate   source = SW_DELEGATE_METHOD( RowPanelScreen::FillRowsDelegate, &CommerceKioskComponent::populateRows, this );
@@ -62,8 +62,8 @@ namespace sw
 
     void CommerceKioskComponent::handleUsed( const GameObject& /*user*/ )
     {
-        if ( openPanel( _kind ) == false )
-            SW_LOG_WARNING_ID( "CommerceCounter.OpenRefused", "Commerce counter '%#' could not open the '%#' panel", getOwnerName().c_str(), _kind.c_str() );
+        if ( openPanel( _type ) == false )
+            SW_LOG_WARNING_ID( "CommerceCounter.OpenRefused", "Commerce counter '%#' could not open the '%#' panel", getOwnerName().c_str(), _type.c_str() );
     }
 
     void CommerceKioskComponent::populateRows( vector<PanelRow>& outListRow )

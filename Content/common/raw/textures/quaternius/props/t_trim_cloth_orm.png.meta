@@ -1,6 +1,6 @@
 <AssetMeta _guid="92558947c83df0bddd7871f961868ec8" _source="t_trim_cloth_orm.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;t_trim_cloth_normal.png&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>

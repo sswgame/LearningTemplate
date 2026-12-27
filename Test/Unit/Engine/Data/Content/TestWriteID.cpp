@@ -172,7 +172,7 @@ SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
 }
 
 /** @brief [WriteIDTest] 도메인은 종류 접두(`dev/` · `raw/`)와 도메인 이름(DLC 는 이름까지)이고, `/` 가 없는 글은 도메인이 없다 */
-SW_TEST_CASE( WriteIDTest, ParseDomainSplitsKindAndDomain )
+SW_TEST_CASE( WriteIDTest, ParseDomainSplitsTypeAndDomain )
 {
     const AssetDomainParts game = AssetPaths::parseDomain( "game/maps/hub/a.scene.xml" );
     SW_EXPECT_TRUE( game._domain == "game" );

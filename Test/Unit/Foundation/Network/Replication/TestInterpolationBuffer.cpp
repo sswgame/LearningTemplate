@@ -31,19 +31,19 @@ SW_TEST_CASE( InterpolationBufferTest, SamplesStayInTickOrderWithinCapacity )
     const IntSample* pFrom = nullptr;
     const IntSample* pTo   = nullptr;
     NetSampleRatio   ratio = NetSampleRatio::makeHeld();
-    SW_EXPECT_TRUE( InterpolationBracketKind::Between == buffer.findBracket( 8.5f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 8.5f, pFrom, pTo, ratio ) );
     SW_REQUIRE_NOT_NULL( pFrom );
     SW_REQUIRE_NOT_NULL( pTo );
     SW_EXPECT_EQUAL( 3, pFrom->_value );
     SW_EXPECT_EQUAL( 10u, pTo->_tick );
     SW_EXPECT_NEAR( 0.5f, ratio.interpolate( 0.0f, 1.0f ), 1.0e-6f );
     buffer.insert( 7, 5, true ); // 같은 틱 — 바꾼다(멈춤 확정)
-    SW_EXPECT_TRUE( InterpolationBracketKind::Between == buffer.findBracket( 7.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 7.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 5, pFrom->_value );
     SW_EXPECT_NEAR( 0.0f, ratio.interpolate( 0.0f, 1.0f ), 1.0e-6f );
     buffer.insert( 12, 6, false ); // 상한 3 — 가장 오래된 4 를 버린다
     SW_EXPECT_EQUAL( 3, buffer.getCount() );
-    SW_EXPECT_TRUE( InterpolationBracketKind::BeforeFirst == buffer.findBracket( 5.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::BeforeFirst == buffer.findBracket( 5.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 7u, pFrom->_tick );
     SW_EXPECT_TRUE( pFrom == pTo );
 }
@@ -58,19 +58,19 @@ SW_TEST_CASE( InterpolationBufferTest, BracketHoldsTheEndsAndDoesNotExtrapolate 
     const IntSample* pFrom = nullptr;
     const IntSample* pTo   = nullptr;
     NetSampleRatio   ratio = NetSampleRatio::makeHeld();
-    SW_EXPECT_TRUE( InterpolationBracketKind::Empty == buffer.findBracket( 1.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Empty == buffer.findBracket( 1.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_NULL( pFrom );
     SW_EXPECT_NULL( pTo );
     buffer.insert( 10, 1, false );
     buffer.insert( 20, 2, false );
-    SW_EXPECT_TRUE( InterpolationBracketKind::BeforeFirst == buffer.findBracket( 9.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::BeforeFirst == buffer.findBracket( 9.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 1, pFrom->_value );
-    SW_EXPECT_TRUE( InterpolationBracketKind::Between == buffer.findBracket( 15.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 15.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_NEAR( 0.5f, ratio.interpolate( 0.0f, 1.0f ), 1.0e-6f );
-    SW_EXPECT_TRUE( InterpolationBracketKind::AfterLast == buffer.findBracket( 20.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::AfterLast == buffer.findBracket( 20.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 2, pFrom->_value );
     SW_EXPECT_TRUE( pFrom == pTo );
-    SW_EXPECT_TRUE( InterpolationBracketKind::AfterLast == buffer.findBracket( 25.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::AfterLast == buffer.findBracket( 25.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_NEAR( 0.0f, ratio.interpolate( 0.0f, 1.0f ), 1.0e-6f );
 }
 
@@ -151,7 +151,7 @@ SW_TEST_CASE( InterpolationBufferTest, ConsumedSamplesKeepOneBehindTheRenderTick
     const IntSample* pFrom = nullptr;
     const IntSample* pTo   = nullptr;
     NetSampleRatio   ratio = NetSampleRatio::makeHeld();
-    SW_EXPECT_TRUE( InterpolationBracketKind::Between == buffer.findBracket( 13.0f, pFrom, pTo, ratio ) );
+    SW_EXPECT_TRUE( InterpolationBracketType::Between == buffer.findBracket( 13.0f, pFrom, pTo, ratio ) );
     SW_EXPECT_EQUAL( 12u, pFrom->_tick );
     buffer.removeConsumed( 100.0f ); // 둘 — 더 줄이지 않는다
     SW_EXPECT_EQUAL( 2, buffer.getCount() );

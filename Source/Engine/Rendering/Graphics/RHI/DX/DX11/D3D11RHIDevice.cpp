@@ -345,7 +345,7 @@ namespace sw
         SW_ASSERT( _texture == nullptr );
         _texture = std::move( texture );
         // 추적기 크기는 소스 바이트(논리 크기)다 — 드라이버가 행 간격을 늘린 실제 할당은 물을 API 가 없다.
-        _pDevice->getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _texture.Get() ), RHIMemoryKind::Staging, sourceBytes );
+        _pDevice->getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _texture.Get() ), RHIMemoryType::Staging, sourceBytes );
     }
 
     void D3D11RHIDevice::UploadStaging::release()

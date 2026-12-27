@@ -66,7 +66,7 @@ namespace sw
             const GameObject* const pObject = objectID != 0 ? manager.findGameObjectByID( objectID ) : nullptr;
             if ( pObject != nullptr )
                 return pObject->getHandle();
-            return unexpected( Error{ ErrorKind::NotFound, "no object with id", idText } );
+            return unexpected( Error{ ErrorType::NotFound, "no object with id", idText } );
         }
         // 이름은 고르는 입구다 — 겹치면 아무것도 고르지 않고 id 를 알린다(첫 것을 고르면 다른 오브젝트를 조용히 본다).
         const hashed_string                      name( argument );
@@ -86,7 +86,7 @@ namespace sw
         if ( matchCount == 1 )
             return found;
         if ( matchCount == 0 )
-            return unexpected( Error{ ErrorKind::NotFound, "no object named", argument } );
-        return unexpected( Error{ ErrorKind::InvalidArgument, "several objects have this name, pick one by #id:", listID.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "no object named", argument } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "several objects have this name, pick one by #id:", listID.view() } );
     }
 } // namespace sw

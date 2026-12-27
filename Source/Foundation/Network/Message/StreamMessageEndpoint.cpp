@@ -23,7 +23,7 @@ namespace sw
 {
     namespace
     {
-        enum class EndpointEventKind : uint8
+        enum class EndpointEventType : uint8
         {
             Opened = 0,
             Frame,
@@ -131,8 +131,8 @@ namespace sw
         size_t                 _offset{ 0 }; ///< 아레나 전체의 자리라 아레나 크기와 같은 형식이다(int32 면 2 GiB 에서 음수가 된다)
         int32                  _size{ 0 };
         StreamCloseReason      _reason{ StreamCloseReason::None };
-        StreamFrameKind        _frameKind{ StreamFrameKind::Message };
-        EndpointEventKind      _kind{ EndpointEventKind::Opened };
+        StreamFrameType        _frameType{ StreamFrameType::Message };
+        EndpointEventType      _type{ EndpointEventType::Opened };
         StreamOpenOrigin       _origin{ StreamOpenOrigin::Connected };
     };
 
@@ -212,7 +212,7 @@ namespace sw
         {
             if ( pConnection->_bClosedQueued == SW_TRUE )
                 return false;
-            if ( event._kind == EndpointEventKind::Closed )
+            if ( event._type == EndpointEventType::Closed )
                 pConnection->_bClosedQueued = SW_TRUE;
         }
         event._offset = _inboxBytes.size();
@@ -283,7 +283,7 @@ namespace sw
     void StreamMessageEndpoint::Connection::announceOpenLocked( StreamMessageEndpoint& endpoint )
     {
         _bOpenAnnounced.store( true, std::memory_order_release );
-        (void)endpoint.pushEvent( this, Event{ _remote, _handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, _origin }, nullptr,
+        (void)endpoint.pushEvent( this, Event{ _remote, _handle, 0, 0, StreamCloseReason::None, StreamFrameType::Message, EndpointEventType::Opened, _origin }, nullptr,
                                   0 ); // 열림과 닫힘은 한 연결의 I/O 콜백이 차례로 쌓는다 — 닫힌 뒤에 오지 않는다
     }
 
@@ -369,9 +369,9 @@ namespace sw
 
     bool StreamMessageEndpoint::Connection::acceptFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame )
     {
-        switch ( frame._kind )
+        switch ( frame._type )
         {
-            case StreamFrameKind::Ping:
+            case StreamFrameType::Ping:
             {
                 // 엔드포인트가 스스로 응답한다. 게임 스레드를 거치지 않으므로 RTT 에 프레임 길이가 섞이지 않는다.
                 // 핑 본문은 보낸 시각 8 바이트뿐이고 빈도도 묶는다. 큰 핑을 그대로 되돌리면 대역 증폭이 된다(RFC 6455 제어 프레임 125 바이트 상한과 같은 자리).
@@ -381,26 +381,26 @@ namespace sw
                     return false;
                 }
                 _frameScratch.secureZero();
-                if ( StreamFrameView::appendFrame( _frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, endpoint._settings->_maxFrameBodySize ) )
+                if ( StreamFrameView::appendFrame( _frameScratch, StreamFrameType::Pong, 0, frame._pBody, frame._bodySize, endpoint._settings->_maxFrameBodySize ) )
                     (void)writeOutgoingLocked( endpoint, _frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
                 _frameScratch.secureZero();
                 return true;
             }
-            case StreamFrameKind::Pong:
+            case StreamFrameType::Pong:
             {
                 _outstandingPingCount.store( 0, std::memory_order_relaxed );
                 if ( frame._bodySize == StreamMessageEndpointInternal::kPingBodySize )
                     _roundTripNanoseconds.store( ( MonotonicClock::now() - MonotonicNanoseconds{ ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64() } ).toNanoseconds(), std::memory_order_relaxed );
                 return true;
             }
-            case StreamFrameKind::Message:
-            case StreamFrameKind::Request:
-            case StreamFrameKind::Response:
-            case StreamFrameKind::Cancel:
+            case StreamFrameType::Message:
+            case StreamFrameType::Request:
+            case StreamFrameType::Response:
+            case StreamFrameType::Cancel:
             {
                 return queueFrameLocked( endpoint, frame );
             }
-            case StreamFrameKind::Count:
+            case StreamFrameType::Count:
             {
                 break; // 디코더가 Malformed 로 걸렀다
             }
@@ -448,7 +448,7 @@ namespace sw
             pBody = _decompressScratch.data();
         }
         _pendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed );
-        const bool bQueued = endpoint.pushEvent( this, Event{ {}, _handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pBody, bodySize );
+        const bool bQueued = endpoint.pushEvent( this, Event{ {}, _handle, 0, 0, StreamCloseReason::None, frame._type, EndpointEventType::Frame }, pBody, bodySize );
         StreamLimit::releaseScratch( _decompressScratch ); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
         if ( bQueued == false )
         {
@@ -472,7 +472,7 @@ namespace sw
         }
         const StreamCloseReason errorReason = connection != nullptr ? connection->_errorReason.load( std::memory_order_acquire ) : StreamCloseReason::None;
         const StreamCloseReason finalReason = errorReason != StreamCloseReason::None ? errorReason : reason;
-        (void)pushEvent( connection.get(), Event{ {}, handle, 0, 0, finalReason, StreamFrameKind::Message, EndpointEventKind::Closed }, nullptr, 0 ); // 전송은 닫힘을 한 번만 알린다
+        (void)pushEvent( connection.get(), Event{ {}, handle, 0, 0, finalReason, StreamFrameType::Message, EndpointEventType::Closed }, nullptr, 0 ); // 전송은 닫힘을 한 번만 알린다
     }
 
     // ---- 아무 스레드 ----
@@ -504,7 +504,7 @@ namespace sw
         return result;
     }
 
-    StreamSendResult StreamMessageEndpoint::sendFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    StreamSendResult StreamMessageEndpoint::sendFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
         shared_ptr<Connection> connection = findConnection( handle );
         if ( connection == nullptr )
@@ -525,7 +525,7 @@ namespace sw
             flags         = StreamFrameView::kCompressedFlag;
         }
         if ( bodySize > _settings->_maxFrameBodySize ||
-             StreamFrameView::appendFrame( connection->_frameScratch, kind, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
+             StreamFrameView::appendFrame( connection->_frameScratch, type, flags, pFrameBody, frameBodySize, _settings->_maxFrameBodySize ) == false )
         {
             SW_LOG_ERROR_ID( "Stream.FrameTooLarge", "Stream frame of %# bytes exceeds the limit of %# bytes - not sent", bodySize, _settings->_maxFrameBodySize );
             StreamLimit::releaseScratch( connection->_compressScratch );
@@ -539,7 +539,7 @@ namespace sw
 
     StreamSendResult StreamMessageEndpoint::sendMessage( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize )
     {
-        return sendFrame( handle, StreamFrameKind::Message, pBody, bodySize );
+        return sendFrame( handle, StreamFrameType::Message, pBody, bodySize );
     }
 
     IStreamTransport* StreamMessageEndpoint::findTransport() const
@@ -602,18 +602,18 @@ namespace sw
         int32 frameCount = 0;
         for ( const Event& event : _listPolling )
         {
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case EndpointEventKind::Opened:
+                case EndpointEventType::Opened:
                 {
                     _mapLastPingTime[event._handle.getPacked()] = MonotonicClock::now();
                     listener.onEndpointOpened( event._handle, event._remote, event._origin );
                     break;
                 }
-                case EndpointEventKind::Frame:
+                case EndpointEventType::Frame:
                 {
                     ++frameCount;
-                    listener.onEndpointFrame( event._handle, event._frameKind, _pollingBytes.data() + event._offset, event._size );
+                    listener.onEndpointFrame( event._handle, event._frameType, _pollingBytes.data() + event._offset, event._size );
                     const int32                  queuedBytes    = event._size + StreamMessageEndpointInternal::kFrameOverheadBytes; // 받을 때 더한 몫과 같다
                     const int64                  totalRemaining = _totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed ) - queuedBytes;
                     const shared_ptr<Connection> connection     = findConnection( event._handle );
@@ -638,7 +638,7 @@ namespace sw
                     }
                     break;
                 }
-                case EndpointEventKind::Closed:
+                case EndpointEventType::Closed:
                 {
                     _mapLastPingTime.erase( event._handle.getPacked() );
                     listener.onEndpointClosed( event._handle, event._reason );
@@ -706,7 +706,7 @@ namespace sw
                     continue;
                 }
                 ByteOrderCodec::writeInt64( arrBody, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)
-                (void)sendFrame( handle, StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
+                (void)sendFrame( handle, StreamFrameType::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
             }
         }
         return frameCount;
@@ -716,14 +716,14 @@ namespace sw
                                                CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.secureZero();
-        const bool bCompressionSkipped = settings._codec == CompressionCodecKind::None || size < settings._minInputBytes || size <= 0;
+        const bool bCompressionSkipped = settings._codec == CompressionCodecType::None || size < settings._minInputBytes || size <= 0;
         if ( bCompressionSkipped )
             return false;
         const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( settings._codec, pRegistry );
         if ( pCodec == nullptr )
             return false;
         vector<uint8> listHeader; // 코덱 표식 · 원래 크기 — 비밀이 아니다
-        listHeader.push_back( CompressionCodecKindInfo::toByte( settings._codec ) );
+        listHeader.push_back( CompressionCodecTypeInfo::toByte( settings._codec ) );
         const size_t headerSize = 1 + VarIntUtil::encodeVarUint64( static_cast<uint64>( size ), listHeader );
         uint8* const pOut       = outBytes.resetForWrite( static_cast<size_t>( kMaxEnvelopeHeaderSize ) + pCodec->compressBound( static_cast<size_t>( size ) ) );
         Memory::copy( pOut, listHeader.data(), headerSize );
@@ -763,8 +763,8 @@ namespace sw
         const size_t         rawSize        = static_cast<size_t>( header->_rawSize );
         const uint8* const   pCompressed    = pData + header->_headerSize;
         const size_t         compressedSize = static_cast<size_t>( size - header->_headerSize );
-        CompressionCodecKind codec          = CompressionCodecKind::None;
-        if ( CompressionCodecKindInfo::tryFromByte( pData[0], codec ) == false || codec == CompressionCodecKind::None )
+        CompressionCodecType codec          = CompressionCodecType::None;
+        if ( CompressionCodecTypeInfo::tryFromByte( pData[0], codec ) == false || codec == CompressionCodecType::None )
             return false;
         const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( codec, pRegistry );
         if ( pCodec == nullptr )

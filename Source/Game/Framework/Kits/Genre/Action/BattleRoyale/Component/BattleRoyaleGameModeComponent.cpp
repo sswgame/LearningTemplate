@@ -131,7 +131,7 @@ namespace sw
             vector<BattleRoyaleLootSpawnPoint> listSpot;
             for ( const float2& position : _listLootPosition )
             {
-                listSpot.push_back( BattleRoyaleLootSpawnPoint{ position, _lootSpotKind } );
+                listSpot.push_back( BattleRoyaleLootSpawnPoint{ position, _lootSpotType } );
             }
             (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, DeterministicRandom32::deriveSeed( _matchSeed, Internal::kLootSalt ), _listGroundItem );
         }
@@ -148,9 +148,9 @@ namespace sw
         _pLootCatalog.reset();
         if ( bNeedsLoot && acquireRequired( _lootDataPath, _pLootCatalog ) == false )
             return false;
-        if ( _listLootPosition.empty() == false && _pCatalog->findLootSpot( _lootSpotKind ) == nullptr )
+        if ( _listLootPosition.empty() == false && _pCatalog->findLootSpot( _lootSpotType ) == nullptr )
         {
-            SW_LOG_ERROR_ID( "BattleRoyale.UnknownLootSpot", "Battle royale game mode: loot spot '%#' is not in the catalog - the match does not open", _lootSpotKind.c_str() );
+            SW_LOG_ERROR_ID( "BattleRoyale.UnknownLootSpot", "Battle royale game mode: loot spot '%#' is not in the catalog - the match does not open", _lootSpotType.c_str() );
             return false;
         }
         _matchSeed                              = WorldSeed::makeForWorld( *this, _seed ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
@@ -604,7 +604,7 @@ namespace sw
         const BattleRoyaleArmorFragment* const pArmor = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( item._itemID );
         if ( pArmor == nullptr )
             return player._loadout.getBackpackID().empty() && player._loadout.tryEquipBackpack( item._itemID, player._inventory );
-        const BattleRoyaleArmorSlot& slot = pArmor->_kind == BattleRoyaleArmorKind::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
+        const BattleRoyaleArmorSlot& slot = pArmor->_type == BattleRoyaleArmorType::Helmet ? player._loadout.getHelmet() : player._loadout.getVest();
         return slot.isEmpty() && player._loadout.tryEquipArmor( item._itemID, item._durability );
     }
 
@@ -774,8 +774,8 @@ namespace sw
         for ( const BattleRoyaleEvent& event : _listEvent )
         {
             if ( event._player.has_value() )
-                queuePersonSound( _arrEventSound[event._kind], *event._player );
-            if ( event._kind == BattleRoyaleEvent::Kind::PlayerKilled )
+                queuePersonSound( _arrEventSound[event._type], *event._player );
+            if ( event._type == BattleRoyaleEvent::Type::PlayerKilled )
             {
                 dropCrate( event._player.value() );
                 if ( event._player == kPlayer )
@@ -784,19 +784,19 @@ namespace sw
                     _deathcam.start( _deathcamTime );
                 }
             }
-            else if ( event._kind == BattleRoyaleEvent::Kind::PlayerDowned )
+            else if ( event._type == BattleRoyaleEvent::Type::PlayerDowned )
             {
                 SW_LOG_INFO_ID( "BattleRoyale.Downed", "[BattleRoyale] person %# is down", event._player.value() );
             }
-            else if ( event._kind == BattleRoyaleEvent::Kind::PlayerRevived )
+            else if ( event._type == BattleRoyaleEvent::Type::PlayerRevived )
             {
                 SW_LOG_INFO_ID( "BattleRoyale.Revived", "[BattleRoyale] person %# is up again", event._player.value() );
             }
-            else if ( event._kind == BattleRoyaleEvent::Kind::TeamEliminated )
+            else if ( event._type == BattleRoyaleEvent::Type::TeamEliminated )
             {
                 SW_LOG_INFO_ID( "BattleRoyale.SquadEliminated", "[BattleRoyale] squad %# takes place %#", event._team.value(), event._value );
             }
-            else if ( event._kind == BattleRoyaleEvent::Kind::SupplyDropLanded )
+            else if ( event._type == BattleRoyaleEvent::Type::SupplyDropLanded )
             {
                 const vector<BattleRoyaleGroundItem>& listDropped = requireMatch().getSupplyDrops()[static_cast<size_t>( event._value )]._listItem;
                 _listGroundItem.insert( _listGroundItem.end(), listDropped.begin(), listDropped.end() );
@@ -805,28 +805,28 @@ namespace sw
                     getSoundQueue().queueEvent( _supplyDropSound, pManager->getWorldOrigin().toLocal( toAbsolute( event._position ) ) );
                 SW_LOG_INFO_ID( "BattleRoyale.SupplyDrop", "[BattleRoyale] a supply drop landed with %# item piles", listDropped.size() );
             }
-            const bool bSquadLost = event._kind == BattleRoyaleEvent::Kind::TeamEliminated && event._team == kPlayerSquad;
-            bEnded                = bEnded || bSquadLost || event._kind == BattleRoyaleEvent::Kind::MatchEnded;
+            const bool bSquadLost = event._type == BattleRoyaleEvent::Type::TeamEliminated && event._team == kPlayerSquad;
+            bEnded                = bEnded || bSquadLost || event._type == BattleRoyaleEvent::Type::MatchEnded;
         }
         _listZoneEvent.clear();
         requireMatch().getZoneMutable().pollEvents( _listZoneEvent );
         for ( const BattleRoyaleZoneEvent& event : _listZoneEvent )
         {
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case BattleRoyaleZoneEvent::Kind::NextZoneRevealed:
+                case BattleRoyaleZoneEvent::Type::NextZoneRevealed:
                 {
                     getSoundQueue().queueEvent( _zoneRevealedSound );
                     SW_LOG_INFO_ID( "BattleRoyale.ZoneRevealed", "[BattleRoyale] the next zone is known (phase %#, radius %#)", event._phase, event._radius );
                     break;
                 }
-                case BattleRoyaleZoneEvent::Kind::ShrinkStarted:
+                case BattleRoyaleZoneEvent::Type::ShrinkStarted:
                 {
                     getSoundQueue().queueEvent( _zoneShrinkSound );
                     SW_LOG_INFO_ID( "BattleRoyale.ZoneShrinks", "[BattleRoyale] the zone starts to shrink (phase %#)", event._phase );
                     break;
                 }
-                case BattleRoyaleZoneEvent::Kind::FinalZone:
+                case BattleRoyaleZoneEvent::Type::FinalZone:
                 {
                     getSoundQueue().queueEvent( _finalZoneSound );
                     SW_LOG_INFO_ID( "BattleRoyale.FinalZone", "[BattleRoyale] the final zone stands at radius %#", event._radius );
@@ -953,7 +953,7 @@ namespace sw
             return _pCatalog->getStanceSettings()._proneSpeed;
         if ( entry._boost <= 0.0f )
             return baseSpeed;
-        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_kind>( _pCatalog->getConsumables(), BattleRoyaleConsumableKind::Boost );
+        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_type>( _pCatalog->getConsumables(), BattleRoyaleConsumableType::Boost );
         return pBoost != nullptr ? baseSpeed * pBoost->_speedScale : baseSpeed;
     }
 
@@ -1027,12 +1027,12 @@ namespace sw
         {
             if ( player._inventory.getItemCount( consumable._id ) <= 0 )
                 continue;
-            if ( consumable._kind == BattleRoyaleConsumableKind::Flare )
+            if ( consumable._type == BattleRoyaleConsumableType::Flare )
             {
                 if ( requireMatch().callSupplyDrop( player._position ) == false )
                     continue;
             }
-            else if ( consumable._kind == BattleRoyaleConsumableKind::Boost )
+            else if ( consumable._type == BattleRoyaleConsumableType::Boost )
             {
                 _listPerson[static_cast<size_t>( person )]._boost = consumable._amount;
             }
@@ -1110,7 +1110,7 @@ namespace sw
         (void)_heardHold.update( step );
 
         // 사람마다의 시간: 섬광 · 음료
-        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_kind>( _pCatalog->getConsumables(), BattleRoyaleConsumableKind::Boost );
+        const BattleRoyaleConsumableDef* const pBoost = VectorUtil::findBy<&BattleRoyaleConsumableDef::_type>( _pCatalog->getConsumables(), BattleRoyaleConsumableType::Boost );
         for ( int32 person = 0; person < getPersonCount(); ++person )
         {
             Person& entry = _listPerson[static_cast<size_t>( person )];
@@ -1158,8 +1158,8 @@ namespace sw
     void BattleRoyaleGameModeComponent::applyRadialDamage( const BattleRoyaleBlast& blast )
     {
         using Internal         = BattleRoyaleGameModeComponentInternal;
-        const bool bBurst      = blast._kind == BattleRoyaleHazardKind::Frag || blast._kind == BattleRoyaleHazardKind::Bombing;
-        const bool bHitsHealth = blast._kind != BattleRoyaleHazardKind::Flash;
+        const bool bBurst      = blast._type == BattleRoyaleHazardType::Frag || blast._type == BattleRoyaleHazardType::Bombing;
+        const bool bHitsHealth = blast._type != BattleRoyaleHazardType::Flash;
         if ( bBurst )
         {
             if ( const GameObjectManager* const pManager = findManager() )
@@ -1328,17 +1328,17 @@ namespace sw
         return count;
     }
 
-    void BattleRoyaleGameModeComponent::describePing( PingKind& outKind, float3& outPosition ) const
+    void BattleRoyaleGameModeComponent::describePing( PingType& outType, float3& outPosition ) const
     {
         using Internal      = BattleRoyaleGameModeComponentInternal;
         const float2 origin = requireMatch().findPlayer( kPlayer )->_position;
         float2       target = origin + BattleRoyaleField::computeForward( _listPerson[kPlayer]._yaw ) * Internal::kPingRange;
-        outKind             = PingKind::Move;
+        outType             = PingType::Move;
 
         const optional<int32> enemy = findVisibleEnemy( kPlayer, Internal::kPingRange );
         if ( enemy.has_value() )
         {
-            outKind = PingKind::Enemy;
+            outType = PingType::Enemy;
             target  = requireMatch().findPlayer( *enemy )->_position;
         }
         else
@@ -1351,14 +1351,14 @@ namespace sw
             }
             if ( nearestItem.getBest().has_value() )
             {
-                outKind = PingKind::Item;
+                outType = PingType::Item;
                 target  = *nearestItem.getBest();
             }
             for ( const BattleRoyaleHazard& hazard : _listHazard )
             {
-                if ( hazard._kind != BattleRoyaleHazardKind::Bombing )
+                if ( hazard._type != BattleRoyaleHazardType::Bombing )
                     continue;
-                outKind = PingKind::Danger;
+                outType = PingType::Danger;
                 target  = hazard._position;
             }
         }

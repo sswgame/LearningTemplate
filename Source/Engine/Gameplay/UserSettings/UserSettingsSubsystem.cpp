@@ -77,7 +77,7 @@ namespace sw
         for ( uint32 settingIndex = 0; settingIndex < static_cast<uint32>( _listState.size() ); ++settingIndex )
         {
             const UserSettingDef& def = listSetting[settingIndex];
-            if ( def._type == UserSettingKind::KeyBinding && inputMap.hasAction( def._action ) )
+            if ( def._type == UserSettingType::KeyBinding && inputMap.hasAction( def._action ) )
                 (void)applyToTarget( settingIndex, _listState[settingIndex]._committedValue, true ); // 못 넣은 키는 핸들러가 경고한다 — 값은 저장된 그대로다
         }
         return _subscriptions.issue( &inputMap );
@@ -276,7 +276,7 @@ namespace sw
             refreshScalabilityGroup( group, true );
         }
 
-        broadcast( {}, UserSettingEventKind::Loaded );
+        broadcast( {}, UserSettingEventType::Loaded );
         return UserSettingsFileReadResult::Read;
     }
 
@@ -514,7 +514,7 @@ namespace sw
             return UserSettingSetResult::Rejected;
 
         // 공급자 열거형은 지금 공급자가 주는 선택지와 대조한다(공급자가 아직 비었으면, 곧 언어 팩을 읽기 전이면 형식만 본다).
-        const bool bCheckProviderOption = def._type == UserSettingKind::Enum && def._optionProvider.empty() == false && outNormalized.empty() == false;
+        const bool bCheckProviderOption = def._type == UserSettingType::Enum && def._optionProvider.empty() == false && outNormalized.empty() == false;
         if ( bCheckProviderOption )
         {
             vector<UserSettingOption> listOption;
@@ -525,7 +525,7 @@ namespace sw
             else if ( listOption.empty() == false )
                 return UserSettingSetResult::Rejected;
         }
-        if ( def._type == UserSettingKind::KeyBinding )
+        if ( def._type == UserSettingType::KeyBinding )
         {
             UserSettingBindingConflict conflict;
             if ( findBindingConflict( def._id, outNormalized, conflict ) )
@@ -566,7 +566,7 @@ namespace sw
         state._committedValue = normalized;
         if ( def._applyTiming != UserSettingApplyTiming::NeedsRestart && applyToTarget( settingIndex, normalized, false ) == false )
             SW_LOG_WARNING_ID( "UserSettings.TargetRejected", "User setting '%#' = '%#' was rejected by its target '%#'", def._id.c_str(), normalized.c_str(), def._targetName.c_str() );
-        broadcast( def._id, UserSettingEventKind::Applied );
+        broadcast( def._id, UserSettingEventType::Applied );
         (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 saveUserFile 이 경고로 남긴다
         return checked;
     }
@@ -653,14 +653,14 @@ namespace sw
                 ++result._failedCount;
                 SW_LOG_WARNING_ID( "UserSettings.TargetRejected", "User setting '%#' = '%#' was rejected by its target '%#'", def._id.c_str(), state._committedValue.c_str(), def._targetName.c_str() );
             }
-            broadcast( def._id, UserSettingEventKind::Applied );
+            broadcast( def._id, UserSettingEventType::Applied );
         }
 
         if ( confirmDuration > Duration::zero() )
         {
             _confirm.start( confirmDuration );
             result._bAwaitingConfirm = true;
-            broadcast( {}, UserSettingEventKind::ConfirmStarted );
+            broadcast( {}, UserSettingEventType::ConfirmStarted );
         }
         result._bSaved = saveIfPathSet();
         return result;
@@ -679,7 +679,7 @@ namespace sw
             state._bPending = false;
             if ( bPreviewed )
                 (void)applyToTarget( settingIndex, state._committedValue, false ); // 미리 보기를 되돌린다. 대상이 없는 설정은 건너뛴다
-            broadcast( listSetting[settingIndex]._id, UserSettingEventKind::Reverted );
+            broadcast( listSetting[settingIndex]._id, UserSettingEventType::Reverted );
         }
     }
 
@@ -710,7 +710,7 @@ namespace sw
             state._revertValue.clear();
         }
         (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 saveUserFile 이 경고로 남긴다
-        broadcast( {}, UserSettingEventKind::Confirmed );
+        broadcast( {}, UserSettingEventType::Confirmed );
     }
 
     void UserSettingsSubsystem::revertChangesNow()
@@ -741,7 +741,7 @@ namespace sw
         }
         SW_LOG_INFO_ID( "UserSettings.DisplayChangeNotConfirmed", "Display change was not confirmed - reverted" );
         (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 saveUserFile 이 경고로 남긴다
-        broadcast( {}, UserSettingEventKind::ConfirmTimedOut );
+        broadcast( {}, UserSettingEventType::ConfirmTimedOut );
     }
 
     void UserSettingsSubsystem::captureScenarioBaseline()
@@ -778,8 +778,8 @@ namespace sw
             state._committedValue     = baseline._value;
             const UserSettingDef& def = listSetting[settingIndex];
             if ( def._applyTiming != UserSettingApplyTiming::NeedsRestart )
-                (void)applyToTarget( settingIndex, baseline._value, def._targetKind == UserSettingTargetKind::GlobalVariable ); // 대상이 없는 설정은 건너뛴다
-            broadcast( def._id, UserSettingEventKind::Applied );
+                (void)applyToTarget( settingIndex, baseline._value, def._targetType == UserSettingTargetType::GlobalVariable ); // 대상이 없는 설정은 건너뛴다
+            broadcast( def._id, UserSettingEventType::Applied );
             ++restoredCount;
         }
         return restoredCount;
@@ -808,7 +808,7 @@ namespace sw
         const uint32                  settingIndex = *settingFound;
         const vector<UserSettingDef>& listSetting  = _schema.getSettings();
         const UserSettingDef&         def          = listSetting[settingIndex];
-        if ( def._type != UserSettingKind::KeyBinding )
+        if ( def._type != UserSettingType::KeyBinding )
             return false;
 
         InputKey   slot;
@@ -822,7 +822,7 @@ namespace sw
         for ( uint32 otherIndex = 0; otherIndex < static_cast<uint32>( listSetting.size() ); ++otherIndex )
         {
             const UserSettingDef& other = listSetting[otherIndex];
-            if ( otherIndex == settingIndex || other._type != UserSettingKind::KeyBinding )
+            if ( otherIndex == settingIndex || other._type != UserSettingType::KeyBinding )
                 continue;
             InputKey otherSlot;
             if ( isSameBindingContext( settingIndex, otherIndex ) == false || findEffectiveSlot( otherIndex, otherSlot ) == false )
@@ -844,7 +844,7 @@ namespace sw
             return false;
         for ( const UserSettingDef& other : listSetting )
         {
-            if ( other._type == UserSettingKind::KeyBinding && other._action == conflictingName )
+            if ( other._type == UserSettingType::KeyBinding && other._action == conflictingName )
                 return false;
         }
         outConflict._settingID = {};
@@ -858,7 +858,7 @@ namespace sw
         if ( settingFound.has_value() == false )
             return UserSettingSetResult::Unknown;
         const uint32 settingIndex = *settingFound;
-        if ( _schema.getSettings()[settingIndex]._type != UserSettingKind::KeyBinding )
+        if ( _schema.getSettings()[settingIndex]._type != UserSettingType::KeyBinding )
             return UserSettingSetResult::Rejected;
 
         UserSettingBindingConflict conflict;
@@ -908,7 +908,7 @@ namespace sw
         return settingIndex;
     }
 
-    optional<uint32> UserSettingsSubsystem::resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const
+    optional<uint32> UserSettingsSubsystem::resolveKeyIndex( const hashed_string& settingID, UserSettingType expectedType ) const
     {
         optional<uint32> settingIndex = findIndex( settingID );
         if ( settingIndex.has_value() == false )
@@ -916,7 +916,7 @@ namespace sw
             SW_LOG_ERROR_ID( "UserSettings.KeyUnresolved", "User setting '%#' is not in the schema", settingID.c_str() );
             return nullopt;
         }
-        const UserSettingKind actualType = _schema.getSettings()[*settingIndex]._type;
+        const UserSettingType actualType = _schema.getSettings()[*settingIndex]._type;
         if ( actualType != expectedType )
         {
             SW_LOG_ERROR_ID( "UserSettings.KeyUnresolved", "User setting '%#' is '%#', not '%#'", settingID.c_str(), getEnumName( actualType ),
@@ -967,13 +967,13 @@ namespace sw
         if ( isAvailableAt( settingIndex ) == false )
             return true;
         const UserSettingDef& def = _schema.getSettings()[settingIndex];
-        switch ( def._targetKind )
+        switch ( def._targetType )
         {
-            case UserSettingTargetKind::None:
+            case UserSettingTargetType::None:
             {
                 return true;
             }
-            case UserSettingTargetKind::GlobalVariable:
+            case UserSettingTargetType::GlobalVariable:
             {
                 GlobalVariableManager* pGlobalVariableManager = getTargets()._pGlobalVariableManager;
                 GlobalVariableInfo*    pVariable              = pGlobalVariableManager != nullptr ? pGlobalVariableManager->findVariable( def._targetName.c_str() ) : nullptr;
@@ -985,7 +985,7 @@ namespace sw
                 const bool         bKeepCommandLineValue = bStartup && pCommandLine != nullptr && pCommandLine->isGlobalVariableProvided( def._targetName.view() );
                 if ( bKeepCommandLineValue )
                     return true;
-                if ( def._type != UserSettingKind::Enum )
+                if ( def._type != UserSettingType::Enum )
                     return pVariable->setValueFromString( value );
 
                 // 열거형은 선택지의 `targetValue`, 없으면 선택지 순번을 넘긴다. 문자열 변수면 선택지 이름 그대로다.
@@ -996,7 +996,7 @@ namespace sw
                     return pVariable->setValueFromString( pOption->_targetValue );
                 return pVariable->setValue<int32>( static_cast<int32>( pOption - def._listOption.data() ) );
             }
-            case UserSettingTargetKind::Handler:
+            case UserSettingTargetType::Handler:
             {
                 UserSettingApplyParams context;
                 context._pDef     = &def;
@@ -1030,7 +1030,7 @@ namespace sw
         }
         if ( def._applyTiming == UserSettingApplyTiming::Immediate )
             (void)applyToTarget( settingIndex, normalized, false ); // 즉시 미리 본다. 대상이 없는 설정은 건너뛰고, 확정(commit)이 결과를 다시 확인한다
-        broadcast( def._id, UserSettingEventKind::PendingChanged );
+        broadcast( def._id, UserSettingEventType::PendingChanged );
         return normalizeResult == UserSettingSetResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
     }
 
@@ -1123,11 +1123,11 @@ namespace sw
         return pInputMap != nullptr && pInputMap == _engineHandlers.findBindingInputMap( defB._action ) && pInputMap->canLayersFireTogether( contextA, contextB );
     }
 
-    void UserSettingsSubsystem::broadcast( const hashed_string& settingID, UserSettingEventKind kind )
+    void UserSettingsSubsystem::broadcast( const hashed_string& settingID, UserSettingEventType type )
     {
         UserSettingEvent event;
         event._settingID = settingID;
-        event._kind      = kind;
+        event._type      = type;
         _onEvent.broadcast( event );
     }
 
@@ -1180,7 +1180,7 @@ namespace sw
             if ( bAutomatedRun )
             {
                 const AbsolutePath basePath = ProcessRoots::get()._run.join( "usersettings" );
-                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Folder ).join( UserSettingsFileEntry::kFileName ) );
+                setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryType::Folder ).join( UserSettingsFileEntry::kFileName ) );
             }
             else
             {

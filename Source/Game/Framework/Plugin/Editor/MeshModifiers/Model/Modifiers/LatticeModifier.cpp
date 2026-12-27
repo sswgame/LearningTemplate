@@ -81,15 +81,15 @@ namespace sw::editor
         const int32   clamped = clampResolution( resolution );
         const float32 value   = static_cast<float32>( clamped );
         _resolutionXParam     = addParam( MeshModifierParamDef{
-            "Resolution X", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+            "Resolution X", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
                                               .withLayout( "Lattice", "Control points along X" ) );
         _resolutionYParam     = addParam( MeshModifierParamDef{
-            "Resolution Y", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+            "Resolution Y", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
                                               .withLayout( "Lattice", "Control points along Y" ) );
         _resolutionZParam     = addParam( MeshModifierParamDef{
-            "Resolution Z", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
+            "Resolution Z", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
                                               .withLayout( "Lattice", "Control points along Z" ) );
         _countX               = clamped;
@@ -400,8 +400,8 @@ namespace sw::editor
     public:
         /** @brief Offsets 표의 열 — 제어점 하나의 dx · dy(stride 2, 상자 크기 비율). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
-            {"dX", MeshModifierListColumnKind::Float},
-            {"dY", MeshModifierListColumnKind::Float},
+            {"dX", MeshModifierListColumnType::Float},
+            {"dY", MeshModifierListColumnType::Float},
         };
 
         /** @brief 제어점 하나가 Offsets 에서 차지하는 원소 수입니다. */
@@ -413,7 +413,7 @@ namespace sw::editor
                   addParam( makeResolutionParam( "Resolution X", "Control point count along X" ) )
         }
             , _resolutionYParam{ addParam( makeResolutionParam( "Resolution Y", "Control point count along Y" ) ) }
-            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamKind::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kArrColumn ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
+            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamType::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kArrColumn ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
         {
         }
 
@@ -519,7 +519,7 @@ namespace sw::editor
         static MeshModifierParamDef makeResolutionParam( const utf8* pName, const utf8* pTooltip )
         {
             return MeshModifierParamDef{
-                pName, MeshModifierParamKind::Int, LatticeModifier::kResolutionRange, float3{ static_cast<float32>( LatticeModifier::kDefaultResolution ), 0.0f, 0.0f }
+                pName, MeshModifierParamType::Int, LatticeModifier::kResolutionRange, float3{ static_cast<float32>( LatticeModifier::kDefaultResolution ), 0.0f, 0.0f }
             }
                 .withLayout( "Lattice", pTooltip );
         }

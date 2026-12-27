@@ -91,8 +91,8 @@ namespace sw
          * @details 진열 잠금(`requires`)이 읽을 씬의 월드 플래그를 여기서 걸어 둔다 — 사기 · 화면 · 걸음이 모두 이 길을 지나 걸음마다 새로 걸린다.
          */
         ShopManager& requireShop();
-        /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
-        const hashed_string& findSound( ShopEvent::Kind kind ) const;
+        /** @brief 가게 알림 @p type 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
+        const hashed_string& findSound( ShopEvent::Type type ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog (stock, prices)" )
@@ -208,24 +208,24 @@ namespace sw
         requireShop().pollEvents( _listShopEvent );
         for ( const ShopEvent& event : _listShopEvent )
         {
-            getSoundQueue().queueEvent( findSound( event._kind ) );
+            getSoundQueue().queueEvent( findSound( event._type ) );
         }
     }
 
-    const hashed_string& InventoryShopDemoComponent::findSound( ShopEvent::Kind kind ) const
+    const hashed_string& InventoryShopDemoComponent::findSound( ShopEvent::Type type ) const
     {
-        switch ( kind )
+        switch ( type )
         {
-            case ShopEvent::Kind::Bought:
-            case ShopEvent::Kind::BoughtBack:
+            case ShopEvent::Type::Bought:
+            case ShopEvent::Type::BoughtBack:
             {
                 return _boughtSound;
             }
-            case ShopEvent::Kind::Sold:
+            case ShopEvent::Type::Sold:
             {
                 return _soldSound;
             }
-            case ShopEvent::Kind::Restocked:
+            case ShopEvent::Type::Restocked:
             {
                 return _restockedSound;
             }

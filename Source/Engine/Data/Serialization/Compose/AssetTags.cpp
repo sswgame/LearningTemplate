@@ -58,7 +58,7 @@ namespace sw
             static expected<void> validateValue( const AssetTagAxis& axis, string_view value )
             {
                 if ( value.empty() || value.find( AssetTags::kSeparator ) != string_view::npos )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "not a value of the axis (empty, or it has the tag separator)", axis._pName }.appendDetail( "." ).appendDetail( value ) );
                 if ( axis._ppValue == nullptr )
                     return {};
                 for ( uint32 index = 0; index < axis._valueCount; ++index )
@@ -66,7 +66,7 @@ namespace sw
                     if ( value == axis._ppValue[index] )
                         return {};
                 }
-                return unexpected( Error{ ErrorKind::NotFound, "not one of the values of the axis", axis._pName }.appendDetail( "." ).appendDetail( value ) );
+                return unexpected( Error{ ErrorType::NotFound, "not one of the values of the axis", axis._pName }.appendDetail( "." ).appendDetail( value ) );
             }
 
             /** @brief @p value 가 @p axis 의 값이면 true, 아니면 `AssetTags.InvalidValue` 를 남기고 false 입니다. 태그를 바꾸는 입구 모두가 이 판정을 지난다. */
@@ -231,7 +231,7 @@ namespace sw
     {
         const AssetTagAxis* pAxis = findAxisOfTag( tag );
         if ( pAxis == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "not axis.value of a known axis", tag } );
+            return unexpected( Error{ ErrorType::NotFound, "not axis.value of a known axis", tag } );
         const expected<void> valid = AssetTagsInternal::validateValue( *pAxis, tag.substr( string_view( pAxis->_pName ).size() + 1 ) );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );

@@ -39,7 +39,7 @@ namespace sw
             {
                 if ( pProp == nullptr )
                     return true;
-                const MaterialPropertyKind shaderType     = pProp->_shaderType;
+                const MaterialPropertyType shaderType     = pProp->_shaderType;
                 const uint32               componentCount = MaterialPacking::getFloatComponentCount( shaderType ); // 실수 벡터가 아니면 0 — 모양을 따지지 않는다
                 const bool                 bIsScalar      = componentCount == 1;
                 const bool                 bIsVector      = componentCount > 1;
@@ -77,7 +77,7 @@ namespace sw
             static bool isKeywordValueProperty( const Material* pParent, hashed_string name )
             {
                 const MaterialProperty* pProp = pParent != nullptr ? pParent->findProperty( name ) : nullptr;
-                return pProp != nullptr && ( pProp->_type == MaterialPropertyKind::Bool || pProp->_type == MaterialPropertyKind::Keyword ) && pProp->_shaderKeyword.empty() == false;
+                return pProp != nullptr && ( pProp->_type == MaterialPropertyType::Bool || pProp->_type == MaterialPropertyType::Keyword ) && pProp->_shaderKeyword.empty() == false;
             }
         };
     } // namespace
@@ -234,7 +234,7 @@ namespace sw
             // 거절된 값(모양 어긋남 · 못 읽는 글)은 앞 값이 아니라 부모 값이다 — 칸을 부모 값으로 되돌린 뒤 쓴다(통째로 짓는 길과 같은 결과).
             if ( pProp->_offset + pProp->_size <= parentBytes.size() && pProp->_offset + pProp->_size <= data->_bytes.size() )
                 Memory::copy( data->_bytes.data() + pProp->_offset, parentBytes.data() + pProp->_offset, pProp->_size );
-            if ( valueOverride._kind == ValueKind::Text || MaterialInstanceInternal::validateShape( pProp, valueOverride._kind == ValueKind::Scalar ) )
+            if ( valueOverride._type == ValueType::Text || MaterialInstanceInternal::validateShape( pProp, valueOverride._type == ValueType::Scalar ) )
                 packValueOverride( valueOverride, data->_bytes );
             else
                 valueOverride._name = hashed_string{}; // 알렸다 — 아래에서 뺀다
@@ -252,9 +252,9 @@ namespace sw
         if ( pProp == nullptr )
             return;
         // 못 읽는 값은 패커가 오류로 남기고 칸은 부모 값 그대로다.
-        if ( inoutOverride._kind == ValueKind::Text )
+        if ( inoutOverride._type == ValueType::Text )
             (void)MaterialPacking::packValueIntoBuffer( *pProp, inoutOverride._text, inoutBytes );
-        else if ( inoutOverride._kind == ValueKind::LinearColor )
+        else if ( inoutOverride._type == ValueType::LinearColor )
             (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._arrValue, inoutBytes );
         else
             (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._arrValue, inoutOverride.getFloatCount(), inoutBytes );
@@ -265,12 +265,12 @@ namespace sw
         // 어긋난 값은 한 번 알리고 버린다(쓸 때 거절하던 것과 같은 결과) — 남겨 두면 사본을 만들 때마다 다시 알린다.
         const Material* pParent = _pParentMaterial;
         VectorUtil::removeIf( _listValueOverride, [pParent]( const ValueOverride& valueOverride )
-        { return valueOverride._kind != ValueKind::Text && MaterialInstanceInternal::validateShape( pParent->findProperty( valueOverride._name ), valueOverride._kind == ValueKind::Scalar ) == false; } );
+        { return valueOverride._type != ValueType::Text && MaterialInstanceInternal::validateShape( pParent->findProperty( valueOverride._name ), valueOverride._type == ValueType::Scalar ) == false; } );
     }
 
     string MaterialInstance::ValueOverride::makeText() const
     {
-        return _kind == ValueKind::Text ? _text : MaterialPacking::formatFloats( _arrValue, getFloatCount() );
+        return _type == ValueType::Text ? _text : MaterialPacking::formatFloats( _arrValue, getFloatCount() );
     }
 
     const MaterialInstance::ValueOverride* MaterialInstance::findValueOverride( hashed_string name ) const
@@ -283,24 +283,24 @@ namespace sw
         return VectorUtil::findBy<&ValueOverride::_name>( _listValueOverride, name );
     }
 
-    void MaterialInstance::assignFloats( hashed_string name, ValueKind kind, const float32* pValue, uint32 count )
+    void MaterialInstance::assignFloats( hashed_string name, ValueType type, const float32* pValue, uint32 count )
     {
         if ( rejectStaticValue( name ) )
             return;
-        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeKind::Parameter, name ); } );
+        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeType::Parameter, name ); } );
         ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
             pOverride->_name = name;
         }
-        else if ( pOverride->_kind == kind && Memory::compare( pOverride->_arrValue, pValue, count * sizeof( float32 ) ) == 0 )
+        else if ( pOverride->_type == type && Memory::compare( pOverride->_arrValue, pValue, count * sizeof( float32 ) ) == 0 )
         {
             return;
         }
         pOverride->_text.clear();
-        pOverride->_kind   = kind;
+        pOverride->_type   = type;
         pOverride->_bDirty = SW_TRUE;
         Memory::copy( pOverride->_arrValue, pValue, count * sizeof( float32 ) );
         markRenderDirty();
@@ -402,7 +402,7 @@ namespace sw
     void MaterialInstance::clearOverrides()
     {
         // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
-        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), hashed_string( "(all overrides)" ), [this]
+        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), hashed_string( "(all overrides)" ), [this]
         {
             StringBuilder<constant::buffer::kMax32> text;
             text.appendFormat( "%# overrides", static_cast<uint32>( _listValueOverride.size() + _listKeywordOverride.size() ) );
@@ -446,8 +446,8 @@ namespace sw
         }
         // 덮어쓰기는 스위치 이름으로 든다 — 키워드로 켜도 이름으로 켜도 한 칸이다.
         const hashed_string        name( pSwitch->_name.c_str() );
-        const ScopedMaterialChange change( MaterialChangeKind::Permutation, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeKind::Permutation, name ); } );
+        const ScopedMaterialChange change( MaterialChangeType::Permutation, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeType::Permutation, name ); } );
         if ( MaterialInstanceInternal::insertOrAssign( _listKeywordOverride, name, bEnabled ) == false )
             return true; // 이미 그 상태다 — 퍼뮤테이션이 그대로다
         _defineCache.markChanged( this );
@@ -469,19 +469,19 @@ namespace sw
     {
         if ( rejectStaticValue( name ) )
             return false;
-        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeKind::Parameter, name ); } );
+        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeType::Parameter, name ); } );
         ValueOverride*             pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
         {
             pOverride        = &_listValueOverride.emplace_back();
             pOverride->_name = name;
         }
-        else if ( pOverride->_kind == ValueKind::Text && pOverride->_text == value )
+        else if ( pOverride->_type == ValueType::Text && pOverride->_text == value )
         {
             return true;
         }
-        pOverride->_kind   = ValueKind::Text;
+        pOverride->_type   = ValueType::Text;
         pOverride->_text   = value;
         pOverride->_bDirty = SW_TRUE;
         markRenderDirty();
@@ -490,25 +490,25 @@ namespace sw
 
     void MaterialInstance::setScalarParameter( hashed_string name, float32 value )
     {
-        assignFloats( name, ValueKind::Scalar, &value, 1 );
+        assignFloats( name, ValueType::Scalar, &value, 1 );
     }
 
     void MaterialInstance::setVectorParameter( hashed_string name, const float4& value )
     {
         const float32 arrValue[4] = { value._x, value._y, value._z, value._w };
-        assignFloats( name, ValueKind::Vector, arrValue, 4 );
+        assignFloats( name, ValueType::Vector, arrValue, 4 );
     }
 
     void MaterialInstance::setLinearColorParameter( hashed_string name, const float4& linearColor )
     {
         const float32 arrValue[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
-        assignFloats( name, ValueKind::LinearColor, arrValue, 4 );
+        assignFloats( name, ValueType::LinearColor, arrValue, 4 );
     }
 
     void MaterialInstance::setTextureParameter( hashed_string name, string_view textureAssetPath )
     {
-        const ScopedMaterialChange change( MaterialChangeKind::Texture, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeKind::Texture, name ); } );
+        const ScopedMaterialChange change( MaterialChangeType::Texture, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeType::Texture, name ); } );
         // 원하는 경로만 적는다. 빌리고 돌려주는 것은 다음 getRenderBinding 이다(syncTextureOverrides).
         _bRebuildAll = SW_TRUE;
         markRenderDirty();
@@ -564,7 +564,7 @@ namespace sw
         const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;
         outbOverridden                 = pOverride != nullptr;
         float32 arrValue[4]{};
-        if ( pOverride != nullptr && pOverride->_kind != ValueKind::Text )
+        if ( pOverride != nullptr && pOverride->_type != ValueType::Text )
         {
             Memory::copy( arrValue, pOverride->_arrValue, sizeof( arrValue ) );
         }
@@ -591,7 +591,7 @@ namespace sw
         const ValueOverride* pOverride = findValueOverride( name );
         if ( count == 1 )
             setScalarParameter( name, value._x );
-        else if ( pOverride != nullptr && pOverride->_kind == ValueKind::LinearColor )
+        else if ( pOverride != nullptr && pOverride->_type == ValueType::LinearColor )
             setLinearColorParameter( name, value );
         else
             setVectorParameter( name, value );
@@ -602,8 +602,8 @@ namespace sw
         ValueOverride* pOverride = findValueOverride( name );
         if ( pOverride == nullptr )
             return;
-        const ScopedMaterialChange change( MaterialChangeKind::Parameter, this, getParentName(), name, [this, name]
-        { return describeValue( MaterialChangeKind::Parameter, name ); } );
+        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), name, [this, name]
+        { return describeValue( MaterialChangeType::Parameter, name ); } );
         VectorUtil::removeIf( _listValueOverride, [name]( const ValueOverride& valueOverride )
         { return valueOverride._name == name; } );
         _bRebuildAll = SW_TRUE; // 지운 칸의 바이트는 통째로 다시 지어야 부모 값이 된다
@@ -630,10 +630,10 @@ namespace sw
         return false;
     }
 
-    string MaterialInstance::describeValue( MaterialChangeKind kind, hashed_string name ) const
+    string MaterialInstance::describeValue( MaterialChangeType type, hashed_string name ) const
     {
         string text;
-        if ( kind == MaterialChangeKind::Permutation )
+        if ( type == MaterialChangeType::Permutation )
         {
             const pair<hashed_string, bool>* const pOverride = VectorUtil::findIf( _listKeywordOverride, [name]( const pair<hashed_string, bool>& entry )
             { return entry.first == name; } );
@@ -641,7 +641,7 @@ namespace sw
             const bool                             bParent   = pSwitch != nullptr && pSwitch->_bEnabled;
             return ( pOverride != nullptr ? pOverride->second : bParent ) ? "on" : "off";
         }
-        if ( kind == MaterialChangeKind::Texture )
+        if ( type == MaterialChangeType::Texture )
         {
             const TextureOverride* const pTexture = VectorUtil::findBy<&TextureOverride::_name>( _listTextureOverride, name );
             if ( pTexture != nullptr && pTexture->_assetPath.empty() == false )

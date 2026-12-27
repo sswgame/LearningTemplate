@@ -15,7 +15,7 @@ namespace sw
     struct HubNetIDs
     {
         /** @brief 사격장 복제 타입 번호의 시작입니다(허브 번호 1 ~ 7 뒤에 틈을 둔다). */
-        static constexpr uint8 kShooterKindBase = 16;
+        static constexpr uint8 kShooterTypeBase = 16;
 
         /** @brief 기믹 조각 오브젝트 범위의 폭입니다(`GimmickSnapshotCodec::kMaxCircuitCount * kMaxChunksPerCircuit`, `HubPawnReplicationComponent.cpp` 의 static_assert 가 맞춘다). */
         static constexpr uint32 kGimmickNetObjectSpan = 4096u * 16u;
@@ -35,25 +35,25 @@ namespace sw
     };
 
     /** @brief Hub 의 복제 타입 · 스키마 번호입니다(한 공간). 열거자를 더하면 `HubNetTypes` 목록에도 넣는다. */
-    enum class HubNetObjectKind : uint8
+    enum class HubNetObjectType : uint8
     {
-        HubAvatar          = 1, ///< `HubNetObjectType::kAvatar`(MMO)
+        HubAvatar          = 1, ///< `HubNetObjectTypeID::kAvatar`(MMO)
         HubCreature        = 2,
         HubHerb            = 3,
         HubPawnOwnerSchema = 4, ///< `HubPawnState` 소유자 상태 스키마(오브젝트 타입이 아니다)
         HubPawn            = 5,
         HubMount           = 6,
         HubGimmick         = 7,
-        ShooterPawn        = HubNetIDs::kShooterKindBase, ///< 사격장 번호는 16 부터 이어진다
-        ShooterEnemy       = HubNetIDs::kShooterKindBase + 1,
-        ShooterOwnerSchema = HubNetIDs::kShooterKindBase + 2, ///< `ShooterOwnerNetState` 소유자 상태 스키마
-        ShooterGimmick     = HubNetIDs::kShooterKindBase + 3,
+        ShooterPawn        = HubNetIDs::kShooterTypeBase, ///< 사격장 번호는 16 부터 이어진다
+        ShooterEnemy       = HubNetIDs::kShooterTypeBase + 1,
+        ShooterOwnerSchema = HubNetIDs::kShooterTypeBase + 2, ///< `ShooterOwnerNetState` 소유자 상태 스키마
+        ShooterGimmick     = HubNetIDs::kShooterTypeBase + 3,
     };
 
-    using HubNetTypes = NetObjectTypeTable<HubNetObjectKind, HubNetObjectKind::HubAvatar, HubNetObjectKind::HubCreature, HubNetObjectKind::HubHerb,
-                                           HubNetObjectKind::HubPawnOwnerSchema, HubNetObjectKind::HubPawn, HubNetObjectKind::HubMount,
-                                           HubNetObjectKind::HubGimmick, HubNetObjectKind::ShooterPawn, HubNetObjectKind::ShooterEnemy,
-                                           HubNetObjectKind::ShooterOwnerSchema, HubNetObjectKind::ShooterGimmick>;
+    using HubNetTypes = NetObjectTypeTable<HubNetObjectType, HubNetObjectType::HubAvatar, HubNetObjectType::HubCreature, HubNetObjectType::HubHerb,
+                                           HubNetObjectType::HubPawnOwnerSchema, HubNetObjectType::HubPawn, HubNetObjectType::HubMount,
+                                           HubNetObjectType::HubGimmick, HubNetObjectType::ShooterPawn, HubNetObjectType::ShooterEnemy,
+                                           HubNetObjectType::ShooterOwnerSchema, HubNetObjectType::ShooterGimmick>;
 
     static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kListHubRange ), "허브 복제 오브젝트 id 범위가 겹친다" );
     static_assert( NetObjectIDRange::isDisjoint( HubNetIDs::kListShooterRange ), "사격장 복제 오브젝트 id 범위가 겹친다" );

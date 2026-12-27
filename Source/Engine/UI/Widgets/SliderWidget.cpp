@@ -157,16 +157,16 @@ namespace sw
     {
         if ( phase != UIRoutePhase::Bubble )
             return UIReply::makeUnhandled();
-        switch ( event._kind )
+        switch ( event._type )
         {
-            case UIPointerEventKind::Down:
+            case UIPointerEventType::Down:
             {
                 if ( event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();
                 setValueFromUser( computeValueAt( event._position ) );
                 return UIReply::makeHandled().capturePointer().requestFocus( getID() );
             }
-            case UIPointerEventKind::Move:
+            case UIPointerEventType::Move:
             {
                 // 끌기는 잡기다(`hasPointerCapture`) — 잡기를 잃으면(마우스 잠금) 버튼 없이 커서를 따라가지 않는다.
                 if ( hasPointerCapture() == false )
@@ -174,13 +174,13 @@ namespace sw
                 setValueFromUser( computeValueAt( event._position ) );
                 return UIReply::makeHandled();
             }
-            case UIPointerEventKind::Up:
+            case UIPointerEventType::Up:
             {
                 if ( hasPointerCapture() == false || event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();
                 return UIReply::makeHandled().releasePointer();
             }
-            case UIPointerEventKind::Wheel:
+            case UIPointerEventType::Wheel:
             {
                 return UIReply::makeUnhandled();
             }

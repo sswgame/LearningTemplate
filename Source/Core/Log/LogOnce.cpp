@@ -30,11 +30,11 @@ namespace sw
         return _uniqueClaimed.size();
     }
 
-    bool LogOnceClaims::tryClaim( LogOnceKind kind, uint64 key )
+    bool LogOnceClaims::tryClaim( LogOnceType type, uint64 key )
     {
-        const size_t kindIndex = static_cast<size_t>( kind );
-        SW_ASSERT( kindIndex < kKindCount );
-        return _arrClaimed[kindIndex].tryClaim( key );
+        const size_t typeIndex = static_cast<size_t>( type );
+        SW_ASSERT( typeIndex < kTypeCount );
+        return _arrClaimed[typeIndex].tryClaim( key );
     }
 
     void LogOnceClaims::clear()
@@ -45,12 +45,12 @@ namespace sw
         }
     }
 
-    bool LogOnce::tryClaim( LogOnceKind kind, uint64 key )
+    bool LogOnce::tryClaim( LogOnceType type, uint64 key )
     {
         ILogBackend* const   pBackend = Logger::getGlobalBackend();
         LogOnceClaims* const pClaims  = pBackend != nullptr ? pBackend->findOnceClaims() : nullptr;
         // 상태를 든 백엔드가 없으면 기억할 곳이 없으니 알림을 막지 않는다.
-        return pClaims != nullptr ? pClaims->tryClaim( kind, key ) : true;
+        return pClaims != nullptr ? pClaims->tryClaim( type, key ) : true;
     }
 
     void LogOnce::clearClaims()

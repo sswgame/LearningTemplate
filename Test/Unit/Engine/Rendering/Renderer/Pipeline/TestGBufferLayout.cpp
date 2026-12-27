@@ -7,7 +7,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "shared/surface/shading_math.hlsli"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -40,7 +40,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderVersionMatchesTheLayout )
  */
 SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
 {
-    const RenderPassKindInfo& info = RenderPassKindInfo::find( "GBuffer" );
+    const RenderPassTypeInfo& info = RenderPassTypeInfo::find( "GBuffer" );
     SW_REQUIRE_EQUAL( GBufferLayout::kAttachmentCount, info.getColorTargetCount() );
     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
     {

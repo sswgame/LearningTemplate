@@ -113,7 +113,7 @@ namespace sw
     struct FracturePendingDamage
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Mesh = 0,    ///< 메시 공간 사건 그대로다(네트워크로 받은 것).
             WorldPoint,  ///< 월드의 맞은 지점이다.
@@ -127,7 +127,7 @@ namespace sw
         float3                 _worldPoint{};    ///< 월드 중심이다.
         float3                 _worldDirection{};
         PhysicsBodyHandle      _hitBody{};
-        Kind                   _kind{ Kind::Mesh };
+        Type                   _type{ Type::Mesh };
         uint8                  _bHasGroupPose{ SW_FALSE };
     };
 

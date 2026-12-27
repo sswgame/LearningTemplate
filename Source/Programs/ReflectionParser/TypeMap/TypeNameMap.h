@@ -1,6 +1,6 @@
 /**
  * @file TypeNameMap.h
- * @brief ReflectionParser 의 내장 표(ReflectBuiltins)에서 채우는 표 둘: clang 표기 → canonical(TypeNameMap), 컨테이너 표기 → ContainerKind + 래퍼 stem(ContainerTypeMap). 형식 철자 다루기(`TypeSpelling`)도 여기 있습니다.
+ * @brief ReflectionParser 의 내장 표(ReflectBuiltins)에서 채우는 표 둘: clang 표기 → canonical(TypeNameMap), 컨테이너 표기 → ContainerCategory + 래퍼 stem(ContainerTypeMap). 형식 철자 다루기(`TypeSpelling`)도 여기 있습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -102,16 +102,16 @@ namespace sw
     };
 
     // ------------------------------------------------------------------------------
-    // 2) maps — clang 표기의 바깥 템플릿 이름 → ContainerKind + 래퍼 stem
+    // 2) maps — clang 표기의 바깥 템플릿 이름 → ContainerCategory + 래퍼 stem
     // ------------------------------------------------------------------------------
     /** @brief 바깥 템플릿 이름과 컨테이너 종류·래퍼 stem 규칙. */
     struct ContainerTypeRule
     {
-        string        _match;
-        string        _type; ///< Vector | Map | UnorderedMap | …
-        ContainerKind _kind{ ContainerKind::Sequence };
-        uint8         _bState{ SW_FALSE }; ///< Roles 에 State — `RuntimeState` 칸이 될 수 있다(순서가 정해지고 원소를 제자리에서 쓸 수 있는 시퀀스)
-        uint8         _bFixed{ SW_FALSE }; ///< Roles 에 Fixed — 크기가 고정이다(고정 배열 · 열거자 배열)
+        string            _match;
+        string            _type; ///< Vector | Map | UnorderedMap | …
+        ContainerCategory _category{ ContainerCategory::Sequence };
+        uint8             _bState{ SW_FALSE }; ///< Roles 에 State — `RuntimeState` 칸이 될 수 있다(순서가 정해지고 원소를 제자리에서 쓸 수 있는 시퀀스)
+        uint8             _bFixed{ SW_FALSE }; ///< Roles 에 Fixed — 크기가 고정이다(고정 배열 · 열거자 배열)
     };
 
     class ContainerTypeMap

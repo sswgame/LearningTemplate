@@ -28,7 +28,7 @@ namespace sw
         static constexpr const utf8* kBackendName        = "sqlite";
         static constexpr const utf8* kMigrationFolder    = "common/sql/local_store";
         static constexpr const utf8* kDatabaseFileName   = "localstore.db";
-        static constexpr string_view kMemoryDatabasePath = ":memory:"; ///< SQLite 의 메모리 데이터베이스 이름(메모리 자리 - `LocalStoreLocation::Kind::Memory`)
+        static constexpr string_view kMemoryDatabasePath = ":memory:"; ///< SQLite 의 메모리 데이터베이스 이름(메모리 자리 - `LocalStoreLocation::Type::Memory`)
 
         SQLLocalStoreBackend();
         ~SQLLocalStoreBackend() override;

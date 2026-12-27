@@ -242,7 +242,7 @@
 					</PawnComponent>
 					<VehicleSeatComponent _localID="4013" _seatOffset="0,0.4,0.6" _exitOffset="-2,0,0" />
 					<AircraftComponent _localID="4003" _rudderAnalog="Aircraft.Rudder" _pitchAnalog="Aircraft.Pitch" _rollAnalog="Aircraft.Roll">
-						<_flight _kind="Spacecraft" _thrust="8" _hoverDamping="2" />
+						<_flight _type="Spacecraft" _thrust="8" _hoverDamping="2" />
 					</AircraftComponent>
 				</_listComponent>
 			</GameObject>

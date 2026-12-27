@@ -152,24 +152,24 @@ namespace sw
         return pController != nullptr && &pController->getOwner() == pObject;
     }
 
-    PawnControllerKind ControlSystem::findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn )
+    PawnControllerType ControlSystem::findControllerType( const GameObjectManager& manager, const PawnComponent& pawn )
     {
         const ControllerComponent* pController = manager.resolveComponent( pawn.getController() );
         if ( pController == nullptr )
-            return PawnControllerKind::None;
+            return PawnControllerType::None;
         if ( isA<PlayerControllerComponent>( pController ) )
-            return PawnControllerKind::Player;
+            return PawnControllerType::Player;
         if ( isA<AIControllerComponent>( pController ) )
-            return PawnControllerKind::AI;
-        return PawnControllerKind::Other;
+            return PawnControllerType::AI;
+        return PawnControllerType::Other;
     }
 
-    optional<PawnControllerKind> ControlSystem::findControllerKind( const PawnComponent* pPawn )
+    optional<PawnControllerType> ControlSystem::findControllerType( const PawnComponent* pPawn )
     {
         const GameObjectManager* const pManager = pPawn != nullptr ? pPawn->findManager() : nullptr;
         if ( pManager == nullptr )
             return nullopt;
-        return findControllerKind( *pManager, *pPawn );
+        return findControllerType( *pManager, *pPawn );
     }
 
     bool ControlSystem::isLocallyControlled( const GameObjectManager& manager, const PawnComponent& pawn )
@@ -264,9 +264,9 @@ namespace sw
     SceneFrameAccess ControlSystem::getFrameAccess() const
     {
         SceneFrameAccess access{};
-        access._writes        = { SceneDataKind::ControlIntent, SceneDataKind::Navigation, SceneDataKind::Structure };
-        access._reads         = { SceneDataKind::ControlIntent };
-        access._readsPrevious = { SceneDataKind::Navigation, SceneDataKind::Structure, SceneDataKind::Transform };
+        access._writes        = { SceneDataType::ControlIntent, SceneDataType::Navigation, SceneDataType::Structure };
+        access._reads         = { SceneDataType::ControlIntent };
+        access._readsPrevious = { SceneDataType::Navigation, SceneDataType::Structure, SceneDataType::Transform };
         // 감사(병렬 불안전): 조종자를 만들고(`createGameObject` — 게임 스레드 전용), 입력 · UI 싱글턴을 읽고, 조종자의 `produceIntent`(AI · 게임 코드)를 부른다. 게임 스레드 시스템(`ISceneMainFrameSystem`)이다(병렬 시스템이 Structure 를 쓰면 등록이 거절된다).
         return access;
     }
@@ -399,7 +399,7 @@ namespace sw
             return;
         ControlIntent commands{};
         commands._listCommandByte.swap( _listPendingCommandByte );
-        _history.record( _tick, ControlIntentTrackKind::Command, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
+        _history.record( _tick, ControlIntentTrackType::Command, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
     }
 
     bool ControlSystem::recordCommand( GameObject& target, const BitWriter& command )
@@ -467,14 +467,14 @@ namespace sw
     void ControlSystem::recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent )
     {
         if ( _bRecording == SW_TRUE )
-            _history.record( _tick, ControlIntentTrackKind::GameModeInput, trackName, intent );
+            _history.record( _tick, ControlIntentTrackType::GameModeInput, trackName, intent );
     }
 
     const ControlIntent* ControlSystem::findPlaybackIntent( const hashed_string& trackName ) const
     {
         if ( _pPlaybackHistory == nullptr )
             return nullptr;
-        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( ControlIntentTrackKind::GameModeInput, trackName );
+        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( ControlIntentTrackType::GameModeInput, trackName );
         return trackIndex.has_value() ? _pPlaybackHistory->findIntent( *trackIndex, _tick ) : nullptr;
     }
 

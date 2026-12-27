@@ -320,7 +320,7 @@ namespace sw
         CatalogKey<ItemDef> _oil{};
         PROPERTY( Category = "Gear", DisplayName = "Potion", Tooltip = "Potion item id (item catalog, <MonsterHuntAlchemy> fragment) in the bag" )
         CatalogKey<ItemDef> _potion{};
-        PROPERTY( Category = "Gear", DisplayName = "Bomb", Tooltip = "Bomb item id (item catalog, <MonsterHuntAlchemy kind=Bomb>) in the bag; empty = no bombs" )
+        PROPERTY( Category = "Gear", DisplayName = "Bomb", Tooltip = "Bomb item id (item catalog, <MonsterHuntAlchemy type=Bomb>) in the bag; empty = no bombs" )
         CatalogKey<ItemDef> _bomb{};
         PROPERTY( Category = "Gear", DisplayName = "Bomb Damage", Tooltip = "Base damage of a thrown bomb (the bomb's element scales it)", Min = 0.0 )
         float32 _bombDamage{ 15.0f };
@@ -401,8 +401,8 @@ namespace sw
         PeriodicProgressRules _fatigueRules{};
         PROPERTY( Transient )
         MonsterHuntProgress _progress{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventKind Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<MonsterHuntInvestigationEventKind, hashed_string> _arrInvestigationSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterHuntInvestigationEventType Sounds", Tooltip = "Sound event per MonsterHuntInvestigationEventType; an empty value is silent (every key must be written)" )
+        EnumArray<MonsterHuntInvestigationEventType, hashed_string> _arrInvestigationSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Contract Sound" )
         hashed_string _contractSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Knowledge Sound" )

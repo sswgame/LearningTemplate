@@ -322,7 +322,7 @@ SW_TEST_CASE( PackReaderTest, UnknownCompressionTypeIsRefused )
     const PackTestFile file;
     PackReader         reader;
     PackImage          image      = Util::makeValidImage();
-    image._header._compressionType = 7; // `CompressionCodecKind` 에 없는 값
+    image._header._compressionType = 7; // `CompressionCodecType` 에 없는 값
     SW_EXPECT_FALSE( file.open( image, reader ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 }
@@ -552,7 +552,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     vector<pair<string, vector<uint8>>> listEntry;
     listEntry.emplace_back( "textures/mips.dds", content );
     listEntry.emplace_back( "small.txt", vector<uint8>{ 'h', 'i' } );
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ), listEntry ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
@@ -642,7 +642,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     const string        compressedPath = "data/level.xml";
     const bool          bStoredFirst   = PackStreamWriter::makePathHash( storedPath ) < PackStreamWriter::makePathHash( compressedPath );
     PackStreamWriter    writer;
-    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ) ).has_value() );
     for ( uint32 order = 0; order < 2; ++order )
     {
         const bool bStored = ( order == 0 ) == bStoredFirst;

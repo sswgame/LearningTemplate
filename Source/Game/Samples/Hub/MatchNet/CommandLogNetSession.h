@@ -64,11 +64,11 @@ namespace sw
     template <typename TCommandBody>
     struct CommandLogNetMessage
     {
-        using Join    = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, CommandLogJoinBody>, NetRequestLimit::kCommand>;
-        using Command = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TCommandBody>, NetRequestLimit::kCommand>;
-        using Applied = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TCommandBody>;
-        using Step    = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, CommandLogStepBody>;
-        using Seat    = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, CommandLogSeatBody>;
+        using Join    = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, CommandLogJoinBody>, NetRequestLimit::kCommand>;
+        using Command = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TCommandBody>, NetRequestLimit::kCommand>;
+        using Applied = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TCommandBody>;
+        using Step    = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, CommandLogStepBody>;
+        using Seat    = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, CommandLogSeatBody>;
         using Table   = NetWorldMessageTable<HubNetMessageRange::kCommandLog, Join, Command, Applied, Step, Seat>;
     };
 

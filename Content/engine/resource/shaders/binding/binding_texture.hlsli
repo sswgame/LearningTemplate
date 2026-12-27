@@ -255,7 +255,7 @@ SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
     // (언리얼 머티리얼 셰이더가 머티리얼마다 쓰는 텍스처만 고정 바인딩하는 자리).
     //   MATERIAL_TEXTURE_COUNT — 머티리얼 변형이면 머티리얼 정의가 낸다(Material::computeShaderDefines, 텍스처 프로퍼티 수 = 고정 서수 0..N-1),
     //                            머티리얼 칸을 빌려 쓰는 비머티리얼 셰이더(캔버스 · 입자 · 데칼 · 층 굽기 · ImGui · 이름 바인딩 패스)는 파일 머리에 적는다.
-    //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassKindInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
+    //   씬 메시 패스 PSO(머티리얼 없는 배치)는 패스 define 이 0 을 적는다(RenderPassTypeInfo::selectShader) — 머티리얼 변형은 같은 이름을 칸 수로 바꾼다.
     //   칸 수가 없으면 칸 분기 함수를 정의하지 않는다(아래 SW_MATERIAL_TEXTURE_SLOTS_DECLARED) — 기본 칸 수로 대신 그리지 않는다.
     // 한도가 빠듯한 형식만 이렇게 하면 DX11 · GL 은 읽지 않는 칸까지 단위를 쓰고, 칸 수를 빠뜨린 셰이더가 웹 쿠킹에서야 드러난다.
     // 머티리얼 칸 + 엔진 텍스처가 한도 안인지는 쿠킹이 단계마다 남은 수를 센다(ShaderBindingValidator::validateStageTextureUnitLimit).

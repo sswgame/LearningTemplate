@@ -200,7 +200,7 @@ namespace sw
             static DevCommandResult runObjectDamage( const vector<string>& listArgument )
             {
                 DestructionDamageEvent damage;
-                damage._kind         = DestructionDamageKind::Radial;
+                damage._type         = DestructionDamageType::Radial;
                 const bool bRead     = DevCommandRegistrySubsystem::readFloat3Argument( listArgument, 1, damage._position ) && StringUtil::parseFloat( listArgument[4], damage._strain ) && StringUtil::parseFloat( listArgument[5], damage._radius );
                 const bool bPositive = damage.isFinite() && damage._strain > 0.0f && damage._radius > 0.0f;
                 if ( bRead == false || bPositive == false )

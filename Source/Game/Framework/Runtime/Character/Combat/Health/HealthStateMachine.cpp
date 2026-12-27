@@ -101,7 +101,7 @@ namespace sw
             const float32 healed = maxHealth - _health;
             _health              = maxHealth;
             if ( healed > 0.0f )
-                pushEvent( HealthEventKind::Healed, healed, nullopt );
+                pushEvent( HealthEventType::Healed, healed, nullopt );
             return;
         }
         _health = MathUtil::min( _health, maxHealth );
@@ -126,11 +126,11 @@ namespace sw
             // 기절 중 — 실드 · 경직은 없다. 출혈 체력을 깎고, 설정이면 부활을 끊는다.
             result._healthDamage = DepletionUtil::take( _downedHealth, amount )._taken;
             if ( result._healthDamage > 0.0f )
-                pushEvent( HealthEventKind::Damaged, result._healthDamage, instigatorID );
+                pushEvent( HealthEventType::Damaged, result._healthDamage, instigatorID );
             const bool bReviveInterrupted = amount > 0.0f && isReviving() && _settings._bDamageInterruptsRevive == SW_TRUE;
             if ( bReviveInterrupted )
             {
-                pushEvent( HealthEventKind::ReviveInterrupted, 0.0f, instigatorID );
+                pushEvent( HealthEventType::ReviveInterrupted, 0.0f, instigatorID );
                 stopRevive();
             }
             if ( _downedHealth <= 0.0f && amount > 0.0f )
@@ -146,12 +146,12 @@ namespace sw
         result._shieldAbsorbed = DepletionUtil::take( _shield, amount )._taken;
         result._healthDamage   = DepletionUtil::take( _health, amount - result._shieldAbsorbed )._taken;
         if ( result._shieldAbsorbed + result._healthDamage > 0.0f )
-            pushEvent( HealthEventKind::Damaged, result._shieldAbsorbed + result._healthDamage, instigatorID );
+            pushEvent( HealthEventType::Damaged, result._shieldAbsorbed + result._healthDamage, instigatorID );
         if ( bHadShield && _shield <= 0.0f )
         {
             _shield               = 0.0f;
             result._bShieldBroken = SW_TRUE;
-            pushEvent( HealthEventKind::ShieldBroken, 0.0f, instigatorID );
+            pushEvent( HealthEventType::ShieldBroken, 0.0f, instigatorID );
         }
 
         // 경직 — 붕괴 중에는 더 쌓지 않는다(붕괴가 끝나면 가득 찬다).
@@ -164,7 +164,7 @@ namespace sw
             {
                 _poiseBreak.start( MathUtil::max( _settings._poiseBreakDuration, Duration::fromMicroseconds( 1 ) ) );
                 result._bPoiseBroken = SW_TRUE;
-                pushEvent( HealthEventKind::PoiseBroken, poiseDamage, instigatorID );
+                pushEvent( HealthEventType::PoiseBroken, poiseDamage, instigatorID );
             }
         }
 
@@ -194,7 +194,7 @@ namespace sw
         const float32 healed = MathUtil::min( amount, _settings._maxHealth - _health );
         _health += healed;
         if ( healed > 0.0f )
-            pushEvent( HealthEventKind::Healed, healed, nullopt );
+            pushEvent( HealthEventType::Healed, healed, nullopt );
         return healed;
     }
 
@@ -243,7 +243,7 @@ namespace sw
             {
                 _poise                = _settings._poiseMax;
                 _timeSincePoiseDamage = 0.0f;
-                pushEvent( HealthEventKind::PoiseRecovered, 0.0f, nullopt );
+                pushEvent( HealthEventType::PoiseRecovered, 0.0f, nullopt );
             }
             return;
         }
@@ -262,7 +262,7 @@ namespace sw
         if ( isReviving() == false )
         {
             _bReviving = SW_TRUE;
-            pushEvent( HealthEventKind::ReviveStarted, 0.0f, reviverID );
+            pushEvent( HealthEventType::ReviveStarted, 0.0f, reviverID );
         }
         if ( _settings._reviveTime <= Duration::zero() )
             finishRevive();
@@ -322,7 +322,7 @@ namespace sw
         _poiseBreak.clear();
         clearRevive( false );
         ++_downCount;
-        pushEvent( HealthEventKind::Downed, 0.0f, std::move( instigatorID ) );
+        pushEvent( HealthEventType::Downed, 0.0f, std::move( instigatorID ) );
     }
 
     void HealthStateMachine::enterDead( optional<int32> instigatorID )
@@ -333,7 +333,7 @@ namespace sw
         _downedHealth = 0.0f;
         _poiseBreak.clear();
         clearRevive( false );
-        pushEvent( HealthEventKind::Died, 0.0f, std::move( instigatorID ) );
+        pushEvent( HealthEventType::Died, 0.0f, std::move( instigatorID ) );
     }
 
     void HealthStateMachine::finishRevive()
@@ -348,10 +348,10 @@ namespace sw
         _timeSincePoiseDamage = 0.0f;
         clearRevive( false );
         _invulnerable.extendTo( _settings._invulnerableAfterRevive );
-        pushEvent( HealthEventKind::Revived, _health, reviverID );
+        pushEvent( HealthEventType::Revived, _health, reviverID );
     }
 
-    void HealthStateMachine::pushEvent( HealthEventKind type, float32 amount, optional<int32> instigatorID )
+    void HealthStateMachine::pushEvent( HealthEventType type, float32 amount, optional<int32> instigatorID )
     {
         HealthEvent event;
         event._type         = type;

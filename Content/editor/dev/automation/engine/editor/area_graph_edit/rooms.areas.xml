@@ -4,5 +4,5 @@
 	<Area id="hall" region="House" x="0" y="0" w="10" h="8"/>
 	<Area id="kitchen" region="House" x="10" y="0" w="10" h="8"/>
 	<Area id="vault" region="Dark" x="20" y="0" w="10" h="8"/>
-	<Link from="hall" to="kitchen" kind="Door"/>
+	<Link from="hall" to="kitchen" type="Door"/>
 </AreaGraph>

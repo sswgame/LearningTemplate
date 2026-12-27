@@ -31,7 +31,7 @@ namespace sw
      * @details 서비스 · 땅과 달리 행이 아니라 열거형으로 둔다 — 종류마다 시뮬레이션의 코드(생산 · 창고 · 시장 사 오기 · 서비스 전달 · 집 단계)가 다르고, 새 종류는 새 코드다.
      */
     ENUM()
-    enum class CityBuildingKind : uint8
+    enum class CityBuildingType : uint8
     {
         House = 0,  ///< 사람이 산다. 서비스와 물자를 받으면 단계가 오른다
         Service,    ///< 서비스를 낸다(걸어 다니는 일꾼이나 반경으로 전달한다)
@@ -247,9 +247,9 @@ namespace sw
         PROPERTY( Min = 0, Max = 8 )
         int32 _desirabilityRadius{ 0 };
         PROPERTY( Required )
-        CityBuildingKind _kind{ CityBuildingKind::Decoration };
+        CityBuildingType _type{ CityBuildingType::Decoration };
         PROPERTY()
-        hashed_string _service{}; ///< 내는 서비스의 id(`kind="Service"` 는 필수)
+        hashed_string _service{}; ///< 내는 서비스의 id(`type="Service"` 는 필수)
         PROPERTY( Name = "terrain" )
         hashed_string _requiredTerrain{}; ///< 적었으면 건물 발밑이 모두 이 땅이어야 한다
         PROPERTY()
@@ -348,24 +348,24 @@ namespace sw
     /**
      * @class CityCatalog
      * @brief `<CityCatalog roadCost="2"><Terrain .../><Service .../><Good .../><Building .../><HouseLevel .../></CityCatalog>` 를 읽습니다. 키 이름은 `Content/game/hub/resource/definitions/nile_city/nile_city.city.xml` 입니다.
-     * @details 집은 `kind="House"` 인 건물 하나(보통 1셀)이고, 단계 정의는 `<HouseLevel>` 을 적은 순서대로 읽는다.
+     * @details 집은 `type="House"` 인 건물 하나(보통 1셀)이고, 단계 정의는 `<HouseLevel>` 을 적은 순서대로 읽는다.
      */
     class SW_KIT_API CityCatalog : public XMLCatalog<CityCatalog>
     {
         friend class XMLCatalog<CityCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "city";
+        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "city";
         /** @brief 이 데이터 종류입니다(등록은 `CityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<CityCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         CityCatalog();
 
         const CityBuildingDef* findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
         /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_terrain`)은 이 번호다. */
         optional<int32> findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
-        /** @brief 집 건물(처음 나오는 `kind="House"`)을 반환합니다. */
+        /** @brief 집 건물(처음 나오는 `type="House"`)을 반환합니다. */
         const CityBuildingDef*   findHouseBuilding() const;
         const CityHouseLevelDef* findHouseLevel( int32 level ) const;
 

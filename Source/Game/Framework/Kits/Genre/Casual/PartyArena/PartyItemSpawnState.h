@@ -36,7 +36,7 @@ namespace sw
     struct PartyItemEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Spawned = 0,
             Expired, ///< 아무도 줍지 않아 사라졌다(주운 것은 줍는 쪽이 안다)
@@ -44,7 +44,7 @@ namespace sw
         float3        _position{}; ///< 놓인 자리
         hashed_string _itemID{};
         uint32        _spawnID{ 0 };
-        Kind          _kind{ Kind::Spawned };
+        Type          _type{ Type::Spawned };
     };
 
     /**

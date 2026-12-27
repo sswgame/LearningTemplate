@@ -16,7 +16,7 @@ sw::string makeCatalogText( sw::string_view items, sw::string_view places, sw::s
                  "<Champion id=\"a\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/><Champion id=\"b\" q=\"blink\" w=\"blink\" e=\"blink\" r=\"blink\"/>"
                       "<Ability id=\"blink\" aim=\"Point\" effect=\"Blink\" range=\"6\"/><Ability id=\"totem\" aim=\"Point\" effect=\"Ward\" range=\"8\"/>"
                       "<Unit id=\"minion\" health=\"100\"/><Unit id=\"turret\"/><Unit id=\"nexus\"/><Unit id=\"ward\"/><Unit id=\"boar\" health=\"777\"/>"
-                      "<Place id=\"s0\" kind=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" kind=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>" );
+                      "<Place id=\"s0\" type=\"Spawn\" team=\"0\" x=\"30\" y=\"4\"/><Place id=\"s1\" type=\"Spawn\" team=\"1\" x=\"30\" y=\"56\"/>" );
     text.append( items );
     text.append( places );
     text.append( "</LaneBattleCatalog>" );
@@ -28,11 +28,11 @@ SW_TEST_CASE( LaneBattleCatalogTest, RefusesUnknownCampUnitAndItemPart )
 {
     sw::LaneBattleCatalog unknownUnit;
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    SW_EXPECT_FALSE( unknownUnit.loadFromDetachedText( makeCatalogText( {}, "<Place id=\"c\" kind=\"Camp\" unit=\"bore\" x=\"20\" y=\"30\"/>" ) ) );
+    SW_EXPECT_FALSE( unknownUnit.loadFromDetachedText( makeCatalogText( {}, "<Place id=\"c\" type=\"Camp\" unit=\"bore\" x=\"20\" y=\"30\"/>" ) ) );
 
     sw::LaneBattleCatalog missingUnit;
     SW_EXPECT_LOG( "LaneBattleCatalog.CampWithoutUnit" );
-    SW_EXPECT_FALSE( missingUnit.loadFromDetachedText( makeCatalogText( {}, "<Place id=\"c\" kind=\"Camp\" x=\"20\" y=\"30\"/>" ) ) );
+    SW_EXPECT_FALSE( missingUnit.loadFromDetachedText( makeCatalogText( {}, "<Place id=\"c\" type=\"Camp\" x=\"20\" y=\"30\"/>" ) ) );
 
     sw::LaneBattleCatalog unknownPart;
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
@@ -44,7 +44,7 @@ SW_TEST_CASE( LaneBattleCatalogTest, CampSpawnsItsUnit )
 {
     sw::LaneBattleCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText( makeCatalogText( "<Item id=\"blade\" cost=\"300\"/><Item id=\"cleaver\" cost=\"1000\" from=\"blade\"/>",
-                                                                   "<Place id=\"c\" kind=\"Camp\" unit=\"boar\" x=\"20\" y=\"30\"/>" ) ) );
+                                                                   "<Place id=\"c\" type=\"Camp\" unit=\"boar\" x=\"20\" y=\"30\"/>" ) ) );
     sw::LaneBattleMatch match;
     SW_EXPECT_TRUE( match.initialize( catalog, 3 ) );
     for ( int32 step = 0; step < 200 && match.getPhase() == sw::LanePhase::Draft; ++step )
@@ -55,7 +55,7 @@ SW_TEST_CASE( LaneBattleCatalogTest, CampSpawnsItsUnit )
     int32 monsterCount = 0;
     for ( const sw::LaneUnit& unit : match.getUnits() )
     {
-        if ( unit._kind != sw::LaneUnitKind::Monster )
+        if ( unit._type != sw::LaneUnitType::Monster )
             continue;
         ++monsterCount;
         SW_EXPECT_NEAR( 777.0f, unit._maxHealth, 0.001f );
@@ -75,11 +75,11 @@ SW_TEST_CASE( LaneBattleCatalogTest, SellRefundFollowsTheRules )
         match.step();
     }
     sw::LaneCommand trade;
-    trade._kind = sw::LaneCommandKind::Buy;
+    trade._type = sw::LaneCommandType::Buy;
     trade._id   = "blade";
     SW_EXPECT_TRUE( match.submit( trade ) );
     SW_EXPECT_NEAR( 200.0f, match.getChampions()[0]._gold, 0.001f );
-    trade._kind = sw::LaneCommandKind::Sell;
+    trade._type = sw::LaneCommandType::Sell;
     SW_EXPECT_TRUE( match.submit( trade ) );
     SW_EXPECT_NEAR( 350.0f, match.getChampions()[0]._gold, 0.001f );
 }

@@ -137,7 +137,7 @@ namespace sw::editor
     void ProjectSettingsTableView::drawBranch( ProjectSettingsJSONDocument& document, uint32 node, const utf8* pLabel, uint32 parentNode, size_t childIndex )
     {
         const ProjectSettingsJSONNode& value = document.getNode( node );
-        const ScopedEditorTreeNode     tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
+        const ScopedEditorTreeNode     tree  = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, pLabel, EditorTreeNodeFlags::SpanAvailWidth, "##node" } );
         EditorAutomationTags::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
@@ -150,7 +150,7 @@ namespace sw::editor
             return;
         if ( value._type == JSONType::Array )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, "+ Add" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, "+ Add" } ) )
             {
                 _pendingEdit = PendingEdit::AddItem;
                 _pendingNode = node;
@@ -219,7 +219,7 @@ namespace sw::editor
             case JSONType::Bool:
             {
                 bool bValue = value._text == "true";
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bValue } ) && document.setLeafText( node, bValue ? "true" : "false" ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##value", &bValue } ) && document.setLeafText( node, bValue ? "true" : "false" ) )
                     _bEdited = 1;
                 break;
             }
@@ -243,7 +243,7 @@ namespace sw::editor
     {
         if ( parentNode == kNoNode || document.isReadOnly() )
             return;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, "x" } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, "x" } ) )
         {
             _pendingEdit  = PendingEdit::Remove;
             _pendingNode  = parentNode;

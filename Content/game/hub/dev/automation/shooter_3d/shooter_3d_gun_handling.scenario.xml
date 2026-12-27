@@ -15,7 +15,7 @@
 	<WaitUntil watch="Shooter.Breath" atMost="0.9" timeout="3"/>
 	<ActionRelease name="HoldBreath"/>
 	<Expect watch="Shooter.InCover" equals="0"/>
-	<Expect watch="Shooter.HitMarkerKind" equals="0"/>
+	<Expect watch="Shooter.HitMarkerType" equals="0"/>
 	<ActionRelease name="Aim"/>
 	<WaitUntil watch="Shooter.AdsBlend" atMost="0.01" timeout="1"/>
 	<!-- 소총 영점 100 → 200 m -->

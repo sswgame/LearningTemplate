@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class HubOnlineKioskComponent
-     * @brief `_kind` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기 화면을 엽니다.
+     * @brief `_type` 가 `Post` 면 소포 받기 · 반송 · 보내기, `Stash` 면 계정 공유 창고, `Guild` 면 길드(찾기 · 가입 · 멤버 · 창고 · 퀘스트 · 버프 · 거점), `Channel` 이면 게임 채널 고르기 화면을 엽니다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Hub Online Counter", Tooltip = "Online mail, account stash or guild counter" )
     class HubOnlineKioskComponent : public Component
@@ -144,7 +144,7 @@ namespace sw
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the counter screen" )
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Counter", DisplayName = "Kind", Tooltip = "Post, Stash, Guild or Channel" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Guild Name", Tooltip = "Name of the guild the Guild counter creates" )
         string _guildName{};
         PROPERTY( Category = "Counter", DisplayName = "Amount", Min = 1, Tooltip = "Soft currency moved by one row" )

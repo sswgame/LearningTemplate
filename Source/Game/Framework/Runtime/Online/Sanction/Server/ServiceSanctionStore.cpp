@@ -21,7 +21,7 @@ namespace sw
 
         struct ServiceSanctionStoreInternal
         {
-            static constexpr int32 kKindCount = static_cast<int32>( ServiceSanctionKind::Count );
+            static constexpr int32 kTypeCount = static_cast<int32>( ServiceSanctionType::Count );
 
             static bool isEmpty( const ServiceSanctionState& state )
             {
@@ -56,31 +56,31 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    bool ServiceSanctionStore::isActive( const ServiceSanctionState& state, ServiceSanctionKind kind, UnixMilliseconds now )
+    bool ServiceSanctionStore::isActive( const ServiceSanctionState& state, ServiceSanctionType type, UnixMilliseconds now )
     {
-        const int32 kindIndex = static_cast<int32>( kind );
-        if ( kindIndex < 0 || kindIndex >= ServiceSanctionStoreInternal::kKindCount )
+        const int32 typeIndex = static_cast<int32>( type );
+        if ( typeIndex < 0 || typeIndex >= ServiceSanctionStoreInternal::kTypeCount )
             return false;
-        return state._arrUntil[kind] > now;
+        return state._arrUntil[type] > now;
     }
 
     UnixMilliseconds ServiceSanctionStore::getLoginBlockedUntil( const ServiceSanctionState& state, UnixMilliseconds now, string_view serverScope )
     {
-        UnixMilliseconds until = getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, serverScope, {}, now );
-        if ( isActive( state, ServiceSanctionKind::Suspend, now ) && until < state._arrUntil[ServiceSanctionKind::Suspend] )
-            until = state._arrUntil[ServiceSanctionKind::Suspend];
-        if ( isActive( state, ServiceSanctionKind::Ban, now ) )
+        UnixMilliseconds until = getScopedUntil( state, ServiceScopedSanctionType::EntryBan, serverScope, {}, now );
+        if ( isActive( state, ServiceSanctionType::Suspend, now ) && until < state._arrUntil[ServiceSanctionType::Suspend] )
+            until = state._arrUntil[ServiceSanctionType::Suspend];
+        if ( isActive( state, ServiceSanctionType::Ban, now ) )
             until = ServiceSanctionState::kPermanent;
         return until;
     }
 
-    UnixMilliseconds ServiceSanctionStore::getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionKind kind, string_view scope, string_view serverScope, UnixMilliseconds now )
+    UnixMilliseconds ServiceSanctionStore::getScopedUntil( const ServiceSanctionState& state, ServiceScopedSanctionType type, string_view scope, string_view serverScope, UnixMilliseconds now )
     {
         UnixMilliseconds until{};
         for ( const ServiceScopedSanction& sanction : state._listScoped )
         {
             const bool bScope  = ( scope.empty() == false && sanction._scope == scope ) || ( serverScope.empty() == false && sanction._scope == serverScope );
-            const bool bMatch  = sanction._kind == kind && bScope;
+            const bool bMatch  = sanction._type == type && bScope;
             const bool bLonger = sanction._until > now && sanction._until > until;
             if ( bMatch && bLonger )
                 until = sanction._until;
@@ -88,12 +88,12 @@ namespace sw
         return until;
     }
 
-    bool ServiceSanctionStore::setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionKind kind, string_view scope, UnixMilliseconds until, UnixMilliseconds now )
+    bool ServiceSanctionStore::setScoped( ServiceSanctionState& inoutState, ServiceScopedSanctionType type, string_view scope, UnixMilliseconds until, UnixMilliseconds now )
     {
         vector<ServiceScopedSanction> listKept;
         for ( const ServiceScopedSanction& sanction : inoutState._listScoped )
         {
-            const bool bReplaced = sanction._kind == kind && sanction._scope == scope;
+            const bool bReplaced = sanction._type == type && sanction._scope == scope;
             if ( bReplaced == false && sanction._until > now )
                 listKept.push_back( sanction );
         }
@@ -104,7 +104,7 @@ namespace sw
             ServiceScopedSanction added;
             added._scope = string( scope );
             added._until = until;
-            added._kind  = kind;
+            added._type  = type;
             listKept.push_back( std::move( added ) );
         }
         inoutState._listScoped = std::move( listKept );

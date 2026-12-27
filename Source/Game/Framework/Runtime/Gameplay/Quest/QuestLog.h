@@ -84,7 +84,7 @@ namespace sw
     struct QuestEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Started = 0,
             ObjectiveProgress, ///< _objective 와 _value 가 지금 개수를 나타낸다
@@ -100,7 +100,7 @@ namespace sw
         const QuestReward* _pReward{ nullptr };
         optional<int32>    _objective{}; ///< 목표 하나의 일(ObjectiveProgress · ObjectiveDone)에만 있다
         int32              _value{ 0 };
-        Kind               _kind{ Kind::Started };
+        Type               _type{ Type::Started };
     };
 
     /**
@@ -126,13 +126,13 @@ namespace sw
         QuestStartResult evaluateStart( const hashed_string& questID, int32 level ) const;
         QuestStartResult start( const hashed_string& questID, int32 level );
         /** @brief 일어난 일을 이름 대상으로 알립니다. 진행된 목표 수를 반환합니다. */
-        int32 notify( const hashed_string& kind, const hashed_string& target, int32 amount = 1 );
+        int32 notify( const hashed_string& type, const hashed_string& target, int32 amount = 1 );
         /** @brief `notify` 를 퀘스트 @p questID 하나에만 알립니다. 건넨 물건처럼 한 번의 일이 한 퀘스트에만 세여야 할 때 씁니다. 진행된 목표 수를 반환합니다. */
-        int32 notifyQuest( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, int32 amount = 1 );
+        int32 notifyQuest( const hashed_string& questID, const hashed_string& type, const hashed_string& target, int32 amount = 1 );
         /** @brief 일어난 일을 태그 대상으로 알립니다(쓰러뜨린 대상의 태그 — `QuestObjective::_tag`). 진행된 목표 수를 반환합니다. */
-        int32 notifyTag( const hashed_string& kind, TagID tag, int32 amount = 1 );
+        int32 notifyTag( const hashed_string& type, TagID tag, int32 amount = 1 );
         /** @brief 개수를 그대로 정합니다. 가진 아이템 수가 해당하며 버리면 줄어듭니다. 바뀐 목표 수를 반환합니다. */
-        int32 notifyCount( const hashed_string& kind, const hashed_string& target, int32 count );
+        int32 notifyCount( const hashed_string& type, const hashed_string& target, int32 count );
         /** @brief 선택지를 고릅니다. 그 퀘스트가 선택을 기다리고 있지 않거나 없는 선택이면 false 입니다. */
         [[nodiscard]] bool choose( const hashed_string& questID, const hashed_string& choice );
         /** @brief 실패시킵니다. 호위 대상이 죽었을 때 등에 씁니다. */
@@ -149,12 +149,12 @@ namespace sw
         const QuestProgress* findProgress( const hashed_string& questID ) const;
         const QuestStep*     findCurrentStage( const hashed_string& questID ) const;
         /**
-         * @brief 퀘스트 @p questID 의 지금 단계에 종류 @p kind · 대상 @p target 의 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다.
+         * @brief 퀘스트 @p questID 의 지금 단계에 종류 @p type · 대상 @p target 의 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다.
          * @details 퀘스트가 진행 중이고 선택을 기다리지 않을 때만이다. 월드 목표 마커(`QuestObjectiveMarkerComponent`)가 보일지 묻는다.
          */
-        bool isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const;
+        bool isObjectiveOpen( const hashed_string& questID, const hashed_string& type, const hashed_string& target ) const;
         /** @brief `isObjectiveOpen` 의 태그 대상 판입니다(`QuestObjective::_tag` — `Defeat`). */
-        bool isTagObjectiveOpen( const hashed_string& questID, const hashed_string& kind, TagID tag ) const;
+        bool isTagObjectiveOpen( const hashed_string& questID, const hashed_string& type, TagID tag ) const;
         /** @brief 진행 중인 퀘스트의 id 목록입니다. 받은 순서입니다. */
         void collectActive( vector<hashed_string>& outListQuest ) const;
         void pollEvents( vector<QuestEvent>& outListEvent );
@@ -200,11 +200,11 @@ namespace sw
         /** @brief 지금 단계의 필수 목표를 다 했으면 갈래 고르기를 기다리거나 다음 단계로 넘깁니다. @p depth 는 이어 넘어간 단계 수입니다(`kMaxChainedStages`). */
         void tryAdvance( QuestProgress& progress, int32 depth );
         /** @brief @p tag 가 유효하면 태그 대상 목표를, 아니면 이름 @p target 대상 목표를 셉니다. @p questID 가 비어 있으면 모든 퀘스트, 아니면 그 퀘스트만 봅니다. */
-        int32 applyNotify( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, TagID tag, int32 value, bool bAbsolute );
+        int32 applyNotify( const hashed_string& questID, const hashed_string& type, const hashed_string& target, TagID tag, int32 value, bool bAbsolute );
         /** @brief 지금 단계에 @p matchObjective 가 고른 목표가 아직 다 세지 않은 채 남아 있으면 true 입니다(`isObjectiveOpen` · `isTagObjectiveOpen` 의 몸통). */
         template <typename TMatch>
         bool isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const;
-        void pushEvent( QuestEvent::Kind kind, const QuestProgress& progress, optional<int32> objective = nullopt, int32 value = 0, const QuestReward* pReward = nullptr );
+        void pushEvent( QuestEvent::Type type, const QuestProgress& progress, optional<int32> objective = nullopt, int32 value = 0, const QuestReward* pReward = nullptr );
 
     private:
         PROPERTY( RuntimeState )

@@ -283,7 +283,7 @@ namespace sw
             {
                 if ( context._kits.registerBorrowed<TInterface>( &object ) )
                     return {};
-                return unexpected( Error{ ErrorKind::AlreadyExists, "the kit exposes an interface another kit already exposed", entry._name } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "the kit exposes an interface another kit already exposed", entry._name } );
             }
         }
 
@@ -418,7 +418,7 @@ namespace sw
             ( collectImplementationList( context, std::get<vector<TImplementation*>>( _dependencies._implementationList ) ), ... );
             if ( pMissingKit != nullptr )
             {
-                Error error{ ErrorKind::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
+                Error error{ ErrorType::NotFound, "the online kit needs an interface its provider kit did not expose", entry._name };
                 error.appendDetail( " needs an interface of " ).appendDetail( pMissingKit );
                 return unexpected( error );
             }
@@ -430,7 +430,7 @@ namespace sw
                   ... );
                 if ( pMissingKit != nullptr )
                 {
-                    Error error{ ErrorKind::NotFound, "the multi-server topology needs an interface its provider kit did not expose", entry._name };
+                    Error error{ ErrorType::NotFound, "the multi-server topology needs an interface its provider kit did not expose", entry._name };
                     error.appendDetail( " needs an interface of " ).appendDetail( pMissingKit );
                     return unexpected( error );
                 }
@@ -473,7 +473,7 @@ namespace sw
         const utf8*    _pName{ nullptr };
         CreateFunction _pCreate{ nullptr };
 
-        static constexpr const utf8* kEntryKind = "Online server kit";
+        static constexpr const utf8* kEntryType = "Online server kit";
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }

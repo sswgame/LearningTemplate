@@ -31,7 +31,7 @@ namespace
     {
         sw::ServerStatus status;
         status._descriptor._serverID     = serverID;
-        status._descriptor._kind         = "game";
+        status._descriptor._type         = "game";
         status._descriptor._region       = sw::string( region );
         status._descriptor._address      = "10.0.0.1";
         status._descriptor._buildVersion = 7;
@@ -47,7 +47,7 @@ namespace
     sw::ServerSelectionQuery makeQuery( sw::string_view region )
     {
         sw::ServerSelectionQuery query;
-        query._kind   = "game";
+        query._type   = "game";
         query._region = sw::string( region );
         return query;
     }
@@ -120,7 +120,7 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     sw::ServerStatus read;
     SW_REQUIRE_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( listBytes ), read ) );
     SW_EXPECT_EQUAL( uint64( 0xBEEF ), read._descriptor._serverID );
-    SW_EXPECT_EQUAL( sw::string( "game" ), read._descriptor._kind );
+    SW_EXPECT_EQUAL( sw::string( "game" ), read._descriptor._type );
     SW_EXPECT_EQUAL( sw::string( "kr" ), read._descriptor._region );
     SW_EXPECT_EQUAL( sw::string( "10.0.0.1" ), read._descriptor._address );
     SW_EXPECT_EQUAL( uint32( 7 ), read._descriptor._buildVersion );
@@ -190,7 +190,7 @@ SW_TEST_CASE( ServerDirectoryTest, PortShardIsStablePerAccountAndInRange )
 /**
  * @brief [ServerDirectoryTest] 후보 조건: Open(점검 허용이면 Maintenance 도) · 같은 종류 · 빌드 일치(0 이면 무관) · 하트비트 신선 · 부하 + 좌석 ≤ 정원 > 0
  */
-SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenKindBuildFreshAndSeats )
+SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
 {
     const sw::ServerSelectionQuery query = makeQuery( "kr" );
     SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow ) );
@@ -210,7 +210,7 @@ SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenKindBuildFreshAndSeats )
     SW_EXPECT_TRUE( sw::ServerSelectionQuery::isCandidate( maintenance, allowedQuery, kNow ) );
 
     sw::ServerStatus chat  = makeStatus( 1, "kr", 0, 10 );
-    chat._descriptor._kind = "chat";
+    chat._descriptor._type = "chat";
     SW_EXPECT_FALSE( sw::ServerSelectionQuery::isCandidate( chat, query, kNow ) );
 
     sw::ServerSelectionQuery buildQuery = query;
@@ -270,9 +270,9 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationRejectsInvalidDescriptor )
     const sw::ServerDescriptor valid = makeStatus( 5, "kr", 0, 10 )._descriptor;
 
     sw::ServerRegistration registration;
-    sw::ServerDescriptor   badKind = valid;
-    badKind._kind                  = "Game";
-    SW_EXPECT_FALSE( registration.initialize( &rig._router, badKind ) );
+    sw::ServerDescriptor   badType = valid;
+    badType._type                  = "Game";
+    SW_EXPECT_FALSE( registration.initialize( &rig._router, badType ) );
     sw::ServerDescriptor badRegion = valid;
     badRegion._region              = "";
     SW_EXPECT_FALSE( registration.initialize( &rig._router, badRegion ) );

@@ -21,7 +21,7 @@ namespace sw
 
 namespace sw::editor
 {
-    enum class ImageContentKind : uint8; // RawImageData.h — 값으로만 넘겨 헤더를 끌어오지 않는다
+    enum class ImageContentType : uint8; // RawImageData.h — 값으로만 넘겨 헤더를 끌어오지 않는다
 
     /**
      * @enum TextureSwizzle
@@ -36,13 +36,13 @@ namespace sw::editor
     };
 
     /**
-     * @enum TextureKind
-     * @brief 텍스처의 쓰임입니다. 원본 `.meta` 의 임포트 예외 `kind` 가 선언하고, 설정 파일(`TextureImportConfig.json` 의 `kinds`)이 쓰임마다 압축 · 색 공간을 정합니다.
+     * @enum TextureType
+     * @brief 텍스처의 쓰임입니다. 원본 `.meta` 의 임포트 예외 `type` 가 선언하고, 설정 파일(`TextureImportConfig.json` 의 `types`)이 쓰임마다 압축 · 색 공간을 정합니다.
      * @details 파일 · 폴더 이름으로 쓰임을 짐작하지 않는다. 이름 꼬리를 안 따른 노멀 맵이 sRGB 색으로 조용히 구워지기 때문이다. 선언이 없는 원본은 임포트 오류다.
      *          유니티 TextureImporter 의 Texture Type, 언리얼 Compression Settings 자리다. 같은 쓰임 안의 차이(빠른 압축 · 밉 끄기)는 그 원본 `.meta` 의 예외로 적는다.
      */
     ENUM()
-    enum class TextureKind : uint8
+    enum class TextureType : uint8
     {
         Color = 0, ///< 색(알베도 · 발광 · 입자 · 팔레트). sRGB
         Normal,    ///< 탄젠트 공간 노멀 맵. 선형
@@ -111,14 +111,14 @@ namespace sw::editor
     };
 
     /**
-     * @struct TextureKindRule
-     * @brief 쓰임(`TextureKind`) 하나의 압축 · 색 공간 설정입니다. 설정 파일(`TextureImportConfig.json`)의 `kinds` 가 쓰임마다 하나씩 적습니다.
+     * @struct TextureTypeRule
+     * @brief 쓰임(`TextureType`) 하나의 압축 · 색 공간 설정입니다. 설정 파일(`TextureImportConfig.json`)의 `types` 가 쓰임마다 하나씩 적습니다.
      * @details 형식은 이름이 아니라 `TextureImportFormat` 으로 든다 — 이름은 설정을 읽을 때 한 번 풀고 모르는 이름은 그때 거절한다. 쓰는 쪽에 "못 푸는 형식" 이 없다.
      *          키는 `PROPERTY` 이고(`JSONFields`), 원본 하나의 짝인 곁 파일 이름 칸은 여기 없어 설정에 적으면 모르는 키 오류다(`TextureImportRule`).
      *          커버리지 보존 밉 · 색 팽창은 언리얼 텍스처 설정의 Mip Gen, 유니티의 Mip Maps Preserve Coverage · Alpha Is Transparency 자리다. 둘 다 기본이 꺼짐이라 기존 결과는 그대로다.
      */
     REFLECT()
-    struct TextureKindRule
+    struct TextureTypeRule
     {
         REFLECT_BODY();
 
@@ -144,7 +144,7 @@ namespace sw::editor
         PROPERTY()
         TextureRoughnessChannel _normalRoughnessChannel{ TextureRoughnessChannel::Green }; ///< 노멀 분산 거칠기가 고치는 채널
 
-        TextureKindRule()
+        TextureTypeRule()
             : _bGenerateMips{ SW_TRUE }
             , _bSRGB{ SW_TRUE }
             , _bInvertGreen{ SW_FALSE }
@@ -158,16 +158,16 @@ namespace sw::editor
 
     /**
      * @struct TextureImportRule
-     * @brief 텍스처 원본 하나의 임포트와 압축 규칙입니다 — 쓰임의 설정(`TextureKindRule`)에 그 원본 `.meta` 의 예외를 얹고, 원본 하나에만 뜻이 있는 칸을 더합니다.
-     * @details 적지 않은 칸은 쓰임(`kind`)의 설정 값, 그것도 없으면 기본값이다. 채널 팩은 언리얼 텍스처 설정의 Composite Texture 자리다.
+     * @brief 텍스처 원본 하나의 임포트와 압축 규칙입니다 — 쓰임의 설정(`TextureTypeRule`)에 그 원본 `.meta` 의 예외를 얹고, 원본 하나에만 뜻이 있는 칸을 더합니다.
+     * @details 적지 않은 칸은 쓰임(`type`)의 설정 값, 그것도 없으면 기본값이다. 채널 팩은 언리얼 텍스처 설정의 Composite Texture 자리다.
      */
     REFLECT()
-    struct TextureImportRule : public TextureKindRule
+    struct TextureImportRule : public TextureTypeRule
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "kind" )
-        TextureKind _kind{ TextureKind::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
+        PROPERTY( Name = "type" )
+        TextureType _type{ TextureType::Color }; ///< 이 규칙의 쓰임. 원본 `.meta` 가 선언하고 설정이 그 쓰임의 값을 준다(원본 해시에는 들지 않는다. 해석한 칸이 든다)
         PROPERTY( Name = "channelSources" )
         vector<string> _listChannelSource{}; ///< 채널 팩. n 번째 글은 결과의 n 번째 채널(R · G · B · A)에 넣을 회색 맵 파일 이름이다(원본과 같은 폴더, 그 파일의 R 채널). 빈 글은 원본 채널을 둔다. 목록이 비면 팩하지 않는다
         /**
@@ -181,9 +181,9 @@ namespace sw::editor
          * @brief 원본의 픽셀 값으로 본 내용 @p content 가 이 규칙의 쓰임과 어긋나면 true 입니다(`RawImageData::classifyContent`).
          * @details 쓰임은 `.meta` 에 손으로 적어 틀려도 형식이 막지 못한다 — 노멀 맵을 Color 로 선언하면 sRGB 곡선이 걸리고, 색을 Normal 로 선언하면 BC5 가 B 를 버려 말없이 틀린 그림이 된다.
          *          Normal 은 노멀 맵이 아닌 내용과, 색 · 마스크(Color · ORM · Roughness)는 노멀 맵인 내용과 어긋난다. 그림 · 표 · 데이터(UI · PixelArt · LUT · Data · HDR)는 어떤 색도 정상이라 보지 않는다.
-         *          언리얼은 임포트 뒤 내용으로 노멀 맵을 판별해 압축 설정을 바꾼다(기억에 의존한 비교). 이 엔진은 선언이 정본이라 바꾸지 않고 임포터가 경고한다(`TextureImporter.KindContentMismatch`).
+         *          언리얼은 임포트 뒤 내용으로 노멀 맵을 판별해 압축 설정을 바꾼다(기억에 의존한 비교). 이 엔진은 선언이 정본이라 바꾸지 않고 임포터가 경고한다(`TextureImporter.TypeContentMismatch`).
          */
-        [[nodiscard]] bool isMismatchedContent( ImageContentKind content ) const;
+        [[nodiscard]] bool isMismatchedContent( ImageContentType content ) const;
     };
 
     /** @brief 텍스처 규칙 해석의 결과입니다(`TextureImportConfig::resolveRule`). 오류가 없으면 `_bMatched` 가 참이다. */
@@ -191,7 +191,7 @@ namespace sw::editor
 
     /**
      * @class TextureImportConfig
-     * @brief TextureImportConfig.json 의 쓰임(`TextureKind`)마다의 압축 설정을 읽고, 원본 `.meta` 가 선언한 쓰임과 예외로 규칙을 풉니다.
+     * @brief TextureImportConfig.json 의 쓰임(`TextureType`)마다의 압축 설정을 읽고, 원본 `.meta` 가 선언한 쓰임과 예외로 규칙을 풉니다.
      * @details 설정은 모든 쓰임을 한 번씩 적어야 한다(빠진 쓰임 · 모르는 이름은 로드 오류). 경로 · 파일 이름은 보지 않는다.
      */
     class TextureImportConfig
@@ -207,23 +207,23 @@ namespace sw::editor
         [[nodiscard]] bool load( string_view text );
 
         /**
-         * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`kind`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
-         * @details 규칙 파일과 같은 파서(`JSONFields`)다. `kind` 가 없거나 모르는 쓰임이면 고를 수 있는 쓰임을 적은 `_error` 다(이름으로 짐작해 제안하지 않는다).
+         * @brief 원본 @p relativePath 서술의 임포트 예외 @p listOverride 가 선언한 쓰임(`type`)의 설정 위에 나머지 예외를 마지막 층으로 읽습니다. 우선순위는 쓰임 < 서술이다.
+         * @details 규칙 파일과 같은 파서(`JSONFields`)다. `type` 가 없거나 모르는 쓰임이면 고를 수 있는 쓰임을 적은 `_error` 다(이름으로 짐작해 제안하지 않는다).
          *          모르는 키 · 틀린 값 · 짝 없는 sRGB 도 `_error` 다(임포트 오류). @p relativePath 는 오류 글에만 쓴다.
          */
         [[nodiscard]] TextureImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const;
 
-        /** @brief 서술 예외에서 쓰임을 선언하는 키입니다(`TextureImportRule::_kind` 의 칸 이름과 같다). */
-        static constexpr string_view kKindKey = "kind";
+        /** @brief 서술 예외에서 쓰임을 선언하는 키입니다(`TextureImportRule::_type` 의 칸 이름과 같다). */
+        static constexpr string_view kTypeKey = "type";
 
-        /** @brief 쓰임 @p kind 의 설정입니다. 읽은 설정은 모든 쓰임을 든다(로드가 확인한다). */
-        [[nodiscard]] const TextureImportRule& getKindRule( TextureKind kind ) const;
+        /** @brief 쓰임 @p type 의 설정입니다. 읽은 설정은 모든 쓰임을 든다(로드가 확인한다). */
+        [[nodiscard]] const TextureImportRule& getTypeRule( TextureType type ) const;
 
     private:
         /** @brief 빈 설정에 @p text 를 읽습니다. `load` 가 새 값에 부르므로 진 읽기의 반쯤 읽은 표는 버려진다. */
         [[nodiscard]] bool readText( string_view text );
 
     private:
-        vector<TextureImportRule> _listKindRule; ///< 쓰임 값(`TextureKind`)마다 한 줄
+        vector<TextureImportRule> _listTypeRule; ///< 쓰임 값(`TextureType`)마다 한 줄
     };
 } // namespace sw::editor

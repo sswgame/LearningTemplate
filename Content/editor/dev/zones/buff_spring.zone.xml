@@ -4,19 +4,19 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="regen" _kind="Action">
+		<ZoneBehaviorDef _name="regen" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringRegen)" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="haste" _kind="Action">
+		<ZoneBehaviorDef _name="haste" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.applyEffect(effect=GE_SpringHaste)" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="release" _kind="Action">
+		<ZoneBehaviorDef _name="release" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Exit" />
 				<ZoneParamDef _name="do" _value="ability.removeEffect(effect=GE_SpringRegen)" />

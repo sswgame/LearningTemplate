@@ -51,7 +51,7 @@ namespace sw
             }
             refusal = LocalizedText::makeEnumKey( result );
         }
-        (void)LocalPlayerNotificationUtil::post( *pPlayer, refusal, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
+        (void)LocalPlayerNotificationUtil::post( *pPlayer, refusal, Duration::fromSeconds( 3 ), PlayerNotificationType::Info );
         return false;
     }
 } // namespace sw

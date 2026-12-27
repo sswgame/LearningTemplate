@@ -155,14 +155,14 @@ namespace sw::editor
         bool       bRemove      = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSelected == false );
-            bAddLabel                              = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdSpriteLibrary", "AddLabel" ) } );
+            bAddLabel                              = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdSpriteLibrary", "AddLabel" ) } );
             EditorAutomationTags::record( "spriteLibrary.addLabel" );
-            bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdSpriteLibrary", "RemoveLabel" ) } );
+            bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdSpriteLibrary", "RemoveLabel" ) } );
             EditorAutomationTags::record( "spriteLibrary.removeLabel" );
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false );
-            bAddCategory                           = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdSpriteLibrary", "AddCategory" ) } );
+            bAddCategory                           = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdSpriteLibrary", "AddCategory" ) } );
             EditorAutomationTags::record( "spriteLibrary.addCategory" );
         }
         if ( bRemove )

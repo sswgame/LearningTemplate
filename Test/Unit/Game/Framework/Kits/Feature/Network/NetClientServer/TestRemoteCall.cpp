@@ -296,13 +296,13 @@ namespace
 
         void pollUntilDelivered()
         {
-            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelKind channel )
-            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelKind channel )
+            _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
+            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
             { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
-        NetHandleResult craftCall( uint32 targetID, string_view functionName, const vector<int64>& listInteger, NetChannelKind channel )
+        NetHandleResult craftCall( uint32 targetID, string_view functionName, const vector<int64>& listInteger, NetChannelType channel )
         {
             RemoteCallBody body;
             body._listInteger = listInteger;
@@ -310,7 +310,7 @@ namespace
         }
 
         /** @brief 실수 하나를 받는 함수(`moveStep`)의 손 호출입니다. */
-        NetHandleResult craftFloatCall( uint32 targetID, string_view functionName, float32 number, NetChannelKind channel )
+        NetHandleResult craftFloatCall( uint32 targetID, string_view functionName, float32 number, NetChannelType channel )
         {
             RemoteCallBody body;
             body._listNumber = { static_cast<float64>( number ) };
@@ -318,7 +318,7 @@ namespace
         }
 
         /** @brief 인자 목록을 채운 본문에 대상 · 함수를 적어 서버에 넘깁니다. */
-        NetHandleResult craftCallWith( uint32 targetID, string_view functionName, RemoteCallBody body, NetChannelKind channel )
+        NetHandleResult craftCallWith( uint32 targetID, string_view functionName, RemoteCallBody body, NetChannelType channel )
         {
             body._sequence        = 1;
             body._targetID        = targetID;
@@ -381,14 +381,14 @@ SW_TEST_CASE( RemoteCallTest, ArgumentsTravelAsTypedBinary )
     unknownMode._listNumber   = { 1.0 };
     unknownMode._listText.emplace_back();
     unknownMode._listInteger = { 0, 99 }; // bool, 열거형
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
-    RemoteCallBody wrongKind = unknownMode;
-    wrongKind._listNumber.clear();
-    wrongKind._listInteger = { 0, 0, 0 };
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongKind, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", unknownMode, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    RemoteCallBody wrongType = unknownMode;
+    wrongType._listNumber.clear();
+    wrongType._listInteger = { 0, 0, 0 };
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongType, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     RemoteCallBody wrongFlag = unknownMode;
     wrongFlag._listInteger   = { 2, 0 };
-    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( rig.craftCallWith( kAvatarID, "recordArguments", wrongFlag, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._rejectedCount );
 }
@@ -400,7 +400,7 @@ SW_TEST_CASE( RemoteCallTest, FailedValidationDisconnects )
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.ValidationFailed" );
     // 정직한 클라이언트도 이 호출을 보낼 수 있다(검증은 서버 몫) — 망을 더 돌리지 않고 서버 쪽만 본다.
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 99 }, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 99 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._validationFailedCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
@@ -413,7 +413,7 @@ SW_TEST_CASE( RemoteCallTest, NonOwnerIsDisconnected )
     RemoteCallTestRig rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID + 1000 ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._violationCount );
 }
@@ -426,7 +426,7 @@ SW_TEST_CASE( RemoteCallTest, OnlyServerFunctionsAreCallable )
     SW_EXPECT_LOG( "RemoteCall.ServerCallRefused" );
     SW_EXPECT_EQUAL( 0u, rig._client.callServer( kAvatarID, *RemoteCallTestAvatar::StaticType(), "applyLocal", { ReflectedValue::make( int32{ 5 } ) } ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "applyLocal", { 5 }, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "applyLocal", { 5 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 0, rig._serverAvatar._localApplyCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._violationCount );
 }
@@ -437,7 +437,7 @@ SW_TEST_CASE( RemoteCallTest, ReliableFunctionOnUnreliableChannelIsRefused )
     RemoteCallTestRig rig;
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 0, rig._serverAvatar._totalPower );
 }
 
@@ -449,8 +449,8 @@ SW_TEST_CASE( RemoteCallTest, UnknownTargetAndBadArgumentsAreRejected )
     const uint32 sequence = rig._client.callServer( 999, *RemoteCallTestAvatar::StaticType(), "moveStep", { ReflectedValue::make( 1.0f ) } );
     SW_REQUIRE_TRUE( sequence != 0u );
     rig.pollUntilDelivered();
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { int64{ 1 } << 40, 20 }, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "attackTarget", { int64{ 1 } << 40, 20 }, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "noSuchFunction", {}, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     rig.pollUntilDelivered();
 
     vector<RemoteCallRejectedBody> listNotification;
@@ -630,7 +630,7 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 5; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
     SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._rateLimitedCount );
@@ -652,7 +652,7 @@ SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 20; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
     SW_EXPECT_EQUAL( uint64{ 17 }, readServerStats( rig._server )._rejectedCount );
     SW_EXPECT_EQUAL( uint64{ 14 }, readServerStats( rig._server )._rejectSuppressedCount );
@@ -683,11 +683,11 @@ SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar, rig._connectionID ) ) );
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "placeMarker", { 9 }, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( rig.craftCall( kAvatarID, "placeMarker", { 9 }, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
     for ( int32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelKind::Unreliable ) == NetHandleResult::Handled );
+        SW_EXPECT_TRUE( rig.craftFloatCall( kAvatarID, "moveStep", 1.0f, NetChannelType::Unreliable ) == NetHandleResult::Handled );
     }
     SW_EXPECT_EQUAL( 9, rig._serverAvatar._lastMarkerID );
     SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._rateLimitedCount ); // placeMarker 넷 가운데 둘(한꺼번에 2)
@@ -720,19 +720,19 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
         body._worldGeneration = worldGeneration;
         body._functionID      = hashed_string::computeHash( "receiveHealth" );
         body._listInteger     = { 42 };
-        return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, NetChannelKind::ReliableOrdered );
+        return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, NetChannelType::ReliableOrdered );
     };
     SW_REQUIRE_TRUE( writeCall( 0 ) );
     const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
     const int32  size  = messageWriter.getByteCount();
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelKind::Unreliable ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelType::Unreliable ) );
     SW_REQUIRE_TRUE( rig.hold( rig._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &rig._clientAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == rig._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, rig._clientAvatar._shownHealth );
     SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == rig._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
 }
 
 /**
@@ -780,12 +780,12 @@ SW_TEST_CASE( RemoteCallTest, CallFromAnEarlierWorldIsRejected )
     SW_EXPECT_TRUE( listNotification[0]._error == RemoteCallError::UnknownTarget );
 
     // 지금 세대를 실은 호출은 닿는다.
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( kAvatarID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
 
     // 세션 대상은 세대를 보지 않는다 — 씬이 바뀌어도 그 연결의 것이다.
     SW_REQUIRE_TRUE( rig.hold( rig._server.registerSessionTarget( rig._connectionID, *RemoteCallTestAvatar::StaticType(), &rig._serverAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( RemoteCallTargets::kSessionTargetID, "attackTarget", { 7, 20 }, NetChannelKind::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == rig.craftCall( RemoteCallTargets::kSessionTargetID, "attackTarget", { 7, 20 }, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( uint64{ 2 }, readServerStats( rig._server )._invokedCount );
 }
 

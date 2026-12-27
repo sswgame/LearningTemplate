@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Rendering/Graphics/Lighting/LightKind.h"
+#include "Engine/Rendering/Graphics/Lighting/LightType.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +28,7 @@ namespace sw
      * @class LightComponent
      * @brief 빛 하나의 공통 부분입니다. 종류(방향광 · 점광 · 스포트 · 면광원)는 파생이 정하고, 레지스트리와 수집이 그 종류로 나눕니다.
      * @details 언리얼 `ULightComponent` 의 자리입니다. 색 · 세기의 세터 · 등록과 해제 · 위치 · 방향 함수는 여기 하나입니다. 새 종류는 파생
-     *          하나(GPU 원소의 자기 칸은 `writeGPULightKindProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightKindTable`) 한 줄입니다. 수집(`GPULightBuffer::collectSceneLights`)은 종류를 모릅니다.
+     *          하나(GPU 원소의 자기 칸은 `writeGPULightTypeProperties` 재정의) + 셰이더 분기 하나 + 처리 표(`LightTypeTable`) 한 줄입니다. 수집(`GPULightBuffer::collectSceneLights`)은 종류를 모릅니다.
      *
      *          방향 규약. 3D 빛은 로컬 앞(+Z)을 비추고(`getLightDirection`), 2D 빛은 로컬 +X 를 쓴다(`computeLightDirection`). 월드 회전(부모 포함)이
      *          로컬 방향을 돌리고, 회전이 없는 루트 빛은 로컬 방향을 그대로 씁니다. 주의: "로컬 회전이 0 이면 기본 방향, 아니면 전방(+Z)" 처럼 갈라 두면
@@ -57,9 +57,9 @@ namespace sw
         ~LightComponent() override = default;
 
         /** @brief 빛 종류입니다(GPU 칸 상수 `shaderslot::kLightType*` 와 같은 값). */
-        LightKind getLightKind() const { return static_cast<LightKind>( _lightType ); }
-        /** @brief 컴포넌트 레지스트리에서 @p kind 의 빛이 든 칸 번호입니다(`ComponentRegistry::getAll<LightComponent>( 칸 )`). */
-        static constexpr uint32 getRegistryIndex( LightKind kind ) { return static_cast<uint32>( kind ); }
+        LightType getLightType() const { return static_cast<LightType>( _lightType ); }
+        /** @brief 컴포넌트 레지스트리에서 @p type 의 빛이 든 칸 번호입니다(`ComponentRegistry::getAll<LightComponent>( 칸 )`). */
+        static constexpr uint32 getRegistryIndex( LightType type ) { return static_cast<uint32>( type ); }
 
         /**
          * @brief 셰이더 · 렌더 설정이 받는 선형 빛 색입니다. 적은 색(`_color`, sRGB)을 풀고, 색온도를 켰으면 그 색(`Color::fromTemperature`)을 곱해 돌려준다.
@@ -98,7 +98,7 @@ namespace sw
         float3 getLightDirection() const;
 
         /**
-         * @brief 이 빛 하나를 GPU 원소로 씁니다. 공통 칸(색 · 세기 · 종류)은 여기서, 종류마다 다른 칸은 파생의 `writeGPULightKindProperties` 가 채웁니다. 그림자 모양 값이 있는 종류는 그 뒤에 덧칸(`_extra.xy`)을 싣습니다(`findShadowSettings`).
+         * @brief 이 빛 하나를 GPU 원소로 씁니다. 공통 칸(색 · 세기 · 종류)은 여기서, 종류마다 다른 칸은 파생의 `writeGPULightTypeProperties` 가 채웁니다. 그림자 모양 값이 있는 종류는 그 뒤에 덧칸(`_extra.xy`)을 싣습니다(`findShadowSettings`).
          * @details 그림자 플래그(`_params.x`)는 쓰지 않습니다 — 그림자 맵의 빛은 씬이 하나 고르므로(`DirectionalLightComponent::findShadowCasting`)
          *          모으는 쪽이 켭니다. @p outLight 의 다른 칸은 모두 덮어씁니다.
          */
@@ -142,12 +142,12 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 이 빛이 그림자를 드리우도록 켜졌으면 true 입니다. 그림자 칸이 없는 종류(면광원 · 2D 빛)는 false 다.
-         * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightKindTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
+         * @details 그림자를 받을 수 있는 종류인지는 처리 표(`LightTypeTable` 의 LocalShadow)가 정하고, 이 값은 빛마다의 켜기만 답한다.
          */
         virtual bool castsShadow() const { return false; }
         /**
          * @brief 그림자 모양 값(원천 크기 · 접촉 그림자 길이)입니다. 그 값을 갖지 않는 종류(면광원 · 2D 빛)는 nullptr 이다.
-         * @details 갖는 종류는 처리 표(`LightKindTable`)에서 ContactShadow 를 받는 종류와 같아야 한다(LightComponentTest 가 종류마다 대조한다).
+         * @details 갖는 종류는 처리 표(`LightTypeTable`)에서 ContactShadow 를 받는 종류와 같아야 한다(LightComponentTest 가 종류마다 대조한다).
          *          언리얼 `ULightComponent` 는 그림자 칸을 기반에 둔다. 여기는 2D 빛도 같은 기반이라 인스펙터에 쓸모없는 칸이 생기지 않게 가진 종류만 재정의한다.
          *          GPU 원소의 덧칸(`writeGPULight`)과 씬 쿠킹의 기능 수집이 종류를 이름으로 나열하지 않고 이것을 읽는다.
          */
@@ -182,7 +182,7 @@ namespace sw
          * @brief 종류마다 다른 GPU 칸(위치 · 반경 · 방향 · 원뿔)을 씁니다. `writeGPULight` 가 공통 칸을 채운 뒤 부릅니다.
          * @details 방향은 `_directionType` 의 xyz 만 씁니다 — w 는 종류이고 이미 채워져 있습니다.
          */
-        virtual void writeGPULightKindProperties( GPULight& outLight ) const = 0;
+        virtual void writeGPULightTypeProperties( GPULight& outLight ) const = 0;
         /** @brief 빛 목록의 칸은 종류입니다(방향광이 0 — 종류 순서로 돌면 앞에 온다). 종류는 만들 때 정해진다. */
         uint32 getRegistryChannel() const override { return _lightType; }
 

@@ -51,7 +51,7 @@ def _write_parent_report(folder: Path, stage_results: dict[str, str | None]) -> 
     for index, (name, result) in enumerate(stage_results.items(), 1):
         if result is not None:
             (folder / f"vk.{index}.json").write_text(json.dumps(make_scenario_report({"name": name, "result": result, "backend": "vk", "startedAtUnixMs": 2,
-                                                                                      "failureKind": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
+                                                                                      "failureType": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
     return folder / "parent.json"
 
 
@@ -298,7 +298,7 @@ class LinuxVerifyTest(unittest.TestCase):
             (root / ".git").mkdir()
             # 단위: 보고의 진 케이스마다 한 줄 + 그 케이스만 도는 명령, 보고가 없으면 로그의 첫 문제 줄로 한 줄
             (root / "u.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {}, [{"name": "A.ok", "result": "Passed"},
-                                                                                             {"name": "A.bad", "result": "Failed", "failureKind": "Timeout", "failures": ["t.cpp(3): slow"]}])),
+                                                                                             {"name": "A.bad", "result": "Failed", "failureType": "Timeout", "failures": ["t.cpp(3): slow"]}])),
                                          encoding="utf-8")
             (root / "s.log").write_text("[ RUN ] X\n==1==ERROR: AddressSanitizer: heap-use-after-free\n", encoding="utf-8")
             run = LinuxRun()
@@ -312,7 +312,7 @@ class LinuxVerifyTest(unittest.TestCase):
                 {"name": "vk", "result": "crashed", "exitCode": -11, "log": "", "report": str(reports / "vk.json"), "startedAtUnixMs": 1,
                  "stages": [{"path": "a.xml", "name": "a"}, {"path": "b.xml", "name": "b"}]}])), encoding="utf-8")
             (reports / "vk.1.json").write_text(json.dumps(make_scenario_report({"name": "a", "result": "Failed", "backend": "vk", "startedAtUnixMs": 2,
-                                                                                "failureKind": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
+                                                                                "failureType": "GoldenMismatch", "reason": "differs"})), encoding="utf-8")
             with mock.patch.object(linux_verify.app_run, "read_chain_stages", return_value=["a.xml", "b.xml"]), \
                     mock.patch.object(linux_verify.scenario_bisect, "read_scenario_name", side_effect=lambda path: path[0]), \
                     mock.patch.object(linux_verify.scenario_bisect, "find_latest_per_backend_folder", return_value=reports):

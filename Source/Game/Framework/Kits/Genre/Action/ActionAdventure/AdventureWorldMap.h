@@ -29,7 +29,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 지도 위 표지의 종류입니다. */
-    enum class AdventureLandmarkKind : uint8
+    enum class AdventureLandmarkType : uint8
     {
         Tower = 0,
         Shrine,
@@ -45,7 +45,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         hashed_string         _region{}; ///< 탑이면 드러낼 지역(탑은 반드시 적는다), 사당이면 사당이 놓인 지역
-        AdventureLandmarkKind _kind{ AdventureLandmarkKind::Shrine };
+        AdventureLandmarkType _type{ AdventureLandmarkType::Shrine };
     };
 
     /** @brief 루트 `<AdventureWorld>` 의 속성입니다. */
@@ -123,11 +123,11 @@ namespace sw
         static constexpr const utf8* kXMLRootName           = "AdventureWorld"; ///< 루트 원소(`XMLCatalog`)
         static constexpr uint32      kLandmarkStateMinBytes = 6;                ///< 표지 하나의 상태 최소 바이트 — 이름(4) + 깨움(1) + 마침(1)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context );
+        [[nodiscard]] bool           loadLandmark( const XMLNode& node, AdventureLandmarkType type, ValidationContext& context );
         [[nodiscard]] bool           loadTower( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadShrine( const XMLNode& node, ValidationContext& context );
-        /** @brief @p id 가 @p kind 종류의 표지면 카탈로그 번호를, 없거나 종류가 다르면 빈 값을 돌려줍니다. */
-        optional<size_t> findLandmarkIndex( const hashed_string& id, AdventureLandmarkKind kind ) const;
+        /** @brief @p id 가 @p type 종류의 표지면 카탈로그 번호를, 없거나 종류가 다르면 빈 값을 돌려줍니다. */
+        optional<size_t> findLandmarkIndex( const hashed_string& id, AdventureLandmarkType type ) const;
 
     private:
         GameCatalog<AdventureLandmarkDef> _catalog;

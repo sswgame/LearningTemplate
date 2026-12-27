@@ -9,7 +9,7 @@
 				<_listButton />
 				<_listAnalog />
 			</PawnComponent>
-			<ArenaUnitComponent _localID="5202000000000000004" _componentName="ArenaUnitComponent" _bActive="true" _gameMode="0" _kind="Pet" _facingMode="MoveDirection">
+			<ArenaUnitComponent _localID="5202000000000000004" _componentName="ArenaUnitComponent" _bActive="true" _gameMode="0" _type="Pet" _facingMode="MoveDirection">
 				<_listAbilityButton />
 			</ArenaUnitComponent>
 			<NavMeshModifierComponent _localID="5202000000000000005" _componentName="NavMeshModifierComponent" _bActive="true" _areaName="" _bIgnoreFromBuild="true" />

@@ -125,9 +125,9 @@ namespace sw
         Knockout,
     };
 
-    /** @brief `FightingEvent` 의 종류입니다(`FightingEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `FightingEvent` 의 종류입니다(`FightingEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class FightingEventKind : uint8
+    enum class FightingEventType : uint8
     {
         MoveStarted = 0, ///< `_value` 는 기술 인덱스
         Hit,             ///< `_value` 는 피해
@@ -153,12 +153,12 @@ namespace sw
     /** @brief 대전 중에 일어난 일입니다. `pollEvents` 로 가져갑니다. 상태 저장에는 포함되지 않으며, 롤백으로 다시 돌릴 때 중복 이벤트는 게임이 걸러야 합니다. */
     struct FightingEvent
     {
-        using Kind = FightingEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `FightingEventKind` 이다
+        using Type = FightingEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `FightingEventType` 이다
 
         hashed_string   _moveID{};
         optional<int32> _player{}; ///< 이벤트와 관련된 플레이어(공격하거나 발동한 쪽)
         int32           _value{ 0 };
-        Kind            _kind{ Kind::MoveStarted };
+        Type            _type{ Type::MoveStarted };
     };
 
     /**
@@ -450,8 +450,8 @@ namespace sw
         void  clampToStage( int32 player );
         void  enterState( int32 player, FighterState state, int32 frames );
         void  resetCombo( int32 player );
-        void  endRound( int32 winner, FightingEvent::Kind reason );
-        void  pushEvent( FightingEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& moveID = hashed_string() );
+        void  endRound( int32 winner, FightingEvent::Type reason );
+        void  pushEvent( FightingEvent::Type type, optional<int32> player, int32 value, const hashed_string& moveID = hashed_string() );
         /** @brief 읽은 타임라인에 기술 정의를 다시 붙이고 이벤트를 비웁니다. `validateState` 를 통과한 상태에만 부릅니다. */
         void completeLoad();
 

@@ -24,7 +24,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Compression/CompressionCodecType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>
@@ -73,33 +73,33 @@ namespace sw
     inline constexpr uint8 kPackEntryStorageCount = 2;
 
     /**
-     * @enum PackEncryptionKind
+     * @enum PackEncryptionType
      * @brief 팩 암호화 방식 식별자입니다.
      */
     ENUM()
-    enum class PackEncryptionKind : uint8
+    enum class PackEncryptionType : uint8
     {
         None      = 0, ///< 암호화 없음
         SimpleXor = 1, ///< 빠른 롤링 XOR(난독화)
         AES256GCM = 2, ///< AES-256-GCM(상용 수준 보안)
     };
 
-    /** @brief 팩 헤더 바이트와 `PackEncryptionKind` 를 오가는 정본입니다(`CompressionCodecKindInfo` 와 같은 꼴). 읽은 바이트를 열거로 바로 캐스팅하지 않는다. */
-    struct PackEncryptionKindInfo
+    /** @brief 팩 헤더 바이트와 `PackEncryptionType` 를 오가는 정본입니다(`CompressionCodecTypeInfo` 와 같은 꼴). 읽은 바이트를 열거로 바로 캐스팅하지 않는다. */
+    struct PackEncryptionTypeInfo
     {
-        static constexpr uint8 toByte( PackEncryptionKind kind ) { return static_cast<uint8>( kind ); }
+        static constexpr uint8 toByte( PackEncryptionType type ) { return static_cast<uint8>( type ); }
 
-        /** @brief @p value 가 열거자 하나면 @p outKind 에 담고 true, 아니면 false 입니다. */
-        [[nodiscard]] static constexpr bool tryFromByte( uint8 value, PackEncryptionKind& outKind )
+        /** @brief @p value 가 열거자 하나면 @p outType 에 담고 true, 아니면 false 입니다. */
+        [[nodiscard]] static constexpr bool tryFromByte( uint8 value, PackEncryptionType& outType )
         {
-            const PackEncryptionKind kind = static_cast<PackEncryptionKind>( value );
-            switch ( kind )
+            const PackEncryptionType type = static_cast<PackEncryptionType>( value );
+            switch ( type )
             {
-                case PackEncryptionKind::None:
-                case PackEncryptionKind::SimpleXor:
-                case PackEncryptionKind::AES256GCM:
+                case PackEncryptionType::None:
+                case PackEncryptionType::SimpleXor:
+                case PackEncryptionType::AES256GCM:
                 {
-                    outKind = kind;
+                    outType = type;
                     return true;
                 }
             }
@@ -160,8 +160,8 @@ namespace sw
         uint32 _magic{ 0 };            ///< 'SWPK' 매직 (offset 0)
         uint32 _formatVersion{ 0 };    ///< 포맷 버전 (offset 4)
         uint32 _dlcAppID{ 0 };         ///< DLC 식별자(0: 본편/공용, >0: 유료 DLC AppID) (offset 8)
-        uint8  _compressionType{ 0 };  ///< 팩 전체에 적용된 압축 코덱(`CompressionCodecKind`, 스트림 · 네트워크와 같은 번호). 리더가 헤더의 코덱 하나로 모든 블록을 푼다 (offset 12)
-        uint8  _encryptionType{ 0 };   ///< 암호화 방식(`PackEncryptionKind`) (offset 13)
+        uint8  _compressionType{ 0 };  ///< 팩 전체에 적용된 압축 코덱(`CompressionCodecType`, 스트림 · 네트워크와 같은 번호). 리더가 헤더의 코덱 하나로 모든 블록을 푼다 (offset 12)
+        uint8  _encryptionType{ 0 };   ///< 암호화 방식(`PackEncryptionType`) (offset 13)
         uint16 _sectorAlignment{ 0 };  ///< 섹터 정렬 경계(`kPackSectorAlignment`) (offset 14)
         uint16 _flags{ 0 };            ///< 팩 플래그 비트마스크(`PackFlag`) (offset 16)
         uint32 _fileCount{ 0 };        ///< 팩에 포함된 파일 총 개수 (offset 18)

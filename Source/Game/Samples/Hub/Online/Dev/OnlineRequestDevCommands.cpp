@@ -298,7 +298,7 @@ namespace sw
                 if ( static_cast<size_t>( index ) >= listMail.size() )
                     return DevCommandFailure::make( "hub.online.mail: 받은 목록에 그 차례의 우편이 없다(hub.online.listmail 먼저)" );
                 const MailView&          mail = listMail[static_cast<size_t>( index )];
-                const MailboxMailRequest request{ mail._mailKey, mail._kind };
+                const MailboxMailRequest request{ mail._mailKey, mail._type };
                 if ( listArgument[0] == "read" )
                     send<MailboxMethod::MarkRead, &OnlineRequestState::_mailResult>( client, request );
                 else if ( listArgument[0] == "delete" )

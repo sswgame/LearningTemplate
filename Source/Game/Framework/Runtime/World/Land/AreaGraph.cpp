@@ -85,10 +85,10 @@ namespace sw
             return false; // 끝점이 없거나 깨진 연결은 오류로 알리고 넣지 않는다(위 읽기가 알렸다)
         const hashed_string& from  = link._from;
         const hashed_string& to    = link._to;
-        const expected<void> added = addLink( from, to, link._kind, link._requires, link._bOneWay );
+        const expected<void> added = addLink( from, to, link._type, link._requires, link._bOneWay );
         if ( added.has_value() )
             return true;
-        if ( added.error().kind() == ErrorKind::NotFound )
+        if ( added.error().type() == ErrorType::NotFound )
         {
             context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
@@ -121,17 +121,17 @@ namespace sw
         return true;
     }
 
-    expected<void> AreaGraph::addLink( const hashed_string& from, const hashed_string& to, const hashed_string& kind, string_view condition, bool bOneWay )
+    expected<void> AreaGraph::addLink( const hashed_string& from, const hashed_string& to, const hashed_string& type, string_view condition, bool bOneWay )
     {
         const optional<int32> fromIndex    = _catalog.findIndex( from );
         const optional<int32> toIndex      = _catalog.findIndex( to );
         const bool            bInvalidLink = fromIndex.has_value() == false || toIndex.has_value() == false || *fromIndex == *toIndex;
         if ( bInvalidLink )
-            return unexpected( Error{ ErrorKind::NotFound, "a link needs two different known areas" } );
+            return unexpected( Error{ ErrorType::NotFound, "a link needs two different known areas" } );
         AreaLink link;
         link._from      = from;
         link._to        = to;
-        link._kind      = kind;
+        link._type      = type;
         link._fromIndex = *fromIndex;
         link._toIndex   = *toIndex;
         link._bOneWay   = bOneWay ? SW_TRUE : SW_FALSE;

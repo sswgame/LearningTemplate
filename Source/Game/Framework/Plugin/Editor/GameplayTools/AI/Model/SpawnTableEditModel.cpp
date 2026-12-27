@@ -37,7 +37,7 @@ namespace sw::editor
 
     bool SpawnTableEditModel::loadRuntime( string_view text )
     {
-        return _table.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _table.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SpawnTableEditModel::rebuildRows()

@@ -168,7 +168,7 @@ namespace sw::editor
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Asset;
-            item._kind     = entry._kind;
+            item._type     = entry._type;
             item._category = entry._category;
             item._title    = entry._title;
             item._detail   = entry._detail;

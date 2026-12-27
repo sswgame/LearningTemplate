@@ -28,9 +28,9 @@ namespace sw
 {
     class Texture2D;
 
-    /** @brief 사각형 종류입니다(셰이더 `kind`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.hlsli)다. */
+    /** @brief 사각형 종류입니다(셰이더 `type`). 값은 `canvas.hlsl` 의 `kCanvasQuad*` 와 같은 정의(binding_slots.hlsli)다. */
     ENUM()
-    enum class CanvasQuadKind : uint32
+    enum class CanvasQuadType : uint32
     {
         Rect   = SW_CANVAS_QUAD_RECT,   ///< 단색, 둥근 모서리, 테두리(SDF)
         Image  = SW_CANVAS_QUAD_IMAGE,  ///< 텍스처 × 색(둥근 모서리 마스크 가능)

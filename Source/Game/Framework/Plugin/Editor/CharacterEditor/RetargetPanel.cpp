@@ -100,7 +100,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool drawSection( const utf8* pLabel, const utf8* pStableID )
         {
-            const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
+            const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, EditorThemeUtil::makeStableLabel( pLabel, pStableID ), EditorTreeNodeFlags::DefaultOpen } );
             const bool                 bOpen      = openHeader.isOpen();
             EditorAutomationTags::recordFormat( "retarget.section.%#", pStableID );
             return bOpen;
@@ -374,7 +374,7 @@ namespace sw::editor
         const bool bPathValid = canAcceptDocumentPath( _newDocumentPath );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPathValid == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
                 requestOpenDocument( _newDocumentPath ); // 없는 파일이면 `loadDocument` 가 빈 문서로 연다
         }
         EditorAutomationTags::record( "retarget.new" );
@@ -478,7 +478,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "HowRootAndPelvisMovementIsCarried" ) );
         bool bMapSameNames = _model.getProfile().shouldMapSameNames();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "MapSameNames" ), &bMapSameNames } ) )
         {
             _model.setMapSameNames( bMapSameNames );
             refreshAfterEdit();
@@ -556,13 +556,13 @@ namespace sw::editor
                 bChanged                                = true;
             }
             bool bIKGoal = chain._bIKGoal;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "IKGoal" ), &bIKGoal } ) )
             {
                 list.edit()[chainIndex]._bIKGoal = bIKGoal;
                 bChanged                         = true;
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "SolveTheEndOntoTheSourceEnd" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = chainIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -585,7 +585,7 @@ namespace sw::editor
         optional<RetargetChain> newChain = RetargetProfileEditModel::makeChain( list.view(), _newChainName.c_str(), _newChainSource, _newChainTarget );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( newChain.has_value() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
             {
                 list.edit().push_back( std::move( *newChain ) );
                 _newChainSource.clear();
@@ -628,7 +628,7 @@ namespace sw::editor
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 bChanged = true;
             EditorAutomationTags::record( "retarget.targetPose.rotation" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 removeIndex = poseIndex;
         }
         if ( removeIndex != constant::invalid_index::kUint32 )
@@ -644,7 +644,7 @@ namespace sw::editor
         const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEditModel::canAddPoseBone( list.view(), newBone ); // 대상 스켈레톤에 있는 본만 받는다
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
             {
                 list.edit().push_back( RetargetPoseBone{ newBone, EulerAngles{} } );
                 bChanged = true;
@@ -675,7 +675,7 @@ namespace sw::editor
                 const RetargetBonePair& pair = listShown[static_cast<size_t>( pairIndex )];
                 const ScopedEditorID    idScope( pairIndex );
                 ImGui::Text( "%s -> %s", pair._source.c_str(), pair._target.c_str() );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                     removeIndex = static_cast<uint32>( pairIndex );
             }
         }
@@ -697,7 +697,7 @@ namespace sw::editor
         const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEditModel::canAddBonePair( list.view(), newSource, newTarget );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )
             {
                 list.edit().push_back( RetargetBonePair{ newSource, newTarget } );
                 bChanged = true;

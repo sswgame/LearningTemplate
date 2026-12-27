@@ -192,7 +192,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert not list_scenario_run_q and not list_batch_q and len(list_row_q) == 1 and list_row_q[0].kind == "" and "격리" in list_row_q[0].reason, "격리한 항목은 돌지 않고 표에 사유를 남긴다"
 
         def make_report(backend: str, result: str, kind: str = "", step: str = "", reason: str = "") -> dict:
-            return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": kind, "step": step, "reason": reason}
+            return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": kind, "step": step, "reason": reason}
         premise = fold_scenario_failures([make_report(backend, "Failed", "Assertion", "#3", "PiP equal") for backend in ("dx11", "dx12", "vk", "gl")])
         assert premise == [("Assertion", "PiP equal", "전제")], premise
         # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(needsModule 이 꺼진 모듈 — editor.net_sequence 가 "통과" 로 적혔다)
@@ -277,9 +277,9 @@ class VerifyHistoryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
             report_path.write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": 2}, [
-                {"name": "Foo.new", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Failed", "failureKind": "SnapshotMissing",
+                {"name": "Foo.new", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Failed", "failureType": "SnapshotMissing",
                  "failures": ["TestFoo.cpp(9): no snapshot yet: recorded x"]},
-                {"name": "Foo.old", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Passed", "failureKind": "", "failures": []}])),
+                {"name": "Foo.old", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Passed", "failureType": "", "failures": []}])),
                 encoding="utf-8")
             snapshot_run = ChangedRun("UnitTests", list_changed[:1], [], "", report_path, 1, result=ProcessResult(return_code=1))
             [missing] = read_unit_rows(snapshot_run, {changed.path: changed for changed in list_changed}, lambda path: "w-s")
@@ -312,7 +312,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert make_stage_report_path(Path("F/report.vk.json"), 1, 3) == Path("F/report.vk.2.json") and make_stage_report_path(Path("F/report.vk.json"), 0, 1) == Path("F/report.vk.json")
 
         def stage(name: str, backend: str, result: str = "Passed") -> dict:
-            return make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""})
+            return make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": "", "step": "", "reason": ""})
 
         with tempfile.TemporaryDirectory() as temporary:
             _, [batch], _ = make_scenario_runs([item], map_scenario, Path("B"), Path(temporary), lambda path: "w", batch_size=3)
@@ -403,7 +403,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert list_split(make_batches(Path("O"), map_changed, every_backend=True)) == [(",".join(list_path), None)], "--full · 주기 검증은 나누지 않는다"
 
         def write_stage(path: Path, name: str, backend: str, result: str = "Passed") -> None:
-            write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""}))
+            write_fixture_json(path, make_scenario_report({"name": name, "backend": backend, "result": result, "startedAtUnixMs": 1, "failureType": "", "step": "", "reason": ""}))
 
         def make_entry(folder: Path, backend: str, result: str, exit_code: int, names: str) -> dict:
             return {"name": backend, "result": result, "exitCode": exit_code, "log": "", "report": str(folder / f"report.{backend}.json") if names else "", "startedAtUnixMs": 1,
@@ -514,7 +514,7 @@ class VerifyHistoryTest(unittest.TestCase):
                     "stages": [{"path": f"p/{name}.scenario.xml", "name": name} for name in names]}
 
         def stage(name: str) -> dict:
-            return make_scenario_report({"name": name, "backend": "x", "result": "Passed", "startedAtUnixMs": 1, "failureKind": "", "step": "", "reason": ""})
+            return make_scenario_report({"name": name, "backend": "x", "result": "Passed", "startedAtUnixMs": 1, "failureType": "", "step": "", "reason": ""})
 
         with tempfile.TemporaryDirectory() as temporary:
             _, [batch], _ = make_scenario_runs([item], {f"p/{name}.scenario.xml": changed for name in "abcd"}, Path("B"), Path(temporary), lambda path: "w", batch_size=4)

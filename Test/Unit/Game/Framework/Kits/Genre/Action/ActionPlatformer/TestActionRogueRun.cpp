@@ -18,25 +18,25 @@ namespace
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
   <Pattern id="dummy" start="idle"><State id="idle"/></Pattern>
-  <Spell id="bolt" name="Bolt" kind="Bolt" damage="2" mana="2" range="10"/>
-  <Spell id="nova" name="Nova" kind="Nova" damage="1" mana="3" range="5"/>
-  <Room id="hall" kind="Battle" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
-  <Room id="throne" kind="Boss" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
+  <Spell id="bolt" name="Bolt" type="Bolt" damage="2" mana="2" range="10"/>
+  <Spell id="nova" name="Nova" type="Nova" damage="1" mana="3" range="5"/>
+  <Room id="hall" type="Battle" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
+  <Room id="throne" type="Boss" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
   <Rogue id="descent" combos="slash,spear" spells="bolt,nova" health="10" mana="6" manaPerKill="1" gold="10">
-    <Chapter floors="2" columns="1" paths="1"><Node kind="Battle"/><Floor index="-1" kind="Boss"/></Chapter>
+    <Chapter floors="2" columns="1" paths="1"><Node type="Battle"/><Floor index="-1" type="Boss"/></Chapter>
   </Rogue>
 </ActionPlatformer>)";
 
     constexpr const utf8* kUpgradeXML = R"(<RunUpgradeCatalog>
-  <Upgrade id="glass" name="Glass" kind="Boon" curseRooms="1"><Stats melee="1"/><Curse taken="1"/></Upgrade>
-  <Upgrade id="vitality" name="Vitality" kind="Permanent" price="10"><Stats health="2"/></Upgrade>
-  <Upgrade id="insight" name="Insight" kind="Permanent" price="10"><Stats mana="2"/></Upgrade>
+  <Upgrade id="glass" name="Glass" type="Boon" curseRooms="1"><Stats melee="1"/><Curse taken="1"/></Upgrade>
+  <Upgrade id="vitality" name="Vitality" type="Permanent" price="10"><Stats health="2"/></Upgrade>
+  <Upgrade id="insight" name="Insight" type="Permanent" price="10"><Stats mana="2"/></Upgrade>
 </RunUpgradeCatalog>)";
 
     // 가면 판: 싸움 방 → 가면 방 둘 → 보스. `kRogueXML` 의 `</ActionPlatformer>` 앞에 끼운다. 가면마다 콤보가 다르다(`kMaskMoveXML`).
-    constexpr const utf8* kMaskRogueXML = R"(<Room id="vestry" kind="Vestry" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
+    constexpr const utf8* kMaskRogueXML = R"(<Room id="vestry" type="Vestry" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
   <Rogue id="masks" startMask="plain" maskRooms="Vestry" health="10" mana="6" gold="10">
-    <Chapter floors="4" columns="1" paths="1"><Node kind="Battle"/><Floor index="1" kind="Vestry"/><Floor index="2" kind="Vestry"/><Floor index="-1" kind="Boss"/></Chapter>
+    <Chapter floors="4" columns="1" paths="1"><Node type="Battle"/><Floor index="1" type="Vestry"/><Floor index="2" type="Vestry"/><Floor index="-1" type="Boss"/></Chapter>
     <Mask id="plain" name="Plain" combo="slash" spell="bolt" swapSpell="nova"/>
     <Mask id="heavy" name="Heavy" combo="spear" spell="nova" swapSpell="bolt"><Stats health="4" melee="1"/></Mask>
     <Mask id="quick" name="Quick" combo="knife" spell="bolt" swapSpell="bolt"><Stats mana="2"/></Mask>
@@ -76,7 +76,7 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
     SW_EXPECT_FALSE( run.getComboID().empty() );
     SW_EXPECT_FALSE( run.getSpellID().empty() );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), run.getRoomKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), run.getRoomType() );
 
     run.clearRoom( def, upgrades );
     SW_EXPECT_EQUAL( 10, run.getGold() );
@@ -88,7 +88,7 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
     SW_EXPECT_EQUAL( 8, run.getHealth() );
 
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomType() );
     run.clearRoom( def, upgrades );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Won );
     SW_EXPECT_EQUAL( 20, run.getGold() );
@@ -207,9 +207,9 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenFacilityIsRejected )
     for ( const BrokenFacilityCase& broken : { BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="smith" room="Boss" upgrades="insight"/>)" },
                                                BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Battle" upgrades="vitality"/><Facility npc="seer" room="Boss" upgrades="vitality"/>)" },
                                                BrokenFacilityCase{ "", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
-                                               BrokenFacilityCase{ R"(<Node kind="Shop" weight="0"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
-                                               BrokenFacilityCase{ R"(<Node kind="Shop" minFloor="5"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
-                                               BrokenFacilityCase{ R"(<Node kind="Shop" minFloor="1"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" } } )
+                                               BrokenFacilityCase{ R"(<Node type="Shop" weight="0"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ R"(<Node type="Shop" minFloor="5"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" },
+                                               BrokenFacilityCase{ R"(<Node type="Shop" minFloor="1"/>)", R"(<Facility npc="smith" room="Shop" upgrades="vitality"/>)" } } )
     {
         sw::ActionPlatformerCatalog catalog;
         sw::string                  text = kRogueXML;
@@ -233,7 +233,7 @@ SW_TEST_CASE( ActionRogueRunTest, BossRoomLeadsToTheNextChapter )
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
     sw::string                  text = kRogueXML;
-    text.insert( text.find( "</Rogue>" ), R"(<Chapter floors="2"><Node kind="Boss"/><Floor index="-1" kind="Battle"/></Chapter>)" );
+    text.insert( text.find( "</Rogue>" ), R"(<Chapter floors="2"><Node type="Boss"/><Floor index="-1" type="Battle"/></Chapter>)" );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( kUpgradeXML, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
@@ -245,7 +245,7 @@ SW_TEST_CASE( ActionRogueRunTest, BossRoomLeadsToTheNextChapter )
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) ); // 하나뿐인 축복
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), run.getRoomType() );
     SW_EXPECT_EQUAL( 0, run.getChapterIndex() );
 
     // 축복이 바닥나 보스를 지나면 바로 다음 챕터의 갈림길이다
@@ -260,7 +260,7 @@ SW_TEST_CASE( ActionRogueRunTest, BossRoomLeadsToTheNextChapter )
     SW_EXPECT_EQUAL( 1, restored.getChapterIndex() );
 
     SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), restored.getRoomKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), restored.getRoomType() );
     restored.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( restored.choose( def, upgrades, 0 ) );
     restored.clearRoom( def, upgrades );
@@ -278,11 +278,11 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenChapterIsRejected )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueNoChapter" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueChapterMap" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RogueFloorOutside" );
-    SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
+    SW_EXPECT_LOG( "RunMap.FloorWithoutType" );
     const sw::string text = kRogueXML;
     for ( const utf8* pRogue : { R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"/>)",
-                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter floors="3"><Node kind="Battle" minFloor="1"/></Chapter></Rogue>)",
-                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node kind="Battle"/><Floor index="2" kind="Boss"/></Chapter></Rogue>)" } )
+                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter floors="3"><Node type="Battle" minFloor="1"/></Chapter></Rogue>)",
+                                 R"(<Rogue id="a" combos="slash" spells="bolt" health="1" mana="0"><Chapter><Node type="Battle"/><Floor index="2" type="Boss"/></Chapter></Rogue>)" } )
     {
         sw::ActionPlatformerCatalog catalog;
         sw::string                  broken = text;
@@ -348,7 +348,7 @@ SW_TEST_CASE( ActionRogueRunTest, FoodHealsUntilThePlayerIsFull )
     sw::string                  upgradeText = kUpgradeXML;
     text.insert( text.find( "</ActionPlatformer>" ), R"(<Food id="soup" name="Soup" satiety="60" heal="3" upgrade="full"/><Food id="bread" name="Bread" satiety="40"/>)" );
     text.insert( text.find( "gold=\"10\"" ), "satietyMax=\"100\" satietyPerRoom=\"30\" " );
-    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="full" name="Full" kind="Passive"><Stats health="2"/></Upgrade>)" );
+    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="full" name="Full" type="Passive"><Stats health="2"/></Upgrade>)" );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( upgradeText, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( catalog.validateFoodUpgrades( upgrades ) );
@@ -412,21 +412,21 @@ SW_TEST_CASE( ActionRogueRunTest, RoomsAreAssembledFromPieces )
 {
     sw::ActionPlatformerCatalog catalog;
     sw::string                  text = kRogueXML;
-    text.insert( text.find( "</ActionPlatformer>" ), R"(<Room id="tower" kind="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="2" foods="a,b"><Row tiles="#.."/><Row tiles="###"/></Room>
+    text.insert( text.find( "</ActionPlatformer>" ), R"(<Room id="tower" type="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="2" foods="a,b"><Row tiles="#.."/><Row tiles="###"/></Room>
 <RoomPiece id="ledge" pool="stairs"><Row tiles=".-."/><Row tiles="###"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>
 <RoomPiece id="block" pool="stairs"><Row tiles=".#.."/><Row tiles="####"/><Enemy pattern="dummy" x="3" y="1.5"/></RoomPiece>
 <RoomPiece id="other" pool="cellar"><Row tiles="."/><Enemy pattern="dummy" x="0" y="1.5"/></RoomPiece>
 <Food id="a" name="A" satiety="1"/><Food id="b" name="B" satiety="1"/>)" );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( text, "ActionRogueRunTest" ) );
-    const sw::hashed_string kind( "Tower" );
+    const sw::hashed_string type( "Tower" );
 
     int32 ledgeFirstCount = 0;
     int32 foodACount      = 0;
     for ( uint32 index = 1; index <= 16; ++index )
     {
         const uint32                          seed = sw::DeterministicRandom32::deriveSeed( index, 0u ); // 판이 방 씨앗을 내는 길과 같다. 섞지 않은 작은 씨앗은 첫 난수가 늘 0 가까이다
-        const sw::optional<sw::ActionRoomDef> room = catalog.makeRoom( kind, 0, seed );
-        const sw::optional<sw::ActionRoomDef> same = catalog.makeRoom( kind, 0, seed );
+        const sw::optional<sw::ActionRoomDef> room = catalog.makeRoom( type, 0, seed );
+        const sw::optional<sw::ActionRoomDef> same = catalog.makeRoom( type, 0, seed );
         SW_REQUIRE_TRUE( room.has_value() && same.has_value() );
         SW_REQUIRE_TRUE( room->_listRow.size() == 2 && room->_listEnemy.size() == 2 && room->_listFood.size() == 1 );
         SW_EXPECT_TRUE( room->_listRow[0]._tiles == same->_listRow[0]._tiles );
@@ -449,7 +449,7 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenRoomPiecesAreRejected )
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceMissing" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceSeam" );
     SW_EXPECT_LOG( "ActionPlatformerCatalog.RoomPieceIncomplete" );
-    constexpr const utf8* kRoomXML = R"(<Room id="tower" kind="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="1"><Row tiles="#."/><Row tiles="##"/></Room>)";
+    constexpr const utf8* kRoomXML = R"(<Room id="tower" type="Tower" startX="1.5" startY="1.6" piecePool="stairs" pieceCount="1"><Row tiles="#."/><Row tiles="##"/></Room>)";
     for ( const utf8* pPiece : { "",
                                  R"(<RoomPiece id="a" pool="stairs"><Row tiles="#."/><Row tiles="##"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>)",
                                  R"(<RoomPiece id="a" pool="stairs"><Row tiles="##"/><Enemy pattern="dummy" x="1" y="1.5"/></RoomPiece>)",
@@ -518,7 +518,7 @@ SW_TEST_CASE( ActionRogueRunTest, MasksSwapOnCooldownAndTheThirdDiscardsOne )
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Boon );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Vestry" ), run.getRoomKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Vestry" ), run.getRoomType() );
     run.clearRoom( def, upgrades );
     SW_REQUIRE_TRUE( run.getPhase() == sw::ActionRoguePhase::Mask );
     sw::vector<sw::string> listChoice;
@@ -615,9 +615,9 @@ SW_TEST_CASE( ActionRogueRunTest, MasksSwapOnCooldownAndTheThirdDiscardsOne )
 SW_TEST_CASE( ActionRogueRunTest, DiscardedMaskRanksUpTheKeptMasks )
 {
     // `kMaskRogueXML` 과 같은 판에 랭크만 더했다: 시작 가면은 랭크 2 까지, 떡대는 랭크 1 뿐이다.
-    constexpr const utf8* kRankedMaskRogueXML = R"(<Room id="vestry" kind="Vestry" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
+    constexpr const utf8* kRankedMaskRogueXML = R"(<Room id="vestry" type="Vestry" startX="1.5" startY="1.6"><Row tiles="####"/><Enemy pattern="dummy" x="2" y="1.5"/></Room>
   <Rogue id="masks" startMask="plain" maskRooms="Vestry" health="10" mana="6" gold="10">
-    <Chapter floors="4" columns="1" paths="1"><Node kind="Battle"/><Floor index="1" kind="Vestry"/><Floor index="2" kind="Vestry"/><Floor index="-1" kind="Boss"/></Chapter>
+    <Chapter floors="4" columns="1" paths="1"><Node type="Battle"/><Floor index="1" type="Vestry"/><Floor index="2" type="Vestry"/><Floor index="-1" type="Boss"/></Chapter>
     <Mask id="plain" name="Plain" combo="slash" spell="bolt" swapSpell="nova" maxRank="2"><PerRank spell="3"/></Mask>
     <Mask id="heavy" name="Heavy" combo="spear" spell="nova" swapSpell="bolt"><Stats health="4"/><PerRank health="2"/></Mask>
     <Mask id="quick" name="Quick" combo="knife" spell="bolt" swapSpell="bolt" maxRank="3"><Stats mana="2"/></Mask>
@@ -719,7 +719,7 @@ SW_TEST_CASE( ActionRogueRunTest, PermanentUpgradeUnlocksABoon )
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
     sw::string                  upgradeText = kUpgradeXML;
-    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="keen" name="Keen" kind="Boon" requires="vitality"><Stats melee="1"/></Upgrade>)" );
+    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="keen" name="Keen" type="Boon" requires="vitality"><Stats melee="1"/></Upgrade>)" );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( upgradeText, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );
@@ -755,13 +755,13 @@ SW_TEST_CASE( ActionRogueRunTest, BrokenMasksAreRejected )
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     for ( const utf8* pRogue :
-          { R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="m" name="M" combo="spear" spell="bolt" swapSpell="nova"/></Rogue>)",
-            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="n" name="N" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
-            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"><Stats might="1"/></Mask></Rogue>)",
-            R"(<Rogue id="a" startMask="m" maskRooms="Shop" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
-            R"(<Rogue id="a" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
-            R"(<Rogue id="a" startMask="ghost" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
-            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node kind="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="ghost"/></Rogue>)" } )
+          { R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="m" name="M" combo="spear" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/><Mask id="n" name="N" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"><Stats might="1"/></Mask></Rogue>)",
+            R"(<Rogue id="a" startMask="m" maskRooms="Shop" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="ghost" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="nova"/></Rogue>)",
+            R"(<Rogue id="a" startMask="m" health="1" mana="0"><Chapter><Node type="Battle"/></Chapter><Mask id="m" name="M" combo="slash" spell="bolt" swapSpell="ghost"/></Rogue>)" } )
     {
         sw::ActionPlatformerCatalog catalog;
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeMaskCatalogText( pRogue ), "ActionRogueRunTest" ) );

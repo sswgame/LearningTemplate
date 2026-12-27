@@ -165,7 +165,7 @@ namespace sw
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)와 같은 이름 하나를 읽는다(종류 헤더를 끌면 이 헤더의 포함 수 상한을 넘는다). */
-        static constexpr const utf8* kAssetKindName = IRenderTargetDeclarationSink::kTextureAssetName;
+        static constexpr const utf8* kAssetTypeName = IRenderTargetDeclarationSink::kTextureAssetName;
         /// @brief 렌더 텍스처 경로의 접두사입니다.
         static constexpr const utf8* kRenderTargetPrefix = IRenderTargetDeclarationSink::kPathPrefix;
         /// @brief 크기를 알리지 않은 렌더 텍스처의 한 변(px)입니다.
@@ -186,7 +186,7 @@ namespace sw
          */
         void refreshQualitySettings();
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
 
         /**
          * @brief 경로의 텍스처 로드를 요청합니다. 이미 올라가 있으면 `Ready` 핸들, 같은 경로를 읽는 중이면 그 로드의 핸들, 아니면 새 로드입니다.

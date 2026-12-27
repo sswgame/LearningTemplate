@@ -18,16 +18,16 @@ namespace sw
             /** @brief 기반 백엔드 "file" 의 만들기 함수입니다. 디스크 자리만 연다. */
             static expected<unique_ptr<ILocalStoreBackend>> createFileStorage( const LocalStoreLocation& location, string_view gameName )
             {
-                if ( location.getKind() == LocalStoreLocation::Kind::Memory )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the file local store backend needs a disk location (user data or absolute), not memory" } );
+                if ( location.getType() == LocalStoreLocation::Type::Memory )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the file local store backend needs a disk location (user data or absolute), not memory" } );
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<FileLocalStoreBackend>( location.resolveDiskPath( gameName ) ) );
             }
 
             /** @brief 기반 백엔드 "memory" 의 만들기 함수입니다. 메모리 자리만 연다(디스크 자리를 주면 쓴 줄 알았던 세이브가 사라진다). */
             static expected<unique_ptr<ILocalStoreBackend>> createMemoryStorage( const LocalStoreLocation& location, string_view /*gameName*/ )
             {
-                if ( location.getKind() != LocalStoreLocation::Kind::Memory )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the memory local store backend takes only a memory location" } );
+                if ( location.getType() != LocalStoreLocation::Type::Memory )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the memory local store backend takes only a memory location" } );
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<MemoryLocalStoreBackend>() );
             }
         };
@@ -47,7 +47,7 @@ namespace sw
             return pBackend == nullptr ? nullptr : pBackend->_createFunction;
         } );
         if ( createFunction == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the local store backend is not registered (file, memory, or a loaded kit's backend)", settings._backend } );
+            return unexpected( Error{ ErrorType::NotFound, "the local store backend is not registered (file, memory, or a loaded kit's backend)", settings._backend } );
         expected<unique_ptr<ILocalStoreBackend>> storage = createFunction( settings._location, gameName );
         if ( storage.has_value() == false )
             return unexpected( storage.error() );

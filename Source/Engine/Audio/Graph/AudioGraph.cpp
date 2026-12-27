@@ -109,18 +109,18 @@ namespace sw
             } );
 
             /** @brief 종류 표입니다. */
-            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeKind, AudioGraphNodeKindInfo>::makeKeyed( {
-                {    AudioGraphNodeKind::Sine,     { "Sine", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {     AudioGraphNodeKind::Saw,      { "Saw", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {  AudioGraphNodeKind::Square,   { "Square", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {AudioGraphNodeKind::Triangle, { "Triangle", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
-                {   AudioGraphNodeKind::Noise,              { "Noise", kArrNoiseParameter.data(), kArrNoiseParameter.size(), true, false }},
-                {AudioGraphNodeKind::Granular,      { "Granular", kArrGranularParameter.data(), kArrGranularParameter.size(), true, true }},
-                {AudioGraphNodeKind::Envelope,    { "Envelope", kArrEnvelopeParameter.data(), kArrEnvelopeParameter.size(), false, false }},
-                { AudioGraphNodeKind::LowPass,         { "LowPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {AudioGraphNodeKind::HighPass,        { "HighPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {AudioGraphNodeKind::BandPass,        { "BandPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
-                {    AudioGraphNodeKind::Gain,                { "Gain", kArrGainParameter.data(), kArrGainParameter.size(), false, false }},
+            static constexpr auto kArrNodeType = EnumArray<AudioGraphNodeType, AudioGraphNodeTypeInfo>::makeKeyed( {
+                {    AudioGraphNodeType::Sine,     { "Sine", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
+                {     AudioGraphNodeType::Saw,      { "Saw", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
+                {  AudioGraphNodeType::Square,   { "Square", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
+                {AudioGraphNodeType::Triangle, { "Triangle", kArrOscillatorParameter.data(), kArrOscillatorParameter.size(), true, false }},
+                {   AudioGraphNodeType::Noise,              { "Noise", kArrNoiseParameter.data(), kArrNoiseParameter.size(), true, false }},
+                {AudioGraphNodeType::Granular,      { "Granular", kArrGranularParameter.data(), kArrGranularParameter.size(), true, true }},
+                {AudioGraphNodeType::Envelope,    { "Envelope", kArrEnvelopeParameter.data(), kArrEnvelopeParameter.size(), false, false }},
+                { AudioGraphNodeType::LowPass,         { "LowPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
+                {AudioGraphNodeType::HighPass,        { "HighPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
+                {AudioGraphNodeType::BandPass,        { "BandPass", kArrFilterParameter.data(), kArrFilterParameter.size(), false, false }},
+                {    AudioGraphNodeType::Gain,                { "Gain", kArrGainParameter.data(), kArrGainParameter.size(), false, false }},
             } );
             static_assert( kEnumCount<GranularParameter> <= AudioGraphRegistry::kMaxParameterCount, "a node type declares more values than a node can hold" );
 
@@ -141,21 +141,21 @@ namespace sw
             }
 
             /** @brief 오실레이터 하나의 샘플입니다(위상 [0, 1)). */
-            static float32 computeOscillator( AudioGraphNodeKind type, float64 phase, float64 step )
+            static float32 computeOscillator( AudioGraphNodeType type, float64 phase, float64 step )
             {
                 switch ( type )
                 {
-                    case AudioGraphNodeKind::Saw:
+                    case AudioGraphNodeType::Saw:
                     {
                         return static_cast<float32>( phase + phase - 1.0 ) - computePolyBlep( phase, step );
                     }
-                    case AudioGraphNodeKind::Square:
+                    case AudioGraphNodeType::Square:
                     {
                         const float64 shifted = phase + 0.5 < 1.0 ? phase + 0.5 : phase - 0.5;
                         const float32 naive   = phase < 0.5 ? 1.0f : -1.0f;
                         return naive + computePolyBlep( phase, step ) - computePolyBlep( shifted, step );
                     }
-                    case AudioGraphNodeKind::Triangle:
+                    case AudioGraphNodeType::Triangle:
                     {
                         return static_cast<float32>( 4.0 * MathUtil::abs( phase - 0.5 ) - 1.0 );
                     }
@@ -184,23 +184,23 @@ namespace sw
             }
 
             /** @brief 필터 노드 종류의 바이쿼드 형태입니다. */
-            static AudioBiquadKind getBiquadType( AudioGraphNodeKind type )
+            static AudioBiquadType getBiquadType( AudioGraphNodeType type )
             {
-                if ( type == AudioGraphNodeKind::HighPass )
-                    return AudioBiquadKind::HighPass;
-                if ( type == AudioGraphNodeKind::BandPass )
-                    return AudioBiquadKind::BandPass;
-                return AudioBiquadKind::LowPass;
+                if ( type == AudioGraphNodeType::HighPass )
+                    return AudioBiquadType::HighPass;
+                if ( type == AudioGraphNodeType::BandPass )
+                    return AudioBiquadType::BandPass;
+                return AudioBiquadType::LowPass;
             }
         };
     } // namespace
 
-    const AudioGraphNodeKindInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeKind type )
+    const AudioGraphNodeTypeInfo& AudioGraphRegistry::getNodeType( AudioGraphNodeType type )
     {
         return AudioGraphInternal::kArrNodeType[type];
     }
 
-    optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeKindInfo& typeInfo, const hashed_string& name )
+    optional<uint32> AudioGraphRegistry::findParameterIndex( const AudioGraphNodeTypeInfo& typeInfo, const hashed_string& name )
     {
         return AudioEffectParameterInfo::findIndex( typeInfo._pParameter, typeInfo._parameterCount, name );
     }
@@ -230,7 +230,7 @@ namespace sw
         {
             const uint32                  dataIndex = listOrder[orderIndex];
             const AudioGraphNodeDef&      desc      = def._listNode[dataIndex];
-            const AudioGraphNodeKindInfo& typeInfo  = AudioGraphRegistry::getNodeType( desc._type );
+            const AudioGraphNodeTypeInfo& typeInfo  = AudioGraphRegistry::getNodeType( desc._type );
             Node&                         node      = pGraph->_listNode[orderIndex];
             node._type                              = desc._type;
             for ( uint32 parameterIndex = 0; parameterIndex < typeInfo._parameterCount; ++parameterIndex )
@@ -435,15 +435,15 @@ namespace sw
             float32*                pBuffer    = getNodeBuffer( nodeIndex );
             switch ( node._type )
             {
-                case AudioGraphNodeKind::Sine:
-                case AudioGraphNodeKind::Saw:
-                case AudioGraphNodeKind::Square:
-                case AudioGraphNodeKind::Triangle:
+                case AudioGraphNodeType::Sine:
+                case AudioGraphNodeType::Saw:
+                case AudioGraphNodeType::Square:
+                case AudioGraphNodeType::Triangle:
                 {
                     renderOscillator( node, state, pParameter, pBuffer, frameCount );
                     break;
                 }
-                case AudioGraphNodeKind::Noise:
+                case AudioGraphNodeType::Noise:
                 {
                     const float32 amplitude = AudioGraphInternal::read( pParameter, AudioGraphInternal::NoiseParameter::Amplitude );
                     for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
@@ -452,29 +452,29 @@ namespace sw
                     }
                     break;
                 }
-                case AudioGraphNodeKind::Granular:
+                case AudioGraphNodeType::Granular:
                 {
                     renderGranular( nodeIndex, pParameter, pBuffer, frameCount );
                     break;
                 }
-                case AudioGraphNodeKind::Envelope:
+                case AudioGraphNodeType::Envelope:
                 {
                     renderEnvelope( nodeIndex, pParameter, pBuffer, frameCount );
                     break;
                 }
-                case AudioGraphNodeKind::LowPass:
-                case AudioGraphNodeKind::HighPass:
-                case AudioGraphNodeKind::BandPass:
+                case AudioGraphNodeType::LowPass:
+                case AudioGraphNodeType::HighPass:
+                case AudioGraphNodeType::BandPass:
                 {
                     renderFilter( nodeIndex, state, pParameter, pBuffer, frameCount );
                     break;
                 }
-                case AudioGraphNodeKind::Gain:
+                case AudioGraphNodeType::Gain:
                 {
                     renderGain( nodeIndex, state, pParameter, pBuffer, frameCount );
                     break;
                 }
-                case AudioGraphNodeKind::Count:
+                case AudioGraphNodeType::Count:
                 {
                     break; // 검사(`AudioGraphDef::validate`)를 지난 그래프에는 없다
                 }

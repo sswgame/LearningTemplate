@@ -49,8 +49,8 @@ SW_TEST_CASE( ScheduleEditModelTest, BlockStartDragRoundTrips )
     ScheduleEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kScheduleXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getOwnerRows().size() );
-    SW_EXPECT_TRUE( model.getOwnerRows()[0]._kind == ScheduleOwnerKind::NPC );
-    SW_EXPECT_TRUE( model.getOwnerRows()[1]._kind == ScheduleOwnerKind::Event );
+    SW_EXPECT_TRUE( model.getOwnerRows()[0]._type == ScheduleOwnerType::NPC );
+    SW_EXPECT_TRUE( model.getOwnerRows()[1]._type == ScheduleOwnerType::Event );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.getOwnerRows()[1]._listRoutine.size() );
     SW_EXPECT_EQUAL( size_t( 1 ), model.getOwnerRows()[1]._listRoutine[0]._listBlock.size() );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getOwnerRows()[0]._listRoutine[0]._listBlock.size() );

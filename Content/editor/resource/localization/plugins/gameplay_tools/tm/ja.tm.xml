@@ -237,8 +237,8 @@
 		<entry source="unreachable" text="到達不可" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="問題 {issueCount} 個" />
 		<entry source="{kind} ''{id}'' is listed twice" text="{kind} ''{id}'' が二度あります" />
-		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file"
-		       text="{kind} ''{id}'' の {label} ''{target}'' はこのファイルの {targetKind} ではありません" />
+		<entry source="{kind} ''{id}'' {label} ''{target}'' is not an {targetType} in this file"
+		       text="{kind} ''{id}'' の {label} ''{target}'' はこのファイルの {targetType} ではありません" />
 		<entry source="{kind} has no {attribute}" text="{kind} に {attribute} がありません" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />

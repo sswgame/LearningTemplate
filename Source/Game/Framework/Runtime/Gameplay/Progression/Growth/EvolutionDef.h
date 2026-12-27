@@ -2,7 +2,7 @@
  * @file EvolutionDef.h
  * @brief 진화의 공용 규칙입니다: 분기 하나(`EvolutionDef`)의 조건 판정과 모으기, 확인 · 취소를 기다리는 상태(`PendingEvolution`), 되돌리기 기록(`EvolutionRecord`).
  * @details 몬스터 · 펫 · 장비 · 스킬이 같은 조건 칸(아이템 · 레벨 · 친밀도 · 시간대 · 장소 · 교환 · 재료)을 씁니다. 형태를 바꾸는 일(종 · 아이템 · 어빌리티 id)만 각자 합니다.
- *          뱀파이어 서바이버식 무기 진화(`RunUpgradeKind::Evolution`)는 판 안의 뽑기 규칙(선행 · 교체)이라 따로 둔다.
+ *          뱀파이어 서바이버식 무기 진화(`RunUpgradeType::Evolution`)는 판 안의 뽑기 규칙(선행 · 교체)이라 따로 둔다.
  *          육성 형태(`RaisingFormDef`)는 날이 바뀌면 조건 글(`_when`)로 저절로 갈리고 확인 · 값 · 되돌리기가 없어 따로 둔다.
  */
 #pragma once

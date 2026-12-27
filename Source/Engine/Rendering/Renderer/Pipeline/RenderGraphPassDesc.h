@@ -304,7 +304,7 @@ namespace sw
      * @brief 프레임 그래프의 자원 하나(이름, 수명 종류)입니다. 파이프라인 XML 의 `_listResource` 원소입니다.
      * @details 첨부가 아닌 자원, 곧 서브시스템이 가진 버퍼(인스턴스 · 라이트 · 컬링 결과)와 프레임을 넘는 히스토리(깊이 히스토리 · 가림 타일 · 입자 상태 · 프로브)의 이름이다.
      *          프레임 패스가 이 이름으로 읽기 · 쓰기를 선언하면 그래프가 순서를 정한다. 그래프는 버퍼를 만들지 않는다(주인은 서브시스템이다 — 언리얼 RDG 의 외부 버퍼 등록과 같다).
-     *          `_kind` 는 Persistent 또는 External 이다(Transient 는 첨부의 몫이라 검증이 막는다).
+     *          `_type` 는 Persistent 또는 External 이다(Transient 는 첨부의 몫이라 검증이 막는다).
      *          `_viewable` 은 버퍼(기본) · 텍스처다 — 패스의 입력 · 출력이 그것과 함께 접근을 정한다(`RenderPipelineAsset::makeFramePassAccesses`, 언리얼 RDG 의 버퍼 · 텍스처 등록이 나뉜 것과 같다).
      */
     REFLECT()
@@ -316,10 +316,10 @@ namespace sw
         hashed_string _name;
 
         PROPERTY()
-        RenderGraphResourceKind _kind{ RenderGraphResourceKind::External };
+        RenderGraphResourceType _type{ RenderGraphResourceType::External };
 
         PROPERTY()
-        RenderGraphViewableKind _viewable{ RenderGraphViewableKind::Buffer };
+        RenderGraphViewableType _viewable{ RenderGraphViewableType::Buffer };
     };
 
     /** @brief 첨부 나눗수의 상한입니다. 가장 큰 쓰임은 블룸 피라미드의 여섯째 단계(1/64, 언리얼 블룸 6 단계 · Godot Glow 깊이)다. */
@@ -353,7 +353,7 @@ namespace sw
         hashed_string _name;
 
         /**
-         * @brief 패스 종류의 이름입니다(종류 표 `RenderPassKindTable` 의 줄 이름, 대소문자 무시). 디스패치와 PSO 생성이 같은 이름으로 그 줄을 찾는다(`RenderPassKindInfo::find`).
+         * @brief 패스 종류의 이름입니다(종류 표 `RenderPassTypeTable` 의 줄 이름, 대소문자 무시). 디스패치와 PSO 생성이 같은 이름으로 그 줄을 찾는다(`RenderPassTypeInfo::find`).
          * @details 열거가 아니라 이름이라 종류를 더할 때 고치는 곳이 표의 줄 하나다. 표에 없는 이름 · 빈 이름은 로드 오류다(`RenderPipelineAsset::validate`).
          */
         PROPERTY()
@@ -482,7 +482,7 @@ namespace sw
 
         /**
          * @brief 이 패스가 그리는 배치의 머티리얼에 있어야 하는 define 입니다(유니티 Pass Tag `LightMode` 자리 — 예: 외곽선 패스의 `MATERIAL_OUTLINE`). 씬 메시 패스만 적는다(검증).
-         * @details 비면 패스 종류 표의 기본값이다(`RenderPassKindInfo::getDefaultMaterialFilter`). 표 기본값을 지우는 표기는 두지 않는다. 유니티도 `LightMode` 가 없는 패스를 기본 태그로 그리고, 모든 배치를 그릴 패스는 그 종류의 표 기본값을 비운다.
+         * @details 비면 패스 종류 표의 기본값이다(`RenderPassTypeInfo::getDefaultMaterialFilter`). 표 기본값을 지우는 표기는 두지 않는다. 유니티도 `LightMode` 가 없는 패스를 기본 태그로 그리고, 모든 배치를 그릴 패스는 그 종류의 표 기본값을 비운다.
          */
         PROPERTY( SkipIfEmpty )
         string _requiredMaterialDefine;
@@ -511,7 +511,7 @@ namespace sw
         /**
          * @brief 이 패스가 도는 최소 후처리 품질(`gv_postQuality`, 사용자 설정 graphics.postQuality 의 선택지 순번 0 낮음 ~ 3 최고)입니다. 0 이면 늘 돕니다.
          * @details 품질이 이보다 낮으면 후처리를 끈 뷰와 같이 건너뛴다(원본을 넘기거나 기본 클리어 — SSAO 는 가림 없음). 그래서 건너뛸 수 있는 타입
-         *          (`RenderPassKindInfo::shouldSkipWithoutPostProcess`)만 0 보다 큰 값을 받는다(검증이 막는다). 언리얼 sg.PostProcessQuality 에 해당한다.
+         *          (`RenderPassTypeInfo::shouldSkipWithoutPostProcess`)만 0 보다 큰 값을 받는다(검증이 막는다). 언리얼 sg.PostProcessQuality 에 해당한다.
          */
         PROPERTY()
         int32 _minPostQuality{ 0 };
@@ -523,7 +523,7 @@ namespace sw
          *          언리얼 `ERDGPassFlags::AsyncCompute` 자리.
          */
         PROPERTY()
-        RHIQueueKind _queue{ RHIQueueKind::Graphics };
+        RHIQueueType _queue{ RHIQueueType::Graphics };
 
         /** @brief 일반 풀스크린 패스의 실행 방식입니다(`RenderPassExecutionMode`). Compute 는 표가 컴퓨트 구현을 가진 종류만 받는다(검증). */
         PROPERTY()
@@ -538,7 +538,7 @@ namespace sw
         vector<RenderPassValue> _listValue;
 
         /**
-         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
+         * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassTypeInfo::_defaultHistoryRole`)이다.
          * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
          *          첫 출력이 기록 첨부(`_history`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
@@ -630,7 +630,7 @@ namespace sw
 
         /**
          * @brief `_listOutput` 의 컬러 첨부 포맷을 차례대로 모읍니다. 반환값은 컬러 RT 수입니다.
-         * @details PSO 의 RT 포맷(`FramePSOManager::makePassPSODesc`)과 패스의 셰이더 단계(`RenderPassKindInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
+         * @details PSO 의 RT 포맷(`FramePSOManager::makePassPSODesc`)과 패스의 셰이더 단계(`RenderPassTypeInfo::enumerateShaderStages` — 컬러가 없으면 픽셀 단계가 없다)가 같은 답을 본다.
          *          출력 선언이 아예 없으면 알 수 없으므로 @p fallbackCount 를 돌려준다(부르는 쪽이 종류 표로 정한 값). Swapchain 출력은 컬러 하나로 세고 포맷은 Unknown 이다
          *          (대상 포맷은 출력 패스가 정한다). 첨부에 없는 다른 이름은 파이프라인 로드가 이미 거절했으므로 세지 않는다 — 선언이 있으면 넘긴 수로 물러나지 않는다.
          * @param pOutFormat 컬러 포맷을 받을 배열입니다. nullptr 이면 개수만 셉니다.
@@ -638,7 +638,7 @@ namespace sw
          */
         [[nodiscard]] uint32 collectColorOutputFormats( const vector<RenderPassAttachment>& listAttachment, RHIFormat* pOutFormat, uint32 capacity, uint32 fallbackCount ) const;
 
-        // 아래 판정은 종류 표(`RenderPassKindInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassKindInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
+        // 아래 판정은 종류 표(`RenderPassTypeInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassTypeInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
         /**
          * @brief 이 패스가 이 장치에서 컴퓨트 구현(`_implementation="Compute"`)으로 도는지 반환합니다. 네이티브 bindless(DX12 · Vulkan)에서만 돌고 에뮬 백엔드는 픽셀 구현이다.
          * @details PSO 생성(`FramePSOManager`) · 실행(`FrameRecorder::prepareGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.

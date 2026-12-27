@@ -35,7 +35,7 @@ namespace sw
         uint32 version = 0;
         *this >> tag >> version;
         if ( isError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, FormatDesc::kHeadCutReason } );
+            return unexpected( Error{ ErrorType::InvalidArgument, FormatDesc::kHeadCutReason } );
         if ( tag != format._tag )
             return unexpected( format.check( tag, version ).error() );
         return version;
@@ -457,7 +457,7 @@ namespace sw
         return *this;
     }
 
-    bool Archive::writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecKind codecType )
+    bool Archive::writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecType codecType )
     {
         if ( pData == nullptr || byteSize == 0 )
         {
@@ -506,15 +506,15 @@ namespace sw
             _bError = SW_TRUE;
             return false;
         }
-        const CompressionCodecKind codec = params.getCompression();
-        if ( format != SerializeFormat::Binary && codec != CompressionCodecKind::None )
+        const CompressionCodecType codec = params.getCompression();
+        if ( format != SerializeFormat::Binary && codec != CompressionCodecType::None )
         {
             SW_LOG_ERROR_ID( "Archive.TextCompression", "Archive object compression is for the binary format only - text objects are written as plain text" );
             _bError = SW_TRUE;
             return false;
         }
         // 압축 버퍼는 지우는 블록이 아니고, 비밀과 아는 글을 함께 압축하면 길이로 비밀이 드러난다(CRIME).
-        if ( _bSecret != 0 && codec != CompressionCodecKind::None )
+        if ( _bSecret != 0 && codec != CompressionCodecType::None )
         {
             SW_LOG_ERROR_ID( "Archive.SecretCompression", "A secret archive does not compress objects - write it uncompressed" );
             _bError = SW_TRUE;
@@ -534,8 +534,8 @@ namespace sw
                     _bError = SW_TRUE;
                     return false;
                 }
-                ( *this ) << CompressionCodecKindInfo::toByte( codec );
-                if ( codec != CompressionCodecKind::None )
+                ( *this ) << CompressionCodecTypeInfo::toByte( codec );
+                if ( codec != CompressionCodecType::None )
                     return writeCompressedSection( pBytes->data(), pBytes->size(), codec );
                 writeSection( pBytes->data(), pBytes->size() );
                 return isOk();
@@ -583,8 +583,8 @@ namespace sw
         {
             uint8 codecByte = 0;
             ( *this ) >> codecByte;
-            CompressionCodecKind codec = CompressionCodecKind::None;
-            if ( _bError == SW_TRUE || CompressionCodecKindInfo::tryFromByte( codecByte, codec ) == false )
+            CompressionCodecType codec = CompressionCodecType::None;
+            if ( _bError == SW_TRUE || CompressionCodecTypeInfo::tryFromByte( codecByte, codec ) == false )
             {
                 _bError = SW_TRUE;
                 return false;
@@ -593,7 +593,7 @@ namespace sw
             vector<uint8> decompressed;
             size_t        sectionSize = 0;
             const uint8*  pSection    = nullptr;
-            if ( codec == CompressionCodecKind::None )
+            if ( codec == CompressionCodecType::None )
             {
                 uint32 writtenSize = 0;
                 ( *this ) >> writtenSize;

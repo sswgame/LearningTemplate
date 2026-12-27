@@ -80,7 +80,7 @@ namespace sw
     struct LayoutBound
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             None,
             Literal,
@@ -91,7 +91,7 @@ namespace sw
         float64          _float{ 0.0 };     ///< 실수 자리의 숫자입니다. `Step` 자리면 float32 로 바꾼 값을 넓힌 것이라 되돌려도 같습니다
         size_t           _fieldOffset{ 0 }; ///< 필드 이름이면 그 범위 객체 안 오프셋입니다
         uint32           _scopeDepth{ 0 };  ///< 필드 이름이면 그 필드가 사는 범위 깊이입니다(0 이 최상위)
-        Kind             _kind{ Kind::None };
+        Type             _type{ Type::None };
         LayoutScalarType _fieldType{ LayoutScalarType::Int32 };
         /// @brief `Min = -_halfSize` 처럼 부호를 바꿉니다(그 필드 타입의 C++ 단항 `-` 규칙 그대로).
         bool _bNegate{ false }; //
@@ -101,7 +101,7 @@ namespace sw
         static constexpr LayoutBound integer( const int64 value ) noexcept
         {
             LayoutBound bound{};
-            bound._kind    = Kind::Literal;
+            bound._type    = Type::Literal;
             bound._integer = value;
             return bound;
         }
@@ -109,7 +109,7 @@ namespace sw
         static constexpr LayoutBound real( const float64 value ) noexcept
         {
             LayoutBound bound{};
-            bound._kind  = Kind::Literal;
+            bound._type  = Type::Literal;
             bound._float = value;
             return bound;
         }
@@ -117,7 +117,7 @@ namespace sw
         static constexpr LayoutBound field( const uint32 scopeDepth, const size_t offset, const LayoutScalarType type, const bool bNegate ) noexcept
         {
             LayoutBound bound{};
-            bound._kind        = Kind::Field;
+            bound._type        = Type::Field;
             bound._scopeDepth  = scopeDepth;
             bound._fieldOffset = offset;
             bound._fieldType   = type;
@@ -125,7 +125,7 @@ namespace sw
             return bound;
         }
 
-        constexpr bool isPresent() const noexcept { return _kind != Kind::None; }
+        constexpr bool isPresent() const noexcept { return _type != Type::None; }
     };
 
     /**
@@ -261,9 +261,9 @@ namespace sw
         static constexpr LayoutSequenceOps kInstance{ &size, nullptr, &data, &getWritableData, nullptr, nullptr, sizeof( LayoutElementType<C> ) };
     };
 
-    /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueKind` 에서 옵니다(같은 인코딩 표). */
+    /** @brief 서술자 한 칸이 무엇을 어떻게 인코딩하는지입니다. 생성기의 `LayoutValueType` 에서 옵니다(같은 인코딩 표). */
     ENUM()
-    enum class LayoutFieldKind : uint8
+    enum class LayoutFieldType : uint8
     {
         Bool,         ///< `bool` 한 비트입니다
         BitFieldBool, ///< 1 비트 비트필드입니다. 주소가 없어 생성 접근 함수(`_pGetBit` · `_pSetBit`)가 바로 위 객체를 받습니다
@@ -307,13 +307,13 @@ namespace sw
         uint32                   _firstChild{ 0 };
         uint32                   _childCount{ 0 };
         uint32                   _dependencyIndex{ 0 };
-        LayoutFieldKind          _kind{ LayoutFieldKind::Bool };
+        LayoutFieldType          _type{ LayoutFieldType::Bool };
         LayoutScalarType         _numberType{ LayoutScalarType::Int32 }; ///< Integer 의 타입, Enum · FlagEnum 의 기반 타입입니다
 
         static constexpr LayoutFieldDesc makeBool( const size_t offset ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind   = LayoutFieldKind::Bool;
+            desc._type   = LayoutFieldType::Bool;
             desc._offset = offset;
             return desc;
         }
@@ -321,7 +321,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeBitFieldBool( const GetBitFunction pGetBit, const SetBitFunction pSetBit ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind    = LayoutFieldKind::BitFieldBool;
+            desc._type    = LayoutFieldType::BitFieldBool;
             desc._pGetBit = pGetBit;
             desc._pSetBit = pSetBit;
             return desc;
@@ -330,7 +330,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeInteger( const size_t offset, const LayoutScalarType type, const LayoutBound& minBound, const LayoutBound& maxBound ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind       = LayoutFieldKind::Integer;
+            desc._type       = LayoutFieldType::Integer;
             desc._offset     = offset;
             desc._numberType = type;
             desc._min        = minBound;
@@ -342,7 +342,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeFloat32( const size_t offset, const LayoutBound& minBound, const LayoutBound& maxBound, const float32 step ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind   = LayoutFieldKind::Float32;
+            desc._type   = LayoutFieldType::Float32;
             desc._offset = offset;
             desc._min    = minBound;
             desc._max    = maxBound;
@@ -353,7 +353,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeFloat64( const size_t offset, const LayoutBound& minBound, const LayoutBound& maxBound ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind   = LayoutFieldKind::Float64;
+            desc._type   = LayoutFieldType::Float64;
             desc._offset = offset;
             desc._min    = minBound;
             desc._max    = maxBound;
@@ -364,7 +364,7 @@ namespace sw
                                                    const uint32 valueCount ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind           = LayoutFieldKind::Enum;
+            desc._type           = LayoutFieldType::Enum;
             desc._offset         = offset;
             desc._numberType     = underlying;
             desc._min            = LayoutBound::integer( minValue );
@@ -377,7 +377,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeFlagEnum( const size_t offset, const LayoutScalarType underlying, const uint64 mask ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind       = LayoutFieldKind::FlagEnum;
+            desc._type       = LayoutFieldType::FlagEnum;
             desc._offset     = offset;
             desc._numberType = underlying;
             desc._enumMask   = mask;
@@ -387,7 +387,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeString( const size_t offset, const uint32 maxCount ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind     = LayoutFieldKind::String;
+            desc._type     = LayoutFieldType::String;
             desc._offset   = offset;
             desc._maxCount = maxCount;
             return desc;
@@ -396,7 +396,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeBitset( const size_t offset, const uint32 maxCount ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind     = LayoutFieldKind::Bitset;
+            desc._type     = LayoutFieldType::Bitset;
             desc._offset   = offset;
             desc._maxCount = maxCount;
             return desc;
@@ -405,7 +405,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeVector( const size_t offset, const uint32 maxCount, const LayoutSequenceOps* pOps, const uint32 elementIndex ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind         = LayoutFieldKind::Vector;
+            desc._type         = LayoutFieldType::Vector;
             desc._offset       = offset;
             desc._maxCount     = maxCount;
             desc._pSequenceOps = pOps;
@@ -417,7 +417,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeStaticArray( const size_t offset, const LayoutSequenceOps* pOps, const uint32 elementIndex ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind         = LayoutFieldKind::StaticArray;
+            desc._type         = LayoutFieldType::StaticArray;
             desc._offset       = offset;
             desc._pSequenceOps = pOps;
             desc._firstChild   = elementIndex;
@@ -428,7 +428,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeMath( const size_t offset, const uint32 firstChild, const uint32 childCount ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind       = LayoutFieldKind::Math;
+            desc._type       = LayoutFieldType::Math;
             desc._offset     = offset;
             desc._firstChild = firstChild;
             desc._childCount = childCount;
@@ -438,7 +438,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeInline( const size_t offset, const uint32 firstChild, const uint32 childCount ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind       = LayoutFieldKind::Inline;
+            desc._type       = LayoutFieldType::Inline;
             desc._offset     = offset;
             desc._firstChild = firstChild;
             desc._childCount = childCount;
@@ -448,7 +448,7 @@ namespace sw
         static constexpr LayoutFieldDesc makeDependency( const size_t offset, const uint32 dependencyIndex ) noexcept
         {
             LayoutFieldDesc desc{};
-            desc._kind            = LayoutFieldKind::Dependency;
+            desc._type            = LayoutFieldType::Dependency;
             desc._offset          = offset;
             desc._dependencyIndex = dependencyIndex;
             return desc;

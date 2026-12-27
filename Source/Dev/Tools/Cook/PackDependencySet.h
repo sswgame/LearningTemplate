@@ -4,7 +4,7 @@
  * @details 언리얼 쿠커가 맵 · Primary Asset(규칙 `AlwaysCook`)에서 시작해 참조된 패키지만 쿠킹하는 것과 같다(기억에 의존한 비교 — Primary Asset Rules 의 `CookRule`).
  *          - 뿌리: 엔진 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`. 엔진 기본 에셋 표가 그 하나라 엔진 쪽은 그 칸들로 닿는다), 항상 담기 묶음(`PackCookRules::_listAlwaysCook`:
  *            게임 · 키트 코드가 이름으로 읽는 것, 맵), 게임 팩 매니페스트(`ContentPackManifest`)가 적은 줄(카탈로그 · 미니게임 · 게임 설정),
- *            게임 설정의 `<RequiredData kind pack>` 이 가리키는 의존 팩의 매니페스트 줄,
+ *            게임 설정의 `<RequiredData type pack>` 이 가리키는 의존 팩의 매니페스트 줄,
  *            도메인 뿌리의 리다이렉트 표(`AssetRedirect` — 런타임이 이름으로 읽고, 옛 id 를 적는 글이라 훑지 않는다), 도메인마다의 태그 · 플래그 선언 표(`DeclarationCatalogSubsystem::kArrTableFile`),
  *            배포 엔진 설정 층의 렌더 파이프라인 계열(`PackDependencyFiles::collectConfigRoots`).
  *          - 따라가기: 글 에셋의 참조 칸(`AssetReferenceFields` — 생성 표 + 손 표, `_base` 부모 포함)과 곁 파일(`AssetCompanionRule`). 임포트 산출물(머티리얼 · 셋)도 따라간다.
@@ -174,7 +174,7 @@ namespace sw
         /** @brief 키 칸 값 @p use 가 항목 단위 카탈로그를 가리키면 그 항목을 부릅니다. 다른 카탈로그(무기 표)의 키는 담을 항목이 아니라 넘어간다. */
         void appendKeyUse( const DataCatalogKeyUse& use, PackDependencyText& inoutText ) const;
         /** @brief 파일 @p assetID 안의 칸 @p fieldName 이 id 칸이면 그 이름 공간, 아니면 nullptr 입니다 — 그 파일의 팩에 닿는 칸만 본다(`PackRuleScope`). */
-        const string* findIDFieldKind( string_view fieldName, string_view assetID ) const;
+        const string* findIDFieldType( string_view fieldName, string_view assetID ) const;
 
     private:
         const AssetReferenceFields&                            _params;
@@ -183,8 +183,8 @@ namespace sw
         const PackDependencyFiles&                             _files;
         const IPackDependencySource&                           _source;
         unordered_set<string>                                  _uniqueUnfollowedField;
-        unordered_map<string, vector<const PackEntryIDField*>> _mapIDFieldKind;       ///< id 칸 이름 → 그 이름의 칸들(팩마다 닿는 범위가 다를 수 있다 — `PackRuleScope`)
-        unordered_map<string, const string*>                   _mapTagKind;           ///< `CatalogKey` 항목 종류(`ItemDef`) → 그 카탈로그의 이름 공간(`PackEntryCatalog::_kind`)
+        unordered_map<string, vector<const PackEntryIDField*>> _mapIDFieldType;       ///< id 칸 이름 → 그 이름의 칸들(팩마다 닿는 범위가 다를 수 있다 — `PackRuleScope`)
+        unordered_map<string, const string*>                   _mapTagType;           ///< `CatalogKey` 항목 종류(`ItemDef`) → 그 카탈로그의 이름 공간(`PackEntryCatalog::_type`)
         unordered_map<string, vector<string>>                  _mapPackableUnder;     ///< 폴더 → 그 아래 담을 수 있는 파일(`_files._uniquePackable` 순서)
         unordered_set<string>                                  _uniqueExistingFolder; ///< 있는 파일이 아래에 있는 폴더
         unordered_map<string, unique_ptr<PackDependencyFile>>  _mapFile;              ///< 뽑은 파일의 사실(주소가 고정된다)

@@ -25,13 +25,13 @@ namespace
     public:
         static constexpr uint8 kMask = 0xA5;
 
-        /** @brief @p kind 종류로 등록된다(내장 종류를 덮는 등록을 흉내 낼 때 RLE 를 준다). */
-        explicit XorTestCodec( const sw::CompressionCodecKind kind = sw::CompressionCodecKind::Custom )
-            : _kind{ kind }
+        /** @brief @p type 종류로 등록된다(내장 종류를 덮는 등록을 흉내 낼 때 RLE 를 준다). */
+        explicit XorTestCodec( const sw::CompressionCodecType type = sw::CompressionCodecType::Custom )
+            : _type{ type }
         {
         }
 
-        sw::CompressionCodecKind getCodecType() const override { return _kind; }
+        sw::CompressionCodecType getCodecType() const override { return _type; }
         const utf8*              getCodecName() const override { return "XorTest"; }
         size_t                   compressBound( size_t uncompressedSize ) const override { return uncompressedSize; }
         size_t                   decompressBound( size_t compressedSize ) const override { return compressedSize; }
@@ -58,7 +58,7 @@ namespace
         }
 
     private:
-        sw::CompressionCodecKind _kind;
+        sw::CompressionCodecType _type;
     };
 } // namespace
 
@@ -69,7 +69,7 @@ namespace
 SW_TEST_CASE( CompressionTest, NullCodecPassthrough )
 {
     sw::NullCompressionCodec codec;
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecKind::None ), static_cast<uint32>( codec.getCodecType() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::None ), static_cast<uint32>( codec.getCodecType() ) );
     SW_EXPECT_EQUAL( sw::string( "Null" ), sw::string( codec.getCodecName() ) );
 
     const sw::string original = "Hello SW Engine Compression!";
@@ -96,7 +96,7 @@ SW_TEST_CASE( CompressionTest, NullCodecPassthrough )
 SW_TEST_CASE( CompressionTest, RLECodecRepetitionAndLiterals )
 {
     sw::RLECompressionCodec codec;
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecKind::RLE ), static_cast<uint32>( codec.getCodecType() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::RLE ), static_cast<uint32>( codec.getCodecType() ) );
 
     // 1) 고반복 데이터 (압축률이 높은 경우)
     sw::vector<uint8> repetitiveData( 1024, 0xAA );
@@ -135,13 +135,13 @@ SW_TEST_CASE( CompressionTest, CodecRegistryAndDynamicLookup )
 {
     sw::CompressionCodecRegistrySubsystem registry;
 
-    const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecKind::RLE );
+    const sw::shared_ptr<sw::ICompressionCodec> pRLE = registry.getCodec( sw::CompressionCodecType::RLE );
     SW_REQUIRE_NOT_NULL( pRLE.get() );
     SW_EXPECT_EQUAL( sw::string( "RLE" ), sw::string( pRLE->getCodecName() ) );
 
-    const sw::shared_ptr<sw::ICompressionCodec> pNull = registry.getCodec( sw::CompressionCodecKind::None );
+    const sw::shared_ptr<sw::ICompressionCodec> pNull = registry.getCodec( sw::CompressionCodecType::None );
     SW_EXPECT_TRUE( pNull != nullptr );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecKind::None ), static_cast<uint32>( pNull->getCodecType() ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CompressionCodecType::None ), static_cast<uint32>( pNull->getCodecType() ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -164,7 +164,7 @@ SW_TEST_CASE( CompressionTest, RegisteredCodecIsUsedByStream )
     // 레지스트리를 넘기지 않는다 — 기본 레지스트리를 보는지가 이 테스트의 요점이다.
     sw::vector<uint8> compressedStream;
     SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), compressedStream,
-                                                           sw::CompressionCodecKind::Custom ) );
+                                                           sw::CompressionCodecType::Custom ) );
 
     // 페이로드가 XOR 되어 있어야 한다 — 내장 코덱으로 갔다면 원문 그대로다.
     SW_EXPECT_TRUE( compressedStream.size() > sizeof( sw::CompressionHeader ) );
@@ -186,7 +186,7 @@ SW_TEST_CASE( CompressionTest, CompressionStreamRoundtrip )
 
     // 1) RLE 압축 스트림 생성
     sw::vector<uint8> compressedStream;
-    SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), compressedStream, sw::CompressionCodecKind::RLE ) );
+    SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), compressedStream, sw::CompressionCodecType::RLE ) );
     SW_EXPECT_TRUE( compressedStream.size() > sizeof( sw::CompressionHeader ) );
 
     // 2) 헤더 검증
@@ -228,12 +228,12 @@ SW_TEST_CASE( CompressionTest, UnavailableCodecFailsInsteadOfSwappingForNull )
     SW_EXPECT_LOG( "Compression.CodecNotRegistered" ); // 거절 · 실패 로그가 이 테스트가 보려는 동작이다
     // Zstd 코덱은 Engine 쪽에 있고 빈 레지스트리에는 없으므로 "등록 안 된 코덱" 의 실물이다.
     sw::CompressionCodecRegistrySubsystem registry;
-    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecKind::Zstd ) == nullptr );
+    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecType::Zstd ) == nullptr );
 
     const sw::string  source( 512, 'Q' );
     sw::vector<uint8> compressedStream;
     const bool        bCompressed = sw::CompressionStream::compressBuffer(
-        source.data(), source.size(), compressedStream, sw::CompressionCodecKind::Zstd, 0, &registry );
+        source.data(), source.size(), compressedStream, sw::CompressionCodecType::Zstd, 0, &registry );
 
     SW_EXPECT_FALSE_MSG( bCompressed, "an unavailable codec was requested and it succeeded - another codec was swapped in" );
     SW_EXPECT_TRUE( compressedStream.empty() );
@@ -252,12 +252,12 @@ SW_TEST_CASE( CompressionTest, StreamWithUnknownCodecFailsToDecompress )
     const sw::string  source( 256, 'Z' );
     sw::vector<uint8> compressedStream;
     SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer(
-        source.data(), source.size(), compressedStream, sw::CompressionCodecKind::RLE, 0, &registry ) );
+        source.data(), source.size(), compressedStream, sw::CompressionCodecType::RLE, 0, &registry ) );
     SW_REQUIRE_TRUE( compressedStream.size() > sizeof( sw::CompressionHeader ) );
 
     // 헤더의 코덱 종류만 이 빌드에 없는 것으로 바꾼다 — 페이로드는 여전히 RLE 다.
     sw::CompressionHeader* const pHeader = reinterpret_cast<sw::CompressionHeader*>( compressedStream.data() );
-    pHeader->_codecType                  = sw::CompressionCodecKind::LZ4;
+    pHeader->_codecType                  = sw::CompressionCodecType::LZ4;
 
     SW_EXPECT_LOG( "Compression.UnsupportedCodec" ); // 거절 · 실패 로그가 이 구간이 보려는 동작이다
     sw::vector<uint8> restored( source.size(), 0 );
@@ -283,7 +283,7 @@ SW_TEST_CASE( CompressionTest, HeaderSizeOverflowIsRejected )
     const sw::string  original( 4096, 'A' );
     sw::vector<uint8> stream;
     SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream,
-                                                            sw::CompressionCodecKind::RLE ) );
+                                                            sw::CompressionCodecType::RLE ) );
     SW_REQUIRE_TRUE( stream.size() > sizeof( sw::CompressionHeader ) );
 
     // 1) 넘치는 _compressedSize — 덧셈 검사면 통과해 버퍼 밖을 읽는다.
@@ -336,7 +336,7 @@ SW_TEST_CASE( CompressionTest, AbsurdUncompressedSizeIsRejectedBeforeAllocating 
     const sw::string  original( 256, 'B' );
     sw::vector<uint8> stream;
     SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream,
-                                                            sw::CompressionCodecKind::RLE ) );
+                                                            sw::CompressionCodecType::RLE ) );
 
     sw::vector<uint8>      attack = stream;
     sw::CompressionHeader* pHead  = reinterpret_cast<sw::CompressionHeader*>( attack.data() );
@@ -493,7 +493,7 @@ SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejec
 
     const sw::string  original( size_t{ 130 } * 64, 'R' );
     sw::vector<uint8> stream;
-    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecType::RLE ) );
 
     sw::CompressionHeader header{};
     SW_REQUIRE_TRUE( sw::CompressionStream::verifyHeader( stream.data(), stream.size(), header ) );
@@ -522,12 +522,12 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
 {
     sw::CompressionCodecRegistrySubsystem       registry;
     sw::Subscription                            first = registry.registerCodec( sw::make_unique<XorTestCodec>() );
-    const sw::shared_ptr<sw::ICompressionCodec> pHeld = registry.getCodec( sw::CompressionCodecKind::Custom );
+    const sw::shared_ptr<sw::ICompressionCodec> pHeld = registry.getCodec( sw::CompressionCodecType::Custom );
     SW_REQUIRE_NOT_NULL( pHeld.get() );
 
     const sw::Subscription second = registry.registerCodec( sw::make_unique<XorTestCodec>() ); // 같은 종류 교체
     first.reset();
-    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecKind::Custom ) != pHeld );
+    SW_EXPECT_TRUE( registry.getCodec( sw::CompressionCodecType::Custom ) != pHeld );
 
     const uint8 source[3] = { 1, 2, 3 };
     uint8       out[3]    = {};
@@ -548,14 +548,14 @@ SW_TEST_CASE( CompressionTest, FindCodecFailsWithoutRegistry )
     const sw::CompressionCodecRegistrySubsystem::ScopedActiveSuspension noRegistry = sw::CompressionCodecRegistrySubsystem::suspendActive();
 
     SW_EXPECT_LOG( "Compression.NoRegistry" ); // 배선이 빠진 실행을 알리는 오류가 이 케이스가 보려는 동작이다
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE ) == nullptr );
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None ) == nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE ) == nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::None ) == nullptr );
 
     sw::CompressionCodecRegistrySubsystem registry;
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::None, &registry ) != nullptr );
-    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::Custom, &registry ) == nullptr );
-    const sw::Subscription overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecKind::RLE ) );
-    const sw::shared_ptr<sw::ICompressionCodec> pOver = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecKind::RLE, &registry );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::None, &registry ) != nullptr );
+    SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Custom, &registry ) == nullptr );
+    const sw::Subscription overRLE = registry.registerCodec( sw::make_unique<XorTestCodec>( sw::CompressionCodecType::RLE ) );
+    const sw::shared_ptr<sw::ICompressionCodec> pOver = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::RLE, &registry );
     SW_REQUIRE_NOT_NULL( pOver.get() );
     SW_EXPECT_EQUAL( sw::string( "XorTest" ), sw::string( pOver->getCodecName() ) );
 }
@@ -568,7 +568,7 @@ SW_TEST_CASE( CompressionTest, StreamWithoutChecksumFlagIsRejected )
 {
     const sw::string  original( 64, 'F' );
     sw::vector<uint8> stream;
-    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecType::RLE ) );
 
     sw::CompressionHeader  parsed{};
     sw::CompressionHeader* pHead = reinterpret_cast<sw::CompressionHeader*>( stream.data() );
@@ -588,7 +588,7 @@ SW_TEST_CASE( CompressionTest, FixedBufferDecompressRejectsShortOutput )
 {
     const sw::string  original( 64, 'S' );
     sw::vector<uint8> stream;
-    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecType::RLE ) );
     reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = original.size() + 1;
 
     SW_EXPECT_LOG( "Compression.SizeMismatch" );
@@ -621,7 +621,7 @@ SW_TEST_CASE( CompressionTest, HeaderClaimingZeroBytesIsRejectedOnBothPaths )
 
     const sw::string  original( 64, 'Z' );
     sw::vector<uint8> stream;
-    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
+    SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecType::RLE ) );
     reinterpret_cast<sw::CompressionHeader*>( stream.data() )->_uncompressedSize = 0;
 
     sw::CompressionHeader parsed{};

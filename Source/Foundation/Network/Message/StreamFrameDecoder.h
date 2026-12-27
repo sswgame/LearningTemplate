@@ -18,7 +18,7 @@ namespace sw
 {
     /** @brief 프레임 종류입니다. 끊는 까닭은 프레임 종류가 아니라 키트 메시지로 보낸다(중복 로그인 등) — 그 뒤 우아하게 닫는다. */
     ENUM()
-    enum class StreamFrameKind : uint8
+    enum class StreamFrameType : uint8
     {
         Message = 0, ///< 키트 메시지(몸의 해석은 키트 — 보통 첫 2 바이트가 메시지 id)
         Request,     ///< `NetRequestClient` → 서버
@@ -39,23 +39,23 @@ namespace sw
 
         const uint8*    _pBody{ nullptr };
         int32           _bodySize{ 0 };
-        StreamFrameKind _kind{};
+        StreamFrameType _type{};
         uint8           _flags{ 0 };
 
         /** @brief 프레임 머리(길이 LE · 종류 · 깃발)를 씁니다. 길이는 몸에 종류 · 깃발 두 바이트를 더한 값이다. 읽기(`StreamFrameDecoder::next`)와 같은 TU 에 둔다. */
-        static void writeHeader( uint8 ( &arrOutHeader )[kHeaderSize], StreamFrameKind kind, uint8 flags, int32 bodySize );
+        static void writeHeader( uint8 ( &arrOutHeader )[kHeaderSize], StreamFrameType type, uint8 flags, int32 bodySize );
 
         /**
          * @brief @p outBytes 끝에 프레임 하나를 붙입니다. 몸이 @p maxBodySize 를 넘으면 붙이지 않고 false 입니다.
          * @details 버퍼 형식을 가리지 않는다 — 연결의 재사용 버퍼(`vector`)와 보내는 쪽 스택의 인라인 버퍼(`small_vector`)가 같은 머리 쓰기를 쓴다.
          */
         template <typename TBytes>
-        [[nodiscard]] static bool appendFrame( TBytes& outBytes, StreamFrameKind kind, uint8 flags, const uint8* pBody, int32 bodySize, int32 maxBodySize = kDefaultMaxFrameSize )
+        [[nodiscard]] static bool appendFrame( TBytes& outBytes, StreamFrameType type, uint8 flags, const uint8* pBody, int32 bodySize, int32 maxBodySize = kDefaultMaxFrameSize )
         {
             if ( bodySize < 0 || bodySize > maxBodySize )
                 return false;
             uint8 arrHeader[kHeaderSize]{};
-            writeHeader( arrHeader, kind, flags, bodySize );
+            writeHeader( arrHeader, type, flags, bodySize );
             if constexpr ( std::is_same_v<TBytes, SecretBuffer> )
             {
                 outBytes.append( arrHeader, kHeaderSize );

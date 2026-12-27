@@ -38,15 +38,15 @@ namespace sw
     LaneCommandBody LaneBattleNetTraits::makeBody( const LaneBattleCatalog& catalog, const LaneCommand& command )
     {
         LaneCommandBody body;
-        body._kind     = command._kind;
+        body._type     = command._type;
         body._champion = command._champion;
         body._slot     = command._slot;
         body._value    = command._value;
         body._point    = command._point;
         body._step     = command._step;
-        if ( command._kind == LaneCommandKind::Draft )
+        if ( command._type == LaneCommandType::Draft )
             body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getChampions().getAll(), command._id );
-        else if ( command._kind == LaneCommandKind::Buy || command._kind == LaneCommandKind::Sell )
+        else if ( command._type == LaneCommandType::Buy || command._type == LaneCommandType::Sell )
             body._idCode = LaneBattleNetSessionInternal::findCode( catalog.getItems().getAll(), command._id );
         return body;
     }
@@ -54,16 +54,16 @@ namespace sw
     bool LaneBattleNetTraits::tryFromBody( const LaneBattleCatalog& catalog, const LaneCommandBody& body, LaneCommand& outCommand )
     {
         LaneCommand command;
-        command._kind     = body._kind;
+        command._type     = body._type;
         command._champion = body._champion;
         command._slot     = body._slot;
         command._value    = body._value;
         command._point    = body._point;
         command._step     = body._step;
         bool bKnownCode   = body._idCode == 0;
-        if ( command._kind == LaneCommandKind::Draft )
+        if ( command._type == LaneCommandType::Draft )
             bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getChampions().getAll(), body._idCode, command._id );
-        else if ( command._kind == LaneCommandKind::Buy || command._kind == LaneCommandKind::Sell )
+        else if ( command._type == LaneCommandType::Buy || command._type == LaneCommandType::Sell )
             bKnownCode = LaneBattleNetSessionInternal::readID( catalog.getItems().getAll(), body._idCode, command._id );
         if ( bKnownCode == false )
             return false;
@@ -98,7 +98,7 @@ namespace sw
     {
         LaneCommand command;
         command._champion = champion;
-        command._kind     = LaneCommandKind::SetBot;
+        command._type     = LaneCommandType::SetBot;
         command._value    = bBot ? 1 : 0;
         return command;
     }

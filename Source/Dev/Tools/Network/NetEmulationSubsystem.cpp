@@ -62,13 +62,13 @@ namespace sw
                 NetEmulationPresetTable presetTable;
                 const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
                 if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "net emulation presets could not be read", presetPath.get() } );
+                    return unexpected( Error{ ErrorType::NotFound, "net emulation presets could not be read", presetPath.get() } );
                 NetEmulationConditions conditions;
                 if ( presetTable.tryGetConditions( name, conditions ) == false )
                 {
                     StringBuilder<constant::buffer::kMax1024> reason;
                     reason.appendFormat( "'%#' (%#)", name, presetTable.makePresetNames() );
-                    return unexpected( Error{ ErrorKind::NotFound, "unknown preset", reason.view() } );
+                    return unexpected( Error{ ErrorType::NotFound, "unknown preset", reason.view() } );
                 }
                 return conditions;
             }

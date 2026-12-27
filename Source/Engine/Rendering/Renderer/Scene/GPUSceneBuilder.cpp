@@ -1944,9 +1944,9 @@ namespace sw
     {
         if ( batch.isRegistered() == false )
             return;
-        SW_ASSERT( batch.getInstanceWriter() == ProcessorKind::GPU );
+        SW_ASSERT( batch.getInstanceWriter() == ProcessorType::GPU );
         // 프리미티브 번호 → 후보 → 인스턴스 칸. 두 표는 마지막 메시 수집(이번 프레임이거나, 바뀐 것이 없어 건너뛴 프레임이면 지난 것 — 발행된 인스턴스와 같다)의 것이다.
-        // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `ProcessorKind`).
+        // 투명 꼬리의 칸은 뷰마다 다시 놓이므로 받지 않는다(GPU 메시는 불투명 머티리얼만 — `ProcessorType`).
         const uint32               meshCount = static_cast<uint32>( primitives.getAll().size() );
         const uint32               firstSlot = meshCount + batch.getFirstEntrySlot();
         shared_ptr<vector<uint32>> pListSlot = _vfxInstanceSlotPool.allocate();

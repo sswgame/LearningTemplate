@@ -125,7 +125,7 @@ namespace sw
 
         /** @brief 메시지 @p TOne 의 종류 바이트입니다. */
         template <typename TOne>
-        static constexpr uint8 getKindOf()
+        static constexpr uint8 getTypeOf()
         {
             static_assert( contains<TOne>(), "the message is not in this table" );
             static_assert( hasUniqueOffsets(), "two messages of a table share a kind" );
@@ -153,20 +153,20 @@ namespace sw
             return mask;
         }
 
-        /** @brief 종류 @p kind 를 서버가 한 연결에게서 `poll` 한 번에 받는 상한입니다(`INetMessageHandler::getMaxPerPoll`). 표에 없거나 서버로 가지 않으면 0 입니다. */
-        static constexpr uint32 getMaxPerPollOf( uint8 kind )
+        /** @brief 종류 @p type 를 서버가 한 연결에게서 `poll` 한 번에 받는 상한입니다(`INetMessageHandler::getMaxPerPoll`). 표에 없거나 서버로 가지 않으면 0 입니다. */
+        static constexpr uint32 getMaxPerPollOf( uint8 type )
         {
             uint32 maxPerPoll = 0;
-            ( ( maxPerPoll = kind == static_cast<uint8>( RangeBase + TMessage::kOffset ) ? NetMessageTraits<TMessage>::kMaxPerPoll : maxPerPoll ), ... );
+            ( ( maxPerPoll = type == static_cast<uint8>( RangeBase + TMessage::kOffset ) ? NetMessageTraits<TMessage>::kMaxPerPoll : maxPerPoll ), ... );
             return maxPerPoll;
         }
 
-        /** @brief 번호가 @p kind 인 메시지의 `visitor.visit<TMessage>()` 를 부르고 그 값을 돌려줍니다. 표에 없으면 @p notFound 입니다. */
+        /** @brief 번호가 @p type 인 메시지의 `visitor.visit<TMessage>()` 를 부르고 그 값을 돌려줍니다. 표에 없으면 @p notFound 입니다. */
         template <typename TResult, typename TVisitor>
-        static TResult dispatch( uint8 kind, TVisitor& visitor, TResult notFound )
+        static TResult dispatch( uint8 type, TVisitor& visitor, TResult notFound )
         {
             TResult                     result = notFound;
-            [[maybe_unused]] const bool bHit   = ( ( kind == getKindOf<TMessage>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
+            [[maybe_unused]] const bool bHit   = ( ( type == getTypeOf<TMessage>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
             return result;
         }
 
@@ -204,7 +204,7 @@ namespace sw
 
         static_assert( sizeof...( TMessage ) > 0, "a message table needs at least one message" );
         // 라우터의 판 알림 종류(엔진 영역 0x0F)를 표 메시지가 쓰면 받는 라우터가 그 메시지를 판 알림으로 읽는다(상대 판을 빈 목록으로 덮어 판 맞춤이 꺼진다).
-        static_assert( ( ( NetMessageRange::isRouterKind( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the table version and world generation kinds" );
+        static_assert( ( ( NetMessageRange::isRouterType( RangeBase + TMessage::kOffset ) == false ) && ... ), "the router owns the table version and world generation kinds" );
     };
 
     /**
@@ -268,28 +268,28 @@ namespace sw
         static constexpr uint16 kReceivedMask = TTable::template makeMask<TReceived...>();
 
         uint8                   getMessageRangeBase() const final { return TTable::kRangeBase; }
-        uint16                  getMessageKindMask() const final { return kReceivedMask; }
+        uint16                  getMessageTypeMask() const final { return kReceivedMask; }
         NetMessageDirectionMask getMessageDirectionMask() const final { return TTable::template makeDirectionMask<TReceived...>(); }
-        uint32                  getMaxPerPoll( uint8 kind ) const final { return TTable::getMaxPerPollOf( kind ); }
+        uint32                  getMaxPerPoll( uint8 type ) const final { return TTable::getMaxPerPollOf( type ); }
         uint32                  getWireVersion() const final { return TTable::computeWireVersion(); }
 
         bool   isWorldScoped() const final { return TTable::kWorldScoped; }
-        uint32 getHoldLimit( uint8 kind ) const final
+        uint32 getHoldLimit( uint8 type ) const final
         {
             HoldVisitor visitor{};
-            return TTable::template dispatch<uint32>( kind, visitor, 0u );
+            return TTable::template dispatch<uint32>( type, visitor, 0u );
         }
-        uint64 readMessageHoldKey( uint8 kind, BitReader body ) const final
+        uint64 readMessageHoldKey( uint8 type, BitReader body ) const final
         {
             HoldKeyVisitor visitor{ static_cast<const TDerived&>( *this ), body };
-            return TTable::template dispatch<uint64>( kind, visitor, uint64{ 0 } );
+            return TTable::template dispatch<uint64>( type, visitor, uint64{ 0 } );
         }
 
     protected:
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) final
         {
             ReceiveVisitor visitor{ static_cast<TDerived&>( *this ), context, body };
-            return TTable::template dispatch<NetHandleResult>( context._kind, visitor, NetHandleResult::Handled ); // 마스크가 거른 뒤라 표 밖 종류는 오지 않는다
+            return TTable::template dispatch<NetHandleResult>( context._type, visitor, NetHandleResult::Handled ); // 마스크가 거른 뒤라 표 밖 종류는 오지 않는다
         }
 
     private:

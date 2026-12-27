@@ -1,7 +1,7 @@
 /**
  * @file FakeNetPeers.h
  * @brief 키트 · 게임의 단위 테스트가 함께 쓰는 가짜 상대입니다 — 보낸 메시지를 쌓기만 하고, 신뢰 창의 규칙은 엔드포인트(`NetEndpoint`)와 같습니다(망 · 스레드 · 시각 없음).
- * @details 두 보내기 방식을 같게 둔 가짜는 "기다릴 쪽이 닫는 보내기를 쓰는" 결함을 가린다. 여기서는 `NetSendMode::Kind::FailOnFull` 은 나눠 보내는 쪽의 몫(`NetConnection::kReliableBulkWindow`)이
+ * @details 두 보내기 방식을 같게 둔 가짜는 "기다릴 쪽이 닫는 보내기를 쓰는" 결함을 가린다. 여기서는 `NetSendMode::Type::FailOnFull` 은 나눠 보내는 쪽의 몫(`NetConnection::kReliableBulkWindow`)이
  *          차면 거절하고, `CloseOnFull` 은 창이 차면 그 연결을 닫는다. 쌓인 메시지(`_listSent`)가 곧 확인되지 않은 메시지이고, 꺼내면(`takeSent`) 상대가 받은 것이다.
  *          붙지 않은 연결에는 보내지 못하고 주체도 없다. 망을 거치는 테스트는 `LoopbackCluster` 를 쓴다.
  */
@@ -25,7 +25,7 @@ namespace sw::test
         {
             vector<uint8>  _bytes{};
             int32          _connectionID{ -1 };
-            NetChannelKind _channel{ NetChannelKind::Unreliable };
+            NetChannelType _channel{ NetChannelType::Unreliable };
             NetSendMode    _mode{}; ///< 순서 표시를 보는 테스트가 읽는다
         };
 
@@ -62,7 +62,7 @@ namespace sw::test
             setInWorld( connectionID, false );
         }
         /** @brief 상대 @p connectionID 가 보낸 메시지가 왔습니다. 다음 `pollInbound` 가 꺼냅니다. */
-        void receive( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
+        void receive( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size )
         {
             _inbound._listMessage.push_back( NetInboundMessage{ _inbound._bytes.size(), connectionID, size, channel } );
             _inbound._bytes.append( pData, static_cast<size_t>( size ) );
@@ -107,12 +107,12 @@ namespace sw::test
             }
         }
         bool isConnectionSaturated( int32 ) const override { return false; }
-        void addSentKindStats( NetMessageKindStatsTable& ) const override {}
+        void addSentTypeStats( NetMessageTypeStatsTable& ) const override {}
 
     protected:
-        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override
+        int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) override
         {
-            if ( target._kind == NetSendTarget::Kind::Connection )
+            if ( target._type == NetSendTarget::Type::Connection )
                 return sendOne( target._connectionID, channel, pData, size, mode ) ? 1 : 0;
             vector<int32> listConnection; // 창이 차 닫힌 연결은 목록에서 빠진다
             collectConnected( listConnection );
@@ -132,7 +132,7 @@ namespace sw::test
             int32  _connectionID{ -1 };
         };
 
-        static bool  isReliable( NetChannelKind channel ) { return channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered; }
+        static bool  isReliable( NetChannelType channel ) { return channel == NetChannelType::ReliableOrdered || channel == NetChannelType::ReliableUnordered; }
         static int32 computeFragmentCount( int32 size ) { return size > NetConnection::kMaxSingleMessageSize ? ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize : 1; }
         const Link*  findLink( int32 connectionID ) const { return VectorUtil::findBy<&Link::_connectionID>( _listLink, connectionID ); }
         /** @brief 이 연결의 확인되지 않은 신뢰 조각 수입니다. */
@@ -146,12 +146,12 @@ namespace sw::test
             }
             return count;
         }
-        bool sendOne( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
+        bool sendOne( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
         {
             const int32 pendingCount = isReliable( channel ) ? computePendingFragmentCount( connectionID ) + computeFragmentCount( size ) : 0;
-            if ( mode._kind == NetSendMode::Kind::FailOnFull && pendingCount > NetConnection::kReliableBulkWindow )
+            if ( mode._type == NetSendMode::Type::FailOnFull && pendingCount > NetConnection::kReliableBulkWindow )
                 return false;
-            const bool bClosesOnFull = mode._kind == NetSendMode::Kind::CloseOnFull && findLink( connectionID ) != nullptr;
+            const bool bClosesOnFull = mode._type == NetSendMode::Type::CloseOnFull && findLink( connectionID ) != nullptr;
             if ( bClosesOnFull && pendingCount > NetConnection::kReliableWindow - 1 )
             {
                 disconnect( connectionID, NetLinger::none() );
@@ -159,7 +159,7 @@ namespace sw::test
             }
             return queue( connectionID, channel, pData, size, mode );
         }
-        bool queue( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
+        bool queue( int32 connectionID, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode )
         {
             if ( findLink( connectionID ) == nullptr || VectorUtil::contains( _listRejected, connectionID ) )
                 return false;

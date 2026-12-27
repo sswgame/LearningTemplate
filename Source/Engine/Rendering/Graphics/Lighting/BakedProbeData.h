@@ -40,7 +40,7 @@ namespace sw
             if ( valid.has_value() == false )
                 return valid;
             if ( fits( data ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, pMismatchReason } );
+                return unexpected( Error{ ErrorType::InvalidArgument, pMismatchReason } );
             _data = std::move( data );
             ++_revision;
             return {};

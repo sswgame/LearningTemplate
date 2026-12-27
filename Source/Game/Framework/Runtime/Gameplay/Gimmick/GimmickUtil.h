@@ -2,7 +2,7 @@
  * @file GimmickUtil.h
  * @brief 장치 컴포넌트가 함께 쓰는 주인 없는 도구입니다. 오브젝트의 몸(콜라이더와 그래픽) · 상호작용을 켜고 끄고, 아이템을 주고, 연출 신호를 내고, 피해를 줍니다.
  * @details 피해는 단일 경로다. 대상이 기믹 트리거를 가지고 있으면 그 트리거의 Damage 입력에 넣고(폭발 연쇄가 쓴다), 체력은 엔진 맞음 길
- *          (`CharacterHitResult::deliverHit` → `GameObjectEvents::_hitReceived`, `HitInfo::_kind` = 피해 종류)로 깎는다.
+ *          (`CharacterHitResult::deliverHit` → `GameObjectEvents::_hitReceived`, `HitInfo::_type` = 피해 종류)로 깎는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -60,7 +60,7 @@ namespace sw
          * @details 틱 중이면 틱 뒤의 게임 스레드로 미룬다. 병렬 틱에서 다른 오브젝트의 트리거에 바로 넣으면, 그 트리거가 이번 틱에 처리할지 다음 틱에 처리할지가
          *          스케줄에 달려서 결과가 결정적이지 않다. 연쇄 폭발과 롤백에서 문제가 된다. 미루면 항상 다음 틱에 처리한다.
          */
-        static void applyDamage( const GameObject& target, const GameObject* pSource, const hashed_string& kind, float32 amount );
+        static void applyDamage( const GameObject& target, const GameObject* pSource, const hashed_string& type, float32 amount );
         /**
          * @brief 폭발이 공기에 주는 것(반경 안의 방사형 힘장 충격, 연막 구멍)을 냅니다. 게임 스레드, 틱 밖에서 부릅니다.
          * @param windSpeed 중심의 바깥쪽 속도 변화(m/s, 음수면 흡인)입니다. 0 이면 힘장은 게시하지 않고 연막만 걷습니다.

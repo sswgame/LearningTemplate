@@ -319,13 +319,13 @@ SW_TEST_CASE( ChannelLogicTest, OnlyChannelOperatorModerates )
     SW_EXPECT_TRUE( result == sw::ChannelResult::Ok );
     sw::ServiceSanctionState state;
     SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionType::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
 
     request._lengthSeconds = 1;
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( result == sw::ChannelResult::NotAllowed );
     SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kTargetID, state ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionKind::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( state, sw::ServiceScopedSanctionType::ChatMute, "channel.0000000000000001", {}, kNow ) == until );
 
     request._number = 2; // 맡지 않은 채널
     SW_EXPECT_TRUE( sw::ChannelModeration::apply( database, nullptr, kOperatorID, request, kNow, result ) == sw::ServiceStoreResult::Ok );

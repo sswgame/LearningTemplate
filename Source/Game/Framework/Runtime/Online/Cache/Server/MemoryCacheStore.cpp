@@ -86,7 +86,7 @@ namespace sw
         switch ( request._operation )
         {
             // clang-format off
-#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyKind ) case CacheOperation::id: { execute##keyKind( request, now, reply ); break; }
+#define SW_CACHE_OPERATION_EXECUTE( id, carried, keyType ) case CacheOperation::id: { execute##keyType( request, now, reply ); break; }
             SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_EXECUTE ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
 #undef SW_CACHE_OPERATION_EXECUTE
             // clang-format on

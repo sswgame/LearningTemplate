@@ -109,7 +109,7 @@
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="Survivors.Floor" equals="0"/>
-	<Expect watch="Survivors.NodeKind" is="Horde"/>
+	<Expect watch="Survivors.NodeType" is="Horde"/>
 	<!-- 처치 5 마다 금화 1. 향로가 한 번에 여덟을 친다 -->
 	<DevCommand line="survivors.take Director censer 5"/>
 	<DevCommand line="survivors.spawn Director 8 2"/>
@@ -128,7 +128,7 @@
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="Survivors.Floor" equals="1"/>
-	<Expect watch="Survivors.NodeKind" is="Shrine"/>
+	<Expect watch="Survivors.NodeType" is="Shrine"/>
 	<Expect watch="Survivors.PlayerHealth" atLeast="100"/> <!-- 성소는 상처까지 아문다 -->
 	<DevCommand line="survivors.end_segment Director"/>
 	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
@@ -137,7 +137,7 @@
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="Survivors.Floor" equals="2"/>
-	<Expect watch="Survivors.NodeKind" is="Chaos"/>
+	<Expect watch="Survivors.NodeType" is="Chaos"/>
 	<Expect watch="Survivors.Rank" key="starless_gift" equals="1"/> <!-- 저주가 붙은 축복을 바로 받는다 -->
 	<DevCommand line="survivors.end_segment Director"/>
 	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
@@ -146,7 +146,7 @@
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
 	<Expect watch="Survivors.Floor" equals="3"/>
-	<Expect watch="Survivors.NodeKind" is="Boss"/>
+	<Expect watch="Survivors.NodeType" is="Boss"/>
 	<Expect watch="Survivors.Enemies" atLeast="3"/>
 	<!-- 승리: 열기 0 이면 처치로 번 금화뿐이다 -->
 	<DevCommand line="survivors.end_segment Director"/>
@@ -197,14 +197,14 @@
 	<WaitUntil watch="Survivors.SelectedSlot" equals="1" timeoutFrames="30"/>
 	<Action name="Swarm.Confirm"/>
 	<WaitUntil watch="Survivors.Phase" is="Playing" timeoutFrames="30"/>
-	<Expect watch="Survivors.NodeKind" is="Elite"/>
+	<Expect watch="Survivors.NodeType" is="Elite"/>
 	<Expect watch="Survivors.Enemies" atLeast="3"/>
 	<Expect watch="Survivors.EnemyHealth" near="65" tolerance="0.05"/> <!-- 정예 5 배 -->
 	<DevCommand line="survivors.end_segment Director"/>
 	<WaitUntil watch="Survivors.Phase" is="Path" timeoutFrames="10"/>
 	<AdvanceSimulation frames="1"/>
 	<Action name="Swarm.Confirm"/>
-	<WaitUntil watch="Survivors.NodeKind" is="Boss" timeoutFrames="30"/>
+	<WaitUntil watch="Survivors.NodeType" is="Boss" timeoutFrames="30"/>
 	<DevCommand line="survivors.end_segment Director"/>
 	<WaitUntil watch="Survivors.Phase" is="Victory" timeoutFrames="10"/>
 	<Expect watch="Survivors.Gold" atLeast="50"/>

@@ -12,9 +12,9 @@ namespace ed = ax::NodeEditor;
 
 namespace sw::editor
 {
-    EditorGraphDocumentPanelBase::EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
+    EditorGraphDocumentPanelBase::EditorGraphDocumentPanelBase( const EditorAssetType& type, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
                                                                 EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
-        : EditorDocumentPanel{ kind, loadPolicy, initialSize }
+        : EditorDocumentPanel{ type, loadPolicy, initialSize }
         , _nodeGraph{ bindModuleCopy }
         , _pNodeMoveEditLabel{ pNodeMoveEditLabel }
         , _mapPendingPlacement{}

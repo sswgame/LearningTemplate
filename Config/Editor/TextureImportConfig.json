@@ -1,5 +1,5 @@
 {
-  "kinds": {
+  "types": {
     "Color": { "format": "BC7", "generateMips": true, "sRGB": true },
     "Normal": { "format": "BC5", "generateMips": true, "sRGB": false },
     "ORM": { "format": "BC1", "generateMips": true, "sRGB": false, "normalRoughnessChannel": "Green" },

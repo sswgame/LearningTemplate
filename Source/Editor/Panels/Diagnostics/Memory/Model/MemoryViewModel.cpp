@@ -92,9 +92,9 @@ namespace sw::editor
             }
 
             /** @brief 크기 칸 종류에 맞춘 글입니다(바이트는 사람용 단위, 수는 그대로). */
-            static string formatValue( MemoryColumnKind kind, uint64 value )
+            static string formatValue( MemoryColumnType type, uint64 value )
             {
-                return kind == MemoryColumnKind::Bytes ? StringUtil::formatByteSize( value ) : to_string( value );
+                return type == MemoryColumnType::Bytes ? StringUtil::formatByteSize( value ) : to_string( value );
             }
 
             /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */
@@ -130,8 +130,8 @@ namespace sw::editor
         , _listSnapshotHeap{}
         , _currentIndex{}
         , _compareIndex{}
-        , _sheet{ MemorySheetKind::Tags }
-        , _sortColumn{ MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn }
+        , _sheet{ MemorySheetType::Tags }
+        , _sortColumn{ MemorySheetSchema::find( MemorySheetType::Tags )._sizeColumn }
         , _nameFilter{}
         , _filterIndex{ 0 }
         , _statusLine{}
@@ -153,7 +153,7 @@ namespace sw::editor
         return deltaBuilder.toString();
     }
 
-    void MemoryViewModel::populateSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+    void MemoryViewModel::populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                               vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
@@ -161,7 +161,7 @@ namespace sw::editor
         outListColumn.clear();
         for ( uint32 column = 0; column < schema._columnCount; ++column )
         {
-            outListColumn.push_back( MemoryTableColumn{ schema._pColumn[column]._pName, static_cast<uint8>( schema._pColumn[column]._kind != MemoryColumnKind::Text ? SW_TRUE : SW_FALSE ) } );
+            outListColumn.push_back( MemoryTableColumn{ schema._pColumn[column]._pName, static_cast<uint8>( schema._pColumn[column]._type != MemoryColumnType::Text ? SW_TRUE : SW_FALSE ) } );
         }
         vector<Internal::SortRow> listRow;
         listRow.reserve( snapshot.getSheet( sheet )._listRow.size() );
@@ -174,7 +174,7 @@ namespace sw::editor
             {
                 const MemoryColumn& columnSchema = schema._pColumn[column];
                 const MemoryCell&   cell         = source._listCell[column];
-                if ( columnSchema._kind == MemoryColumnKind::Text )
+                if ( columnSchema._type == MemoryColumnType::Text )
                 {
                     row._listCell.push_back( Internal::SortCell{ cell._text, 0 } );
                     if ( columnSchema._role == MemoryColumnRole::Key )
@@ -185,12 +185,12 @@ namespace sw::editor
                 }
                 else
                 {
-                    row._listCell.push_back( Internal::SortCell{ Internal::formatValue( columnSchema._kind, cell._value ), static_cast<int64>( cell._value ) } );
+                    row._listCell.push_back( Internal::SortCell{ Internal::formatValue( columnSchema._type, cell._value ), static_cast<int64>( cell._value ) } );
                 }
             }
             if ( schema._filterColumn != kMemoryNoColumn )
                 row._filterText = source._listCell[schema._filterColumn]._text;
-            if ( sheet == MemorySheetKind::Assets )
+            if ( sheet == MemorySheetType::Assets )
                 row._assetPath = source._listCell[1]._text; // Path 칸
         }
         Internal::sortAndEmit( listRow, outListColumn, sortColumn, order, nameFilter, filterText, outListRow );
@@ -200,8 +200,8 @@ namespace sw::editor
                                              vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow )
     {
         using Internal                  = MemoryViewModelInternal;
-        const MemorySheetSchema& schema = MemorySheetSchema::find( diff._kind );
-        const MemoryColumnKind   kind   = schema._pColumn[schema._sizeColumn]._kind;
+        const MemorySheetSchema& schema = MemorySheetSchema::find( diff._type );
+        const MemoryColumnType   type   = schema._pColumn[schema._sizeColumn]._type;
         outListColumn.clear();
         uint32 keyCount{ 0 };
         uint32 filterKeyIndex{ kMemoryNoColumn }; // 거르기 칸이 키 칸이면 키 글 안의 자리
@@ -212,7 +212,7 @@ namespace sw::editor
                 continue;
             if ( column == schema._filterColumn )
                 filterKeyIndex = keyCount;
-            if ( diff._kind == MemorySheetKind::Assets && column == 1 )
+            if ( diff._type == MemorySheetType::Assets && column == 1 )
                 pathKeyIndex = keyCount;
             outListColumn.push_back( MemoryTableColumn{ schema._pColumn[column]._pName, SW_FALSE } );
             ++keyCount;
@@ -234,10 +234,10 @@ namespace sw::editor
                 row._keyText += keyText;
                 row._keyText += ' ';
             }
-            row._listCell.push_back( Internal::SortCell{ Internal::formatValue( kind, source._before ), static_cast<int64>( source._before ) } );
-            row._listCell.push_back( Internal::SortCell{ Internal::formatValue( kind, source._after ), static_cast<int64>( source._after ) } );
-            string deltaText = kind == MemoryColumnKind::Bytes ? formatSignedBytes( source._delta ) : string{};
-            if ( kind != MemoryColumnKind::Bytes )
+            row._listCell.push_back( Internal::SortCell{ Internal::formatValue( type, source._before ), static_cast<int64>( source._before ) } );
+            row._listCell.push_back( Internal::SortCell{ Internal::formatValue( type, source._after ), static_cast<int64>( source._after ) } );
+            string deltaText = type == MemoryColumnType::Bytes ? formatSignedBytes( source._delta ) : string{};
+            if ( type != MemoryColumnType::Bytes )
             {
                 if ( source._delta > 0 )
                     deltaText += '+';
@@ -269,7 +269,7 @@ namespace sw::editor
                 listValue.push_back( row._listCell[schema._filterColumn]._text );
         }
         VectorUtil::sortUnique( listValue );
-        outListOption.push_back( SW_LOCKEY( "EditorMemory", "AllKinds" ) );
+        outListOption.push_back( SW_LOCKEY( "EditorMemory", "AllTypes" ) );
         for ( string& value : listValue )
         {
             outListOption.push_back( std::move( value ) );
@@ -337,7 +337,7 @@ namespace sw::editor
 
         // 태그 막대 — 살아 있는 바이트가 큰 태그부터(로그 보고 · Profiler 메모리 탭과 같은 순서).
         vector<const MemoryRow*> listTag;
-        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetKind::Tags )._listRow )
+        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
         {
             listTag.push_back( &row );
         }
@@ -461,7 +461,7 @@ namespace sw::editor
             setCompareIndex( _currentIndex.get() - 1 );
     }
 
-    void MemoryViewModel::selectSheet( MemorySheetKind sheet )
+    void MemoryViewModel::selectSheet( MemorySheetType sheet )
     {
         ++_mutationGeneration;
         _sheet       = sheet;

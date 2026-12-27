@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 이동 타입입니다. 지형의 이동 비용과 적성은 이 순서("지상 공중 우주 수중")로 적습니다. */
     ENUM()
-    enum class SRPGMoveKind : uint8
+    enum class SRPGMoveType : uint8
     {
         Ground = 0,
         Air,
@@ -63,7 +63,7 @@ namespace sw
 
     /** @brief 무기가 사용하는 파일럿 능력치입니다. */
     ENUM()
-    enum class SRPGWeaponKind : uint8
+    enum class SRPGWeaponType : uint8
     {
         Shooting = 0, ///< 사격
         Melee,        ///< 격투
@@ -136,7 +136,7 @@ namespace sw
         PROPERTY( Name = "evasion" )
         int32 _evasionBonus{ 0 }; ///< 받는 쪽의 회피 보정(명중률에서 빼는 %p)
         PROPERTY()
-        SRPGMoveKind _domain{ SRPGMoveKind::Ground }; ///< 이 셀에 선 유닛이 쓰는 적성이다(공중 유닛은 지상과 수중 위에서 공중 적성을 쓴다)
+        SRPGMoveType _domain{ SRPGMoveType::Ground }; ///< 이 셀에 선 유닛이 쓰는 적성이다(공중 유닛은 지상과 수중 위에서 공중 적성을 쓴다)
         PROPERTY( Min = 0 )
         int32 _height{ 0 }; ///< 높이 단이다. 높은 쪽이 명중 이득을 보고, 낮은 칸으로 밀려 떨어지면 낙하 피해를 받는다
         PROPERTY()
@@ -172,7 +172,7 @@ namespace sw
         PROPERTY( Name = "morale", Min = 0 )
         int32 _moraleRequired{ 0 }; ///< 이 기력 이상이어야 쓸 수 있다
         PROPERTY()
-        SRPGWeaponKind _kind{ SRPGWeaponKind::Shooting };
+        SRPGWeaponType _type{ SRPGWeaponType::Shooting };
         PROPERTY( Name = "map" )
         SRPGMapAnchor _mapAnchor{ SRPGMapAnchor::None };
         PROPERTY()
@@ -233,7 +233,7 @@ namespace sw
         PROPERTY( Name = "aptitude" )
         SRPGAptitude _arrAptitude[kSRPGMoveTypeCount]{ SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A, SRPGAptitude::A }; ///< 이동 타입별 지형 적성이다
         PROPERTY()
-        SRPGMoveKind _moveType{ SRPGMoveKind::Ground };
+        SRPGMoveType _moveType{ SRPGMoveType::Ground };
     };
 
     /** @brief 파일럿 하나입니다. 레벨 L 의 능력치는 `기본 + 성장 x (L - 1)` 입니다. */
@@ -369,14 +369,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.srpg.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "srpg";
+        static constexpr const utf8* kDataType = "srpg";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SRPGCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".srpg.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SRPGCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.srpg.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         SRPGCatalog();
 

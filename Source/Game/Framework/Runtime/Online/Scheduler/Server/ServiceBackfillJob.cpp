@@ -16,7 +16,7 @@ namespace sw
     {
         ScheduleDef schedule;
         schedule._jobID    = pJobID;
-        schedule._kind     = ScheduleKind::Interval;
+        schedule._type     = ScheduleType::Interval;
         schedule._interval = interval;
         if ( scheduler.registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &ServiceBackfillJob::onScheduledRun, this ) ) == false )
         {

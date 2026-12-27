@@ -7,30 +7,30 @@
 	<Class id="Near" modifier="melee:1.2 shot:0.9"/>
 	<Class id="Far" modifier="melee:0.8 shot:1.1"/>
 	<Mech id="trooper" name="Trooper" class="Mid" rank="B" cost="300" hp="400" radius="0.9" speed="8" dashSpeed="22" dashTime="0.3" jumpSpeed="11" down="100" downTime="1.5" wakeInvulnerable="1.5" lockOn="50" lockOnBreak="1.2">
-		<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="20" stagger="0.2" homing="40"/>
-		<Weapon id="missile" kind="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="120" cooldown="4" down="60" stagger="0.4" knockback="2"/>
-		<Weapon id="saber" kind="Melee" combo="mech_saber" range="4" down="30"/>
+		<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="20" stagger="0.2" homing="40"/>
+		<Weapon id="missile" type="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="120" cooldown="4" down="60" stagger="0.4" knockback="2"/>
+		<Weapon id="saber" type="Melee" combo="mech_saber" range="4" down="30"/>
 	</Mech>
 	<Mech id="duelist" name="Duelist" class="Near" rank="A" cost="400" hp="450" radius="0.9" dashSpeed="28" dashTime="0.3" jumpSpeed="13" down="120" downTime="1.2" wakeInvulnerable="1.5" lockOn="40" lockOnBreak="1.2">
 		<!-- 변형 기체: 비행형은 빠르고 부스트를 덜 쓰는 대신 베지 못한다 -->
 		<Mode id="assault" speed="10">
-			<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="15" stagger="0.2"/>
-			<Weapon id="saber" kind="Melee" combo="mech_saber" range="5" down="40"/>
+			<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="15" stagger="0.2"/>
+			<Weapon id="saber" type="Melee" combo="mech_saber" range="5" down="40"/>
 		</Mode>
 		<Mode id="flight" speed="16" boostCostScale="0.6">
-			<Weapon id="flight_rifle" kind="Shot" weapon="mech_rifle" down="10" stagger="0.1"/>
+			<Weapon id="flight_rifle" type="Shot" weapon="mech_rifle" down="10" stagger="0.1"/>
 		</Mode>
 	</Mech>
 	<Mech id="sentry" name="Sentry" class="Far" rank="C" cost="200" hp="260" radius="1" speed="6" dashSpeed="16" dashTime="0.3" jumpSpeed="9" down="80" downTime="1.8" wakeInvulnerable="1.2" lockOn="60" lockOnBreak="1.2">
-		<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="20" stagger="0.15"/>
+		<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="20" stagger="0.15"/>
 	</Mech>
 	<Mech id="vanguard" name="Vanguard" class="Mid" rank="B" cost="250" hp="340" radius="0.9" speed="9" dashSpeed="24" dashTime="0.3" jumpSpeed="12" down="90" downTime="1.5" wakeInvulnerable="1.5" lockOn="50" lockOnBreak="1.2">
-		<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="18" stagger="0.2" homing="40"/>
-		<Weapon id="saber" kind="Melee" combo="mech_saber" range="4" down="30"/>
+		<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="18" stagger="0.2" homing="40"/>
+		<Weapon id="saber" type="Melee" combo="mech_saber" range="4" down="30"/>
 	</Mech>
 	<Mech id="bulwark" name="Bulwark" class="Far" rank="B" cost="200" hp="380" radius="1.1" speed="6" dashSpeed="15" dashTime="0.3" jumpSpeed="8" down="140" downTime="1.6" wakeInvulnerable="1.2" lockOn="55" lockOnBreak="1.2">
-		<Weapon id="rifle" kind="Shot" weapon="mech_rifle" down="20" stagger="0.15"/>
-		<Weapon id="missile" kind="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="90" cooldown="5" down="60" stagger="0.4" knockback="2"/>
+		<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="20" stagger="0.15"/>
+		<Weapon id="missile" type="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="90" cooldown="5" down="60" stagger="0.4" knockback="2"/>
 	</Mech>
 	<!-- 도색(몸 · 탄 색과 데칼). 그리기 키(MechArena.Paint)가 이 차례로 돌린다 -->
 	<Livery id="crimson" name="Crimson" body="0.75,0.12,0.1,1" weapon="1,0.45,0.2,1" decal="guid:7f3019351b944daa81c73059acf87dc8"/>

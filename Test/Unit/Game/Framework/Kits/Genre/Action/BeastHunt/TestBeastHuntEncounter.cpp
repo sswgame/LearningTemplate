@@ -35,14 +35,14 @@ namespace
         StringBuilder<constant::buffer::kMax4096> xml;
         xml.appendFormat( "<BeastHuntCatalog faints=\"%#\" maxAllies=\"3\">", faints );
         xml.append( R"(
-            <Weapon id="blade" kind="Slash" reach="3">
+            <Weapon id="blade" type="Slash" reach="3">
                 <Move id="cut" windup="0.1" recovery="0.1" damage="20"/>
-                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" kind="Jump"/>
-                <Move id="rend" windup="0.1" recovery="0.1" damage="40" kind="Focus"/>
+                <Move id="leap" windup="0.1" recovery="0.1" damage="10" mount="20" type="Jump"/>
+                <Move id="rend" windup="0.1" recovery="0.1" damage="40" type="Focus"/>
                 <Sharpness points="10" scale="1" minHitzone="0.2"/>
                 <Sharpness points="10" scale="0.8" minHitzone="1.5"/>
             </Weapon>
-            <Weapon id="bow" kind="Pierce" reach="12" magazine="2" reserve="4" reload="0.5">
+            <Weapon id="bow" type="Pierce" reach="12" magazine="2" reserve="4" reload="0.5">
                 <Move id="shot" windup="0.1" recovery="0.1" damage="10"/>
             </Weapon>
             <Skill id="attack" effect="Attack" perLevel="2" maxLevel="3" value="0.1"/>

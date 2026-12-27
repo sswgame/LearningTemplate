@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SceneVFXProviderSubsystem::SceneVFXProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }
@@ -46,7 +46,7 @@ namespace sw
                 const VFXEmitterDef&        def      = pVFX->getEmitterDef( emitterIndex );
                 const float4x4              world    = pVFX->getEmitterWorldMatrix( emitterIndex );
                 const bool                  bRibbon  = def._renderMode == VFXRenderMode::Ribbon;
-                const bool                  bGPU     = pVFX->getEmitterSimulationTarget( emitterIndex ) == ProcessorKind::GPU;
+                const bool                  bGPU     = pVFX->getEmitterSimulationTarget( emitterIndex ) == ProcessorType::GPU;
                 const VFXGPUEmitterRequest* pRequest = bGPU ? pVFX->findEmitterGPURequest( emitterIndex ) : nullptr;
                 if ( def._renderMode == VFXRenderMode::Mesh )
                 {

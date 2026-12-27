@@ -63,7 +63,7 @@ namespace sw
     struct ShaderReservedBinding
     {
         string                 _name; ///< 리소스 이름(칸 번호를 붙인 이름은 표가 지어 든다)
-        ShaderBindingKind      _kind{ ShaderBindingKind::Unknown };
+        ShaderBindingType      _type{ ShaderBindingType::Unknown };
         ShaderReservedLocation _dx11;
         ShaderReservedLocation _dx12;
         ShaderReservedLocation _vulkan;

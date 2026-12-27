@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief 창이 내는 글의 종류입니다. */
     ENUM()
-    enum class WindowTextInputKind : uint8
+    enum class WindowTextInputType : uint8
     {
         Composition = 0, ///< 조합 중 글 전체입니다(확정 전, 빈 글이면 조합이 끝났거나 취소됐다).
         Commit,          ///< 확정된 글입니다. 입력기가 없어도 키가 낸 글자가 이것으로 온다.
@@ -31,7 +31,7 @@ namespace sw
         static constexpr uint32 kDeleteCode     = 0x7Fu;
         static constexpr uint32 kLastC1Control  = 0x9Fu;
 
-        WindowTextInputKind _kind{ WindowTextInputKind::Commit };
+        WindowTextInputType _type{ WindowTextInputType::Commit };
         string_view         _text{};
 
         /** @brief 글자가 아닌 제어 코드(C0 · DEL · C1)이면 true 입니다. 엔터 · 탭 · 백스페이스는 글이 아니라 키로 간다. */

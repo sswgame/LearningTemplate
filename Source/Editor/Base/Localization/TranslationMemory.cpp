@@ -80,8 +80,8 @@ namespace sw
         if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, "TranslationMemory", root ) != XMLRootStatus::Found )
         {
             if ( document.getLastError().empty() == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "root must be <TranslationMemory>", sourceName } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "root must be <TranslationMemory>", sourceName } );
         }
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.
         ValidationContext context( sourceName );
@@ -89,7 +89,7 @@ namespace sw
         if ( rootRead._bValid == false )
         {
             (void)context.report(); // 어느 칸 · 원소가 틀렸는지는 로그에 있다
-            return unexpected( Error{ ErrorKind::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "needs <TranslationMemory culture=\"…\"><entries><entry source=\"…\" text=\"…\"/></entries></TranslationMemory> and nothing else", sourceName } );
         }
         map<string, Entry> mapPair;
         for ( const TranslationMemoryEntryData& entry : rootRead._value._listEntry )
@@ -105,7 +105,7 @@ namespace sw
     {
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
+            return unexpected( Error{ ErrorType::NotFound, "cannot read the file", absolutePath.str() } );
         return loadFromDetachedText( text, absolutePath.str() );
     }
 

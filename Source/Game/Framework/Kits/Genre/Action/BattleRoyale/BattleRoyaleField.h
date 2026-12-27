@@ -44,7 +44,7 @@ namespace sw
         PROPERTY()
         int32 _owner{ constant::invalid_index::kInt32 }; ///< 던진 사람(환경이면 −1)
         PROPERTY()
-        BattleRoyaleHazardKind _kind{ BattleRoyaleHazardKind::Frag };
+        BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
 
         bool isWaiting() const { return _delay > Duration::zero(); }
     };
@@ -57,7 +57,7 @@ namespace sw
         float32                _damage{ 0.0f };
         Duration               _duration{}; ///< 섬광의 가장 긴 실명 시간
         int32                  _owner{ constant::invalid_index::kInt32 };
-        BattleRoyaleHazardKind _kind{ BattleRoyaleHazardKind::Frag };
+        BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
     };
 
     /** @brief 위험 지대의 걸음 · 연막 가림 · 탄도 배율 · 방향 계산입니다. */

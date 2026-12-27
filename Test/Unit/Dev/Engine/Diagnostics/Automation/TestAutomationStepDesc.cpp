@@ -107,7 +107,7 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
 SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 {
     AutomationStep step;
-    step._kind                        = "Pass";
+    step._type                        = "Pass";
     const AutomationStepSchema schema = AutomationStepSchema::of<AutomationNoParams>();
     SW_EXPECT_TRUE( schema.validate( step ).has_value() );
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 
     // 공용 머리 이름은 `XMLFields` 가 칸이 아니어도 넘기지만 단계에서는 오타다
     AutomationStep headerStep;
-    headerStep._kind = "Pass";
+    headerStep._type = "Pass";
     headerStep.setAttribute( "id", "1" );
     SW_EXPECT_FALSE( schema.validate( headerStep ).has_value() );
 
@@ -134,7 +134,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames )
 {
     AutomationStep step;
-    step._kind = "Screenshot";
+    step._type = "Screenshot";
     step.setAttribute( "file", "a.ppm" );
     const expected<AutomationScreenshotParams> render = step.readProperties<AutomationScreenshotParams>();
     SW_REQUIRE_TRUE( render.has_value() );

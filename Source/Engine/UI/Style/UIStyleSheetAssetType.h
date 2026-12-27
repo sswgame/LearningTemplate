@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief `UIStyleSheetAsset` 이 완전하지 않은 곳에서도 칸의 종류를 안다. */
     template <>
-    struct AssetKindOf<UIStyleSheetAsset>
+    struct AssetTypeOf<UIStyleSheetAsset>
     {
         static constexpr const AssetTypeDesc& get() { return UIStyleSheetAssetType::kAssetType; }
     };

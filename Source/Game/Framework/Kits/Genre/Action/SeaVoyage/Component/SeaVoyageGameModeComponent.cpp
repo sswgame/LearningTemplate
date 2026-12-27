@@ -85,11 +85,11 @@ namespace sw
         clearCrewRequests();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        const SeaShipDef* pPlayer = _pCatalog->findShip( _playerShipKind );
-        const SeaShipDef* pEnemy  = _pCatalog->findShip( _enemyShipKind );
+        const SeaShipDef* pPlayer = _pCatalog->findShip( _playerShipType );
+        const SeaShipDef* pEnemy  = _pCatalog->findShip( _enemyShipType );
         if ( pPlayer == nullptr || pEnemy == nullptr )
         {
-            SW_LOG_ERROR_ID( "SeaVoyage.UnknownShip", "[SeaVoyage] ship kind '%#' or '%#' is not in the catalog", _playerShipKind.c_str(), _enemyShipKind.c_str() );
+            SW_LOG_ERROR_ID( "SeaVoyage.UnknownShip", "[SeaVoyage] ship kind '%#' or '%#' is not in the catalog", _playerShipType.c_str(), _enemyShipType.c_str() );
             return false;
         }
         _simulation.initialize( *pPlayer, *pEnemy, _pCatalog->getCurrency(), _pCatalog->getSites(), _pCatalog->getIslands(), _pCatalog->getUpgrades() );

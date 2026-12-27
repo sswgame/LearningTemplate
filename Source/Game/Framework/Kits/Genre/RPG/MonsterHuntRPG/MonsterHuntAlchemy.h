@@ -19,7 +19,7 @@
 
 namespace sw
 {
-    enum class MonsterHuntAlchemyKind : uint8;
+    enum class MonsterHuntAlchemyType : uint8;
 
     struct MonsterHuntAlchemyFragment;
 
@@ -34,7 +34,7 @@ namespace sw
     {
         Ok = 0,
         UnknownItem,
-        WrongKind,      ///< 마시는 것이 아니거나, 칼에 바르는 것이 아니거나, 던지는 것이 아니다
+        WrongType,      ///< 마시는 것이 아니거나, 칼에 바르는 것이 아니거나, 던지는 것이 아니다
         NotInInventory, ///< 만든 적이 없다
         NoCharges,      ///< 다 썼다(명상으로 보충한다)
         TooToxic,       ///< 마시면 최대 독성을 넘는다
@@ -114,7 +114,7 @@ namespace sw
     private:
         const MonsterHuntAlchemyFragment* findDef( const hashed_string& itemID ) const;
         ChargeEntry*                      findCharge( const hashed_string& itemID );
-        MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyKind kind ) const;
+        MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const;
         void                              refill( const hashed_string& itemID );
         void                              spendCharge( const hashed_string& itemID );
 

@@ -112,7 +112,7 @@ namespace sw
         /** @brief 캐시 진입점(얻기 · 올리기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Material;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Material::kAssetType`)의 이름 하나를 읽는다. */
-        static constexpr const utf8* kAssetKindName = Material::kAssetType.getNameText();
+        static constexpr const utf8* kAssetTypeName = Material::kAssetType.getNameText();
         /** @brief 한 프레임에 초기화하는 머티리얼 수의 상한입니다(`initializePending`). 게임 스레드의 파일 읽기라 작게 둡니다. */
         static constexpr uint32 kMaxInitsPerFrame = 4;
         /** @brief 빈 캐시로 만듭니다. */
@@ -125,7 +125,7 @@ namespace sw
         /** @brief 대입을 금지합니다. */
         MaterialCache& operator=( const MaterialCache& ) = delete;
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /**
          * @brief 경로의 Material 참조를 하나 확보합니다(없으면 빈 머티리얼 항목을 만든다). 빈 경로면 nullptr 입니다.
          * @details 초기화하지 않는다 — 그릴 머티리얼은 `requestInitialize` 로 줄에 넣고 `initializePending` 이 초기화한다(한 길). 머티리얼 편집기의 미리보기는

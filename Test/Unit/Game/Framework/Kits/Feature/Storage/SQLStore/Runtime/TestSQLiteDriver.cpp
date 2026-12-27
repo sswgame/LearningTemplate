@@ -79,7 +79,7 @@ SW_TEST_CASE( SQLiteDriverTest, LibraryMemoryCountsUnderTheCallerTag )
     }
 }
 
-SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirKinds )
+SW_TEST_CASE( SQLiteDriverTest, ValuesRoundTripWithTheirTypes )
 {
     unique_ptr<ISQLConnection> connection = SQLiteDriverTestUtil::openWithTable();
     SW_REQUIRE_NOT_NULL( connection );

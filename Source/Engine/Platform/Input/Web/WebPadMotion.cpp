@@ -98,14 +98,14 @@ namespace sw
         const uint16 productID = static_cast<uint16>( deviceID & Internal::kProductMask );
         if ( vendorID == SwitchPadProtocol::kVendorID )
         {
-            const optional<SwitchPadKind> kind = SwitchPadProtocol::findKind( productID );
-            if ( kind.has_value() == false )
+            const optional<SwitchPadType> type = SwitchPadProtocol::findType( productID );
+            if ( type.has_value() == false )
             {
                 _stage = Stage::Failed;
                 return;
             }
             // 한 짝은 가로로, 브라우저가 좌우를 합친 패드는 세로로 쥔 자리다
-            _switch.reset( *kind );
+            _switch.reset( *type );
             if ( swWebPadMotionIsJoyConPair( static_cast<int>( _padIndex ) ) != 0 )
                 _switch.setSideways( false );
             _bSwitch = SW_TRUE;

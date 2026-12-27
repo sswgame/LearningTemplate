@@ -54,9 +54,9 @@ namespace sw
     SceneFrameAccess PairedAnimationSystem::getFrameAccess() const
     {
         SceneFrameAccess access{};
-        access._writes        = { SceneDataKind::AnimatorState, SceneDataKind::Transform };
-        access._reads         = { SceneDataKind::AnimatorState, SceneDataKind::Transform };
-        access._readsPrevious = { SceneDataKind::Structure };
+        access._writes        = { SceneDataType::AnimatorState, SceneDataType::Transform };
+        access._reads         = { SceneDataType::AnimatorState, SceneDataType::Transform };
+        access._readsPrevious = { SceneDataType::Structure };
         // 감사(병렬 불안전): 세션이 애니메이터 · 트랜스폼 계층을 직접 쓰고 알림(게임 코드 델리게이트)을 부른다 — 계층 쓰기는 게임 스레드 전용이라 게임 스레드에 둔다.
         return access;
     }

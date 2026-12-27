@@ -94,7 +94,7 @@ namespace sw
         {
             for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
             {
-                if ( clockEvent._kind != WorldClockEvent::Kind::DayChanged )
+                if ( clockEvent._type != WorldClockEvent::Type::DayChanged )
                     continue;
                 // 평판은 남의 컴포넌트라 틱 뒤에 쓴다. 한 틱에 여러 날이 지나면 모두 마지막 날로 센다(활동의 `perDay` 가 있으면 한 번만 쌓인다)
                 context.deferPostTickOnComponent( *this, []( PartyComponent& self )
@@ -147,7 +147,7 @@ namespace sw
             return PartyResult::ConditionFailed;
         PartyMember member;
         member._id      = id;
-        member._bActive = countActiveKind( pDef->_kind ) < ( pDef->_kind == PartyMemberKind::Pet ? _maxActivePet : _maxActive );
+        member._bActive = countActiveType( pDef->_type ) < ( pDef->_type == PartyMemberType::Pet ? _maxActivePet : _maxActive );
         _listMember.push_back( member );
         SW_LOG_INFO_ID( "Party.Joined", "'%#' joined the party (%#)", id.c_str(), member._bActive ? "active" : "reserve" );
         return member._bActive ? PartyResult::Joined : PartyResult::Reserved;
@@ -186,9 +186,9 @@ namespace sw
         if ( pMember == nullptr || pDef == nullptr )
             return false;
         const bool  bBringOut   = bActive && pMember->_bActive == false;
-        const bool  bPet        = pDef->_kind == PartyMemberKind::Pet;
+        const bool  bPet        = pDef->_type == PartyMemberType::Pet;
         const int32 limit       = bPet ? _maxActivePet : _maxActive;
-        const bool  bFull       = bBringOut && countActiveKind( pDef->_kind ) >= limit;
+        const bool  bFull       = bBringOut && countActiveType( pDef->_type ) >= limit;
         const bool  bCanReplace = bPet && limit > 0;
         if ( bFull && bCanReplace == false )
             return false;
@@ -197,10 +197,10 @@ namespace sw
             // 펫 소환 칸이 차면 먼저 나온 펫을 돌려보내고 바꿔 세운다
             for ( PartyMember& other : _listMember )
             {
-                if ( countActiveKind( PartyMemberKind::Pet ) < limit )
+                if ( countActiveType( PartyMemberType::Pet ) < limit )
                     break;
                 const PartyMemberDef* const pOtherDef = findDefinition( other._id );
-                const bool                  bOtherPet = pOtherDef != nullptr && pOtherDef->_kind == PartyMemberKind::Pet;
+                const bool                  bOtherPet = pOtherDef != nullptr && pOtherDef->_type == PartyMemberType::Pet;
                 if ( bOtherPet )
                     other._bActive = false;
             }
@@ -271,35 +271,35 @@ namespace sw
         const bool bMemberTargeted = command._memberID.empty() == false;
         if ( bMemberTargeted && findDefinition( command._memberID ) == nullptr )
             return false;
-        if ( command._kind.has_value() == false )
+        if ( command._type.has_value() == false )
             return false;
-        switch ( *command._kind )
+        switch ( *command._type )
         {
-            case PartyCommandKind::Recruit:
+            case PartyCommandType::Recruit:
             {
                 const PartyResult result = bMemberTargeted ? recruit( command._memberID ) : PartyResult::Unknown;
                 return result == PartyResult::Joined || result == PartyResult::Reserved;
             }
-            case PartyCommandKind::RecruitNext:
+            case PartyCommandType::RecruitNext:
             {
                 return recruitNext();
             }
-            case PartyCommandKind::Dismiss:
+            case PartyCommandType::Dismiss:
             {
                 return bMemberTargeted && dismiss( command._memberID );
             }
-            case PartyCommandKind::SetActive:
+            case PartyCommandType::SetActive:
             {
                 return bMemberTargeted && setMemberActive( command._memberID, command._bValue );
             }
-            case PartyCommandKind::CycleOrder:
+            case PartyCommandType::CycleOrder:
             {
                 if ( bMemberTargeted )
                     return cycleMemberOrder( command._memberID );
                 cycleOrder();
                 return _listMember.empty() == false;
             }
-            case PartyCommandKind::SendTo:
+            case PartyCommandType::SendTo:
             {
                 for ( const float32 coordinate : { command._point._x, command._point._y, command._point._z } )
                 {
@@ -311,7 +311,7 @@ namespace sw
                 sendTo( command._point, command._memberID );
                 return true;
             }
-            case PartyCommandKind::Count:
+            case PartyCommandType::Count:
             {
                 return false;
             }
@@ -440,13 +440,13 @@ namespace sw
         return const_cast<PartyMember*>( findMember( id ) );
     }
 
-    int32 PartyComponent::countActiveKind( PartyMemberKind kind ) const
+    int32 PartyComponent::countActiveType( PartyMemberType type ) const
     {
         int32 count = 0;
         for ( const PartyMember& member : _listMember )
         {
             const PartyMemberDef* pDef = findDefinition( member._id );
-            count += member._bActive && pDef != nullptr && pDef->_kind == kind ? 1 : 0;
+            count += member._bActive && pDef != nullptr && pDef->_type == type ? 1 : 0;
         }
         return count;
     }

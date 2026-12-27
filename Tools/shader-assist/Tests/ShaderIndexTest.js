@@ -21,7 +21,7 @@ function readRepositoryFile(filePath) {
 }
 
 test('include roots come from the C++ constants, and a table that cannot be read is an error', () => {
-    const layout = JSON.stringify({ _contentFolder: 'Data', _kindFolders: [{ _folder: 'live', _kind: 'authored' }] });
+    const layout = JSON.stringify({ _contentFolder: 'Data', _typeFolders: [{ _folder: 'live', _type: 'authored' }] });
     const constants = 'const utf8* kA = "one";\nconst utf8* kB = "two";\nconst utf8* kArrSharedPack[] = { kA, kB };\nconst utf8* kShaderFolder = "fx";';
     assert.deepEqual(readShaderLayout(layout, constants), { contentFolder: 'Data', listIncludeRoot: ['Data/one/live/fx', 'Data/two/live/fx'] });
     assert.throws(() => readShaderLayout(layout, constants.replace('kB = ', 'kC = ')), /kArrSharedPack/);

@@ -94,7 +94,7 @@ namespace sw::editor
         {
             for ( const MaterialProperty& prop : listProperty )
             {
-                if ( prop._type == MaterialPropertyKind::Color )
+                if ( prop._type == MaterialPropertyType::Color )
                 {
                     pBase = &prop;
                     break;

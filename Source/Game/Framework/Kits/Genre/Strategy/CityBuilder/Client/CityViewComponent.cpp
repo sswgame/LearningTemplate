@@ -34,9 +34,9 @@ namespace sw
             static constexpr float32 kZoneWidth       = 0.92f; ///< 구역 표시가 차지하는 칸 비율(칸 경계가 보이게)
 
             /** @brief 일꾼 모습 번호입니다 = 종류 × @p stride + 서비스 행 번호 + 1(서비스 없음이 0). */
-            static int32 makeWalkerLookKey( int32 stride, CityWalkerKind kind, int32 serviceIndex )
+            static int32 makeWalkerLookKey( int32 stride, CityWalkerType type, int32 serviceIndex )
             {
-                return static_cast<int32>( kind ) * stride + serviceIndex + 1;
+                return static_cast<int32>( type ) * stride + serviceIndex + 1;
             }
         };
     } // namespace
@@ -90,7 +90,7 @@ namespace sw
     const shared_ptr<MaterialInstance>& CityViewComponent::findWalkerLook( const CityWalker& walker ) const
     {
         static const shared_ptr<MaterialInstance> kNoLook{};
-        const int32                               key = CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._kind, walker._service );
+        const int32                               key = CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service );
         if ( VectorUtil::isValidIndex( _listWalkerLook, key ) == false )
             return kNoLook;
         // 일꾼 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
@@ -138,7 +138,7 @@ namespace sw
         // 집은 단계마다 모델이 바뀐다 — 표에 빠진 단계가 있으면 그 단계만 조용히 색 상자가 되므로 처음에 막는다.
         for ( const CityBuildingDef& def : catalog.getBuildings() )
         {
-            if ( def._kind != CityBuildingKind::House )
+            if ( def._type != CityBuildingType::House )
                 continue;
             bool bComplete = CityBuildingViewComponent::findView( *_pBuildingViewCatalog, def, 0, false ) != nullptr; // 빈 땅
             for ( int32 level = 0; level < static_cast<int32>( catalog.getHouseLevels().size() ); ++level )
@@ -331,13 +331,13 @@ namespace sw
         using Internal           = CityViewComponentInternal;
         const int32 serviceCount = static_cast<int32>( catalog.getServiceRows().size() );
         _walkerLookStride        = serviceCount + 1;
-        _listWalkerLook.assign( kEnumCount<CityWalkerKind> * static_cast<size_t>( _walkerLookStride ), nullptr );
-        for ( const CityWalkerKind walkerKind : EnumRange<CityWalkerKind>{} )
+        _listWalkerLook.assign( kEnumCount<CityWalkerType> * static_cast<size_t>( _walkerLookStride ), nullptr );
+        for ( const CityWalkerType walkerType : EnumRange<CityWalkerType>{} )
         {
             for ( int32 service = constant::invalid_index::kInt32; service < serviceCount; ++service )
             {
-                _listWalkerLook[static_cast<size_t>( Internal::makeWalkerLookKey( _walkerLookStride, walkerKind, service ) )] =
-                    _tintCache.acquire( pMaterial, computeWalkerColor( catalog, walkerKind, service ) );
+                _listWalkerLook[static_cast<size_t>( Internal::makeWalkerLookKey( _walkerLookStride, walkerType, service ) )] =
+                    _tintCache.acquire( pMaterial, computeWalkerColor( catalog, walkerType, service ) );
             }
         }
     }
@@ -350,10 +350,10 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 색 — 땅 · 서비스 · 건물은 카탈로그의 행, 일꾼 종류(코드 동작이 다른 열거형)는 PROPERTY 다
     // ------------------------------------------------------------------------------
-    SRGBColor CityViewComponent::computeWalkerColor( const CityCatalog& catalog, CityWalkerKind kind, int32 serviceIndex ) const
+    SRGBColor CityViewComponent::computeWalkerColor( const CityCatalog& catalog, CityWalkerType type, int32 serviceIndex ) const
     {
-        if ( kind == CityWalkerKind::Service && serviceIndex >= 0 )
+        if ( type == CityWalkerType::Service && serviceIndex >= 0 )
             return catalog.getServiceRows()[static_cast<size_t>( serviceIndex )]._color;
-        return _arrWalkerColor[kind];
+        return _arrWalkerColor[type];
     }
 } // namespace sw

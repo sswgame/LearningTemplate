@@ -35,7 +35,7 @@ namespace sw
     {
         static constexpr const AssetTypeDesc& kDef = SharedAssetCacheTraits<AssetType>::kType;
         static_assert( kDef._loader._pLoadInto != nullptr, "a shared asset cache needs a loader in its asset type definition (AssetTypeLoader::of / with)" );
-        // 캐시의 종류 이름(`SharedAssetCache::kAssetKindName`)은 헤더의 정의에서 나오므로 등록 줄이 이름을 따로 적으면 레지스트리 이름과 종류 표 이름이 갈린다.
+        // 캐시의 종류 이름(`SharedAssetCache::kAssetTypeName`)은 헤더의 정의에서 나오므로 등록 줄이 이름을 따로 적으면 레지스트리 이름과 종류 표 이름이 갈린다.
         static_assert( kDef._name == AssetType::kAssetType._name, "register the asset header's kAssetType (AssetType::kAssetType.withLoader( ... ))" );
         // 로더는 형식을 지운 함수라(`void*`) 등록 줄의 로더 형식이 캐시 형식과 다르면 `load` 가 다른 형식으로 던진다 — 이름 일치만으로는 막지 못한다.
         static_assert( kDef._loader.canLoad<AssetType>(), "the loader reads another type than the cache (AssetTypeLoader::of<AssetType> / with<AssetType, ...>)" );
@@ -63,21 +63,21 @@ namespace sw
     template <typename AssetType>
     SharedAssetHandle<AssetType> SharedAssetCache<AssetType>::requestWith( string_view path, TaskExecutionThread placement )
     {
-        SharedAssetCache& cache = toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) );
-        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetKindName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
+        SharedAssetCache& cache = toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) );
+        return SharedAssetHandle<AssetType>{ cache._pTable->request( path, placement, cache.getCacheStats(), kAssetTypeName, SharedAssetCacheType<AssetType>::kMemoryTag ) };
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset )
     {
         // 태그는 표가 연다(`AssetLoadTable` 생성자의 용도 — 이 캐시의 로더 태그).
-        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
     }
 
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadShared( string_view path )
     {
-        return reloadIn( *toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable, path );
+        return reloadIn( *toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pTable, path );
     }
 
     template <typename AssetType>
@@ -96,19 +96,19 @@ namespace sw
         if ( pAsset == nullptr )
             return nullptr;
         // 캐시가 없으면(캐시 없이 지은 객체를 쥔 테스트 · 모듈이 서기 전) 이 캐시에서 온 객체가 아니다 — 따라갈 판이 없다.
-        AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( kAssetKindName );
+        AssetCacheBase* const pCache = SharedAssetCacheLookup::findCache( kAssetTypeName );
         return pCache != nullptr ? toSharedCache( *pCache )._pTable->findVersion( pAsset ) : nullptr;
     }
 
     template <typename AssetType>
     uint32 SharedAssetCache<AssetType>::getReloadCount()
     {
-        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->getReloadCount();
+        return toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) )._pTable->getReloadCount();
     }
 
     template <typename AssetType>
     SharedAssetCache<AssetType>::SharedAssetCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
         , _pTable{ make_unique<Table>( SharedAssetCacheType<AssetType>::kMemoryTag ) }
     {
     }

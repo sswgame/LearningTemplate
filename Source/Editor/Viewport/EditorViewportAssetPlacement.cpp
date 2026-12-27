@@ -47,7 +47,7 @@ namespace sw::editor
     void EditorViewportAssetPlacement::process( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const EditorViewportOverlayBars& overlayBars )
     {
         EditorDragPayload inFlight{};
-        if ( EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::Asset }, inFlight ) == false )
+        if ( EditorInputGUI::peekPayload( EditorPayloadTypeSet{ EditorPayloadType::Asset }, inFlight ) == false )
         {
             _drag.end();        // 끌기가 끝났다 — 사본을 버린다
             _stats._yaw = 0.0f; // 다음 끌기는 회전 없이 시작한다
@@ -55,7 +55,7 @@ namespace sw::editor
         }
 
         // 캔버스 사각형 전체가 타깃이다 — 캔버스 위에 그린 오버레이 · 기즈모 · HUD 아이템이 "마지막 아이템" 이 되어 놓은 것을 가로채지 않는다.
-        EditorDropTargetDesc desc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } };
+        EditorDropTargetDesc desc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } };
         desc._phase   = EditorDropPhase::Hover;
         desc._pRectID = "##ViewportAssetDrop";
         desc._rectMin = canvasPosition;

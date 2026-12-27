@@ -51,7 +51,7 @@ namespace
                                                   float3{-40.0f, height,   0.0f},
                                                   float3{  0.0f, height, -40.0f}
             },
-                                              SplineKind::CatmullRom, true, 16 );
+                                              SplineType::CatmullRom, true, 16 );
             SW_EXPECT_TRUE( bOk );
             return path;
         }

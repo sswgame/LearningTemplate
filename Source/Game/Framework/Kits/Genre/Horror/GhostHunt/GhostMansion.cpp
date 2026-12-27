@@ -132,7 +132,7 @@ namespace sw
             bCaughtAny = true;
             _listCaughtRoomGhost.push_back( CaughtRoomGhost{ _currentRoom, ghost._pDef->_id } );
             _pWallet->add( _pCatalog->getCurrency(), ghost._pDef->_coins );
-            pushEvent( GhostMansionEventKind::CoinsCollected, hashed_string{}, _currentRoom, ghost._pDef->_coins );
+            pushEvent( GhostMansionEventType::CoinsCollected, hashed_string{}, _currentRoom, ghost._pDef->_coins );
         }
         const bool bCleared = bCaughtAny && _encounter.getGhosts().empty() == false && _encounter.countRemaining() == 0;
         if ( bCleared && isRoomLit( _currentRoom ) == false )
@@ -156,7 +156,7 @@ namespace sw
                 (void)_pInventory->consumeItem( pDoor->_keyItem, 1 ); // 열쇠는 위의 hasItem 이 확인했다
         }
         _pFlags->setFlag( pDoor->_flag, 1 );
-        pushEvent( GhostMansionEventKind::DoorOpened, doorID );
+        pushEvent( GhostMansionEventType::DoorOpened, doorID );
         return GhostDoorResult::Opened;
     }
 
@@ -217,7 +217,7 @@ namespace sw
         if ( DepletionUtil::take( boo._hp, amount )._bDepleted == SW_FALSE )
             return false;
         boo._state = HidingGhostState::Caught;
-        pushEvent( GhostMansionEventKind::BooCaught, booID, boo._room );
+        pushEvent( GhostMansionEventType::BooCaught, booID, boo._room );
         return true;
     }
 
@@ -276,7 +276,7 @@ namespace sw
         _pFlags->setFlag( pRoom->_lightFlag, 1 );
         VectorUtil::removeIf( _listCaughtRoomGhost, [&roomID]( const CaughtRoomGhost& caught )
         { return caught._room == roomID; } ); // 밝은 방은 유령을 내지 않는다
-        pushEvent( GhostMansionEventKind::RoomLit, roomID, roomID );
+        pushEvent( GhostMansionEventType::RoomLit, roomID, roomID );
         if ( pRoom->_keyReward.empty() )
             return;
         _listPendingKeyRoom.push_back( roomID );
@@ -292,7 +292,7 @@ namespace sw
             const GhostRoomDef* pRoom = _pCatalog->findRoom( roomID );
             if ( pRoom == nullptr || _pInventory->addItem( pRoom->_keyReward, 1 ) == 0 )
                 return false;
-            pushEvent( GhostMansionEventKind::KeyAwarded, pRoom->_keyReward, roomID );
+            pushEvent( GhostMansionEventType::KeyAwarded, pRoom->_keyReward, roomID );
             return true;
         } );
     }
@@ -302,7 +302,7 @@ namespace sw
         HidingGhostInstance& boo = _listHidingGhost[booIndex];
         boo._state               = HidingGhostState::Revealed;
         boo._timer.start( _pCatalog->getHidingGhosts()[booIndex]._escapeTime );
-        pushEvent( GhostMansionEventKind::BooRevealed, _pCatalog->getHidingGhosts()[booIndex]._id, boo._room );
+        pushEvent( GhostMansionEventType::BooRevealed, _pCatalog->getHidingGhosts()[booIndex]._id, boo._room );
     }
 
     void GhostMansion::moveHidingGhostAway( size_t booIndex )
@@ -337,10 +337,10 @@ namespace sw
                                              : listHideout[static_cast<size_t>( _random.nextInt( 0, static_cast<int32>( listHideout.size() ) - 1 ) )];
         boo._state     = HidingGhostState::Hiding;
         boo._timer.clear();
-        pushEvent( GhostMansionEventKind::BooEscaped, _pCatalog->getHidingGhosts()[booIndex]._id, boo._room );
+        pushEvent( GhostMansionEventType::BooEscaped, _pCatalog->getHidingGhosts()[booIndex]._id, boo._room );
     }
 
-    void GhostMansion::pushEvent( GhostMansionEventKind type, const hashed_string& id, const hashed_string& room, int32 count )
+    void GhostMansion::pushEvent( GhostMansionEventType type, const hashed_string& id, const hashed_string& room, int32 count )
     {
         GhostMansionEvent event;
         event._type  = type;

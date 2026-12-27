@@ -223,7 +223,7 @@ namespace sw::editor
             return;
         const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
                                                 TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
-        editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationKind::Warning, MapCheckViewModelInternal::kToast } );
+        editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationType::Warning, MapCheckViewModelInternal::kToast } );
     }
 
     void MapCheckViewModel::gather( MapCheckViewState& outState )

@@ -110,7 +110,7 @@ namespace sw
         const int32 oldLevel = pEntry->_knowledge;
         pEntry->_knowledge   = newLevel;
         MonsterHuntBestiaryEvent raised;
-        raised._kind      = MonsterHuntBestiaryEvent::Kind::KnowledgeRaised;
+        raised._type      = MonsterHuntBestiaryEvent::Type::KnowledgeRaised;
         raised._monsterID = monsterID;
         raised._value     = newLevel;
         _eventBuffer.push( raised );
@@ -119,7 +119,7 @@ namespace sw
             if ( weakness._knowledge <= oldLevel || weakness._knowledge > newLevel )
                 continue;
             MonsterHuntBestiaryEvent revealed;
-            revealed._kind       = MonsterHuntBestiaryEvent::Kind::WeaknessRevealed;
+            revealed._type       = MonsterHuntBestiaryEvent::Type::WeaknessRevealed;
             revealed._monsterID  = monsterID;
             revealed._weaknessID = weakness._id;
             revealed._value      = newLevel;

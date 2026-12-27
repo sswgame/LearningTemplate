@@ -40,7 +40,7 @@ namespace sw::editor
         /** @brief 상태 문서는 되돌리기 기록을 자기 모델(`EditSnapshotHistory` · 세션)에 두어 문서 글 왕복이 없다 — 전수 시나리오가 이 패널을 고르면 실패로 알린다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final
         {
-            return unexpected( Error{ ErrorKind::Unsupported, "a state document keeps its undo in its own model - it has no document text round trip", getPanelTitle() } );
+            return unexpected( Error{ ErrorType::Unsupported, "a state document keeps its undo in its own model - it has no document text round trip", getPanelTitle() } );
         }
 
     protected:

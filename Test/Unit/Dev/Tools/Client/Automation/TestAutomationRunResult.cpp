@@ -20,7 +20,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AutomationRunResultTest, PassWithRecordedFailuresTakesTheFirstFailureAsReason )
 {
-    const AutomationRunResult runResult = AutomationRunResult::passed().concludeWithFailures( "frame 5 <Expect> #3: Game.Score == 1, got 2", AutomationFailureKind::Assertion );
+    const AutomationRunResult runResult = AutomationRunResult::passed().concludeWithFailures( "frame 5 <Expect> #3: Game.Score == 1, got 2", AutomationFailureType::Assertion );
     SW_EXPECT_TRUE( runResult.getResult() == AutomationResult::Failed );
     SW_EXPECT_TRUE( runResult.isFailure() );
     SW_EXPECT_EQUAL( string( "frame 5 <Expect> #3: Game.Score == 1, got 2" ), runResult.getReason() );
@@ -28,21 +28,21 @@ SW_TEST_CASE( AutomationRunResultTest, PassWithRecordedFailuresTakesTheFirstFail
     SW_EXPECT_FALSE( StringUtil::contains( runResult.describe(), "<Pass/>" ) );
 
     // 실패 줄이 없는 통과는 그대로, 이미 진 판정은 첫 까닭을 지킨다.
-    SW_EXPECT_TRUE( AutomationRunResult::passed().concludeWithFailures( {}, AutomationFailureKind::Assertion ).getResult() == AutomationResult::Passed );
-    const AutomationRunResult loadError = AutomationRunResult::failed( AutomationFailureKind::LoadError, "unknown step", "<Bogus> #1" ).concludeWithFailures( "later", AutomationFailureKind::Assertion );
+    SW_EXPECT_TRUE( AutomationRunResult::passed().concludeWithFailures( {}, AutomationFailureType::Assertion ).getResult() == AutomationResult::Passed );
+    const AutomationRunResult loadError = AutomationRunResult::failed( AutomationFailureType::LoadError, "unknown step", "<Bogus> #1" ).concludeWithFailures( "later", AutomationFailureType::Assertion );
     SW_EXPECT_EQUAL( string( "unknown step" ), loadError.getReason() );
     SW_EXPECT_EQUAL( string( "<Bogus> #1" ), loadError.getStepLocation() );
 }
 
 /** @brief [AutomationRunResultTest] 종류가 결과(종료 코드의 단위)를 정한다 — 읽기 오류 · 처리하지 않은 로그 · 시한은 제 결과, 골든 · 기준 없음 · 단언은 Failed */
-SW_TEST_CASE( AutomationRunResultTest, KindDecidesTheResult )
+SW_TEST_CASE( AutomationRunResultTest, TypeDecidesTheResult )
 {
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::LoadError, "x", {} ).getResult() == AutomationResult::LoadError );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::UnhandledLog, "x", {} ).getResult() == AutomationResult::UnhandledLog );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "x", {} ).getResult() == AutomationResult::TimedOut );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::Hang, "x", {} ).getResult() == AutomationResult::TimedOut );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::GoldenMismatch, "x", {} ).getResult() == AutomationResult::Failed );
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::MissingBaseline, "x", {} ).getResult() == AutomationResult::Failed );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::LoadError, "x", {} ).getResult() == AutomationResult::LoadError );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::UnhandledLog, "x", {} ).getResult() == AutomationResult::UnhandledLog );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "x", {} ).getResult() == AutomationResult::TimedOut );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::Hang, "x", {} ).getResult() == AutomationResult::TimedOut );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::GoldenMismatch, "x", {} ).getResult() == AutomationResult::Failed );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::MissingBaseline, "x", {} ).getResult() == AutomationResult::Failed );
     SW_EXPECT_TRUE( AutomationRunResult::skipped( "no window manager", true ).isSkippedByBuild() );
     SW_EXPECT_FALSE( AutomationRunResult::skipped( "no window manager", false ).isFailure() );
     SW_EXPECT_EQUAL( string( "two lines one line" ), AutomationRunResult::skipped( "two lines\none line", false ).describe() ); // 끝 줄은 한 줄이다
@@ -56,7 +56,7 @@ SW_TEST_CASE( AutomationRunResultTest, UnhandledLogsBecomeTheReason )
     SW_EXPECT_TRUE( runResult.getResult() == AutomationResult::UnhandledLog );
     SW_EXPECT_EQUAL( string( "UnhandledLog - [Warning] (id=Shadow.AtlasFull) atlas full (+2)" ), runResult.describe() );
     // 이미 진 판정은 바꾸지 않는다 — 원인은 단언이다.
-    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", {} ).concludeWithUnhandledLogs( listLine ).getFailureKind() == AutomationFailureKind::Assertion );
+    SW_EXPECT_TRUE( AutomationRunResult::failed( AutomationFailureType::Assertion, "x", {} ).concludeWithUnhandledLogs( listLine ).getFailureType() == AutomationFailureType::Assertion );
 }
 
 /**
@@ -69,7 +69,7 @@ SW_TEST_CASE( AutomationRunResultTest, ChainStageLineCarriesTheResult )
     chain.begin( { "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml" }, ScenarioFailurePolicy::StopAtFailure, 3 );
     SW_EXPECT_TRUE( chain.onStageEnded( AutomationRunResult::passed(), "game.a" ) );
     SW_EXPECT_EQUAL( string( "chain stage 1/3 Passed (game.a)" ), chain.describeStageEnd( 0, AutomationRunResult::passed(), "game.a" ) );
-    const AutomationRunResult failed = AutomationRunResult::passed().concludeWithFailures( "frame 9 <ExpectImage> #4: differs from its golden: 2.1%", AutomationFailureKind::GoldenMismatch );
+    const AutomationRunResult failed = AutomationRunResult::passed().concludeWithFailures( "frame 9 <ExpectImage> #4: differs from its golden: 2.1%", AutomationFailureType::GoldenMismatch );
     SW_EXPECT_FALSE( chain.onStageEnded( failed, "game.b" ) ); // 첫 실패에서 멈춘다
     const string line = chain.describeStageEnd( 1, failed, "game.b" );
     SW_EXPECT_EQUAL( string( "chain stage 2/3 Failed (game.b): GoldenMismatch - frame 9 <ExpectImage> #4: differs from its golden: 2.1% - 1 later stage(s) skipped" ), line );
@@ -87,9 +87,9 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
 {
     AutomationScenarioChain chain;
     chain.begin( { "a", "b", "c", "d", "e", "f" }, ScenarioFailurePolicy::KeepGoing, 2 );
-    const AutomationRunResult stalled   = AutomationRunResult::failed( AutomationFailureKind::WaitStalled, "no progress", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
-    const AutomationRunResult timedOut  = AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, "too long", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
-    const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", "<Expect> #1" );
+    const AutomationRunResult stalled   = AutomationRunResult::failed( AutomationFailureType::WaitStalled, "no progress", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
+    const AutomationRunResult timedOut  = AutomationRunResult::failed( AutomationFailureType::WaitTimeout, "too long", "<Screenshot> #2" ).withRepeatKey( "Screenshot RenderTemporalAccumulation" );
+    const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureType::Assertion, "x", "<Expect> #1" );
     SW_EXPECT_TRUE( chain.onStageEnded( stalled, "a" ) );
     SW_EXPECT_TRUE( chain.onStageEnded( timedOut, "b" ) );  // 종류가 다르다
     SW_EXPECT_TRUE( chain.onStageEnded( assertion, "c" ) ); // 열쇠가 없다 — 대기의 포기가 아니다
@@ -129,7 +129,7 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedStageRunsBeforeTheNextScenario )
  */
 SW_TEST_CASE( AutomationRunResultTest, WindowCloseKeepsTheChainResult )
 {
-    const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureKind::Assertion, "x", "<Expect> #1" );
+    const AutomationRunResult assertion = AutomationRunResult::failed( AutomationFailureType::Assertion, "x", "<Expect> #1" );
 
     AutomationScenarioChain failedBefore;
     failedBefore.begin( { "a", "b" }, ScenarioFailurePolicy::KeepGoing, 2 );

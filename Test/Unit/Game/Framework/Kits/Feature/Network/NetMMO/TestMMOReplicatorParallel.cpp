@@ -11,7 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestType.h"
 
 SW_TEST_FILE_BEGIN( TestMMOReplicatorParallel )
 
@@ -92,7 +92,7 @@ namespace
                 server.update( 1.0f / 20.0f );
                 cluster.step( 1.0 / 20.0 );
                 int32          connectionID = -1;
-                NetChannelKind channel      = NetChannelKind::Unreliable;
+                NetChannelType channel      = NetChannelType::Unreliable;
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )

@@ -66,10 +66,10 @@ namespace
   <Enemy id="shelled" name="Shelled" hp="1000" str="0" agi="1" vit="0" element="Steel" shield="1"/>
   <Spell id="flare" name="Flare" mp="5" power="100" type="Fire"/>
   <Spell id="blaze" name="Blaze" mp="5" power="100" type="Fire" target="All"/>
-  <Spell id="mend" name="Mend" kind="Heal" mp="3" power="20"/>
-  <Spell id="raise" name="Raise" kind="Revive" mp="8"/>
+  <Spell id="mend" name="Mend" type="Heal" mp="3" power="20"/>
+  <Spell id="raise" name="Raise" type="Revive" mp="8"/>
   <Spell id="pine_cut" name="PineCut" manual="pine" inner="20" power="20" type="Sword" proficiency="10"/>
-  <Spell id="pine_mend" name="PineMend" kind="Heal" manual="pine" power="5" proficiency="30"/>
+  <Spell id="pine_mend" name="PineMend" type="Heal" manual="pine" power="5" proficiency="30"/>
   <Spell id="pine_storm" name="PineStorm" manual="pine" power="50"/>
   <Combo id="eclipse" name="Eclipse" members="hero,mage" points="3" power="40" types="Sun,Moon"/>
   <Manual id="pine" name="Pine"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="0" technique="pine_mend"/><Stage proficiency="30" technique="pine_storm"/></Manual>
@@ -77,7 +77,7 @@ namespace
   <Enemy id="brittle" name="Brittle" hp="1000" str="0" agi="1" vit="0" element="Steel"/>
   <Enemy id="ogre" name="Ogre" hp="1000" str="80" agi="1" vit="0"/>
   <Enemy id="giant" name="Giant" hp="1000" str="400" agi="1" vit="0"/>
-  <Enemy id="fencer" name="Fencer" hp="1000" str="80" agi="1" vit="0"><Hit kind="Strike" scale="0.5"/><Hit kind="Sweep" scale="0.5"/></Enemy>
+  <Enemy id="fencer" name="Fencer" hp="1000" str="80" agi="1" vit="0"><Hit type="Strike" scale="0.5"/><Hit type="Sweep" scale="0.5"/></Enemy>
   <Enemy id="frail" name="Frail" hp="1" str="0" agi="1" vit="0" exp="31" gold="7"/>
   <Enemy id="boss" name="Boss" hp="1000" str="0" agi="1" vit="0" boss="true"/>
   <Enemy id="wyrd" name="Wyrd" hp="1000" str="0" agi="1" vit="0" intellect="0" cast="flare" castTurns="2" castEvery="1" locks="Sword,Fire"/>
@@ -109,9 +109,9 @@ namespace
         sw::JRPGDefenseResponse _firstResponse{ sw::JRPGDefenseResponse::Parry };
         sw::JRPGDefenseResponse _secondResponse{ sw::JRPGDefenseResponse::Jump };
 
-        bool tryGetPressOffset( sw::JRPGTimingKind kind, int32, float32& outOffset ) const override
+        bool tryGetPressOffset( sw::JRPGTimingType type, int32, float32& outOffset ) const override
         {
-            outOffset = kind == sw::JRPGTimingKind::Attack ? _attackOffset : _blockOffset;
+            outOffset = type == sw::JRPGTimingType::Attack ? _attackOffset : _blockOffset;
             return true;
         }
 
@@ -140,7 +140,7 @@ namespace
         int32               _fleeAttempts{ 0 };
         int64               _rewardExp{ 0 };
         int64               _rewardGold{ 0 };
-        sw::JRPGCommandKind _commandKind{ sw::JRPGCommandKind::None };
+        sw::JRPGCommandType _commandType{ sw::JRPGCommandType::None };
         uint8               _defending{ 0 };
         sw::MatchResult     _result{ sw::MatchResult::Ongoing };
 
@@ -159,7 +159,7 @@ namespace
             }
             sw::JRPGCommand command;
             command._id   = _commandID;
-            command._kind = _commandKind;
+            command._type = _commandType;
             sw::JRPGBattle            battle{ catalog, chart, judge, settings, 7 };
             sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGEnemyState>>( battle, "_listEnemy" ).push_back( enemy );
             sw::vector<sw::JRPGCommand>& listCommand   = sw::test::ReflectedFieldRead::edit<sw::vector<sw::JRPGCommand>>( battle, "_listCommand" );
@@ -227,16 +227,16 @@ namespace
             return _battle.start( _party, listEnemy );
         }
 
-        int32 countBattleEvents( sw::JRPGBattleEvent::Kind kind )
+        int32 countBattleEvents( sw::JRPGBattleEvent::Type type )
         {
             _battle.pollEvents( _listBattleEvent );
-            return sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, kind );
+            return sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_type>( _listBattleEvent, type );
         }
 
-        int32 countPartyEvents( sw::JRPGPartyEvent::Kind kind )
+        int32 countPartyEvents( sw::JRPGPartyEvent::Type type )
         {
             _party.pollEvents( _listPartyEvent );
-            return sw::VectorUtil::countBy<&sw::JRPGPartyEvent::_kind>( _listPartyEvent, kind );
+            return sw::VectorUtil::countBy<&sw::JRPGPartyEvent::_type>( _listPartyEvent, type );
         }
 
         /** @brief 라운드 하나를 돌리고 멤버 0 이 잃은 HP 를 돌려줍니다. */
@@ -254,7 +254,7 @@ namespace
             sw::vector<int32> listDamage;
             for ( const sw::JRPGBattleEvent& event : _listBattleEvent )
             {
-                if ( event._kind == sw::JRPGBattleEvent::Kind::Damage && event._combatantTeam == sw::kJRPGPartyTeam )
+                if ( event._type == sw::JRPGBattleEvent::Type::Damage && event._combatantTeam == sw::kJRPGPartyTeam )
                     listDamage.push_back( event._value );
             }
             return listDamage;
@@ -320,12 +320,12 @@ SW_TEST_CASE_F( JRPGRulesTest, DefendAndTimedBlockReduceDamage )
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeDefend() ) );
     const int32 defended = resolveAndMeasureHeroLoss();
     SW_EXPECT_TRUE( 16 <= defended && defended <= 21 );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Defending ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Defending ) );
 
     _timing._blockOffset = 0.0f;
     const int32 blocked  = resolveAndMeasureHeroLoss();
     SW_EXPECT_TRUE( 16 <= blocked && blocked <= 21 );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::TimedBlock ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::TimedBlock ) );
 
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeDefend() ) );
     const int32 both = resolveAndMeasureHeroLoss();
@@ -342,29 +342,29 @@ SW_TEST_CASE_F( JRPGRulesTest, EnemyComboIsAnsweredHitByHit )
     SW_REQUIRE_TRUE( startBattle( "fencer" ) );
 
     SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 ); // 창 밖 — 두 타를 다 맞는다
-    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::CounterAttack ) );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Type::CounterAttack ) );
     _listBattleEvent.clear();
 
     _timing._hitOffset = 0.0f;
     SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CounterAttack ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Parried ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::Jumped ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CounterAttack ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_type>( _listBattleEvent, sw::JRPGBattleEvent::Type::Parried ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_type>( _listBattleEvent, sw::JRPGBattleEvent::Type::Jumped ) );
     SW_EXPECT_TRUE( _battle.getEnemies()[0]._hp < 1000 );
     _listBattleEvent.clear();
 
     _timing._firstResponse = sw::JRPGDefenseResponse::Dodge;
     _timing._hitOffset     = 0.13f; // 패리 창 밖, 회피 창 안 — 둘째 타의 점프는 창 밖이라 맞는다
     SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Dodged ) );
-    SW_EXPECT_EQUAL( 0, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_kind>( _listBattleEvent, sw::JRPGBattleEvent::Kind::CounterAttack ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Dodged ) );
+    SW_EXPECT_EQUAL( 0, sw::VectorUtil::countBy<&sw::JRPGBattleEvent::_type>( _listBattleEvent, sw::JRPGBattleEvent::Type::CounterAttack ) );
     _listBattleEvent.clear();
 
     _timing._firstResponse  = sw::JRPGDefenseResponse::Jump;  // 치기를 점프로는 받지 못한다
     _timing._secondResponse = sw::JRPGDefenseResponse::Parry; // 바닥 쓸기는 패리할 수 없다
     _timing._hitOffset      = 0.0f;
     SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
-    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Type::Parried ) );
 }
 
 /** @brief [JRPGRulesTest] 장비의 guardWindow 는 누르는 창을 넓힌다 — 창(±0.1) 밖 0.13 초의 패리가 띠를 두르면 받힌다 */
@@ -374,7 +374,7 @@ SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
     SW_REQUIRE_TRUE( startBattle( "fencer" ) );
     _timing._hitOffset = 0.13f;
     SW_EXPECT_TRUE( resolveAndMeasureHeroLoss() > 0 );
-    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Type::Parried ) );
     _listBattleEvent.clear();
 
     sw::InventorySlot belt;
@@ -383,7 +383,7 @@ SW_TEST_CASE_F( JRPGRulesTest, GearWidensTheGuardWindow )
     sw::vector<sw::InventorySlot> listRemoved;
     SW_REQUIRE_TRUE( _party.getMember( 0 ).requireEquipment().equip( "Armor", belt, listRemoved ) == sw::EquipResult::Ok );
     SW_EXPECT_EQUAL( 0, resolveAndMeasureHeroLoss() ); // 창 1.5 배(±0.15)
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Parried ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Parried ) );
 }
 
 /**
@@ -397,7 +397,7 @@ SW_TEST_CASE_F( JRPGRulesTest, TimedHitAddsAStrike )
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 1u, collectMemberDamage().size() );
-    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::TimedHit ) );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Type::TimedHit ) );
     _listBattleEvent.clear();
 
     _timing._attackOffset = 0.0f;
@@ -406,7 +406,7 @@ SW_TEST_CASE_F( JRPGRulesTest, TimedHitAddsAStrike )
     const sw::vector<int32> listDamage = collectMemberDamage();
     SW_REQUIRE_EQUAL( 2u, listDamage.size() );
     SW_EXPECT_EQUAL( listDamage[0] / 2, listDamage[1] );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::TimedHit ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::TimedHit ) );
     SW_EXPECT_EQUAL( 3, readComboPoints( _battle ) );
 }
 
@@ -441,13 +441,13 @@ SW_TEST_CASE_F( JRPGRulesTest, DamageSpells )
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "flare", 0 ) ) );
     _party.getMember( 0 )._mp = 0; // 고른 뒤에 잃었다
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::NotEnoughMP ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::NotEnoughMP ) );
 
     _party.getMember( 0 )._mp = 5;
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "flare", 0 ) ) );
     _party.getMember( 0 )._listSpell.clear(); // 고른 뒤에 잊었다
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CannotUse ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CannotUse ) );
     SW_EXPECT_EQUAL( 5, _party.getMember( 0 )._mp );
 }
 
@@ -484,7 +484,7 @@ SW_TEST_CASE_F( JRPGRulesTest, HealAndRevive )
     _party.getMember( 0 )._mp = 8;
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "raise", 1 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Revived ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Revived ) );
     SW_EXPECT_TRUE( _party.getMember( 1 ).isAlive() );
 }
 
@@ -571,7 +571,7 @@ SW_TEST_CASE_F( JRPGRulesTest, ComboUsesPointsAndParticipants )
     const sw::vector<int32> listDamage = collectMemberDamage();
     SW_REQUIRE_EQUAL( 1u, listDamage.size() );                    // hero 의 공격은 합동기에 쓰였다
     SW_EXPECT_TRUE( 55 <= listDamage[0] && listDamage[0] <= 68 ); // 40 + (40 + 4) / 2 = 62 × 0.9..1.1
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::ComboUsed ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::ComboUsed ) );
     SW_EXPECT_EQUAL( 1, readComboPoints( _battle ) );
 }
 
@@ -584,17 +584,17 @@ SW_TEST_CASE_F( JRPGRulesTest, CastReleaseScalesWithRemainingLocks )
     SW_REQUIRE_TRUE( startBattle( "wyrd" ) );
 
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CastStarted ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CastStarted ) );
     SW_EXPECT_TRUE( _battle.getEnemies()[0].isCasting() );
     SW_EXPECT_EQUAL( 2, _battle.getEnemies()[0]._lockTotal );
 
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) ); // 기본 공격은 Sword 잠금을 깬다
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::LockBroken ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::LockBroken ) );
     SW_EXPECT_EQUAL( 1u, _battle.getEnemies()[0]._listLock.size() );
 
     const int32 loss = resolveAndMeasureHeroLoss(); // 위력 100 × 2 / 3 = 66, ×0.9..1.1
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CastReleased ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CastReleased ) );
     SW_EXPECT_TRUE( 59 <= loss && loss <= 72 );
     SW_EXPECT_FALSE( _battle.getEnemies()[0].isCasting() );
     SW_EXPECT_TRUE( _battle.getEnemies()[0]._listLock.empty() );
@@ -613,8 +613,8 @@ SW_TEST_CASE_F( JRPGRulesTest, BreakingEveryLockCancelsTheCast )
     _battle.resolveRound();
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "flare", 0 ) ) ); // Fire 잠금
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CastCancelled ) );
-    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Kind::CastReleased ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CastCancelled ) );
+    SW_EXPECT_EQUAL( 0, countBattleEvents( sw::JRPGBattleEvent::Type::CastReleased ) );
 }
 
 /**
@@ -655,10 +655,10 @@ SW_TEST_CASE_F( JRPGRulesTest, WeaknessBreaksShieldAndSkipsTurn )
     SW_REQUIRE_TRUE( startBattle( "shelled" ) );
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeAttack( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::WeaknessRevealed ) );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Broken ) );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Recovered ) );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Attack ) ); // 내 공격 하나뿐이고 적은 차례를 잃었다
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::WeaknessRevealed ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Broken ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Recovered ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Attack ) ); // 내 공격 하나뿐이고 적은 차례를 잃었다
 }
 
 /**
@@ -697,8 +697,8 @@ SW_TEST_CASE_F( JRPGRulesTest, ShotDamageTypeComesFromTheRules )
     SW_REQUIRE_TRUE( startBattle( "shelled" ) );
     SW_REQUIRE_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeShot( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::WeaknessRevealed ) );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Broken ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::WeaknessRevealed ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Broken ) );
 }
 
 /**
@@ -763,7 +763,7 @@ SW_TEST_CASE_F( JRPGRulesTest, VictoryDistributesRewards )
     SW_EXPECT_EQUAL( 7, _wallet.getBalance( sw::hashed_string( "Rupee" ) ) );
     SW_EXPECT_EQUAL( 15, _party.getMember( 0 )._level.getXP() );
     SW_EXPECT_EQUAL( 15, _party.getMember( 1 )._level.getXP() );
-    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::ExpGained ) );
+    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::ExpGained ) );
 
     SW_EXPECT_FALSE( _battle.setCommand( 0, sw::JRPGCommand::makeDefend() ) );
     _battle.resolveRound();
@@ -780,7 +780,7 @@ SW_TEST_CASE_F( JRPGRulesTest, DefeatWhenEveryMemberFalls )
     _party.getMember( 0 )._hp = 1;
     _battle.resolveRound();
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::Defeated ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::Defeated ) );
 }
 
 /**
@@ -831,13 +831,13 @@ SW_TEST_CASE_F( JRPGRulesTest, ManualTechniques )
 
     _party.learnSkillBook( 0, "pine" );
     SW_EXPECT_TRUE( _party.getMember( 0 ).findProficiency( "pine" ) == 0 );
-    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::TechniqueUnlocked ) ); // 0 단계 둘
+    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::TechniqueUnlocked ) ); // 0 단계 둘
     SW_EXPECT_TRUE( _party.canUseSpell( 0, "pine_cut" ) );
     SW_EXPECT_FALSE( _party.canUseSpell( 0, "pine_storm" ) );
 
     _party.addProficiency( 0, "pine", 0 );
     _party.learnSkillBook( 0, "pine" );
-    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::TechniqueUnlocked ) ); // 다시 알리지 않는다
+    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::TechniqueUnlocked ) ); // 다시 알리지 않는다
 
     SW_REQUIRE_TRUE( startBattle( "slime" ) );
     SW_EXPECT_FALSE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "pine_cut", 0 ) ) ); // 내공이 없다
@@ -846,13 +846,13 @@ SW_TEST_CASE_F( JRPGRulesTest, ManualTechniques )
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 5, _party.getMember( 0 )._inner ); // 20 을 쓰고 맞아서 5
     SW_EXPECT_TRUE( _party.getMember( 0 ).findProficiency( "pine" ) == 10 );
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::ProficiencyGained ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::ProficiencyGained ) );
 
     SW_EXPECT_TRUE( _battle.setCommand( 0, sw::JRPGCommand::makeSpell( "pine_mend", 0 ) ) );
     _battle.resolveRound();
     SW_EXPECT_TRUE( _party.getMember( 0 ).findProficiency( "pine" ) == 40 );
     SW_EXPECT_TRUE( _party.canUseSpell( 0, "pine_storm" ) );
-    SW_EXPECT_EQUAL( 3, countPartyEvents( sw::JRPGPartyEvent::Kind::TechniqueUnlocked ) );
+    SW_EXPECT_EQUAL( 3, countPartyEvents( sw::JRPGPartyEvent::Type::TechniqueUnlocked ) );
 }
 
 /**
@@ -868,7 +868,7 @@ SW_TEST_CASE_F( JRPGRulesTest, AddMember )
     SW_EXPECT_EQUAL( 120, hero._hp );
     SW_EXPECT_EQUAL( 14, hero._mp );
     SW_EXPECT_TRUE( hero.hasLearnedSpell( "raise" ) );
-    SW_EXPECT_EQUAL( 0, countPartyEvents( sw::JRPGPartyEvent::Kind::LevelUp ) ); // 처음 만든 멤버의 성장은 알리지 않는다
+    SW_EXPECT_EQUAL( 0, countPartyEvents( sw::JRPGPartyEvent::Type::LevelUp ) ); // 처음 만든 멤버의 성장은 알리지 않는다
 
     SW_EXPECT_FALSE( _party.addMember( "hero", "Again", "mage" ).has_value() );
     SW_EXPECT_FALSE( _party.addMember( "", "Blank", "mage" ).has_value() );
@@ -899,8 +899,8 @@ SW_TEST_CASE_F( JRPGRulesTest, AddExpGrowsPerLevel )
     SW_EXPECT_EQUAL( 3, hero._level.getLevel() );
     SW_EXPECT_EQUAL( 50, hero._level.getXP() );
     SW_EXPECT_EQUAL( 120, hero._hp );
-    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Kind::LevelUp ) );
-    SW_EXPECT_EQUAL( 1, countPartyEvents( sw::JRPGPartyEvent::Kind::LearnedSpell ) );
+    SW_EXPECT_EQUAL( 2, countPartyEvents( sw::JRPGPartyEvent::Type::LevelUp ) );
+    SW_EXPECT_EQUAL( 1, countPartyEvents( sw::JRPGPartyEvent::Type::LearnedSpell ) );
 
     _party.getMember( 0 )._hp = 0;
     SW_EXPECT_EQUAL( 1, _party.addXP( 0, 100 ) );
@@ -1276,17 +1276,17 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     { fixture._commandCount = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
-    { fixture._commandKind = static_cast<sw::JRPGCommandKind>( 9 ); } ) );
+    { fixture._commandType = static_cast<sw::JRPGCommandType>( 9 ); } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     { fixture._defending = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     {
-        fixture._commandKind = sw::JRPGCommandKind::Spell;
+        fixture._commandType = sw::JRPGCommandType::Spell;
         fixture._commandID   = "nope";
     } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     {
-        fixture._commandKind = sw::JRPGCommandKind::Combo;
+        fixture._commandType = sw::JRPGCommandType::Combo;
         fixture._commandID   = "nope";
     } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
@@ -1313,7 +1313,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
     SW_REQUIRE_TRUE( readFixture( casting ) );
     SW_EXPECT_EQUAL( 500, _battle.getEnemies()[0]._hp );
     _battle.resolveRound(); // 읽은 턴 순서가 비어 있어 syncCombatant 가 배우를 다시 넣는다
-    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Kind::CastReleased ) );
+    SW_EXPECT_EQUAL( 1, countBattleEvents( sw::JRPGBattleEvent::Type::CastReleased ) );
 }
 
 /**
@@ -1439,8 +1439,8 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
     SW_EXPECT_EQUAL( 2u, pWyrd->_listLock.size() );
     SW_EXPECT_EQUAL( 2, pWyrd->_castTurns );
     SW_EXPECT_TRUE( catalog.findEnemy( "boss" )->_bBoss );
-    SW_EXPECT_EQUAL( sw::JRPGSpellKind::Heal, catalog.findSpell( "mend" )->_kind );
-    SW_EXPECT_EQUAL( sw::JRPGTargetKind::All, catalog.findSpell( "blaze" )->_target );
+    SW_EXPECT_EQUAL( sw::JRPGSpellType::Heal, catalog.findSpell( "mend" )->_type );
+    SW_EXPECT_EQUAL( sw::JRPGTargetType::All, catalog.findSpell( "blaze" )->_target );
     SW_EXPECT_EQUAL( 3u, catalog.findSkillBook( "pine" )->_listStage.size() );
     SW_EXPECT_NEAR( 1.0, catalog.findArea( "field" )->_rate, 1.0e-5 );
 

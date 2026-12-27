@@ -57,7 +57,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr const utf8* kDataKind = "benchscene"; ///< 데이터 종류 이름(`SW_ASSET_TYPE`) — 경로는 종류의 팩 안 규칙과 게임 팩이 정한다
+        static constexpr const utf8* kDataType = "benchscene"; ///< 데이터 종류 이름(`SW_ASSET_TYPE`) — 경로는 종류의 팩 안 규칙과 게임 팩이 정한다
 
         /** @brief 지금 게임 팩의 설정을 @p outSettings 에 읽습니다. 못 읽으면 오류를 남기고 false 입니다(코드에 있는 값으로 대신하지 않는다). */
         [[nodiscard]] static bool loadForGame( StressTestSceneSettings& outSettings );

@@ -36,7 +36,7 @@ namespace sw
 
     /** @brief 대상이 무엇을 따르는가입니다. */
     ENUM()
-    enum class RigTargetKind : uint8
+    enum class RigTargetType : uint8
     {
         Bone = 0, ///< 본이다. 자기 유닛이면 현재 작업 포즈를, 다른 유닛이면 그 유닛의 이번 프레임 포즈를 쓴다.
         Socket,   ///< 소켓(부모 본 + 로컬 변환)이다. 자기 유닛이면 본과 같고, 다른 유닛이면 그 유닛의 소켓 테이블로 찾는다.
@@ -46,7 +46,7 @@ namespace sw
     };
 
     /**
-     * @brief 접촉 대상(`RigTargetKind::Trace`)의 광선입니다. 방향은 유닛 모델 공간이고, 닿지 않으면 가중치가 `blend_speed`(초당) 로 0 까지 내려간다.
+     * @brief 접촉 대상(`RigTargetType::Trace`)의 광선입니다. 방향은 유닛 모델 공간이고, 닿지 않으면 가중치가 `blend_speed`(초당) 로 0 까지 내려간다.
      * @details 언리얼에서 Control Rig 트레이스로 IK 목표를 만드는 자리를 대상 하나로 둔다 — 어느 IK 노드든 같은 대상 이름으로 접촉점을 받는다.
      */
     struct RigTraceDef
@@ -84,11 +84,11 @@ namespace sw
         PROPERTY( Name = "point" )
         bool          _bHostPoint{ false };
         BoneTransform _offset{};
-        RigTraceDef   _trace{}; ///< `RigTargetKind::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
-        RigTargetKind _kind{ RigTargetKind::Bone };
+        RigTraceDef   _trace{}; ///< `RigTargetType::Trace` 의 광선(쏘는 본은 `_bone`). `_blendSpeed` 는 `Point` 도 쓴다
+        RigTargetType _type{ RigTargetType::Bone };
 
         /** @brief 다른 유닛 · 오브젝트를 따라가거나 호스트 점이라 호스트가 값을 넣어야 하는 대상인지 반환합니다. */
-        bool isExternal() const { return _kind == RigTargetKind::Object || _kind == RigTargetKind::Point || _skeletalMesh.empty() == false; }
+        bool isExternal() const { return _type == RigTargetType::Object || _type == RigTargetType::Point || _skeletalMesh.empty() == false; }
     };
 
     /**

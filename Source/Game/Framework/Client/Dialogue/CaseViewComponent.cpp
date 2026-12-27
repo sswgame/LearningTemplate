@@ -469,7 +469,7 @@ namespace sw
             Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Auto" ), "setMode", hashed_string( "Auto" ) );
             Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "SkipRead" ), "setMode", hashed_string( "Skip" ) );
             const DialogueAssetNode* pNode = runner.getGraph().findNode( runner.getCurrentNodeID() );
-            if ( pNode == nullptr || pNode->_type != DialogueAssetNodeKind::Statement )
+            if ( pNode == nullptr || pNode->_type != DialogueAssetNodeType::Statement )
                 return;
             Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "Press" ), "press" );
             Internal::addRow( outListRow, SW_LOCKEYREF( "Case", "PreviousStatement" ), "rewind" );
@@ -495,7 +495,7 @@ namespace sw
             {
                 // 칸 줄: 도구 이름(열거자의 보일 글)과 칸 자리. 드러난 칸은 표가 붙은 글이다.
                 LocalizedMessage label = VectorUtil::contains( pForensic->getRevealed(), cell ) ? SW_LOCALIZED_MESSAGE( "Case", "ForensicCellShown" ) : SW_LOCALIZED_MESSAGE( "Case", "ForensicCell" );
-                label.addKey( "kind", LocalizedText::makeEnumKey( pTest->_kind ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
+                label.addKey( "type", LocalizedText::makeEnumKey( pTest->_type ) ).addInteger( "x", cell % pTest->_width ).addInteger( "y", cell / pTest->_width );
                 Internal::addRow( outListRow, label.str(), "applyTest", hashed_string{}, cell );
             }
             for ( const hashed_string& candidate : pTest->_listCandidate )

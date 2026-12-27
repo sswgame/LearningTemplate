@@ -65,11 +65,11 @@ namespace sw
         [[nodiscard]] optional<int32> getClientIndex() const override;
         void                          collectConnected( vector<int32>& outListConnection ) const override;
         bool                          isConnectionSaturated( int32 connectionID ) const override;
-        void                          addSentKindStats( NetMessageKindStatsTable& outTable ) const override;
+        void                          addSentTypeStats( NetMessageTypeStatsTable& outTable ) const override;
 
     protected:
         /** @brief 한 연결이면 그 샤드에, 모두면 샤드마다(뺄 연결은 그 샤드에서만 뺀다) 넘깁니다. */
-        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override;
+        int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) override;
 
     private:
         /** @brief 묶음의 연결 ID 를 샤드와 샤드 안의 ID 로 풉니다. 범위 밖이면 nullptr 입니다. */

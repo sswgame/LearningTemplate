@@ -1,6 +1,6 @@
 /**
  * @file CompressionCodecRegistrySubsystem.h
- * @brief 압축 코덱 레지스트리입니다. 등록 · 조회를 다룹니다(어느 코덱을 쓸지는 부르는 쪽이 `CompressionCodecKind` 으로 정한다).
+ * @brief 압축 코덱 레지스트리입니다. 등록 · 조회를 다룹니다(어느 코덱을 쓸지는 부르는 쪽이 `CompressionCodecType` 으로 정한다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -30,7 +30,7 @@ namespace sw
      *          주의: 함수 지역 static 인스턴스를 따로 두면 테스트 호스트가 서비스에 등록하는 인스턴스와 스트림이 보는
      *          인스턴스가 서로 달라집니다.
      *
-     *          팩(`PackReader` · `PackStreamWriter`)도 헤더의 `CompressionCodecKind` 그대로 이 레지스트리에서 코덱을 찾습니다.
+     *          팩(`PackReader` · `PackStreamWriter`)도 헤더의 `CompressionCodecType` 그대로 이 레지스트리에서 코덱을 찾습니다.
      */
     class SW_API CompressionCodecRegistrySubsystem : public Subsystem
     {
@@ -60,7 +60,7 @@ namespace sw
          * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)도 레지스트리가 든다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
-        [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
+        [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Compression", MemoryTag::Asset );
@@ -81,7 +81,7 @@ namespace sw
          * @brief 코덱을 찾습니다. 없으면 nullptr 입니다.
          * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          */
-        [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( CompressionCodecKind type ) const;
+        [[nodiscard]] shared_ptr<ICompressionCodec> getCodec( CompressionCodecType type ) const;
 
     private:
         /** @brief 등록 구독 @p id 가 풀렸습니다. 그 타입의 지금 등록이 이 구독이면 거둡니다. */
@@ -96,7 +96,7 @@ namespace sw
         };
 
         mutable mutex                                             _mutex;
-        unordered_map<CompressionCodecKind, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
+        unordered_map<CompressionCodecType, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _ownerIDAllocator                     SW_GUARDED_BY( _mutex );
         ActiveSubscription                                        _activeSubscription; ///< 서브시스템으로 설 때 건 활성 슬롯 등록
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

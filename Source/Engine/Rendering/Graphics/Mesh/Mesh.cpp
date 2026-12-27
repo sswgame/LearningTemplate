@@ -44,7 +44,7 @@ namespace sw
         {
             using KeyType                                    = IdentityToken;
             using ValueType                                  = Mesh;
-            static constexpr const utf8*      kAssetKindName = "RigidSkinMesh";
+            static constexpr const utf8*      kAssetTypeName = "RigidSkinMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
         };
@@ -1315,7 +1315,7 @@ namespace sw
     expected<vector<float4x4>> MeshSkinBinding::makeRebindMatrices( const MeshSkinBinding& target ) const
     {
         if ( target.getBoneCount() != getBoneCount() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the bind poses have different bone counts - rebinding needs one matrix per bone of both" } );
         vector<float4x4> listRebind( _listInverseBind.size() );
         for ( size_t boneIndex = 0; boneIndex < _listInverseBind.size(); ++boneIndex )
         {

@@ -38,24 +38,24 @@ namespace sw::editor
             /** @brief 노드 종류의 에셋 칸(하위 그래프 · 층은 그래프, 그 밖(텍스처 파라미터)은 텍스처)에 에셋 @p path 를 넣습니다. 종류가 다르면 칸이 이유를 남기고 false 입니다. 원본 이미지는 쿠킹본으로 풀어 넣는다. */
             [[nodiscard]] static bool assignAsset( MaterialGraphNodeDef& node, string_view path )
             {
-                const MaterialGraphNodeKind* const pKind  = MaterialGraphNodeRegistry::find( node._kind );
-                const bool                         bGraph = pKind != nullptr && ( pKind->getRole() == MaterialGraphNodeRole::Subgraph || pKind->getRole() == MaterialGraphNodeRole::Layer );
+                const MaterialGraphNodeType* const pType  = MaterialGraphNodeRegistry::find( node._type );
+                const bool                         bGraph = pType != nullptr && ( pType->getRole() == MaterialGraphNodeRole::Subgraph || pType->getRole() == MaterialGraphNodeRole::Layer );
                 return bGraph ? node._subgraph.assign( path ) : node._texture.assign( TextureImporter::resolveTextureAsset( path ) );
             }
 
             /** @brief 노드 종류가 @p name 을 에셋 설정으로 선언했으면 true 입니다(`CustomFunction` 의 `File`). */
             [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeDef& node, string_view name )
             {
-                const MaterialGraphNodeKind* const    pKind = MaterialGraphNodeRegistry::find( node._kind );
-                const MaterialGraphSettingInfo* const pInfo = pKind != nullptr ? pKind->findSetting( name ) : nullptr;
-                return pInfo != nullptr && pInfo->_type == MaterialGraphValueKind::Asset;
+                const MaterialGraphNodeType* const    pType = MaterialGraphNodeRegistry::find( node._type );
+                const MaterialGraphSettingInfo* const pInfo = pType != nullptr ? pType->findSetting( name ) : nullptr;
+                return pInfo != nullptr && pInfo->_type == MaterialGraphValueType::Asset;
             }
         };
     } // namespace
 
     MaterialGraphViewModel::MaterialGraphViewModel()
         : _graph{}
-        , _packKinds{}
+        , _packTypes{}
         , _result{}
         , _listCanvasIssue{}
         , _canvasIssueGeneration{ 1 }
@@ -79,17 +79,17 @@ namespace sw::editor
     {
     }
 
-    void MaterialGraphViewModel::reloadPackKinds()
+    void MaterialGraphViewModel::reloadPackTypes()
     {
         _bCompileDirty        = SW_TRUE;
         _seenAssetReloadCount = getAssetReloadCount();
-        (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+        (void)_packTypes.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
     }
 
     uint32 MaterialGraphViewModel::getAssetReloadCount()
     {
         const HotReloadTrackerSubsystem* const pTracker = editor::findSubsystem<HotReloadTrackerSubsystem>();
-        return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadKind::Asset ) : 0;
+        return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadType::Asset ) : 0;
     }
 
     void MaterialGraphViewModel::applyChangedSources( string_view documentPath )
@@ -97,7 +97,7 @@ namespace sw::editor
         if ( getAssetReloadCount() == _seenAssetReloadCount )
             return;
         // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 읽은 뒤 생성물을 한 번 더 맞춘다.
-        reloadPackKinds();
+        reloadPackTypes();
         rebuildPins();
         _bPreviewDirty = SW_TRUE;
         (void)MaterialGraphCooker::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
@@ -326,21 +326,21 @@ namespace sw::editor
         return true;
     }
 
-    bool MaterialGraphViewModel::addNode( string_view kindName, const float2& canvasPosition )
+    bool MaterialGraphViewModel::addNode( string_view typeName, const float2& canvasPosition )
     {
-        return addAssetNode( kindName, canvasPosition, string_view{} );
+        return addAssetNode( typeName, canvasPosition, string_view{} );
     }
 
-    bool MaterialGraphViewModel::addAssetNode( string_view kindName, const float2& canvasPosition, string_view assetPath )
+    bool MaterialGraphViewModel::addAssetNode( string_view typeName, const float2& canvasPosition, string_view assetPath )
     {
-        if ( MaterialGraphNodeRegistry::find( kindName ) == nullptr )
+        if ( MaterialGraphNodeRegistry::find( typeName ) == nullptr )
             return false;
         MaterialGraphNodeDef node;
-        node._kind     = string{ kindName };
+        node._type     = string{ typeName };
         node._position = canvasPosition;
         if ( MaterialGraphViewModelInternal::assignAsset( node, assetPath ) == false )
             return false; // 종류가 다른 에셋을 놓았다 — 칸이 이유를 남겼다
-        node._name = EditorNaming::makeNumbered( kindName, "", 1, [this]( string_view candidate )
+        node._name = EditorNaming::makeNumbered( typeName, "", 1, [this]( string_view candidate )
         { return _graph.findNodeIndex( candidate ).has_value(); } );
         _graph._listNode.push_back( std::move( node ) );
         const int32 nodeIndex = static_cast<int32>( _graph._listNode.size() ) - 1;

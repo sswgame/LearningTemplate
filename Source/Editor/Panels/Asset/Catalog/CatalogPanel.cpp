@@ -77,17 +77,17 @@ namespace sw::editor
         vector<CatalogFileRow> listRow;
         for ( const EditorAssetIndexEntry& entry : listEntry )
         {
-            const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( entry._path );
-            if ( pKind == nullptr )
+            const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( entry._path );
+            if ( pType == nullptr )
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
-            listRow.push_back( CatalogFileRow{ entry._path, string{ pKind->_name } } );
+            listRow.push_back( CatalogFileRow{ entry._path, string{ pType->_name } } );
         }
         _fileList.setRows( std::move( listRow ) );
     }
 
     void CatalogPanel::drawToolbarLead()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
         {
             _bIndexLoaded = SW_FALSE;
             _indexJob.request();
@@ -97,11 +97,11 @@ namespace sw::editor
 
     void CatalogPanel::drawToolbarTail()
     {
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Validate" ) } ) )
             validateSavedFile();
         EditorAutomationTags::record( "catalog.validate" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RawText" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "RawText" ) }, _bRawMode );
     }
 
     void CatalogPanel::drawCatalogList()
@@ -114,7 +114,7 @@ namespace sw::editor
         }
         if ( _fileList.getRows().empty() )
         {
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "NoKinds" ) );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "NoTypes" ) );
             return;
         }
 
@@ -127,10 +127,10 @@ namespace sw::editor
         for ( const CatalogFileGroup& group : listGroup )
         {
             StringBuilder<constant::buffer::kMax128> header;
-            header.appendFormat( "%# (%#)###kind_%#", group._kindLabel, group._listRow.size(), group._kindLabel );
+            header.appendFormat( "%# (%#)###kind_%#", group._typeLabel, group._listRow.size(), group._typeLabel );
             // 종류는 트리 노드(띠 없는 머리)로, 줄은 파일 이름 + 회색 폴더 — 좁은 왼쪽 칸에서 전체 경로가 잘려 같은 종류의 파일이 구분되지 않았다(ui_audit 24).
-            const ScopedEditorTreeNode kindNode = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
-            if ( kindNode.isOpen() == false )
+            const ScopedEditorTreeNode typeNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, header.c_str(), EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen } );
+            if ( typeNode.isOpen() == false )
                 continue;
             // 팩의 모든 카탈로그 파일이라 길이가 묶이지 않는다. 종류마다 보이는 줄만 그린다.
             EditorVirtualList virtualList( static_cast<int32>( group._listRow.size() ) );
@@ -183,7 +183,7 @@ namespace sw::editor
         document.flushEdit(); // 지난 프레임에 칸 · 글 상자를 떠났으면 친 편집이 되돌리기 한 단계로 오른다
         ImGui::Text( "%s", getLoadedAssetPath().c_str() );
         ImGui::SameLine();
-        ImGui::TextDisabled( "[%s]%s", _session.getKindLabel().c_str(), document.isUnsaved() ? " *" : "" );
+        ImGui::TextDisabled( "[%s]%s", _session.getTypeLabel().c_str(), document.isUnsaved() ? " *" : "" );
         ImGui::Separator();
 
         if ( _bRawMode == SW_TRUE || document.isParsed() == false )
@@ -208,7 +208,7 @@ namespace sw::editor
         // 이번 저장 전 글이 없으면(방금 연 파일) 되쓸 것이 없다 — 같은 글을 되쓰는 단추를 보이지 않는다.
         if ( _session.canRestorePrevious() == false )
             return;
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RestorePreviousFile" ) } ) )
             restorePreviousFile();
         EditorAutomationTags::record( "catalog.restore" );
     }

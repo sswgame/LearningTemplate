@@ -197,45 +197,45 @@ namespace sw
         if ( pInput == nullptr )
             return;
         const PlatformInputEvent& input = *pInput;
-        switch ( input._kind )
+        switch ( input._type )
         {
-            case PlatformInputKind::FocusGained:
-            case PlatformInputKind::FocusLost:
-            case PlatformInputKind::PointerMove:
-            case PlatformInputKind::PointerDown:
-            case PlatformInputKind::PointerUp:
-            case PlatformInputKind::Wheel:
-            case PlatformInputKind::PointerRelative:
-            case PlatformInputKind::PointerEnter:
-            case PlatformInputKind::PointerLeave:
+            case PlatformInputType::FocusGained:
+            case PlatformInputType::FocusLost:
+            case PlatformInputType::PointerMove:
+            case PlatformInputType::PointerDown:
+            case PlatformInputType::PointerUp:
+            case PlatformInputType::Wheel:
+            case PlatformInputType::PointerRelative:
+            case PlatformInputType::PointerEnter:
+            case PlatformInputType::PointerLeave:
             {
                 postPlatformPointerInput( input );
                 break;
             }
-            case PlatformInputKind::KeyDown:
-            case PlatformInputKind::KeyUp:
+            case PlatformInputType::KeyDown:
+            case PlatformInputType::KeyUp:
             {
-                postPlatformKey( Internal::mapKey( input ), input._kind == PlatformInputKind::KeyDown );
+                postPlatformKey( Internal::mapKey( input ), input._type == PlatformInputType::KeyDown );
                 break;
             }
-            case PlatformInputKind::TouchDown:
-            case PlatformInputKind::TouchMove:
-            case PlatformInputKind::TouchUp:
+            case PlatformInputType::TouchDown:
+            case PlatformInputType::TouchMove:
+            case PlatformInputType::TouchUp:
             {
-                const RawInputEventKind type = input._kind == PlatformInputKind::TouchDown ? RawInputEventKind::TouchDown
-                                                                                           : ( input._kind == PlatformInputKind::TouchMove ? RawInputEventKind::TouchMove : RawInputEventKind::TouchUp );
+                const RawInputEventType type = input._type == PlatformInputType::TouchDown ? RawInputEventType::TouchDown
+                                                                                           : ( input._type == PlatformInputType::TouchMove ? RawInputEventType::TouchMove : RawInputEventType::TouchUp );
                 postRawEvent( RawInputEvent::makeTouch( type, input._pointerIndex, input._x, input._y ) );
                 break;
             }
-            case PlatformInputKind::GamepadConnected:
-            case PlatformInputKind::GamepadDisconnected:
+            case PlatformInputType::GamepadConnected:
+            case PlatformInputType::GamepadDisconnected:
             {
                 GamepadDevice* const pPad = getGamepad( input._pointerIndex );
                 if ( pPad != nullptr )
-                    pPad->setHardwareConnected( input._kind == PlatformInputKind::GamepadConnected );
+                    pPad->setHardwareConnected( input._type == PlatformInputType::GamepadConnected );
                 break;
             }
-            case PlatformInputKind::DeviceGyro:
+            case PlatformInputType::DeviceGyro:
             {
                 // 기기 본체의 자이로는 패드 연결과 무관한 0 번 칸의 축이다(`InputMap::evaluateGamepadGyro` 가 읽는다). 가상 입력 · 재생과 같은 원시 이벤트 길로 넣는다.
                 const float3 screenRate = PlatformGamepadLayout::toScreenGyro( float3{ input._relativeX, input._relativeY, input._wheel }, input._button );
@@ -245,7 +245,7 @@ namespace sw
                 postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::DeviceGyroRoll ), rate._z, 0 ) );
                 break;
             }
-            case PlatformInputKind::GamepadGyro:
+            case PlatformInputType::GamepadGyro:
             {
                 const float3 sensorRate = EvdevGamepadLayout::toSensorGyro( float3{ input._relativeX, input._relativeY, input._wheel }, static_cast<uint16>( input._keyCode ) );
                 const float3 rate       = GamepadDevice::toEngineGyro( sensorRate );
@@ -255,20 +255,20 @@ namespace sw
                 postRawEvent( RawInputEvent::makeGamepadAxis( static_cast<uint16>( GamepadDevice::Axis::GyroRoll ), rate._z, padIndex ) );
                 break;
             }
-            case PlatformInputKind::GamepadKeyDown:
-            case PlatformInputKind::GamepadKeyUp:
-            case PlatformInputKind::GamepadAxis:
+            case PlatformInputType::GamepadKeyDown:
+            case PlatformInputType::GamepadKeyUp:
+            case PlatformInputType::GamepadAxis:
             {
     #if defined( SW_PLATFORM_ANDROID )
                 const uint8 padIndex = static_cast<uint8>( input._pointerIndex );
-                if ( input._kind == PlatformInputKind::GamepadAxis )
+                if ( input._type == PlatformInputType::GamepadAxis )
                 {
                     Internal::postGamepadAxis( *this, input._keyCode, input._wheel, padIndex );
                     break;
                 }
                 const GamepadButton button = InputKeyTable::mapAndroidGamepadKeyCode( input._keyCode );
                 if ( button != GamepadButton::Count )
-                    postRawEvent( input._kind == PlatformInputKind::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( button, padIndex ) : RawInputEvent::makeGamepadButtonUp( button, padIndex ) );
+                    postRawEvent( input._type == PlatformInputType::GamepadKeyDown ? RawInputEvent::makeGamepadButtonDown( button, padIndex ) : RawInputEvent::makeGamepadButtonUp( button, padIndex ) );
     #elif defined( SW_PLATFORM_WEB )
                     // 웹 패드는 이벤트가 아니라 `WebGamepadBackend::poll` 이 읽는다 — 창이 이 종류를 보내지 않는다.
     #else

@@ -46,8 +46,8 @@ namespace sw::editor
     /** @brief GPU Memory 탭의 종류 한 줄입니다(값만 — 바이트가 큰 순서). */
     struct ProfilerGPUMemoryRow
     {
-        RHIMemoryKind      _kind{};
-        RHIMemoryKindStats _stats{};
+        RHIMemoryType      _type{};
+        RHIMemoryTypeStats _stats{};
     };
 
     /** @brief GPU Memory 탭이 한 프레임 그릴 값입니다. 장치에 닿지 않는다(MVVM 계약). */

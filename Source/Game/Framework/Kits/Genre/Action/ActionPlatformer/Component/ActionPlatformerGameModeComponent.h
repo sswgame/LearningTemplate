@@ -198,10 +198,10 @@ namespace sw
         RespawnPhase getRespawnPhase() const { return _respawn.getPhase(); }
         int32        getRespawnCount() const { return _respawnCount; }
         /** @brief 마지막 부활의 정책입니다. 아직 부활하지 않았으면 값이 없다. */
-        FUNCTION( Watch = "ActionPlatformer.LastRespawnPolicy", Tooltip = "RespawnPolicyKind name of the last respawn (no value before the first one)" )
-        optional<RespawnPolicyKind> findLastRespawnPolicy() const { return _lastRespawnPolicy; }
+        FUNCTION( Watch = "ActionPlatformer.LastRespawnPolicy", Tooltip = "RespawnPolicyType name of the last respawn (no value before the first one)" )
+        optional<RespawnPolicyType> findLastRespawnPolicy() const { return _lastRespawnPolicy; }
         FUNCTION( Watch = "ActionPlatformer.InPlaceUses", Tooltip = "Respawns used by the in-place policy" )
-        int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyKind::InPlace ); }
+        int32 getInPlaceUses() const { return _respawn.getPolicyUses( RespawnPolicyType::InPlace ); }
         FUNCTION( Watch = "ActionPlatformer.MoveMode", Tooltip = "ActionMoveMode name of the body (Normal, Glide, Grapple, Drill)" )
         ActionMoveMode getMoveMode() const { return _body.getMode(); }
         FUNCTION( Watch = "ActionPlatformer.Hooked", Tooltip = "ActionGrapplingHookTarget name of what the chain holds (None, Enemy, Shot)" )
@@ -437,7 +437,7 @@ namespace sw
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
         int32 _respawnCount{ 0 };
         PROPERTY( RuntimeState )
-        optional<RespawnPolicyKind> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
+        optional<RespawnPolicyType> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.LastRespawnShift", Tooltip = "Distance between where the player died and where it stood up last time (m)" )
         float32 _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
         PROPERTY( CustomState )

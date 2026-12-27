@@ -29,9 +29,9 @@ namespace sw
         uint32 _message{ 0 };
 
         /** @brief 이벤트를 낸 창의 핸들과 그 창 시스템을 함께 싣습니다(Win32 `HWND` · X11 창 ID · Wayland `wl_surface*`). */
-        void setNativeWindow( NativeSurfaceKind kind, void* pWindow )
+        void setNativeWindow( NativeSurfaceType type, void* pWindow )
         {
-            _windowKind    = kind;
+            _windowType    = type;
             _pNativeWindow = pWindow;
         }
 
@@ -41,7 +41,7 @@ namespace sw
          *          그래서 핸들은 비공개로 두고 종류 확인과 값 확인을 이 함수 한 곳에 모은다 — `GenericWindow::tryGetWin32Handle` 의 이벤트판이다.
          *          반환값을 버리면 안 되고, nullptr 이면 호출처가 건너뛴다(다른 핸들로 대신하지 않는다).
          */
-        [[nodiscard]] void* findWin32Window() const { return _windowKind == NativeSurfaceKind::Win32 ? _pNativeWindow : nullptr; }
+        [[nodiscard]] void* findWin32Window() const { return _windowType == NativeSurfaceType::Win32 ? _pNativeWindow : nullptr; }
 
         /** @brief 창이 `kMessagePlatformInput` 으로 실은 입력이면 그것을, 아니면 nullptr 입니다. */
         [[nodiscard]] const PlatformInputEvent* findPlatformInput() const
@@ -57,9 +57,9 @@ namespace sw
         SW_API bool isInputRelease() const;
 
     private:
-        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowKind` 가 정한다. 읽기는 `findWin32Window` 로만 한다. */
+        /** @brief 이벤트를 낸 창의 핸들입니다. 뜻은 `_windowType` 가 정한다. 읽기는 `findWin32Window` 로만 한다. */
         void* _pNativeWindow{ nullptr };
         /** @brief `_pNativeWindow` 의 창 시스템입니다. */
-        NativeSurfaceKind _windowKind{ NativeSurfaceKind::Win32 };
+        NativeSurfaceType _windowType{ NativeSurfaceType::Win32 };
     };
 } // namespace sw

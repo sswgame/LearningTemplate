@@ -75,11 +75,11 @@ namespace sw
         HealthChangedEvent event;
         event._ratio = computeRatio( reading );
         if ( bReset )
-            event._kind = HealthChangeKind::Reset;
+            event._type = HealthChangeType::Reset;
         else if ( reading._bDead == SW_TRUE )
-            event._kind = HealthChangeKind::Died;
+            event._type = HealthChangeType::Died;
         else
-            event._kind = HealthChangeKind::Changed;
+            event._type = HealthChangeType::Changed;
         syncDeadTag( *pOwner, reading._bDead == SW_TRUE );
         IHealthListener::broadcast( *pOwner, event );
     }

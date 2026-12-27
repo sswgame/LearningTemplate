@@ -28,7 +28,7 @@ namespace sw
      * @details 보고 · 에디터 패널의 이름은 열거자 이름이다(`getEnumName`).
      */
     ENUM()
-    enum class RHIMemoryKind : uint8
+    enum class RHIMemoryType : uint8
     {
         Texture,       ///< 샘플링 전용 텍스처(에셋, 폰트, 에디터 아이콘)
         RenderTarget,  ///< 렌더 타깃, 깊이 첨부, UAV 텍스처 중 트랜지언트 풀 밖의 것(게임 뷰, TAA 히스토리, 캡처)
@@ -89,14 +89,14 @@ namespace sw
     struct RHIMemoryResourceEntry
     {
         RHIMemoryKey   _key{};
-        RHIMemoryKind  _kind{ RHIMemoryKind::Texture };
+        RHIMemoryType  _type{ RHIMemoryType::Texture };
         uint64         _bytes{ 0 }; ///< `kRHIMemoryUnknownBytes` 면 크기를 모른다
         RHITextureInfo _shape{};    ///< 텍스처의 서술 값(`RHITextureInfo::fromDesc`). 버퍼 · 디바이스 객체는 비어 있다(크기 0 · 포맷 Unknown)
         string         _label{};    ///< 디버그 이름(`IRHIDevice::setTextureDebugName`). 붙이지 않았으면 비어 있다
     };
 
     /** @brief 추적기 항목 하나의 현재 값입니다. */
-    struct RHIMemoryKindStats
+    struct RHIMemoryTypeStats
     {
         uint64 _liveBytes{ 0 };        ///< 크기를 아는 살아 있는 자원의 바이트 합
         uint32 _liveCount{ 0 };        ///< 크기를 아는 살아 있는 자원 수
@@ -189,7 +189,7 @@ namespace sw
          * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
          * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
          */
-        static RHIMemoryKind classifyTexture( const RHITextureDesc& desc );
+        static RHIMemoryType classifyTexture( const RHITextureDesc& desc );
         /**
          * @brief 서술로 텍스처의 논리 바이트를 계산합니다(밉 전부 × 면 수). 할당 크기를 물을 수 없는 백엔드(DX11, GL)가 씁니다.
          * @return 포맷의 크기를 모르면 `kRHIMemoryUnknownBytes` 입니다.
@@ -214,7 +214,7 @@ namespace sw
          * @param bytes 할당 바이트입니다. `kRHIMemoryUnknownBytes` 면 "크기 모름" 항목으로 셉니다.
          * @details 이미 올라 있는 키면 옛 값을 먼저 빼고 새 값으로 바꾼다(합이 어긋나지 않게). 그것은 해제를 빠뜨린 것이라 경고를 남긴다.
          */
-        void recordAllocation( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes );
+        void recordAllocation( const RHIMemoryKey& key, RHIMemoryType type, uint64 bytes );
         /**
          * @brief 텍스처 하나를 서술 @p desc 의 항목(`classifyTexture`) · 모양과 함께 올립니다. 다섯 백엔드가 텍스처를 만드는 곳에서 이것 하나를 부른다.
          * @details 모양은 자원 목록(`collectResources`)이 그대로 내준다 — 백엔드마다 서술을 다시 읽어 맞추지 않게 공통 면을 여기 하나로 둔다.
@@ -231,11 +231,11 @@ namespace sw
         void recordFree( const RHIMemoryKey& key );
 
         /** @brief 항목 하나의 현재 값입니다. */
-        RHIMemoryKindStats getStats( RHIMemoryKind kind ) const;
+        RHIMemoryTypeStats getStats( RHIMemoryType type ) const;
         /** @brief 모든 항목의 바이트 합입니다(크기 모름 항목 제외). */
         uint64 getTrackedBytes() const;
         /** @brief 항목을 바이트가 큰 순서로 늘어놓습니다(같으면 enum 순서). 보고와 에디터 패널이 같은 순서를 씁니다. */
-        array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> makeKindOrderByLiveBytes() const;
+        array<RHIMemoryType, kEnumCount<RHIMemoryType>> makeTypeOrderByLiveBytes() const;
 
         /** @brief 이 추적기의 바이트 기준입니다. */
         RHIMemorySizeBasis getSizeBasis() const { return _sizeBasis; }
@@ -263,20 +263,20 @@ namespace sw
         struct LiveEntry
         {
             uint64         _bytes{ 0 };
-            RHIMemoryKind  _kind{ RHIMemoryKind::Texture };
+            RHIMemoryType  _type{ RHIMemoryType::Texture };
             RHITextureInfo _shape{};
             string         _label{};
         };
 
         /** @brief 항목 하나를 한 번의 잠금으로 올립니다(`recordAllocation` · `recordTexture` 의 몸통). 모양 @p shape 는 텍스처만 채운다. */
-        void recordEntry( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes, const RHITextureInfo& shape );
+        void recordEntry( const RHIMemoryKey& key, RHIMemoryType type, uint64 bytes, const RHITextureInfo& shape );
         /** @brief 추적기에서 항목 하나를 뺍니다. `_mutex` 를 잡고 부릅니다. */
         void subtractLocked( const LiveEntry& entry ) SW_REQUIRES_LOCK( _mutex );
 
     private:
         mutable mutex                    _mutex;
         unordered_map<uint64, LiveEntry> _arrMapIDToEntry[kEnumCount<RHIMemoryKeySpace>] SW_GUARDED_BY( _mutex );
-        RHIMemoryKindStats               _arrStat[kEnumCount<RHIMemoryKind>] SW_GUARDED_BY( _mutex );
+        RHIMemoryTypeStats               _arrStat[kEnumCount<RHIMemoryType>] SW_GUARDED_BY( _mutex );
         RHIMemoryBudget _driverBudget    SW_GUARDED_BY( _mutex );
         RHIMemorySizeBasis               _sizeBasis;
     };

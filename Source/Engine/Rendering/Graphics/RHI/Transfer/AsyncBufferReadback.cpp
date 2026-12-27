@@ -119,7 +119,7 @@ namespace sw
         if ( bInvalid )
             return false;
         RHIBufferDesc readbackDesc{};
-        readbackDesc._kind         = RHIBufferKind::Readback;
+        readbackDesc._type         = RHIBufferType::Readback;
         readbackDesc._elementSize  = elementSize;
         readbackDesc._elementCount = elementCount;
         RHIBufferHandle arrBuffer[kSlotCount]{};

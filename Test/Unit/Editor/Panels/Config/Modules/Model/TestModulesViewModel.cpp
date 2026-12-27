@@ -73,12 +73,12 @@ SW_TEST_CASE_F( ModulesViewModelTest, InactiveReasonExplainsOffModulesOnly )
     SW_EXPECT_TRUE( _model.findInactiveReason( "NoSuchModule" ).empty() );
 }
 
-SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchKindAndState )
+SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchTypeAndState )
 {
-    SW_EXPECT_TRUE( _model.isKindVisible( ModuleKind::Game ) );
-    _model.setKindFilter( static_cast<int32>( ModuleKind::Kit ) );
-    SW_EXPECT_TRUE( _model.isKindVisible( ModuleKind::Kit ) );
-    SW_EXPECT_FALSE( _model.isKindVisible( ModuleKind::Game ) );
+    SW_EXPECT_TRUE( _model.isTypeVisible( ModuleType::Game ) );
+    _model.setTypeFilter( static_cast<int32>( ModuleType::Kit ) );
+    SW_EXPECT_TRUE( _model.isTypeVisible( ModuleType::Kit ) );
+    SW_EXPECT_FALSE( _model.isTypeVisible( ModuleType::Game ) );
 
     const bool bBaseActive = _model.getResolution().isActive( "Game_Base" );
     const bool bOffActive  = _model.getResolution().isActive( "Game_Off" );
@@ -95,7 +95,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchKindAndState )
 SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChange )
 {
     uint32 kitIndex = 0;
-    while ( ModulesViewModel::kArrKindOrder[kitIndex] != ModuleKind::Kit )
+    while ( ModulesViewModel::kArrTypeOrder[kitIndex] != ModuleType::Kit )
     {
         ++kitIndex;
     }
@@ -211,12 +211,12 @@ SW_TEST_CASE( ModulesViewModelLoadTest, EmptyTableCountsAsRead )
     SW_EXPECT_EQUAL( size_t{ 0 }, model.getCatalog().getManifestCount() );
 }
 
-SW_TEST_CASE( ModulesViewModelLoadTest, EveryListedKindHasANameAndOnlyEditorAndGameAreLocked )
+SW_TEST_CASE( ModulesViewModelLoadTest, EveryListedTypeHasANameAndOnlyEditorAndGameAreLocked )
 {
-    for ( const ModuleKind kind : ModulesViewModel::kArrKindOrder )
+    for ( const ModuleType type : ModulesViewModel::kArrTypeOrder )
     {
-        SW_EXPECT_FALSE( string_view( LocalizedText::findEnum( kind ) ).empty() );
-        SW_EXPECT_TRUE( ( kind == ModuleKind::Editor || kind == ModuleKind::Game ) == ModulesViewModel::isLocked( kind ) );
+        SW_EXPECT_FALSE( string_view( LocalizedText::findEnum( type ) ).empty() );
+        SW_EXPECT_TRUE( ( type == ModuleType::Editor || type == ModuleType::Game ) == ModulesViewModel::isLocked( type ) );
     }
 }
 

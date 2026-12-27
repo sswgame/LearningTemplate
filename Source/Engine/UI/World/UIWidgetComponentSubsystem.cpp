@@ -219,7 +219,7 @@ namespace sw
                 continue;
             const bool bHandled = _worldPointer.route( _listComponent, ray, routed._event );
             // 위젯이 처리한 누름 · 뗌은 게임이 받지 않게 소비한다(화면 위젯과 같은 규칙).
-            const bool bButtonEvent = routed._event._kind == UIPointerEventKind::Down || routed._event._kind == UIPointerEventKind::Up;
+            const bool bButtonEvent = routed._event._type == UIPointerEventType::Down || routed._event._type == UIPointerEventType::Up;
             if ( bHandled && bButtonEvent )
                 input.getConsumption().consumeMouseButton( routed._event );
         }

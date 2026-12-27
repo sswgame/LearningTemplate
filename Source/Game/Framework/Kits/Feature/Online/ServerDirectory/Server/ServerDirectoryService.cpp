@@ -51,7 +51,7 @@ namespace sw
                         return bans;
                     }
                     const ServiceKey<ServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
-                    const UnixMilliseconds                      until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::EntryBan, scope.view(), serverScope.view(), now );
+                    const UnixMilliseconds                      until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::EntryBan, scope.view(), serverScope.view(), now );
                     if ( until > now )
                         bans._listBanned.push_back( seat._accountID );
                 }
@@ -87,7 +87,7 @@ namespace sw
     expected<void> ServerDirectoryService::initializeChannels( const ChannelSettings& policy, const ChannelDependencies& dependencies )
     {
         if ( policy._listChannel.empty() == false && dependencies._pStore == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "game channels need a store for sanctions, operators and audit" } );
         _channelDependencies = dependencies;
         _store.linkStore( dependencies._pStore );
         _listMaintenanceScope.clear();
@@ -125,7 +125,7 @@ namespace sw
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListServers> call, const OnlineCallContext& context, const ServerListRequest& request )
     {
         ServerListReply listReply;
-        (void)finish( call, _pService->listServers( request._kind, context._now, listReply._listEntry ), listReply );
+        (void)finish( call, _pService->listServers( request._type, context._now, listReply._listEntry ), listReply );
     }
 
     void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
@@ -139,7 +139,7 @@ namespace sw
             return;
         BitWriter body;
         if ( ServerDirectoryProtocol::MessageTypes::write( body, _pService->makeStatus( now ) ) )
-            (void)host.sendPushToAll( ServerDirectoryMethod::Status::kKind, body );
+            (void)host.sendPushToAll( ServerDirectoryMethod::Status::kType, body );
     }
 
     void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::ListChannels> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
@@ -381,9 +381,9 @@ namespace sw
             if ( bLogEach )
                 SW_LOG_INFO_ID( "ServerDirectory.ChannelMoved", "account %# moved from channel %# to %#", move._accountID, move._from, move._to );
             if ( pChat != nullptr && move._from != 0 )
-                pChat->removeGroupMember( GroupChannelKind::Channel, move._from, move._accountID );
+                pChat->removeGroupMember( GroupChannelType::Channel, move._from, move._accountID );
             if ( pChat != nullptr && move._to != 0 )
-                pChat->addGroupMember( GroupChannelKind::Channel, move._to, move._accountID, _now );
+                pChat->addGroupMember( GroupChannelType::Channel, move._to, move._accountID, _now );
             if ( pHost != nullptr )
                 sendPushOrRelay( *pHost, nullptr, move._accountID, ServerDirectoryMethod::ChannelChanged::kName, ServerDirectoryServiceInternal::makeReply( ChannelResult::Ok, move._to ) );
         }

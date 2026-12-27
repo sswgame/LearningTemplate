@@ -4,13 +4,13 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="grant" _kind="Action">
+		<ZoneBehaviorDef _name="grant" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.grant(ability=GA_ZoneNova)" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="cast" _kind="Action">
+		<ZoneBehaviorDef _name="cast" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="ability.activate(ability=GA_ZoneNova)" />

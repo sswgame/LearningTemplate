@@ -557,7 +557,7 @@ namespace sw
 
         if ( _material.getInstance() == nullptr )
             (void)_material.acquire( _materialPath.path() ); // 필수 칸이 비었으면 읽기가 이미 오류를 남겼다. 못 잡으면 씬 기본 머티리얼로 그린다(경고는 안에서)
-        _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
+        _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
         if ( _bakedSurface.empty() == false )
             _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
         _batch->setOwnerComponent( this, _renderFlags );

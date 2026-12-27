@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 값 종류입니다. */
     ENUM()
-    enum class RemoteConfigValueKind : uint8
+    enum class RemoteConfigValueType : uint8
     {
         Integer = 0,
         Real,
@@ -66,7 +66,7 @@ namespace sw
         PROPERTY( Min = 0, Max = RemoteConfigValue::kFullRolloutPoints )
         int32 _rolloutBasisPoints{ kFullRolloutPoints }; ///< Flag 에서 켜진 계정 비율(만분율)
         PROPERTY()
-        RemoteConfigValueKind _type{ RemoteConfigValueKind::Integer };
+        RemoteConfigValueType _type{ RemoteConfigValueType::Integer };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bClientVisible{ SW_FALSE };
 
@@ -127,7 +127,7 @@ namespace sw
             uint64            _version{ 0 };
         };
 
-        const Entry* findEntry( string_view key, RemoteConfigValueKind type ) const;
+        const Entry* findEntry( string_view key, RemoteConfigValueType type ) const;
         void         computeSnapshotHash();
         void         onReloadCompleted( ServiceStoreResult result, bool bCancelled, map<string, Entry>& inoutMapEntry );
         void         onSetCompleted( ServiceStoreResult result, const string& key, const RemoteConfigValue& value, uint64 version );

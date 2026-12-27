@@ -13,7 +13,7 @@ using namespace sw;
 SW_TEST_CASE( AdventureTomeTest, RecordsOnceAndCompletesTheRegionOnTheLastOne )
 {
     StatCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="seed_a" kind="Counter" max="1"/><Stat id="seed_b" kind="Counter" max="1"/><Stat id="village" kind="Max"/></StatCatalog>)", "stats" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<StatCatalog><Stat id="seed_a" type="Counter" max="1"/><Stat id="seed_b" type="Counter" max="1"/><Stat id="village" type="Max"/></StatCatalog>)", "stats" ) );
     PlayerStats         stats{ catalog };
     CollectionCodex       tome;
     const hashed_string seedA( "seed_a" );

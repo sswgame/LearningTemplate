@@ -103,7 +103,7 @@ namespace sw
         if ( circuitNode )
             bValid = sequence._circuit.load( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
         // 결과(Solved · Progress · Wrong)를 읽을 `Sequence` 노드가 꼭 하나여야 한다. 둘이면 어느 쪽이 퍼즐인지 정할 수 없다.
-        const int32 orderCount = VectorUtil::countBy<&GimmickNodeDef::_kind>( sequence._circuit.getNodes(), hashed_string( "Sequence" ) );
+        const int32 orderCount = VectorUtil::countBy<&GimmickNodeDef::_type>( sequence._circuit.getNodes(), hashed_string( "Sequence" ) );
         if ( orderCount != 1 )
         {
             context.addError( "SurvivalHorrorCatalog.SequenceNeedsOneOrderNode", "sequence '%#' needs a <Gimmick> with exactly one Sequence node (it has %#)", sequence._id.c_str(), orderCount );

@@ -33,7 +33,7 @@ namespace
         uint32 _areaChangeCount;
 
         FakeInputMethodWindow()
-            : FakeWindow{ NativeSurfaceKind::Wayland }
+            : FakeWindow{ NativeSurfaceType::Wayland }
             , _wantedChangeCount{ 0 }
             , _areaChangeCount{ 0 }
         {
@@ -43,13 +43,13 @@ namespace
         void imeEdit( uint32 first, uint32 deleteCount, string_view inserted )
         {
             _composition.applyEdit( first, deleteCount, inserted );
-            dispatchTextInput( WindowTextInputKind::Composition, _composition.getText() );
+            dispatchTextInput( WindowTextInputType::Composition, _composition.getText() );
         }
         void imeCommit( string_view text )
         {
-            dispatchTextInput( WindowTextInputKind::Commit, text );
+            dispatchTextInput( WindowTextInputType::Commit, text );
             _composition.clear();
-            dispatchTextInput( WindowTextInputKind::Composition, string_view{} );
+            dispatchTextInput( WindowTextInputType::Composition, string_view{} );
         }
 
     protected:
@@ -68,7 +68,7 @@ namespace
 
         bool                  initializeWindow( const utf8* /*pTitle*/, uint32 /*width*/, uint32 /*height*/ ) override { return true; }
         void                  destroy() override {}
-        NativeSurfaceKind     getSurfaceKind() const override { return NativeSurfaceKind::WebCanvas; }
+        NativeSurfaceType     getSurfaceType() const override { return NativeSurfaceType::WebCanvas; }
         bool                  supportsPointerLock() const override { return false; }
         bool                  setPointerLock( WindowPointerLock lock ) override { return lock == WindowPointerLock::Released; }
         bool                  supportsCursorShape() const override { return false; }
@@ -107,7 +107,7 @@ namespace
             if ( event._message == NativeWindowEvent::kMessagePlatformInput )
             {
                 const PlatformInputEvent& input = *reinterpret_cast<const PlatformInputEvent*>( event._lParam );
-                if ( input._kind == PlatformInputKind::KeyDown )
+                if ( input._type == PlatformInputType::KeyDown )
                     _listKeyDown.push_back( InputKeyTable::mapAndroidKeyCode( input._keyCode ) );
             }
             if ( event._message == NativeWindowEvent::kMessageTextInput )
@@ -261,7 +261,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
         longText += "\xED\x95\x9C"; // 3 바이트 글자 40 개 - 120 바이트
     }
     WindowTextInputEvent event;
-    event._kind = WindowTextInputKind::Commit;
+    event._type = WindowTextInputType::Commit;
     event._text = longText;
     input.postWindowTextInput( event );
     input.beginFrame( RealSeconds{ 0.016f } );
@@ -291,7 +291,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
         longText += "\xE3\x81\x82"; // あ - 3 바이트 글자 40 개, 120 바이트
     }
     WindowTextInputEvent event;
-    event._kind = WindowTextInputKind::Composition;
+    event._type = WindowTextInputType::Composition;
     event._text = longText;
     input.postWindowTextInput( event );
     input.postTextComposition( string_view{} );
@@ -369,32 +369,32 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 SW_TEST_CASE( WindowTouchSlotTest, PlatformTouchIdsGetDistinctSlots )
 {
     FakeAndroidTextWindow window;
-    const optional<uint16> first  = window.mapTouchSlot( 1, PlatformInputKind::TouchDown );
-    const optional<uint16> second = window.mapTouchSlot( 17, PlatformInputKind::TouchDown ); // `& 0xF` 면 1 과 같은 칸이다
+    const optional<uint16> first  = window.mapTouchSlot( 1, PlatformInputType::TouchDown );
+    const optional<uint16> second = window.mapTouchSlot( 17, PlatformInputType::TouchDown ); // `& 0xF` 면 1 과 같은 칸이다
     SW_REQUIRE_TRUE( first.has_value() && second.has_value() );
     SW_EXPECT_TRUE( *first != *second );
 
-    const optional<uint16> moved = window.mapTouchSlot( 17, PlatformInputKind::TouchMove );
+    const optional<uint16> moved = window.mapTouchSlot( 17, PlatformInputType::TouchMove );
     SW_REQUIRE_TRUE( moved.has_value() );
     SW_EXPECT_EQUAL( *second, *moved );
-    const optional<uint16> released = window.mapTouchSlot( 1, PlatformInputKind::TouchUp );
+    const optional<uint16> released = window.mapTouchSlot( 1, PlatformInputType::TouchUp );
     SW_REQUIRE_TRUE( released.has_value() );
     SW_EXPECT_EQUAL( *first, *released );
-    SW_EXPECT_FALSE( window.mapTouchSlot( 1, PlatformInputKind::TouchMove ).has_value() ); // 뗀 손가락은 칸이 없다
-    SW_EXPECT_FALSE( window.mapTouchSlot( 99, PlatformInputKind::TouchUp ).has_value() );  // 누름을 놓친 손가락
+    SW_EXPECT_FALSE( window.mapTouchSlot( 1, PlatformInputType::TouchMove ).has_value() ); // 뗀 손가락은 칸이 없다
+    SW_EXPECT_FALSE( window.mapTouchSlot( 99, PlatformInputType::TouchUp ).has_value() );  // 누름을 놓친 손가락
 
     // 칸이 다 차면 다음 손가락은 버린다(17 이 한 칸을 쥐고 있다)
     for ( int64 touchID = 100; touchID < 100 + static_cast<int64>( kMaxTouchPointerCount ) - 1; ++touchID )
     {
-        SW_EXPECT_TRUE( window.mapTouchSlot( touchID, PlatformInputKind::TouchDown ).has_value() );
+        SW_EXPECT_TRUE( window.mapTouchSlot( touchID, PlatformInputType::TouchDown ).has_value() );
     }
-    SW_EXPECT_FALSE( window.mapTouchSlot( 500, PlatformInputKind::TouchDown ).has_value() );
+    SW_EXPECT_FALSE( window.mapTouchSlot( 500, PlatformInputType::TouchDown ).has_value() );
 
     // 포커스를 잃으면 칸을 모두 비운다(입력 관리자가 손가락을 놓는다) — 뗌을 놓친 손가락이 칸을 쥐고 남지 않는다
     (void)window.sendFocusEvent( true ); // 처음 포커스 상태와 상관없이 잃는 바뀜을 낸다
     (void)window.sendFocusEvent( false );
-    SW_EXPECT_FALSE( window.mapTouchSlot( 17, PlatformInputKind::TouchMove ).has_value() );
-    SW_EXPECT_TRUE( window.mapTouchSlot( 500, PlatformInputKind::TouchDown ).has_value() );
+    SW_EXPECT_FALSE( window.mapTouchSlot( 17, PlatformInputType::TouchMove ).has_value() );
+    SW_EXPECT_TRUE( window.mapTouchSlot( 500, PlatformInputType::TouchDown ).has_value() );
 }
 
 SW_TEST_FILE_END()

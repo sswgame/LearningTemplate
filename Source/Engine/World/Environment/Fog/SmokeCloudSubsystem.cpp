@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SmokeCloudSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SmokeCloudSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SmokeCloudSubsystem::SmokeCloudSubsystem( GameObjectManager& manager )
         : _manager{ manager }

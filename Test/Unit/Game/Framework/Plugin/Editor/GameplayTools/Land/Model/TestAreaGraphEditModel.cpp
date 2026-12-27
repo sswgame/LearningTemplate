@@ -22,9 +22,9 @@ namespace
     constexpr const utf8* kAreaXML = "<AreaGraph>\n"
                                      "  <!-- 현관 -->\n"
                                      "  <Area id=\"hall\" region=\"House\" x=\"0\" y=\"0\" w=\"10\" h=\"8\"/>\n"
-                                     "  <Link from=\"hall\" to=\"kitchen\" kind=\"Door\"/>\n"
+                                     "  <Link from=\"hall\" to=\"kitchen\" type=\"Door\"/>\n"
                                      "  <Area id=\"kitchen\" region=\"House\" x=\"10\" y=\"2\" w=\"6\" h=\"6\"/>\n"
-                                     "  <Link from=\"kitchen\" to=\"vault\" kind=\"Ladder\" oneWay=\"true\"/>\n"
+                                     "  <Link from=\"kitchen\" to=\"vault\" type=\"Ladder\" oneWay=\"true\"/>\n"
                                      "  <Area id=\"vault\" x=\"30\" y=\"0\"/>\n"
                                      "</AreaGraph>\n";
 
@@ -153,12 +153,12 @@ SW_TEST_CASE( AreaGraphEditModelTest, LinkAttributesRoundTripAndBadConditionIsRe
     AreaGraphEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kAreaXML ) );
 
-    SW_REQUIRE_TRUE( model.setLinkKind( 0, "Vent" ) );
-    SW_EXPECT_EQUAL( string( "Vent" ), model.getLinkRows()[0]._kind );
+    SW_REQUIRE_TRUE( model.setLinkType( 0, "Vent" ) );
+    SW_EXPECT_EQUAL( string( "Vent" ), model.getLinkRows()[0]._type );
     SW_REQUIRE_TRUE( model.setLinkOneWay( 0, true ) );
     SW_EXPECT_TRUE( model.getLinkRows()[0]._bOneWay );
     SW_REQUIRE_TRUE( model.setLinkOneWay( 0, false ) );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "kind=\"Vent\"/>" ) != string::npos ); // 양방향이면 칸을 남기지 않는다
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "type=\"Vent\"/>" ) != string::npos ); // 양방향이면 칸을 남기지 않는다
     SW_REQUIRE_TRUE( model.setAreaRegion( kHall, "" ) );
     SW_EXPECT_TRUE( model.getAreaRows()[kHall]._region.empty() );
     SW_EXPECT_FALSE( model.setAreaRegion( kHall, "" ) );

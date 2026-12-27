@@ -84,7 +84,7 @@ namespace sw
     inline constexpr SubsystemModuleVisibility kModuleVisibilityOf<T, std::void_t<decltype( T::kModuleVisibility )>> = T::kModuleVisibility;
 
     /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState`). */
-    enum class SubsystemSimulationStateKind : uint8
+    enum class SubsystemSimulationStateType : uint8
     {
         Snapshotted,  ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
         Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
@@ -101,12 +101,12 @@ namespace sw
     class SubsystemSimulationState
     {
     public:
-        static constexpr SubsystemSimulationState snapshotted( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Snapshotted, version }; }
-        static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Derived, 0 }; }
-        static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Presentation, 0 }; }
+        static constexpr SubsystemSimulationState snapshotted( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateType::Snapshotted, version }; }
+        static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateType::Derived, 0 }; }
+        static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateType::Presentation, 0 }; }
 
-        constexpr SubsystemSimulationStateKind getKind() const { return _kind; }
-        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Snapshotted; }
+        constexpr SubsystemSimulationStateType getType() const { return _type; }
+        constexpr bool                         isCarried() const { return _type == SubsystemSimulationStateType::Snapshotted; }
         /** @brief 덩이 판 번호입니다(`Snapshotted` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
         constexpr uint32 getVersion() const { return _version; }
 
@@ -143,8 +143,8 @@ namespace sw
         using WriteFunction   = bool ( * )( const Subsystem&, vector<uint8>& );
         using RestoreFunction = bool ( * )( Subsystem&, span<const uint8>, const SubsystemSimulationRestoreContext& );
 
-        constexpr SubsystemSimulationState( SubsystemSimulationStateKind kind, uint32 version )
-            : _kind{ kind }
+        constexpr SubsystemSimulationState( SubsystemSimulationStateType type, uint32 version )
+            : _type{ type }
             , _version{ version }
             , _pfnWrite{ nullptr }
             , _pfnRestore{ nullptr }
@@ -157,7 +157,7 @@ namespace sw
         static bool restoreAs( Subsystem& subsystem, span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
     private:
-        SubsystemSimulationStateKind _kind;
+        SubsystemSimulationStateType _type;
         uint32                       _version;
         WriteFunction                _pfnWrite;   ///< `linkTo` 가 찍은 형식의 `writeSimulationState`(`Snapshotted` 만)
         RestoreFunction              _pfnRestore; ///< `linkTo` 가 찍은 형식의 `restoreSimulationState`(`Snapshotted` 만)
@@ -294,7 +294,7 @@ namespace sw
         friend class ToolStateSlot;
         MemoryTag                _memoryTag{ MemoryTag::Unknown };                             ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`(붙이기 전에는 Unknown)
         ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
-        SubsystemSimulationState _simulationState{ SubsystemSimulationStateKind::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
+        SubsystemSimulationState _simulationState{ SubsystemSimulationStateType::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
     };
 
 /**

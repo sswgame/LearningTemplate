@@ -121,7 +121,7 @@ namespace sw
         (void)_director.update( deltaTime ); // 낸 것은 아래 알림으로 받는다
         for ( const SpawnEvent& event : _director.takeEvents() )
         {
-            if ( event._kind != SpawnEvent::Kind::Spawned )
+            if ( event._type != SpawnEvent::Type::Spawned )
                 continue;
             const bool bRoom = getCount() < kMaxMobs;
             if ( bRoom == false || trySpawn( world, target, skyLevel, event._spawnID ) == false )

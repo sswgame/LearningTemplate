@@ -17,8 +17,8 @@ namespace sw
             /** @brief @p over 가 적은 칸만 @p inoutBase 에 얹습니다(종류 · 모듈 에셋 · 조건 · 대상, 매개변수는 이름으로, 경우는 이름으로). 경우의 바꾸기 · 빼기가 없는 이름이면 false 입니다. */
             static bool mergeModule( ZoneBehaviorDef& inoutBase, const ZoneBehaviorDef& over, string_view sourceName )
             {
-                if ( over._kind.empty() == false )
-                    inoutBase._kind = over._kind;
+                if ( over._type.empty() == false )
+                    inoutBase._type = over._type;
                 if ( over._modulePath.isSet() )
                     inoutBase._modulePath = over._modulePath;
                 if ( over._condition.empty() == false )
@@ -74,8 +74,8 @@ namespace sw
     void ZoneBehaviorDef::validate( ValidationContext& context ) const
     {
         // 모듈 에셋은 끝이다 — 다른 모듈 에셋을 가리키면 사슬이 프로필 상속과 겹친다(변형은 모듈 에셋의 `_base` 로 한다).
-        if ( _modulePath.isSet() || _kind.empty() )
-            context.addError( "Zone.ModuleAssetInvalid", "a zone module asset needs _kind and cannot name another _modulePath" );
+        if ( _modulePath.isSet() || _type.empty() )
+            context.addError( "Zone.ModuleAssetInvalid", "a zone module asset needs _type and cannot name another _modulePath" );
     }
 
     const ZoneParamDef* ZoneBehaviorDef::findParam( const hashed_string& name ) const
@@ -119,9 +119,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "Zone.ModuleDuplicate", "%#: module '%#' appears twice", path, module._name.c_str() );
                 bOk = false;
             }
-            if ( bOk && module._kind.empty() )
+            if ( bOk && module._type.empty() )
             {
-                SW_LOG_ERROR_ID( "Zone.ModuleKindMissing", "%#: module '%#' has no _kind (and no module asset that gives one)", path, module._name.c_str() );
+                SW_LOG_ERROR_ID( "Zone.ModuleTypeMissing", "%#: module '%#' has no _type (and no module asset that gives one)", path, module._name.c_str() );
                 bOk = false;
             }
         }
@@ -130,7 +130,7 @@ namespace sw
 
     bool ZoneBehaviorDef::isEmptyOverride() const
     {
-        return _op == ZoneOverrideOp::Merge && _kind.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _listParam.empty() &&
+        return _op == ZoneOverrideOp::Merge && _type.empty() && _modulePath.isSet() == false && _condition.empty() && _target == ZoneTargetRole::Inherit && _listParam.empty() &&
                _listCase.empty();
     }
 
@@ -219,9 +219,9 @@ namespace sw
         }
         for ( const ZoneBehaviorDef& module : _listModule )
         {
-            if ( module._kind.empty() )
+            if ( module._type.empty() )
             {
-                SW_LOG_ERROR_ID( "Zone.ModuleKindMissing", "%#: module '%#' has no _kind after the overrides", sourceName, module._name.c_str() );
+                SW_LOG_ERROR_ID( "Zone.ModuleTypeMissing", "%#: module '%#' has no _type after the overrides", sourceName, module._name.c_str() );
                 bOk = false;
             }
         }

@@ -17,11 +17,11 @@ namespace
 
     using TestDragCommand = sw::editor::EditorHandleDragCommand<TestDragHandle>;
     using TestDragTracker = sw::editor::EditorHandleDragTracker<TestDragHandle>;
-    using sw::editor::EditorDragCommandKind;
+    using sw::editor::EditorDragCommandType;
 
-    bool isKind( const sw::vector<TestDragCommand>& listCommand, size_t index, EditorDragCommandKind kind )
+    bool isType( const sw::vector<TestDragCommand>& listCommand, size_t index, EditorDragCommandType type )
     {
-        return index < listCommand.size() && listCommand[index]._kind == kind;
+        return index < listCommand.size() && listCommand[index]._type == type;
     }
 } // namespace
 
@@ -33,21 +33,21 @@ SW_TEST_CASE( EditorHandleDragTrackerTest, PressDragReleaseIsCaptureDragCommitte
     handle._index = 2;
     tracker.press( sw::GameObjectHandle::make( 7, 0 ), handle, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::Capture ) );
+    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::Capture ) );
     SW_EXPECT_TRUE( tracker.isDragging() );
 
     listCommand.clear();
     const sw::Ray ray{};
     SW_EXPECT_TRUE( tracker.step( true, true, &ray, listCommand ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::Drag ) );
+    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::Drag ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, listCommand[0]._handle._index );
     SW_EXPECT_EQUAL( uint64{ 7 }, listCommand[0]._object.objectID() );
 
     listCommand.clear();
     SW_EXPECT_FALSE( tracker.step( true, false, &ray, listCommand ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
+    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::End ) );
     SW_EXPECT_TRUE( listCommand[0]._bCommit );
     SW_EXPECT_FALSE( tracker.isDragging() );
 }
@@ -60,7 +60,7 @@ SW_TEST_CASE( EditorHandleDragTrackerTest, LostTargetEndsWithoutCommit )
     listCommand.clear();
     SW_EXPECT_FALSE( tracker.step( false, true, nullptr, listCommand ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
-    SW_EXPECT_TRUE( isKind( listCommand, 0, EditorDragCommandKind::End ) );
+    SW_EXPECT_TRUE( isType( listCommand, 0, EditorDragCommandType::End ) );
     SW_EXPECT_FALSE( listCommand[0]._bCommit );
 }
 

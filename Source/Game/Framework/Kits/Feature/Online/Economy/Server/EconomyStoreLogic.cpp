@@ -172,7 +172,7 @@ namespace sw
 
             [[nodiscard]] static bool isInstanceOf( const LedgerAssetID& assetID, const LedgerAssetID& definitionID )
             {
-                return assetID.getKind() == LedgerAssetKind::ItemInstance && assetID.getDefinitionID() == definitionID;
+                return assetID.getType() == LedgerAssetType::ItemInstance && assetID.getDefinitionID() == definitionID;
             }
 
             /**
@@ -574,7 +574,7 @@ namespace sw
                 outRequest                 = makePurchaseRequest( currencies, input, offer._id ); // 키 · 사유 · 메모는 재생 확인(`findReplay`)과 한 곳에서 정한다
                 outRequest._time           = input._now;
                 outRequest._instigatorID   = input._accountID;
-                outRequest._instigatorKind = LedgerInstigatorKind::Player;
+                outRequest._instigatorType = LedgerInstigatorType::Player;
                 for ( const LedgerAssetAmount& price : offer._listPrice )
                 {
                     if ( price._amount > LedgerConstant::kMaxAmount / count )
@@ -699,7 +699,7 @@ namespace sw
     bool EconomyLedgerPolicy::needsInstance( string_view assetID ) const
     {
         const optional<LedgerAssetID> parsed     = LedgerAssetID::tryParse( assetID );
-        const bool                    bItemStack = parsed.has_value() && parsed->getKind() == LedgerAssetKind::Item;
+        const bool                    bItemStack = parsed.has_value() && parsed->getType() == LedgerAssetType::Item;
         if ( _pItemCatalog == nullptr || bItemStack == false )
             return false;
         const ItemDef* const pDef = _pItemCatalog->find( hashed_string( parsed->getName() ) );
@@ -915,11 +915,11 @@ namespace sw
             LedgerTransferRequest request = probe;
             request._time                 = input._now;
             request._instigatorID         = input._accountID;
-            request._instigatorKind       = LedgerInstigatorKind::Player;
+            request._instigatorType       = LedgerInstigatorType::Player;
             for ( const LedgerPosting& posting : purchased._listPosting )
             {
                 bool bUnused = true;
-                if ( posting._assetID.getKind() == LedgerAssetKind::ItemInstance && Internal::readIsUnused( attempt, account, posting._assetID, bUnused ) == false )
+                if ( posting._assetID.getType() == LedgerAssetType::ItemInstance && Internal::readIsUnused( attempt, account, posting._assetID, bUnused ) == false )
                     return EconomyServiceResult::fail( OnlineError::kUnavailable );
                 if ( bUnused == false )
                     return EconomyServiceResult{ EconomyResult::ItemUsed };
@@ -994,13 +994,13 @@ namespace sw
             LedgerTransferRequest request = probe;
             request._time                 = input._now;
             request._instigatorID         = input._accountID;
-            request._instigatorKind       = LedgerInstigatorKind::Player;
+            request._instigatorType       = LedgerInstigatorType::Player;
             StringBuilder<constant::buffer::kMax128> mailID;
             mailID.appendFormat( "gift.%#", tail );
             ServiceMailMessage mail = ServiceMailStore::makeMintMessage( input._recipientID, mailID.toString(), input._now );
             mail._titleKey          = "Shop.GiftMailTitle";
             mail._instigatorID      = input._accountID;
-            mail._instigatorKind    = LedgerInstigatorKind::Player;
+            mail._instigatorType    = LedgerInstigatorType::Player;
             for ( const LedgerAssetAmount& price : pOffer->_listPrice )
             {
                 if ( price._amount > LedgerConstant::kMaxAmount / count )
@@ -1107,7 +1107,7 @@ namespace sw
             LedgerTransferRequest request = probe;
             request._time                 = input._now;
             request._instigatorID         = input._accountID;
-            request._instigatorKind       = LedgerInstigatorKind::Player;
+            request._instigatorType       = LedgerInstigatorType::Player;
             request.addPosting( bDeposit ? account : stash, bDeposit ? stash : account, input._assetID, input._amount );
             ServiceTransaction transaction;
             transaction.put( getStashTable(), ServiceKeyUtil::makeHex64( input._accountID ), record, version );
@@ -1144,7 +1144,7 @@ namespace sw
             LedgerTransferRequest request     = probe;
             request._time                     = input._now;
             request._instigatorID             = input._accountID;
-            request._instigatorKind           = LedgerInstigatorKind::Player;
+            request._instigatorType           = LedgerInstigatorType::Player;
             const EconomyServiceResult priced = EconomyStoreLogicInternal::appendPriceLegs( attempt, currencies, price, price._amount, account, request );
             if ( priced != EconomyResult::Ok )
                 return priced;
@@ -1189,7 +1189,7 @@ namespace sw
         request._reason         = "iap.redeem";
         request._time           = input._now;
         request._instigatorID   = input._accountID;
-        request._instigatorKind = LedgerInstigatorKind::Player;
+        request._instigatorType = LedgerInstigatorType::Player;
         LedgerTransferResult       serviceResult;
         const EconomyServiceResult result = EconomyStoreLogicInternal::grantReceipt( connection, offers, request, issuer, input, serviceResult );
         if ( result != EconomyResult::Ok )
@@ -1391,7 +1391,7 @@ namespace sw
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
             request._time                 = now;
-            request._instigatorKind       = LedgerInstigatorKind::System;
+            request._instigatorType       = LedgerInstigatorType::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
             const LedgerHolder    account = redeem._listPosting.front()._to;                                  // 지급 분개의 다리는 모두 받은 계정으로 간다
             vector<LedgerPosting> listRevoke;
@@ -1481,7 +1481,7 @@ namespace sw
             request._memo           = redeem._memo;
             request._time           = input._now;
             request._instigatorID   = input._accountID;
-            request._instigatorKind = LedgerInstigatorKind::Player;
+            request._instigatorType = LedgerInstigatorType::Player;
             outReply._listWithdrawn.clear();
             const bool bOtherPurchaser = ContainerUtil::containsIf( redeem._listPosting, [&account]( const LedgerPosting& posting )
             { return posting._to != account; } );
@@ -1577,7 +1577,7 @@ namespace sw
         // 가진 장비 개체의 상태를 함께 싣는다 — 거래로 받은 쪽이 무엇을 받았는지 본다
         for ( const LedgerBalance& balance : outReply._listBalance )
         {
-            if ( balance._assetID.getKind() != LedgerAssetKind::ItemInstance || balance._amount <= 0 )
+            if ( balance._assetID.getType() != LedgerAssetType::ItemInstance || balance._amount <= 0 )
                 continue;
             LedgerItem               item{ balance._assetID, {} };
             const ServiceStoreResult itemRead = LedgerStore::readItem( connection, balance._assetID, item._state );

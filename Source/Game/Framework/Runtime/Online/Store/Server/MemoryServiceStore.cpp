@@ -146,24 +146,24 @@ namespace sw
         ++_commitCount;
         for ( const ServiceWrite& write : transaction.getWrites() )
         {
-            switch ( write._kind )
+            switch ( write._type )
             {
-                case ServiceWrite::Kind::Put:
+                case ServiceWrite::Type::Put:
                 {
                     Entry& entry   = _mapTable[write._table][write._key];
                     entry._bytes   = accessBytes( write );
                     entry._version = _commitVersion;
                     break;
                 }
-                case ServiceWrite::Kind::Erase:
+                case ServiceWrite::Type::Erase:
                 {
                     const auto tableIt = _mapTable.find( write._table );
                     if ( tableIt != _mapTable.end() )
                         tableIt->second.erase( write._key );
                     break;
                 }
-                case ServiceWrite::Kind::Require:
-                case ServiceWrite::Kind::RequireRange:
+                case ServiceWrite::Type::Require:
+                case ServiceWrite::Type::RequireRange:
                 {
                     break;
                 }
@@ -253,7 +253,7 @@ namespace sw
         for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
         {
             const ServiceWrite& write = listWrite[writeIndex];
-            if ( write._kind == ServiceWrite::Kind::RequireRange )
+            if ( write._type == ServiceWrite::Type::RequireRange )
             {
                 // 쓰기를 적용하기 전에 잠금 안에서 범위를 다시 읽는다 — 이 트랜잭션의 쓰기는 견줄 대상이 아니다
                 vector<ServiceRecord> listRecord;

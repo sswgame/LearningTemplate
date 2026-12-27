@@ -44,7 +44,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        PartyCommandKind _kind{ PartyCommandKind::Recruit };
+        PartyCommandType _type{ PartyCommandType::Recruit };
         PROPERTY()
         bool _bValue{ false };
         PROPERTY( MaxCount = PartyNetLimit::kMaxNameLength )
@@ -113,7 +113,7 @@ namespace sw
         PROPERTY()
         NetObjectID _targetID{ 0 };
         PROPERTY()
-        PingKind _kind{ PingKind::Enemy };
+        PingType _type{ PingType::Enemy };
     };
 
     /** @brief 표식 상태 본문입니다. */
@@ -130,10 +130,10 @@ namespace sw
     struct PartyNetMessage
     {
         static constexpr uint8 kRangeBase = NetMessageRange::kParty;
-        using Command                     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PartyStateBody>;
-        using MarkRequest                 = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>;
-        using MarkState                   = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, PartyMarkStateBody>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
+        using Command                     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetCommand>, NetRequestLimit::kCommand>;
+        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyStateBody>;
+        using MarkRequest                 = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, PartyNetMark>, NetRequestLimit::kCommand>;
+        using MarkState                   = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, PartyMarkStateBody>; ///< 자리에 앉은 연결에만 보낸다(팀만 본다)
         using Table                       = NetWorldMessageTable<kRangeBase, Command, State, MarkRequest, MarkState>;
     };
 
@@ -155,7 +155,7 @@ namespace sw
         void            onPeerLeftWorld( int32 connectionID ) override;
 
     private:
-        enum class EventKind : uint8
+        enum class EventType : uint8
         {
             Entered = 0,
             Left,
@@ -168,7 +168,7 @@ namespace sw
             PartyNetMark    _mark{};
             PartyNetCommand _command{};
             int32           _connectionID{ 0 };
-            EventKind       _kind{ EventKind::Command };
+            EventType       _type{ EventType::Command };
         };
 
         void apply( CoopGroupComponent& group, const Event& event );

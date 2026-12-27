@@ -7,7 +7,7 @@
  *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
  *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`. 목록 항목은 `TEntry` 의 기반이어도 된다 — 에디터 확장 종류는
  *          내보낸 함수를 한 벌로 두려고 `RegistrationList<const EditorExtensionRegistration>` 을 든다),
- *          `kEntryKind`(거절 로그의 영문 이름), `getEntryName()`(`const utf8*` 또는 글).
+ *          `kEntryType`(거절 로그의 영문 이름), `getEntryName()`(`const utf8*` 또는 글).
  *          고를 것 둘: `int32 getEntryOrder() const`(`ByOrderThenName` 목록의 정렬 값), `bool isEntryValid() const`(필수 함수 칸이 찼는지 — 거짓이면 거절 로그를 남긴다).
  *          잠금 없는 목록(`RegistrationList`)은 게임 스레드와 정적 초기화에서만 만지는 표가 쓴다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 스레드)가 겹치면 `LockedRegistrationList` 다.
  *          표에만 있는 일(모두 부르기 · 그리기)은 이 형식을 물려받은 레지스트리가 더한다(`UIScreenSwitches` · `CanvasOverlays`).
@@ -56,7 +56,7 @@ namespace sw
             if ( isEntryAccepted( pEntry ) == false )
                 return {};
             const auto& entryName = pEntry->getEntryName(); // 값으로 짓는 이름(`FormatUpgradeStep`)도 이 함수 끝까지 산다
-            return TEntry::getEntries().subscribe( pEntry, TEntry::kEntryKind, RegistrationUtil::toName( entryName ), getOrder( *pEntry ) );
+            return TEntry::getEntries().subscribe( pEntry, TEntry::kEntryType, RegistrationUtil::toName( entryName ), getOrder( *pEntry ) );
         }
 
         /** @brief 이름의 등록 줄입니다. 없으면 nullptr 입니다(대소문자 규칙은 목록이 정한다). */
@@ -92,7 +92,7 @@ namespace sw
                 else
                     return true;
             };
-            return RegistrationUtil::validate( pEntry, TEntry::kEntryKind, getName, isComplete );
+            return RegistrationUtil::validate( pEntry, TEntry::kEntryType, getName, isComplete );
         }
         static int32 getOrder( const TEntry& entry )
         {

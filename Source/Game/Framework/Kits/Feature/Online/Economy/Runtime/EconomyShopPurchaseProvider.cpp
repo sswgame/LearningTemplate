@@ -80,7 +80,7 @@ namespace sw
             {
                 for ( const LedgerBalance& after : reply._listBalance )
                 {
-                    if ( after._assetID.getKind() == LedgerAssetKind::ItemInstance )
+                    if ( after._assetID.getType() == LedgerAssetType::ItemInstance )
                     {
                         // 장비는 지급이 개체(`item.<정의>-<id>`, 양 1)로 온다 — 상품이 그 정의를 주는지만 보고 수는 아래에서 센다
                         const LedgerAssetID        definition = after._assetID.getDefinitionID();
@@ -89,7 +89,7 @@ namespace sw
                         if ( bIssued == false )
                             return false;
                         const int64 issuedCount = ContainerUtil::countIf( reply._listBalance, [&definition]( const LedgerBalance& issued )
-                        { return issued._assetID.getKind() == LedgerAssetKind::ItemInstance && issued._assetID.getDefinitionID() == definition; } );
+                        { return issued._assetID.getType() == LedgerAssetType::ItemInstance && issued._assetID.getDefinitionID() == definition; } );
                         if ( reply._bReplayed != SW_TRUE && issuedCount != pGrant->_amount )
                             return false;
                         continue;

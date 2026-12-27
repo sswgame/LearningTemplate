@@ -40,7 +40,7 @@ SW_TEST_CASE( NetInterestGridTest, ALeaveRadiusBelowTheEnterRadiusIsRefused )
     SW_REQUIRE_TRUE( grid.initialize( 8.0f, 10.0f, 15.0f ).has_value() );
     const expected<void> narrower = grid.initialize( 8.0f, 10.0f, 5.0f );
     SW_REQUIRE_FALSE( narrower.has_value() );
-    SW_EXPECT_TRUE( narrower.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( narrower.error().type() == ErrorType::InvalidArgument );
     SW_EXPECT_FALSE( grid.initialize( 0.0f, 10.0f, 15.0f ).has_value() );
     SW_EXPECT_EQUAL( 15.0f, grid.getLeaveRadius() );
     // NaN 은 모든 비교가 거짓이라 `<= 0` 을 지났다(고치기 전에는 NaN 칸 크기가 받아졌다). 무한 반경도 거절한다.

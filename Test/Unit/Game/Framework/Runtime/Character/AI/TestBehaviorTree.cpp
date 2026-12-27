@@ -110,8 +110,8 @@ SW_TEST_CASE( BehaviorTreeTest, BuildingRefusesASecondRootAndUnknownParents )
     const int32  root = tree.addSequence( nullopt ).value();
     SW_EXPECT_EQUAL( 0, root );
     SW_EXPECT_FALSE( tree.addSelector( nullopt ).has_value() );
-    SW_EXPECT_FALSE( tree.addTimedNode( 99, BehaviorNodeKind::Wait, sw::Duration::fromSeconds( 1 ) ).has_value() );
-    SW_EXPECT_FALSE( tree.addTimedNode( root, BehaviorNodeKind::Sequence, sw::Duration::fromSeconds( 1 ) ).has_value() ); // 시간 칸이 없는 종류
+    SW_EXPECT_FALSE( tree.addTimedNode( 99, BehaviorNodeType::Wait, sw::Duration::fromSeconds( 1 ) ).has_value() );
+    SW_EXPECT_FALSE( tree.addTimedNode( root, BehaviorNodeType::Sequence, sw::Duration::fromSeconds( 1 ) ).has_value() ); // 시간 칸이 없는 종류
     SW_EXPECT_EQUAL( 1, tree.getNodeCount() );
 }
 
@@ -134,14 +134,14 @@ SW_TEST_CASE( BehaviorTreeTest, ValidityChecksEveryNodeShape )
 
     BehaviorTree twoUnderDecorator;
     const int32  inverter = twoUnderDecorator.addInverter( nullopt ).value();
-    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
+    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( twoUnderDecorator.isValid() );
-    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
+    (void)twoUnderDecorator.addTimedNode( inverter, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( twoUnderDecorator.isValid() );
 
     BehaviorTree childUnderLeaf;
-    const int32  wait = childUnderLeaf.addTimedNode( nullopt, BehaviorNodeKind::Wait, sw::Duration::fromSeconds( 1 ) ).value();
-    (void)childUnderLeaf.addTimedNode( wait, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
+    const int32  wait = childUnderLeaf.addTimedNode( nullopt, BehaviorNodeType::Wait, sw::Duration::fromSeconds( 1 ) ).value();
+    (void)childUnderLeaf.addTimedNode( wait, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_FALSE( childUnderLeaf.isValid() );
 
     BehaviorTree moveWithoutKey;
@@ -331,7 +331,7 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
 SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeKind::Cooldown,sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeType::Cooldown,sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.1f ) == ActionResult::Succeeded );
@@ -350,7 +350,7 @@ SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 {
     BehaviorFixture rig;
-    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeKind::TimeLimit,sw::Duration::fromSeconds( 1 ) ).value();
+    const int32     root = rig._tree.addTimedNode( nullopt, BehaviorNodeType::TimeLimit,sw::Duration::fromSeconds( 1 ) ).value();
     const int32     a    = rig.addAction( root, ActionResult::Running );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
@@ -491,7 +491,7 @@ SW_TEST_CASE( BehaviorTreeTest, ResetAbortsWhatIsRunning )
 SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
 {
     BehaviorFixture rig;
-    (void)rig._tree.addTimedNode( nullopt, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 1 ) );
+    (void)rig._tree.addTimedNode( nullopt, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 1 ) );
     rig.build();
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );
@@ -507,8 +507,8 @@ SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
     for ( BehaviorFixture* pRig : { &source, &target } )
     {
         const int32 root = pRig->_tree.addSequence( nullopt ).value();
-        (void)pRig->_tree.addTimedNode( root, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 0.5f ) );
-        const int32 limit = pRig->_tree.addTimedNode( root, BehaviorNodeKind::TimeLimit,sw::Duration::fromSeconds( 0.3f ) ).value();
+        (void)pRig->_tree.addTimedNode( root, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 0.5f ) );
+        const int32 limit = pRig->_tree.addTimedNode( root, BehaviorNodeType::TimeLimit,sw::Duration::fromSeconds( 0.3f ) ).value();
         (void)pRig->addAction( limit, ActionResult::Running );
         pRig->build();
     }
@@ -556,7 +556,7 @@ SW_TEST_CASE( BehaviorTreeTest, StateCapturedBeforeTheFirstTickRestoresAsFresh )
     for ( BehaviorFixture* pRig : { &target, &fresh } )
     {
         const int32 root = pRig->_tree.addSequence( nullopt ).value();
-        (void)pRig->_tree.addTimedNode( root, BehaviorNodeKind::Wait,sw::Duration::fromSeconds( 0.5f ) );
+        (void)pRig->_tree.addTimedNode( root, BehaviorNodeType::Wait,sw::Duration::fromSeconds( 0.5f ) );
         (void)pRig->addAction( root, ActionResult::Running );
         pRig->build();
     }
@@ -785,14 +785,14 @@ SW_TEST_CASE( BlackboardTest, TreeKeysAreCheckedAgainstTheDeclaration )
     SW_EXPECT_TRUE( declared.validateBlackboard( blackboard, "declared" ) );
 
     SW_EXPECT_LOG( "BehaviorTree.UndeclaredBlackboardKey" );
-    SW_EXPECT_LOG( "BehaviorTree.BlackboardKeyKind" );
+    SW_EXPECT_LOG( "BehaviorTree.BlackboardKeyType" );
     BehaviorTree undeclared;
     (void)undeclared.addBlackboardPresence( nullopt, kMissingKey, true ).value();
     SW_EXPECT_FALSE( undeclared.validateBlackboard( blackboard, "undeclared" ) );
 
-    BehaviorTree wrongKind;
-    (void)wrongKind.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
-    SW_EXPECT_FALSE( wrongKind.validateBlackboard( blackboard, "wrongKind" ) );
+    BehaviorTree wrongType;
+    (void)wrongType.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
+    SW_EXPECT_FALSE( wrongType.validateBlackboard( blackboard, "wrongType" ) );
 
     // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_GAME_BLACKBOARD_ACTION_KEYS`)으로 본다.
     const auto validateAction = [&]( string_view text )
@@ -863,25 +863,25 @@ SW_TEST_CASE( BehaviorTreeTest, RunnerIsNeitherCopiedNorMoved )
 
 /**
  * @brief [BehaviorTreeTest] 종류의 분류는 종류 목록의 칸에서 오고 자식 수 규칙이 그 분류를 따른다 — 합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개
- * @details 변이: 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 분류 칸이 바뀌면 아래 값이 달라진다.
+ * @details 변이: 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 분류 칸이 바뀌면 아래 값이 달라진다.
  */
-SW_TEST_CASE( BehaviorTreeTest, CategoryFollowsTheKindList )
+SW_TEST_CASE( BehaviorTreeTest, CategoryFollowsTheTypeList )
 {
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Selector ) == BehaviorNodeCategory::Composite );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Sequence ) == BehaviorNodeCategory::Composite );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Inverter ) == BehaviorNodeCategory::Decorator );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Cooldown ) == BehaviorNodeCategory::Decorator );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::BlackboardCondition ) == BehaviorNodeCategory::Decorator );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Action ) == BehaviorNodeCategory::Leaf );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::Wait ) == BehaviorNodeCategory::Leaf );
-    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeKind::SubTree ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Selector ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Sequence ) == BehaviorNodeCategory::Composite );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Inverter ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Cooldown ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::BlackboardCondition ) == BehaviorNodeCategory::Decorator );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Action ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::Wait ) == BehaviorNodeCategory::Leaf );
+    SW_EXPECT_TRUE( BehaviorTree::getCategory( BehaviorNodeType::SubTree ) == BehaviorNodeCategory::Leaf );
 
-    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Selector, 2 ) );
-    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Sequence, 0 ) );
-    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Repeat, 1 ) );
-    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::TimeLimit, 2 ) );
-    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeKind::MoveTo, 0 ) );
-    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeKind::Condition, 1 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeType::Selector, 2 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeType::Sequence, 0 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeType::Repeat, 1 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeType::TimeLimit, 2 ) );
+    SW_EXPECT_TRUE( BehaviorTree::isChildCountValid( BehaviorNodeType::MoveTo, 0 ) );
+    SW_EXPECT_FALSE( BehaviorTree::isChildCountValid( BehaviorNodeType::Condition, 1 ) );
 }
 
 SW_TEST_FILE_END()

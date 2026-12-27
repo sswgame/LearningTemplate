@@ -109,7 +109,7 @@ namespace sw
         return HTTPHeadScan::Found;
     }
 
-    bool HTTP1MessageHead::parse( string_view head, HTTPMessageKind kind, HTTP1MessageHead& outValue )
+    bool HTTP1MessageHead::parse( string_view head, HTTPMessageType type, HTTP1MessageHead& outValue )
     {
         using Internal = HTTP1MessageHeadInternal;
         outValue._listField.clear();
@@ -124,7 +124,7 @@ namespace sw
         const string_view startLine = head.substr( 0, startEnd );
         if ( hasLineBreakOrNul( startLine ) )
             return Internal::reject( outValue, "malformed start line" );
-        const bool bStartLine = kind == HTTPMessageKind::Request ? Internal::parseRequestLine( startLine, outValue ) : Internal::parseStatusLine( startLine, outValue );
+        const bool bStartLine = type == HTTPMessageType::Request ? Internal::parseRequestLine( startLine, outValue ) : Internal::parseStatusLine( startLine, outValue );
         if ( bStartLine == false )
             return false;
 
@@ -157,7 +157,7 @@ namespace sw
                     return false;
                 bChunked = true;
             }
-            else if ( kind == HTTPMessageKind::Request && StringUtil::equals( name, "Host", TextCase::IgnoreCase ) )
+            else if ( type == HTTPMessageType::Request && StringUtil::equals( name, "Host", TextCase::IgnoreCase ) )
             {
                 // 둘이면 앞단과 이 서버가 다른 Host 를 고를 수 있다. 값은 `호스트[:포트]` 여야 한다(RFC 9112 3.2 — 어기면 400).
                 if ( bHost )
@@ -172,11 +172,11 @@ namespace sw
         if ( bChunked && contentLength.has_value() )
             return Internal::reject( outValue, "both Content-Length and Transfer-Encoding" ); // 앞단이 다른 쪽을 고르면 뒤 요청이 몸에 숨는다
         // HTTP/1.0 은 Host 가 없어도 된다(RFC 9112 3.2 는 HTTP/1.1 요청에만 요구한다).
-        const bool bHostMissing = kind == HTTPMessageKind::Request && bHost == false && StringUtil::endsWith( startLine, Internal::kVersion11 );
+        const bool bHostMissing = type == HTTPMessageType::Request && bHost == false && StringUtil::endsWith( startLine, Internal::kVersion11 );
         if ( bHostMissing )
             return Internal::reject( outValue, "missing Host" );
 
-        const bool bNoBodyStatus = kind == HTTPMessageKind::Response &&
+        const bool bNoBodyStatus = type == HTTPMessageType::Response &&
                                    ( outValue._statusCode < Internal::kFirstFinal || outValue._statusCode == Internal::kNoContent || outValue._statusCode == Internal::kNotModified );
         if ( bNoBodyStatus )
         {
@@ -193,7 +193,7 @@ namespace sw
         }
         else
         {
-            outValue._framing = kind == HTTPMessageKind::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
+            outValue._framing = type == HTTPMessageType::Request ? HTTPBodyFraming::None : HTTPBodyFraming::UntilClose;
         }
         return true;
     }

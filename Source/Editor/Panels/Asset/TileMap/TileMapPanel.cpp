@@ -192,18 +192,18 @@ namespace sw::editor
         {
             if ( &button != arrToolButton )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( button._pLabel ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, button._pLabel, nullptr, _document.getTool() == button._tool } ) )
                 _document.setTool( button._tool );
             EditorAutomationTags::record( button._pMark );
             EditorWidgets::drawTooltip( button._pTooltip );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Erase" ) ) );
         bool bErase = _document.isErase();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Erase" ), &bErase } ) )
             _document.setErase( bErase );
         EditorAutomationTags::record( "tileMap.erase" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EraseTip" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "ResetView" ), SW_LOCKEY( "EditorTileMap", "ResetViewTip" ) ) ) )
             _canvasView.reset();
         ImGui::SameLine();
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
@@ -382,7 +382,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Value" ) );
             EditorWidgets::inputInt( SW_WIDGET_ID( "##Value" ), &_document.editPaintDataValue(), 1, EditorWidgets::kImGuiDefaultIntStepFast, 0, "tileMap.dataLayer.value" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataValueTip" ) );
-            const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
+            const bool bRemoveDataLayer = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
             EditorAutomationTags::record( "tileMap.dataLayer.remove" );
             if ( bRemoveDataLayer )
 
@@ -398,7 +398,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Default" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##dataLayerDefault" ), &_newDataLayerDefault );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "DataLayerDefaultTip" ) );
-        const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
+        const bool bAddDataLayer = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddDataLayer" ) } );
         EditorAutomationTags::record( "tileMap.dataLayer.add" );
         if ( bAddDataLayer && _document.addDataLayer( _newDataLayerName.c_str(), _newDataLayerDefault ) )
             _newDataLayerName.clear();
@@ -432,7 +432,7 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Height" ) );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Height" ), &_document.editInputHeight() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "HeightTip" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplySize" ) } ) )
 
             _document.applyInputSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplySizeTip" ) );
@@ -449,7 +449,7 @@ namespace sw::editor
             _document.applyInputSpawn(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "SpawnYTip" ) );
 
-        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
+        const bool bLoad = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Load" ) } );
         EditorAutomationTags::record( "tileMap.load" );
         if ( bLoad )
         {
@@ -509,7 +509,7 @@ namespace sw::editor
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Use" ) } ) )
 
                 _document.useTileSetInput(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "UseTileSetTip" ) );
@@ -542,7 +542,7 @@ namespace sw::editor
             EditorWidgets::inputInt( SW_WIDGET_ID( "##ty" ), &preset._tileY, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetYTip" ) );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Apply" ) } ) )
 
                 _document.paintEdgeWarp( edgeIndex ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "ApplyEdgeTip" ) );
@@ -593,7 +593,7 @@ namespace sw::editor
                 }
                 fixed_string<constant::buffer::kMax256> label;
                 formatTruncated( label, "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
                     selectedBrushID = brushIndex;
             }
         }

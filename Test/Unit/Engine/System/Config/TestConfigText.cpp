@@ -33,15 +33,15 @@ SW_TEST_CASE( ConfigTextTest, RefusesMissingAndMalformed )
 {
     const sw::expected<sw::string> missing = sw::ConfigText::extractValue( kConfigText, "probe.json", "_mapKit.absent._listSeed" );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().kind() == sw::ErrorKind::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == sw::ErrorType::NotFound );
 
     const sw::expected<sw::string> notObject = sw::ConfigText::extractSection( kConfigText, "probe.json", "_title" );
     SW_REQUIRE_FALSE( notObject.has_value() );
-    SW_EXPECT_TRUE( notObject.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( notObject.error().type() == sw::ErrorType::InvalidArgument );
 
     const sw::expected<sw::string> notRoot = sw::ConfigText::extractSection( "[1]", "probe.json", "_title" );
     SW_REQUIRE_FALSE( notRoot.has_value() );
-    SW_EXPECT_TRUE( notRoot.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( notRoot.error().type() == sw::ErrorType::InvalidArgument );
 }
 
 SW_TEST_FILE_END()

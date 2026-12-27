@@ -122,10 +122,10 @@ namespace sw
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
         // 번호는 `HubNetTypes`, 범위는 `HubNetIDs` 표에서 받는다(겹침은 표가 컴파일에서 막는다).
-        static constexpr NetObjectTypeID  kOwnerStateSchemaID = HubNetTypes::get<HubNetObjectKind::HubPawnOwnerSchema>(); ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
-        static constexpr NetObjectTypeID  kPawnTypeID         = HubNetTypes::get<HubNetObjectKind::HubPawn>();            ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
-        static constexpr NetObjectTypeID  kMountTypeID        = HubNetTypes::get<HubNetObjectKind::HubMount>();           ///< 말 복제 객체(`HubPawnPose`)
-        static constexpr NetObjectTypeID  kGimmickTypeID      = HubNetTypes::get<HubNetObjectKind::HubGimmick>();         ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
+        static constexpr NetObjectTypeID  kOwnerStateSchemaID = HubNetTypes::get<HubNetObjectType::HubPawnOwnerSchema>(); ///< 소유자 상태(`HubPawnState`)의 복제 스키마 번호
+        static constexpr NetObjectTypeID  kPawnTypeID         = HubNetTypes::get<HubNetObjectType::HubPawn>();            ///< 폰 복제 객체(`HubPawnPose`, id 는 아바타 번호)
+        static constexpr NetObjectTypeID  kMountTypeID        = HubNetTypes::get<HubNetObjectType::HubMount>();           ///< 말 복제 객체(`HubPawnPose`)
+        static constexpr NetObjectTypeID  kGimmickTypeID      = HubNetTypes::get<HubNetObjectType::HubGimmick>();         ///< 기믹 상태 조각 복제 객체(`GimmickSnapshotCodec`)
         static constexpr NetObjectTypeSet kSnapshotTypes{ kPawnTypeID, kMountTypeID, kGimmickTypeID };                    ///< 클라이언트(`ReplicationClient`)가 스냅샷에서 받는 번호
         static constexpr uint32           kMaxMount               = HubNetIDs::kHubMountIDs.getCount();                   ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
         static constexpr uint32           kMaxFloor               = 16;                                                   ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)

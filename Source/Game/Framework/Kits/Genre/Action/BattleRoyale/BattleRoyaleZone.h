@@ -50,7 +50,7 @@ namespace sw
     struct BattleRoyaleZoneEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             NextZoneRevealed = 0, ///< _phase 단계의 다음 원이 정해졌다(앞 단계가 다 줄었다)
             ShrinkStarted,
@@ -59,7 +59,7 @@ namespace sw
         float2  _center{};
         float32 _radius{ 0.0f };
         int32   _phase{ 0 };
-        Kind    _kind{ Kind::NextZoneRevealed };
+        Type    _type{ Type::NextZoneRevealed };
     };
 
     /**
@@ -153,7 +153,7 @@ namespace sw
         bool                            pickAllowedCenter( DeterministicRandom32& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const;
         void                            beginPhase( int32 phaseIndex );
         const BattleRoyaleZonePhaseDef* findPhase() const;
-        void                            pushEvent( BattleRoyaleZoneEvent::Kind kind );
+        void                            pushEvent( BattleRoyaleZoneEvent::Type type );
         /** @brief 읽은 단계가 설정에 있고 남은 시간이 0 이상 유한한지 봅니다. 마지막이 아닌 단계는 그 단계의 정의가 있어야 합니다(남은 시간 밖의 수의 범위는 칸 선언이 본다). */
         bool isPhaseValid() const;
 

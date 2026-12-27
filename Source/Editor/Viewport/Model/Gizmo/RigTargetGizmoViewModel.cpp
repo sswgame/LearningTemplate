@@ -121,9 +121,9 @@ namespace sw::editor
                 edit._bDragging = SW_FALSE; // 대상이 사라졌다 — 저장할 곳이 없다
                 return;
             }
-            if ( command._kind == EditorDragCommandKind::Capture )
+            if ( command._type == EditorDragCommandType::Capture )
                 continue;
-            if ( command._kind == EditorDragCommandKind::Drag )
+            if ( command._type == EditorDragCommandType::Drag )
             {
                 if ( command._listTarget.empty() )
                     continue; // 쥐고 있지만 이번 프레임에 옮기지 않았다

@@ -562,10 +562,10 @@ SW_TEST_CASE( AbilityEffectTest, ApplicationTagsDecideWhetherItApplies )
     vector<AbilityEffectLogEntry> listLog;
     rig._pAbilities->collectEffectLog( listLog );
     SW_REQUIRE_EQUAL( size_t( 4 ), listLog.size() );
-    SW_EXPECT_TRUE( listLog[0]._kind == AbilityEffectLogKind::RejectedMissingTag );
-    SW_EXPECT_TRUE( listLog[1]._kind == AbilityEffectLogKind::Applied );
-    SW_EXPECT_TRUE( listLog[2]._kind == AbilityEffectLogKind::Applied );
-    SW_EXPECT_TRUE( listLog[3]._kind == AbilityEffectLogKind::RejectedBlockedTag );
+    SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::RejectedMissingTag );
+    SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::Applied );
+    SW_EXPECT_TRUE( listLog[2]._type == AbilityEffectLogType::Applied );
+    SW_EXPECT_TRUE( listLog[3]._type == AbilityEffectLogType::RejectedBlockedTag );
 }
 
 // 디버거 기록: 건 길이 적히고, 제거 원인이 남으며, 고정 용량을 넘으면 오래된 것이 밀린다.
@@ -582,7 +582,7 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     rig._pAbilities->collectEffectLog( listLog );
     SW_REQUIRE_EQUAL( size_t( 2 ), listLog.size() );
     SW_EXPECT_TRUE( listLog[0]._sourceName == hashed_string( "volume:Swamp" ) );
-    SW_EXPECT_TRUE( listLog[1]._kind == AbilityEffectLogKind::RemovedExplicitly );
+    SW_EXPECT_TRUE( listLog[1]._type == AbilityEffectLogType::RemovedExplicitly );
 
     for ( uint32 index = 0; index < AbilitySystemComponent::kEffectLogCapacity; ++index )
     {
@@ -590,7 +590,7 @@ SW_TEST_CASE( AbilityEffectTest, EffectLogKeepsSourceAndRemovalCause )
     }
     rig._pAbilities->collectEffectLog( listLog );
     SW_EXPECT_EQUAL( size_t( AbilitySystemComponent::kEffectLogCapacity ), listLog.size() );
-    SW_EXPECT_TRUE( listLog[0]._kind == AbilityEffectLogKind::Applied );
+    SW_EXPECT_TRUE( listLog[0]._type == AbilityEffectLogType::Applied );
 }
 
 SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )

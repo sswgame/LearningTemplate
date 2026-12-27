@@ -28,9 +28,9 @@ namespace sw
 
     struct OnlineProviderEntry;
 
-    /** @brief 제공자 방식입니다. 설정의 `kind` 글은 열거자 이름 그대로다(`tryParseEnum`). */
+    /** @brief 제공자 방식입니다. 설정의 `type` 글은 열거자 이름 그대로다(`tryParseEnum`). */
     ENUM()
-    enum class PlatformLoginProviderKind : uint8
+    enum class PlatformLoginProviderType : uint8
     {
         OIDC = 0, ///< 티켓이 OIDC ID 토큰(JWT, 선택적으로 `|<nonce>`)이며 JWKS 로 서명을 확인한다
         /**
@@ -87,14 +87,14 @@ namespace sw
         Duration                  _jwksRefreshInterval{ Duration::fromHours( 1 ) };
         Duration                  _minRefetchInterval{ Duration::fromSeconds( 30 ) }; ///< 모르는 kid 때문에 JWKS 를 다시 받는 최소 간격이다. 키 회전에 대응하면서 요청이 몰리는 것을 막는다
         Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
-        PlatformLoginProviderKind _kind{ PlatformLoginProviderKind::OIDC };
+        PlatformLoginProviderType _type{ PlatformLoginProviderType::OIDC };
         uint8                     _bRequireNonce{ SW_FALSE }; ///< OIDC 에서 티켓에 `|<nonce>` 가 있고 토큰의 `nonce` 와 같아야 한다
 
         // 설정에서 제공자를 만들고 설정 목록을 읽는 팩토리입니다.
         /** @brief 설정으로 공통 구현을 만듭니다. @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. 응답을 다른 쪽과 나누지 않습니다. 설정이 틀리면 nullptr 을 반환합니다. */
         static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient );
         /**
-         * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","kind":"OIDC|AccessTokenProfile|TicketQuery|AppleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
+         * @brief 제공자 파일(`OnlineProviderFile::read`)의 항목 하나 `{"name","type":"OIDC|AccessTokenProfile|TicketQuery|AppleSignIn","issuer","jwksUrl","clientIds":[…],"requireNonce","profileUrl",
          *        "subjectPath","displayNamePath","audiencePath","ticketParam","keyParam","keySecretEnvironment","identityParam","identity","resultPath","resultValue","teamId","signingKeyId","tokenUrl","revokeUrl"}` 를 읽습니다.
          * @details 받는 키는 방식마다 다르다(방식별 반사 구조체, PlatformLoginProviderConfig.cpp). 모르는 키(다른 방식의 키 포함), 빠진 필수 키, 규칙에 맞지 않는 이름,
          *          `https://` 가 아닌 주소(개발 빌드는 루프백 평문도 받는다)는 오류로 처리한다. 철자가 틀린 설정이 조용히 기본값이 되지 않게 하려는 것이다.

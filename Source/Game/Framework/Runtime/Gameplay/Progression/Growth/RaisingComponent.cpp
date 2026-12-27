@@ -85,7 +85,7 @@ namespace sw
             return;
         for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
         {
-            if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
+            if ( clockEvent._type == WorldClockEvent::Type::DayChanged )
                 advanceDay(); // 제 상태만 쓴다
         }
     }

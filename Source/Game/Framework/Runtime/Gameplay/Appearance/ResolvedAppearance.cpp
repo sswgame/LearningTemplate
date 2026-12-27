@@ -73,7 +73,7 @@ namespace sw
                         for ( const Decision& decision : listDecision )
                         {
                             const AppearanceRuleAction& action            = *decision._pAction;
-                            const bool                  bTargets          = action._kind == AppearanceRuleActionKind::SwapMaterial && action._target == _owner && ( action._part.empty() || action._part == part._name );
+                            const bool                  bTargets          = action._type == AppearanceRuleActionType::SwapMaterial && action._target == _owner && ( action._part.empty() || action._part == part._name );
                             const int32                 actionSpecificity = ( action._section.empty() ? 0 : 2 ) + ( action._part.empty() ? 0 : 1 );
                             if ( bTargets == false || actionSpecificity != specificity )
                                 continue;
@@ -220,7 +220,7 @@ namespace sw
                     builder.appendFormat( "%#%#", drive._target.c_str(), channel );
                     name = hashed_string( builder.view() );
                 }
-                const bool bSplitBySection = pVisual != nullptr && ( drive.isSectionTargeted() || ( drive._kind == CustomizationDriveKind::DyeChannel && hasUndyeableSection( *pVisual ) ) );
+                const bool bSplitBySection = pVisual != nullptr && ( drive.isSectionTargeted() || ( drive._type == CustomizationDriveType::DyeChannel && hasUndyeableSection( *pVisual ) ) );
                 if ( bSplitBySection == false )
                 {
                     addMaterialValue( outValue, owner, hashed_string{}, hashed_string{}, name, value, target, channel, shape );
@@ -336,43 +336,43 @@ namespace sw
                         addTrace( outValue, AppearanceTraceStep::Customization, param._name, "'%#' is inactive (condition not met)", param._name.c_str() );
                         continue;
                     }
-                    switch ( param._kind )
+                    switch ( param._type )
                     {
-                        case CustomizationKind::Slider:
-                        case CustomizationKind::Color:
+                        case CustomizationType::Slider:
+                        case CustomizationType::Color:
                         {
                             for ( const CustomizationDriveDef& drive : param._listDrive )
                             {
                                 const float32 driven = param.computeDriveValue( drive, pValue->_number._x );
-                                switch ( drive._kind )
+                                switch ( drive._type )
                                 {
-                                    case CustomizationDriveKind::Morph:
+                                    case CustomizationDriveType::Morph:
                                     {
                                         setMorph( outValue, owner, drive._target, driven );
                                         break;
                                     }
-                                    case CustomizationDriveKind::BoneProportion:
+                                    case CustomizationDriveType::BoneProportion:
                                     {
                                         outValue._listBoneProportion.push_back( ResolvedBoneProportion{ owner, drive._target, driven } );
                                         break;
                                     }
-                                    case CustomizationDriveKind::MaterialScalar:
+                                    case CustomizationDriveType::MaterialScalar:
                                     {
                                         addDriveMaterialValue( outValue, owner, findOwnerVisual( inoutListEntry, ownerIndex ), inoutListEntry, drive, float4( driven, 0.0f, 0.0f, 0.0f ), ResolvedMaterialTarget::Parameter,
                                                                ResolvedMaterialShape::Scalar );
                                         break;
                                     }
-                                    case CustomizationDriveKind::MaterialColor:
+                                    case CustomizationDriveType::MaterialColor:
                                     {
                                         addDriveMaterialValue( outValue, owner, findOwnerVisual( inoutListEntry, ownerIndex ), inoutListEntry, drive, pValue->_number, ResolvedMaterialTarget::Parameter, ResolvedMaterialShape::Vector );
                                         break;
                                     }
-                                    case CustomizationDriveKind::DyeChannel:
+                                    case CustomizationDriveType::DyeChannel:
                                     {
                                         addDriveMaterialValue( outValue, owner, findOwnerVisual( inoutListEntry, ownerIndex ), inoutListEntry, drive, pValue->_number, ResolvedMaterialTarget::DyeChannel, ResolvedMaterialShape::Vector );
                                         break;
                                     }
-                                    case CustomizationDriveKind::PaletteSwap:
+                                    case CustomizationDriveType::PaletteSwap:
                                     {
                                         addMaterialValue( outValue, owner, hashed_string{}, hashed_string{}, drive._target, pValue->_number, ResolvedMaterialTarget::PaletteSwap, 0 );
                                         break;
@@ -381,7 +381,7 @@ namespace sw
                             }
                             break;
                         }
-                        case CustomizationKind::Choice:
+                        case CustomizationType::Choice:
                         {
                             const CustomizationOptionDef* pOption = param.findOption( pValue->_option );
                             if ( pOption == nullptr )
@@ -407,7 +407,7 @@ namespace sw
                             }
                             break;
                         }
-                        case CustomizationKind::Attachment:
+                        case CustomizationType::Attachment:
                         {
                             const CustomizationOptionDef* pOption = param.findOption( pValue->_option );
                             if ( pOption == nullptr || pOption->_asset.empty() )
@@ -467,27 +467,27 @@ namespace sw
                         continue;
                     if ( rule._priority > decision._pRule->_priority )
                     {
-                        addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "%# overridden by rule '%#' (priority %# > %#)", getEnumName( action._kind ), rule._id.c_str(),
+                        addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "%# overridden by rule '%#' (priority %# > %#)", getEnumName( action._type ), rule._id.c_str(),
                                   rule._priority, decision._pRule->_priority );
                         decision._pAction = &action;
                         decision._pRule   = &rule;
                     }
                     else
                     {
-                        addTrace( outValue, AppearanceTraceStep::Rule, rule._id, "%# overridden by rule '%#'", getEnumName( action._kind ), decision._pRule->_id.c_str() );
+                        addTrace( outValue, AppearanceTraceStep::Rule, rule._id, "%# overridden by rule '%#'", getEnumName( action._type ), decision._pRule->_id.c_str() );
                     }
                     return;
                 }
                 inoutListDecision.push_back( Decision{ &action, &rule } );
             }
 
-            static const Decision* findDecision( const vector<Decision>& listDecision, AppearanceRuleActionKind kind, const hashed_string& owner, const hashed_string& part )
+            static const Decision* findDecision( const vector<Decision>& listDecision, AppearanceRuleActionType type, const hashed_string& owner, const hashed_string& part )
             {
                 const Decision* pAllParts = nullptr;
                 for ( const Decision& decision : listDecision )
                 {
                     const AppearanceRuleAction& action = *decision._pAction;
-                    if ( action._kind != kind || action._target != owner )
+                    if ( action._type != type || action._target != owner )
                         continue;
                     if ( action._part == part && part.empty() == false )
                         return &decision;
@@ -567,7 +567,7 @@ namespace sw
                 resolved._itemID       = entry._itemID;
                 resolved._visualID     = visual._id;
                 resolved._partName     = part._name;
-                resolved._kind         = part._kind;
+                resolved._type         = part._type;
                 resolved._asset        = part._asset;
                 resolved._material     = part._material.getKey();
                 resolved._listSection  = part._listSection;
@@ -612,7 +612,7 @@ namespace sw
                     resolved._materialVariant = pMaterialVariant->_name;
                     entry.applyVariantMaterials( part, *pMaterialVariant, resolved, outValue );
                 }
-                const Decision* pSwapMesh = findDecision( listDecision, AppearanceRuleActionKind::SwapMesh, entry._owner, part._name );
+                const Decision* pSwapMesh = findDecision( listDecision, AppearanceRuleActionType::SwapMesh, entry._owner, part._name );
                 if ( pSwapMesh != nullptr )
                 {
                     resolved._asset = pSwapMesh->_pAction->_value;
@@ -687,7 +687,7 @@ namespace sw
             {
                 const AppearanceStateDef*       pState       = visual.findState( entry._state );
                 const AppearanceDamageLevelDef* pStage       = stageIndex >= 0 ? &visual._listDamageStage[static_cast<size_t>( stageIndex )] : nullptr;
-                const Decision*                 pRuleVariant = findDecision( listDecision, AppearanceRuleActionKind::ChooseVariant, entry._owner, hashed_string{} );
+                const Decision*                 pRuleVariant = findDecision( listDecision, AppearanceRuleActionType::ChooseVariant, entry._owner, hashed_string{} );
                 for ( const AppearancePartDef& part : visual._listPart )
                 {
                     if ( pState != nullptr && VectorUtil::contains( pState->_listHiddenPart, part._name ) )
@@ -697,7 +697,7 @@ namespace sw
                     const AppearancePlacement placement = findPartPlacement( pState, part );
                     if ( emitDetachedPart( visual, entry, part, placement, stageIndex, outValue ) )
                         continue;
-                    if ( part._kind == AppearancePartKind::BodyModification )
+                    if ( part._type == AppearancePartType::BodyModification )
                     {
                         emitBodyModification( visual, entry, part, outValue );
                         continue;
@@ -934,7 +934,7 @@ namespace sw
                 {
                     for ( const AppearanceRuleAction& action : pRule->_listAction )
                     {
-                        if ( action._kind == AppearanceRuleActionKind::HideRegion )
+                        if ( action._type == AppearanceRuleActionType::HideRegion )
                         {
                             addHiddenRegion( outValue, action._name );
                             addTrace( outValue, AppearanceTraceStep::Rule, pRule->_id, "body region '%#' hidden", action._name.c_str() );
@@ -944,7 +944,7 @@ namespace sw
                             continue;
                         for ( Entry& entry : inoutListEntry )
                         {
-                            const bool bPartOnly = action._kind == AppearanceRuleActionKind::HideTarget && action._part.empty() == false;
+                            const bool bPartOnly = action._type == AppearanceRuleActionType::HideTarget && action._part.empty() == false;
                             if ( bPartOnly )
                             {
                                 if ( entry._owner == action._target && VectorUtil::addUnique( entry._listHiddenPart, action._part ) )
@@ -954,7 +954,7 @@ namespace sw
                                 }
                                 continue;
                             }
-                            const bool bMatches   = action._kind == AppearanceRuleActionKind::HideTarget ? entry._owner == action._target : entry._pVisual->_tags.hasTag( action._tag );
+                            const bool bMatches   = action._type == AppearanceRuleActionType::HideTarget ? entry._owner == action._target : entry._pVisual->_tags.hasTag( action._tag );
                             const bool bHideEntry = bMatches && entry._bHidden == SW_FALSE && entry._owner.empty() == false;
                             if ( bHideEntry )
                             {
@@ -973,16 +973,16 @@ namespace sw
                 for ( const Decision& decision : listDecision )
                 {
                     const AppearanceRuleAction& action = *decision._pAction;
-                    if ( action._kind == AppearanceRuleActionKind::ApplyMorph )
+                    if ( action._type == AppearanceRuleActionType::ApplyMorph )
                     {
                         setMorph( outValue, action._target, action._name, action._weight );
                         addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "morph '%#' = %#", action._name.c_str(), action._weight );
                     }
-                    else if ( action._kind == AppearanceRuleActionKind::ChooseVariant )
+                    else if ( action._type == AppearanceRuleActionType::ChooseVariant )
                     {
                         addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "variant '%#' chosen for '%#'", action._name.c_str(), action._target.c_str() );
                     }
-                    else if ( action._kind == AppearanceRuleActionKind::MaterialValue )
+                    else if ( action._type == AppearanceRuleActionType::MaterialValue )
                     {
                         // 부품 · 피해 단계 · 꾸미기 값 뒤에 넣는다 — 같은 매개변수면 규칙이 이긴다(적용은 목록 순서다).
                         addMaterialValue( outValue, action._target, action._part, action._section, action._name, action._materialValue, ResolvedMaterialTarget::Parameter, 0 );
@@ -994,7 +994,7 @@ namespace sw
                 for ( const Decision& decision : listDecision )
                 {
                     const AppearanceRuleAction& action = *decision._pAction;
-                    if ( action._kind != AppearanceRuleActionKind::OverrideSocket )
+                    if ( action._type != AppearanceRuleActionType::OverrideSocket )
                         continue;
                     AppearanceSocketOverride socketOverride;
                     socketOverride._name      = action._name;
@@ -1150,7 +1150,7 @@ namespace sw
         {
             hasher.add( part._owner ).add( part._itemID ).add( part._visualID ).add( part._partName ).add( part._variant ).add( part._materialVariant ).add( part._asset );
             hasher.add( part._material ).add( part._skeleton ).add( part._socketSet ).add( part._rig ).add( part._state ).add( part._damageStage );
-            hasher.add( part._layer ).add( part._kind ).add( part._bDeforms );
+            hasher.add( part._layer ).add( part._type ).add( part._bDeforms );
             Internal::addPlacement( hasher, part._placement );
             Internal::addSections( hasher, part ); // 휘지 않는 부품의 구간 머티리얼은 메시 해시에 없다
         }

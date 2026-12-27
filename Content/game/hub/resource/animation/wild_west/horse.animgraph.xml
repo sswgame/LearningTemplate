@@ -7,7 +7,7 @@
 -->
 <AnimationGraphAsset entry="Gait">
 	<parameters>
-		<parameter name="Gait" kind="Float" />
+		<parameter name="Gait" type="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Gait" x="40.0" y="40.0" loopMode="Loop">

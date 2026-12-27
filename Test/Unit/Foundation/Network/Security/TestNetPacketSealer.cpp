@@ -263,11 +263,11 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
 
     for ( int32 round = 0; round < 2; ++round )
     {
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 100 + round ) ) );
-        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 200 + round ) ) );
+        SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, test::NetTestUtil::makeMessage( 100 + round ) ) );
+        SW_REQUIRE_TRUE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, test::NetTestUtil::makeMessage( 200 + round ) ) );
         cluster.run( 0.2 );
         int32          connectionID = -1;
-        NetChannelKind channel      = NetChannelKind::Unreliable;
+        NetChannelType channel      = NetChannelType::Unreliable;
         SecretBuffer   buffer;
         SW_REQUIRE_TRUE( cluster.getServer().receiveMessage( connectionID, channel, buffer ) );
         SW_EXPECT_EQUAL( 0, connectionID );
@@ -333,7 +333,7 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
     server.pollInbound( inbound ); // 연결 사건을 비운다
 
     // 클라이언트가 요청을 보내고 바로 나간다. 서버는 그동안 한 번도 꺼내지 않는다.
-    SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 7 ) ) );
+    SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, test::NetTestUtil::makeMessage( 7 ) ) );
     client.disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
     cluster.run( 3.0 );
     SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Disconnected );
@@ -343,7 +343,7 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
     SW_EXPECT_EQUAL( kFirstPrincipal, server.getConnectionPrincipal( inbound._listMessage[0]._connectionID ) );
     server.pollInbound( inbound );
     SW_REQUIRE_EQUAL( size_t( 1 ), inbound._listEvent.size() );
-    SW_EXPECT_TRUE( inbound._listEvent[0]._kind == NetEndpointEvent::Kind::Disconnected );
+    SW_EXPECT_TRUE( inbound._listEvent[0]._type == NetEndpointEvent::Type::Disconnected );
     SW_EXPECT_EQUAL( uint64( 0 ), server.getConnectionPrincipal( 0 ) );
 
     // 다른 계정이 같은 번호로 붙는다. 이번에는 게임이 끊는다 — 비우는 동안에도, 닫힌 뒤 사건을 꺼내기 전에도 미뤄 둔 요청의 주인은 그 계정이다.
@@ -406,10 +406,10 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     SW_REQUIRE_TRUE( server.getConnectionState( 0 ) == NetConnectionState::Connected );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
     SW_EXPECT_TRUE( server.getConnectionAddress( 0 ) == NetAddress::makeLoopback( 4002 ) );
-    SW_REQUIRE_TRUE( server.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, test::NetTestUtil::makeMessage( 77 ) ) );
+    SW_REQUIRE_TRUE( server.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, test::NetTestUtil::makeMessage( 77 ) ) );
     run( 0.3 );
     int32          connectionID = -1;
-    NetChannelKind channel      = NetChannelKind::Unreliable;
+    NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     SW_REQUIRE_TRUE( client.receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 77, test::NetTestUtil::readMessageValue( buffer ) );
@@ -435,7 +435,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
  */
 SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
 {
-    using PacketKind = NetEndpoint::PacketKind;
+    using PacketType = NetEndpoint::PacketType;
     using test::NetTestUtil;
     test::FakeNetSecurityProvider provider;
     NetPacketSealerTestInternal::enableSessionCrypto( provider );
@@ -466,21 +466,21 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     };
     run( 30 );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Connected );
-    const vector<uint8> request  = clientTransport.findLastSent( PacketKind::ConnectRequest );
-    const vector<uint8> response = clientTransport.findLastSent( PacketKind::ChallengeResponse );
-    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Challenge ).size() <= request.size() );
-    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Accepted ).size() <= response.size() );
+    const vector<uint8> request  = clientTransport.findLastSent( PacketType::ConnectRequest );
+    const vector<uint8> response = clientTransport.findLastSent( PacketType::ChallengeResponse );
+    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketType::Challenge ).size() <= request.size() );
+    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketType::Accepted ).size() <= response.size() );
 
     // 요청과, 솔트까지만 남긴 응답에는 그보다 큰 수락을 보내지 않는다. 온전한 응답에는 하나씩 보낸다.
     serverTransport.clear();
     NetTestUtil::sendRaw( *pClient, request, 10 );
     NetTestUtil::sendRaw( *pClient, NetTestUtil::resizePacket( response, static_cast<int32>( request.size() ) ), 10 );
     run( 2 );
-    SW_EXPECT_EQUAL( 0, serverTransport.sumSent( PacketKind::Accepted )._sentCount );
+    SW_EXPECT_EQUAL( 0, serverTransport.sumSent( PacketType::Accepted )._sentCount );
     NetTestUtil::sendRaw( *pClient, response, 3 );
     run( 2 );
-    SW_EXPECT_EQUAL( 3, serverTransport.sumSent( PacketKind::Accepted )._sentCount );
-    SW_EXPECT_TRUE( serverTransport.sumSent( PacketKind::Accepted )._sentBytes <= 3 * static_cast<int32>( response.size() ) );
+    SW_EXPECT_EQUAL( 3, serverTransport.sumSent( PacketType::Accepted )._sentCount );
+    SW_EXPECT_TRUE( serverTransport.sumSent( PacketType::Accepted )._sentBytes <= 3 * static_cast<int32>( response.size() ) );
 
     // 진짜 패킷이 남의 주소에서 온다 — 경로 확인은 재요청 간격마다 하나이고 그 주소에서 온 것보다 많지 않다.
     serverTransport.clear();
@@ -493,7 +493,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_EXPECT_TRUE( probed._sentBytes <= probed._receivedBytes );
 
     // 닫힌 연결에 쏟는 봉인된 패킷 — 봉인된 끊김 알림도 재요청 간격마다 하나다.
-    const vector<uint8> payload = clientTransport.findLastSent( PacketKind::Payload );
+    const vector<uint8> payload = clientTransport.findLastSent( PacketType::Payload );
     SW_REQUIRE_TRUE( payload.empty() == false );
     server.disconnect( 0, NetLinger::none() );
     serverTransport.clear();
@@ -507,7 +507,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
     SW_EXPECT_TRUE( closed._sentCount > 0 );
     SW_EXPECT_TRUE( closed._sentCount <= static_cast<int32>( 1.0 / settings._connectRetryInterval.toSeconds() ) + 1 );
     SW_EXPECT_TRUE( closed._sentBytes <= closed._receivedBytes );
-    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketKind::Disconnect ).size() <= payload.size() );
+    SW_EXPECT_TRUE( serverTransport.findLastSent( PacketType::Disconnect ).size() <= payload.size() );
 }
 
 /**
@@ -516,7 +516,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedRepliesNeverExceedWhatAskedForThem )
  */
 SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
 {
-    using PacketKind = NetEndpoint::PacketKind;
+    using PacketType = NetEndpoint::PacketType;
     using test::NetTestUtil;
     SW_EXPECT_LOG( "Net.ServerRefused" ); // 서버가 모든 토큰을 거절하는 시험이라 클라이언트가 거절 경고를 남긴다
     test::FakeNetSecurityProvider provider;
@@ -554,7 +554,7 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     run( 30 );
     SW_REQUIRE_TRUE( client.getConnectionState( 0 ) == NetConnectionState::Disconnected ); // 서버가 모르는 토큰으로 거절했다
     SW_REQUIRE_EQUAL( 1, authenticator._callCount );
-    const vector<uint8> response = clientTransport.findLastSent( PacketKind::ChallengeResponse );
+    const vector<uint8> response = clientTransport.findLastSent( PacketType::ChallengeResponse );
     SW_REQUIRE_TRUE( response.empty() == false );
 
     // 거절을 잃은 클라이언트처럼 같은 응답을 되풀이한다.
@@ -562,7 +562,7 @@ SW_TEST_CASE( NetPacketSealerTest, RejectedChallengeResponseIsNotCheckedTwice )
     NetTestUtil::sendRaw( *pClient, response, 5 );
     run( 2 );
     SW_EXPECT_EQUAL( 1, authenticator._callCount );
-    SW_EXPECT_EQUAL( 5, serverTransport.sumSent( PacketKind::Denied )._sentCount );
+    SW_EXPECT_EQUAL( 5, serverTransport.sumSent( PacketType::Denied )._sentCount );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), server.getCounters()._authenticationFailureCount );
 
     // 음성 대조: 막는 것은 같은 챌린지의 되풀이뿐이다. 새 연결은 새 솔트 · 새 챌린지라 다시 확인한다.

@@ -64,7 +64,7 @@ namespace sw
 
     /** @brief 무기 슬롯의 종류입니다. */
     ENUM()
-    enum class MechWeaponKind : uint8
+    enum class MechWeaponType : uint8
     {
         Shot = 0, ///< 주무기이며 기반 `WeaponDef`(탄창, 재장전, 연사)를 쓴다
         Melee,    ///< 근접이며 `MoveCatalog` 콤보의 기술이 콤보 단이 된다(1단, 2단, ...)
@@ -113,7 +113,7 @@ namespace sw
         PROPERTY()
         hashed_string _fireSound{}; ///< Special 이 쏠 때의 사운드 이벤트(Shot 은 무기 표의 것). 비면 소리가 없다
         PROPERTY()
-        MechWeaponKind _kind{ MechWeaponKind::Shot };
+        MechWeaponType _type{ MechWeaponType::Shot };
     };
 
     /** @brief 형태 하나(MS, 비행형 등)입니다. 변형하면 속도와 무기 세트가 통째로 바뀝니다. */
@@ -267,8 +267,8 @@ namespace sw
     /**
      * @class MechCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" modifier="melee:1.2 shot:0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
-     *        <Mode id="ms" speed="9"><Weapon id="rifle" kind="Shot" weapon="beam_rifle" down="30" homing="90"/>
-     *        <Weapon id="saber" kind="Melee" combo="saber" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
+     *        <Mode id="ms" speed="9"><Weapon id="rifle" type="Shot" weapon="beam_rifle" down="30" homing="90"/>
+     *        <Weapon id="saber" type="Melee" combo="saber" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
      * @details `<Mode>` 없이 `<Weapon>` 이 `<Mech>` 바로 아래에 있으면 형태 하나("default")로 읽고, 그 형태의 속도는 `<Mech speed>` 다(`<Mode>` 가 있으면 `<Mech speed>` 는 오류다).
      *          스키마를 어긴 원소와 겹친 id 는 넣지 않고 오류로 남긴다. 루트 속성이 틀리면 파일을 읽지 않는다.
      */
@@ -278,14 +278,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.mechs.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "mechs";
+        static constexpr const utf8* kDataType = "mechs";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MechCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".mechs.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MechCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.mechs.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MechCatalog();
 

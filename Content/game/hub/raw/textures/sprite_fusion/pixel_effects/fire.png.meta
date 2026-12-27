@@ -1,6 +1,6 @@
 <AssetMeta _guid="c5284f12cc1d4e298e0902965cbe69cf" _source="fire.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="4498e9443b8d47e49fbae7e75af179e5" />

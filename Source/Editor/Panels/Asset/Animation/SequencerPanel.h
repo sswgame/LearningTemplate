@@ -125,7 +125,7 @@ namespace sw::editor
         /** @brief 구간 항목의 칸을 그립니다 — 이름 · 바인딩과 종류가 쓰는 칸(종류 표)입니다. 초안이 열려 있으면 초안을, 아니면 고른 항목을 고칩니다. */
         void drawItemProperties();
         /** @brief 항목의 바인딩 고르기 콤보입니다. 바꿨으면 true 입니다. */
-        [[nodiscard]] bool drawItemBindingCombo( SequenceTrackItem& edit, const SequenceItemKindInfo& kindInfo );
+        [[nodiscard]] bool drawItemBindingCombo( SequenceTrackItem& edit, const SequenceItemTypeInfo& typeInfo );
         /** @brief 초안의 만들기 · 취소 단추와 안내입니다. 만들기는 필수 칸이 찰 때까지 꺼져 있습니다. */
         void drawItemDraftButtons();
         /** @brief 항목 더하기(종류 고르기) · 고른 항목 지우기 · 사본 단추와 항목마다 한 행인 구간 띠를 그립니다. 배치가 바뀌었으면 되돌리기 한 단계로 남긴다. */
@@ -147,7 +147,7 @@ namespace sw::editor
         /** @brief 커브 단추로 고른 채널의 커브 편집기를 그립니다. */
         void drawChannelCurve();
         /** @brief 새 키 트랙을 고른 바인딩에 더하고 고릅니다. */
-        void addKeyTrack( SequenceTrackKind kind );
+        void addKeyTrack( SequenceTrackType type );
 
         /** @brief 컷 차선 한 행의 트랙 자료입니다(컷 구간 · 카메라 이름). 누르면 그 프레임을 덮는 컷을 고른다. */
         struct CameraCutTracks;

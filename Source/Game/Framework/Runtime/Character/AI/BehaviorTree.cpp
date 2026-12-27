@@ -43,16 +43,16 @@ namespace sw
                 return pValue != nullptr && pValue->isSet();
             }
 
-            /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)에서 칸 구조체가 `BehaviorTimedParams` 인 줄이다. */
-            static bool isTimedKind( BehaviorNodeKind type )
+            /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)에서 칸 구조체가 `BehaviorTimedParams` 인 줄이다. */
+            static bool isTimedType( BehaviorNodeType type )
             {
                 switch ( type )
                 {
-#define SW_BEHAVIOR_NODE_KIND_TIMED( id, category, paramsType ) \
-    case BehaviorNodeKind::id:                                  \
+#define SW_BEHAVIOR_NODE_TYPE_TIMED( id, category, paramsType ) \
+    case BehaviorNodeType::id:                                  \
         return std::is_same_v<paramsType, BehaviorTimedParams>;
-                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_TIMED ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
-#undef SW_BEHAVIOR_NODE_KIND_TIMED
+                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_TIMED ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+#undef SW_BEHAVIOR_NODE_TYPE_TIMED
                 }
                 return false; // 열거 밖 값
             }
@@ -73,7 +73,7 @@ namespace sw
             {
                 Blackboard*            pBlackboard = context._world.find<BlackboardWriteContextKey>();
                 const BlackboardValue* pCurrent    = pBlackboard != nullptr ? pBlackboard->findValue( params._key ) : nullptr;
-                if ( pCurrent == nullptr || pCurrent->_type == BlackboardValueKind::None )
+                if ( pCurrent == nullptr || pCurrent->_type == BlackboardValueType::None )
                     return ActionResult::Failed;
                 return pBlackboard->setNumberByName( params._key, pCurrent->computeNumeric() + params._value ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
@@ -85,18 +85,18 @@ namespace sw
             }
 
             /** @brief 트리가 이름으로 부르는 키 @p name 이 @p blackboard 에 선언돼 있고, @p need 가 `None` 이 아니면 그 종류인지 봅니다. 틀리면 오류를 남기고 false 입니다. */
-            static bool validateKey( const Blackboard& blackboard, const hashed_string& name, BlackboardValueKind need, string_view treeName )
+            static bool validateKey( const Blackboard& blackboard, const hashed_string& name, BlackboardValueType need, string_view treeName )
             {
-                const BlackboardValueKind kind = blackboard.getDeclaredKind( name );
-                if ( kind == BlackboardValueKind::None )
+                const BlackboardValueType type = blackboard.getDeclaredType( name );
+                if ( type == BlackboardValueType::None )
                 {
                     SW_LOG_ERROR_ID( "BehaviorTree.UndeclaredBlackboardKey", "behavior tree '%#' uses blackboard key '%#' that its owner does not declare", treeName, name.c_str() );
                     return false;
                 }
-                if ( need != BlackboardValueKind::None && kind != need )
+                if ( need != BlackboardValueType::None && type != need )
                 {
-                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' of kind %# but it is declared as %#", treeName, name.c_str(),
-                                     static_cast<uint32>( need ), static_cast<uint32>( kind ) );
+                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyType", "behavior tree '%#' needs blackboard key '%#' of kind %# but it is declared as %#", treeName, name.c_str(),
+                                     static_cast<uint32>( need ), static_cast<uint32>( type ) );
                     return false;
                 }
                 return true;
@@ -104,11 +104,11 @@ namespace sw
 
             static bool validateNumberKey( const Blackboard& blackboard, const hashed_string& name, string_view treeName )
             {
-                if ( validateKey( blackboard, name, BlackboardValueKind::None, treeName ) == false )
+                if ( validateKey( blackboard, name, BlackboardValueType::None, treeName ) == false )
                     return false;
-                if ( BlackboardValue::isNumberKind( blackboard.getDeclaredKind( name ) ) )
+                if ( BlackboardValue::isNumberType( blackboard.getDeclaredType( name ) ) )
                     return true;
-                SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
+                SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyType", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
                 return false;
             }
 
@@ -121,7 +121,7 @@ namespace sw
                     return false;
                 }
                 bool                bValid    = true;
-                BlackboardValueKind firstKind = BlackboardValueKind::None;
+                BlackboardValueType firstType = BlackboardValueType::None;
                 for ( uint32 index = 0; index < keys._keyParamCount; ++index )
                 {
                     const BlackboardKeyParam& field = keys._pKeyParams[index];
@@ -129,21 +129,21 @@ namespace sw
                     switch ( field._need )
                     {
                         case BlackboardKeyRequirement::Any:
-                            bValid = validateKey( blackboard, name, BlackboardValueKind::None, treeName ) && bValid;
+                            bValid = validateKey( blackboard, name, BlackboardValueType::None, treeName ) && bValid;
                             break;
                         case BlackboardKeyRequirement::Number:
                             bValid = validateNumberKey( blackboard, name, treeName ) && bValid;
                             break;
                         case BlackboardKeyRequirement::Vector:
-                            bValid = validateKey( blackboard, name, BlackboardValueKind::Vector, treeName ) && bValid;
+                            bValid = validateKey( blackboard, name, BlackboardValueType::Vector, treeName ) && bValid;
                             break;
-                        case BlackboardKeyRequirement::SameKindAsFirst:
+                        case BlackboardKeyRequirement::SameTypeAsFirst:
                             // 첫 칸이 틀렸으면 이미 오류다 — 종류를 모르는 채 같은 오류를 또 내지 않는다.
-                            bValid = firstKind != BlackboardValueKind::None && validateKey( blackboard, name, firstKind, treeName ) && bValid;
+                            bValid = firstType != BlackboardValueType::None && validateKey( blackboard, name, firstType, treeName ) && bValid;
                             break;
                     }
                     if ( index == 0 )
-                        firstKind = blackboard.getDeclaredKind( name );
+                        firstType = blackboard.getDeclaredType( name );
                 }
                 return bValid;
             }
@@ -163,7 +163,7 @@ namespace sw
     SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardKeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyRequirement::Any ) );
     SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardKeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyRequirement::Number ) );
     SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyRequirement::Any ),
-                                    BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameKindAsFirst ) );
+                                    BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameTypeAsFirst ) );
     SW_DEFINE_LOCKED_REGISTRATION_LIST( BlackboardActionKeys::getEntries, const BlackboardActionKeys, "BlackboardActionKeys", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     // ------------------------------------------------------------------------------
@@ -174,13 +174,13 @@ namespace sw
     {
     }
 
-    expected<int32> BehaviorTree::addNode( optional<int32> parent, BehaviorNodeKind type, const utf8* pName )
+    expected<int32> BehaviorTree::addNode( optional<int32> parent, BehaviorNodeType type, const utf8* pName )
     {
         if ( parent.has_value() == false && _listNode.empty() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a behavior tree has one root" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a behavior tree has one root" } );
         const bool bParentMissing = parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _listNode.size() ) );
         if ( bParentMissing )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the parent node does not exist" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the parent node does not exist" } );
         const int32  index = static_cast<int32>( _listNode.size() );
         BehaviorNode node;
         node._type   = type;
@@ -210,7 +210,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSelector( optional<int32> parent, const utf8* pName, bool bReactive )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Selector, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Selector, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._bReactive = bReactive ? SW_TRUE : SW_FALSE;
         return index;
@@ -218,31 +218,31 @@ namespace sw
 
     expected<int32> BehaviorTree::addSequence( optional<int32> parent, const utf8* pName )
     {
-        return addNode( std::move( parent ), BehaviorNodeKind::Sequence, pName );
+        return addNode( std::move( parent ), BehaviorNodeType::Sequence, pName );
     }
 
     expected<int32> BehaviorTree::addInverter( optional<int32> parent )
     {
-        return addNode( std::move( parent ), BehaviorNodeKind::Inverter, "Inverter" );
+        return addNode( std::move( parent ), BehaviorNodeType::Inverter, "Inverter" );
     }
 
     expected<int32> BehaviorTree::addForceSuccess( optional<int32> parent )
     {
-        return addNode( std::move( parent ), BehaviorNodeKind::ForceSuccess, "ForceSuccess" );
+        return addNode( std::move( parent ), BehaviorNodeType::ForceSuccess, "ForceSuccess" );
     }
 
     expected<int32> BehaviorTree::addRepeat( optional<int32> parent, int32 count )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Repeat, "Repeat" );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Repeat, "Repeat" );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._count = MathUtil::max( 0, count );
         return index;
     }
 
-    expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration )
+    expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeType type, Duration duration )
     {
-        if ( BehaviorTreeInternal::isTimedKind( type ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the node kind has no duration" } );
+        if ( BehaviorTreeInternal::isTimedType( type ) == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "the node kind has no duration" } );
         const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
@@ -271,7 +271,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::BlackboardCondition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::BlackboardCondition, pName );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node = _listNode[static_cast<size_t>( *index )];
@@ -282,7 +282,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, const GameActionCall& action )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Action, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Action, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._action = action;
         return index;
@@ -290,7 +290,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Condition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._condition = condition;
         return index;
@@ -298,7 +298,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addSubTreeSlot( optional<int32> parent, const utf8* pName, const hashed_string& slot )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::SubTree, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::SubTree, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._key = slot;
         return index;
@@ -306,7 +306,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Action, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Action, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -314,7 +314,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Condition, pName );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::Condition, pName );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._function = function;
         return index;
@@ -322,7 +322,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
-        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::MoveTo, destinationKey.c_str() );
+        const expected<int32> index = addNode( std::move( parent ), BehaviorNodeType::MoveTo, destinationKey.c_str() );
         if ( index.has_value() == false )
             return index;
         BehaviorNode& node   = _listNode[static_cast<size_t>( *index )];
@@ -331,21 +331,21 @@ namespace sw
         return index;
     }
 
-    BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeKind type )
+    BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeType type )
     {
-        // 분류는 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 둘째 칸이다.
+        // 분류는 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 둘째 칸이다.
         switch ( type )
         {
-#define SW_BEHAVIOR_NODE_KIND_CATEGORY( id, category, paramsType ) \
-    case BehaviorNodeKind::id:                                     \
+#define SW_BEHAVIOR_NODE_TYPE_CATEGORY( id, category, paramsType ) \
+    case BehaviorNodeType::id:                                     \
         return BehaviorNodeCategory::category;
-            SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_CATEGORY ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
-#undef SW_BEHAVIOR_NODE_KIND_CATEGORY
+            SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_CATEGORY ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+#undef SW_BEHAVIOR_NODE_TYPE_CATEGORY
         }
         return BehaviorNodeCategory::Leaf; // 열거 밖 값 — 자식을 받지 않는다
     }
 
-    bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )
+    bool BehaviorTree::isChildCountValid( BehaviorNodeType type, size_t childCount )
     {
         switch ( getCategory( type ) )
         {
@@ -370,10 +370,10 @@ namespace sw
             node._condition.forEachCall( [&]( ConditionFunction function, const void* pArgs )
             {
                 if ( function == kReadFunction || function == kPresenceFunction )
-                    bValid = Internal::validateKey( blackboard, static_cast<const ConditionNameParams*>( pArgs )->_name, BlackboardValueKind::None, treeName ) && bValid;
+                    bValid = Internal::validateKey( blackboard, static_cast<const ConditionNameParams*>( pArgs )->_name, BlackboardValueType::None, treeName ) && bValid;
             } );
-            if ( node._type == BehaviorNodeKind::MoveTo )
-                bValid = Internal::validateKey( blackboard, node._key, BlackboardValueKind::Vector, treeName ) && bValid;
+            if ( node._type == BehaviorNodeType::MoveTo )
+                bValid = Internal::validateKey( blackboard, node._key, BlackboardValueType::Vector, treeName ) && bValid;
             const ActionEntry*          pEntry = node._action.getEntry();
             const BlackboardActionKeys* pKeys  = pEntry != nullptr ? NamedEntryRegistry<BlackboardActionKeys>::find( pEntry->_pName ) : nullptr;
             if ( pKeys == nullptr )
@@ -396,9 +396,9 @@ namespace sw
                 ++childCount;
             }
             // 코드로 지은 잎은 함수를, 데이터로 지은 잎은 동작 · 식을 든다.
-            const bool bMissingAction    = node._type == BehaviorNodeKind::Action && node._function == nullptr && node._action.isValid() == false;
-            const bool bMissingCondition = node._type == BehaviorNodeKind::Condition && node._function == nullptr && node._condition.isEmpty();
-            const bool bNeedsKey         = node._type == BehaviorNodeKind::MoveTo || node._type == BehaviorNodeKind::SubTree;
+            const bool bMissingAction    = node._type == BehaviorNodeType::Action && node._function == nullptr && node._action.isValid() == false;
+            const bool bMissingCondition = node._type == BehaviorNodeType::Condition && node._function == nullptr && node._condition.isEmpty();
+            const bool bNeedsKey         = node._type == BehaviorNodeType::MoveTo || node._type == BehaviorNodeType::SubTree;
             const bool bLeafIncomplete   = bMissingAction || bMissingCondition;
             if ( isChildCountValid( node._type, childCount ) == false || bLeafIncomplete )
                 return false;
@@ -590,7 +590,7 @@ namespace sw
         for ( int32 index = 0; index < _pTree->getNodeCount(); ++index )
         {
             const BehaviorNode& node = _pTree->getNode( index );
-            if ( node._type != BehaviorNodeKind::BlackboardCondition || BehaviorTreeInternal::shouldAbortLowerPriority( node._abortMode ) == false )
+            if ( node._type != BehaviorNodeType::BlackboardCondition || BehaviorTreeInternal::shouldAbortLowerPriority( node._abortMode ) == false )
                 continue;
             const uint8 bNow                                 = node._condition.evaluate( _actionContext._world ) ? SW_TRUE : SW_FALSE;
             const bool  bRisen                               = bNow != SW_FALSE && _listLastCondition[static_cast<size_t>( index )] == SW_FALSE;
@@ -620,22 +620,22 @@ namespace sw
         {
             abortNode( *child );
         }
-        if ( node._type == BehaviorNodeKind::Action && node._function != nullptr )
+        if ( node._type == BehaviorNodeType::Action && node._function != nullptr )
             (void)invokeTask( node._function, index, false, true ); // 뒷정리만 — 결과는 쓰지 않는다
-        if ( node._type == BehaviorNodeKind::Action && node._action.isValid() )
+        if ( node._type == BehaviorNodeType::Action && node._action.isValid() )
         {
             _actionContext._bJustStarted = SW_FALSE;
             _actionContext._bAborted     = SW_TRUE;
             (void)node._action.invoke( _actionContext ); // 뒷정리만 — 결과는 쓰지 않는다
             _actionContext._bAborted = SW_FALSE;
         }
-        if ( node._type == BehaviorNodeKind::SubTree )
+        if ( node._type == BehaviorNodeType::SubTree )
         {
             BehaviorTreeRunner* pSlotRunner = findSlotRunner( node._key );
             if ( pSlotRunner != nullptr )
                 pSlotRunner->reset();
         }
-        if ( node._type == BehaviorNodeKind::MoveTo )
+        if ( node._type == BehaviorNodeType::MoveTo )
             stopOwnMove( index );
         finishNode( index );
     }
@@ -695,29 +695,29 @@ namespace sw
 
         switch ( node._type )
         {
-            case BehaviorNodeKind::Sequence:
+            case BehaviorNodeType::Sequence:
             {
                 status = tickSequence( node, cursor );
                 break;
             }
-            case BehaviorNodeKind::Selector:
+            case BehaviorNodeType::Selector:
             {
                 status = tickSelector( node, cursor );
                 break;
             }
-            case BehaviorNodeKind::Inverter:
+            case BehaviorNodeType::Inverter:
             {
                 const ActionResult childStatus = tickNode( node._firstChild.value() );
                 status                         = childStatus == ActionResult::Running ? ActionResult::Running
                                                                                       : ( childStatus == ActionResult::Succeeded ? ActionResult::Failed : ActionResult::Succeeded );
                 break;
             }
-            case BehaviorNodeKind::ForceSuccess:
+            case BehaviorNodeType::ForceSuccess:
             {
                 status = tickNode( node._firstChild.value() ) == ActionResult::Running ? ActionResult::Running : ActionResult::Succeeded;
                 break;
             }
-            case BehaviorNodeKind::Repeat:
+            case BehaviorNodeType::Repeat:
             {
                 const ActionResult childStatus = tickNode( node._firstChild.value() );
                 if ( childStatus != ActionResult::Succeeded )
@@ -733,7 +733,7 @@ namespace sw
                 status = ( node._count > 0 && counter >= node._count ) ? ActionResult::Succeeded : ActionResult::Running;
                 break;
             }
-            case BehaviorNodeKind::Cooldown:
+            case BehaviorNodeType::Cooldown:
             {
                 float32& cooldownUntil = _listCooldownUntil[static_cast<size_t>( index )];
                 if ( bFirst && _elapsedTime < cooldownUntil )
@@ -746,7 +746,7 @@ namespace sw
                     cooldownUntil = _elapsedTime + node._duration.toSecondsFloat32();
                 break;
             }
-            case BehaviorNodeKind::TimeLimit:
+            case BehaviorNodeType::TimeLimit:
             {
                 timer += _context._deltaTime;
                 if ( timer > node._duration.toSecondsFloat32() )
@@ -758,7 +758,7 @@ namespace sw
                 status = tickNode( node._firstChild.value() );
                 break;
             }
-            case BehaviorNodeKind::BlackboardCondition:
+            case BehaviorNodeType::BlackboardCondition:
             {
                 const bool bCheck = bFirst || BehaviorTreeInternal::shouldAbortSelf( node._abortMode );
                 if ( bCheck && node._condition.evaluate( _actionContext._world ) == false )
@@ -771,7 +771,7 @@ namespace sw
                 status = tickNode( node._firstChild.value() );
                 break;
             }
-            case BehaviorNodeKind::Condition:
+            case BehaviorNodeType::Condition:
             {
                 if ( node._function != nullptr )
                     status = invokeTask( node._function, index, true, false ) == ActionResult::Succeeded ? ActionResult::Succeeded : ActionResult::Failed;
@@ -779,7 +779,7 @@ namespace sw
                     status = node._condition.evaluate( _actionContext._world ) ? ActionResult::Succeeded : ActionResult::Failed;
                 break;
             }
-            case BehaviorNodeKind::Action:
+            case BehaviorNodeType::Action:
             {
                 status = runAction( node, index, bFirst );
                 if ( status == ActionResult::Running )
@@ -788,7 +788,7 @@ namespace sw
                     _lastSucceededLeaf = index;
                 break;
             }
-            case BehaviorNodeKind::Wait:
+            case BehaviorNodeType::Wait:
             {
                 timer += _context._deltaTime;
                 status = timer >= node._duration.toSecondsFloat32() ? ActionResult::Succeeded : ActionResult::Running;
@@ -796,14 +796,14 @@ namespace sw
                     _activeLeaf = index;
                 break;
             }
-            case BehaviorNodeKind::MoveTo:
+            case BehaviorNodeType::MoveTo:
             {
                 status = tickMoveTo( index, bFirst );
                 if ( status == ActionResult::Running )
                     _activeLeaf = index;
                 break;
             }
-            case BehaviorNodeKind::SubTree:
+            case BehaviorNodeType::SubTree:
             {
                 BehaviorTreeRunner* pSlotRunner = findSlotRunner( node._key );
                 if ( pSlotRunner == nullptr )

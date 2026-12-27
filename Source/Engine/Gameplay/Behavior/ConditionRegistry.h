@@ -15,7 +15,7 @@ namespace sw
     /** @brief 조건 이름 하나의 등록 줄입니다. 글자는 등록한 이미지의 정적 저장소에 있습니다. */
     struct ConditionEntry
     {
-        static constexpr const utf8* kEntryKind = "Condition";
+        static constexpr const utf8* kEntryType = "Condition";
 
         const utf8*               _pName;
         const InstancedStructOps* _pArgsOps;

@@ -393,7 +393,7 @@ namespace sw
         getMemoryTracker().setSizeBasis( RHIMemorySizeBasis::Logical );
 
         // 플랫폼 컨텍스트 생성(WGL · GLX · EGL)은 GL/Platform 이 맡는다. 디바이스는 플랫폼 분기를 갖지 않는다.
-        _platformContext = IOpenGLPlatformContext::create( desc._surfaceKind );
+        _platformContext = IOpenGLPlatformContext::create( desc._surfaceType );
         if ( _platformContext == nullptr )
             return false;
 
@@ -800,7 +800,7 @@ namespace sw
         }
         ring._mapFlags = mapFlags;
         ring._allocator.initialize( capacityBytes, kTransferRingAlignmentBytes, soloMaxBytes );
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &ring ), RHIMemoryKind::Staging, capacityBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &ring ), RHIMemoryType::Staging, capacityBytes );
         return true;
     }
 
@@ -1475,7 +1475,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGL.ByteSingleTransferBuffer", "%#: a %#-byte single transfer buffer could not be created or mapped; the transfer is rejected", pCaller, sizeBytes );
             return RHISubmitResult::Rejected;
         }
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &rSolo ), RHIMemoryKind::Staging, sizeBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( &rSolo ), RHIMemoryType::Staging, sizeBytes );
         return RHISubmitResult::Accepted;
     }
 

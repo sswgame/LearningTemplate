@@ -33,7 +33,7 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
     forwarder.forward( false, { RawInputEvent::makeKeyDown( Key::C ) }, post );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPosted.size() );
-    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventType::KeyUp );
     SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::B );
 }
 
@@ -83,7 +83,7 @@ SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
     forwarder.forward( true, listNoEvent, accept );
     SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listPosted.size() );
-    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( listPosted[0]._type == RawInputEventType::KeyUp );
     SW_EXPECT_TRUE( listPosted[0]._payload._keyData._key == Key::A );
 }
 

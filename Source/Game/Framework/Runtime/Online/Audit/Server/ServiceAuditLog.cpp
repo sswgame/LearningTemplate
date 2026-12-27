@@ -176,7 +176,7 @@ namespace sw
             const ServiceStoreResult readResult = attempt.readRecord( change._table, change._key, current );
             if ( readResult == ServiceStoreResult::Unavailable || readResult == ServiceStoreResult::Invalid )
                 return ServiceAuditedWriteResult::Unavailable;
-            const bool bRemove = change._kind == ServiceWrite::Kind::Erase;
+            const bool bRemove = change._type == ServiceWrite::Type::Erase;
             if ( bRemove && readResult == ServiceStoreResult::NotFound )
                 return ServiceAuditedWriteResult::NotFound;
             ServiceWrite guarded     = change;

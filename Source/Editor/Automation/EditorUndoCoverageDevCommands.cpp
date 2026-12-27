@@ -46,23 +46,23 @@ namespace sw::editor
                 outListTarget.clear();
                 // 명령 자신의 맥락 종류(맥락 메뉴 명령은 등록이 종류를 정하지 않아 None 일 수 있다 — 그래서 아래 후보를 종류와 상관없이 더한다).
                 EditorCommandTarget base{};
-                base._kind = desc._contextMenu;
-                if ( desc._contextMenu == EditorCommandTargetKind::GameObject )
+                base._type = desc._contextMenu;
+                if ( desc._contextMenu == EditorCommandTargetType::GameObject )
                     base._listSelectedID = listSelectedID;
-                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetType::Viewport )
                     base._bHasWorldPosition = true; // 원점 — 뷰포트 빈 곳 메뉴가 바닥 평면과 만난 점을 주는 자리
                 outListTarget.push_back( base );
-                if ( desc._contextMenu == EditorCommandTargetKind::Viewport )
+                if ( desc._contextMenu == EditorCommandTargetType::Viewport )
                     return;
                 // 오브젝트: 선택 전체 → 하나씩(누른 항목).
                 EditorCommandTarget all{};
-                all._kind           = EditorCommandTargetKind::GameObject;
+                all._type           = EditorCommandTargetType::GameObject;
                 all._listSelectedID = listSelectedID;
                 outListTarget.push_back( all );
                 for ( const uint64 objectID : listSelectedID )
                 {
                     EditorCommandTarget single{};
-                    single._kind           = EditorCommandTargetKind::GameObject;
+                    single._type           = EditorCommandTargetType::GameObject;
                     single._listSelectedID = { objectID };
                     single._hoveredID      = objectID;
                     outListTarget.push_back( single );
@@ -76,7 +76,7 @@ namespace sw::editor
                     for ( const Component* pComponent : pObject->getComponents() )
                     {
                         EditorCommandTarget component{};
-                        component._kind           = EditorCommandTargetKind::Component;
+                        component._type           = EditorCommandTargetType::Component;
                         component._listSelectedID = { pComponent->getComponentID() };
                         component._hoveredID      = pComponent->getComponentID();
                         outListTarget.push_back( component );
@@ -236,7 +236,7 @@ namespace sw::editor
              */
             static bool editRow( PropertyGridViewModel& model, const PropertyValueRow& row, float64 delta )
             {
-                const bool bCheckbox = row._kind == PropertyRowKind::BitField || ( row._kind == PropertyRowKind::Builtin && row._widget == PropertyGridValueWidget::Checkbox );
+                const bool bCheckbox = row._type == PropertyRowType::BitField || ( row._type == PropertyRowType::Builtin && row._widget == PropertyGridValueWidget::Checkbox );
                 if ( bCheckbox )
                 {
                     const bool* pValue = row._value.getPointer<bool>();
@@ -245,7 +245,7 @@ namespace sw::editor
                     model.setRowValue( row._rowID, TaskValue{ *pValue == false } );
                     return true;
                 }
-                if ( row._kind != PropertyRowKind::Builtin )
+                if ( row._type != PropertyRowType::Builtin )
                     return false;
                 if ( row._widget == PropertyGridValueWidget::Number )
                 {
@@ -309,7 +309,7 @@ namespace sw::editor
                         return;
                     }
                     const bool bValueChanged = *after != *before || stack.getCurrentIndex() != indexBefore;
-                    const bool bToggleRow    = row._widget == PropertyGridValueWidget::Checkbox || row._kind == PropertyRowKind::BitField;
+                    const bool bToggleRow    = row._widget == PropertyGridValueWidget::Checkbox || row._type == PropertyRowType::BitField;
                     if ( bValueChanged || bToggleRow )
                         break;
                 }

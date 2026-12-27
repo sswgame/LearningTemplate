@@ -9,26 +9,26 @@
 
 namespace sw
 {
-    TestReportWriter::TestReportWriter( JSONWriter& writer, TestReportKind kind )
+    TestReportWriter::TestReportWriter( JSONWriter& writer, TestReportType type )
         : _writer{ writer }
     {
         _writer.beginObject();
         _writer.key( AutomationReportKey::kSchemaVersion );
         _writer.valueUint( kReportSchemaVersion );
-        _writer.key( AutomationReportKey::kKind );
-        _writer.valueString( getKindName( kind ) );
+        _writer.key( AutomationReportKey::kType );
+        _writer.valueString( getTypeName( type ) );
         _writer.key( AutomationReportKey::kRun );
         _writer.beginObject();
     }
 
-    const utf8* TestReportWriter::getKindName( TestReportKind kind )
+    const utf8* TestReportWriter::getTypeName( TestReportType type )
     {
-        static constexpr auto kArrName = EnumArray<TestReportKind, const utf8*>::makeKeyed( {
-            {      TestReportKind::UnitTest,       "UnitTest"},
-            {      TestReportKind::Scenario,       "Scenario"},
-            {TestReportKind::ScenarioParent, "ScenarioParent"},
+        static constexpr auto kArrName = EnumArray<TestReportType, const utf8*>::makeKeyed( {
+            {      TestReportType::UnitTest,       "UnitTest"},
+            {      TestReportType::Scenario,       "Scenario"},
+            {TestReportType::ScenarioParent, "ScenarioParent"},
         } );
-        return kArrName[kind];
+        return kArrName[type];
     }
 
     void TestReportWriter::beginItems()
@@ -45,8 +45,8 @@ namespace sw
         _writer.valueString( item._name );
         _writer.key( AutomationReportKey::kResult );
         _writer.valueString( item._result );
-        _writer.key( AutomationReportKey::kFailureKind );
-        _writer.valueString( item._failureKind );
+        _writer.key( AutomationReportKey::kFailureType );
+        _writer.valueString( item._failureType );
         _writer.key( AutomationReportKey::kReason );
         _writer.valueString( item._reason );
         _writer.key( AutomationReportKey::kMilliseconds );

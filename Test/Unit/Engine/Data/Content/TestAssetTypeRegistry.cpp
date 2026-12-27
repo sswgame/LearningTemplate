@@ -88,7 +88,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterCarriesRuleAndLoader )
  * @brief [AssetTypeRegistryTest] 접미사로 가르는 종류가 등록 줄에서 접미사를 경로 규칙으로 걸면 카탈로그 편집기가 묻는 판정(`findSingleMatch`)에 나오는지 검증
  * @details 음성 대조: 규칙을 걸지 않은 같은 종류는 접미사로는 찾아도(`findSuffix`) 카탈로그 판정에는 나오지 않는다. 상점 · 전리품 · 날씨 카탈로그가 이 모양으로 편집기 목록에서 빠져 있었다.
  */
-SW_TEST_CASE( AssetTypeRegistryTest, SuffixPathRuleListsTheKindAsACatalog )
+SW_TEST_CASE( AssetTypeRegistryTest, SuffixPathRuleListsTheTypeAsACatalog )
 {
     static constexpr AssetSuffix kArrSuffix[] = {
         { ".suffixruletest.xml", AssetSuffixRole::Plain }
@@ -248,7 +248,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegistersArePromotedInTurnWhenB
 /**
  * @brief [AssetTypeRegistryTest] 로더 없는 종류의 검사는 실패이고, 올라온 데이터 종류는 모두 로더가 있으며 대표 경로가 자기 한 종류에만 맞는지 검증(한 파일은 정확히 한 종류)
  */
-SW_TEST_CASE( AssetTypeRegistryTest, EveryDataKindHasALoaderAndOwnsItsPaths )
+SW_TEST_CASE( AssetTypeRegistryTest, EveryDataTypeHasALoaderAndOwnsItsPaths )
 {
     const AssetTypeDesc noLoader{ "noLoader" };
     SW_EXPECT_FALSE( AssetTypeRegistry::validateLoad( noLoader, AssetID{ "game/x.xml" } ) );

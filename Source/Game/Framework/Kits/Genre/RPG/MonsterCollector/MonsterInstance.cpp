@@ -29,9 +29,9 @@ namespace sw
                 event._id    = learn._moveID;
                 event._level = level;
                 if ( MonsterInstance::learnMove( catalog, inoutMonster, learn._moveID ) )
-                    event._kind = MonsterGrowthEvent::Kind::LearnedMove;
+                    event._type = MonsterGrowthEvent::Type::LearnedMove;
                 else
-                    event._kind = MonsterGrowthEvent::Kind::MoveLearnBlocked;
+                    event._type = MonsterGrowthEvent::Type::MoveLearnBlocked;
                 outListEvent.push_back( event );
             }
         }
@@ -238,14 +238,14 @@ namespace sw
             if ( pLevelUp != nullptr )
                 (void)inoutMonster._friendship.add( pLevelUp->_points, friendshipRules._minValue, friendshipRules._maxValue ); // 바뀐 양은 쓰지 않는다
             computeStats( catalog, inoutMonster );
-            outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Kind::LevelUp } );
+            outListEvent.push_back( MonsterGrowthEvent{ hashed_string{}, inoutMonster._level, MonsterGrowthEvent::Type::LevelUp } );
             learnLevelMoves( catalog, *pSpecies, inoutMonster, inoutMonster._level, outListEvent );
         }
         if ( gained > 0 )
         {
             const hashed_string evolution = findEvolution( catalog, inoutMonster, EvolutionContext{} );
             if ( evolution.empty() == false )
-                outListEvent.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Kind::CanEvolve } );
+                outListEvent.push_back( MonsterGrowthEvent{ evolution, inoutMonster._level, MonsterGrowthEvent::Type::CanEvolve } );
         }
         return gained;
     }

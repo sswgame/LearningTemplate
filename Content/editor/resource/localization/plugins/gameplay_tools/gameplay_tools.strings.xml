@@ -385,7 +385,7 @@
 			</origins>
 		</entry>
 		<entry key="EdPlugin.AbilityCatalogMissingTarget"
-		       source="{kind} ''{id}'' {label} ''{target}'' is not an {targetKind} in this file">
+		       source="{kind} ''{id}'' {label} ''{target}'' is not an {targetType} in this file">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.cpp</item>
 			</origins>
@@ -565,7 +565,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.UnknownNodeKind" source="Unknown node kind">
+		<entry key="EdPlugin.UnknownNodeType" source="Unknown node kind">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
 			</origins>
@@ -940,22 +940,22 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Enum.AbilityEntryKind.Ability" source="Abilities">
+		<entry key="Enum.AbilityEntryType.Ability" source="Abilities">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.AbilityEntryKind.AbilitySet" source="Ability sets">
+		<entry key="Enum.AbilityEntryType.AbilitySet" source="Ability sets">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.AbilityEntryKind.Effect" source="Effects">
+		<entry key="Enum.AbilityEntryType.Effect" source="Effects">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.AbilityEntryKind.Presentation" source="Cue presentations">
+		<entry key="Enum.AbilityEntryType.Presentation" source="Cue presentations">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
 			</origins>

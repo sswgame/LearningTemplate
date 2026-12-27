@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief 에셋 경로 값의 C++ 형식입니다. */
     ENUM()
-    enum class AssetPathValueKind : uint8
+    enum class AssetPathValueType : uint8
     {
         AssetRef, ///< `AssetRef<T>`(`AssetRefBase`)
         DataPath, ///< `DataPath`
@@ -34,8 +34,8 @@ namespace sw
      */
     struct SW_API AssetPathValue
     {
-        void*               _pValue{ nullptr };                    ///< 값의 주소(`_kind` 의 형식)
-        AssetPathValueKind  _kind{ AssetPathValueKind::AssetRef }; ///< 값의 형식
+        void*               _pValue{ nullptr };                    ///< 값의 주소(`_type` 의 형식)
+        AssetPathValueType  _type{ AssetPathValueType::AssetRef }; ///< 값의 형식
         const PropertyInfo* _pTopProperty{ nullptr };              ///< 이 값을 품은 컴포넌트의 맨 위 칸 — 바꾼 뒤 `onPropertyChanged` 에 넘길 이름
 
         /** @brief 경로 글입니다. 내장 에셋 · 렌더 텍스처(`AssetRefBase::isBuiltin`)는 파일이 아니라 빈 값입니다. */

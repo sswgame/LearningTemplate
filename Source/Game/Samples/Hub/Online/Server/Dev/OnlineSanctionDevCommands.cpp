@@ -57,7 +57,7 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanctionStore::readState( connection, identity._accountID, state ) != ServiceStoreResult::Ok )
                     return;
-                state._arrUntil[ServiceSanctionKind::Suspend] = ServiceSanctionState::kPermanent;
+                state._arrUntil[ServiceSanctionType::Suspend] = ServiceSanctionState::kPermanent;
                 state._reasonCode                             = "dev.suspend";
                 ServiceTransaction transaction;
                 ServiceSanctionStore::stageWrite( transaction, identity._accountID, state );

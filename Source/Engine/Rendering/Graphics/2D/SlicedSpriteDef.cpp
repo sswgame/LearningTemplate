@@ -116,7 +116,7 @@ namespace sw
             {
                 using KeyType                                    = SlicedSpriteDef;
                 using ValueType                                  = Mesh;
-                static constexpr const utf8*      kAssetKindName = "SlicedSpriteMesh";
+                static constexpr const utf8*      kAssetTypeName = "SlicedSpriteMesh";
                 static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
                 static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
             };

@@ -37,8 +37,8 @@ namespace
     {
         sw::GameMacro macro;
         macro._name = kName;
-        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kSlash }, policy ) );
-        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotKind::Ability, kBurst }, policy ) );
+        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotType::Ability, kSlash }, policy ) );
+        SW_EXPECT_TRUE( macro.addStep( sw::QuickSlotEntry{ sw::QuickSlotType::Ability, kBurst }, policy ) );
         return macro;
     }
 

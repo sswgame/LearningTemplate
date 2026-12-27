@@ -42,24 +42,24 @@ namespace sw
 
             static Duration updateCountdown( Duration remaining ) { return remaining > kStepDuration ? remaining - kStepDuration : Duration::zero(); }
 
-            static bool isBodyCommand( LaneCommandKind kind )
+            static bool isBodyCommand( LaneCommandType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case LaneCommandKind::Move:
-                    case LaneCommandKind::Attack:
-                    case LaneCommandKind::Cast:
-                    case LaneCommandKind::Recall:
-                    case LaneCommandKind::Guard:
+                    case LaneCommandType::Move:
+                    case LaneCommandType::Attack:
+                    case LaneCommandType::Cast:
+                    case LaneCommandType::Recall:
+                    case LaneCommandType::Guard:
                     {
                         return true;
                     }
-                    case LaneCommandKind::Draft:
-                    case LaneCommandKind::DraftSwap:
-                    case LaneCommandKind::LearnSkill:
-                    case LaneCommandKind::Buy:
-                    case LaneCommandKind::Sell:
-                    case LaneCommandKind::SetBot:
+                    case LaneCommandType::Draft:
+                    case LaneCommandType::DraftSwap:
+                    case LaneCommandType::LearnSkill:
+                    case LaneCommandType::Buy:
+                    case LaneCommandType::Sell:
+                    case LaneCommandType::SetBot:
                     {
                         return false;
                     }
@@ -67,7 +67,7 @@ namespace sw
                 return false;
             }
 
-            static bool isBuilding( LaneUnitKind kind ) { return kind == LaneUnitKind::Turret || kind == LaneUnitKind::Nexus; }
+            static bool isBuilding( LaneUnitType type ) { return type == LaneUnitType::Turret || type == LaneUnitType::Nexus; }
         };
         using Internal = LaneBattleMatchInternal;
     } // namespace
@@ -107,7 +107,7 @@ namespace sw
         _random          = DeterministicRandom32( seed );
         for ( const LanePlacementDef& place : catalog.getPlacements() )
         {
-            if ( place._kind != LanePlacementKind::LanePoint )
+            if ( place._type != LanePlacementType::LanePoint )
                 continue;
             Lane* pLane = VectorUtil::findBy<&Lane::_id>( _listLane, place._lane );
             if ( pLane == nullptr )
@@ -144,7 +144,7 @@ namespace sw
             LaneChampion& champion = _listChampion[static_cast<size_t>( index )];
             champion._pDef         = _pCatalog->getChampions().find( _draft.findPick( champion._team, champion._team, index % rules._teamSize ) );
             LaneUnit unit;
-            unit._kind            = LaneUnitKind::Champion;
+            unit._type            = LaneUnitType::Champion;
             unit._team            = champion._team;
             unit._champion        = index;
             unit._position        = findSpawn( champion._team );
@@ -160,12 +160,12 @@ namespace sw
         for ( int32 place = 0; place < static_cast<int32>( listPlace.size() ); ++place )
         {
             const LanePlacementDef& def = listPlace[static_cast<size_t>( place )];
-            if ( def._kind != LanePlacementKind::Turret && def._kind != LanePlacementKind::Nexus )
+            if ( def._type != LanePlacementType::Turret && def._type != LanePlacementType::Nexus )
                 continue;
-            const bool          bTurret = def._kind == LanePlacementKind::Turret;
-            const LaneUnitKind  kind    = bTurret ? LaneUnitKind::Turret : LaneUnitKind::Nexus;
+            const bool          bTurret = def._type == LanePlacementType::Turret;
+            const LaneUnitType  type    = bTurret ? LaneUnitType::Turret : LaneUnitType::Nexus;
             const hashed_string name( bTurret ? LaneBattleCatalog::kTurretUnit : LaneBattleCatalog::kNexusUnit );
-            const int32         unit                      = spawnUnit( kind, name, def._team, float2{ def._x, def._y } );
+            const int32         unit                      = spawnUnit( type, name, def._team, float2{ def._x, def._y } );
             _listUnit[static_cast<size_t>( unit )]._place = place;
         }
         rebuildVision();
@@ -177,7 +177,7 @@ namespace sw
         for ( int32 index = 0; index < static_cast<int32>( _listUnit.size() ); ++index )
         {
             const LaneUnit& slot      = _listUnit[static_cast<size_t>( index )];
-            const bool      bReusable = slot._kind != LaneUnitKind::Champion && Internal::isBuilding( slot._kind ) == false;
+            const bool      bReusable = slot._type != LaneUnitType::Champion && Internal::isBuilding( slot._type ) == false;
             if ( slot.isAlive() == false && bReusable )
             {
                 _listUnit[static_cast<size_t>( index )] = unit;
@@ -188,12 +188,12 @@ namespace sw
         return static_cast<int32>( _listUnit.size() ) - 1;
     }
 
-    int32 LaneBattleMatch::spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position )
+    int32 LaneBattleMatch::spawnUnit( LaneUnitType type, const hashed_string& def, int32 team, const float2& position )
     {
         const LaneUnitDef* pDef = _pCatalog->getUnits().find( def );
         SW_ASSERT( pDef != nullptr ); // 카탈로그 읽기가 규칙의 유닛 넷과 캠프의 `unit` 을 확인했다
         LaneUnit unit;
-        unit._kind      = kind;
+        unit._type      = type;
         unit._team      = team;
         unit._position  = position;
         unit._home      = position;
@@ -207,7 +207,7 @@ namespace sw
     {
         for ( const LanePlacementDef& place : _pCatalog->getPlacements() )
         {
-            if ( place._kind == LanePlacementKind::Spawn && place._team == team )
+            if ( place._type == LanePlacementType::Spawn && place._team == team )
                 return float2{ place._x, place._y };
         }
         return float2{};
@@ -215,7 +215,7 @@ namespace sw
 
     float32 LaneBattleMatch::computeAttack( const LaneUnit& unit ) const
     {
-        if ( unit._kind != LaneUnitKind::Champion )
+        if ( unit._type != LaneUnitType::Champion )
             return unit._pDef->_attack;
         const LaneChampion& champion = _listChampion[static_cast<size_t>( unit._champion )];
         float32             attack   = champion._pDef->_attack + champion._pDef->_growthAttack * static_cast<float32>( champion._progress.getLevel() - 1 );
@@ -259,13 +259,13 @@ namespace sw
     LaneAreaFootprint LaneBattleMatch::makeFootprint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
     {
         LaneAreaFootprint footprint;
-        const bool        bAtPoint = ability._aim == LaneAimKind::Point;
+        const bool        bAtPoint = ability._aim == LaneAimType::Point;
         footprint._center          = bAtPoint ? point : origin;
         const float32 length       = float2::getDistance( origin, point );
         if ( length > Internal::kAimMinLength && bAtPoint == false )
             footprint._forward = float2{ ( point._x - origin._x ) / length, ( point._y - origin._y ) / length };
-        footprint._shape._kind   = ability._shape;
-        footprint._shape._radius = ability._shape == AreaShapeKind::Line ? ability._range : ability._radius;
+        footprint._shape._type   = ability._shape;
+        footprint._shape._radius = ability._shape == AreaShapeType::Line ? ability._range : ability._radius;
         footprint._shape._width  = ability._width;
         return footprint;
     }
@@ -273,7 +273,7 @@ namespace sw
     float2 LaneBattleMatch::clampCastPoint( const LaneAbilityDef& ability, const float2& origin, const float2& point )
     {
         const float32 length = float2::getDistance( origin, point );
-        if ( ability._aim != LaneAimKind::Point || length <= ability._range )
+        if ( ability._aim != LaneAimType::Point || length <= ability._range )
             return point;
         const float32 ratio = ability._range * Internal::kClampInside / length;
         return float2{ origin._x + ( point._x - origin._x ) * ratio, origin._y + ( point._y - origin._y ) * ratio };
@@ -310,7 +310,7 @@ namespace sw
         if ( bChampion == false || _phase == LanePhase::Ended )
             return false;
         LaneChampion& champion = _listChampion[static_cast<size_t>( command._champion )];
-        if ( command._kind == LaneCommandKind::SetBot )
+        if ( command._type == LaneCommandType::SetBot )
         {
             champion._bBot = command._value != 0;
             return true;
@@ -319,24 +319,24 @@ namespace sw
         {
             const int32 seat = command._champion % _pCatalog->getRules()._teamSize;
             // 자리 바꾸기는 자기 자리에서만 시작한다(남의 두 자리를 바꿀 수 없다).
-            if ( command._kind == LaneCommandKind::DraftSwap )
+            if ( command._type == LaneCommandType::DraftSwap )
                 return command._slot == seat && _draft.swapSeats( champion._team, command._slot, command._value );
             // 차례는 팀 안 한 자리의 것이다. 블라인드(차례 없음)는 누구나 고른다.
             const bool bMySeat  = _draft.findTurn() == nullptr || _draft.findTurnSeat() == seat;
-            const bool bAllowed = command._kind == LaneCommandKind::Draft && bMySeat;
+            const bool bAllowed = command._type == LaneCommandType::Draft && bMySeat;
             return bAllowed && _draft.submit( champion._team, command._id ) == DraftResult::Ok;
         }
 
         LaneUnit&  unit     = _listUnit[static_cast<size_t>( champion._unit )];
         const bool bAlive   = unit.isAlive();
         const bool bStunned = champion._stun > 0.0f;
-        if ( bStunned && Internal::isBodyCommand( command._kind ) )
+        if ( bStunned && Internal::isBodyCommand( command._type ) )
             return false; // 패리당해 굳은 동안에는 몸을 쓰는 명령을 받지 않는다
         const bool bAtShop = bAlive == false || float2::getDistance( unit._position, findSpawn( champion._team ) ) <= _pCatalog->getRules()._shopRadius;
         const bool bUnitID = 0 <= command._value && command._value < static_cast<int32>( _listUnit.size() );
-        switch ( command._kind )
+        switch ( command._type )
         {
-            case LaneCommandKind::Move:
+            case LaneCommandType::Move:
             {
                 if ( bAlive == false )
                     return false;
@@ -347,7 +347,7 @@ namespace sw
                 unit._target          = kNoLaneIndex;
                 return true;
             }
-            case LaneCommandKind::Attack:
+            case LaneCommandType::Attack:
             {
                 if ( bAlive == false || bUnitID == false )
                     return false;
@@ -358,11 +358,11 @@ namespace sw
                 champion._recall  = 0.0f;
                 return true;
             }
-            case LaneCommandKind::Cast:
+            case LaneCommandType::Cast:
             {
                 return bAlive && applyCast( champion, command );
             }
-            case LaneCommandKind::LearnSkill:
+            case LaneCommandType::LearnSkill:
             {
                 const bool bSkill = 0 <= command._slot && command._slot < LaneChampion::kSkillSlots;
                 if ( bSkill == false )
@@ -378,7 +378,7 @@ namespace sw
                 ++champion._rank[command._slot];
                 return true;
             }
-            case LaneCommandKind::Buy:
+            case LaneCommandType::Buy:
             {
                 const int32 price = computePrice( command._champion, command._id );
                 if ( bAtShop == false || price == kNoLaneIndex )
@@ -398,7 +398,7 @@ namespace sw
                 champion._gold -= static_cast<float32>( price );
                 break;
             }
-            case LaneCommandKind::Sell:
+            case LaneCommandType::Sell:
             {
                 const LaneItemDef* pItem = _pCatalog->getItems().find( command._id );
                 if ( bAtShop == false || pItem == nullptr )
@@ -409,7 +409,7 @@ namespace sw
                 champion._gold += static_cast<float32>( refund );
                 break;
             }
-            case LaneCommandKind::Recall:
+            case LaneCommandType::Recall:
             {
                 if ( bAlive == false )
                     return false;
@@ -418,7 +418,7 @@ namespace sw
                 unit._target      = kNoLaneIndex;
                 return true;
             }
-            case LaneCommandKind::Guard:
+            case LaneCommandType::Guard:
             {
                 const LaneRulesDef& rules    = _pCatalog->getRules();
                 const bool          bNoGuard = bAlive == false || rules._guardTime <= Duration::zero();
@@ -461,7 +461,7 @@ namespace sw
         const float2  origin = _listUnit[static_cast<size_t>( self )]._position;
         const float32 length = float2::getDistance( origin, command._point );
 
-        if ( pAbility->_aim == LaneAimKind::Unit )
+        if ( pAbility->_aim == LaneAimType::Unit )
         {
             const int32 target  = command._value;
             const bool  bUnitID = 0 <= target && target < static_cast<int32>( _listUnit.size() );
@@ -475,9 +475,9 @@ namespace sw
         else
         {
             // 지점 겨눔은 사거리 밖이면 거절한다. 방향 겨눔은 방향만 쓴다.
-            if ( pAbility->_aim == LaneAimKind::Point && length > pAbility->_range )
+            if ( pAbility->_aim == LaneAimType::Point && length > pAbility->_range )
                 return false;
-            if ( pAbility->_aim == LaneAimKind::Direction && length <= Internal::kAimMinLength )
+            if ( pAbility->_aim == LaneAimType::Direction && length <= Internal::kAimMinLength )
                 return false;
             // 겨눔은 화면에서 판 밖을 가리킬 수 있지만 판의 몇 배를 넘는 좌표는 거절한다 — 거리가 무한대가 되면 방향이 0 이 되어 모두가 맞는다.
             const float32 mapSize = _pCatalog->getRules()._mapSize;
@@ -498,7 +498,7 @@ namespace sw
             }
             else if ( pAbility->_effect == LaneAbilityEffect::Ward )
             {
-                const int32 ward                                 = spawnUnit( LaneUnitKind::Ward, hashed_string( LaneBattleCatalog::kWardUnit ), champion._team, landing );
+                const int32 ward                                 = spawnUnit( LaneUnitType::Ward, hashed_string( LaneBattleCatalog::kWardUnit ), champion._team, landing );
                 _listUnit[static_cast<size_t>( ward )]._lifetime = _pCatalog->getRules()._wardTime;
             }
             else
@@ -526,12 +526,12 @@ namespace sw
         const LaneUnit& unit = _listUnit[static_cast<size_t>( target )];
         if ( unit.isAlive() == false || unit._team == attackerTeam )
             return false;
-        if ( unit._kind != LaneUnitKind::Nexus )
-            return unit._kind != LaneUnitKind::Ward;
+        if ( unit._type != LaneUnitType::Nexus )
+            return unit._type != LaneUnitType::Ward;
         // 본진은 자기 팀 포탑이 모두 무너져야 맞는다.
         for ( const LaneUnit& other : _listUnit )
         {
-            const bool bGuard = other._kind == LaneUnitKind::Turret && other._team == unit._team;
+            const bool bGuard = other._type == LaneUnitType::Turret && other._team == unit._team;
             if ( bGuard && other.isAlive() )
                 return false;
         }
@@ -543,7 +543,7 @@ namespace sw
         LaneUnit& unit = _listUnit[static_cast<size_t>( target )];
         if ( unit.isAlive() == false || amount <= 0.0f )
             return;
-        if ( unit._kind == LaneUnitKind::Champion )
+        if ( unit._type == LaneUnitType::Champion )
         {
             amount = resolveGuard( _listChampion[static_cast<size_t>( unit._champion )], attacker, amount );
             if ( amount <= 0.0f )
@@ -551,17 +551,17 @@ namespace sw
         }
         const bool      bDepleted = DepletionUtil::take( unit._health, amount )._bDepleted == SW_TRUE;
         const LaneUnit& source    = _listUnit[static_cast<size_t>( attacker )];
-        if ( unit._kind == LaneUnitKind::Champion )
+        if ( unit._type == LaneUnitType::Champion )
         {
             LaneChampion& victim = _listChampion[static_cast<size_t>( unit._champion )];
             victim._recall       = 0.0f;
-            if ( source._kind == LaneUnitKind::Champion )
+            if ( source._type == LaneUnitType::Champion )
             {
                 victim._lastDamaged[source._champion]                         = getTime();
                 _listChampion[static_cast<size_t>( source._champion )]._aggro = getTime();
             }
         }
-        else if ( unit._kind == LaneUnitKind::Monster )
+        else if ( unit._type == LaneUnitType::Monster )
         {
             unit._target = attacker;
         }
@@ -576,14 +576,14 @@ namespace sw
         DefenseAttack attack;
         attack._damage             = amount;
         const DefenseResult result = victim._defense.resolve( _pCatalog->getDefenseRules(), attack, nullptr );
-        if ( result._kind != DefenseKind::Parried )
+        if ( result._type != DefenseType::Parried )
             return amount * result._damageScale; // 맞음이면 1, 가드면 칩 피해 비율
         ++victim._parryCount;
         // 패리당한 쪽은 굳는다(LoL 피오라의 응수). 챔피언은 명령을 못 내고, 그 밖의 유닛은 다음 공격이 늦어진다.
         LaneUnit&      source  = _listUnit[static_cast<size_t>( attacker )];
         const Duration stagger = _pCatalog->getDefenseRules()._parryStagger;
         source._attackCooldown = stagger > source._attackCooldown ? stagger : source._attackCooldown;
-        if ( source._kind == LaneUnitKind::Champion )
+        if ( source._type == LaneUnitType::Champion )
         {
             LaneChampion& other = _listChampion[static_cast<size_t>( source._champion )];
             other._stun         = stagger.toSecondsFloat32();
@@ -608,7 +608,7 @@ namespace sw
         const LaneRulesDef& rules   = _pCatalog->getRules();
         LaneUnit&           unit    = _listUnit[static_cast<size_t>( target )];
         const LaneUnit      source  = _listUnit[static_cast<size_t>( attacker )];
-        LaneChampion*       pKiller = source._kind == LaneUnitKind::Champion ? &_listChampion[static_cast<size_t>( source._champion )] : nullptr;
+        LaneChampion*       pKiller = source._type == LaneUnitType::Champion ? &_listChampion[static_cast<size_t>( source._champion )] : nullptr;
         unit._health                = 0.0f;
         unit._target                = kNoLaneIndex;
         for ( LaneUnit& other : _listUnit )
@@ -616,7 +616,7 @@ namespace sw
             if ( other._target == target )
                 other._target = kNoLaneIndex;
         }
-        if ( unit._kind == LaneUnitKind::Champion )
+        if ( unit._type == LaneUnitType::Champion )
         {
             LaneChampion& victim = _listChampion[static_cast<size_t>( unit._champion )];
             ++victim._deaths;
@@ -672,15 +672,15 @@ namespace sw
             const LaneUnit& body = _listUnit[static_cast<size_t>( champion._unit )];
             if ( body.isAlive() && float2::getDistance( body._position, unit._position ) <= rules._shareRadius )
                 addExperience( champion, def._experience );
-            if ( unit._kind == LaneUnitKind::Turret )
+            if ( unit._type == LaneUnitType::Turret )
                 champion._gold += static_cast<float32>( rules._turretGold );
         }
-        if ( unit._kind == LaneUnitKind::Monster && unit._place != kNoLaneIndex )
+        if ( unit._type == LaneUnitType::Monster && unit._place != kNoLaneIndex )
         {
             _listCampTimer[static_cast<size_t>( unit._place )] = rules._campRespawn;
             _listCampAlive[static_cast<size_t>( unit._place )] = SW_FALSE;
         }
-        if ( unit._kind == LaneUnitKind::Nexus )
+        if ( unit._type == LaneUnitType::Nexus )
         {
             _winner = unit._team == 0 ? 1 : 0;
             _phase  = LanePhase::Ended;
@@ -698,7 +698,7 @@ namespace sw
         for ( int32 place = 0; place < static_cast<int32>( listPlace.size() ); ++place )
         {
             const LanePlacementDef& def = listPlace[static_cast<size_t>( place )];
-            if ( def._kind == LanePlacementKind::Brush && float2::getDistance( position, float2{ def._x, def._y } ) <= def._radius )
+            if ( def._type == LanePlacementType::Brush && float2::getDistance( position, float2{ def._x, def._y } ) <= def._radius )
                 return place;
         }
         return kNoLaneIndex;
@@ -711,7 +711,7 @@ namespace sw
         {
             if ( unit.isAlive() == false || unit._team >= Internal::kMonsterTeam )
                 continue;
-            const float32 sight = unit._kind == LaneUnitKind::Champion ? _listChampion[static_cast<size_t>( unit._champion )]._pDef->_sight : unit._pDef->_sight;
+            const float32 sight = unit._type == LaneUnitType::Champion ? _listChampion[static_cast<size_t>( unit._champion )]._pDef->_sight : unit._pDef->_sight;
             _vision.reveal( unit._team, computeCell( unit._position ), sight / kCellSize );
         }
     }
@@ -722,7 +722,7 @@ namespace sw
         if ( bUnitID == false )
             return false;
         const LaneUnit& target = _listUnit[static_cast<size_t>( unit )];
-        if ( target._team == team || Internal::isBuilding( target._kind ) )
+        if ( target._team == team || Internal::isBuilding( target._type ) )
             return true;
         if ( _vision.get( team, computeCell( target._position ) ) != FogVisibility::Visible )
             return false;
@@ -768,7 +768,7 @@ namespace sw
     void LaneBattleMatch::attackOrChase( int32 attacker, int32 target, bool bChase )
     {
         LaneUnit&     unit      = _listUnit[static_cast<size_t>( attacker )];
-        const bool    bChampion = unit._kind == LaneUnitKind::Champion;
+        const bool    bChampion = unit._type == LaneUnitType::Champion;
         const float32 range     = bChampion ? _listChampion[static_cast<size_t>( unit._champion )]._pDef->_range : unit._pDef->_range;
         const float2  goal      = _listUnit[static_cast<size_t>( target )]._position;
         if ( float2::getDistance( unit._position, goal ) > range )
@@ -860,10 +860,10 @@ namespace sw
         LaneChampion&  champion = _listChampion[static_cast<size_t>( index )];
         const LaneUnit unit     = _listUnit[static_cast<size_t>( champion._unit )];
         // 봇의 명령은 판 안에서 나므로 기록하지 않는다(다시 흘리면 같은 명령이 난다).
-        const auto command = [this, index]( LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id )
+        const auto command = [this, index]( LaneCommandType type, int32 slot, int32 value, const float2& point, const hashed_string& id )
         {
             LaneCommand order;
-            order._kind     = kind;
+            order._type     = type;
             order._champion = index;
             order._slot     = slot;
             order._value    = value;
@@ -873,14 +873,14 @@ namespace sw
         };
         for ( const int32 slot : Internal::kArrLearnOrder )
         {
-            (void)command( LaneCommandKind::LearnSkill, slot, 0, float2{}, hashed_string{} );
+            (void)command( LaneCommandType::LearnSkill, slot, 0, float2{}, hashed_string{} );
         }
         const float2 home = findSpawn( champion._team );
         if ( float2::getDistance( unit._position, home ) <= _pCatalog->getRules()._shopRadius )
         {
             for ( const LaneItemDef& item : _pCatalog->getItems().getAll() )
             {
-                if ( champion._items.hasItem( item._id ) == false && command( LaneCommandKind::Buy, 0, 0, float2{}, item._id ) )
+                if ( champion._items.hasItem( item._id ) == false && command( LaneCommandType::Buy, 0, 0, float2{}, item._id ) )
                     break;
             }
         }
@@ -889,9 +889,9 @@ namespace sw
             if ( champion._recall <= 0.0f )
             {
                 if ( findNearestEnemy( champion._unit, _pCatalog->getRules()._botDangerRange, true ) == kNoLaneIndex )
-                    (void)command( LaneCommandKind::Recall, 0, 0, float2{}, hashed_string{} );
+                    (void)command( LaneCommandType::Recall, 0, 0, float2{}, hashed_string{} );
                 else
-                    (void)command( LaneCommandKind::Move, 0, 0, home, hashed_string{} );
+                    (void)command( LaneCommandType::Move, 0, 0, home, hashed_string{} );
             }
             return;
         }
@@ -907,32 +907,32 @@ namespace sw
             const bool bSoon  = body._attackCooldown <= Duration::fromSeconds( _pCatalog->getRules()._botThink );
             const bool bReach = float2::getDistance( body._position, unit._position ) <= other._pDef->_range;
             const bool bDue   = bSoon && bReach;
-            if ( bDue && command( LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} ) )
+            if ( bDue && command( LaneCommandType::Guard, 0, 0, float2{}, hashed_string{} ) )
                 return;
         }
         const int32 enemy = findNearestEnemy( champion._unit, _pCatalog->getRules()._botEngageRange, true );
         if ( enemy != kNoLaneIndex )
         {
             const float2 target = _listUnit[static_cast<size_t>( enemy )]._position;
-            if ( _listUnit[static_cast<size_t>( enemy )]._kind == LaneUnitKind::Champion )
+            if ( _listUnit[static_cast<size_t>( enemy )]._type == LaneUnitType::Champion )
             {
                 for ( int32 slot = 0; slot <= kCastSpell; ++slot )
                 {
                     const LaneAbilityDef* pAbility = findAbility( index, slot );
                     if ( pAbility != nullptr && pAbility->_effect == LaneAbilityEffect::Damage )
-                        (void)command( LaneCommandKind::Cast, slot, enemy, target, hashed_string{} );
+                        (void)command( LaneCommandType::Cast, slot, enemy, target, hashed_string{} );
                 }
             }
-            (void)command( LaneCommandKind::Attack, 0, enemy, float2{}, hashed_string{} );
+            (void)command( LaneCommandType::Attack, 0, enemy, float2{}, hashed_string{} );
             return;
         }
         // 적이 없으면 상대 본진 쪽 건물로 간다.
         for ( int32 other = 0; other < static_cast<int32>( _listUnit.size() ); ++other )
         {
             const LaneUnit& goal = _listUnit[static_cast<size_t>( other )];
-            if ( Internal::isBuilding( goal._kind ) && canDamage( champion._team, other ) )
+            if ( Internal::isBuilding( goal._type ) && canDamage( champion._team, other ) )
             {
-                (void)command( LaneCommandKind::Move, 0, 0, goal._position, hashed_string{} );
+                (void)command( LaneCommandType::Move, 0, 0, goal._position, hashed_string{} );
                 return;
             }
         }
@@ -941,17 +941,17 @@ namespace sw
     void LaneBattleMatch::stepUnit( int32 index )
     {
         LaneUnit& unit = _listUnit[static_cast<size_t>( index )];
-        if ( unit._kind == LaneUnitKind::Ward )
+        if ( unit._type == LaneUnitType::Ward )
         {
             unit._lifetime -= kStep;
             if ( unit._lifetime <= 0.0f )
                 unit._health = 0.0f;
             return;
         }
-        if ( unit._kind == LaneUnitKind::Nexus )
+        if ( unit._type == LaneUnitType::Nexus )
             return;
         const LaneUnitDef& def = *unit._pDef;
-        if ( unit._kind == LaneUnitKind::Monster )
+        if ( unit._type == LaneUnitType::Monster )
         {
             // 자리에서 너무 멀어지면 돌아가며 체력을 채운다.
             const bool bNearHome = float2::getDistance( unit._position, unit._home ) <= _pCatalog->getRules()._campLeash;
@@ -965,7 +965,7 @@ namespace sw
             moveToward( unit, unit._home, def._speed );
             return;
         }
-        if ( unit._kind == LaneUnitKind::Turret )
+        if ( unit._type == LaneUnitType::Turret )
         {
             // 포탑 어그로: 사거리 안에서 아군 챔피언을 방금 친 적 챔피언 > 지금 대상 > 가장 가까운 미니언 > 챔피언.
             for ( const LaneChampion& champion : _listChampion )
@@ -987,7 +987,7 @@ namespace sw
                 for ( int32 other = 0; other < static_cast<int32>( _listUnit.size() ); ++other )
                 {
                     const LaneUnit& minion = _listUnit[static_cast<size_t>( other )];
-                    if ( minion._kind != LaneUnitKind::Minion || canDamage( unit._team, other ) == false )
+                    if ( minion._type != LaneUnitType::Minion || canDamage( unit._team, other ) == false )
                         continue;
                     const float32 distance = float2::getDistance( minion._position, unit._position );
                     if ( distance <= best )
@@ -1027,7 +1027,7 @@ namespace sw
         for ( int32 place = 0; place < static_cast<int32>( listPlace.size() ); ++place )
         {
             const LanePlacementDef& camp = listPlace[static_cast<size_t>( place )];
-            if ( camp._kind != LanePlacementKind::Camp )
+            if ( camp._type != LanePlacementType::Camp )
                 continue;
             uint8&   bAlive = _listCampAlive[static_cast<size_t>( place )];
             float32& timer  = _listCampTimer[static_cast<size_t>( place )];
@@ -1035,7 +1035,7 @@ namespace sw
             if ( bAlive == SW_TRUE || timer > 0.0f )
                 continue;
             bAlive                                           = SW_TRUE;
-            const int32 spawned                              = spawnUnit( LaneUnitKind::Monster, camp._unit, Internal::kMonsterTeam, float2{ camp._x, camp._y } );
+            const int32 spawned                              = spawnUnit( LaneUnitType::Monster, camp._unit, Internal::kMonsterTeam, float2{ camp._x, camp._y } );
             _listUnit[static_cast<size_t>( spawned )]._place = place;
         }
 
@@ -1052,7 +1052,7 @@ namespace sw
                 for ( int32 member = 0; member < rules._waveSize; ++member )
                 {
                     const float2 position{ start._x + static_cast<float32>( member ), start._y };
-                    const int32  spawned                            = spawnUnit( LaneUnitKind::Minion, hashed_string( LaneBattleCatalog::kMinionUnit ), team, position );
+                    const int32  spawned                            = spawnUnit( LaneUnitType::Minion, hashed_string( LaneBattleCatalog::kMinionUnit ), team, position );
                     _listUnit[static_cast<size_t>( spawned )]._lane = lane;
                 }
             }
@@ -1109,7 +1109,7 @@ namespace sw
         {
             LaneUnit& unit       = _listUnit[static_cast<size_t>( index )];
             unit._attackCooldown = Internal::updateCountdown( unit._attackCooldown );
-            if ( unit.isAlive() && unit._kind != LaneUnitKind::Champion )
+            if ( unit.isAlive() && unit._type != LaneUnitType::Champion )
                 stepUnit( index );
         }
         if ( _stepCount % Internal::kVisionSteps == 0 )
@@ -1146,11 +1146,11 @@ namespace sw
         if ( bInside == false || isUnitID( unit ) == false )
             return false;
         LaneUnit& body = _listUnit[static_cast<size_t>( unit )];
-        if ( body.isAlive() == false || Internal::isBuilding( body._kind ) )
+        if ( body.isAlive() == false || Internal::isBuilding( body._type ) )
             return false;
         body._position = position;
         body._target   = kNoLaneIndex;
-        if ( body._kind == LaneUnitKind::Champion )
+        if ( body._type == LaneUnitType::Champion )
         {
             LaneChampion& champion = _listChampion[static_cast<size_t>( body._champion )];
             champion._destination  = position;

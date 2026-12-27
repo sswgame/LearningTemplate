@@ -73,7 +73,7 @@ namespace sw
         const bool bNothingHappens = _healthStateMachine.isAlive() == false || _healthStateMachine.shouldIgnoreDamage();
         if ( bNothingHappens )
         {
-            result._defense._kind = DefenseKind::Ignored;
+            result._defense._type = DefenseType::Ignored;
             return result;
         }
         // 음수 · NaN 피해는 없는 피해로 친다.
@@ -83,7 +83,7 @@ namespace sw
         poiseDamage       = poiseDamage > 0.0f ? poiseDamage : 0.0f;
 
         result._defense = _defense.resolve( _pCatalog->getRules()._defense, attack, &_stamina );
-        if ( result._defense._kind == DefenseKind::Parried )
+        if ( result._defense._type == DefenseType::Parried )
             return result;
         const HealthDamageResult damageResult = _healthStateMachine.applyDamage( attack._damage * _damageTakenScale * result._defense._damageScale,
                                                                                  poiseDamage * result._defense._poiseScale, attackerID );

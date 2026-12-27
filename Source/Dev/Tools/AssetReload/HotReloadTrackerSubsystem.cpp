@@ -45,7 +45,7 @@ namespace sw
             [[nodiscard]] static bool tryGetAssetCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
-                { return static_cast<float64>( tracker.countPaths( HotReloadKind::Asset ) ); } );
+                { return static_cast<float64>( tracker.countPaths( HotReloadType::Asset ) ); } );
             }
 
             /** @brief 감시 값 `Reload.StaleCount` — 마지막 리로드가 실패해 이전 값으로 도는 경로 수입니다. */
@@ -63,7 +63,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Reload.Count.<길>` — 그 길에서 적은 결과 수(성공 · 실패)입니다. */
-            template <HotReloadKind kSource>
+            template <HotReloadType kSource>
             [[nodiscard]] static bool readAttemptCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
@@ -71,7 +71,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Reload.LastMs.<길>` — 그 길의 마지막 리로드에 걸린 시간(ms)입니다. */
-            template <HotReloadKind kSource>
+            template <HotReloadType kSource>
             [[nodiscard]] static bool readLastElapsedMs( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
@@ -86,7 +86,7 @@ namespace sw
                 { return tracker.getLastModulePhases().getPhaseMilliseconds( kPhase ); } );
             }
 
-            static uint32 toIndex( HotReloadKind source ) { return static_cast<uint32>( source ); }
+            static uint32 toIndex( HotReloadType source ) { return static_cast<uint32>( source ); }
 
             /** @brief `reload.status [stale|clear]` — 리로드 결과 표(Output Log · 게임 콘솔이 같다). */
             static DevCommandResult runStatus( const vector<string>& listArgument )
@@ -118,7 +118,7 @@ namespace sw
     {
     }
 
-    void HotReloadTrackerSubsystem::record( HotReloadKind source, string_view path, ReloadResult result, string_view reason )
+    void HotReloadTrackerSubsystem::record( HotReloadType source, string_view path, ReloadResult result, string_view reason )
     {
         if ( result == ReloadResult::NotTracked )
             return;
@@ -168,7 +168,7 @@ namespace sw
         }
     }
 
-    void HotReloadTrackerSubsystem::recordBatch( HotReloadKind source, const vector<ReloadBatchResult>& listResult )
+    void HotReloadTrackerSubsystem::recordBatch( HotReloadType source, const vector<ReloadBatchResult>& listResult )
     {
         // 경로마다 가장 나쁜 결과로 접는다(처음 나온 차례를 지킨다 — 표의 차례가 묶음 안 차례다).
         // 셰이더 묶음은 경로가 수천이라 접힌 목록을 선형으로 찾으면 묶음 크기의 제곱이다 — 경로 → 접힌 자리 표로 찾는다(키는 listResult 의 글을 본다).
@@ -185,22 +185,22 @@ namespace sw
                 continue;
             }
             ReloadBatchResult* const pFolded = &listFolded[itFolded->second];
-            if ( result._kind > pFolded->_kind )
+            if ( result._type > pFolded->_type )
             {
-                pFolded->_kind   = result._kind;
+                pFolded->_type   = result._type;
                 pFolded->_reason = result._reason;
             }
         }
         for ( const ReloadBatchResult& folded : listFolded )
         {
-            if ( folded._kind == ReloadBatchResultKind::Failed )
+            if ( folded._type == ReloadBatchResultType::Failed )
                 record( source, folded._path, ReloadResult::Failed, folded._reason );
-            else if ( folded._kind == ReloadBatchResultKind::Reloaded || isStale( source, folded._path ) )
+            else if ( folded._type == ReloadBatchResultType::Reloaded || isStale( source, folded._path ) )
                 record( source, folded._path, ReloadResult::Reloaded ); // 모두 같은 바이트면 되돌린 파일이다 — 갱신은 아니지만 낡음은 풀린다. 낡지 않은 경로는 적지 않는다
         }
     }
 
-    bool HotReloadTrackerSubsystem::isStale( HotReloadKind source, string_view path ) const
+    bool HotReloadTrackerSubsystem::isStale( HotReloadType source, string_view path ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( const HotReloadTrackerEntry& entry : _listEntry )
@@ -211,7 +211,7 @@ namespace sw
         return false;
     }
 
-    void HotReloadTrackerSubsystem::recordElapsed( HotReloadKind source, Duration elapsed )
+    void HotReloadTrackerSubsystem::recordElapsed( HotReloadType source, Duration elapsed )
     {
         ScopedLock<mutex> lock{ _mutex };
         _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed.toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond );
@@ -229,7 +229,7 @@ namespace sw
         return _lastModulePhases;
     }
 
-    uint32 HotReloadTrackerSubsystem::getAttemptCount( HotReloadKind source ) const
+    uint32 HotReloadTrackerSubsystem::getAttemptCount( HotReloadType source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _arrAttemptCount[HotReloadTrackerSubsystemInternal::toIndex( source )];
@@ -241,7 +241,7 @@ namespace sw
         return _failedCount;
     }
 
-    float64 HotReloadTrackerSubsystem::getLastElapsedMs( HotReloadKind source ) const
+    float64 HotReloadTrackerSubsystem::getLastElapsedMs( HotReloadType source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         return _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )];
@@ -270,7 +270,7 @@ namespace sw
         return count;
     }
 
-    uint32 HotReloadTrackerSubsystem::countPaths( HotReloadKind source ) const
+    uint32 HotReloadTrackerSubsystem::countPaths( HotReloadType source ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         uint32            count = 0;
@@ -312,7 +312,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _listEntry.clear();
-        for ( uint32 index = 0; index < kKindCount; ++index )
+        for ( uint32 index = 0; index < kTypeCount; ++index )
         {
             _arrAttemptCount[index]  = 0;
             _arrLastElapsedMs[index] = 0.0;
@@ -328,15 +328,15 @@ namespace sw
                               &HotReloadTrackerSubsystemInternal::tryGetStaleCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadFailedCount, "Reload.FailedCount", "Reload failures recorded in this run (config, asset, shader and module together)", &HotReloadTrackerSubsystemInternal::tryGetFailedCount, nullptr, Simulation );
     SW_AUTOMATION_WALL_WATCH( reloadCountConfig, "Reload.Count.Config", "Config file reload results recorded in this run (reloaded or failed)",
-                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Config>, nullptr, Simulation );
-    SW_AUTOMATION_WALL_WATCH( reloadCountAsset, "Reload.Count.Asset", "Asset reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Asset>, nullptr, Simulation );
-    SW_AUTOMATION_WALL_WATCH( reloadCountShader, "Reload.Count.Shader", "Shader reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Shader>, nullptr, Render );
+                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadType::Config>, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadCountAsset, "Reload.Count.Asset", "Asset reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadType::Asset>, nullptr, Simulation );
+    SW_AUTOMATION_WALL_WATCH( reloadCountShader, "Reload.Count.Shader", "Shader reload results recorded in this run (reloaded or failed)", &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadType::Shader>, nullptr, Render );
     SW_AUTOMATION_WALL_WATCH( reloadCountModule, "Reload.Count.Module", "Module reload results recorded in this run (swapped or failed builds and cascades)",
-                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadKind::Module>, nullptr, Simulation );
-    SW_AUTOMATION_WATCH( reloadLastMsConfig, "Reload.LastMs.Config", "Milliseconds the last config file reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Config>, Simulation );
-    SW_AUTOMATION_WATCH( reloadLastMsAsset, "Reload.LastMs.Asset", "Milliseconds the last asset reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Asset>, Simulation );
-    SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Shader>, Render );
-    SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Module>, Simulation );
+                              &HotReloadTrackerSubsystemInternal::readAttemptCount<HotReloadType::Module>, nullptr, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsConfig, "Reload.LastMs.Config", "Milliseconds the last config file reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadType::Config>, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsAsset, "Reload.LastMs.Asset", "Milliseconds the last asset reload took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadType::Asset>, Simulation );
+    SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadType::Shader>, Render );
+    SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadType::Module>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastWaitMsModule, "Reload.LastWaitMs.Module", "Milliseconds from the detected build end to the last module cascade start (debounce, reload hold; 0 when unknown)",
                          &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_wait>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastPrepareMsModule, "Reload.LastPrepareMs.Module", "Milliseconds the last module cascade spent copying and loading the new images",

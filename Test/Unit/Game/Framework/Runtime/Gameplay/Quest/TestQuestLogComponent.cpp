@@ -34,9 +34,9 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kQuestXML = R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="scare"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="shrine"><Stage id="pray" next="end"><Objective kind="Interact" target="pray"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective type="Defeat" tag="Enemy.Wolf" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="scare"><Stage id="enter" next="end"><Objective type="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="shrine"><Stage id="pray" next="end"><Objective type="Interact" target="pray"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)";
 } // namespace
 
@@ -120,13 +120,13 @@ SW_TEST_CASE( QuestLogComponentTest, DefeatTargetMustBeADeclaredTag )
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" ); // 두 파일 모두 그 퀘스트를 넣지 않는다
     QuestCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective type="Defeat" tag="Enemy.Wolff"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                    "QuestLogComponentTest" ) );
     (void)"Enemy.Wolf"_tag;
     QuestCatalog named;
     SW_EXPECT_FALSE( named.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" target="Enemy.Wolf"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective type="Defeat" target="Enemy.Wolf"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                  "QuestLogComponentTest" ) );
 }
@@ -143,7 +143,7 @@ SW_TEST_CASE( QuestLogComponentTest, TagObjectiveIsOpenForTheMarker )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kQuestXML, "QuestLogComponentTest" ) );
     QuestLog            log{ catalog };
     const hashed_string hunt( "hunt" );
-    const hashed_string defeat =QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Defeat );
+    const hashed_string defeat =QuestObjective::getCountedTypeName( QuestTrackedObjectiveType::Defeat );
     SW_EXPECT_FALSE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) ); // 받기 전
     SW_REQUIRE_TRUE( log.start( hunt, 1 ) == QuestStartResult::Ok );
     SW_EXPECT_TRUE( log.isTagObjectiveOpen( hunt, defeat, enemyTag ) );
@@ -178,8 +178,8 @@ SW_TEST_CASE( QuestLogComponentTest, ReloadedCatalogKeepsTheProgress )
     SW_EXPECT_FALSE( pQuests->requireQuestLog().start(hashed_string( "extra" ), 1 ) == QuestStartResult::Ok );
 
     SW_REQUIRE_TRUE( writeCatalog( R"(<QuestCatalog>
-  <Quest id="hunt"><Stage id="kill" next="end"><Objective kind="Defeat" tag="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="extra"><Stage id="enter" next="end"><Objective kind="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="hunt"><Stage id="kill" next="end"><Objective type="Defeat" tag="Enemy.Wolf" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="extra"><Stage id="enter" next="end"><Objective type="Cue" target="Cue.Scare"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)" ) );
     SW_REQUIRE_TRUE( SharedAssetCache<QuestCatalog>::reloadShared( id ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );

@@ -143,7 +143,7 @@ namespace sw
         CommandletRequestFunction _pIsRequested;
         CommandletRunFunction     _pRun;
 
-        static constexpr const utf8* kEntryKind = "Headless task";
+        static constexpr const utf8* kEntryType = "Headless task";
 
         const utf8* getEntryName() const { return _pName; }
         int32       getEntryOrder() const { return _priority; }

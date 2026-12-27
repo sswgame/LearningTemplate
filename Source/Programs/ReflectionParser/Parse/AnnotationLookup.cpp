@@ -24,7 +24,7 @@ namespace sw
             // ------------------------------------------------------------------------------
             /** @brief 멤버 타입이 받는 값의 종류입니다. 목록(vector)은 문자열 하나를 나눠 담으므로 String 입니다. */
             template <typename TMember>
-            static constexpr AnnotationValue getValueKind() noexcept
+            static constexpr AnnotationValue getValueType() noexcept
             {
                 if constexpr ( std::is_same_v<TMember, uint8> )
                     return AnnotationValue::Bool;
@@ -275,18 +275,18 @@ namespace sw
                 return false;
             }
 
-            /** @brief 식별자 글을 ContainerKind 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
-            [[nodiscard]] static constexpr bool tryParseContainerKind( const string_view spelling, ContainerKind& outKind ) noexcept
+            /** @brief 식별자 글을 ContainerCategory 로 읽습니다(`REFLECT_CONTAINER( Map )`). */
+            [[nodiscard]] static constexpr bool tryParseContainerCategory( const string_view spelling, ContainerCategory& outType ) noexcept
             {
-#define REGISTER_CONTAINER_KIND( Name ) \
-    if ( spelling == #Name )            \
-    {                                   \
-        outKind = ContainerKind::Name;  \
-        return true;                    \
+#define REGISTER_CONTAINER_CATEGORY( Name ) \
+    if ( spelling == #Name )                \
+    {                                       \
+        outType = ContainerCategory::Name;  \
+        return true;                        \
     }
-#include "Core/ReflectionSchema/PredefinedContainerKind.xxx"
+#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
 
-#undef REGISTER_CONTAINER_KIND
+#undef REGISTER_CONTAINER_CATEGORY
                 return false;
             }
 
@@ -296,14 +296,14 @@ namespace sw
                 FunctionNetRole role = FunctionNetRole::Local;
                 return tryParseFunctionNetRole( spelling, role ) && role == expected;
             }
-            static constexpr bool isParsedAs( const string_view spelling, const ContainerKind expected ) noexcept
+            static constexpr bool isParsedAs( const string_view spelling, const ContainerCategory expected ) noexcept
             {
-                ContainerKind kind = ContainerKind::None;
-                return tryParseContainerKind( spelling, kind ) && kind == expected;
+                ContainerCategory category = ContainerCategory::None;
+                return tryParseContainerCategory( spelling, category ) && category == expected;
             }
 
             /** @brief 줄기를 적지 않은 `REFLECT_CONTAINER` 의 래퍼 줄기입니다(MapWrapper · VectorWrapper). */
-            static const utf8* getDefaultWrapperStem( const ContainerKind kind ) noexcept { return kind == ContainerKind::Map ? "Map" : "Vector"; }
+            static const utf8* getDefaultWrapperStem( const ContainerCategory category ) noexcept { return category == ContainerCategory::Map ? "Map" : "Vector"; }
 
             /** @brief 넷 역할은 토큰 자체가 값입니다(`FUNCTION( Server )` → "Server"). */
             static void applyNetRole( ParsedFunctionInfo& target, const string_view value )
@@ -403,7 +403,7 @@ namespace sw
                 const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( value );
                 for ( const ParsedRangeTerm& term : listTerm )
                 {
-                    if ( term._kind == RangeTermKind::Invalid )
+                    if ( term._type == RangeTermType::Invalid )
                         return false;
                 }
                 return listTerm.empty() == false;
@@ -413,15 +413,15 @@ namespace sw
         // 철자 읽기는 표(.xxx)가 정한다. 맞는 철자는 그 값으로, 모르는 철자는 실패로 읽는지 파서 빌드가 본다.
         static_assert( AnnotationLookupInternal::isParsedAs( "Server", FunctionNetRole::Server ) && AnnotationLookupInternal::isParsedAs( "Client", FunctionNetRole::Client ) );
         static_assert( AnnotationLookupInternal::isParsedAs( "InvalidRole", FunctionNetRole::Local ) == false );
-        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerKind::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerKind::Map ) );
-        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidKind", ContainerKind::None ) == false );
+        static_assert( AnnotationLookupInternal::isParsedAs( "Sequence", ContainerCategory::Sequence ) && AnnotationLookupInternal::isParsedAs( "Map", ContainerCategory::Map ) );
+        static_assert( AnnotationLookupInternal::isParsedAs( "InvalidType", ContainerCategory::None ) == false );
 
         // ------------------------------------------------------------------------------
         // 필드 표 — PredefinedAnnotationField.xxx 를 스코프마다 한 번씩 전개한다.
         //
         // 플래그 멤버가 `uint8 : 1` 비트필드라 멤버 포인터를 만들 수 없다. 그래서 줄마다 대입 · 조회 · 출력 코드를 매크로가
         // 만든다. 표가 구조체 밖에 있는 까닭: 정적 constexpr 멤버의 초기화식에서는 같은 구조체의 constexpr 함수
-        // (`getValueKind`)를 아직 부를 수 없다(구조체가 완성되기 전이다).
+        // (`getValueType`)를 아직 부를 수 없다(구조체가 완성되기 전이다).
         // ------------------------------------------------------------------------------
 #define SW_ANNOTATION_TARGET_Reflect    ParsedTypeInfo
 #define SW_ANNOTATION_TARGET_Enum       ParsedEnumInfo
@@ -437,7 +437,7 @@ namespace sw
 
 #define SW_ANNOTATION_ROW( TParsed, ID, Member, ApplyStatement, Emit )                                                   \
     { #ID, []( TParsed& target, string_view value ) { ApplyStatement; }, SW_ANNOTATION_OUTPUT_##Emit( TParsed, Member ), \
-      AnnotationLookupInternal::getValueKind<decltype( TParsed::Member )>(), AnnotationEmit::Emit },
+      AnnotationLookupInternal::getValueType<decltype( TParsed::Member )>(), AnnotationEmit::Emit },
 
 #define REGISTER_ANNOTATION_FIELD( Scope, ID, Member, Emit )                                                                                 \
     SW_ANNOTATION_IN_##Scope( SW_ANNOTATION_ROW( SW_ANNOTATION_TARGET_##Scope, ID, Member,                                                   \
@@ -510,16 +510,16 @@ namespace sw
 #undef SW_ANNOTATION_TARGET_Function
 #undef SW_ANNOTATION_TARGET_Enumerator
 
-        /** @brief 표의 Runtime 줄이 모두 @p arrKind 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
-        template <typename TParsed, size_t N, size_t KindCount>
-        constexpr bool hasOnlyRuntimeKinds( const AnnotationField<TParsed> ( &arrField )[N], const AnnotationValue ( &arrKind )[KindCount] )
+        /** @brief 표의 Runtime 줄이 모두 @p arrType 의 값 종류인지 봅니다. 생성 코드의 상수 표가 실을 칸이 없는 값은 조용히 빠지지 않고 여기서 멈춘다. */
+        template <typename TParsed, size_t N, size_t TypeCount>
+        constexpr bool hasOnlyRuntimeTypes( const AnnotationField<TParsed> ( &arrField )[N], const AnnotationValue ( &arrType )[TypeCount] )
         {
             for ( const AnnotationField<TParsed>& field : arrField )
             {
                 bool bCarried = field._emit != AnnotationEmit::Runtime;
-                for ( const AnnotationValue kind : arrKind )
+                for ( const AnnotationValue type : arrType )
                 {
-                    bCarried = bCarried || field._value == kind;
+                    bCarried = bCarried || field._value == type;
                 }
                 if ( bCarried == false )
                     return false;
@@ -539,10 +539,10 @@ namespace sw
             return true;
         }
 
-        constexpr AnnotationValue kArrPropertyRuntimeKind[] = { AnnotationValue::Bool, AnnotationValue::String };
-        constexpr AnnotationValue kArrFunctionRuntimeKind[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
-        static_assert( hasOnlyRuntimeKinds( kArrPropertyField, kArrPropertyRuntimeKind ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
-        static_assert( hasOnlyRuntimeKinds( kArrFunctionField, kArrFunctionRuntimeKind ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
+        constexpr AnnotationValue kArrPropertyRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::String };
+        constexpr AnnotationValue kArrFunctionRuntimeType[] = { AnnotationValue::Bool, AnnotationValue::NetRole };
+        static_assert( hasOnlyRuntimeTypes( kArrPropertyField, kArrPropertyRuntimeType ), "PropertyMetadataDesc carries flags and texts only - add a column before adding a Runtime PROPERTY row" );
+        static_assert( hasOnlyRuntimeTypes( kArrFunctionField, kArrFunctionRuntimeType ), "FunctionDesc carries flags and a net role only - add a column before adding a Runtime FUNCTION row" );
         static_assert( hasNoRuntimeField( kArrReflectField ) && hasNoRuntimeField( kArrEnumField ) && hasNoRuntimeField( kArrEnumeratorField ),
                        "REFLECT, ENUM and ENUMERATOR rows are Display, Editor or Manual - the type and enum descriptors have no runtime annotation column" );
 
@@ -649,14 +649,14 @@ namespace sw
         return StringUtil::splitToStrings( args, ",", { ._bTrim = true, ._bDropEmpty = true, ._quote = '"', ._bQuoteEscape = true } );
     }
 
-    bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerKind& outKind, string& outWrapperStem )
+    bool AnnotationLookup::parseReflectContainer( const string_view spelling, ContainerCategory& outType, string& outWrapperStem )
     {
         const vector<string> listToken = splitAnnotationArgs( annotationArgumentText( spelling, annotation::kReflectContainer._pPrefix ) );
         if ( listToken.empty() || listToken.size() > 2 )
             return false;
-        if ( AnnotationLookupInternal::tryParseContainerKind( listToken[0], outKind ) == false || outKind == ContainerKind::None )
+        if ( AnnotationLookupInternal::tryParseContainerCategory( listToken[0], outType ) == false || outType == ContainerCategory::None )
             return false;
-        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outKind ) );
+        outWrapperStem = ( listToken.size() == 2 ) ? listToken[1] : string( AnnotationLookupInternal::getDefaultWrapperStem( outType ) );
         return true;
     }
 

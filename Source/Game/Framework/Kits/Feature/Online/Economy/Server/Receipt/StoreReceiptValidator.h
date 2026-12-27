@@ -36,7 +36,7 @@ namespace sw
     class JSONValue;
 
     /** @brief 스토어 응답의 분류입니다. */
-    enum class ReceiptResponseKind : uint8
+    enum class ReceiptResponseType : uint8
     {
         Unreachable = 0,    ///< 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다
         CredentialRejected, ///< 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
@@ -80,7 +80,7 @@ namespace sw
     struct ReceiptCall
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Validate = 0,    ///< 영수증 확인
             ConfirmDelivery, ///< 지급을 마쳤다는 알림(`IReceiptValidator::confirmDelivery`)
@@ -92,7 +92,7 @@ namespace sw
         string                   _recordKey{}; ///< ConfirmDelivery — 결과에 그대로 돌려주는 저장소 키
         string                   _pageToken{}; ///< RefundPage — 첫 쪽이면 비어 있다
         int32                    _page{ 0 };   ///< RefundPage — 몇 번째 쪽인가
-        Kind                     _kind{ Kind::Validate };
+        Type                     _type{ Type::Validate };
     };
 
     /**
@@ -156,7 +156,7 @@ namespace sw
         /** @brief 1~20 자리 십진 숫자(uint64 가 담는 자릿수)면 true 입니다. 스토어 거래 id · 주문 번호 · 앱 id 를 주소 · 쿼리에 그대로 싣기 전의 검사다(부호 · 공백 · 구분 글자를 받지 않는다). */
         [[nodiscard]] static bool isNumericID( string_view text );
         /** @brief 응답을 분류합니다. */
-        static ReceiptResponseKind classifyResponse( const HTTPClientResponse& response );
+        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response );
         /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
         static void applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult );
 

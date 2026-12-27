@@ -129,7 +129,7 @@ SW_TEST_CASE( RHIUploadLogTest, CommonEntryPointsFeedTheLog )
     RHIUploadLog<RHIBufferHandle>& log = RHIDeviceTestAccess::getBufferUploadLog( device );
 
     const RHIBufferHandle     updated   = device.makeBuffer();
-    const RHIBufferHandle     geometry   = device.makeBuffer( RHIBufferKind::Vertex );
+    const RHIBufferHandle     geometry   = device.makeBuffer( RHIBufferType::Vertex );
     const RHIBufferHandle     empty      = device.makeBuffer();
     const RHIBufferHandle     transition = device.makeBuffer();
     const RHIBufferHandle     copied     = device.makeBuffer();

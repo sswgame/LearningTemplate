@@ -18,13 +18,13 @@ namespace sw
         if ( info._layerCount != 1 || info._depth != 1 )
         {
             SW_LOG_ERROR_ID( "TextureMipLayout.NotPlanar", "Mip layout is for a single 2D texture, but the DDS has %# layers and depth %#", info._layerCount, info._depth );
-            return unexpected( Error{ ErrorKind::Unsupported, "mip layout needs a single 2D texture" } );
+            return unexpected( Error{ ErrorType::Unsupported, "mip layout needs a single 2D texture" } );
         }
         const uint64 expectedSize = static_cast<uint64>( info._dataOffset ) + info.computePayloadBytes();
         if ( fileSize != expectedSize )
         {
             SW_LOG_ERROR_ID( "TextureMipLayout.SizeMismatch", "DDS file is %# bytes but its header needs %# bytes (truncated or wrong mip count)", fileSize, expectedSize );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "DDS file size does not match its header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "DDS file size does not match its header" } );
         }
         TextureMipLayout layout;
         layout._dxgiFormat   = info._dxgiFormat;
@@ -37,7 +37,7 @@ namespace sw
             if ( mipBytes > std::numeric_limits<uint32>::max() )
             {
                 SW_LOG_ERROR_ID( "TextureMipLayout.MipTooLarge", "DDS mip %# is %# bytes, larger than a mip range can hold", mip, mipBytes );
-                return unexpected( Error{ ErrorKind::Unsupported, "DDS mip is larger than 4 GiB" } );
+                return unexpected( Error{ ErrorType::Unsupported, "DDS mip is larger than 4 GiB" } );
             }
             MipRange entry;
             entry._offset = offset;

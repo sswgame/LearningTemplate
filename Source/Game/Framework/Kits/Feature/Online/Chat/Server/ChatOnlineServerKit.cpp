@@ -37,14 +37,14 @@ namespace sw
 
             void setService( ChatLogic* pService ) { _pService = pService; }
 
-            void addGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID, UnixMilliseconds now ) override
+            void addGroupMember( GroupChannelType type, uint64 groupID, AccountID accountID, UnixMilliseconds now ) override
             {
                 if ( _pService == nullptr )
                     return;
-                const string            channelID = makeChannelID( kind, groupID );
+                const string            channelID = makeChannelID( type, groupID );
                 const ChatServiceResult result    = _pService->addMember( accountID, channelID, now );
-                // 이 서버에 접속하지 않은 길드원은 들어올 때 길드가 다시 넣는다(`GuildEvent::Kind::MemberAttached`) — 접속하지 않은 신청자를 승인하는 보통 일이다.
-                const bool bAddedOnAttach = kind == GroupChannelKind::Guild && result == ChatResult::TargetOffline;
+                // 이 서버에 접속하지 않은 길드원은 들어올 때 길드가 다시 넣는다(`GuildEvent::Type::MemberAttached`) — 접속하지 않은 신청자를 승인하는 보통 일이다.
+                const bool bAddedOnAttach = type == GroupChannelType::Guild && result == ChatResult::TargetOffline;
                 if ( result != ChatResult::Ok && bAddedOnAttach == false )
                 {
                     SW_LOG_WARNING_ID( "ChatOnlineServerKit.ChatAccountNotAdded", "Chat: account %# was not added to %# (result %#, error %#)", accountID, channelID.c_str(), static_cast<int32>( result._result ),
@@ -52,10 +52,10 @@ namespace sw
                 }
             }
 
-            void removeGroupMember( GroupChannelKind kind, uint64 groupID, AccountID accountID ) override
+            void removeGroupMember( GroupChannelType type, uint64 groupID, AccountID accountID ) override
             {
                 if ( _pService != nullptr )
-                    _pService->removeGroupMember( accountID, makeChannelID( kind, groupID ) ); // 그 계정이 다른 서버에 접속해 있어도 빠진다
+                    _pService->removeGroupMember( accountID, makeChannelID( type, groupID ) ); // 그 계정이 다른 서버에 접속해 있어도 빠진다
             }
 
             void invalidateSanctionCache( AccountID accountID ) override
@@ -65,15 +65,15 @@ namespace sw
             }
 
         private:
-            static string makeChannelID( GroupChannelKind kind, uint64 groupID )
+            static string makeChannelID( GroupChannelType type, uint64 groupID )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case GroupChannelKind::Guild:
+                    case GroupChannelType::Guild:
                         return ChatChannelID::makeGuild( groupID );
-                    case GroupChannelKind::Party:
+                    case GroupChannelType::Party:
                         return ChatChannelID::makeParty( groupID );
-                    case GroupChannelKind::Channel:
+                    case GroupChannelType::Channel:
                         return ChatChannelID::makeChannel( groupID );
                 }
                 return {};
@@ -140,7 +140,7 @@ namespace sw
                 dependencies._pRouter    = context._pRouter; // 런타임 호스트는 캐시가 늘 있다(없는 구성은 로컬 메모리 캐시). 없으면 initialize 가 거절한다
                 dependencies._serverID   = context._serverID;
                 if ( _service.initialize( dependencies, _settings ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the chat service refused its dependencies" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the chat service refused its dependencies" } );
                 _server.initialize( &_service, context._metricRegistry );
                 _groupChannels.setService( &_service );
                 return {};

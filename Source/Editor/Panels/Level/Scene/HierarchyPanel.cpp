@@ -59,12 +59,12 @@ namespace sw::editor
             {
                 // 끌기는 `{GameObject, id}` 한 형식이다 — 씬 뷰 · 인스펙터 칸도 같은 종류로 받는다.
                 EditorInputGUI::beginDragSource( {
-                    EditorDragPayload{ EditorPayloadKind::GameObject, entry._id },
+                    EditorDragPayload{ EditorPayloadType::GameObject, entry._id },
                     entry._name.c_str()
                 } );
 
                 EditorDropResult objectDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject }, nullptr, EditorDropPhase::Hover }, objectDrop ) )
                 {
                     const ImVec2            rowMin = ImGui::GetItemRectMin();
                     const ImVec2            rowMax = ImGui::GetItemRectMax();
@@ -81,7 +81,7 @@ namespace sw::editor
             static void acceptPrefabDrop( HierarchyViewModel& viewModel, uint64 parentID )
             {
                 EditorDropResult assetDrop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, kPrefabAssetExtension }, assetDrop ) )
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, kPrefabAssetExtension }, assetDrop ) )
                     viewModel.spawnPrefab( assetDrop._name.c_str(), parentID );
             }
 
@@ -90,7 +90,7 @@ namespace sw::editor
             {
                 EditorContextMenuSubject subject{};
                 subject._pPopupID  = "CompCtx";
-                subject._kind      = EditorCommandTargetKind::Component;
+                subject._type      = EditorCommandTargetType::Component;
                 subject._hoveredID = componentID;
                 vector<uint64> listSelectedID;
                 if ( selectedComponentID != 0 )
@@ -107,7 +107,7 @@ namespace sw::editor
             {
                 EditorContextMenuSubject subject{};
                 subject._pPopupID        = "GOCtx";
-                subject._kind            = EditorCommandTargetKind::GameObject;
+                subject._type            = EditorCommandTargetType::GameObject;
                 subject._hoveredID       = objectID;
                 subject._pListSelectedID = &listSelectedObjectID;
                 subject._selectOnly      = &HierarchyCommands::selectOnlyObject;
@@ -166,14 +166,14 @@ namespace sw::editor
              */
             static ScopedEditorTreeNode drawTreeNode( HierarchyViewModel& viewModel, const HierarchyRowEntry& entry, EditorTreeNodeFlags spanFlag )
             {
-                EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
+                EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, entry._label.c_str(), EditorTreeNodeFlags::OpenOnArrow | spanFlag };
                 desc._bSelected = entry._bSelected != 0;
                 desc._bLeaf     = entry._bLeaf != 0;
                 if ( desc._bLeaf == false )
                     desc._setOpen = entry._bExpanded != 0;
                 ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
                 if ( desc._bLeaf == false && node.isOpen() != ( entry._bExpanded != 0 ) )
-                    viewModel.setExpanded( entry._kind, entry._id, node.isOpen() );
+                    viewModel.setExpanded( entry._type, entry._id, node.isOpen() );
                 return ScopedEditorTreeNode( std::move( node ) );
             }
         };
@@ -254,7 +254,7 @@ namespace sw::editor
             }
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEditsAllowed == false );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdButton", "PlusCreate" ), "+ Create" ) } ) )
                     _viewModel.createObject();
                 EditorAutomationTags::record( "hierarchy.create" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "CreateGameObject" ) );
@@ -264,7 +264,7 @@ namespace sw::editor
             // 검색 칸이 남은 너비를 다 쓰므로 단추는 그 앞에 둔다.
             ImGui::SameLine();
             const string_view activeType = HierarchyFilter::findTypeFilter( _filterBuffer.view() ).value_or( string_view{} );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##HierarchyTypeFilter", activeType.empty() == false, SW_EDITOR_ICON( "Filter" ), SW_LOCKEY( "EditorScene", "HierarchyTypeFilter" ) } ) )
             {
                 _viewModel.collectTypeFilterNames( _listTypeFilterName ); // 여는 때 한 번 — 씬 전체를 훑는다
                 EditorInputGUI::openPopup( "##HierarchyTypeFilter" );
@@ -321,7 +321,7 @@ namespace sw::editor
                 _listOpenNode.pop_back();
             }
 
-            const float32 rowHeight = entry._kind == HierarchyRowKind::Object ? stride._object : stride._component;
+            const float32 rowHeight = entry._type == HierarchyRowType::Object ? stride._object : stride._component;
             const ImVec2  cursor    = ImGui::GetCursorScreenPos();
             const ImVec2  rowMin{ cursor.x, cursor.y + pendingHeight };
             const bool    bOnScreen  = ImGui::IsRectVisible( rowMin, ImVec2( rowMin.x + 1.0f, rowMin.y + rowHeight - rowSpacing ) );
@@ -337,7 +337,7 @@ namespace sw::editor
             }
 
             flushPending();
-            if ( entry._kind == HierarchyRowKind::Object )
+            if ( entry._type == HierarchyRowType::Object )
             {
                 ScopedEditorTreeNode node = drawObjectRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
@@ -348,7 +348,7 @@ namespace sw::editor
                     lastDrawnRootID = entry._id;
                 }
             }
-            else if ( entry._kind == HierarchyRowKind::SceneComponent )
+            else if ( entry._type == HierarchyRowType::SceneComponent )
             {
                 ScopedEditorTreeNode node = drawSceneComponentRow( entry );
                 if ( entry._bLeaf == 0 && node.isOpen() )
@@ -385,7 +385,7 @@ namespace sw::editor
             const ScopedEditorID idScope( entry._id );
             // 1) 눈 아이콘은 에디터에서만 숨긴다. 저장, 되돌리기, 게임 동작에 남지 않는다(언리얼과 유니티). 활성 비트는 인스펙터의 Active 체크박스다.
             const bool bVisible = entry._bHiddenInEditor == 0;
-            if ( EditorWidgets::drawButton( { EditorButtonKind::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
+            if ( EditorWidgets::drawButton( { EditorButtonType::RowStateIcon, "##visible", bVisible, SW_EDITOR_ICON( "Eye" ), SW_LOCKEY( "EditorScene", "VisibleInEditor" ),
                                               SW_EDITOR_ICON( "EyeSlash" ), SW_LOCKEY( "EditorScene", "HiddenInEditor" ), true } ) )
                 _viewModel.setHiddenInEditor( entry._id, bVisible );
             EditorAutomationTags::record( "hierarchy.activeToggle" );
@@ -393,7 +393,7 @@ namespace sw::editor
             ImGui::SameLine();
             // 2) 자물쇠 아이콘은 뷰포트에서 선택하지 못하게 한다. Hierarchy 에서는 선택할 수 있다. 저장하지 않는다.
             const bool bLocked = entry._bLocked != 0;
-            if ( EditorWidgets::drawButton( { EditorButtonKind::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
+            if ( EditorWidgets::drawButton( { EditorButtonType::RowStateIcon, "##lock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorScene", "LockedInViewport" ),
                                               SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorScene", "PickableInViewport" ), false } ) )
                 _viewModel.setObjectLocked( entry._id, bLocked == false );
             EditorAutomationTags::recordFormat( "hierarchy.lock.%#", entry._name.c_str() );
@@ -481,7 +481,7 @@ namespace sw::editor
     {
         // 빈 영역에 오브젝트를 놓으면 루트로 떼고, 에셋을 놓으면 루트에 스폰한다(끌기는 `{종류, id}` 한 형식).
         EditorDropResult objectDrop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::GameObject } }, objectDrop ) )
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::GameObject } }, objectDrop ) )
             _viewModel.detachToRoot( objectDrop._payload._id );
         HierarchyPanelInternal::acceptPrefabDrop( _viewModel, 0 );
 
@@ -489,7 +489,7 @@ namespace sw::editor
         // 빈 곳 메뉴 — 같은 오브젝트 메뉴를 선택 그대로 연다(R2: 빈 곳은 선택을 바꾸지 않는다, R3: 대상은 선택 전체). 만들기 · 붙여 넣기는 선택이 없어도 켜진다.
         EditorContextMenuSubject subject{};
         subject._pPopupID        = "HierarchyEmptyCtx";
-        subject._kind            = EditorCommandTargetKind::GameObject;
+        subject._type            = EditorCommandTargetType::GameObject;
         subject._pListSelectedID = &_state._listSelectedObjectID;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }

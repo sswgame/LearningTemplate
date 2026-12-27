@@ -20,12 +20,12 @@ namespace sw
         {
             static constexpr uint32 kArgsSize = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
 
-            static constexpr uint8 kindBit( RenderPassVisibility kind ) { return EnumUtil::bit<uint8>( kind ); }
+            static constexpr uint8 typeBit( RenderPassVisibility type ) { return EnumUtil::bit<uint8>( type ); }
 
             static uint8 batchBits( const GPUScene::ScreenEffectBatch& batch )
             {
-                return static_cast<uint8>( ( batch._bRefraction != SW_FALSE ? kindBit( RenderPassVisibility::Refraction ) : 0u ) |
-                                           ( batch._bDistortion != SW_FALSE ? kindBit( RenderPassVisibility::Distortion ) : 0u ) );
+                return static_cast<uint8>( ( batch._bRefraction != SW_FALSE ? typeBit( RenderPassVisibility::Refraction ) : 0u ) |
+                                           ( batch._bDistortion != SW_FALSE ? typeBit( RenderPassVisibility::Distortion ) : 0u ) );
             }
 
             /** @brief 되읽은 바이트에서 @p index 번째 간접 인자를 꺼낸다. 범위는 부르는 쪽이 본다. */
@@ -89,10 +89,10 @@ namespace sw
             if ( Internal::readArguments( bytes, batch._batchIndex )._instanceCount != 0 )
                 drawnMask = static_cast<uint8>( drawnMask | Internal::batchBits( batch ) );
         }
-        for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
+        for ( uint32 typeIndex = 1; typeIndex < kTypeCount; ++typeIndex )
         {
-            if ( ( drawnMask & Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) ) != 0 )
-                _arrLastSeenFrame[kindIndex] = MathUtil::max( _arrLastSeenFrame[kindIndex], meta._frameNumber );
+            if ( ( drawnMask & Internal::typeBit( static_cast<RenderPassVisibility>( typeIndex ) ) ) != 0 )
+                _arrLastSeenFrame[typeIndex] = MathUtil::max( _arrLastSeenFrame[typeIndex], meta._frameNumber );
         }
         // 그 프레임에 뺀 종류를 GPU 가 그렸으면 장면 사본 · 왜곡 누적 없이 그린 것이다.
         if ( ( drawnMask & meta._hiddenMask ) != 0 )
@@ -113,7 +113,7 @@ namespace sw
                 continue;
             const RHIDrawIndexedIndirectCommand command = Internal::readArguments( bytes, argsBase + meta._statsArgumentIndex );
             RenderViewCullStats                 viewStats{};
-            viewStats._kind          = view._kind;
+            viewStats._type          = view._type;
             viewStats._index         = view._index;
             viewStats._frustumCulled = command._indexCountPerInstance;
             viewStats._occluded      = command._instanceCount;
@@ -208,10 +208,10 @@ namespace sw
         uint8 hiddenMask = 0;
         if ( _bHasResult != SW_FALSE )
         {
-            for ( uint32 kindIndex = 1; kindIndex < kKindCount; ++kindIndex )
+            for ( uint32 typeIndex = 1; typeIndex < kTypeCount; ++typeIndex )
             {
-                if ( frameNumber > _arrLastSeenFrame[kindIndex] + holdFrames )
-                    hiddenMask = static_cast<uint8>( hiddenMask | Internal::kindBit( static_cast<RenderPassVisibility>( kindIndex ) ) );
+                if ( frameNumber > _arrLastSeenFrame[typeIndex] + holdFrames )
+                    hiddenMask = static_cast<uint8>( hiddenMask | Internal::typeBit( static_cast<RenderPassVisibility>( typeIndex ) ) );
             }
         }
         // 되읽기가 숨었다고 한 종류라도 이번 프레임 절두체에 걸치는 배치가 있으면 켠다(되읽기는 다시 들어온 첫 프레임을 모른다). 씬에 없는 종류는 비트가 남지 않는다.

@@ -502,31 +502,31 @@ namespace sw
         {
             // 다른 스트림 · 다른 바인드 포인트가 건 것이 남아 있다 — 걸린 것은 모두 다시 걸고, 이쪽이 걸지 않은 칸은 뗀다.
             slots.markAllDirty();
-            for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
+            for ( uint32 type = 0; type < RHIShaderSlots::kTypeCount; ++type )
             {
-                slots._arrDirtyMask[kind] |= native._arrBoundSlotMask[kind];
+                slots._arrDirtyMask[type] |= native._arrBoundSlotMask[type];
             }
             constants.markAllDirty();
             native._pLastFlushedSlots = &slots;
         }
-        if ( slots.isDirty( RHIShaderSlotKind::ConstantBuffer ) )
+        if ( slots.isDirty( RHIShaderSlotType::ConstantBuffer ) )
         {
-            slots.flush( RHIShaderSlotKind::ConstantBuffer, [this]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::ConstantBuffer, [this]( uint32 slot, RHIDescriptorIndex index )
             { bindUniformSlot( slot, index ); } );
         }
-        if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) )
+        if ( slots.isDirty( RHIShaderSlotType::ShaderResource ) )
         {
-            slots.flush( RHIShaderSlotKind::ShaderResource, [this]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::ShaderResource, [this]( uint32 slot, RHIDescriptorIndex index )
             { bindResourceSlot( slot, index ); } );
         }
-        if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
+        if ( slots.isDirty( RHIShaderSlotType::UnorderedAccess ) )
         {
-            slots.flush( RHIShaderSlotKind::UnorderedAccess, [this]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::UnorderedAccess, [this]( uint32 slot, RHIDescriptorIndex index )
             { bindUnorderedAccessSlot( slot, index ); } );
         }
-        for ( uint32 kind = 0; kind < RHIShaderSlots::kKindCount; ++kind )
+        for ( uint32 type = 0; type < RHIShaderSlots::kTypeCount; ++type )
         {
-            native._arrBoundSlotMask[kind] = slots._arrBoundMask[kind];
+            native._arrBoundSlotMask[type] = slots._arrBoundMask[type];
         }
 
         if ( constants.isDirty() == false || _pDevice->ensureRootConstantUbo( point ) == false )

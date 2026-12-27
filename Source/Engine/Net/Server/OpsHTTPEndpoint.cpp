@@ -184,7 +184,7 @@ namespace sw
         const OpsHTTPEndpointDesc settings{};
         const HTTPServerDesc      serverSettings = OpsHTTPEndpointInternal::makeServerConfig( settings );
         HTTPMessageParser         parser;
-        parser.reset( HTTPMessageKind::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
+        parser.reset( HTTPMessageType::Request, serverSettings._maxRequestBodyBytes, serverSettings._maxRequestHeadBytes );
         (void)parser.append( reinterpret_cast<const uint8*>( requestHead.data() ), requestHead.size() );
         const StreamParseResult state = parser.append( reinterpret_cast<const uint8*>( HTTP1MessageHead::kHeadEnd.data() ), HTTP1MessageHead::kHeadEnd.size() );
         HTTPServerResponse      response;

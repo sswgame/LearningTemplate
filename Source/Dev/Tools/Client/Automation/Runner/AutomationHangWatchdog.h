@@ -57,10 +57,10 @@ namespace sw
          * @brief 행 보고 JSON 을 @p pOutText(@p capacity 바이트)에 씁니다. 할당하지 않습니다. 쓴 길이를 돌려주고 늘 0 으로 끝납니다.
          *        버퍼가 모자라 JSON 을 다 쓰지 못했으면 0 입니다 — 잘린 JSON 은 부모가 "JSON 아님" 으로 읽으므로 쓰지 않는다.
          * @details 필드는 실행기의 보고(`AutomationReportParams::write`)와 같은 이름이고 `hang` 만 더 있다. `records` 는 끝에 둔다.
-         * @param resultName 행 결과의 이름(`TimedOut`) · @param failureKindName 실패 종류 이름(`Hang`, 보고의 `failure.kind`) — 감시가 시작할 때 복사해 둔 글이다
+         * @param resultName 행 결과의 이름(`TimedOut`) · @param failureTypeName 실패 종류 이름(`Hang`, 보고의 `failure.kind`) — 감시가 시작할 때 복사해 둔 글이다
          * @param elapsedMilliseconds 시작부터 지금까지 벽시계로 지난 시간
          */
-        [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
+        [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, string_view resultName, string_view failureTypeName, uint32 elapsedMilliseconds, utf8* pOutText,
                                             uint32 capacity );
     };
 
@@ -123,7 +123,7 @@ namespace sw
         SeqlockCell<AutomationHangPayload, SeqlockWriters::Single> _snapshot; ///< 게임 스레드가 갱신하고 감시 스레드가 읽는다(서로 기다리지 않는다)
         Settings                                                   _settings;
         utf8                                                       _arrResultName[AutomationHangPayload::kResultBytes];      ///< `TimedOut`(`start` 가 채운다)
-        utf8                                                       _arrFailureKindName[AutomationHangPayload::kResultBytes]; ///< `Hang`(`start` 가 채운다)
+        utf8                                                       _arrFailureTypeName[AutomationHangPayload::kResultBytes]; ///< `Hang`(`start` 가 채운다)
         thread                                                     _thread;
         atomic<uint32>                                             _state;
     };

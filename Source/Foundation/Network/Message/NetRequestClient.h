@@ -121,7 +121,7 @@ namespace sw
      *     const uint64 requestID = _requestClient.sendRequest( handle, LoginMethod::kLogin, body.data(), size, params,
      *                                                           SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &LoginClient::onLoginResponse, this ) );
      *     // 리스너에서:
-     *     void onEndpointFrame( handle, kind, pBody, size ) { if ( _requestClient.handleFrame( handle, kind, pBody, size ) ) return; ... }
+     *     void onEndpointFrame( handle, type, pBody, size ) { if ( _requestClient.handleFrame( handle, type, pBody, size ) ) return; ... }
      *     void onEndpointClosed( handle, reason )          { _requestClient.onConnectionClosed( handle ); }
      *     // 틱: _requestClient.update();                    // 시한
      * @endcode
@@ -145,7 +145,7 @@ namespace sw
         bool cancel( uint64 requestID );
 
         /** @brief Response 프레임이면 처리하고 true 를 반환합니다. */
-        [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize );
         void               onConnectionClosed( StreamConnectionHandle handle );
         /** @brief 시한이 지난 요청을 DeadlineExceeded 로 끝냅니다. */
         void  update();

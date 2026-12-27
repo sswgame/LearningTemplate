@@ -82,22 +82,22 @@ namespace sw
         if ( ConfigRangeUtil::validateRanges( config, "UserContentService (usercontent kit)" ) == false )
             return false;
         const bool bWindowsValid = config.getUploadLimit().isValid() && config.getReportLimit().isValid();
-        if ( config._listKind.empty() || bWindowsValid == false )
+        if ( config._listType.empty() || bWindowsValid == false )
         {
-            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_listKind)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
+            SW_LOG_ERROR_ID( "UserContentService.SettingsMissing", "UserContentService: 받을 종류(_listType)가 하나 이상이고 올리기 · 신고 창(_uploadSpan %# ms · _reportSpan %# ms)이 0 보다 커야 한다",
                              config._uploadSpan.toMilliseconds(), config._reportSpan.toMilliseconds() );
             return false;
         }
-        for ( const string& kind : config._listKind )
+        for ( const string& type : config._listType )
         {
-            const bool bKindValid = kind.size() <= static_cast<size_t>( UserContentProtocol::kMaxKindSize ) && ServiceKeySegment::tryMake( kind ).has_value();
-            if ( bKindValid == false )
+            const bool bTypeValid = type.size() <= static_cast<size_t>( UserContentProtocol::kMaxTypeSize ) && ServiceKeySegment::tryMake( type ).has_value();
+            if ( bTypeValid == false )
             {
-                SW_LOG_ERROR_ID( "UserContentService.KindInvalid", "UserContentService: 종류 '%#' 는 [0-9a-z_-] 1..%# 글자여야 한다(저장소 키의 첫 칸이다)", kind, UserContentProtocol::kMaxKindSize );
+                SW_LOG_ERROR_ID( "UserContentService.TypeInvalid", "UserContentService: 종류 '%#' 는 [0-9a-z_-] 1..%# 글자여야 한다(저장소 키의 첫 칸이다)", type, UserContentProtocol::kMaxTypeSize );
                 return false;
             }
         }
-        if ( VectorUtil::contains( config._listHiddenAuthorSanction, ServiceSanctionKind::Count ) )
+        if ( VectorUtil::contains( config._listHiddenAuthorSanction, ServiceSanctionType::Count ) )
         {
             SW_LOG_ERROR_ID( "UserContentService.SanctionInvalid", "UserContentService: _listHiddenAuthorSanction 의 Count 는 제재 종류가 아니다" );
             return false;
@@ -140,8 +140,8 @@ namespace sw
     {
         if ( request._bytes.empty() )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
-        if ( VectorUtil::contains( _config._listKind, request._kind ) == false )
-            return UserContentResult::UnknownKind;
+        if ( VectorUtil::contains( _config._listType, request._type ) == false )
+            return UserContentResult::UnknownType;
         if ( request._bytes.size() > static_cast<size_t>( _config._maxContentBytes ) )
             return UserContentResult::TooLarge;
         return UserContentResult::Ok;

@@ -21,12 +21,12 @@
 
 namespace sw
 {
-    const utf8* HiddenKindOwner::getColdName()
+    const utf8* HiddenTypeOwner::getColdName()
     {
         return getEnumName( Heat::Cold );
     }
 
-    bool HiddenKindOwner::isHotParsed()
+    bool HiddenTypeOwner::isHotParsed()
     {
         return tryParseEnum<Heat>( "Hot" ) == Heat::Hot;
     }
@@ -131,12 +131,12 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithEnumUtil )
 }
 
 /**
- * @brief [ReflectionSchemaNamesTest] ContainerKind · FunctionNetRole 이름 변환(소스 철자 읽기는 파서 빌드의 static_assert 가 본다, AnnotationLookup.cpp)
+ * @brief [ReflectionSchemaNamesTest] ContainerCategory · FunctionNetRole 이름 변환(소스 철자 읽기는 파서 빌드의 static_assert 가 본다, AnnotationLookup.cpp)
  */
-SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
+SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerCategoryAndNetRoleNames )
 {
-    SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::toString( sw::ContainerKind::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::toString( sw::ContainerKind::Map ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::toString( sw::ContainerCategory::Sequence ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::toString( sw::ContainerCategory::Map ) ) );
     SW_EXPECT_EQUAL( sw::string( "Server" ), sw::string( sw::toString( sw::FunctionNetRole::Server ) ) );
     SW_EXPECT_EQUAL( sw::string( "Client" ), sw::string( sw::toString( sw::FunctionNetRole::Client ) ) );
 }
@@ -148,7 +148,7 @@ SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerKindAndNetRoleNames )
  */
 SW_TEST_CASE( ReflectionEnumBitFlagTest, PlainSequentialEnumIsNotABitFlag )
 {
-    for ( const utf8* pName : { "sw::CameraRole", "sw::PackEncryptionKind", "sw::CompressionCodecKind", "sw::SampleStatus" } )
+    for ( const utf8* pName : { "sw::CameraRole", "sw::PackEncryptionType", "sw::CompressionCodecType", "sw::SampleStatus" } )
     {
         const sw::EnumInfo* pInfo = findEnum( pName );
         SW_REQUIRE_NOT_NULL( pInfo );
@@ -392,16 +392,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TypeFqnLeafFallbackKeepsTheNamespace )
 {
     sw::TypeRegistry&      registry = sw::engine::getSubsystem<sw::TypeRegistry>();
     const ScopedTestModule scopedModule( "TestEnumLeafFallback" );
-    sw::EnumInfo           info = makeTestEnum( "swtest::alpha::LeafFallbackKind", "TestEnumLeafFallback", { { "A0", 0 } } );
-    info._name                  = sw::hashed_string( "LeafFallbackKind" );
+    sw::EnumInfo           info = makeTestEnum( "swtest::alpha::LeafFallbackType", "TestEnumLeafFallback", { { "A0", 0 } } );
+    info._name                  = sw::hashed_string( "LeafFallbackType" );
     registry.registerEnum( info );
-    const sw::EnumInfo* pAlpha = registry.findEnum( sw::hashed_string( "swtest::alpha::LeafFallbackKind" ) );
+    const sw::EnumInfo* pAlpha = registry.findEnum( sw::hashed_string( "swtest::alpha::LeafFallbackType" ) );
     SW_REQUIRE_NOT_NULL( pAlpha );
 
-    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "alpha::LeafFallbackKind" ) ) == pAlpha );
-    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "sw::swtest::alpha::LeafFallbackKind" ) ) == pAlpha );
-    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::beta::LeafFallbackKind" ) ) );
-    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::xalpha::LeafFallbackKind" ) ) );
+    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "alpha::LeafFallbackType" ) ) == pAlpha );
+    SW_EXPECT_TRUE( registry.findEnumByTypeFqn( sw::hashed_string( "sw::swtest::alpha::LeafFallbackType" ) ) == pAlpha );
+    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::beta::LeafFallbackType" ) ) );
+    SW_EXPECT_NULL( registry.findEnumByTypeFqn( sw::hashed_string( "swtest::xalpha::LeafFallbackType" ) ) );
 }
 
 /**
@@ -719,56 +719,56 @@ SW_TEST_CASE( ReflectionEnumInfoTest, TrailingCountIsTheCountSentinel )
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, PrivateEnumInAnUnreflectedOwnerIsRegistered )
 {
-    SW_EXPECT_EQUAL( sw::string_view( "Cold" ), sw::string_view( sw::HiddenKindOwner::getColdName() ) );
-    SW_EXPECT_TRUE( sw::HiddenKindOwner::isHotParsed() );
-    SW_EXPECT_NOT_NULL( findEnum( "HiddenKindOwner::Heat" ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Cold" ), sw::string_view( sw::HiddenTypeOwner::getColdName() ) );
+    SW_EXPECT_TRUE( sw::HiddenTypeOwner::isHotParsed() );
+    SW_EXPECT_NOT_NULL( findEnum( "HiddenTypeOwner::Heat" ) );
 }
 
 /**
- * @brief [ReflectionEnumInfoTest] 서로 다른 두 형식의 클래스 안 `Kind` 는 `바깥::Kind` 로 올라 겹치지 않고, 칸의 형식 글 · 직렬화가 각자의 열거를 찾는다
+ * @brief [ReflectionEnumInfoTest] 서로 다른 두 형식의 클래스 안 `Type` 는 `바깥::Type` 로 올라 겹치지 않고, 칸의 형식 글 · 직렬화가 각자의 열거를 찾는다
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 {
-    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::getEnumName( sw::NestedKindLight::Kind::Green ) ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedKindDoor::Kind::Open ) ) );
-    SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Red" ) == sw::NestedKindLight::Kind::Red );
-    SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedKindLight::Kind>( "Open" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::getEnumName( sw::NestedTypeLight::Type::Green ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedTypeDoor::Type::Open ) ) );
+    SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Red" ) == sw::NestedTypeLight::Type::Red );
+    SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Open" ).has_value() );
     SW_EXPECT_NULL( findEnum( "Kind" ) ); // 잎 이름은 올리지 않는다
 
-    const sw::TypeInfo* pLightType = sw::NestedKindLight::StaticType();
-    const sw::TypeInfo* pDoorType = sw::NestedKindDoor::StaticType();
-    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedKindLight::Kind" ), sw::make_pair( pDoorType, "NestedKindDoor::Kind" ) } )
+    const sw::TypeInfo* pLightType = sw::NestedTypeLight::StaticType();
+    const sw::TypeInfo* pDoorType = sw::NestedTypeDoor::StaticType();
+    for ( const auto& [pType, pEnumName] : { sw::make_pair( pLightType, "NestedTypeLight::Kind" ), sw::make_pair( pDoorType, "NestedTypeDoor::Kind" ) } )
     {
-        const sw::PropertyInfo* pProperty = pType->findProperty( "_kind" );
+        const sw::PropertyInfo* pProperty = pType->findProperty( "_type" );
         SW_REQUIRE_NOT_NULL( pProperty );
         SW_EXPECT_EQUAL( sw::string( pEnumName ), sw::string( pProperty->_typeName.c_str() ) );
         SW_EXPECT_TRUE( findEnum( pProperty->_typeName.c_str() ) == findEnum( pEnumName ) );
         SW_EXPECT_NOT_NULL( findEnum( pEnumName ) );
     }
 
-    sw::NestedKindLight light;
-    light._kind     = sw::NestedKindLight::Kind::Green;
-    light._listKind = { sw::NestedKindLight::Kind::Red, sw::NestedKindLight::Kind::Off };
-    light._mapKindCount[sw::NestedKindLight::Kind::Red] = 3;
+    sw::NestedTypeLight light;
+    light._type     = sw::NestedTypeLight::Type::Green;
+    light._listType = { sw::NestedTypeLight::Type::Red, sw::NestedTypeLight::Type::Off };
+    light._mapTypeCount[sw::NestedTypeLight::Type::Red] = 3;
     const sw::expected<sw::string> lightSerialized = sw::JSONSerializer::serialize( &light, *pLightType );
     SW_REQUIRE_TRUE( lightSerialized.has_value() );
     const sw::string& lightText = *lightSerialized;
     SW_EXPECT_TRUE_MSG( lightText.find( "Green" ) != sw::string::npos, lightText.c_str() );
-    sw::NestedKindLight loadedLight;
+    sw::NestedTypeLight loadedLight;
     SW_EXPECT_TRUE( sw::JSONSerializer::deserialize( &loadedLight, *pLightType, lightText ).isRead() );
-    SW_EXPECT_TRUE( loadedLight._kind == light._kind );
-    SW_EXPECT_TRUE( loadedLight._listKind == light._listKind );
-    SW_EXPECT_EQUAL( 3, loadedLight._mapKindCount[sw::NestedKindLight::Kind::Red] );
+    SW_EXPECT_TRUE( loadedLight._type == light._type );
+    SW_EXPECT_TRUE( loadedLight._listType == light._listType );
+    SW_EXPECT_EQUAL( 3, loadedLight._mapTypeCount[sw::NestedTypeLight::Type::Red] );
 
-    sw::NestedKindDoor door;
-    door._kind                = sw::NestedKindDoor::Kind::Open;
-    door._listKind            = { sw::NestedKindDoor::Kind::Open, sw::NestedKindDoor::Kind::Shut };
+    sw::NestedTypeDoor door;
+    door._type                = sw::NestedTypeDoor::Type::Open;
+    door._listType            = { sw::NestedTypeDoor::Type::Open, sw::NestedTypeDoor::Type::Shut };
     const sw::string doorText = sw::XMLSerializer::serialize( &door, *pDoorType );
     SW_EXPECT_TRUE_MSG( doorText.find( "Open" ) != sw::string::npos, doorText.c_str() );
-    sw::NestedKindDoor loadedDoor;
+    sw::NestedTypeDoor loadedDoor;
     SW_EXPECT_TRUE( sw::XMLSerializer::deserialize( &loadedDoor, *pDoorType, doorText ).isRead() );
-    SW_EXPECT_TRUE( loadedDoor._kind == door._kind );
-    SW_EXPECT_TRUE( loadedDoor._listKind == door._listKind );
+    SW_EXPECT_TRUE( loadedDoor._type == door._type );
+    SW_EXPECT_TRUE( loadedDoor._listType == door._listType );
 }
 
 /**

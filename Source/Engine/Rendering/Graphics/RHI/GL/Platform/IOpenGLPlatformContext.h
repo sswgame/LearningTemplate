@@ -63,9 +63,9 @@ namespace sw
 
         /**
          * @brief 이 플랫폼 · 표면 종류의 구현을 만듭니다. 지원하지 않는 조합이면 이유를 로그로 남기고 nullptr 입니다.
-         * @param surfaceKind 창 시스템입니다. 리눅스에서 X11 은 GLX, Wayland 는 EGL 입니다(Windows 는 값을 보지 않는다).
+         * @param surfaceType 창 시스템입니다. 리눅스에서 X11 은 GLX, Wayland 는 EGL 입니다(Windows 는 값을 보지 않는다).
          */
-        static unique_ptr<IOpenGLPlatformContext> create( NativeSurfaceKind surfaceKind );
+        static unique_ptr<IOpenGLPlatformContext> create( NativeSurfaceType surfaceType );
 
         IOpenGLPlatformContext()          = default;
         virtual ~IOpenGLPlatformContext() = default;

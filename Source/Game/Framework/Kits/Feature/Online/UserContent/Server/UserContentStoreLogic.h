@@ -79,7 +79,7 @@ namespace sw
     struct UserContentCallInput
     {
         string                      _authorName{};       ///< 올리기만 쓴다. 계정 키트가 없는 조립은 빈 글이다
-        vector<ServiceSanctionKind> _listHiddenAuthor{}; ///< 올린 계정에 걸려 있으면 다른 계정에게 숨기는 제재(`UserContentKitConfig::_listHiddenAuthorSanction`)
+        vector<ServiceSanctionType> _listHiddenAuthor{}; ///< 올린 계정에 걸려 있으면 다른 계정에게 숨기는 제재(`UserContentKitConfig::_listHiddenAuthorSanction`)
         AccountID                   _accountID{ kInvalidAccountID };
         UnixMilliseconds            _now{};
         uint64                      _keyHigh{ 0 }; ///< 요청 멱등 키(올리기)

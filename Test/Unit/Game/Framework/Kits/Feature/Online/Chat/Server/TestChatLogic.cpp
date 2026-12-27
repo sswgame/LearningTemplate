@@ -309,7 +309,7 @@ namespace
         {
             ServiceSanctionState state;
             SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-            state._arrUntil[ServiceSanctionKind::ChatMute] = until;
+            state._arrUntil[ServiceSanctionType::ChatMute] = until;
             ServiceTransaction transaction;
             ServiceSanctionStore::stageWrite( transaction, accountID, state );
             SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -421,7 +421,7 @@ SW_TEST_CASE( ChatLogicTest, SendDeliversToMembers )
     SW_EXPECT_EQUAL( string( "user11" ), sent._message._senderName );
     SW_EXPECT_EQUAL( kNow.count(), sent._message._sent.count() );
     SW_EXPECT_EQUAL( kServerA, sent._message._serverID );
-    SW_EXPECT_TRUE( sent._message._kind == ChatChannelKind::World );
+    SW_EXPECT_TRUE( sent._message._type == ChatChannelType::World );
 
     const vector<ChatTestDelivery> listDelivery = rig.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 2 ), listDelivery.size() ); // 보낸 사람도 받는다 — 다른 창이 같은 채널을 볼 수 있다
@@ -480,7 +480,7 @@ SW_TEST_CASE( ChatLogicTest, ScopedMuteAppliesOnlyToItsScope )
     MemoryServiceDatabase database;
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     ServiceSanctionState  state;
-    SW_REQUIRE_TRUE( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionKind::ChatMute, ChatChannelID::makeChannel( 1 ), kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
+    SW_REQUIRE_TRUE( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionType::ChatMute, ChatChannelID::makeChannel( 1 ), kNow + Duration::fromMilliseconds( 5000 ), kNow ) );
     ServiceTransaction transaction;
     ServiceSanctionStore::stageWrite( transaction, kAlice, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -671,7 +671,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperOnOneServer )
     const ChatCompletion whispered = rig.whisper( kAlice, kBob, "psst" );
     SW_EXPECT_TRUE( whispered._result == ChatResult::Ok );
     SW_EXPECT_EQUAL( ChatMethod::Whisper::kID, whispered._method );
-    SW_EXPECT_TRUE( whispered._message._kind == ChatChannelKind::Whisper );
+    SW_EXPECT_TRUE( whispered._message._type == ChatChannelType::Whisper );
     const vector<ChatTestDelivery> listDelivery = rig.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listDelivery.size() );
     SW_EXPECT_EQUAL( kBob, listDelivery[0]._recipientID );

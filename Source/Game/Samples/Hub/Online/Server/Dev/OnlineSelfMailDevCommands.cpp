@@ -191,7 +191,7 @@ namespace sw
                     bool bAllItems = true;
                     StringUtil::forEachToken( listField[2], ",", [&item, &bAllItems]( string_view socketed )
                     {
-                        const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetKind::Item, socketed );
+                        const optional<LedgerAssetID> socketedID = LedgerAssetID::make( LedgerAssetType::Item, socketed );
                         if ( socketedID.has_value() )
                             item._state._listSocketed.push_back( *socketedID );
                         else

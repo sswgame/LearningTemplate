@@ -5,7 +5,7 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -106,7 +106,7 @@ namespace sw
 
     const RenderPassInputSignature* RenderPassInputSignature::find( hashed_string type )
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
         return info.hasInputContract() ? &info.getInputContract() : nullptr;
     }
 } // namespace sw

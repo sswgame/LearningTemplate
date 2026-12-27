@@ -23,7 +23,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
   <Terrain id="Grass" name="Grass" color="0.45,0.62,0.3,1"/>
   <Service id="Tax" name="Tax" color="0.95,0.55,0.15,1" tax="true"/>
   <Good id="grain" name="Grain"/>
-  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" kind="House" size="1" cost="1"/>
+  <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="hut" name="Hut" type="House" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
     CityCatalog catalog;
@@ -35,9 +35,9 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     ConsumerToken token;
     SW_REQUIRE_TRUE( city.makeEventPoller().claim( token ) );
 
-    using Kind                                   = WorldClockEvent::Kind;
-    const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Kind::DayChanged }, WorldClockEvent{ 0, Kind::SeasonChanged }, WorldClockEvent{ 2, Kind::YearChanged },
-                                                     WorldClockEvent{ 2, Kind::DayChanged } };
+    using Type                                   = WorldClockEvent::Type;
+    const vector<WorldClockEvent> listClockEvent = { WorldClockEvent{ 1, Type::DayChanged }, WorldClockEvent{ 0, Type::SeasonChanged }, WorldClockEvent{ 2, Type::YearChanged },
+                                                     WorldClockEvent{ 2, Type::DayChanged } };
     CityBuilderGameModeComponent::settleMonths( city, listClockEvent );
 
     vector<CityEvent> listEvent;
@@ -46,8 +46,8 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     int32 floodCount = 0;
     for ( const CityEvent& event : listEvent )
     {
-        monthCount += event._kind == CityEvent::Kind::MonthEnded ? 1 : 0;
-        floodCount += event._kind == CityEvent::Kind::Flood ? 1 : 0;
+        monthCount += event._type == CityEvent::Type::MonthEnded ? 1 : 0;
+        floodCount += event._type == CityEvent::Type::Flood ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 2, monthCount );
     SW_EXPECT_EQUAL( 1, floodCount ); // 둘째 날 넘김 뒤에는 해 넘김이 없다

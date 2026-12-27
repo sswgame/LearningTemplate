@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -169,8 +169,8 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
  */
 SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
 {
-    const RenderPassKindInfo& info = RenderPassKindInfo::find( "Fog" );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( "Fog" ).isPipelinePass() );
+    const RenderPassTypeInfo& info = RenderPassTypeInfo::find( "Fog" );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "Fog" ).isPipelinePass() );
     SW_EXPECT_TRUE( info.getBlend() == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.isGenericFullscreen() ); // 전용 실행 — 일반 길의 복사 · 지우기를 타면 장면이 지워진다
     SW_EXPECT_TRUE( info.getInputContract().hasRole( EngineTextureRole::SceneDepth ) );
@@ -179,15 +179,15 @@ SW_TEST_CASE( FogTest, PassTypeRowDeclaresDepthOnlyBlendedDraw )
     // froxel 패스 둘은 뷰 패스다 — 뷰의 그림자 패스 뒤에 돌아야 그림자 맵을 읽는다(에뮬 백엔드 컴퓨트는 깊이 텍스처를 못 읽어 픽셀 패스다).
     for ( const hashed_string type : std::initializer_list<hashed_string>{ "VolumetricFog", "VolumetricFogIntegrate" } )
     {
-        SW_EXPECT_TRUE( RenderPassKindInfo::find( type ).isViewPass() );
-        SW_EXPECT_FALSE( RenderPassKindInfo::find( type ).isFramePass() );
-        SW_EXPECT_FALSE( RenderPassKindInfo::find( type ).isComputePass() );
-        SW_EXPECT_TRUE( RenderPassKindInfo::find( type ).shouldCullWhenUnconsumed() ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
+        SW_EXPECT_TRUE( RenderPassTypeInfo::find( type ).isViewPass() );
+        SW_EXPECT_FALSE( RenderPassTypeInfo::find( type ).isFramePass() );
+        SW_EXPECT_FALSE( RenderPassTypeInfo::find( type ).isComputePass() );
+        SW_EXPECT_TRUE( RenderPassTypeInfo::find( type ).shouldCullWhenUnconsumed() ); // 볼륨 안개가 없는 뷰는 출력 · 기록이 없다
     }
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( "VolumetricFog" ).getInputContract().hasRole( EngineTextureRole::ShadowMap ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "VolumetricFog" ).getInputContract().hasRole( EngineTextureRole::ShadowMap ) );
     // 표면과 같은 `Shadow::sampleAtWorld` 를 부르므로 모멘트 맵도 계약에 있어야 한다.
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( "VolumetricFog" ).getInputContract().hasRole( EngineTextureRole::ShadowMoment ) );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( "VolumetricFog" ).getDefaultHistoryRole() == EngineTextureRole::GBufferAlbedo );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "VolumetricFog" ).getInputContract().hasRole( EngineTextureRole::ShadowMoment ) );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "VolumetricFog" ).getDefaultHistoryRole() == EngineTextureRole::GBufferAlbedo );
 }
 
 /**

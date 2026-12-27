@@ -121,7 +121,7 @@ namespace sw
             /** @brief 계정이 맡긴 첨부에 이전 불가 자산이 있으면 true 입니다. 발행 재원(운영 · 보상 우편)은 계정 사이 이동이 아니라 보지 않는다. */
             static bool hasNonTransferableAttachment( const ServiceMailMessage& message, const ILedgerPolicy& ledgerPolicy )
             {
-                if ( message._fundingHolder._kind != LedgerHolderKind::Account )
+                if ( message._fundingHolder._type != LedgerHolderType::Account )
                     return false;
                 return ContainerUtil::containsIf( message._listAttachment, [&]( const LedgerAssetAmount& attachment )
                 { return ledgerPolicy.isTransferable( attachment._assetID.getText() ) == false; } );
@@ -159,7 +159,7 @@ namespace sw
                     request._memo           = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                     request._time           = input._now;
                     request._instigatorID   = input._accountID;
-                    request._instigatorKind = LedgerInstigatorKind::Player;
+                    request._instigatorType = LedgerInstigatorType::Player;
                     if ( ServiceMailStore::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
                         return toResult( LedgerResult::Invalid );
                     if ( request.issueInstances( ledgerPolicy, input._issueSeed ) == false )
@@ -231,7 +231,7 @@ namespace sw
                     return true;
                 }
                 inoutTransaction.erase( ServiceMailStore::getMailTable(), mailKey, record._version );
-                const bool bEscrowed = mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
+                const bool bEscrowed = mail._message._fundingHolder._type != LedgerHolderType::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
                 outbReturned  = mail._message._expiryAction == ServiceMailExpiryAction::ReturnToSender;
@@ -257,7 +257,7 @@ namespace sw
                     return false;
                 request._reason         = inoutbReturn ? "mail.return" : "mail.expire";
                 request._time           = now;
-                request._instigatorKind = LedgerInstigatorKind::System;
+                request._instigatorType = LedgerInstigatorType::System;
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
@@ -286,7 +286,7 @@ namespace sw
                 if ( mail._message._expires.count() > 0 )
                     inoutTransaction.erase( ServiceMailStore::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( mail._message._expires, record._key ) );
                 inoutTransaction.erase( ServiceMailStore::getNotificationTable(), ServiceTTLRule::makeTTLIndexKey( ServiceMailStore::getArrivalTime( mail._message ), record._key ) ); // 알림 키는 도착 시각 + 우편 키다
-                const bool bEscrowed = mail._state != ServiceMailState::Claimed && mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
+                const bool bEscrowed = mail._state != ServiceMailState::Claimed && mail._message._fundingHolder._type != LedgerHolderType::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
                 const LedgerHolder    escrow  = ServiceMailStore::makeEscrowHolder( record._key );
@@ -295,7 +295,7 @@ namespace sw
                     return false;
                 request._reason         = "mail.expire";
                 request._time           = now;
-                request._instigatorKind = LedgerInstigatorKind::System;
+                request._instigatorType = LedgerInstigatorType::System;
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._listAttachment, escrow, LedgerHolder::makeSink(), request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
@@ -329,7 +329,7 @@ namespace sw
                 view._created        = campaign._start;
                 view._expires        = campaign._end;
                 view._bLiteralText   = campaign._bLiteralText;
-                view._kind           = MailboxMailKind::Campaign;
+                view._type           = MailboxMailType::Campaign;
                 view._listAttachment = campaign._listAttachment;
             }
         }
@@ -373,7 +373,7 @@ namespace sw
     MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         const string_view mailKey = input._mailKey;
-        if ( input._kind == MailboxMailKind::Campaign )
+        if ( input._type == MailboxMailType::Campaign )
         {
             uint64 campaignID = 0;
             if ( MailboxCampaignMailKey::tryParse( mailKey, campaignID ) == false )
@@ -405,14 +405,14 @@ namespace sw
             if ( bHasAttachment )
             {
                 const LedgerHolder escrow  = ServiceMailStore::makeEscrowHolder( mailKey );
-                const LedgerHolder funding = mail._message._fundingHolder._kind == LedgerHolderKind::Mint ? LedgerHolder::makeMint() : escrow;
+                const LedgerHolder funding = mail._message._fundingHolder._type == LedgerHolderType::Mint ? LedgerHolder::makeMint() : escrow;
                 if ( LedgerJournalKey::tryMakeFromToken( "mail.claim", escrow._escrowToken, request._journalKey ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                 request._reason         = "mail.claim";
                 request._memo           = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 request._time           = input._now;
                 request._instigatorID   = input._accountID;
-                request._instigatorKind = LedgerInstigatorKind::Player;
+                request._instigatorType = LedgerInstigatorType::Player;
                 if ( ServiceMailStore::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
                     return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
                 const LedgerAssetAmount& due = mail._message._feeDue;
@@ -638,7 +638,7 @@ namespace sw
                 burn._reason         = "mail.lost";
                 burn._time           = input._now;
                 burn._instigatorID   = input._accountID;
-                burn._instigatorKind = LedgerInstigatorKind::Player;
+                burn._instigatorType = LedgerInstigatorType::Player;
                 if ( ServiceMailStore::addAttachmentLegs( request._listAttachment, sender, LedgerHolder::makeSink(), burn ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                 if ( bDue == false && fee > 0 )
@@ -666,7 +666,7 @@ namespace sw
             message._fundingHolder      = sender;
             message._recipientAccountID = recipient._accountID;
             message._instigatorID       = input._accountID;
-            message._instigatorKind     = LedgerInstigatorKind::Player;
+            message._instigatorType     = LedgerInstigatorType::Player;
             message._created            = input._now;
             message._available          = available;
             message._expires            = available + policy._retention;
@@ -723,7 +723,7 @@ namespace sw
                 return read;
             if ( MailboxStoreLogicInternal::isInTransit( mail._message, now ) )
                 return MailboxServiceResult::fail( OnlineError::kNotFound );
-            const bool bPlayerParcel = mail._message._fundingHolder._kind == LedgerHolderKind::Account && mail._message._listAttachment.empty() == false;
+            const bool bPlayerParcel = mail._message._fundingHolder._type == LedgerHolderType::Account && mail._message._listAttachment.empty() == false;
             if ( mail._state == ServiceMailState::Claimed || bPlayerParcel == false )
                 return MailboxResult::ReturnRefused;
             if ( MailboxStoreLogicInternal::isExpired( mail._message, now ) )

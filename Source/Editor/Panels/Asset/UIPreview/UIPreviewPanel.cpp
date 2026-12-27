@@ -101,8 +101,8 @@ namespace sw::editor
         static bool peekPaletteType( string& outTypeName )
         {
             EditorDragPayload payload{};
-            return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::WidgetType }, payload ) &&
-                   EditorDragPayload::findName( EditorPayloadKind::WidgetType, payload._id, outTypeName );
+            return EditorInputGUI::peekPayload( EditorPayloadTypeSet{ EditorPayloadType::WidgetType }, payload ) &&
+                   EditorDragPayload::findName( EditorPayloadType::WidgetType, payload._id, outTypeName );
         }
 
     public:
@@ -401,17 +401,17 @@ namespace sw::editor
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Safezone" ), &_model.editSafeZone(), 0.0f, 0.1f, "%.3f" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "SafeZoneTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Rotate" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ) }, _model.getMutableRotated() );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Rotate" ) }, _model.getMutableRotated() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "RotateTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "LayoutRects" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ) }, _bShowLayout );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "LayoutRects" ) }, _bShowLayout );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorUIPreview", "LayoutRectsTip" ) );
     }
 
     void UIPreviewPanel::drawInteractionBar( UIScreen& screen )
     {
         bool bInteract = _model.isInteracting();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Interact" ), &bInteract } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Interact" ), &bInteract } ) )
             _model.setInteracting( bInteract );
         EditorAutomationTags::record( "uipreview.interact" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PreviewSimulatePointer" ) );
@@ -439,7 +439,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "MoveThePreviewFocusInThisDirection" ) );
             ImGui::SameLine();
         }
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Accept" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Accept" ) } ) )
             _model.acceptFocus( screen );
         EditorAutomationTags::record( "uipreview.nav.accept" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PressTheFocusedWidgetUIAcceptIts" ) );
@@ -472,21 +472,21 @@ namespace sw::editor
                 }
             }
         }
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EdTip", "PlayTheChosenAnimationFromTheStart" ) ) ) )
             _model.playAnimation( player );
         EditorAutomationTags::record( "uipreview.animation.play" );
         const utf8* pPauseLabel = _model.isAnimationPaused() ? SW_LOCKEY( "EdText", "Resume" ) : SW_LOCKEY( "EdButton", "Pause" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.isAnimationActive( player ) == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( pPauseLabel, "uipreviewpause" ) } ) ) // 글이 Pause · Resume 으로 바뀌어도 같은 단추다
                 _model.togglePauseAnimation( player );
         }
         EditorAutomationTags::record( "uipreview.animation.pause" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ) } ) )
             _model.stopAnimation( player );
         EditorAutomationTags::record( "uipreview.animation.stop" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ) }, _model.editAnimationLoop() );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ) }, _model.editAnimationLoop() );
         ImGui::SameLine();
 
         // 시간 막대 — 끌면 그 시각에서 멈춘 채 값을 보인다(이벤트는 보내지 않는다). 재생 중에는 지금 시각을 따라간다.
@@ -522,7 +522,7 @@ namespace sw::editor
         if ( _model.canAddWidget( screen.getTree(), hashed_string( draggedType.c_str() ), pTarget ) == false )
             return;
         EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::WidgetType } }, drop ) )
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::WidgetType } }, drop ) )
             (void)_model.addWidget( screen, hashed_string( drop._name.c_str() ), pTarget ); // 위에서 거른 자리다
     }
 
@@ -533,7 +533,7 @@ namespace sw::editor
         const bool bCanAdd   = _model.getPaletteType().empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanAdd == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Add" ) } ) )
                 (void)_model.addWidget( screen, _model.getPaletteType(), pSelected );
         }
         EditorAutomationTags::record( "uipreview.palette.add" );
@@ -542,7 +542,7 @@ namespace sw::editor
         const bool bCanDelete = _model.canDeleteSelected( screen.getTree() );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanDelete == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                 (void)_model.deleteSelected( screen ); // 루트나 없는 선택은 못 지우고, 그때는 단추가 꺼져 있다
         }
         EditorAutomationTags::record( "uipreview.delete" );
@@ -594,7 +594,7 @@ namespace sw::editor
             }
             EditorAutomationTags::recordFormat( "uipreview.palette.%#", pName );
             // 끌어서 트리 줄이나 이미지에 놓는다 — 놓는 쪽이 받는 패널을 고른다(`UIPreviewLogic::findDropContainer`). 페이로드는 {WidgetType, 타입 이름 id} 다.
-            const EditorDragPayload payload{ EditorPayloadKind::WidgetType, EditorDragPayload::registerName( EditorPayloadKind::WidgetType, pName ) };
+            const EditorDragPayload payload{ EditorPayloadType::WidgetType, EditorDragPayload::registerName( EditorPayloadType::WidgetType, pName ) };
             EditorInputGUI::beginDragSource( { payload, pName } );
         }
         if ( shownCount == 0 && paletteFilter.isActive() )
@@ -802,7 +802,7 @@ namespace sw::editor
             field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragFloat2( id, &s._offsetMax._x, kDragSpeed ); } );
             field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, id.c_str(), &s._bAutoSize } ); } );
+            { return EditorWidgets::drawToggle( { EditorToggleType::Checkbox, id.c_str(), &s._bAutoSize } ); } );
             field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::comboEnum( id, s._growHorizontal ); } );
             field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
@@ -838,7 +838,7 @@ namespace sw::editor
         const TypeInfo*                          pParentType = widget.getParent()->getTypeInfo();
         StringBuilder<constant::buffer::kMax256> header;
         header.appendFormat( "%# (%#)###uipreviewslot", SW_LOCKEY( "EditorUIPreview", "SlotHeader" ), pParentType != nullptr ? pParentType->_name.c_str() : "Panel" );
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, header.c_str(), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
 

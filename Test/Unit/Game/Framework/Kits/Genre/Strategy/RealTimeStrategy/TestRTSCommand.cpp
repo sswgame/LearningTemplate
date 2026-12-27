@@ -16,13 +16,13 @@ SW_TEST_FILE_BEGIN( TestRTSCommand )
 namespace
 {
     constexpr const utf8* kUnitXML = R"(
-  <Unit id="command_center" name="command_center" kind="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" buildTime="75" sight="10" cost="Minerals:400"/>
+  <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" buildTime="75" sight="10" cost="Minerals:400"/>
   <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
 
     sw::RTSCommand makeSample()
     {
         sw::RTSCommand command;
-        command._kind        = sw::RTSCommandKind::GroupMove;
+        command._type        = sw::RTSCommandType::GroupMove;
         command._listUnit    = { sw::RTSUnitID::make( 3, 1 ), sw::RTSUnitID::make( 7, 2 ) };
         command._target      = sw::float3{ 12.5f, 0.0f, 30.25f };
         command._targetID    = sw::RTSUnitID::make( 9, 4 );
@@ -44,7 +44,7 @@ SW_TEST_CASE( RTSCommandTest, ListRoundTripKeepsEveryField )
     SW_REQUIRE_TRUE( sw::RTSCommand::readList( bytes, listRead ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listRead.size() );
     const sw::RTSCommand& read = listRead[0];
-    SW_EXPECT_TRUE( read._kind == sw::RTSCommandKind::GroupMove );
+    SW_EXPECT_TRUE( read._type == sw::RTSCommandType::GroupMove );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._listUnit.size() );
     SW_EXPECT_TRUE( read._listUnit[1] == sw::RTSUnitID::make( 7, 2 ) );
     SW_EXPECT_TRUE( read._targetID == sw::RTSUnitID::make( 9, 4 ) );
@@ -53,7 +53,7 @@ SW_TEST_CASE( RTSCommandTest, ListRoundTripKeepsEveryField )
     SW_EXPECT_EQUAL( 6, read._cell._y );
     SW_EXPECT_EQUAL( uint8( SW_TRUE ), read._bQueue );
     SW_EXPECT_EQUAL( uint8( SW_TRUE ), read._bAttackMove );
-    SW_EXPECT_TRUE( listRead[1]._kind == sw::RTSCommandKind::Smart );
+    SW_EXPECT_TRUE( listRead[1]._type == sw::RTSCommandType::Smart );
 
     SW_EXPECT_TRUE( sw::RTSCommand::readList( sw::vector<uint8>{}, listRead ) );
     SW_EXPECT_TRUE( listRead.empty() );
@@ -113,7 +113,7 @@ SW_TEST_CASE( RTSCommandTest, ApplyTakesOnlyTheIssuersUnits )
     SW_REQUIRE_TRUE( mine.isValid() && theirs.isValid() );
 
     sw::RTSCommand command;
-    command._kind     = sw::RTSCommandKind::Stop;
+    command._type     = sw::RTSCommandType::Stop;
     command._listUnit = { mine, theirs };
     SW_EXPECT_EQUAL( 1, world.applyCommand( 0, command ) );
     command._listUnit = { theirs };

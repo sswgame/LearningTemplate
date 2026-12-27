@@ -88,10 +88,10 @@ namespace
     {
         const utf8* const    pMaterials = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Materials];
         ShaderReflectionData reflection;
-        test::ShaderTestReflection::addResource( reflection, pMaterials, ShaderBindingKind::StructuredBuffer, 0, shaderslot::kMaterialBuffer, 1 );
+        test::ShaderTestReflection::addResource( reflection, pMaterials, ShaderBindingType::StructuredBuffer, 0, shaderslot::kMaterialBuffer, 1 );
         ShaderVariableInfo roughness{};
         roughness._name   = "_roughness";
-        roughness._scalar = ShaderScalarKind::Float;
+        roughness._scalar = ShaderScalarType::Float;
         roughness._size   = 4;
         ShaderBufferInfo element{};
         element._name      = pMaterials;

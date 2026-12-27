@@ -24,7 +24,7 @@ namespace
     /** @brief 널 포인터에 씁니다(접근 위반). 지키는 호출 안에서만 부른다. */
     void writeThroughNull()
     {
-        CrashInjector::crash( CrashInjectionKind::AccessViolation );
+        CrashInjector::crash( CrashInjectionType::AccessViolation );
     }
 } // namespace
 

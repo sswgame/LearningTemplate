@@ -33,7 +33,7 @@ namespace sw
         IRenderSurface& operator=( const IRenderSurface& ) = delete;
 
         /** @brief 핸들 · 디스플레이가 어느 창 시스템의 것인지입니다. */
-        virtual NativeSurfaceKind getSurfaceKind() const = 0;
+        virtual NativeSurfaceType getSurfaceType() const = 0;
         /** @brief 네이티브 표면 핸들입니다(HWND, X11 Window, wl_surface*, ANativeWindow*, canvas 선택자). */
         virtual void* getSurfaceHandle() const = 0;
         /** @brief 네이티브 디스플레이 연결입니다(X11 Display*, wl_display*). 없으면 nullptr 입니다. */

@@ -48,7 +48,7 @@ namespace sw
     string GimmickDef::describeNode( const GimmickNodeDef& node ) const
     {
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._kind.c_str() );
+        text.appendFormat( "%#: node '%#' (%#)", describeSource(), node._id.c_str(), node._type.c_str() );
         return text.toString();
     }
 
@@ -118,13 +118,13 @@ namespace sw
     bool GimmickDef::loadNode( const XMLNode& element, ValidationContext& context )
     {
         auto [params, bRead] = XMLFields::readProperties<GimmickNodeParams>( element, context );
-        const bool bUnnamed  = params._id.empty() || params._kind.empty();
+        const bool bUnnamed  = params._id.empty() || params._type.empty();
         if ( bRead == false || bUnnamed )
         {
             context.addWarning( "GimmickDef.NodeNeedsBothId", "<Node> needs both id and kind" );
             return false;
         }
-        addNode( params._id, params._kind )._listParam = std::move( params._listParam );
+        addNode( params._id, params._type )._listParam = std::move( params._listParam );
         return true;
     }
 
@@ -141,11 +141,11 @@ namespace sw
         return true;
     }
 
-    GimmickNodeDef& GimmickDef::addNode( const hashed_string& id, const hashed_string& kind )
+    GimmickNodeDef& GimmickDef::addNode( const hashed_string& id, const hashed_string& type )
     {
         GimmickNodeDef node;
         node._id   = id;
-        node._kind = kind;
+        node._type = type;
         _listNode.push_back( node );
         return _listNode.back();
     }

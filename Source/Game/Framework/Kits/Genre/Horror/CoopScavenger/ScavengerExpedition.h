@@ -82,9 +82,9 @@ namespace sw
         bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
     };
 
-    /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class ScavengerEventKind : uint8
+    enum class ScavengerEventType : uint8
     {
         Routed = 0,    ///< `_id` 는 위성, `_value` 는 낸 비용이다
         Landed,        ///< `_id` 는 위성, `_value` 는 고철 가치 합이다
@@ -104,11 +104,11 @@ namespace sw
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
     struct ScavengerEvent
     {
-        using Kind = ScavengerEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ScavengerEventKind` 이다
+        using Type = ScavengerEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `ScavengerEventType` 이다
         hashed_string   _id{};
         optional<int32> _player{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::Routed };
+        Type            _type{ Type::Routed };
         uint8           _bIndoor{ SW_FALSE };
     };
 
@@ -255,7 +255,7 @@ namespace sw
         void loseScrapOnWipe();
         void resetCrew();
         void collectThreatEvents( SpawnDirector& director, bool bIndoor );
-        void pushEvent( ScavengerEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
+        void pushEvent( ScavengerEvent::Type type, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
 
     private:
         PROPERTY( CustomState )

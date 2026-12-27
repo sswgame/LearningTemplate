@@ -67,8 +67,8 @@ namespace sw
             /** @brief `stat` 결과 @p info 를 @p outStatus 의 종류 · 크기 · 시각 · 읽기 전용에 옮깁니다(링크 칸은 부르는 쪽이 정한다). 상태를 묻는 세 길이 이 한 규칙을 쓴다. */
             static void fillStatus( const struct stat& info, PlatformFileSystem::FileStatus& outStatus )
             {
-                using FileKind        = PlatformFileSystem::FileKind;
-                outStatus._kind       = S_ISDIR( info.st_mode ) ? FileKind::Folder : ( S_ISREG( info.st_mode ) ? FileKind::File : FileKind::Other );
+                using FileType        = PlatformFileSystem::FileType;
+                outStatus._type       = S_ISDIR( info.st_mode ) ? FileType::Folder : ( S_ISREG( info.st_mode ) ? FileType::File : FileType::Other );
                 outStatus._size       = static_cast<uint64>( info.st_size );
                 outStatus._writeTicks = toTicks( info.st_mtim );
                 outStatus._bReadOnly  = ( info.st_mode & S_IWUSR ) == 0;
@@ -135,7 +135,7 @@ namespace sw
             /** @brief 연 나열 @p pDir 의 항목마다 @p visit 를 부릅니다(`forEachChild` · `forEachHeldChild` 몸통). */
             static void visitEntries( DIR* const pDir, const PlatformFileSystem::ChildVisitFunction visit, void* pContext )
             {
-                using FileKind = PlatformFileSystem::FileKind;
+                using FileType = PlatformFileSystem::FileType;
                 for ( const dirent* pEntry = readdir( pDir ); pEntry != nullptr; pEntry = readdir( pDir ) )
                 {
                     const utf8* pName   = pEntry->d_name;
@@ -145,7 +145,7 @@ namespace sw
                         continue;
 
                     PlatformFileSystem::FileStatus status{};
-                    status._kind  = pEntry->d_type == DT_DIR ? FileKind::Folder : FileKind::Other;
+                    status._type  = pEntry->d_type == DT_DIR ? FileType::Folder : FileType::Other;
                     status._bLink = pEntry->d_type == DT_LNK;
                     if ( pEntry->d_type != DT_DIR ) // 나열은 크기 · 시각을 주지 않는다 — 파일 · 링크 · 종류를 모르는 항목은 묻는다(링크는 가리키는 쪽의 것)
                     {
@@ -155,7 +155,7 @@ namespace sw
                         if ( fstatat( dirfd( pDir ), pName, &info, 0 ) == 0 )
                         {
                             fillStatus( info, status );
-                            status._bReadOnly = status._bReadOnly && status._kind == FileKind::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
+                            status._bReadOnly = status._bReadOnly && status._type == FileType::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
                         }
                     }
                     if ( visit( pContext, string_view{ pName }, status ) == false )

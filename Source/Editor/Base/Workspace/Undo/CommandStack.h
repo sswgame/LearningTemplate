@@ -18,7 +18,7 @@ namespace sw
     class Archive;
 
     /** @brief 되돌리기와 다시 하기가 오브젝트에 한 일입니다(`CommandStack::ObjectEditEvent`). */
-    enum class ObjectEditKind : uint8
+    enum class ObjectEditType : uint8
     {
         Modified = 0, ///< 상태를 다시 읽었다
         Recreated,    ///< 원래 id 로 복원했다
@@ -117,7 +117,7 @@ namespace sw
         struct ObjectEditEvent
         {
             uint64         _objectID{ 0 };
-            ObjectEditKind _kind{ ObjectEditKind::Modified };
+            ObjectEditType _type{ ObjectEditType::Modified };
         };
         /** @brief 에디터가 등록하는 알림 처리기입니다(선택 갱신, 씬 dirty). 모듈 코드라 그 모듈이 언로드될 때 분리됩니다. */
         using ObjectEditListener = Delegate<void( const ObjectEditEvent& )>;

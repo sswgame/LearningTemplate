@@ -1,11 +1,11 @@
 {
     "providers": [
         {
-            "kind": "fcm",
+            "type": "fcm",
             "serviceAccountEnvironment": "SW_HUB_FCM_SERVICE_ACCOUNT"
         },
         {
-            "kind": "apns",
+            "type": "apns",
             "keyEnvironment": "SW_HUB_APNS_KEY",
             "keyId": "PLAYGRDKEY",
             "teamId": "PLAYGRDTEAM",

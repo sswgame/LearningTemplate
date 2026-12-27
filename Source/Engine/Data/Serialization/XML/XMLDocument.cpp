@@ -524,13 +524,13 @@ namespace sw
 
         /** @brief 속성 · 자식 글 하나를 읽고, 깨졌으면 원소 · 이름 · 글과 함께 오류를 남깁니다. 결과는 0 읽음 · 1 없음 · 2 깨짐입니다. */
         template <typename T>
-        uint8 readNodeValueText( const utf8* pElementName, const utf8* pKind, const utf8* pID, const utf8* pName, const utf8* pText, T& outValue, ValidationContext& context )
+        uint8 readNodeValueText( const utf8* pElementName, const utf8* pType, const utf8* pID, const utf8* pName, const utf8* pText, T& outValue, ValidationContext& context )
         {
             if ( pText == nullptr )
                 return 1;
             if ( XMLDocumentInternal::parseText( pText, outValue ) )
                 return 0;
-            context.addError( pID, "<%#> %# '%#' is not a %#: '%#'", pElementName, pKind, pName, XMLDocumentInternal::getTypeLabel( outValue ), pText );
+            context.addError( pID, "<%#> %# '%#' is not a %#: '%#'", pElementName, pType, pName, XMLDocumentInternal::getTypeLabel( outValue ), pText );
             return 2;
         }
     } // namespace
@@ -722,18 +722,18 @@ namespace sw
         return false;
     }
 
-    bool XMLNode::acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const
+    bool XMLNode::acceptRead( ReadResult read, const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const
     {
         if ( read != ReadResult::Missing )
             return read == ReadResult::Read;
-        return acceptMissing( pKind, pName, requirement, context );
+        return acceptMissing( pType, pName, requirement, context );
     }
 
-    bool XMLNode::acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const
+    bool XMLNode::acceptMissing( const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const
     {
         if ( requirement == Requirement::Optional )
             return true;
-        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName() != nullptr ? getName() : "?", pKind, pName );
+        context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName() != nullptr ? getName() : "?", pType, pName );
         return false;
     }
 

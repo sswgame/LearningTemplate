@@ -63,15 +63,15 @@ namespace sw
             }
 
             /** @brief 새로 세운 표식 하나가 편성 @p pParty 의 동료에게 내는 명령입니다. */
-            static void commandParty( PartyComponent* pParty, const GameObjectManager& manager, PingKind kind, const float3& position, const GameObjectHandle& target )
+            static void commandParty( PartyComponent* pParty, const GameObjectManager& manager, PingType type, const float3& position, const GameObjectHandle& target )
             {
                 if ( pParty == nullptr )
                     return;
-                if ( kind == PingKind::Move || kind == PingKind::Item )
+                if ( type == PingType::Move || type == PingType::Item )
                     pParty->sendTo( manager.getWorldOrigin().toAbsolute( position ) );
-                else if ( kind == PingKind::Enemy && target.isValid() )
+                else if ( type == PingType::Enemy && target.isValid() )
                     pParty->orderAttack( target );
-                else if ( kind == PingKind::Help )
+                else if ( type == PingType::Help )
                     pParty->orderFollow();
             }
         };
@@ -105,14 +105,14 @@ namespace sw
         return pSelf != nullptr && pOther != nullptr && TeamAttitudeInfo::isFriendlyTeam( pSelf->getTeam(), pOther->getTeam() );
     }
 
-    bool CoopGroupComponent::placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target )
+    bool CoopGroupComponent::placePing( int32 connectionID, PingType type, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
         const optional<uint32>         seat       = findSeatOf( connectionID );
         const bool                     bAuthority = CoopGroupComponentInternal::isServerWorld( pManager );
-        const bool                     bKnownKind = kind < PingKind::Count;
+        const bool                     bKnownType = type < PingType::Count;
         const bool                     bAccepted  = bAuthority && seat.has_value();
-        if ( bAccepted == false || bKnownKind == false )
+        if ( bAccepted == false || bKnownType == false )
             return false;
         float3 spot = position;
         if ( target.isValid() )
@@ -129,22 +129,22 @@ namespace sw
         const bool bInReach = pRoot != nullptr && float3::getDistance( pRoot->getWorldPosition(), spot ) <= _markRules._aimDistance;
         if ( bInReach == false )
             return false;
-        const MarkResult result = _listSeat[*seat]._marks.place( kind, spot, _markRules, target );
+        const MarkResult result = _listSeat[*seat]._marks.place( type, spot, _markRules, target );
         if ( result == MarkResult::TooSoon )
             return false;
         if ( result == MarkResult::Placed )
-            CoopGroupComponentInternal::commandParty( findParty( *seat ), *pManager, kind, spot, target );
+            CoopGroupComponentInternal::commandParty( findParty( *seat ), *pManager, type, spot, target );
         return true;
     }
 
-    void CoopGroupComponent::commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target )
+    void CoopGroupComponent::commandHostParty( PingType type, const float3& position, const GameObjectHandle& target )
     {
         const GameObjectManager* const pManager   = findManager();
         const int32                    holder     = _listSeat.empty() ? kNoConnection : _listSeat[0]._connectionID;
         const bool                     bSeatTaken = holder != kNoConnection && holder != kHostConnection;
         if ( pManager == nullptr || bSeatTaken )
             return;
-        CoopGroupComponentInternal::commandParty( findParty( 0 ), *pManager, kind, position, target );
+        CoopGroupComponentInternal::commandParty( findParty( 0 ), *pManager, type, position, target );
     }
 
     void CoopGroupComponent::takeOutgoingMarks( vector<CoopPing>& outListMark )
@@ -162,7 +162,7 @@ namespace sw
             {
                 const bool bGone = mark._target.isValid() && ( pManager == nullptr || pManager->resolveGameObject( mark._target ) == nullptr );
                 if ( bGone == false )
-                    outListMark.push_back( CoopPing{ mark._position, mark._kind, mark._target } );
+                    outListMark.push_back( CoopPing{ mark._position, mark._type, mark._target } );
             }
         }
     }
@@ -193,17 +193,17 @@ namespace sw
         return static_cast<int32>( bAuthority ? collectMarks().size() : _listReplicatedMark.size() );
     }
 
-    bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName )
+    bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& typeName, const hashed_string& targetName )
     {
         const GameObjectManager* const pManager = findManager();
-        const optional<PingKind>       kind     = tryParseEnum<PingKind>( kindName.c_str() );
+        const optional<PingType>       type     = tryParseEnum<PingType>( typeName.c_str() );
         const GameObject* const        pTarget  = pManager != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
         const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        const bool                     bFound   = kind.has_value() && pRoot != nullptr;
+        const bool                     bFound   = type.has_value() && pRoot != nullptr;
         if ( bFound == false )
             return false;
-        const bool bTag = *kind == PingKind::Enemy && canTag( *pTarget );
-        return placePing( connectionID, *kind, pRoot->getWorldPosition(), bTag ? pTarget->getHandle() : GameObjectHandle{} );
+        const bool bTag = *type == PingType::Enemy && canTag( *pTarget );
+        return placePing( connectionID, *type, pRoot->getWorldPosition(), bTag ? pTarget->getHandle() : GameObjectHandle{} );
     }
 
     CoopGroupComponent* CoopGroupComponent::find( const GameObjectManager& manager )

@@ -33,8 +33,8 @@ namespace sw::editor
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "kinds", Required )
-        map<TextureKind, TextureKindRule> _mapKind{};
+        PROPERTY( Name = "types", Required )
+        map<TextureType, TextureTypeRule> _mapType{};
     };
 
     namespace
@@ -82,40 +82,40 @@ namespace sw::editor
         }
 
         /** @brief 고를 수 있는 쓰임 이름을 쉼표로 이은 글입니다(오류 글에 싣는다). */
-        [[nodiscard]] string makeKindListInternal()
+        [[nodiscard]] string makeTypeListInternal()
         {
             string                text;
-            const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
-            if ( pKindInfo == nullptr )
+            const EnumInfo* const pTypeInfo = EnumNameCache::findEnumInfo<TextureType>();
+            if ( pTypeInfo == nullptr )
                 return text;
-            StringUtil::appendJoined( text, pKindInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
+            StringUtil::appendJoined( text, pTypeInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
             { return enumerator._name.c_str(); } );
             return text;
         }
     } // namespace
 
-    bool TextureImportRule::isMismatchedContent( ImageContentKind content ) const
+    bool TextureImportRule::isMismatchedContent( ImageContentType content ) const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case TextureKind::Normal:
-                return content == ImageContentKind::Other;
-            case TextureKind::Color:
-            case TextureKind::ORM:
-            case TextureKind::Roughness:
-                return content == ImageContentKind::NormalMap;
-            case TextureKind::HDR:
-            case TextureKind::UI:
-            case TextureKind::LUT:
-            case TextureKind::PixelArt:
-            case TextureKind::Data:
+            case TextureType::Normal:
+                return content == ImageContentType::Other;
+            case TextureType::Color:
+            case TextureType::ORM:
+            case TextureType::Roughness:
+                return content == ImageContentType::NormalMap;
+            case TextureType::HDR:
+            case TextureType::UI:
+            case TextureType::LUT:
+            case TextureType::PixelArt:
+            case TextureType::Data:
                 return false;
         }
         return false;
     }
 
     TextureImportConfig::TextureImportConfig()
-        : _listKindRule{}
+        : _listTypeRule{}
     {
     }
 
@@ -142,34 +142,34 @@ namespace sw::editor
         const auto [file, bRead] = JSONFields::readText<TextureImportConfigFile>( text, "TextureImportConfig" );
         if ( bRead == false )
             return false;
-        const EnumInfo* const pKindInfo = EnumNameCache::findEnumInfo<TextureKind>();
-        SW_ASSERT( pKindInfo != nullptr ); // `kinds` 의 키를 이 열거로 읽었다
+        const EnumInfo* const pTypeInfo = EnumNameCache::findEnumInfo<TextureType>();
+        SW_ASSERT( pTypeInfo != nullptr ); // `types` 의 키를 이 열거로 읽었다
         // 빠진 쓰임을 기본값으로 구우면 결과가 말없이 바뀐다.
-        const size_t kindCount = pKindInfo->_listEnumerator.size();
-        _listKindRule.reserve( kindCount );
-        for ( size_t index = 0; index < kindCount; ++index )
+        const size_t typeCount = pTypeInfo->_listEnumerator.size();
+        _listTypeRule.reserve( typeCount );
+        for ( size_t index = 0; index < typeCount; ++index )
         {
-            const TextureKind kind  = static_cast<TextureKind>( index );
-            const auto        found = file._mapKind.find( kind );
-            if ( found == file._mapKind.end() )
+            const TextureType type  = static_cast<TextureType>( index );
+            const auto        found = file._mapType.find( type );
+            if ( found == file._mapType.end() )
             {
-                SW_LOG_ERROR_ID( "TextureImportConfig.KindMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( kind ) );
+                SW_LOG_ERROR_ID( "TextureImportConfig.TypeMissing", "TextureImportConfig: 쓰임 '%#' 의 설정이 없습니다(kinds 는 모든 쓰임을 적는다).", getEnumName( type ) );
                 return false;
             }
             TextureImportRule rule;
-            static_cast<TextureKindRule&>( rule ) = found->second;
-            rule._kind                            = kind;
+            static_cast<TextureTypeRule&>( rule ) = found->second;
+            rule._type                            = type;
             StringBuilder<constant::buffer::kMax128> label;
-            label.appendFormat( "TextureImportConfig kind '%#'", getEnumName( kind ) );
+            label.appendFormat( "TextureImportConfig kind '%#'", getEnumName( type ) );
             const string srgbError = makeSRGBWithoutPairErrorInternal( label.view(), rule );
             if ( srgbError.empty() == false )
             {
                 SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#", srgbError );
                 return false;
             }
-            _listKindRule.push_back( std::move( rule ) );
+            _listTypeRule.push_back( std::move( rule ) );
         }
-        SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigKinds", "TextureImportConfig 를 읽었습니다: 쓰임 %# 개.", kindCount );
+        SW_LOG_INFO_ID( "TextureImportConfig.LoadedTextureImportConfigTypes", "TextureImportConfig 를 읽었습니다: 쓰임 %# 개.", typeCount );
         return true;
     }
 
@@ -195,11 +195,11 @@ namespace sw::editor
         return findFormatEntryInternal( format )._usage;
     }
 
-    const TextureImportRule& TextureImportConfig::getKindRule( TextureKind kind ) const
+    const TextureImportRule& TextureImportConfig::getTypeRule( TextureType type ) const
     {
-        const size_t index = static_cast<size_t>( kind );
-        SW_ASSERT( index < _listKindRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readText`)
-        return _listKindRule[index];
+        const size_t index = static_cast<size_t>( type );
+        SW_ASSERT( index < _listTypeRule.size() ); // 읽은 설정은 모든 쓰임을 든다(`readText`)
+        return _listTypeRule[index];
     }
 
     TextureImportRuleMatch TextureImportConfig::resolveRule( string_view relativePath, const vector<AssetImportOverride>& listOverride ) const
@@ -216,14 +216,14 @@ namespace sw::editor
             return match;
         }
         // 쓰임은 서술이 선언한다. 없거나 모르는 이름이면 파일 이름으로 짐작하지 않고 고를 쓰임을 적어 멈춘다.
-        const JSONValue             kindValue = doc.getRoot().get( kKindKey );
-        const optional<TextureKind> kind      = kindValue.isString() ? tryParseEnum<TextureKind>( kindValue.asString() ) : nullopt;
-        if ( kind.has_value() == false || static_cast<size_t>( *kind ) >= _listKindRule.size() )
+        const JSONValue             typeValue = doc.getRoot().get( kTypeKey );
+        const optional<TextureType> type      = typeValue.isString() ? tryParseEnum<TextureType>( typeValue.asString() ) : nullopt;
+        if ( type.has_value() == false || static_cast<size_t>( *type ) >= _listTypeRule.size() )
         {
-            StringBuilder<>::appendFormatTo( match._error, "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kKindKey, makeKindListInternal() );
+            StringBuilder<>::appendFormatTo( match._error, "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kTypeKey, makeTypeListInternal() );
             return match;
         }
-        match._rule = getKindRule( *kind );
+        match._rule = getTypeRule( *type );
         if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false )
             StringBuilder<>::appendFormatTo( match._error, "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );
         else

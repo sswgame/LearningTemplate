@@ -529,14 +529,14 @@ namespace sw
         map<string, int32> _mapStat;
     };
 
-    /** @brief 같은 잎 이름(`Kind`)의 클래스 안 열거를 가진 두 형식 가운데 하나입니다(`ReflectionEnumInfoTest`). 열거자 이름 · 값을 서로 다르게 둔다. */
+    /** @brief 같은 잎 이름(`Type`)의 클래스 안 열거를 가진 두 형식 가운데 하나입니다(`ReflectionEnumInfoTest`). 열거자 이름 · 값을 서로 다르게 둔다. */
     REFLECT()
-    struct NestedKindLight
+    struct NestedTypeLight
     {
         REFLECT_BODY();
 
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Off,
             Red,
@@ -544,37 +544,37 @@ namespace sw
         };
 
         PROPERTY()
-        Kind _kind = Kind::Off;
+        Type _type = Type::Off;
 
         PROPERTY()
-        vector<Kind> _listKind;
+        vector<Type> _listType;
 
         PROPERTY()
-        map<Kind, int32> _mapKindCount;
+        map<Type, int32> _mapTypeCount;
 
         /** @brief 생성 코드의 인자 형식 이름도 컴파일되는지 봅니다. */
         FUNCTION()
-        void setKind( Kind kind ) { _kind = kind; }
+        void setType( Type type ) { _type = type; }
     };
 
-    /** @brief `NestedKindLight` 의 짝입니다. */
+    /** @brief `NestedTypeLight` 의 짝입니다. */
     REFLECT()
-    struct NestedKindDoor
+    struct NestedTypeDoor
     {
         REFLECT_BODY();
 
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Shut = 4,
             Open = 9,
         };
 
         PROPERTY()
-        Kind _kind = Kind::Shut;
+        Type _type = Type::Shut;
 
         PROPERTY()
-        vector<Kind> _listKind;
+        vector<Type> _listType;
     };
 
     /** @brief 메타(`Meta = "…"`)가 붙은 열거형입니다(`ReflectionMetadataTest`). */
@@ -956,7 +956,7 @@ namespace sw
     } // namespace InnerNamespaceForTest
 
     /** @brief 반사하지 않는 클래스의 private 열거 샘플입니다 — 생성 코드가 friend 없이 받아 온다(`ReflectionEnumInfoTest`). 음수 값으로 부호를 본다. */
-    class HiddenKindOwner
+    class HiddenTypeOwner
     {
     public:
         /** @brief 음수 열거자의 등록 이름입니다. */
@@ -1324,14 +1324,14 @@ namespace sw
         vector<hashed_string> _listMark{};
     };
 
-    /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.KindKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
+    /** @brief 종류 키와 열린 이름 목록을 가진 줄 샘플입니다(`ReflectionContainersTest.TypeKeyedRowReadsItsOpenNamesAsAStruct`). 품은 줄 목록(`rows`)도 열린 이름의 글로 온다. */
     REFLECT()
-    struct KindKeyedRowSubject
+    struct TypeKeyedRowSubject
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _kind{};
+        string _type{};
         PROPERTY( ExtraAttributes )
         vector<NamedText> _listArgument{};
     };

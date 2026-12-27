@@ -32,7 +32,7 @@ namespace sw
                 PartyNetMark            netMark;
                 netMark._position = manager.getWorldOrigin().toAbsolute( mark._position );
                 netMark._targetID = pTarget != nullptr ? manager.getSubsystem<NetObjectTableSubsystem>().findID( *pTarget ) : NetObjectID{ 0 };
-                netMark._kind     = mark._kind;
+                netMark._type     = mark._type;
                 return netMark;
             }
 
@@ -86,7 +86,7 @@ namespace sw
         Event event;
         event._mark         = body;
         event._connectionID = context._connectionID;
-        event._kind         = EventKind::Mark;
+        event._type         = EventType::Mark;
         if ( _listEvent.size() < kMaxQueuedCommand )
             _listEvent.push_back( std::move( event ) );
         return NetHandleResult::Handled;
@@ -97,7 +97,7 @@ namespace sw
         Event event;
         event._command      = body;
         event._connectionID = context._connectionID;
-        event._kind         = EventKind::Command;
+        event._type         = EventType::Command;
         if ( _listEvent.size() < kMaxQueuedCommand )
             _listEvent.push_back( std::move( event ) ); // 넘치면 버린다(입력 속도 상한은 표가 건다)
         return NetHandleResult::Handled;
@@ -107,7 +107,7 @@ namespace sw
     {
         Event event;
         event._connectionID = connectionID;
-        event._kind         = EventKind::Entered;
+        event._type         = EventType::Entered;
         _listEvent.push_back( event );
     }
 
@@ -115,26 +115,26 @@ namespace sw
     {
         Event event;
         event._connectionID = connectionID;
-        event._kind         = EventKind::Left;
+        event._type         = EventType::Left;
         _listEvent.push_back( event );
     }
 
     void PartyReplicationServer::apply( CoopGroupComponent& group, const Event& event )
     {
-        if ( event._kind == EventKind::Entered )
+        if ( event._type == EventType::Entered )
         {
             if ( group.join( event._connectionID, _pPeers->getConnectionPrincipal( event._connectionID ) ).has_value() == false )
                 SW_LOG_INFO_ID( "PartyNet.NoSeat", "연결 %#이(가) 앉을 협동 파티 자리가 없어 편성을 바꾸지 못합니다", event._connectionID );
             VectorUtil::addUnique( _listJoining, event._connectionID );
             return;
         }
-        if ( event._kind == EventKind::Left )
+        if ( event._type == EventType::Left )
         {
             group.leave( event._connectionID );
             (void)VectorUtil::removeSingle( _listJoining, event._connectionID );
             return;
         }
-        if ( event._kind == EventKind::Mark )
+        if ( event._type == EventType::Mark )
         {
             GameObjectManager* const pManager = group.findMutableManager();
             if ( pManager == nullptr )
@@ -148,7 +148,7 @@ namespace sw
                 target = pTarget->getHandle();
             }
             // 거절은 조용히 버린다. 태그할 수 있는 대상인지 · 거리는 `placePing` 가 서버의 자리로 판정한다.
-            (void)group.placePing( event._connectionID, event._mark._kind, pManager->getWorldOrigin().toLocal( event._mark._position ), target );
+            (void)group.placePing( event._connectionID, event._mark._type, pManager->getWorldOrigin().toLocal( event._mark._position ), target );
             return;
         }
         const optional<uint32>      seat   = group.findSeatOf( event._connectionID );
@@ -156,7 +156,7 @@ namespace sw
         if ( pParty == nullptr )
             return;
         PartyCommand command;
-        command._kind   = event._command._kind;
+        command._type   = event._command._type;
         command._bValue = event._command._bValue;
         command._point  = event._command._point;
         if ( event._command._memberName.empty() == false )
@@ -314,7 +314,7 @@ namespace sw
             {
                 const GameObject* const pTarget = table.findObject( wire._targetID ); // 번호가 없거나 모르면 자리만 그린다
                 const GameObjectHandle  target  = pTarget != nullptr ? pTarget->getHandle() : GameObjectHandle{};
-                listMark.push_back( CoopPing{ pManager->getWorldOrigin().toLocal( wire._position ), wire._kind, target } );
+                listMark.push_back( CoopPing{ pManager->getWorldOrigin().toLocal( wire._position ), wire._type, target } );
             }
             group.setReplicatedMarks( listMark );
         }
@@ -327,10 +327,10 @@ namespace sw
         }
         for ( const PartyCommand& command : _listCommand )
         {
-            if ( command._kind.has_value() == false )
+            if ( command._type.has_value() == false )
                 continue; // 종류가 없는 요청은 보내지 않는다(서버가 거절한다)
             PartyNetCommand body;
-            body._kind       = *command._kind;
+            body._type       = *command._type;
             body._bValue     = command._bValue;
             body._memberName = string( command._memberID.view() );
             body._point      = command._point;

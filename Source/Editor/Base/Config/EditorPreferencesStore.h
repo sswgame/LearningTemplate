@@ -33,7 +33,7 @@ namespace sw::editor
      */
     struct EditorPreferencesRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "settings" );
+        SW_EDITOR_EXTENSION_TYPE( "settings" );
 
         /**
          * @brief 섹션을 떼기 직전(`EditorExtensionAutoRegister::detach`)에 파일에 씁니다. 값은 그 모듈의 소유자(`EditorPreferencesAutoRegister`) 멤버라 모듈을 내리면 사라지고,

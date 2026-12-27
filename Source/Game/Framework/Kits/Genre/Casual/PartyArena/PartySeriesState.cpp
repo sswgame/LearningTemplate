@@ -22,7 +22,7 @@ namespace sw
         PartySeriesState progress{ catalog };
         if ( progress._series.initialize( catalog.getSettings() ) == false || progress._series.start( playerCount ) == false )
             return nullopt;
-        progress.pushEvent( PartySeriesEvent::Kind::RoundStarted, nullopt, 0, 0 );
+        progress.pushEvent( PartySeriesEvent::Type::RoundStarted, nullopt, 0, 0 );
         return optional<PartySeriesState>{ std::move( progress ) };
     }
 
@@ -36,13 +36,13 @@ namespace sw
         for ( int32 player = 0; player < playerCount; ++player )
         {
             const int32 rank = RoundSeries::computeRank( listRoundScore, player );
-            pushEvent( PartySeriesEvent::Kind::RoundRanked, player, rank, _series.getPlacementPoint( rank ) );
+            pushEvent( PartySeriesEvent::Type::RoundRanked, player, rank, _series.getPlacementPoint( rank ) );
         }
         // 위에서 같은 조건을 확인했으므로 거절되지 않는다. 대기가 0 이라 끝나지 않으면 바로 다음 라운드이다.
         const RoundSeriesResult result = _series.reportRound( listRoundScore );
         if ( result == RoundSeriesResult::Finished )
             return true;
-        pushEvent( PartySeriesEvent::Kind::RoundStarted, nullopt, getRoundNumber(), 0 );
+        pushEvent( PartySeriesEvent::Type::RoundStarted, nullopt, getRoundNumber(), 0 );
         return true;
     }
 
@@ -65,10 +65,10 @@ namespace sw
         _eventBuffer.takeAll( outListEvent );
     }
 
-    void PartySeriesState::pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points )
+    void PartySeriesState::pushEvent( PartySeriesEvent::Type type, optional<int32> player, int32 value, int32 points )
     {
         PartySeriesEvent event;
-        event._kind    = kind;
+        event._type    = type;
         event._player  = std::move( player );
         event._value   = value;
         event._points  = points;

@@ -43,7 +43,7 @@ namespace sw
      */
     struct SW_GAME_API ItemFragmentRegistration
     {
-        static constexpr const utf8* kEntryKind = "ItemFragment";
+        static constexpr const utf8* kEntryType = "ItemFragment";
         /** @brief 자식 원소 하나를 새 조각 값으로 읽습니다. 틀리면 @p context 에 오류를 적고 빈 포인터입니다. */
         using ReadFunction = shared_ptr<const void> ( * )( const XMLNode& node, ValidationContext& context );
 
@@ -226,9 +226,9 @@ namespace sw
         PROPERTY( Name = "wornEffects" )
         vector<CatalogKey<AbilityEffectDef>> _listWornEffect{}; ///< 낀 동안 거는 지속 이펙트(버프 · `<GrantAbility>`). 끼운 아이템(보석 · 룬)의 것은 그것을 담은 장비를 낀 동안 걸린다
         PROPERTY( Name = "sockets" )
-        vector<hashed_string> _listSocket{}; ///< 장비의 어빌리티 칸 종류(칸 번호 순서). 같은 `socketKind` 의 아이템만 끼운다
+        vector<hashed_string> _listSocket{}; ///< 장비의 어빌리티 칸 종류(칸 번호 순서). 같은 `socketType` 의 아이템만 끼운다
         PROPERTY()
-        hashed_string _socketKind{}; ///< 칸에 끼우는 아이템(보석 · 룬 · 전기)의 종류
+        hashed_string _socketType{}; ///< 칸에 끼우는 아이템(보석 · 룬 · 전기)의 종류
         PROPERTY( Name = "enhance" )
         hashed_string _enhanceTableID{}; ///< 강화 표(`<EnhanceTable>`). 비면 강화할 수 없다
         PROPERTY( Name = "options", Min = 0 )
@@ -293,10 +293,10 @@ namespace sw
         friend class XMLCatalog<ItemCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "items";
+        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "items";
         /** @brief 이 에셋 종류입니다(등록은 `ItemCatalog.cpp` 의 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<ItemCatalog>` 가 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         /** @brief 겹침 수입니다. 알 수 없는 아이템은 1 입니다. */
         int32 getMaxStack( const hashed_string& id ) const;

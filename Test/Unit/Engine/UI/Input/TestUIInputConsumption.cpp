@@ -103,13 +103,13 @@ SW_TEST_CASE( UIInputConsumptionTest, MouseButtonEventLifetime )
     const InputKey    slot = InputKey::fromMouseButton( MouseButton::Left );
     UIPointerEvent     event;
     event._button = MouseButton::Left;
-    event._kind   = UIPointerEventKind::Down;
+    event._type   = UIPointerEventType::Down;
     scene._input.getMouse()->setButtonDown( MouseButton::Left, true );
     scene._consumption.consumeMouseButton( event );
     scene._consumption.update( scene._input );
     SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) );
 
-    event._kind = UIPointerEventKind::Up;
+    event._type = UIPointerEventType::Up;
     scene._input.getMouse()->setButtonDown( MouseButton::Left, false );
     scene._consumption.consumeMouseButton( event );
     SW_EXPECT_TRUE( scene._consumption.isSlotConsumed( slot ) ); // 뗀 프레임
@@ -174,7 +174,7 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
     SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyUp( Key::A ), settings, mode ) );
 
     RawInputEvent axis;
-    axis._type                            = RawInputEventKind::GamepadAxis;
+    axis._type                            = RawInputEventType::GamepadAxis;
     axis._payload._gamepadData._axisValue = 0.1f;
     SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( axis, settings, mode ) );
     axis._payload._gamepadData._axisValue = -0.9f;

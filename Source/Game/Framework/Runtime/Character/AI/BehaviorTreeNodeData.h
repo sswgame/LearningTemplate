@@ -189,6 +189,6 @@ namespace sw
         InstancedStruct   _params{};
         InstancedStruct   _actionParams{};
         vector<NamedText> _listRawParam{};
-        BehaviorNodeKind  _type{ BehaviorNodeKind::Sequence };
+        BehaviorNodeType  _type{ BehaviorNodeType::Sequence };
     };
 } // namespace sw

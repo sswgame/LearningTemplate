@@ -12,7 +12,7 @@ namespace sw
     {
     }
 
-    TelemetryValue& TelemetryEvent::emplaceValue( const hashed_string& name, TelemetryFieldKind type )
+    TelemetryValue& TelemetryEvent::emplaceValue( const hashed_string& name, TelemetryFieldType type )
     {
         for ( TelemetryValue& value : _listValue )
         {
@@ -33,25 +33,25 @@ namespace sw
 
     TelemetryEvent& TelemetryEvent::setBool( const hashed_string& name, bool bValue )
     {
-        emplaceValue( name, TelemetryFieldKind::Bool )._bValue = bValue ? SW_TRUE : SW_FALSE;
+        emplaceValue( name, TelemetryFieldType::Bool )._bValue = bValue ? SW_TRUE : SW_FALSE;
         return *this;
     }
 
     TelemetryEvent& TelemetryEvent::setInt( const hashed_string& name, int64 value )
     {
-        emplaceValue( name, TelemetryFieldKind::Int )._integer = value;
+        emplaceValue( name, TelemetryFieldType::Int )._integer = value;
         return *this;
     }
 
     TelemetryEvent& TelemetryEvent::setFloat( const hashed_string& name, float64 value )
     {
-        emplaceValue( name, TelemetryFieldKind::Float )._number = value;
+        emplaceValue( name, TelemetryFieldType::Float )._number = value;
         return *this;
     }
 
     TelemetryEvent& TelemetryEvent::setString( const hashed_string& name, string_view value )
     {
-        emplaceValue( name, TelemetryFieldKind::String )._text.assign( value.data(), value.size() );
+        emplaceValue( name, TelemetryFieldType::String )._text.assign( value.data(), value.size() );
         return *this;
     }
 

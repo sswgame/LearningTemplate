@@ -183,7 +183,7 @@ namespace sw
     expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
         if ( _bFailed == SW_TRUE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 connection already failed" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "HTTP/2 connection already failed" } );
         _inBytes.append( pData, size );
         size_t offset = 0;
         for ( ;; )
@@ -441,7 +441,7 @@ namespace sw
             }
         }
         listHeader.resize( regularCount );
-        // 세 자리 100 ~ 599 만 받는다(RFC 9113 8.3.2) — "0" 이면 응답이 전송 실패(`HTTPClientResponse::getKind`)로 읽히고, 음수 · 큰 수는 갈래를 속인다
+        // 세 자리 100 ~ 599 만 받는다(RFC 9113 8.3.2) — "0" 이면 응답이 전송 실패(`HTTPClientResponse::getType`)로 읽히고, 음수 · 큰 수는 갈래를 속인다
         if ( statusCount != 1 || bStatusValid == false )
         {
             failStream( _headerStreamID, "response :status is missing, repeated or not a three-digit code", true, HTTP2ErrorCode::kProtocolError, outBytes );
@@ -554,7 +554,7 @@ namespace sw
 
     expected<void> HTTP2Connection::failConnection( const utf8* pReason )
     {
-        return failConnection( Error{ ErrorKind::InvalidArgument, pReason } );
+        return failConnection( Error{ ErrorType::InvalidArgument, pReason } );
     }
 
     expected<void> HTTP2Connection::failConnection( const Error& error )

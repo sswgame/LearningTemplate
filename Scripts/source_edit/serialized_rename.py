@@ -411,7 +411,7 @@ TOOL_CONFIG_ROOTS = ("Config/Dev/", *RULE_CONFIG_ROOTS)
 #: 값 속의 `형식._칸` (에디터 시나리오의 `inspector.property.<형식>._칸` · 참조 규칙의 태그.속성).
 QUALIFIED_MEMBER = re.compile(r"(?<![\w])([A-Za-z]\w*)\.(_[A-Za-z]\w*)")
 #: 어느 형식의 칸도 아닌 공용 머리 — `XMLFields::isCommonHeaderName` · `DataInheritance` 의 속성 · 판 번호.
-COMMON_NAMES = frozenset({"id", "kind", "_base", "formatversion", "_schemaversion", "_op", "_before", "_after", "_if", "_when", "_comment"})
+COMMON_NAMES = frozenset({"id", "type", "_base", "formatversion", "_schemaversion", "_op", "_before", "_after", "_if", "_when", "_comment"})
 CONTAINER_ITEMS = ("item", "entry")
 REFERENCE_TABLE = "data_catalog_references.xml"
 INHERITANCE_TABLE = "data_catalog_inheritance.xml"

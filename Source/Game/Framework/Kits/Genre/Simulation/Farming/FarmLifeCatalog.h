@@ -249,8 +249,8 @@ namespace sw
         friend class XMLCatalog<FarmLifeCatalog>;
 
     public:
-        static constexpr const utf8*   kDataKind  = "farmlife";
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataType  = "farmlife";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         const vector<FarmForageDef>&      getForages() const { return _listForage; }
         const vector<FarmFishDef>&        getFishes() const { return _listFish; }

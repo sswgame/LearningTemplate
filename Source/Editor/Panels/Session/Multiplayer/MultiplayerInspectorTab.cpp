@@ -103,16 +103,16 @@ namespace sw::editor
         if ( _viewState._bConnected != SW_FALSE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectedTo", TextArgumentList().addText( "address", _viewState._remoteAddress ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Disconnect" ) } ) )
                 _viewModel.disconnect();
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ), SW_LOCKEY( "EditorMultiplayer", "InspectorRefresh" ) ) ) )
                 _viewModel.refresh();
         }
         else if ( bSessionChannel )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SessionServerDebugChannel", TextArgumentList().addInteger( "debugChannelPort", static_cast<int64>( session._debugChannelPort ) ) ).c_str() );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Connect" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Connect" ) } ) )
                 _viewModel.connectToSession();
         }
         else
@@ -122,11 +122,11 @@ namespace sw::editor
         if ( _viewState._bConnected == SW_FALSE && _viewState._lastError.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastError", TextArgumentList().addText( "error", _viewState._lastError ) ).c_str() );
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "AttachByAddress" ) } ) )
         {
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "InspectorAttach" ) );
             _channel.draw();
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Attach" ) } ) )
                 _viewModel.attachByAddress( _channel._address.c_str(), _channel._token.c_str() );
         }
     }

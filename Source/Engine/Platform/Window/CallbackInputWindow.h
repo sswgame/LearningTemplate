@@ -79,7 +79,7 @@ namespace sw
          * @details `processMessages` 가 앞뒤 입력과 받은 차례대로 데스크톱 창과 같은 글 메시지(`dispatchTextInput` → `kMessageTextInput`)로 넘긴다.
          *          글은 길이 제한 없이 담는다 — 플랫폼 입력 한 칸에 실으면 고정 크기에서 잘린다(감사 P-4).
          */
-        void queueTextInput( WindowTextInputKind kind, string_view text ) { _inputQueue.pushText( kind, text ); }
+        void queueTextInput( WindowTextInputType type, string_view text ) { _inputQueue.pushText( type, text ); }
         /** @brief Android 입력 연결이 옮긴 동작들(조합 · 확정 글과 지우기 키)을 받은 차례대로 모읍니다. 여기 두어 데스크톱 테스트(`WindowTextInputTest`)가 Android 창 없이 같은 길을 본다. */
         void queueTextActions( const vector<AndroidTextAction>& listAction );
         /**
@@ -97,7 +97,7 @@ namespace sw
          * @details 브라우저 `Touch.identifier` 는 누적 번호이고 Android 포인터 id 는 0 ~ 31 이라 비트로 접으면(`& 0xF`) 두 손가락이 한 칸에 겹친다.
          * @return 칸이 다 찼거나 받은 칸이 없는 손가락의 움직임 · 뗌이면 없음이다(그 입력은 버린다).
          */
-        [[nodiscard]] optional<uint16> mapTouchSlot( int64 platformID, PlatformInputKind kind );
+        [[nodiscard]] optional<uint16> mapTouchSlot( int64 platformID, PlatformInputType type );
 
     private:
         static constexpr int64 kFreeTouchSlot = -1; ///< 손가락이 없는 칸

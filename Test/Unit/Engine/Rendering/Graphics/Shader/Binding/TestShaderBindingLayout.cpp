@@ -25,14 +25,14 @@ namespace
         /** @brief 라벨 @p pType 의 리소스를 더합니다. 이 파일의 배열 크기 기본값은 1 이다. */
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 1 )
         {
-            test::ShaderTestReflection::addResource( reflection, pName, test::ShaderTestReflection::toKind( pType ), space, bindPoint, bindCount );
+            test::ShaderTestReflection::addResource( reflection, pName, test::ShaderTestReflection::toType( pType ), space, bindPoint, bindCount );
         }
 
         static ShaderVariableInfo makeVariable( const utf8* pName, uint32 offset, uint32 size )
         {
             ShaderVariableInfo variable{};
             variable._name   = pName;
-            variable._scalar = ShaderScalarKind::Float;
+            variable._scalar = ShaderScalarType::Float;
             variable._offset = offset;
             variable._size   = size;
             return variable;
@@ -137,7 +137,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, DifferentLocationKeepsSeparateSlots )
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_EXPECT_EQUAL( 1u, pSlot->_space );
     SW_EXPECT_EQUAL( 0u, pSlot->_registerIndex );
-    SW_EXPECT_EQUAL( ShaderBindingKind::Texture, pSlot->_kind );
+    SW_EXPECT_EQUAL( ShaderBindingType::Texture, pSlot->_type );
 }
 
 /**
@@ -569,7 +569,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, ReadsMaterialDataOnlyWithTheSameStruct )
     };
     const vector<ShaderVariableInfo> listMember{ Util::makeVariable( "_roughness", 0, 4 ), Util::makeVariable( "_metallic", 4, 4 ) };
     vector<ShaderVariableInfo>       listOtherType = listMember;
-    listOtherType[1]._scalar                       = ShaderScalarKind::Uint;
+    listOtherType[1]._scalar                       = ShaderScalarType::Uint;
     vector<ShaderVariableInfo> listUsed            = listMember;
     listUsed[0]._usage                             = ShaderVariableUsage::Used;
 

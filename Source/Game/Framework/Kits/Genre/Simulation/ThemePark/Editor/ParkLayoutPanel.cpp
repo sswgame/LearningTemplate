@@ -78,15 +78,15 @@ namespace sw::editor
                     if ( text.size() > 0 )
                         text.append( ", " );
                     const string& otherName = model.getRides()[issue._otherRide]._name;
-                    switch ( issue._kind )
+                    switch ( issue._type )
                     {
-                        case ParkRideIssueKind::Overlap:
+                        case ParkRideIssueType::Overlap:
                             text.append( SW_LOCKEYFORMAT( "EdPluginParkLayout", "IssueOverlap", TextArgumentList().addText( "name", otherName ) ) );
                             break;
-                        case ParkRideIssueKind::EntranceInsideFootprint:
+                        case ParkRideIssueType::EntranceInsideFootprint:
                             text.append( SW_LOCKEY( "EdPluginParkLayout", "IssueEntrance" ) );
                             break;
-                        case ParkRideIssueKind::DuplicateID:
+                        case ParkRideIssueType::DuplicateID:
                             text.append( SW_LOCKEYFORMAT( "EdPluginParkLayout", "IssueDuplicateID", TextArgumentList().addText( "name", otherName ) ) );
                             break;
                     }
@@ -113,7 +113,7 @@ namespace sw::editor
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         ParkLayoutPreviewSubsystem& preview = *pPreview;
         bool                        bForce  = false;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdPluginButton", "Reload" ), "Reload" ) } ) )
             bForce = true;
         EditorAutomationTags::record( "themepark.layout.reload" );
         // [/doc:panel-draw]
@@ -130,7 +130,7 @@ namespace sw::editor
 
         ParkLayoutViewModel& model = preview.editModel();
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Map" ), SW_LOCKEY( "EdPluginParkLayout", "FocusGate" ), "FocusGate" ) } ) )
             (void)SceneViewModel::requestFocus( model.getGatePosition(), ParkLayoutPanelInternal::kGateFocusRadius ); // 씬 뷰가 닫혀 있으면 할 일이 없다
         EditorAutomationTags::record( "themepark.layout.gate" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginParkLayout", "FocusGateTip" ) );

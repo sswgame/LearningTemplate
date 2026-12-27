@@ -1,11 +1,11 @@
 /**
  * @file ProfileAPILoginProvider.h
  * @brief 확인 API 에 HTTP 로 물어 응답 JSON 의 경로에서 주체 id 를 읽는 제공자입니다. OIDC 가 없는 곳을 제품 코드 없이 데이터(주소 · 인자 이름 · 응답 경로)로 정의합니다.
- * @details 묻는 방식은 설정의 `_kind` 가 고른다. 응답을 읽는 규칙(401 · 403 은 거절, 연결 실패 · 시한 · 5xx · 깨진 JSON 은 쓸 수 없음, 주체 경로의 값이 주체)은 같다.
+ * @details 묻는 방식은 설정의 `_type` 가 고른다. 응답을 읽는 규칙(401 · 403 은 거절, 연결 실패 · 시한 · 5xx · 깨진 JSON 은 쓸 수 없음, 주체 경로의 값이 주체)은 같다.
  *          - `AccessTokenProfile`(카카오 토큰 정보 등): 티켓 문자열은 액세스 토큰이다. `GET <토큰 정보 주소>` 에 `Authorization: Bearer <토큰>` 을 실어 보낸다.
  *            200 이고 `audiencePath` 의 값(토큰을 받은 앱 id)이 `clientIds` 중 하나면 경로의 값(문자열이나 숫자)이 주체다. 앱 id 를 주지 않는 제공자는 설정에서 거절된다.
  *          - `TicketQuery`(OnlineKits A5 — 게임 플랫폼의 사용자 인증 티켓 확인 웹 API): 티켓(16 진 글)과 서버 비밀 키를 쿼리 인자로 보내고, 결과 경로의 글이 성공 값이면 주체 경로의 값이 주체다. 예:
- *            `{"name":"steam","kind":"TicketQuery","profileUrl":"https://partner.steam-api.com/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=<앱>",
+ *            `{"name":"steam","type":"TicketQuery","profileUrl":"https://partner.steam-api.com/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=<앱>",
  *              "ticketParam":"ticket","keyParam":"key","keySecretEnvironment":"<변수>","identityParam":"identity","identity":"<서비스 이름>",
  *              "resultPath":"response.params.result","resultValue":"OK","subjectPath":"response.params.steamid"}`
  *            · 키는 설정 파일에 쓰지 않고 환경 변수(서버 비밀)에서 읽는다. 읽지 못하면 제공자를 만들지 않는다(`create` 가 nullptr — 서버 기동 실패).

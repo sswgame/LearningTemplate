@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 감식 종류입니다(도구 이름만 다르고 규칙은 같다). */
     ENUM()
-    enum class ForensicKind : uint8
+    enum class ForensicType : uint8
     {
         Prints     ENUMERATOR( DisplayName = "Prints" ) = 0, ///< 지문 채취
         Bloodstain ENUMERATOR( DisplayName = "Bloodstain" ),
@@ -41,7 +41,7 @@ namespace sw
         PROPERTY( Required, Meta = "Localizable", Tooltip = "Display name or localization key" )
         string _name;
         PROPERTY( Tooltip = "Prints, Bloodstain, Voice or Video" )
-        ForensicKind _kind{ ForensicKind::Prints };
+        ForensicType _type{ ForensicType::Prints };
         PROPERTY( Min = 1, Tooltip = "Grid width (time steps for voice and video)" )
         int32 _width{ 1 };
         PROPERTY( Min = 1, Tooltip = "Grid height (1 for voice and video)" )

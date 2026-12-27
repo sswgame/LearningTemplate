@@ -195,9 +195,9 @@ namespace sw
         int32  _occupant{ constant::invalid_index::kInt32 }; ///< 숨은 생존자(없으면 음수)
     };
 
-    /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `AsymmetricHorrorEvent` 의 종류입니다(`AsymmetricHorrorEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class AsymmetricHorrorEventKind : uint8
+    enum class AsymmetricHorrorEventType : uint8
     {
         Hit = 0, ///< `_subject` 는 맞은 생존자이다
         Missed,
@@ -233,12 +233,12 @@ namespace sw
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. 생존자 번호는 0부터이고 살인마는 -1 로 적습니다. */
     struct AsymmetricHorrorEvent
     {
-        using Kind = AsymmetricHorrorEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `AsymmetricHorrorEventKind` 이다
+        using Type = AsymmetricHorrorEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `AsymmetricHorrorEventType` 이다
         float3          _position{};
         float32         _value{ 0.0f };
         optional<int32> _subject{};
         optional<int32> _target{};
-        Kind            _kind{ Kind::Hit };
+        Type            _type{ Type::Hit };
     };
 
     /**
@@ -424,7 +424,7 @@ namespace sw
          */
         [[nodiscard]] bool isStateConsistent() const;
         void               makeNoise( int32 survivor, float32 radius, const float3& position );
-        void               pushEvent( AsymmetricHorrorEvent::Kind kind, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
+        void               pushEvent( AsymmetricHorrorEvent::Type type, optional<int32> subject, optional<int32> target, float32 value, const float3& position );
 
     private:
         PROPERTY( CustomState )

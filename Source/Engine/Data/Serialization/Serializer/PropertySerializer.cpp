@@ -249,14 +249,14 @@ namespace sw
             return false;
         switch ( classifyProperty( prop ) )
         {
-            case PropertyFieldKind::BitField:
+            case PropertyFieldCategory::BitField:
             {
                 bool bValue = false;
                 if ( StringUtil::tryParseBool( text, bValue ) == false )
                     return false;
                 return prop.writeBitFieldSilently( pInstance, bValue );
             }
-            case PropertyFieldKind::Optional:
+            case PropertyFieldCategory::Optional:
             {
                 const ISequenceContainerWrapper* const pOptional  = findOptional( prop );
                 void* const                            pContainer = prop.getRawPointer( pInstance );
@@ -272,15 +272,15 @@ namespace sw
                     pOptional->clear( pContainer ); // 읽지 못한 글은 값이 아니다 — 기본값으로 채운 원소를 남기지 않는다
                 return bRead;
             }
-            case PropertyFieldKind::Container:
+            case PropertyFieldCategory::Container:
             {
                 return false;
             }
-            case PropertyFieldKind::KeyUnitDuration:
+            case PropertyFieldCategory::KeyUnitDuration:
             {
                 return readKeyUnitDuration( prop, instance, text );
             }
-            case PropertyFieldKind::Value:
+            case PropertyFieldCategory::Value:
             {
                 // 래퍼 없는 컨테이너도 이 갈래로 온다 — 글 하나로 읽지 않는다.
                 void* const pValue = prop._bIsContainer == SW_FALSE ? prop.getRawPointer( pInstance ) : nullptr;
@@ -290,17 +290,17 @@ namespace sw
         return false;
     }
 
-    PropertyFieldKind PropertySerializer::classifyProperty( const PropertyInfo& prop )
+    PropertyFieldCategory PropertySerializer::classifyProperty( const PropertyInfo& prop )
     {
         if ( prop._bIsBitField == SW_TRUE )
-            return PropertyFieldKind::BitField;
+            return PropertyFieldCategory::BitField;
         if ( findOptional( prop ) != nullptr )
-            return PropertyFieldKind::Optional;
+            return PropertyFieldCategory::Optional;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-            return PropertyFieldKind::Container;
+            return PropertyFieldCategory::Container;
         if ( isKeyUnitDuration( prop ) )
-            return PropertyFieldKind::KeyUnitDuration;
-        return PropertyFieldKind::Value;
+            return PropertyFieldCategory::KeyUnitDuration;
+        return PropertyFieldCategory::Value;
     }
 
     bool PropertySerializer::isKeyUnitDuration( const PropertyInfo& prop )
@@ -427,17 +427,17 @@ namespace sw
         const void* const pInstance = instance.get();
         if ( pInstance == nullptr )
             return {};
-        const void* const       pValue = prop.getRawPointer( pInstance );
-        const PropertyFieldKind kind   = classifyProperty( prop );
-        if ( kind == PropertyFieldKind::BitField )
+        const void* const           pValue   = prop.getRawPointer( pInstance );
+        const PropertyFieldCategory category = classifyProperty( prop );
+        if ( category == PropertyFieldCategory::BitField )
             return prop.getValue<bool>( pInstance ) ? "true" : "false";
-        if ( kind == PropertyFieldKind::KeyUnitDuration )
+        if ( category == PropertyFieldCategory::KeyUnitDuration )
             return formatKeyUnitDuration( prop, instance ); // 짝인 applyPropertyText 가 칸의 `Units` 로 읽는다
         if ( pValue == nullptr )
             return {};
-        switch ( kind )
+        switch ( category )
         {
-            case PropertyFieldKind::Optional:
+            case PropertyFieldCategory::Optional:
             {
                 const ISequenceContainerWrapper* const pOptional = findOptional( prop );
                 const void* const                      pElement  = pOptional->getSize( pValue ) != 0 ? pOptional->getElementConst( pValue, 0 ) : nullptr;
@@ -446,7 +446,7 @@ namespace sw
                 return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
                                                       : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context, prop.findElementBinding() );
             }
-            case PropertyFieldKind::Container:
+            case PropertyFieldCategory::Container:
             {
                 const NestedContainerInfo&                shape = prop._container;
                 StringBuilder<constant::buffer::kMax8192> ss;
@@ -455,9 +455,9 @@ namespace sw
                 ss.append( "]" );
                 return ss.c_str();
             }
-            case PropertyFieldKind::BitField:
-            case PropertyFieldKind::KeyUnitDuration:
-            case PropertyFieldKind::Value:
+            case PropertyFieldCategory::BitField:
+            case PropertyFieldCategory::KeyUnitDuration:
+            case PropertyFieldCategory::Value:
             {
                 break;
             }

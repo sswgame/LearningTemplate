@@ -14,7 +14,7 @@
 namespace sw
 {
     /** @brief 표기 토큰 종류입니다. */
-    enum class MarkupTokenKind : uint8
+    enum class MarkupTokenType : uint8
     {
         Text,           ///< 표기가 아닌 글(형태가 아닌 `[` 포함)
         OpenTag,        ///< `[이름]` · `[이름=값]`
@@ -32,7 +32,7 @@ namespace sw
         string_view     _name{};                        ///< 태그 이름(태그만)
         string_view     _value{};                       ///< `=` 뒤 값(여는 태그만, 없으면 빈 뷰)
         size_t          _offset{ 0 };                   ///< 원문 안의 시작 바이트
-        MarkupTokenKind _kind{ MarkupTokenKind::Text }; ///< 종류
+        MarkupTokenType _type{ MarkupTokenType::Text }; ///< 종류
 
         /** @brief @p inoutOffset 위치의 토큰 하나를 읽고 오프셋을 그 뒤로 옮깁니다. 끝이면 false 입니다. */
         [[nodiscard]] static bool read( string_view markup, size_t& inoutOffset, MarkupToken& outToken );

@@ -217,7 +217,7 @@ namespace sw
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
         uint32 getFlyingCount() const { return static_cast<uint32>( _bullets.getProjectiles().size() ); }
         FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected kind" )
-        int32 getThrowCount() const { return _arrThrowCount[_throwKind]; }
+        int32 getThrowCount() const { return _arrThrowCount[_throwType]; }
         FUNCTION( Watch = "Shooter.Flashlight", Tooltip = "1 while the flashlight is out instead of the weapon" )
         bool isFlashlightOut() const { return _bFlashlight == SW_TRUE; }
         FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
@@ -252,8 +252,8 @@ namespace sw
         /** @brief 무기의 외형 아이템(외형의 MainHand 슬롯)입니다. 무기 표의 `item` 이며, 범위 밖 슬롯이면 빈 이름입니다. */
         hashed_string getWeaponItem( int32 weaponIndex ) const;
         /** @brief 이 몸의 폰을 가진 조종자 종류입니다. 폰이 없으면 값이 없습니다. */
-        FUNCTION( Watch = "Shooter.PlayerControllerKind", Tooltip = "PawnControllerKind name of who possesses the first shooter player" )
-        optional<PawnControllerKind> findControllerKind() const;
+        FUNCTION( Watch = "Shooter.PlayerControllerType", Tooltip = "PawnControllerType name of who possesses the first shooter player" )
+        optional<PawnControllerType> findControllerType() const;
         /** @brief 지금 보는 요(라디안, +Z 에서 +X 쪽)입니다. */
         float32 getLookYaw() const { return _lookYaw; }
         /** @brief 지난 틱의 수평 속도(월드, m/s)입니다. */
@@ -390,16 +390,16 @@ namespace sw
         void showPredictedImpact( GameObjectManager& manager );
         /** @brief 날아가는 탄 · 투척물을 @p seconds 만큼 진행하고 맞음 · 터짐을 처리합니다(게임 스레드). */
         void stepBullets( GameObjectManager& manager, float32 seconds );
-        /** @brief 투척물 @p kind 이 @p position 에서 끝났습니다. */
-        void burst( GameObjectManager& manager, int32 kind, const float3& position );
+        /** @brief 투척물 @p type 이 @p position 에서 끝났습니다. */
+        void burst( GameObjectManager& manager, int32 type, const float3& position );
         /** @brief @p center 에서 @p radius 안의 적에게 거리에 따라 주는 피해입니다. 산 적을 맞혔으면 true 입니다. */
         bool hurtEnemies( GameObjectManager& manager, const float3& center, float32 radius, float32 damage );
         /** @brief 탄 · 폭발이 오브젝트 @p objectID 를 @p damage 만큼 때립니다. 피해를 받는 소품(폭발 드럼통 · 가스통)만 반응하고, 그 폭발의 처치는 이 플레이어 것입니다. */
         void strikeProp( GameObjectManager& manager, uint64 objectID, float32 damage ) const;
         /** @brief 불 지대의 적에게 피해를 줍니다. */
         void burnFireZone( GameObjectManager& manager );
-        /** @brief 투척물 @p kind 의 탄 정의입니다. 종류가 범위 밖이거나, 목록이 네 종류가 아니거나, 카탈로그에 없으면 nullptr 입니다. */
-        const ProjectileDef* findThrowableDef( int32 kind ) const;
+        /** @brief 투척물 @p type 의 탄 정의입니다. 종류가 범위 밖이거나, 목록이 네 종류가 아니거나, 카탈로그에 없으면 nullptr 입니다. */
+        const ProjectileDef* findThrowableDef( int32 type ) const;
         /** @brief 투척물을 판 시작 수량으로 채웁니다(투척물 목록이 비면 0). */
         void refillThrows();
         /** @brief 세운 투척물 프리팹을 모두 걷습니다. */
@@ -415,7 +415,7 @@ namespace sw
         /** @brief 무기 · 탄 카탈로그가 다시 읽혔으면 든 총들을 새 판에 묶습니다(틱이 끝난 뒤 게임 스레드에서). 총은 정의의 사본을 들어 스스로 따라가지 않습니다. */
         void rebindReloadedCatalogs();
         /** @brief 맞음 표시의 세기를 올립니다. */
-        void raiseMarker( int32 kind );
+        void raiseMarker( int32 type );
         /**
          * @brief 쌓인 광선을 적의 히트박스(래그돌 바디, 레이어 `_hitboxLayer`)에 물리 질의로 쏘고, 맞은 적에 맞음을 보내며 탄도선 · 탄착 · 소리를 쌓습니다(게임 스레드).
          * @details 질의 거리는 막는 상자까지라 엄폐물 뒤의 적은 맞지 않는다. 피해 배율은 맞은 바디의 히트 존(머리 ×2 등)이 정한다(`CharacterHitResult::makeHitInfo`).
@@ -528,7 +528,7 @@ namespace sw
         PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
         vector<CatalogKey<ProjectileDef>> _listThrowableID{};
         PROPERTY( Category = "Throwables", DisplayName = "Throws Per Kind", Tooltip = "Throwables of each kind at the start of a round", Min = 0 )
-        int32 _throwsPerKind{ 2 };
+        int32 _throwsPerType{ 2 };
         PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
         Duration _fireDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
@@ -577,7 +577,7 @@ namespace sw
         PROPERTY( Transient )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
         PROPERTY( RuntimeState, Min = 0 )
-        int32 _throwKind{ 0 };
+        int32 _throwType{ 0 };
         PROPERTY( RuntimeState )
         int32 _arrThrowCount[kThrowCount]{};
         PROPERTY( RuntimeState )
@@ -586,8 +586,8 @@ namespace sw
         Countdown _fireZone{};
         PROPERTY( RuntimeState )
         Countdown _fireTick{};
-        PROPERTY( RuntimeState, Watch = "Shooter.HitMarkerKind", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
-        int32 _markerKind{ 0 };
+        PROPERTY( RuntimeState, Watch = "Shooter.HitMarkerType", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
+        int32 _markerType{ 0 };
         PROPERTY( Transient )
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         PROPERTY( Transient )

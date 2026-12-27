@@ -345,9 +345,9 @@ namespace sw
         return findOn<PawnComponent>( _farmer );
     }
 
-    optional<PawnControllerKind> FarmGameModeComponent::findFarmerControllerKind() const
+    optional<PawnControllerType> FarmGameModeComponent::findFarmerControllerType() const
     {
-        return ControlSystem::findControllerKind( findFarmerPawn() );
+        return ControlSystem::findControllerType( findFarmerPawn() );
     }
 
     // ------------------------------------------------------------------------------

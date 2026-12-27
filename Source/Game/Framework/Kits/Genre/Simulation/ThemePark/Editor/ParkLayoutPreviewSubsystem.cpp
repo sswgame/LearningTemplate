@@ -81,9 +81,9 @@ namespace sw::editor
         if ( bForce == false && bCanReuse )
             return false;
         string               coasterPath;
-        const expected<void> paths = GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
-        { return GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, CoasterLayoutCatalog::kDataKind, coasterPath ); } );
-        if ( paths.has_value() == false && paths.error().kind() == ErrorKind::NotFound )
+        const expected<void> paths = GamePackDataUtil::tryMakeOwnedTypePath( packRoot, owner, ParkLayout::kDataType, _layoutPath ).and_then( [&]
+        { return GamePackDataUtil::tryMakeOwnedTypePath( packRoot, owner, CoasterLayoutCatalog::kDataType, coasterPath ); } );
+        if ( paths.has_value() == false && paths.error().type() == ErrorType::NotFound )
         {
             _model.setMissing(); // 이 팩(이 미니게임)의 매니페스트가 공원 배치를 적지 않았다 — 패널이 그 상태를 보인다
             return false;

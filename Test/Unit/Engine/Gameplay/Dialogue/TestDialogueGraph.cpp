@@ -32,19 +32,19 @@ namespace
 
         DialogueAssetNode startNode{};
         startNode._id   = 1;
-        startNode._type = DialogueAssetNodeKind::Start;
+        startNode._type = DialogueAssetNodeType::Start;
         DialogueAssetNode choiceNode{};
         choiceNode._id         = 2;
-        choiceNode._type       = DialogueAssetNodeKind::Choice;
+        choiceNode._type       = DialogueAssetNodeType::Choice;
         choiceNode._text       = "어디로 갈까?";
         choiceNode._listChoice = { "왼쪽", "오른쪽" };
         DialogueAssetNode leftNode{};
         leftNode._id   = 3;
-        leftNode._type = DialogueAssetNodeKind::Dialogue;
+        leftNode._type = DialogueAssetNodeType::Dialogue;
         leftNode._text = "왼쪽으로 갔다.";
         DialogueAssetNode rightNode{};
         rightNode._id   = 4;
-        rightNode._type = DialogueAssetNodeKind::Dialogue;
+        rightNode._type = DialogueAssetNodeType::Dialogue;
         rightNode._text = "오른쪽으로 갔다.";
 
         asset._listNode = { startNode, choiceNode, leftNode, rightNode };
@@ -75,7 +75,7 @@ namespace
      * @details Out → 10, True → 11, False → 12, 선택지 0 → 13, 선택지 1 → 14. 대사 노드들은 끝(나가는 링크 없음)입니다.
      *          조건식은 비어 있어 러너가 참으로 평가합니다(`makeProbeInput` 과 같은 입력).
      */
-    DialogueGraphAsset makeProbeGraph( DialogueAssetNodeKind type )
+    DialogueGraphAsset makeProbeGraph( DialogueAssetNodeType type )
     {
         DialogueGraphAsset asset;
 
@@ -92,7 +92,7 @@ namespace
         {
             DialogueAssetNode target{};
             target._id   = targetID;
-            target._type = DialogueAssetNodeKind::Dialogue;
+            target._type = DialogueAssetNodeType::Dialogue;
             target._text = "target";
             asset._listNode.push_back( target );
         }
@@ -165,11 +165,11 @@ SW_TEST_CASE( DialogueGraphTest, PinRefusesOffsetsThatWouldOverflowTheNodeID )
 SW_TEST_CASE( DialogueGraphTest, NodeTypeNameRoundTripsForEveryValue )
 {
     DialogueGraphAsset source;
-    for ( uint32 typeIndex = 0; typeIndex < kEnumCount<DialogueAssetNodeKind>; ++typeIndex )
+    for ( uint32 typeIndex = 0; typeIndex < kEnumCount<DialogueAssetNodeType>; ++typeIndex )
     {
         DialogueAssetNode node{};
         node._id   = static_cast<int32>( typeIndex ) + 1;
-        node._type = static_cast<DialogueAssetNodeKind>( typeIndex );
+        node._type = static_cast<DialogueAssetNodeType>( typeIndex );
         source._listNode.push_back( node );
     }
     source._gameOverNode               = 1; // 증언(Statement) 노드가 있는 그래프는 패배 노드가 있어야 읽힌다
@@ -237,7 +237,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_TRUE( parsed.loadFromDetachedText( source.toXML() ) );
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( parsed._listNode.size() ) );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( parsed._listLink.size() ) );
-    SW_EXPECT_TRUE( parsed._listNode[1]._type == DialogueAssetNodeKind::Choice );
+    SW_EXPECT_TRUE( parsed._listNode[1]._type == DialogueAssetNodeType::Choice );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._listNode[1]._listChoice.size() ) );
     SW_EXPECT_TRUE( parsed.findChoiceNextNodeID( 2, 0 ) == 3 );
 
@@ -273,14 +273,14 @@ SW_TEST_CASE( DialogueGraphTest, PlainTextResolvesToItself )
  */
 SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
 {
-    for ( const DialogueAssetNodeKind type : EnumRange<DialogueAssetNodeKind>{} )
+    for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
     {
         const DialogueNodeInfo*     pInfo = DialogueGraphAsset::findNodeInfo( type );
         SW_REQUIRE_NOT_NULL( pInfo );
         SW_EXPECT_NOT_NULL( pInfo->_pName ); // 순서는 표가 열거 값으로 색인되어 형식이 지킨다
     }
-    SW_EXPECT_NULL( DialogueGraphAsset::findNodeInfo( DialogueAssetNodeKind::Count ) );
-    SW_EXPECT_EQUAL( string_view( "Unknown" ), string_view( DialogueGraphAsset::nodeTypeName( DialogueAssetNodeKind::Count ) ) );
+    SW_EXPECT_NULL( DialogueGraphAsset::findNodeInfo( DialogueAssetNodeType::Count ) );
+    SW_EXPECT_EQUAL( string_view( "Unknown" ), string_view( DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType::Count ) ) );
 }
 
 /**
@@ -289,8 +289,8 @@ SW_TEST_CASE( DialogueGraphTest, NodeInfoCoversEveryType )
  */
 SW_TEST_CASE( DialogueGraphTest, UnlinkedChoiceAndBranchPinsFallBackToOut )
 {
-    const DialogueAssetNodeKind arrType[] = { DialogueAssetNodeKind::Choice, DialogueAssetNodeKind::Branch };
-    for ( DialogueAssetNodeKind type : arrType )
+    const DialogueAssetNodeType arrType[] = { DialogueAssetNodeType::Choice, DialogueAssetNodeType::Branch };
+    for ( DialogueAssetNodeType type : arrType )
     {
         DialogueGraphAsset asset = makeProbeGraph( type );
         asset._listLink.resize( 1 ); // Out(→10) 만 남긴다
@@ -307,8 +307,8 @@ SW_TEST_CASE( DialogueGraphTest, UnlinkedChoiceAndBranchPinsFallBackToOut )
  */
 SW_TEST_CASE( DialogueGraphTest, UnknownNodeTypeEndsTheCursor )
 {
-    const DialogueAssetNodeKind arrUnknownType[] = { DialogueAssetNodeKind::Count, static_cast<DialogueAssetNodeKind>( 42 ) };
-    for ( DialogueAssetNodeKind unknownType : arrUnknownType )
+    const DialogueAssetNodeType arrUnknownType[] = { DialogueAssetNodeType::Count, static_cast<DialogueAssetNodeType>( 42 ) };
+    for ( DialogueAssetNodeType unknownType : arrUnknownType )
     {
         const DialogueGraphAsset asset  = makeProbeGraph( unknownType );
         const DialogueAssetNode* pProbe = asset.findNode( 2 );
@@ -323,20 +323,20 @@ SW_TEST_CASE( DialogueGraphTest, UnknownNodeTypeEndsTheCursor )
  */
 SW_TEST_CASE( DialogueGraphTest, MakeNodeFillsTheBodyField )
 {
-    const DialogueAssetNode branchNode = DialogueCursor::makeNode( DialogueAssetNodeKind::Branch, 7 );
+    const DialogueAssetNode branchNode = DialogueCursor::makeNode( DialogueAssetNodeType::Branch, 7 );
     SW_EXPECT_EQUAL( 7, branchNode._id );
     SW_EXPECT_FALSE( branchNode._condition.empty() );
     SW_EXPECT_TRUE( branchNode._text.empty() );
 
-    const DialogueAssetNode actionNode = DialogueCursor::makeNode( DialogueAssetNodeKind::Action, 8 );
+    const DialogueAssetNode actionNode = DialogueCursor::makeNode( DialogueAssetNodeType::Action, 8 );
     SW_EXPECT_FALSE( actionNode._actionCommand.empty() );
     SW_EXPECT_TRUE( actionNode._text.empty() );
 
-    const DialogueAssetNode choiceNode = DialogueCursor::makeNode( DialogueAssetNodeKind::Choice, 9 );
+    const DialogueAssetNode choiceNode = DialogueCursor::makeNode( DialogueAssetNodeType::Choice, 9 );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
     SW_EXPECT_EQUAL( "Option 1", choiceNode._listChoice[0] );
 
-    const DialogueAssetNode dialogueNode = DialogueCursor::makeNode( DialogueAssetNodeKind::Dialogue, 10 );
+    const DialogueAssetNode dialogueNode = DialogueCursor::makeNode( DialogueAssetNodeType::Dialogue, 10 );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, dialogueNode._speaker ); // 화자는 그래프의 목록에서 고른다(에디터가 첫 화자를 넣는다)
     SW_EXPECT_FALSE( dialogueNode._text.empty() );
 }
@@ -444,10 +444,10 @@ SW_TEST_CASE( DialogueGraphTest, RejectsChoicesAndNodeIDsThatDoNotFitThePinNumbe
 SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
 {
     SW_EXPECT_LOG( "Dialogue.InfiniteLoop" );
-    const auto makeLoop = []( DialogueAssetNodeKind middleType )
+    const auto makeLoop = []( DialogueAssetNodeType middleType )
     {
         DialogueGraphAsset          asset;
-        const DialogueAssetNodeKind arrType[] = { DialogueAssetNodeKind::Start, DialogueAssetNodeKind::Branch, middleType };
+        const DialogueAssetNodeType arrType[] = { DialogueAssetNodeType::Start, DialogueAssetNodeType::Branch, middleType };
         for ( int32 index = 0; index < 3; ++index )
         {
             DialogueAssetNode node{};
@@ -461,8 +461,8 @@ SW_TEST_CASE( DialogueGraphTest, RejectsInfiniteLoop )
         return asset;
     };
     DialogueGraphAsset asset;
-    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Action ).toXML() ) );
-    SW_EXPECT_TRUE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeKind::Dialogue ).toXML() ) );
+    SW_EXPECT_FALSE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeType::Action ).toXML() ) );
+    SW_EXPECT_TRUE( asset.loadFromDetachedText( makeLoop( DialogueAssetNodeType::Dialogue ).toXML() ) );
 }
 
 /** @brief [DialogueGraphTest] 고리 없는 긴 Action 사슬은 읽힌다 — 고리 검사의 탐색 스택이 여러 번 다시 잡히는 길이다 */
@@ -474,7 +474,7 @@ SW_TEST_CASE( DialogueGraphTest, AcceptsALongImmediateChain )
     {
         DialogueAssetNode node{};
         node._id   = nodeID;
-        node._type = nodeID == 1 ? DialogueAssetNodeKind::Start : DialogueAssetNodeKind::Action;
+        node._type = nodeID == 1 ? DialogueAssetNodeType::Start : DialogueAssetNodeType::Action;
         source._listNode.push_back( node );
         if ( nodeID > 1 )
         {

@@ -84,11 +84,11 @@ namespace sw
     };
 
     /**
-     * @enum AssetConfigPatternKind
-     * @brief 설정 파일 glob 패턴 칸이 무엇에 맞추는 패턴인지입니다(파이썬 `PATTERN_KINDS` 와 같은 이름).
+     * @enum AssetConfigPatternType
+     * @brief 설정 파일 glob 패턴 칸이 무엇에 맞추는 패턴인지입니다(파이썬 `PATTERN_TYPES` 와 같은 이름).
      */
     ENUM()
-    enum class AssetConfigPatternKind : uint8
+    enum class AssetConfigPatternType : uint8
     {
         AssetID,        ///< 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤). 맞는 에셋이 있어야 하고 옮기기가 고친다
         DomainRelative, ///< 도메인(`engine` · `game`) 뒤 경로 패턴(팩 청크). 어느 도메인에서든 맞으면 되고, 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다
@@ -112,7 +112,7 @@ namespace sw
         string _keyPath; ///< 점으로 이은 키(`_cookRules._listAlwaysCook._listPattern`). 가는 길의 배열은 원소마다 내려간다
 
         PROPERTY( Required )
-        AssetConfigPatternKind _kind{ AssetConfigPatternKind::AssetID };
+        AssetConfigPatternType _type{ AssetConfigPatternType::AssetID };
 
         PROPERTY( Required )
         string _withinKey; ///< 비지 않으면 같은 객체의 이 칸 패턴(비었으면 조건 없음)에도 맞는 에셋만 센다. 담기 패턴 밖만 가리키는 뺄 패턴은 아무것도 빼지 않는다

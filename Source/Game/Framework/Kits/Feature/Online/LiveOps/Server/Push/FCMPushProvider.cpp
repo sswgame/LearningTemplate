@@ -117,15 +117,15 @@ namespace sw
     {
         // 기기를 지우는 것은 FCM 이 토큰이 죽었다고 밝힌 때(`errorCode == "UNREGISTERED"`)뿐이다 — 404 만으로 지우면 끝점 · 프로젝트 설정이 틀린 한 번에 등록이 모두 지워진다(감사 O-15).
         // 401 · 403 과 그 밖의 4xx 는 다시 보내지 않는다.
-        const HTTPResponseKind kind       = response.getKind();
-        const bool             bAnswered  = kind != HTTPResponseKind::Success && kind != HTTPResponseKind::TransportFailed; // 오류 몸이 있을 수 있는 응답만 해석한다
+        const HTTPResponseType type       = response.getType();
+        const bool             bAnswered  = type != HTTPResponseType::Success && type != HTTPResponseType::TransportFailed; // 오류 몸이 있을 수 있는 응답만 해석한다
         const bool             bTokenGone = bAnswered && FCMPushProviderInternal::findErrorCode( response.getBodyText() ) == "UNREGISTERED";
         return PushPayloadUtil::mapDeliveryStatus( response, bTokenGone );
     }
 
     Duration FCMPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseKind::RateLimited, FCMPushProviderInternal::kQuotaMinimumRetry );
+        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseType::RateLimited, FCMPushProviderInternal::kQuotaMinimumRetry );
     }
 
     void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds now )
@@ -190,7 +190,7 @@ namespace sw
 
     void FCMPushProvider::finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        if ( response.getKind() == HTTPResponseKind::Denied )
+        if ( response.getType() == HTTPResponseType::Denied )
         {
             // 토큰이 거절됐다 — 버려서 다음 배달이 새로 받게 한다.
             _tokenSource.invalidate();

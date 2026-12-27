@@ -20,11 +20,11 @@ namespace sw
         setOnce( false ); // 젤은 들어올 때마다 듣는다
     }
 
-    float3 SurfaceModifierComponent::computeVelocity( GelKind kind, const float3& velocity, const float3& normal, float32 speed )
+    float3 SurfaceModifierComponent::computeVelocity( GelType type, const float3& velocity, const float3& normal, float32 speed )
     {
         const float32 normalSpeed = velocity.dot( normal );
         const float3  tangent     = velocity - normal * normalSpeed;
-        if ( kind == GelKind::Repulsion )
+        if ( type == GelType::Repulsion )
             return tangent + normal * MathUtil::max( speed, MathUtil::abs( normalSpeed ) );
         const float32 tangentSpeed = tangent.getLength();
         if ( tangentSpeed <= MathUtil::kEpsilon || tangentSpeed >= speed )
@@ -41,14 +41,14 @@ namespace sw
         if ( pBody == nullptr && pCharacter == nullptr )
             return false;
         // 가속 젤의 캐릭터는 한 번 밀지 않고 안에 있는 동안 틱마다 면 속도를 받는다(걷기가 속도를 다시 정한다).
-        if ( pBody == nullptr && _kind == GelKind::Speed )
+        if ( pBody == nullptr && _type == GelType::Speed )
         {
             (void)VectorUtil::addUnique( _listRider, pTarget->getHandle() );
             ++_applyCount;
             return true;
         }
         const float3 incoming = pBody != nullptr ? pBody->getLinearVelocity() : pCharacter->getVelocity();
-        const float3 velocity = computeVelocity( _kind, incoming, float3{ _normal }.normalized(), _speed );
+        const float3 velocity = computeVelocity( _type, incoming, float3{ _normal }.normalized(), _speed );
         if ( pBody != nullptr )
             pBody->setLinearVelocity( velocity );
         else
@@ -92,7 +92,7 @@ namespace sw
                 continue;
             // 걷는 의도에서 늘린 몫만 더한다. 지난 면 속도가 든 현재 속도에서 셈하면 몫이 틱마다 흔들린다.
             const float3 walking = pCharacter->getRequestedMoveVelocity();
-            const float3 boosted = computeVelocity( GelKind::Speed, walking, normal, _speed );
+            const float3 boosted = computeVelocity( GelType::Speed, walking, normal, _speed );
             pCharacter->addSurfaceVelocity( boosted - walking );
             _exitSpeed = boosted.getLength();
         }

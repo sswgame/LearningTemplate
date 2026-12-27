@@ -53,7 +53,7 @@ namespace sw
     expected<int32> MatchState::addParticipant( int32 team, const hashed_string& role, int32 respawnCost )
     {
         if ( VectorUtil::isValidIndex( _listTeam, team ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the team does not exist" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the team does not exist" } );
         MatchParticipant participant;
         participant._team        = team;
         participant._role        = role;
@@ -68,7 +68,7 @@ namespace sw
             return;
         _phase          = phase;
         _phaseStartStep = _elapsedStep;
-        pushEvent( MatchEvent::Kind::PhaseChanged, nullopt, nullopt, nullopt, static_cast<int32>( phase ) );
+        pushEvent( MatchEvent::Type::PhaseChanged, nullopt, nullopt, nullopt, static_cast<int32>( phase ) );
     }
 
     void MatchState::start()
@@ -112,7 +112,7 @@ namespace sw
             if ( participant._respawnTimer.isActive() == false )
             {
                 participant._bAlive = SW_TRUE;
-                pushEvent( MatchEvent::Kind::Respawned, static_cast<int32>( index ), nullopt, participant._team, 0 );
+                pushEvent( MatchEvent::Type::Respawned, static_cast<int32>( index ), nullopt, participant._team, 0 );
             }
         }
         if ( _settings._timeLimit > Duration::zero() && phaseSeconds >= _settings._timeLimit.toSecondsFloat32() )
@@ -143,7 +143,7 @@ namespace sw
             return;
         dead._bAlive = SW_FALSE;
         ++dead._deaths;
-        pushEvent( MatchEvent::Kind::Killed, victim, killer, dead._team, 0 );
+        pushEvent( MatchEvent::Type::Killed, victim, killer, dead._team, 0 );
 
         const bool bEnemyKill = killer.has_value() && VectorUtil::isValidIndex( _listParticipant, *killer ) && TeamAttitudeInfo::isHostileTeam( _listParticipant[static_cast<size_t>( *killer )]._team, dead._team );
         if ( bEnemyKill )
@@ -161,7 +161,7 @@ namespace sw
             if ( TeamAttitudeInfo::isHostileTeam( helper._team, dead._team ) == false )
                 continue;
             ++helper._assists;
-            pushEvent( MatchEvent::Kind::Assisted, record._attacker, victim, helper._team, 0 );
+            pushEvent( MatchEvent::Type::Assisted, record._attacker, victim, helper._team, 0 );
         }
         dead._listDamage.clear();
 
@@ -190,7 +190,7 @@ namespace sw
             return;
         target._bEliminated = SW_TRUE;
         target._bAlive      = SW_FALSE;
-        pushEvent( MatchEvent::Kind::ParticipantEliminated, participant, nullopt, target._team, 0 );
+        pushEvent( MatchEvent::Type::ParticipantEliminated, participant, nullopt, target._team, 0 );
         if ( countStanding( target._team ) == 0 )
             eliminateTeam( target._team );
         resolveEndConditions();
@@ -213,7 +213,7 @@ namespace sw
         const int32 remaining = ContainerUtil::countIf( _listTeam, []( const MatchTeam& other )
         { return other._bEliminated == SW_FALSE; } );
         target._placement     = remaining + 1;
-        pushEvent( MatchEvent::Kind::TeamEliminated, nullopt, nullopt, team, target._placement );
+        pushEvent( MatchEvent::Type::TeamEliminated, nullopt, nullopt, team, target._placement );
     }
 
     void MatchState::addScore( int32 team, int32 amount )
@@ -223,7 +223,7 @@ namespace sw
             return;
         MatchTeam& target = _listTeam[static_cast<size_t>( team )];
         target._score += amount;
-        pushEvent( MatchEvent::Kind::ScoreChanged, nullopt, nullopt, team, target._score );
+        pushEvent( MatchEvent::Type::ScoreChanged, nullopt, nullopt, team, target._score );
         if ( _settings._scoreLimit > 0 && target._score >= _settings._scoreLimit )
             finishMatch( team );
     }
@@ -277,7 +277,7 @@ namespace sw
         if ( bHasWinner )
             _listTeam[static_cast<size_t>( _winningTeam )]._placement = 1;
         setPhase( MatchPhase::Ended );
-        pushEvent( MatchEvent::Kind::MatchEnded, nullopt, nullopt, getWinningTeam(), 0 );
+        pushEvent( MatchEvent::Type::MatchEnded, nullopt, nullopt, getWinningTeam(), 0 );
     }
 
     optional<int32> MatchState::getWinningTeam() const
@@ -301,10 +301,10 @@ namespace sw
         { return participant._team == team && participant._bEliminated == SW_FALSE; } );
     }
 
-    void MatchState::pushEvent( MatchEvent::Kind kind, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value )
+    void MatchState::pushEvent( MatchEvent::Type type, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value )
     {
         MatchEvent event;
-        event._kind        = kind;
+        event._type        = type;
         event._participant = std::move( participant );
         event._other       = std::move( other );
         event._team        = std::move( team );

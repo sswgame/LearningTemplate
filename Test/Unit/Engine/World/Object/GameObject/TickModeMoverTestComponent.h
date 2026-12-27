@@ -158,7 +158,7 @@ namespace sw
             Component::onBeginPlay();
             (void)registerSubTick( TickGroup::DuringPhysics, _followSubTickID );
             if ( _pLeader != nullptr )
-                (void)addTickPrerequisite( _followSubTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
+                (void)addTickPrerequisite( _followSubTickID, _pLeader->getTickHandle(), TickPrerequisiteType::ReadsWrites ); // 리더가 옮긴 자리를 읽는다
         }
 
         void onSubTick( uint32 subTickID, TickContext& context ) override
@@ -343,7 +343,7 @@ namespace sw
         {
             Component::onBeginPlay();
             if ( _pLeader != nullptr )
-                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteKind::ReadsWrites );
+                (void)addTickPrerequisite( kMainTickID, _pLeader->getTickHandle(), TickPrerequisiteType::ReadsWrites );
         }
 
         void onTick( TickContext& context ) override

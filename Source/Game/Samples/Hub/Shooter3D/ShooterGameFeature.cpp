@@ -11,7 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
@@ -34,7 +34,7 @@ namespace sw
              */
             [[nodiscard]] static bool validateImpacts( const WeaponCatalog& weapons, const ProjectileCatalog& projectiles )
             {
-                const SharedAssetRef<SurfaceKindCatalog> pTable = SurfaceKindCatalog::findDefault();
+                const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
                 if ( pTable == nullptr )
                     return false;
                 const hashed_string arrSurface[] = { hashed_string( ShooterPlayerComponent::kSurfaceBody ), hashed_string( ShooterPlayerComponent::kSurfaceCover ) };
@@ -45,8 +45,8 @@ namespace sw
                     { return weapon.canAccept( projectile ); } ); // 무기가 받지 않는 탄(다른 미니게임의 것)은 이 표면을 맞지 않는다
                     for ( const hashed_string& surface : arrSurface )
                     {
-                        const SurfaceKindDef* const pKind        = pTable->findKind( surface );
-                        const bool                  bHasReaction = bLoaded && pKind != nullptr && pKind->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags, SurfaceContact{} ) != nullptr;
+                        const SurfaceTypeDef* const pType        = pTable->findType( surface );
+                        const bool                  bHasReaction = bLoaded && pType != nullptr && pType->findReaction( SurfaceEvent::ProjectileHit, false, projectile._tags, SurfaceContact{} ) != nullptr;
                         if ( bLoaded == false || bHasReaction )
                             continue;
                         SW_LOG_ERROR_ID( "Shooter.ProjectileNoImpact", "[Shooter] projectile '%#' has no ProjectileHit reaction on surface kind '%#' (surface kinds layer layers/shooter_3d/surface_reactions)",
@@ -57,13 +57,13 @@ namespace sw
                 return bComplete;
             }
 
-            /** @brief 무기 표의 item · ammo 가 아이템 카탈로그(gamesettings `<RequiredData kind="items">`)에 있는지 봅니다. */
+            /** @brief 무기 표의 item · ammo 가 아이템 카탈로그(gamesettings `<RequiredData type="items">`)에 있는지 봅니다. */
             [[nodiscard]] static bool validateItems( const WeaponCatalog& weapons )
             {
                 const ItemCatalog* const pItemCatalog = game::findSubsystem<const ItemCatalog>();
                 if ( pItemCatalog == nullptr )
                 {
-                    SW_LOG_ERROR_ID( "Shooter.ItemCatalogMissing", "[Shooter] no item catalog - gamesettings must declare <RequiredData kind=\"items\">" );
+                    SW_LOG_ERROR_ID( "Shooter.ItemCatalogMissing", "[Shooter] no item catalog - gamesettings must declare <RequiredData type=\"items\">" );
                     return false;
                 }
                 vector<WeaponItemReference> listUnknownItem;

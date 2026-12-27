@@ -1,6 +1,6 @@
 <AssetMeta _guid="8ac70d1d56be4e25ad1d6bc413d0cc6b" _source="leafy_grass_diff_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="fcf87dd9f3d345f7af2fc5e294397c8d" />

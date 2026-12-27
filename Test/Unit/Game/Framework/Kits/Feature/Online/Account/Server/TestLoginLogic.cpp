@@ -386,7 +386,7 @@ SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
     const auto   setText = [&]( string_view key, string_view text, int64 version )
     {
         RemoteConfigValue value;
-        value._type = RemoteConfigValueKind::Text;
+        value._type = RemoteConfigValueType::Text;
         value._text = string( text );
         ServiceAuditEntry audit;
         audit._instigator = "gm.0000000000000001";
@@ -433,7 +433,7 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     const LoginGrant   grant     = rig.login( "Alice" )._grant;
     vector<LoginEvent> listEvent = rig.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::LoggedIn );
+    SW_EXPECT_TRUE( listEvent[0]._type == LoginEvent::Type::LoggedIn );
 
     const AccountID accountID = grant._identity._accountID;
     SW_EXPECT_TRUE( rig._service.isAccountOnline( accountID ) );
@@ -491,7 +491,7 @@ SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
     bool                     bRevoked  = false;
     for ( const LoginEvent& event : listEvent )
     {
-        if ( event._kind == LoginEvent::Kind::Revoked && event._sessionID == firstSession )
+        if ( event._type == LoginEvent::Type::Revoked && event._sessionID == firstSession )
         {
             bRevoked = true;
             SW_EXPECT_TRUE( event._reason == LoginRevokeReason::DuplicateLogin );
@@ -519,7 +519,7 @@ SW_TEST_CASE( LoginLogicTest, DisconnectThenResume )
     rig._service.markDisconnected( sessionID, kNow );
     vector<LoginEvent> listEvent = rig.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Disconnected );
+    SW_EXPECT_TRUE( listEvent[0]._type == LoginEvent::Type::Disconnected );
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
 
     rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 1 ), 50 );
@@ -528,7 +528,7 @@ SW_TEST_CASE( LoginLogicTest, DisconnectThenResume )
     SW_EXPECT_EQUAL( sessionID, rig._service.findOnlineSessionID( accountID ) );
     listEvent = rig.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Resumed );
+    SW_EXPECT_TRUE( listEvent[0]._type == LoginEvent::Type::Resumed );
 
     rig._service.resumeSession( grant._token, AccountClientInfo{}, kClientKey, kNow + Duration::fromMilliseconds( 2 ), 51 );
     SW_EXPECT_TRUE( rig.take( 51 )._result != LoginResult::Ok );
@@ -558,7 +558,7 @@ SW_TEST_CASE( LoginLogicTest, RevocationOnAnotherServerIsNotified )
     SW_EXPECT_FALSE( rigA._service.tryGetIdentity( accountID, identity ) );
     const vector<LoginEvent> listEvent = rigA.takeEvents();
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == LoginEvent::Kind::Revoked );
+    SW_EXPECT_TRUE( listEvent[0]._type == LoginEvent::Type::Revoked );
 }
 
 /** @brief [LoginLogicTest] 버스 알림을 놓쳐도 주기 읽기가 밀린 세션을 찾아 뺀다 */

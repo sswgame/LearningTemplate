@@ -42,7 +42,7 @@ namespace
         attack._poiseDamage = 10.0f;
         attack._zone        = zone;
         attack._bBack       = zone == HitZone::Back ? SW_TRUE : SW_FALSE;
-        attack._kind        = StrikeKind::Slash;
+        attack._type        = StrikeType::Slash;
         return attack;
     }
 } // namespace
@@ -95,7 +95,7 @@ SW_TEST_CASE( StrikeStateTest, PartsWoundBreakSeverAndCarve )
 
     SW_EXPECT_FALSE( state.findCarvePart( rules, false ).has_value() );
     StrikeAttack blunt = makeAttack( 30.0f, HitZone::Back );
-    blunt._kind        = StrikeKind::Blunt;
+    blunt._type        = StrikeType::Blunt;
     hit                = state.plan( rules, health, blunt );
     SW_EXPECT_TRUE( state.record( rules, hit, blunt, hit._damage )._bSevered == SW_FALSE );
     const StrikeAttack cut = makeAttack( 30.0f, HitZone::Back );

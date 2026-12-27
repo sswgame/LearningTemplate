@@ -123,7 +123,7 @@ namespace sw
         int32 nearbyEnemyCount = 0;
         for ( const ArenaUnitSnapshot& view : pGameMode->getUnitViews() )
         {
-            const bool bNearby = pSelfView != nullptr && isArenaEnemyKind( view._kind ) && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;
+            const bool bNearby = pSelfView != nullptr && isArenaEnemyType( view._type ) && view._bAlive == SW_TRUE && float3::getDistance( view._position._value, pSelfView->_position._value ) < _crowdRadius;
             if ( bNearby )
                 ++nearbyEnemyCount;
         }

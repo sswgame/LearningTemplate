@@ -79,14 +79,14 @@ namespace sw
         // (언리얼 · 유니티의 정적 버퍼도 default 힙 + 복사).
         constexpr D3D12_RESOURCE_STATES kVertexRead =
             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage: // 업로드 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
+            case RHIBufferType::Constant:
+            case RHIBufferType::ConstantPage: // 업로드 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
             {
                 return createConstantBufferResource( desc._sizeBytes );
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 const RHIBufferHandle buffer = uploadInitialContent( createStructuredBufferResource( desc._sizeBytes, desc._elementSize ), desc );
                 // 원시 버퍼(간접 인자)는 SRV · UAV 를 RAW 뷰로 만든다. D3D11 은 간접 인자 버퍼에 구조 뷰를 줄 수 없어(ALLOW_RAW_VIEWS 만 된다) 셰이더가 ByteAddressBuffer 로 읽고 쓴다.
@@ -98,19 +98,19 @@ namespace sw
                 }
                 return buffer;
             }
-            case RHIBufferKind::Vertex:
+            case RHIBufferType::Vertex:
             {
                 return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, kVertexRead );
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 return createGPUVertexBufferResource( desc._sizeBytes );
             }
-            case RHIBufferKind::Index:
+            case RHIBufferType::Index:
             {
                 return createDefaultBufferWithData( desc._pInitialData, desc._sizeBytes, D3D12_RESOURCE_STATE_INDEX_BUFFER );
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
                 return createReadbackBufferResource( desc._sizeBytes );
             }
@@ -304,7 +304,7 @@ namespace sw
                 return false;
             }
 
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( newHeap.Get() ), RHIMemoryKind::Staging,
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( newHeap.Get() ), RHIMemoryType::Staging,
                                                  computeAllocationBytes( newHeap.Get() ) );
             slot._uploadHeap = std::move( newHeap );
             slot._pMapped    = pMapped;

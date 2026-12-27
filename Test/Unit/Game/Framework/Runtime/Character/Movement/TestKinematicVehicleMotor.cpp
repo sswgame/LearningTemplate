@@ -286,7 +286,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, RailRollsDownAndStopsAtTheEnd )
                                           float3{0.0f, 10.0f,  0.0f},
                                           float3{0.0f,  0.0f, 50.0f}
     },
-                                      SplineKind::Linear, false ) );
+                                      SplineType::Linear, false ) );
     KinematicVehicleSettings cart = Util::makeSled();
     cart._rail._bEnabled          = true;
     cart._grip._bEnabled          = false;
@@ -311,7 +311,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, RailRollsDownAndStopsAtTheEnd )
     bool bEnded = false;
     for ( const KinematicVehicleEvent& event : listEvent )
     {
-        bEnded = bEnded || event._kind == KinematicVehicleEvent::Kind::RailEnded;
+        bEnded = bEnded || event._type == KinematicVehicleEvent::Type::RailEnded;
     }
     SW_EXPECT_TRUE( bEnded );
 }
@@ -352,7 +352,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, PressInAFrameWithoutAStepReachesTheNext
         motor.pollEvents( listEvent );
         for ( const KinematicVehicleEvent& event : listEvent )
         {
-            jumpCount += event._kind == KinematicVehicleEvent::Kind::Jumped ? 1 : 0;
+            jumpCount += event._type == KinematicVehicleEvent::Type::Jumped ? 1 : 0;
         }
     }
     SW_EXPECT_EQUAL( 1, jumpCount );

@@ -9,31 +9,31 @@ namespace sw
         struct NetMessageWriterInternal
         {
             /** @brief 오류 글에 실을 종류 바이트입니다. 아직 쓴 것이 없으면 무효 값이다. */
-            static int32 findKindForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::invalid_index::kInt32; }
+            static int32 findTypeForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::invalid_index::kInt32; }
         };
     } // namespace
 
     NetMessageWriter::NetMessageWriter()
         : _writer{ BitWriter::makeSecret() }
-        , _messageChannel{ NetChannelKind::ReliableOrdered }
+        , _messageChannel{ NetChannelType::ReliableOrdered }
         , _state{ State::Raw }
         , _bWorldScoped{ SW_FALSE }
     {
         _writer.reserve( NetConnection::kMaxSingleMessageSize );
     }
 
-    BitWriter& NetMessageWriter::begin( uint8 kind )
+    BitWriter& NetMessageWriter::begin( uint8 type )
     {
         _writer.clear();
-        _writer.writeBits( kind, 8 );
+        _writer.writeBits( type, 8 );
         _state        = State::Raw;
         _bWorldScoped = SW_FALSE;
         return _writer;
     }
 
-    BitWriter& NetMessageWriter::beginDescribed( uint8 kind, NetChannelKind channel, bool bWorldScoped )
+    BitWriter& NetMessageWriter::beginDescribed( uint8 type, NetChannelType channel, bool bWorldScoped )
     {
-        BitWriter& writer = begin( kind );
+        BitWriter& writer = begin( type );
         if ( bWorldScoped )
         {
             _bWorldScoped = SW_TRUE;
@@ -50,7 +50,7 @@ namespace sw
             return true;
         // 서술자가 있는 메시지를 다른 채널로 보내려 했다(또는 쓰다 만 바이트) — 호출부 결함이다.
         SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message kind 0x%02x has a descriptor channel - send it with send, not with a caller-chosen channel",
-                         NetMessageWriterInternal::findKindForLog( _writer ) );
+                         NetMessageWriterInternal::findTypeForLog( _writer ) );
         return false;
     }
 
@@ -59,7 +59,7 @@ namespace sw
         if ( _state == State::Typed )
             return true;
         SW_LOG_ERROR_ID( "Net.MessageNotTyped", "NetMessageWriter: message kind 0x%02x was not written by writeMessage (hand body or failed write) - it is not sent",
-                         NetMessageWriterInternal::findKindForLog( _writer ) );
+                         NetMessageWriterInternal::findTypeForLog( _writer ) );
         return false;
     }
 
@@ -72,7 +72,7 @@ namespace sw
         return true;
     }
 
-    int32 NetMessageWriter::sendRaw( INetPeers& peers, NetSendTarget target, NetChannelKind channel ) const
+    int32 NetMessageWriter::sendRaw( INetPeers& peers, NetSendTarget target, NetChannelType channel ) const
     {
         return allowsCallerChannel() ? peers.send( target, channel, _writer.getBytes().data(), _writer.getByteCount() ) : 0;
     }
@@ -87,7 +87,7 @@ namespace sw
         if ( _bWorldScoped == SW_FALSE )
             return peers.send( target, _messageChannel, pData, size, mode );
         // 월드 범위 메시지는 같은 월드의 연결에만 나간다 — 아니면 조용히 0 이다(들어오면 처리기가 상태를 처음부터 보낸다).
-        if ( target._kind == NetSendTarget::Kind::Connection )
+        if ( target._type == NetSendTarget::Type::Connection )
             return peers.isInWorld( target._connectionID ) ? peers.send( target, _messageChannel, pData, size, mode ) : 0;
         vector<int32> listConnection;
         peers.collectInWorld( listConnection );
@@ -115,7 +115,7 @@ namespace sw
         return queued;
     }
 
-    optional<NetChannelKind> NetMessageWriter::getMessageChannel() const
+    optional<NetChannelType> NetMessageWriter::getMessageChannel() const
     {
         if ( _state == State::Typed )
             return _messageChannel;

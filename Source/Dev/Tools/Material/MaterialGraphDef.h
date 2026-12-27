@@ -8,10 +8,10 @@
  * @code
  *     <MaterialGraphDef formatVersion="0">
  *         <_listNode>
- *             <MaterialGraphNodeDef _name="Tint" _kind="ColorParameter" _position="0,0">
+ *             <MaterialGraphNodeDef _name="Tint" _type="ColorParameter" _position="0,0">
  *                 <_listValue><MaterialGraphValue _name="Parameter" _value="_tint" /></_listValue>
  *             </MaterialGraphNodeDef>
- *             <MaterialGraphNodeDef _name="Out" _kind="Output" _position="300,0">
+ *             <MaterialGraphNodeDef _name="Out" _type="Output" _position="300,0">
  *                 <_listLink><MaterialGraphLink _pin="BaseColor" _fromNode="Tint" _fromPin="RGB" /></_listLink>
  *             </MaterialGraphNodeDef>
  *         </_listNode>
@@ -75,7 +75,7 @@ namespace sw
         PROPERTY( InheritKey, Tooltip = "Node name links refer to; unique in the graph" )
         string _name{};
         PROPERTY( Tooltip = "Registered node kind (MaterialGraphNodeRegistry)" )
-        string _kind{};
+        string _type{};
         PROPERTY( Tooltip = "Connected input pins" )
         vector<MaterialGraphLink> _listLink{};
         PROPERTY( Tooltip = "Settings and constants of unconnected pins; values left out keep the kind's default" )

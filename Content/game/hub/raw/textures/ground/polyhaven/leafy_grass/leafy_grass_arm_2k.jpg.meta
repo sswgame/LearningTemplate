@@ -1,6 +1,6 @@
 <AssetMeta _guid="9fb2aee4da7b4c1983437421f88dad2c" _source="leafy_grass_arm_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;ORM&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;ORM&quot;&quot;" />
 		<AssetImportOverride _key="normalRoughnessSource"
 		                     _value="&quot;&quot;leafy_grass_nor_gl_2k.jpg&quot;&quot;" />
 	</_listImportOverride>

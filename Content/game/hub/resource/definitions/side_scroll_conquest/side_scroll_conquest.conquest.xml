@@ -11,7 +11,7 @@
 	<!-- 공성 병종. 병영이 아직 훈련하지 않는다(시나리오가 conquest.spawn 으로 세운다). 사다리는 싸우지 않고 성문을 넘기며, 충차는 성문 다음에 성벽을 친다 -->
 	<Unit id="ladderman" hp="30" damage="0" range="1" speed="2" siege="Ladder"/>
 	<Unit id="ram" hp="120" damage="10" range="1" speed="2" structureScale="2" siege="Ram"/>
-	<Site id="home" x="0" kind="Village" owner="0" slots="1" housing="5" workers="2"><Income gold="5"/></Site>
-	<Site id="outpost" x="16" kind="Outpost" slots="1"/>
-	<Site id="keep" x="34" kind="Fortress" owner="1" gate="40" wall="60" garrison="raider:2"/>
+	<Site id="home" x="0" type="Village" owner="0" slots="1" housing="5" workers="2"><Income gold="5"/></Site>
+	<Site id="outpost" x="16" type="Outpost" slots="1"/>
+	<Site id="keep" x="34" type="Fortress" owner="1" gate="40" wall="60" garrison="raider:2"/>
 </ConquestCatalog>

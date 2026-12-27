@@ -108,7 +108,7 @@ namespace sw::editor
                     return;
                 fixed_string<constant::buffer::kMax1024> message;
                 formatTruncated( message, "%# - %#", path.str(), pReason );
-                pNotifications->push( { "Delete failed", string_view{ message }, NotificationKind::Error } );
+                pNotifications->push( { "Delete failed", string_view{ message }, NotificationType::Error } );
             }
 
             static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
@@ -116,7 +116,7 @@ namespace sw::editor
                 EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
-                EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
+                EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationType::Success };
                 desc._revealPath = listArgument[0];
                 pNotifications->push( desc );
                 return DevCommandReply::ok( "toast with Show in Explorer pushed" );
@@ -470,7 +470,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedImportBusy", "Not deleted - an asset import is running, try again when it finishes: '%#'", absolutePath.str() );
                     return true;
                 }
-                return rejectOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteKind::Delete );
+                return rejectOpenDocumentDelete( absolutePath ) || AssetWriter::warnIfReadOnly( absolutePath, AssetWriteType::Delete );
             }
 
             /**
@@ -493,7 +493,7 @@ namespace sw::editor
                 {
                     pNotifications->push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
                                             SW_LOCKEYFORMAT( "EdCommon", "OpenDocumentNotDeleted", TextArgumentList().addText( "path", *openDocument ) ),
-                                            NotificationKind::Warning } );
+                                            NotificationType::Warning } );
                 }
                 return true;
             }
@@ -540,7 +540,7 @@ namespace sw::editor
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
     {
         // 만들기가 곧 자리 잡기다(`reserveUniquePath`) — "있나 보고 고르기" 는 번호를 다 쓰면 있는 파일을 돌려줘 덮어썼다. 접미사가 빈 글이면 폴더다.
-        return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryKind::Folder : FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
+        return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryType::Folder : FileEntryType::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
     }
 
     uint32 EditorAssetFileCommands::replaceReference( string& inoutText, string_view oldID, string_view newID )
@@ -854,7 +854,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and some files could not be put back - see EditorFileTransaction.RollbackIncomplete", outPlan._failure );
             EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
             if ( pNotifications != nullptr )
-                pNotifications->push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationKind::Warning : NotificationKind::Error } );
+                pNotifications->push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationType::Warning : NotificationType::Error } );
             inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), EditorAssetFileCommandsInternal::collectMovedIDs( outPlan ) );
             return false;
         }
@@ -908,22 +908,22 @@ namespace sw::editor
         const AbsolutePath& source      = sourceFolderAbs;
         const AbsolutePath  destination = destinationParentAbs.join( PathUtil::getFileNamePart( source.str() ) );
         if ( FileUtil::isFolder( source ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
+            return unexpected( Error{ ErrorType::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
         if ( PathUtil::isPathUnderRoot( source.str(), destination.str(), RootInclusion::IncludeRoot ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a folder cannot move into itself", PathUtil::getFileNamePart( source.str() ) } );
         if ( FileUtil::exists( destination ) )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "the destination already exists - nothing was moved", destination.str() } );
         vector<AbsolutePath> listFile;
         if ( FileUtil::collectFiles( source, "", listFile, ScanDepth::Recursive ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the folder", source.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not list the folder", source.str() } );
         vector<EditorAssetMove> listMove;
         for ( const AbsolutePath& fileAbs : listFile )
         {
             listMove.push_back( EditorAssetMove{ fileAbs, destination.join( string_view( fileAbs.str() ).substr( source.str().size() ) ) } );
         }
         if ( listMove.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the folder is empty - nothing to move", PathUtil::getFileNamePart( source.str() ) } );
         return listMove;
     }
 
@@ -1032,7 +1032,7 @@ namespace sw::editor
             // 이미 있는 애셋을 덮어쓰지 않는다. 같은 이름의 파일을 드롭해 폴더에 있던 것을 덮으면 아무 말 없이 사라지고,
             // 에디터의 임포트에는 되돌리기가 없으므로 그대로 잃는다. 빈 이름은 원자적으로 잡는다(`reserveUniquePath` - 고유 이름의 입구 하나).
             // 가져온 파일은 새 에셋이다(밖에서 든 머리는 이 프로젝트의 정체성이 아니다). 복사나 정체성 주기가 지면 잡은 자리를 지운다.
-            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathUtil::getExtension( fileName ), FileEntryKind::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
+            const AbsolutePath destinationPath = FileUtil::reserveUniquePath( plainPath.removeExtension(), PathUtil::getExtension( fileName ), FileEntryType::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
             if ( EditorAssetFileCommandsInternal::finishNewAsset( destinationPath, destinationPath.empty() == false && FileUtil::copyFile( sourcePath, destinationPath ).has_value() ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.FailedImport", "Failed to import: %#", sourcePath.c_str() );

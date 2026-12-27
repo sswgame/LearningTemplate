@@ -164,7 +164,7 @@ namespace sw
 
     /** @brief 이펙트 기록 한 줄의 종류입니다(Ability 디버거의 적용 · 거부 · 제거 원인). */
     ENUM()
-    enum class AbilityEffectLogKind : uint8
+    enum class AbilityEffectLogType : uint8
     {
         Applied = 0,        ///< 걸렸다(즉시 이펙트 포함)
         RejectedMissingTag, ///< 대상이 적용 필수 태그(`_applicationRequiredTags`)를 갖지 않았다
@@ -181,7 +181,7 @@ namespace sw
         hashed_string        _effectID{};   ///< 이펙트 정의 id
         hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
         float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
-        AbilityEffectLogKind _kind{ AbilityEffectLogKind::Applied };
+        AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
     };
 
     /**

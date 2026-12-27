@@ -587,7 +587,7 @@ namespace sw::editor
         for ( const PropertyGridGroup& group : *pListGroup )
         {
             const uint64      categoryKey     = Hash::compute<HashAlgorithm::Local>( salt, Hash::compute( group._category, TextCase::Exact ) );
-            PropertyValueRow& category        = appendRow( outState, PropertyRowKind::Category, 0, categoryKey );
+            PropertyValueRow& category        = appendRow( outState, PropertyRowType::Category, 0, categoryKey );
             _listBinding.back()._bDefaultOpen = 1; // 카테고리는 처음에 펼쳐져 있다(언리얼 Details 와 같다)
             if ( params._openAllRequest != OpenAllRequest::None )
                 storeExpanded( categoryKey, true, params._openAllRequest == OpenAllRequest::ExpandAll );
@@ -611,7 +611,7 @@ namespace sw::editor
                 rowY += rowHeight;
                 if ( bOnScreen == false )
                 {
-                    PropertyValueRow& skipped = appendRow( outState, PropertyRowKind::Skipped, 0, rowKey );
+                    PropertyValueRow& skipped = appendRow( outState, PropertyRowType::Skipped, 0, rowKey );
                     skipped._height           = rowHeight;
                     skipped._propName         = prop._name;
                     if ( window._bNameSkippedRows )
@@ -636,7 +636,7 @@ namespace sw::editor
                 row._bFavorite         = ( bFavoriteTarget && isFavorite( row._favoriteKey ) ) ? SW_TRUE : SW_FALSE;
                 row._bModified         = EditorDefaultObjectSubsystem::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
                 const bool bHasDefault = defaultInstance.get() != nullptr || prop._metadata->_defaultValue.empty() == false;
-                row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditKind::SetText`)
+                row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditType::SetText`)
                 row._bTransient        = prop._metadata->hasFlag( PropertyMetadataFlag::kTransient ) ? SW_TRUE : SW_FALSE;
                 // 타입 핸들은 선택기만이 입력 길이다. 글로 붙이면 대상 타입을 확인하지 않은 값이 들어간다.
                 row._bPasteAllowed = prop._handleTargetTypeName.empty() ? SW_TRUE : SW_FALSE;
@@ -644,14 +644,14 @@ namespace sw::editor
         }
     }
 
-    PropertyValueRow& PropertyGridViewModel::appendRow( PropertyGridViewState& outState, PropertyRowKind kind, uint16 depth, uint64 key )
+    PropertyValueRow& PropertyGridViewModel::appendRow( PropertyGridViewState& outState, PropertyRowType type, uint16 depth, uint64 key )
     {
         if ( outState._rowCount == outState._listRow.size() )
             outState._listRow.emplace_back();
         const uint32      rowID = outState._rowCount++;
         PropertyValueRow& row   = outState._listRow[rowID];
         row.clear();
-        row._kind        = kind;
+        row._type        = type;
         row._depth       = depth;
         row._key         = key;
         row._rowID       = rowID;
@@ -661,7 +661,7 @@ namespace sw::editor
         binding._rootRowID   = rowID;
         binding._parentRowID = rowID; // 자식 행은 부모가 고쳐 쓴다(`appendChildRows`)
         _listBinding.push_back( binding );
-        if ( kind != PropertyRowKind::Category && kind != PropertyRowKind::Skipped )
+        if ( type != PropertyRowType::Category && type != PropertyRowType::Skipped )
             ++outState._filledCount;
         return row;
     }
@@ -671,7 +671,7 @@ namespace sw::editor
     {
         using Internal = PropertyGridViewModelInternal;
 
-        PropertyValueRow& row   = appendRow( outState, PropertyRowKind::Unreadable, depth, key );
+        PropertyValueRow& row   = appendRow( outState, PropertyRowType::Unreadable, depth, key );
         const uint32      rowID = row._rowID;
         RowBinding&       bind  = _listBinding.back();
         bind._instance          = instance;
@@ -699,7 +699,7 @@ namespace sw::editor
         if ( getPropertyDrawerSubsystem().find( prop._typeName.c_str() ) != nullptr )
         {
             // 확장(`IPropertyDrawer`)이 맡는 타입 — 값은 글로 넘긴다(확장이 자기 형식으로 읽는다).
-            row._kind             = PropertyRowKind::Text;
+            row._type             = PropertyRowType::Text;
             const void* pAssetRef = PropertyGridViewModelInternal::isAssetReference( prop._typeName ) ? prop.getValuePointer<void>( instance.get() ) : nullptr;
             row._valueText        = pAssetRef != nullptr ? PropertyGridViewModelInternal::formatValueText( pAssetRef, prop._typeName )
                                                          : PropertySerializer::formatPropertyText( prop, instance, SerializeContext::getDefault( SerializePurpose::Authoring ) );
@@ -715,7 +715,7 @@ namespace sw::editor
             const void* pEnumMemory = prop.getValuePointer<void>( instance.get() );
             if ( pEnumMemory == nullptr )
                 return;
-            row._kind      = pEnumInfo->_bIsBitFlag ? PropertyRowKind::BitFlagEnum : PropertyRowKind::Enum;
+            row._type      = pEnumInfo->_bIsBitFlag ? PropertyRowType::BitFlagEnum : PropertyRowType::Enum;
             row._enumValue = pEnumInfo->readValueFromMemory( pEnumMemory );
             Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText ); // 선택지는 행에 싣지 않는다 — 콤보가 열릴 때 `collectEnumChoices` 로 모은다
             return;
@@ -742,7 +742,7 @@ namespace sw::editor
                     row._valueText = Internal::makeNoInspectorText( prop );
                     return;
                 }
-                row._kind         = PropertyRowKind::Map;
+                row._type         = PropertyRowType::Map;
                 row._elementCount = static_cast<uint32>( pMap->getSize( pContainer ) );
                 formatTruncated( header, "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
                 // 열거자마다 한 칸인 맵(`EnumArray`)은 항목을 더하거나 지울 수 없다 — 값만 고친다.
@@ -752,7 +752,7 @@ namespace sw::editor
             {
                 // 원소가 곧 정렬 키이거나 해시 키인 컨테이너(`set`)는 제자리에서 고칠 수 없으므로 지우고 다시 넣는다.
                 const bool bKeyed = pSeq->allowsInPlaceElementWrite() == false;
-                row._kind         = bKeyed ? PropertyRowKind::KeyedSequence : PropertyRowKind::Sequence;
+                row._type         = bKeyed ? PropertyRowType::KeyedSequence : PropertyRowType::Sequence;
                 row._elementCount = static_cast<uint32>( pSeq->getSize( pContainer ) );
                 // 고정 배열은 원소 수가 정해져 있다. 추가와 비우기는 아무 일도 하지 않으므로 두지 않는다.
                 row._bCanAddRemove = ( bReadOnly == false && ( bKeyed || pSeq->isFixedSize() == false ) ) ? SW_TRUE : SW_FALSE;
@@ -775,7 +775,7 @@ namespace sw::editor
             }
             if ( prop.getRawPointer( instance.get() ) == nullptr )
                 return;
-            row._kind = PropertyRowKind::Struct;
+            row._type = PropertyRowType::Struct;
             fixed_string<constant::buffer::kMax128> header;
             formatTruncated( header, "[%#]", prop._typeName.c_str() );
             row._valueText = header.c_str();
@@ -864,7 +864,7 @@ namespace sw::editor
             // 원소는 글 입력란이다. 고치면 컨테이너 행 번호로 지우고 다시 넣는다(원소가 곧 정렬 키라 제자리에 쓰면 트리가 깨진다).
             for ( size_t elementIndex = 0; elementIndex < count; ++elementIndex )
             {
-                PropertyValueRow& element = appendRow( outState, PropertyRowKind::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ) );
+                PropertyValueRow& element = appendRow( outState, PropertyRowType::KeyedElement, childDepth, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( elementIndex ) ) );
                 RowBinding&       bind    = _listBinding.back();
                 bind._instance            = instance;
                 bind._pProp               = &prop;
@@ -910,7 +910,7 @@ namespace sw::editor
         if ( prop._bIsBitField == SW_TRUE )
         {
             const bool bValue = prop.getValue<bool>( instance.get() );
-            row._kind         = PropertyRowKind::BitField;
+            row._type         = PropertyRowType::BitField;
             row._value        = TaskValue{ bValue };
             row._valueText    = bValue ? "true" : "false";
             return;
@@ -918,7 +918,7 @@ namespace sw::editor
         const void* pValue = prop.getValuePointer<void>( instance.get() );
         if ( pValue == nullptr )
             return;
-        row._kind         = PropertyRowKind::Builtin;
+        row._type         = PropertyRowType::Builtin;
         row._widget       = builtin._widget;
         row._builtinIndex = builtin._index;
         row._value        = builtin._pReadValue( pValue );
@@ -1140,7 +1140,7 @@ namespace sw::editor
     void PropertyGridViewModel::setRowValue( uint32 rowID, const TaskValue& value )
     {
         PropertyEditRequest request;
-        request._kind  = PropertyEditKind::SetValue;
+        request._type  = PropertyEditType::SetValue;
         request._value = value;
         submitEdit( rowID, std::move( request ), {} );
     }
@@ -1148,7 +1148,7 @@ namespace sw::editor
     void PropertyGridViewModel::setRowNumber( uint32 rowID, float64 storedValue )
     {
         PropertyEditRequest request;
-        request._kind   = PropertyEditKind::SetNumber;
+        request._type   = PropertyEditType::SetNumber;
         request._number = storedValue;
         submitEdit( rowID, std::move( request ), {} );
     }
@@ -1157,7 +1157,7 @@ namespace sw::editor
     {
         // 다중 편집 대상은 적용이 깊이 0 프로퍼티 값 글을 나머지에도 입힌다 — 구간이 편집이 닿는 컴포넌트 전부를 찍으므로 되돌리기가 나머지도 돌린다.
         PropertyEditRequest request;
-        request._kind = PropertyEditKind::SetText;
+        request._type = PropertyEditType::SetText;
         request._text = string{ text };
         submitEdit( rowID, std::move( request ), pUndoLabel != nullptr ? string_view{ pUndoLabel } : string_view{} );
     }
@@ -1250,18 +1250,18 @@ namespace sw::editor
     {
         // 콤보에서 고른 값은 고르는 순간 바뀐다 — 고른 항목은 팝업 창의 다른 위젯이라 한 번 쓰기 구간이 된다(다음 마감에 오른다).
         PropertyEditRequest request;
-        request._kind    = PropertyEditKind::SetEnum;
+        request._type    = PropertyEditType::SetEnum;
         request._integer = value;
         submitEdit( rowID, std::move( request ), {} );
     }
 
-    void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditKind kind, uint32 ordinal, string_view text, string_view undoLabel )
+    void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr || pBinding->_pProp->_container._pWrapper == nullptr )
             return;
         PropertyEditRequest request;
-        request._kind    = kind;
+        request._type    = type;
         request._ordinal = ordinal;
         request._text    = string{ text };
         submitEdit( rowID, std::move( request ), undoLabel );
@@ -1269,12 +1269,12 @@ namespace sw::editor
 
     void PropertyGridViewModel::addElement( uint32 rowID )
     {
-        submitContainerEdit( rowID, PropertyEditKind::AddElement, 0, {}, "Add Element" );
+        submitContainerEdit( rowID, PropertyEditType::AddElement, 0, {}, "Add Element" );
     }
 
     void PropertyGridViewModel::clearElements( uint32 rowID )
     {
-        submitContainerEdit( rowID, PropertyEditKind::ClearElements, 0, {}, "Clear Elements" );
+        submitContainerEdit( rowID, PropertyEditType::ClearElements, 0, {}, "Clear Elements" );
     }
 
     void PropertyGridViewModel::removeMapEntry( uint32 rowID, size_t ordinal )
@@ -1283,27 +1283,27 @@ namespace sw::editor
         string            keyText;
         if ( pBinding == nullptr || PropertyEditRequest::tryGetMapKeyText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), ordinal, keyText ) == false )
             return;
-        submitContainerEdit( rowID, PropertyEditKind::RemoveMapEntry, 0, keyText, "Remove Map Entry" );
+        submitContainerEdit( rowID, PropertyEditType::RemoveMapEntry, 0, keyText, "Remove Map Entry" );
     }
 
     void PropertyGridViewModel::addMapEntry( uint32 rowID, string_view keyText )
     {
-        submitContainerEdit( rowID, PropertyEditKind::AddMapEntry, 0, keyText, "Add Map Entry" );
+        submitContainerEdit( rowID, PropertyEditType::AddMapEntry, 0, keyText, "Add Map Entry" );
     }
 
     void PropertyGridViewModel::replaceKeyedElement( uint32 rowID, size_t index, string_view text )
     {
-        submitContainerEdit( rowID, PropertyEditKind::ReplaceKeyedElement, static_cast<uint32>( index ), text, "Edit Set Element" );
+        submitContainerEdit( rowID, PropertyEditType::ReplaceKeyedElement, static_cast<uint32>( index ), text, "Edit Set Element" );
     }
 
     void PropertyGridViewModel::removeKeyedElement( uint32 rowID, size_t index )
     {
-        submitContainerEdit( rowID, PropertyEditKind::RemoveKeyedElement, static_cast<uint32>( index ), {}, "Remove Set Element" );
+        submitContainerEdit( rowID, PropertyEditType::RemoveKeyedElement, static_cast<uint32>( index ), {}, "Remove Set Element" );
     }
 
     void PropertyGridViewModel::addKeyedElement( uint32 rowID, string_view text )
     {
-        submitContainerEdit( rowID, PropertyEditKind::AddKeyedElement, 0, text, "Add Set Element" );
+        submitContainerEdit( rowID, PropertyEditType::AddKeyedElement, 0, text, "Add Set Element" );
     }
 
     bool PropertyGridViewModel::tryMakeEditPath( uint32 rowID, PropertyEditPath& outPath ) const

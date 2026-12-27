@@ -182,7 +182,7 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
 
     const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
     SW_REQUIRE_FALSE( second.has_value() );
-    SW_EXPECT_TRUE( second.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( second.error().type() == ErrorType::AlreadyExists );
 
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 1, probe._actionCount );

@@ -68,7 +68,7 @@ namespace sw::editor
         /** @brief 그래프를 새 문서의 예시(시작 · 대사 · 선택 · 동작 · 끝)로 바꿉니다. */
         static void makeDefaultGraph( DialogueGraphAsset& outGraph );
         /** @brief @p nodeID 노드를 더합니다. 위치는 번호로 어긋나게 놓아 겹치지 않게 합니다. 화자를 쓰는 종류면 목록의 첫 화자를 넣습니다(목록이 비면 화자 없음). */
-        static void addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeKind type, uint32 nodeID );
+        static void addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID );
 
         /** @brief 노드 본문 미리보기에 그대로 보이는 최대 바이트 수입니다. 넘으면 `kBodyPreviewCutBytes` 앞에서 자르고 "..." 를 붙인다. */
         static constexpr size_t kBodyPreviewMaxBytes = 40;

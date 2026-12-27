@@ -130,7 +130,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.8,1.5" _localRotation="0,0,0" _localScale="0.4,1.6,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113601" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<CommerceKioskComponent _localID="9136475520817364031" _componentName="CommerceKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _demoName="CommerceDemo" _place="Town" _kind="Storage" />
+					<CommerceKioskComponent _localID="9136475520817364031" _componentName="CommerceKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _demoName="CommerceDemo" _place="Town" _type="Storage" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -139,7 +139,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="6,0.6,1.0" _localRotation="0,0,0" _localScale="0.8,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113602" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<CommerceKioskComponent _localID="9136475520817364032" _componentName="CommerceKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _demoName="CommerceDemo" _place="Harbor" _kind="Post" />
+					<CommerceKioskComponent _localID="9136475520817364032" _componentName="CommerceKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _demoName="CommerceDemo" _place="Harbor" _type="Post" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -148,7 +148,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-6,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113603" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubOnlineKioskComponent _localID="9136475520817364033" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Post" _amount="10">
+					<HubOnlineKioskComponent _localID="9136475520817364033" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _type="Post" _amount="10">
 						<_listRecipient>
 							<item>hub_dev2</item>
 						</_listRecipient>
@@ -161,7 +161,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-7,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113604" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubOnlineKioskComponent _localID="9136475520817364034" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Stash" _amount="10" />
+					<HubOnlineKioskComponent _localID="9136475520817364034" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _type="Stash" _amount="10" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -170,7 +170,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-8,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113605" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubOnlineKioskComponent _localID="9136475520817364035" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Guild" _guildName="Hub Wardens" _amount="60" _shareAsset="cur.gem_paid" _grantLimit="60" />
+					<HubOnlineKioskComponent _localID="9136475520817364035" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _type="Guild" _guildName="Hub Wardens" _amount="60" _shareAsset="cur.gem_paid" _grantLimit="60" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -179,7 +179,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-9,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113606" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubOnlineKioskComponent _localID="9136475520817364036" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Guild" _guildName="Harbor Crows" _amount="50" />
+					<HubOnlineKioskComponent _localID="9136475520817364036" _componentName="HubOnlineKioskComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _type="Guild" _guildName="Harbor Crows" _amount="50" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -188,7 +188,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-10,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113607" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubCashShopComponent _localID="9136475520817364037" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Shop" _previewObject="ShopMannequin" />
+					<HubCashShopComponent _localID="9136475520817364037" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _type="Shop" _previewObject="ShopMannequin" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -197,7 +197,7 @@
 				<_listComponent>
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="-11,0.6,1.0" _localRotation="0,0,0" _localScale="0.5,1.2,0.5" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _meshID="Cube" _materialPath="" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
 					<InteractableComponent _localID="10644522701805113608" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubCashShopComponent _localID="9136475520817364038" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _kind="Market" />
+					<HubCashShopComponent _localID="9136475520817364038" _componentName="HubCashShopComponent" _bActive="true" _panelDocument="guid:7d2a9c4e51b84f0a9e3c6a1d8f45b207" _type="Market" />
 				</_listComponent>
 			</GameObject>
 		</node>

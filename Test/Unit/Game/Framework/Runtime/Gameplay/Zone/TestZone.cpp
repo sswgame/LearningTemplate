@@ -113,11 +113,11 @@ namespace
 
         GameObject& hero() const { return _pHero->getOwner(); }
 
-        static ZoneBehaviorDef makeModule( const utf8* pName, const utf8* pKind, std::initializer_list<pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
+        static ZoneBehaviorDef makeModule( const utf8* pName, const utf8* pType, std::initializer_list<pair<const utf8*, const utf8*>> listParam, const utf8* pCondition = "" )
         {
             ZoneBehaviorDef module;
             module._name      = hashed_string( pName );
-            module._kind      = hashed_string( pKind );
+            module._type      = hashed_string( pType );
             module._condition = pCondition;
             for ( const pair<const utf8*, const utf8*>& param : listParam )
             {
@@ -644,8 +644,8 @@ SW_TEST_CASE( ZoneTest, LoadRejectsWhatItCannotRun )
         return compiled.compile( profile, "test", &fixture._catalog );
     };
 
-    SW_EXPECT_LOG( "Zone.ModuleKindUnknown" );
-    SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "a", "NoSuchKind", {} ) ) );
+    SW_EXPECT_LOG( "Zone.ModuleTypeUnknown" );
+    SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "a", "NoSuchType", {} ) ) );
     SW_EXPECT_LOG( "Zone.ParamUnknown" );
     SW_EXPECT_FALSE( compileOne( ZoneFixture::makeModule( "b", "PhysicsField", {
                                                                                    { "strenght", "1" }
@@ -772,7 +772,7 @@ SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), placed._listModule.size() );
     const ZoneBehaviorDef* pSink = VectorUtil::findBy<&ZoneBehaviorDef::_name>( placed._listModule, hashed_string( "sink" ) );
     SW_REQUIRE_TRUE( pSink != nullptr );
-    SW_EXPECT_TRUE( pSink->_kind == hashed_string( "Action" ) );                               // 적지 않은 칸은 물려받는다
+    SW_EXPECT_TRUE( pSink->_type == hashed_string( "Action" ) );                               // 적지 않은 칸은 물려받는다
     SW_EXPECT_EQUAL( string( "1" ), pSink->findParam( hashed_string( "interval" ) )->_value ); // 적은 칸만 바뀐다
     SW_EXPECT_EQUAL( string( "Stay" ), pSink->findParam( hashed_string( "on" ) )->_value );
     SW_EXPECT_FALSE( VectorUtil::containsBy<&ZoneBehaviorDef::_name>( placed._listModule, hashed_string( "npcAvoid" ) ) );
@@ -945,28 +945,28 @@ SW_TEST_CASE( ZoneOverrideTest, RevertKeepsOtherPropertiesAndSkipsReplace )
 SW_TEST_CASE( ZoneTest, ProfileTextLoadsAndRejectsOpWithoutBase )
 {
     ZoneProfile profile;
-    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneBehaviorDef _name="burn" _kind="Action"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
+    SW_REQUIRE_TRUE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneBehaviorDef _name="burn" _type="Action"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), profile._listModule.size() );
-    SW_EXPECT_TRUE( profile._listModule[0]._kind == hashed_string( "Action" ) );
+    SW_EXPECT_TRUE( profile._listModule[0]._type == hashed_string( "Action" ) );
 
     SW_EXPECT_LOG( "Zone.OpWithoutBase" );
-    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneBehaviorDef _name="burn" _kind="Action" _op="Remove"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
+    SW_EXPECT_FALSE( profile.loadFromDetachedText( R"(<ZoneProfile><_listModule><ZoneBehaviorDef _name="burn" _type="Action" _op="Remove"/></_listModule></ZoneProfile>)", "ZoneTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), profile._listModule.size() );
     SW_EXPECT_TRUE( profile._listModule[0]._op == ZoneBehaviorDef{}._op ); // 진 읽기의 `_op` 가 남지 않는다
 }
 
 /**
- * @brief [ZoneTest] 모듈 에셋은 `_kind` 를 가져야 하고 다른 모듈 에셋을 가리키지 못한다(`ZoneBehaviorDef::validate`). 틀리면 앞 모듈이 그대로 남는다
+ * @brief [ZoneTest] 모듈 에셋은 `_type` 를 가져야 하고 다른 모듈 에셋을 가리키지 못한다(`ZoneBehaviorDef::validate`). 틀리면 앞 모듈이 그대로 남는다
  */
-SW_TEST_CASE( ZoneTest, ModuleAssetTextNeedsKindAndNoModulePath )
+SW_TEST_CASE( ZoneTest, ModuleAssetTextNeedsTypeAndNoModulePath )
 {
     ZoneBehaviorDef module;
-    SW_REQUIRE_TRUE( module.loadFromDetachedText( R"(<ZoneBehaviorDef _name="burn" _kind="Action"/>)", "ZoneTest" ) );
-    SW_EXPECT_TRUE( module._kind == hashed_string( "Action" ) );
+    SW_REQUIRE_TRUE( module.loadFromDetachedText( R"(<ZoneBehaviorDef _name="burn" _type="Action"/>)", "ZoneTest" ) );
+    SW_EXPECT_TRUE( module._type == hashed_string( "Action" ) );
 
     SW_EXPECT_LOG( "Zone.ModuleAssetInvalid" );
     SW_EXPECT_FALSE( module.loadFromDetachedText( R"(<ZoneBehaviorDef _name="burn"/>)", "ZoneTest" ) );
-    SW_EXPECT_TRUE( module._kind == hashed_string( "Action" ) );
+    SW_EXPECT_TRUE( module._type == hashed_string( "Action" ) );
 }
 
 /**
@@ -1101,7 +1101,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
  */
 SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
 {
-    const pair<const utf8*, GameplayAuthority> arrKind[] = {
+    const pair<const utf8*, GameplayAuthority> arrType[] = {
         {        "Action", GameplayAuthority::Server},
         {    "Blackboard", GameplayAuthority::Server},
         {       "NavArea", GameplayAuthority::Server},
@@ -1109,11 +1109,11 @@ SW_TEST_CASE( ZoneTest, ServerModulesRunOnlyOnTheServerWorld )
         {"SurfaceChannel",  GameplayAuthority::Local},
         {  "SurfaceStamp",  GameplayAuthority::Local},
     };
-    for ( const pair<const utf8*, GameplayAuthority>& kind : arrKind )
+    for ( const pair<const utf8*, GameplayAuthority>& type : arrType )
     {
-        const IZoneBehavior* pProcessor = ZoneBehaviorRegistry::find( kind.first );
+        const IZoneBehavior* pProcessor = ZoneBehaviorRegistry::find( type.first );
         SW_REQUIRE_NOT_NULL( pProcessor );
-        SW_EXPECT_TRUE_MSG( pProcessor->getAuthority() == kind.second, kind.first );
+        SW_EXPECT_TRUE_MSG( pProcessor->getAuthority() == type.second, type.first );
     }
 
     for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )

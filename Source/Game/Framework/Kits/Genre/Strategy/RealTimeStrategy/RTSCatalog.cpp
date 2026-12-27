@@ -54,18 +54,18 @@ namespace sw
             context.addError( "RTSCatalog.TargetsEmpty", "'%#' has an empty targets list (Ground, Air)", def._id.c_str() );
             bValid = false;
         }
-        const bool bSuperweaponBroken = def.isSuperweapon() && ( def._kind != RTSUnitKind::Building || def._blastRadius <= 0.0f );
+        const bool bSuperweaponBroken = def.isSuperweapon() && ( def._type != RTSUnitType::Building || def._blastRadius <= 0.0f );
         if ( bValid && bSuperweaponBroken )
         {
             context.addError( "RTSCatalog.SuperweaponInvalid", "'%#' has blastDamage but is not a building with a blastRadius", def._id.c_str() );
             bValid = false;
         }
         // 태우기 · 성벽 · 점령 칸은 종류가 맞지 않으면 아무 일도 하지 않으므로 읽을 때 멈춘다.
-        const bool bBuilding      = def._kind == RTSUnitKind::Building;
-        const bool bSoldierBroken = ( def._bInfantry && def._kind != RTSUnitKind::Unit ) || ( ( def._bCapturer || def._bSpy ) && def._bInfantry == false );
+        const bool bBuilding      = def._type == RTSUnitType::Building;
+        const bool bSoldierBroken = ( def._bInfantry && def._type != RTSUnitType::Unit ) || ( ( def._bCapturer || def._bSpy ) && def._bInfantry == false );
         const bool bWallBroken    = ( def._bWall && bBuilding == false ) || ( def._bGate && def._bWall == false );
-        const bool bHolderBroken  = def._garrisonCapacity > 0 && bBuilding == false && def._kind != RTSUnitKind::Unit;
-        const bool bNavalBroken   = def._bNaval && ( def._kind != RTSUnitKind::Unit || def._bAir );
+        const bool bHolderBroken  = def._garrisonCapacity > 0 && bBuilding == false && def._type != RTSUnitType::Unit;
+        const bool bNavalBroken   = def._bNaval && ( def._type != RTSUnitType::Unit || def._bAir );
         const bool bRoleBroken    = bSoldierBroken || bWallBroken || bHolderBroken || bNavalBroken;
         if ( bValid && bRoleBroken )
         {
@@ -89,7 +89,7 @@ namespace sw
                 bValid = false;
             }
         }
-        const bool bResourceUnknown = def._kind == RTSUnitKind::Resource && _rules.hasResource( def._resource ) == false;
+        const bool bResourceUnknown = def._type == RTSUnitType::Resource && _rules.hasResource( def._resource ) == false;
         if ( bValid && bResourceUnknown )
         {
             context.addError( "RTSCatalog.ResourceUnknown", "resource node '%#' names a resource the rules do not declare", def._id.c_str() );
@@ -98,7 +98,7 @@ namespace sw
         def._bTargetsGround = VectorUtil::contains( def._listTarget, RTSAttackTarget::Ground );
         def._bTargetsAir    = VectorUtil::contains( def._listTarget, RTSAttackTarget::Air );
         // 건물과 자원의 몸 반지름은 막는 셀(`footprint`)이 정한다 — 두 값이 어긋나지 않게 데이터에 따로 적지 않는다.
-        if ( def._kind != RTSUnitKind::Unit )
+        if ( def._type != RTSUnitType::Unit )
             def._radius = static_cast<float32>( def._footprint ) * 0.5f;
         return bValid && GameDataXML::addUnique( def, context, *this );
     }

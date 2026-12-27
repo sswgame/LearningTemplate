@@ -79,10 +79,10 @@ namespace sw
             return string( scenarioList );
         const optional<AbsolutePath> path = AbsolutePath::tryMake( filePath );
         if ( path.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "SW_SCENARIO_SKIP_FILE must be an absolute path", filePath } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "SW_SCENARIO_SKIP_FILE must be an absolute path", filePath } );
         string text;
         if ( FileUtil::readTextFile( *path, text ).has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
+            return unexpected( Error{ ErrorType::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
         vector<string> listPassed;
         StringUtil::forEachLine( text, [&listPassed]( string_view line )
         {
@@ -180,7 +180,7 @@ namespace sw
         if ( runResult.getRepeatKey().empty() )
             return false;
         StringBuilder<constant::buffer::kMax256> keyBuilder;
-        keyBuilder.appendFormat( "%# %#", getEnumName( runResult.getFailureKind() ), runResult.getRepeatKey() );
+        keyBuilder.appendFormat( "%# %#", getEnumName( runResult.getFailureType() ), runResult.getRepeatKey() );
         const string key    = keyBuilder.toString();
         RepeatCount* pFound = nullptr;
         for ( RepeatCount& repeat : _listRepeatCount )
@@ -197,7 +197,7 @@ namespace sw
         if ( pFound->_count < _repeatedFailureLimit )
             return false;
         StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "%# - %# x%#", getEnumName( AutomationFailureKind::RepeatedFailure ), key, pFound->_count );
+        line.appendFormat( "%# - %# x%#", getEnumName( AutomationFailureType::RepeatedFailure ), key, pFound->_count );
         _repeatedFailureLine = line.toString();
         line.append( " - chain stopped" );
         _listFailedStageLine.emplace_back( line.view() );

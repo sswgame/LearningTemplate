@@ -81,7 +81,7 @@ namespace sw
             };
 
             /** @brief 간선을 모읍니다 — 1) 같은 리소스의 쓰기 사슬(WAW), 2) 읽기와 그 생산자(RAW), 3) 그 읽기와 생산자 다음 쓰기(WAR). */
-            static void collectDependencyEdges( const vector<RenderGraphNode>& listNode, const unordered_map<hashed_string, RenderGraphResourceKind>& mapResourceKind,
+            static void collectDependencyEdges( const vector<RenderGraphNode>& listNode, const unordered_map<hashed_string, RenderGraphResourceType>& mapResourceType,
                                                 DependencyGraph& outGraph )
             {
                 // 1. 리소스마다 그것을 쓰는 패스를 등록 순서대로 모두 모은다.
@@ -128,8 +128,8 @@ namespace sw
                         }
                         // 프레임을 넘는 자원을 앞서 쓰는 패스 없이 읽으면 지난 프레임 값을 읽는 것이다(히스토리) — 이번 프레임의 첫 쓰기보다 앞에 와야 한다(WAR).
                         // 첫 쓰기를 생산자로 잡으면 "읽고 → 쓰는" 히스토리가 순환이 된다.
-                        const auto kindIt      = mapResourceKind.find( input );
-                        const bool bPersistent = kindIt != mapResourceKind.end() && kindIt->second == RenderGraphResourceKind::Persistent;
+                        const auto typeIt      = mapResourceType.find( input );
+                        const bool bPersistent = typeIt != mapResourceType.end() && typeIt->second == RenderGraphResourceType::Persistent;
                         if ( bWrittenAhead == false && bPersistent )
                         {
                             outGraph.addEdge( consumerIndex, listWriter.front() );
@@ -555,7 +555,7 @@ namespace sw
         const uint64 handle = findDeclaredHandle( declared, slot );
         if ( handle == 0 || _pCommandList == nullptr )
             return;
-        const bool                      bBuffer      = declared._viewable == RenderGraphViewableKind::Buffer;
+        const bool                      bBuffer      = declared._viewable == RenderGraphViewableType::Buffer;
         const optional<RHIBufferState>  bufferState  = bBuffer ? findRenderGraphBufferState( target ) : optional<RHIBufferState>{};
         const optional<RHITextureState> textureState = bBuffer ? optional<RHITextureState>{} : findRenderGraphTextureState( target );
         if ( bufferState.has_value() )
@@ -587,7 +587,7 @@ namespace sw
      * @brief 그래프에 새 패스 노드를 등록합니다.
      */
     bool RenderGraph::addPass( hashed_string passName, vector<hashed_string> listInput, vector<hashed_string> listOutput,
-                               RenderGraphPassExecuteFunction execute, RHIQueueKind queue )
+                               RenderGraphPassExecuteFunction execute, RHIQueueType queue )
     {
         // 이름은 패스의 키다(실행 순서, 레벨, 이름에서 노드를 찾는 테이블). 같은 이름을 받으면 그 테이블이 뒤의 것으로 덮여 한 패스는 두 번,
         // 다른 하나는 한 번도 돌지 않고, 병렬 기록에서는 두 작업 스레드가 같은 커맨드 리스트에 쓴다. 그래서 거절한다.
@@ -606,11 +606,11 @@ namespace sw
         node._listAccess.reserve( listInput.size() + listOutput.size() );
         for ( const hashed_string& input : listInput )
         {
-            node._listAccess.push_back( RenderGraphResourceAccess{ input, RenderGraphAccess::ShaderRead, RenderGraphViewableKind::Texture } );
+            node._listAccess.push_back( RenderGraphResourceAccess{ input, RenderGraphAccess::ShaderRead, RenderGraphViewableType::Texture } );
         }
         for ( const hashed_string& output : listOutput )
         {
-            node._listAccess.push_back( RenderGraphResourceAccess{ output, RenderGraphAccess::RenderTarget, RenderGraphViewableKind::Texture } );
+            node._listAccess.push_back( RenderGraphResourceAccess{ output, RenderGraphAccess::RenderTarget, RenderGraphViewableType::Texture } );
         }
         node._listInput  = std::move( listInput );
         node._listOutput = std::move( listOutput );
@@ -620,12 +620,12 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute, RHIQueueKind queue, uint32 payload )
+    bool RenderGraph::addPass( hashed_string passName, vector<RenderGraphResourceAccess> listAccess, RenderGraphPassExecuteFunction execute, RHIQueueType queue, uint32 payload )
     {
         for ( size_t index = 0; index < listAccess.size(); ++index )
         {
             const RenderGraphResourceAccess& access = listAccess[index];
-            if ( queue == RHIQueueKind::AsyncCompute && isRenderGraphGraphicsOnlyAccess( access._access ) )
+            if ( queue == RHIQueueType::AsyncCompute && isRenderGraphGraphicsOnlyAccess( access._access ) )
             {
                 SW_LOG_ERROR_ID( "Renderer.GraphAsyncAttachment", "Render graph pass '%#' runs on the async compute queue but declares '%#' as an attachment - the pass is ignored",
                                  passName.c_str(), access._resource.c_str() );
@@ -654,11 +654,11 @@ namespace sw
         return true;
     }
 
-    void RenderGraph::importResource( hashed_string name, RenderGraphViewableKind type, RenderGraphAccess initialAccess )
+    void RenderGraph::importResource( hashed_string name, RenderGraphViewableType type, RenderGraphAccess initialAccess )
     {
         // 파이프라인이 Persistent 로 선언한 자원(HZB · 입자 상태)은 그 종류를 지킨다 — 들이기는 처음 접근만 정한다.
-        if ( getResourceKind( name ) == RenderGraphResourceKind::Transient )
-            declareResource( name, RenderGraphResourceKind::External );
+        if ( getResourceType( name ) == RenderGraphResourceType::Transient )
+            declareResource( name, RenderGraphResourceType::External );
         for ( RenderGraphResourceAccess& imported : _listImportedResource )
         {
             if ( imported._resource == name )
@@ -684,7 +684,7 @@ namespace sw
 
     void RenderGraph::createBuffer( hashed_string name, const RenderGraphBufferDesc& desc )
     {
-        SW_ASSERT( getResourceKind( name ) == RenderGraphResourceKind::Transient && desc._elementSize > 0 && desc._elementCount > 0 );
+        SW_ASSERT( getResourceType( name ) == RenderGraphResourceType::Transient && desc._elementSize > 0 && desc._elementCount > 0 );
         const RenderGraphResourceLifetime* pLifetime = findResourceLifetime( name );
         if ( pLifetime == nullptr )
             return;
@@ -730,7 +730,7 @@ namespace sw
         for ( const RenderGraphResourceAccess& imported : _listImportedResource )
         {
             // 텍스처의 실제 레이아웃은 백엔드가 안다(새로 만든 텍스처) — 심지 않아 첫 사용이 늘 전이를 요구한다(`importResource`).
-            if ( imported._viewable == RenderGraphViewableKind::Buffer )
+            if ( imported._viewable == RenderGraphViewableType::Buffer )
                 context.seedAccess( imported._resource, imported._access );
         }
     }
@@ -791,14 +791,14 @@ namespace sw
                 pass._listAccess.reserve( source._listAccess.size() );
                 for ( const RenderGraphResourceAccess& access : source._listAccess )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableKind::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
                     if ( bTextureRead == false || mapForward.find( access._resource ) == mapForward.end() )
                         pass._listAccess.push_back( access );
                 }
                 // 가리키는 이름으로 바뀐 읽기는 그 뒤에 — 같은 이름의 선언(쓰기 · 같은 읽기)이 이미 있으면 그것 하나다.
                 for ( const RenderGraphResourceAccess& access : source._listAccess )
                 {
-                    const bool bTextureRead = access._viewable == RenderGraphViewableKind::Texture && isRenderGraphWriteAccess( access._access ) == false;
+                    const bool bTextureRead = access._viewable == RenderGraphViewableType::Texture && isRenderGraphWriteAccess( access._access ) == false;
                     const auto forwardIt    = mapForward.find( access._resource );
                     const bool bNoForward   = forwardIt == mapForward.end() || forwardIt->second.empty();
                     if ( bTextureRead == false || bNoForward )
@@ -851,7 +851,7 @@ namespace sw
                         continue;
                     bWrites = true;
                     // 그래프가 소유하는(Transient) 자원은 등록 대상이 아니다 — 쓰는 패스는 늘 돈다.
-                    bActive = bActive || getResourceKind( access._resource ) == RenderGraphResourceKind::Transient || table.findSlots( access._resource ) != nullptr;
+                    bActive = bActive || getResourceType( access._resource ) == RenderGraphResourceType::Transient || table.findSlots( access._resource ) != nullptr;
                 }
                 const uint32 payload = _listNode[pass._nodeIndex]._payload;
                 if ( payload >= _listScratchRegisteredState.size() )
@@ -909,7 +909,7 @@ namespace sw
             return false;
 
         Internal::DependencyGraph graph;
-        Internal::collectDependencyEdges( _listNode, _mapResourceKind, graph );
+        Internal::collectDependencyEdges( _listNode, _mapResourceType, graph );
         Internal::scheduleLevels( _listNode, graph, _listCompiledLevel );
         const size_t scheduledCount = getCompiledPassCount();
         if ( scheduledCount != _listNode.size() )
@@ -1027,8 +1027,8 @@ namespace sw
             return;
         for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            if ( _listNode[listPass[passIndex]->_nodeIndex]._queue == RHIQueueKind::AsyncCompute )
-                plan._listQueueStep[passIndex]._queue = RHIQueueKind::AsyncCompute;
+            if ( _listNode[listPass[passIndex]->_nodeIndex]._queue == RHIQueueType::AsyncCompute )
+                plan._listQueueStep[passIndex]._queue = RHIQueueType::AsyncCompute;
         }
 
         // 뒤의 그래픽스 패스와 같은 자원을 선언한 비동기 패스는 그래픽스로 내린다(`RenderGraphQueueStep`). 내린 패스가 다시 앞의 비동기 패스와 자원을 나눌 수 있어 바뀌지 않을 때까지 돈다.
@@ -1040,14 +1040,14 @@ namespace sw
             bLowered = false;
             for ( size_t laterIndex = 0; laterIndex < passCount; ++laterIndex )
             {
-                if ( plan._listQueueStep[laterIndex]._queue == RHIQueueKind::AsyncCompute )
+                if ( plan._listQueueStep[laterIndex]._queue == RHIQueueType::AsyncCompute )
                     continue;
                 for ( size_t earlierIndex = 0; earlierIndex < laterIndex; ++earlierIndex )
                 {
-                    const bool bEarlierAsync = plan._listQueueStep[earlierIndex]._queue == RHIQueueKind::AsyncCompute;
+                    const bool bEarlierAsync = plan._listQueueStep[earlierIndex]._queue == RHIQueueType::AsyncCompute;
                     if ( bEarlierAsync && hasSharedResource( listPass[earlierIndex]->_listAccess, listPass[laterIndex]->_listAccess ) )
                     {
-                        plan._listQueueStep[earlierIndex]._queue = RHIQueueKind::Graphics;
+                        plan._listQueueStep[earlierIndex]._queue = RHIQueueType::Graphics;
                         bLowered                                 = true;
                     }
                 }
@@ -1057,7 +1057,7 @@ namespace sw
         bool bImmediateJoin = false;
         for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            if ( plan._listQueueStep[passIndex]._queue != RHIQueueKind::AsyncCompute )
+            if ( plan._listQueueStep[passIndex]._queue != RHIQueueType::AsyncCompute )
                 continue;
             plan._bAsyncBatch = 1;
             for ( const RenderGraphResourceAccess& access : listPass[passIndex]->_listAccess )
@@ -1070,7 +1070,7 @@ namespace sw
         plan._bAsyncBatch = 0;
         for ( RenderGraphQueueStep& step : plan._listQueueStep )
         {
-            step._queue = RHIQueueKind::Graphics;
+            step._queue = RHIQueueType::Graphics;
         }
     }
 
@@ -1169,7 +1169,7 @@ namespace sw
         {
             for ( const PlanPass& pass : listLevelPass )
             {
-                const bool bAsync = plan._listQueueStep[orderIndex++]._queue == RHIQueueKind::AsyncCompute;
+                const bool bAsync = plan._listQueueStep[orderIndex++]._queue == RHIQueueType::AsyncCompute;
                 if ( bAsync && bAsyncOpen == false )
                 {
                     pAsyncList->beginCommandList();
@@ -1220,7 +1220,7 @@ namespace sw
             {
                 for ( const PlanPass& pass : listLevelPass )
                 {
-                    if ( plan._listQueueStep[stepIndex++]._queue == RHIQueueKind::AsyncCompute )
+                    if ( plan._listQueueStep[stepIndex++]._queue == RHIQueueType::AsyncCompute )
                         state._listPendingAccess.insert( state._listPendingAccess.end(), pass._listAccess.begin(), pass._listAccess.end() );
                 }
             }
@@ -1643,7 +1643,7 @@ namespace sw
         // 비동기 컴퓨트 패스는 뒤 레벨의 그래픽스 일과 GPU 에서 겹친다 — 그 패스가 쓰는 자원은 그래프 끝까지 산다.
         for ( const RenderGraphNode& node : _listNode )
         {
-            if ( node._queue != RHIQueueKind::AsyncCompute || _bAsyncComputeSupported == false )
+            if ( node._queue != RHIQueueType::AsyncCompute || _bAsyncComputeSupported == false )
                 continue;
             for ( const RenderGraphResourceAccess& access : node._listAccess )
             {
@@ -1659,8 +1659,8 @@ namespace sw
         const size_t lastPassIndex = passIndex == 0 ? 0 : passIndex - 1; // 위 반복이 센 컴파일 패스 수
         for ( RenderGraphResourceLifetime& life : _listResourceLifetime )
         {
-            life._kind = getResourceKind( life._name );
-            if ( life._kind == RenderGraphResourceKind::Transient )
+            life._type = getResourceType( life._name );
+            if ( life._type == RenderGraphResourceType::Transient )
                 continue;
             life._firstPassIndex = 0;
             life._lastPassIndex  = lastPassIndex;
@@ -1674,7 +1674,7 @@ namespace sw
         for ( const RenderGraphResourceLifetime& life : _listResourceLifetime )
         {
             const bool bReadOnly = life._bRead && life._bWritten == false;
-            if ( life._kind == RenderGraphResourceKind::Transient && bReadOnly )
+            if ( life._type == RenderGraphResourceType::Transient && bReadOnly )
             {
                 SW_LOG_WARNING_ID( "RenderGraph.ResourceReadButNever", "Resource '%#' is read but never written by any pass — reads stale or zeroed content.",
                                    life._name.c_str() );
@@ -1682,10 +1682,10 @@ namespace sw
         }
     }
 
-    RenderGraphResourceKind RenderGraph::getResourceKind( hashed_string name ) const
+    RenderGraphResourceType RenderGraph::getResourceType( hashed_string name ) const
     {
-        const auto it = _mapResourceKind.find( name );
-        return ( it != _mapResourceKind.end() ) ? it->second : RenderGraphResourceKind::Transient;
+        const auto it = _mapResourceType.find( name );
+        return ( it != _mapResourceType.end() ) ? it->second : RenderGraphResourceType::Transient;
     }
 
     const RenderGraphResourceLifetime* RenderGraph::findResourceLifetime( hashed_string name ) const
@@ -1707,7 +1707,7 @@ namespace sw
         _mapNameToIndex.clear();
         _listResourceLifetime.clear();
         _mapResourceLifetimeIndex.clear();
-        _mapResourceKind.clear();
+        _mapResourceType.clear();
     }
 
     void RenderGraph::resetCompiledState()

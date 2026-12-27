@@ -64,7 +64,7 @@ namespace sw
             blackboard.set( kOrderAttackKey, true );
             writeMarkedTarget( *pManager, pawn, pMember->_attackTarget );
         }
-        if ( pDef->_kind == PartyMemberKind::Companion )
+        if ( pDef->_type == PartyMemberType::Companion )
             writeCoopSense( *pManager, pawn, pMember->_order != PartyOrder::Wait );
 
         GameObject* pOwner = getOwnerObject().isValid() ? pManager->resolveGameObject( getOwnerObject() ) : nullptr;
@@ -84,7 +84,7 @@ namespace sw
             blackboard.set( kPostPositionKey, post );
             blackboard.set( kPostDistanceKey, float3::getHorizontalDistance( pPawnRoot->getWorldPosition(), post ) );
         }
-        if ( pDef->_kind == PartyMemberKind::Pet && bHasRoots )
+        if ( pDef->_type == PartyMemberType::Pet && bHasRoots )
         {
             const PickupSearch search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
             (void)PickupComponent::collectNearest( blackboard, *pManager, *pPartyObject, search, _refusedPickup ); // 받지 않은 것은 `_refusedPickup` 에 남아 건너뛴다

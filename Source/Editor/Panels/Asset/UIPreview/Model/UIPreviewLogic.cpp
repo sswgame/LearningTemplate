@@ -108,7 +108,7 @@ namespace sw::editor
             if ( bEntered || bMoved )
             {
                 UIPointerEvent move = event;
-                move._kind          = UIPointerEventKind::Move;
+                move._type          = UIPointerEventType::Move;
                 move._delta         = delta;
                 plan._listEvent.push_back( move );
                 plan._bMoved  = true;
@@ -121,7 +121,7 @@ namespace sw::editor
             if ( input._wheel != 0.0f )
             {
                 UIPointerEvent wheel = event;
-                wheel._kind          = UIPointerEventKind::Wheel;
+                wheel._type          = UIPointerEventType::Wheel;
                 wheel._wheel         = input._wheel;
                 plan._listEvent.push_back( wheel );
                 plan._bMutates = true;
@@ -140,14 +140,14 @@ namespace sw::editor
             event._button         = kArrButton[buttonIndex];
             if ( input._bHovered && input._arrPressed[buttonIndex] )
             {
-                event._kind = UIPointerEventKind::Down;
+                event._type = UIPointerEventType::Down;
                 plan._listEvent.push_back( event );
                 _pressedMask   = static_cast<uint8>( _pressedMask | buttonBit );
                 plan._bMutates = true;
             }
             if ( input._arrReleased[buttonIndex] && ( _pressedMask & buttonBit ) != 0 )
             {
-                event._kind = UIPointerEventKind::Up;
+                event._type = UIPointerEventType::Up;
                 plan._listEvent.push_back( event );
                 _pressedMask   = static_cast<uint8>( _pressedMask & ~buttonBit );
                 plan._bMutates = true;
@@ -607,10 +607,10 @@ namespace sw::editor
     {
         const Widget* pRoot = screen.getTree().getRoot();
         if ( pRoot == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the preview has no widget tree" } );
+            return unexpected( Error{ ErrorType::NotFound, "the preview has no widget tree" } );
         const expected<shared_ptr<const UIDocumentAsset>> document = documents.acquireDocument( documentPath, screen.getAssetTagOverride() );
         if ( document.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the document could not be loaded", document.error() } );
+            return unexpected( Error{ ErrorType::NotFound, "the document could not be loaded", document.error() } );
         return UIDocumentWriter::write( screen.getDesc(), ( *document )->_listStyleSheet, *pRoot, screen.getBindings(), screen.getAnimationPlayer().getAnimations(), fieldWrite );
     }
 

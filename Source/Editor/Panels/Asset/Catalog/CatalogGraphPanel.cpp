@@ -40,12 +40,12 @@ namespace sw::editor
         };
     } // namespace
 
-    CatalogGraphPanel::CatalogGraphPanel( const CatalogPanelDesc& desc, const utf8* pNodeKind )
+    CatalogGraphPanel::CatalogGraphPanel( const CatalogPanelDesc& desc, const utf8* pNodeType )
         : CatalogDomainPanel( desc )
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listNode{}
         , _listLink{}
-        , _pNodeKind{ pNodeKind }
+        , _pNodeType{ pNodeType }
         , _pickOutput{}
         , _selectedEntry{ 0 }
         , _selectedNode{ 0 }
@@ -146,7 +146,7 @@ namespace sw::editor
         else if ( pressed.has_value() )
             pressNode( *pressed );
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bHasEntry == false );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, getAddNodeLabel() } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, getAddNodeLabel() } ) )
             applyAddNode();
         EditorAutomationTags::recordFormat( "%#.addNode", getMarkPrefix() );
     }
@@ -165,7 +165,7 @@ namespace sw::editor
             return;
         }
         ImGui::TextUnformatted( getNodeID( _selectedEntry, _selectedNode ).c_str() );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Remove" ) } );
         EditorAutomationTags::recordFormat( "%#.removeNode", getMarkPrefix() );
         if ( bRemove )
         {
@@ -210,9 +210,9 @@ namespace sw::editor
             if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &CatalogGraphPanel::tryGetPin, this ), fromPin, toPin ) )
                 newLink = CatalogGraphLink{ Internal::toNode( fromPin ), Internal::toOutput( fromPin ), Internal::toNode( toPin ) };
             // 핀을 빈 곳에 놓거나 빈 곳을 오른쪽 클릭하면 노드를 더한다. 핀에서 끌었으면 새 노드가 다음 프레임에 그 핀과 이어진다(`queryNewLink`).
-            uint32 kindID{ 0 };
+            uint32 typeID{ 0 };
             float2 canvasPosition{};
-            bAdd = _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeKindsDelegate, &CatalogGraphPanel::collectAddKinds, this ), kindID, canvasPosition );
+            bAdd = _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeTypesDelegate, &CatalogGraphPanel::collectAddTypes, this ), typeID, canvasPosition );
             _nodeGraph.collectRemovals( removal );
 
             uint32     nodeID{ 0 };
@@ -275,7 +275,7 @@ namespace sw::editor
             }
             ed::SetNodePosition( EditorNodeGraphID::toNodeID( Internal::toNodeID( node ) ), ImVec2{ static_cast<float32>( row._column ) * Internal::kColumnSpacing, static_cast<float32>( slot ) * Internal::kRowSpacing } );
             _nodeGraph.beginNode( Internal::toNodeID( node ) );
-            _nodeGraph.beginPin( Internal::toInputPin( node ), EditorPinKind::Input );
+            _nodeGraph.beginPin( Internal::toInputPin( node ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedPin, Internal::toInputPin( node ) ) );
             _nodeGraph.endPin();
             ImGui::SameLine();
@@ -287,7 +287,7 @@ namespace sw::editor
             for ( uint32 output = 0; output < static_cast<uint32>( row._listOutput.size() ); ++output )
             {
                 const uint32 pinID = Internal::toOutputPin( node, output );
-                _nodeGraph.beginPin( pinID, EditorPinKind::Output );
+                _nodeGraph.beginPin( pinID, EditorPinType::Output );
                 if ( row._listOutput[output].empty() == false )
                 {
                     ImGui::TextUnformatted( row._listOutput[output].c_str() );
@@ -316,9 +316,9 @@ namespace sw::editor
         return outInfo._bInput || Internal::toOutput( pinID ) < _listNode[Internal::toNode( pinID )]._listOutput.size();
     }
 
-    void CatalogGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void CatalogGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outListKind.clear();
-        outListKind.push_back( EditorGraphNodeKind{ _pNodeKind, nullptr, 0 } );
+        outListType.clear();
+        outListType.push_back( EditorGraphNodeType{ _pNodeType, nullptr, 0 } );
     }
 } // namespace sw::editor

@@ -48,7 +48,7 @@ namespace sw
          */
         vector<OriginAssets> _listOrigin;
         /**
-         * @brief 이 바이너리가 읽어도 되는 엔진 역할 텍스처(`g_<Role>Index`)의 비트 집합입니다(비트 번호 = 렌더 패스 입력 역할 값, `RenderPassKindInfo::getReadableRoleMask`).
+         * @brief 이 바이너리가 읽어도 되는 엔진 역할 텍스처(`g_<Role>Index`)의 비트 집합입니다(비트 번호 = 렌더 패스 입력 역할 값, `RenderPassTypeInfo::getReadableRoleMask`).
          * @details 요청을 낸 패스 종류들의 입력 계약을 모두 만족해야 하므로 합칠 때 교집합이다. 모두 켜져 있으면(머티리얼 · 계약 없는 종류) 보지 않는다. 쿠커가 리플렉션과 대조해 밖의 역할을 읽으면 쿠킹 오류다.
          */
         uint64 _readableRoleMask{ ~uint64{ 0 } };

@@ -62,7 +62,7 @@ SW_TEST_CASE( ParkLayoutTest, OwnerIsTheMinigameWhoseMapIsTheScene )
 
 /**
  * @brief [ParkLayoutTest] 같은 경로는 공유 캐시의 같은 객체이고, 로더가 같은 팩(배치 종류의 접미를 뗀 곳)의 코스터 레이아웃을 공유 캐시의 한 벌로 쥐며, 다시 읽기는 쥔 객체를 바꾸지 않고 다시 받은 쪽이 새 값을 보는지 검증
- * @details 팩은 테스트 도메인(`testproject`)이다 — 같은 팩의 종류 파일은 그 도메인의 매니페스트(`testproject.pack.xml`)가 적은 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingKindPath`).
+ * @details 팩은 테스트 도메인(`testproject`)이다 — 같은 팩의 종류 파일은 그 도메인의 매니페스트(`testproject.pack.xml`)가 적은 줄로 찾는다(`GamePackDataUtil::tryMakeSiblingTypePath`).
  *          GUID 는 픽스처가 색인 사본에 적고 케이스가 끝나면 앞 색인을 되돌린다.
  */
 SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
@@ -74,7 +74,7 @@ SW_TEST_CASE( ParkLayoutTest, SharedCacheHoldsTheSamePackCoasterLayouts )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/rides.xml" ), Util::makeLayout( "5" ) ).has_value() );
     const string layoutID  = test::ScopedScratchDomain::makeID( "data/rides.xml" ).str();
     const string coasterID = test::ScopedScratchDomain::makeID( "data/coasters.xml" ).str();
-    SW_REQUIRE_TRUE( pack.declareData( { { ParkLayout::kDataKind, "data/rides.xml" }, { CoasterLayoutCatalog::kDataKind, "data/coasters.xml" } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { { ParkLayout::kDataType, "data/rides.xml" }, { CoasterLayoutCatalog::kDataType, "data/coasters.xml" } } ) );
 
     const shared_ptr<const ParkLayout> pHeld  = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();
     const shared_ptr<const ParkLayout> pAgain = SharedAssetCache<ParkLayout>::acquire( layoutID ).snapshot();

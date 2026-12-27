@@ -41,7 +41,7 @@ namespace sw::editor
                 return false;
 
             // 이 백엔드는 Wayland 창 전용이다 — 다른 창이면 입력 이벤트가 오지 않으므로 오류로 멈춘다.
-            if ( pWindow->getSurfaceKind() != NativeSurfaceKind::Wayland )
+            if ( pWindow->getSurfaceType() != NativeSurfaceType::Wayland )
             {
                 SW_LOG_ERROR_ID( "ImGuiWayland.ImGuiWaylandPlatformBackend", "The ImGui Wayland platform backend needs a Wayland window" );
                 return false;
@@ -63,43 +63,43 @@ namespace sw::editor
                 return false;
             const PlatformInputEvent& input = *pInput;
             ImGuiIO&                  io    = ImGui::GetIO();
-            switch ( input._kind )
+            switch ( input._type )
             {
-                case PlatformInputKind::PointerMove:
+                case PlatformInputType::PointerMove:
                 {
                     io.AddMousePosEvent( static_cast<float32>( input._x ), static_cast<float32>( input._y ) );
                     return io.WantCaptureMouse;
                 }
-                case PlatformInputKind::PointerDown:
-                case PlatformInputKind::PointerUp:
+                case PlatformInputType::PointerDown:
+                case PlatformInputType::PointerUp:
                 {
                     const int32 button = mapButton( input._button );
                     if ( button < 0 )
                         return false;
-                    io.AddMouseButtonEvent( button, input._kind == PlatformInputKind::PointerDown );
+                    io.AddMouseButtonEvent( button, input._type == PlatformInputType::PointerDown );
                     return io.WantCaptureMouse;
                 }
-                case PlatformInputKind::Wheel:
+                case PlatformInputType::Wheel:
                 {
                     io.AddMouseWheelEvent( input._horizontalWheel, input._wheel );
                     return io.WantCaptureMouse;
                 }
-                case PlatformInputKind::PointerLeave:
+                case PlatformInputType::PointerLeave:
                 {
                     io.AddMousePosEvent( -FLT_MAX, -FLT_MAX ); // 창 밖 — 호버가 남지 않게 한다
                     return false;
                 }
-                case PlatformInputKind::FocusGained:
-                case PlatformInputKind::FocusLost:
+                case PlatformInputType::FocusGained:
+                case PlatformInputType::FocusLost:
                 {
                     _heldModifierKeyMask = 0; // 초점 밖에서 뗀 키는 오지 않는다 - ImGui 도 초점을 잃으면 키를 모두 뗀다
-                    io.AddFocusEvent( input._kind == PlatformInputKind::FocusGained );
+                    io.AddFocusEvent( input._type == PlatformInputType::FocusGained );
                     return false;
                 }
-                case PlatformInputKind::KeyDown:
-                case PlatformInputKind::KeyUp:
+                case PlatformInputType::KeyDown:
+                case PlatformInputType::KeyUp:
                 {
-                    const bool     bIsDown   = input._kind == PlatformInputKind::KeyDown;
+                    const bool     bIsDown   = input._type == PlatformInputType::KeyDown;
                     const Key      engineKey = InputKeyTable::mapX11Key( static_cast<uint64>( input._keySym ), static_cast<uint32>( input._keyCode ) );
                     const ImGuiKey modifier  = ImGuiKeyForward::toImGuiModifier( engineKey );
                     const ImGuiKey key       = ImGuiKeyForward::toImGuiKey( engineKey );
@@ -131,8 +131,8 @@ namespace sw::editor
             const uint8  mask      = static_cast<uint8>( 1u << bit );
             _heldModifierKeyMask   = bIsDown ? static_cast<uint8>( _heldModifierKeyMask | mask ) : static_cast<uint8>( _heldModifierKeyMask & ~mask );
             const uint32 sideCount = static_cast<uint32>( ImGuiKey_RightCtrl - ImGuiKey_LeftCtrl );
-            const uint32 kind      = bit % sideCount;
-            const uint32 pairMask  = ( 1u << kind ) | ( 1u << ( kind + sideCount ) );
+            const uint32 type      = bit % sideCount;
+            const uint32 pairMask  = ( 1u << type ) | ( 1u << ( type + sideCount ) );
             return ( _heldModifierKeyMask & pairMask ) != 0;
         }
 
@@ -164,7 +164,7 @@ namespace sw::editor
 
     unique_ptr<IImGuiPlatformBackend> IImGuiPlatformBackend::createPlatformBackendFor( const GenericWindow& window )
     {
-        if ( window.getSurfaceKind() == NativeSurfaceKind::Wayland )
+        if ( window.getSurfaceType() == NativeSurfaceType::Wayland )
             return make_unique<ImGuiWaylandPlatformBackend>();
         return ImGuiLinuxPlatformBackendBase::createX11();
     }

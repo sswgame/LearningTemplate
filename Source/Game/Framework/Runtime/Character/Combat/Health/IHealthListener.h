@@ -13,7 +13,7 @@ namespace sw
     class GameObject;
 
     /** @brief 체력이 어떻게 바뀌었는가입니다. */
-    enum class HealthChangeKind : uint8
+    enum class HealthChangeType : uint8
     {
         Reset,   ///< 처음, 부활, 스탯 재설정. 연출 없이 그 값으로 바꾼다
         Changed, ///< 피해나 회복
@@ -24,7 +24,7 @@ namespace sw
     struct HealthChangedEvent
     {
         float32          _ratio{ 1.0f };
-        HealthChangeKind _kind{ HealthChangeKind::Changed };
+        HealthChangeType _type{ HealthChangeType::Changed };
     };
 
     /**

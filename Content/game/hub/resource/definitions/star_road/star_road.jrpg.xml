@@ -16,7 +16,7 @@
 		<Learn level="2" spell="dawn_hymn"/>
 	</Class>
 	<Spell id="starfall" name="Starfall" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
-	<Spell id="dawn_hymn" name="Dawn Hymn" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
+	<Spell id="dawn_hymn" name="Dawn Hymn" type="Heal" mp="3" power="30" castSound="JRPGBalm"/>
 	<Enemy id="dust_wisp" name="Dust Wisp" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
 	<Enemy id="glass_beetle" name="Glass Beetle" hp="10" str="8" agi="6" vit="0" exp="14" gold="4"/>
 	<Enemy id="eclipse_warden" name="Eclipse Warden" hp="90" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" boss="true"/>

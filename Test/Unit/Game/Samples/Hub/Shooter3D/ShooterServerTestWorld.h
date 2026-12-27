@@ -204,7 +204,7 @@ namespace sw
             world._peers.connectInWorld( connectionID, accountID );
             _upstream.connect( 0 );
             NetEndpointEvent opened;
-            opened._kind         = NetEndpointEvent::Kind::Connected;
+            opened._type         = NetEndpointEvent::Type::Connected;
             opened._connectionID = connectionID;
             world._router.dispatchEvent( opened );
             _upstream.setWorldGeneration( world._peers.getWorldGeneration() );
@@ -226,7 +226,7 @@ namespace sw
                 context._messageSize  = static_cast<int32>( sent._bytes.size() );
                 context._connectionID = _connectionID;
                 context._channel      = sent._channel;
-                context._kind         = sent._bytes.empty() ? uint8{ 0 } : sent._bytes[0];
+                context._type         = sent._bytes.empty() ? uint8{ 0 } : sent._bytes[0];
                 SW_EXPECT_TRUE( _world._router.dispatch( NetPeerRole::Server, context, context._pMessage, context._messageSize ) == NetHandleResult::Handled );
             }
             return _tick;

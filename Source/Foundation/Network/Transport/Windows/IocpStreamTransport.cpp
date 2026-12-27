@@ -55,7 +55,7 @@ namespace sw
 
     namespace
     {
-        enum class IocpOperationKind : uint8
+        enum class IocpOperationType : uint8
         {
             Receive = 0,
             Send,
@@ -68,7 +68,7 @@ namespace sw
         {
             OVERLAPPED        _overlapped;
             uint32            _index;
-            IocpOperationKind _kind;
+            IocpOperationType _type;
         };
 
         struct IocpStreamTransportInternal
@@ -145,7 +145,7 @@ namespace sw
             IocpOperation& beginConnectOperationLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 Memory::set( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
-                _receiveOperation._kind = IocpOperationKind::Connect;
+                _receiveOperation._type = IocpOperationType::Connect;
                 _bConnectPosted         = SW_TRUE; // 바로 실패해도 실패 완료를 넣으므로 걸린 것으로 센다
                 return _receiveOperation;
             }
@@ -155,17 +155,17 @@ namespace sw
              * @details 완료 패킷이 실패한 포트에 갇혀 오지 않으므로, OS 가 OVERLAPPED 를 놓았는지(`HasOverlappedIoCompleted`)를 걸림 표시마다 본다.
              *          아직 쥔 작업은 꺼내지 않는다(부르는 쪽이 연결이 다 거둬질 때까지 다시 본다).
              */
-            bool takeReleasedOperationLocked( IocpOperationKind& outKind ) const SW_REQUIRES_LOCK( _mutex )
+            bool takeReleasedOperationLocked( IocpOperationType& outType ) const SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bReceiveSlotPosted = _bReceivePosted == SW_TRUE || _bConnectPosted == SW_TRUE;
                 if ( bReceiveSlotPosted && HasOverlappedIoCompleted( &_receiveOperation._overlapped ) )
                 {
-                    outKind = _bConnectPosted == SW_TRUE ? IocpOperationKind::Connect : IocpOperationKind::Receive;
+                    outType = _bConnectPosted == SW_TRUE ? IocpOperationType::Connect : IocpOperationType::Receive;
                     return true;
                 }
                 if ( _bSendPosted == SW_TRUE && HasOverlappedIoCompleted( &_sendOperation._overlapped ) )
                 {
-                    outKind = IocpOperationKind::Send;
+                    outType = IocpOperationType::Send;
                     return true;
                 }
                 return false;
@@ -192,7 +192,7 @@ namespace sw
                     return;
                 IocpOperation& operation = _receiveOperation;
                 Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
-                operation._kind = IocpOperationKind::Receive;
+                operation._type = IocpOperationType::Receive;
                 WSABUF buffer{};
                 buffer.len  = static_cast<ULONG>( _receiveBuffer.size() );
                 buffer.buf  = reinterpret_cast<CHAR*>( _receiveBuffer.data() );
@@ -225,7 +225,7 @@ namespace sw
                 }
                 IocpOperation& operation = _sendOperation;
                 Memory::set( &operation._overlapped, 0, sizeof( operation._overlapped ) );
-                operation._kind = IocpOperationKind::Send;
+                operation._type = IocpOperationType::Send;
                 if ( WSASend( _socket, _arrSendBuffer, static_cast<DWORD>( spanCount ), nullptr, 0, &operation._overlapped, nullptr ) == SOCKET_ERROR && WSAGetLastError() != WSA_IO_PENDING )
                 {
                     closeSocketLocked( StreamCloseReason::Reset, true, completionPort );
@@ -501,7 +501,7 @@ namespace sw
                 return;
             }
             Memory::set( &slot._operation._overlapped, 0, sizeof( slot._operation._overlapped ) );
-            slot._operation._kind  = IocpOperationKind::Accept;
+            slot._operation._type  = IocpOperationType::Accept;
             slot._operation._index = slotIndex;
             DWORD bytes            = 0;
             _pendingAcceptCount.fetch_add( 1, std::memory_order_relaxed );
@@ -662,24 +662,24 @@ namespace sw
                 }
                 IocpOperation* pOperation = reinterpret_cast<IocpOperation*>( entry.lpOverlapped ); // OVERLAPPED 가 맨 앞 필드다.
                 const bool     bSucceeded = entry.lpOverlapped->Internal == 0;                      // NTSTATUS 이며 0이 성공이다(취소와 RST 는 성공이 아니다).
-                switch ( pOperation->_kind )
+                switch ( pOperation->_type )
                 {
-                    case IocpOperationKind::Receive:
+                    case IocpOperationType::Receive:
                     {
                         handleReceive( pOperation->_index, bSucceeded, entry.dwNumberOfBytesTransferred );
                         break;
                     }
-                    case IocpOperationKind::Send:
+                    case IocpOperationType::Send:
                     {
                         handleSend( pOperation->_index, bSucceeded, entry.dwNumberOfBytesTransferred );
                         break;
                     }
-                    case IocpOperationKind::Connect:
+                    case IocpOperationType::Connect:
                     {
                         handleConnect( pOperation->_index, bSucceeded );
                         break;
                     }
-                    case IocpOperationKind::Accept:
+                    case IocpOperationType::Accept:
                     {
                         handleAccept( pOperation->_index, bSucceeded );
                         break;
@@ -744,18 +744,18 @@ namespace sw
         {
             for ( ;; )
             {
-                IocpOperationKind kind{ IocpOperationKind::Receive };
+                IocpOperationType type{ IocpOperationType::Receive };
                 bool              bReleased = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
                     connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() ); // 걸린 작업이 취소된다. 정리 키는 실패한 포트라 오지 않는다
-                    bReleased = connection.takeReleasedOperationLocked( kind );
+                    bReleased = connection.takeReleasedOperationLocked( type );
                 }
                 if ( bReleased == false )
                     break;
-                if ( kind == IocpOperationKind::Receive )
+                if ( type == IocpOperationType::Receive )
                     handleReceive( index, false, 0 );
-                else if ( kind == IocpOperationKind::Send )
+                else if ( type == IocpOperationType::Send )
                     handleSend( index, false, 0 );
                 else
                     handleConnect( index, false );

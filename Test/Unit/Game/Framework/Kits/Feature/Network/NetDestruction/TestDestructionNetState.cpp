@@ -17,14 +17,14 @@ using namespace sw;
 using Bodies = test::NetBodyTestUtil;
 
 /** @brief [DestructionNetStateTest] 이벤트는 실수까지 비트 그대로 돌아오고, 등록 밖 피해 종류와 NaN 은 쓰지 않는다. */
-SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownKind )
+SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownType )
 {
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     DestructionEventBody sent;
     sent._netID            = 42;
     sent._serverTick       = 3;
     sent._eventIndex       = 1;
-    sent._event._kind      = static_cast<uint8>( DestructionDamageKind::Impact );
+    sent._event._type      = static_cast<uint8>( DestructionDamageType::Impact );
     sent._event._leafHint  = DestructionDamageEvent::kNoLeafHint;
     sent._event._groupID   = 300;
     sent._event._position  = float3{ 0.1f, -2.3456789f, 1.0e-7f };
@@ -35,9 +35,9 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownK
     sent._listGroupPose.push_back( DestructionExactPoseNetState{ float3{ 0.1f, 5000.0f, -0.3f }, quaternion{ 0.0f, 0.38268343f, 0.0f, 0.92387953f } } );
     Bodies::expectStrict<NetDestructionMessage::Event>( sent );
 
-    DestructionEventBody unknownKind = sent;
-    unknownKind._event._kind         = static_cast<uint8>( DestructionDamageKind::Count );
-    Bodies::expectWriteRefused<NetDestructionMessage::Event>( unknownKind );
+    DestructionEventBody unknownType = sent;
+    unknownType._event._type         = static_cast<uint8>( DestructionDamageType::Count );
+    Bodies::expectWriteRefused<NetDestructionMessage::Event>( unknownType );
     DestructionEventBody notANumber = sent;
     notANumber._event._strain       = std::numeric_limits<float32>::quiet_NaN();
     Bodies::expectWriteRefused<NetDestructionMessage::Event>( notANumber );

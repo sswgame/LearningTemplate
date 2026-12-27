@@ -56,13 +56,13 @@ namespace
                 bool bChoosesBackend = false;
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    const string_view kind = step._kind;
-                    bChoosesBackend        = bChoosesBackend || kind == "SkipUnless" || kind == "SwapBackend";
+                    const string_view type = step._type;
+                    bChoosesBackend        = bChoosesBackend || type == "SkipUnless" || type == "SwapBackend";
                 }
                 const string goldenFolder = AutomationGoldenUtil::makeGoldenFolderID( scenarioID.view() );
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    if ( string_view{ step._kind } != "ExpectImage" )
+                    if ( string_view{ step._type } != "ExpectImage" )
                         continue;
                     const expected<AutomationExpectImageParams> image = step.readPart<AutomationExpectImageParams>();
                     if ( image.has_value() == false )

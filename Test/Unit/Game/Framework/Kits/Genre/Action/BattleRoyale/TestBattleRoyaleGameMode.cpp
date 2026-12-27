@@ -43,7 +43,7 @@ namespace
   <Flight speed="50" altitude="20" jumpStart="0" jumpEnd="0.5" offset="0.2"/>
   <Fall freeFallSpeed="40" freeFallHorizontal="5" parachuteSpeed="20" parachuteHorizontal="5" autoOpenHeight="5"/>
   <Zone startRadius="0"><Phase wait="100" shrink="10" ratio="0.5" damage="1"/></Zone>
-  <Throwable id="br_frag" kind="Frag" fuse="0.5" radius="5" damage="30" range="14"/>
+  <Throwable id="br_frag" type="Frag" fuse="0.5" radius="5" damage="30" range="14"/>
   <Vehicle speed="10" fuel="100" fuelPerMeter="1" enterRange="3"/>
 </BattleRoyaleCatalog>)";
 
@@ -112,7 +112,7 @@ namespace
 </BattleRoyaleGameModeComponent>)";
 
     // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
-    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/definitions/battle_royale/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/definitions/battle_royale/island.loot.xml" _lootSpotType="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
   <_arrEventSound>
     <entry key="PlayerDowned">BattleRoyaleDowned</entry>
     <entry key="PlayerKilled">BattleRoyaleKilled</entry>
@@ -490,10 +490,10 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, PingMarksTheNearestPile )
     pile._position = float2{ 6.0f, 5.0f }; // 1 m — 목록의 뒤
     listItem.push_back( pile );
 
-    PingKind kind = PingKind::Move;
+    PingType type = PingType::Move;
     float3   position{};
-    test._pGameMode->describePing( kind, position );
-    SW_EXPECT_TRUE( kind == PingKind::Item );
+    test._pGameMode->describePing( type, position );
+    SW_EXPECT_TRUE( type == PingType::Item );
     SW_EXPECT_NEAR( 6.0f, position._x, 1.0e-3f );
     test._manager.endPlay();
 }

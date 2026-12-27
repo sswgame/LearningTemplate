@@ -25,11 +25,11 @@ namespace sw
     {
         struct RunMapInternal
         {
-            /** @brief @p rule 이 @p floor 에 나올 수 있으면 true 입니다(층 범위 안, 무게 0 초과, 연속 금지면 @p blockedKind 와 다른 종류). */
-            static bool allowsKind( const RunNodeRule& rule, int32 floor, const hashed_string& blockedKind )
+            /** @brief @p rule 이 @p floor 에 나올 수 있으면 true 입니다(층 범위 안, 무게 0 초과, 연속 금지면 @p blockedType 와 다른 종류). */
+            static bool allowsType( const RunNodeRule& rule, int32 floor, const hashed_string& blockedType )
             {
                 const bool bOnFloor = rule._minFloor <= floor && floor <= rule._maxFloor && rule._weight > 0.0f;
-                return bOnFloor && ( rule._bNoRepeat == SW_FALSE || rule._kind != blockedKind );
+                return bOnFloor && ( rule._bNoRepeat == SW_FALSE || rule._type != blockedType );
             }
 
             /** @brief `<RunMap>` 루트의 설정 · 노드 규칙 · 고정 층을 @p outSettings 에 읽습니다. 틀린 원소가 하나라도 있으면 false 입니다(`RunMap::loadSettings` 의 읽기). */
@@ -37,14 +37,14 @@ namespace sw
         };
     } // namespace
 
-    bool RunMapRules::canAppear( const hashed_string& kind ) const
+    bool RunMapRules::canAppear( const hashed_string& type ) const
     {
         for ( int32 floor = 0; floor < _floorCount; ++floor )
         {
-            const hashed_string forcedKind = getForcedKind( floor );
-            const bool          bAllowed   = ContainerUtil::containsIf( _listRule, [&kind, floor]( const RunNodeRule& rule )
-            { return rule._kind == kind && RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
-            if ( forcedKind.empty() ? bAllowed : forcedKind == kind )
+            const hashed_string forcedType = getForcedType( floor );
+            const bool          bAllowed   = ContainerUtil::containsIf( _listRule, [&type, floor]( const RunNodeRule& rule )
+            { return rule._type == type && RunMapInternal::allowsType( rule, floor, hashed_string{} ); } );
+            if ( forcedType.empty() ? bAllowed : forcedType == type )
                 return true;
         }
         return false;
@@ -93,7 +93,7 @@ namespace sw
         bValid = XMLCatalogLoader::readInDocumentOrder( reader, XMLCatalogRoot{ document, root }, context, kArrElement ).isClean();
         if ( settings._listRule.empty() )
         {
-            context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node kind=\"...\"/>" );
+            context.addError( "RunMap.RunMapNeedsLeastOne", "<RunMap> needs at least one <Node type=\"...\"/>" );
             bValid = false;
         }
         outSettings = std::move( settings );
@@ -129,20 +129,20 @@ namespace sw
         return VectorUtil::contains( listNext, targetIndex );
     }
 
-    hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, DeterministicRandom32& random ) const
+    hashed_string RunMap::pickType( const RunMapRules& settings, int32 floor, const hashed_string& previousType, DeterministicRandom32& random ) const
     {
-        const hashed_string forcedKind = settings.getForcedKind( floor );
-        if ( forcedKind.empty() == false )
-            return forcedKind;
+        const hashed_string forcedType = settings.getForcedType( floor );
+        if ( forcedType.empty() == false )
+            return forcedType;
         // 연속 금지는 이 층에 다른 종류가 없으면 풀린다. 층을 덮는 종류가 있는지는 `generate` 가 미리 보았다.
-        hashed_string blockedKind = previousKind;
+        hashed_string blockedType = previousType;
         float32       total       = 0.0f;
         for ( int32 attempt = 0; attempt < 2 && total <= 0.0f; ++attempt )
         {
-            blockedKind = attempt == 0 ? previousKind : hashed_string{};
+            blockedType = attempt == 0 ? previousType : hashed_string{};
             for ( const RunNodeRule& rule : settings._listRule )
             {
-                total += RunMapInternal::allowsKind( rule, floor, blockedKind ) ? rule._weight : 0.0f;
+                total += RunMapInternal::allowsType( rule, floor, blockedType ) ? rule._weight : 0.0f;
             }
         }
         SW_ASSERT( total > 0.0f );
@@ -150,12 +150,12 @@ namespace sw
         hashed_string lastAllowed;
         for ( const RunNodeRule& rule : settings._listRule )
         {
-            if ( RunMapInternal::allowsKind( rule, floor, blockedKind ) == false )
+            if ( RunMapInternal::allowsType( rule, floor, blockedType ) == false )
                 continue;
             if ( pick < rule._weight )
-                return rule._kind;
+                return rule._type;
             pick -= rule._weight;
-            lastAllowed = rule._kind;
+            lastAllowed = rule._type;
         }
         return lastAllowed; // 빼기의 반올림으로 pick 이 끝까지 남은 경우 — 허락된 마지막 종류다(목록 끝 종류는 이 층에 허락되지 않았을 수 있다)
     }
@@ -172,12 +172,12 @@ namespace sw
         }
         for ( int32 floor = 0; floor < settings._floorCount; ++floor )
         {
-            const bool bForced  = settings.getForcedKind( floor ).empty() == false;
+            const bool bForced  = settings.getForcedType( floor ).empty() == false;
             const bool bCovered = ContainerUtil::containsIf( settings._listRule, [floor]( const RunNodeRule& rule )
-            { return RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
+            { return RunMapInternal::allowsType( rule, floor, hashed_string{} ); } );
             if ( bForced || bCovered )
                 continue;
-            SW_LOG_ERROR_ID( "RunMap.FloorWithoutKind", "RunMap: 층 %# 에 나올 수 있는 노드 종류가 없다 - 그 층을 minFloor · maxFloor 로 덮고 무게가 0 보다 큰 <Node> 를 두거나 <Floor> 로 고정한다", floor );
+            SW_LOG_ERROR_ID( "RunMap.FloorWithoutType", "RunMap: 층 %# 에 나올 수 있는 노드 종류가 없다 - 그 층을 minFloor · maxFloor 로 덮고 무게가 0 보다 큰 <Node> 를 두거나 <Floor> 로 고정한다", floor );
             return false;
         }
         DeterministicRandom32 random( seed );
@@ -230,14 +230,14 @@ namespace sw
             const RunNode& rhsNode = _listNode[static_cast<size_t>( rhs )];
             return lhsNode._floor != rhsNode._floor ? lhsNode._floor < rhsNode._floor : lhsNode._column < rhsNode._column;
         } );
-        vector<hashed_string> listPreviousKind( _listNode.size(), hashed_string{} );
+        vector<hashed_string> listPreviousType( _listNode.size(), hashed_string{} );
         for ( const int32 index : listOrder )
         {
             RunNode& node = _listNode[static_cast<size_t>( index )];
-            node._kind    = pickKind( settings, node._floor, listPreviousKind[static_cast<size_t>( index )], random );
+            node._type    = pickType( settings, node._floor, listPreviousType[static_cast<size_t>( index )], random );
             for ( const int32 nextIndex : node._listNext )
             {
-                listPreviousKind[static_cast<size_t>( nextIndex )] = node._kind;
+                listPreviousType[static_cast<size_t>( nextIndex )] = node._type;
             }
         }
         for ( RunNode& node : _listNode )

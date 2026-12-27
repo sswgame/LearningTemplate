@@ -71,7 +71,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = game::ActiveSceneUtil::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "cheat: no active scene" } );
+                    return unexpected( Error{ ErrorType::NotFound, "cheat: no active scene" } );
                 vector<ShooterPlayerComponent*> listPlayer;
                 for ( ShooterPlayerComponent* pPlayer : pManager->getComponentRegistry().getAll<ShooterPlayerComponent>() )
                 {
@@ -85,7 +85,7 @@ namespace sw
                            VectorUtil::findBy<&ShooterPlayerView::_object>( pGameMode->getPlayerViews(), pPlayer->getOwner().getHandle() ) == nullptr;
                 } );
                 if ( listPlayer.empty() )
-                    return unexpected( Error{ ErrorKind::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
+                    return unexpected( Error{ ErrorType::NotFound, "cheat: no ShooterPlayerComponent in the active scene" } );
                 return listPlayer;
             }
 

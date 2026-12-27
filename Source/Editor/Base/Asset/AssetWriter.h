@@ -14,7 +14,7 @@
 namespace sw::editor
 {
     /** @brief 확인을 거치는 동작입니다 — 알림 제목이 고른다. */
-    enum class AssetWriteKind : uint8
+    enum class AssetWriteType : uint8
     {
         Save,   ///< 씬 · 문서 · 명령의 저장
         Move,   ///< 옮기기 · 이름 바꾸기(옮기는 파일과 고칠 참조 파일)
@@ -112,7 +112,7 @@ namespace sw::editor
          * @brief @p path 에 읽기 전용 파일이 있으면 알림 · 경고 로그를 남기고 true 입니다(부르는 쪽은 아무것도 쓰지 않고 실패한다).
          * @details 쓰기 실패 로그만으로는 "먼저 잠가야 한다" 는 사실이 드러나지 않는다 — 그래서 실패 대신 이유를 알린다.
          */
-        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, AssetWriteKind kind );
+        [[nodiscard]] static bool warnIfReadOnly( const DiskPath& path, AssetWriteType type );
 
         /**
          * @brief 새 파일만 만드는 쓰기(다른 이름 저장)가 @p path 를 써도 되는지 봅니다. 그 자리에 파일이 있으면 알림 · 경고 로그를 남기고 false 입니다.

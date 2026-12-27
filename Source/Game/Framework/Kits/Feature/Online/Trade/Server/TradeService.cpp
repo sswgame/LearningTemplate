@@ -208,7 +208,7 @@ namespace sw
     {
         for ( const LedgerTransferResult::HolderBalance& holderBalance : ledger._listHolderBalance )
         {
-            if ( holderBalance._holder._kind == LedgerHolderKind::Account && holderBalance._holder._accountID == accountID )
+            if ( holderBalance._holder._type == LedgerHolderType::Account && holderBalance._holder._accountID == accountID )
                 outListBalance.push_back( holderBalance._balance ); // `_version` 은 와이어에 싣지 않는다
         }
     }

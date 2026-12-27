@@ -28,7 +28,7 @@ namespace sw
         {
             const GameObject&     owner   = pPawn->getOwner();
             const SceneComponent* pScene  = owner.getPrimarySceneComponent();
-            const bool            bPlayer = pPawn->getInputPeer() != 0 || ControlSystem::findControllerKind( manager, *pPawn ) == PawnControllerKind::Player;
+            const bool            bPlayer = pPawn->getInputPeer() != 0 || ControlSystem::findControllerType( manager, *pPawn ) == PawnControllerType::Player;
             if ( pScene == nullptr || bPlayer == false )
                 continue;
             PopulationViewer viewer{};

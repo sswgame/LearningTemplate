@@ -248,20 +248,20 @@ namespace sw
         return leakCount;
     }
 
-    bool ScopedGameFeature::resolveCatalogPath( const utf8* pKind, string& outPath ) const
+    bool ScopedGameFeature::resolveCatalogPath( const utf8* pType, string& outPath ) const
     {
-        const hashed_string kind{ pKind };
-        if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _listDeclaredCatalog, kind ) == false )
+        const hashed_string type{ pType };
+        if ( _catalogRule == CatalogRule::Declared && VectorUtil::contains( _listDeclaredCatalog, type ) == false )
         {
-            SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pKind );
+            SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotDeclared", "Game feature scope '%#': a feature loads catalog '%#' that is not in catalogs=\"...\" - declare it", _name.c_str(), pType );
             return false;
         }
         // 팩 데이터 규칙(게임 범위)은 매니페스트에 줄이 있으면 선언된 것이다. 미니게임 범위는 그 미니게임 전용 줄(owner)을 먼저 본다.
         const string_view    owner = _catalogRule == CatalogRule::Declared ? _name.view() : string_view{};
-        const expected<void> path  = _gamePack.makeOwnedDataPath( owner, kind.view(), outPath );
+        const expected<void> path  = _gamePack.makeOwnedDataPath( owner, type.view(), outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pKind, path.error() );
+        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNoPath", "Game feature scope '%#': catalog '%#' has no path: %#", _name.c_str(), pType, path.error() );
         return false;
     }
 
@@ -271,8 +271,8 @@ namespace sw
                          _name.c_str(), typeHash );
     }
 
-    void ScopedGameFeature::reportCatalogFailure( const utf8* pKind, const string& path ) const
+    void ScopedGameFeature::reportCatalogFailure( const utf8* pType, const string& path ) const
     {
-        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotLoaded", "Game feature scope '%#': catalog '%#' (%#) could not be loaded (see the messages above)", _name.c_str(), pKind, path.c_str() );
+        SW_LOG_ERROR_ID( "ScopedGameFeature.CatalogNotLoaded", "Game feature scope '%#': catalog '%#' (%#) could not be loaded (see the messages above)", _name.c_str(), pType, path.c_str() );
     }
 } // namespace sw

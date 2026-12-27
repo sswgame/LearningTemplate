@@ -26,7 +26,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, FirstNodeGoesToTheOrigin )
 SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickGraphEditModel model( registry );
     (void)model.addNode( hashed_string( "Mover" ) ); // 앞 노드는 문제가 없다 — 번호가 앞 노드로 새지 않는지 본다
     const expected<uint32> moverID = model.addNode( hashed_string( "Mover" ) );
@@ -42,7 +42,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
 SW_TEST_CASE( GimmickGraphEditModelTest, DuplicateRemapsWiresAfterARemoval )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickGraphEditModel  model( registry );
     const expected<uint32> removedID = model.addNode( hashed_string( "Mover" ) );
     const expected<uint32> plateID   = model.addNode( hashed_string( "Signal" ) );
@@ -70,7 +70,7 @@ SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAs
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ *AssetGUID::tryParse( "0000000000000000000000000000f1e5" ), "game/x/prefabs/barrel.prefab.xml" } } } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
     GimmickNodeRegistry          registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickGraphEditModel  model( registry );
     const expected<uint32> spawnerID = model.addNode( hashed_string( "Spawner" ) );
     SW_REQUIRE_TRUE( spawnerID.has_value() );
@@ -78,9 +78,9 @@ SW_TEST_CASE( GimmickGraphEditModelTest, AssetParamIsWrittenByIdentityAndShownAs
     SW_REQUIRE_TRUE( model.setNodeParam( *spawnerID, "prefab", "game/x/prefabs/barrel.prefab.xml" ) );
     SW_EXPECT_EQUAL( string( "maxCount=3; prefab=guid:0000000000000000000000000000f1e5" ), model.getNodes()[0]._params );
 
-    const GimmickNodeKind* const pKind = model.findKindByGraphID( *spawnerID );
-    SW_REQUIRE_TRUE( pKind != nullptr );
-    const GimmickParamInfo& prefabInfo = pKind->_listParam[pKind->findParam( hashed_string( "prefab" ) ).value()];
+    const GimmickNodeType* const pType = model.findTypeByGraphID( *spawnerID );
+    SW_REQUIRE_TRUE( pType != nullptr );
+    const GimmickParamInfo& prefabInfo = pType->_listParam[pType->findParam( hashed_string( "prefab" ) ).value()];
     SW_EXPECT_EQUAL( string( "game/x/prefabs/barrel.prefab.xml" ), GimmickGraphEditModel::readParam( model.getNodes()[0]._params, prefabInfo ) );
     SW_EXPECT_EQUAL( string( "guid:0000000000000000000000000000dead" ), GimmickGraphEditModel::readParam( "prefab=guid:0000000000000000000000000000dead", prefabInfo ) );
 }

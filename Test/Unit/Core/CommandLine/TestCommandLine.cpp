@@ -16,7 +16,7 @@ constexpr sw::CommandLineOption kLayerFlag{ "layer-test-flag" };
 constexpr sw::CommandLineOption kLayerCheck{ "layer-test-check" };
 constexpr sw::CommandLineOption kLayerPath{ "layer-test-dir" };
 constexpr sw::CommandLineOption kLayerOffset{ "layer-test-offset", -1, 100 };
-constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunKind::Unattended };
+constexpr sw::CommandLineOption kLayerRun{ "layer-test-run", sw::CommandLineRunMode::Unattended };
 constexpr sw::CommandLineOption kLayerScope{ "layer-test-scope", sw::CommandLineTextRule::NonEmpty };
 
 const sw::CommandLineOptionAutoRegister s_arrLayerAutoRegister[] = {
@@ -947,9 +947,9 @@ SW_TEST_CASE( CommandLineTest, NonEmptyTextRefusesAnEmptyValue )
 }
 
 /**
- * @brief `RunKind::Unattended` 인자는 적으면 자동화 실행이 된다(`isAutomatedRun`) — 핵심은 개발 인자(`-scenario`)의 이름을 모르고도 같은 판정을 한다.
+ * @brief `RunMode::Unattended` 인자는 적으면 자동화 실행이 된다(`isAutomatedRun`) — 핵심은 개발 인자(`-scenario`)의 이름을 모르고도 같은 판정을 한다.
  */
-SW_TEST_CASE( CommandLineTest, UnattendedRunKindMakesAutomatedRun )
+SW_TEST_CASE( CommandLineTest, UnattendedRunModeMakesAutomatedRun )
 {
     sw::CommandLine plain;
     plain.initialize();
@@ -957,11 +957,11 @@ SW_TEST_CASE( CommandLineTest, UnattendedRunKindMakesAutomatedRun )
     plain.parse( 2, plainArgv, sw::test::makeScratchPath( "base" ) );
     SW_EXPECT_FALSE( plain.isAutomatedRun() );
 
-    sw::CommandLine kindRun;
-    kindRun.initialize();
-    utf8* kindRunArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-run=a.xml" ) };
-    kindRun.parse( 2, kindRunArgv, sw::test::makeScratchPath( "base" ) );
-    SW_EXPECT_TRUE( kindRun.isAutomatedRun() );
+    sw::CommandLine typeRun;
+    typeRun.initialize();
+    utf8* typeRunArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-run=a.xml" ) };
+    typeRun.parse( 2, typeRunArgv, sw::test::makeScratchPath( "base" ) );
+    SW_EXPECT_TRUE( typeRun.isAutomatedRun() );
 
     sw::CommandLine unattended;
     unattended.initialize();

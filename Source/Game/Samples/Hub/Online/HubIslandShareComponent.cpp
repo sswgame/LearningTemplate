@@ -319,7 +319,7 @@ namespace sw
             sendRequest( command, *pDirector );
         const string notification = _replyState->takeNotification();
         if ( notification.empty() == false ) // 알림 화면이 없는 구성(서버)은 띄우지 않는다
-            (void)LocalPlayerNotificationUtil::post( getOwner(), notification, HubIslandShareComponentInternal::kNotificationDuration, PlayerNotificationKind::Info );
+            (void)LocalPlayerNotificationUtil::post( getOwner(), notification, HubIslandShareComponentInternal::kNotificationDuration, PlayerNotificationType::Info );
     }
 
     VoxelGameModeComponent* HubIslandShareComponent::findDirector( GameObjectManager& manager ) const
@@ -359,7 +359,7 @@ namespace sw
             case Command::Share:
             {
                 UserContentUploadRequest request;
-                request._kind = _contentKind;
+                request._type = _contentType;
                 director.captureIsland( request._bytes );
                 if ( request._bytes.size() > static_cast<size_t>( UserContentProtocol::kMaxContentBytes ) )
                 {
@@ -374,7 +374,7 @@ namespace sw
             case Command::Browse:
             {
                 UserContentListRequest request;
-                request._kind     = _contentKind;
+                request._type     = _contentType;
                 request._maxCount = Internal::kListCount;
                 Internal::send<UserContentMethod::List>( *pClient, request, NetIdempotencyKey{}, _replyState, []( HubIslandShareReplyState& state, const UserContentListReply& reply )
                 { state.acceptList( reply ); } );

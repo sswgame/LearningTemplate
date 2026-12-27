@@ -85,7 +85,7 @@ namespace sw
             outBody.assign( response._bodyBytes.data(), response._bodyBytes.data() + response._bodyBytes.size() );
             return true;
         }
-        outbMissing = response.getKind() == HTTPResponseKind::NotFound;
+        outbMissing = response.getType() == HTTPResponseType::NotFound;
         if ( outbMissing == false )
             SW_LOG_WARNING_ID( "FileServe.RequestFailed", "Fileserve request '%#' failed (status %#: %#)", url, response.getStatusCode(), response.getFailureText() );
         return false;
@@ -105,9 +105,9 @@ namespace sw
             const bool                bFileLine   = listToken.size() == 3 && listToken[0] == "file";
             const bool                bFileParsed = bFileLine && StringUtil::parseUint64( listToken[1], stat._sizeBytes ) && StringUtil::parseUint64( listToken[2], stat._modifiedNanos );
             if ( bFolder )
-                stat._kind = RemoteKind::Folder;
+                stat._type = RemoteType::Folder;
             else if ( bFileParsed && stat._sizeBytes <= kMaxFileBytes )
-                stat._kind = RemoteKind::File;
+                stat._type = RemoteType::File;
             else
                 SW_LOG_WARNING_ID( "FileServe.BadStat", "Fileserve answered '%#' for '%#' - treated as missing", FileServeContentSourceInternal::toText( body ), relative );
         }
@@ -162,7 +162,7 @@ namespace sw
     bool FileServeContentSource::refreshMirror( const string& relative, const AbsolutePath& mirrorPath ) const
     {
         const RemoteStat stat = requestRemoteStat( relative );
-        if ( stat._kind != RemoteKind::File )
+        if ( stat._type != RemoteType::File )
             return false;
         const AbsolutePath statPath = mirrorPath.appendSuffix( kStatExtension );
         string             statText;
@@ -190,13 +190,13 @@ namespace sw
     bool FileServeContentSource::isFile( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._kind == RemoteKind::File;
+        return tryMapToRelative( path.str(), relative ) && relative.empty() == false && requestRemoteStat( relative )._type == RemoteType::File;
     }
 
     bool FileServeContentSource::isFolder( const DiskPath& path ) const
     {
         string relative;
-        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._kind == RemoteKind::Folder;
+        return tryMapToRelative( path.str(), relative ) && requestRemoteStat( relative )._type == RemoteType::Folder;
     }
 
     bool FileServeContentSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const

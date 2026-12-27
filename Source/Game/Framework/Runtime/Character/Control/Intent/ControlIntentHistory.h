@@ -28,7 +28,7 @@ namespace sw
      * @brief 의도 트랙의 종류입니다. 파일의 트랙 머리에 번호로 적히므로 순서를 바꾸면 옛 기록은 읽히지 않는다.
      * @details 종류는 이름과 따로 싣는다. 이름 모양(접두사 · 예약 이름)으로 가르면 그 이름을 가진 폰이 재생에서 빠지거나 명령 트랙과 섞였다.
      */
-    enum class ControlIntentTrackKind : uint8
+    enum class ControlIntentTrackType : uint8
     {
         Pawn,          ///< 폰 하나의 의도. 재생은 같은 이름의 폰에 건다
         GameModeInput, ///< 게임 모드 뷰의 디렉터 입력(`GameModeInput`). 뷰가 이름으로 찾아 읽는다
@@ -44,7 +44,7 @@ namespace sw
         TComponentHandle<PawnComponent> _pawn{};     ///< 기록한 폰(폰 트랙이 아니거나 읽은 기록이면 무효)
         uint32                          _firstTick{ 0 };
         uint32                          _lastTick{ 0 };
-        ControlIntentTrackKind          _kind{ ControlIntentTrackKind::Pawn };
+        ControlIntentTrackType          _type{ ControlIntentTrackType::Pawn };
     };
 
     /**
@@ -63,7 +63,7 @@ namespace sw
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
         static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
-        /** @brief 명령 트랙(`ControlIntentTrackKind::Command`)의 표시 이름입니다. 트랙은 종류로 찾고 이 이름으로 가르지 않는다. */
+        /** @brief 명령 트랙(`ControlIntentTrackType::Command`)의 표시 이름입니다. 트랙은 종류로 찾고 이 이름으로 가르지 않는다. */
         static constexpr string_view kCommandTrackName = "Commands";
 
         ControlIntentHistory();
@@ -75,8 +75,8 @@ namespace sw
 
         /** @brief @p pawn 의 @p tick 의도를 넣습니다. 처음 보는 폰이면 트랙을 엽니다. 틱은 폰마다 하나씩 늘어야 하며, 건너뛰면 그 틱부터 다시 시작합니다. */
         void record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent );
-        /** @brief 폰이 아닌 트랙(@p kind 는 `Pawn` 이 아니다)에 @p tick 의 의도를 넣습니다. 종류와 이름으로 트랙을 찾고, 틱 규칙은 폰 판과 같습니다. */
-        void record( uint32 tick, ControlIntentTrackKind kind, const hashed_string& trackName, const ControlIntent& intent );
+        /** @brief 폰이 아닌 트랙(@p type 는 `Pawn` 이 아니다)에 @p tick 의 의도를 넣습니다. 종류와 이름으로 트랙을 찾고, 틱 규칙은 폰 판과 같습니다. */
+        void record( uint32 tick, ControlIntentTrackType type, const hashed_string& trackName, const ControlIntent& intent );
 
         /**
          * @brief @p file 의 `Intent` 덩이(`ReplayRecorder::recordIntents`)를 틱 순서로 읽어 이 기록을 바꿉니다. 다른 트랙은 건너뜁니다.
@@ -100,8 +100,8 @@ namespace sw
         int32 getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
         /** @brief 트랙 하나를 반환합니다. @p trackIndex 는 0 부터 `getTrackCount` 미만입니다. */
         const ControlIntentTrack& getTrack( int32 trackIndex ) const { return _listTrack[static_cast<size_t>( trackIndex )]; }
-        /** @brief 종류가 @p kind 이고 이름이 @p name 인 트랙의 인덱스를 반환합니다. 없으면 비어 있습니다. */
-        optional<int32> findTrack( ControlIntentTrackKind kind, const hashed_string& name ) const;
+        /** @brief 종류가 @p type 이고 이름이 @p name 인 트랙의 인덱스를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findTrack( ControlIntentTrackType type, const hashed_string& name ) const;
         /** @brief 그 틱의 의도를 반환합니다. 범위 밖이거나 고리가 덮었으면 nullptr 입니다. */
         const ControlIntent* findIntent( int32 trackIndex, uint32 tick ) const;
         /** @brief 트랙의 남은 틱을 처음부터 순서대로 @p outListIntent 에 담습니다. 먼저 비우며, 빈 틱이 있으면 false 입니다. */

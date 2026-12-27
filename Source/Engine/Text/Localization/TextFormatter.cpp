@@ -27,7 +27,7 @@ namespace sw
         };
 
         /** @brief 분기를 고르는 인자의 종류입니다. */
-        enum class TextChoiceKind : uint8
+        enum class TextChoiceType : uint8
         {
             Select = 0, ///< 값(글)과 같은 이름의 분기
             Plural,     ///< 복수형 범주(`one` …)와 `=N`
@@ -242,8 +242,8 @@ namespace sw
                 {
                     if ( _cursor.consume( ',' ) == false )
                         return fail( "',' expected after plural/select" );
-                    const TextChoiceKind kind = type == "plural" ? TextChoiceKind::Plural : ( type == "select" ? TextChoiceKind::Select : TextChoiceKind::Ordinal );
-                    return parseChoices( depth, name, kind, openPosition, bEmit, outText );
+                    const TextChoiceType choiceType = type == "plural" ? TextChoiceType::Plural : ( type == "select" ? TextChoiceType::Select : TextChoiceType::Ordinal );
+                    return parseChoices( depth, name, choiceType, openPosition, bEmit, outText );
                 }
 
                 string_view style;
@@ -266,10 +266,10 @@ namespace sw
             }
 
             /** @brief plural · selectordinal · select 의 분기들을 훑고, Format 이면 맞는 분기 하나만 씁니다. */
-            bool parseChoices( uint32 depth, string_view name, TextChoiceKind kind, size_t openPosition, bool bEmit, string& outText )
+            bool parseChoices( uint32 depth, string_view name, TextChoiceType type, size_t openPosition, bool bEmit, string& outText )
             {
-                const bool          bPlural   = kind != TextChoiceKind::Select;
-                const bool          bOrdinal  = kind == TextChoiceKind::Ordinal;
+                const bool          bPlural   = type != TextChoiceType::Select;
+                const bool          bOrdinal  = type == TextChoiceType::Ordinal;
                 const bool          bFormat   = _mode == TextParseMode::Format && bEmit;
                 const bool          bRebuild  = _mode == TextParseMode::Rebuild && bEmit;
                 const TextArgument* pArgument = ( bFormat && _pArguments != nullptr ) ? _pArguments->findArgument( name ) : nullptr;
@@ -347,7 +347,7 @@ namespace sw
                     return true;
 
                 float64      value{ 0.0 };
-                const size_t chosen = chooseBranch( *pArgument, kind, offset, listSelector, value );
+                const size_t chosen = chooseBranch( *pArgument, type, offset, listSelector, value );
                 if ( chosen >= listSelector.size() )
                     return true;
                 const size_t endPosition = _cursor.getPosition();
@@ -362,14 +362,14 @@ namespace sw
             }
 
             /** @brief 쓸 분기의 번호입니다. 복수형은 `=N`, 범주, other 순서이고 select 는 값, other 순서입니다. 인자가 맞지 않으면 other 입니다. */
-            size_t chooseBranch( const TextArgument& argument, TextChoiceKind kind, float64 offset, const vector<string>& listSelector, float64& outValue )
+            size_t chooseBranch( const TextArgument& argument, TextChoiceType type, float64 offset, const vector<string>& listSelector, float64& outValue )
             {
                 string wanted;
-                if ( kind != TextChoiceKind::Select )
+                if ( type != TextChoiceType::Select )
                 {
-                    if ( argument._kind == TextArgumentKind::Integer )
+                    if ( argument._type == TextArgumentType::Integer )
                         outValue = static_cast<float64>( argument._integer );
-                    else if ( argument._kind == TextArgumentKind::Decimal )
+                    else if ( argument._type == TextArgumentType::Decimal )
                         outValue = argument._decimal;
                     else
                         recordArgumentError( "plural argument '%#' must be a number", argument._name );
@@ -380,7 +380,7 @@ namespace sw
                         // 정수 인자는 정수로 견준다. float64 로 견주면 2^53 위의 이웃 정수가 같은 값이 된다.
                         const string_view exactText = string_view( listSelector[index] ).substr( 1 );
                         int64             exactInteger{ 0 };
-                        if ( argument._kind == TextArgumentKind::Integer && StringUtil::parseInt64( exactText, exactInteger ) )
+                        if ( argument._type == TextArgumentType::Integer && StringUtil::parseInt64( exactText, exactInteger ) )
                         {
                             if ( exactInteger == argument._integer )
                                 return index;
@@ -390,9 +390,9 @@ namespace sw
                         if ( StringUtil::parseDouble( exactText, exactValue ) && exactValue == outValue )
                             return index;
                     }
-                    wanted = selectPluralCategory( argument, kind == TextChoiceKind::Ordinal, offset, outValue );
+                    wanted = selectPluralCategory( argument, type == TextChoiceType::Ordinal, offset, outValue );
                 }
-                else if ( argument._kind == TextArgumentKind::Text || argument._kind == TextArgumentKind::Integer )
+                else if ( argument._type == TextArgumentType::Text || argument._type == TextArgumentType::Integer )
                 {
                     wanted = argument._text;
                 }
@@ -444,7 +444,7 @@ namespace sw
             static optional<int64> computeShownInteger( const TextArgument& argument, float64 offset )
             {
                 const bool bIntegerOffset = PluralOperands::canMakeInteger( offset ) && MathUtil::floor( offset ) == offset;
-                if ( argument._kind != TextArgumentKind::Integer || bIntegerOffset == false )
+                if ( argument._type != TextArgumentType::Integer || bIntegerOffset == false )
                     return nullopt;
                 const int64 offsetInteger = static_cast<int64>( offset );
                 const bool  bUnderflow    = offsetInteger > 0 && argument._integer < std::numeric_limits<int64>::min() + offsetInteger;
@@ -463,24 +463,24 @@ namespace sw
                     outText.append( "{" ).append( name ).append( "}" );
                     return;
                 }
-                switch ( pArgument->_kind )
+                switch ( pArgument->_type )
                 {
-                    case TextArgumentKind::Text:
+                    case TextArgumentType::Text:
                     {
                         outText.append( pArgument->_text );
                         break;
                     }
-                    case TextArgumentKind::Integer:
+                    case TextArgumentType::Integer:
                     {
                         outText.append( _pCulture->formatInteger( pArgument->_integer ) );
                         break;
                     }
-                    case TextArgumentKind::Decimal:
+                    case TextArgumentType::Decimal:
                     {
                         outText.append( _pCulture->formatDecimal( pArgument->_decimal, pArgument->_minFraction, pArgument->_maxFraction ) );
                         break;
                     }
-                    case TextArgumentKind::DateTime:
+                    case TextArgumentType::DateTime:
                     {
                         outText.append( _pCulture->formatDateTime( pArgument->_dateTime, _pCulture->findDatePattern( "medium" ) ) );
                         break;
@@ -499,14 +499,14 @@ namespace sw
                 }
                 if ( type == "number" )
                 {
-                    const bool bNumber = pArgument->_kind == TextArgumentKind::Integer || pArgument->_kind == TextArgumentKind::Decimal;
+                    const bool bNumber = pArgument->_type == TextArgumentType::Integer || pArgument->_type == TextArgumentType::Decimal;
                     if ( bNumber == false )
                     {
                         recordArgumentError( "number argument '%#' is not a number", name );
                         outText.append( pArgument->_text );
                         return;
                     }
-                    const float64 value = pArgument->_kind == TextArgumentKind::Integer ? static_cast<float64>( pArgument->_integer ) : pArgument->_decimal;
+                    const float64 value = pArgument->_type == TextArgumentType::Integer ? static_cast<float64>( pArgument->_integer ) : pArgument->_decimal;
                     if ( style == "percent" )
                         outText.append( _pCulture->formatPercent( value ) );
                     else if ( style == "integer" )
@@ -516,12 +516,12 @@ namespace sw
                     else if ( StringUtil::startsWith( style, kCurrencySkeleton ) )
                         outText.append( _pCulture->formatCurrency( value, style.substr( kCurrencySkeleton.size() ) ) );
                     else if ( style.empty() )
-                        outText.append( pArgument->_kind == TextArgumentKind::Integer ? _pCulture->formatInteger( pArgument->_integer ) : _pCulture->formatDecimal( value, pArgument->_minFraction, pArgument->_maxFraction ) );
+                        outText.append( pArgument->_type == TextArgumentType::Integer ? _pCulture->formatInteger( pArgument->_integer ) : _pCulture->formatDecimal( value, pArgument->_minFraction, pArgument->_maxFraction ) );
                     else
                         recordArgumentError( "unknown number style '%#'", style );
                     return;
                 }
-                if ( pArgument->_kind != TextArgumentKind::DateTime )
+                if ( pArgument->_type != TextArgumentType::DateTime )
                 {
                     recordArgumentError( "date/time argument '%#' is not a date", name );
                     return;
@@ -564,7 +564,7 @@ namespace sw
     TextArgumentList& TextArgumentList::addText( string_view name, string_view value )
     {
         TextArgument& argument = getOrCreateArgument( name );
-        argument._kind         = TextArgumentKind::Text;
+        argument._type         = TextArgumentType::Text;
         argument._text         = string( value );
         return *this;
     }
@@ -572,7 +572,7 @@ namespace sw
     TextArgumentList& TextArgumentList::addInteger( string_view name, int64 value )
     {
         TextArgument& argument = getOrCreateArgument( name );
-        argument._kind         = TextArgumentKind::Integer;
+        argument._type         = TextArgumentType::Integer;
         argument._integer      = value;
         argument._text         = to_string( value );
         return *this;
@@ -581,7 +581,7 @@ namespace sw
     TextArgumentList& TextArgumentList::addDecimal( string_view name, float64 value )
     {
         TextArgument& argument = getOrCreateArgument( name );
-        argument._kind         = TextArgumentKind::Decimal;
+        argument._type         = TextArgumentType::Decimal;
         argument._decimal      = value;
         argument._minFraction  = 0;
         argument._maxFraction  = 3;
@@ -602,7 +602,7 @@ namespace sw
     TextArgumentList& TextArgumentList::addDateTime( string_view name, const TextDateTime& value )
     {
         TextArgument& argument = getOrCreateArgument( name );
-        argument._kind         = TextArgumentKind::DateTime;
+        argument._type         = TextArgumentType::DateTime;
         argument._dateTime     = value;
         return *this;
     }
@@ -627,7 +627,7 @@ namespace sw
             outText = string( pattern ); // 구문이 틀린 번역은 원문 그대로 쓴다. 반쯤 해석된 텍스트보다 낫다
         if ( bParsed && traversal.getError().empty() )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the text pattern cannot be formatted", traversal.getError() } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the text pattern cannot be formatted", traversal.getError() } );
     }
 
     expected<void> TextFormatter::validatePattern( string_view pattern )
@@ -636,7 +636,7 @@ namespace sw
         TextFormatParser traversal( pattern, TextParseMode::Validate );
         if ( traversal.visit( ignored ) )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the text pattern is not valid", traversal.getError() } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the text pattern is not valid", traversal.getError() } );
     }
 
     void TextFormatter::collectArgumentNames( string_view pattern, vector<string>& outListName )

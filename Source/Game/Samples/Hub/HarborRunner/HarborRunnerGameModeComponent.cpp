@@ -36,9 +36,9 @@ namespace sw
         bool    _bDriving{ false };
     };
 
-    struct HarborMissionKind
+    struct HarborMissionType
     {
-        const utf8* _pKind; ///< 퀘스트 데이터의 `<Objective kind>`
+        const utf8* _pType; ///< 퀘스트 데이터의 `<Objective type>`
         bool ( HarborRunnerGameModeComponent::*_arm )( const QuestObjective& );
         HarborMissionResult ( HarborRunnerGameModeComponent::*_evaluate )( const QuestObjective&, const HarborRunnerSenses&, GameSeconds );
     };
@@ -64,18 +64,18 @@ namespace sw
 
     HarborRunnerGameModeComponent::~HarborRunnerGameModeComponent() = default;
 
-    const HarborMissionKind* HarborRunnerGameModeComponent::findMissionKind( const hashed_string& kind )
+    const HarborMissionType* HarborRunnerGameModeComponent::findMissionType( const hashed_string& type )
     {
         // 목표 종류의 표다. 새 종류는 여기 한 줄이고, 걸기 · 판정 함수가 그 종류의 구현이다.
-        static constexpr HarborMissionKind kArrKind[] = {
+        static constexpr HarborMissionType kArrType[] = {
             {"Drive", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateDrive},
             {"Reach", &HarborRunnerGameModeComponent::armArrival, &HarborRunnerGameModeComponent::evaluateReach},
             { "Tail",    &HarborRunnerGameModeComponent::armTail,  &HarborRunnerGameModeComponent::evaluateTail},
             {"Evade",   &HarborRunnerGameModeComponent::armEvade, &HarborRunnerGameModeComponent::evaluateEvade},
         };
-        for ( const HarborMissionKind& row : kArrKind )
+        for ( const HarborMissionType& row : kArrType )
         {
-            if ( hashed_string::isSameNameText( kind.view(), row._pKind ) )
+            if ( hashed_string::isSameNameText( type.view(), row._pType ) )
                 return &row;
         }
         return nullptr;
@@ -113,7 +113,7 @@ namespace sw
     RespawnRules HarborRunnerGameModeComponent::makeRetryRules() const
     {
         RespawnPolicyEntry retry;
-        retry._kind    = RespawnPolicyKind::LastCheckpoint;
+        retry._type    = RespawnPolicyType::LastCheckpoint;
         retry._maxUses = _retryLimit;
         RespawnRules rules;
         rules._listPolicy.push_back( retry );
@@ -237,14 +237,14 @@ namespace sw
         }
         for ( const QuestObjective& objective : pStage->_listObjective )
         {
-            const HarborMissionKind* const pKind = findMissionKind( objective._kind );
-            if ( pKind == nullptr || log.isObjectiveOpen( _questID, objective._kind, objective.getTargetName() ) == false )
+            const HarborMissionType* const pType = findMissionType( objective._type );
+            if ( pType == nullptr || log.isObjectiveOpen( _questID, objective._type, objective.getTargetName() ) == false )
                 continue;
-            const HarborMissionResult result = ( this->*pKind->_evaluate )( objective, senses, frameTime );
+            const HarborMissionResult result = ( this->*pType->_evaluate )( objective, senses, frameTime );
             if ( result == HarborMissionResult::Ongoing )
                 continue;
             if ( result == HarborMissionResult::Done )
-                (void)log.notifyQuest( _questID, objective._kind, objective.getTargetName() ); // 열린 목표임을 위에서 봤다 — 센 수는 쓰지 않는다
+                (void)log.notifyQuest( _questID, objective._type, objective.getTargetName() ); // 열린 목표임을 위에서 봤다 — 센 수는 쓰지 않는다
             else
                 failMission( log, senses );
             return; // 단계가 넘어갔거나 다시 하기가 시작됐다 — 남은 목표는 다음 걸음이 새 처지로 본다
@@ -263,11 +263,11 @@ namespace sw
         (void)_checkpoints.activate( checkpoint, senses._absolutePosition, senses._yaw ); // 다시 걸 때의 `AlreadyCurrent` 도 정상이다
         for ( const QuestObjective& objective : stage._listObjective )
         {
-            const HarborMissionKind* const pKind = findMissionKind( objective._kind );
-            if ( pKind == nullptr || ( this->*pKind->_arm )( objective ) )
+            const HarborMissionType* const pType = findMissionType( objective._type );
+            if ( pType == nullptr || ( this->*pType->_arm )( objective ) )
                 continue;
             SW_LOG_ERROR_ID( "HarborRunner.MissionUnarmed", "항구 심부름 '%#': 단계 '%#' 의 목표 %#('%#')를 걸지 못했다 - 대상 오브젝트와 법 데이터를 확인한다. 판을 진 것으로 끝낸다",
-                             getOwnerName().c_str(), stage._id.c_str(), objective._kind.c_str(), objective.getTargetName().c_str() );
+                             getOwnerName().c_str(), stage._id.c_str(), objective._type.c_str(), objective.getTargetName().c_str() );
             (void)log.fail( _questID ); // 진행 중인 퀘스트다 — 다음 걸음이 진 판으로 끝낸다
             return;
         }

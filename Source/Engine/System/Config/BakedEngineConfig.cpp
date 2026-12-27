@@ -12,7 +12,7 @@ namespace sw
         static constexpr const utf8* kLabel = "EngineConfig.json (configure-time copy)";
         string                       engineJSON;
         if ( PlatformConfigOverride::composeBakedEngineConfig( engineJSON ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the platform override could not be applied (the log names it)", kLabel } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the platform override could not be applied (the log names it)", kLabel } );
         return ConfigText::extractSection( engineJSON, kLabel, pSection );
     }
 } // namespace sw

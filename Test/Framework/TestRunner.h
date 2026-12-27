@@ -5,7 +5,7 @@
  *          프로세스 여럿이 돈다(CTest `SW_UNIT_TEST_SHARDS`, GoogleTest 샤딩과 같다). 결과는 표준 출력(사람)과 JSON 보고(`--test-report`)로 낸다.
  *          보고에는 거른 케이스 수 · 돈 케이스 수 · 씨앗 · 케이스별 시간 · 실패 글 · 갱신한 스냅숏이 든다 — 구성마다 실제로 몇 개가 돌았는지가 보인다.
  *          보고는 테스트 보고 공통 형식(`TestReportWriter`, 종류 `UnitTest`)이다. 항목은 케이스 한 번이고 공통 칸 뒤에 정의한 파일과 줄 · 회차 · 격리 여부를 덧붙인다.
- *          `result` 는 Passed · Failed · Skipped, `failureKind` 는 Assertion · NoAssertion · UndeclaredLog · ExpectedLogMissing · SnapshotMissing · SnapshotDiffers ·
+ *          `result` 는 Passed · Failed · Skipped, `failureType` 는 Assertion · NoAssertion · UndeclaredLog · ExpectedLogMissing · SnapshotMissing · SnapshotDiffers ·
  *          Timeout · Crash · StateLeak(통과 · 건너뜀이면 빈 글), `reason` 은 건너뛴 까닭이다. `run` 에는 씨앗 · 거르개 · 수 · 샤드 · 비활성 · 안 맞은 패턴 · 종류별 진 수 · 갱신한 스냅숏이 든다.
  *          CTest 는 실행마다 빌드 폴더의 고정 경로(`Testing/Reports/<항목>.json`)에 보고를 남긴다(`Test/Integration/CMakeLists.txt`) — 통과한 실행도 시간 추세가 남는다.
  *          격리 케이스(`._bIsolated`)는 이 실행 파일을 자식으로 다시 띄워(`--test-isolated-case`) 돌린다 — 크래시 · 교착 · 강제 종료가 그 케이스의 실패로 남고 나머지는 이어진다.

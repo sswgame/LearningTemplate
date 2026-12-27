@@ -158,7 +158,7 @@ namespace sw
                         propIndex = index;
                 }
                 if ( propIndex == listProperty.size() )
-                    return unexpected( Error{ ErrorKind::NotFound, "not a field of the type", name }.appendDetail( " in " ).appendDetail( typeInfo._name.c_str() ) );
+                    return unexpected( Error{ ErrorType::NotFound, "not a field of the type", name }.appendDetail( " in " ).appendDetail( typeInfo._name.c_str() ) );
                 if ( PropertySerializer::findTextList( listProperty[propIndex], context ) != nullptr )
                     nextPositional = propIndex; // 이름을 적은 목록 칸도 뒤의 이름 없는 글을 받는다(`write` 가 `values=a, b` 로 쓴다)
             }
@@ -166,12 +166,12 @@ namespace sw
             {
                 propIndex = nextPositional;
                 if ( propIndex >= listProperty.size() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "too many arguments", typeInfo._name.c_str() }.appendDetail( " at '" ).appendDetail( token ).appendDetail( "'" ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "too many arguments", typeInfo._name.c_str() }.appendDetail( " at '" ).appendDetail( token ).appendDetail( "'" ) );
                 if ( PropertySerializer::findTextList( listProperty[propIndex], context ) == nullptr )
                     ++nextPositional;
             }
             if ( unquote( value, unquoted ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a quoted value has no closing quote", value } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a quoted value has no closing quote", value } );
             // 적은 목록은 기본값을 갈아 끼운다(뒤에 더하면 `write` 의 글을 읽을 때 기본 원소가 겹친다). `이름=` 만 적으면 빈 목록이다.
             const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( listProperty[propIndex], context );
             if ( pList != nullptr && listWritten[propIndex] == 0 )
@@ -181,7 +181,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
                 detailBuilder.appendFormat( "'%#' as %# of %#", value, XMLFields::getAttributeName( listProperty[propIndex] ).c_str(), typeInfo._name.c_str() );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a value cannot be read as its field", detailBuilder.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a value cannot be read as its field", detailBuilder.view() } );
             }
             listWritten[propIndex]     = 1;
             listWrittenText[propIndex] = unquoted;
@@ -194,14 +194,14 @@ namespace sw
             // 판정은 직렬화기 · XMLFields 와 한 함수다 — 빠졌거나, 이름 · 경로 형식인데 빈 글이다.
             const string_view writtenText = listWrittenText[index];
             if ( PropertyConstraints::isRequiredValueMissing( listProperty[index], listWritten[index] != 0, listWritten[index] != 0 ? &writtenText : nullptr, RequiredScope::Root ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( listProperty[index] ).c_str() ) );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a required field is missing", typeInfo._name.c_str() }.appendDetail( "." ).appendDetail( XMLFields::getAttributeName( listProperty[index] ).c_str() ) );
         }
         if ( listRangeError.empty() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a field is out of range", listRangeError.front() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a field is out of range", listRangeError.front() } );
         // 읽기 검사(`REFLECT( ReadValidate )`)는 다른 읽기 끝과 같이 여기서도 돈다. 동작 · 조건 칸의 이름 대조(선언된 플래그)가 이 길로 들어온다.
         const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance, context.getTypeRegistry() );
         if ( readCheck.hasError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a field failed its read check", readCheck.getIssues().front()._message } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a field failed its read check", readCheck.getIssues().front()._message } );
         return {};
     }
 

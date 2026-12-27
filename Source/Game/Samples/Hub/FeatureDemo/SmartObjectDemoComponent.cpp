@@ -103,9 +103,9 @@ namespace sw
         _schedule.pollEvents( listEvent );
         for ( const ScheduleEvent& event : listEvent )
         {
-            if ( event._kind == ScheduleEvent::Kind::ActivityStarted )
+            if ( event._type == ScheduleEvent::Type::ActivityStarted )
                 claimSlot( event._npcIndex );
-            else if ( event._kind == ScheduleEvent::Kind::ActivityEnded )
+            else if ( event._type == ScheduleEvent::Type::ActivityEnded )
                 releaseSlot( event._npcIndex );
         }
     }

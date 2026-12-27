@@ -258,7 +258,7 @@ namespace sw
         }
         for ( const HealthEvent& event : listEvent )
         {
-            if ( event._type == HealthEventKind::Revived && event._instigatorID.has_value() )
+            if ( event._type == HealthEventType::Revived && event._instigatorID.has_value() )
                 _roster.addHits( _rosterRules, *event._instigatorID, _reviveUltimateHits );
         }
         _bossHealth.discardEvents(); // 보스의 알림은 쓰지 않는다 — 쌓이지 않게 버린다

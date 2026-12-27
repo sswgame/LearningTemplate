@@ -22,8 +22,8 @@ namespace sw
         /** @brief `RegistrationChain` 의 멈춤 글입니다 — 형식 인자와 상관없어 본문을 .cpp 하나에 둔다(사슬을 쓰는 TU 가 서식 헤더를 끌지 않는다). */
         struct SW_API RegistrationChainFailure
         {
-            /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pKinds 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::findSingle`). */
-            [[noreturn]] static void reportDuplicate( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName );
+            /** @brief 한 빌드에 하나만 올라야 하는 등록자(@p pTypes 는 복수형 이름, 예: "audio device backends")가 둘 올랐다고 두 이름과 함께 적고 멈춥니다(`RegistrationChain::findSingle`). */
+            [[noreturn]] static void reportDuplicate( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName );
         };
     } // namespace internal
 
@@ -57,12 +57,12 @@ namespace sw
 
         /**
          * @brief 한 빌드에 하나만 올라야 하는 사슬(플랫폼 백엔드 · 브리지)의 유일한 등록자입니다. 없으면 nullptr 이고(없음을 어떻게 다룰지는 부른 쪽), 둘 이상이면 멈춥니다.
-         * @details @p T 는 `_pName` · `_pNext` 를 든 등록자다. @p pKinds 는 멈춤 글에 들어가는 복수형 이름이다.
+         * @details @p T 는 `_pName` · `_pNext` 를 든 등록자다. @p pTypes 는 멈춤 글에 들어가는 복수형 이름이다.
          */
-        T* findSingle( const utf8* pKinds ) const
+        T* findSingle( const utf8* pTypes ) const
         {
             if ( _pHead != nullptr && _pHead->_pNext != nullptr )
-                internal::RegistrationChainFailure::reportDuplicate( pKinds, _pHead->_pName, _pHead->_pNext->_pName );
+                internal::RegistrationChainFailure::reportDuplicate( pTypes, _pHead->_pName, _pHead->_pNext->_pName );
             return _pHead;
         }
 

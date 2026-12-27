@@ -41,18 +41,18 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorAssetKindCountJob
+     * @class EditorAssetTypeCountJob
      * @brief 프로파일러 에셋 종류별 개수를 워커에서 셉니다.
      * @details 파생 클래스로 두는 까닭은 `EditorAssetIndexJob` 과 같다(찬 색인이면 게임 스레드에서 바로 싣는다 — 보호된 `publish` 가 필요하다).
      */
-    class EditorAssetKindCountJob final : public EditorBackgroundJob<const AssetPaths*, EditorAssetKindCounts>
+    class EditorAssetTypeCountJob final : public EditorBackgroundJob<const AssetPaths*, EditorAssetTypeCounts>
     {
     public:
         /** @brief 워커에 카탈로그 스캔을 요청합니다. */
         void request();
 
     private:
-        static optional<EditorAssetKindCounts> collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken );
+        static optional<EditorAssetTypeCounts> collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken );
     };
 
     /** @brief 폴더 하나의 직속 항목을 모으는 잡의 입력이고, 그 본문(`collect`)의 주인입니다. */

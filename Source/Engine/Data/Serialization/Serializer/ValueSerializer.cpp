@@ -131,7 +131,7 @@ namespace sw
             {
                 // "한 번만"의 상태는 범위(테스트 케이스 · 프로세스)에 속한다(`LogOnce`). 함수 안 정적 집합이면 테스트 순서가 로그 판정을 바꾼다.
                 const uint64 key = ( static_cast<uint64>( enumInfo._fullyQualifiedName.getHash() ) << 32 ) | nameHash;
-                if ( LogOnce::tryClaim( LogOnceKind::UnknownEnumerator, key ) == false )
+                if ( LogOnce::tryClaim( LogOnceType::UnknownEnumerator, key ) == false )
                     return;
                 SW_LOG_WARNING_ID( "Serialization.UnknownEnumeratorHash", "%#: a saved enumerator (name hash %#) is not a value of it any more - the field keeps its current value (once per enumerator)",
                                    enumInfo._fullyQualifiedName.c_str(), nameHash );

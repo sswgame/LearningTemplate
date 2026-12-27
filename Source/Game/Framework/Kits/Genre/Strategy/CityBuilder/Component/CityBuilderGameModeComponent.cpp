@@ -157,7 +157,7 @@ namespace sw
         for ( const CityEvent& event : _listStepEvent )
         {
             // 달 결산의 구역 개발 · 재난은 명령 없이 배치를 바꾼다 — 뷰가 다시 세운다.
-            if ( event._kind == CityEvent::Kind::ZoneDeveloped || event._kind == CityEvent::Kind::Disaster )
+            if ( event._type == CityEvent::Type::ZoneDeveloped || event._type == CityEvent::Type::Disaster )
                 markLayoutChanged();
         }
     }
@@ -166,12 +166,12 @@ namespace sw
     {
         for ( size_t index = 0; index < listClockEvent.size(); ++index )
         {
-            if ( listClockEvent[index]._kind != WorldClockEvent::Kind::DayChanged )
+            if ( listClockEvent[index]._type != WorldClockEvent::Type::DayChanged )
                 continue;
             bool bNewYear = false;
-            for ( size_t next = index + 1; next < listClockEvent.size() && listClockEvent[next]._kind != WorldClockEvent::Kind::DayChanged; ++next )
+            for ( size_t next = index + 1; next < listClockEvent.size() && listClockEvent[next]._type != WorldClockEvent::Type::DayChanged; ++next )
             {
-                bNewYear = bNewYear || listClockEvent[next]._kind == WorldClockEvent::Kind::YearChanged;
+                bNewYear = bNewYear || listClockEvent[next]._type == WorldClockEvent::Type::YearChanged;
             }
             city.settleMonth( bNewYear );
         }

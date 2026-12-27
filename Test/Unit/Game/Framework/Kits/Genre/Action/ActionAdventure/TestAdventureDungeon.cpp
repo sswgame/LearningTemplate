@@ -33,21 +33,21 @@ namespace
     <Treasure id="compass" item="Compass" flag="forest.compass"/>
     <Treasure id="gold" item="Rupee" count="50" flag="forest.gold"/>
     <Gimmick stepTime="0.25">
-      <Node id="eye" kind="Interaction"/>
-      <Node id="eyeOn" kind="Latch"/>
-      <Node id="eyeFlag" kind="Flag" flag="forest.eye"/>
-      <Node id="clock" kind="Interaction"/>
-      <Node id="clockHold" kind="Pulse" seconds="2"/>
-      <Node id="clockFlag" kind="Flag" flag="forest.clock"/>
-      <Node id="plate" kind="PressurePlate"/>
-      <Node id="plateFlag" kind="Flag" flag="forest.plate"/>
-      <Node id="latch" kind="PressurePlate" latch="1"/>
-      <Node id="latchFlag" kind="Flag" flag="forest.latch"/>
-      <Node id="torches" kind="Interaction"/>
-      <Node id="torchesLit" kind="Counter" target="2" window="3"/>
-      <Node id="torchesFlag" kind="Flag" flag="forest.torches"/>
-      <Node id="slowTorches" kind="Interaction"/>
-      <Node id="slowTorchesLit" kind="Counter" target="2"/>
+      <Node id="eye" type="Interaction"/>
+      <Node id="eyeOn" type="Latch"/>
+      <Node id="eyeFlag" type="Flag" flag="forest.eye"/>
+      <Node id="clock" type="Interaction"/>
+      <Node id="clockHold" type="Pulse" seconds="2"/>
+      <Node id="clockFlag" type="Flag" flag="forest.clock"/>
+      <Node id="plate" type="PressurePlate"/>
+      <Node id="plateFlag" type="Flag" flag="forest.plate"/>
+      <Node id="latch" type="PressurePlate" latch="1"/>
+      <Node id="latchFlag" type="Flag" flag="forest.latch"/>
+      <Node id="torches" type="Interaction"/>
+      <Node id="torchesLit" type="Counter" target="2" window="3"/>
+      <Node id="torchesFlag" type="Flag" flag="forest.torches"/>
+      <Node id="slowTorches" type="Interaction"/>
+      <Node id="slowTorchesLit" type="Counter" target="2"/>
       <Wire from="eye.OnUsed" to="eyeOn.Set"/>
       <Wire from="eyeOn.Out" to="eyeFlag.In"/>
       <Wire from="clock.OnUsed" to="clockHold.In"/>
@@ -115,9 +115,9 @@ namespace
             return node.has_value() ? pCircuit->getIntState( *node, 0 ) : -1;
         }
 
-        /** @brief 던전 하나짜리 바이트를 씁니다. 회로는 노드 @p nodeCount 개로, 모두 id @p nodeID · 종류 @p nodeKind · 정수 슬롯 하나(0)입니다. */
+        /** @brief 던전 하나짜리 바이트를 씁니다. 회로는 노드 @p nodeCount 개로, 모두 id @p nodeID · 종류 @p nodeType · 정수 슬롯 하나(0)입니다. */
         static void writeOneDungeon( sw::Archive& outArchive, const sw::hashed_string& dungeonID, int32 smallKeys, uint8 bBossKey, uint32 nodeCount = 0,
-                                     const sw::hashed_string& nodeID = {}, const sw::hashed_string& nodeKind = {} )
+                                     const sw::hashed_string& nodeID = {}, const sw::hashed_string& nodeType = {} )
         {
             outArchive << static_cast<uint32>( 1 );
             sw::StateIO::writeName( outArchive, dungeonID );
@@ -132,7 +132,7 @@ namespace
             for ( uint32 node = 0; node < nodeCount; ++node )
             {
                 outArchive << nodeID.getHash();
-                outArchive << nodeKind.getHash();
+                outArchive << nodeType.getHash();
                 outArchive << static_cast<uint32>( 0 ); // 출력
                 outArchive << static_cast<uint32>( 0 ); // 지난 입력
                 outArchive << 0.0f;                     // 트리거 값
@@ -189,7 +189,7 @@ SW_TEST_CASE( AdventureDungeonTest, SmallKeysOpenDoorsAndBelongToOneDungeon )
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DoorOpened ) );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DoorOpened ) );
 }
 
 /**
@@ -241,7 +241,7 @@ SW_TEST_CASE( AdventureDungeonTest, TreasuresGoToTheDungeonOrTheReward )
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[1]._type == sw::AdventureDungeonEventKind::TreasureOpened );
+    SW_EXPECT_TRUE( listEvent[1]._type == sw::AdventureDungeonEventType::TreasureOpened );
     SW_EXPECT_EQUAL( sw::hashed_string( "Rupee" ), listEvent[1]._item );
     SW_EXPECT_EQUAL( 50, listEvent[1]._count );
 }
@@ -318,7 +318,7 @@ SW_TEST_CASE( AdventureDungeonTest, SwitchesStayOn )
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::AdventureDungeonEventKind::DeviceActivated );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::AdventureDungeonEventType::DeviceActivated );
     SW_EXPECT_EQUAL( sw::hashed_string( "eyeFlag" ), listEvent[0]._id );
 }
 
@@ -346,8 +346,8 @@ SW_TEST_CASE( AdventureDungeonTest, TimedSwitchExpiresAndRestarts )
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceActivated ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceDeactivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceActivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceDeactivated ) );
 }
 
 /**
@@ -375,8 +375,8 @@ SW_TEST_CASE( AdventureDungeonTest, PressurePlatesAndLatches )
 
     sw::vector<sw::AdventureDungeonEvent> listEvent;
     state.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceActivated ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventKind::DeviceDeactivated ) );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceActivated ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureDungeonEvent::_type>( listEvent, sw::AdventureDungeonEventType::DeviceDeactivated ) );
 }
 
 /**
@@ -512,9 +512,9 @@ SW_TEST_CASE( AdventureDungeonTest, CircuitStateMatchesNodesByID )
     SW_EXPECT_EQUAL( 1, state.findProgress( kCave )->_smallKeyCount );
 
     SW_REQUIRE_TRUE( state.addSmallKey( kForest, 5 ) );
-    sw::Archive changedKind; // eye 는 Interaction 이다
-    AdventureDungeonTestUtil::writeOneDungeon( changedKind, kForest, 0, SW_FALSE, 1, kEye, sw::hashed_string( "Latch" ) );
-    sw::Archive changedReading( changedKind.getData(), changedKind.getSize() );
+    sw::Archive changedType; // eye 는 Interaction 이다
+    AdventureDungeonTestUtil::writeOneDungeon( changedType, kForest, 0, SW_FALSE, 1, kEye, sw::hashed_string( "Latch" ) );
+    sw::Archive changedReading( changedType.getData(), changedType.getSize() );
     SW_EXPECT_FALSE( state.readState( changedReading ) );
     SW_EXPECT_EQUAL( 5, state.findProgress( kForest )->_smallKeyCount );
 }
@@ -573,9 +573,9 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="itemKey" region="r"><Lock id="d" key="Rupee" flag="f"/></Dungeon>
   <Dungeon id="dial" region="r"><Lock id="d" code="1 2" flag="f"/></Dungeon>
-  <Dungeon id="unknownKind" region="r"><Gimmick><Node id="d" kind="TorchGroup"/></Gimmick></Dungeon>
-  <Dungeon id="emptyFlag" region="r"><Gimmick><Node id="d" kind="Flag"/></Gimmick></Dungeon>
-  <Dungeon id="twoCircuits" region="r"><Gimmick><Node id="a" kind="Signal"/></Gimmick><Gimmick><Node id="b" kind="Signal"/></Gimmick></Dungeon>
+  <Dungeon id="unknownType" region="r"><Gimmick><Node id="d" type="TorchGroup"/></Gimmick></Dungeon>
+  <Dungeon id="emptyFlag" region="r"><Gimmick><Node id="d" type="Flag"/></Gimmick></Dungeon>
+  <Dungeon id="twoCircuits" region="r"><Gimmick><Node id="a" type="Signal"/></Gimmick><Gimmick><Node id="b" type="Signal"/></Gimmick></Dungeon>
   <Dungeon id="noFlag" region="r"><Lock id="d"/></Dungeon>
   <Dungeon id="fine" region="r"><Lock id="d" flag="f"/></Dungeon>
 </AdventureDungeons>)",
@@ -600,13 +600,13 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons>
   <Dungeon id="doors" region="r"><Lock id="d" flag="a"/><Lock id="d" flag="b"/></Dungeon>
   <Dungeon id="chests" region="r"><Treasure id="t" item="x" flag="a"/><Treasure id="t" item="y" flag="b"/></Dungeon>
-  <Dungeon id="devices" region="r"><Gimmick><Node id="s" kind="Signal"/><Node id="s" kind="Signal"/></Gimmick></Dungeon>
+  <Dungeon id="devices" region="r"><Gimmick><Node id="s" type="Signal"/><Node id="s" type="Signal"/></Gimmick></Dungeon>
 </AdventureDungeons>)",
                                                    "duplicates" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() ); // 전부 아니면 없음: 겹친 던전 하나로 파일째 거절한다
 
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
-        R"(<AdventureDungeons><Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Gimmick><Node id="n" kind="Signal"/></Gimmick></Dungeon></AdventureDungeons>)",
+        R"(<AdventureDungeons><Dungeon id="fine" region="r"><Lock id="n" flag="a"/><Treasure id="n" item="x" flag="b"/><Gimmick><Node id="n" type="Signal"/></Gimmick></Dungeon></AdventureDungeons>)",
         "fine" ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "fine" ) ) != nullptr );
 }
@@ -623,10 +623,10 @@ SW_TEST_CASE( AdventureDungeonTest, DevicesNeedTheirToolAndFeedTheCircuit )
     <Device id="wheel" at="4,0" needs="sluice.tool"/>
     <Device id="lever" at="10,0"/>
     <Gimmick stepTime="0.25">
-      <Node id="wheelOn" kind="Latch"/>
-      <Node id="drained" kind="Flag" flag="sluice.drained"/>
-      <Node id="leverOn" kind="Latch"/>
-      <Node id="leverFlag" kind="Flag" flag="sluice.lever"/>
+      <Node id="wheelOn" type="Latch"/>
+      <Node id="drained" type="Flag" flag="sluice.drained"/>
+      <Node id="leverOn" type="Latch"/>
+      <Node id="leverFlag" type="Flag" flag="sluice.lever"/>
       <Wire from="wheel.OnUsed" to="wheelOn.Set"/>
       <Wire from="wheelOn.Out" to="drained.In"/>
       <Wire from="lever.OnUsed" to="leverOn.Set"/>
@@ -676,7 +676,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, DevicesNeedACircuitAndTheirOwnID )
     sw::AdventureDungeonCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AdventureDungeons><Dungeon id="loose" region="r"><Device id="wheel" at="0,0"/></Dungeon></AdventureDungeons>)", "loose" ) );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText(
-        R"(<AdventureDungeons><Dungeon id="twice" region="r"><Device id="wheel" at="0,0"/><Gimmick><Node id="wheel" kind="Signal"/></Gimmick></Dungeon></AdventureDungeons>)", "twice" ) );
+        R"(<AdventureDungeons><Dungeon id="twice" region="r"><Device id="wheel" at="0,0"/><Gimmick><Node id="wheel" type="Signal"/></Gimmick></Dungeon></AdventureDungeons>)", "twice" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 

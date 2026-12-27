@@ -124,8 +124,8 @@
 					<!-- 새싹이 합류 — 첫 부탁(meadow_request)을 들어준 뒤에 따라나선다. 함께 지낸 날은 together 호감이 쌓인다 -->
 					<PartyComponent _localID="7402215839506623481" _componentName="PartyComponent" _bActive="true">
 						<_listDefinition>
-							<PartyMemberDef _id="creature.sprout" _kind="Pet" _recruitQuest="meadow_request" />
-							<PartyMemberDef _id="resident.willow" _kind="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
+							<PartyMemberDef _id="creature.sprout" _type="Pet" _recruitQuest="meadow_request" />
+							<PartyMemberDef _id="resident.willow" _type="Companion" _recruitWhen="reputation(resident.willow) >= 20" />
 						</_listDefinition>
 					</PartyComponent>
 					<!-- 새싹이 육성 — 하루 두 칸. 놀아 주면 유대(평판 play)가 오르고, 달리기로 체력이 차면 지킴이가 된다 -->
@@ -435,7 +435,7 @@
 					                _attachOwner="None"
 					                _attachComponent="None" />
 					<!-- 부탁(meadow_request)의 목표 자리 — 과수원 서식지가 열린 동안만 화면 마커가 뜬다(받으면 뜨고 끝나면 사라진다). -->
-					<QuestObjectiveMarkerComponent _localID="56469045843044874" _quest="meadow_request" _kind="Habitat" _target="orchard" _arrowColor="1,0.82,0.25,1" />
+					<QuestObjectiveMarkerComponent _localID="56469045843044874" _quest="meadow_request" _type="Habitat" _target="orchard" _arrowColor="1,0.82,0.25,1" />
 				</_listComponent>
 			</GameObject>
 		</node>

@@ -26,7 +26,7 @@ namespace sw
     struct PartySeriesEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             RoundStarted = 0, ///< `_value` 는 라운드 번호(0부터)이다
             RoundRanked,      ///< `_player` 는 사람, `_value` 는 순위(1부터), `_points` 는 받은 순위 점수이다
@@ -35,7 +35,7 @@ namespace sw
         optional<int32> _player{};
         int32           _value{ 0 };
         int32           _points{ 0 };
-        Kind            _kind{ Kind::RoundStarted };
+        Type            _type{ Type::RoundStarted };
     };
 
     /**
@@ -76,7 +76,7 @@ namespace sw
     private:
         explicit PartySeriesState( const PartyRoundSeries& catalog );
 
-        void pushEvent( PartySeriesEvent::Kind kind, optional<int32> player, int32 value, int32 points );
+        void pushEvent( PartySeriesEvent::Type type, optional<int32> player, int32 value, int32 points );
 
     private:
         const PartyRoundSeries*              _pCatalog; ///< 만들 때 빌린 정의

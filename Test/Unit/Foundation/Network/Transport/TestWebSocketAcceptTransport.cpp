@@ -43,11 +43,11 @@ namespace
         void sendText( string_view text ) const { (void)_client->send( _clientHandle, reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ); }
 
         /** @brief 브라우저가 보내는 가린 클라이언트 프레임(FIN)입니다. */
-        void sendMaskedFrame( WebSocketFrameKind kind, const vector<uint8>& payload, bool bFinal = true ) const
+        void sendMaskedFrame( WebSocketFrameType type, const vector<uint8>& payload, bool bFinal = true ) const
         {
             const uint8   arrMask[4] = { 0x37, 0xFA, 0x21, 0x3D };
             vector<uint8> frame;
-            frame.push_back( static_cast<uint8>( ( bFinal ? 0x80u : 0u ) | static_cast<uint8>( kind ) ) );
+            frame.push_back( static_cast<uint8>( ( bFinal ? 0x80u : 0u ) | static_cast<uint8>( type ) ) );
             SW_ASSERT( payload.size() < 126 );
             frame.push_back( static_cast<uint8>( 0x80u | payload.size() ) );
             frame.insert( frame.end(), arrMask, arrMask + 4 );
@@ -179,11 +179,11 @@ SW_TEST_CASE( WebSocketProtocolTest, AppendFrameWritesExtendedLengths )
 {
     const vector<uint8> payload( 70000, static_cast<uint8>( 0x5A ) );
     SecretBuffer        frame;
-    WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 200 );
+    WebSocketProtocol::appendFrame( frame, WebSocketFrameType::Binary, payload.data(), 200 );
     SW_REQUIRE_EQUAL( size_t( 4 + 200 ), frame.size() );
     SW_EXPECT_TRUE( frame.data()[0] == 0x82 && frame.data()[1] == 126 && frame.data()[2] == 0x00 && frame.data()[3] == 0xC8 );
     frame.secureZero();
-    WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 70000 );
+    WebSocketProtocol::appendFrame( frame, WebSocketFrameType::Binary, payload.data(), 70000 );
     SW_REQUIRE_EQUAL( size_t( 10 + 70000 ), frame.size() );
     const uint8 arrExpectedHead[10] = { 0x82, 127, 0, 0, 0, 0, 0, 0x01, 0x11, 0x70 };
     SW_EXPECT_TRUE( Memory::compare( frame.data(), arrExpectedHead, sizeof( arrExpectedHead ) ) == 0 );
@@ -210,7 +210,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
         for ( int32 index = 0; index < kFrameCount; ++index )
         {
             SecretBuffer fresh;
-            WebSocketProtocol::appendFrame( fresh, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
+            WebSocketProtocol::appendFrame( fresh, WebSocketFrameType::Binary, payload.data(), kPayloadSize );
             checksum += fresh.size();
         }
     }
@@ -221,7 +221,7 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
     {
         for ( int32 index = 0; index < kFrameCount; ++index )
         {
-            WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
+            WebSocketProtocol::appendFrame( frame, WebSocketFrameType::Binary, payload.data(), kPayloadSize );
             checksum += frame.size();
             frame.secureZero();
         }
@@ -277,18 +277,18 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
     SW_EXPECT_TRUE( rig._server->send( serverHandle, arrEarly, 2 ) == StreamSendResult::Queued ); // 갈래가 정해지기 전 — 쌓아 둔다
 
     rig.sendText( kUpgradeRequest );
-    rig.sendMaskedFrame( WebSocketFrameKind::Binary, { 1, 2, 3 }, false );
-    rig.sendMaskedFrame( WebSocketFrameKind::Continuation, { 4, 5 } );
-    rig.sendMaskedFrame( WebSocketFrameKind::Ping, { 9 } );
+    rig.sendMaskedFrame( WebSocketFrameType::Binary, { 1, 2, 3 }, false );
+    rig.sendMaskedFrame( WebSocketFrameType::Continuation, { 4, 5 } );
+    rig.sendMaskedFrame( WebSocketFrameType::Ping, { 9 } );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.copyReceived().size() == 5; } ) );
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == ( vector<uint8>{ 1, 2, 3, 4, 5 } ) );
 
     SecretBuffer expectedBytes;
     expectedBytes.append( WebSocketProtocol::makeUpgradeResponse( "dGhlIHNhbXBsZSBub25jZQ==" ) );
-    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Binary, arrEarly, 2 );
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameType::Binary, arrEarly, 2 );
     const uint8 arrPing[] = { 9 };
-    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Pong, arrPing, 1 );
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameType::Pong, arrPing, 1 );
     const vector<uint8> expected( expectedBytes.data(), expectedBytes.data() + expectedBytes.size() );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._clientRecorder.copyReceived().size() >= expected.size(); } ) );
@@ -360,7 +360,7 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, PingFloodCloses )
     rig.sendText( kUpgradeRequest );
     for ( int32 index = 0; index < 20; ++index )
     {
-        rig.sendMaskedFrame( WebSocketFrameKind::Ping, { static_cast<uint8>( index ) } );
+        rig.sendMaskedFrame( WebSocketFrameType::Ping, { static_cast<uint8>( index ) } );
     }
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._serverRecorder.getClosedCount() == 1; } ) );

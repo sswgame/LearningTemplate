@@ -96,7 +96,7 @@ namespace sw::editor
         /** @brief 노드 그래프 캔버스를 그립니다. */
         void drawGraphCanvas( float32 canvasWidth );
         /** @brief 노드 검색 팝업의 종류 표(더할 수 있는 종류)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
-        static void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void collectAddTypes( vector<EditorGraphNodeType>& outListType );
         /** @brief 노드를 캔버스에 그립니다. */
         void drawGraphNodes();
         /** @brief 노드 왼쪽의 입력 핀("-> In")을 그립니다. 입력이 있는 노드 종류가 함께 씁니다. */
@@ -125,7 +125,7 @@ namespace sw::editor
         void onGraphApplied( string_view path ) noexcept override;
 
         /** @brief 지정한 타입의 노드를 특성 테이블의 기본값으로 추가하고 그 id 를 반환합니다. */
-        uint32 addNode( DialogueAssetNodeKind type );
+        uint32 addNode( DialogueAssetNodeType type );
         /** @brief 노드 하나의 헤더, 핀, 본문 요약을 그립니다. 모양은 특성 테이블(`kArrDialogueNodeInfo`)이 정합니다. */
         void drawNodeBody( const DialogueNode& node );
         /** @brief 선택한 노드의 편집 항목을 그립니다. 어떤 항목을 보일지는 특성 테이블이 정합니다. */
@@ -198,20 +198,20 @@ namespace sw::editor
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
             // 노드 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 · 유니티 그래프는 오른쪽 클릭 검색과 추가 메뉴 하나다 — 캔버스 검색도 같은 목록).
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##dialogueAddNode" );
             EditorAutomationTags::record( "dialogueGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddNodeTip" ) );
             if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##dialogueAddNode" ) )
             {
-                for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
+                for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
                 {
-                    const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
+                    const DialogueNodeInfo& info = kArrDialogueNodeInfo[type];
                     if ( info._bAddable == false )
                         continue;
                     if ( EditorWidgets::drawMenuItem( { info._pName } ) )
                     {
-                        addNode( kind );
+                        addNode( type );
                         DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
                     }
                     EditorAutomationTags::recordFormat( "dialogueGraph.add.%#", info._pName );
@@ -221,7 +221,7 @@ namespace sw::editor
             EditorWidgets::drawToolbarSeparator();
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "SaveTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "dialogueGraph", SW_LOCKEY( "EditorDialogueGraph", "ReloadTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetDefault" ), SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetDefault" ), SW_LOCKEY( "EditorDialogueGraph", "ResetDefaultTip" ) ) ) )
             {
                 ensureDefaults();
                 onGraphApplied( getLoadedAssetPath() ); // 그래프를 통째로 바꿨다 — 미리보기 커서 · 고른 노드 id 는 옛 그래프의 것이다
@@ -297,14 +297,14 @@ namespace sw::editor
         }
     }
 
-    void DialogueGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void DialogueGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outListKind.clear();
-        for ( const DialogueAssetNodeKind kind : EnumRange<DialogueAssetNodeKind>{} )
+        outListType.clear();
+        for ( const DialogueAssetNodeType type : EnumRange<DialogueAssetNodeType>{} )
         {
-            const DialogueNodeInfo& info = kArrDialogueNodeInfo[kind];
+            const DialogueNodeInfo& info = kArrDialogueNodeInfo[type];
             if ( info._bAddable )
-                outListKind.push_back( EditorGraphNodeKind{ info._pName, "Dialogue", static_cast<uint32>( kind ) } );
+                outListType.push_back( EditorGraphNodeType{ info._pName, "Dialogue", static_cast<uint32>( type ) } );
         }
     }
 
@@ -317,11 +317,11 @@ namespace sw::editor
             DialogueGraphEditModel::linkPins( _graph, getDocumentEditRecorder(), computeNextLinkID(), fromPin, toPin );
 
         // 빈 곳을 오른쪽 클릭하면 노드 검색 팝업이 열린다. 고른 노드는 오른쪽 클릭한 위치에 놓는다. 종류 표는 팝업이 열린 프레임에만 짓는다.
-        uint32 kindID{ 0 };
+        uint32 typeID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &DialogueGraphPanel::collectAddKinds ), kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeTypesDelegate, &DialogueGraphPanel::collectAddTypes ), typeID, canvasPosition ) )
         {
-            placeNewNode( addNode( static_cast<DialogueAssetNodeKind>( kindID ) ), canvasPosition );
+            placeNewNode( addNode( static_cast<DialogueAssetNodeType>( typeID ) ), canvasPosition );
             DialogueGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
         }
 
@@ -380,7 +380,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawTextField( "##SpeakerName", _editBuffer ) )
                     (void)DialogueGraphEditModel::renameSpeaker( _graph, getDocumentEditRecorder(), speaker._id, _editBuffer );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
                 {
                     DialogueGraphEditModel::removeSpeaker( _graph, getDocumentEditRecorder(), speaker._id );
                     bRemoved = true; // 목록이 줄었다 — 이 프레임은 여기서 멈춘다
@@ -388,7 +388,7 @@ namespace sw::editor
                 }
             }
         }
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
             (void)DialogueGraphEditModel::addSpeaker( _graph, getDocumentEditRecorder(), DialogueGraphEditModel::kNewSpeakerName );
     }
 
@@ -417,11 +417,11 @@ namespace sw::editor
     {
         ImGui::SameLine();
         EditorWidgets::drawToolbarSeparator();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "PlayPreview" ), SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "PlayPreview" ), SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) ) ) )
             _preview.play( _graph, getLoadedAssetPath() );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "AdvancePreview" ), SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "AdvancePreview" ), SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) ) ) )
             _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "StopPreview" ), SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "StopPreview" ), SW_LOCKEY( "EditorDialogueGraph", "StopPreviewTip" ) ) ) )
             _preview.stop();
         const uint32 previewNodeID = _preview.getNodeID();
         if ( previewNodeID <= 0 )
@@ -441,7 +441,7 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> label;
                 formatstring( label, "Choice %#", choiceIndex );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, label.c_str() } ) ) // 선택지 수는 노드가 정한다 — 좁은 패널에서 뒤 단추가 창 밖에 놓이지 않게 줄을 바꾼다
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, label.c_str() } ) ) // 선택지 수는 노드가 정한다 — 좁은 패널에서 뒤 단추가 창 밖에 놓이지 않게 줄을 바꾼다
                 {
                     DialogueStepInput input{};
                     input._choiceIndex = choiceIndex;
@@ -452,19 +452,19 @@ namespace sw::editor
         }
         if ( pInfo->_flow == DialogueNodeFlow::Condition )
         {
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "True" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "True" ) } ) )
             {
                 DialogueStepInput input{};
                 input._bConditionMet = true;
                 _preview.step( _graph, getLoadedAssetPath(), input );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "False" ), SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "False" ), SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) ) ) )
                 _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
         }
     }
 
-    uint32 DialogueGraphPanel::addNode( DialogueAssetNodeKind type )
+    uint32 DialogueGraphPanel::addNode( DialogueAssetNodeType type )
     {
         _selectedNodeID = computeNextNodeID();
         DialogueGraphEditModel::addNode( _graph, type, _selectedNodeID );
@@ -564,15 +564,15 @@ namespace sw::editor
             }
             case DialogueNodeOutput::Branch:
             {
-                if ( node._type == DialogueAssetNodeKind::Check )
+                if ( node._type == DialogueAssetNodeType::Check )
                     ImGui::TextDisabled( "d20 + %s >= %d", node._checkStat.isValid() ? node._checkStat.getName().c_str() : "0", node._checkDifficulty );
                 else
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "If", TextArgumentList().addText( "condition", node._condition.c_str() ) ).c_str() );
-                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, true ), EditorPinKind::Output );
+                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, true ), EditorPinType::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "True ->" );
                 _nodeGraph.endPin();
                 ImGui::SameLine();
-                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, false ), EditorPinKind::Output );
+                _nodeGraph.beginPin( DialogueGraphAsset::encodeBranchPin( node._id, false ), EditorPinType::Output );
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "False ->" );
                 _nodeGraph.endPin();
                 return;
@@ -587,7 +587,7 @@ namespace sw::editor
                 }
                 for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )
                 {
-                    _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinKind::Output );
+                    _nodeGraph.beginPin( DialogueGraphAsset::encodeChoicePin( node._id, static_cast<int32>( choiceIndex ) ), EditorPinType::Output );
                     ImGui::Text( "#%zu: %s ->", choiceIndex + 1, node._listChoice[choiceIndex].c_str() );
                     _nodeGraph.endPin();
                 }
@@ -748,14 +748,14 @@ namespace sw::editor
             _editBuffer = node._listChoice[choiceIndex];
             if ( EditorWidgets::drawTextField( "##Choice", _editBuffer ) )
                 (void)DialogueGraphEditModel::setChoiceText( node, getDocumentEditRecorder(), choiceIndex, _editBuffer );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveChoiceTip" ) ) ) )
             {
                 DialogueGraphEditModel::removeChoice( _graph, getDocumentEditRecorder(), node, choiceIndex );
                 break;
             }
         }
 
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, "+ Add Choice Option" } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, "+ Add Choice Option" } ) )
             DialogueGraphEditModel::addChoice( node, getDocumentEditRecorder(), "New choice option" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AddChoiceTip" ) );
     }
@@ -763,7 +763,7 @@ namespace sw::editor
     void DialogueGraphPanel::drawInputPin( uint32 nodeID )
     {
         const uint32 pinID = DialogueGraphAsset::encodeInputPin( nodeID );
-        _nodeGraph.beginPin( pinID, EditorPinKind::Input );
+        _nodeGraph.beginPin( pinID, EditorPinType::Input );
         _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
         ImGui::SameLine();
         ImGui::TextUnformatted( "In" );
@@ -772,7 +772,7 @@ namespace sw::editor
 
     void DialogueGraphPanel::drawOutputPin( uint32 pinID, const utf8* pLabel )
     {
-        _nodeGraph.beginPin( pinID, EditorPinKind::Output );
+        _nodeGraph.beginPin( pinID, EditorPinType::Output );
         ImGui::TextUnformatted( pLabel );
         ImGui::SameLine();
         _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );

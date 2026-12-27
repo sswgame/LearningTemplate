@@ -82,7 +82,7 @@ namespace sw::editor
         // Play 중 게임 입력은 이 패널 위에서만 게임으로 간다(`ImGuiEditor::processEvent`). 씬 뷰 위의 입력은 에디터 카메라 담당이다.
         EditorViewSurface::setGameViewInput( ImGui::IsWindowFocused( ImGuiFocusedFlags_RootAndChildWindows ), ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows ) );
         if ( EditorViewSurface::isGameViewFocused() )
-            EditorViewSurface::recordFocusedView( EditorViewKind::Game );
+            EditorViewSurface::recordFocusedView( EditorViewType::Game );
 
         drawToolbar();
 
@@ -91,7 +91,7 @@ namespace sw::editor
         const uint32         width     = static_cast<uint32>( rect._size._x );
         const uint32         height    = static_cast<uint32>( rect._size._y );
         if ( width > 1 && height > 1 )
-            EditorViewSurface::fitTargetSize( EditorViewKind::Game, width, height );
+            EditorViewSurface::fitTargetSize( EditorViewType::Game, width, height );
         // 레터박스 — 남는 쪽은 비워 둔다. 이미지는 RT 크기 그대로(늘이지 않는다).
         const ImVec2 origin = ImGui::GetCursorScreenPos();
         const ImVec2 imagePosition{ origin.x + rect._offset._x, origin.y + rect._offset._y };
@@ -99,10 +99,10 @@ namespace sw::editor
         const bool   bImageVisible = imageSize.x > 1.0f && imageSize.y > 1.0f;
         // 이 패널이 보이는 프레임만 게임 뷰를 그린다(접힘 · 닫힘 · 다른 탭이면 drawContent 가 불리지 않는다 — 게임 뷰 RT 요청 0).
         // 이미지 자리도 함께 알린다 — 런타임 UI 가 창 픽셀 포인터를 게임 뷰 픽셀로 옮긴다(`ViewportTarget::_windowX`).
-        EditorViewSurface::markDrawn( EditorViewKind::Game, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
+        EditorViewSurface::markDrawn( EditorViewType::Game, float2{ imagePosition.x - ImGui::GetMainViewport()->Pos.x, imagePosition.y - ImGui::GetMainViewport()->Pos.y } );
         forwardDetachedInput();
         ImGui::SetCursorScreenPos( imagePosition );
-        const void* pTextureID        = EditorViewSurface::getTextureID( EditorViewKind::Game );
+        const void* pTextureID        = EditorViewSurface::getTextureID( EditorViewType::Game );
         const bool  bCanDrawGameImage = pTextureID != nullptr && bImageVisible;
         if ( bCanDrawGameImage )
         {
@@ -159,7 +159,7 @@ namespace sw::editor
             // 유니티 게임 뷰의 Maximize On Play 에 해당 — 값은 환경설정(Editor/Play)이고 바꾸면 바로 저장한다.
             EditorPlayPreferences& playPreferences = getInEditorScope<EditorPreferencesFile>().edit<EditorPlayPreferences>();
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Max" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
                 SW_LOG_WARNING_ID( "GameViewPanel.EditorPreferencesCouldNot", "Editor preferences could not be saved" );
             EditorAutomationTags::record( "gameView.maximizeOnPlay" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "MaximizeOnPlay" ) );
@@ -171,13 +171,13 @@ namespace sw::editor
             ImGui::SameLine();
             // 디버그 드로우 겹치기(서버 디버깅 S6) — 이 에디터의 게임 뷰와, 멀티 프로세스 재생이 띄운 자식 프로세스(클라이언트의 권위 고스트) 모두에 같은 값을 건다.
             const bool bDebugDrawShown = DebugDrawCanvasOverlay::isGameViewOverlayEnabled();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Icon, "##gameViewDebugDraw", bDebugDrawShown, SW_EDITOR_ICON( "Bug" ),
+            if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##gameViewDebugDraw", bDebugDrawShown, SW_EDITOR_ICON( "Bug" ),
                                               "Debug draw in the game view - lines, spheres and text from DebugDrawQueueSubsystem (authority ghosts too). Sent to net play children" } ) )
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorAutomationTags::record( "gameView.debugDraw" );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
-                EditorViewSurface::captureScreenshot( EditorViewKind::Game );
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
+                EditorViewSurface::captureScreenshot( EditorViewType::Game );
             EditorAutomationTags::record( "gameView.screenshot" );
         }
     }

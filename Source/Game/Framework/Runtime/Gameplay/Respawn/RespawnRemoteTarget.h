@@ -39,10 +39,10 @@ namespace sw
 
         /** @brief 부활 자리를 고릅니다(서버에서 판정). 정책이면 규칙에 있는 그 정책으로, `PlayerChoice` 면 @p pointHash 의 지점으로 부활합니다. */
         FUNCTION( Server, Reliable, Validate, MaxCallsPerSecond = 4 )
-        void requestRespawn( RespawnPolicyKind kind, uint32 pointHash );
+        void requestRespawn( RespawnPolicyType type, uint32 pointHash );
         /** @brief 정책 값이 열거 안인지 봅니다(밖이면 조작이다). 지점 해시는 어떤 값이든 꼴이 맞다 — 모르는 지점은 규칙의 거절이다. */
         FUNCTION()
-        bool validateRequestRespawn( RespawnPolicyKind kind, uint32 pointHash ) const;
+        bool validateRequestRespawn( RespawnPolicyType type, uint32 pointHash ) const;
 
         /** @brief 서버가 판정을 알립니다. */
         FUNCTION( Client, Reliable )

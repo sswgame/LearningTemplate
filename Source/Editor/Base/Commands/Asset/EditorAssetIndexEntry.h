@@ -29,7 +29,7 @@ namespace sw::editor
     /** @brief Resource 폴더 스캔으로 만든 퀵 런처용 파일 항목 */
     struct EditorAssetIndexEntry
     {
-        EditorAssetType _kind{};   ///< 애셋 종류(`EditorAssetTypeRegistry::findKind`)
+        EditorAssetType _type{};   ///< 애셋 종류(`EditorAssetTypeRegistry::findType`)
         string          _category; ///< 종류의 단수 이름(`EditorAssetTypeRegistration::_pDisplayName`)
         string          _title;
         string          _detail;
@@ -37,16 +37,16 @@ namespace sw::editor
     };
 
     /** @brief 에셋 종류 하나 */
-    struct EditorAssetKindCount
+    struct EditorAssetTypeCount
     {
-        EditorAssetType _kind{};
+        EditorAssetType _type{};
         const utf8*     _pLabel{ nullptr }; ///< 종류의 브라우저 라벨(`EditorAssetTypeRegistration::_pBrowserLabel`)
         size_t          _count{ 0 };
     };
 
     /** @brief 프로파일러 에셋 종류별 개수 — 종류 등록의 순서대로 종류마다 한 줄 */
-    struct EditorAssetKindCounts
+    struct EditorAssetTypeCounts
     {
-        vector<EditorAssetKindCount> _listKindCount;
+        vector<EditorAssetTypeCount> _listTypeCount;
     };
 } // namespace sw::editor

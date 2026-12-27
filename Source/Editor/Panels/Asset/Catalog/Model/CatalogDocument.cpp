@@ -753,8 +753,8 @@ namespace sw::editor
             const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
             const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
             { return draft.get( childIndex )._name == path.back()._name; } );
-            const bool    bParentHasKind = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
-            if ( bParentHasKind &&
+            const bool    bParentHasType = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
+            if ( bParentHasType &&
                  draft.appendChild( ownerIndex, path.back()._name, {
                                                                        CatalogXMLNewAttribute{ DataInheritance::kOpAttribute, DataCatalogInheritance::kOpClear }
             } ) == false )

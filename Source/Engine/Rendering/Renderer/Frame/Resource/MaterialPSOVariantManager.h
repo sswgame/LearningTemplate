@@ -28,7 +28,7 @@ namespace sw
     class RenderPipelineAsset;
     struct MaterialPassFilter;
     struct RenderFrameSettings;
-    struct RenderPassKindInfo;
+    struct RenderPassTypeInfo;
 
     /**
      * @class MaterialPSOVariantManager
@@ -87,7 +87,7 @@ namespace sw
         /** @brief 패스 PSO 를 그대로 쓰는 조합(퍼뮤테이션 없음 · Lit · 거울 아님 · 기본 정점 형식)이면 true 입니다. 이 조합은 변형을 만들지도 찾지도 않는다. */
         static bool usesPassPSOAsIs( const MaterialPSORequest& request, RenderViewMode viewMode );
         /** @brief 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 Lit 한 벌만 둔다. */
-        static uint32 getPassViewModeMask( const RenderPassKindInfo& passInfo, uint32 viewModeMask );
+        static uint32 getPassViewModeMask( const RenderPassTypeInfo& passInfo, uint32 viewModeMask );
 
         void requestShaders( const RHIPipelineStateDesc& desc ) const;
         /** @brief 씬 메시를 그리는 패스 PSO 마다 @p fn( passPSO, passType, filter ) 를 부른다(앞 패스와 PSO 를 함께 쓰는 패스는 한 번). */

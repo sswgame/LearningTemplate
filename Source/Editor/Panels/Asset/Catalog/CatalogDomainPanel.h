@@ -43,7 +43,7 @@ namespace sw::editor
     class SW_EDITOR_API CatalogDomainPanel : public CatalogPanelBase
     {
     protected:
-        /** @param desc 틀 설정입니다(처음 크기 · 표식 앞말 · 목록 폭). 이 창이 여는 에셋 종류는 편집 모델의 것이다(`CatalogDomainEditModel::getKind`). */
+        /** @param desc 틀 설정입니다(처음 크기 · 표식 앞말 · 목록 폭). 이 창이 여는 에셋 종류는 편집 모델의 것이다(`CatalogDomainEditModel::getType`). */
         explicit CatalogDomainPanel( const CatalogPanelDesc& desc );
 
         /** @brief 파생이 든 편집 모델입니다. 모델은 `getDocumentCommandStack()` 으로 만들어 편집이 이 창의 문서 스택에 오른다. */

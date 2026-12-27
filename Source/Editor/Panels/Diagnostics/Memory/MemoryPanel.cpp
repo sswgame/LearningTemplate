@@ -28,7 +28,7 @@ namespace sw::editor
         {
             static constexpr float32 kComboColumns      = 31.0f; ///< 스냅숏 · 비교 콤보의 글자 칸 수
             static constexpr float32 kSearchColumns     = 34.0f; ///< 이름 거르기의 글자 칸 수
-            static constexpr float32 kKindFilterColumns = 26.0f; ///< 형식 거르기의 글자 칸 수
+            static constexpr float32 kTypeFilterColumns = 26.0f; ///< 형식 거르기의 글자 칸 수
             static constexpr float32 kNameColumnWeight  = 3.0f;  ///< 이름 칸(첫 칸)의 폭 몫 — 경로 · 콜스택 글
             static constexpr float32 kValueWeight       = 1.0f;  ///< 나머지 칸의 폭 몫
             static constexpr float32 kBarWeight         = 3.0f;  ///< 태그 막대 칸의 폭 몫
@@ -103,7 +103,7 @@ namespace sw::editor
 
     void MemoryPanel::drawToolbar()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorMemory", "Capture" ) ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EditorMemory", "Capture" ) ) } ) )
             _viewModel.captureLocal();
         EditorAutomationTags::record( "memory.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMemory", "CaptureTip" ) );
@@ -111,7 +111,7 @@ namespace sw::editor
         const utf8* pRemote = SW_LOCKEY( "EditorMemory", "CaptureRemote" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bRemoteAvailable == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pRemote, SW_LOCKEY( "EditorMemory", "CaptureRemoteTip" ) ) ) )
                 _viewModel.captureRemote();
         }
         EditorAutomationTags::record( "memory.captureRemote" );
@@ -151,7 +151,7 @@ namespace sw::editor
         const utf8* pPrevious = SW_LOCKEY( "EditorMemory", "ComparePrevious" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._currentIndex <= 0 );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, pPrevious } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, pPrevious } ) )
                 _viewModel.compareWithPrevious();
         }
         EditorAutomationTags::record( "memory.comparePrevious" );
@@ -160,10 +160,10 @@ namespace sw::editor
         const utf8* pExportSnapshot = SW_LOCKEY( "EditorMemory", "ExportSnapshot" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bExportPending != SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, pExportTable } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, pExportTable } ) )
                 _viewModel.exportTable();
             EditorAutomationTags::record( "memory.exportTable" );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, pExportSnapshot, SW_LOCKEY( "EditorMemory", "ExportTip" ) ) ) )
                 _viewModel.exportSnapshot();
             EditorAutomationTags::record( "memory.exportSnapshot" );
         }
@@ -206,7 +206,7 @@ namespace sw::editor
     void MemoryPanel::drawHeapTable()
     {
         // 접힌 채 시작한다 — 첫 답은 위의 CPU · GPU 합이고, 힙은 큰 자원이 들어갈 자리를 따질 때 연다(언리얼 rhi.DumpMemory · 유니티 Memory Profiler 의 GPU 칸).
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorMemory", "GPUHeaps" ) } );
         if ( section.isOpen() == false )
             return;
         EditorAutomationTags::record( "memory.gpuHeaps" );
@@ -255,15 +255,15 @@ namespace sw::editor
         const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "##memorySheets" );
         if ( tabBar.isOpen() == false )
             return;
-        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
+        for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetType>; ++sheetIndex )
         {
-            const MemorySheetKind kind  = static_cast<MemorySheetKind>( sheetIndex );
-            const utf8*           pName = MemorySheetSchema::find( kind )._pName;
+            const MemorySheetType type  = static_cast<MemorySheetType>( sheetIndex );
+            const utf8*           pName = MemorySheetSchema::find( type )._pName;
             if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( pName ) )
             {
-                if ( _viewState._sheet != kind )
+                if ( _viewState._sheet != type )
                 {
-                    _viewModel.selectSheet( kind );
+                    _viewModel.selectSheet( type );
                     _selectedAssetPath.clear();
                 }
             }
@@ -278,20 +278,20 @@ namespace sw::editor
         if ( _viewState._listFilterOption.empty() == false )
         {
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kKindFilterColumns );
+            EditorChrome::setNextItemWidthColumns( MemoryPanelInternal::kTypeFilterColumns );
             const auto getFilterLabel = [this]( uint32 index )
             { return _viewState._listFilterOption[index].c_str(); };
             uint32 filterIndex = _viewState._filterIndex;
-            if ( EditorWidgets::comboIndex( "##memoryKindFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterOption.size() ), getFilterLabel, filterIndex ) )
+            if ( EditorWidgets::comboIndex( "##memoryTypeFilter", getFilterLabel( filterIndex ), static_cast<uint32>( _viewState._listFilterOption.size() ), getFilterLabel, filterIndex ) )
                 _viewModel.setFilterIndex( filterIndex );
-            EditorAutomationTags::record( "memory.kindFilter" );
+            EditorAutomationTags::record( "memory.typeFilter" );
         }
-        if ( _viewState._sheet == MemorySheetKind::Assets )
+        if ( _viewState._sheet == MemorySheetType::Assets )
         {
             const utf8* pReveal = SW_LOCKEY( "EditorMemory", "ShowInContentBrowser" );
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selectedAssetPath.empty() );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "FolderOpen" ), pReveal ) } ) )
                     revealSelectedAsset();
             }
             EditorAutomationTags::record( "memory.reveal" );

@@ -2,7 +2,7 @@
  * @file UserSettingsHandlerRegistry.h
  * @brief 사용자 설정이 값을 넘기는 이름 붙은 핸들러와, 런타임 선택지 공급자의 레지스트리를 정의합니다.
  * @details 이 폴더에서 "핸들러"는 코드의 `handler` 를 가리킨다(설정 값을 받아 엔진에 건네는 델리게이트 `UserSettingHandlerDelegate`).
- *          스키마(데이터)는 `targetKind="Handler" target="<name>"` 과 `optionsFrom="<name>"` 으로 여기의 이름을 고른다. 코드는 이름과 동작만 가진다.
+ *          스키마(데이터)는 `targetType="Handler" target="<name>"` 과 `optionsFrom="<name>"` 으로 여기의 이름을 고른다. 코드는 이름과 동작만 가진다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

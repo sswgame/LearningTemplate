@@ -15,7 +15,7 @@
 namespace sw::test
 {
     /** @brief 끝 줄을 낸 실행기입니다. 줄의 앞말을 정합니다. */
-    enum class TestResultKind : uint8
+    enum class TestResultType : uint8
     {
         Test,       ///< `TEST_RESULT=` — 단위 실행기
         Scenario,   ///< `SCENARIO_RESULT=` — 시나리오 부모
@@ -32,24 +32,24 @@ namespace sw::test
             uint32      _value;
         };
 
-        static constexpr const utf8* getPrefix( TestResultKind kind )
+        static constexpr const utf8* getPrefix( TestResultType type )
         {
-            switch ( kind )
+            switch ( type )
             {
-                case TestResultKind::Test:
+                case TestResultType::Test:
                     return "TEST_RESULT=";
-                case TestResultKind::Scenario:
+                case TestResultType::Scenario:
                     return "SCENARIO_RESULT=";
-                case TestResultKind::EditorTest:
+                case TestResultType::EditorTest:
                     return "EDITOR_TEST_RESULT=";
             }
             return "";
         }
 
         /** @brief @p pBuffer 에 끝 줄을 씁니다(줄바꿈 없이). 할당 · 잠금이 없다 — 멈춘 케이스를 끊는 감시 스레드도 부른다. */
-        static void format( utf8* pBuffer, uint32 capacity, TestResultKind kind, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
+        static void format( utf8* pBuffer, uint32 capacity, TestResultType type, const utf8* pResult, std::initializer_list<Count> listCount ) noexcept
         {
-            uint32 used = formatTruncated( pBuffer, capacity, "%#%#", getPrefix( kind ), pResult );
+            uint32 used = formatTruncated( pBuffer, capacity, "%#%#", getPrefix( type ), pResult );
             for ( const Count& count : listCount )
             {
                 used += formatTruncated( pBuffer + used, capacity - used, " %#=%#", count._pName, count._value );
@@ -60,9 +60,9 @@ namespace sw::test
         static string_view findLast( string_view output )
         {
             size_t at = string_view::npos;
-            for ( const TestResultKind kind : { TestResultKind::Test, TestResultKind::Scenario, TestResultKind::EditorTest } )
+            for ( const TestResultType type : { TestResultType::Test, TestResultType::Scenario, TestResultType::EditorTest } )
             {
-                const string_view prefix = getPrefix( kind );
+                const string_view prefix = getPrefix( type );
                 for ( size_t found = output.rfind( prefix ); found != string_view::npos; found = found == 0 ? string_view::npos : output.rfind( prefix, found - 1 ) )
                 {
                     // 앞 글자가 대문자 · `_` 면 다른 앞말의 꼬리다(`EDITOR_TEST_RESULT=` 안의 `TEST_RESULT=`).

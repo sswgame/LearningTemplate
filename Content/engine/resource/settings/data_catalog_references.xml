@@ -352,11 +352,11 @@
 	<CatalogKey tag="CharacterAppearanceDef" catalog="CharacterAppearanceCatalog" entry="CharacterAppearance"/>
 	<Field owner="FarmVillageGameModeComponent" field="_listVillagerPreset" tag="CharacterAppearanceDef"/>
 	<Field owner="CharacterAppearanceComponent" field="_presetID" tag="CharacterAppearanceDef"/>
-	<Field owner="ShooterEnemyKind" field="_preset" tag="CharacterAppearanceDef"/>
-	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyKind>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyKind>)는 형식 이름으로 적혀 줄이 필요 없다. -->
-	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyKind" type="ShooterEnemyKind"/>
-	<Struct owner="ShooterGameModeComponent" field="_invaderKind" type="ShooterEnemyKind"/>
-	<Struct owner="ShooterGameModeComponent" field="_bossKind" type="ShooterEnemyKind"/>
+	<Field owner="ShooterEnemyType" field="_preset" tag="CharacterAppearanceDef"/>
+	<!-- 구조체 칸 하나는 칸 이름의 원소로 적힌다(<_eliteEnemyType>) — 그 원소의 형식을 알린다. 목록 원소(<ShooterEnemyType>)는 형식 이름으로 적혀 줄이 필요 없다. -->
+	<Struct owner="ShooterGameModeComponent" field="_eliteEnemyType" type="ShooterEnemyType"/>
+	<Struct owner="ShooterGameModeComponent" field="_invaderType" type="ShooterEnemyType"/>
+	<Struct owner="ShooterGameModeComponent" field="_bossType" type="ShooterEnemyType"/>
 	<CatalogKey tag="LawCrimeDef" catalog="WesternCatalog" entry="Crime"/>
 	<CatalogKey tag="WesternHonorActionDef" catalog="WesternCatalog" entry="Honor/Action"/>
 	<CatalogKey tag="WesternAnimalDef" catalog="WesternCatalog" entry="Animal"/>

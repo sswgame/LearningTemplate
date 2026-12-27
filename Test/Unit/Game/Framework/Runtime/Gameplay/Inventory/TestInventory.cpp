@@ -878,8 +878,8 @@ SW_TEST_CASE( ShopTest, SellsChosenSlotAndReportsBuyBack )
     sw::vector<sw::ShopEvent> listEvent;
     shop.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == sw::ShopEvent::Kind::Sold );
-    SW_EXPECT_TRUE( listEvent[1]._kind == sw::ShopEvent::Kind::BoughtBack );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::ShopEvent::Type::Sold );
+    SW_EXPECT_TRUE( listEvent[1]._type == sw::ShopEvent::Type::BoughtBack );
 }
 
 /**

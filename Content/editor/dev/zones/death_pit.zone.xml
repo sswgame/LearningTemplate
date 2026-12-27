@@ -4,7 +4,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="fall" _kind="Action">
+		<ZoneBehaviorDef _name="fall" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 			</_listParam>

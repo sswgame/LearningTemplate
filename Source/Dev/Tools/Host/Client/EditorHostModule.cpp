@@ -50,7 +50,7 @@ namespace sw
         // 에디터 확장은 에디터를 세울 때 로드한다(`start`). 여기서는 이름과 의존만 적어 둔다.
         _listEditorExtension.clear();
         vector<const ModuleManifest*> listExtension;
-        resolution.collectLoadOrderOfKind( catalog, ModuleKind::EditorExtension, listExtension );
+        resolution.collectLoadOrderOfType( catalog, ModuleType::EditorExtension, listExtension );
         for ( const ModuleManifest* const pManifest : listExtension )
         {
             EditorExtensionModule extension{};
@@ -214,13 +214,13 @@ namespace sw
         if ( linkEditorAPI( library ) == false )
         {
             _editorAPI = {};
-            return unexpected( Error{ ErrorKind::Unsupported, "the editor API table could not be bound (see the log)" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the editor API table could not be bound (see the log)" } );
         }
 
         if ( createEditorInstance() == false )
         {
             _editorAPI = {};
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the editor instance could not be created (see the log)" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the editor instance could not be created (see the log)" } );
         }
         return {};
     }

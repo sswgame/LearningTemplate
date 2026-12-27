@@ -33,7 +33,7 @@
 namespace sw
 {
     // 틱 앞의 게임 스레드 자리다 — 로딩 전환이 몸을 옮기고(자리 · 든 세계) 하위 레벨 요청은 그 프레임 끝(`DestroyPost`)이 처리한다.
-    SW_SCENE_SUBSYSTEM( SceneLinkSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( SceneLinkSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     namespace
     {

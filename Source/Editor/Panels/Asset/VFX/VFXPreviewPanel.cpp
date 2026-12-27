@@ -190,10 +190,10 @@ namespace sw::editor
         ImGui::TextDisabled( "%s", getLoadedAssetPath().c_str() );
         if ( drawDocumentFileButton( EditorDocumentFileAction::Reload, "vfx", SW_LOCKEY( "EdTip", "ReadTheEffectFileAgainAfterSaving" ) ) )
             _model.requestResync(); // 다시 읽은 효과를 미리보기에 다시 건다
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Restart" ), SW_LOCKEY( "EdTip", "PlayTheEffectAgainFromTheStart" ) ) ) )
             _model.restartSubject( getPreviewScene() );
         EditorAutomationTags::record( "vfx.restart" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EdTip", "StopAndClearTheParticles" ) ) ) )
             _model.stopSubject( getPreviewScene() );
         EditorAutomationTags::record( "vfx.stop" );
         ImGui::SameLine();
@@ -210,7 +210,7 @@ namespace sw::editor
             const VFXPreviewEmitterRow& row = listRow[rowIndex];
             const ScopedEditorID        idScope( static_cast<int32>( rowIndex ) );
             const bool                  bSolo = _model.getSoloEmitter() == static_cast<int32>( rowIndex );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Chip, SW_LOCKEY( "EdVFX", "Solo" ), bSolo } ) )
                 _model.toggleSolo( static_cast<int32>( rowIndex ) ); // 보기 상태 — 되돌리기에 남기지 않는다
             EditorAutomationTags::recordFormat( "vfx.solo.%#", rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "SoloTip" ) );
@@ -234,11 +234,11 @@ namespace sw::editor
         const utf8* const pSpawn = SW_LOCKEY( "EdText", "Spawn" );
         (void)EditorWidgets::drawTextField( "##vfxPreview.target", _model.getMutableTargetPrefabPath(), EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pSpawn ) + ImGui::GetStyle().ItemSpacing.x ) );
         EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, ".prefab.xml" }, drop ) )
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, ".prefab.xml" }, drop ) )
             _model.getMutableTargetPrefabPath() = drop._name;
         EditorAutomationTags::record( "vfx.targetField" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, pSpawn } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, pSpawn } ) )
             _model.commitTargetPrefabPath(); // 빈 칸이면 타깃을 치운다
         EditorAutomationTags::record( "vfx.targetSpawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "TargetSpawnTip" ) );

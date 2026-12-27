@@ -14,11 +14,11 @@
 namespace sw::editor
 {
     /**
-     * @enum EditorCommandTargetKind
+     * @enum EditorCommandTargetType
      * @brief 명령이 받는 대상의 종류입니다. 맥락 메뉴의 종류이기도 하다 — 같은 종류는 어느 패널에서 열어도 같은 메뉴다(`EditorUI.md` R5).
      */
     ENUM()
-    enum class EditorCommandTargetKind : uint8
+    enum class EditorCommandTargetType : uint8
     {
         None = 0,   ///< 대상 없음(전역 명령 · 메뉴바 · 팔레트)
         GameObject, ///< 씬 오브젝트(id 는 게임 오브젝트 id)
@@ -38,7 +38,7 @@ namespace sw::editor
      */
     struct EditorCommandTarget
     {
-        EditorCommandTargetKind _kind{ EditorCommandTargetKind::None };
+        EditorCommandTargetType _type{ EditorCommandTargetType::None };
         vector<uint64>          _listSelectedID{};           ///< 선택 스냅숏(같은 종류의 id)
         uint64                  _hoveredID{ 0 };             ///< 커서 아래 항목 id. 0 이면 빈 곳이다
         float3                  _worldPosition{};            ///< 뷰포트: 누른 레이가 바닥 평면과 만난 점
@@ -59,10 +59,10 @@ namespace sw::editor
          *        선택 안이면 선택 전체가, 빈 곳(0)이면 선택을 바꾸지 않은 지금 선택이 대상입니다.
          * @details 선택을 누를 때가 아니라 열 때 바꾸는 까닭은 뷰포트에서 누름이 비행이 될 수 있어서다(R2). 메뉴가 고른 한 행에만 작동하는 패널마다 다른 동작을 없앤다(R3).
          */
-        static EditorCommandTarget makeMenuTarget( EditorCommandTargetKind kind, uint64 hoveredID, const vector<uint64>& listSelectedID, bool& outbSelectOnlyHovered )
+        static EditorCommandTarget makeMenuTarget( EditorCommandTargetType type, uint64 hoveredID, const vector<uint64>& listSelectedID, bool& outbSelectOnlyHovered )
         {
             EditorCommandTarget target{};
-            target._kind          = kind;
+            target._type          = type;
             target._hoveredID     = hoveredID;
             outbSelectOnlyHovered = false;
             bool bHoveredSelected = false;

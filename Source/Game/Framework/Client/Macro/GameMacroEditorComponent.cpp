@@ -42,7 +42,7 @@ namespace sw
                 {
                     const int32          slot  = quickSlot.getBar().toSlotIndex( local );
                     const QuickSlotEntry entry = quickSlot.getBar().getEntry( slot );
-                    if ( entry.isEmpty() || entry._kind == QuickSlotKind::Macro )
+                    if ( entry.isEmpty() || entry._type == QuickSlotType::Macro )
                         continue;
                     outListRow.push_back( makeRow( LocalizedMessage( pLabelKey ).addText( "entry", entry._entryID.c_str() ).str(), pCommand, slot ) );
                 }

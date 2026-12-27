@@ -9,25 +9,25 @@
 
 namespace sw
 {
-    AssetCacheBase& SharedAssetCacheLookup::getCache( const utf8* pKindName )
+    AssetCacheBase& SharedAssetCacheLookup::getCache( const utf8* pTypeName )
     {
         AssetManager* const   pAssetManager = engine::findSubsystem<AssetManager>();
-        AssetCacheBase* const pCache        = pAssetManager != nullptr ? pAssetManager->findAssetCache( pKindName ) : nullptr;
+        AssetCacheBase* const pCache        = pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
         if ( pCache == nullptr )
         {
-            SW_LOG_ERROR_ID( "SharedAssetCache.NotRegistered", "Shared asset cache '%#' is not registered - its .cpp needs SW_SHARED_ASSET_CACHE or SW_MODULE_SHARED_ASSET_CACHE, and a module cache lives only while its module is up", pKindName );
+            SW_LOG_ERROR_ID( "SharedAssetCache.NotRegistered", "Shared asset cache '%#' is not registered - its .cpp needs SW_SHARED_ASSET_CACHE or SW_MODULE_SHARED_ASSET_CACHE, and a module cache lives only while its module is up", pTypeName );
             ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
         }
         return *pCache;
     }
 
-    AssetCacheBase* SharedAssetCacheLookup::findCache( const utf8* pKindName )
+    AssetCacheBase* SharedAssetCacheLookup::findCache( const utf8* pTypeName )
     {
         // 엔진 서비스가 서기 전 · 내려간 뒤(정적 객체 · 서비스 없는 테스트가 지은 컴포넌트)에도 부른다 — 그때는 캐시가 없다.
         if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
-        return pAssetManager != nullptr ? pAssetManager->findAssetCache( pKindName ) : nullptr;
+        return pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
     }
 
     Subscription SharedAssetCacheLookup::registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload )
@@ -36,7 +36,7 @@ namespace sw
         AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
         {
-            SW_LOG_ERROR_ID( "SharedAssetCache.NoAssetManager", "Shared asset cache '%#' has no asset manager to register with", cache.getAssetKindName() );
+            SW_LOG_ERROR_ID( "SharedAssetCache.NoAssetManager", "Shared asset cache '%#' has no asset manager to register with", cache.getAssetTypeName() );
             return Subscription{};
         }
         return pAssetManager->registerAssetCache( &cache, pReload );

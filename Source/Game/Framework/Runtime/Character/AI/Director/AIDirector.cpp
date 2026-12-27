@@ -182,7 +182,7 @@ namespace sw
         _spawnDirector.setAllowedTags( phase._listSpawnTag );
 
         AIDirectorEvent event;
-        event._kind      = AIDirectorEventKind::PhaseChanged;
+        event._type      = AIDirectorEventType::PhaseChanged;
         event._id        = phase._id;
         event._source    = previousPhase;
         event._time      = _time;
@@ -242,7 +242,7 @@ namespace sw
         for ( const SpawnEvent& spawn : _spawnDirector.takeEvents() )
         {
             AIDirectorEvent event;
-            event._kind      = spawn._kind == SpawnEvent::Kind::Spawned ? AIDirectorEventKind::Spawned : AIDirectorEventKind::Despawned;
+            event._type      = spawn._type == SpawnEvent::Type::Spawned ? AIDirectorEventType::Spawned : AIDirectorEventType::Despawned;
             event._id        = spawn._entryID;
             event._source    = getPhase();
             event._time      = _time;
@@ -298,7 +298,7 @@ namespace sw
         const AIDirectorPoolDef&  pool       = _pProfile->getPools()[static_cast<size_t>( poolIndex )];
         const AIDirectorPhaseDef& phase      = _pProfile->getPhases()[static_cast<size_t>( _phaseIndex )];
         PoolState&                state      = _listPoolState[static_cast<size_t>( poolIndex )];
-        const float32             phaseScale = pool._kind == AIDirectorPoolKind::Reward ? phase._rewardScale : phase._spawnScale;
+        const float32             phaseScale = pool._type == AIDirectorPoolType::Reward ? phase._rewardScale : phase._spawnScale;
         const float32             need       = pool._needSignal.empty() ? 0.0f : getIntensityModel().getSignal( pool._needSignal );
         const float32             needScale  = MathUtil::max( 0.0f, 1.0f + pool._needScale * need );
         state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / static_cast<float32>( constant::time::kSecondsPerMinute ) * phaseScale * needScale * deltaTime );
@@ -398,7 +398,7 @@ namespace sw
         ++_pickSerial;
 
         AIDirectorEvent event;
-        event._kind      = pool._kind == AIDirectorPoolKind::Reward ? AIDirectorEventKind::Reward : AIDirectorEventKind::Encounter;
+        event._type      = pool._type == AIDirectorPoolType::Reward ? AIDirectorEventType::Reward : AIDirectorEventType::Encounter;
         event._id        = encounter._id;
         event._effect    = encounter._effect;
         event._source    = pool._id;

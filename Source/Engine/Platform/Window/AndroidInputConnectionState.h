@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief 옮긴 동작 하나의 종류입니다. */
     ENUM()
-    enum class AndroidTextActionKind : uint8
+    enum class AndroidTextActionType : uint8
     {
         Composition,  ///< 조합 중 글 전체(빈 글이면 조합 끝)
         Commit,       ///< 확정 글
@@ -28,7 +28,7 @@ namespace sw
     /** @brief 옮긴 동작 하나입니다. 글은 조합 · 확정에만 있다. */
     struct AndroidTextAction
     {
-        AndroidTextActionKind _kind{ AndroidTextActionKind::Commit };
+        AndroidTextActionType _type{ AndroidTextActionType::Commit };
         string                _text;
     };
 

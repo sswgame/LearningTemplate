@@ -362,7 +362,7 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     };
     {
         PushProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"fcm","serviceAccountEnvironment":"K","sendUrl":"http://x"})", config ) );
+        SW_EXPECT_TRUE( read( R"({"type":"fcm","serviceAccountEnvironment":"K","sendUrl":"http://x"})", config ) );
         const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );
         SW_REQUIRE_TRUE( pFCM != nullptr );
         SW_EXPECT_EQUAL( string( "K" ), pFCM->_serviceAccountEnvironment );
@@ -370,12 +370,12 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     }
     {
         PushProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})", config ) );
+        SW_EXPECT_TRUE( read( R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})", config ) );
         const APNSPushEntry* const pAPNS = std::get_if<APNSPushEntry>( &config._entry );
         SW_REQUIRE_TRUE( pAPNS != nullptr );
         SW_EXPECT_EQUAL( string( "b" ), pAPNS->_topic );
         SW_EXPECT_TRUE( Duration::fromSeconds( 1200 ) == pAPNS->_tokenRefreshMin );
-        SW_EXPECT_TRUE( read( R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":2400})", config ) ); // 정기 재서명 간격(40 분)까지
+        SW_EXPECT_TRUE( read( R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":2400})", config ) ); // 정기 재서명 간격(40 분)까지
     }
     // 아래 줄들의 거절 로그(키 이름이 든 JSONFields 로그)가 이 구간이 보려는 동작이다.
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
@@ -383,18 +383,18 @@ SW_TEST_CASE( PushProviderSetTest, ReadEntry )
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" ); // 문자열 "1200"
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
     for ( const utf8* pText : {
-              R"({"kind":"fcm"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","tokenRefreshMin":1200})",
-              R"({"kind":"apns","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":60})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":3600})", // 정기 재서명보다 길면 유효한 토큰이 있는데 배달이 멈춘다
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":"1200"})",
-              R"({"kind":"other"})",
+              R"({"type":"fcm"})",
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","tokenRefreshMin":1200})",
+              R"({"type":"apns","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200})",
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b"})",
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":60})",
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":3600})", // 정기 재서명보다 길면 유효한 토큰이 있는데 배달이 멈춘다
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":"1200"})",
+              R"({"type":"other"})",
               R"({"serviceAccountEnvironment":"K"})",
-              R"({"kind":"fcm","serviceAccountEnvironment":"K","typo":"x"})",
-              R"({"kind":"fcm","serviceAccountEnvironment":"K","topic":"b"})",
-              R"({"kind":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200,"tokenUrl":"x"})",
+              R"({"type":"fcm","serviceAccountEnvironment":"K","typo":"x"})",
+              R"({"type":"fcm","serviceAccountEnvironment":"K","topic":"b"})",
+              R"({"type":"apns","keyEnvironment":"K","keyId":"i","teamId":"t","topic":"b","tokenRefreshMin":1200,"tokenUrl":"x"})",
           } )
     {
         PushProviderConfig config;

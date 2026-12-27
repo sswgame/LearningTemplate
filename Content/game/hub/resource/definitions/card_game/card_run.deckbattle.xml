@@ -13,21 +13,21 @@
 	<Enemy id="imp" name="Imp" hp="12" intents="Damage:5,Block:4"/>
 	<Enemy id="warden" name="Warden" hp="18" intents="Damage:9,Block:6,Damage:12"/>
 	<Run id="descent" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="beast,squirrel,guard" secret="lantern_moth">
-		<Node kind="Battle"/>
-		<Floor index="1" kind="Altar"/>
-		<Floor index="2" kind="Rest"/>
-		<Floor index="-1" kind="Boss"/>
-		<Encounter kind="Battle" enemy="imp"/>
-		<Encounter kind="Boss" enemy="warden"/>
+		<Node type="Battle"/>
+		<Floor index="1" type="Altar"/>
+		<Floor index="2" type="Rest"/>
+		<Floor index="-1" type="Boss"/>
+		<Encounter type="Battle" enemy="imp"/>
+		<Encounter type="Boss" enemy="warden"/>
 	</Run>
 	<!-- 갈라지는 지도 — 첫 층은 두 열 이상에서 시작하고 셋째 층은 전투와 제단이 섞인다(시나리오 card_run_branch) -->
 	<Run id="crossroads" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="3" paths="3" rewards="beast,squirrel,guard">
-		<Node kind="Battle"/>
-		<Node kind="Altar"/>
-		<Floor index="0" kind="Battle"/>
-		<Floor index="1" kind="Rest"/>
-		<Floor index="-1" kind="Boss"/>
-		<Encounter kind="Battle" enemy="imp"/>
-		<Encounter kind="Boss" enemy="warden"/>
+		<Node type="Battle"/>
+		<Node type="Altar"/>
+		<Floor index="0" type="Battle"/>
+		<Floor index="1" type="Rest"/>
+		<Floor index="-1" type="Boss"/>
+		<Encounter type="Battle" enemy="imp"/>
+		<Encounter type="Boss" enemy="warden"/>
 	</Run>
 </CardBattleCatalog>

@@ -326,7 +326,7 @@ namespace sw
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
         {
-            const bool bMustMatch = entry._bMayMatchNothing == false && entry._kind != AssetConfigPatternKind::FileName;
+            const bool bMustMatch = entry._bMayMatchNothing == false && entry._type != AssetConfigPatternType::FileName;
             if ( bMustMatch && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
         }
@@ -342,7 +342,7 @@ namespace sw
         vector<string>       listDomainRelative; // 도메인 기준 패턴(팩 청크)이 맞출 글 — 처음 쓸 때 짓는다
         for ( const AssetReferenceConfigPattern* pEntry : listEntry )
         {
-            const bool bDomainRelative = pEntry->_kind == AssetConfigPatternKind::DomainRelative;
+            const bool bDomainRelative = pEntry->_type == AssetConfigPatternType::DomainRelative;
             if ( bDomainRelative && listDomainRelative.empty() )
             {
                 for ( const string& ownerID : listOwnerID )
@@ -413,7 +413,7 @@ namespace sw
             // 도메인 이름뿐인 `dev/<도메인>` · `dev/dlc`(에셋 검색 목록)는 에셋을 가리키지 않는다.
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized  = PathUtil::normalizePath( value ).str();
-            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) == ContentRootKind::Source;
+            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootType( normalized ) == ContentRootType::Source;
             const bool        bDomainPath = AssetPaths::startsWithDomain( normalized, _listDomain ) && AssetPaths::isSearchDomain( normalized ) == false;
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || bDomainPath || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
@@ -430,7 +430,7 @@ namespace sw
         vector<const AssetReferenceConfigPattern*> listEntry;
         for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
         {
-            if ( entry._kind == AssetConfigPatternKind::AssetID && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
+            if ( entry._type == AssetConfigPatternType::AssetID && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
         }
         if ( listEntry.empty() || AssetConfigPatternText::parse( inoutText ).has_value() == false )
@@ -742,11 +742,11 @@ namespace sw
         // 팩 포함 줄(음성)은 사람이 적는 뿌리의 원본 자리 그대로다.
         const string          oldContentID = AssetIdentityRules::findImportSourceContentID( oldPath );
         const string          newContentID = AssetIdentityRules::findImportSourceContentID( newPath );
-        const ContentRootKind oldRoot      = AssetPaths::findRootKind( oldPath );
-        const ContentRootKind newRoot      = AssetPaths::findRootKind( newPath );
+        const ContentRootType oldRoot      = AssetPaths::findRootType( oldPath );
+        const ContentRootType newRoot      = AssetPaths::findRootType( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            const bool  bAuthored = oldRoot != ContentRootKind::Source && newRoot != ContentRootKind::Source;
+            const bool  bAuthored = oldRoot != ContentRootType::Source && newRoot != ContentRootType::Source;
             string_view oldBody   = imported._bPackedSource ? ( bAuthored ? string_view{ oldPath } : string_view{} ) : string_view{ oldContentID };
             string_view newBody   = imported._bPackedSource ? ( bAuthored ? string_view{ newPath } : string_view{} ) : string_view{ newContentID };
             if ( oldBody.empty() || newBody.empty() )

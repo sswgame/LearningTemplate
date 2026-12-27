@@ -2,7 +2,7 @@
 <!-- 더위: 안에 있는 동안 몸 상태 입력 heat 가 1 이다. -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="heat" _kind="NeedsEnvironment">
+		<ZoneBehaviorDef _name="heat" _type="NeedsEnvironment">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="heat" />
 			</_listParam>

@@ -176,11 +176,11 @@ namespace sw
         thread_local TickThreadState t_tickThreadState{};
     } // namespace
 
-    ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeKind kind )
+    ScopedStructuralFreeze::ScopedStructuralFreeze( StructuralChangeBuffer& buffer, StructuralFreezeType type )
         : _buffer{ buffer }
-        , _kind{ kind }
+        , _type{ type }
     {
-        if ( kind == StructuralFreezeKind::ParallelTick )
+        if ( type == StructuralFreezeType::ParallelTick )
         {
             SW_ASSERT( buffer.isFrozen() == false ); // 틱 디스패치는 겹쳐 돌지 않는다
             buffer.freeze();
@@ -191,7 +191,7 @@ namespace sw
     ScopedStructuralFreeze::~ScopedStructuralFreeze()
     {
         _buffer._freezeDepth.fetch_sub( 1, std::memory_order_acq_rel );
-        if ( _kind == StructuralFreezeKind::ParallelTick )
+        if ( _type == StructuralFreezeType::ParallelTick )
             _buffer.thaw();
     }
 

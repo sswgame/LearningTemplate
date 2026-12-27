@@ -234,7 +234,7 @@ namespace sw
         Subscription _modalLoopUpdateSubscription; ///< 주 창 모달 루프 틱 칸 구독(`onWindowModalLoopUpdate`)
         /// @brief 메인 루프가 쓰는 페이서입니다(`beginMainLoop` 이 주 창 서비스에서 받는다). 루프 밖이면 nullptr 입니다.
         FramePacer*            _pFramePacer;
-        HostKind               _hostKind;                 ///< `-EnableEditor` 면 Editor(`loadModuleLibraries` — 개발 계층의 에디터 관리자를 쓴다)
+        HostType               _hostType;                 ///< `-EnableEditor` 면 Editor(`loadModuleLibraries` — 개발 계층의 에디터 관리자를 쓴다)
         uint8                  _bQuitAfterInitialize : 1; ///< 한 번 하고 끝나는 작업(`--render-portraits`)을 마쳤다. 루프에 들어가지 않는다.
         uint8                  _bRenderPaused        : 1; ///< 지난 틱에 표면이 없거나 앱이 멈춰 프레임을 돌지 않았다. 다시 돌 때 시계를 새로 잡는다
         uint8                  _bShowWindowPending   : 1; ///< 첫 그림이 나오면 스플래시를 닫고 주 창을 띄운다(`onStartupFrameEnded`)
@@ -292,7 +292,7 @@ namespace sw
         , _appLifecycleSubscription{}
         , _modalLoopUpdateSubscription{}
         , _pFramePacer{ nullptr }
-        , _hostKind{ HostKind::Runtime }
+        , _hostType{ HostType::Runtime }
         , _bQuitAfterInitialize{ SW_FALSE }
         , _bRenderPaused{ SW_FALSE }
         , _bShowWindowPending{ SW_FALSE }
@@ -397,7 +397,7 @@ namespace sw
         {
             if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
                 _uiPlatformBinding.installClipboard();
-            if ( _hostKind == HostKind::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
+            if ( _hostType == HostType::Runtime ) // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
                 _uiPlatformBinding.installGameWindow( _pWindow );
             return true;
         }, [this]()
@@ -475,11 +475,11 @@ namespace sw
         if ( pCommandLine == nullptr )
             return false;
         // 개발 인자(-EnableEditor · -scenario …)는 배포 구성에 등록되지 않아 파싱에서 모르는 인자로 거절된다 — 여기서 따로 막지 않는다.
-        _hostKind = pCommandLine->isFlagGiven( EngineDevArguments::kEnableEditor ) ? HostKind::Editor : HostKind::Runtime; // 명령줄 경계에서 한 번 바꾼다
+        _hostType = pCommandLine->isFlagGiven( EngineDevArguments::kEnableEditor ) ? HostType::Editor : HostType::Runtime; // 명령줄 경계에서 한 번 바꾼다
 
         // App 은 빌드가 담은 모든 대상을 로드한다(Game 은 클라이언트와 리슨 서버용 서버 모듈, Client 는 클라이언트). 전용 서버는 Server 실행 파일이 Server 대상으로 같은 해석을 한다.
         // 에디터를 켰으면 개발 계층이 에디터 관리자를 만든다 — 백엔드가 에디터를 지원하는지는 에디터가 안다(못 하면 에디터 초기화가 실패한다).
-        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), _hostKind );
+        return _launch.loadModuleLibraries( ModuleCatalog::getBuildTargetMask(), _hostType );
     }
 
     void App::onAppLifecycle( const WindowLifecycleEvent event )
@@ -512,7 +512,7 @@ namespace sw
         // 연결 대상이 프레임마다 바뀌지 않으므로 루프 안이 아니라 여기서 한 번만 연결한다.
         // 에디터 뷰 카메라는 에디터 모드에서만 연결한다. 비어 있다는 사실이 곧 "씬 카메라를 쓴다"는 뜻이므로 루프에서 모드를
         // 나눌 필요가 없다.
-        if ( _hostKind == HostKind::Editor )
+        if ( _hostType == HostType::Editor )
         {
             // 모듈 매니저는 루프가 도는 동안 산다(호스트 서비스 `Game` 이 세우고 루프 뒤 `shutdown` 이 내린다) — App 이 중계하지 않고 바로 묶는다.
             _sceneViewCameraProvider = SW_DELEGATE_METHOD( ViewCameraProviderDelegate, &GameHostLoop::getSceneViewCamera, static_cast<const GameHostLoop*>( getHostLoop() ) );

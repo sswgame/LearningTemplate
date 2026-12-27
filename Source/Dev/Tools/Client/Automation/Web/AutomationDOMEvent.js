@@ -6,9 +6,9 @@
  */
 addToLibrary({
     swAutomationDispatchDOMEvent__deps: ['$UTF8ToString'],
-    // kind 은 AutomationDOMEventKind 열거자 이름 글, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
-    swAutomationDispatchDOMEvent: (pKind, pValue, x, y) => {
-        const kind = UTF8ToString(pKind);
+    // kind 은 AutomationDOMEventType 열거자 이름 글, x · y 는 캔버스 안의 비율(0 ~ 1)이다.
+    swAutomationDispatchDOMEvent: (pType, pValue, x, y) => {
+        const kind = UTF8ToString(pType);
         const value = UTF8ToString(pValue);
         const field = document.activeElement instanceof HTMLTextAreaElement ? document.activeElement : null;
         const pointerEvents = { PointerMove: 'mousemove', PointerDown: 'mousedown', PointerUp: 'mouseup' };

@@ -262,7 +262,7 @@ _MAX_STIMULUS = 1.0e4
 
 # 톤 LUT 원본이 .meta 에 선언하는 임포트 예외 — 쓰임 LUT(Config/Editor/TextureImportConfig.json 의 kinds)에 sRGB 를 켠다.
 # 값은 서술에 적히는 글 그대로다(JSON 글 값은 C++ 글 칸 쓰기처럼 따옴표를 한 겹 더 두른다).
-_TONE_LUT_OVERRIDES = (("kind", '""LUT""'), ("sRGB", "true"))
+_TONE_LUT_OVERRIDES = (("type", '""LUT""'), ("sRGB", "true"))
 
 
 def make_tone_lut_meta(file_name: str, existing_text: str | None) -> str:

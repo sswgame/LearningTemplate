@@ -166,27 +166,27 @@ namespace sw::editor
             {
                 const MeshModifierParamDef&   def   = modifier.getParamDefs()[paramIndex];
                 const MeshModifierParamValue& value = modifier.getParamValue( paramIndex );
-                switch ( def._kind )
+                switch ( def._type )
                 {
-                    case MeshModifierParamKind::Float:
-                    case MeshModifierParamKind::Int:
-                    case MeshModifierParamKind::Bool:
-                    case MeshModifierParamKind::Axis:
+                    case MeshModifierParamType::Float:
+                    case MeshModifierParamType::Int:
+                    case MeshModifierParamType::Bool:
+                    case MeshModifierParamType::Axis:
                     {
                         params.set( def._pName ).setFloat( static_cast<float64>( value._value._x ) );
                         break;
                     }
-                    case MeshModifierParamKind::Vector3:
+                    case MeshModifierParamType::Vector3:
                     {
                         writeVector3( params, def._pName, value._value );
                         break;
                     }
-                    case MeshModifierParamKind::Curve:
+                    case MeshModifierParamType::Curve:
                     {
                         writeCurve( params.set( def._pName ), value._curve );
                         break;
                     }
-                    case MeshModifierParamKind::CurveList:
+                    case MeshModifierParamType::CurveList:
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
@@ -196,7 +196,7 @@ namespace sw::editor
                         }
                         break;
                     }
-                    case MeshModifierParamKind::ReferenceList:
+                    case MeshModifierParamType::ReferenceList:
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
@@ -206,7 +206,7 @@ namespace sw::editor
                         }
                         break;
                     }
-                    case MeshModifierParamKind::NumberList:
+                    case MeshModifierParamType::NumberList:
                     {
                         const JSONValue array = params.set( def._pName );
                         array.setArray();
@@ -216,8 +216,8 @@ namespace sw::editor
                         }
                         break;
                     }
-                    case MeshModifierParamKind::Reference:
-                    case MeshModifierParamKind::AssetPath:
+                    case MeshModifierParamType::Reference:
+                    case MeshModifierParamType::AssetPath:
                     {
                         params.set( def._pName ).setString( value._text );
                         break;
@@ -229,12 +229,12 @@ namespace sw::editor
             [[nodiscard]] static bool readParam( MeshModifier& modifier, uint32 paramIndex, const JSONValue& source )
             {
                 const MeshModifierParamDef& def = modifier.getParamDefs()[paramIndex];
-                switch ( def._kind )
+                switch ( def._type )
                 {
-                    case MeshModifierParamKind::Float:
-                    case MeshModifierParamKind::Int:
-                    case MeshModifierParamKind::Bool:
-                    case MeshModifierParamKind::Axis:
+                    case MeshModifierParamType::Float:
+                    case MeshModifierParamType::Int:
+                    case MeshModifierParamType::Bool:
+                    case MeshModifierParamType::Axis:
                     {
                         const optional<bool>    flag   = source.isBool() ? source.read<bool>() : nullopt;
                         const optional<float32> number = source.isNumber() ? source.read<float32>() : nullopt;
@@ -243,7 +243,7 @@ namespace sw::editor
                         modifier.setScalar( paramIndex, flag.has_value() ? ( *flag ? 1.0f : 0.0f ) : *number );
                         return true;
                     }
-                    case MeshModifierParamKind::Vector3:
+                    case MeshModifierParamType::Vector3:
                     {
                         float3 value{};
                         if ( source.size() != 3 || source.readFloat3( 0, value ) == false )
@@ -251,7 +251,7 @@ namespace sw::editor
                         modifier.setVector3( paramIndex, value );
                         return true;
                     }
-                    case MeshModifierParamKind::Curve:
+                    case MeshModifierParamType::Curve:
                     {
                         MeshModifierParamValue value{};
                         if ( source.isArray() == false || readCurve( source, value._curve ) == false )
@@ -259,7 +259,7 @@ namespace sw::editor
                         modifier.setParamValue( paramIndex, value );
                         return true;
                     }
-                    case MeshModifierParamKind::CurveList:
+                    case MeshModifierParamType::CurveList:
                     {
                         if ( source.isArray() == false )
                             return false;
@@ -274,7 +274,7 @@ namespace sw::editor
                         modifier.setParamValue( paramIndex, value );
                         return true;
                     }
-                    case MeshModifierParamKind::ReferenceList:
+                    case MeshModifierParamType::ReferenceList:
                     {
                         if ( source.isArray() == false )
                             return false;
@@ -289,7 +289,7 @@ namespace sw::editor
                         modifier.setParamValue( paramIndex, value );
                         return true;
                     }
-                    case MeshModifierParamKind::NumberList:
+                    case MeshModifierParamType::NumberList:
                     {
                         if ( source.isArray() == false )
                             return false;
@@ -305,8 +305,8 @@ namespace sw::editor
                         modifier.setNumberList( paramIndex, listNumber );
                         return true;
                     }
-                    case MeshModifierParamKind::Reference:
-                    case MeshModifierParamKind::AssetPath:
+                    case MeshModifierParamType::Reference:
+                    case MeshModifierParamType::AssetPath:
                     {
                         if ( source.isString() == false )
                             return false;
@@ -431,14 +431,14 @@ namespace sw::editor
     {
         unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( typeID );
         if ( modifier == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown mesh modifier id", typeID } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown mesh modifier id", typeID } );
         return addModifier( std::move( modifier ) );
     }
 
     expected<int32> MeshModifierStack::addModifier( unique_ptr<MeshModifier> modifier )
     {
         if ( modifier == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh modifier is null" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier is null" } );
         _listModifier.push_back( std::move( modifier ) );
         return static_cast<int32>( _listModifier.size() - 1 );
     }

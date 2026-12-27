@@ -249,7 +249,7 @@ SW_TEST_CASE( UIDocumentTest, NameIsNotABindingTarget )
     SW_EXPECT_TRUE( UIBindingValue::resolveWidgetTarget( *TextWidget::StaticType(), "_text", path ).has_value() );
     const expected<void> bound = UIBindingValue::resolveWidgetTarget( *TextWidget::StaticType(), "_name", path );
     SW_REQUIRE_TRUE( bound.has_value() == false );
-    SW_EXPECT_TRUE( bound.error().kind() == ErrorKind::Unsupported );
+    SW_EXPECT_TRUE( bound.error().type() == ErrorType::Unsupported );
     SW_EXPECT_FALSE( path.isValid() );
     SW_EXPECT_TRUE( UIAnimatedProperty::resolve( *TextWidget::StaticType(), "_opacity", animated ).has_value() );
     SW_EXPECT_FALSE( UIAnimatedProperty::resolve( *TextWidget::StaticType(), "_name", animated ).has_value() );

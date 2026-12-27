@@ -16,7 +16,7 @@ namespace sw
             return isValid();
 
         RHIBufferDesc desc{};
-        desc._kind      = RHIBufferKind::Constant;
+        desc._type      = RHIBufferType::Constant;
         desc._sizeBytes = byteSize;
         _buffer         = pDevice->createBuffer( RHIResourceCreateKey{}, desc );
         if ( _buffer == nullptr )

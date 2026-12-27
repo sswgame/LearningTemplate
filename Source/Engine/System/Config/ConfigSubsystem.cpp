@@ -173,9 +173,9 @@ namespace sw
         string           text;
         const ReadResult read = readConfigText( path, text );
         if ( read == ReadResult::Missing )
-            return unexpected( Error{ ErrorKind::NotFound, "the config file is missing", pPath } );
+            return unexpected( Error{ ErrorType::NotFound, "the config file is missing", pPath } );
         if ( read != ReadResult::Read )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
         if ( pSection == nullptr )
             return text;
         return ConfigText::extractSection( text, pPath, pSection );
@@ -288,7 +288,7 @@ namespace sw
         return PlatformConfigOverride::applyBaseFile( layerJSON, path, outJSON ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
-    ReadResult ConfigSubsystem::readLayeredFile( const HotReloadKind& layers, string& outJSON, string& outLabel )
+    ReadResult ConfigSubsystem::readLayeredFile( const HotReloadType& layers, string& outJSON, string& outLabel )
     {
         outLabel              = layers._resolvedPath.str();
         const ReadResult read = readConfigText( layers._resolvedPath, outJSON );

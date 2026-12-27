@@ -119,7 +119,7 @@ namespace sw
     };
 
     /** @brief 맞은 것의 종류입니다. */
-    enum class ProjectileHitKind : uint8
+    enum class ProjectileHitType : uint8
     {
         Target = 0, ///< 쓰는 쪽의 대상(조종사 · 차 · 적). `_other` 가 그 번호다
         Surface,    ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
@@ -137,7 +137,7 @@ namespace sw
         hashed_string      _surface{};  ///< 표면 이름(맞음 표를 찾는다). 비어도 된다
         uint64             _objectID{}; ///< 맞은 게임 오브젝트 id(0 = 없음). 박힌 탄이 따라간다
         ProjectileTargetID _other{};
-        ProjectileHitKind  _kind{ ProjectileHitKind::Target };
+        ProjectileHitType  _type{ ProjectileHitType::Target };
         bool               _bWater{ false }; ///< 수면이다. 반응이 결과를 정하지 않으면 탄은 그대로 지나간다
 
         /** @brief 가운데 @p center 인 구 · 원 몸을 @p travel 쪽으로 가던 탄이 @p point 에서 맞았을 때의 바깥 법선입니다. 점이 가운데이면 몸을 정면으로 지난 것이라 탄이 온 쪽입니다. */
@@ -155,7 +155,7 @@ namespace sw
     struct ProjectileEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Hit = 0, ///< 맞았다(`_hit`). `_projectile._bAlive` 가 거짓이면 여기서 끝났다
             Bounced, ///< 표면에서 튕겼다
@@ -166,7 +166,7 @@ namespace sw
         /// 맞음 · 튕김에 쓴 반응 줄(소리 · 효과를 여기서 고른다). 표를 쥔 동안만 유효하다 — 사건을 받는 자리에서 바로 쓴다
         const SurfaceReactionDef* _pReaction{ nullptr };
         SurfaceProjectileResult   _result{}; ///< 반응 줄이 정한 결과(줄이 없으면 Default)
-        Kind                      _kind{ Kind::Hit };
+        Type                      _type{ Type::Hit };
     };
 
     /**

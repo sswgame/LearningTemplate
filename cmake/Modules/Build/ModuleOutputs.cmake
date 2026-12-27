@@ -36,7 +36,7 @@ set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_va
 # `Bin` 최상위에 남는 DLL — 실행 파일의 import 라 OS 가 실행 파일 폴더에서만 찾는다. ASan 구성의 런타임(계측한 실행 파일이 import 한다, Sanitizer.cmake)뿐이다.
 set(SW_BIN_TOP_LEVEL_DLL_REGEX "^clang_rt\\.asan_dynamic-[a-z0-9_]+\\.dll$")
 
-# 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_kind` 로, 매니페스트 없는 것은 위 두 목록으로 정한다.
+# 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_type` 로, 매니페스트 없는 것은 위 두 목록으로 정한다.
 function(sw_get_module_group MODULE_NAME OUT_VAR)
 	get_property(kind GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_KIND)
 	if(MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES OR MODULE_NAME IN_LIST SW_DEV_ENGINE_LIBRARY_NAMES)
@@ -52,7 +52,7 @@ function(sw_get_module_group MODULE_NAME OUT_VAR)
 	elseif(kind MATCHES "^(GameFramework|Kit|Game)$")
 		set(group Game)
 	else()
-		sw_log(Build FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
+		sw_log(Build FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_type\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
 	endif()
 	set(${OUT_VAR} ${group} PARENT_SCOPE)
 endfunction()

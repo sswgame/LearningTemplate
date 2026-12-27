@@ -101,10 +101,10 @@ test('the define rules written here are the ones in the C++ source', () => {
     assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kArrForwardOnlySurfaceModel);
 
     // 종류 이름과 별칭
-    // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_KIND_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
+    // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_TYPE_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
     const listTextureKind = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
     assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('packTexture'));
-    const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyKind::(\w+)/g));
+    const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
     const listAliasOf = (listKind) => listAlias.filter((match) => listKind.includes(match[2])).map((match) => match[1]);
     assert.deepEqual([...listTextureKind, ...listAliasOf(listTextureKind)].sort(), [...define.kArrTextureType].sort());
     assert.deepEqual(['Keyword', 'Bool', ...listAliasOf(['Keyword', 'Bool'])].sort(), [...define.kArrKeywordType].sort());

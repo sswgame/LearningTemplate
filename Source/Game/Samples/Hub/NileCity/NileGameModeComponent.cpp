@@ -257,9 +257,9 @@ namespace sw
     {
         for ( const CityEvent& event : getStepEvents() )
         {
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case CityEvent::Kind::MonthEnded:
+                case CityEvent::Type::MonthEnded:
                 {
                     ++_monthCount;
                     SW_LOG_INFO_ID( "NileGameMode.MonthPopMoneyNet", "[Nile] month %# pop %# money %# (net %#, workers %#/%#, houses up %#, avg level %#, culture %#%%)", _monthCount, getCity().getPopulation(),
@@ -268,24 +268,24 @@ namespace sw
                     _evolvedCount = 0;
                     break;
                 }
-                case CityEvent::Kind::HouseEvolved:
+                case CityEvent::Type::HouseEvolved:
                 {
                     ++_evolvedCount;
                     break;
                 }
-                case CityEvent::Kind::Flood:
+                case CityEvent::Type::Flood:
                 {
                     SW_LOG_INFO_ID( "NileGameMode.YearNileFloodedFarm", "[Nile] year %# - the Nile flooded, farm fertility %#%%", _clock.getYear(), event._value );
                     break;
                 }
-                case CityEvent::Kind::Disaster:
+                case CityEvent::Type::Disaster:
                 {
                     SW_LOG_INFO_ID( "NileGameMode.Disaster", "[Nile] disaster - %# people lost", event._value );
                     break;
                 }
-                case CityEvent::Kind::ZoneDeveloped:
-                case CityEvent::Kind::HouseDevolved:
-                case CityEvent::Kind::GoodsDelivered:
+                case CityEvent::Type::ZoneDeveloped:
+                case CityEvent::Type::HouseDevolved:
+                case CityEvent::Type::GoodsDelivered:
                 {
                     break;
                 }

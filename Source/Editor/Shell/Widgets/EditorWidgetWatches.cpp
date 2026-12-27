@@ -1,6 +1,6 @@
 /**
  * @file EditorWidgetWatches.cpp
- * @brief 공용 위젯의 자동화 감시 값입니다 — `Editor.NoSearchResultHintShown` · `Editor.AssetKindIconShown` · `Editor.GraphNodeCount` 와 그래프 캔버스의 보기 도구 값.
+ * @brief 공용 위젯의 자동화 감시 값입니다 — `Editor.NoSearchResultHintShown` · `Editor.AssetTypeIconShown` · `Editor.GraphNodeCount` 와 그래프 캔버스의 보기 도구 값.
  * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다. 등록은 이 .cpp 의 정적 등록자가 하며 대상 id 를 정하는 시나리오용 전역 변수는
  *          `EditorWatchState.h` 에 있습니다.
  */
@@ -23,9 +23,9 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool tryGetAssetKindIconShown( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAssetTypeIconShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = EditorWidgets::wasAssetKindIconDrawnRecently() ? 1.0 : 0.0;
+            outValue = EditorWidgets::wasAssetTypeIconDrawnRecently() ? 1.0 : 0.0;
             return true;
         }
 
@@ -40,7 +40,7 @@ namespace sw::editor
 
     SW_AUTOMATION_WATCH( editorNoSearchResultHintShown, "Editor.NoSearchResultHintShown", "1 when a panel drew its zero-results hint for a search this or last frame",
                          &tryGetNoSearchResultHintShown, Simulation );
-    SW_AUTOMATION_WATCH( editorAssetKindIconShown, "Editor.AssetKindIconShown", "1 when an asset path field drew the icon of a known asset kind this or last frame (an empty path or an unknown kind does not count)", &tryGetAssetKindIconShown,
+    SW_AUTOMATION_WATCH( editorAssetTypeIconShown, "Editor.AssetTypeIconShown", "1 when an asset path field drew the icon of a known asset kind this or last frame (an empty path or an unknown kind does not count)", &tryGetAssetTypeIconShown,
                          Simulation );
     SW_AUTOMATION_WATCH( editorGraphNodeCount, "Editor.GraphNodeCount", "Nodes of the node graph canvas drawn most recently (dialogue, animation, extension graphs)",
                          &tryGetGraphRecord<&EditorGraphDrawnRecord::_nodeCount>, Simulation );

@@ -206,7 +206,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
         {
             NetEndpoint&   host         = cluster.getEndpoint( index );
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( host.receiveMessage( connectionID, channel, buffer ) )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer ) );
@@ -257,7 +257,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
         for ( int32 index = 0; index < 3; ++index )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
                 (void)listSession[static_cast<size_t>( index )].handleMessage( connectionID, buffer );
@@ -298,7 +298,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         for ( int32 index = 0; index < 2; ++index )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
@@ -365,7 +365,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackTakesTheHostStateWhenTheClientDiverges )
         for ( int32 index = 0; index < 2; ++index )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
@@ -416,7 +416,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackCorrectsAnInjectedDivergenceOnce )
         for ( int32 index = 0; index < 2; ++index )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );
@@ -458,7 +458,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackReportsAStateTooLargeForHostCorrection )
         for ( int32 index = 0; index < 2; ++index )
         {
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             while ( cluster.getEndpoint( index ).receiveMessage( connectionID, channel, buffer ) )
             {
                 SW_EXPECT_TRUE( NetHandleResult::Handled == arrSession[index].handleMessage( connectionID, buffer ) );

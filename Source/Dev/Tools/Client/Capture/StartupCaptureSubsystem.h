@@ -18,7 +18,7 @@
 namespace sw
 {
     /** @brief 시작 인자가 찍는 사진의 종류입니다(비트). `-gv_screenshotQuit` 은 요청한 종류가 모두 끝나야 앱을 끝냅니다. */
-    enum class StartupCaptureKind : uint32
+    enum class StartupCaptureType : uint32
     {
         GameView = 1u << 0, ///< `-gv_screenshot` — 이 서브시스템이 렌더 스레드에 맡긴다.
         EditorUI = 1u << 1, ///< `-gv_screenshotEditor` — 에디터가 찍는다(`EditorUICaptureSubsystem`).
@@ -44,9 +44,9 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override;
 
         /** @brief 이 종류의 사진을 찍겠다고 알립니다. 첫 사진이 끝나기 전에 부릅니다. */
-        void expectCapture( StartupCaptureKind kind ) { (void)_expectedMask.fetch_or( static_cast<uint32>( kind ) ); }
+        void expectCapture( StartupCaptureType type ) { (void)_expectedMask.fetch_or( static_cast<uint32>( type ) ); }
         /** @brief 이 종류의 사진을 모두 처리했음을 알립니다(@p bWritten 이 false 면 파일을 쓰지 못했다). 실패를 먼저 적는다 — 끝났다고 보인 순간 실패도 보여야 한다. */
-        void reportCaptureFinished( StartupCaptureKind kind, bool bWritten );
+        void reportCaptureFinished( StartupCaptureType type, bool bWritten );
 
         /**
          * @brief 프레임 끝(게임 스레드)입니다. `-gv_screenshot` 의 차례면 사진을 맡기고 맡긴 사진의 결과를 거둔다.

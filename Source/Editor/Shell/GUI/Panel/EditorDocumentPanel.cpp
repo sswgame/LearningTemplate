@@ -61,7 +61,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::drawDocumentOpenBar( const utf8* pMarkPrefix )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Open" ) } ) )
         {
             // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
             collectOpenCandidates();
@@ -92,16 +92,16 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "RecentDocuments" ) );
     }
 
-    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonKind shape )
+    bool EditorDocumentPanel::drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonType shape )
     {
         // 패널마다 단추 · 동작 · 표지 · 툴팁을 따로 적으면 저장 단추 하나가 저장 길을 건너뛰기 쉽다(못 읽은 문서 덮어쓰기). 언리얼 FAssetEditorToolkit 의 Save · Reload 도구 줄 자리다.
         const bool bSave    = action == EditorDocumentFileAction::Save;
-        const bool bIcon    = shape == EditorButtonKind::Icon;
+        const bool bIcon    = shape == EditorButtonType::Icon;
         bool       bPressed = false;
         if ( bIcon )
-            bPressed = EditorWidgets::drawInlineButton( { EditorButtonKind::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonType::Icon, bSave ? "##documentSave" : "##documentReload", false, bSave ? SW_EDITOR_ICON( "Save" ) : SW_EDITOR_ICON( "Refresh" ), pTooltip } );
         else
-            bPressed = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" ) } );
+            bPressed = EditorWidgets::drawInlineButton( { EditorButtonType::Text, bSave ? SW_LOCKEY( "EdVerb", "Save" ) : SW_LOCKEY( "EdVerb", "Reload" ) } );
         EditorAutomationTags::recordFormat( bSave ? "%#.save" : "%#.reload", pMarkPrefix );
         if ( bIcon == false && pTooltip != nullptr )
             EditorWidgets::drawTooltip( pTooltip );
@@ -155,7 +155,7 @@ namespace sw::editor
             if ( filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );
             else
-                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoAssetsOfKind" ) );
+                EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoAssetsOfType" ) );
         }
         if ( openPath.empty() == false )
         {
@@ -195,7 +195,7 @@ namespace sw::editor
         // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
         vector<EditorAssetIndexEntry> listEntry;
         EditorAssetClassifier::collectEntriesOnUIThread( editor::getSubsystem<AssetPaths>(), listEntry );
-        EditorDocumentPanel::collectCandidates( listEntry, _kind, [this]( string_view path )
+        EditorDocumentPanel::collectCandidates( listEntry, _type, [this]( string_view path )
         { return canAcceptDocumentPath( path ); }, _listOpenCandidate );
     }
 
@@ -204,9 +204,9 @@ namespace sw::editor
         EditorDocumentPanel::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
-    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
         : EditorDocumentPanelBase{ initialSize }
-        , _kind{ kind }
+        , _type{ type }
         , _loadedAssetPath{}
         , _pendingFocusPath{}
         , _acceptedAssetPath{}
@@ -380,12 +380,12 @@ namespace sw::editor
 
     bool EditorDocumentPanel::isDocumentPathAccepted( string_view assetPath ) const
     {
-        return EditorAssetTypeRegistry::matches( _kind, assetPath ) && canAcceptDocumentPath( assetPath ); // 빈 경로는 어느 종류에도 맞지 않는다
+        return EditorAssetTypeRegistry::matches( _type, assetPath ) && canAcceptDocumentPath( assetPath ); // 빈 경로는 어느 종류에도 맞지 않는다
     }
 
     const utf8* EditorDocumentPanel::getPanelTitle() const
     {
-        return EditorAssetTypeRegistry::getPanelTitle( _kind );
+        return EditorAssetTypeRegistry::getPanelTitle( _type );
     }
 
     void EditorDocumentPanel::acceptFocusedDocument()
@@ -580,14 +580,14 @@ namespace sw::editor
     expected<void> EditorDocumentPanel::validateUndoRoundTrip()
     {
         if ( isDocumentLoaded() == false || isDocumentLoadFailed() )
-            return unexpected( Error{ ErrorKind::NotFound, "no document is loaded in the panel", getPanelTitle() } );
+            return unexpected( Error{ ErrorType::NotFound, "no document is loaded in the panel", getPanelTitle() } );
         const string before = captureDocumentText();
         if ( before.empty() )
-            return unexpected( Error{ ErrorKind::Unsupported, "the panel has no document text undo (captureDocumentText is empty)", getPanelTitle() } );
+            return unexpected( Error{ ErrorType::Unsupported, "the panel has no document text undo (captureDocumentText is empty)", getPanelTitle() } );
         if ( restoreDocumentFromUndo( before ) == false ) // 되돌리기 단계가 부르는 그 길이다
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the panel could not apply its own document text - undo would fail", _loadedAssetPath } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the panel could not apply its own document text - undo would fail", _loadedAssetPath } );
         if ( captureDocumentText() != before )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
         return {};
     }
 

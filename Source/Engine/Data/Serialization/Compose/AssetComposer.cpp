@@ -515,12 +515,12 @@ namespace sw
                 bool                  bListed = false;
                 if ( order == MergeRuleOrder::CatalogThenDocument )
                 {
-                    if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, rootName, schema, bListed ) == false )
+                    if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, rootName, schema, bListed ) == false )
                         return false;
                     if ( bListed )
                         return DataCatalogInheritance::flatten( text, id, schema, source, outText );
                 }
-                if ( DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Document, rootName, schema, bListed ) == false )
+                if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Document, rootName, schema, bListed ) == false )
                     return false;
                 if ( bListed )
                     return DataInheritance::flatten( text, id, schema, source, outText );
@@ -984,7 +984,7 @@ namespace sw
     {
         if ( reread.isBound() == false || string_view{ reread( deltaText ) } == fullText )
             return {};
-        return unexpected( Error{ ErrorKind::Unsupported, "the difference from base does not read back the same (a value the base writes cannot be reset to the default by a variant)", baseID } );
+        return unexpected( Error{ ErrorType::Unsupported, "the difference from base does not read back the same (a value the base writes cannot be reset to the default by a variant)", baseID } );
     }
 
     expected<void> AssetComposer::makeCheckedDelta( const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread,
@@ -992,7 +992,7 @@ namespace sw
     {
         if ( DataInheritance::makeDelta( fullText, parentFullText, schema, baseID, outDeltaText ) )
             return validateDeltaReadsBack( outDeltaText, fullText, baseID, reread );
-        return unexpected( Error{ ErrorKind::InvalidArgument, "the difference from base could not be made (see the log)", baseID } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "the difference from base could not be made (see the log)", baseID } );
     }
 
     bool AssetComposer::saveDelta( const AbsolutePath& absPath, const string_view fullText, const string_view parentFullText, const DataInheritanceSchema& schema, const string_view baseID, const AssetRereadFunction& reread )

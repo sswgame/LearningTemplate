@@ -12,7 +12,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 namespace sw
 {
@@ -141,7 +141,7 @@ namespace sw
 
     RenderPassShaderSelection RenderGraphPassDesc::selectComputeShader( const EngineDefaultAssets& engineDefaultAssets ) const
     {
-        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, this, engineDefaultAssets );
         const string              computeDefine{ kPassComputeImplementationDefine };
         VectorUtil::addUnique( selection._listDefine, computeDefine );
         return selection;
@@ -151,7 +151,7 @@ namespace sw
     {
         constexpr uint32 kDecimalDigitCount = 10;
         static_assert( kDeferredTileClassCount <= kDecimalDigitCount, "타일 종류 define 은 한 자리 숫자로 적는다" );
-        RenderPassShaderSelection selection = RenderPassKindInfo::selectShader( _type, this, this, engineDefaultAssets );
+        RenderPassShaderSelection selection = RenderPassTypeInfo::selectShader( _type, this, this, engineDefaultAssets );
         string                    classDefine{ "SW_DEFERRED_TILE_CLASS=" };
         classDefine.push_back( static_cast<char>( '0' + tileClass ) );
         selection._listDefine.push_back( std::move( classDefine ) );
@@ -161,18 +161,18 @@ namespace sw
     bool RenderGraphPassDesc::usesTonemap() const
     {
         // 표에 없는 종류 이름은 검증이 로드 오류로 알린다 — 조회 표를 짓는 쪽(`RenderPipelineAsset::rebuildPassSlots`)이 그 앞에서 부르므로 여기서 멈추지 않는다.
-        const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( _type );
-        if ( pKind == nullptr || pKind->isPostChain() == false )
+        const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _type );
+        if ( pType == nullptr || pType->isPostChain() == false )
             return false;
         // 톤맵 자리는 부호화만 하라고 적지 않으면 톤맵하고, 주 출력에 그리는 체인(Present)은 톤맵을 적었을 때만 한다.
-        return pKind->isTonemapStage() ? hasPermutationDefine( kPostDisplayEncodeDefine ) == false : hasPermutationDefine( kPostTonemapDefine );
+        return pType->isTonemapStage() ? hasPermutationDefine( kPostDisplayEncodeDefine ) == false : hasPermutationDefine( kPostTonemapDefine );
     }
 
     bool RenderGraphPassDesc::supportsScreenBufferView() const
     {
-        const RenderPassKindInfo* const pKind          = RenderPassKindInfo::tryGet( _type );
-        const bool                      bPostChainKind = pKind != nullptr && pKind->isPostChain();
-        return usesTonemap() || ( bPostChainKind && hasPermutationDefine( kPostDisplayEncodeDefine ) );
+        const RenderPassTypeInfo* const pType          = RenderPassTypeInfo::tryGet( _type );
+        const bool                      bPostChainType = pType != nullptr && pType->isPostChain();
+        return usesTonemap() || ( bPostChainType && hasPermutationDefine( kPostDisplayEncodeDefine ) );
     }
 
     bool RenderGraphPassDesc::hasPermutationDefine( string_view define ) const
@@ -183,7 +183,7 @@ namespace sw
 
     bool RenderGraphPassDesc::usesComputeImplementation( bool bNativeBindless ) const
     {
-        return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( _type ).hasComputeImplementation();
+        return bNativeBindless && _implementation == RenderPassExecutionMode::Compute && RenderPassTypeInfo::find( _type ).hasComputeImplementation();
     }
 
     bool RenderGraphPassDesc::hasOptionalStage() const
@@ -194,12 +194,12 @@ namespace sw
 
     bool RenderGraphPassDesc::usesUAVOutputs( bool bNativeBindless ) const
     {
-        return RenderPassKindInfo::find( _type ).isComputePass() || usesComputeImplementation( bNativeBindless );
+        return RenderPassTypeInfo::find( _type ).isComputePass() || usesComputeImplementation( bNativeBindless );
     }
 
     bool RenderGraphPassDesc::usesEngineResource( RenderPassEngineResource resource ) const
     {
-        if ( RenderPassKindInfo::find( _type ).usesEngineResource( resource ) == false )
+        if ( RenderPassTypeInfo::find( _type ).usesEngineResource( resource ) == false )
             return false;
         if ( resource == RenderPassEngineResource::ShadowCacheLayer )
             return _resolvedDepthRole == EngineTextureRole::LocalShadowMap;
@@ -212,7 +212,7 @@ namespace sw
 
     bool RenderGraphPassDesc::usesUAVInputs() const
     {
-        return RenderPassKindInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
+        return RenderPassTypeInfo::find( _type ).isPipelineComputePass() && _inputBinding == RenderPassInputBinding::Role;
     }
 
     RenderPassCapability RenderGraphPassDesc::computeRequiredCapabilities() const

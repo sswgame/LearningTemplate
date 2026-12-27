@@ -21,7 +21,7 @@ namespace sw::editor
         SpherifyModifier()
             : MeshModifier()
             , _percentParam{
-                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Blend toward the sphere surface (0 = no change, 1 = fully spherical)" ) )
         }
         {
@@ -55,10 +55,10 @@ namespace sw::editor
         CylindrifyModifier()
             : MeshModifier()
             , _percentParam{
-                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Blend toward the cylinder surface (0 = no change, 1 = fully on the cylinder)" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( nullptr, "Radius of the target cylinder", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( nullptr, "Radius of the target cylinder", "m" ) ) }
         {
         }
 
@@ -87,10 +87,10 @@ namespace sw::editor
         GlobeModifier()
             : MeshModifier()
             , _percentParam{
-                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Percent", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Blend toward the sphere surface (0 = no change, 1 = fully on the sphere)" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( nullptr, "Radius of the target sphere", "m" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( nullptr, "Radius of the target sphere", "m" ) ) }
         {
         }
 

@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    enum class ShaderScalarKind : uint8;
+    enum class ShaderScalarType : uint8;
 
     /** @brief 그래프 밖 버퍼 하나입니다(`RenderGraphImportedResourceTable` 등록 — 늘 크기가 있다). */
     struct RenderBufferEntry
@@ -18,7 +18,7 @@ namespace sw
         struct Member
         {
             string           _name;
-            ShaderScalarKind _scalar{}; ///< 성분의 수 종류(`ShaderVariableInfo::_scalar`, 0 이 `Unknown`)
+            ShaderScalarType _scalar{}; ///< 성분의 수 종류(`ShaderVariableInfo::_scalar`, 0 이 `Unknown`)
             uint32           _offset{ 0 };
             uint32           _sizeBytes{ 0 };
         };

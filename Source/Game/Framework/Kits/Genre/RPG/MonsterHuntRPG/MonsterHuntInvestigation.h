@@ -38,9 +38,9 @@ namespace sw
         Solved, ///< 계약의 조사가 이미 끝났다
     };
 
-    /** @brief `MonsterHuntInvestigationEvent` 의 종류입니다(`MonsterHuntInvestigationEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `MonsterHuntInvestigationEvent` 의 종류입니다(`MonsterHuntInvestigationEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class MonsterHuntInvestigationEventKind : uint8
+    enum class MonsterHuntInvestigationEventType : uint8
     {
         ClueFound = 0,
         StepCompleted, ///< _stepID 단계가 끝나 다음 단계로 넘어간다
@@ -51,10 +51,10 @@ namespace sw
     /** @brief 조사에서 생긴 일입니다. */
     struct MonsterHuntInvestigationEvent
     {
-        using Kind = MonsterHuntInvestigationEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterHuntInvestigationEventKind` 이다
+        using Type = MonsterHuntInvestigationEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterHuntInvestigationEventType` 이다
         hashed_string _stepID{};
         hashed_string _clueID{};
-        Kind          _kind{ Kind::ClueFound };
+        Type          _type{ Type::ClueFound };
     };
 
     /**
@@ -68,8 +68,8 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr const utf8* kClueNotifyKind = "Clue";
-        static constexpr const utf8* kStepNotifyKind = "Investigate";
+        static constexpr const utf8* kClueNotifyType = "Clue";
+        static constexpr const utf8* kStepNotifyType = "Investigate";
 
         /** @brief 계약으로 시작합니다. 맨 앞의 단서 없는 단계는 바로 넘깁니다(단계가 하나도 없으면 바로 끝납니다). 계약이 없으면 빈 값을 반환합니다. */
         [[nodiscard]] static optional<MonsterHuntInvestigation> make( const MonsterHuntCatalog& catalog, const hashed_string& contractID, QuestLog& questLog );

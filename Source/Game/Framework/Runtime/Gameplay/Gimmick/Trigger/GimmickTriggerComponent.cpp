@@ -85,9 +85,9 @@ namespace sw
         {
             // 몸과 트리거를 따로 센다 — 한쪽이 나가도 다른 쪽이 안이면 남는다.
             const GameObjectHandle    handle    = overlap._pOther->getHandle();
-            vector<GameObjectHandle>& listKind  = overlap._bOtherTrigger == SW_TRUE ? _listTriggerOccupant : _listBodyOccupant;
+            vector<GameObjectHandle>& listType  = overlap._bOtherTrigger == SW_TRUE ? _listTriggerOccupant : _listBodyOccupant;
             vector<GameObjectHandle>& listOther = overlap._bOtherTrigger == SW_TRUE ? _listBodyOccupant : _listTriggerOccupant;
-            (void)VectorUtil::removeSingleSwap( listKind, handle );
+            (void)VectorUtil::removeSingleSwap( listType, handle );
             if ( VectorUtil::contains( listOther, handle ) == false )
                 removeOccupant( handle );
             return;

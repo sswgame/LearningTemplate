@@ -1,6 +1,6 @@
 <AssetMeta _guid="213ca89cdcf142a1bf8544326f094ae7" _source="sand_01_nor_gl_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Normal&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Normal&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="6e0b1c3a7c4f46a0aec7fc57daf44cde" />

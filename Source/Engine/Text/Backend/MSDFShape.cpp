@@ -56,7 +56,7 @@ namespace sw
             /** @brief 간선 하나의 배정밀도 사본과 경계 상자입니다(훑는 동안 쓴다). */
             struct Curve
             {
-                MSDFEdgeKind _kind{ MSDFEdgeKind::Linear };
+                MSDFEdgeType _type{ MSDFEdgeType::Linear };
                 uint8        _channels{ MSDFChannel::kWhite };
                 Vec          _arrPoint[4]{};
                 Vec          _boundsMin{};
@@ -64,19 +64,19 @@ namespace sw
 
                 Vec getLastPoint() const
                 {
-                    return _arrPoint[MSDFEdge::getPointCount( _kind ) - 1];
+                    return _arrPoint[MSDFEdge::getPointCount( _type ) - 1];
                 }
 
                 Vec evaluate( float64 t ) const
                 {
                     const float64 mt = 1.0 - t;
-                    switch ( _kind )
+                    switch ( _type )
                     {
-                        case MSDFEdgeKind::Linear:
+                        case MSDFEdgeType::Linear:
                             return lerp( _arrPoint[0], _arrPoint[1], t );
-                        case MSDFEdgeKind::Quadratic:
+                        case MSDFEdgeType::Quadratic:
                             return add( add( scale( _arrPoint[0], mt * mt ), scale( _arrPoint[1], 2.0 * mt * t ) ), scale( _arrPoint[2], t * t ) );
-                        case MSDFEdgeKind::Cubic:
+                        case MSDFEdgeType::Cubic:
                             return add( add( scale( _arrPoint[0], mt * mt * mt ), scale( _arrPoint[1], 3.0 * mt * mt * t ) ),
                                         add( scale( _arrPoint[2], 3.0 * mt * t * t ), scale( _arrPoint[3], t * t * t ) ) );
                     }
@@ -86,13 +86,13 @@ namespace sw
                 Vec evaluateDerivative( float64 t ) const
                 {
                     const float64 mt = 1.0 - t;
-                    switch ( _kind )
+                    switch ( _type )
                     {
-                        case MSDFEdgeKind::Linear:
+                        case MSDFEdgeType::Linear:
                             return sub( _arrPoint[1], _arrPoint[0] );
-                        case MSDFEdgeKind::Quadratic:
+                        case MSDFEdgeType::Quadratic:
                             return scale( add( scale( sub( _arrPoint[1], _arrPoint[0] ), mt ), scale( sub( _arrPoint[2], _arrPoint[1] ), t ) ), 2.0 );
-                        case MSDFEdgeKind::Cubic:
+                        case MSDFEdgeType::Cubic:
                             return scale( add( add( scale( sub( _arrPoint[1], _arrPoint[0] ), mt * mt ), scale( sub( _arrPoint[2], _arrPoint[1] ), 2.0 * mt * t ) ),
                                                scale( sub( _arrPoint[3], _arrPoint[2] ), t * t ) ),
                                           3.0 );
@@ -102,17 +102,17 @@ namespace sw
 
                 Vec evaluateSecondDerivative( float64 t ) const
                 {
-                    switch ( _kind )
+                    switch ( _type )
                     {
-                        case MSDFEdgeKind::Linear:
+                        case MSDFEdgeType::Linear:
                         {
                             return Vec{};
                         }
-                        case MSDFEdgeKind::Quadratic:
+                        case MSDFEdgeType::Quadratic:
                         {
                             return scale( add( sub( _arrPoint[2], scale( _arrPoint[1], 2.0 ) ), _arrPoint[0] ), 2.0 );
                         }
-                        case MSDFEdgeKind::Cubic:
+                        case MSDFEdgeType::Cubic:
                         {
                             const Vec first  = add( sub( _arrPoint[2], scale( _arrPoint[1], 2.0 ) ), _arrPoint[0] );
                             const Vec second = add( sub( _arrPoint[3], scale( _arrPoint[2], 2.0 ) ), _arrPoint[1] );
@@ -125,7 +125,7 @@ namespace sw
                 /** @brief 간선의 시작(@p bAtEnd 가 false)이나 끝의 진행 방향입니다. 제어점이 겹쳐 0 이면 다음 제어점으로 넘어간다. */
                 Vec computeEndDirection( bool bAtEnd ) const
                 {
-                    const uint32 last = MSDFEdge::getPointCount( _kind ) - 1;
+                    const uint32 last = MSDFEdge::getPointCount( _type ) - 1;
                     for ( uint32 step = 1; step <= last; ++step )
                     {
                         const Vec direction = bAtEnd ? sub( _arrPoint[last], _arrPoint[last - step] ) : sub( _arrPoint[step], _arrPoint[0] );
@@ -178,7 +178,7 @@ namespace sw
                 EdgeHit evaluateEdge( Vec point ) const
                 {
                     EdgeHit hit{};
-                    if ( _kind == MSDFEdgeKind::Linear )
+                    if ( _type == MSDFEdgeType::Linear )
                     {
                         const Vec     edge     = sub( _arrPoint[1], _arrPoint[0] );
                         const Vec     toward   = sub( point, _arrPoint[0] );
@@ -247,9 +247,9 @@ namespace sw
             static Curve makeCurve( const MSDFEdge& edge )
             {
                 Curve curve{};
-                curve._kind             = edge._kind;
+                curve._type             = edge._type;
                 curve._channels         = edge._channels;
-                const uint32 pointCount = MSDFEdge::getPointCount( edge._kind );
+                const uint32 pointCount = MSDFEdge::getPointCount( edge._type );
                 curve._boundsMin        = makeVector( edge._arrPoint[0] );
                 curve._boundsMax        = curve._boundsMin;
                 for ( uint32 index = 0; index < pointCount; ++index )
@@ -298,29 +298,29 @@ namespace sw
             static MSDFEdge subdivide( const MSDFEdge& edge, float64 t0, float64 t1 )
             {
                 MSDFEdge part{};
-                part._kind     = edge._kind;
+                part._type     = edge._type;
                 part._channels = edge._channels;
                 Vec arrPoint[4]{};
-                for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._kind ); ++index )
+                for ( uint32 index = 0; index < MSDFEdge::getPointCount( edge._type ); ++index )
                 {
                     arrPoint[index] = makeVector( edge._arrPoint[index] );
                 }
-                switch ( edge._kind )
+                switch ( edge._type )
                 {
-                    case MSDFEdgeKind::Linear:
+                    case MSDFEdgeType::Linear:
                     {
                         part._arrPoint[0] = toFloat2( lerp( arrPoint[0], arrPoint[1], t0 ) );
                         part._arrPoint[1] = toFloat2( lerp( arrPoint[0], arrPoint[1], t1 ) );
                         break;
                     }
-                    case MSDFEdgeKind::Quadratic:
+                    case MSDFEdgeType::Quadratic:
                     {
                         part._arrPoint[0] = toFloat2( blossom2( arrPoint, t0, t0 ) );
                         part._arrPoint[1] = toFloat2( blossom2( arrPoint, t0, t1 ) );
                         part._arrPoint[2] = toFloat2( blossom2( arrPoint, t1, t1 ) );
                         break;
                     }
-                    case MSDFEdgeKind::Cubic:
+                    case MSDFEdgeType::Cubic:
                     {
                         part._arrPoint[0] = toFloat2( blossom3( arrPoint, t0, t0, t0 ) );
                         part._arrPoint[1] = toFloat2( blossom3( arrPoint, t0, t0, t1 ) );

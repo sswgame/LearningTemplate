@@ -18,7 +18,7 @@ namespace sw
 {
     /** @brief 비행 방식입니다. */
     ENUM()
-    enum class AircraftKind : uint8
+    enum class AircraftType : uint8
     {
         FixedWing = 0, ///< 추력 + 날개 양력(이륙에 속도가 든다)
         Rotorcraft,    ///< 콜렉티브 + 사이클릭(제자리 비행)
@@ -58,7 +58,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( DisplayName = "Kind" )
-        AircraftKind _kind{ AircraftKind::FixedWing };
+        AircraftType _type{ AircraftType::FixedWing };
         PROPERTY( DisplayName = "Aerodynamics" )
         AeroDef _aero{}; ///< 고정익의 양력 · 항력 · 실속 · 방향타 빠르기. 회전익은 항력과 `turnRate`(꼬리 로터)만 쓴다
         PROPERTY( DisplayName = "Thrust", Min = 0.0, Units = "m/s2" )

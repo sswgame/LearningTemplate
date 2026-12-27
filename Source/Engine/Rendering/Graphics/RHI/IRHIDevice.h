@@ -87,7 +87,7 @@ namespace sw
     struct RHICompiledShaderStage;
     struct RHIPipelineStateDesc;
 
-    enum class RHIHandleKind : uint8; // 미룬 해제 줄의 칸 종류(IRHIDevice.cpp 안 — 부르는 쪽은 핸들 형식으로 오버로드를 고른다)
+    enum class RHIHandleType : uint8; // 미룬 해제 줄의 칸 종류(IRHIDevice.cpp 안 — 부르는 쪽은 핸들 형식으로 오버로드를 고른다)
 
     /**
      * @class ScopedRHIDeviceMemoryTag
@@ -635,7 +635,7 @@ namespace sw
         RHIPipelineShaderInfo getPipelineShaderInfo( RHIPipelineStateHandle pso ) const;
 
         /**
-         * @brief 버퍼를 만듭니다. 종류(`RHIBufferDesc::_kind`)마다 읽는 칸 · 검사 · 백엔드 생성이 갈린다. 입구는 이 하나다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리).
+         * @brief 버퍼를 만듭니다. 종류(`RHIBufferDesc::_type`)마다 읽는 칸 · 검사 · 백엔드 생성이 갈린다. 입구는 이 하나다(언리얼 `RHICreateBuffer( FRHIBufferCreateDesc )` 자리).
          * @details 종류마다:
          *          - `Constant`: 통째로 묶는 상수 버퍼. 쓰는 길은 기록 경로(`IRHICommandList::updateConstantBuffer`) 하나이고, 기록 밖에서 쓰는 값은 페이지 구간(`writeConstantBufferSlice`)이다.
          *          - `ConstantPage`: 구간(`RHIBufferSlice`)으로 나눠 쓰는 상수 버퍼 페이지(감사 R-4). 프레임 칸 복제는 `Constant` 와 같고 구간마다 따로 갱신 · 등록한다.
@@ -671,10 +671,10 @@ namespace sw
         [[nodiscard]] uint64 findBufferAccessBytes( RHIBufferHandle buffer ) const { return findBufferAccessBytesNative( buffer ); }
 
         /**
-         * @brief 버퍼 @p buffer 를 만든 입구의 종류가 @p allowed 안인지 봅니다. 아니거나 모르는(놓은) 핸들이면 `RHI.BufferKindRejected` 를 남기고 false 입니다. 어느 스레드에서든 부른다.
+         * @brief 버퍼 @p buffer 를 만든 입구의 종류가 @p allowed 안인지 봅니다. 아니거나 모르는(놓은) 핸들이면 `RHI.BufferTypeRejected` 를 남기고 false 입니다. 어느 스레드에서든 부른다.
          * @details 복사 · 간접 인자 · 되읽기 · 정점 갱신 입구가 이 하나로 본다. 다섯 백엔드가 네이티브 객체(힙 형식 · 용도 비트 · STAGING)로 따로 가리던 것을 대신한다.
          */
-        [[nodiscard]] bool validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller ) const;
+        [[nodiscard]] bool validateBufferType( RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pCaller ) const;
 
         /**
          * @brief 구조 · 스토리지 버퍼, 내용을 담아 만든 정점 · 인덱스 버퍼, GPU 정점 풀 버퍼의 여러 조각을 한 번에 갱신합니다.
@@ -721,7 +721,7 @@ namespace sw
          * @brief 읽기 버퍼의 앞쪽 @p sizeBytes 를 @p pDestination 에 복사합니다. 끝난 작업을 기다리지 않습니다(DX11 은 드라이버의 사용 추적을 맞추려 짧게 기다리는 Map 이다).
          * @details 복사를 기록한 프레임의 GPU 작업이 끝난 뒤에만 부른다 — `enqueueFrameCompletion` 의 `Completed` 통지 안이 그 자리다. 콜백은 완료를 확인하는 스레드에서 불리므로
          *          이 함수는 어느 스레드에서 불러도 안전하다(DX11 은 즉시 컨텍스트를 잠그고 GL 은 컨텍스트를 빌린다). 끝나기 전에 부르면 결과가 정해져 있지 않다(DX11 은 GPU 가 끝나기를 기다리고, DX12 · Vulkan 은 이전 내용이거나 0, GL 은 드라이버가 암묵적으로 기다린다).
-         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`validateBufferKind`).
+         * @return 핸들이 읽기 버퍼가 아니거나 크기가 버퍼를 넘거나 내용을 가져오지 못하면 false 입니다(이유는 로그). 읽기 버퍼인지는 이 입구가 종류로 본다(`validateBufferType`).
          */
         [[nodiscard]] bool readReadbackBuffer( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination );
 
@@ -938,7 +938,7 @@ namespace sw
         // 자원 생성: 백엔드 구현. 부르는 쪽은 키를 받는 공개 판이다(`RHIResourceCreateKey`, 설명도 거기 있다). 크기 · 모양 · 형식 검사는 거기서 했다
         // ------------------------------------------------------------------------------
         /**
-         * @brief 버퍼를 만듭니다. 백엔드는 종류(`RHIBufferDesc::_kind`)를 switch 로 가른다(언리얼 `FDynamicRHI::RHICreateBuffer` 도 서술 하나를 받는 가상 하나다).
+         * @brief 버퍼를 만듭니다. 백엔드는 종류(`RHIBufferDesc::_type`)를 switch 로 가른다(언리얼 `FDynamicRHI::RHICreateBuffer` 도 서술 하나를 받는 가상 하나다).
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
@@ -1045,7 +1045,7 @@ namespace sw
          */
         void bindResourceFront( RHIBackend shaderTargetFormat, const RHICapabilities& startupCapabilities );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
-        void recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind );
+        void recordBufferType( RHIBufferHandle buffer, RHIBufferType type );
 
     public:
         /**
@@ -1513,9 +1513,9 @@ namespace sw
             return RHITextureParameter::makeMaterialSlot( ordinal ).getShaderIndex( supportsNativeBindlessSampling(), srv );
         }
         /** @brief 모든 해제 오버로드의 본문입니다 — 지금 놓을지 다음에 넘길 프레임 뒤로 미룰지 정한다. 0 은 무시한다. */
-        void releaseHandleInternal( RHIHandleKind kind, uint64 packed );
+        void releaseHandleInternal( RHIHandleType type, uint64 packed );
         /** @brief 핸들 하나를 지금 그 종류의 백엔드 파괴 함수로 내립니다. 백엔드가 산 핸들이 아니었다고 하면 단언한다(같은 핸들 두 번 해제). */
-        void releaseNow( RHIHandleKind kind, uint64 packed );
+        void releaseNow( RHIHandleType type, uint64 packed );
         /**
          * @brief 패스를 병렬로 기록하는 동안이면 멈춥니다(`requireRegistryMutableNow`). 장치를 묶기 전(백엔드 기동)이면 기록이 없다.
          * @return 등록 · 해제 입구가 몸통 끝까지 쥐는 장치 태그 범위입니다. 등록표와 주인 목록이 등록한 쪽 태그로 자라지 않는다.
@@ -1537,7 +1537,7 @@ namespace sw
          */
         [[nodiscard]] uint32 findConstantPageBytes( RHIBufferHandle buffer ) const;
         /** @brief 버퍼를 만든 입구의 종류입니다. 모르는(놓은) 핸들이면 false 입니다. */
-        [[nodiscard]] bool findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const;
+        [[nodiscard]] bool findBufferType( RHIBufferHandle buffer, RHIBufferType& outType ) const;
 
         /** @brief 버퍼 갱신 입구(`updateBufferRegions` · `fillBuffer`)가 함께 지나는 문입니다. 갈 길(`routeBufferUpload`)을 정하고, 받는 버퍼 종류가 아니면 `Reject` 입니다. */
         [[nodiscard]] BufferUploadRoute acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
@@ -1552,7 +1552,7 @@ namespace sw
         /** @brief 받아들인 텍스처 전송이면 그 텍스처를 내용이 있다고 적고 프레임 예산에 셉니다. 결과는 그대로 돌려준다. */
         [[nodiscard]] RHITransferSubmit recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit );
         /** @brief 만든 자원을 GPU 메모리 추적기에 올리고 그대로 돌려줍니다(핸들 0 은 올리지 않는다). 장치를 묶기 전이면 올리지 않는다(백엔드 기동). 버퍼 종류는 묶기와 상관없이 적는다. */
-        RHIBufferHandle  trackCreated( RHIBufferHandle buffer, RHIBufferKind kind );
+        RHIBufferHandle  trackCreated( RHIBufferHandle buffer, RHIBufferType type );
         RHITextureHandle trackCreated( RHITextureHandle texture, const RHITextureDesc& desc );
         /** @brief (개발 구성) 첫 내용 @p pContent 와 함께 만든 @p buffer 를 장치의 갱신 기록에 적고 그대로 돌려줍니다. @p pContent 가 nullptr 이면 적지 않는다. */
         RHIBufferHandle recordContent( RHIBufferHandle buffer, const void* pContent );
@@ -1562,7 +1562,7 @@ namespace sw
         /** @brief 놓은 PSO 의 셰이더 사실을 지웁니다(장치가 `destroyPipelineStateNative` 뒤에 부른다). */
         void removePipelineShaderInfo( RHIPipelineStateHandle pso );
         /** @brief 놓은 버퍼의 종류와 큐에 남은 갱신을 지웁니다(장치가 `destroyBufferNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 옛 갱신이 새 버퍼에 닿지 않는다. */
-        void removeBufferKind( RHIBufferHandle buffer );
+        void removeBufferType( RHIBufferHandle buffer );
         /** @brief 놓은 텍스처를 "내용이 있는 텍스처" 에서 뺍니다(장치가 `destroyTextureNative` 뒤에 부른다). 핸들 칸이 다시 쓰여도 새 텍스처의 첫 업로드가 다시 쓰기로 보이지 않는다. */
         void removeUploadedTexture( RHITextureHandle texture );
         /** @brief 렌더 스레드 밖에서 큐에 넣은 버퍼 갱신을 냅니다. `beginFrame` 만 부른다. `Busy` 인 갱신은 큐 앞에 남긴다. */
@@ -1724,7 +1724,7 @@ namespace sw
         unordered_set<RHITextureHandle>              _uniqueUploadedTexture;             ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable shared_mutex                         _pipelineShaderInfoMutex;           ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
         unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;             ///< PSO 핸들(packed) → 셰이더 사실
-        PagedArray<atomic<uint64>>                   _listBufferKind;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferKind`)
+        PagedArray<atomic<uint64>>                   _listBufferType;                    ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferType`)
         RHIBackend                                   _shaderTargetFormat{};              ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

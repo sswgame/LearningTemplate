@@ -187,7 +187,7 @@ namespace sw::editor
 
             ImGui::TableNextColumn();
             bool bEnabled = node._bEnabled != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##on", &bEnabled } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##on", &bEnabled } ) )
                 _viewModel.setNodeEnabled( nodeIndex, bEnabled );
             recordNodeMark( nodeIndex, "on" );
         }
@@ -212,7 +212,7 @@ namespace sw::editor
         {
             const bool       bPicked   = _addType.empty() == false && _addBone.empty() == false;
             EditorButtonDesc addButton = EditorButtonDesc::labeled(
-                EditorButtonKind::Text, SW_LOCTEXT( "EditorRigDebug", "AddNode", "Add node" ),
+                EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "AddNode", "Add node" ),
                 SW_LOCTEXT( "EditorRigDebug", "AddNodeTip",
                             "Append a node of the picked type to the rig file (one undo step). Chain and IK types take the bone's parents as the rest of the chain; types that follow a target need one picked" ) );
             if ( bPicked == false )
@@ -232,7 +232,7 @@ namespace sw::editor
         const RigDebugNodeRow& node      = _viewState._listNode[nodeIndex];
         ImGui::Text( "%s (%s)", node._name.c_str(), node._typeName.c_str() );
         {
-            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EditorRigDebug", "RemoveNode", "Remove node" ),
+            EditorButtonDesc removeButton = EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EditorRigDebug", "RemoveNode", "Remove node" ),
                                                                        SW_LOCTEXT( "EditorRigDebug", "RemoveNodeTip", "Remove the selected node from the rig file (one undo step)" ) );
             if ( _viewState._listNode.size() < 2 )
                 removeButton._pDisabledReason = SW_LOCTEXT( "EditorRigDebug", "RemoveNodeNeedsTwo", "A rig keeps at least one node" );
@@ -299,7 +299,7 @@ namespace sw::editor
                         const bool               bCanMove      = target._bOwnUnit != SW_FALSE && _viewState._bCanSave != SW_FALSE && _viewState._bLive != SW_FALSE;
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanMove == false );
                         bool                     bEdit         = target._bGizmoOn != SW_FALSE;
-                        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##gizmo", &bEdit } ) )
+                        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##gizmo", &bEdit } ) )
                             _viewModel.setTargetGizmo( targetIndex, bEdit );
                     }
                     if ( target._bOwnUnit == SW_FALSE )
@@ -327,13 +327,13 @@ namespace sw::editor
         }
 
         bool bDrawMarkers = _bDrawMarkers == SW_TRUE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "BoneMarkers" ), &bDrawMarkers } ) )
             _bDrawMarkers = bDrawMarkers ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRigDebug", "BoneMarkersTip" ) );
         {
             // "Save to rig" 는 실행 중인 인스턴스의 가중치 · 켜짐을 쓴다 — 플레이 밖에는 쓸 값이 없다.
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _viewState._bCanSave == SW_FALSE || _viewState._bLive == SW_FALSE );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveToRig" ), SW_LOCKEY( "EdTip", "WriteTheWeightsAndOnOffOf" ) ) ) )
                 _viewModel.saveToRig();
         }
         EditorAutomationTags::record( "rigdebug.save" );

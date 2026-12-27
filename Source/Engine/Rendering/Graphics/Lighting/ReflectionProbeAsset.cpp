@@ -47,9 +47,9 @@ namespace sw
             [[nodiscard]] static expected<void> validateSizeInRange( uint32 resolution, uint32 levelCount )
             {
                 if ( resolution < ReflectionProbeAsset::kMinResolution || ReflectionProbeAsset::kMaxResolution < resolution )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe resolution is out of range" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe resolution is out of range" } );
                 if ( levelCount < ReflectionProbeAsset::kMinLevelCount || ReflectionProbeAsset::kMaxLevelCount < levelCount )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe level count is out of range" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe level count is out of range" } );
                 return {};
             }
 
@@ -209,9 +209,9 @@ namespace sw
     {
         using Internal = ReflectionProbeAssetInternal;
         if ( sampleCount == 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter needs at least one sample" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter needs at least one sample" } );
         if ( source._listMip.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter source is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter source is empty" } );
         expected<void> valid = ValidationContext::validateToExpected( *this, {} );
         if ( valid.has_value() == false )
             return valid;
@@ -278,7 +278,7 @@ namespace sw
     {
         using Internal = ReflectionProbeAssetInternal;
         if ( pData == nullptr || size < Internal::kHeaderBytes )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file is shorter than its header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe file is shorter than its header" } );
         ByteReader     reader{ pData, size };
         expected<void> head = Internal::kProbeFormat.check( reader );
         if ( head.has_value() == false )
@@ -294,7 +294,7 @@ namespace sw
         const bool     bRead = reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
         { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe file length does not match its size, or it holds a non-finite value" } );
         // 검증을 지난 값만 옮긴다(`LightProbeGrid::readFromBytes` 와 같은 계약) — 읽는 쪽(`BakedProbeData::reload`)이 따로 검증하지 않는다.
         ReflectionProbeAsset staged{};
         staged._capturePosition = capturePosition;
@@ -340,13 +340,13 @@ namespace sw
         using Internal = ReflectionProbeAssetInternal;
         outData.clear();
         if ( pArrFace == nullptr || sampleCount == 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflection probe filter needs six faces and at least one sample" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflection probe filter needs six faces and at least one sample" } );
         for ( uint32 faceIndex = 0; faceIndex < kFaceCount; ++faceIndex )
         {
             const ReflectionProbeFace& face      = pArrFace[faceIndex];
             const bool                 bFaceFits = face._size > 0 && face._listPixel.size() == static_cast<size_t>( face._size ) * face._size;
             if ( bFaceFits == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a captured face is empty or its pixels do not match its size" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a captured face is empty or its pixels do not match its size" } );
         }
         expected<void> allocated = outData.allocate( capturePosition, resolution, levelCount );
         if ( allocated.has_value() == false )
@@ -367,9 +367,9 @@ namespace sw
     expected<void> OctahedralRadianceMap::assignBase( uint32 resolution, vector<float3>&& listTexel )
     {
         if ( resolution < kMinResolution || kMaxResolution < resolution )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map resolution is out of range" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map resolution is out of range" } );
         if ( listTexel.size() != static_cast<size_t>( resolution ) * resolution )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map texels do not match its resolution" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map texels do not match its resolution" } );
         clear();
         Mip base;
         base._resolution = resolution;
@@ -381,9 +381,9 @@ namespace sw
     expected<void> OctahedralRadianceMap::buildMips( uint32 mipCount )
     {
         if ( _listMip.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map has no base mip" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map has no base mip" } );
         if ( mipCount == 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map needs at least one mip" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map needs at least one mip" } );
         _listMip.resize( 1 );
         // 밉 텍셀은 위 밉 텍셀 넷의 입체각 가중 평균이다 — 팔면체의 텍셀은 넓이가 같고 입체각은 넓이 × cosθ / r³ 이라 방향의 L1 길이³ 에 비례한다.
         // 무게는 밉 0 에서 구해 합으로 내려온다 — 어느 밉에서나 구 전체의 적분이 같다.
@@ -479,7 +479,7 @@ namespace sw
     {
         using Internal = ReflectionProbeAssetInternal;
         if ( pData == nullptr || size < Internal::kRadianceMapHeaderBytes )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file is shorter than its header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map file is shorter than its header" } );
         ByteReader     reader{ pData, size };
         expected<void> head = Internal::kRadianceMapFormat.check( reader );
         if ( head.has_value() == false )
@@ -491,7 +491,7 @@ namespace sw
         const bool     bRead = bSizeInRange && reader.readList( listTexel, texelCount, Internal::kTexelBytes, [&]( float3& texel )
         { texel = reader.readFloat3(); } );
         if ( bRead == false || reader.isFullyRead() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "radiance map file length does not match its resolution, or it holds a non-finite value" } );
         return assignBase( resolution, std::move( listTexel ) );
     }
 

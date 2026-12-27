@@ -151,11 +151,11 @@ namespace sw
         const CustomizationValue* const pValue     = values.findValue( param._name );
         const CustomizationValue        value      = pValue != nullptr ? *pValue : param.makeDefaultValue();
         const string                    label      = Internal::makeKey( Internal::kParamKeyPrefix, param._name );
-        const bool                      bSwatch    = param._kind == CustomizationKind::Color && param._listSwatch.empty() == false;
-        const bool                      bFreeColor = param._kind == CustomizationKind::Color && bSwatch == false;
+        const bool                      bSwatch    = param._type == CustomizationType::Color && param._listSwatch.empty() == false;
+        const bool                      bFreeColor = param._type == CustomizationType::Color && bSwatch == false;
         const size_t                    rowIndex   = _listRow.size();
 
-        if ( CustomizationParamDef::isOptionKind( param._kind ) || bSwatch )
+        if ( CustomizationParamDef::isOptionType( param._type ) || bSwatch )
         {
             vector<string> listChoice;
             uint32         selected = constant::invalid_index::kUint32;
@@ -268,7 +268,7 @@ namespace sw
         const CustomizationParamDef* const  pParam      = pSchema != nullptr ? pSchema->findParameter( _listRow[rowIndex]._parameter ) : nullptr;
         if ( pParam == nullptr )
             return;
-        const bool bOption  = CustomizationParamDef::isOptionKind( pParam->_kind );
+        const bool bOption  = CustomizationParamDef::isOptionType( pParam->_type );
         const bool bInRange = selected < ( bOption ? pParam->_listOption.size() : pParam->_listSwatch.size() );
         if ( bInRange == false )
             return;

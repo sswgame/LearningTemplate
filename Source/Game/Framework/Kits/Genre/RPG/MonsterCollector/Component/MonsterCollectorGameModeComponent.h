@@ -363,8 +363,8 @@ namespace sw
         float32 _stepLength{ 1.0f };
         PROPERTY( Category = "Rules", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventKind Sounds", Tooltip = "Sound event per MonsterBattleEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<MonsterBattleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "MonsterBattleEventType Sounds", Tooltip = "Sound event per MonsterBattleEventType; an empty value is silent (every key must be written)" )
+        EnumArray<MonsterBattleEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Encounter Sound" )
         hashed_string _encounterSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Evolved Sound" )

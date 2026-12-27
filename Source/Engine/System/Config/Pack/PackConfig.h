@@ -3,7 +3,7 @@
  * @brief 팩 쿠킹 설정(`Config/Engine/PackConfig.json`)의 형식입니다. 값은 모두 그 파일에 있고 이 헤더는 형식만 가집니다.
  * @details 팩 쿠커(`PackCooker`, `App --cook-packs`)만 읽습니다. 배포물에는 들어가지 않습니다(`Config/` 는 팩 대상이 아니다).
  *          모든 칸이 `Required` 입니다 — 빠진 칸은 기본값으로 대신하지 않고 로드 오류입니다(예전 파이썬 쿠커의 `KeyError` 를 형식이 한다).
- *          - `_compression._codec` 은 `CompressionCodecKind` 의 이름입니다(`Zlib` · `LZ4` · `Zstd` · `RLE` · `None`). 모든 코덱이 엔진 안에 있어 도구 설치와 관계없습니다.
+ *          - `_compression._codec` 은 `CompressionCodecType` 의 이름입니다(`Zlib` · `LZ4` · `Zstd` · `RLE` · `None`). 모든 코덱이 엔진 안에 있어 도구 설치와 관계없습니다.
  *            실측(1MB 모사 데이터): Zlib 기준 대비 LZ4 는 크지만 해제가 3배 빠르고, Zstd 는 가장 작다. `_level` 0 = 코덱 기본값.
  *          - 제외 패턴은 `StringUtil::matchesPathPattern`(에디터 임포트 규칙과 같은 마디 매칭: `/` 없는 패턴은 파일 이름에, 있으면 경로 마디별로, `*` 는 폴더를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시)으로 도메인 기준 경로에 맞춥니다. 제외 폴더는 경로 성분 이름입니다.
  */
@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< 팩 코덱
+        CompressionCodecType _codec{ CompressionCodecType::None }; ///< 팩 코덱
 
         PROPERTY( Required, Min = 0, Max = 22 )
         int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값). 상한은 코덱 가운데 가장 높은 Zstd 의 22 다
@@ -65,7 +65,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 1073741824 )
         uint64 _writeWindowBytes{ 0 }; ///< 쓰기가 이만큼의 원본을 모아 병렬로 압축한다. 쓰기의 최고 메모리가 이 값의 몇 배라 1 GiB 에서 막는다(콘텐츠 크기와 무관)
 
-        /** @brief 블록 크기가 2 의 거듭제곱인지, 레벨이 코덱이 받는 범위인지(`CompressionCodecKindInfo::isLevelSupported`) 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
+        /** @brief 블록 크기가 2 의 거듭제곱인지, 레벨이 코덱이 받는 범위인지(`CompressionCodecTypeInfo::isLevelSupported`) 봅니다(`PackConfig::validate` 가 부른다). 쓰기(`PackStreamWriter::open`)도 거절하지만 그때는 쿠킹이 한참 진행된 뒤다. */
         void validate( ValidationContext& context ) const;
         /** @brief 코덱 · 레벨 · 블록 크기 · 쓰기 창을 쓰기 설정 @p inoutDesc 에 옮깁니다. 도메인 팩과 패치 팩이 같은 압축을 쓴다. */
         void applyTo( PackWriterDesc& inoutDesc ) const;
@@ -180,7 +180,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _kind; ///< 항목 id 의 이름 공간(`PackEntryIDField::_kind` 가 가리킨다)
+        string _type; ///< 항목 id 의 이름 공간(`PackEntryIDField::_type` 가 가리킨다)
 
         PROPERTY( Required )
         string _suffix; ///< 카탈로그 파일의 형식 접미사(`.items.xml`) — 어느 팩 · 폴더에 있든 같다

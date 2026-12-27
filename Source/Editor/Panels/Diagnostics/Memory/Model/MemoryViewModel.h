@@ -72,7 +72,7 @@ namespace sw::editor
         string                    _source{};                             ///< 원천(local · 원격 주소)
         vector<MemoryTagBar>      _listTagBar{};
         vector<MemoryHeapRow>     _listHeapRow{}; ///< 보는 스냅숏을 찍을 때의 GPU 힙(빈 목록이면 할당기 통계가 없다)
-        MemorySheetKind           _sheet{ MemorySheetKind::Tags };
+        MemorySheetType           _sheet{ MemorySheetType::Tags };
         vector<MemoryTableColumn> _listColumn{};
         vector<MemoryTableRow>    _listRow{};
         uint32                    _sheetRowCount{ 0 }; ///< 거르기 전 줄 수
@@ -134,7 +134,7 @@ namespace sw::editor
         /** @brief 보는 스냅숏과 그 바로 앞 스냅숏을 비교합니다(앞이 없으면 아무 일도 없다). */
         void compareWithPrevious();
         /** @brief 시트를 @p sheet 로 바꿉니다. 정렬은 그 시트의 크기 칸 내림차순, 거르기는 처음으로 돌아간다. */
-        void selectSheet( MemorySheetKind sheet );
+        void selectSheet( MemorySheetType sheet );
         /** @brief 칸 @p column 으로 정렬합니다. */
         void setSort( uint32 column, SortOrder order );
         /** @brief 이름 거르기(키 칸의 글, 대소문자 무시)를 @p text 로 둡니다. */
@@ -160,7 +160,7 @@ namespace sw::editor
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
          * @param filterText 형식 거르기 값(비면 모두)
          */
-        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetKind sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
+        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                         vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow );
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
         static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
@@ -182,7 +182,7 @@ namespace sw::editor
         vector<optional<vector<RHIMemoryHeapStats>>> _listSnapshotHeap;
         ListSelection                                _currentIndex;
         ListSelection                                _compareIndex;
-        MemorySheetKind                              _sheet;
+        MemorySheetType                              _sheet;
         uint32                                       _sortColumn;
         string                                       _nameFilter;
         uint32                                       _filterIndex;

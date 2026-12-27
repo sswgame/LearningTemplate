@@ -72,11 +72,11 @@ namespace sw
             if ( evaluation.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "File.WriteRefused", "Changing %# was refused: %#", path.str(), evaluation.error() );
-                return unexpected( Error{ ErrorKind::AccessDenied, "the write filter refused the change", path.str() } );
+                return unexpected( Error{ ErrorType::AccessDenied, "the write filter refused the change", path.str() } );
             }
         }
         if ( FileWritePolicyInternal::rejectNotOpenForEdit( path ) )
-            return unexpected( Error{ ErrorKind::AccessDenied, "the file is read-only (not checked out)", path.str() } );
+            return unexpected( Error{ ErrorType::AccessDenied, "the file is read-only (not checked out)", path.str() } );
         return validateCreateAllowed( path );
     }
 
@@ -90,7 +90,7 @@ namespace sw
         if ( evaluation.has_value() )
             return {};
         SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
-        return unexpected( Error{ ErrorKind::AccessDenied, "the name rule refused the new path", path.str() } );
+        return unexpected( Error{ ErrorType::AccessDenied, "the name rule refused the new path", path.str() } );
     }
 
     optional<AbsolutePath> FileWritePolicy::findNotOpenForEdit( const AbsolutePath& path )
@@ -100,9 +100,9 @@ namespace sw
         const bool                     bNothingToCheck = pRule == nullptr || path.empty();
         if ( bNothingToCheck || PlatformFileSystem::queryStatus( path.str(), status ) == false )
             return nullopt; // 없는 자리는 지우거나 옮길 것이 없다
-        if ( status._kind == PlatformFileSystem::FileKind::File )
+        if ( status._type == PlatformFileSystem::FileType::File )
             return status._bReadOnly && pRule( path.str() ) ? optional<AbsolutePath>{ path } : nullopt;
-        if ( status._kind != PlatformFileSystem::FileKind::Folder || status._bLink )
+        if ( status._type != PlatformFileSystem::FileType::Folder || status._bLink )
             return nullopt; // 폴더 링크는 링크만 지운다(가리키는 폴더는 그대로다)
         optional<AbsolutePath> found;
         (void)FileUtil::forEachFolderEntry( path, ScanDepth::Recursive, [&found, pRule]( const FolderEntry& entry )

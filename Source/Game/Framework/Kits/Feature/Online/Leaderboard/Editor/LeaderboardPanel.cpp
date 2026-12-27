@@ -48,7 +48,7 @@ namespace sw::editor
         static constexpr float32         kListColumns = 32.0f;                                    ///< 보드 · 업적 목록의 처음 폭(글자 칸 수)
 
         /** @brief 목록에서 고른 항목의 갈래입니다. */
-        enum class ItemKind : uint8
+        enum class ItemType : uint8
         {
             Board,
             Achievement,
@@ -89,7 +89,7 @@ namespace sw::editor
     protected:
         CatalogDomainEditModel&       editDomainModel() override { return _model; }
         const CatalogDomainEditModel& getDomainModel() const override { return _model; }
-        void                          onDomainDocumentLoaded() override { select( ItemKind::Board, 0 ); }
+        void                          onDomainDocumentLoaded() override { select( ItemType::Board, 0 ); }
         void                          drawCatalogList() override;
         void                          drawCatalogEditor() override;
         const utf8*                   getNoFileHint() const override { return SW_LOCKEY( "EdLeaderboard", "NoFileHint" ); }
@@ -97,9 +97,9 @@ namespace sw::editor
     private:
         /** @brief 고른 보드의 문서 원소입니다. 보드를 고르지 않았거나 사라졌으면 nullptr 입니다. */
         const LeaderboardBoardRow* findSelectedBoard() const;
-        void                       select( ItemKind kind, uint32 item );
+        void                       select( ItemType type, uint32 item );
         /** @brief 갈래 하나의 목록입니다. 누른 항목을 고른다. */
-        void drawItems( ItemKind kind );
+        void drawItems( ItemType type );
         void drawBoard( const LeaderboardBoardRow& row );
         void drawSeason( const LeaderboardBoardRow& row, uint32 season );
         void drawAchievement();
@@ -113,7 +113,7 @@ namespace sw::editor
         uint32               _selectedItem;  ///< 고른 보드 · 업적의 번호
         uint32               _commandSeason; ///< 누른 단추의 시즌
         uint32               _commandTier;   ///< 누른 단추의 보상 구간
-        ItemKind             _selectedKind;
+        ItemType             _selectedType;
         DetailCommand        _command; ///< 이번 프레임에 누른 단추
     };
 
@@ -139,14 +139,14 @@ namespace sw::editor
         , _selectedItem{ 0 }
         , _commandSeason{ 0 }
         , _commandTier{ 0 }
-        , _selectedKind{ ItemKind::Board }
+        , _selectedType{ ItemType::Board }
         , _command{ DetailCommand::None }
     {
     }
 
     const LeaderboardBoardRow* LeaderboardPanel::findSelectedBoard() const
     {
-        const bool bFound = _selectedKind == ItemKind::Board && _selectedItem < getBoardCount();
+        const bool bFound = _selectedType == ItemType::Board && _selectedItem < getBoardCount();
         return bFound ? &_model.getBoardRows()[_selectedItem] : nullptr;
     }
 
@@ -183,23 +183,23 @@ namespace sw::editor
         return true;
     }
 
-    void LeaderboardPanel::select( ItemKind kind, uint32 item )
+    void LeaderboardPanel::select( ItemType type, uint32 item )
     {
-        _selectedKind = kind;
+        _selectedType = type;
         _selectedItem = item;
     }
 
-    void LeaderboardPanel::drawItems( ItemKind kind )
+    void LeaderboardPanel::drawItems( ItemType type )
     {
-        const bool           bBoard = kind == ItemKind::Board;
-        const ScopedEditorID kindID( static_cast<int32>( kind ) );
+        const bool           bBoard = type == ItemType::Board;
+        const ScopedEditorID typeID( static_cast<int32>( type ) );
         const uint32         count = bBoard ? getBoardCount() : getAchievementCount();
         for ( uint32 item = 0; item < count; ++item )
         {
             const ScopedEditorID itemID( static_cast<int32>( item ) );
             const string&        id = bBoard ? _model.getCatalog().getBoards()[item]._boardID : _model.getCatalog().getAchievements()[item]._achievementID;
-            if ( EditorWidgets::drawSelectable( { id.c_str(), _selectedKind == kind && _selectedItem == item } ) )
-                select( kind, item );
+            if ( EditorWidgets::drawSelectable( { id.c_str(), _selectedType == type && _selectedItem == item } ) )
+                select( type, item );
             EditorAutomationTags::recordFormat( "leaderboard.item.%#", id ); // 시나리오가 항목을 고른다(editor/leaderboard_edit)
         }
     }
@@ -209,28 +209,28 @@ namespace sw::editor
         if ( const ScopedEditorChild listScope = EditorWidgets::beginChild( "##leaderboardList", EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::SeparatorText( SW_LOCKEY( "EdLeaderboard", "Boards" ) );
-            drawItems( ItemKind::Board );
+            drawItems( ItemType::Board );
             ImGui::SeparatorText( SW_LOCKEY( "EdLeaderboard", "Achievements" ) );
-            drawItems( ItemKind::Achievement );
+            drawItems( ItemType::Achievement );
         }
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.isRuntimeLoaded() == false );
-        const bool               bAddBoard     = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLeaderboard", "AddBoard" ) } );
+        const bool               bAddBoard     = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdLeaderboard", "AddBoard" ) } );
         EditorAutomationTags::record( "leaderboard.addBoard" );
-        const bool bAddAchievement = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLeaderboard", "AddAchievement" ) } );
+        const bool bAddAchievement = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdLeaderboard", "AddAchievement" ) } );
         EditorAutomationTags::record( "leaderboard.addAchievement" );
         if ( bAddBoard )
         {
             const bool bAdded = _model.addBoard();
             reportEdit( bAdded );
             if ( bAdded )
-                select( ItemKind::Board, getBoardCount() - 1 );
+                select( ItemType::Board, getBoardCount() - 1 );
         }
         else if ( bAddAchievement )
         {
             const bool bAdded = _model.addAchievement();
             reportEdit( bAdded );
             if ( bAdded )
-                select( ItemKind::Achievement, getAchievementCount() - 1 );
+                select( ItemType::Achievement, getAchievementCount() - 1 );
         }
     }
 
@@ -239,7 +239,7 @@ namespace sw::editor
         if ( drawLoadFailure() )
             return;
         const LeaderboardBoardRow* pBoard       = findSelectedBoard();
-        const bool                 bAchievement = _selectedKind == ItemKind::Achievement && _selectedItem < getAchievementCount();
+        const bool                 bAchievement = _selectedType == ItemType::Achievement && _selectedItem < getAchievementCount();
         if ( pBoard != nullptr )
             drawBoard( *pBoard );
         else if ( bAchievement )
@@ -251,7 +251,7 @@ namespace sw::editor
 
     void LeaderboardPanel::drawCommandButton( DetailCommand command, const utf8* pLabel, uint32 season, uint32 tier )
     {
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, pLabel } ) == false )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, pLabel } ) == false )
             return;
         _command       = command;
         _commandSeason = season;
@@ -277,7 +277,7 @@ namespace sw::editor
             const ScopedEditorID seasonID( static_cast<int32>( season ) );
             drawSeason( row, season );
         }
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLeaderboard", "AddSeason" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdLeaderboard", "AddSeason" ) } ) )
             _command = DetailCommand::AddSeason;
         EditorAutomationTags::record( "leaderboard.addSeason" );
     }
@@ -306,7 +306,7 @@ namespace sw::editor
             group.appendFormat( "reward.%#.%#", season, tier );
             drawFieldRows( group.c_str(), seasonRow._listRewardElement[tier], *LeaderboardRewardTier::StaticType(), &reward );
         }
-        const bool bAddReward = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdLeaderboard", "AddReward" ) } );
+        const bool bAddReward = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdLeaderboard", "AddReward" ) } );
         EditorAutomationTags::recordFormat( "leaderboard.addReward.%#", season );
         if ( bAddReward )
         {
@@ -336,10 +336,10 @@ namespace sw::editor
             }
             case DetailCommand::RemoveItem:
             {
-                const bool bRemoved = _selectedKind == ItemKind::Board ? _model.removeBoard( _selectedItem ) : _model.removeAchievement( _selectedItem );
+                const bool bRemoved = _selectedType == ItemType::Board ? _model.removeBoard( _selectedItem ) : _model.removeAchievement( _selectedItem );
                 reportEdit( bRemoved );
                 if ( bRemoved )
-                    select( _selectedKind, 0 ); // 번호가 밀렸다 — 첫 항목을 고른다
+                    select( _selectedType, 0 ); // 번호가 밀렸다 — 첫 항목을 고른다
                 return;
             }
             case DetailCommand::AddSeason:

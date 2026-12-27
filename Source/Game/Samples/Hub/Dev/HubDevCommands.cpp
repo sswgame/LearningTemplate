@@ -121,7 +121,7 @@ namespace sw
             [[nodiscard]] static bool readFirstCreatureHealth( const HubSimulationComponent& hub, float64& outValue )
             {
                 const MMONetObject* pNetObject = hub.getClient().isActive() ? hub.getClient().getView().findNetObject( HubSimulation::kPlacementIDBase ) : nullptr;
-                if ( pNetObject == nullptr || pNetObject->_typeID != HubNetObjectType::kCreature )
+                if ( pNetObject == nullptr || pNetObject->_typeID != HubNetObjectTypeID::kCreature )
                     return false;
                 BitReader         reader( pNetObject->_listState.data(), static_cast<int32>( pNetObject->_listState.size() ) );
                 HubNetObjectState state;
@@ -170,15 +170,15 @@ namespace sw
                 if ( bKnownVerb == false || bWrongCount )
                     return DevCommandFailure::invalidArguments();
                 // join 의 게임 종류는 열거자 이름 그대로다(없으면 셰딩 카드 게임).
-                const optional<HubCardGameKind> kind = bJoin && listArgument.size() > 1 ? tryParseEnum<HubCardGameKind>( listArgument[1] ) : optional<HubCardGameKind>( HubCardGameKind::Shedding );
-                if ( kind.has_value() == false )
+                const optional<HubCardGameType> type = bJoin && listArgument.size() > 1 ? tryParseEnum<HubCardGameType>( listArgument[1] ) : optional<HubCardGameType>( HubCardGameType::Shedding );
+                if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();
                 if ( pTable == nullptr )
                     return DevCommandFailure::make( "hub.cards: no connected card table in the active scene" );
                 bool bSent = false;
                 if ( bJoin )
-                    bSent = pTable->requestSeat( *kind );
+                    bSent = pTable->requestSeat( *type );
                 else if ( bChoose )
                     bSent = pTable->requestChoice( hashed_string( listArgument[1] ) );
                 else if ( verb == "leave" )

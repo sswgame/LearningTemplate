@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 제재 종류입니다. 저장 값이라 순서를 바꾸지 않는다. */
     ENUM()
-    enum class ServiceSanctionKind : uint8
+    enum class ServiceSanctionType : uint8
     {
         ChatMute = 0, ///< 채팅 금지
         Suspend,      ///< 기간 정지. 로그인을 거절하고 세션을 끊는다
@@ -30,7 +30,7 @@ namespace sw
 
     /** @brief 범위 제재의 종류입니다. 저장 값이라 순서를 바꾸지 않는다. 추방은 짧은 `EntryBan`(재입장 대기)이다. */
     ENUM()
-    enum class ServiceScopedSanctionKind : uint8
+    enum class ServiceScopedSanctionType : uint8
     {
         EntryBan = 0, ///< 그 범위(서버 · 채널)에 들어가지 못한다
         ChatMute,     ///< 그 범위(서버 · 채널 · 대화방)에서 말하지 못한다
@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( Name = "_untilMs" )
         UnixMilliseconds _until{};
         PROPERTY()
-        ServiceScopedSanctionKind _kind{ ServiceScopedSanctionKind::EntryBan };
+        ServiceScopedSanctionType _type{ ServiceScopedSanctionType::EntryBan };
     };
 
     /** @brief 계정 하나의 제재 상태입니다. 관리자 조회 응답에 스키마 결합형으로 실립니다. `_version` 은 레코드 버전이라 `PROPERTY` 가 아니며 와이어에 싣지 않습니다. */
@@ -71,15 +71,15 @@ namespace sw
         static constexpr UnixMilliseconds kPermanent{ 0x7FFFFFFFFFFFFFFFll }; ///< 영구 정지의 끝 시각
 
         static constexpr int32 kMaxReasonCodeSize = 256;                                              ///< 관리자 제재 요청(`AdminRequest::_reasonCode`)도 이 값을 상한으로 받는다
-        static constexpr int32 kMaxSanctionCount  = static_cast<int32>( ServiceSanctionKind::Count ); ///< 계정 제재 조회 응답은 제재 종류마다 많아야 한 줄이다
+        static constexpr int32 kMaxSanctionCount  = static_cast<int32>( ServiceSanctionType::Count ); ///< 계정 제재 조회 응답은 제재 종류마다 많아야 한 줄이다
 
         PROPERTY( MaxCount = kMaxReasonCodeSize )
         string _reasonCode{}; ///< 표시용 사유 코드(로컬라이제이션 키). 가장 최근 것이다
         PROPERTY( Name = "_arrUntilMs" )
-        EnumArray<ServiceSanctionKind, UnixMilliseconds> _arrUntil{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
+        EnumArray<ServiceSanctionType, UnixMilliseconds> _arrUntil{}; ///< 기준점(0) = 없음. 텍스트 키는 열거자 이름(`EnumArrayWrapper`), 스키마 결합형 본문은 `int64[4]` 와 같다(스키마 해시는 칸 철자를 섞어 바뀐다 — 같은 빌드끼리의 바이트라 변환이 필요 없다)
         /** @brief 지금 걸린 제재마다 받은 이의 신청 수입니다. 그 종류가 새로 걸리면 0 부터 다시 센다(`AdminStoreLogic`). */
         PROPERTY()
-        EnumArray<ServiceSanctionKind, int32> _arrAppealCount{};
+        EnumArray<ServiceSanctionType, int32> _arrAppealCount{};
         static constexpr int32                kMaxScopedCount = 32; ///< 계정 하나에 동시에 걸 수 있는 범위 제재 수. 차면 새 제재를 거절한다
         PROPERTY( MaxCount = kMaxScopedCount )
         vector<ServiceScopedSanction> _listScoped{};        ///< 범위 제재. 끝난 것은 다음에 쓸 때 지운다

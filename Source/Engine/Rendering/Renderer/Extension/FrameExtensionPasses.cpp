@@ -75,10 +75,10 @@ namespace sw
         return result;
     }
 
-    void FrameExtensionPasses::logFailureOnce( const utf8* pKind, string_view name, const char* pReason )
+    void FrameExtensionPasses::logFailureOnce( const utf8* pType, string_view name, const char* pReason )
     {
         StringBuilder<constant::buffer::kMax256> key;
-        key.appendFormat( "%#:%#:%#", pKind, name, pReason );
+        key.appendFormat( "%#:%#:%#", pType, name, pReason );
         RenderExtensionRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
         if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key.view() ) )
             SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, name );

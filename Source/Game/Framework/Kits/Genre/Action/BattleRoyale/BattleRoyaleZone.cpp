@@ -100,7 +100,7 @@ namespace sw
                 _state._stageRemaining.start( pPhase != nullptr ? pPhase->_shrinkTime : Duration::zero() );
                 _state._fromCenter = _state._center;
                 _state._fromRadius = _state._radius;
-                pushEvent( BattleRoyaleZoneEvent::Kind::ShrinkStarted );
+                pushEvent( BattleRoyaleZoneEvent::Type::ShrinkStarted );
                 if ( _state._stageRemaining.isActive() == false )
                 {
                     _state._center = _state._nextCenter;
@@ -187,7 +187,7 @@ namespace sw
             _state._stageRemaining.clear();
             _state._nextCenter = _state._center;
             _state._nextRadius = _state._radius;
-            pushEvent( BattleRoyaleZoneEvent::Kind::FinalZone );
+            pushEvent( BattleRoyaleZoneEvent::Type::FinalZone );
             return;
         }
         const BattleRoyaleZonePhaseDef& phase = _settings._listPhase[static_cast<size_t>( phaseIndex )];
@@ -195,7 +195,7 @@ namespace sw
         (void)pickAllowedCenter( _random, _state._radius - _state._nextRadius, _state._nextRadius, _state._nextCenter ); // 못 찾으면 지금 중심에 머문다
         _state._stage = BattleRoyaleZonePhase::Waiting;
         _state._stageRemaining.start( phase._waitTime );
-        pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );
+        pushEvent( BattleRoyaleZoneEvent::Type::NextZoneRevealed );
     }
 
     bool BattleRoyaleZone::isPhaseValid() const
@@ -212,10 +212,10 @@ namespace sw
         return VectorUtil::findAt( _settings._listPhase, _state._phaseIndex );
     }
 
-    void BattleRoyaleZone::pushEvent( BattleRoyaleZoneEvent::Kind kind )
+    void BattleRoyaleZone::pushEvent( BattleRoyaleZoneEvent::Type type )
     {
         BattleRoyaleZoneEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._phase  = _state._phaseIndex;
         event._center = _state._stage == BattleRoyaleZonePhase::Waiting ? _state._nextCenter : _state._center;
         event._radius = _state._stage == BattleRoyaleZonePhase::Waiting ? _state._nextRadius : _state._radius;

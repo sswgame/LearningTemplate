@@ -31,7 +31,7 @@ namespace sw::editor
      */
     struct EditorUIBinderRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "uibinder" );
+        SW_EDITOR_EXTENSION_TYPE( "uibinder" );
 
         void ( *_pfnBind )( const EditorUIContextBinder& state );
 

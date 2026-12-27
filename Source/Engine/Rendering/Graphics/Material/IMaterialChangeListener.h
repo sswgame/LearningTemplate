@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief 머티리얼 변경의 종류입니다. */
     ENUM()
-    enum class MaterialChangeKind : uint8
+    enum class MaterialChangeType : uint8
     {
         Parameter = 0, ///< 값(스칼라 · 벡터 · 색 · 글)
         Texture,       ///< 텍스처 경로
@@ -29,7 +29,7 @@ namespace sw
     /** @brief 변경 하나입니다. 글은 `recordMaterialChange` 가 도는 동안만 살아 있다. */
     struct MaterialChange
     {
-        MaterialChangeKind _kind{ MaterialChangeKind::Parameter };
+        MaterialChangeType _type{ MaterialChangeType::Parameter };
         const void*        _pOwner{ nullptr }; ///< 바뀐 객체의 주소(같은 이름의 인스턴스를 가르는 데만 쓴다 — 따라가지 않는다)
         string_view        _ownerName;         ///< 머티리얼 이름(인스턴스는 부모 이름) · 메시는 오브젝트 이름
         hashed_string      _name;              ///< 파라미터 · 스위치 이름(교체는 비었다)
@@ -64,10 +64,10 @@ namespace sw
     class ScopedMaterialChange
     {
     public:
-        ScopedMaterialChange( MaterialChangeKind kind, const void* pOwner, string_view ownerName, hashed_string name, TDescribe describe )
+        ScopedMaterialChange( MaterialChangeType type, const void* pOwner, string_view ownerName, hashed_string name, TDescribe describe )
             : _pListener{ IMaterialChangeListener::findRecording() }
             , _describe{ describe }
-            , _change{ kind, pOwner, ownerName, name, {}, {} }
+            , _change{ type, pOwner, ownerName, name, {}, {} }
             , _previous{}
         {
             if ( _pListener != nullptr )

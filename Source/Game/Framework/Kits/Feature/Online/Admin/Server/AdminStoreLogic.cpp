@@ -96,7 +96,7 @@ namespace sw
             static string formatSanction( const ServiceSanctionState& state )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._arrUntil[ServiceSanctionKind::ChatMute].count(), state._arrUntil[ServiceSanctionKind::Suspend].count(), state._arrUntil[ServiceSanctionKind::Ban].count(), state._arrUntil[ServiceSanctionKind::MatchBan].count(),
+                text.appendFormat( "mute=%# suspend=%# ban=%# match=%# reason=%#", state._arrUntil[ServiceSanctionType::ChatMute].count(), state._arrUntil[ServiceSanctionType::Suspend].count(), state._arrUntil[ServiceSanctionType::Ban].count(), state._arrUntil[ServiceSanctionType::MatchBan].count(),
                                    state._reasonCode );
                 return text.toString();
             }
@@ -111,7 +111,7 @@ namespace sw
                 message._senderName         = kGMSenderName;
                 message._bLiteralText       = SW_TRUE;
                 message._instigatorID       = command._adminID;
-                message._instigatorKind     = LedgerInstigatorKind::Admin;
+                message._instigatorType     = LedgerInstigatorType::Admin;
                 return message;
             }
 
@@ -155,7 +155,7 @@ namespace sw
                 transfer._memo           = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 transfer._time           = command._now;
                 transfer._instigatorID   = command._adminID;
-                transfer._instigatorKind = LedgerInstigatorKind::Admin;
+                transfer._instigatorType = LedgerInstigatorType::Admin;
                 transfer._bAllowDebt     = bRefund ? SW_TRUE : SW_FALSE; // 환불 회수만 빚을 허용한다. 이미 쓴 재화도 회수한다
                 if ( bGrant )
                     transfer.addPosting( LedgerHolder::makeMint(), account, request._assetID, magnitude ); // 장비는 아래에서 개체마다 한 다리가 된다
@@ -184,7 +184,7 @@ namespace sw
             /** @brief 제재 요청이 저장할 끝 시각입니다. 영구 정지(`Ban`)는 0 이 아니면 `kPermanent` 입니다. */
             static UnixMilliseconds getStoredUntil( const AdminRequest& request )
             {
-                const bool bBan = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+                const bool bBan = request._sanctionType == ServiceSanctionType::Ban && request._until != UnixMilliseconds{};
                 return bBan ? ServiceSanctionState::kPermanent : request._until;
             }
 
@@ -204,12 +204,12 @@ namespace sw
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before = formatSanction( state );
                 // 자기 상한보다 긴 제재는 풀거나 줄이지도 못한다(Operator 가 Super 의 장기 제재를 덮어쓰지 않는다)
-                if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionKind] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionKind ) )
+                if ( instigatorRole < AdminRole::Super && state._arrUntil[request._sanctionType] > command._now + command._roleLimit.getMaxSanction( instigatorRole, request._sanctionType ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
                 // 풀렸거나 끝난 종류를 새로 거는 것은 새 제재라 이의 신청 횟수를 다시 센다. 걸린 채 늘리거나 줄이면 같은 제재다.
-                if ( ServiceSanctionStore::isActive( state, request._sanctionKind, command._now ) == false )
-                    state._arrAppealCount[request._sanctionKind] = 0;
-                state._arrUntil[request._sanctionKind] = getStoredUntil( request );
+                if ( ServiceSanctionStore::isActive( state, request._sanctionType, command._now ) == false )
+                    state._arrAppealCount[request._sanctionType] = 0;
+                state._arrUntil[request._sanctionType] = getStoredUntil( request );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
                 ServiceSanctionStore::stageWrite( inoutTransaction, request._accountID, state );
@@ -217,8 +217,8 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLoginKind     = request._sanctionKind == ServiceSanctionKind::Suspend || request._sanctionKind == ServiceSanctionKind::Ban;
-                const bool bLocksAccount  = bLoginKind && ServiceSanctionStore::isActive( state, request._sanctionKind, command._now );
+                const bool bLoginType     = request._sanctionType == ServiceSanctionType::Suspend || request._sanctionType == ServiceSanctionType::Ban;
+                const bool bLocksAccount  = bLoginType && ServiceSanctionStore::isActive( state, request._sanctionType, command._now );
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -240,10 +240,10 @@ namespace sw
                 if ( ServiceSanctionStore::readState( connection, request._accountID, state ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 inoutAudit._before             = formatScoped( state, request );
-                const UnixMilliseconds current = ServiceSanctionStore::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, command._now );
-                if ( instigatorRole < AdminRole::Super && current > command._now + command._roleLimit.getMaxScopedSanction( instigatorRole, request._scopedKind ) )
+                const UnixMilliseconds current = ServiceSanctionStore::getScopedUntil( state, request._scopedType, request._sanctionScope, {}, command._now );
+                if ( instigatorRole < AdminRole::Super && current > command._now + command._roleLimit.getMaxScopedSanction( instigatorRole, request._scopedType ) )
                     return rejectForRole( connection, command, "role-limit", outReply );
-                if ( ServiceSanctionStore::setScoped( state, request._scopedKind, request._sanctionScope, request._until, command._now ) == false )
+                if ( ServiceSanctionStore::setScoped( state, request._scopedType, request._sanctionScope, request._until, command._now ) == false )
                     return AdminServiceResult::fail( OnlineError::kCapExceeded );
                 if ( request._reasonCode.empty() == false )
                     state._reasonCode = request._reasonCode;
@@ -252,7 +252,7 @@ namespace sw
                 inoutAudit._after  = formatScoped( state, request );
                 outReply._sanction = std::move( state );
                 // 서버 범위 입장 금지는 로그인을 막으므로 지금 세션도 끊는다
-                const bool bServerBan     = request._scopedKind == ServiceScopedSanctionKind::EntryBan && StringUtil::startsWith( request._sanctionScope, "server." );
+                const bool bServerBan     = request._scopedType == ServiceScopedSanctionType::EntryBan && StringUtil::startsWith( request._sanctionScope, "server." );
                 outReply._bRevokeSessions = bServerBan && request._until > command._now ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }
@@ -260,8 +260,8 @@ namespace sw
             static string formatScoped( const ServiceSanctionState& state, const AdminRequest& request )
             {
                 StringBuilder<constant::buffer::kMax256> text;
-                const UnixMilliseconds                   until = ServiceSanctionStore::getScopedUntil( state, request._scopedKind, request._sanctionScope, {}, UnixMilliseconds{} );
-                text.appendFormat( "scope=%# kind=%# until=%#", request._sanctionScope, static_cast<uint32>( request._scopedKind ), until.count() );
+                const UnixMilliseconds                   until = ServiceSanctionStore::getScopedUntil( state, request._scopedType, request._sanctionScope, {}, UnixMilliseconds{} );
+                text.appendFormat( "scope=%# type=%# until=%#", request._sanctionScope, static_cast<uint32>( request._scopedType ), until.count() );
                 return text.toString();
             }
 
@@ -389,8 +389,8 @@ namespace sw
                 const UnixMilliseconds until   = bScoped ? command._request._until : getStoredUntil( command._request );
                 if ( role >= AdminRole::Super || until <= command._now )
                     return true;
-                const Duration maxLength = bScoped ? command._roleLimit.getMaxScopedSanction( role, command._request._scopedKind )
-                                                   : command._roleLimit.getMaxSanction( role, command._request._sanctionKind );
+                const Duration maxLength = bScoped ? command._roleLimit.getMaxScopedSanction( role, command._request._scopedType )
+                                                   : command._roleLimit.getMaxSanction( role, command._request._sanctionType );
                 return until <= command._now + maxLength; // 상한이 없으면(0) 어떤 기한도 넘는다 — 설정이 빠진 조립은 기한 있는 제재를 걸지 못한다
             }
 
@@ -637,8 +637,8 @@ namespace sw
                             return true;
                         // 입장 금지는 들어가는 곳(서버 · 채널)에만 건다. 대화방 범위는 채팅 금지뿐이다
                         const bool bPlace = StringUtil::startsWith( request._sanctionScope, "server." ) || StringUtil::startsWith( request._sanctionScope, "channel." );
-                        const bool bKind  = request._scopedKind == ServiceScopedSanctionKind::ChatMute || ( request._scopedKind == ServiceScopedSanctionKind::EntryBan && bPlace );
-                        return ServiceSanctionStore::isValidScope( request._sanctionScope ) && bKind;
+                        const bool bType  = request._scopedType == ServiceScopedSanctionType::ChatMute || ( request._scopedType == ServiceScopedSanctionType::EntryBan && bPlace );
+                        return ServiceSanctionStore::isValidScope( request._sanctionScope ) && bType;
                     }
                     case AdminMethod::SetChannelOperator::kID:
                     {
@@ -737,7 +737,7 @@ namespace sw
                     line._memo             = entry._memo;
                     line._time             = entry._time;
                     line._instigatorID     = entry._instigatorID;
-                    line._instigatorKind   = entry._instigatorKind;
+                    line._instigatorType   = entry._instigatorType;
                     entry.collectChanges( account, line._listChange );
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
@@ -822,7 +822,7 @@ namespace sw
                 transfer._memo           = command._request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
                 transfer._time           = command._now;
                 transfer._instigatorID   = command._adminID;
-                transfer._instigatorKind = LedgerInstigatorKind::Admin;
+                transfer._instigatorType = LedgerInstigatorType::Admin;
                 LedgerStore::addReversePosting( entry, transfer );
                 return transfer;
             }
@@ -875,7 +875,7 @@ namespace sw
                         outStatus = AdminRollbackStatus::SelfTarget;
                         return true;
                     }
-                    if ( posting._from._kind != LedgerHolderKind::Account )
+                    if ( posting._from._type != LedgerHolderType::Account )
                         continue;
                     AdminRole losingRole = AdminRole::None;
                     uint64    version    = 0;
@@ -918,7 +918,7 @@ namespace sw
                 };
                 for ( const LedgerPosting& posting : transfer._listPosting )
                 {
-                    if ( posting._from._kind == LedgerHolderKind::Account )
+                    if ( posting._from._type == LedgerHolderType::Account )
                     {
                         RollbackBalance* pFrom = findSlot( posting._from, posting._assetID );
                         if ( pFrom == nullptr )
@@ -930,7 +930,7 @@ namespace sw
                             return true;
                         }
                     }
-                    if ( posting._to._kind == LedgerHolderKind::Account )
+                    if ( posting._to._type == LedgerHolderType::Account )
                     {
                         RollbackBalance* pTo = findSlot( posting._to, posting._assetID );
                         if ( pTo == nullptr )
@@ -1122,13 +1122,13 @@ namespace sw
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         // 롤백(`_rollbackRole`) · 콘텐츠 내리기(`_contentTakeDownRole`) · 범위 제재의 등급은 서버 설정이 정한다
-        AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind, command._roleLimit._sanctionRole );
+        AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionType, command._roleLimit._sanctionRole );
         if ( AdminMethod::isRollbackMethod( command._method ) )
             required = command._roleLimit.getRollbackRole();
         else if ( command._method == AdminMethod::TakeDownContent::kID )
             required = command._roleLimit.getContentTakeDownRole();
         else if ( AdminStoreLogicInternal::isScoped( command ) )
-            required = command._request._scopedKind < ServiceScopedSanctionKind::Count ? command._roleLimit._scopedRole[command._request._scopedKind] : AdminRole::Super;
+            required = command._request._scopedType < ServiceScopedSanctionType::Count ? command._roleLimit._scopedRole[command._request._scopedType] : AdminRole::Super;
         if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )

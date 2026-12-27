@@ -167,7 +167,7 @@ namespace sw::editor
         if ( pressed.has_value() )
             pressArea( *pressed );
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.isRuntimeLoaded() == false );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdAreaGraph", "AddArea" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdAreaGraph", "AddArea" ) } ) )
         {
             const optional<uint32> added = _model.addArea( _selectedArea );
             reportEdit( added.has_value() );
@@ -271,10 +271,10 @@ namespace sw::editor
         const AreaRow& area = _model.getAreaRows()[_selectedArea];
         ImGui::Text( "%s  (%.2f, %.2f)  %.2f x %.2f", area._id.c_str(), static_cast<float64>( area._min._x ), static_cast<float64>( area._min._y ),
                      static_cast<float64>( area._max._x - area._min._x ), static_cast<float64>( area._max._y - area._min._y ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdAreaGraph", "LinkTo" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdAreaGraph", "LinkTo" ) } ) )
             _bLinking = SW_TRUE;
         EditorAutomationTags::record( "areaGraph.linkTo" );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
         EditorAutomationTags::record( "areaGraph.removeArea" );
         if ( bRemove )
         {
@@ -321,7 +321,7 @@ namespace sw::editor
             bAny = true;
             const ScopedEditorID idScope( static_cast<int32>( index ) );
             ImGui::Text( "%s %s %s", listArea[link._from]._id.c_str(), link._bOneWay ? "->" : "<->", listArea[link._to]._id.c_str() );
-            const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+            const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
             EditorAutomationTags::recordFormat( "areaGraph.removeLink.%#", index );
             if ( bRemove )
             {
@@ -331,12 +331,12 @@ namespace sw::editor
             if ( _model.isTouching( link ) == false )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdAreaGraph", "NotTouchingHint" ) );
 
-            string kind = link._kind;
-            EditorWidgets::drawPropertyRowLabel( "kind" );
+            string type = link._type;
+            EditorWidgets::drawPropertyRowLabel( "type" );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
-            if ( EditorWidgets::inputText( SW_WIDGET_ID( "##linkKind" ), kind, ImGuiInputTextFlags_EnterReturnsTrue ) && kind != link._kind )
+            if ( EditorWidgets::inputText( SW_WIDGET_ID( "##linkType" ), type, ImGuiInputTextFlags_EnterReturnsTrue ) && type != link._type )
             {
-                reportEdit( _model.setLinkKind( index, kind ) );
+                reportEdit( _model.setLinkType( index, type ) );
                 return;
             }
             string condition = link._requires;
@@ -349,7 +349,7 @@ namespace sw::editor
             }
             bool bOneWay = link._bOneWay;
             EditorWidgets::drawPropertyRowLabel( "oneWay" );
-            const bool bToggled = EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##linkOneWay", &bOneWay } );
+            const bool bToggled = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##linkOneWay", &bOneWay } );
             EditorAutomationTags::recordFormat( "areaGraph.oneWay.%#", index );
             if ( bToggled )
             {

@@ -420,8 +420,8 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
     const hashed_string history( "DepthHistory" );
     const hashed_string lightBuffer( "LightBuffer" );
     const hashed_string scratch( "Scratch" );
-    graph.declareResource( history, RenderGraphResourceKind::Persistent );
-    graph.declareResource( lightBuffer, RenderGraphResourceKind::External );
+    graph.declareResource( history, RenderGraphResourceType::Persistent );
+    graph.declareResource( lightBuffer, RenderGraphResourceType::External );
     graph.addPass( hashed_string( "A" ), {}, { hashed_string( "OutA" ) } );
     graph.addPass( hashed_string( "B" ), { hashed_string( "OutA" ) }, { scratch } );
     graph.addPass( hashed_string( "C" ), { scratch, history }, { hashed_string( "OutC" ) } ); // 히스토리를 쓰기 전에 읽는다 — 지난 프레임 값
@@ -430,25 +430,25 @@ SW_TEST_CASE( RenderGraphTest, PersistentAndExternalResourcesLiveForTheWholeGrap
 
     const RenderGraphResourceLifetime* pHistory = graph.findResourceLifetime( history );
     SW_REQUIRE_TRUE( pHistory != nullptr );
-    SW_EXPECT_TRUE( pHistory->_kind == RenderGraphResourceKind::Persistent );
+    SW_EXPECT_TRUE( pHistory->_type == RenderGraphResourceType::Persistent );
     SW_EXPECT_EQUAL( size_t( 0 ), pHistory->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 3 ), pHistory->_lastPassIndex );
 
     const RenderGraphResourceLifetime* pLight = graph.findResourceLifetime( lightBuffer );
     SW_REQUIRE_TRUE( pLight != nullptr );
-    SW_EXPECT_TRUE( pLight->_kind == RenderGraphResourceKind::External );
+    SW_EXPECT_TRUE( pLight->_type == RenderGraphResourceType::External );
     SW_EXPECT_EQUAL( size_t( 0 ), pLight->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 3 ), pLight->_lastPassIndex );
 
     const RenderGraphResourceLifetime* pScratch = graph.findResourceLifetime( scratch );
     SW_REQUIRE_TRUE( pScratch != nullptr );
-    SW_EXPECT_TRUE( pScratch->_kind == RenderGraphResourceKind::Transient );
+    SW_EXPECT_TRUE( pScratch->_type == RenderGraphResourceType::Transient );
     SW_EXPECT_EQUAL( size_t( 1 ), pScratch->_firstPassIndex );
     SW_EXPECT_EQUAL( size_t( 2 ), pScratch->_lastPassIndex );
 
     // 선언은 clear 와 함께 잊는다 — 다음 파이프라인의 같은 이름은 다시 선언해야 한다.
     graph.clear();
-    SW_EXPECT_TRUE( graph.getResourceKind( history ) == RenderGraphResourceKind::Transient );
+    SW_EXPECT_TRUE( graph.getResourceType( history ) == RenderGraphResourceType::Transient );
 }
 
 namespace
@@ -460,18 +460,18 @@ namespace
     void addQueueGraph( RenderGraph& graph, atomic<int32>& callCount )
     {
         graph.addPass( hashed_string( "Depth" ), {}, { hashed_string( "DepthHistory" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Light" ), {}, { hashed_string( "LightGrid" ) }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+        graph.addPass( hashed_string( "Light" ), {}, { hashed_string( "LightGrid" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
         graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) }, makeCountingPass( callCount ) );
-        graph.addPass( hashed_string( "Occl" ), { hashed_string( "DepthHistory" ) }, { hashed_string( "OcclusionTiles" ) }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
-        graph.addPass( hashed_string( "Probe" ), { hashed_string( "LightGrid" ) }, { hashed_string( "ProbeIrradiance" ) }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+        graph.addPass( hashed_string( "Occl" ), { hashed_string( "DepthHistory" ) }, { hashed_string( "OcclusionTiles" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+        graph.addPass( hashed_string( "Probe" ), { hashed_string( "LightGrid" ) }, { hashed_string( "ProbeIrradiance" ) }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
         graph.addPass( hashed_string( "Cull" ), { hashed_string( "InstanceBuffer" ), hashed_string( "OcclusionTiles" ) }, { hashed_string( "CullResults" ) }, makeCountingPass( callCount ) );
     }
 
     /** @brief 고른 실행 계획의 패스마다의 큐를 실행 차례로 모읍니다. */
-    vector<RHIQueueKind> collectPlannedQueues( const RenderGraph& graph )
+    vector<RHIQueueType> collectPlannedQueues( const RenderGraph& graph )
     {
-        vector<RHIQueueKind> listQueue;
-        graph.forEachActivePlanPass( [&listQueue]( const RenderGraphNode&, const vector<RenderGraphResourceAccess>&, RHIQueueKind queue )
+        vector<RHIQueueType> listQueue;
+        graph.forEachActivePlanPass( [&listQueue]( const RenderGraphNode&, const vector<RenderGraphResourceAccess>&, RHIQueueType queue )
         { listQueue.push_back( queue ); } );
         return listQueue;
     }
@@ -495,15 +495,15 @@ SW_TEST_CASE( RenderGraphTest, AsyncComputePlanKeepsOnlyPassesUnreadByGraphics )
     SW_EXPECT_EQUAL( string( "Occl" ), string( listOrder[3].c_str() ) );
     SW_EXPECT_EQUAL( string( "Probe" ), string( listOrder[4].c_str() ) );
 
-    const vector<RHIQueueKind> listQueue = collectPlannedQueues( graph );
+    const vector<RHIQueueType> listQueue = collectPlannedQueues( graph );
     SW_REQUIRE_EQUAL( size_t( 6 ), listQueue.size() );
     SW_EXPECT_TRUE( graph.hasAsyncBatch() );
-    SW_EXPECT_TRUE( listQueue[0] == RHIQueueKind::Graphics );
-    SW_EXPECT_TRUE( listQueue[1] == RHIQueueKind::AsyncCompute ); // Light — 읽는 쪽(Probe)도 컴퓨트 큐다
-    SW_EXPECT_TRUE( listQueue[2] == RHIQueueKind::Graphics );
-    SW_EXPECT_TRUE( listQueue[3] == RHIQueueKind::Graphics ); // Occl — Cull 이 읽는다
-    SW_EXPECT_TRUE( listQueue[4] == RHIQueueKind::AsyncCompute );
-    SW_EXPECT_TRUE( listQueue[5] == RHIQueueKind::Graphics );
+    SW_EXPECT_TRUE( listQueue[0] == RHIQueueType::Graphics );
+    SW_EXPECT_TRUE( listQueue[1] == RHIQueueType::AsyncCompute ); // Light — 읽는 쪽(Probe)도 컴퓨트 큐다
+    SW_EXPECT_TRUE( listQueue[2] == RHIQueueType::Graphics );
+    SW_EXPECT_TRUE( listQueue[3] == RHIQueueType::Graphics ); // Occl — Cull 이 읽는다
+    SW_EXPECT_TRUE( listQueue[4] == RHIQueueType::AsyncCompute );
+    SW_EXPECT_TRUE( listQueue[5] == RHIQueueType::Graphics );
 }
 
 /**
@@ -516,11 +516,11 @@ SW_TEST_CASE( RenderGraphTest, AsyncComputeWithoutCapabilityRunsOnGraphics )
     addQueueGraph( graph, callCount );
     SW_REQUIRE_TRUE( graph.compile() ); // 기본은 지원하지 않음
     SW_EXPECT_FALSE( graph.hasAsyncBatch() );
-    const vector<RHIQueueKind> listQueue = collectPlannedQueues( graph );
+    const vector<RHIQueueType> listQueue = collectPlannedQueues( graph );
     SW_EXPECT_EQUAL( size_t( 6 ), listQueue.size() );
-    for ( const RHIQueueKind queue : listQueue )
+    for ( const RHIQueueType queue : listQueue )
     {
-        SW_EXPECT_TRUE( queue == RHIQueueKind::Graphics );
+        SW_EXPECT_TRUE( queue == RHIQueueType::Graphics );
     }
 }
 
@@ -531,13 +531,13 @@ SW_TEST_CASE( RenderGraphTest, UnreadAsyncPassStaysOnTheComputeQueue )
 {
     RenderGraph graph;
     graph.addPass( hashed_string( "Anim" ), {}, { hashed_string( "InstanceBuffer" ) } );
-    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueType::AsyncCompute );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
     SW_EXPECT_TRUE( graph.hasAsyncBatch() );
-    const vector<RHIQueueKind> listQueue = collectPlannedQueues( graph );
+    const vector<RHIQueueType> listQueue = collectPlannedQueues( graph );
     SW_REQUIRE_EQUAL( size_t( 2 ), listQueue.size() );
-    SW_EXPECT_TRUE( listQueue[1] == RHIQueueKind::AsyncCompute );
+    SW_EXPECT_TRUE( listQueue[1] == RHIQueueType::AsyncCompute );
 }
 
 /**
@@ -547,21 +547,21 @@ SW_TEST_CASE( RenderGraphTest, UnreadAsyncPassStaysOnTheComputeQueue )
 SW_TEST_CASE( RenderGraphTest, LoweredAsyncPassLowersItsAsyncProducers )
 {
     RenderGraph graph;
-    graph.addPass( hashed_string( "Sim" ), {}, { hashed_string( "Particles" ) }, {}, RHIQueueKind::AsyncCompute );
-    graph.addPass( hashed_string( "Sort" ), { hashed_string( "Particles" ) }, { hashed_string( "ParticleOrder" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.addPass( hashed_string( "Sim" ), {}, { hashed_string( "Particles" ) }, {}, RHIQueueType::AsyncCompute );
+    graph.addPass( hashed_string( "Sort" ), { hashed_string( "Particles" ) }, { hashed_string( "ParticleOrder" ) }, {}, RHIQueueType::AsyncCompute );
     graph.addPass( hashed_string( "Draw" ), { hashed_string( "ParticleOrder" ) }, { hashed_string( "SceneColor" ) } );
-    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueKind::AsyncCompute );
+    graph.addPass( hashed_string( "Probe" ), {}, { hashed_string( "ProbeIrradiance" ) }, {}, RHIQueueType::AsyncCompute );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<hashed_string>& listOrder = graph.getExecutionOrder();
-    const vector<RHIQueueKind>   listQueue = collectPlannedQueues( graph );
+    const vector<RHIQueueType>   listQueue = collectPlannedQueues( graph );
     SW_REQUIRE_EQUAL( size_t( 4 ), listOrder.size() );
     SW_REQUIRE_EQUAL( size_t( 4 ), listQueue.size() );
     const hashed_string probe( "Probe" );
     for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
     {
-        const RHIQueueKind expected = listOrder[orderIndex] == probe ? RHIQueueKind::AsyncCompute : RHIQueueKind::Graphics;
+        const RHIQueueType expected = listOrder[orderIndex] == probe ? RHIQueueType::AsyncCompute : RHIQueueType::Graphics;
         SW_EXPECT_TRUE( listQueue[orderIndex] == expected );
     }
     SW_EXPECT_TRUE( graph.hasAsyncBatch() );
@@ -578,11 +578,11 @@ SW_TEST_CASE( RenderGraphTest, ReadsAfterGraphKeepThePlanOnGraphics )
     const hashed_string arrName[] = { hashed_string( "LightBuffer" ), hashed_string( "ProbeIrradiance" ), hashed_string( "CullResults" ) };
     for ( const hashed_string& name : arrName )
     {
-        graph.declareResource( name, RenderGraphResourceKind::Persistent );
+        graph.declareResource( name, RenderGraphResourceType::Persistent );
     }
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Particles" ), { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Probe" ), { RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 1 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferUAV{ arrName[2] } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Particles" ), { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Probe" ), { RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferUAV{ arrName[2] } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 2 ) );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -609,11 +609,11 @@ SW_TEST_CASE( RenderGraphTest, ReadsAfterGraphKeepThePlanOnGraphics )
         graph.setReadsAfterGraph( { arrName[0] } );
         graph.selectPlanForRegistered( table );
         SW_EXPECT_FALSE( graph.hasAsyncBatch() );
-        const vector<RHIQueueKind> listQueue = collectPlannedQueues( graph );
+        const vector<RHIQueueType> listQueue = collectPlannedQueues( graph );
         SW_EXPECT_EQUAL( registeredCount, listQueue.size() );
-        for ( const RHIQueueKind queue : listQueue )
+        for ( const RHIQueueType queue : listQueue )
         {
-            SW_EXPECT_TRUE( queue == RHIQueueKind::Graphics );
+            SW_EXPECT_TRUE( queue == RHIQueueType::Graphics );
         }
         SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, nullptr, RenderGraphFinalJoin::Deferred ) );
         SW_EXPECT_TRUE( device._listQueueEvent.empty() );
@@ -654,12 +654,12 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesForksOnceAfterTheLastPass )
     SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_TRUE ); // 열린 채로 돌려준다
 
     // G F1 G J1 — 그래프의 그래픽스 패스를 모두 넘긴 뒤 묶음을 내고, 조인에서 넘긴 뒤 기다린다.
-    const char   arrKind[]  = { 'G', 'F', 'G', 'J' };
+    const char   arrType[]  = { 'G', 'F', 'G', 'J' };
     const uint64 arrValue[] = { 0, 1, 0, 1 };
     SW_REQUIRE_EQUAL( size_t( 4 ), device._listQueueEvent.size() );
     for ( size_t eventIndex = 0; eventIndex < device._listQueueEvent.size(); ++eventIndex )
     {
-        SW_EXPECT_EQUAL( arrKind[eventIndex], device._listQueueEvent[eventIndex]._kind );
+        SW_EXPECT_EQUAL( arrType[eventIndex], device._listQueueEvent[eventIndex]._type );
         SW_EXPECT_EQUAL( arrValue[eventIndex], device._listQueueEvent[eventIndex]._value );
     }
     // 비동기 리스트는 한 번 열고 닫았다(Light · Probe 가 한 묶음).
@@ -677,11 +677,11 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
     const hashed_string arrName[] = { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ) };
     for ( const hashed_string& name : arrName )
     {
-        graph.declareResource( name, RenderGraphResourceKind::Persistent );
+        graph.declareResource( name, RenderGraphResourceType::Persistent );
     }
-    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 1 ) );
-    SW_REQUIRE_TRUE( graph.addPass( arrName[2], { RenderGraphBufferUAV{ arrName[2] } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[2], { RenderGraphBufferUAV{ arrName[2] } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 2 ) );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -713,8 +713,8 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
     int32 joinCount   = 0;
     for ( const auto& queueEvent : device._listQueueEvent )
     {
-        submitCount += queueEvent._kind == 'F' ? 1 : 0;
-        joinCount += queueEvent._kind == 'J' ? 1 : 0;
+        submitCount += queueEvent._type == 'F' ? 1 : 0;
+        joinCount += queueEvent._type == 'J' ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 1, submitCount );
     SW_EXPECT_EQUAL( 1, joinCount );
@@ -723,14 +723,14 @@ SW_TEST_CASE( RenderGraphTest, UnregisteredPassesSkipTheAsyncBatch )
 namespace
 {
     /** @brief 큐 사건의 종류를 차례로 이은 글입니다(G 그래픽스 제출 · F 비동기 제출 · J 대기). */
-    string joinQueueKinds( const test::FakeRHIDevice& device )
+    string joinQueueTypes( const test::FakeRHIDevice& device )
     {
-        string kinds;
+        string types;
         for ( const auto& queueEvent : device._listQueueEvent )
         {
-            kinds.push_back( queueEvent._kind );
+            types.push_back( queueEvent._type );
         }
-        return kinds;
+        return types;
     }
 
     /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
@@ -752,8 +752,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     const hashed_string lightGrid( "LightGrid" );
     atomic<int32>       callCount{ 0 };
     RenderGraph         frame;
-    frame.importResource( lightGrid, RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead );
-    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+    frame.importResource( lightGrid, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
     frame.setAsyncComputeSupported( true );
     vector<RenderGraphAccess> listLightGridAccess;
     frame.setLevelPrologue( RenderGraphLevelPrologueFunction( [&listLightGridAccess, lightGrid]( const RenderGraphLevelContext& levelContext )
@@ -782,7 +782,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     RenderGraphExecutionContext frameContext;
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
-    SW_EXPECT_EQUAL( string( "GF" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GF" ), joinQueueTypes( device ) );
     SW_EXPECT_TRUE( frame.hasPendingAsync() );
     SW_EXPECT_TRUE( frame.isPendingResource( lightGrid ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLightGridAccess.size() ); // UAV 로 옮긴 것만
@@ -792,11 +792,11 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
     SW_REQUIRE_TRUE( view.execute( viewContext, pGraphics.get() ) );
     SW_EXPECT_TRUE( bPendingAtShadow );
     SW_EXPECT_FALSE( bPendingAtOpaque );
-    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listLightGridAccess.size() );
     SW_EXPECT_TRUE( listLightGridAccess[1] == RenderGraphAccess::ShaderRead );
     frame.joinPendingAsync( nullptr ); // 남은 것이 없으면 아무것도 하지 않는다
-    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
 }
 
 /**
@@ -807,7 +807,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     const hashed_string lightGrid( "LightGrid" );
     atomic<int32>       callCount{ 0 };
     RenderGraph         frame;
-    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute );
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
     frame.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( frame.compile() );
 
@@ -819,7 +819,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     view.allowAsyncOverlap( hashed_string( "Shadow" ) );
     view.allowAsyncOverlap( hashed_string( "Reader" ) );
     view.setAsyncProducer( &frame );
-    view.declareResource( lightGrid, RenderGraphResourceKind::External ); // 앞 그래프가 채운다 — 뷰 그래프에서는 읽기만 한다
+    view.declareResource( lightGrid, RenderGraphResourceType::External ); // 앞 그래프가 채운다 — 뷰 그래프에서는 읽기만 한다
     SW_REQUIRE_TRUE( view.compile() );
 
     test::FakeRHIDevice device;
@@ -835,7 +835,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     SW_EXPECT_TRUE( bPendingAtShadow );
     SW_EXPECT_FALSE( bPendingAtReader );
     // 프레임 G F, 그림자까지 이어 기록한 리스트 G, 조인 J, 같은 리스트에 이어 기록한 읽는 패스 G — 조인이 따로 낸 빈 리스트가 없다.
-    SW_EXPECT_EQUAL( string( "GFGJG" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GFGJG" ), joinQueueTypes( device ) );
 }
 
 /**
@@ -848,10 +848,10 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     const hashed_string arrName[] = { hashed_string( "A" ), hashed_string( "C" ) };
     for ( const hashed_string& name : arrName )
     {
-        graph.declareResource( name, RenderGraphResourceKind::Persistent );
+        graph.declareResource( name, RenderGraphResourceType::Persistent );
     }
-    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueKind::AsyncCompute, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferSRV{ arrName[0] }, RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[0], { RenderGraphBufferUAV{ arrName[0] } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( arrName[1], { RenderGraphBufferSRV{ arrName[0] }, RenderGraphBufferUAV{ arrName[1] } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 1 ) );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -869,10 +869,10 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     RenderGraphExecutionContext context;
     pGraphics->beginCommandList();
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
-    SW_EXPECT_EQUAL( string( "GF" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GF" ), joinQueueTypes( device ) );
     SW_EXPECT_TRUE( graph.hasPendingAsync() );
     graph.joinPendingAsync( pGraphics.get() );
-    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
 
     // 읽는 패스가 돌면 비동기 패스가 그래픽스 큐로 내려간다 — 큐 사건이 더 생기지 않고 남는 것이 없다.
     table.registerBuffer( arrName[1], 0, buffer, RenderGraphAccess::ShaderRead );
@@ -880,7 +880,7 @@ SW_TEST_CASE( RenderGraphTest, SkippedConsumerKeepsTheAsyncPassOnTheComputeQueue
     SW_EXPECT_FALSE( graph.hasAsyncBatch() );
     SW_REQUIRE_TRUE( graph.executeOnQueues( context, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
     SW_EXPECT_EQUAL( 3, callCount.load() );
-    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueKinds( device ) );
+    SW_EXPECT_EQUAL( string( "GFGJ" ), joinQueueTypes( device ) );
     SW_EXPECT_FALSE( graph.hasPendingAsync() );
 }
 
@@ -936,7 +936,7 @@ SW_TEST_CASE( RenderGraphTest, AccessHandlesInferBufferTransitions )
     const vector<RenderGraphBarrier> listCulled = findBarriersFor( listBarrier, culled );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listCulled.size() );
     SW_EXPECT_TRUE( listCulled[0]._access == RenderGraphAccess::UnorderedAccess );
-    SW_EXPECT_TRUE( listCulled[0]._viewable == RenderGraphViewableKind::Buffer );
+    SW_EXPECT_TRUE( listCulled[0]._viewable == RenderGraphViewableType::Buffer );
     SW_EXPECT_TRUE( listCulled[1]._access == RenderGraphAccess::ShaderRead );
     SW_EXPECT_TRUE( listCulled[1]._before == RenderGraphAccess::UnorderedAccess );
     const vector<RenderGraphBarrier> listArgs = findBarriersFor( listBarrier, args );
@@ -977,9 +977,9 @@ SW_TEST_CASE( RenderGraphTest, ImportedResourceStartsInItsInitialAccess )
     RenderGraph         graph;
     const hashed_string grid( "LightGrid" );
     const hashed_string args( "CullArgs" );
-    graph.importResource( grid, RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead );
-    graph.importResource( args, RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead );
-    SW_EXPECT_TRUE( graph.getResourceKind( grid ) == RenderGraphResourceKind::External );
+    graph.importResource( grid, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    graph.importResource( args, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    SW_EXPECT_TRUE( graph.getResourceType( grid ) == RenderGraphResourceType::External );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphBufferSRV{ grid }, RenderGraphIndirectArgs{ args } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -1012,8 +1012,8 @@ SW_TEST_CASE( RenderGraphTest, ImportedTextureAlwaysTransitionsAndBufferChainsUA
     RenderGraph         graph;
     const hashed_string history( "AutoExposureHistory" );
     const hashed_string orders( "OccludedOrders" );
-    graph.importResource( history, RenderGraphViewableKind::Texture, RenderGraphAccess::ShaderRead );
-    graph.importResource( orders, RenderGraphViewableKind::Buffer, RenderGraphAccess::UnorderedAccess );
+    graph.importResource( history, RenderGraphViewableType::Texture, RenderGraphAccess::ShaderRead );
+    graph.importResource( orders, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ history }, RenderGraphBufferUAV{ orders } } ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
@@ -1228,7 +1228,7 @@ SW_TEST_CASE( RenderGraphTest, AsyncAttachmentAndDuplicateAccessAreRefused )
     const hashed_string particles( "Particles" );
     RenderGraph         graph;
     SW_EXPECT_LOG( "Renderer.GraphAsyncAttachment" );
-    SW_EXPECT_FALSE( graph.addPass( hashed_string( "Bad" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, {}, RHIQueueKind::AsyncCompute ) );
+    SW_EXPECT_FALSE( graph.addPass( hashed_string( "Bad" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, {}, RHIQueueType::AsyncCompute ) );
     SW_EXPECT_LOG( "Renderer.GraphDuplicateAccess" );
     SW_EXPECT_FALSE( graph.addPass( hashed_string( "Twice" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferUAV{ particles } } ) );
     SW_EXPECT_EQUAL( 0u, graph.getNodeCount() );
@@ -1250,8 +1250,8 @@ SW_TEST_CASE( RenderGraphTest, SerialExecuteCarriesCommandListAndPayload )
         listPayload.push_back( context._payload );
         listMismatchCount += context.getCommandList() == &cmd ? 0u : 1u;
     } );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Writer" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, record, RHIQueueKind::Graphics, 7 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "Color" ) } }, record, RHIQueueKind::Graphics, 3 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Writer" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, record, RHIQueueType::Graphics, 7 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "Color" ) } }, record, RHIQueueType::Graphics, 3 ) );
     SW_REQUIRE_TRUE( graph.compile() );
     RenderGraphExecutionContext context;
     SW_REQUIRE_TRUE( graph.execute( context, &cmd ) );
@@ -1336,8 +1336,8 @@ SW_TEST_CASE( RenderGraphTest, DisabledReflectionLeftoverStateIsRetransitionedBy
 
     // 다음 프레임의 프레임 그래프 — 등록 접근을 새로 심는다(남은 UAV · 렌더 타깃을 믿지 않는다). 깊이 사본 패스 · 짓기 · 컴퓨트 읽기가 각자 전이를 받는다.
     RenderGraph frameGraph;
-    frameGraph.importResource( hzb, RenderGraphViewableKind::Buffer, RenderGraphAccess::ShaderRead );
-    frameGraph.importResource( history, RenderGraphViewableKind::Texture, RenderGraphAccess::UnorderedAccess );
+    frameGraph.importResource( hzb, RenderGraphViewableType::Buffer, RenderGraphAccess::ShaderRead );
+    frameGraph.importResource( history, RenderGraphViewableType::Texture, RenderGraphAccess::UnorderedAccess );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "DepthHistory" ), { RenderGraphRenderTarget{ history } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "HZBBuild" ), { RenderGraphTextureUAVRead{ history }, RenderGraphBufferUAV{ hzb } } ) );
     SW_REQUIRE_TRUE( frameGraph.addPass( hashed_string( "GPUCull" ), { RenderGraphBufferSRV{ hzb } } ) );
@@ -1372,10 +1372,10 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
     atomic<int32>       bloomCount{ 0 };
     atomic<int32>       tonemapCount{ 0 };
     RenderGraph         graph;
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphRenderTarget{ color }, RenderGraphRenderTarget{ ao } }, makeCountingPass( lightingCount ), RHIQueueKind::Graphics, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, makeCountingPass( bloomCount ), RHIQueueKind::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphRenderTarget{ color }, RenderGraphRenderTarget{ ao } }, makeCountingPass( lightingCount ), RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, makeCountingPass( bloomCount ), RHIQueueType::Graphics, 1 ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphTextureSRV{ ao }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } },
-                                    makeCountingPass( tonemapCount ), RHIQueueKind::Graphics, 2 ) );
+                                    makeCountingPass( tonemapCount ), RHIQueueType::Graphics, 2 ) );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const vector<uint8> listState{ 0, 1, 0 };
@@ -1431,15 +1431,15 @@ SW_TEST_CASE( RenderGraphTest, PlanSplitsLevelWithMixedForwardedReads )
     const hashed_string effect( "EffectColor" );
     atomic<int32>       callCount{ 0 };
     RenderGraph         graph;
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Scene" ), { RenderGraphRenderTarget{ color } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Effect" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ effect } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Scene" ), { RenderGraphRenderTarget{ color } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Effect" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ effect } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 1 ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Compute" ), { RenderGraphTextureUAVRead{ effect }, RenderGraphTextureUAV{ hashed_string( "OutA" ) } }, makeCountingPass( callCount ),
-                                    RHIQueueKind::Graphics, 2 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Gate" ), { RenderGraphRenderTarget{ hashed_string( "Gate" ) } }, makeCountingPass( callCount ), RHIQueueKind::Graphics, 3 ) );
+                                    RHIQueueType::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Gate" ), { RenderGraphRenderTarget{ hashed_string( "Gate" ) } }, makeCountingPass( callCount ), RHIQueueType::Graphics, 3 ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Gate2" ), { RenderGraphTextureSRV{ hashed_string( "Gate" ) }, RenderGraphRenderTarget{ hashed_string( "Gate2" ) } }, makeCountingPass( callCount ),
-                                    RHIQueueKind::Graphics, 4 ) );
+                                    RHIQueueType::Graphics, 4 ) );
     SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Draw" ), { RenderGraphTextureSRV{ color }, RenderGraphTextureSRV{ hashed_string( "Gate2" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } },
-                                    makeCountingPass( callCount ), RHIQueueKind::Graphics, 5 ) );
+                                    makeCountingPass( callCount ), RHIQueueType::Graphics, 5 ) );
     SW_REQUIRE_TRUE( graph.compile() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph.getExecutionLevels().size() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph.getExecutionLevels()[2].size() ); // Compute · Draw 가 한 레벨

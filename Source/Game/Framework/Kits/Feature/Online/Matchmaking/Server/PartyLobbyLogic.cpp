@@ -507,13 +507,13 @@ namespace sw
         return _inviteWindow.getPendingCount() + _store.getOpenCount() + ( _pRouter != nullptr ? _pRouter->getPendingCount( _replyOwner ) : 0 );
     }
 
-    void PartyLobbyLogic::submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID, int32 slot )
+    void PartyLobbyLogic::submitStep( const CacheRequest& cacheRequest, StepType type, const Request& request, uint64 listID, int32 slot )
     {
         if ( _pRouter == nullptr )
             return;
         PendingStep step;
         step._request = request;
-        step._kind    = kind;
+        step._type    = type;
         step._listID  = listID;
         step._slot    = slot;
         _pRouter->submit( cacheRequest, _replyOwner, [this, step = std::move( step )]( const CacheReply& reply )
@@ -532,7 +532,7 @@ namespace sw
         request._partyID = allocateID();
         submitStep( CacheRequest::makeSet( PartyAccountKey{ accountID }.view(), CacheValue::makeID( request._partyID ), _policy._partyTTL,
                                            CacheCondition::IfAbsent ),
-                    StepKind::IndexReserve, request );
+                    StepType::IndexReserve, request );
     }
 
     void PartyLobbyLogic::inviteToParty( AccountID leaderID, AccountID targetID, UnixMilliseconds now, uint64 requestTag )
@@ -582,7 +582,7 @@ namespace sw
             // 막힌 초대도 파티장 확인까지는 같은 길로 가서 같은 답을 받는다. 다른 답이면 보낸 사람이 막힌 것을 안다.
             Request blocked           = request;
             blocked._bBlockedByTarget = SW_TRUE;
-            submitStep( CacheRequest::makeGet( PartyAccountKey{ blocked._instigatorID }.view() ), StepKind::IndexRead, blocked );
+            submitStep( CacheRequest::makeGet( PartyAccountKey{ blocked._instigatorID }.view() ), StepType::IndexRead, blocked );
         } );
     }
 
@@ -592,7 +592,7 @@ namespace sw
         {
             if ( finishInviteIfRejected( request, received ) )
                 return;
-            submitStep( CacheRequest::makeGet( PartyAccountKey{ request._instigatorID }.view() ), StepKind::IndexRead, request );
+            submitStep( CacheRequest::makeGet( PartyAccountKey{ request._instigatorID }.view() ), StepType::IndexRead, request );
         } );
     }
 
@@ -608,12 +608,12 @@ namespace sw
     {
         Request request  = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::PartyAccept, accountID, requestTag );
         request._partyID = partyID;
-        submitStep( CacheRequest::makeGet( PartyInviteKey{ accountID, partyID }.view() ), StepKind::InviteRead, request );
+        submitStep( CacheRequest::makeGet( PartyInviteKey{ accountID, partyID }.view() ), StepType::InviteRead, request );
     }
 
     void PartyLobbyLogic::leaveParty( AccountID accountID, uint64 requestTag )
     {
-        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepKind::IndexRead,
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepType::IndexRead,
                     PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::PartyLeave, accountID, requestTag ) );
     }
 
@@ -621,7 +621,7 @@ namespace sw
     {
         Request request   = PartyLobbyLogicInternal::makeRequest( PartyLobbyOperation::PartyKick, leaderID, requestTag );
         request._targetID = targetID;
-        submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ leaderID }.view() ), StepType::IndexRead, request );
     }
 
     void PartyLobbyLogic::reservePartyTicket( uint64 partyID, uint64 ticketID, const vector<AccountID>& listMember, const PartyFoundDelegate& onReserved )
@@ -654,7 +654,7 @@ namespace sw
                 onFound( lookupTag, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepKind::IndexRead, request );
+        submitStep( CacheRequest::makeGet( PartyAccountKey{ accountID }.view() ), StepType::IndexRead, request );
     }
 
     void PartyLobbyLogic::createLobby( AccountID accountID, const LobbySnapshot& lobbyRequest, UnixMilliseconds now, uint64 requestTag )
@@ -681,7 +681,7 @@ namespace sw
             completeLobby( request, MatchmakingResult::UnknownMode, LobbySnapshot{} );
             return;
         }
-        submitStep( CacheRequest::makeScoreRange( LobbyListKey{ modeID }.view(), 0, PartyLobbyLimit::kMaxLobbyList ), StepKind::ListRange, request );
+        submitStep( CacheRequest::makeScoreRange( LobbyListKey{ modeID }.view(), 0, PartyLobbyLimit::kMaxLobbyList ), StepType::ListRange, request );
     }
 
     void PartyLobbyLogic::joinLobby( AccountID accountID, uint64 lobbyID, uint64 requestTag )
@@ -832,9 +832,9 @@ namespace sw
     void PartyLobbyLogic::onStepReply( const PendingStep& step, const CacheReply& reply )
     {
         const bool bUnavailable = ServiceStoreResultInfo::isReadAnswered( reply._result ) == false && reply._result != ServiceStoreResult::Conflict;
-        switch ( step._kind )
+        switch ( step._type )
         {
-            case StepKind::IndexReserve:
+            case StepType::IndexReserve:
             {
                 if ( reply._result == ServiceStoreResult::Conflict )
                     completeParty( step._request, MatchmakingResult::AlreadyInParty, PartySnapshot{} );
@@ -844,12 +844,12 @@ namespace sw
                     startPartyMutation( step._request );
                 break;
             }
-            case StepKind::IndexRead:
+            case StepType::IndexRead:
             {
                 handleIndexRead( step._request, reply );
                 break;
             }
-            case StepKind::InviteRead:
+            case StepType::InviteRead:
             {
                 if ( bUnavailable )
                 {
@@ -863,10 +863,10 @@ namespace sw
                 }
                 submitStep( CacheRequest::makeSet( PartyAccountKey{ step._request._instigatorID }.view(), CacheValue::makeID( step._request._partyID ),
                                                    _policy._partyTTL, CacheCondition::IfAbsent ),
-                            StepKind::IndexReserve, step._request );
+                            StepType::IndexReserve, step._request );
                 break;
             }
-            case StepKind::PartyRead:
+            case StepType::PartyRead:
             {
                 PartySnapshot            party;
                 MatchmakingServiceResult result = MatchmakingResult::Ok;
@@ -885,7 +885,7 @@ namespace sw
                     step._request._onPartyFound( step._request._requestTag, result, party );
                 break;
             }
-            case StepKind::ListRange:
+            case StepType::ListRange:
             {
                 if ( ServiceStoreResultInfo::isReadAnswered( reply._result ) == false )
                 {
@@ -920,11 +920,11 @@ namespace sw
                 {
                     Request getRequest  = step._request;
                     getRequest._lobbyID = listLobbyID[index];
-                    submitStep( CacheRequest::makeGet( LobbyKey{ getRequest._lobbyID }.view() ), StepKind::ListGet, getRequest, listID, static_cast<int32>( index ) );
+                    submitStep( CacheRequest::makeGet( LobbyKey{ getRequest._lobbyID }.view() ), StepType::ListGet, getRequest, listID, static_cast<int32>( index ) );
                 }
                 break;
             }
-            case StepKind::ListGet:
+            case StepType::ListGet:
             {
                 handleListGet( step._listID, step._slot, reply );
                 break;
@@ -958,7 +958,7 @@ namespace sw
         next._partyID = partyID;
         if ( bFind )
         {
-            submitStep( CacheRequest::makeGet( PartyKey{ partyID }.view() ), StepKind::PartyRead, next );
+            submitStep( CacheRequest::makeGet( PartyKey{ partyID }.view() ), StepType::PartyRead, next );
             return;
         }
         startPartyMutation( next );

@@ -45,7 +45,7 @@ namespace sw
     class SW_KIT_SERVER_API FCMPushProvider final : public IPushNotificationProvider
     {
     public:
-        static constexpr const utf8* kProviderID = "fcm"; ///< 제공자 id 이자 제공자 파일의 `kind` 값
+        static constexpr const utf8* kProviderID = "fcm"; ///< 제공자 id 이자 제공자 파일의 `type` 값
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
         FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );

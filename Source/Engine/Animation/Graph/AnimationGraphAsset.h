@@ -214,11 +214,11 @@ namespace sw
     };
 
     /**
-     * @enum AnimationConditionKind
+     * @enum AnimationConditionType
      * @brief 전이 조건의 종류입니다. XML 은 링크의 자식 원소로 가른다(없음 · `<condition>` · `<trigger>`). 유니티 AnimatorConditionMode 의 If 와 비교 모드를 나눈 것이다.
      */
     ENUM()
-    enum class AnimationConditionKind : uint8
+    enum class AnimationConditionType : uint8
     {
         None = 0, ///< 조건이 없습니다. 현재 상태가 반복 없이 끝나면 넘어갑니다("끝나면 다음").
         Compare,  ///< 파라미터를 `_compare` 로 값과 비교합니다.
@@ -261,7 +261,7 @@ namespace sw
         Duration               _halfLife{};
         hashed_string          _parameter;         /**< 조건 파라미터 이름(XML "condition" · "trigger" 의 "param")입니다. */
         float32                _threshold{ 0.0f }; /**< 조건 비교값(XML "condition"."value")입니다. */
-        AnimationConditionKind _condition{ AnimationConditionKind::None };
+        AnimationConditionType _condition{ AnimationConditionType::None };
         CompareOp              _compare{ CompareOp::Equal }; /**< `Compare` 조건의 비교(XML "condition"."op")입니다. */
 
         /** @brief 조건이 지금 파라미터 값으로 참인지 봅니다. 조건이 없으면 false 입니다(끝나면 다음은 따로 봅니다). */
@@ -291,7 +291,7 @@ namespace sw
         };
 
         /**
-         * @brief 파라미터 선언입니다(XML `<parameters><parameter name="Move" kind="Float" value="0" /></parameters>`, 값은 기본값). 유니티 Animator Controller 의 Parameters 목록 자리다.
+         * @brief 파라미터 선언입니다(XML `<parameters><parameter name="Move" type="Float" value="0" /></parameters>`, 값은 기본값). 유니티 Animator Controller 의 Parameters 목록 자리다.
          * @details 그래프 안의 이름(전이 조건 · 트리거 · 블렌드 축 · 레이어 가중치 · 포즈 노드 가중치 · 몽타주 분기)은 로드에서 이 목록과 대조해 없거나 종류가 틀리면 로드 오류다.
          *          애니메이터가 이 목록으로 `AnimationParameterSet::declare` 를 부르므로 코드가 선언에 없는 키를 쓰면 오류다.
          */
@@ -336,11 +336,11 @@ namespace sw
         const AnimationGraphLayerDef* findLayer( const hashed_string& name ) const;
         /** @brief 이름으로 파라미터 선언을 찾습니다. 없으면 nullptr 입니다. */
         const AnimationParameterEntry* findParameter( const hashed_string& name ) const;
-        /** @brief 파라미터 @p name 이 선언에 없으면 @p kind 로 더합니다(기본값 0). 에디터가 이름을 쓰는 노드를 더할 때 부른다. 비었거나 이미 있으면 그대로입니다. */
-        void declareParameter( const hashed_string& name, AnimationParameterKind kind );
+        /** @brief 파라미터 @p name 이 선언에 없으면 @p type 로 더합니다(기본값 0). 에디터가 이름을 쓰는 노드를 더할 때 부른다. 비었거나 이미 있으면 그대로입니다. */
+        void declareParameter( const hashed_string& name, AnimationParameterType type );
         /**
          * @brief 그래프 안에서 이름으로 파라미터를 부르는 칸마다 @p fn 을 부릅니다(빈 칸도 부른다).
-         * @details `fn( name, kind, otherKind, pUse, ownerName, ownerID )`. 칸은 @p kind 나 @p otherKind 를 받는다(전이 비교만 실수 · 불 둘 다 받는다).
+         * @details `fn( name, type, otherType, pUse, ownerName, ownerID )`. 칸은 @p type 나 @p otherType 를 받는다(전이 비교만 실수 · 불 둘 다 받는다).
          *          주인이 링크면 이름이 비고 id 가 링크 id 다. 로드의 선언 대조와 에디터의 이름 바꾸기 · 쓰임 세기가 이 목록 하나를 쓰므로 칸을 더하면 여기만 고친다.
          */
         template <typename TFn>
@@ -359,14 +359,14 @@ namespace sw
         template <typename TGraph, typename TFn>
         static void visitParameterUses( TGraph& graph, TFn& fn )
         {
-            constexpr AnimationParameterKind kFloat   = AnimationParameterKind::Float;
-            constexpr AnimationParameterKind kBool    = AnimationParameterKind::Bool;
-            constexpr AnimationParameterKind kTrigger = AnimationParameterKind::Trigger;
+            constexpr AnimationParameterType kFloat   = AnimationParameterType::Float;
+            constexpr AnimationParameterType kBool    = AnimationParameterType::Bool;
+            constexpr AnimationParameterType kTrigger = AnimationParameterType::Trigger;
             for ( auto& link : graph._listLink )
             {
-                if ( link._condition == AnimationConditionKind::Compare )
+                if ( link._condition == AnimationConditionType::Compare )
                     fn( link._parameter, kFloat, kBool, "link", string_view{}, link._id );
-                else if ( link._condition == AnimationConditionKind::Trigger )
+                else if ( link._condition == AnimationConditionType::Trigger )
                     fn( link._parameter, kTrigger, kTrigger, "link", string_view{}, link._id );
             }
             for ( auto& node : graph._listNode )

@@ -145,7 +145,7 @@ namespace sw
          * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
          *        창구가 선 곳 @p place 를 정하고 줄을 만듭니다. 소포 받기 · 의뢰 넘기기는 그곳에서 이뤄집니다. 화면은 `CommerceKioskComponent`(클라이언트)가 엽니다.
          */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& kind, const hashed_string& place );
+        [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool selectKiosk( const hashed_string& type, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
         void collectKioskRows( vector<CommerceKioskRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
@@ -392,7 +392,7 @@ namespace sw
         PROPERTY( Transient )
         vector<CommerceCommand> _listCounterCommand; ///< 줄마다의 명령(머리 줄의 것은 쓰지 않는다)
         PROPERTY( Transient )
-        hashed_string _counterKind;
+        hashed_string _counterType;
         PROPERTY( Transient )
         hashed_string _counterPlace; ///< 마지막에 연 창구가 선 곳
         PROPERTY( Transient )

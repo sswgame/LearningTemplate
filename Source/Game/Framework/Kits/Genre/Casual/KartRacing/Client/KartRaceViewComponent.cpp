@@ -201,8 +201,8 @@ namespace sw
         {
             const float4&    pose = _listPiecePose[pieceIndex];
             const float3     center{ pose._x, pose._y, pose._z };
-            const SRGBColor& color = track.findZoneAt( center, KartZoneKind::AntiGravity ) != nullptr ? _antiGravityColor
-                                   : track.findZoneAt( center, KartZoneKind::Water ) != nullptr       ? _waterColor
+            const SRGBColor& color = track.findZoneAt( center, KartZoneType::AntiGravity ) != nullptr ? _antiGravityColor
+                                   : track.findZoneAt( center, KartZoneType::Water ) != nullptr       ? _waterColor
                                                                                                       : _trackColor;
             if ( _trackViews.show( manager, _trackPrefab, AbsolutePosition{ center },
                                    float3{ track.getWidth(), kTrackThickness, _listPieceLength[pieceIndex] }, pose._w, color ) == false )
@@ -222,7 +222,7 @@ namespace sw
         for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
         {
             const bool   bPlayer = racer == KartGameModeComponent::kPlayerRacer;
-            const bool   bHover  = director.getTrack().findZoneAt( race.findRacer( racer )->_motor.getPosition(), KartZoneKind::AntiGravity ) != nullptr;
+            const bool   bHover  = director.getTrack().findZoneAt( race.findRacer( racer )->_motor.getPosition(), KartZoneType::AntiGravity ) != nullptr;
             const float3 lift{ 0.0f, bHover ? kHoverLift : 0.0f, 0.0f };
             (void)_kartViews.show( manager, _kartPrefab, director.getRacerPosition( racer ) + lift, unitScale, race.findRacer( racer )->_motor.getYaw(), bPlayer ? _playerColor : _opponentColor );
         }

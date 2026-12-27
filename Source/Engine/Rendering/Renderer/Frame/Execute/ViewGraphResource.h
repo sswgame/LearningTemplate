@@ -64,13 +64,13 @@ namespace sw
          */
         static void declarePersistentResources( RenderGraph& graph )
         {
-            graph.declareResource( getAutoExposureHistory()._name, RenderGraphResourceKind::Persistent );
-            graph.declareResource( getAutoExposureTarget()._name, RenderGraphResourceKind::Persistent );
+            graph.declareResource( getAutoExposureHistory()._name, RenderGraphResourceType::Persistent );
+            graph.declareResource( getAutoExposureTarget()._name, RenderGraphResourceType::Persistent );
             for ( uint32 index = 0; index < kEngineResourceCount; ++index )
             {
                 const EngineResourceRow row = getEngineResourceRow( static_cast<RenderPassEngineResource>( index ) );
-                if ( row._kind == RenderGraphResourceKind::Persistent )
-                    graph.declareResource( row._access._resource, RenderGraphResourceKind::Persistent );
+                if ( row._type == RenderGraphResourceType::Persistent )
+                    graph.declareResource( row._access._resource, RenderGraphResourceType::Persistent );
             }
         }
 
@@ -105,15 +105,15 @@ namespace sw
         struct EngineResourceRow
         {
             RenderGraphResourceAccess _access;
-            RenderGraphResourceKind   _kind{};
+            RenderGraphResourceType   _type{};
         };
         static constexpr uint32 kEngineResourceCount = static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ); ///< 첨부인 SceneDepthAttachment 는 맨 끝이라 표 밖이다
 
         /** @brief 엔진 자원의 접근과 수명입니다. 디퍼드 타일 둘은 그래프가 만드는 임시 버퍼(`RenderGraph::createBuffer`)라 Transient 다. `default` 가 없어 새 열거자는 컴파일 오류다. */
         static EngineResourceRow getEngineResourceRow( RenderPassEngineResource resource )
         {
-            constexpr RenderGraphResourceKind kPersistent = RenderGraphResourceKind::Persistent;
-            constexpr RenderGraphResourceKind kTransient  = RenderGraphResourceKind::Transient;
+            constexpr RenderGraphResourceType kPersistent = RenderGraphResourceType::Persistent;
+            constexpr RenderGraphResourceType kTransient  = RenderGraphResourceType::Transient;
             switch ( resource )
             {
                 case RenderPassEngineResource::UpscaleIntermediate:

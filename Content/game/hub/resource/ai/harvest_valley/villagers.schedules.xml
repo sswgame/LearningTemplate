@@ -16,9 +16,9 @@
   <!-- 밭 어귀 — 농부가 걸어서 닿는 곳이다(말 걸기) -->
   <Place id="farm_gate" area="town" position="8.5 0 -1.2"/>
 
-  <Spot id="square_bench_west" kind="Bench" area="town" position="18 0 14"/>
-  <Spot id="square_bench_east" kind="Bench" area="town" position="22 0 14"/>
-  <Spot id="river_fishing_spot" kind="FishingSpot" area="river" position="7 0 25"/>
+  <Spot id="square_bench_west" type="Bench" area="town" position="18 0 14"/>
+  <Spot id="square_bench_east" type="Bench" area="town" position="22 0 14"/>
+  <Spot id="river_fishing_spot" type="FishingSpot" area="river" position="7 0 25"/>
 
   <Interrupt id="Talk" priority="10" timeout="20"/>
   <Interrupt id="Combat" priority="80"/>
@@ -36,7 +36,7 @@
   <NPC id="pierre" archetype="villager" home="pierre_house" speed="12" tags="Job.Shopkeeper">
     <Routine id="weekday" days="Mon,Tue,Thu,Fri,Sat">
       <Block start="9:00" end="17:00" activity="WorkAt" place="general_store" animation="Sweep"/>
-      <Block start="17:00" end="19:00" activity="UseObject" objectKind="Bench" place="town_square"/>
+      <Block start="17:00" end="19:00" activity="UseObject" objectType="Bench" place="town_square"/>
       <Block activity="Meet" appointment="friday_drinks"/>
     </Routine>
     <Routine id="day_off" days="Wed,Sun">
@@ -61,7 +61,7 @@
       <Block activity="Meet" appointment="friday_drinks"/>
     </Routine>
     <Routine id="weekend" days="Sat,Sun">
-      <Block start="10:00" end="13:00" activity="UseObject" objectKind="FishingSpot" place="river"/>
+      <Block start="10:00" end="13:00" activity="UseObject" objectType="FishingSpot" place="river"/>
     </Routine>
   </NPC>
 

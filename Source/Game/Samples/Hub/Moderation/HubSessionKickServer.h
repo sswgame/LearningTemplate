@@ -62,9 +62,9 @@ namespace sw
     {
         static constexpr uint32 kMaxRequestPerPoll = 4; ///< 한 연결의 poll 한 번 상한 — 손으로 누르는 속도보다 넉넉하다
 
-        using Request = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>;
-        using Kicked  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HubKickedBody>;
-        using Roster  = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, HubSessionRosterBody>;
+        using Request = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>;
+        using Kicked  = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubKickedBody>;
+        using Roster  = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubSessionRosterBody>;
         using Table   = NetMessageTable<HubNetMessageRange::kSessionKick, Request, Kicked, Roster>;
     };
 

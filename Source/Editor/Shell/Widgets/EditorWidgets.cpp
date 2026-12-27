@@ -397,7 +397,7 @@ namespace sw::editor
         if ( pBActive != nullptr )
         {
             ImGui::SameLine( availX - lineHeight * 2.2f );
-            EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##active", pBActive } );
+            EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##active", pBActive } );
             drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardActive" ) );
         }
 
@@ -452,14 +452,14 @@ namespace sw::editor
         {
             const GizmoButton&   button          = kArrGizmoButton[index]; // 단추 표는 GizmoOperation 순서다
             const GizmoOperation buttonOperation = static_cast<GizmoOperation>( index );
-            if ( drawButton( { EditorButtonKind::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
+            if ( drawButton( { EditorButtonType::Icon, button._pID, current._operation == buttonOperation, EditorIconGlyphTable::findGlyphByName( button._pIconName ), arrTooltip[index] } ) )
                 changed = GizmoToolState{ buttonOperation, current._bLocalSpace };
             EditorAutomationTags::recordFormat( "%#%#", pMarkScope, button._pMarkSuffix );
             if ( bVertical == false )
                 ImGui::SameLine();
         }
 
-        if ( drawButton( { EditorButtonKind::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
+        if ( drawButton( { EditorButtonType::StateIcon, "##gizmoSpace", current._bLocalSpace, SW_EDITOR_ICON( "Axes" ), SW_LOCKEY( "EdCommon", "GizmoLocalSpace" ),
                            SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdCommon", "GizmoWorldSpace" ) } ) )
             changed = GizmoToolState{ current._operation, current._bLocalSpace == false };
         EditorAutomationTags::recordFormat( "%#.space", pMarkScope );
@@ -476,8 +476,8 @@ namespace sw::editor
     bool EditorWidgets::drawButton( const EditorButtonDesc& desc )
     {
         const bool bDisabled  = desc._pDisabledReason != nullptr;
-        const bool bStateIcon = desc._shape == EditorButtonKind::StateIcon || desc._shape == EditorButtonKind::RowStateIcon;
-        const bool bMuted     = desc._shape == EditorButtonKind::RowStateIcon && desc._bOn == desc._bDefaultOn;
+        const bool bStateIcon = desc._shape == EditorButtonType::StateIcon || desc._shape == EditorButtonType::RowStateIcon;
+        const bool bMuted     = desc._shape == EditorButtonType::RowStateIcon && desc._bOn == desc._bDefaultOn;
         bool       bPressed   = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
@@ -486,7 +486,7 @@ namespace sw::editor
                 mutedText.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
             switch ( desc._shape )
             {
-                case EditorButtonKind::Chip:
+                case EditorButtonType::Chip:
                 {
                     const Color& color = desc._bOn ? SW_THEME_COLOR( "Base", "ToggleActive" ) : SW_THEME_COLOR( "Base", "ToggleInactive" );
                     ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
@@ -494,30 +494,30 @@ namespace sw::editor
                     ImGui::PopStyleColor();
                     break;
                 }
-                case EditorButtonKind::Text:
+                case EditorButtonType::Text:
                 {
                     bPressed = ImGui::Button( desc._pID, desc._size.toImGui() );
                     break;
                 }
-                case EditorButtonKind::SmallText:
+                case EditorButtonType::SmallText:
                 {
                     bPressed = ImGui::SmallButton( desc._pID );
                     break;
                 }
-                case EditorButtonKind::Small:
+                case EditorButtonType::Small:
                 {
                     EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( desc._pIcon ) );
                     const ScopedEditorID buttonID( desc._pID );
                     bPressed = ImGui::SmallButton( desc._pIcon );
                     break;
                 }
-                case EditorButtonKind::Icon:
-                case EditorButtonKind::StateIcon:
-                case EditorButtonKind::RowStateIcon:
+                case EditorButtonType::Icon:
+                case EditorButtonType::StateIcon:
+                case EditorButtonType::RowStateIcon:
                 {
                     // 툴바 · 행 아이콘은 상자 없이 둔다(언리얼 · 유니티 뷰포트 툴바). 상태를 아이콘이 보이지 않는 Icon 만 켜졌을 때 중립 단계 바탕을 깐다.
                     const float32 side        = ImGui::GetFrameHeight();
-                    const bool    bActiveFill = desc._shape == EditorButtonKind::Icon && desc._bOn;
+                    const bool    bActiveFill = desc._shape == EditorButtonType::Icon && desc._bOn;
                     ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
                     {
                         const ScopedEditorStyle noBorder{
@@ -529,7 +529,7 @@ namespace sw::editor
                     ImGui::PopStyleColor();
                     break;
                 }
-                case EditorButtonKind::Arrow:
+                case EditorButtonType::Arrow:
                 {
                     bPressed = ImGui::ArrowButton( desc._pID, desc._arrowDir );
                     break;
@@ -545,27 +545,27 @@ namespace sw::editor
         float32 width = 0.0f;
         switch ( desc._shape )
         {
-            case EditorButtonKind::Text:
+            case EditorButtonType::Text:
             {
                 const float32 fixedWidth = desc._size.toImGui().x;
                 width                    = fixedWidth > 0.0f ? fixedWidth : EditorChrome::measureSmallButton( desc._pID );
                 break;
             }
-            case EditorButtonKind::Chip:
-            case EditorButtonKind::SmallText:
+            case EditorButtonType::Chip:
+            case EditorButtonType::SmallText:
             {
                 width = EditorChrome::measureSmallButton( desc._pID );
                 break;
             }
-            case EditorButtonKind::Small:
+            case EditorButtonType::Small:
             {
                 width = EditorChrome::measureSmallButton( desc._pIcon );
                 break;
             }
-            case EditorButtonKind::Icon:
-            case EditorButtonKind::StateIcon:
-            case EditorButtonKind::RowStateIcon:
-            case EditorButtonKind::Arrow:
+            case EditorButtonType::Icon:
+            case EditorButtonType::StateIcon:
+            case EditorButtonType::RowStateIcon:
+            case EditorButtonType::Arrow:
             {
                 width = EditorChrome::measureArrowButton(); // 아이콘 · 화살표 단추는 한 변이 줄 높이인 정사각이다
                 break;
@@ -678,7 +678,7 @@ namespace sw::editor
         {
             ImGui::SameLine();
             // 글자 "X" 대신 닫기 아이콘을 상자 없이(아이콘 토글과 같은 모양) 둔다.
-            if ( drawButton( { EditorButtonKind::StateIcon, "##clear", true, SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ) } ) &&
+            if ( drawButton( { EditorButtonType::StateIcon, "##clear", true, SW_EDITOR_ICON( "Close" ), SW_LOCKEY( "EdCommon", "SearchClear" ) } ) &&
                  pBuffer[0] != '\0' )
             {
                 pBuffer[0] = '\0';
@@ -693,7 +693,7 @@ namespace sw::editor
         ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( color ) );
         ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorColorUtil::toImVec4( color ) );
-        EditorWidgets::drawButton( { EditorButtonKind::SmallText, pLabel } );
+        EditorWidgets::drawButton( { EditorButtonType::SmallText, pLabel } );
         ImGui::PopStyleColor( 3 );
     }
 
@@ -760,7 +760,7 @@ namespace sw::editor
         if ( bShowsIcon == false )
         {
             drawEmptyHint( pText );
-            return bHasAction && drawButton( { EditorButtonKind::Text, pActionLabel } );
+            return bHasAction && drawButton( { EditorButtonType::Text, pActionLabel } );
         }
         recordEmptyStateIcon( static_cast<uint32>( ImGui::GetCurrentWindow()->RootWindow->ID ), static_cast<uint32>( ImGui::GetFrameCount() ) ); // 안내가 자식 창 안에 있어도 패널 창으로 적는다
 
@@ -786,7 +786,7 @@ namespace sw::editor
         if ( bHasAction == false )
             return false;
         ImGui::SetCursorPosX( ImGui::GetCursorPosX() + MathUtil::max( 0.0f, ( avail.x - EditorChrome::measureSmallButton( pActionLabel ) ) * 0.5f ) );
-        return drawButton( { EditorButtonKind::Text, pActionLabel } );
+        return drawButton( { EditorButtonType::Text, pActionLabel } );
     }
 
     bool EditorWidgets::wasEmptyStateIconDrawnRecently( uint32 windowID )
@@ -917,7 +917,7 @@ namespace sw::editor
             bOpen = ImGui::BeginCombo( hiddenLabel.c_str(), pPreview, static_cast<ImGuiComboFlags>( flags ) );
         }
         ScopedEditorStyle::popDetached( textColor );
-        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Kind::Combo };
+        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Type::Combo };
     }
 
     ScopedEditorTable::ScopedEditorTable( ScopedEditorTable&& other ) noexcept
@@ -1007,10 +1007,10 @@ namespace sw::editor
 
     EditorWidgets::HintFieldResult EditorWidgets::drawAssetPathField( const utf8* pID, string& text, const utf8* pHint, const utf8* pExpectedExt, const utf8* pMark, bool bSubmitOnEnter )
     {
-        drawAssetKindIcon( text );
+        drawAssetTypeIcon( text );
         HintFieldResult  result = drawHintField( pID, text, pHint, nullptr, bSubmitOnEnter );
         EditorDropResult drop{};
-        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
+        if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
         {
             text                          = drop._name;
             result._bChanged              = SW_TRUE;
@@ -1027,25 +1027,25 @@ namespace sw::editor
         return EditorStyleTextWrap{ EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "TooltipWrapEm" ) ) };
     }
 
-    void EditorWidgets::drawAssetKindIcon( string_view assetPath )
+    void EditorWidgets::drawAssetTypeIcon( string_view assetPath )
     {
         // 칸 폭은 아이콘을 그리기 전에 잰다 — 글 항목이 부르는 쪽이 건 다음 항목 폭을 쓰고 지운다.
         const float32                            itemWidth = ImGui::CalcItemWidth();
-        const EditorAssetTypeRegistration* const pKind     = EditorAssetTypeRegistry::findKindInfoForPath( assetPath );
-        const utf8* const                        pKindIcon = EditorThemeUtil::getAssetTypeIcon( pKind );
+        const EditorAssetTypeRegistration* const pType     = EditorAssetTypeRegistry::findTypeInfoForPath( assetPath );
+        const utf8* const                        pTypeIcon = EditorThemeUtil::getAssetTypeIcon( pType );
         ImGui::AlignTextToFramePadding();
-        ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetTypeColor( pKind ) ), "%s", pKindIcon );
+        ImGui::TextColored( EditorColorUtil::toImVec4( EditorThemeUtil::getAssetTypeColor( pType ) ), "%s", pTypeIcon );
         ImGui::SameLine();
-        if ( pKind != nullptr )
-            recordAssetKindIcon( static_cast<uint32>( ImGui::GetFrameCount() ) ); // 빈 칸 · 모르는 종류의 파일 아이콘은 종류를 보인 것이 아니다
+        if ( pType != nullptr )
+            recordAssetTypeIcon( static_cast<uint32>( ImGui::GetFrameCount() ) ); // 빈 칸 · 모르는 종류의 파일 아이콘은 종류를 보인 것이 아니다
         // 입력 칸은 아이콘 몫을 뺀 폭이다. 아이콘보다 좁은 칸이면 빼지 않는다.
-        const float32 fieldWidth = itemWidth - ImGui::CalcTextSize( pKindIcon ).x - ImGui::GetStyle().ItemSpacing.x;
+        const float32 fieldWidth = itemWidth - ImGui::CalcTextSize( pTypeIcon ).x - ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetNextItemWidth( fieldWidth > 0.0f ? fieldWidth : itemWidth );
     }
 
-    bool EditorWidgets::wasAssetKindIconDrawnRecently()
+    bool EditorWidgets::wasAssetTypeIconDrawnRecently()
     {
-        const uint32 frame = getAssetKindIconFrame();
+        const uint32 frame = getAssetTypeIconFrame();
         return frame != 0 && isCurrentOrPreviousFrame( static_cast<int32>( frame ) );
     }
 
@@ -1084,7 +1084,7 @@ namespace sw::editor
             slotItem = ImGui::GetCurrentContext()->LastItemData;
 
             EditorDropResult drop{};
-            if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset }, pExpectedExt }, drop ) )
+            if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset }, pExpectedExt }, drop ) )
             {
                 assetPath = drop._name;
                 bChanged  = true;
@@ -1138,7 +1138,7 @@ namespace sw::editor
     bool EditorWidgets::peekAssetDrag( string& outPath )
     {
         EditorDragPayload payload{};
-        return EditorInputGUI::peekPayload( EditorPayloadKindSet{ EditorPayloadKind::Asset }, payload ) &&
+        return EditorInputGUI::peekPayload( EditorPayloadTypeSet{ EditorPayloadType::Asset }, payload ) &&
                EditorDragPayload::findAssetID( payload._id, outPath );
     }
 
@@ -1187,15 +1187,15 @@ namespace sw::editor
         SW_ASSERT( pMessage != nullptr ); // 무엇을 묻는지는 부르는 쪽이 현지화 글로 준다 — 고정 영어 문장으로 대신하지 않는다
         ImGui::TextUnformatted( pMessage );
         EditorUnsavedChoice choice = EditorUnsavedChoice::None;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
             choice = EditorUnsavedChoice::Save;
         EditorAutomationTags::record( "unsaved.save" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "DonTSave" ) } ) )
             choice = EditorUnsavedChoice::Discard;
         EditorAutomationTags::record( "unsaved.discard" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             choice = EditorUnsavedChoice::Cancel;
         EditorAutomationTags::record( "unsaved.cancel" );
         if ( choice != EditorUnsavedChoice::None )
@@ -1208,11 +1208,11 @@ namespace sw::editor
         bool bConfirmPressed = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( desc._bConfirmEnabled == false );
-            bConfirmPressed                        = drawButton( { EditorButtonKind::Text, desc._pConfirmLabel } );
+            bConfirmPressed                        = drawButton( { EditorButtonType::Text, desc._pConfirmLabel } );
         }
         if ( desc._pConfirmMark != nullptr )
             EditorAutomationTags::record( desc._pConfirmMark );
-        const bool bCancelPressed = drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
+        const bool bCancelPressed = drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
         if ( desc._pCancelMark != nullptr )
             EditorAutomationTags::record( desc._pCancelMark );
         const bool    bConfirmInput = bConfirmPressed || desc._bConfirmByKey;
@@ -1261,7 +1261,7 @@ namespace sw::editor
         bool       bChanged  = false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bDisabled );
-            bChanged                               = desc._shape == EditorToggleKind::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
+            bChanged                               = desc._shape == EditorToggleType::Checkbox ? ImGui::Checkbox( desc._pLabel, desc._pValue ) : ImGui::RadioButton( desc._pLabel, desc._bOn );
         }
         EditorWidgetsInternal::drawItemTooltip( desc._pDisabledReason, desc._pTooltip, nullptr, EditorButtonShortcut{} );
         return bChanged && bDisabled == false;
@@ -1371,7 +1371,7 @@ namespace sw::editor
     bool EditorWidgets::drawNameSaveRow( EditorWidgetID id, const utf8* pHint, string& inoutName )
     {
         inputTextWithHint( id, pHint, inoutName );
-        return drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && inoutName.empty() == false;
+        return drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) && inoutName.empty() == false;
     }
     bool EditorWidgets::dragFloat( EditorWidgetID id, float32* pValue, float32 speed, float32 minValue, float32 maxValue, const utf8* pFormat, int32 flags )
     {
@@ -1394,7 +1394,7 @@ namespace sw::editor
     {
         const ScopedEditorID idScope( id.c_str() );
         bool                 bSet     = value.has_value();
-        bool                 bChanged = drawToggle( { EditorToggleKind::Checkbox, "##set", &bSet } );
+        bool                 bChanged = drawToggle( { EditorToggleType::Checkbox, "##set", &bSet } );
         if ( bChanged )
         {
             if ( bSet )
@@ -1510,7 +1510,7 @@ namespace sw::editor
     }
     ScopedEditorMenu EditorWidgets::beginListBox( EditorWidgetID id, const EditorSize& size )
     {
-        return ScopedEditorMenu{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), ScopedEditorMenu::Kind::ListBox };
+        return ScopedEditorMenu{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), ScopedEditorMenu::Type::ListBox };
     }
 
     void EditorWidgets::progressBar( float32 fraction, const EditorSize& size, const utf8* pOverlay )
@@ -1607,7 +1607,7 @@ namespace sw::editor
 
     ScopedEditorTreeNode EditorWidgets::drawTreeNode( const EditorTreeNodeDesc& desc )
     {
-        ImGuiTreeNodeFlags flags = desc._shape == EditorTreeNodeKind::Header ? ImGuiTreeNodeFlags_CollapsingHeader : ImGuiTreeNodeFlags_None;
+        ImGuiTreeNodeFlags flags = desc._shape == EditorTreeNodeType::Header ? ImGuiTreeNodeFlags_CollapsingHeader : ImGuiTreeNodeFlags_None;
         if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::DefaultOpen ) )
             flags |= ImGuiTreeNodeFlags_DefaultOpen;
         if ( EnumUtil::hasFlag( desc._flags, EditorTreeNodeFlags::OpenOnArrow ) )
@@ -1645,18 +1645,18 @@ namespace sw::editor
     {
         if ( _bOpen == 0 )
             return;
-        switch ( _kind )
+        switch ( _type )
         {
-            case Kind::Menu:
+            case Type::Menu:
                 ImGui::EndMenu();
                 break;
-            case Kind::MainMenuBar:
+            case Type::MainMenuBar:
                 ImGui::EndMainMenuBar();
                 break;
-            case Kind::Combo:
+            case Type::Combo:
                 ImGui::EndCombo();
                 break;
-            case Kind::ListBox:
+            case Type::ListBox:
                 ImGui::EndListBox();
                 break;
         }
@@ -1664,14 +1664,14 @@ namespace sw::editor
 
     ScopedEditorMenu EditorWidgets::beginMainMenuBar()
     {
-        return ScopedEditorMenu{ ImGui::BeginMainMenuBar(), ScopedEditorMenu::Kind::MainMenuBar };
+        return ScopedEditorMenu{ ImGui::BeginMainMenuBar(), ScopedEditorMenu::Type::MainMenuBar };
     }
 
     ScopedEditorMenu EditorWidgets::beginMenu( const utf8* pLabel, const utf8* pDisabledReason )
     {
         const bool bOpen = ImGui::BeginMenu( pLabel, pDisabledReason == nullptr );
         EditorWidgetsInternal::drawItemTooltip( pDisabledReason, nullptr, nullptr, EditorButtonShortcut{} );
-        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Kind::Menu };
+        return ScopedEditorMenu{ bOpen, ScopedEditorMenu::Type::Menu };
     }
 
     ScopedEditorID::ScopedEditorID( int32 id )
@@ -1872,14 +1872,14 @@ namespace sw::editor
         return itFrame != mapFrame.end() ? itFrame->second : 0;
     }
 
-    void EditorWidgets::recordAssetKindIcon( uint32 frame )
+    void EditorWidgets::recordAssetTypeIcon( uint32 frame )
     {
-        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame = frame;
+        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame = frame;
     }
 
-    uint32 EditorWidgets::getAssetKindIconFrame()
+    uint32 EditorWidgets::getAssetTypeIconFrame()
     {
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetKindIconFrame;
+        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame;
     }
 
     const string& EditorWidgets::findNoSearchResultText( string_view filter )

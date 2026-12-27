@@ -99,7 +99,7 @@ namespace sw
 
     /** @brief 방어구를 입는 자리입니다. 열거라서 슬롯 오타는 읽기 오류가 되고 말없이 조끼로 입히지 않습니다. */
     ENUM()
-    enum class BattleRoyaleArmorKind : uint8
+    enum class BattleRoyaleArmorType : uint8
     {
         Helmet = 0, ///< 머리
         Vest,       ///< 몸
@@ -114,7 +114,7 @@ namespace sw
         static constexpr const utf8* kFragmentName = "BattleRoyaleArmor";
 
         PROPERTY( Name = "slot", Required )
-        BattleRoyaleArmorKind _kind{ BattleRoyaleArmorKind::Helmet };
+        BattleRoyaleArmorType _type{ BattleRoyaleArmorType::Helmet };
         PROPERTY( Min = 0.0, Max = 0.95 )
         float32 _reduction{ 0.3f };
         PROPERTY( Min = 1.0 )
@@ -211,7 +211,7 @@ namespace sw
 
     /** @brief 위험 지대 종류입니다. `Bombing` 은 카탈로그 `<Bombing>` 의 것이고 투척물 정의는 쓰지 않습니다. */
     ENUM()
-    enum class BattleRoyaleHazardKind : uint8
+    enum class BattleRoyaleHazardType : uint8
     {
         Frag = 0, ///< 파편(신관 뒤 한 번 터진다)
         Smoke,    ///< 연막(시야를 가린다)
@@ -220,7 +220,7 @@ namespace sw
         Bombing,  ///< 폭격 구역
     };
 
-    /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" kind="Frag" .../>`). */
+    /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" type="Frag" .../>`). */
     REFLECT()
     struct BattleRoyaleThrowableDef
     {
@@ -229,7 +229,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        BattleRoyaleHazardKind _kind{ BattleRoyaleHazardKind::Frag };
+        BattleRoyaleHazardType _type{ BattleRoyaleHazardType::Frag };
         PROPERTY( Min = 0.0, Units = s )
         Duration _fuse{ Duration::fromSeconds( 2 ) }; ///< 던진 뒤 터지기까지(날아가는 시간 포함)
         PROPERTY( Min = 0.1, Units = m )
@@ -294,7 +294,7 @@ namespace sw
 
     /** @brief 소모품 종류입니다. */
     ENUM()
-    enum class BattleRoyaleConsumableKind : uint8
+    enum class BattleRoyaleConsumableType : uint8
     {
         Flare = 0, ///< 조명탄 — 그 자리에 보급 상자를 부른다(PUBG 플레어 건)
         Boost,     ///< 에너지 음료 — `_amount` 초 동안 빨라진다(PUBG 부스트)
@@ -310,7 +310,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        BattleRoyaleConsumableKind _kind{ BattleRoyaleConsumableKind::Boost };
+        BattleRoyaleConsumableType _type{ BattleRoyaleConsumableType::Boost };
         PROPERTY( Min = 0.0 )
         float32 _amount{ 0.0f }; ///< 음료는 지속 초, 연료통은 연료량
         PROPERTY( Min = 1.0 )
@@ -398,14 +398,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "battleroyale";
+        static constexpr const utf8* kDataType = "battleroyale";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<BattleRoyaleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".battleroyale.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `BattleRoyaleCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.battleroyale.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BattleRoyaleCatalog();
 

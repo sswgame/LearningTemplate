@@ -35,7 +35,7 @@ namespace sw
     {
         SecretBuffer   _buffer{}; ///< 복호한 메시지 사본 — 사라질 때 지운다
         int32          _connectionID{ constant::invalid_index::kInt32 };
-        NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
+        NetChannelType _channel{ NetChannelType::ReliableOrdered };
     };
 
     /**
@@ -44,7 +44,7 @@ namespace sw
      *        영역마다 쓰는 메시지 표의 판을 상대와 맞춰 보고, 다르면 그 연결을 끊습니다(아래 "판 맞춤").
      * @details 판 맞춤: 키트 처리기는 접속한 뒤에 등록되므로(게임이 링크를 세우는 첫 틱) 접속 핸드셰이크 판(`NetEndpointDesc::_wireVersion`)에 섞을 수 없다.
      *          그래서 라우터가 맡는다 — 처리기의 판(`INetMessageHandler::getWireVersion`, 순수 가상)을 연결이 열릴 때와 등록이 바뀐 다음 `poll` 에서 상대 모두에게
-     *          알리고(`NetMessageRange::kRouterWireVersionKind`), 상대가 알린 판은 연결마다 들고 있다가 양쪽이 같은 영역을 쓰면 견준다. 다르면 오류를 남기고 그 연결을 끊고,
+     *          알리고(`NetMessageRange::kRouterWireVersionType`), 상대가 알린 판은 연결마다 들고 있다가 양쪽이 같은 영역을 쓰면 견준다. 다르면 오류를 남기고 그 연결을 끊고,
      *          같은 `poll` 안의 그 연결 메시지는 처리기에 넘기지 않는다. 상대가 아직 등록하지 않은 영역은 견주지 않는다(뒤에 등록하면 그때 알려 온다).
      *          게임이 표 판을 손으로 섞던 방식(`NetWireVersion::combine`)은 빠뜨릴 수 있었다 — 섞는 게임이 하나도 없었다.
      * @details - 보류: 처리기가 아직 처리할 수 없는 메시지(대상이 서지 않았다 — `NotReady`)와, 처리기가 아직 없는 신뢰 메시지(씬을 읽는 중)는 버리지 않고 상한(연결마다
@@ -66,7 +66,7 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        static constexpr int32 kKindCount = NetMessageKindStatsTable::kKindCount;
+        static constexpr int32 kTypeCount = NetMessageTypeStatsTable::kTypeCount;
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;
         static constexpr int32 kMaxHeldBytes    = 128 * 1024;
@@ -76,7 +76,7 @@ namespace sw
         /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간입니다 — 씬을 읽고 처리기를 다는 동안이다. */
         static constexpr Duration kMissingHandlerHold = Duration::fromSeconds( 10 );
         /**
-         * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한이자 라우터 종류(`NetMessageRange::isRouterKind`) 메시지의 상한입니다.
+         * @brief 서버가 한 연결에게서 `poll` 한 번에 받는, 처리기가 없는 종류(`kFramework` 이상)의 신뢰 메시지 상한이자 라우터 종류(`NetMessageRange::isRouterType`) 메시지의 상한입니다.
          *        넘으면 신뢰 메시지는 끊고 비신뢰는 버린다.
          * @details 종류마다 상한을 적을 처리기가 없어 연결마다 칸 하나씩(처리기 없는 종류 · 라우터 종류)으로 센다. 값은 신뢰 창(`NetRequestLimit::kCommand`)이라 정상 연결은 닿지 않는다.
          */
@@ -157,13 +157,13 @@ namespace sw
          * @details 처리기 안에서 부른다(@p context 의 메시지 바이트는 처리기 호출 동안만 유효하다).
          */
         static int32 relayToOtherPeers( INetPeers& peers, const NetMessageContext& context );
-        /** @brief `poll` 가 지금까지 꺼낸 종류별 메시지 수와 바이트입니다(받은 쪽 셈 — 처리기가 없는 메시지도 센다. 보낸 쪽은 `INetPeers::addSentKindStats`). */
-        const NetMessageKindStatsTable& getKindStats() const { return _kindStats; }
+        /** @brief `poll` 가 지금까지 꺼낸 종류별 메시지 수와 바이트입니다(받은 쪽 셈 — 처리기가 없는 메시지도 센다. 보낸 쪽은 `INetPeers::addSentTypeStats`). */
+        const NetMessageTypeStatsTable& getTypeStats() const { return _typeStats; }
 
     private:
         /** @brief 처리기의 등록 구독이 풀렸습니다. 그 처리기(같은 처리기가 여럿 올랐으면 먼저 것 하나)를 빼고 종류 표를 다시 짓습니다. */
         void releaseHandler( INetMessageHandler* pHandler );
-        void rebuildKindTable();
+        void rebuildTypeTable();
         /** @brief 전달 통지 하나를 그 종류를 보내는 처리기에 넘깁니다. 없으면 세고 버립니다. */
         void dispatchNotification( const NetDeliveryNotification& notification );
         /** @brief 영역 @p rangeBase 를 쓰는 이 쪽 처리기의 표 판입니다. 없으면 `kNoMessageTable` 입니다. */
@@ -205,7 +205,7 @@ namespace sw
             uint64               _key{ 0 };
             MonotonicNanoseconds _deadline{};
             int32                _connectionID{ 0 };
-            NetChannelKind       _channel{ NetChannelKind::ReliableOrdered };
+            NetChannelType       _channel{ NetChannelType::ReliableOrdered };
             HoldReason           _reason{ HoldReason::HoldKey };
             uint8                _rangeBase{ 0 };
         };
@@ -258,18 +258,18 @@ namespace sw
         /** @brief 서버가 보낸 서버 시계를 읽습니다. 다른 월드의 것이면 버리고, 깨졌거나 서버가 받은 것이면 연결을 끊습니다. */
         void receiveWorldClock( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size );
         /** @brief 깨진 라우터 메시지를 보낸 연결을 세고 끊습니다. */
-        void rejectMalformed( INetPeers& peers, int32 connectionID, uint8 kind );
-        /** @brief 종류 @p kind 를 역할 @p role 쪽이 받을 수 있으면 true 입니다(맡은 처리기의 방향 선언). */
-        [[nodiscard]] bool isInboundAllowed( uint8 kind, NetPeerRole role ) const;
+        void rejectMalformed( INetPeers& peers, int32 connectionID, uint8 type );
+        /** @brief 종류 @p type 를 역할 @p role 쪽이 받을 수 있으면 true 입니다(맡은 처리기의 방향 선언). */
+        [[nodiscard]] bool isInboundAllowed( uint8 type, NetPeerRole role ) const;
         /** @brief 반대 방향 종류를 보낸 연결 @p connectionID 를 세고 끊습니다. 같은 `poll` 의 남은 메시지도 넘기지 않는다. */
-        void rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 kind, NetPeerRole role );
+        void rejectWrongDirection( INetPeers& peers, int32 connectionID, uint8 type, NetPeerRole role );
         /**
-         * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p kind 를 하나 세고, 상한을 넘었으면 true 입니다.
+         * @brief 서버 — 이번 `poll` 에 연결 @p connectionID 가 보낸 종류 @p type 를 하나 세고, 상한을 넘었으면 true 입니다.
          * @details 처리기가 없는 종류의 신뢰 채널(@p channel) 메시지는 보류되므로 `kMissingHandlerMaxPerPoll` 칸에 센다. 처리기가 없는 비신뢰 · 엔진 영역은 버려질 뿐이라 세지 않는다.
          */
-        bool countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel );
+        bool countOverLimit( int32 connectionID, uint8 type, NetChannelType channel );
         /** @brief 상한을 넘은 메시지를 버립니다 — 비신뢰는 세고, 신뢰는 연결을 끊습니다. */
-        void rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 kind, NetChannelKind channel );
+        void rejectOverLimit( INetPeers& peers, int32 connectionID, uint8 type, NetChannelType channel );
         /** @brief 들고 있는 상대 판과 이 쪽 판을 견주어 다른 연결을 끊습니다. 다르면 true 입니다. */
         bool disconnectOnWireVersionMismatch( INetPeers& peers, int32 connectionID );
 
@@ -287,11 +287,11 @@ namespace sw
             int32                _count{ 0 };
         };
 
-        /** @brief 종류 하나의 처리기 · 방향 · 수신 상한입니다(`rebuildKindTable` 이 짓는다). */
-        struct KindEntry
+        /** @brief 종류 하나의 처리기 · 방향 · 수신 상한입니다(`rebuildTypeTable` 이 짓는다). */
+        struct TypeEntry
         {
             INetMessageHandler* _pHandler{ nullptr };
-            INetMessageHandler* _pNotificationHandler{ nullptr }; ///< 그 종류를 전달 통지로 보내는 처리기(`getNotifiedKindMask`)
+            INetMessageHandler* _pNotificationHandler{ nullptr }; ///< 그 종류를 전달 통지로 보내는 처리기(`getNotifiedTypeMask`)
             uint16              _maxPerPoll{ 0 };                 ///< 서버 수신 상한(0 이면 세지 않는다)
             uint8               _limitIndex{ 0 };                 ///< 상한이 있는 종류의 셈 칸 번호
             uint8               _bToServer{ SW_FALSE };           ///< 맡은 처리기가 적은 방향(`NetMessageDirectionMask`)
@@ -302,10 +302,10 @@ namespace sw
         vector<INetMessageHandler*> _listHandler;       ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다.
         vector<INetMessageHandler*> _listNewHandler;    ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
         uint32                      _handlerVisitDepth; ///< 겹친 `forEachHandler` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
-        KindEntry                   _arrKind[kKindCount];
-        vector<uint16>              _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedKindCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
-        int32                       _limitedKindCount; ///< 상한이 있는 종류 수
-        NetMessageKindStatsTable    _kindStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
+        TypeEntry                   _arrType[kTypeCount];
+        vector<uint16>              _listPollCount;    ///< 이번 `poll` 의 셈([연결 × (`_limitedTypeCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류). `poll` 마다 0 으로 채운다
+        int32                       _limitedTypeCount; ///< 상한이 있는 종류 수
+        NetMessageTypeStatsTable    _typeStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound                  _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
         PROPERTY( Transient )
         DevCounter _malformedCount;

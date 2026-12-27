@@ -158,7 +158,7 @@ namespace sw
             return nullopt;
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
         const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
-        const hashed_string        orderKind( "Sequence" );
+        const hashed_string        orderType( "Sequence" );
         vector<SequenceState>      listSequence( catalog.getSequenceDefs().size() );
         for ( size_t index = 0; index < listSequence.size(); ++index )
         {
@@ -172,7 +172,7 @@ namespace sw
             }
             for ( int32 node = 0; node < runtime._circuit.getNodeCount(); ++node )
             {
-                if ( runtime._circuit.getKind( node )._name == orderKind )
+                if ( runtime._circuit.getType( node )._name == orderType )
                     runtime._orderNode = node;
             }
             // 누름마다 읽는 결과 포트는 여기서 번호로 한 번 푼다. 못 풀면 위와 같은 레지스트리 결함이다.
@@ -213,7 +213,7 @@ namespace sw
         if ( _bFlashlightOn == SW_TRUE && _battery.drain( deltaTime ) == false )
         {
             _bFlashlightOn = SW_FALSE;
-            pushEvent( SurvivalHorrorEvent::Kind::FlashlightDied, hashed_string() );
+            pushEvent( SurvivalHorrorEvent::Type::FlashlightDied, hashed_string() );
         }
         // 어둠은 매 프레임 조금씩 깎이므로 이벤트를 내지 않는다(환각 시작과 끝만 알린다).
         // 깎이는 동안(0 에 붙어 있어도)에는 차지 않고 회복 지연을 다시 센다.
@@ -301,7 +301,7 @@ namespace sw
         rollback.commit();
         for ( const hashed_string& outputID : listOutput )
         {
-            pushEvent( SurvivalHorrorEvent::Kind::Combined, outputID, static_cast<float32>( pRecipe->_outputs.getItemCount( outputID ) ) );
+            pushEvent( SurvivalHorrorEvent::Type::Combined, outputID, static_cast<float32>( pRecipe->_outputs.getItemCount( outputID ) ) );
         }
         return true;
     }
@@ -346,7 +346,7 @@ namespace sw
             for ( const GridItem& item : _pInventory->getItems() )
             {
                 const SurvivalHorrorItemFragment* pDef = _pItemBox->getCatalog().findFragment<SurvivalHorrorItemFragment>( item._itemID );
-                if ( pDef != nullptr && pDef->_kind == SurvivalHorrorItemKind::SaveItem )
+                if ( pDef != nullptr && pDef->_type == SurvivalHorrorItemType::SaveItem )
                 {
                     ribbonInstance = item._instanceID;
                     break;
@@ -361,7 +361,7 @@ namespace sw
             return SurvivalHorrorSaveResult::WriteFailed;
         bagRollback.commit();
         countRollback.commit();
-        pushEvent( SurvivalHorrorEvent::Kind::Saved, hashed_string(), static_cast<float32>( _saveCount ) );
+        pushEvent( SurvivalHorrorEvent::Type::Saved, hashed_string(), static_cast<float32>( _saveCount ) );
         return SurvivalHorrorSaveResult::Ok;
     }
 
@@ -392,7 +392,7 @@ namespace sw
         const float32 lost = -_needs.addValue( _needCatalog, SurvivalHorrorSessionInternal::getSanityName(), -amount );
         if ( lost <= 0.0f )
             return;
-        pushEvent( SurvivalHorrorEvent::Kind::SanityLost, cause, lost );
+        pushEvent( SurvivalHorrorEvent::Type::SanityLost, cause, lost );
         refreshHallucination();
     }
 
@@ -426,7 +426,7 @@ namespace sw
         if ( pLock->_bConsumeKey )
             (void)_pInventory->removeItem( pLock->_keyItem, 1 ); // 열쇠는 위의 hasItem 이 확인했다
         (void)markSolved( lockID, pLock->_flag );
-        pushEvent( SurvivalHorrorEvent::Kind::DoorUnlocked, lockID );
+        pushEvent( SurvivalHorrorEvent::Type::DoorUnlocked, lockID );
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
@@ -450,7 +450,7 @@ namespace sw
             return pLock->_maxAttempts > 0 && wrongCount + 1 >= pLock->_maxAttempts ? SurvivalHorrorPuzzleResult::LockedOut : SurvivalHorrorPuzzleResult::Wrong;
         }
         (void)markSolved( lockID, pLock->_flag );
-        pushEvent( SurvivalHorrorEvent::Kind::PuzzleSolved, lockID );
+        pushEvent( SurvivalHorrorEvent::Type::PuzzleSolved, lockID );
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
@@ -462,7 +462,7 @@ namespace sw
         SequenceState&        runtime = _listSequence[static_cast<size_t>( *index )];
         Gimmick&              circuit = runtime._circuit;
         const optional<int32> button  = circuit.findNode( step );
-        if ( button.has_value() == false || circuit.getKind( *button )._category != GimmickNodeCategory::Trigger )
+        if ( button.has_value() == false || circuit.getType( *button )._category != GimmickNodeCategory::Trigger )
             return SurvivalHorrorPuzzleResult::Unknown;
         if ( _uniqueSolvedPuzzle.count( puzzleID ) > 0 )
             return SurvivalHorrorPuzzleResult::AlreadySolved;
@@ -489,7 +489,7 @@ namespace sw
         if ( bDone == false )
             return SurvivalHorrorPuzzleResult::Progress;
         (void)markSolved( puzzleID, FlagName{} ); // 풀린 플래그는 회로의 Flag 노드가 위에서 썼다
-        pushEvent( SurvivalHorrorEvent::Kind::PuzzleSolved, puzzleID );
+        pushEvent( SurvivalHorrorEvent::Type::PuzzleSolved, puzzleID );
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
@@ -538,7 +538,7 @@ namespace sw
             return false;
         (void)_pAreaGraph->enterArea( areaID );
         _currentArea = areaID;
-        pushEvent( SurvivalHorrorEvent::Kind::AreaEntered, areaID );
+        pushEvent( SurvivalHorrorEvent::Type::AreaEntered, areaID );
         return true;
     }
 
@@ -547,7 +547,7 @@ namespace sw
         const SurvivalHorrorDocumentDef* pDocument = _pCatalog->findDocument( documentID );
         if ( pDocument == nullptr || _uniqueReadDocument.insert( documentID ).second == false )
             return false;
-        pushEvent( SurvivalHorrorEvent::Kind::DocumentRead, documentID );
+        pushEvent( SurvivalHorrorEvent::Type::DocumentRead, documentID );
         for ( const hashed_string& clueID : pDocument->_listClue )
         {
             addClue( clueID );
@@ -558,7 +558,7 @@ namespace sw
     void SurvivalHorrorSession::addClue( const hashed_string& clueID )
     {
         if ( _clueBoard.addClue( clueID ) )
-            pushEvent( SurvivalHorrorEvent::Kind::ClueGained, clueID );
+            pushEvent( SurvivalHorrorEvent::Type::ClueGained, clueID );
     }
 
     bool SurvivalHorrorSession::hasClue( const hashed_string& clueID ) const
@@ -597,11 +597,11 @@ namespace sw
             loseSanity( pDeduction->_wrongSanity, deductionID );
             if ( _pCatalog->getRules()._bClearLinksOnWrong )
                 _clueBoard.clearLinks();
-            pushEvent( SurvivalHorrorEvent::Kind::DeductionFailed, deductionID );
+            pushEvent( SurvivalHorrorEvent::Type::DeductionFailed, deductionID );
             return SurvivalHorrorPuzzleResult::Wrong;
         }
         (void)markSolved( deductionID, pDeduction->_flag );
-        pushEvent( SurvivalHorrorEvent::Kind::DeductionSolved, deductionID );
+        pushEvent( SurvivalHorrorEvent::Type::DeductionSolved, deductionID );
         return SurvivalHorrorPuzzleResult::Solved;
     }
 
@@ -661,10 +661,10 @@ namespace sw
         return _currentArea.empty() || _pAreaGraph->findArea( _currentArea ) != nullptr;
     }
 
-    void SurvivalHorrorSession::pushEvent( SurvivalHorrorEvent::Kind kind, const hashed_string& id, float32 value )
+    void SurvivalHorrorSession::pushEvent( SurvivalHorrorEvent::Type type, const hashed_string& id, float32 value )
     {
         SurvivalHorrorEvent event;
-        event._kind  = kind;
+        event._type  = type;
         event._id    = id;
         event._value = value;
         _eventBuffer.push( event );
@@ -677,7 +677,7 @@ namespace sw
         if ( bNow == ( _bHallucinating == SW_TRUE ) )
             return;
         _bHallucinating = bNow ? SW_TRUE : SW_FALSE;
-        pushEvent( bNow ? SurvivalHorrorEvent::Kind::HallucinationStarted : SurvivalHorrorEvent::Kind::HallucinationEnded, hashed_string() );
+        pushEvent( bNow ? SurvivalHorrorEvent::Type::HallucinationStarted : SurvivalHorrorEvent::Type::HallucinationEnded, hashed_string() );
     }
 
     bool SurvivalHorrorSession::markSolved( const hashed_string& puzzleID, const FlagName& flag )

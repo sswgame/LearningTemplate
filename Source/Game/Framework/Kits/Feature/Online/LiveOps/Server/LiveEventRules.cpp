@@ -19,7 +19,7 @@ namespace sw
         ScheduleDef makeSchedule( const LiveEventDef& definition )
         {
             ScheduleDef schedule;
-            schedule._kind        = definition._recurrence == LiveEventRecurrence::Daily ? ScheduleKind::Daily : ScheduleKind::Weekly;
+            schedule._type        = definition._recurrence == LiveEventRecurrence::Daily ? ScheduleType::Daily : ScheduleType::Weekly;
             schedule._minuteOfDay = definition._activeMinuteOfDay;
             schedule._dayOfWeek   = definition._activeDayOfWeek;
             return schedule;
@@ -69,7 +69,7 @@ namespace sw
 
     bool LiveEventRules::isValid( const LiveEventDef& definition )
     {
-        const bool bIDOk         = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
+        const bool bIDOk         = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._type.size() <= static_cast<size_t>( LiveOpsLimit::kMaxTypeSize );
         const bool bTimeOk       = definition._end > definition._start;
         const bool bRepeatOk     = definition._recurrence == LiveEventRecurrence::Once ||
                                    ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );

@@ -99,7 +99,7 @@ namespace sw
         PROPERTY( Required, InheritKey, Tooltip = "Module name in the profile (key for variants and placement overrides)" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Module kind (processor): Action, PhysicsField, Blackboard, NavArea, SurfaceChannel ... (empty: from the module asset)" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Tooltip = "Reusable module asset (*.zonebehavior.xml); the fields written here override it" )
         DataPath _modulePath;
         PROPERTY( Meta = "NotLocalizable", Tooltip = "Condition expression the target must meet (empty: always); zone values (zoneDepth01, timeInside, immersion, impactSpeed ...) and tag() are readable" )
@@ -114,7 +114,7 @@ namespace sw
         ZoneOverrideOp _op{ ZoneOverrideOp::Merge };
 
         /**
-         * @brief 모듈 에셋 파일로 읽을 때의 검사입니다(`ReflectedXMLFile::finishAsset`). `_kind` 가 있어야 하고 다른 `_modulePath` 를 가리키지 못한다.
+         * @brief 모듈 에셋 파일로 읽을 때의 검사입니다(`ReflectedXMLFile::finishAsset`). `_type` 가 있어야 하고 다른 `_modulePath` 를 가리키지 못한다.
          * @details 프로필 안의 모듈 줄은 `_modulePath` 를 적는 것이 정상이라 이 검사를 받지 않는다(`ZoneProfile::postLoad` 가 따로 본다).
          */
         void validate( ValidationContext& context ) const;

@@ -65,7 +65,7 @@ namespace sw::editor
 
         const utf8*     getPanelTitle() const override;
         EditorDockSlot  getDefaultDockSlot() const override { return EditorDockSlot::Center; }
-        EditorAssetType getDocumentKind() const override { return _kind; }
+        EditorAssetType getDocumentType() const override { return _type; }
         /** @brief 지금 문서 글을 되돌리기와 같은 길(`restoreDocumentFromUndo`)로 적용하고 다시 직렬화한 글이 같은지 봅니다. 읽은 문서가 없거나 문서 글이 비면(글 되돌리기가 없다) 실패입니다. */
         [[nodiscard]] expected<void> validateUndoRoundTrip() final;
         /**
@@ -80,16 +80,16 @@ namespace sw::editor
         // 어떤 문서를 열지 정하는 판정 — "Open..." 후보 · 최근 목록 · 포커스 교체(ImGui 없음). 팝업과 콤보를 그리는 일은 패널이 한다.
         // ------------------------------------------------------------------------------
         /**
-         * @brief 색인 항목(`EditorAssetIndexEntry` — 패널 View 가 모델 헤더를 보지 않게 항목 형식은 템플릿 인자다)에서 종류가 @p kind 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
+         * @brief 색인 항목(`EditorAssetIndexEntry` — 패널 View 가 모델 헤더를 보지 않게 항목 형식은 템플릿 인자다)에서 종류가 @p type 이고 @p accept 가 받는 경로만 골라, 이름순 · 중복 없이 @p outListPath 에 씁니다(이전 내용은 지운다).
          * @details 후보의 경로가 ImGui ID 이기도 해서 같은 경로가 둘이면 한 줄만 눌린다. @p accept 는 패널의 `canAcceptDocumentPath` 이고 포커스 매칭과 같은 판정이다.
          */
         template <typename TEntry, typename TAccept>
-        static void collectCandidates( const vector<TEntry>& listEntry, const EditorAssetType& kind, TAccept&& accept, vector<string>& outListPath )
+        static void collectCandidates( const vector<TEntry>& listEntry, const EditorAssetType& type, TAccept&& accept, vector<string>& outListPath )
         {
             outListPath.clear();
             for ( const TEntry& entry : listEntry )
             {
-                if ( entry._kind == kind && accept( string_view{ entry._path } ) )
+                if ( entry._type == type && accept( string_view{ entry._path } ) )
                     outListPath.push_back( entry._path );
             }
             VectorUtil::sortUnique( outListPath );
@@ -131,11 +131,11 @@ namespace sw::editor
 
     protected:
         /**
-         * @param kind 이 패널이 다루는 애셋 종류입니다.
+         * @param type 이 패널이 다루는 애셋 종류입니다.
          * @param loadPolicy `OnOpen` 이면 포커스가 없어도 첫 draw 에서 로드를 요청합니다. 기본 문서를 여는 용도입니다.
          * @param initialSize 떠 있는 창으로 처음 열 때의 크기입니다.
          */
-        explicit EditorDocumentPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
+        explicit EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
 
         /** @brief 패널 본문을 그립니다. */
         virtual void drawDocumentContent() = 0;
@@ -175,7 +175,7 @@ namespace sw::editor
          * @details 레이블은 `<pMarkPrefix>.save` · `<pMarkPrefix>.reload` 이고 @p pTooltip 이 있으면 툴팁을 붙인다. 켜짐 조건(`BeginDisabled`)은 패널이 정한다.
          *          @p shape 가 `Icon` 이면 Save · Refresh 아이콘만 그리고 글은 툴팁에 둔다(머리 줄을 아이콘으로 줄인 머티리얼 · 머티리얼 그래프). 그 밖은 글 단추다.
          */
-        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonKind shape = EditorButtonKind::Text );
+        bool drawDocumentFileButton( EditorDocumentFileAction action, const utf8* pMarkPrefix, const utf8* pTooltip, EditorButtonType shape = EditorButtonType::Text );
         /** @brief 최근에 연 문서 목록을 반환합니다. 새 것이 앞이고 최대 `kMaxRecentDocumentCount` 개입니다. */
         const vector<string>& getRecentDocumentPaths() const { return _listRecentPath; }
 
@@ -328,7 +328,7 @@ namespace sw::editor
         void markDocumentLoadFailed( string_view reason, string_view path );
 
     private:
-        EditorAssetType                         _kind;
+        EditorAssetType                         _type;
         string                                  _loadedAssetPath;
         string                                  _pendingFocusPath;
         string                                  _acceptedAssetPath; ///< 받아들였지만 아직 읽지 않은 문서(`acceptFocusedDocument`). `reloadDocument` 가 읽기에 넘기고 비운다

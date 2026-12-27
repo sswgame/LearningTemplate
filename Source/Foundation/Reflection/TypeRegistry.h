@@ -198,7 +198,7 @@ namespace sw
         void registerEnumAlias( const utf8* pAliasName, const utf8* pCanonicalName );
 
         /** @brief 타입 해시 표 항목의 종류입니다. 같은 이름이 종류가 다른 대상을 가리키면(클래스와 enum, 지운 이름의 재사용) 조용한 승자 없이 충돌이다. */
-        enum class WireTypeKind : uint8
+        enum class WireTypeCategory : uint8
         {
             Class,
             Enum,
@@ -207,8 +207,8 @@ namespace sw
         /** @brief 타입 해시 표의 값입니다. */
         struct WireTypeEntry
         {
-            hashed_string _name; ///< 해시로 찾았을 때의 이름(클래스는 canonical `_name`, enum 은 FQN, 지운 이름은 빈 이름)
-            WireTypeKind  _kind{ WireTypeKind::Class };
+            hashed_string    _name; ///< 해시로 찾았을 때의 이름(클래스는 canonical `_name`, enum 은 FQN, 지운 이름은 빈 이름)
+            WireTypeCategory _category{ WireTypeCategory::Class };
         };
 
         /**
@@ -248,9 +248,9 @@ namespace sw
          * @brief 타입 · enum 이름 하나를 해시 표(`_wireTypeNameIndex`)에 넣습니다(잠금 안). 같은 해시에 다른 이름이 있으면 넣지 않고 처음 충돌을 @p inoutClash 에 적습니다.
          * @details 로그는 잠금 밖에서 남긴다(`reportWireTypeNameClash`) — 리스너가 레지스트리를 다시 물어도 멈추지 않게.
          */
-        void assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, WireTypeKind kind, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p kind 가 아니면 남의 항목이라 두고 false 입니다. */
-        bool removeWireTypeNameLocked( const hashed_string& name, WireTypeKind kind ) SW_REQUIRES_LOCK( _mutex );
+        void assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, WireTypeCategory category, string& inoutClash ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 내려가는 이름 @p name 을 해시 표에서 뺍니다(잠금 안). 같은 해시에 든 것이 다른 이름이거나 종류가 @p type 가 아니면 남의 항목이라 두고 false 입니다. */
+        bool removeWireTypeNameLocked( const hashed_string& name, WireTypeCategory category ) SW_REQUIRES_LOCK( _mutex );
         /** @brief @p listType 의 칸이 기반 형식의 칸(이름 · 옛 이름)과 같은 이름이면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */
         static void reportHiddenBaseProperties( const vector<TypeInfo*>& listType );
         /** @brief @p listType 마다 상속 포함 필드 이름 · 옛 이름의 32 비트 해시가 겹치는지 보고 겹치면 오류를 남깁니다(잠금 밖, 상속 목록을 지은 뒤). */

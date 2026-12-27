@@ -50,7 +50,7 @@ namespace sw
     };
 
     // 사본이 새로 켜지고 포즈가 고정되며(구조 · 자리 쓰기) 읽는 것은 원본 포즈뿐이다. 워커에 넘기는 일이 없어 다른 서비스의 프레임 일과 겹치지 않는다.
-    SW_SCENE_SUBSYSTEM( PoseAfterimageSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( PoseAfterimageSubsystem, ApplyPostPhysics, SceneFrameAccess::make( SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     PoseAfterimageSubsystem::PoseAfterimageSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

@@ -115,13 +115,13 @@ namespace sw::editor
             const string saveName = _presetName.empty() ? selectedName : _presetName;
             {
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( saveName.empty() );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "SavePreset" ) } ) && viewModel.savePreset( saveName ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "SavePreset" ) } ) && viewModel.savePreset( saveName ) )
                     _presetName.clear(); // 실패 이유는 저장소가 오류로 남겼다 — 이름은 다시 누를 수 있게 둔다
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "SavePreset" ) );
             }
             {
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( selectedName.empty() );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "DeletePreset" ), SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "DeletePreset" ), SW_LOCKEY( "EditorMultiplayer", "DeletePreset" ) ) ) )
                     viewModel.removePreset( selectedName );
             }
         }
@@ -130,7 +130,7 @@ namespace sw::editor
     bool MultiplayerSessionTab::drawWindowLayout()
     {
         EditorNetPlayParams& playParams = _playParams;
-        bool                 bChanged   = EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playParams._bArrangeWindows } );
+        bool                 bChanged   = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ), &playParams._bArrangeWindows } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindows" ) );
         if ( playParams._bArrangeWindows == false )
             return bChanged;
@@ -175,7 +175,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "RecordTraces" ) ) );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bRunning );
-            bChanged |= EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playParams._bRecordTraces } );
+            bChanged |= EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "RecordTraces" ), &playParams._bRecordTraces } );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "RecordTraces" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EditorMultiplayer", "ArrangeWindowsLabel" ) ) );
             bChanged |= drawWindowLayout();
@@ -191,7 +191,7 @@ namespace sw::editor
         {
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( playParams._mode == EditorNetMode::Standalone || state._bStopping != SW_FALSE ); // 앞 세션을 거두는 동안은 `start` 가 거절한다
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
                     viewModel.start(); // 실패 이유는 세션이 로그에 남긴다
                 EditorAutomationTags::record( "multiplayer.play" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Play" ) );
@@ -199,26 +199,26 @@ namespace sw::editor
         }
         else
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
                 viewModel.requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 연다. 경로는 아래 줄에도 남는다
             EditorAutomationTags::record( "multiplayer.stop" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Stop" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "UDP", TextArgumentList().addInteger( "port", static_cast<int64>( state._port ) ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ), SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "PauseServer" ), "Pause server" ), SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "pause" ); // 답은 서버 로그 줄로 온다
             ImGui::SameLine();
             EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##StepTicks" ), &_stepTickCount, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepTickCount" ) );
             _stepTickCount = MathUtil::clamp( _stepTickCount, 1, kMaxStepTickCount );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ), SW_LOCKEY( "EditorMultiplayer", "StepServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ), SW_LOCKEY( "EditorMultiplayer", "StepServer" ) ) ) )
             {
                 fixed_string<constant::buffer::kMax32> command;
                 formatstring( command, "step %#", _stepTickCount );
                 (void)viewModel.sendServerCommand( command.view() ); // 답은 서버 로그 줄로 온다
             }
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ), SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdButton", "ResumeServer" ), "Resume server" ), SW_LOCKEY( "EditorMultiplayer", "ResumeServer" ) ) ) )
                 (void)viewModel.sendServerCommand( "resume" ); // 답은 서버 로그 줄로 온다
         }
         if ( state._mergedTracePath.empty() == false )
@@ -296,7 +296,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "LogSource" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Follow" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ) }, _bFollowLog );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Follow" ) }, _bFollowLog );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "FollowLog" ) );
         // 줄은 세션 로그가 바뀌었거나 출처를 바꿨을 때만 다시 모은다 — 프레임마다 4000 줄을 베꼈다.
         const bool bLogChanged = state._logSerial != _gatheredLogSerial || _logSource != _gatheredLogSource || _bLogGathered == SW_FALSE;

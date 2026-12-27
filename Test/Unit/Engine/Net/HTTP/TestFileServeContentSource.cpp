@@ -231,7 +231,7 @@ SW_TEST_CASE( FileServeContentSourceTest, AsyncReadsDownloadOnceOnBackendThread 
 
     AsyncFileIOSubsystem io;
     AsyncFileIODesc      settings{};
-    settings._backendKind           = AsyncIOBackendKind::ThreadPool;
+    settings._backendType           = AsyncIOBackendType::ThreadPool;
     settings._threadPoolThreadCount = 2;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
     const AsyncReadHandle whole   = source.readAsync( io, FileUtil::toDiskPath( packPath.view() ), ByteRange::whole(), Priority::Normal, {} );

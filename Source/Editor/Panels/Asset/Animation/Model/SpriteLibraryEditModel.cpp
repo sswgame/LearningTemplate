@@ -114,7 +114,7 @@ namespace sw::editor
 
     bool SpriteLibraryEditModel::loadRuntime( string_view text )
     {
-        return _library.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _library.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SpriteLibraryEditModel::rebuildRows()
@@ -266,7 +266,7 @@ namespace sw::editor
         {
             // 마지막 라벨이다. 덮어쓴 것이면 부모의 라벨이 드러나고, 아니면 분류가 빈다 — 어느 쪽인지는 합쳐 읽은 결과만 안다
             SpriteLibrary merged;
-            const bool    bLoaded  = merged.loadFromDetachedText( *edited, getSession().getKindLabel() );
+            const bool    bLoaded  = merged.loadFromDetachedText( *edited, getSession().getTypeLabel() );
             const auto*   pEmptied = bLoaded ? VectorUtil::findBy<&SpriteLibraryCategory::_name>( merged._listCategory, category._name ) : nullptr;
             if ( pEmptied != nullptr && pEmptied->_listLabel.empty() )
                 edited = makeTextWithoutInheritedCategory( std::move( *edited ), category._name );

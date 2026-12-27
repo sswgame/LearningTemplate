@@ -43,27 +43,27 @@ namespace sw::editor
         return corner;
     }
 
-    void EditorNodeGraphRules::filterNodeKinds( const vector<EditorGraphNodeKind>& listKind, string_view filter, vector<uint32>& outListIndex )
+    void EditorNodeGraphRules::filterNodeTypes( const vector<EditorGraphNodeType>& listType, string_view filter, vector<uint32>& outListIndex )
     {
         outListIndex.clear();
         const EditorListFilter listFilter{ filter };
         // 그룹이 처음 나온 순서를 지키며 그룹마다 모은다(정렬하지 않는다 — 패널이 적은 순서가 곧 보일 순서다).
         vector<string_view> listCategory;
-        for ( const EditorGraphNodeKind& kind : listKind )
+        for ( const EditorGraphNodeType& type : listType )
         {
-            const string_view category = kind._pCategory != nullptr ? string_view{ kind._pCategory } : string_view{ "General" };
+            const string_view category = type._pCategory != nullptr ? string_view{ type._pCategory } : string_view{ "General" };
             VectorUtil::addUnique( listCategory, category );
         }
         for ( const string_view category : listCategory )
         {
-            for ( size_t index = 0; index < listKind.size(); ++index )
+            for ( size_t index = 0; index < listType.size(); ++index )
             {
-                const EditorGraphNodeKind& kind         = listKind[index];
-                const string_view          kindCategory = kind._pCategory != nullptr ? string_view{ kind._pCategory } : string_view{ "General" };
-                if ( kindCategory != category )
+                const EditorGraphNodeType& type         = listType[index];
+                const string_view          typeCategory = type._pCategory != nullptr ? string_view{ type._pCategory } : string_view{ "General" };
+                if ( typeCategory != category )
                     continue;
-                const string_view name = kind._pName != nullptr ? string_view{ kind._pName } : string_view{};
-                if ( listFilter.matchesAny( { name, kindCategory } ) )
+                const string_view name = type._pName != nullptr ? string_view{ type._pName } : string_view{};
+                if ( listFilter.matchesAny( { name, typeCategory } ) )
                     outListIndex.push_back( static_cast<uint32>( index ) );
             }
         }
@@ -276,14 +276,14 @@ namespace sw::editor
         return ( mapPoint - transform._mapOffset ) * ( 1.0f / transform._scale ) + transform._canvasOrigin;
     }
 
-    optional<uint32> EditorNodeGraphRules::findAssetNodeKind( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath )
+    optional<uint32> EditorNodeGraphRules::findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath )
     {
         if ( assetPath.empty() )
             return {};
         for ( const EditorGraphAssetNodeRule& rule : listRule )
         {
             if ( rule._pExtension != nullptr && PathUtil::hasExtension( assetPath, rule._pExtension ) )
-                return rule._kindID;
+                return rule._typeID;
         }
         return {};
     }

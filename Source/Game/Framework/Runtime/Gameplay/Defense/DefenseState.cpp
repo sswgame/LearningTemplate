@@ -54,14 +54,14 @@ namespace sw
         return bValid;
     }
 
-    const DefenseCueDef* DefenseRules::findCue( DefenseKind kind ) const
+    const DefenseCueDef* DefenseRules::findCue( DefenseType type ) const
     {
-        return VectorUtil::findBy<&DefenseCueDef::_kind>( _listCue, kind );
+        return VectorUtil::findBy<&DefenseCueDef::_type>( _listCue, type );
     }
 
-    void DefenseRules::presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const
+    void DefenseRules::presentCue( DefenseType type, const GameObjectManager& manager, const float3& position ) const
     {
-        const DefenseCueDef* const pCue           = findCue( kind );
+        const DefenseCueDef* const pCue           = findCue( type );
         const bool                 bNothingToShow = pCue == nullptr || ( pCue->_prefab.empty() && pCue->_shake <= 0.0f );
         if ( bNothingToShow )
             return;
@@ -117,7 +117,7 @@ namespace sw
         const bool         bOverCrouch = _stance == DefenseStance::Crouching && ( height == AttackHeight::High || height == AttackHeight::Throw );
         if ( bOverCrouch )
         {
-            result._kind        = DefenseKind::Evaded;
+            result._type        = DefenseType::Evaded;
             result._damageScale = 0.0f;
             result._poiseScale  = 0.0f;
             return result;
@@ -133,7 +133,7 @@ namespace sw
         {
             _sincePress.reset();
             _riposteSpan.start( rules._riposteTime );
-            result._kind        = DefenseKind::Parried;
+            result._type        = DefenseType::Parried;
             result._grade       = parry._pWindow->_grade;
             result._damageScale = 0.0f;
             result._poiseScale  = 0.0f;
@@ -150,7 +150,7 @@ namespace sw
         {
             _sincePress.reset();
             const float32 guardChip = bCovers && rules._bJustGuardNeedsGuard == false ? rules._guardChip : 1.0f;
-            result._kind            = DefenseKind::JustBlocked;
+            result._type            = DefenseType::JustBlocked;
             result._grade           = justGuard._pWindow->_grade;
             result._damageScale     = rules._justGuardChip * guardChip;
             result._poiseScale      = 0.0f;
@@ -166,10 +166,10 @@ namespace sw
         {
             (void)pGuardGauge->reduce( pGuardGauge->getValue() );
             _brokenSpan.start( rules._guardBreakTime );
-            result._kind = DefenseKind::GuardBroken;
+            result._type = DefenseType::GuardBroken;
             return result;
         }
-        result._kind        = DefenseKind::Blocked;
+        result._type        = DefenseType::Blocked;
         result._damageScale = rules._guardChip;
         result._poiseScale  = rules._guardPoise;
         return result;

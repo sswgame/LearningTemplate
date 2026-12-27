@@ -53,14 +53,14 @@ namespace sw::editor
         /** @brief 다음 `pollCatalog` 에서 에셋을 다시 셉니다. */
         void requestCatalogScan() { _bCatalogDirty = SW_TRUE; }
         /** @brief 마지막으로 센 종류별 개수입니다. */
-        const EditorAssetKindCounts& getKindCounts() const { return _kindCounts; }
+        const EditorAssetTypeCounts& getTypeCounts() const { return _typeCounts; }
 
     private:
         RingBuffer<float32, kRingDynamicCapacity> _ringFrameTime;
         ClockReference                            _clock;          ///< 프레임 비용을 재는 시계
         MonotonicNanoseconds                      _lastSampleTime; ///< 성능 탭을 마지막으로 그린 시각(`_clock`)
-        EditorAssetKindCountJob                   _kindCountJob;
-        EditorAssetKindCounts                     _kindCounts;
+        EditorAssetTypeCountJob                   _typeCountJob;
+        EditorAssetTypeCounts                     _typeCounts;
         uint8                                     _bCatalogDirty : 1;
     };
 } // namespace sw::editor

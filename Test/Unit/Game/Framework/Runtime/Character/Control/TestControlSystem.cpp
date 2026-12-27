@@ -277,9 +277,9 @@ SW_TEST_CASE( ControlIntentHistoryTest, TicksAccumulatePerPawn )
     history.record( 10, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
     history.record( 11, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
     SW_REQUIRE_EQUAL( 1, history.getTrackCount() );
-    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Hero" ) ) == 0 );
-    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Other" ) ).has_value() );
-    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackKind::GameModeInput, hashed_string( "Hero" ) ).has_value() ); // 이름이 같아도 종류가 다르면 다른 트랙이다
+    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackType::Pawn, hashed_string( "Hero" ) ) == 0 );
+    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackType::Pawn, hashed_string( "Other" ) ).has_value() );
+    SW_EXPECT_FALSE( history.findTrack( ControlIntentTrackType::GameModeInput, hashed_string( "Hero" ) ).has_value() ); // 이름이 같아도 종류가 다르면 다른 트랙이다
 
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( history.copyTrack( 0, listIntent ) );
@@ -375,9 +375,9 @@ SW_TEST_CASE( AutoPlayPossessionTest, OnTakesThePawnAndOffHandsItBack )
     SW_EXPECT_EQUAL( 1, spawnCount );
 
     SW_EXPECT_TRUE( autoPlay.sync( rig._manager, *rig._pPawn, false, spawnAI ) == nullptr );
-    SW_EXPECT_TRUE( ControlSystem::findControllerKind( rig._manager, *rig._pPawn ) == PawnControllerKind::Player );
-    SW_EXPECT_TRUE( ControlSystem::findControllerKind( rig._pPawn ) == PawnControllerKind::Player ); // 감시 값 판은 매니저를 폰의 오브젝트에서 얻는다
-    SW_EXPECT_FALSE( ControlSystem::findControllerKind( nullptr ).has_value() );
+    SW_EXPECT_TRUE( ControlSystem::findControllerType( rig._manager, *rig._pPawn ) == PawnControllerType::Player );
+    SW_EXPECT_TRUE( ControlSystem::findControllerType( rig._pPawn ) == PawnControllerType::Player ); // 감시 값 판은 매니저를 폰의 오브젝트에서 얻는다
+    SW_EXPECT_FALSE( ControlSystem::findControllerType( nullptr ).has_value() );
     SW_EXPECT_FALSE( autoPlay.isStale( rig._manager, rig._pPawn, false ) );
     rig.update();
     SW_EXPECT_TRUE( rig._manager.resolveGameObject( aiObject ) == nullptr );
@@ -746,7 +746,7 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     rig.update();
     system.setRecording( false );
     rig.update();
-    const optional<int32> track = system.getHistory().findTrack( ControlIntentTrackKind::Pawn, hashed_string( "Hero" ) );
+    const optional<int32> track = system.getHistory().findTrack( ControlIntentTrackType::Pawn, hashed_string( "Hero" ) );
     SW_REQUIRE_TRUE( track.has_value() );
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( system.getHistory().copyTrack( *track, listIntent ) );
@@ -995,8 +995,8 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_EXPECT_TRUE( restoredManager.findGameObjectByName( hashed_string( "IntentTrack.Enemy" ) ) == nullptr );
 
     restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pRestored ) == PawnControllerKind::AI );
-    SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pSpawned ) == PawnControllerKind::AI );
+    SW_EXPECT_TRUE( ControlSystem::findControllerType( restoredManager, *pRestored ) == PawnControllerType::AI );
+    SW_EXPECT_TRUE( ControlSystem::findControllerType( restoredManager, *pSpawned ) == PawnControllerType::AI );
     const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
     SW_REQUIRE_NOT_NULL( pRestoredAI );
     SW_EXPECT_TRUE( pRestoredAI->getStateName() == hashed_string( "Seen" ) ); // 키의 판단 상태에서 잇는다
@@ -1018,7 +1018,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesPawnsAnAIControllerAlreadyHolds )
     uint32 skipped = 9;
     SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( manager, history, 0, &skipped ) );
     SW_EXPECT_EQUAL( 0u, skipped );
-    SW_EXPECT_TRUE( ControlSystem::findControllerKind( manager, *pPawn ) == PawnControllerKind::AI );
+    SW_EXPECT_TRUE( ControlSystem::findControllerType( manager, *pPawn ) == PawnControllerType::AI );
 }
 
 /** @brief [IntentPlaybackTest] 기록이 아닌 바이트는 이유와 출처를 담은 오류이고 기록은 비운다(디스크 파일 읽기는 개발 명령 `intent.play` 가 한다) */

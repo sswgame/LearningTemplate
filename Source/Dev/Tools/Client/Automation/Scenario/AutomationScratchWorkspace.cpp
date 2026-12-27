@@ -74,7 +74,7 @@ namespace sw
                     string             metaText;
                     AssetMeta          meta;
                     const AbsolutePath metaPath        = AssetMeta::makePath( sourceFile );
-                    const bool         bSourceMetaRead = rules.classify( sourceID ) == AssetIdentityKind::Source && FileUtil::isRegularFile( metaPath ) &&
+                    const bool         bSourceMetaRead = rules.classify( sourceID ) == AssetIdentityType::Source && FileUtil::isRegularFile( metaPath ) &&
                                                          FileUtil::readTextFile( metaPath, metaText ).has_value() && meta.parseXML( metaText, AssetMeta::makePath( sourceID ) ).has_value();
                     if ( bSourceMetaRead )
                     {
@@ -137,7 +137,7 @@ namespace sw
         const string_view path = target.getPath().str();
         // `..` 는 풀지 않은 글로 사본 폴더를 벗어난다(`scratch/../engine/…`) — 포함 판정은 글 연산이라 받지 않는다.
         if ( PathUtil::hasParentComponent( path ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the path has a '..' segment - a scenario writes to a resolved path", path } );
         // 포함 판정은 OS 대소문자 규칙이다(`isPathUnderRoot`). 사본(작업 도메인)은 실행 뿌리 아래라 콘텐츠 루트 밖이다 — 아래 "루트 밖은 연다" 가 연다.
         // 글만 보면 사본 · 산출물 폴더 안 링크(아직 없는 파일의 조상 포함)가 원본을 가리켜도 연다. 대상과 지킬 뿌리를 링크를 푼 자리로도 본다.
 
@@ -150,7 +150,7 @@ namespace sw
             { return target.isUnder( allowed, RootInclusion::IncludeRoot ); } );
             if ( bAllowed )
                 return {};
-            return unexpected( Error{ ErrorKind::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/",
+            return unexpected( Error{ ErrorType::Unsupported, "an automation run may not write this tracked folder (only Config/Editor is open); run on a <Scratch> copy or write under Automation/",
                                       tracked._name } );
         }
 
@@ -164,13 +164,13 @@ namespace sw
             const bool                              bWritesGolden = writeMode.has_value() && *writeMode != test::BaselineWriteMode::Off;
             if ( bWritesGolden && target.isUnder( _goldenFolder, RootInclusion::ExcludeRoot ) )
                 return {};
-            return unexpected( Error{ ErrorKind::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",
+            return unexpected( Error{ ErrorType::Unsupported, "자동화 실행은 골든을 기록할 때(-scenario-update-golden · -scenario-record-missing-golden)만 시나리오 픽스처의 golden/ 아래에 쓴다",
                                       kAutomationFixtureFolder } );
         }
 
         if ( target.canReach( _contentRoot, RootInclusion::ExcludeRoot ) == false )
             return {};
-        return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
+        return unexpected( Error{ ErrorType::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
     }
 
     void AutomationScratchSubsystem::setWriteGuard( shared_ptr<const AutomationWriteGuard> pGuard )
@@ -205,18 +205,18 @@ namespace sw
         const AbsolutePath       sourceDir  = sourceDisk.has_value() ? FileUtil::toDiskPath( sourceDisk->str() ) : AbsolutePath{};
         const AbsolutePath       scratchDir = AutomationScratchWorkspaceInternal::makeScratchPath( folder );
         if ( FileUtil::isFolder( sourceDir ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "<Scratch from> is not a content folder (<domain>/..., dev/<domain>/... or raw/<domain>/...)", folder._sourceID } );
+            return unexpected( Error{ ErrorType::NotFound, "<Scratch from> is not a content folder (<domain>/..., dev/<domain>/... or raw/<domain>/...)", folder._sourceID } );
         if ( scratchDir.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "<Scratch as> does not resolve to a disk folder", folder._scratchID } );
         // 지난 실행(중단된 것 포함)이 남긴 사본을 통째로 지운다 — 잔여 파일이 다음 실행의 이름을 바꾸지 않게 한다.
         if ( FileUtil::removeFolder( scratchDir ).has_value() == false || FileUtil::ensureFolderExists( scratchDir ).has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not reset the scratch folder", scratchDir.str() } );
         vector<AbsolutePath> listSourceFile;
         if ( FileUtil::collectFiles( sourceDir, "", listSourceFile, ScanDepth::Recursive ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not list the scratch source folder", sourceDir.str() } );
         AssetIdentityRules identityRules;
         if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, identityRules ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the asset identity rules could not be read", AssetIdentityRules::kConfigFile } );
         unordered_map<AssetGUID, AssetGUID> mapGUID;
         vector<AssetIndexEntry>             listIdentity;
         AutomationScratchWorkspaceInternal::collectIdentities( identityRules, sourceDir, listSourceFile, folder, mapGUID, listIdentity );
@@ -224,24 +224,24 @@ namespace sw
         {
             string relative;
             if ( FileUtil::makeRelativePath( sourceDir, sourceFile, relative ) == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not place a source file under the scratch source folder", sourceFile.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not place a source file under the scratch source folder", sourceFile.str() } );
             const AbsolutePath targetFile = scratchDir.join( relative );
             vector<uint8>      bytes;
             if ( FileUtil::readFile( sourceFile, bytes ).has_value() == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
             // NUL 이 든 파일은 바이너리다 — 그대로 복사한다. 글 파일은 원본 id 를 사본 id 로, 원본 GUID 를 사본 GUID 로 바꾼다(경로로도 GUID 로도 사본끼리 이어진다).
             const bool bBinary = VectorUtil::contains( bytes, uint8{ 0 } );
             if ( bBinary )
             {
                 if ( FileUtil::writeFile( targetFile, bytes ).has_value() == false )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "could not write a scratch file", targetFile.str() } );
                 continue;
             }
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
             // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tileset_edit · ui_audit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not write a scratch file", targetFile.str() } );
         }
         for ( const AssetIndexEntry& identity : listIdentity )
         {

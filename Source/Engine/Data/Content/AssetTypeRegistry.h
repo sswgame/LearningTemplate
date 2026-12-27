@@ -162,7 +162,7 @@ namespace sw
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수
         AssetPathRule      _runtimePath{};           ///< 파일이 아니라 실행 중에 만드는 자원의 경로 규칙(렌더 텍스처 `rendertarget/`). 비어 있으면 없다
-        bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data kind>`). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
+        bool               _bPackDeclared{ false };  ///< 팩 매니페스트가 이 종류의 에셋을 선언한다(`<Data type>`). 경로로 가르지 않고 `IAssetTypeSource` 가 답한다
         /**
          * @brief 합 종류를 이루는 종류들입니다(소리 참조 = 소리 파일 + 소리 그래프). 합 종류는 자기 접미사 없이 이 종류들의 경로를 받는다(`makeUnion`).
          * @details 언리얼 `USoundBase` 칸이 `USoundWave` · `USoundCue` 를 받는 자리다. 접미사를 한 벌 더 적으면 구성 종류에 형식을 더할 때 합 종류가 뒤처진다.
@@ -196,7 +196,7 @@ namespace sw
         }
         /**
          * @brief 종류 이름의 널 끝 글입니다. 이름은 늘 문자열 리터럴 전체를 본다(`kAssetType` · 등록 줄). C 문자열을 받는 칸(에디터 등록 id · 캐시 종류 이름 상수)에 넘길 때 쓴다.
-         * @details 리터럴의 일부를 이름으로 주면 단언에 걸리고, 상수식(`static constexpr kAssetKindName`)에서는 컴파일 오류가 난다.
+         * @details 리터럴의 일부를 이름으로 주면 단언에 걸리고, 상수식(`static constexpr kAssetTypeName`)에서는 컴파일 오류가 난다.
          */
         [[nodiscard]] constexpr const utf8* getNameText() const
         {
@@ -267,7 +267,7 @@ namespace sw
             def._loader   = loader;
             return def;
         }
-        /** @brief 팩 매니페스트가 선언하는 데이터 파일 종류입니다(카탈로그 · 게임 설정 — 등록 줄). 자리는 매니페스트의 `<Data kind>` 줄이다. */
+        /** @brief 팩 매니페스트가 선언하는 데이터 파일 종류입니다(카탈로그 · 게임 설정 — 등록 줄). 자리는 매니페스트의 `<Data type>` 줄이다. */
         [[nodiscard]] static constexpr AssetTypeDesc makePackData( string_view name, const AssetTypeLoader& loader )
         {
             AssetTypeDesc def;

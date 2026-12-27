@@ -27,7 +27,7 @@ SW_TEST_FILE_BEGIN( TestRTSMapViewModel )
 SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 {
     constexpr const utf8* kXML = R"(
-  <Unit id="hall" name="hall" kind="Building" hp="1000" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML, "Minerals" ) );
@@ -62,12 +62,12 @@ SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
 {
     constexpr const utf8* kXML = R"(
-  <Unit id="geyser" name="geyser" kind="Resource" resource="Gas" amount="100" footprint="2" needsExtractor="true"/>
-  <Unit id="refinery" name="refinery" kind="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50" extractor="true"/>
+  <Unit id="geyser" name="geyser" type="Resource" resource="Gas" amount="100" footprint="2" needsExtractor="true"/>
+  <Unit id="refinery" name="refinery" type="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50" extractor="true"/>
   <Unit id="worker" name="worker" hp="40" speed="3" producedBy="dock" cost="Minerals:50"/>
-  <Unit id="dock" name="dock" kind="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50"/>
+  <Unit id="dock" name="dock" type="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50"/>
   <Unit id="boat" name="boat" hp="40" speed="3" producedBy="dock" cost="Minerals:50" naval="true"/>
-  <Unit id="armor" name="armor" kind="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>)";
+  <Unit id="armor" name="armor" type="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML ) );
     sw::TileMapData tileMap;

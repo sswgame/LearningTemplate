@@ -524,18 +524,18 @@ namespace sw
     bool GameInstance::loadDeclaredCharacterData()
     {
         const map<string, string>& mapRequired = _gamePack._data._mapRequiredDataPack;
-        if ( mapRequired.find( ItemCatalog::kDataKind ) != mapRequired.end() && loadRequiredCatalog( _pItemCatalog ) == false )
+        if ( mapRequired.find( ItemCatalog::kDataType ) != mapRequired.end() && loadRequiredCatalog( _pItemCatalog ) == false )
             return false;
-        if ( mapRequired.find( AppearanceDatabase::kDataKind ) == mapRequired.end() )
+        if ( mapRequired.find( AppearanceDatabase::kDataType ) == mapRequired.end() )
             return true;
         // 외형 데이터는 아이템을 가리킨다(장비 · 프리셋의 아이템 id 대조). 아이템 없이 읽는 길은 없다.
         if ( _pItemCatalog.get() == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameInstance.AppearanceNeedsItems", "The game declares required data '%#' but not '%#' - the game does not start", AppearanceDatabase::kDataKind, ItemCatalog::kDataKind );
+            SW_LOG_ERROR_ID( "GameInstance.AppearanceNeedsItems", "The game declares required data '%#' but not '%#' - the game does not start", AppearanceDatabase::kDataType, ItemCatalog::kDataType );
             return false;
         }
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
-        const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
+        const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataType, [this]( const string& folder )
         {
             if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog ) == false )
             {
@@ -555,22 +555,22 @@ namespace sw
         return registerScopedSubsystem( _pAppearanceDatabase.get() );
     }
 
-    bool GameInstance::tryMakeRequiredDataPath( string_view kindLabel, string& outPath ) const
+    bool GameInstance::tryMakeRequiredDataPath( string_view typeLabel, string& outPath ) const
     {
         // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePack::makeRequiredDataPath`).
-        const expected<void> path = _gamePack.makeRequiredDataPath( kindLabel, outPath );
+        const expected<void> path = _gamePack.makeRequiredDataPath( typeLabel, outPath );
         if ( path.has_value() )
             return true;
-        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# - the game does not start", kindLabel, _gamePack._packRoot.c_str(),
+        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# - the game does not start", typeLabel, _gamePack._packRoot.c_str(),
                          path.error() );
         return false;
     }
 
-    void GameInstance::reportRequiredDataFailure( string_view kindLabel, const AssetID& assetID ) const
+    void GameInstance::reportRequiredDataFailure( string_view typeLabel, const AssetID& assetID ) const
     {
         const string& path    = assetID.str();
         const utf8*   pReason = AssetIO::hasAsset( assetID ) ? "the loader rejected it (see the messages above)" : "it is not in the pack or the loader rejected it (see the messages above)";
-        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataCould", "Required game data '%#' (%#) could not be loaded: %# - the game does not start", kindLabel, path.c_str(), pReason );
+        SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataCould", "Required game data '%#' (%#) could not be loaded: %# - the game does not start", typeLabel, path.c_str(), pReason );
     }
 
     void GameInstance::update( GameSeconds deltaTime )

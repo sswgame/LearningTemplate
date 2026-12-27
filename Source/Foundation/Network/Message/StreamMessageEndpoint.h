@@ -16,7 +16,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
+#include "Foundation/Compression/CompressionCodecType.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 
@@ -33,7 +33,7 @@ namespace sw
     /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다. */
     struct SW_API NetCompressionDesc
     {
-        CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< None = 끈다
+        CompressionCodecType _codec{ CompressionCodecType::None }; ///< None = 끈다
         int32                _level{ 0 };                          ///< 코덱 레벨(0 = 코덱 기본)
         int32                _minInputBytes{ 128 };                ///< 이보다 작은 몸은 압축하지 않는다
 
@@ -112,7 +112,7 @@ namespace sw
         /** @brief 연결이 열렸습니다(TLS 면 핸드셰이크가 끝난 뒤). */
         virtual void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) = 0;
         /** @brief 프레임 하나(Message, Request, Response, Cancel)가 도착했습니다. @p pBody 는 콜백이 도는 동안만 유효합니다. */
-        virtual void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) = 0;
+        virtual void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) = 0;
         virtual void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )                                = 0;
     };
 
@@ -156,7 +156,7 @@ namespace sw
         /** @brief Message 프레임을 보냅니다(어느 스레드에서나 가능). */
         StreamSendResult sendMessage( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize );
         /** @brief 종류를 지정해 보냅니다. `NetRequestClient` 와 `NetRequestServer` 가 씁니다. */
-        StreamSendResult sendFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        StreamSendResult sendFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize );
         /** @brief 클라이언트로서 연결합니다. 결과는 `poll` 의 열림과 닫힘으로 알립니다. */
         StreamConnectionHandle connect( const NetAddress& remote );
         /** @brief 연결을 닫습니다. 우아하게 닫으면 쌓인 것을 다 보낸 뒤 닫습니다. 리스너가 받는 이유는 LocalClose 입니다. */

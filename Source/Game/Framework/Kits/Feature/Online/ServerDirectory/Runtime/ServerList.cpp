@@ -11,7 +11,7 @@ namespace sw
     {
     }
 
-    bool ServerList::refresh( string_view kind )
+    bool ServerList::refresh( string_view type )
     {
         if ( _status.isPending() )
             return false;
@@ -24,7 +24,7 @@ namespace sw
         _status.begin();
         // 범위 밖 종류는 보내지 않고 이 호출 안에서 바로 onServerList(kInvalidRequest)로 끝난다.
         ServerListRequest request;
-        request._kind = string( kind );
+        request._type = string( type );
         (void)_pClient->call<ServerDirectoryMethod::ListServers>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<ServerDirectoryMethod::ListServers>, &ServerList::onServerList, this ) );
         return _status._state != AsyncLoadState::Failed;
     }

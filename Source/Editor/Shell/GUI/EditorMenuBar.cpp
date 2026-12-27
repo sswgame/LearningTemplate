@@ -55,10 +55,10 @@ namespace sw::editor
         if ( const ScopedEditorMenu menu = EditorWidgets::beginMenu( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Assets" ), "Assets" ) ) )
         {
             // 항목은 그 도구 패널의 탭과 같은 글이다("아이콘  이름###제목" — 패널 표의 줄 하나가 정한다).
-            EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType kind, const utf8* pTitle )
+            EditorAssetTypeRegistry::forEachToolPanel( []( EditorAssetType type, const utf8* pTitle )
             {
                 if ( EditorWidgets::drawMenuItem( { EditorPanelTitles::makeWindowName( pTitle ).c_str() } ) )
-                    EditorMenuBarViewModel::requestOpenDocumentPanel( kind );
+                    EditorMenuBarViewModel::requestOpenDocumentPanel( type );
             } );
         }
     }
@@ -102,7 +102,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldWideEm" ) ) );
         const bool bEnter = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##LayoutName" ), SW_LOCKEY( "EdCommon", "LayoutNameHint" ), layoutName, ImGuiInputTextFlags_EnterReturnsTrue );
         ImGui::SameLine();
-        const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
+        const bool bSaveRequested = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || bEnter;
         if ( bSaveRequested && dockLayout.saveNamedLayout( layoutName.c_str() ) )
         {
             layoutName.clear();
@@ -124,7 +124,7 @@ namespace sw::editor
             if ( EditorWidgets::drawMenuItem( { name.c_str() } ) )
                 (void)dockLayout.requestLoadNamedLayout( name ); // 파일이 사라졌으면 경고만 남긴다
             ImGui::SameLine( ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "MenuTrailingIconEm" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_EDITOR_ICON( "Close" ) } ) )
             {
                 if ( EditorMenuBarViewModel::removeLayout( name ) == false )
                     SW_LOG_WARNING_ID( "Editor.CouldNotDeleteLayout", "Could not delete layout '%#'", name.c_str() );
@@ -172,12 +172,12 @@ namespace sw::editor
                 };
                 fixed_string<constant::buffer::kMax64> label;
                 formatTruncated( label, "%# Compiling (%#s)", SW_EDITOR_ICON( "Spinner" ), Fmt( static_cast<float64>( elapsed ), Format().precision( 1 ) ) );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, label.c_str() } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, label.c_str() } ) )
                     pCompiler->cancel();
             }
             else
             {
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
                     pCompiler->compileModule( IModuleCompiler::kGameModuleName );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
@@ -268,15 +268,15 @@ namespace sw::editor
             EditorPanel* pPanel  = nullptr;
             if ( bByPath )
                 pPanel = panelManager.findPanelForDocument( request._documentPath );
-            else if ( request._documentKind.isUnknown() == false )
-                pPanel = panelManager.findDocumentPanel( request._documentKind );
+            else if ( request._documentType.isUnknown() == false )
+                pPanel = panelManager.findDocumentPanel( request._documentType );
             else
                 pPanel = panelManager.findPanelByID( request._panelID );
             if ( pPanel == nullptr && bByPath )
                 continue; // 받는 창이 없는 데이터 파일이다. 고른 것만 남는다
             if ( pPanel == nullptr )
             {
-                SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentKind.getID() );
+                SW_LOG_ERROR_ID( "Editor.OpenPanelRequestFound", "Open panel request found no panel (id '%#', document kind '%#')", request._panelID.c_str(), request._documentType.getID() );
                 continue;
             }
             pPanel->setOpen( true );
@@ -340,5 +340,5 @@ namespace sw::editor
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_KIND( EditorStatusBarItemRegistration )
+    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorStatusBarItemRegistration )
 } // namespace sw::editor

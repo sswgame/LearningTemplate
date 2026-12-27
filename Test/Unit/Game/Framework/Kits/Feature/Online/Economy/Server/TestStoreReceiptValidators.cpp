@@ -348,24 +348,24 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ClassifyResponse )
 {
     HTTPClientResponse response;
     response.setTransportFailed( "down" );
-    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Unreachable );
+    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Unreachable );
     for ( int32 status : { 301, 302, 307, 408, 425, 429, 500, 503 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Unreachable );
+        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Unreachable );
     }
     for ( int32 status : { 401, 403 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::CredentialRejected );
+        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::CredentialRejected );
     }
     for ( int32 status : { 400, 404, 410 } )
     {
         response.setStatusCode( status );
-        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Refused );
+        SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Refused );
     }
     response.setStatusCode( 200 );
-    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseKind::Answered );
+    SW_EXPECT_TRUE( StoreReceiptValidator::classifyResponse( response ) == ReceiptResponseType::Answered );
 }
 
 /** @brief [StoreReceiptValidatorTest] 요청 대조: 물은 거래 · 키 · 상품과 답이 다르면 Invalid, 거래 id 나 상품이 없으면 Invalid 이고, 답이 상품을 말하지 않으면 물은 상품을 쓴다. 정해지지 않은 답은 대조하지 않는다 */
@@ -566,29 +566,29 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ProviderEntryRequiresABuyerBinding )
     };
     {
         ReceiptProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin","buyerLoginProvider":"steam"})", config ) );
+        SW_EXPECT_TRUE( read( R"({"type":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin","buyerLoginProvider":"steam"})", config ) );
         SW_EXPECT_TRUE( config._buyerRule._binding == ReceiptBuyerBinding::LinkedLogin );
         SW_EXPECT_EQUAL( string( "steam" ), config._buyerRule._loginProvider );
     }
     {
         ReceiptProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"accountToken"})", config ) );
+        SW_EXPECT_TRUE( read( R"({"type":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"accountToken"})", config ) );
         SW_EXPECT_TRUE( config._buyerRule._binding == ReceiptBuyerBinding::AccountToken );
     }
     {
         ReceiptProviderConfig config;
-        SW_EXPECT_TRUE( read( R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"none"})", config ) );
+        SW_EXPECT_TRUE( read( R"({"type":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"none"})", config ) );
         SW_EXPECT_TRUE( config._buyerRule._binding == ReceiptBuyerBinding::None );
     }
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" ); // buyerBinding 을 빠뜨린 줄
     for ( const utf8* pText : {
-              R"({"kind":"steam","appId":"480","keySecretEnvironment":"K"})",
-              R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin"})",
-              R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"accountToken"})",
-              R"({"kind":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"none","buyerLoginProvider":"steam"})",
-              R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K"})",
-              R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"linkedLogin","buyerLoginProvider":"google"})",
-              R"({"kind":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"weird"})",
+              R"({"type":"steam","appId":"480","keySecretEnvironment":"K"})",
+              R"({"type":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"linkedLogin"})",
+              R"({"type":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"accountToken"})",
+              R"({"type":"steam","appId":"480","keySecretEnvironment":"K","buyerBinding":"none","buyerLoginProvider":"steam"})",
+              R"({"type":"google","packageName":"p","serviceAccountEnvironment":"K"})",
+              R"({"type":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"linkedLogin","buyerLoginProvider":"google"})",
+              R"({"type":"google","packageName":"p","serviceAccountEnvironment":"K","buyerBinding":"weird"})",
           } )
     {
         ReceiptProviderConfig config;

@@ -335,7 +335,7 @@ namespace ScenarioFilesTestUtil
             return parsed;
         const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( "WaitUntil" );
         if ( pRegistration == nullptr )
-            return sw::unexpected( Error{ ErrorKind::NotFound, "WaitUntil has no validator in this process" } );
+            return sw::unexpected( Error{ ErrorType::NotFound, "WaitUntil has no validator in this process" } );
         return pRegistration->_schema.validate( outScenario.getSteps()[0] );
     }
 } // namespace ScenarioFilesTestUtil
@@ -400,8 +400,8 @@ SW_TEST_CASE( ScenarioFilesTest, FrameAfterScreenshotKnowsItsFrameStartJob )
 // 실행기 · 시작 검사가 이름으로 가르던 자리(누름 길이 · 통과 끝 · 정착 · 사진 · 로그 선언 · 가리키는 표)를 엔진 단계의 등록이 말한다.
 SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
 {
-    const auto find = []( string_view kind )
-    { return AutomationStepRegistry::find( kind ); };
+    const auto find = []( string_view type )
+    { return AutomationStepRegistry::find( type ); };
     SW_REQUIRE_TRUE( find( "Tap" ) != nullptr && find( "Press" ) != nullptr && find( "Pass" ) != nullptr );
     SW_EXPECT_TRUE( find( "Tap" )->_bPressDuration );
     SW_EXPECT_FALSE( find( "Press" )->_bPressDuration );
@@ -416,7 +416,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     SW_EXPECT_TRUE( find( "DevCommand" )->_reference == AutomationStepReference::DevCommandLine );
 
     AutomationStep shot;
-    shot._kind = "Screenshot";
+    shot._type = "Screenshot";
     shot.setAttribute( "file", "a.ppm" );
     SW_EXPECT_TRUE( find( "Screenshot" )->needsRenderStable( shot ) ); // 적지 않은 stability 는 Render 다
     shot.setAttribute( "stability", "None" );
@@ -425,7 +425,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
 
     SW_REQUIRE_TRUE( find( "ExpectLog" ) != nullptr && find( "ExpectLog" )->_pDeclaredLog != nullptr );
     AutomationStep expectLog;
-    expectLog._kind = "ExpectLog";
+    expectLog._type = "ExpectLog";
     expectLog.setAttribute( "id", "Test.Declared" );
     expectLog.setAttribute( "count", "0" );
     SW_EXPECT_FALSE( find( "ExpectLog" )->_pDeclaredLog( expectLog ).has_value() ); // count="0" 은 선언이 아니다

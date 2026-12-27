@@ -1,5 +1,5 @@
 // 압축 타입(half · unorm/snorm · OctahedralNormal · RGB10A2)의 직렬화와 인자 변환 — 이진 비트 왕복, 글 왕복, 틀린 글 거절, 숫자 목록 칸 수, 인자 변환의 범위 ·
-// 유한 검사, 내장 타입 표의 갈래 · 숫자 읽기 · 쓰기(nogpu). UI 바인딩의 갈래는 `UIBindingValueKindTest` 가 본다.
+// 유한 검사, 내장 타입 표의 갈래 · 숫자 읽기 · 쓰기(nogpu). UI 바인딩의 갈래는 `UIBindingValueTypeTest` 가 본다.
 #include "pch.h"
 
 #include "Core/Math/Color.h"
@@ -377,20 +377,20 @@ SW_TEST_CASE( PackedValueSerializationTest, FloatArgumentConversionRejectsNonFin
 SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
 {
     const auto getClassOf = []( const utf8* pName )
-    { return ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() ) ); };
+    { return ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinInfo::findBuiltinIndex( hashed_string( pName ), engine::getSubsystem<TypeRegistry>() ) ); };
     for ( const utf8* pName : { "int8", "uint64", "float32", "float64", "half", "unorm8", "unorm16", "snorm8", "snorm16" } )
     {
-        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinKind::Number, pName );
+        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinType::Number, pName );
     }
     for ( const utf8* pName : { "half2", "half3", "half4", "unorm8x4", "snorm8x4", "unorm16x2", "snorm16x2", "snorm16x4", "OctahedralNormal", "RGB10A2", "float2", "float3",
                                 "float4", "float4x4", "quaternion", "int2", "TagID", "ComponentHandle", "atomic_bool" } )
     {
-        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinKind::Other, pName );
+        SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinType::Other, pName );
     }
-    SW_EXPECT_TRUE( getClassOf( "bool" ) == ReflectBuiltinKind::Bool );
-    SW_EXPECT_TRUE( getClassOf( "string" ) == ReflectBuiltinKind::Text );
-    SW_EXPECT_TRUE( getClassOf( "hashed_string" ) == ReflectBuiltinKind::Text );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinIndex::kNone ) == ReflectBuiltinKind::Other );
+    SW_EXPECT_TRUE( getClassOf( "bool" ) == ReflectBuiltinType::Bool );
+    SW_EXPECT_TRUE( getClassOf( "string" ) == ReflectBuiltinType::Text );
+    SW_EXPECT_TRUE( getClassOf( "hashed_string" ) == ReflectBuiltinType::Text );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinIndex::kNone ) == ReflectBuiltinType::Other );
 }
 
 /**
@@ -528,7 +528,7 @@ SW_TEST_CASE( PackedValueSerializationTest, RadiansIsDegreesOutsideAndRadiansIns
 
     const ReflectBuiltinIndex index = ReflectBuiltinInfo::findBuiltinIndex( hashed_string( "Radians" ), engine::getSubsystem<TypeRegistry>() );
     SW_REQUIRE_TRUE( index != ReflectBuiltinIndex::kNone );
-    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinKind( index ) == ReflectBuiltinKind::Number );
+    SW_EXPECT_TRUE( ReflectBuiltinInfo::getBuiltinType( index ) == ReflectBuiltinType::Number );
     const Radians right = Radians::fromDegrees( 90.0f );
     float64       number{ 0.0 };
     SW_EXPECT_TRUE( ReflectBuiltinInfo::readNumber( index, &right, number ) );

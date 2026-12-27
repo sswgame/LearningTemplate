@@ -50,7 +50,7 @@ namespace sw
     struct RenderConvergenceSample;
     struct RenderFramePacket;
     struct RenderFramePacketDeltas;
-    struct RenderPassKindInfo;
+    struct RenderPassTypeInfo;
     struct SkyGradient;
     class TransientAttachmentPool;
 

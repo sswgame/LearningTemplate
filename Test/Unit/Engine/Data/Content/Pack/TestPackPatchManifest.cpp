@@ -264,7 +264,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     SW_REQUIRE_TRUE( blocker.open( DiskContentFileSource{}, packPath ) );
 
     AsyncFileIODesc desc;
-    desc._backendKind           = AsyncIOBackendKind::ThreadPool;
+    desc._backendType           = AsyncIOBackendType::ThreadPool;
     desc._threadPoolThreadCount = 1;
     desc._maxInFlightCount      = 1;
     AsyncFileIOSubsystem io;

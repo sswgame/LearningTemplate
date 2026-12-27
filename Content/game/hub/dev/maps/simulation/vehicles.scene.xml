@@ -157,7 +157,7 @@
 					               _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _boundsRadius="0.866" />
 					<PointLightComponent _localID="2305843009213693952" _localPosition="0,0,2" _attachComponent="#0102030405060708" _radius="10" />
 					<VehicleLampComponent _localID="3458764513820540928" _lamp="Headlight" _onColor="1,0.97,0.85,1" />
-					<VehiclePartComponent _localID="4611686018427387904" _kind="Lamp" _dentDamage="20" />
+					<VehiclePartComponent _localID="4611686018427387904" _type="Lamp" _dentDamage="20" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -166,7 +166,7 @@
 			<GameObject _schemaVersion="0" _name="CarEngine" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="72623859790382856" _localPosition="0,0.2,1.4" _attachOwner="Car" _attachComponent="#63e709ac676dd304" />
-					<VehiclePartComponent _localID="4611686018427387904" _kind="Engine" />
+					<VehiclePartComponent _localID="4611686018427387904" _type="Engine" />
 				</_listComponent>
 			</GameObject>
 		</node>

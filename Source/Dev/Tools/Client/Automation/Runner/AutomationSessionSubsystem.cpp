@@ -409,11 +409,11 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.RejectedRegistration", "[Scenario] %#", rejectedLine.c_str() );
             }
-            _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "a static registration was rejected at startup: %#", listRejected.front() ) );
+            _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "a static registration was rejected at startup: %#", listRejected.front() ) );
         }
         // 대기 정책을 읽지 못했으면 단계를 돌리지 않는다 — 정지 시한 · 반복 실패 한도 · 정착 조건의 문턱에 기본값이 없다.
         if ( _runPolicyError.empty() == false && _pRunner->isActive() )
-            _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, _runPolicyError, {} ) );
+            _pRunner->finish( AutomationRunResult::failed( AutomationFailureType::LoadError, _runPolicyError, {} ) );
         _screenshotBaseline = completedScreenshotCount;
         engine::getSubsystem<ShaderCacheSubsystem>().setEditCompileAllowed( _pRunner->getScenario().getTestParams()._bAllowsShaderCompile );
         applyPresentPolicy();
@@ -465,7 +465,7 @@ namespace sw
                 } );
                 if ( pHostLoop == nullptr || pHostLoop->restartGame( onInstanceEnded ) == false )
                 {
-                    _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::Assertion,
+                    _pRunner->finish( AutomationRunResult::failed( AutomationFailureType::Assertion,
                                                                    pHostLoop == nullptr ? "this host cannot restart the game for a later chain stage" : "the game could not be restarted for this stage", {} ) );
                     return;
                 }
@@ -474,7 +474,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax1024> reason;
                     reason.appendFormat( "stage '%#' left state behind - %#", _runStatus._previousStageName, leak );
                     SW_LOG_ERROR_ID( "AutomationSessionSubsystem.StageStateLeak", "[Scenario] %#", reason.view() );
-                    _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::StageStateLeak, reason.view(), {} ) );
+                    _pRunner->finish( AutomationRunResult::failed( AutomationFailureType::StageStateLeak, reason.view(), {} ) );
                     return;
                 }
             }
@@ -489,7 +489,7 @@ namespace sw
                 if ( scene.has_value() )
                     _pRunner->requireStartScene( scene->_path );
                 else
-                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
+                    _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<Launch> %#=%# does not name a scene: %#", kStartSceneVariable, startScene, toString( scene.error() ) ) );
             }
         }
     }
@@ -659,7 +659,7 @@ namespace sw
             return;
         const AutomationRunner& runner = *_pRunner;
         _runStatus._scenarioName       = runner.getScenario().getName();
-        _runStatus._stepKind           = runner.getCurrentStepKind();
+        _runStatus._stepType           = runner.getCurrentStepType();
         _runStatus._stepNumber         = runner.getCurrentStepNumber();
         _runStatus._frame              = runner.getFrameIndex();
         _runStatus._result             = runner.getResult();

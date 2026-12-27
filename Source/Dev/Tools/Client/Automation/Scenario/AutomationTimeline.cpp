@@ -31,18 +31,18 @@ namespace sw
         : _arrSlice{}
         , _listSlowestWait{}
         , _listSlowestFrame{}
-        , _listStepKindCost{}
+        , _listStepTypeCost{}
         , _pendingWaitFrameCount{ 0 }
         , _pendingWait{}
     {
     }
 
-    void AutomationTimeline::recordFrame( AutomationFrameKind kind, Duration frameTime )
+    void AutomationTimeline::recordFrame( AutomationFrameType type, Duration frameTime )
     {
-        AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( kind )];
+        AutomationTimelineSlice& slice = _arrSlice[static_cast<uint32>( type )];
         ++slice._frameCount;
         slice._time += frameTime;
-        const bool bWaiting = kind == AutomationFrameKind::ScheduledWait || kind == AutomationFrameKind::ConditionHold || kind == AutomationFrameKind::SimulationOnly;
+        const bool bWaiting = type == AutomationFrameType::ScheduledWait || type == AutomationFrameType::ConditionHold || type == AutomationFrameType::SimulationOnly;
         if ( bWaiting )
         {
             ++_pendingWaitFrameCount;
@@ -50,7 +50,7 @@ namespace sw
         }
     }
 
-    void AutomationTimeline::closeWait( const string& stepKind, uint32 stepNumber, uint32 frameIndex )
+    void AutomationTimeline::closeWait( const string& stepType, uint32 stepNumber, uint32 frameIndex )
     {
         if ( _pendingWaitFrameCount == 0 )
             return;
@@ -63,7 +63,7 @@ namespace sw
         if ( bFull && waited <= _listSlowestWait.back()._waited )
             return;
         AutomationSlowWait wait;
-        wait._stepKind         = stepKind;
+        wait._stepType         = stepType;
         wait._stepNumber       = stepNumber;
         wait._frameIndex       = frameIndex;
         wait._waitedFrameCount = waitedFrameCount;
@@ -112,72 +112,72 @@ namespace sw
             insertSlowest( _listSlowestFrame, std::move( frame ), &AutomationSlowFrame::_time, kSlowestFrameKeep );
     }
 
-    void AutomationTimeline::recordStepFrame( const string& stepKind, Duration frameTime )
+    void AutomationTimeline::recordStepFrame( const string& stepType, Duration frameTime )
     {
-        for ( AutomationStepKindCost& cost : _listStepKindCost )
+        for ( AutomationStepTypeCost& cost : _listStepTypeCost )
         {
-            if ( cost._stepKind == stepKind )
+            if ( cost._stepType == stepType )
             {
                 ++cost._frameCount;
                 cost._time += frameTime;
                 return;
             }
         }
-        _listStepKindCost.push_back( AutomationStepKindCost{ stepKind, 1, frameTime } );
+        _listStepTypeCost.push_back( AutomationStepTypeCost{ stepType, 1, frameTime } );
     }
 
     string AutomationTimeline::describe() const
     {
-        static constexpr size_t   kStepKindKeep    = 4;
+        static constexpr size_t   kStepTypeKeep    = 4;
         static constexpr Duration kHalfMillisecond = Duration::fromMicroseconds( 500 ); // 가장 가까운 ms 로 반올림한다
         const auto                toMilliseconds   = []( Duration time )
         { return static_cast<uint32>( ( time + kHalfMillisecond ).toMilliseconds() ); };
         StringBuilder<constant::buffer::kMax512> line;
-        for ( uint32 kindIndex = 0; kindIndex < kFrameKindCount; ++kindIndex )
+        for ( uint32 typeIndex = 0; typeIndex < kFrameTypeCount; ++typeIndex )
         {
-            const AutomationTimelineSlice& slice = _arrSlice[kindIndex];
-            line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getKindKey( static_cast<AutomationFrameKind>( kindIndex ) ), toMilliseconds( slice._time ),
+            const AutomationTimelineSlice& slice = _arrSlice[typeIndex];
+            line.appendFormat( "%#%# %#ms/%#f", line.size() == 0 ? "" : ", ", getTypeKey( static_cast<AutomationFrameType>( typeIndex ) ), toMilliseconds( slice._time ),
                                slice._frameCount );
         }
-        vector<AutomationStepKindCost> listCost = _listStepKindCost;
-        VectorUtil::sort( listCost, []( const AutomationStepKindCost& left, const AutomationStepKindCost& right )
+        vector<AutomationStepTypeCost> listCost = _listStepTypeCost;
+        VectorUtil::sort( listCost, []( const AutomationStepTypeCost& left, const AutomationStepTypeCost& right )
         { return left._time > right._time; } );
         line.append( "; steps" );
-        for ( size_t index = 0; index < listCost.size() && index < kStepKindKeep; ++index )
+        for ( size_t index = 0; index < listCost.size() && index < kStepTypeKeep; ++index )
         {
-            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepKind, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
+            line.appendFormat( " %# %#ms/%#f", listCost[index]._stepType, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
         }
         if ( _listSlowestWait.empty() == false )
         {
             const AutomationSlowWait& wait = _listSlowestWait.front();
-            line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepKind, wait._stepNumber );
+            line.appendFormat( "; longest wait %#ms/%#f before %# #%#", toMilliseconds( wait._waited ), wait._waitedFrameCount, wait._stepType, wait._stepNumber );
         }
         if ( _listSlowestFrame.empty() == false )
         {
             const AutomationSlowFrame& frame = _listSlowestFrame.front();
-            line.appendFormat( "; slowest frame %#ms %# %# #%# (no log for %#ms after '%#' before '%#')", toMilliseconds( frame._time ), getKindKey( frame._kind ), frame._stepKind,
+            line.appendFormat( "; slowest frame %#ms %# %# #%# (no log for %#ms after '%#' before '%#')", toMilliseconds( frame._time ), getTypeKey( frame._type ), frame._stepType,
                                frame._stepNumber, toMilliseconds( frame._logGap._time ), frame._logGap._afterLogID, frame._logGap._beforeLogID );
         }
         return line.toString();
     }
 
-    const utf8* AutomationTimeline::getKindKey( AutomationFrameKind kind )
+    const utf8* AutomationTimeline::getTypeKey( AutomationFrameType type )
     {
-        switch ( kind )
+        switch ( type )
         {
-            case AutomationFrameKind::Start:
+            case AutomationFrameType::Start:
                 return "start";
-            case AutomationFrameKind::BackgroundHold:
+            case AutomationFrameType::BackgroundHold:
                 return "backgroundHold";
-            case AutomationFrameKind::ConditionHold:
+            case AutomationFrameType::ConditionHold:
                 return "held";
-            case AutomationFrameKind::StepRan:
+            case AutomationFrameType::StepRan:
                 return "step";
-            case AutomationFrameKind::ScheduledWait:
+            case AutomationFrameType::ScheduledWait:
                 return "scheduledWait";
-            case AutomationFrameKind::SimulationOnly:
+            case AutomationFrameType::SimulationOnly:
                 return "simulationOnly";
-            case AutomationFrameKind::Count:
+            case AutomationFrameType::Count:
                 break;
         }
         return "";

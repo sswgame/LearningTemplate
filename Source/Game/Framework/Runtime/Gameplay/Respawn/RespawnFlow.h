@@ -110,7 +110,7 @@ namespace sw
         int64             _currencyPenalty{ 0 }; ///< 벌칙으로 뺀 통화
         float32           _experiencePenaltyRatio{ 0.0f };
         float32           _durabilityPenaltyRatio{ 0.0f };
-        RespawnPolicyKind _policy{ RespawnPolicyKind::LastCheckpoint };
+        RespawnPolicyType _policy{ RespawnPolicyType::LastCheckpoint };
     };
 
     /** @brief 정책 항목 하나가 낸 자리입니다(`RespawnFlow` 안에서만 쓴다). */
@@ -149,12 +149,12 @@ namespace sw
         optional<RespawnResult> update( GameSeconds frameTime, const RespawnContext& context );
         /**
          * @brief 플레이어의 고르기를 판정합니다(서버에서 돈다). 고르기 단계에서만 받습니다.
-         * @param kind `PlayerChoice` 면 @p pointHash 의 체크포인트 · 스폰 지점을 고르고, 다른 정책이면 규칙에 있는 그 정책(제자리 · 마지막 체크포인트 …)으로 부활한다.
+         * @param type `PlayerChoice` 면 @p pointHash 의 체크포인트 · 스폰 지점을 고르고, 다른 정책이면 규칙에 있는 그 정책(제자리 · 마지막 체크포인트 …)으로 부활한다.
          * @param pointHash 고른 지점 id 의 해시(`hashed_string::getHash`). 정책을 고를 때는 보지 않는다.
          * @details 자리 · 비용 · 잔액은 받지 않는다 — 제자리 자리는 이 흐름이 아는 죽은 자리에서 @p context 의 세계로, 비용은 그 지갑으로, 횟수는 이 상태로 판정한다.
          *          받으면 고른 자리를 두고 다음 `update` 가 (자리가 준비되면) 스폰한다.
          */
-        RespawnRequestResult request( RespawnPolicyKind kind, uint32 pointHash, const RespawnContext& context );
+        RespawnRequestResult request( RespawnPolicyType type, uint32 pointHash, const RespawnContext& context );
         /** @brief 고르기 단계에서 고를 수 있는 지점 id 들(켠 체크포인트, 내 팀 · 모든 팀 스폰 지점)을 @p outListPointID 뒤에 붙입니다. */
         void collectChoices( const RespawnContext& context, vector<hashed_string>& outListPointID ) const;
 
@@ -166,7 +166,7 @@ namespace sw
         const float3&       getDeathPosition() const { return _deathPosition; }
         const RespawnRules& getRules() const { return _rules; }
         /** @brief 그 정책으로 부활한 횟수입니다(규칙에 없으면 0). */
-        int32 getPolicyUses( RespawnPolicyKind kind ) const;
+        int32 getPolicyUses( RespawnPolicyType type ) const;
 
         /**
          * @brief 단계, 죽은 자리 · 요, 정책 횟수, 시도할 자리, 고른 자리, 대기 · 고르기 남은 시간을 씁니다. 규칙은 `initialize` 의 것이라 싣지 않습니다.

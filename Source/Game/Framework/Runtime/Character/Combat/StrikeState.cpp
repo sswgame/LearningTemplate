@@ -116,7 +116,7 @@ namespace sw
             part._bWoundSpent = SW_TRUE;
         }
         part._damage += healthDamage;
-        if ( attack._kind == StrikeKind::Slash )
+        if ( attack._type == StrikeType::Slash )
             part._cutDamage += healthDamage;
         const bool bCanBreak = def._breakHealth > 0.0f && part._bBroken == SW_FALSE;
         if ( bCanBreak && part._damage >= def._breakHealth )

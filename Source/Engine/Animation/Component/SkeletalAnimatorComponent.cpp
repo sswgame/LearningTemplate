@@ -663,7 +663,7 @@ namespace sw
             }
         }
         if ( _parameters.declare( listDeclared ) == false )
-            SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterKindConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two kinds (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
+            SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterTypeConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two kinds (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
     }
 
     bool SkeletalAnimatorComponent::finishClipLoadsIfComplete()
@@ -1162,12 +1162,12 @@ namespace sw
         if ( desc._loopMode == LoopMode::PingPong )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerPingPong", "Animation layer '%#' cannot ping-pong; use Once or Loop", desc._clipName.c_str() );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the animation layer loop mode must be Once or Loop", desc._clipName.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the animation layer loop mode must be Once or Loop", desc._clipName.c_str() } );
         }
         if ( preloadClip( desc._clipName ) == false )
         {
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationLayerClipNot", "Animation layer clip '%#' was not found in '%#'", desc._clipName.c_str(), _animationSetPath.c_str() );
-            return unexpected( Error{ ErrorKind::NotFound, "the animation layer clip was not found", desc._clipName.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "the animation layer clip was not found", desc._clipName.c_str() } );
         }
         LayerState layer{};
         layer._desc         = desc;

@@ -88,7 +88,7 @@ struct MeshDeform
     static float3            taper( float3 location, inout ModifierContext context );
     static float3            stretch( float3 location, inout ModifierContext context );
     static float3            wave( float3 location, inout ModifierContext context, bool bRadial );
-    static float3            sampleNoise( uint kind, float3 location, inout ModifierContext context );
+    static float3            sampleNoise( uint modifierType, float3 location, inout ModifierContext context );
     static float3            noise( float3 location, float3 noiseVector, inout ModifierContext context );
     static float3            melt( float3 location, inout ModifierContext context );
     static float3            poke( float3 location, inout ModifierContext context );
@@ -134,8 +134,8 @@ struct MeshDeform
     static bool              rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
     static float3            conform( float3 location, float3 surfaceNormal, inout ModifierContext context );
     static uint              countProgramElements();
-    static uint              findCaseKind( uint kind );
-    static float3            deformPoint( uint kind, float3 location, float3 surfaceNormal, inout ModifierContext context );
+    static uint              findCaseType( uint modifierType );
+    static float3            deformPoint( uint modifierType, float3 location, float3 surfaceNormal, inout ModifierContext context );
     static float3            transformPoint( float3 location, uint row );
     static float3            transformVector( float3 direction, uint row );
     static void              applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks );
@@ -376,18 +376,18 @@ static float3 MeshDeform::wave( float3 location, inout ModifierContext context, 
  * 노이즈를 쓰는 종류 넷(NOISE · CRUMPLE 은 세 축, VERTNOISE · ZSTRETCHNOISE 는 x 하나)의 값 노이즈 — 나머지 종류는 0.
  * 종류마다 재면 값 노이즈가 여덟 벌 펼쳐진다. 종류마다 다른 것(주파수 · 씨앗 · 흐름)만 고르고 노이즈는 여기 한 벌이다.
  */
-static float3 MeshDeform::sampleNoise( uint kind, float3 location, inout ModifierContext context )
+static float3 MeshDeform::sampleNoise( uint modifierType, float3 location, inout ModifierContext context )
 {
-    const bool bVector = kind == SW_MODIFIER_NOISE || kind == SW_MODIFIER_CRUMPLE;
+    const bool bVector = modifierType == SW_MODIFIER_NOISE || modifierType == SW_MODIFIER_CRUMPLE;
     float3     result  = float3( 0.0f, 0.0f, 0.0f );
-    SW_BRANCH if ( bVector || kind == SW_MODIFIER_VERTNOISE || kind == SW_MODIFIER_ZSTRETCHNOISE )
+    SW_BRANCH if ( bVector || modifierType == SW_MODIFIER_VERTNOISE || modifierType == SW_MODIFIER_ZSTRETCHNOISE )
     {
-        const uint   seed        = (uint)context.paramInt( kind == SW_MODIFIER_ZSTRETCHNOISE ? 3u : 2u );
-        const float  frequency   = context.param( kind == SW_MODIFIER_ZSTRETCHNOISE ? 2u : 1u );
-        const float  drift       = context.param( kind == SW_MODIFIER_NOISE ? 4u : 3u ) * context._time;
-        const float3 flow        = kind == SW_MODIFIER_NOISE     ? float3( drift, drift, drift )
-                                 : kind == SW_MODIFIER_VERTNOISE ? float3( drift, drift * 0.5f, drift * 0.25f )
-                                                                 : float3( 0.0f, 0.0f, 0.0f );
+        const uint   seed        = (uint)context.paramInt( modifierType == SW_MODIFIER_ZSTRETCHNOISE ? 3u : 2u );
+        const float  frequency   = context.param( modifierType == SW_MODIFIER_ZSTRETCHNOISE ? 2u : 1u );
+        const float  drift       = context.param( modifierType == SW_MODIFIER_NOISE ? 4u : 3u ) * context._time;
+        const float3 flow        = modifierType == SW_MODIFIER_NOISE     ? float3( drift, drift, drift )
+                                 : modifierType == SW_MODIFIER_VERTNOISE ? float3( drift, drift * 0.5f, drift * 0.25f )
+                                                                         : float3( 0.0f, 0.0f, 0.0f );
         const float3 samplePoint = location * frequency + flow;
         SW_LOOP for ( uint axis = 0u; axis < ( bVector ? 3u : 1u ); ++axis )
         {
@@ -571,30 +571,30 @@ static float3 MeshDeform::displaceLimits( float3 location, inout ModifierContext
     return MeshDeform::fromAxisPoint( axisPoint, 0u );
 }
 
-/** `deformPoint` 가 종류 @p kind 를 처리하는 자리의 종류 — 같은 함수를 쓰는 종류는 하나로 모은다(함수가 종류 수만큼 펼쳐지지 않고, 라벨을 쌓은 case 가 없어 WGSL 로도 옮겨진다) */
-static uint MeshDeform::findCaseKind( uint kind )
+/** `deformPoint` 가 종류 @p modifierType 를 처리하는 자리의 종류 — 같은 함수를 쓰는 종류는 하나로 모은다(함수가 종류 수만큼 펼쳐지지 않고, 라벨을 쌓은 case 가 없어 WGSL 로도 옮겨진다) */
+static uint MeshDeform::findCaseType( uint modifierType )
 {
-    const bool bLattice = kind == SW_MODIFIER_FFD2 || kind == SW_MODIFIER_FFD3 || kind == SW_MODIFIER_FFD4;
-    uint       result   = kind;
-    result              = kind == SW_MODIFIER_RIPPLE ? SW_MODIFIER_WAVE : result;
-    result              = kind == SW_MODIFIER_GLOBE ? SW_MODIFIER_CYLINDRIFY : result;
-    result              = kind == SW_MODIFIER_WORLDPATHDEFORM ? SW_MODIFIER_PATHDEFORM : result;
-    result              = kind == SW_MODIFIER_DISPLACEWEBCAM ? SW_MODIFIER_DISPLACERENDERTARGET : result;
+    const bool bLattice = modifierType == SW_MODIFIER_FFD2 || modifierType == SW_MODIFIER_FFD3 || modifierType == SW_MODIFIER_FFD4;
+    uint       result   = modifierType;
+    result              = modifierType == SW_MODIFIER_RIPPLE ? SW_MODIFIER_WAVE : result;
+    result              = modifierType == SW_MODIFIER_GLOBE ? SW_MODIFIER_CYLINDRIFY : result;
+    result              = modifierType == SW_MODIFIER_WORLDPATHDEFORM ? SW_MODIFIER_PATHDEFORM : result;
+    result              = modifierType == SW_MODIFIER_DISPLACEWEBCAM ? SW_MODIFIER_DISPLACERENDERTARGET : result;
     result              = bLattice ? SW_MODIFIER_LATTICE : result;
-    result              = kind == SW_MODIFIER_CONFORMMULTI ? SW_MODIFIER_CONFORM : result;
+    result              = modifierType == SW_MODIFIER_CONFORMMULTI ? SW_MODIFIER_CONFORM : result;
     return result;
 }
 
 /**
  * 모디파이어 하나의 점 변형(모디파이어 공간). 모르는 종류는 그대로 둔다
  * @note 분기는 SW_FORCECASE 다 — [branch] 를 단 switch 는 FXC · DXC(SPIR-V) 가 if 사슬로 바꾼다. 종류 55 개가 55 겹으로 중첩돼 FXC 가 몇 분(mesh_morph 하나 4 분 넘게)을 쓰고
- *       Tint 는 중첩 한도(127)를 넘었다. 라벨을 쌓지 않는다(case A: case B:) — SPIR-V 의 떨어지기(fallthrough)를 Tint 가 읽지 못한다(findCaseKind 로 모은다).
+ *       Tint 는 중첩 한도(127)를 넘었다. 라벨을 쌓지 않는다(case A: case B:) — SPIR-V 의 떨어지기(fallthrough)를 Tint 가 읽지 못한다(findCaseType 로 모은다).
  */
-static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfaceNormal, inout ModifierContext context )
+static float3 MeshDeform::deformPoint( uint modifierType, float3 location, float3 surfaceNormal, inout ModifierContext context )
 {
-    const float3 noiseVector = MeshDeform::sampleNoise( kind, location, context );
+    const float3 noiseVector = MeshDeform::sampleNoise( modifierType, location, context );
     float3       result      = location;
-    SW_FORCECASE switch ( MeshDeform::findCaseKind( kind ) )
+    SW_FORCECASE switch ( MeshDeform::findCaseType( modifierType ) )
     {
         case SW_MODIFIER_BEND:
             result = MeshDeform::bend( location, context );
@@ -609,7 +609,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::stretch( location, context );
             break;
         case SW_MODIFIER_WAVE:
-            result = MeshDeform::wave( location, context, kind == SW_MODIFIER_RIPPLE );
+            result = MeshDeform::wave( location, context, modifierType == SW_MODIFIER_RIPPLE );
             break;
         case SW_MODIFIER_NOISE:
             result = MeshDeform::noise( location, noiseVector, context );
@@ -633,7 +633,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::bulge( location, context );
             break;
         case SW_MODIFIER_CYLINDRIFY:
-            result = MeshDeform::toRadius( location, context, kind == SW_MODIFIER_CYLINDRIFY );
+            result = MeshDeform::toRadius( location, context, modifierType == SW_MODIFIER_CYLINDRIFY );
             break;
         case SW_MODIFIER_HUMP:
             result = MeshDeform::hump( location, context );
@@ -710,7 +710,7 @@ static float3 MeshDeform::deformPoint( uint kind, float3 location, float3 surfac
             result = MeshDeform::ropeDeform( location, context );
             break;
         case SW_MODIFIER_PATHDEFORM:
-            result = MeshDeform::pathDeform( location, context, kind == SW_MODIFIER_WORLDPATHDEFORM );
+            result = MeshDeform::pathDeform( location, context, modifierType == SW_MODIFIER_WORLDPATHDEFORM );
             break;
         case SW_MODIFIER_DISPLACERENDERTARGET:
         {
@@ -992,19 +992,19 @@ static float3 MeshDeform::collisionDeform( float3 location, inout ModifierContex
     for ( uint index = 0u; index < count; ++index )
     {
         const uint              item       = index * 7u;
-        const int               kind       = clamp( (int)floor( context.listValue( 2u, item ) + 0.5f ), 0, 2 );
+        const int               itemType   = clamp( (int)floor( context.listValue( 2u, item ) + 0.5f ), 0, 2 );
         const float3            center     = context.listVec3( 2u, item + 1u );
         const float3            size       = context.listVec3( 2u, item + 4u );
         const float3            current    = MeshDeform::fromAxisPoint( position, 0u );
         const ModifierAxisPoint centerAxis = MeshDeform::toAxisPoint( center, 0u );
         ModifierAxisPoint       target     = position;
-        if ( kind == 0 )
+        if ( itemType == 0 )
         {
             const float3 offset = current - center;
             target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, MeshDeform::toAxisPoint( MeshDeform::normalizedOr( offset, float3( 0.0f, 1.0f, 0.0f ) ), 0u ), length( offset ),
                                                                      abs( size.x ) + margin );
         }
-        else if ( kind == 1 )
+        else if ( itemType == 1 )
         {
             target = MeshModifierMath::pushOutOfBox( position, centerAxis, MeshDeform::toAxisPoint( abs( size ) + margin, 0u ) );
         }
@@ -1258,17 +1258,17 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
         const float4    record    = g_DeformPrograms[cursor];
         const float4    boundsMin = g_DeformPrograms[cursor + 1u];
         ModifierContext context;
-        context._boundsMin   = boundsMin.xyz;
-        context._boundsValid = boundsMin.w;
-        context._boundsMax   = g_DeformPrograms[cursor + 2u].xyz;
-        context._axis        = (uint)record.z;
-        context._time        = header.y;
-        context._uv          = vertexUV;
-        context._vertexIndex = vertexIndex;
-        context._paramBase   = cursor + SW_MODIFIER_RECORD_FLOAT4;
-        context._checks      = checks;
-        const uint  kind     = (uint)record.x;
-        const float step     = record.w;
+        context._boundsMin       = boundsMin.xyz;
+        context._boundsValid     = boundsMin.w;
+        context._boundsMax       = g_DeformPrograms[cursor + 2u].xyz;
+        context._axis            = (uint)record.z;
+        context._time            = header.y;
+        context._uv              = vertexUV;
+        context._vertexIndex     = vertexIndex;
+        context._paramBase       = cursor + SW_MODIFIER_RECORD_FLOAT4;
+        context._checks          = checks;
+        const uint  modifierType = (uint)record.x;
+        const float step         = record.w;
         // 이 기록에 들어오는 정점별 선택 가중치(상자 최대 float4 의 w = 기록 시작부터의 표 위치, 0 이면 모두 1) - CPU `DeformJob` 처럼 섞는 세기다
         const float weightStart = g_DeformPrograms[cursor + 2u].w;
         const float weight      = weightStart > 0.5f ? saturate( g_DeformPrograms[cursor + (uint)weightStart + vertexIndex / 4u][vertexIndex % 4u] ) : 1.0f;
@@ -1288,7 +1288,7 @@ static void MeshDeform::applyProgram( uint programBase, uint vertexIndex, inout 
         {
             const float3 offset   = sampleIndex == 1u ? tangent1 * step : ( sampleIndex == 2u ? tangent2 * step : float3( 0.0f, 0.0f, 0.0f ) );
             const float3 sampleAt = location + offset;
-            const float3 deformed = lerp( sampleAt, MeshDeform::deformPoint( kind, sampleAt, surfaceNormal, context ), weight );
+            const float3 deformed = lerp( sampleAt, MeshDeform::deformPoint( modifierType, sampleAt, surfaceNormal, context ), weight );
             moved                 = sampleIndex == 0u ? deformed : moved;
             shifted1              = sampleIndex == 1u ? deformed : shifted1;
             shifted2              = sampleIndex == 2u ? deformed : shifted2;

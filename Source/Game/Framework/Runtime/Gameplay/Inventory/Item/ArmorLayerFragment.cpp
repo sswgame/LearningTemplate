@@ -12,21 +12,21 @@ namespace sw
 {
     SW_GAME_ITEM_FRAGMENT( ArmorLayer, ArmorLayerFragment );
 
-    float32 ArmorLayerFragment::getReduction( StrikeKind kind ) const
+    float32 ArmorLayerFragment::getReduction( StrikeType type ) const
     {
-        switch ( kind )
+        switch ( type )
         {
-            case StrikeKind::Blunt:
+            case StrikeType::Blunt:
                 return _blunt;
-            case StrikeKind::Slash:
+            case StrikeType::Slash:
                 return _slash;
-            case StrikeKind::Pierce:
+            case StrikeType::Pierce:
                 return _pierce;
         }
         return 0.0f;
     }
 
-    float32 ArmorLayerFragment::computeDamageScale( const Equipment& equipment, const hashed_string& part, StrikeKind kind )
+    float32 ArmorLayerFragment::computeDamageScale( const Equipment& equipment, const hashed_string& part, StrikeType type )
     {
         float32 scale = 1.0f;
         for ( const EquipmentSlot& slot : equipment.getSlots() )
@@ -35,7 +35,7 @@ namespace sw
                 continue;
             const ArmorLayerFragment* pLayer = equipment.getCatalog().findFragment<ArmorLayerFragment>( slot._item._itemID );
             if ( pLayer != nullptr && VectorUtil::contains( pLayer->_listPart, part ) )
-                scale *= 1.0f - pLayer->getReduction( kind );
+                scale *= 1.0f - pLayer->getReduction( type );
         }
         return scale;
     }

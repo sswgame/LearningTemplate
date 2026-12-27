@@ -29,7 +29,7 @@
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
@@ -788,7 +788,7 @@ namespace sw::editor
         }
         // 종료 때 세션 폴더(스냅샷 여러 개)를 한꺼번에 병렬로 지운다
         vector<uint8> listRemoved;
-        const bool    bAllRemoved = engine::PathRemovalUtil::removePaths( listOwnedFolder, engine::PathRemovalKind::Folder, listRemoved ) == listOwnedFolder.size();
+        const bool    bAllRemoved = engine::PathRemovalUtil::removePaths( listOwnedFolder, engine::PathRemovalType::Folder, listRemoved ) == listOwnedFolder.size();
         // 못 지운 폴더가 있으면 기록을 둔다. 기록 없이 남은 폴더는 주인이 끝난 세션이라 아무도 거두지 않는다. 다음 기동이 이 기록으로 넘겨받는다.
         if ( bAllRemoved == false )
             return;

@@ -196,7 +196,7 @@ namespace sw
         _presenceFinds.link( settings._pPresence );
         ScheduleDef schedule;
         schedule._jobID       = kAuditJobID;
-        schedule._kind        = ScheduleKind::Daily;
+        schedule._type        = ScheduleType::Daily;
         schedule._minuteOfDay = settings._auditMinuteOfDay;
         if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &EconomyService::onScheduledRun, this ) ) == false )
         {
@@ -943,7 +943,7 @@ namespace sw
             SW_LOG_WARNING_ID( "EconomyService.EconomyServiceBalanceNotificationAccount", "EconomyService: a balance notice for account %# is too large to send", accountID );
             return;
         }
-        if ( pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kKind, body ) )
+        if ( pHost->sendPush( accountID, EconomyMethod::BalanceChanged::kType, body ) )
             return; // 이 서버에 붙어 있다
         // 서버가 하나면 찾지 않는다 — 붙어 있지 않으니 다음 로그인이 지갑을 읽는다.
         // 찾기 실패(접속 여부를 모름)도 보내지 않는다. 잔액 알림은 최대 한 번이고 지갑은 다음 읽기가 맞춘다

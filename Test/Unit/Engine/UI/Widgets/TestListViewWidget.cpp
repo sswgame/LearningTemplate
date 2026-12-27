@@ -171,7 +171,7 @@ SW_TEST_CASE( ListViewWidgetTest, WheelScrollsUntilTheEnd )
     ListViewWidget& list = Util::makeList( tree, 6 ); // 넘치는 양은 20
     (void)UITestUtil::layout( tree, Util::kViewport );
     UIPointerEvent wheel;
-    wheel._kind  = UIPointerEventKind::Wheel;
+    wheel._type  = UIPointerEventType::Wheel;
     wheel._wheel = -1.0f;
     SW_EXPECT_TRUE( list.onPointerEvent( wheel, UIRoutePhase::Bubble ).isHandled() );
     SW_EXPECT_EQUAL( 20.0f, list.getScrollOffset() );

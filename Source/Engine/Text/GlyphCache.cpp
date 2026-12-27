@@ -15,9 +15,9 @@
 
 namespace sw
 {
-    GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout )
+    GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout )
         : _rasterizer{ rasterizer }
-        , _atlas{ kind, atlasLayout }
+        , _atlas{ type, atlasLayout }
         , _mapGlyph{}
         , _rasterParams{}
         , _scratchBitmap{}
@@ -100,7 +100,7 @@ namespace sw
             return GlyphLookup{ nullptr, GlyphLookupStatus::Failed };
         };
 
-        const bool bRasterized = _atlas.getFieldKind() == GlyphFieldKind::MSDF ? _rasterizer.rasterizeMSDF( face, glyphIndex, _rasterParams, _scratchBitmap )
+        const bool bRasterized = _atlas.getFieldType() == GlyphFieldType::MSDF ? _rasterizer.rasterizeMSDF( face, glyphIndex, _rasterParams, _scratchBitmap )
                                                                                : _rasterizer.rasterizeSDF( face, glyphIndex, _rasterParams, _scratchBitmap );
         if ( bRasterized == false )
             return rememberFailure();

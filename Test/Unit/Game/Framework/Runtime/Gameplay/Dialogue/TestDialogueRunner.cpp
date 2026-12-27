@@ -46,7 +46,7 @@ namespace
         DialogueGraphAsset _asset{};
         uint32             _nextLinkID{ 1 };
 
-        DialogueAssetNode& add( uint32 id, DialogueAssetNodeKind type )
+        DialogueAssetNode& add( uint32 id, DialogueAssetNodeType type )
         {
             DialogueAssetNode node{};
             node._id   = id;
@@ -70,16 +70,16 @@ namespace
     DialogueGraphAsset makeConversation()
     {
         DialogueGraphBuilder builder;
-        (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-        DialogueAssetNode& line = builder.add( kLine, DialogueAssetNodeKind::Dialogue );
+        (void)builder.add( kStart, DialogueAssetNodeType::Start );
+        DialogueAssetNode& line = builder.add( kLine, DialogueAssetNodeType::Dialogue );
         line._speaker           = 1;
         builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
         line._text                                                  = "Hello";
-        DialogueAssetNode& ask                                      = builder.add( kChoice, DialogueAssetNodeKind::Choice );
+        DialogueAssetNode& ask                                      = builder.add( kChoice, DialogueAssetNodeType::Choice );
         ask._text                                                   = "Where?";
         ask._listChoice                                             = { "Left", "Right" };
-        builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text = "Went left";
-        (void)builder.add( kEnd, DialogueAssetNodeKind::End );
+        builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text = "Went left";
+        (void)builder.add( kEnd, DialogueAssetNodeType::End );
         builder.connect( kStart, kLine );
         builder.connect( kLine, kChoice );
         builder.connectChoice( kChoice, 0, kLeft );
@@ -102,21 +102,21 @@ namespace
         builder._asset._gameOverNode = kGameOver;
         builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "receipt" ), "Receipt", { "Bought at eleven" } } );
         builder._asset._listEvidence.push_back( DialogueRecordItem{ hashed_string( "lantern" ), "Lantern", { "Brass" } } );
-        (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-        DialogueAssetNode& first = builder.add( kGrant, DialogueAssetNodeKind::Dialogue );
+        (void)builder.add( kStart, DialogueAssetNodeType::Start );
+        DialogueAssetNode& first = builder.add( kGrant, DialogueAssetNodeType::Dialogue );
         first._text              = "Take this";
         first._grant             = hashed_string( "receipt" );
-        DialogueAssetNode& other = builder.add( kLine, DialogueAssetNodeKind::Dialogue );
+        DialogueAssetNode& other = builder.add( kLine, DialogueAssetNodeType::Dialogue );
         other._text              = "And this";
         other._grant             = hashed_string( "lantern" );
 
-        builder.add( kFirst, DialogueAssetNodeKind::Statement )._text = "Nine o'clock";
-        DialogueAssetNode& second                                     = builder.add( kSecond, DialogueAssetNodeKind::Statement );
+        builder.add( kFirst, DialogueAssetNodeType::Statement )._text = "Nine o'clock";
+        DialogueAssetNode& second                                     = builder.add( kSecond, DialogueAssetNodeType::Statement );
         second._text                                                  = "Never went back";
         second._evidence                                              = hashed_string( "receipt" );
-        builder.add( kPressed, DialogueAssetNodeKind::Dialogue )._text  = "Are you sure";
-        builder.add( kBroken, DialogueAssetNodeKind::Dialogue )._text   = "I went back";
-        builder.add( kGameOver, DialogueAssetNodeKind::Dialogue )._text = "Guilty";
+        builder.add( kPressed, DialogueAssetNodeType::Dialogue )._text  = "Are you sure";
+        builder.add( kBroken, DialogueAssetNodeType::Dialogue )._text   = "I went back";
+        builder.add( kGameOver, DialogueAssetNodeType::Dialogue )._text = "Guilty";
         builder.connect( kStart, kGrant );
         builder.connect( kGrant, kLine );
         builder.connect( kLine, kFirst );
@@ -260,10 +260,10 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
 {
     test::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKey";
-    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
-    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text     = "no";
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kBranch, DialogueAssetNodeType::Branch )._condition = "hasKey";
+    builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text      = "yes";
+    builder.add( kRight, DialogueAssetNodeType::Dialogue )._text     = "no";
     builder.connect( kStart, kBranch );
     builder.connectBranch( kBranch, true, kLeft );
     builder.connectBranch( kBranch, false, kRight );
@@ -288,10 +288,10 @@ SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
     SW_EXPECT_LOG( "DialogueRunnerComponent.DialogueRunnerNoValidNodes" );
     test::declareTestFlags( { "hasKey" } );
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kBranch, DialogueAssetNodeKind::Branch )._condition = "hasKye";
-    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text      = "yes";
-    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text     = "no";
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kBranch, DialogueAssetNodeType::Branch )._condition = "hasKye";
+    builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text      = "yes";
+    builder.add( kRight, DialogueAssetNodeType::Dialogue )._text     = "no";
     builder.connect( kStart, kBranch );
     builder.connectBranch( kBranch, true, kLeft );
     builder.connectBranch( kBranch, false, kRight );
@@ -310,13 +310,13 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" ); // flag.set(dialogueNeverDeclared) — 플래그 칸(`FlagName`)의 읽기가 표와 대조한다
     test::declareTestFlags( { "plain", "count", "gone", "odd" } );
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( 10, DialogueAssetNodeKind::Action )._actionCommand = "flag.set(plain)";
-    builder.add( 11, DialogueAssetNodeKind::Action )._actionCommand = "flag.set(count, 5)";
-    builder.add( 12, DialogueAssetNodeKind::Action )._actionCommand = "flag.set(gone, 0)";
-    builder.add( 13, DialogueAssetNodeKind::Action )._actionCommand = "flag.add(odd)";
-    builder.add( 14, DialogueAssetNodeKind::Action )._actionCommand = "event(play_sound)";
-    (void)builder.add( kEnd, DialogueAssetNodeKind::End );
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( 10, DialogueAssetNodeType::Action )._actionCommand = "flag.set(plain)";
+    builder.add( 11, DialogueAssetNodeType::Action )._actionCommand = "flag.set(count, 5)";
+    builder.add( 12, DialogueAssetNodeType::Action )._actionCommand = "flag.set(gone, 0)";
+    builder.add( 13, DialogueAssetNodeType::Action )._actionCommand = "flag.add(odd)";
+    builder.add( 14, DialogueAssetNodeType::Action )._actionCommand = "event(play_sound)";
+    (void)builder.add( kEnd, DialogueAssetNodeType::End );
     builder.connect( kStart, 10 );
     builder.connect( 10, 11 );
     builder.connect( 11, 12 );
@@ -344,8 +344,8 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
     for ( const utf8* pBad : { "flag.set(odd, abc)", "no.such.action", "flag.set(dialogueNeverDeclared)" } )
     {
         DialogueGraphBuilder bad;
-        (void)bad.add( kStart, DialogueAssetNodeKind::Start );
-        bad.add( 10, DialogueAssetNodeKind::Action )._actionCommand = pBad;
+        (void)bad.add( kStart, DialogueAssetNodeType::Start );
+        bad.add( 10, DialogueAssetNodeType::Action )._actionCommand = pBad;
         bad.connect( kStart, 10 );
         GameObject rejectedOwner;
         DialogueRunnerComponent rejected{ rejectedOwner };
@@ -358,9 +358,9 @@ SW_TEST_CASE( DialogueRunnerTest, ActionsSetFlags )
 SW_TEST_CASE( DialogueRunnerTest, HandlerMayStopDuringAction )
 {
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kAction, DialogueAssetNodeKind::Action )._actionCommand = "event(cut)";
-    builder.add( kLine, DialogueAssetNodeKind::Dialogue )._text          = "never";
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kAction, DialogueAssetNodeType::Action )._actionCommand = "event(cut)";
+    builder.add( kLine, DialogueAssetNodeType::Dialogue )._text          = "never";
     builder.connect( kStart, kAction );
     builder.connect( kAction, kLine );
 
@@ -410,9 +410,9 @@ SW_TEST_CASE( DialogueRunnerTest, BrokenGraphsFinish )
     SW_EXPECT_TRUE( runner.getState() == DialogueRunnerState::Finished );
 
     DialogueGraphBuilder loop;
-    (void)loop.add( kStart, DialogueAssetNodeKind::Start );
-    loop.add( 10, DialogueAssetNodeKind::Action )._actionCommand = "event(a)";
-    loop.add( 11, DialogueAssetNodeKind::Action )._actionCommand = "event(b)";
+    (void)loop.add( kStart, DialogueAssetNodeType::Start );
+    loop.add( 10, DialogueAssetNodeType::Action )._actionCommand = "event(a)";
+    loop.add( 11, DialogueAssetNodeType::Action )._actionCommand = "event(b)";
     loop.connect( kStart, 10 );
     loop.connect( 10, 11 );
     loop.connect( 11, 10 );
@@ -497,8 +497,8 @@ SW_TEST_CASE( DialogueRunnerTest, SubtitleLineFollowsTheDialogue )
 SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
 {
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    DialogueAssetNode& ask = builder.add( kChoice, DialogueAssetNodeKind::Choice );
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    DialogueAssetNode& ask = builder.add( kChoice, DialogueAssetNodeType::Choice );
     ask._text              = "Talk.Where";
     ask._listChoice        = { "Talk.Left" };
     builder.connect( kStart, kChoice );
@@ -547,7 +547,7 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     SW_EXPECT_EQUAL( string( "Went left" ), pRestored->getCurrentText() );
 
     DialogueGraphBuilder other;
-    (void)other.add( kStart, DialogueAssetNodeKind::Start );
+    (void)other.add( kStart, DialogueAssetNodeType::Start );
     DialogueRunnerComponent* pOther = restoredManager.createGameObject( hashed_string( "Other" ) )->addComponent<DialogueRunnerComponent>();
     pOther->setGraph( other._asset );
     restoredManager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -642,7 +642,7 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
     DialogueGraphAsset asset  = makeTestimony();
     DialogueAssetNode  third{};
     third._id        = kThird;
-    third._type      = DialogueAssetNodeKind::Statement;
+    third._type      = DialogueAssetNodeType::Statement;
     third._text      = "The window was lit";
     third._conflictNode = kFirst;
     asset._listNode.push_back( third );
@@ -675,10 +675,10 @@ SW_TEST_CASE( DialogueRunnerTest, ContrastingConflictStatements )
 SW_TEST_CASE( DialogueRunnerTest, CheckIsNotRerolledAtSameSkill )
 {
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kBranch, DialogueAssetNodeKind::Check )._checkDifficulty = 10;
-    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._text           = "pass";
-    builder.add( kRight, DialogueAssetNodeKind::Dialogue )._text          = "fail";
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kBranch, DialogueAssetNodeType::Check )._checkDifficulty = 10;
+    builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text           = "pass";
+    builder.add( kRight, DialogueAssetNodeType::Dialogue )._text          = "fail";
     builder.connect( kStart, kBranch );
     builder.connectBranch( kBranch, true, kLeft );
     builder.connectBranch( kBranch, false, kRight );
@@ -703,11 +703,11 @@ SW_TEST_CASE( DialogueRunnerTest, ExpressionFollowsTheShownLine )
     SW_REQUIRE_TRUE( pRig->loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"><_listTarget><FacialTargetWeight _target="smile" _weight="1"/></_listTarget></FacialPose></_listExpression></FacialRig>)",
                                                  "DialogueRunnerTest" ) );
     DialogueGraphBuilder builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    DialogueAssetNode& smile = builder.add( kLine, DialogueAssetNodeKind::Dialogue );
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    DialogueAssetNode& smile = builder.add( kLine, DialogueAssetNodeType::Dialogue );
     smile._speaker           = 1;
     smile._expression        = hashed_string( "Happy" );
-    builder.add( kLeft, DialogueAssetNodeKind::Dialogue )._speaker = 1;
+    builder.add( kLeft, DialogueAssetNodeType::Dialogue )._speaker = 1;
     builder._asset._listSpeaker.push_back( DialogueSpeaker{ 1, "Elder" } );
     builder.connect( kStart, kLine );
     builder.connect( kLine, kLeft );
@@ -748,9 +748,9 @@ SW_TEST_CASE( DialogueRunnerTest, NarrationStopsWithItsLine )
     SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &player ) );
     game::ScopedGameScope scopedScope( scope );
     DialogueGraphBuilder  builder;
-    (void)builder.add( kStart, DialogueAssetNodeKind::Start );
-    builder.add( kLine, DialogueAssetNodeKind::Dialogue )._voice = AssetRef<AudioPlayableAsset>{ "dev/engine/audio/line.wav" };
-    (void)builder.add( kLeft, DialogueAssetNodeKind::Dialogue );
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kLine, DialogueAssetNodeType::Dialogue )._voice = AssetRef<AudioPlayableAsset>{ "dev/engine/audio/line.wav" };
+    (void)builder.add( kLeft, DialogueAssetNodeType::Dialogue );
     builder.connect( kStart, kLine );
     builder.connect( kLine, kLeft );
 

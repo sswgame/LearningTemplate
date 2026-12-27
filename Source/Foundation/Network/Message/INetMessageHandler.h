@@ -27,13 +27,13 @@ namespace sw
 
     /**
      * @brief 전달 통지 하나입니다(언리얼 `PacketNotify` 의 ACK · NAK 자리). 패킷 확인을 메시지 단위로 돌려준다 — 키트가 확인 메시지를 따로 주고받지 않는다.
-     * @details 종류(`_kind`)는 메시지 첫 바이트다. 라우터가 그 종류를 보내는 처리기(`INetMessageHandler::getNotifiedKindMask`)에게 넘긴다.
+     * @details 종류(`_type`)는 메시지 첫 바이트다. 라우터가 그 종류를 보내는 처리기(`INetMessageHandler::getNotifiedTypeMask`)에게 넘긴다.
      */
     struct NetDeliveryNotification
     {
         uint32            _tag{ 0 };                                        ///< 보낼 때 단 값(키트가 정한다 — MMO 는 서버 틱).
         int32             _connectionID{ constant::invalid_index::kInt32 }; ///< 보낸 연결. 연결 하나(`NetConnection`)는 모르므로 엔드포인트가 채운다.
-        uint8             _kind{ 0 };
+        uint8             _type{ 0 };
         NetDeliveryResult _result{ NetDeliveryResult::Delivered };
     };
 
@@ -67,7 +67,7 @@ namespace sw
 
     /**
      * @brief 처리기가 맡는 종류마다 갈 수 있는 방향입니다. 비트 n 이 (영역 + n)이다(XMachinaServer 의 패킷 방향 표 자리).
-     * @details 맡는 종류(`getMessageKindMask`)는 모두 둘 중 한쪽 이상에 있어야 한다 — 방향을 적지 않은 종류가 있으면 라우터가 등록을 받지 않는다(폴백 없음).
+     * @details 맡는 종류(`getMessageTypeMask`)는 모두 둘 중 한쪽 이상에 있어야 한다 — 방향을 적지 않은 종류가 있으면 라우터가 등록을 받지 않는다(폴백 없음).
      *          받는 쪽 역할의 마스크 밖 종류(서버가 받은 `ToClient` 종류)는 라우터가 `Malformed` 로 세고 그 연결을 끊는다.
      */
     struct NetMessageDirectionMask
@@ -84,8 +84,8 @@ namespace sw
         const uint8*   _pMessage{ nullptr }; ///< 처리기 호출 동안만 유효하다.
         int32          _messageSize{ 0 };
         int32          _connectionID{ constant::invalid_index::kInt32 };
-        NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
-        uint8          _kind{ 0 };
+        NetChannelType _channel{ NetChannelType::ReliableOrdered };
+        uint8          _type{ 0 };
     };
 
     /**
@@ -116,17 +116,17 @@ namespace sw
          */
         virtual uint32 getWireVersion() const = 0;
         /** @brief 영역 안에서 맡는 종류의 마스크입니다. 비트 n 이 (영역 + n)에 해당하며, 한 영역을 여럿이 나눠 맡을 때 겹치지 않게 고릅니다. 0이면 사건만 받습니다. */
-        virtual uint16 getMessageKindMask() const { return 0xFFFFu; }
+        virtual uint16 getMessageTypeMask() const { return 0xFFFFu; }
         /**
          * @brief 맡는 종류마다 갈 수 있는 방향입니다(`NetMessageDirectionMask`). 표 기반 처리기(`NetTableHandler`)는 표의 서술자에서 저절로 낸다.
          * @details 순수 가상이라 빠뜨릴 수 없다. 맡는 종류 중 방향이 없는 것이 있으면 라우터가 등록을 거절한다. 사건만 받는 처리기는 빈 값을 낸다.
          */
         virtual NetMessageDirectionMask getMessageDirectionMask() const = 0;
         /**
-         * @brief 종류 @p kind 를 서버가 한 연결에게서 `poll` 한 번에 받는 상한입니다. 표 기반 처리기는 서술자(`NetLimitedMessageDesc`)에서 저절로 낸다.
+         * @brief 종류 @p type 를 서버가 한 연결에게서 `poll` 한 번에 받는 상한입니다. 표 기반 처리기는 서술자(`NetLimitedMessageDesc`)에서 저절로 낸다.
          * @details 서버로 갈 수 있는 종류의 상한이 0 이면 라우터가 등록을 거절한다(상한 없는 서버 처리기는 없다).
          */
-        virtual uint32 getMaxPerPoll( uint8 /*kind*/ ) const
+        virtual uint32 getMaxPerPoll( uint8 /*type*/ ) const
         {
             return 0;
         }
@@ -154,19 +154,19 @@ namespace sw
         /** @brief 서버 — 연결 @p connectionID 의 클라이언트가 이쪽 월드를 나갔습니다(다른 씬 · 끊김 · 서버가 새 월드를 열었다). 그 연결의 월드 상태를 버립니다. */
         virtual void onPeerLeftWorld( int32 /*connectionID*/ ) {}
         /**
-         * @brief 종류 @p kind 를 처리기가 `NotReady` 로 미룰 때 보류하는 시간(밀리초)입니다. 0 이면 보류하지 않습니다. 표 기반 처리기는 서술자(`NetHeldMessageDesc`)에서 저절로 낸다.
+         * @brief 종류 @p type 를 처리기가 `NotReady` 로 미룰 때 보류하는 시간(밀리초)입니다. 0 이면 보류하지 않습니다. 표 기반 처리기는 서술자(`NetHeldMessageDesc`)에서 저절로 낸다.
          */
-        virtual uint32 getHoldLimit( uint8 /*kind*/ ) const
+        virtual uint32 getHoldLimit( uint8 /*type*/ ) const
         {
             return 0;
         }
         /** @brief 보류하는 종류의 열쇠(대상 · 세션 번호)입니다. 같은 연결 · 영역 · 열쇠의 메시지는 앞의 것이 전해질 때까지 순서대로 기다립니다. @p body 는 종류 바이트 다음부터인 사본입니다. */
-        virtual uint64 readMessageHoldKey( uint8 /*kind*/, BitReader /*body*/ ) const
+        virtual uint64 readMessageHoldKey( uint8 /*type*/, BitReader /*body*/ ) const
         {
             return 0;
         }
-        /** @brief 이쪽이 보낸 영역 안의 종류 @p kind 메시지를 상대가 보류했다가 끝내 전하지 못했습니다(보류를 선언한 종류만). */
-        virtual void onMessageDeliveryFailed( int32 /*connectionID*/, uint8 /*kind*/, uint64 /*key*/, NetDeliveryFailure /*reason*/ )
+        /** @brief 이쪽이 보낸 영역 안의 종류 @p type 메시지를 상대가 보류했다가 끝내 전하지 못했습니다(보류를 선언한 종류만). */
+        virtual void onMessageDeliveryFailed( int32 /*connectionID*/, uint8 /*type*/, uint64 /*key*/, NetDeliveryFailure /*reason*/ )
         {
         }
         /**
@@ -178,17 +178,17 @@ namespace sw
          * @brief 영역 안에서 이 처리기가 전달 통지를 달아 보내는(`NetSendMode::notified`) 종류의 마스크입니다. 비트 n 이 (영역 + n)입니다.
          * @details 라우터는 그 종류의 판정을 이 처리기의 `onDeliveryNotification` 에 넘긴다. 받는 종류 마스크와 따로 세며, 한 종류를 둘이 보내겠다고 하면 나중 것을 받지 않는다.
          */
-        virtual uint16 getNotifiedKindMask() const { return 0; }
+        virtual uint16 getNotifiedTypeMask() const { return 0; }
         /** @brief 이 처리기가 보낸 전달 통지 메시지 하나의 판정입니다(라우터 `poll` 가 사건 뒤, 메시지 앞에 부른다). */
         virtual void onDeliveryNotification( const NetDeliveryNotification& /*notification*/ ) {}
 
-        /** @brief @p kind 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
-        bool isMessageKindHandled( uint8 kind ) const;
+        /** @brief @p type 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
+        bool isMessageTypeHandled( uint8 type ) const;
         /**
          * @brief 메시지 하나(첫 바이트가 종류)를 라우터 없이 직접 전달합니다. 라우터를 쓰지 않는 게임이나 테스트에서 씁니다. 맡은 종류가 아니면 NotMine 을 반환합니다.
          * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
          */
-        NetHandleResult handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelKind channel = NetChannelKind::ReliableOrdered );
+        NetHandleResult handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelType channel = NetChannelType::ReliableOrdered );
         /** @brief 바이트 뷰 판입니다. 받은 메시지(`SecretBuffer`)와 쓴 메시지(`vector`)를 사본 없이 그대로 넘긴다. */
         NetHandleResult handleMessage( int32 connectionID, vector_reference<const uint8> bytes )
         {

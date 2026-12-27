@@ -215,7 +215,7 @@ SW_TEST_CASE( PackManagerTest, DefaultPriorityComesFromThePackHeader )
 }
 
 /** @brief [PackManagerTest] 도메인 팩 쓰기는 마운트 우선순위가 없으면 지고, 패치 팩 쓰기는 우선순위가 있으면 진다 — 차례 없는 도메인 팩 · 차례를 스스로 정하는 패치 팩이 생기지 않는다 */
-SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsKind )
+SW_TEST_CASE( PackManagerTest, PackWriterRequiresThePriorityOfItsType )
 {
     const AbsolutePath root        = test::makeScratchPath( "Packs" );
     PackWriterDesc     domainDesc  = PackTestUtil::makeDesc( "dlc/winter" );
@@ -531,10 +531,10 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     SW_EXPECT_TRUE( rewritten == bytes );
 
     PackBuildRecord none;
-    none._patching = PackPatchKind::None;
+    none._patching = PackPatchMode::None;
     none.makeBytes( bytes );
     SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "none" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatchKind::None && read._build.empty() && read._listEntry.empty() );
+    SW_EXPECT_TRUE( read._patching == PackPatchMode::None && read._build.empty() && read._listEntry.empty() );
 
     bytes.back() = 7; // `None` 기록의 마지막 바이트가 패치 방식이다
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordPatching" );
@@ -551,7 +551,7 @@ SW_TEST_CASE( PackListBytesTest, BuildRecordRoundTripsAndRefusesBadValues )
     twice.makeBytes( bytes );
     SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "twice" ) );
-    SW_EXPECT_TRUE( read._patching == PackPatchKind::None );
+    SW_EXPECT_TRUE( read._patching == PackPatchMode::None );
 }
 
 SW_TEST_FILE_END()

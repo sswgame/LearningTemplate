@@ -79,13 +79,13 @@ namespace sw::editor
             };
 
             /** @brief 종류 하나를 대조하거나 임포트해 @p outSummary 에 담습니다. 반환은 로그에 쓸 종류 이름이고, 설정을 읽지 못하거나 모르는 종류면 nullptr 입니다(까닭은 로그로 남겼다). */
-            static const utf8* runImport( EditorImportKind kind, WriteMode mode, AssetImportSummary& outSummary )
+            static const utf8* runImport( EditorImportType type, WriteMode mode, AssetImportSummary& outSummary )
             {
                 // 경로 상태는 이 호출이 묶은 호스트 서브시스템에서 한 번 찾아 넘긴다 — 임포트는 워커에서 돌아 서비스를 찾지 않는다.
                 const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
-                switch ( kind )
+                switch ( type )
                 {
-                    case EditorImportKind::Texture:
+                    case EditorImportType::Texture:
                     {
                         if constexpr ( build::kDebug )
                         {
@@ -102,7 +102,7 @@ namespace sw::editor
                         outSummary = TextureImporter::importAllTextures( assetPaths.getRootFolderPath(), config, mode );
                         return "Texture";
                     }
-                    case EditorImportKind::Model:
+                    case EditorImportType::Model:
                     {
                         const AbsolutePath configPath = ModelImportConfig::makeDefaultConfigPath();
                         ModelImportConfig  config;
@@ -120,12 +120,12 @@ namespace sw::editor
                         outSummary.append( StrandGroomImporter::importAllGrooms( assetPaths, mode ) );
                         return "Model";
                     }
-                    case EditorImportKind::Heightfield:
+                    case EditorImportType::Heightfield:
                     {
                         outSummary = HeightfieldImporter::importAllHeightfields( assetPaths.getRootFolderPath(), mode );
                         return "Heightfield";
                     }
-                    case EditorImportKind::TextureVariant:
+                    case EditorImportType::TextureVariant:
                     {
                         const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
                         TextureImportConfig config;
@@ -145,17 +145,17 @@ namespace sw::editor
                         return "Texture variant";
                     }
                 }
-                SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportKind", "Unknown asset import kind %#", static_cast<uint32>( kind ) );
+                SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportType", "Unknown asset import kind %#", static_cast<uint32>( type ) );
                 return nullptr;
             }
 
             /** @brief 종류 하나를 대조하거나 임포트합니다. 반환은 남은 문제 수이고, 설정을 읽지 못하거나 모르는 종류면 음수입니다. */
-            static int32 importAssets( EditorImportKind kind, WriteMode mode )
+            static int32 importAssets( EditorImportType type, WriteMode mode )
             {
                 AssetImportSummary summary;
                 const Stopwatch    stopwatch; // 종류 하나의 전체 임포트 · 대조 시간
-                const utf8* const  pKindLabel = runImport( kind, mode, summary );
-                if ( pKindLabel == nullptr )
+                const utf8* const  pTypeLabel = runImport( type, mode, summary );
+                if ( pTypeLabel == nullptr )
                     return kFailed;
 
                 summary.writePendingMeta();
@@ -172,7 +172,7 @@ namespace sw::editor
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );
                 }
-                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems, %# ms.", pKindLabel, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
+                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems, %# ms.", pTypeLabel, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
                                 summary._importedCount, summary._listProblem.size(), stopwatch.getElapsed().toMilliseconds() );
                 return static_cast<int32>( summary._listProblem.size() );
             }
@@ -329,7 +329,7 @@ namespace sw::editor
         };
     } // namespace
 
-    int32 EditorHeadlessEntry::importAssets( uint32 kind, uint32 writeMode, const ISubsystemLocator* pService )
+    int32 EditorHeadlessEntry::importAssets( uint32 type, uint32 writeMode, const ISubsystemLocator* pService )
     {
         if ( writeMode > static_cast<uint32>( WriteMode::CheckOnly ) )
         {
@@ -337,7 +337,7 @@ namespace sw::editor
             return EditorHeadlessEntryInternal::kFailed;
         }
         const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
-        return EditorHeadlessEntryInternal::importAssets( static_cast<EditorImportKind>( kind ), static_cast<WriteMode>( writeMode ) );
+        return EditorHeadlessEntryInternal::importAssets( static_cast<EditorImportType>( type ), static_cast<WriteMode>( writeMode ) );
     }
 
     int32 EditorHeadlessEntry::runLocalizationTask( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService )

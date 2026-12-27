@@ -29,7 +29,7 @@ namespace sw::editor
             {
                 if ( MathUtil::isFinite( value ) && value >= 0.0f )
                     return {};
-                return unexpected( Error{ ErrorKind::InvalidArgument, "Value must be finite and 0 or more", pField } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "Value must be finite and 0 or more", pField } );
             }
         };
     } // namespace
@@ -94,16 +94,16 @@ namespace sw::editor
     expected<void> PairedAnimationEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
     {
         if ( isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The paired animation breaks a rule (see the log) - fix it before saving" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The paired animation breaks a rule (see the log) - fix it before saving" } );
         const string           text         = saveToString();
         const string           completeText = PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::WriteAll );
         const AssetWriteResult saved        = writer.save( path, [&text, &completeText]( const AbsolutePath& writable )
         { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( text, completeText ) ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다(파일을 바꾼 것은 바깥, 버전 관리 · 다른 편집기다)
         if ( saved == AssetWriteResult::Refused )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "Not saved - the file is read-only or changed on disk", path.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "Not saved - the file is read-only or changed on disk", path.str() } );
         if ( saved == AssetWriteResult::Failed )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "The file could not be written", path.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "The file could not be written", path.str() } );
         _state.markSaved( text );
         return {};
     }
@@ -120,7 +120,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( seconds <= 0.0f )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Duration must be positive" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Duration must be positive" } );
         commitEdit( "Set Duration", [this, seconds]
         {
             _content._duration = Duration::fromSeconds( seconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
@@ -136,7 +136,7 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         if ( _content._listRole[roleIndex]._bAnchor )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The anchor role starts at 0", _content._listRole[roleIndex]._name.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The anchor role starts at 0", _content._listRole[roleIndex]._name.view() } );
         commitEdit( "Set Role Start", [this, roleIndex, seconds]
         { _content._listRole[roleIndex]._startSeconds = seconds; } );
         return {};
@@ -167,10 +167,10 @@ namespace sw::editor
         PairedAnimationRoleDef& role     = _content._listRole[roleIndex];
         const bool              bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
         if ( bAligned == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Role does not align (align is none or it is the anchor)", role._name.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Role does not align (align is none or it is the anchor)", role._name.view() } );
         const bool bFinite = offset.isFinite() && MathUtil::isFinite( yaw.radians() );
         if ( bFinite == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Offset and yaw must be finite" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Offset and yaw must be finite" } );
         commitEdit( "Set Role Offset", [&role, &offset, yaw]
         {
             role._offset = offset;
@@ -196,7 +196,7 @@ namespace sw::editor
             return check;
         PairedAnimationRoleDef& role = _content._listRole[roleIndex];
         if ( role._bAnchor || role._align != PairedAnimationAlign::Warp )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Role does not warp", role._name.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Role does not warp", role._name.view() } );
         commitEdit( "Set Role Warp End", [&role, seconds]
         { role._warpEndSeconds = seconds; } );
         return {};
@@ -205,7 +205,7 @@ namespace sw::editor
     expected<void> PairedAnimationEditModel::addNotify( const hashed_string& name, const hashed_string& role, float32 time )
     {
         if ( name.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Notify name is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Notify name is empty" } );
         expected<void> check = validateNotifyTime( time ).and_then( [&]
         { return validateNotifyRole( role ); } );
         if ( check.has_value() == false )
@@ -313,14 +313,14 @@ namespace sw::editor
     {
         if ( roleIndex < _content._listRole.size() )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "Role index is out of range" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "Role index is out of range" } );
     }
 
     expected<void> PairedAnimationEditModel::validateNotifyIndex( uint32 notifyIndex ) const
     {
         if ( notifyIndex < _content._listNotify.size() )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "Notify index is out of range" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "Notify index is out of range" } );
     }
 
     expected<void> PairedAnimationEditModel::validateNotifyTime( float32 time ) const
@@ -328,13 +328,13 @@ namespace sw::editor
         const bool bTimeInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= _content._duration.toSecondsFloat32();
         if ( bTimeInRange )
             return {};
-        return unexpected( Error{ ErrorKind::InvalidArgument, "Notify time must be within the timeline" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "Notify time must be within the timeline" } );
     }
 
     expected<void> PairedAnimationEditModel::validateNotifyRole( const hashed_string& role ) const
     {
         if ( VectorUtil::containsBy<&PairedAnimationRoleDef::_name>( _content._listRole, role ) )
             return {};
-        return unexpected( Error{ ErrorKind::NotFound, "Role is not in this paired animation", role.view() } );
+        return unexpected( Error{ ErrorType::NotFound, "Role is not in this paired animation", role.view() } );
     }
 } // namespace sw::editor

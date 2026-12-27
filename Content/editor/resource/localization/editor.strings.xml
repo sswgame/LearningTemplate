@@ -1211,7 +1211,7 @@
 				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.NoAssetsOfKind" source="No assets of this kind under Content/.">
+		<entry key="EdCommon.NoAssetsOfType" source="No assets of this kind under Content/.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 			</origins>
@@ -1846,12 +1846,12 @@
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFacial.KindExpression" source="Expression">
+		<entry key="EdFacial.TypeExpression" source="Expression">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFacial.KindViseme" source="Viseme">
+		<entry key="EdFacial.TypeViseme" source="Viseme">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/FacialPanel.cpp</item>
 			</origins>
@@ -3384,7 +3384,7 @@
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.AssetKindSummary" source="Asset Kind Summary">
+		<entry key="EdSection.AssetTypeSummary" source="Asset Kind Summary">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -3646,7 +3646,7 @@
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdSection.TrackedMemoryByKind" source="Tracked Memory By Kind">
+		<entry key="EdSection.TrackedMemoryByType" source="Tracked Memory By Kind">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp</item>
 			</origins>
@@ -3767,7 +3767,7 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogDomainPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdStatus.CatalogKindNotRegistered" source="No registered kind - nothing to validate with">
+		<entry key="EdStatus.CatalogTypeNotRegistered" source="No registered kind - nothing to validate with">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/Model/CatalogFileSession.cpp</item>
 			</origins>
@@ -6791,7 +6791,7 @@
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogTableEditor.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorCatalog.NoKinds" source="No catalog kinds are registered">
+		<entry key="EditorCatalog.NoTypes" source="No catalog kinds are registered">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp</item>
 			</origins>
@@ -8502,7 +8502,7 @@
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMemory.AllKinds" source="All">
+		<entry key="EditorMemory.AllTypes" source="All">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/Memory/Model/MemoryViewModel.cpp</item>
 			</origins>
@@ -8784,24 +8784,24 @@
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerKinds" source="Received messages by kind">
+		<entry key="EditorMultiplayer.ProfilerTypes" source="Received messages by kind">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerKindsAllProcesses"
+		<entry key="EditorMultiplayer.ProfilerTypesAllProcesses"
 		       source="Add up the message kinds every process received instead of only the selected one">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerKindsSent"
+		<entry key="EditorMultiplayer.ProfilerTypesSent"
 		       source="Show the message kinds the process queued to send instead of the ones it received (one process shows both directions)">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorMultiplayer.ProfilerNoKinds" source="No messages received yet">
+		<entry key="EditorMultiplayer.ProfilerNoTypes" source="No messages received yet">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerProfilerTab.cpp</item>
 			</origins>
@@ -9162,7 +9162,7 @@
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorRenderDebug.ColumnKind" source="Kind">
+		<entry key="EditorRenderDebug.ColumnType" source="Kind">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -9236,12 +9236,12 @@
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorRenderDebug.KindMaterial" source="material">
+		<entry key="EditorRenderDebug.TypeMaterial" source="material">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorRenderDebug.KindMesh" source="mesh">
+		<entry key="EditorRenderDebug.TypeMesh" source="mesh">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp</item>
 			</origins>
@@ -10464,12 +10464,12 @@
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSettings.ModuleKindAll" source="All categories">
+		<entry key="EditorSettings.ModuleTypeAll" source="All categories">
 			<origins>
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorSettings.ModuleKindFilter" source="Show only one module category">
+		<entry key="EditorSettings.ModuleTypeFilter" source="Show only one module category">
 			<origins>
 				<item>Source/Editor/Panels/Config/Modules/ModulesPanel.cpp</item>
 			</origins>
@@ -11229,12 +11229,12 @@
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileSet.KindRule" source="rule tile">
+		<entry key="EditorTileSet.TypeRule" source="rule tile">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorTileSet.KindTile" source="tile">
+		<entry key="EditorTileSet.TypeTile" source="tile">
 			<origins>
 				<item>Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp</item>
 			</origins>
@@ -11879,38 +11879,38 @@
 				<item>Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SequenceTrackIssue.UnknownKind"
+		<entry key="Enum.SequenceTrackIssue.UnknownType"
 		       source="Unknown track kind. The file will not load; delete the track.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/Model/SequenceEditModel.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Added" source="Added">
+		<entry key="Enum.SourceControlChangeType.Added" source="Added">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Conflicted" source="Conflict">
+		<entry key="Enum.SourceControlChangeType.Conflicted" source="Conflict">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Deleted" source="Deleted">
+		<entry key="Enum.SourceControlChangeType.Deleted" source="Deleted">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Modified" source="Modified">
+		<entry key="Enum.SourceControlChangeType.Modified" source="Modified">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Renamed" source="Renamed">
+		<entry key="Enum.SourceControlChangeType.Renamed" source="Renamed">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.SourceControlChangeKind.Untracked" source="New (untracked)">
+		<entry key="Enum.SourceControlChangeType.Untracked" source="New (untracked)">
 			<origins>
 				<item>Source/Editor/Base/SourceControl/ISourceControlProvider.h</item>
 			</origins>

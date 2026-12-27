@@ -2,7 +2,7 @@
  * @file IAutomationStepContext.h
  * @brief 시나리오 단계 함수가 실행기에서 쓰는 것만 담은 좁은 문맥 인터페이스를 정의합니다.
  * @details 단계를 등록하는 쪽(UI · GameFramework · Editor · App)은 이 헤더만 봅니다. 로그 게이트 · 보고 · 종료 코드(`AutomationRunner.h`)를 끌어오지 않는다.
- *          단계가 시나리오를 끝낼 때도 종료 코드(`AutomationResult`)가 아니라 단계 쪽 말(`AutomationStepEnd` · 대기 포기의 실패 종류 `AutomationFailureKind`)로 말한다 — 어떤 코드로 번역할지는 실행기가 정한다.
+ *          단계가 시나리오를 끝낼 때도 종료 코드(`AutomationResult`)가 아니라 단계 쪽 말(`AutomationStepEnd` · 대기 포기의 실패 종류 `AutomationFailureType`)로 말한다 — 어떤 코드로 번역할지는 실행기가 정한다.
  *          실행기(`AutomationRunner`)가 구현하고, 테스트는 가짜 문맥으로 단계 함수를 실행기 없이 부를 수 있다.
  */
 #pragma once
@@ -17,7 +17,7 @@
 namespace sw
 {
     enum class AutomationStepReadiness : uint8;
-    enum class AutomationFailureKind : uint8;
+    enum class AutomationFailureType : uint8;
 
     struct AutomationStep;
 
@@ -85,9 +85,9 @@ namespace sw
          *          반복 실패 차단 열쇠(`<단계 종류> <target>`)는 실행기가 짓는다. 같은 열쇠가 체인에서 되풀이되면 체인을 멈춘다.
          * @param target 기다린 대상 · 조건 이름(열쇠의 꼬리)
          */
-        virtual void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason ) = 0;
+        virtual void giveUpWait( const AutomationStep& step, AutomationFailureType type, string_view target, string_view reason ) = 0;
         /** @brief @p frameCount 프레임을 기다리고 포기합니다. 실패 줄은 `gave up after <frameCount> frame(s) waiting for <waitingFor>` 한 꼴이다(`giveUpWait`). */
-        virtual void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) = 0;
+        virtual void giveUpAfterFrames( const AutomationStep& step, AutomationFailureType type, string_view target, uint32 frameCount, string_view waitingFor ) = 0;
         /** @brief 시나리오를 바로 끝냅니다. 이미 끝났으면 무시합니다. */
         virtual void endScenario( AutomationStepEnd end, string_view reason ) = 0;
         /** @brief `recordFailure` 의 서식판입니다(`%#`). 글을 짓는 StringBuilder 를 단계마다 적지 않는다. */

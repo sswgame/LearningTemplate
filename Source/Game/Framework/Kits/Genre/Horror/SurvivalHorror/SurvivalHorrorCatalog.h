@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 아이템의 쓰임입니다. */
     ENUM()
-    enum class SurvivalHorrorItemKind : uint8
+    enum class SurvivalHorrorItemType : uint8
     {
         None = 0,
         Weapon,
@@ -55,7 +55,7 @@ namespace sw
     };
 
     /**
-     * @brief 생존 공포의 아이템 조각입니다(`<Item id="herbGreen"><SurvivalHorrorItem kind="Heal" heal="25"/></Item>`, 공통 `ItemCatalog`).
+     * @brief 생존 공포의 아이템 조각입니다(`<Item id="herbGreen"><SurvivalHorrorItem type="Heal" heal="25"/></Item>`, 공통 `ItemCatalog`).
      * @details 이름 · 겹침 수는 `ItemDef` 칸이고, 격자 칸 수는 `GridShape` 조각이다(없으면 1x1). 조각이 없는 아이템은 쓰임이 없다(`None`).
      */
     REFLECT()
@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Name = "bagRows", Min = 0 )
         int32 _bagRows{ 0 }; ///< 주우면 가방이 늘어나는 줄 수(힙 파우치). 아이템 자체는 가방에 남지 않는다
         PROPERTY()
-        SurvivalHorrorItemKind _kind{ SurvivalHorrorItemKind::None };
+        SurvivalHorrorItemType _type{ SurvivalHorrorItemType::None };
     };
 
     /** @brief 괴물 하나입니다. 목격 공포와 턴제 초자연 전투의 수치를 가집니다. */
@@ -208,7 +208,7 @@ namespace sw
      * @brief `<SurvivalHorrorCatalog><Rules saveMode="InkRibbon" gridWidth="6" .../>
      *        <Combine id="mixGG" a="herbGreen" b="herbGreen" out="herbMix"/><Monster id="zombie" sanityLoss="10" toughness="3"/>
      *        <Lock id="redDoor" key="keyRed" flag="redDoorOpen"/><Lock id="safe" code="3 1 4" flag="safeOpen" attempts="3"/>
-     *        <Sequence id="bells" mistakeSanity="5"><Gimmick><Node id="low" kind="Interaction"/>…<Node id="order" kind="Sequence" count="3"/><Node id="done" kind="Flag" flag="bellsDone"/>
+     *        <Sequence id="bells" mistakeSanity="5"><Gimmick><Node id="low" type="Interaction"/>…<Node id="order" type="Sequence" count="3"/><Node id="done" type="Flag" flag="bellsDone"/>
      *        <Wire from="low.OnUsed" to="order.In0"/>…<Wire from="order.Done" to="done.In"/></Gimmick></Sequence><Document id="diary" title="Diary" clues="knife,gloves"/>
      *        <Deduction id="culprit" answer="butler" links="knife:gloves,gloves:pantry" flag="caseSolved" wrongSanity="15"/></SurvivalHorrorCatalog>` 를 읽습니다.
      * @details 아이템은 게임의 공통 `ItemCatalog` 에 조각(`SurvivalHorrorItemFragment`)으로 둔다. 열쇠 · 조합이 가리키는 아이템은 다른 파일이라 판을 열 때 `validateItems` 가 본다.
@@ -219,14 +219,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.horror.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "horror";
+        static constexpr const utf8* kDataType = "horror";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SurvivalHorrorCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".horror.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `SurvivalHorrorCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.horror.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         SurvivalHorrorCatalog();
 

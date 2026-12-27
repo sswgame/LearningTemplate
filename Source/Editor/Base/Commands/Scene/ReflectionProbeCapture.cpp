@@ -41,10 +41,10 @@ namespace sw
                 request._attachmentName       = GBufferLayout::kLitColorName; // 하늘 · 반투명 뒤, 블룸 · 톤맵 앞, RGBA16F
                 SceneCaptureResult result;
                 if ( sceneCapture.capture( scene, request, result ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the capture renderer could not draw or read LitColor" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the capture renderer could not draw or read LitColor" } );
                 const bool bExpectedLayout = result._format == RHIFormat::R16G16B16A16_FLOAT && result._layout._width == size && result._layout._height == size;
                 if ( bExpectedLayout == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "LitColor is not an RGBA16F target of the capture size - the deferred pipeline changed" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "LitColor is not an RGBA16F target of the capture size - the deferred pipeline changed" } );
                 // 풀기(half → float)는 여기서 하지 않는다 - GPU 가 없어도 되는 CPU 일이라 워커가 접기 · 거르기와 함께 한다(`ReflectionProbeFaceSet::makeProbeData`).
                 outFace._bytes    = std::move( result._bytes );
                 outFace._rowBytes = result._layout._rowBytes;
@@ -58,7 +58,7 @@ namespace sw
                 outFaceSet             = ReflectionProbeFaceSet{};
                 const bool bCannotBake = sceneCapture.getDevice() == nullptr || scene.getObjectManager() == nullptr;
                 if ( bCannotBake )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the reflection probe baker is not initialized" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the reflection probe baker is not initialized" } );
                 // 찍는 카메라는 찍는 동안만 씬에 둔다. 씬의 경로로 얻은 머티리얼은 게임 루프가 틱마다 올리지만 베이크는 루프 밖이다 — 여기서 올린다.
                 editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( sceneCapture.getDevice() );
                 GameObjectManager& manager       = *scene.getObjectManager();
@@ -68,7 +68,7 @@ namespace sw
                 {
                     if ( pCameraObject != nullptr )
                         manager.destroyGameObject( pCameraObject );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the capture camera could not be created" } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the capture camera could not be created" } );
                 }
                 outFaceSet                   = probe.makeFaceSet( editor::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount );
                 const float3 capturePosition = outFaceSet._capturePosition;
@@ -104,11 +104,11 @@ namespace sw
         outListFaceSet.resize( listProbe.size() );
         SceneCapture   sceneCapture;
         expected<void> baked = sceneCapture.initialize( renderThread, editor::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get() ) ? expected<void>{}
-                                                                                                                                                   : expected<void>{ unexpected( Error{ ErrorKind::ExternalFailure, "the capture renderer (deferred pipeline) could not be created" } ) };
+                                                                                                                                                   : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "the capture renderer (deferred pipeline) could not be created" } ) };
         for ( size_t probeIndex = 0; probeIndex < listProbe.size() && baked.has_value(); ++probeIndex )
         {
             const ReflectionProbeComponent* pProbe = listProbe[probeIndex];
-            baked                                  = pProbe != nullptr ? ReflectionProbeCaptureInternal::captureProbe( sceneCapture, scene, *pProbe, outListFaceSet[probeIndex] ) : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "a reflection probe in the list is null" } ) };
+            baked                                  = pProbe != nullptr ? ReflectionProbeCaptureInternal::captureProbe( sceneCapture, scene, *pProbe, outListFaceSet[probeIndex] ) : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "a reflection probe in the list is null" } ) };
         }
         sceneCapture.shutdown();
         return baked;

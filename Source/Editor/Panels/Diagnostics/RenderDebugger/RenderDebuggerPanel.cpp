@@ -123,18 +123,18 @@ namespace sw::editor
     {
         const RenderDebuggerState& state    = *_pState;
         bool                       bEnabled = state._frameDebugger._bEnabled != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorRenderDebug", "Enable" ), &bEnabled } ) )
             _viewModel.setFrameDebuggerEnabled( bEnabled );
         EditorAutomationTags::record( "renderDebugger.enable" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "EnableTip" ) );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
             EditorAutomationTags::record( "renderDebugger.prev" );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
                 _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
             EditorAutomationTags::record( "renderDebugger.next" );
         }
@@ -225,14 +225,14 @@ namespace sw::editor
     void RenderDebuggerPanel::drawRenderGraphTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "Capture" ) } ) )
             _viewModel.requestGraphCapture();
         EditorAutomationTags::record( "renderDebugger.capture" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "CaptureTip" ) );
         for ( uint32 graphIndex = 0; graphIndex < static_cast<uint32>( state._listGraph.size() ); ++graphIndex )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, state._listGraph[graphIndex]._graphName.c_str(), nullptr, state._graphIndex == graphIndex } ) )
                 _viewModel.selectGraph( graphIndex );
             EditorAutomationTags::recordFormat( "renderDebugger.graph.%#", state._listGraph[graphIndex]._graphName );
         }
@@ -269,17 +269,17 @@ namespace sw::editor
             const RenderGraphSnapshotPass& pass = graph._listPass[node._pass];
             _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
             ImGui::TextUnformatted( pass._name.c_str() );
-            _nodeGraph.beginPin( RenderGraphLayout::makeInputPinID( node._pass ), EditorPinKind::Input );
+            _nodeGraph.beginPin( RenderGraphLayout::makeInputPinID( node._pass ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
-            const bool bAsync = pass._queue == RHIQueueKind::AsyncCompute;
+            const bool bAsync = pass._queue == RHIQueueType::AsyncCompute;
             if ( bAsync )
                 ImGui::TextDisabled( "L%u  async", pass._level );
             else
                 ImGui::TextDisabled( "L%u", pass._level );
             ImGui::SameLine();
-            _nodeGraph.beginPin( RenderGraphLayout::makeOutputPinID( node._pass ), EditorPinKind::Output );
+            _nodeGraph.beginPin( RenderGraphLayout::makeOutputPinID( node._pass ), EditorPinType::Output );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             // 전이 수 · GPU 시간 겹쳐 보기(언리얼 RDG Insights 의 패스 줄) — 재지 않은 패스는 줄을 비운다.
@@ -314,20 +314,20 @@ namespace sw::editor
     void RenderDebuggerPanel::drawBuffersTab()
     {
         const RenderDebuggerState& state = *_pState;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "RefreshList" ) } ) )
             _viewModel.requestBufferList();
         EditorAutomationTags::record( "renderDebugger.bufferList" );
         ImGui::SameLine();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( state._selectedBuffer.has_value() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "ReadBuffer" ) } ) )
                 _viewModel.refreshBuffer();
             EditorAutomationTags::record( "renderDebugger.readBuffer" );
         }
         for ( const BufferViewScalar scalar : EnumRange<BufferViewScalar>{} )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, BufferViewLayout::getScalarLabel( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, BufferViewLayout::getScalarLabel( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
                 _viewModel.setBufferScalar( scalar );
         }
         if ( state._listBuffer.empty() )
@@ -494,7 +494,7 @@ namespace sw::editor
             {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::Text( "%s %u", getEnumName( view._kind ), view._index );
+                ImGui::Text( "%s %u", getEnumName( view._type ), view._index );
                 drawNumber( view._visibleInstances );
                 drawNumber( view._frustumCulled );
                 drawNumber( view._occluded );
@@ -510,7 +510,7 @@ namespace sw::editor
             return;
         }
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##visibleBatches",
-                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnType" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnTriangles" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnBatches" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnName" ) } },
@@ -526,7 +526,7 @@ namespace sw::editor
                     const RenderBatchStats& batch = bMesh ? listMesh[static_cast<size_t>( row )] : listMaterial[static_cast<size_t>( row - meshCount )];
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::TextDisabled( "%s", bMesh ? SW_LOCKEY( "EditorRenderDebug", "KindMesh" ) : SW_LOCKEY( "EditorRenderDebug", "KindMaterial" ) );
+                    ImGui::TextDisabled( "%s", bMesh ? SW_LOCKEY( "EditorRenderDebug", "TypeMesh" ) : SW_LOCKEY( "EditorRenderDebug", "TypeMaterial" ) );
                     drawNumber( batch._triangleCount );
                     drawNumber( batch._batchCount );
                     ImGui::TableNextColumn();
@@ -543,12 +543,12 @@ namespace sw::editor
     {
         const RenderDebuggerState& state      = *_pState;
         bool                       bRecording = state._bMaterialRecording != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChanges" ), &bRecording } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChanges" ), &bRecording } ) )
             _viewModel.setMaterialRecording( bRecording );
         EditorAutomationTags::record( "renderDebugger.recordMaterialChanges" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderDebug", "RecordMaterialChangesTip" ) );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorRenderDebug", "ClearMaterialChanges" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "ClearMaterialChanges" ) } ) )
             _viewModel.clearMaterialChanges();
         if ( state._listMaterialChange.empty() )
         {
@@ -556,7 +556,7 @@ namespace sw::editor
             return;
         }
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##materialChanges",
-                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnKind" ) },
+                                                                              { { SW_LOCKEY( "EditorRenderDebug", "ColumnType" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnTarget" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnPrevious" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnCurrent" ) },
@@ -571,7 +571,7 @@ namespace sw::editor
                 {
                     const RenderMaterialChangeRow& change = state._listMaterialChange[static_cast<size_t>( row )];
                     ImGui::TableNextRow();
-                    for ( const utf8* pText : { change._pKindName, change._target.c_str(), change._previous.c_str(), change._current.c_str() } )
+                    for ( const utf8* pText : { change._pTypeName, change._target.c_str(), change._previous.c_str(), change._current.c_str() } )
                     {
                         ImGui::TableNextColumn();
                         ImGui::TextUnformatted( pText );

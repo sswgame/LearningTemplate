@@ -733,7 +733,7 @@ namespace sw
             return;
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
-            const bool bConnected = event._kind == NetEndpointEvent::Kind::Connected;
+            const bool bConnected = event._type == NetEndpointEvent::Type::Connected;
             if ( bConnected )
                 _state._lostReason.reset();
             else if ( _state._bServerJoined == SW_TRUE ) // 붙지 못한 시도의 끝은 잃은 것이 아니다(`hasConnectFailed`)
@@ -748,7 +748,7 @@ namespace sw
         {
             if ( _state._role == NetSessionRole::Server )
             {
-                if ( event._kind == NetEndpointEvent::Kind::Connected )
+                if ( event._type == NetEndpointEvent::Type::Connected )
                 {
                     SW_LOG_INFO_ID( "Net.ClientConnected", "Net session client %# connected from %# (%# connected)", event._connectionID,
                                     _peers.getConnectionAddress( event._connectionID ).toMaskedString(), _peers.getConnectedCount() );
@@ -758,11 +758,11 @@ namespace sw
                     SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, getEnumName( event._reason ), _peers.getConnectedCount() );
                 }
             }
-            else if ( event._kind == NetEndpointEvent::Kind::Disconnected && phase == EventPhase::Running )
+            else if ( event._type == NetEndpointEvent::Type::Disconnected && phase == EventPhase::Running )
             {
                 SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
             }
-            else if ( event._kind == NetEndpointEvent::Kind::Disconnected )
+            else if ( event._type == NetEndpointEvent::Type::Disconnected )
             {
                 // 세션은 엔진 수명이라 종료의 끝에서 닫힌다 — 같이 끝나는 서버(에디터 netplay.stop)가 먼저 나간 끊김이 여기서 읽힌다. 이상이 아니다.
                 SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
@@ -826,7 +826,7 @@ namespace sw
         for ( const NetEndpointEvent& event : _listEventScratch )
         {
             const optional<int32> shardIndex       = _peers.findShardIndex( event._connectionID );
-            const bool            bShardDisconnect = event._kind == NetEndpointEvent::Kind::Disconnected && shardIndex.has_value();
+            const bool            bShardDisconnect = event._type == NetEndpointEvent::Type::Disconnected && shardIndex.has_value();
             if ( bShardDisconnect == false || event._reason >= NetDisconnectReason::Count )
                 continue;
             MetricCounter* pCounter = _listShard[static_cast<size_t>( *shardIndex )]->_metrics._arrDisconnectCounter[event._reason];
@@ -945,7 +945,7 @@ namespace sw
         return true;
     }
 
-    uint16 NetSessionSubsystem::EngineMessageHandler::getMessageKindMask() const
+    uint16 NetSessionSubsystem::EngineMessageHandler::getMessageTypeMask() const
     {
         using Table = NetSessionMessage::Table;
         if ( _role == NetSessionRole::Server )
@@ -964,7 +964,7 @@ namespace sw
     NetHandleResult NetSessionSubsystem::EngineMessageHandler::handleNetMessage( const NetMessageContext& context, BitReader& body )
     {
         ReceiveVisitor visitor{ _owner, context, body };
-        return NetSessionMessage::Table::dispatch<NetHandleResult>( context._kind, visitor, NetHandleResult::Handled );
+        return NetSessionMessage::Table::dispatch<NetHandleResult>( context._type, visitor, NetHandleResult::Handled );
     }
 
     void NetSessionSubsystem::EngineMessageHandler::onConnectionOpened( int32 connectionID )
@@ -1129,9 +1129,9 @@ namespace sw
         if ( _state._role == NetSessionRole::None )
             return NetStatsReport{};
         NetStatsReport           report = NetSessionSubsystemInternal::sumConnectionStats( _peers );
-        NetMessageKindStatsTable sentStats;
-        _peers.addSentKindStats( sentStats );
-        report.populateKinds( _router.getKindStats(), sentStats );
+        NetMessageTypeStatsTable sentStats;
+        _peers.addSentTypeStats( sentStats );
+        report.populateTypes( _router.getTypeStats(), sentStats );
         // 상한 안에서 앞 절반은 지난 보고 뒤 늘어난 바이트가 큰 것(표의 초당 바이트와 같은 기준), 나머지는 누적 바이트가 큰 것.
         const auto getIncreaseOf = []( const ReplicaStat& stat )
         {

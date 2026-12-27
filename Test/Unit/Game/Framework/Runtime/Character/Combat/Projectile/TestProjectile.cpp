@@ -4,7 +4,7 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
@@ -76,7 +76,7 @@ namespace
                     outHit._position = closest;
                     outHit._normal   = ProjectileHit::makeBodyNormal( closest, _listTarget[index], direction );
                     outHit._other    = ProjectileTargetID{ static_cast<uint32>( index ) };
-                    outHit._kind     = ProjectileHitKind::Target;
+                    outHit._type     = ProjectileHitType::Target;
                     bHit             = true;
                 }
             }
@@ -87,7 +87,7 @@ namespace
                 outHit._position    = from + segment * ratio;
                 outHit._normal      = _bWallNormal ? float3{ -1.0f, 0.0f, 0.0f } : float3{};
                 outHit._surface     = hashed_string( "Wall" );
-                outHit._kind        = ProjectileHitKind::Surface;
+                outHit._type        = ProjectileHitType::Surface;
                 bHit                = true;
             }
             return bHit;
@@ -120,12 +120,12 @@ namespace
             inoutListEvent.insert( inoutListEvent.end(), listStep.begin(), listStep.end() );
         }
 
-        static int32 countKind( const vector<ProjectileEvent>& listEvent, ProjectileEvent::Kind kind )
+        static int32 countOfType( const vector<ProjectileEvent>& listEvent, ProjectileEvent::Type type )
         {
             int32 count = 0;
             for ( const ProjectileEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -273,7 +273,7 @@ SW_TEST_CASE( ProjectileTest, PierceHitsTheNextTarget )
     {
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
-    SW_REQUIRE_EQUAL( 2, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
     SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
     SW_EXPECT_TRUE( listEvent[0]._projectile._bAlive == SW_TRUE );
     SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
@@ -327,7 +327,7 @@ SW_TEST_CASE( ProjectileTest, PierceHitsOverlappingTargetsOnceEach )
     {
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
-    SW_REQUIRE_EQUAL( 2, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
     SW_EXPECT_EQUAL( 0u, listEvent[0]._hit._other._value );
     SW_EXPECT_EQUAL( 1u, listEvent[1]._hit._other._value );
     SW_REQUIRE_EQUAL( size_t( 1 ), simulation.getProjectiles().size() );
@@ -350,7 +350,7 @@ SW_TEST_CASE( ProjectileTest, BounceReflectsOffSurfaces )
         Util::stepCollect( bouncy, 1.0f / 60.0f, world, listEvent );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), bouncy.getProjectiles().size() );
-    SW_EXPECT_EQUAL( 1, Util::countKind( listEvent, ProjectileEvent::Kind::Bounced ) );
+    SW_EXPECT_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Bounced ) );
     SW_EXPECT_NEAR( -15.0f, bouncy.getProjectiles()[0]._velocity._x, kProjectileTolerance );
     SW_EXPECT_TRUE( bouncy.getProjectiles()[0]._position._x < 1.0f );
 
@@ -362,8 +362,8 @@ SW_TEST_CASE( ProjectileTest, BounceReflectsOffSurfaces )
         Util::stepCollect( plain, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( plain.getProjectiles().empty() );
-    SW_REQUIRE_EQUAL( 1, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
-    SW_EXPECT_TRUE( listEvent[0]._hit._kind == ProjectileHitKind::Surface );
+    SW_REQUIRE_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
+    SW_EXPECT_TRUE( listEvent[0]._hit._type == ProjectileHitType::Surface );
 }
 
 /**
@@ -387,8 +387,8 @@ SW_TEST_CASE( ProjectileTest, BounceWithoutANormalEndsTheProjectile )
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
-    SW_EXPECT_EQUAL( 0, Util::countKind( listEvent, ProjectileEvent::Kind::Bounced ) );
-    SW_REQUIRE_EQUAL( 1, Util::countKind( listEvent, ProjectileEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 0, Util::countOfType( listEvent, ProjectileEvent::Type::Bounced ) );
+    SW_REQUIRE_EQUAL( 1, Util::countOfType( listEvent, ProjectileEvent::Type::Hit ) );
     SW_EXPECT_TRUE( listEvent[0]._hit._normal.getLengthSquared() == 0.0f );
 }
 
@@ -448,7 +448,7 @@ SW_TEST_CASE( ProjectileTest, RangeAndLifetimeEndTheProjectile )
         Util::stepCollect( simulation, 1.0f / 60.0f, world, listEvent );
     }
     SW_EXPECT_TRUE( simulation.getProjectiles().empty() );
-    SW_REQUIRE_EQUAL( 2, Util::countKind( listEvent, ProjectileEvent::Kind::Expired ) );
+    SW_REQUIRE_EQUAL( 2, Util::countOfType( listEvent, ProjectileEvent::Type::Expired ) );
     for ( const ProjectileEvent& event : listEvent )
     {
         if ( event._projectile._range > 0.0f )
@@ -551,7 +551,7 @@ SW_TEST_CASE( ProjectileTest, StepReturnsOnlyThisStepEvents )
     int32 hitCount = 0;
     for ( int32 step = 0; step < 10; ++step )
     {
-        hitCount += Util::countKind( simulation.step( 1.0f / 60.0f, world ), ProjectileEvent::Kind::Hit );
+        hitCount += Util::countOfType( simulation.step( 1.0f / 60.0f, world ), ProjectileEvent::Type::Hit );
     }
     SW_EXPECT_EQUAL( 1, hitCount );
     SW_EXPECT_TRUE( simulation.step( 0.0f, world ).empty() );
@@ -600,11 +600,11 @@ SW_TEST_CASE( ProjectileTest, PierceMemoryHasNoLimit )
 
 namespace
 {
-    /** @brief x = `_wallX` 에 벽(두께 `_thickness`) 또는 수면이 있고, 반응 줄은 `_kind` 가 고르는 세계입니다. y < 0 은 물속입니다. */
+    /** @brief x = `_wallX` 에 벽(두께 `_thickness`) 또는 수면이 있고, 반응 줄은 `_type` 가 고르는 세계입니다. y < 0 은 물속입니다. */
     class ReactionWorld : public IProjectileWorld
     {
     public:
-        SurfaceKindDef _kind{};
+        SurfaceTypeDef _type{};
         TagContainer   _shotTags{};
         float3         _anchorPosition{ 1.0f, 0.0f, 0.0f };
         float32        _wallX{ 1.0f };
@@ -617,8 +617,8 @@ namespace
             SurfaceReactionDef row;
             row._event   = SurfaceEvent::ProjectileHit;
             row._result = result;
-            _kind._listReaction.push_back( row );
-            return _kind._listReaction.back();
+            _type._listReaction.push_back( row );
+            return _type._listReaction.back();
         }
 
         bool sweep( const ProjectileState& /*projectile*/, const float3& from, const float3& to, ProjectileHit& outHit ) const override
@@ -629,7 +629,7 @@ namespace
                 return false;
             outHit._position = bInside ? from : from + ( to - from ) * ( ( _wallX - from._x ) / ( to._x - from._x ) );
             outHit._normal   = float3{ -1.0f, 0.0f, 0.0f };
-            outHit._kind     = ProjectileHitKind::Surface;
+            outHit._type     = ProjectileHitType::Surface;
             outHit._objectID = 5;
             outHit._bWater  = _bWater;
             return true;
@@ -637,7 +637,7 @@ namespace
 
         const SurfaceReactionDef* findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& /*hit*/, const SurfaceContact& contact ) const override
         {
-            return _kind.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
+            return _type.findReaction( SurfaceEvent::ProjectileHit, false, _shotTags, contact );
         }
 
         bool trySampleField( const float3& position, PhysicsFieldSample& outSample ) const override

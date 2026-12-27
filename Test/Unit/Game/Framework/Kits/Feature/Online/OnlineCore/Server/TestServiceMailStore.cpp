@@ -154,7 +154,7 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
 
     sw::ServiceMailMessage gift = makeReward( "gift.1", 20 );
     gift._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    gift._instigatorKind        = sw::LedgerInstigatorKind::Player;
+    gift._instigatorType        = sw::LedgerInstigatorType::Player;
     gift._expiryAction          = sw::ServiceMailExpiryAction::ReturnToSender;
     sw::string mailKey;
     bool       bReplayed = false;
@@ -167,7 +167,7 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
 
     sw::ServiceMailMessage tooMuch = makeReward( "gift.2", 20 );
     tooMuch._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    tooMuch._instigatorKind        = sw::LedgerInstigatorKind::Player;
+    tooMuch._instigatorType        = sw::LedgerInstigatorType::Player;
     sw::ServiceTransaction transaction;
     SW_EXPECT_TRUE( sw::ServiceMailStore::stageSend( database, tooMuch, transaction, mailKey, bReplayed ) == sw::LedgerResult::InsufficientFunds );
     SW_EXPECT_TRUE( transaction.isEmpty() );

@@ -261,7 +261,7 @@ namespace sw::editor
         }
     }
 
-    void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignKind type )
+    void EditorTransformCommands::alignSelectedObjects( CoordinateAxis axis, AlignType type )
     {
         // 전역 명령이므로 대상 창의 선택을 쓴다(`snapSelectedToGround` 와 같다).
         const vector<GameObject*> listSel = EditorSelectionSubsystem::filterTopLevel( editor::EditorFocusUtil::getFocusedSelectedObjects() ); // 자식은 부모를 따라 움직인다
@@ -269,9 +269,9 @@ namespace sw::editor
             return;
 
         float32 targetAxisValue = 0.0f;
-        if ( type == AlignKind::Min )
+        if ( type == AlignType::Min )
             targetAxisValue = 1e9f;
-        else if ( type == AlignKind::Max )
+        else if ( type == AlignType::Max )
             targetAxisValue = -1e9f;
 
         float32 sumValue   = 0.0f;
@@ -284,9 +284,9 @@ namespace sw::editor
 
             const float32 axisValue = EditorTransformCommandsInternal::getAxisValue( pGo->getPrimarySceneComponent()->getWorldPosition(), axis );
 
-            if ( type == AlignKind::Min )
+            if ( type == AlignType::Min )
                 targetAxisValue = MathUtil::min( targetAxisValue, axisValue );
-            else if ( type == AlignKind::Max )
+            else if ( type == AlignType::Max )
                 targetAxisValue = MathUtil::max( targetAxisValue, axisValue );
 
             sumValue += axisValue;
@@ -296,7 +296,7 @@ namespace sw::editor
         if ( validCount == 0 )
             return;
 
-        if ( type == AlignKind::Center )
+        if ( type == AlignType::Center )
             targetAxisValue = sumValue / static_cast<float32>( validCount );
 
         const EditorTransaction group( "Align Objects" );

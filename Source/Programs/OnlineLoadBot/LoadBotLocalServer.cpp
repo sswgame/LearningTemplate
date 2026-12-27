@@ -39,14 +39,14 @@ namespace sw
 
             /**
              * @brief @p run 을 저장소 스레드에 맡기고 완료(@p complete)가 불릴 때까지 완료를 거둡니다. 저장소는 일마다 완료를 정확히 한 번 부른다 — 시한 없이 기다려도 끝난다.
-             * @param kind 스냅샷 읽기면 @p run 의 모든 읽기가 한 시점이다(원장 감사)
+             * @param type 스냅샷 읽기면 @p run 의 모든 읽기가 한 시점이다(원장 감사)
              */
             template <typename TRun, typename TComplete>
-            static void runStoreJob( ServiceStore& store, ServiceStoreJobKind kind, TRun&& run, TComplete&& complete )
+            static void runStoreJob( ServiceStore& store, ServiceStoreJobType type, TRun&& run, TComplete&& complete )
             {
                 ServiceStoreTracker tracker;
                 tracker.linkStore( &store );
-                if ( kind == ServiceStoreJobKind::SnapshotRead )
+                if ( type == ServiceStoreJobType::SnapshotRead )
                     tracker.submitSnapshotRead( std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
                 else
                     tracker.submit( std::forward<TRun>( run ), std::forward<TComplete>( complete ) );
@@ -72,7 +72,7 @@ namespace sw
                 attachment._amount            = kCampaignAmount;
                 ServiceStoreResult result     = ServiceStoreResult::Unavailable;
                 runStoreJob(
-                    store, ServiceStoreJobKind::ReadWrite, [campaign]( IServiceStoreConnection& connection )
+                    store, ServiceStoreJobType::ReadWrite, [campaign]( IServiceStoreConnection& connection )
                 {
                     ServiceTransaction transaction;
                     if ( ServiceMailCampaign::stageCreate( campaign, transaction ) == false )
@@ -81,7 +81,7 @@ namespace sw
                 }, [&result]( ServiceStoreResult committed )
                 { result = committed; } );
                 if ( result != ServiceStoreResult::Ok )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the load mail campaign could not be written to the store" } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the load mail campaign could not be written to the store" } );
                 return {};
             }
 
@@ -139,7 +139,7 @@ namespace sw
         const UnixMilliseconds startMs = settings._startMs != UnixMilliseconds{ 0 } ? settings._startMs : WallClock::nowUnixMilliseconds();
         const expected<void>   started = _runtime->initialize( std::move( runtimeSettings ), startMs );
         if ( started.has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the online server runtime did not start", started.error() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the online server runtime did not start", started.error() } );
         // 우편함이 첫 틱에 캠페인을 읽는다 — 그 전에 넣는다
         return Internal::seedCampaign( *_runtime->getContext()._pStore, startMs );
     }
@@ -148,13 +148,13 @@ namespace sw
     {
         NetSessionSubsystem& session = engine::getSubsystem<NetSessionSubsystem>();
         if ( session.isActive() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
         session.setRunWireContent( NetSessionWireContent{} ); // 게임 인스턴스가 없어 섞을 복제 스키마 · 콘텐츠 구성이 없다 — 봇(`LoadBotGameSession`)의 기본 버전과 같다
         NetSessionParams params;                              // 포트 0 · 루프백만이 기본값이다
         params._role                         = NetSessionRole::Server;
         params._hostSettings._maxConnections = maxConnections;
         if ( session.initialize( params ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "부하 서버의 게임 UDP 포트를 열지 못했다(이유는 세션 로그)" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "부하 서버의 게임 UDP 포트를 열지 못했다(이유는 세션 로그)" } );
         _gamePort = session.getListenPort();
         return {};
     }
@@ -185,7 +185,7 @@ namespace sw
     {
         ServiceStore* const pStore = _runtime->isInitialized() ? _runtime->getContext()._pStore : nullptr;
         if ( pStore == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the local server is not running - nothing to audit" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the local server is not running - nothing to audit" } );
         return runLedgerAudit( *pStore );
     }
 
@@ -202,7 +202,7 @@ namespace sw
         ServiceStoreRead<LedgerAuditReport> audit;
         // 한 시점에서 읽는다 — PostgreSQL 에서 쪽마다 다른 시점이면 그사이 서버 예약 작업(만료 반환 · 정산)이 끼어 거짓 불균형을 본다
         LoadBotLocalServerInternal::runStoreJob(
-            store, ServiceStoreJobKind::SnapshotRead, []( IServiceStoreConnection& connection )
+            store, ServiceStoreJobType::SnapshotRead, []( IServiceStoreConnection& connection )
         {
             ServiceStoreRead<LedgerAuditReport> read;
             read._result = LedgerAuditReport::computeReport( connection, read._value );
@@ -210,7 +210,7 @@ namespace sw
         }, [&audit]( ServiceStoreRead<LedgerAuditReport>& read )
         { audit = std::move( read ); } );
         if ( audit.isOk() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the ledger audit could not read the store" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the ledger audit could not read the store" } );
         return std::move( audit._value );
     }
 

@@ -54,11 +54,11 @@ namespace sw
             keyFile = JSONFields::readExternal<ServiceAccountKeyFile>( document.getRoot(), "service account", listIgnoredKey );
         document.secureZero(); // DOM 에 남은 키 글을 지운다(성공 · 실패 모두)
         if ( bParsed == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the service account is not a JSON object" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the service account is not a JSON object" } );
         // `Required` 글 칸은 빈 글을 받으므로 이름 칸의 빈 글은 여기서 거절한다
         const bool bNamesGiven = keyFile._value._projectID.empty() == false && keyFile._value._clientEmail.empty() == false;
         if ( keyFile._bValid == false || bNamesGiven == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the service account needs project_id, client_email and private_key, and its other fields must be text" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the service account needs project_id, client_email and private_key, and its other fields must be text" } );
         outCredentials._projectID     = keyFile._value._projectID;
         outCredentials._clientEmail   = keyFile._value._clientEmail;
         outCredentials._keyID         = keyFile._value._keyID;

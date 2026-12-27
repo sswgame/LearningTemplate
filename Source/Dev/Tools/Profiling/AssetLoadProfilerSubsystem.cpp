@@ -40,7 +40,7 @@ namespace sw
 
     AssetLoadProfilerSubsystem::AssetLoadProfilerSubsystem()
         : _mutex{}
-        , _listKind{}
+        , _listType{}
         , _listSlowest{}
         , _syncLoadTotal{}
         , _uniqueSyncLoadPath{}
@@ -75,7 +75,7 @@ namespace sw
         _bSceneUpdateActive.store( bActive ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
     }
 
-    void AssetLoadProfilerSubsystem::recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds )
+    void AssetLoadProfilerSubsystem::recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds )
     {
         if ( isEnabled() == false || _bSceneUpdateActive.load( std::memory_order_relaxed ) == SW_FALSE )
             return;
@@ -93,7 +93,7 @@ namespace sw
         if ( bReport )
         {
             SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
-                            pKind, path, AssetLoadProfilerSubsystemInternal::toMillis( elapsedNanoseconds ) );
+                            pType, path, AssetLoadProfilerSubsystemInternal::toMillis( elapsedNanoseconds ) );
         }
     }
 
@@ -113,10 +113,10 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            KindEntry*              pEntry = nullptr;
-            for ( KindEntry& entry : _listKind )
+            TypeEntry*              pEntry = nullptr;
+            for ( TypeEntry& entry : _listType )
             {
-                if ( entry._summary._kind == record._kind )
+                if ( entry._summary._type == record._type )
                 {
                     pEntry = &entry;
                     break;
@@ -124,22 +124,22 @@ namespace sw
             }
             if ( pEntry == nullptr )
             {
-                KindEntry entry{};
-                entry._summary._kind = record._kind;
+                TypeEntry entry{};
+                entry._summary._type = record._type;
                 for ( const AssetLoadPhase phase : EnumRange<AssetLoadPhase>{} )
                 {
                     entry._arrProfilerSlot[phase] = FrameProfilerSubsystem::kInvalidSlot;
                     if ( pProfiler != nullptr )
                     {
                         StringBuilder<constant::buffer::kMax128> name;
-                        name.appendFormat( "Asset.%#.%#", record._kind.c_str(), getEnumName( phase ) );
+                        name.appendFormat( "Asset.%#.%#", record._type.c_str(), getEnumName( phase ) );
                         entry._arrProfilerSlot[phase] = pProfiler->registerScope( name.c_str() );
                     }
                 }
-                _listKind.push_back( entry );
-                pEntry = &_listKind.back();
+                _listType.push_back( entry );
+                pEntry = &_listType.back();
             }
-            AssetLoadKindSummary& summary = pEntry->_summary;
+            AssetLoadTypeSummary& summary = pEntry->_summary;
             const uint64          total   = record.computeTotalNanoseconds();
             for ( const AssetLoadPhase phase : EnumRange<AssetLoadPhase>{} )
             {
@@ -174,18 +174,18 @@ namespace sw
         profiler.addCount( s_bytesSlot, record._bytes );
     }
 
-    void AssetLoadProfilerSubsystem::collectSummaries( vector<AssetLoadKindSummary>& outListSummary ) const
+    void AssetLoadProfilerSubsystem::collectSummaries( vector<AssetLoadTypeSummary>& outListSummary ) const
     {
         outListSummary.clear();
         {
             ScopedLock<mutex> lock{ _mutex };
-            for ( const KindEntry& entry : _listKind )
+            for ( const TypeEntry& entry : _listType )
             {
                 if ( entry._summary._count != 0 ) // 비운 뒤 아직 받지 않은 종류
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadKindSummary::computeTotalNanoseconds>{} );
+        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadTypeSummary::computeTotalNanoseconds>{} );
     }
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
@@ -197,7 +197,7 @@ namespace sw
     void AssetLoadProfilerSubsystem::report( const utf8* pTitle ) const
     {
         using Internal = AssetLoadProfilerSubsystemInternal;
-        vector<AssetLoadKindSummary> listSummary;
+        vector<AssetLoadTypeSummary> listSummary;
         vector<AssetLoadRecord>      listSlowest;
         collectSummaries( listSummary );
         collectSlowest( listSlowest );
@@ -206,10 +206,10 @@ namespace sw
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.NoAssetLoadsRecorded", "[AssetLoad] %#: no asset loads recorded", pTitle );
             return;
         }
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindCountAsyncFailed", "[AssetLoad] %# — kind count async failed bytes total_ms io_ms decode_ms upload_ms max_ms", pTitle );
-        for ( const AssetLoadKindSummary& summary : listSummary )
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeCountAsyncFailed", "[AssetLoad] %# — kind count async failed bytes total_ms io_ms decode_ms upload_ms max_ms", pTitle );
+        for ( const AssetLoadTypeSummary& summary : listSummary )
         {
-            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.KindSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._kind.c_str(), summary._count, summary._asyncCount, summary._failedCount,
+            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._type.c_str(), summary._count, summary._asyncCount, summary._failedCount,
                             summary._bytes, Internal::toMillis( summary.computeTotalNanoseconds() ),
                             Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMillis( summary._maxTotalNanos ) );
@@ -222,7 +222,7 @@ namespace sw
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanoseconds() ),
                             Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
-                            record._kind.c_str(), record._path.c_str() );
+                            record._type.c_str(), record._path.c_str() );
         }
     }
 
@@ -230,11 +230,11 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
-        for ( KindEntry& entry : _listKind )
+        for ( TypeEntry& entry : _listType )
         {
-            const hashed_string kind = entry._summary._kind;
-            entry._summary           = AssetLoadKindSummary{};
-            entry._summary._kind     = kind;
+            const hashed_string type = entry._summary._type;
+            entry._summary           = AssetLoadTypeSummary{};
+            entry._summary._type     = type;
         }
         _listSlowest.clear();
         _syncLoadTotal = SyncLoadTotal{};

@@ -521,9 +521,9 @@ namespace sw
 
         // ---- 이펙트 ----
         /** @brief 이 컴포넌트에 @p spec 을 걸 수 있으면 `Applied`, 아니면 거부 까닭(필수 태그 없음 · 차단 태그 있음)입니다. */
-        AbilityEffectLogKind findApplicationRejection( const AbilityEffectSpec& spec ) const;
+        AbilityEffectLogType findApplicationRejection( const AbilityEffectSpec& spec ) const;
         /** @brief 이펙트 기록 고리에 한 줄을 적습니다(적용 · 거부 · 제거 때만 — 프레임 비용이 없다). */
-        void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogKind kind );
+        void recordEffectLog( const AbilityEffectSpec& spec, AbilityEffectLogType type );
         /** @brief 모디파이어 하나의 크기를 계산합니다. 계산하지 못하면 false 입니다. */
         bool tryComputeModifierMagnitude( const AbilityEffectModifier& modifier, const AbilityEffectSpec& spec, float32& outMagnitude ) const;
         /** @brief 정의의 모디파이어마다 크기를 계산해 @p outListModifier 끝에 더합니다. 계산하지 못한 모디파이어는 뺀다. */
@@ -537,10 +537,10 @@ namespace sw
         /** @brief 지속 이펙트나 무한 이펙트를 새로 걸거나 스택을 올립니다. */
         ActiveEffectHandle applyDurationSpec( const AbilityEffectSpec& spec );
         /** @brief 적용된 이펙트를 활성 목록에서 해제합니다. 태그, 집계, 큐, 알림을 함께 정리합니다. */
-        void removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogKind cause );
+        void removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogType cause );
         /** @brief 지우는 중이 아닌 걸린 이펙트 가운데 @p shouldRemove 가 true 인 것을 @p cause 로 지우고 그 수를 돌려줍니다. 잠근 채 처음 수만 돈다(알림이 목록을 늘려도 된다). */
         template <typename TPredicate>
-        int32 removeActiveEffectsIf( AbilityEffectLogKind cause, TPredicate shouldRemove )
+        int32 removeActiveEffectsIf( AbilityEffectLogType cause, TPredicate shouldRemove )
         {
             const ScopedListLock lock{ *this };
             int32                removedCount = 0;

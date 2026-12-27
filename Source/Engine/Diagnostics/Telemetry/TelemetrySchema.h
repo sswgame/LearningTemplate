@@ -24,7 +24,7 @@ namespace sw
 
     /** @brief 필드 값의 타입입니다. */
     ENUM()
-    enum class TelemetryFieldKind : uint8
+    enum class TelemetryFieldType : uint8
     {
         Bool = 0,
         Int,
@@ -51,7 +51,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required )
-        TelemetryFieldKind _type{ TelemetryFieldKind::String };
+        TelemetryFieldType _type{ TelemetryFieldType::String };
         PROPERTY()
         uint8 _bRequired : 1; ///< 적지 않으면 선택 칸이다
 

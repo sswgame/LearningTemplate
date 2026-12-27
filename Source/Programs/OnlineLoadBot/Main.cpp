@@ -133,7 +133,7 @@ namespace sw
             [[nodiscard]] bool loadModules()
             {
                 const ProgramModule program{ LoadBotModuleEntry::kModuleName, kArrDependency };
-                return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), HostKind::Runtime, &program );
+                return _launch.loadModuleLibraries( static_cast<uint8>( ModuleTarget::Server ), HostType::Runtime, &program );
             }
 
         private:

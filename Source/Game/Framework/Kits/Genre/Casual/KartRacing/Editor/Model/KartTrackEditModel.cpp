@@ -12,7 +12,7 @@ namespace sw::editor
     {
         struct KartTrackEditModelInternal
         {
-            // 원소 · 칸 이름은 런타임 로더(`KartTrackCatalog::loadTrack`, `KartTrackPointDef` · `KartSurfaceZoneDef` 의 PROPERTY 이름)가 읽는 철자다. 표지 원소의 이름은 `KartMarkerKind` 열거자다.
+            // 원소 · 칸 이름은 런타임 로더(`KartTrackCatalog::loadTrack`, `KartTrackPointDef` · `KartSurfaceZoneDef` 의 PROPERTY 이름)가 읽는 철자다. 표지 원소의 이름은 `KartMarkerType` 열거자다.
             static constexpr const utf8* kTrackElement    = "Track";
             static constexpr const utf8* kPointElement    = "Point";
             static constexpr const utf8* kSurfaceElement  = "Surface";
@@ -27,12 +27,12 @@ namespace sw::editor
             /** @brief 한 바퀴 비율은 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게). */
             static constexpr float32 kAtPrecision = 1000.0f;
 
-            static constexpr KartMarkerKind kArrMarkerKind[] = { KartMarkerKind::Checkpoint, KartMarkerKind::Coin, KartMarkerKind::ItemBox, KartMarkerKind::BoostPad };
+            static constexpr KartMarkerType kArrMarkerType[] = { KartMarkerType::Checkpoint, KartMarkerType::Coin, KartMarkerType::ItemBox, KartMarkerType::BoostPad };
 
             static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
 
-            /** @brief 종류 @p kind 의 표지가 결승선에서 떨어져야 하는 한 바퀴 비율입니다. */
-            static float32 getMargin( KartMarkerKind kind ) { return kind == KartMarkerKind::Checkpoint ? KartTrackEditModel::kCheckpointMargin : 0.0f; }
+            /** @brief 종류 @p type 의 표지가 결승선에서 떨어져야 하는 한 바퀴 비율입니다. */
+            static float32 getMargin( KartMarkerType type ) { return type == KartMarkerType::Checkpoint ? KartTrackEditModel::kCheckpointMargin : 0.0f; }
 
             /** @brief 끈 비율(`clampDrag`)을 적는 단위에 맞춥니다. 움직이지 않았으면 원래 값 그대로다(긴 소수로 적힌 값을 맞추다 반대로 옮기지 않는다). */
             static float32 dragAt( float32 at, float32 deltaAt, float32 low, float32 high )
@@ -52,7 +52,7 @@ namespace sw::editor
 
     bool KartTrackEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void KartTrackEditModel::rebuildRows()
@@ -92,9 +92,9 @@ namespace sw::editor
         outRow._listSurface.clear();
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listElement;
-        for ( const KartMarkerKind kind : Internal::kArrMarkerKind )
+        for ( const KartMarkerType type : Internal::kArrMarkerType )
         {
-            collectChildren( trackElement, getEnumName( kind ), listElement );
+            collectChildren( trackElement, getEnumName( type ), listElement );
             for ( const int32 element : listElement )
             {
                 const CatalogXMLElement& marker = parsed.getElement( element );
@@ -105,7 +105,7 @@ namespace sw::editor
                 row._at      = *at;
                 row._offset  = findNumber( marker, Internal::kOffsetAttribute ).value_or( 0.0f );
                 row._element = element;
-                row._kind    = kind;
+                row._type    = type;
                 outRow._listMarker.push_back( row );
             }
         }
@@ -165,14 +165,14 @@ namespace sw::editor
         return bRemovable && removeElement( pTrack->_listPoint[point] );
     }
 
-    optional<uint32> KartTrackEditModel::addMarker( uint32 track, KartMarkerKind kind, float32 at )
+    optional<uint32> KartTrackEditModel::addMarker( uint32 track, KartMarkerType type, float32 at )
     {
         using Internal             = KartTrackEditModelInternal;
         const KartTrackRow* pTrack = findTrack( track );
         if ( pTrack == nullptr )
             return nullopt;
-        const float32 margin = Internal::getMargin( kind );
-        if ( addElement( pTrack->_element, getEnumName( kind ), { makeNumber( Internal::kAtAttribute, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
+        const float32 margin = Internal::getMargin( type );
+        if ( addElement( pTrack->_element, getEnumName( type ), { makeNumber( Internal::kAtAttribute, MathUtil::clamp( Internal::roundAt( at ), margin, 1.0f - margin ) ) } ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
         const KartTrackRow* pRebuilt = findTrack( track );
@@ -180,7 +180,7 @@ namespace sw::editor
             return nullopt;
         for ( uint32 marker = static_cast<uint32>( pRebuilt->_listMarker.size() ); marker > 0; --marker )
         {
-            if ( pRebuilt->_listMarker[marker - 1]._kind == kind )
+            if ( pRebuilt->_listMarker[marker - 1]._type == type )
                 return marker - 1;
         }
         return nullopt;
@@ -193,7 +193,7 @@ namespace sw::editor
         if ( pTrack == nullptr || marker >= pTrack->_listMarker.size() )
             return false;
         const KartMarkerRow& row    = pTrack->_listMarker[marker];
-        const float32        margin = Internal::getMargin( row._kind );
+        const float32        margin = Internal::getMargin( row._type );
         const float32        at     = Internal::dragAt( row._at, deltaAt, margin, 1.0f - margin );
         return at != row._at && setAttributes( row._element, { makeNumber( Internal::kAtAttribute, at ) } );
     }

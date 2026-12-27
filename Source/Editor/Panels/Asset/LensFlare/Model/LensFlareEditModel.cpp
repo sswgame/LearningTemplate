@@ -35,7 +35,7 @@ namespace sw::editor
 
     bool LensFlareEditModel::loadRuntime( string_view text )
     {
-        return _flare.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _flare.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void LensFlareEditModel::rebuildRows()

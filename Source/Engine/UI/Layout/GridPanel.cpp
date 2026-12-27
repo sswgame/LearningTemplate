@@ -86,7 +86,7 @@ namespace sw
                 float32 total = spacing * static_cast<float32>( span - 1 );
                 for ( uint32 index = start; index < start + span; ++index )
                 {
-                    if ( listTrack[index]._kind != UIGridTrackKind::Fixed )
+                    if ( listTrack[index]._type != UIGridTrackType::Fixed )
                         return kUIUnbounded;
                     total += listTrack[index]._value;
                 }
@@ -104,7 +104,7 @@ namespace sw
                 outListSize.assign( trackCount, 0.0f );
                 for ( uint32 index = 0; index < trackCount; ++index )
                 {
-                    if ( listTrack[index]._kind == UIGridTrackKind::Fixed )
+                    if ( listTrack[index]._type == UIGridTrackType::Fixed )
                         outListSize[index] = MathUtil::max( 0.0f, listTrack[index]._value );
                 }
                 // 1) 넓이 1 자식: Auto 와 Fill 트랙의 내용 크기.
@@ -113,7 +113,7 @@ namespace sw
                     const GridPlacement& placement = listPlacement[index];
                     const uint32         start     = bColumn ? placement._column : placement._row;
                     const uint32         span      = bColumn ? placement._columnSpan : placement._rowSpan;
-                    if ( span != 1 || listTrack[start]._kind == UIGridTrackKind::Fixed )
+                    if ( span != 1 || listTrack[start]._type == UIGridTrackType::Fixed )
                         continue;
                     outListSize[start] = MathUtil::max( outListSize[start], listExtent[index] );
                 }
@@ -129,7 +129,7 @@ namespace sw
                     uint32        autoCount = 0;
                     for ( uint32 track = start; track < start + span; ++track )
                     {
-                        if ( listTrack[track]._kind == UIGridTrackKind::Auto )
+                        if ( listTrack[track]._type == UIGridTrackType::Auto )
                             ++autoCount;
                     }
                     if ( shortfall <= 0.0f || autoCount == 0 )
@@ -137,7 +137,7 @@ namespace sw
                     const float32 share = shortfall / static_cast<float32>( autoCount );
                     for ( uint32 track = start; track < start + span; ++track )
                     {
-                        if ( listTrack[track]._kind == UIGridTrackKind::Auto )
+                        if ( listTrack[track]._type == UIGridTrackType::Auto )
                             outListSize[track] += share;
                     }
                 }
@@ -153,7 +153,7 @@ namespace sw
                 float32      totalWeight = 0.0f;
                 for ( uint32 index = 0; index < trackCount; ++index )
                 {
-                    if ( listTrack[index]._kind == UIGridTrackKind::Fill )
+                    if ( listTrack[index]._type == UIGridTrackType::Fill )
                         totalWeight += MathUtil::max( 0.0f, listTrack[index]._value );
                     else
                         used += inoutListSize[index];
@@ -161,7 +161,7 @@ namespace sw
                 const float32 remaining = MathUtil::max( 0.0f, available - used );
                 for ( uint32 index = 0; index < trackCount; ++index )
                 {
-                    if ( listTrack[index]._kind != UIGridTrackKind::Fill )
+                    if ( listTrack[index]._type != UIGridTrackType::Fill )
                         continue;
                     inoutListSize[index] = totalWeight > 0.0f ? remaining * MathUtil::max( 0.0f, listTrack[index]._value ) / totalWeight : 0.0f;
                 }

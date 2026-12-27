@@ -108,7 +108,7 @@ static LightExtension LightExtension::load( float typeSlot, float linkSlot )
     extension._forwardAxis      = float3( 0.0f, 0.0f, 1.0f );
     SW_BRANCH if ( element > 0u )
     {
-        SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
+        SW_BRANCH if ( LightTypeMask::has( SW_LIGHT_TYPE_EXTENSION_MASK, lightType ) )
         {
             const LightData raw         = LightBuffer::loadElement( element );
             extension._lightingChannels = (uint)( raw._positionRadius.x + 0.5f );
@@ -135,7 +135,7 @@ bool LightData::affectsReceiver( uint receiverChannels )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
     bool       bAffects  = true;
-    SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_EXTENSION_MASK, lightType ) )
+    SW_BRANCH if ( LightTypeMask::has( SW_LIGHT_TYPE_EXTENSION_MASK, lightType ) )
     {
         bAffects = LightExtension::load( _directionType.w, _extra.w ).affectsChannels( receiverChannels );
     }
@@ -639,7 +639,7 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
     // (포워드 · 디퍼드가 같은 식). 패스가 마스크를 걸지 않았으면 1 이다. 방향광은 그림자 맵과 같은 세기(g_ShadowParams.y)로 어두워진다.
     // 받는 종류는 처리 마스크가 정한다(C++ populateContactShadows 와 같은 표) — 2D 빛 · 면광원의 _extra.z 는 다른 뜻이라 보지 않는다.
     const uint channel   = (uint)( _extra.z + 0.5f );
-    const bool bReceives = LightKindMask::has( SW_LIGHT_KIND_CONTACT_SHADOW_MASK, lightType );
+    const bool bReceives = LightTypeMask::has( SW_LIGHT_TYPE_CONTACT_SHADOW_MASK, lightType );
     if ( bReceives && channel > 0u )
     {
         const float4 clip     = mul( float4( worldPosition, 1.0f ), g_ViewProj );
@@ -669,8 +669,8 @@ float LightData::computeShadow( float3 worldPosition, float3 worldNormal, float 
 bool LightData::computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation )
 {
     const uint lightType = (uint)( _directionType.w + 0.5f );
-    // 받는 종류는 처리 마스크가 정한다(C++ LightKindTable). 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli), 면광원은 evaluateRectLight 의 것이다.
-    const bool bLight3d    = LightKindMask::has( SW_LIGHT_KIND_PUNCTUAL_MASK, lightType );
+    // 받는 종류는 처리 마스크가 정한다(C++ LightTypeTable). 2D 빛 · 그림자 토막은 빛 받는 스프라이트(lighting_2d.hlsli), 면광원은 evaluateRectLight 의 것이다.
+    const bool bLight3d    = LightTypeMask::has( SW_LIGHT_TYPE_PUNCTUAL_MASK, lightType );
     float3     toLight     = -_directionType.xyz;
     float      attenuation = 1.0f;
     if ( bLight3d && lightType != SW_LIGHT_TYPE_DIRECTIONAL )
@@ -744,7 +744,7 @@ float3 LightData::computeRadiance( float3 worldPosition, float attenuation )
     float3     radiance  = _colorIntensity.rgb * ( _colorIntensity.a * attenuation );
     SW_BRANCH if ( _extra.w > 0.5f )
     {
-        SW_BRANCH if ( LightKindMask::has( SW_LIGHT_KIND_LIGHT_PROFILE_MASK, lightType ) )
+        SW_BRANCH if ( LightTypeMask::has( SW_LIGHT_TYPE_LIGHT_PROFILE_MASK, lightType ) )
         {
             LightExtension extension = LightExtension::load( _directionType.w, _extra.w );
             SW_BRANCH if ( extension._cookieCell >= 0 )
@@ -1093,7 +1093,7 @@ float3 LightData::evaluateRectLight( float3 worldPosition, float3 normal, float3
     const float3 offset     = worldPosition - _positionRadius.xyz;
     const float  side       = dot( offset, lightNormal );
     const bool   bFront     = side > 0.0f;
-    // 창은 사각형에서 잰 거리로 건다 — 경계 구(positionRadius.w)는 감쇠 반경에 반 대각선을 더한 것이다(C++ RectLightComponent::writeGPULightKindProperties).
+    // 창은 사각형에서 잰 거리로 건다 — 경계 구(positionRadius.w)는 감쇠 반경에 반 대각선을 더한 것이다(C++ RectLightComponent::writeGPULightTypeProperties).
     const float2 planar     = float2( dot( offset, widthAxis ), dot( offset, heightAxis ) );
     const float2 outside    = max( abs( planar ) - float2( halfWidth, halfHeight ), 0.0f );
     const float  distance   = sqrt( dot( outside, outside ) + side * side );
@@ -1472,8 +1472,8 @@ float3 SurfaceBRDF::shadeLights( float3 worldPosition, uint receiverChannels )
             }
             continue;
         }
-        // 이 고리가 셰이딩하는 종류는 처리 마스크가 정한다(C++ LightKindTable — 2D 빛은 없다).
-        if ( LightKindMask::has( SW_LIGHT_KIND_LIT_MASK, lightType ) == false )
+        // 이 고리가 셰이딩하는 종류는 처리 마스크가 정한다(C++ LightTypeTable — 2D 빛은 없다).
+        if ( LightTypeMask::has( SW_LIGHT_TYPE_LIT_MASK, lightType ) == false )
             continue;
         // 면광원은 방향 하나로 줄지 않는다 — 사각형 적분(LTC)이 확산 · 반사를 함께 낸다. 바탕 PBR 층만 받는다(셰이딩 모델의 다른 엽은 점 · 방향 빛만).
         if ( lightType == SW_LIGHT_TYPE_RECT )

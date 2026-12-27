@@ -53,7 +53,7 @@ namespace sw::editor
         /** @brief 목록 아래 더하기 단추 하나입니다(종류 · 이름표 · 자동화 표지). */
         struct AddEntryButton
         {
-            AbilityEntryKind _kind{};
+            AbilityEntryType _type{};
             const utf8*      _pLabel{ nullptr };
             const utf8*      _pMark{ nullptr };
         };
@@ -137,7 +137,7 @@ namespace sw::editor
         /** @brief 어빌리티의 빈 비용 · 쿨다운 칸과 세트의 구성 더하기입니다. */
         void drawAddReferenceRows( int32 entry );
         /** @brief id 목록 콤보입니다. 골랐으면 true 이고 @p outID 에 고른 id 입니다. */
-        bool drawIDCombo( const utf8* pID, AbilityEntryKind kind, string_view current, string& outID );
+        bool drawIDCombo( const utf8* pID, AbilityEntryType type, string_view current, string& outID );
         /** @brief 편집 결과를 반영합니다. 성공이면 검증 결과를 지우고, 실패면 상태 줄에 이유를 적는다(미저장은 문서 스택의 판 번호다). */
         void reportEdit( bool bEdited ) { _model.editSession().reportEdit( bEdited ); }
         /** @brief 거르개가 비었거나 id 에 거르개 글이 들었습니다(대소문자 무시). */
@@ -236,13 +236,13 @@ namespace sw::editor
         EditorWidgets::drawFilterBar( "##AbilityCatalogFilter", _filter, SW_LOCKEY( "EdAbilityCatalog", "FilterHint" ), shown, static_cast<uint32>( list.size() ), nullptr, "abilityCatalog.filter" );
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##AbilityCatalogEntries", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
-            for ( const AbilityEntryKind kind : EnumRange<AbilityEntryKind>{} )
+            for ( const AbilityEntryType type : EnumRange<AbilityEntryType>{} )
             {
-                ImGui::SeparatorText( LocalizedText::findEnum( kind ) );
+                ImGui::SeparatorText( LocalizedText::findEnum( type ) );
                 for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( list.size() ); ++entryIndex )
                 {
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
-                    if ( entry._kind != kind || isShownByFilter( entry ) == false )
+                    if ( entry._type != type || isShownByFilter( entry ) == false )
                         continue;
                     const bool           bIssue = entry._bHasIssue;
                     const ScopedEditorID idScope( entryIndex );
@@ -260,17 +260,17 @@ namespace sw::editor
         }
         // 더하기는 종류마다 — 새 id 는 겹치지 않는다(`new`, `new_2`). 첫 단추만 새 줄에서 시작한다.
         const AddEntryButton arrListButton[] = {
-            {    AbilityEntryKind::Effect, SW_LOCKEY( "EdAbilityCatalog",     "AddEffect" ),     "abilityCatalog.addEffect"},
-            {   AbilityEntryKind::Ability, SW_LOCKEY( "EdAbilityCatalog",    "AddAbility" ),    "abilityCatalog.addAbility"},
-            {AbilityEntryKind::AbilitySet, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ), "abilityCatalog.addAbilitySet"},
+            {    AbilityEntryType::Effect, SW_LOCKEY( "EdAbilityCatalog",     "AddEffect" ),     "abilityCatalog.addEffect"},
+            {   AbilityEntryType::Ability, SW_LOCKEY( "EdAbilityCatalog",    "AddAbility" ),    "abilityCatalog.addAbility"},
+            {AbilityEntryType::AbilitySet, SW_LOCKEY( "EdAbilityCatalog", "AddAbilitySet" ), "abilityCatalog.addAbilitySet"},
         };
         for ( const AddEntryButton& button : arrListButton )
         {
-            const EditorButtonDesc desc{ EditorButtonKind::Text, button._pLabel };
+            const EditorButtonDesc desc{ EditorButtonType::Text, button._pLabel };
             const bool             bClicked = &button == arrListButton ? EditorWidgets::drawButton( desc ) : EditorWidgets::drawInlineButton( desc );
             if ( bClicked )
             {
-                const expected<int32> added = _model.addEntry( button._kind );
+                const expected<int32> added = _model.addEntry( button._type );
                 reportEdit( added.has_value() );
                 if ( added.has_value() )
                     _selectedEntry = *added;
@@ -279,7 +279,7 @@ namespace sw::editor
         }
     }
 
-    bool AbilityCatalogPanel::drawIDCombo( const utf8* pID, AbilityEntryKind kind, string_view current, string& outID )
+    bool AbilityCatalogPanel::drawIDCombo( const utf8* pID, AbilityEntryType type, string_view current, string& outID )
     {
         bool                                     bPicked = false;
         const string                             preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
@@ -288,7 +288,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( 24.0f );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
-            _model.collectIDs( kind, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
+            _model.collectIDs( type, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
             {
                 const string& id = _listScratchID[index];
@@ -319,14 +319,14 @@ namespace sw::editor
             ScopedEditorStyle textColor;
             if ( bUnresolved )
                 textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
-            bPicked = drawIDCombo( comboID.c_str(), ref._targetKind, ref._targetID, picked );
+            bPicked = drawIDCombo( comboID.c_str(), ref._targetType, ref._targetID, picked );
         }
         EditorAutomationTags::record( comboID.c_str() );
         if ( bPicked )
             reportEdit( _model.setReference( reference, picked ) );
         // 가리키는 항목으로 간다(Reference Viewer 처럼 따라간다).
         const optional<int32> target = ref._target;
-        if ( target.has_value() && EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
+        if ( target.has_value() && EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdAbilityCatalog", "Go" ) } ) )
             _selectedEntry = *target;
     }
 
@@ -334,7 +334,7 @@ namespace sw::editor
     {
         const AbilityCatalogEntry& item = _model.getEntries()[static_cast<size_t>( entry )];
         string                     picked;
-        if ( item._kind == AbilityEntryKind::Ability )
+        if ( item._type == AbilityEntryType::Ability )
         {
             // 비용 · 쿨다운이 없으면 고를 칸을 보인다(있으면 위 참조 줄이 고친다).
             _model.collectReferencesFrom( entry, _listScratchReference );
@@ -346,21 +346,21 @@ namespace sw::editor
                 if ( bHasSlot )
                     continue;
                 EditorWidgets::drawPropertyRowLabel( row._pAttribute );
-                if ( drawIDCombo( row._pComboID, AbilityEntryKind::Effect, {}, picked ) )
+                if ( drawIDCombo( row._pComboID, AbilityEntryType::Effect, {}, picked ) )
                 {
                     reportEdit( _model.setAbilityEffectSlot( entry, row._pAttribute, picked ) );
                     return; // 편집이 참조 목록을 다시 지어 위 색인이 낡았다 — 남은 칸은 다음 프레임에 그린다
                 }
             }
         }
-        if ( item._kind == AbilityEntryKind::AbilitySet )
+        if ( item._type == AbilityEntryType::AbilitySet )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdAbilityCatalog", "AddAbilityToSet" ) );
-            if ( drawIDCombo( "abilityCatalog.addSetAbility", AbilityEntryKind::Ability, {}, picked ) )
-                reportEdit( _model.addSetMember( entry, AbilityEntryKind::Ability, picked ) );
+            if ( drawIDCombo( "abilityCatalog.addSetAbility", AbilityEntryType::Ability, {}, picked ) )
+                reportEdit( _model.addSetMember( entry, AbilityEntryType::Ability, picked ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdAbilityCatalog", "AddEffectToSet" ) );
-            if ( drawIDCombo( "abilityCatalog.addSetEffect", AbilityEntryKind::Effect, {}, picked ) )
-                reportEdit( _model.addSetMember( entry, AbilityEntryKind::Effect, picked ) );
+            if ( drawIDCombo( "abilityCatalog.addSetEffect", AbilityEntryType::Effect, {}, picked ) )
+                reportEdit( _model.addSetMember( entry, AbilityEntryType::Effect, picked ) );
         }
     }
 
@@ -369,7 +369,7 @@ namespace sw::editor
         const AbilityCatalogEntry item = _model.getEntries()[static_cast<size_t>( entry )]; // 편집이 목록을 바꾸므로 사본으로 그린다
         ImGui::TextUnformatted( item._id.c_str() );
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", AbilityCatalogEditModel::getElementName( item._kind ) );
+        ImGui::TextDisabled( "%s", AbilityCatalogEditModel::getElementName( item._type ) );
         for ( const AbilityCatalogIssue& issue : _model.getIssues() )
         {
             if ( issue._entry == entry )
@@ -406,14 +406,14 @@ namespace sw::editor
         }
 
         ImGui::Separator();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdAbilityCatalog", "Duplicate" ) } ) )
         {
             const optional<int32> copy = _model.duplicateEntry( entry );
             reportEdit( copy.has_value() );
             _selectedEntry = copy.value_or( entry );
         }
         EditorAutomationTags::record( "abilityCatalog.duplicate" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdAbilityCatalog", "Remove" ), "Remove##abilityEntry" ) } ) )
         {
             const bool bRemoved = _model.removeEntry( entry );
             reportEdit( bRemoved );

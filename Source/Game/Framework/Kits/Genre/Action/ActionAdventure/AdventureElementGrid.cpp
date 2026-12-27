@@ -162,12 +162,12 @@ namespace sw
         _grid.pollEvents( _listGridEvent );
         for ( const ElementEvent& gridEvent : _listGridEvent )
         {
-            const optional<AdventureElementEventKind> kind = tryParseEnum<AdventureElementEventKind>( string_view( gridEvent._name.c_str() ) );
-            if ( kind.has_value() == false )
+            const optional<AdventureElementEventType> type = tryParseEnum<AdventureElementEventType>( string_view( gridEvent._name.c_str() ) );
+            if ( type.has_value() == false )
                 continue; // 이 격자가 낸 알림이 아니다
             AdventureElementEvent event;
             event._cell = gridEvent._cell;
-            event._type = *kind;
+            event._type = *type;
             _eventBuffer.push( event );
         }
         _eventBuffer.takeAll( outListEvent );

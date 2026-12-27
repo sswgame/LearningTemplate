@@ -45,7 +45,7 @@ namespace sw
 
     /** @brief 놓인 물체의 재질입니다. */
     ENUM()
-    enum class AdventurePropKind : uint8
+    enum class AdventurePropType : uint8
     {
         Metal = 0, ///< 자석이 든다. 벼락이 친다
         Rock,      ///< 길을 막고 폭탄에 부서진다
@@ -113,12 +113,12 @@ namespace sw
         PROPERTY( Required, Name = "at" )
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Required )
-        AdventurePropKind _kind{ AdventurePropKind::Metal };
+        AdventurePropType _type{ AdventurePropType::Metal };
     };
 
     /** @brief 작은 퍼즐을 푸는 조건입니다. */
     ENUM()
-    enum class AdventurePuzzleKind : uint8
+    enum class AdventurePuzzleType : uint8
     {
         Weight = 0, ///< 물체 · 돌 가면으로 누른다
         Burn,       ///< 그 자리의 풀밭 칸을 태운다
@@ -126,7 +126,7 @@ namespace sw
         Race,       ///< 여기서 떠나 `time` 안에 `end` 에 닿는다
     };
 
-    /** @brief `<Plate id at radius flag gold high kind end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */
+    /** @brief `<Plate id at radius flag gold high type end time/>` 한 줄 — 작은 퍼즐과 보상입니다. */
     REFLECT()
     struct AdventurePuzzleDef
     {
@@ -147,7 +147,7 @@ namespace sw
         PROPERTY( Name = "tool" )
         FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY()
-        AdventurePuzzleKind _kind{ AdventurePuzzleKind::Weight };
+        AdventurePuzzleType _type{ AdventurePuzzleType::Weight };
         PROPERTY( Name = "end" )
         float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리
         PROPERTY( Name = "time", Min = 0.0, Units = s )
@@ -255,7 +255,7 @@ namespace sw
         PROPERTY()
         vector<float2> _listTrail{}; ///< 지나온 자리(되돌리기). 맨 앞이 가장 옛 자리
         PROPERTY()
-        AdventurePropKind _kind{ AdventurePropKind::Metal };
+        AdventurePropType _type{ AdventurePropType::Metal };
     };
 
     /** @brief 능력 한 번의 결과와 그 자리입니다. */
@@ -414,9 +414,9 @@ namespace sw
         PROPERTY( RuntimeState )
         AdventureMask _mask{ AdventureMask::None };
         PROPERTY( RuntimeState )
-        AdventurePropKind _copiedKind{ AdventurePropKind::Metal };
+        AdventurePropType _copiedType{ AdventurePropType::Metal };
         PROPERTY( RuntimeState )
-        AdventurePropKind _fusedKind{ AdventurePropKind::Metal };
+        AdventurePropType _fusedType{ AdventurePropType::Metal };
         PROPERTY( RuntimeState )
         uint8 _bCopied{ SW_FALSE };
         PROPERTY( RuntimeState )

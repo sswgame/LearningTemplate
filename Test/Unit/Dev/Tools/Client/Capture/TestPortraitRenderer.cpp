@@ -26,7 +26,7 @@ SW_TEST_CASE( PortraitStudioTest, SameFileStemIsRejected )
 {
     const expected<vector<string>> listPath = PortraitRenderer::parsePrefabList( "game/a/hero.prefab.xml,game/b/hero.prefab.xml" );
     SW_REQUIRE_FALSE( listPath.has_value() );
-    SW_EXPECT_TRUE( listPath.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( listPath.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_TRUE( listPath.error().detail() == "game/b/hero.prefab.xml" );
 }
 

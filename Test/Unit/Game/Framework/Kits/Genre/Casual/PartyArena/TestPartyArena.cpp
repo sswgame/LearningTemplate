@@ -124,25 +124,25 @@ namespace
             }
         }
 
-        int32 countEvents( TrampolineEvent::Kind kind, int32 player )
+        int32 countEvents( TrampolineEvent::Type type, int32 player )
         {
             collect();
             int32 count = 0;
             for ( const TrampolineEvent& event : _listEvent )
             {
-                count += event._kind == kind && event._player == player ? 1 : 0;
+                count += event._type == type && event._player == player ? 1 : 0;
             }
             return count;
         }
 
-        /** @brief 그 사람의 마지막 @p kind 이벤트입니다. 없으면 빈 이벤트입니다. */
-        TrampolineEvent findLastEvent( TrampolineEvent::Kind kind, int32 player )
+        /** @brief 그 사람의 마지막 @p type 이벤트입니다. 없으면 빈 이벤트입니다. */
+        TrampolineEvent findLastEvent( TrampolineEvent::Type type, int32 player )
         {
             collect();
             TrampolineEvent found;
             for ( const TrampolineEvent& event : _listEvent )
             {
-                if ( event._kind == kind && event._player == player )
+                if ( event._type == type && event._player == player )
                     found = event;
             }
             return found;
@@ -157,13 +157,13 @@ namespace
             return body( player )._state == state;
         }
 
-        bool stepUntilEvent( TrampolineEvent::Kind kind, int32 player, int32 maxSteps = 200 )
+        bool stepUntilEvent( TrampolineEvent::Type type, int32 player, int32 maxSteps = 200 )
         {
-            for ( int32 index = 0; index < maxSteps && countEvents( kind, player ) == 0; ++index )
+            for ( int32 index = 0; index < maxSteps && countEvents( type, player ) == 0; ++index )
             {
                 step();
             }
-            return countEvents( kind, player ) > 0;
+            return countEvents( type, player ) > 0;
         }
 
         void pressJump( int32 player )
@@ -194,7 +194,7 @@ namespace
             input._bAttackPressed = SW_FALSE;
             input._moveX          = 0.0f;
             _arena.setInput( 0, input );
-            return stepUntilEvent( TrampolineEvent::Kind::Hit, 1, 30 );
+            return stepUntilEvent( TrampolineEvent::Type::Hit, 1, 30 );
         }
 
         bool readInFreshArena( const vector<uint8>& listByte ) const
@@ -273,22 +273,22 @@ namespace
             return spawner.readState( reading );
         }
 
-        static int32 countEvents( const vector<PartyItemEvent>& listEvent, PartyItemEvent::Kind kind )
+        static int32 countEvents( const vector<PartyItemEvent>& listEvent, PartyItemEvent::Type type )
         {
             int32 count = 0;
             for ( const PartyItemEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
 
-        static int32 countEvents( const vector<PartySeriesEvent>& listEvent, PartySeriesEvent::Kind kind )
+        static int32 countEvents( const vector<PartySeriesEvent>& listEvent, PartySeriesEvent::Type type )
         {
             int32 count = 0;
             for ( const PartySeriesEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -304,25 +304,25 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BounceTimingRaisesAndBreaksCombo )
     SW_REQUIRE_TRUE( bounceOnce( 0, true ) );
     SW_EXPECT_EQUAL( 1, body( 0 )._combo );
     SW_EXPECT_NEAR( MathUtil::sqrt( 2.0f * 30.0f * 2.75f ), body( 0 )._velocity._y, kPartyTolerance );
-    const TrampolineEvent perfect = findLastEvent( TrampolineEvent::Kind::Bounced, 0 );
+    const TrampolineEvent perfect = findLastEvent( TrampolineEvent::Type::Bounced, 0 );
     SW_EXPECT_EQUAL( 1, perfect._value );
     SW_EXPECT_TRUE( perfect._grade == hashed_string( "Perfect" ) );
 
     // 1 번은 누르지 않았다.
     SW_REQUIRE_TRUE( stepUntilState( 1, TrampolinePlayerState::Air ) );
     SW_EXPECT_EQUAL( 0, body( 1 )._combo );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::Bounced, 1 )._grade.empty() );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::Bounced, 1 )._grade.empty() );
 
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Contact ) );
     step( 3 );
     pressJump( 0 ); // 닿은 뒤 0.08 초
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Air ) );
     SW_EXPECT_EQUAL( 2, body( 0 )._combo );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::Bounced, 0 )._grade == hashed_string( "Good" ) );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::Bounced, 0 )._grade == hashed_string( "Good" ) );
 
     SW_REQUIRE_TRUE( bounceOnce( 0, false ) );
     SW_EXPECT_EQUAL( 0, body( 0 )._combo );
-    SW_EXPECT_EQUAL( 2, findLastEvent( TrampolineEvent::Kind::ComboBroken, 0 )._value );
+    SW_EXPECT_EQUAL( 2, findLastEvent( TrampolineEvent::Type::ComboBroken, 0 )._value );
 }
 
 /**
@@ -378,8 +378,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, DashHitsOnceAndStuns )
 {
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( dashIntoOther() );
-    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::Attacked, 0 ) );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::Hit, 1 )._other == 0 );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Type::Attacked, 0 ) );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::Hit, 1 )._other == 0 );
     SW_EXPECT_EQUAL( 0, body( 1 )._lastHitter );
     SW_EXPECT_TRUE( body( 1 )._stunTimer.isActive() );
     SW_EXPECT_TRUE( body( 1 )._velocity._x < 0.0f );
@@ -389,9 +389,9 @@ SW_TEST_CASE_F( PartyArenaRulesTest, DashHitsOnceAndStuns )
     _arena.setInput( 0, attack ); // 쿨다운 중
     _arena.setInput( 1, attack ); // 경직 중
     step( 3 );
-    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::Attacked, 0 ) );
-    SW_EXPECT_EQUAL( 0, countEvents( TrampolineEvent::Kind::Attacked, 1 ) );
-    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::Hit, 1 ) );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Type::Attacked, 0 ) );
+    SW_EXPECT_EQUAL( 0, countEvents( TrampolineEvent::Type::Attacked, 1 ) );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Type::Hit, 1 ) );
 }
 
 /**
@@ -415,8 +415,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, GroundPoundPushesLowTargets )
     TrampolineInput pound;
     pound._bPoundPressed = SW_TRUE;
     _arena.setInput( 1, pound );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::GroundPound, 1, 20 ) );
-    SW_EXPECT_EQUAL( 1, findLastEvent( TrampolineEvent::Kind::GroundPound, 1 )._value );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::GroundPound, 1, 20 ) );
+    SW_EXPECT_EQUAL( 1, findLastEvent( TrampolineEvent::Type::GroundPound, 1 )._value );
     SW_EXPECT_EQUAL( 1, body( 0 )._lastHitter );
     SW_EXPECT_TRUE( body( 0 )._velocity._x > 0.0f );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Contact );
@@ -425,8 +425,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, GroundPoundPushesLowTargets )
     _settings._poundHitHeight = 1.0f;
     SW_REQUIRE_TRUE( open() );
     _arena.setInput( 1, pound );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::GroundPound, 1, 20 ) );
-    SW_EXPECT_EQUAL( 0, findLastEvent( TrampolineEvent::Kind::GroundPound, 1 )._value ); // 0 번은 아직 높이 있다
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::GroundPound, 1, 20 ) );
+    SW_EXPECT_EQUAL( 0, findLastEvent( TrampolineEvent::Type::GroundPound, 1 )._value ); // 0 번은 아직 높이 있다
     SW_EXPECT_EQUAL( -1, body( 0 )._lastHitter );
 
     SW_REQUIRE_TRUE( open() );
@@ -450,14 +450,14 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ShieldBlocksDashAndPoundOnce )
     SW_REQUIRE_TRUE( open() );
     step();
     SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::ItemPicked, 0 )._itemID == hashed_string( "shield" ) );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::ItemPicked, 0 )._itemID == hashed_string( "shield" ) );
 
     TrampolineInput pound;
     pound._bPoundPressed = SW_TRUE;
     _arena.setInput( 1, pound );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::GroundPound, 1, 20 ) );
-    SW_EXPECT_EQUAL( 0, findLastEvent( TrampolineEvent::Kind::GroundPound, 1 )._value );
-    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::ShieldBlocked, 0 ) );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::GroundPound, 1, 20 ) );
+    SW_EXPECT_EQUAL( 0, findLastEvent( TrampolineEvent::Type::GroundPound, 1 )._value );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Type::ShieldBlocked, 0 ) );
     SW_EXPECT_EQUAL( SW_FALSE, body( 0 )._bShield );
     SW_EXPECT_EQUAL( -1, body( 0 )._lastHitter );
     SW_EXPECT_FALSE( body( 0 )._stunTimer.isActive() );
@@ -472,8 +472,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ShieldBlocksDashAndPoundOnce )
     dash._moveX          = 1.0f;
     dash._bAttackPressed = SW_TRUE;
     _arena.setInput( 1, dash );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::ShieldBlocked, 0, 30 ) );
-    SW_EXPECT_EQUAL( 0, countEvents( TrampolineEvent::Kind::Hit, 0 ) );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::ShieldBlocked, 0, 30 ) );
+    SW_EXPECT_EQUAL( 0, countEvents( TrampolineEvent::Type::Hit, 0 ) );
     SW_EXPECT_EQUAL( SW_FALSE, body( 0 )._bShield );
     SW_EXPECT_EQUAL( SW_TRUE, body( 1 )._bHitThisDash );
 }
@@ -485,8 +485,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
 {
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( dashIntoOther() );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::RingOut, 1 )._other == 0 );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 1 ) );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::RingOut, 1 )._other == 0 );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Respawning );
     vector<int32> listScore;
     _arena.computeRoundScores( listScore );
@@ -496,7 +496,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
     SW_EXPECT_EQUAL( 1, _arena.getMatch().findParticipant( 1 )->_deaths );
     SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) ); // 탈락한 상태도 읽힌다
 
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::Respawned, 1, 40 ) );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::Respawned, 1, 40 ) );
     SW_EXPECT_TRUE( body( 1 )._state == TrampolinePlayerState::Air );
     SW_EXPECT_NEAR( -1.0f, body( 1 )._position._x, kPartyTolerance );
     SW_EXPECT_EQUAL( -1, body( 1 )._lastHitter );
@@ -510,8 +510,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutWithoutCredit )
     _settings._creditSpan = Duration::zero();
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( dashIntoOther() );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
-    SW_EXPECT_FALSE( findLastEvent( TrampolineEvent::Kind::RingOut, 1 )._other.has_value() );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 1 ) );
+    SW_EXPECT_FALSE( findLastEvent( TrampolineEvent::Type::RingOut, 1 )._other.has_value() );
     SW_EXPECT_EQUAL( 0, _arena.getMatch().findTeam( 0 )->_score );
 
     _settings._creditSpan     = Duration::fromSeconds( 3 );
@@ -520,8 +520,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutWithoutCredit )
     TrampolineInput walkOff;
     walkOff._moveX = 1.0f;
     _arena.setInput( 0, walkOff );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 0 ) );
-    SW_EXPECT_FALSE( findLastEvent( TrampolineEvent::Kind::RingOut, 0 )._other.has_value() );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 0 ) );
+    SW_EXPECT_FALSE( findLastEvent( TrampolineEvent::Type::RingOut, 0 )._other.has_value() );
     SW_EXPECT_EQUAL( -2, _arena.getMatch().findTeam( 0 )->_score );
 }
 
@@ -532,7 +532,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
 {
     SW_REQUIRE_TRUE( open( Duration::zero(), 1 ) );
     SW_REQUIRE_TRUE( dashIntoOther() );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 1 ) );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
     SW_EXPECT_TRUE( _arena.getMatch().getWinningTeam() == 0 );
     const TrampolineStepCount endStep = getStepCount( _arena );
@@ -676,7 +676,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, GivenItemsAndPlacedPlayers )
     SW_EXPECT_FALSE( _arena.giveItem( 7, hashed_string( "shield" ) ) );
     SW_EXPECT_TRUE( _arena.giveItem( 0, hashed_string( "shield" ) ) );
     SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bShield );
-    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Kind::ItemPicked, 0 ) );
+    SW_EXPECT_EQUAL( 1, countEvents( TrampolineEvent::Type::ItemPicked, 0 ) );
 
     step( 5 );
     SW_EXPECT_TRUE( _arena.placePlayer( 0, float3{ 5.0f, 1.0f, 0.0f } ) );
@@ -782,7 +782,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, CraftedRespawnStateMustMatchTheMatch )
     SW_EXPECT_FALSE( readPatched<uint8>( computeFirstPlayer() + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Respawning ) ) );
 
     SW_REQUIRE_TRUE( dashIntoOther() );
-    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
+    SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Type::RingOut, 1 ) );
     const size_t second = computeFirstPlayer() + kPartyNoStepPlayer;                                                      // 0 번은 누르지도 맞지도 않았다
     SW_EXPECT_FALSE( readPatched<uint8>( second + kPartyFieldState, static_cast<uint8>( TrampolinePlayerState::Air ) ) ); // 경기는 탈락인데 몸은 공중이다
 }
@@ -823,8 +823,8 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
     SW_EXPECT_EQUAL( size_t( 2 ), most );
     vector<PartyItemEvent> listEvent;
     spawner.pollEvents( listEvent );
-    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Kind::Expired ) > 0 );
-    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Kind::Spawned ) > 2 );
+    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Expired ) > 0 );
+    SW_EXPECT_TRUE( PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Spawned ) > 2 );
 }
 
 /**
@@ -876,7 +876,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
     vector<PartyItemEvent> listEvent;
     spawner.pollEvents( listEvent ); // 줍기는 알리지 않는다 — 놓인 알림 둘뿐이고 저마다 놓인 자리를 든다
     SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
-    SW_REQUIRE_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Kind::Spawned ) );
+    SW_REQUIRE_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartyItemEvent::Type::Spawned ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( second, listEvent[1]._position ), kPartyTolerance );
 }
 
@@ -1029,11 +1029,11 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
 
     vector<PartySeriesEvent> listEvent;
     series.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Kind::RoundStarted ) );
-    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Kind::RoundRanked ) );
+    SW_EXPECT_EQUAL( 2, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundStarted ) );
+    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundRanked ) );
     for ( const PartySeriesEvent& event : listEvent )
     {
-        if ( event._kind != PartySeriesEvent::Kind::RoundRanked )
+        if ( event._type != PartySeriesEvent::Type::RoundRanked )
             continue;
         SW_EXPECT_TRUE( event._roundID == hashed_string( "a" ) ); // 끝난 라운드의 id
         SW_EXPECT_EQUAL( event._player.value() + 1, event._value );
@@ -1045,7 +1045,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesRanksRoundsAndFindsAWinner )
     SW_EXPECT_EQUAL( 0, series.getWinner() );
     listEvent.clear();
     series.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Kind::RoundRanked ) ); // 마지막 라운드의 순위뿐이다 — 우승은 상태가 말한다
+    SW_EXPECT_EQUAL( 3, PartyArenaTestUtil::countEvents( listEvent, PartySeriesEvent::Type::RoundRanked ) ); // 마지막 라운드의 순위뿐이다 — 우승은 상태가 말한다
     SW_EXPECT_EQUAL( size_t( 3 ), listEvent.size() );
     SW_EXPECT_FALSE( series.reportRound( { 10, 5, 1 } ) );
 }
@@ -1169,7 +1169,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BounceWindowsComeFromTheSettings )
     step( 3 );
     pressJump( 0 );
     SW_REQUIRE_TRUE( stepUntilState( 0, TrampolinePlayerState::Air ) );
-    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Kind::Bounced, 0 )._grade == hashed_string( "Perfect" ) );
+    SW_EXPECT_TRUE( findLastEvent( TrampolineEvent::Type::Bounced, 0 )._grade == hashed_string( "Perfect" ) );
 }
 
 SW_TEST_FILE_END()

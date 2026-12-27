@@ -251,7 +251,7 @@ namespace sw::editor
 
     bool CameraPresetPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return AssetRefBase::isPathOfTarget( assetPath, _model.getKind() );
+        return AssetRefBase::isPathOfTarget( assetPath, _model.getType() );
     }
 
     ToolAssetLoadResult CameraPresetPanel::loadDocument( string_view path )

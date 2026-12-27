@@ -181,7 +181,7 @@ namespace sw
             return;
 
         _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
-        _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorKind::CPU );
+        _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorType::CPU );
         _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();

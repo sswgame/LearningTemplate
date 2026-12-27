@@ -20,7 +20,7 @@ namespace sw
         hashed_string      _name{};
         float64            _number{ 0.0 };
         int64              _integer{ 0 };
-        TelemetryFieldKind _type{ TelemetryFieldKind::String };
+        TelemetryFieldType _type{ TelemetryFieldType::String };
         uint8              _bValue{ SW_FALSE };
     };
 
@@ -48,7 +48,7 @@ namespace sw
         const TelemetryValue*         findValue( const hashed_string& name ) const;
 
     private:
-        TelemetryValue& emplaceValue( const hashed_string& name, TelemetryFieldKind type );
+        TelemetryValue& emplaceValue( const hashed_string& name, TelemetryFieldType type );
 
     private:
         vector<TelemetryValue> _listValue;

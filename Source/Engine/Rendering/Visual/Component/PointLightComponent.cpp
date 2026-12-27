@@ -36,7 +36,7 @@ namespace sw
         onPropertyChanged( SW_PROPERTY_NAME( PointLightComponent, _radius ) );
     }
 
-    void PointLightComponent::writeGPULightKindProperties( GPULight& outLight ) const
+    void PointLightComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         const float3 position    = getLightPosition();
         outLight._positionRadius = float4{ position._x, position._y, position._z, _radius };

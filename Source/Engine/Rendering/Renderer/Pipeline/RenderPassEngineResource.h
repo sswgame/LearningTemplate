@@ -1,8 +1,8 @@
 /**
  * @file RenderPassEngineResource.h
- * @brief 패스 종류가 스스로 쓰는 엔진 자원의 목록입니다. 종류 표(`RenderPassKindInfo::usesEngineResource`)가 종류마다 고르고, 이름 · 접근은 렌더러의 뷰 그래프 자원(`ViewGraphResource`)이 정한다.
+ * @brief 패스 종류가 스스로 쓰는 엔진 자원의 목록입니다. 종류 표(`RenderPassTypeInfo::usesEngineResource`)가 종류마다 고르고, 이름 · 접근은 렌더러의 뷰 그래프 자원(`ViewGraphResource`)이 정한다.
  * @details 파이프라인 XML 은 첨부만 적는다. 첨부 밖의 자원을 종류마다 if 로 늘어놓지 않고 표 칸 하나로 선언한다 — 언리얼 RDG 의 패스 파라미터 · 유니티 Render Graph 의 `UseTexture` 자리다.
- *          표 헤더(RenderPassKindInfo.h)를 끌어오지 않도록 열거만 둔다.
+ *          표 헤더(RenderPassTypeInfo.h)를 끌어오지 않도록 열거만 둔다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

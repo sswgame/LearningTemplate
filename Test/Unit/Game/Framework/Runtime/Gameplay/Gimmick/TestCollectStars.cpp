@@ -16,7 +16,7 @@ using namespace sw;
 SW_TEST_CASE( CollectStarsTest, StarsStayCollectedAndUnlockInSteps )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickDef def;
     for ( const utf8* pName : { "s1", "s2", "s3" } )
     {

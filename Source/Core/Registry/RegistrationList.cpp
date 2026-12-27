@@ -164,9 +164,9 @@ namespace sw
         reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
     }
 
-    void internal::RegistrationChainFailure::reportDuplicate( const utf8* pKinds, const utf8* pFirstName, const utf8* pSecondName )
+    void internal::RegistrationChainFailure::reportDuplicate( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName )
     {
-        reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pKinds, pFirstName, pSecondName );
+        reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pTypes, pFirstName, pSecondName );
     }
 
     void RegistrationUtil::reportRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )

@@ -33,7 +33,7 @@ namespace sw
 
     const RuleViewDef* CityBuildingViewComponent::findView( const RuleViewCatalog& views, const CityBuildingDef& def, int32 level, bool bInhabited )
     {
-        if ( def._kind != CityBuildingKind::House )
+        if ( def._type != CityBuildingType::House )
             return views.find( def._id );
         // 집 단계마다 커지는 집 모델 — 작은 단층에서 넓은 이층까지. 빈 땅은 낮은 울타리다.
         StringBuilder<constant::buffer::kMax128> key;
@@ -85,10 +85,10 @@ namespace sw
         }
         else
         {
-            const bool               bLevelHeight = def._kind == CityBuildingKind::House && bInhabited;
+            const bool               bLevelHeight = def._type == CityBuildingType::House && bInhabited;
             const CityHouseLevelDef* pLevel       = bLevelHeight ? pGameMode->findCatalog()->findHouseLevel( pBuilding->_level ) : nullptr; // 열린 판은 카탈로그를 쥐고 있다
             const float32            height       = pLevel != nullptr ? pLevel->_blockHeight : def._blockHeight;
-            pMesh->setMeshID( def._kind == CityBuildingKind::Decoration ? MeshAssetFormat::kBuiltinCylinder : MeshAssetFormat::kBuiltinCube );
+            pMesh->setMeshID( def._type == CityBuildingType::Decoration ? MeshAssetFormat::kBuiltinCylinder : MeshAssetFormat::kBuiltinCube );
             pMesh->setLocalScale( float3{ size - _blockInset, height, size - _blockInset } );
             pMesh->setLocalPosition( origin.toLocal( center + float3{ 0.0f, height * 0.5f, 0.0f } ) );
         }

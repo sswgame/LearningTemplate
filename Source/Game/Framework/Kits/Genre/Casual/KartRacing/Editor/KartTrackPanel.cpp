@@ -66,13 +66,13 @@ namespace sw::editor
         static constexpr float32         kViewportLift   = 0.1f;                                     ///< 씬 뷰에 겹쳐 그리는 선을 바닥에서 띄우는 높이(m)
         static constexpr float32         kViewportPost   = 2.0f;                                     ///< 씬 뷰에 조절점을 세워 보이는 기둥 높이(m)
         /** @brief 표지 종류마다 시간축 한 행이고(행 번호 = 열거 값), 그 아래 한 행이 노면 구간입니다. */
-        static constexpr KartMarkerKind kArrMarkerKind[] = { KartMarkerKind::Checkpoint, KartMarkerKind::Coin, KartMarkerKind::ItemBox, KartMarkerKind::BoostPad };
-        static constexpr int32          kSurfaceRow      = static_cast<int32>( SW_COUNT_OF( kArrMarkerKind ) );
+        static constexpr KartMarkerType kArrMarkerType[] = { KartMarkerType::Checkpoint, KartMarkerType::Coin, KartMarkerType::ItemBox, KartMarkerType::BoostPad };
+        static constexpr int32          kSurfaceRow      = static_cast<int32>( SW_COUNT_OF( kArrMarkerType ) );
 
         /** @brief 표지 행의 빈 자리를 누른 자리입니다(비율은 맞춘 값). */
         struct MarkerPress
         {
-            KartMarkerKind _kind{ KartMarkerKind::Checkpoint };
+            KartMarkerType _type{ KartMarkerType::Checkpoint };
             float32        _at{ 0.0f };
         };
 
@@ -111,7 +111,7 @@ namespace sw::editor
             void drawRowLabel( int32 row, float32 /*width*/ ) override
             {
                 // 이름표는 원소 이름(데이터 철자)이라 번역하지 않는다
-                ImGui::TextUnformatted( row < kSurfaceRow ? getEnumName( kArrMarkerKind[row] ) : "Surface" );
+                ImGui::TextUnformatted( row < kSurfaceRow ? getEnumName( kArrMarkerType[row] ) : "Surface" );
             }
 
             void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
@@ -126,11 +126,11 @@ namespace sw::editor
                     }
                     return;
                 }
-                const KartMarkerKind kind = kArrMarkerKind[row];
+                const KartMarkerType type = kArrMarkerType[row];
                 for ( uint32 marker = 0; marker < static_cast<uint32>( _track._listMarker.size() ); ++marker )
                 {
                     const KartMarkerRow& item = _track._listMarker[marker];
-                    if ( item._kind != kind )
+                    if ( item._type != type )
                         continue;
                     outListKey.emplace_back( static_cast<float64>( item._at ), isSelected( marker ) );
                     _listRowKeyMarker.push_back( marker );
@@ -174,7 +174,7 @@ namespace sw::editor
                 if ( bKey )
                     _pressedMarker = _listRowKeyMarker[static_cast<size_t>( press._keyIndex )];
                 else
-                    _place = MarkerPress{ kArrMarkerKind[row], static_cast<float32>( press._time ) };
+                    _place = MarkerPress{ kArrMarkerType[row], static_cast<float32>( press._time ) };
             }
 
             void onKeysMoved( float64 delta ) override { _keysDelta = static_cast<float32>( delta ); }
@@ -489,7 +489,7 @@ namespace sw::editor
                 const uint32 markerColor = ImGui::GetColorU32( ImGuiCol_PlotHistogram );
                 for ( const KartMarkerRow& marker : pTrack->_listMarker )
                 {
-                    if ( marker._kind == KartMarkerKind::Checkpoint )
+                    if ( marker._type == KartMarkerType::Checkpoint )
                         continue;
                     const float3 position = path.sample( marker._at * path.getLength() ).makePoint( marker._offset );
                     canvas.drawCircle( float2{ position._x, position._z }, kMarkerRadius, markerColor );
@@ -515,14 +515,14 @@ namespace sw::editor
         }
 
         const float3 selected = listPoint[_selectedPoint]; // 아래 명령이 카탈로그를 다시 읽으므로 사본으로 든다
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "AddPoint" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdKartTrack", "AddPoint" ) } ) )
         {
             reportEdit( _model.addPoint( track ) );
             return;
         }
         EditorAutomationTags::record( "kartTrack.addPoint" );
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( listPoint.size() <= KartTrackEditModel::kMinPointCount );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemovePoint" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdKartTrack", "RemovePoint" ) } ) )
         {
             reportEdit( _model.removePoint( track, _selectedPoint ) );
             return;
@@ -560,7 +560,7 @@ namespace sw::editor
             _selectedMarker = *lapTrack._pressedMarker; // 보기만 바꾼다 — 기록하지 않는다
         if ( lapTrack._place.has_value() )
         {
-            const optional<uint32> placed = _model.addMarker( track, lapTrack._place->_kind, lapTrack._place->_at );
+            const optional<uint32> placed = _model.addMarker( track, lapTrack._place->_type, lapTrack._place->_at );
             reportEdit( placed.has_value() );
             if ( placed.has_value() )
                 _selectedMarker = *placed;
@@ -581,10 +581,10 @@ namespace sw::editor
         if ( pMarker == nullptr )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdKartTrack", "PickMarkerHint" ) );
         else
-            ImGui::Text( "%s   at %.3f   offset %.2f", getEnumName( pMarker->_kind ), static_cast<float64>( pMarker->_at ), static_cast<float64>( pMarker->_offset ) ); // 원소 · 칸 이름은 데이터 철자다
+            ImGui::Text( "%s   at %.3f   offset %.2f", getEnumName( pMarker->_type ), static_cast<float64>( pMarker->_at ), static_cast<float64>( pMarker->_offset ) ); // 원소 · 칸 이름은 데이터 철자다
 
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pMarker == nullptr );
-        const bool               bRemove       = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdKartTrack", "RemoveMarker" ) } );
+        const bool               bRemove       = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdKartTrack", "RemoveMarker" ) } );
         EditorAutomationTags::record( "kartTrack.removeMarker" );
         if ( bRemove && _selectedMarker.has_value() )
         {

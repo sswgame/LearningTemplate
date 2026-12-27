@@ -204,7 +204,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         void            registerDevice( unique_ptr<IInputDevice> pDevice );
         void            unregisterDevice( IInputDevice* pDevice );
-        IInputDevice*   getDevice( InputDeviceKind kind, uint32 deviceIndex = 0 ) const;
+        IInputDevice*   getDevice( InputDeviceType type, uint32 deviceIndex = 0 ) const;
         KeyboardDevice* getKeyboard() const { return _pKeyboard; }
         MouseDevice*    getMouse() const { return _pMouse; }
         TouchDevice*    getTouch() const { return _pTouch; }

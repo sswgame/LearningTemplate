@@ -141,13 +141,13 @@ namespace sw
                          writtenMask, caller.c_str() );
     }
 
-    void RHIDrawDiagnostics::reportDescriptorNotRegistered( const utf8* pKind, uint32 slot, RHIDescriptorIndex index ) const
+    void RHIDrawDiagnostics::reportDescriptorNotRegistered( const utf8* pType, uint32 slot, RHIDescriptorIndex index ) const
     {
         if ( countReport() >= kMaxReportedDraw )
             return;
         const string caller = symbolizeReportCaller(); // 놓은 번호를 아직 쥔 쪽(크기 바뀜 · 다시 만들기 뒤의 낡은 번호)
         SW_LOG_ERROR_ID( "RHI.DescriptorNotRegistered", "%# shader slot %# %#: descriptor index %# is not registered (released, or another kind of index) - the slot is left empty\n%#",
-                         getBackendName(), pKind, slot, index.getValue(), caller.c_str() );
+                         getBackendName(), pType, slot, index.getValue(), caller.c_str() );
     }
 
     void RHIDrawDiagnostics::reportIndexBufferUnbound() const

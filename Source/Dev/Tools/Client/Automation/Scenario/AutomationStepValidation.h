@@ -25,7 +25,7 @@ namespace sw
     enum class AutomationStepDependency : uint8
     {
         Resolved,       ///< 모두 등록돼 있습니다. 검사 함수를 불러도 됩니다.
-        StepKind,       ///< 단계 종류가 이 프로세스에 등록돼 있지 않습니다(그 단계를 등록하는 모듈이 올라오지 않았다).
+        StepType,       ///< 단계 종류가 이 프로세스에 등록돼 있지 않습니다(그 단계를 등록하는 모듈이 올라오지 않았다).
         Watch,          ///< `watch` 속성의 감시 값이 등록돼 있지 않습니다.
         GlobalVariable, ///< `Variable` 의 `name` 이 등록된 전역 변수가 아닙니다(엔진 서비스가 묶이지 않은 경우 포함).
         DevCommand,     ///< `DevCommand` 의 첫 낱말이 등록된 개발 명령이 아닙니다(Shipping 처럼 개발 명령이 없는 구성 포함).
@@ -33,7 +33,7 @@ namespace sw
         Count,          ///< 종류 수(이름 표 크기)
     };
 
-    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( kind )->_schema.validate( step )` 이다. */
+    /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( type )->_schema.validate( step )` 이다. */
     struct SW_DEV_TOOLS_API AutomationStepValidation
     {
         /**

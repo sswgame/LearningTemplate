@@ -41,13 +41,13 @@ namespace sw
      */
     struct HubMatchNetMessage
     {
-        using Zone      = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, BattleRoyaleZoneState>;
-        using Mech      = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MechArenaSnapshot>;
-        using Horror    = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, AsymmetricHorrorSnapshot>;
-        using Sea       = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SeaVoyageSnapshot>;
-        using SeaInput  = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, SeaCrewInput>, NetRequestLimit::kCommand>;
-        using Raid      = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, BossRaidSnapshot>;
-        using RaidInput = NetLimitedMessageDesc<NetMessageBodyDesc<6, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>;
+        using Zone      = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BattleRoyaleZoneState>;
+        using Mech      = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MechArenaSnapshot>;
+        using Horror    = NetMessageBodyDesc<2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, AsymmetricHorrorSnapshot>;
+        using Sea       = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeaVoyageSnapshot>;
+        using SeaInput  = NetLimitedMessageDesc<NetMessageBodyDesc<4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeaCrewInput>, NetRequestLimit::kCommand>;
+        using Raid      = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BossRaidSnapshot>;
+        using RaidInput = NetLimitedMessageDesc<NetMessageBodyDesc<6, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>;
         using Table     = NetWorldMessageTable<HubNetMessageRange::kMatch, Zone, Mech, Horror, Sea, SeaInput, Raid, RaidInput>;
     };
 

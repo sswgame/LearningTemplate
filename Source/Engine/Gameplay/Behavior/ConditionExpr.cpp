@@ -421,7 +421,7 @@ namespace sw
         if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._listInstruction ) == false )
             parser.fail( "the expression is too large" );
         if ( parser.hasError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition expression", parser._error } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "invalid condition expression", parser._error } );
         built._text = string( text );
         outExpr     = std::move( built );
         return {};
@@ -543,14 +543,14 @@ namespace sw
             _registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // `tryCompile` 과 같이 찾기 전에 읽는다
         const ConditionEntry* pEntry = ConditionRegistry::find( name );
         if ( pEntry == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown condition", name } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown condition", name } );
         ConditionExprInternal builder;
         builder._pListInstruction   = &_listInstruction;
         builder._pListArgs          = &_listArgs;
         builder._registryGeneration = _registryGeneration.load();
         builder.emitCall( *pEntry, listArgument );
         if ( builder.hasError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition arguments", builder._error } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "invalid condition arguments", builder._error } );
         if ( bNegate )
             builder.emit( ConditionOpCode::Not );
         if ( bFirst == false )

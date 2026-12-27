@@ -57,7 +57,7 @@ namespace sw
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._kind        = MSDFEdgeKind::Linear;
+                edge._type        = MSDFEdgeType::Linear;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pTo );
                 builder.appendEdge( edge, edge._arrPoint[1] );
@@ -67,7 +67,7 @@ namespace sw
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._kind        = MSDFEdgeKind::Quadratic;
+                edge._type        = MSDFEdgeType::Quadratic;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pControl );
                 edge._arrPoint[2] = toPoint( pTo );
@@ -78,7 +78,7 @@ namespace sw
             {
                 FreeTypeOutlineBuilder& builder = *static_cast<FreeTypeOutlineBuilder*>( pUser );
                 MSDFEdge                edge{};
-                edge._kind        = MSDFEdgeKind::Cubic;
+                edge._type        = MSDFEdgeType::Cubic;
                 edge._arrPoint[0] = builder._current;
                 edge._arrPoint[1] = toPoint( pControl1 );
                 edge._arrPoint[2] = toPoint( pControl2 );
@@ -99,7 +99,7 @@ namespace sw
             VectorUtil::reverse( inoutContour._listEdge );
             for ( MSDFEdge& edge : inoutContour._listEdge )
             {
-                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._kind ) );
+                std::reverse( edge._arrPoint, edge._arrPoint + MSDFEdge::getPointCount( edge._type ) );
             }
         }
     } // namespace

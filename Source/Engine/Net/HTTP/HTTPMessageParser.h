@@ -104,9 +104,9 @@ namespace sw
         int32 _maxConcurrentRequests{ HTTPConstant::kDefaultMaxConcurrentRequests }; ///< 넘으면 바로 전송 실패(쌓지 않는다)
     };
 
-    /** @brief 응답의 갈래입니다(`HTTPClientResponse::getKind`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
+    /** @brief 응답의 갈래입니다(`HTTPClientResponse::getType`). 공급자는 이 위에 자기 뜻만 얹는다 — 상태 코드의 범위를 다시 가르지 않는다. */
     ENUM()
-    enum class HTTPResponseKind : uint8
+    enum class HTTPResponseType : uint8
     {
         TransportFailed = 0, ///< 응답을 받지 못했다(연결 · TLS · 시한 · 상한)
         Success,             ///< 2xx
@@ -144,8 +144,8 @@ namespace sw
             return response;
         }
 
-        HTTPResponseKind getKind() const;
-        bool             isSuccess() const { return getKind() == HTTPResponseKind::Success; }
+        HTTPResponseType getType() const;
+        bool             isSuccess() const { return getType() == HTTPResponseType::Success; }
         /** @brief 나중에 다시 보내면 될 수 있는 실패입니다 — 전송 실패 · 408 · 425 · 429 · 5xx. 공급자마다 이 목록을 손으로 적지 않는다. */
         bool isTransientFailure() const;
         /**
@@ -153,7 +153,7 @@ namespace sw
          * @details 초(`120`)와 HTTP 날짜(`Fri, 31 Dec 1999 23:59:59 GMT`) 두 꼴을 모두 읽는다(RFC 9110 10.2.3) — 초만 읽으면 날짜로 답하는 서버(CDN)를 곧바로 다시 친다.
          */
         Duration getRetryAfter( UnixMilliseconds now ) const;
-        /** @brief 로그에 적을 상태 코드입니다(0 이면 응답이 없다). 가르는 데는 `getKind` 를 쓴다. */
+        /** @brief 로그에 적을 상태 코드입니다(0 이면 응답이 없다). 가르는 데는 `getType` 를 쓴다. */
         int32         getStatusCode() const { return _statusCode; }
         const string& getFailureText() const { return _failureText; }
 
@@ -239,7 +239,7 @@ namespace sw
          * @param maxBodyBytes 몸 상한(0 이면 몸을 받지 않는다)
          * @param maxHeadBytes 시작 줄 + 머리(빈 줄까지) 상한이고, chunked 트레일러 합에도 같은 상한이다. 받은 원시 바이트는 `maxHeadBytes + 2 × maxBodyBytes` 까지다(작은 청크로 메모리를 채우지 못하게)
          */
-        void reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes = HTTPConstant::kMaxHeaderBytes );
+        void reset( HTTPMessageType type, int64 maxBodyBytes, int64 maxHeadBytes = HTTPConstant::kMaxHeaderBytes );
         /** @brief 받은 바이트를 넣습니다. 완료나 실패 뒤의 바이트는 버립니다. */
         StreamParseResult append( const uint8* pData, size_t size );
         /** @brief 연결이 닫혔음을 알립니다. 길이가 없는 응답 몸이면 여기서 끝납니다. */
@@ -302,7 +302,7 @@ namespace sw
         int32              _statusCode;
         int32              _failureStatus;
         HTTPMethod         _method;
-        HTTPMessageKind    _kind;
+        HTTPMessageType    _type;
         StreamParseResult  _state;
         Phase              _phase;
     };

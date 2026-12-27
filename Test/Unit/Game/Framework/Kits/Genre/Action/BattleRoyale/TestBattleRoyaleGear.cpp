@@ -318,7 +318,7 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, ReadsSettingsAndSortsDropTimes )
 
     const sw::BattleRoyaleArmorFragment* pVest = catalogs._items.findFragment<sw::BattleRoyaleArmorFragment>( kVest );
     SW_REQUIRE_TRUE( pVest != nullptr );
-    SW_EXPECT_TRUE( pVest->_kind == sw::BattleRoyaleArmorKind::Vest );
+    SW_EXPECT_TRUE( pVest->_type == sw::BattleRoyaleArmorType::Vest );
     SW_EXPECT_TRUE( catalogs._items.findFragment<sw::BattleRoyaleBackpackFragment>( kBag ) != nullptr );
     SW_EXPECT_TRUE( catalogs._items.findFragment<sw::BattleRoyaleArmorFragment>( kBag ) == nullptr );
 }
@@ -381,7 +381,7 @@ SW_TEST_CASE( BattleRoyaleCatalogTest, ArmorFragmentRefusesUnknownSlot )
 /**
  * @brief [BattleRoyaleLootTest] 확률 1 지점은 굴린 수만큼 합쳐 놓고, 확률 0 과 모르는 지점은 건너뛰며 지점 번호를 지킨다. 결과 목록은 먼저 비운다
  */
-SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
+SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndType )
 {
     sw::BattleRoyaleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kGearXML, "BattleRoyaleLootTest" ) );
@@ -389,11 +389,11 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementHonorsChanceAndKind )
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kGearLootXML, "loot" ) );
 
     sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 4 );
-    listSpot[0]._kind     = sw::hashed_string( "house" );
+    listSpot[0]._type     = sw::hashed_string( "house" );
     listSpot[0]._position = sw::float2{ 1.0f, 2.0f };
-    listSpot[1]._kind     = sw::hashed_string( "never" );
-    listSpot[2]._kind     = sw::hashed_string( "ghost" );
-    listSpot[3]._kind     = sw::hashed_string( "house" );
+    listSpot[1]._type     = sw::hashed_string( "never" );
+    listSpot[2]._type     = sw::hashed_string( "ghost" );
+    listSpot[3]._type     = sw::hashed_string( "house" );
     listSpot[3]._position = sw::float2{ 5.0f, 6.0f };
 
     sw::vector<sw::BattleRoyaleGroundItem> listItem( 3 );
@@ -446,7 +446,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
     sw::vector<sw::BattleRoyaleLootSpawnPoint> listSpot( 30 );
     for ( sw::BattleRoyaleLootSpawnPoint& spot : listSpot )
     {
-        spot._kind = sw::hashed_string( "chancy" );
+        spot._type = sw::hashed_string( "chancy" );
     }
     sw::vector<sw::BattleRoyaleGroundItem> listShort;
     (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 77, listShort );
@@ -458,7 +458,7 @@ SW_TEST_CASE( BattleRoyaleLootTest, PlacementIsStableWhenSpotsAreAppended )
     listSpot.resize( 60 );
     for ( size_t index = 30; index < listSpot.size(); ++index )
     {
-        listSpot[index]._kind = sw::hashed_string( "chancy" );
+        listSpot[index]._type = sw::hashed_string( "chancy" );
     }
     sw::vector<sw::BattleRoyaleGroundItem> listLong;
     (void)sw::BattleRoyaleGroundItem::placeMapLoot( catalog, loot, listSpot, 77, listLong );

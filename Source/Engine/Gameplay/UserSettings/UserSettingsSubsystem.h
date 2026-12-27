@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 변경 통보의 종류입니다. */
     ENUM()
-    enum class UserSettingEventKind : uint8
+    enum class UserSettingEventType : uint8
     {
         PendingChanged,  ///< 보류 값이 바뀜(`_settingID`)
         Applied,         ///< 대상에 들어감(`_settingID`)
@@ -62,7 +62,7 @@ namespace sw
     struct UserSettingEvent
     {
         hashed_string        _settingID{};
-        UserSettingEventKind _kind{ UserSettingEventKind::PendingChanged };
+        UserSettingEventType _type{ UserSettingEventType::PendingChanged };
 
         /**
          * @brief 이 통보로 설정 @p settingID 의 적용 값(`UserSettingsSubsystem::getAppliedValue`)이 바뀌었을 수 있으면 true 입니다.
@@ -70,7 +70,7 @@ namespace sw
          */
         bool hasAppliedValueChange( const hashed_string& settingID ) const
         {
-            const bool bCompleted = _kind != UserSettingEventKind::PendingChanged && _kind != UserSettingEventKind::ConfirmStarted;
+            const bool bCompleted = _type != UserSettingEventType::PendingChanged && _type != UserSettingEventType::ConfirmStarted;
             return bCompleted && ( _settingID.empty() || _settingID == settingID );
         }
     };
@@ -353,7 +353,7 @@ namespace sw
         template <typename Func>
         bool visitPresetMembers( const ScalabilityPresetDef& preset, Func&& func ) const;
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */
-        [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingKind expectedType ) const;
+        [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingType expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */
         const string&        getKeyValue( const hashed_string& settingID, uint32 settingIndex ) const;
         const string&        getEffectiveValue( uint32 settingIndex ) const;
@@ -376,7 +376,7 @@ namespace sw
         hashed_string      findBindingContext( uint32 settingIndex ) const;
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;
-        void               broadcast( const hashed_string& settingID, UserSettingEventKind kind );
+        void               broadcast( const hashed_string& settingID, UserSettingEventType type );
         [[nodiscard]] bool saveIfPathSet();
         /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
         void revertUnconfirmedChanges();
@@ -404,7 +404,7 @@ namespace sw
     template <typename T>
     optional<UserSettingKey<T>> UserSettingsSubsystem::resolveKey( const hashed_string& settingID ) const
     {
-        constexpr UserSettingKind kExpectedType = std::is_same_v<T, bool> ? UserSettingKind::Bool : ( std::is_same_v<T, int32> ? UserSettingKind::Int : UserSettingKind::Float );
+        constexpr UserSettingType kExpectedType = std::is_same_v<T, bool> ? UserSettingType::Bool : ( std::is_same_v<T, int32> ? UserSettingType::Int : UserSettingType::Float );
         const optional<uint32>    settingIndex  = resolveKeyIndex( settingID, kExpectedType );
         if ( settingIndex.has_value() == false )
             return nullopt;

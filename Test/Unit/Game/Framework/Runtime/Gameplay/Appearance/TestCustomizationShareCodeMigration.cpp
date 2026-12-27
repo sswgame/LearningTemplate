@@ -53,8 +53,8 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helm_visual"/></ItemCatalog>)", "test" ) );
             loadSection( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" );
             loadSection( R"(<ItemVisualCatalog>
-                <ItemVisual id="body_visual"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-                <ItemVisual id="helm_visual" customization="Cloak"><Part name="Shell" kind="SocketPrefab" prefab="helm.prefab" socket="Head"/></ItemVisual>
+                <ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+                <ItemVisual id="helm_visual" customization="Cloak"><Part name="Shell" type="SocketPrefab" prefab="helm.prefab" socket="Head"/></ItemVisual>
             </ItemVisualCatalog>)" );
             loadSection( kSchemaXML );
             loadSection( R"(<CharacterAppearanceCatalog>
@@ -70,7 +70,7 @@ namespace
         static void writeColor( BitWriter& writer, const utf8* pName, const float4& color )
         {
             writeHash( writer, pName );
-            writer.writeBits( static_cast<uint32>( CustomizationKind::Color ), 2 );
+            writer.writeBits( static_cast<uint32>( CustomizationType::Color ), 2 );
             for ( const float32 channel : { color._x, color._y, color._z, color._w } )
             {
                 writer.writeBits( unorm8::fromFloat( channel ).getRaw(), 8 );
@@ -188,10 +188,10 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, NewerSchemaVersionIsRefused
     AppearanceSelection  decoded;
     const expected<void> futureItem = AppearanceSelection::decode( makeCode( 1, 4 ), _database, decoded );
     SW_REQUIRE_FALSE( futureItem.has_value() );
-    SW_EXPECT_TRUE( futureItem.error().kind() == ErrorKind::Unsupported );
+    SW_EXPECT_TRUE( futureItem.error().type() == ErrorType::Unsupported );
     const expected<void> futureBody = AppearanceSelection::decode( makeCode( 2, 3 ), _database, decoded );
     SW_REQUIRE_FALSE( futureBody.has_value() );
-    SW_EXPECT_TRUE( futureBody.error().kind() == ErrorKind::Unsupported );
+    SW_EXPECT_TRUE( futureBody.error().type() == ErrorType::Unsupported );
     // 음성 대조: 같은 모양의 지금 판 코드는 읽힌다
     SW_EXPECT_TRUE( AppearanceSelection::decode( makeCode( 1, 3 ), _database, decoded ).has_value() );
 }
@@ -216,7 +216,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, PresetTheContentCannotDecod
     AppearanceSelection  selection;
     const expected<void> decoded = loaded.decodePreset( "Later", _database, selection );
     SW_REQUIRE_FALSE( decoded.has_value() );
-    SW_EXPECT_TRUE( decoded.error().kind() == ErrorKind::Unsupported );
+    SW_EXPECT_TRUE( decoded.error().type() == ErrorType::Unsupported );
     SW_REQUIRE_TRUE( loaded.savePreset( "Now", AppearanceSelection{}, _database ) );
     SW_EXPECT_TRUE( loaded.decodePreset( "Now", _database, selection ).has_value() );
 

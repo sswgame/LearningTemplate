@@ -1,6 +1,6 @@
 {
     "_name": "DevFeature_Client_Social",
-    "_kind": "DevFeature",
+    "_type": "DevFeature",
     "_description": "키트 Game_Client_Social 의 개발 몫 — 자동화 감시 값 · 개발 명령. 키트 DLL 밖의 개발 기능 DLL 이라 키트와 따로 리로드하고 배포는 짓지 않는다",
     "_listDependency": [
         {

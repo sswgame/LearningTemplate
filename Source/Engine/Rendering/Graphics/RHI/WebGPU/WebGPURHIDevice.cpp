@@ -84,7 +84,7 @@ namespace sw
         , _sizeBytes{ 0 }
         , _usage{ WGPUBufferUsage_None }
         , _elementSize{ 0 }
-        , _kind{ RHIBufferKind::Constant }
+        , _type{ RHIBufferType::Constant }
         , _overrideSerial{ 0 }
         , _overrideBuffer{ nullptr }
         , _overrideOffset{ 0 }
@@ -231,9 +231,9 @@ namespace sw
         WGPUSurfaceDescriptor surfaceDesc{};
         surfaceDesc.label = WebGPURHIUtil::toStringView( "SW Surface" );
 #if defined( SW_PLATFORM_WEB )
-        if ( desc._surfaceKind != NativeSurfaceKind::WebCanvas || desc._pWindowHandle == nullptr )
+        if ( desc._surfaceType != NativeSurfaceType::WebCanvas || desc._pWindowHandle == nullptr )
         {
-            SW_LOG_ERROR_ID( "WebGPU.WebNeedsCanvas", "WebGPU on the web needs a canvas selector surface (NativeSurfaceKind::WebCanvas)" );
+            SW_LOG_ERROR_ID( "WebGPU.WebNeedsCanvas", "WebGPU on the web needs a canvas selector surface (NativeSurfaceType::WebCanvas)" );
             return false;
         }
         WGPUEmscriptenSurfaceSourceCanvasHTMLSelector source{};
@@ -249,7 +249,7 @@ namespace sw
         surfaceDesc.nextInChain = &source.chain;
         _surface.reset( wgpuInstanceCreateSurface( instance, &surfaceDesc ) );
 #elif defined( SW_PLATFORM_LINUX )
-        if ( desc._surfaceKind == NativeSurfaceKind::Wayland )
+        if ( desc._surfaceType == NativeSurfaceType::Wayland )
         {
             WGPUSurfaceSourceWaylandSurface source{};
             source.chain.sType      = WGPUSType_SurfaceSourceWaylandSurface;

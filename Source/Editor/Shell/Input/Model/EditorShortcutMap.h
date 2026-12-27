@@ -186,19 +186,19 @@ namespace sw::editor
             {
                 const bool bPosted = post( event );
                 const Key  key     = event._payload._keyData._key;
-                if ( event._type == RawInputEventKind::KeyDown && bPosted )
+                if ( event._type == RawInputEventType::KeyDown && bPosted )
                 {
                     // 먼저 지우고 넣어 한 번만 든다(자동 반복 누름이 여럿 와도 뗌은 한 번이다).
                     VectorUtil::removeValue( _listHeldKey, key );
                     VectorUtil::removeValue( _listRefusedUpKey, key );
                     _listHeldKey.push_back( key );
                 }
-                else if ( event._type == RawInputEventKind::KeyUp && bPosted )
+                else if ( event._type == RawInputEventType::KeyUp && bPosted )
                 {
                     VectorUtil::removeValue( _listHeldKey, key );
                     VectorUtil::removeValue( _listRefusedUpKey, key );
                 }
-                else if ( event._type == RawInputEventKind::KeyUp && VectorUtil::contains( _listHeldKey, key ) )
+                else if ( event._type == RawInputEventType::KeyUp && VectorUtil::contains( _listHeldKey, key ) )
                 {
                     (void)VectorUtil::addUnique( _listRefusedUpKey, key );
                 }

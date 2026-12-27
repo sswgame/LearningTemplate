@@ -30,17 +30,17 @@ namespace sw
             static constexpr utf8 kMessageName[] = "Message";
             static constexpr utf8 kCountName[]   = "Count";
 
-            static const utf8* getKindClass( UINotificationKind kind )
+            static const utf8* getTypeClass( UINotificationType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case UINotificationKind::Info:
+                    case UINotificationType::Info:
                         return "notification info";
-                    case UINotificationKind::Achievement:
+                    case UINotificationType::Achievement:
                         return "notification achievement";
-                    case UINotificationKind::Warning:
+                    case UINotificationType::Warning:
                         return "notification warning";
-                    case UINotificationKind::Hint:
+                    case UINotificationType::Hint:
                         return "notification hint";
                 }
                 return "notification info";
@@ -80,14 +80,14 @@ namespace sw
         return kArrDependency;
     }
 
-    void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationKind kind )
+    void UINotificationSubsystem::postNotification( const string& text, const Duration duration, const PlayerNotificationType type )
     {
         UINotificationDef notification{};
         notification._text     = text;
         notification._duration = duration;
-        if ( kind == PlayerNotificationKind::Hint )
+        if ( type == PlayerNotificationType::Hint )
         {
-            notification._kind     = UINotificationKind::Hint;
+            notification._type     = UINotificationType::Hint;
             notification._priority = 1; // 힌트는 지금 할 일이라 쌓인 알림보다 먼저
         }
         post( notification );
@@ -182,7 +182,7 @@ namespace sw
             const TextWidget* pMessage = pScreen->getTree().findWidget<TextWidget>( getEntryWidgetName( entry._order, UINotificationSubsystemInternal::kMessageName ) );
             if ( pMessage == nullptr || pMessage->getDisplayText().empty() )
                 continue; // 아직 배치 전이다 — 다음 갱신에 다시 본다
-            const UIAnnouncePriority priority = entry._desc._kind == UINotificationKind::Warning ? UIAnnouncePriority::Assertive : UIAnnouncePriority::Polite;
+            const UIAnnouncePriority priority = entry._desc._type == UINotificationType::Warning ? UIAnnouncePriority::Assertive : UIAnnouncePriority::Polite;
             engine::getSubsystem<UIAccessibilitySubsystem>().announce( pMessage->getDisplayText(), priority );
             entry._bAnnounced = true;
         }
@@ -242,7 +242,7 @@ namespace sw
             return;
         }
         unique_ptr<Widget> widget = std::move( *built );
-        widget->setStyleClass( Internal::getKindClass( entry._desc._kind ) );
+        widget->setStyleClass( Internal::getTypeClass( entry._desc._type ) );
         widget->setName( rootName );
         entry._widget = widget->getID();
         widget->setOpacity( 0.0f ); // 페이드로 들어온다(움직임 줄이기이면 아래 트윈이 바로 1 을 쓴다)

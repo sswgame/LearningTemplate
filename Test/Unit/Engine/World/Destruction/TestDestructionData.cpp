@@ -144,7 +144,7 @@ SW_TEST_CASE( DestructionDamageTest, ImpactEventUsesTheProfile )
     profile._impact._radius          = 0.25f;
 
     DestructionDamageEvent event = DestructionDamageEvent::makeImpactEvent( profile, float3{ 1.0f, 2.0f, 3.0f }, float3{ 0.0f, 1.0f, 0.0f }, 30.0f );
-    SW_EXPECT_TRUE( event._kind == DestructionDamageKind::Impact );
+    SW_EXPECT_TRUE( event._type == DestructionDamageType::Impact );
     SW_EXPECT_NEAR( event._strain, 10.0f, 1.0e-5f );
     SW_EXPECT_NEAR( event._radius, 0.25f, 1.0e-6f );
     SW_EXPECT_NEAR( event._position._z, 3.0f, 1.0e-6f );

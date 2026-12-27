@@ -146,7 +146,7 @@ namespace sw
         /// 사진 앞 렌더 정착을 이루는 값이다(`SW_AUTOMATION_RENDER_STABLE_WALL_WATCH`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 세고, 실행기는 그 대기에서 등장 디더를 끝낸다(`AutomationRunner::finishAppearDither`)
         bool _bRenderStableOrder{ false };
 
-        static constexpr const utf8* kEntryKind = "Automation watch";
+        static constexpr const utf8* kEntryType = "Automation watch";
 
         /** @brief 씬 감시 값 항목입니다(`SW_AUTOMATION_WATCH`). 등록 매크로마다 위치 인자 열두 개를 적지 않게 종류마다 생성 함수를 둔다. */
         static constexpr AutomationWatchRegistration makeWatch( const utf8* pName, const utf8* pTooltip, AutomationWatchFunction pFunction, AutomationReadSource source )

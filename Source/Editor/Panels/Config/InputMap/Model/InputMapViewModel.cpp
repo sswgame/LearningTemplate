@@ -368,15 +368,15 @@ namespace sw::editor
         return recordEdit( true );
     }
 
-    bool InputMapViewModel::canSaveTriggerProperties( BindingKind kind )
+    bool InputMapViewModel::canSaveTriggerProperties( BindingType type )
     {
-        return kind == BindingKind::SingleSlot || kind == BindingKind::Shortcut || kind == BindingKind::Axis1DComposite || kind == BindingKind::Chord;
+        return type == BindingType::SingleSlot || type == BindingType::Shortcut || type == BindingType::Axis1DComposite || type == BindingType::Chord;
     }
 
     bool InputMapViewModel::canEditTriggerProperties( const hashed_string& action, uint32 bindIndex ) const
     {
         const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
-        return pBinding != nullptr && canSaveTriggerProperties( pBinding->_kind );
+        return pBinding != nullptr && canSaveTriggerProperties( pBinding->_type );
     }
 
     bool InputMapViewModel::setBindingTrigger( const hashed_string& action, uint32 bindIndex, ActionTrigger trigger )
@@ -474,21 +474,21 @@ namespace sw::editor
             return string{};
         // 슬롯 하나만 보이면 Ctrl+S 가 S 로 읽혀, 다른 액션의 S 와 부딪히는 것처럼 보인다.
         const InputGlyphStyle style = InputGlyphStyle::KeyboardMouse;
-        if ( pBinding->_kind == BindingKind::Shortcut )
+        if ( pBinding->_type == BindingType::Shortcut )
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
             labelBuilder.appendFormat( "%# + %#", InputRemapSerializer::formatModifierNames( pBinding->_modifierMask ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ) );
             return labelBuilder.toString();
         }
-        if ( pBinding->_kind == BindingKind::Chord )
+        if ( pBinding->_type == BindingType::Chord )
         {
             StringBuilder<constant::buffer::kMax128> labelBuilder;
             labelBuilder.appendFormat( "%# + %#", InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style ), InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[1], style ) );
             return labelBuilder.toString();
         }
-        if ( pBinding->_kind == BindingKind::SingleSlot )
+        if ( pBinding->_type == BindingType::SingleSlot )
             return InputGlyphResolver::makeSlotGlyph( pBinding->_arrSlot[0], style );
-        return string{ BindingKinds::toName( pBinding->_kind ) };
+        return string{ BindingTypes::toName( pBinding->_type ) };
     }
 
     void InputMapViewModel::beginKeyCapture( uint32 bindIndex )
@@ -554,8 +554,8 @@ namespace sw::editor
         const ActionBinding* pBinding = _pInputMap->getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return false;
-        const bool bKeyOrShortcut = pBinding->_kind == BindingKind::SingleSlot || pBinding->_kind == BindingKind::Shortcut;
-        const bool bKeyboardSlot  = pBinding->_arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
+        const bool bKeyOrShortcut = pBinding->_type == BindingType::SingleSlot || pBinding->_type == BindingType::Shortcut;
+        const bool bKeyboardSlot  = pBinding->_arrSlot[0]._deviceType == InputDeviceType::Keyboard;
         if ( bKeyOrShortcut && bKeyboardSlot )
             return _pInputMap->rebindKeyShortcut( action, bindIndex, key, modifierMask );
         // 패드 · 마우스 단일 바인딩은 먼저 키보드 슬롯으로 바꾼 뒤 수식 키를 얹는다. Chord 의 방아쇠와 키 하나로 못 바꾸는 종류는 엔진의 규칙(`rebindKey`)을 따른다.
@@ -602,7 +602,7 @@ namespace sw::editor
             return true;
         // Shortcut · Chord 는 키보드 조합이다. 패드 버튼을 넣으면 파일이 이름 붙이지 못한다.
         const ActionBinding* pBinding = _pInputMap->getBinding( hashed_string( _selectedAction.c_str() ), _capturingBindIndex );
-        return pBinding != nullptr && pBinding->_kind == BindingKind::SingleSlot;
+        return pBinding != nullptr && pBinding->_type == BindingType::SingleSlot;
     }
 
     bool InputMapViewModel::finishSlotCapture( const InputKey& slot )
@@ -840,23 +840,23 @@ namespace sw::editor
              */
             static bool overlaps( const ActionBinding& left, const ActionBinding& right, InputKey* pOutSlot )
             {
-                const bool bLeftCombo  = left._kind == BindingKind::Chord || left._kind == BindingKind::Shortcut;
-                const bool bRightCombo = right._kind == BindingKind::Chord || right._kind == BindingKind::Shortcut;
+                const bool bLeftCombo  = left._type == BindingType::Chord || left._type == BindingType::Shortcut;
+                const bool bRightCombo = right._type == BindingType::Chord || right._type == BindingType::Shortcut;
                 if ( bLeftCombo || bRightCombo )
                 {
-                    if ( left._kind != right._kind || left._trigger != right._trigger )
+                    if ( left._type != right._type || left._trigger != right._trigger )
                         return false;
-                    const bool bSame = left._kind == BindingKind::Chord ? ( left._arrSlot[0] == right._arrSlot[0] && left._arrSlot[1] == right._arrSlot[1] )
+                    const bool bSame = left._type == BindingType::Chord ? ( left._arrSlot[0] == right._arrSlot[0] && left._arrSlot[1] == right._arrSlot[1] )
                                                                         : ( left._modifierMask == right._modifierMask && left._arrSlot[0] == right._arrSlot[0] );
                     if ( bSame )
-                        *pOutSlot = left._kind == BindingKind::Chord ? left._arrSlot[1] : left._arrSlot[0];
+                        *pOutSlot = left._type == BindingType::Chord ? left._arrSlot[1] : left._arrSlot[0];
                     return bSame;
                 }
-                const bool bBothSingleSlot = left._kind == BindingKind::SingleSlot && right._kind == BindingKind::SingleSlot;
+                const bool bBothSingleSlot = left._type == BindingType::SingleSlot && right._type == BindingType::SingleSlot;
                 if ( bBothSingleSlot && left._trigger != right._trigger )
                     return false;
-                const uint32 leftCount  = BindingKinds::getConflictSlotCount( left._kind );
-                const uint32 rightCount = BindingKinds::getConflictSlotCount( right._kind );
+                const uint32 leftCount  = BindingTypes::getConflictSlotCount( left._type );
+                const uint32 rightCount = BindingTypes::getConflictSlotCount( right._type );
                 for ( uint32 leftSlot = 0; leftSlot < leftCount; ++leftSlot )
                 {
                     for ( uint32 rightSlot = 0; rightSlot < rightCount; ++rightSlot )

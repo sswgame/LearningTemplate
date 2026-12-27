@@ -61,7 +61,7 @@ namespace sw::editor
             static float32 clampConeAngle( float32 angle ) { return MathUtil::clamp( angle, 0.0f, PropertyShapeValue::kMaxConeAngle ); }
 
             /** @brief 손잡이 하나를 만듭니다(틀 · 대상 · 종류 · 축 · 부호 · 축 시작점 · 방향 · 거리). */
-            static PropertyShapeHandle makeHandle( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, PropertyShapeHandleKind kind, uint32 axis,
+            static PropertyShapeHandle makeHandle( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, PropertyShapeHandleType type, uint32 axis,
                                                    float32 sign, const float3& center, const float3& direction, float32 distance )
             {
                 PropertyShapeHandle handle{};
@@ -74,7 +74,7 @@ namespace sw::editor
                 handle._vectorScale = value._vectorScale;
                 handle._componentID = componentID;
                 handle._property    = property;
-                handle._kind        = kind;
+                handle._type        = type;
                 handle._axis        = axis;
                 handle._sign        = sign;
                 handle._center      = center;
@@ -84,12 +84,12 @@ namespace sw::editor
             }
 
             /** @brief 중심 @p center 에서 틀 축 @p axis 의 양 · 음 쪽으로 거리 @p distance 의 손잡이 둘을 붙입니다. */
-            static void addAxisPair( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, PropertyShapeHandleKind kind, uint32 axis,
+            static void addAxisPair( const PropertyShapeValue& value, uint64 componentID, const hashed_string& property, PropertyShapeHandleType type, uint32 axis,
                                      const float3& center, float32 distance, vector<PropertyShapeHandle>& outListHandle )
             {
                 for ( const float32 sign : { 1.0f, -1.0f } )
                 {
-                    outListHandle.push_back( makeHandle( value, componentID, property, kind, axis, sign, center, value._frame.getAxis( axis ) * sign, distance ) );
+                    outListHandle.push_back( makeHandle( value, componentID, property, type, axis, sign, center, value._frame.getAxis( axis ) * sign, distance ) );
                 }
             }
         };
@@ -112,7 +112,7 @@ namespace sw::editor
 
     bool PropertyShapeHandle::isSameHandle( const PropertyShapeHandle& other ) const
     {
-        return _componentID == other._componentID && _listProperty == other._listProperty && _listIndex == other._listIndex && _property == other._property && _kind == other._kind &&
+        return _componentID == other._componentID && _listProperty == other._listProperty && _listIndex == other._listIndex && _property == other._property && _type == other._type &&
                _elementIndex == other._elementIndex && _axis == other._axis && _sign == other._sign;
     }
 
@@ -120,23 +120,23 @@ namespace sw::editor
     {
         // 끈 거리 · 잡은 값은 월드다 — 저장 값은 그 값의 배율로 나눈다(손잡이는 배율이 `kMinScale` 이상일 때만 선다).
         const float32 distance = Ray::computeClosestAxisParameter( ray, _center, _direction );
-        switch ( _kind )
+        switch ( _type )
         {
-            case PropertyShapeHandleKind::ConeAngle:
+            case PropertyShapeHandleType::ConeAngle:
                 return PropertyShapeValueInternal::clampConeAngle( MathUtil::atan2( MathUtil::max( distance, 0.0f ), _range ) );
-            case PropertyShapeHandleKind::CapsuleHeight:
+            case PropertyShapeHandleType::CapsuleHeight:
                 return MathUtil::max( ( distance - _heightSpan * _number ) / _heightSpan, 0.0f ) / _rangeScale; // 꼭대기는 반구 끝 — 반지름을 빼면 원기둥 반 높이
-            case PropertyShapeHandleKind::ConeRange:
+            case PropertyShapeHandleType::ConeRange:
                 return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
-            case PropertyShapeHandleKind::RectWidth:
+            case PropertyShapeHandleType::RectWidth:
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _numberScale;
-            case PropertyShapeHandleKind::RectHeight:
+            case PropertyShapeHandleType::RectHeight:
                 return MathUtil::max( 2.0f * distance, PropertyShapeValue::kMinExtent ) / _rangeScale;
-            case PropertyShapeHandleKind::Radius:
-            case PropertyShapeHandleKind::BoxExtent:
-            case PropertyShapeHandleKind::ArrowTip:
-            case PropertyShapeHandleKind::CylinderRadius:
-            case PropertyShapeHandleKind::Point:
+            case PropertyShapeHandleType::Radius:
+            case PropertyShapeHandleType::BoxExtent:
+            case PropertyShapeHandleType::ArrowTip:
+            case PropertyShapeHandleType::CylinderRadius:
+            case PropertyShapeHandleType::Point:
                 break;
         }
         return MathUtil::max( distance, PropertyShapeValue::kMinExtent ) / _numberScale;
@@ -145,12 +145,12 @@ namespace sw::editor
     float3 PropertyShapeHandle::computeDraggedVector( const Ray& ray ) const
     {
         float3 result = _vector;
-        if ( _kind == PropertyShapeHandleKind::CylinderRadius )
+        if ( _type == PropertyShapeHandleType::CylinderRadius )
         {
             result._x = MathUtil::max( Ray::computeClosestAxisParameter( ray, _center, _direction ), PropertyShapeValue::kMinExtent ) / _vectorScale._x;
             return result;
         }
-        if ( _kind == PropertyShapeHandleKind::BoxExtent )
+        if ( _type == PropertyShapeHandleType::BoxExtent )
         {
             result.data()[_axis] = MathUtil::max( Ray::computeClosestAxisParameter( ray, _center, _direction ), PropertyShapeValue::kMinExtent ) / _vectorScale.data()[_axis];
             return result;
@@ -158,7 +158,7 @@ namespace sw::editor
         // 화살표 · 점: 잡은 자리를 지나 레이에 수직인 평면 위로 끈다(레이에서 잡은 자리에 가장 가까운 점). 화살표는 원점에서 그 점 쪽이 새 방향이다.
         const float32 alongRay = ( _position - ray._origin ).dot( ray._direction );
         const float3  target   = ray.getPoint( alongRay );
-        if ( _kind == PropertyShapeHandleKind::Point )
+        if ( _type == PropertyShapeHandleType::Point )
         {
             const float3 local = _frame.toLocalVector( target - _frame._origin );
             return float3{ local._x / _vectorScale._x, local._y / _vectorScale._y, local._z / _vectorScale._z };
@@ -190,9 +190,9 @@ namespace sw::editor
         const float3& axisX  = _frame._axisX;
         const float3& axisY  = _frame._axisY;
         const float3& axisZ  = _frame._axisZ;
-        switch ( _kind )
+        switch ( _type )
         {
-            case PropertyShapeKind::Sphere:
+            case PropertyShapeType::Sphere:
             {
                 // 축 배율(`_axisScale`)이 다르면 타원체다 — 세 원이 각 평면의 타원이 된다.
                 const float3 scaledX = axisX * _axisScale._x;
@@ -203,12 +203,12 @@ namespace sw::editor
                 Internal::addCircle( origin, scaledZ, scaledX, number, prototype, outDrawList );
                 break;
             }
-            case PropertyShapeKind::Circle:
+            case PropertyShapeType::Circle:
             {
                 Internal::addCircle( origin, axisX, axisY, number, prototype, outDrawList );
                 break;
             }
-            case PropertyShapeKind::Box:
+            case PropertyShapeType::Box:
             {
                 if ( _bPlanar != 0 )
                 {
@@ -237,7 +237,7 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Cone:
+            case PropertyShapeType::Cone:
             {
                 const float32 angle     = Internal::clampConeAngle( number );
                 const float3  rimCenter = origin + axisZ * range;
@@ -251,7 +251,7 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Capsule:
+            case PropertyShapeType::Capsule:
             {
                 const float3 center = computeCapsuleCenter();
                 const float3 top    = center + axisY * range;
@@ -268,7 +268,7 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Cylinder:
+            case PropertyShapeType::Cylinder:
             {
                 // 옆 두 축(X · Z)의 축 배율이 다르면 타원 기둥이다.
                 const float3 top     = origin + axisY * extent._y;
@@ -284,7 +284,7 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Arrow:
+            case PropertyShapeType::Arrow:
             {
                 const float3 direction = computeArrowDirection();
                 const float3 tip       = origin + direction * kArrowLength;
@@ -302,7 +302,7 @@ namespace sw::editor
                 Internal::addSegment( tip, headBase - headSideB * headWidth, prototype, outDrawList );
                 break;
             }
-            case PropertyShapeKind::Points:
+            case PropertyShapeType::Points:
             {
                 for ( uint32 index = 1; index < static_cast<uint32>( _listPoint.size() ); ++index )
                 {
@@ -310,7 +310,7 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Rect:
+            case PropertyShapeType::Rect:
             {
                 const float3 halfWidth    = axisX * ( number * 0.5f );
                 const float3 halfHeight   = axisY * ( range * 0.5f );
@@ -339,16 +339,16 @@ namespace sw::editor
         const float32 range  = getWorldRange();
         const float3  extent = getWorldVector();
         const float3& origin = _frame._origin;
-        switch ( _kind )
+        switch ( _type )
         {
-            case PropertyShapeKind::Sphere:
+            case PropertyShapeType::Sphere:
             {
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
                     // 타원체의 손잡이는 각 축 끝이다 — 그 축의 배율로 놓고, 끈 거리도 그 배율로 나눠 저장 값(반지름)으로 되쓴다.
                     const size_t  first     = outListHandle.size();
                     const float32 axisScale = _axisScale.data()[axis];
-                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::Radius, axis, origin, number * axisScale, outListHandle );
+                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::Radius, axis, origin, number * axisScale, outListHandle );
                     for ( size_t index = first; index < outListHandle.size(); ++index )
                     {
                         outListHandle[index]._numberScale = _numberScale * axisScale;
@@ -356,23 +356,23 @@ namespace sw::editor
                 }
                 break;
             }
-            case PropertyShapeKind::Circle:
+            case PropertyShapeType::Circle:
             {
                 for ( uint32 axis = 0; axis < 2; ++axis )
                 {
-                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::Radius, axis, origin, number, outListHandle );
+                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::Radius, axis, origin, number, outListHandle );
                 }
                 break;
             }
-            case PropertyShapeKind::Box:
+            case PropertyShapeType::Box:
             {
                 for ( uint32 axis = 0; axis < ( _bPlanar != 0 ? 2u : 3u ); ++axis ) // 평면 상자(float2)는 Z 쪽 손잡이가 없다
                 {
-                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::BoxExtent, axis, origin, extent.data()[axis], outListHandle );
+                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::BoxExtent, axis, origin, extent.data()[axis], outListHandle );
                 }
                 break;
             }
-            case PropertyShapeKind::Cone:
+            case PropertyShapeType::Cone:
             {
                 if ( range >= kMinExtent )
                 {
@@ -380,68 +380,68 @@ namespace sw::editor
                     const float32 rimRadius = range * MathUtil::tan( Internal::clampConeAngle( number ) );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
-                        Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::ConeAngle, axis, rimCenter, rimRadius, outListHandle );
+                        Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::ConeAngle, axis, rimCenter, rimRadius, outListHandle );
                     }
                 }
-                outListHandle.push_back( Internal::makeHandle( *this, componentID, rangeProperty, PropertyShapeHandleKind::ConeRange, 2, 1.0f, origin, _frame._axisZ, range ) );
+                outListHandle.push_back( Internal::makeHandle( *this, componentID, rangeProperty, PropertyShapeHandleType::ConeRange, 2, 1.0f, origin, _frame._axisZ, range ) );
                 break;
             }
-            case PropertyShapeKind::Capsule:
+            case PropertyShapeType::Capsule:
             {
                 const float3 center = computeCapsuleCenter();
-                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::Radius, 0, center, number, outListHandle );
-                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::Radius, 2, center, number, outListHandle );
+                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::Radius, 0, center, number, outListHandle );
+                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::Radius, 2, center, number, outListHandle );
                 if ( _bBaseOrigin != 0 )
                 {
                     // 바닥이 원점에 붙어 있다 — 꼭대기 손잡이 하나, 거리는 바닥에서 꼭대기까지.
-                    PropertyShapeHandle height = Internal::makeHandle( *this, componentID, rangeProperty, PropertyShapeHandleKind::CapsuleHeight, 1, 1.0f, origin, _frame._axisY,
+                    PropertyShapeHandle height = Internal::makeHandle( *this, componentID, rangeProperty, PropertyShapeHandleType::CapsuleHeight, 1, 1.0f, origin, _frame._axisY,
                                                                        Internal::kBaseHeightSpan * ( range + number ) );
                     height._heightSpan         = Internal::kBaseHeightSpan;
                     outListHandle.push_back( height );
                 }
                 else
                 {
-                    Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleKind::CapsuleHeight, 1, center, range + number, outListHandle );
+                    Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleType::CapsuleHeight, 1, center, range + number, outListHandle );
                 }
                 break;
             }
-            case PropertyShapeKind::Cylinder:
+            case PropertyShapeType::Cylinder:
             {
                 for ( const uint32 axis : { 0u, 2u } )
                 {
                     // 타원 기둥의 반지름 손잡이는 옆 축 끝이다 — 저장 값(float3 의 x)은 어느 쪽이든 하나라 그 축의 배율로 나눠 되쓴다.
                     const size_t  first     = outListHandle.size();
                     const float32 axisScale = _axisScale.data()[axis];
-                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::CylinderRadius, axis, origin, extent._x * axisScale, outListHandle );
+                    Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::CylinderRadius, axis, origin, extent._x * axisScale, outListHandle );
                     for ( size_t index = first; index < outListHandle.size(); ++index )
                     {
                         outListHandle[index]._vectorScale._x = _vectorScale._x * axisScale;
                     }
                 }
-                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::BoxExtent, 1, origin, extent._y, outListHandle ); // 반 높이 — float3 의 y
+                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::BoxExtent, 1, origin, extent._y, outListHandle ); // 반 높이 — float3 의 y
                 break;
             }
-            case PropertyShapeKind::Arrow:
+            case PropertyShapeType::Arrow:
             {
-                outListHandle.push_back( Internal::makeHandle( *this, componentID, property, PropertyShapeHandleKind::ArrowTip, 2, 1.0f, origin, computeArrowDirection(), kArrowLength ) );
+                outListHandle.push_back( Internal::makeHandle( *this, componentID, property, PropertyShapeHandleType::ArrowTip, 2, 1.0f, origin, computeArrowDirection(), kArrowLength ) );
                 break;
             }
-            case PropertyShapeKind::Points:
+            case PropertyShapeType::Points:
             {
                 for ( uint32 index = 0; index < static_cast<uint32>( _listPoint.size() ); ++index )
                 {
                     // 점 손잡이는 축이 없다(보는 면 위로 끈다). 방향이 0 이라 그리는 쪽이 시작점에서 밀지 않는다(`EditorViewportProjection::projectHandle`).
-                    PropertyShapeHandle handle = Internal::makeHandle( *this, componentID, property, PropertyShapeHandleKind::Point, 0, 1.0f, computeWorldPoint( index ), float3{}, 0.0f );
+                    PropertyShapeHandle handle = Internal::makeHandle( *this, componentID, property, PropertyShapeHandleType::Point, 0, 1.0f, computeWorldPoint( index ), float3{}, 0.0f );
                     handle._vector             = _listPoint[index];
                     handle._elementIndex       = index;
                     outListHandle.push_back( handle );
                 }
                 break;
             }
-            case PropertyShapeKind::Rect:
+            case PropertyShapeType::Rect:
             {
-                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleKind::RectWidth, 0, origin, number * 0.5f, outListHandle );
-                Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleKind::RectHeight, 1, origin, range * 0.5f, outListHandle );
+                Internal::addAxisPair( *this, componentID, property, PropertyShapeHandleType::RectWidth, 0, origin, number * 0.5f, outListHandle );
+                Internal::addAxisPair( *this, componentID, rangeProperty, PropertyShapeHandleType::RectHeight, 1, origin, range * 0.5f, outListHandle );
                 break;
             }
         }

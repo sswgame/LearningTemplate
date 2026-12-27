@@ -71,7 +71,7 @@ namespace sw
     {
         string _stage{};   ///< 시나리오 이름(보고의 `name`)
         string _backend{}; ///< 명령줄 백엔드 이름(`dx12`)
-        string _kind{};    ///< 실패 종류(`AutomationFailureKind` 이름 — 보고가 없으면 종료 코드 이름)
+        string _type{};    ///< 실패 종류(`AutomationFailureType` 이름 — 보고가 없으면 종료 코드 이름)
         string _reason{};  ///< 까닭 한 줄
     };
 

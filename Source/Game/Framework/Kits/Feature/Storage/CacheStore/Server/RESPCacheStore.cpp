@@ -73,15 +73,15 @@ namespace sw
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( transport == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a stream transport" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store needs a stream transport" } );
         if ( settings._endpoint._address.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a host:port endpoint" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store needs a host:port endpoint" } );
         // TLS 는 연결이 받는 문맥(`beginConnect` 의 `pTLSContext`)으로만 켜진다 — TLS 를 청한 엔드포인트가 문맥 없이 오면 AUTH 비밀번호가 평문으로 나갈 수 있어 시작에서 멈춘다
         if ( settings._endpoint._bTLS == SW_TRUE && tlsContext == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
         // 사용자 이름만 있고 비밀번호가 없으면 AUTH 가 나가지 않아 인증 없이 붙는다 — 설정을 받는 이 자리에서 멈춘다
         if ( settings._endpoint._userName.empty() == false && settings._password.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
         _settings.set( settings );
         _transportSettings.set( transportSettings );
         _transport.set( std::move( transport ) );
@@ -92,7 +92,7 @@ namespace sw
             _settings.reset();
             _transportSettings.reset();
             _tlsContext.reset();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store could not start its stream transport" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store could not start its stream transport" } );
         }
         _bInitialized = SW_TRUE;
         ScopedLock<mutex> lock{ _mutex };
@@ -432,7 +432,7 @@ namespace sw
             {
                 if ( value.isNull() || RESPCacheStoreInternal::isWrongType( value ) )
                     reply._result = ServiceStoreResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
-                else if ( value._type != RESPValueKind::BulkString )
+                else if ( value._type != RESPValueType::BulkString )
                     reply._result = ServiceStoreResult::Invalid;
                 else
                     accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
@@ -450,7 +450,7 @@ namespace sw
             case CacheOperation::Expire:
             case CacheOperation::ScoreRemove:
             {
-                if ( value._type != RESPValueKind::Integer )
+                if ( value._type != RESPValueType::Integer )
                     reply._result = ServiceStoreResult::Invalid;
                 else if ( value._integer == 0 )
                     reply._result = ServiceStoreResult::NotFound;
@@ -469,7 +469,7 @@ namespace sw
             }
             case CacheOperation::ScoreSet:
             {
-                if ( value._type != RESPValueKind::Integer )
+                if ( value._type != RESPValueType::Integer )
                     reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
                 break;
             }
@@ -492,7 +492,7 @@ namespace sw
             }
             case CacheOperation::ScoreRange:
             {
-                if ( value._type != RESPValueKind::Array || value._listElement.size() % 2 != 0 )
+                if ( value._type != RESPValueType::Array || value._listElement.size() % 2 != 0 )
                 {
                     reply._result = ServiceStoreResult::Invalid;
                     break;
@@ -512,7 +512,7 @@ namespace sw
             }
             case CacheOperation::Publish:
             {
-                if ( value._type == RESPValueKind::Integer )
+                if ( value._type == RESPValueType::Integer )
                     reply._integer = value._integer;
                 else
                     reply._result = ServiceStoreResult::Invalid;
@@ -529,7 +529,7 @@ namespace sw
         const bool  bSingleCommand = operation._request._ttl <= Duration::zero();
         if ( bSingleCommand )
         {
-            if ( value._type == RESPValueKind::Integer )
+            if ( value._type == RESPValueType::Integer )
                 reply._integer = value._integer;
             else
                 reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
@@ -537,8 +537,8 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepFourth )
             return; // MULTI 와 QUEUED 의 답이다
-        const bool bExecuted = value._type == RESPValueKind::Array && value._listElement.size() == 2;
-        if ( bExecuted == false || value._listElement[1]._type != RESPValueKind::Integer )
+        const bool bExecuted = value._type == RESPValueType::Array && value._listElement.size() == 2;
+        if ( bExecuted == false || value._listElement[1]._type != RESPValueType::Integer )
         {
             reply._result = ServiceStoreResult::Invalid;
             return;
@@ -558,7 +558,7 @@ namespace sw
         }
         if ( step == RESPCacheStoreInternal::kStepFirst )
         {
-            if ( value._type == RESPValueKind::Integer )
+            if ( value._type == RESPValueType::Integer )
                 reply._integer = value._integer;
             else
                 reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
@@ -583,7 +583,7 @@ namespace sw
         if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
         {
             const SecretBytes& expectedBytes = accessExpected( operation._request );
-            const bool         bMatches      = value._type == RESPValueKind::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
+            const bool         bMatches      = value._type == RESPValueType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
             if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
                 reply._result = ServiceStoreResult::Conflict;
             if ( reply._result != ServiceStoreResult::Ok )
@@ -610,7 +610,7 @@ namespace sw
         }
         if ( step != RESPCacheStoreInternal::kStepCompareExec )
             return;
-        const bool bWritten = value._type == RESPValueKind::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
+        const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
         if ( value.isNull() )
             reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
         else if ( bWritten == false )

@@ -93,39 +93,39 @@ namespace sw
         return "GET";
     }
 
-    HTTPResponseKind HTTPClientResponse::getKind() const
+    HTTPResponseType HTTPClientResponse::getType() const
     {
         if ( _statusCode == 0 )
-            return HTTPResponseKind::TransportFailed;
+            return HTTPResponseType::TransportFailed;
         if ( HTTPConstant::kStatusOk <= _statusCode && _statusCode < HTTPConstant::kStatusMultipleChoices )
-            return HTTPResponseKind::Success;
+            return HTTPResponseType::Success;
         if ( _statusCode >= HTTPConstant::kStatusServerError )
-            return HTTPResponseKind::ServerError;
+            return HTTPResponseType::ServerError;
         if ( _statusCode < HTTPConstant::kStatusBadRequest )
-            return HTTPResponseKind::Unexpected; // 1xx · 3xx 를 거절로 읽으면 영수증 같은 요청 대상이 영구 거절로 남는다
+            return HTTPResponseType::Unexpected; // 1xx · 3xx 를 거절로 읽으면 영수증 같은 요청 대상이 영구 거절로 남는다
         switch ( _statusCode )
         {
             case HTTPConstant::kStatusUnauthorized:
             case HTTPConstant::kStatusForbidden:
-                return HTTPResponseKind::Denied;
+                return HTTPResponseType::Denied;
             case HTTPConstant::kStatusNotFound:
-                return HTTPResponseKind::NotFound;
+                return HTTPResponseType::NotFound;
             case HTTPConstant::kStatusGone:
-                return HTTPResponseKind::Gone;
+                return HTTPResponseType::Gone;
             case HTTPConstant::kStatusTooManyRequests:
-                return HTTPResponseKind::RateLimited;
+                return HTTPResponseType::RateLimited;
             case HTTPConstant::kStatusRequestTimeout:
             case HTTPConstant::kStatusTooEarly:
-                return HTTPResponseKind::RetryLater;
+                return HTTPResponseType::RetryLater;
             default:
-                return HTTPResponseKind::Refused;
+                return HTTPResponseType::Refused;
         }
     }
 
     bool HTTPClientResponse::isTransientFailure() const
     {
-        const HTTPResponseKind kind = getKind();
-        return kind == HTTPResponseKind::TransportFailed || kind == HTTPResponseKind::RateLimited || kind == HTTPResponseKind::RetryLater || kind == HTTPResponseKind::ServerError;
+        const HTTPResponseType type = getType();
+        return type == HTTPResponseType::TransportFailed || type == HTTPResponseType::RateLimited || type == HTTPResponseType::RetryLater || type == HTTPResponseType::ServerError;
     }
 
     Duration HTTPClientResponse::getRetryAfter( UnixMilliseconds now ) const
@@ -305,13 +305,13 @@ namespace sw
         , _statusCode{ 0 }
         , _failureStatus{ 0 }
         , _method{ HTTPMethod::Get }
-        , _kind{ HTTPMessageKind::Response }
+        , _type{ HTTPMessageType::Response }
         , _state{ StreamParseResult::NeedMore }
         , _phase{ Phase::Head }
     {
     }
 
-    void HTTPMessageParser::reset( HTTPMessageKind kind, int64 maxBodyBytes, int64 maxHeadBytes )
+    void HTTPMessageParser::reset( HTTPMessageType type, int64 maxBodyBytes, int64 maxHeadBytes )
     {
         _listHeader.clear();
         _buffer.secureZero();
@@ -326,7 +326,7 @@ namespace sw
         _statusCode     = 0;
         _failureStatus  = 0;
         _method         = HTTPMethod::Get;
-        _kind           = kind;
+        _type           = type;
         _state          = StreamParseResult::NeedMore;
         _phase          = Phase::Head;
     }
@@ -346,7 +346,7 @@ namespace sw
 
     bool HTTPMessageParser::takeRequest( HTTPServerRequest& outRequest )
     {
-        SW_ASSERT( _kind == HTTPMessageKind::Request && _state == StreamParseResult::Complete );
+        SW_ASSERT( _type == HTTPMessageType::Request && _state == StreamParseResult::Complete );
         const size_t question  = _target.find( '?' );
         outRequest._method     = _method;
         outRequest._path       = _target.substr( 0, question );
@@ -379,7 +379,7 @@ namespace sw
 
     bool HTTPMessageParser::takeHead( const HTTP1MessageHead& head )
     {
-        if ( _kind == HTTPMessageKind::Response )
+        if ( _type == HTTPMessageType::Response )
         {
             if ( head._statusCode < HTTPConstant::kStatusOk ) // 요청에 `Expect` 를 싣지 않으니 서버가 1xx 를 보낼 까닭이 없다
             {
@@ -462,7 +462,7 @@ namespace sw
             return false;
         // 머리 줄 글은 _buffer 를 가리킨다. 칸으로 옮긴 뒤에 앞을 던다.
         HTTP1MessageHead head;
-        if ( HTTP1MessageHead::parse( bytes.substr( 0, headEnd ), _kind, head ) == false )
+        if ( HTTP1MessageHead::parse( bytes.substr( 0, headEnd ), _type, head ) == false )
         {
             fail( head._pError );
             return false;

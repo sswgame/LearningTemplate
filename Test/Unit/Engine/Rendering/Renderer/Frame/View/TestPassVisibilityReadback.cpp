@@ -122,8 +122,8 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
     meta._candidateInstances = 11;
     meta._statsArgumentIndex = 2;
     meta._argsPerSlot        = kArgsPerSlot;
-    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewKind::SceneView, 0 } );
-    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewKind::SunCascade, 1 } );
+    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ 0, RenderCullViewType::SceneView, 0 } );
+    meta._listView.push_back( PassVisibilityReadback::CullViewSlot{ kCascadeSlot, RenderCullViewType::SunCascade, 1 } );
 
     PassVisibilityReadback      readback;
     vector<RenderViewCullStats> listView;
@@ -139,7 +139,7 @@ SW_TEST_CASE( PassVisibilityReadbackTest, EveryCulledViewReportsItsOwnCounts )
     SW_EXPECT_EQUAL( 6u, listView[0]._visibleInstances );
     SW_EXPECT_EQUAL( 3u, listView[0]._frustumCulled );
     SW_EXPECT_EQUAL( 2u, listView[0]._occluded );
-    SW_EXPECT_TRUE( listView[1]._kind == RenderCullViewKind::SunCascade );
+    SW_EXPECT_TRUE( listView[1]._type == RenderCullViewType::SunCascade );
     SW_EXPECT_EQUAL( 1u, listView[1]._index );
     SW_EXPECT_EQUAL( 7u, listView[1]._visibleInstances );
     SW_EXPECT_EQUAL( 4u, listView[1]._frustumCulled );

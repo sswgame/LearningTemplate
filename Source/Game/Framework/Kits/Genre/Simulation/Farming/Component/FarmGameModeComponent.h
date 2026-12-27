@@ -157,9 +157,9 @@ namespace sw
         AbsolutePosition getShopPosition() const { return _shopPosition; }
         bool             isNearShippingBin() const;
         bool             isNearShop() const;
-        /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
-        FUNCTION( Watch = "Farm.FarmerControllerKind", Tooltip = "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)" )
-        optional<PawnControllerKind> findFarmerControllerKind() const;
+        /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerType`). 폰이 없으면 값이 없다. */
+        FUNCTION( Watch = "Farm.FarmerControllerType", Tooltip = "PawnControllerType name of who holds the farmer (AI is the auto farmer AI)" )
+        optional<PawnControllerType> findFarmerControllerType() const;
 
         /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이거나 판이 열리기 전(밭 없음)이면 false 입니다. */
         [[nodiscard]] bool tryGetTargetTile( int32& outX, int32& outY ) const;

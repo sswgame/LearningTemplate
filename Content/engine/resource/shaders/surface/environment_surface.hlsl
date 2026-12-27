@@ -133,21 +133,21 @@ float computeCellTint( float2 cell )
     return HashMix::computeTileVariation( int( cell.x ), int( cell.y ), kPatternSeed )._brightness;
 }
 
-/** @brief 무늬 종류 @p kind 의 한 점. 좌표 @p uv 는 메시 UV 또는 월드 축 투영이고, 결 · 판자 결은 3 차원 노이즈라 @p position 도 받는다. */
-EnvironmentPattern evaluatePattern( float kind, float4 scale, float2 uv, float3 position )
+/** @brief 무늬 종류 @p patternType 의 한 점. 좌표 @p uv 는 메시 UV 또는 월드 축 투영이고, 결 · 판자 결은 3 차원 노이즈라 @p position 도 받는다. */
+EnvironmentPattern evaluatePattern( float patternType, float4 scale, float2 uv, float3 position )
 {
     EnvironmentPattern result;
     result._secondary = 0.0f;
     result._height    = 1.0f;
     result._cellTint  = 0.5f;
-    if ( abs( kind - kPatternBrick ) < 0.5f )
+    if ( abs( patternType - kPatternBrick ) < 0.5f )
     {
         const MaterialPattern brick = SurfaceFunction::computeBrickPattern( uv, scale.xy, scale.z, scale.w );
         result._secondary           = brick._groove;
         result._height              = 1.0f - brick._groove;
         result._cellTint            = computeCellTint( brick._cell );
     }
-    else if ( abs( kind - kPatternPlank ) < 0.5f )
+    else if ( abs( patternType - kPatternPlank ) < 0.5f )
     {
         const MaterialPattern plank     = SurfaceFunction::computePlankPattern( uv, scale.xy, scale.z, kPatternSeed );
         const float           cellNoise = computeCellTint( plank._cell );
@@ -158,18 +158,18 @@ EnvironmentPattern evaluatePattern( float kind, float4 scale, float2 uv, float3 
         result._height             = 1.0f - plank._groove;
         result._cellTint           = cellNoise;
     }
-    else if ( abs( kind - kPatternVeins ) < 0.5f )
+    else if ( abs( patternType - kPatternVeins ) < 0.5f )
     {
         result._secondary = SurfaceFunction::computeVeins( position, scale.x, scale.y );
     }
-    else if ( abs( kind - kPatternCells ) < 0.5f )
+    else if ( abs( patternType - kPatternCells ) < 0.5f )
     {
         const MaterialPattern cells = SurfaceFunction::computeCellPattern( uv, scale.x, scale.z, kPatternSeed );
         result._secondary           = cells._groove;
         result._height              = 1.0f - cells._groove;
         result._cellTint            = computeCellTint( cells._cell );
     }
-    else if ( abs( kind - kPatternStripes ) < 0.5f )
+    else if ( abs( patternType - kPatternStripes ) < 0.5f )
     {
         const float stripe = SurfaceFunction::computeStripes( uv, 1.0f / max( scale.x, 1.0e-4f ), scale.w );
         result._secondary  = smoothstep( 1.0f - scale.z, 1.0f, stripe );

@@ -18,12 +18,12 @@ namespace sw
         for ( const MinigameDef& definition : getMinigames() )
         {
             if ( other.findMinigame( definition._name ) != nullptr )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "two packs define the same minigame", definition._name.view() } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "two packs define the same minigame", definition._name.view() } );
             for ( const MinigameDef& taken : other.getMinigames() )
             {
                 if ( definition.hasPortal() == false || taken._portalSlot != definition._portalSlot )
                     continue;
-                Error error{ ErrorKind::AlreadyExists, "minigames of two packs take the same portalSlot - pick a free slot", taken._name.view() };
+                Error error{ ErrorType::AlreadyExists, "minigames of two packs take the same portalSlot - pick a free slot", taken._name.view() };
                 error.appendDetail( ", " ).appendDetail( definition._name.view() );
                 return unexpected( error );
             }

@@ -29,7 +29,7 @@ namespace sw
     class SkeletalMeshComponent;
 
     /** @brief 기록한 것의 종류입니다. */
-    enum class AnimationRewindKind : uint8
+    enum class AnimationRewindType : uint8
     {
         Skeletal = 0, ///< 스켈레탈 유닛(포즈 + 상태)
         Sprite,       ///< 스프라이트 애니메이터(상태 · 프레임만)
@@ -61,7 +61,7 @@ namespace sw
     {
         ComponentHandle              _target;
         string                       _label; ///< 오브젝트 이름(기록을 시작할 때)
-        AnimationRewindKind          _kind{ AnimationRewindKind::Skeletal };
+        AnimationRewindType          _type{ AnimationRewindType::Skeletal };
         vector<int32>                _listParentIndex; ///< 스켈레톤 부모 번호(그리기용 — 기록을 시작할 때의 스켈레톤)
         vector<AnimationRewindFrame> _listFrame;       ///< 고리 — `_head` 가 가장 오래된 것
         uint32                       _head{ 0 };
@@ -108,7 +108,7 @@ namespace sw
         /** @brief 스켈레탈 유닛의 이번 프레임을 기록합니다(평가 뒤 · 게임 스레드). */
         void recordMesh( const SkeletalMeshComponent& skeletalMesh, uint64 frameIndex );
         /** @brief 포즈가 없는 대상(스프라이트 애니메이터)의 상태를 기록합니다. */
-        void recordState( const Component& target, AnimationRewindKind kind, const AnimationDebugState& state, uint64 frameIndex );
+        void recordState( const Component& target, AnimationRewindType type, const AnimationDebugState& state, uint64 frameIndex );
 
         /** @brief 되감기 시각을 정합니다(기록기 시계). 그동안 평가가 멈추고 기록된 포즈가 걸립니다. */
         void setScrubTime( float64 time );
@@ -137,7 +137,7 @@ namespace sw
 
     private:
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
-        AnimationRewindTrack& acquireTrack( const Component& target, AnimationRewindKind kind );
+        AnimationRewindTrack& acquireTrack( const Component& target, AnimationRewindType type );
         /** @brief 트랙에 프레임 자리를 하나 냅니다(창 밖이면 가장 오래된 것을 다시 쓴다). */
         AnimationRewindFrame& appendFrame( AnimationRewindTrack& track );
         /** @brief 창 밖 프레임과 빈 트랙을 버립니다. */

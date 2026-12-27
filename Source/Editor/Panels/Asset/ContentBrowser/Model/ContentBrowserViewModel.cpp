@@ -41,9 +41,9 @@ namespace sw::editor
         _selection = ContentBrowserPublishedSelection{};
     }
 
-    void ContentBrowserViewModel::postRequest( ContentBrowserRequestKind kind, const AbsolutePath& absolutePath )
+    void ContentBrowserViewModel::postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath )
     {
-        editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ kind, absolutePath } );
+        editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ type, absolutePath } );
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
             pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
@@ -66,28 +66,28 @@ namespace sw::editor
         {
             ContentBrowserRequest request = std::move( listRequest.front() );
             listRequest.erase( listRequest.begin() );
-            switch ( request._kind )
+            switch ( request._type )
             {
-                case ContentBrowserRequestKind::Reveal:
+                case ContentBrowserRequestType::Reveal:
                 {
                     // 폴더 목록은 다음 프레임에 온다. 목록에서 찾아 고르지 않고 경로로 고른다(`revealAsset`). 그 사이 파일이 지워졌으면 보일 것이 없다
                     (void)revealAsset( editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath ) );
                     break;
                 }
-                case ContentBrowserRequestKind::OpenFolder:
+                case ContentBrowserRequestType::OpenFolder:
                 {
                     openFolder( request._absolutePath );
                     break;
                 }
-                case ContentBrowserRequestKind::Duplicate:
+                case ContentBrowserRequestType::Duplicate:
                 {
                     (void)duplicateAsset( request._absolutePath ); // 실패는 copyFile 이 알린다
                     break;
                 }
-                case ContentBrowserRequestKind::ShowReferences:
-                case ContentBrowserRequestKind::ShowDependencies:
-                case ContentBrowserRequestKind::Rename:
-                case ContentBrowserRequestKind::Delete:
+                case ContentBrowserRequestType::ShowReferences:
+                case ContentBrowserRequestType::ShowDependencies:
+                case ContentBrowserRequestType::Rename:
+                case ContentBrowserRequestType::Delete:
                 {
                     outRequest = std::move( request );
                     return true;
@@ -99,7 +99,7 @@ namespace sw::editor
 
     ContentBrowserTypeFilter::ContentBrowserTypeFilter()
         : _listFilter{}
-        , _selectedKind{}
+        , _selectedType{}
         , _selectedIndex{}
         , _generation{ 0 }
         , _revision{ 1 }
@@ -124,13 +124,13 @@ namespace sw::editor
         for ( uint32 index = 0; index < static_cast<uint32>( _listFilter.size() ); ++index )
         {
             const EditorAssetBrowserFilter& filter = _listFilter[index];
-            if ( filter._bOther == _bSelectedOther && filter._kind == _selectedKind )
+            if ( filter._bOther == _bSelectedOther && filter._type == _selectedType )
             {
                 _selectedIndex.select( static_cast<int32>( index ) );
                 return;
             }
         }
-        _selectedKind   = EditorAssetType{};
+        _selectedType   = EditorAssetType{};
         _bSelectedOther = SW_FALSE;
     }
 
@@ -145,7 +145,7 @@ namespace sw::editor
             return;
         ++_revision;
         _selectedIndex.select( static_cast<int32>( index ) );
-        _selectedKind   = _listFilter[index]._kind;
+        _selectedType   = _listFilter[index]._type;
         _bSelectedOther = _listFilter[index]._bOther;
     }
 
@@ -153,9 +153,9 @@ namespace sw::editor
     {
         if ( _bSelectedOther )
             return EditorAssetTypeRegistry::matchesOther( path );
-        if ( _selectedKind.isUnknown() )
+        if ( _selectedType.isUnknown() )
             return true;
-        return EditorAssetTypeRegistry::matches( _selectedKind, path );
+        return EditorAssetTypeRegistry::matches( _selectedType, path );
     }
 
     ContentBrowserImportQueue::ContentBrowserImportQueue()
@@ -166,7 +166,7 @@ namespace sw::editor
     void ContentBrowserImportQueue::openDialog( string_view initialFolderAbs )
     {
         FileDialogParams params{};
-        params._type                = FileDialogParams::Kind::Open;
+        params._type                = FileDialogParams::Type::Open;
         params._title               = "Import to Content Browser";
         params._description         = "Assets";
         params._bEnableMultiselect  = true;
@@ -316,7 +316,7 @@ namespace sw::editor
         // 임포트 원본은 도메인마다 루트 하나다(`raw/engine`). 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
         // 산출물은 도메인의 배포 폴더 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
         // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 폴더를 받지 않은 도메인은 루트가 없다.
-        for ( const string& sourceDomain : AssetPaths::collectContentDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { ContentRootKind::Source } ) )
+        for ( const string& sourceDomain : AssetPaths::collectContentDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { ContentRootType::Source } ) )
         {
             (void)addRoot( sourceDomain, findAssetFile( sourceDomain ) );
         }
@@ -463,7 +463,7 @@ namespace sw::editor
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
         {
-            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryKind`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
+            const bool bPassesType = entry._bIsFolder || _typeFilter.matches( entry._relativePath ); // 보이는 종류(`findEntryType`)와 같은 입력 — 폴더 자리로 가르는 종류가 있다
             const bool bFolded     = entry._ownerSourceID.empty() == false && filter.isActive() == false && isSourceExpanded( entry._ownerSourceID ) == false;
             const bool bListed     = bPassesType && bFolded == false;
             if ( bListed && filter.matches( entry._name ) )
@@ -513,7 +513,7 @@ namespace sw::editor
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
     {
-        if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
+        if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
             return {};
         const string sourceID = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );

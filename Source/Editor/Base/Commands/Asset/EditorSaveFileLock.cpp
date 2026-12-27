@@ -71,7 +71,7 @@ namespace sw::editor
         }
         const AbsolutePath lockRecordPath = EditorSaveFileLockInternal::getLockRecordPath();
         if ( FileUtil::writeFile( lockRecordPath, lockRecord.view() ).has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", lockRecordPath.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not write the lock ledger", lockRecordPath.str() } );
         for ( const DiskPath& savePath : listPath )
         {
             const AbsolutePath path = EditorAssetWriteKey::toWritablePath( savePath ); // 버전 관리의 잠금 흉내다 — 내용은 쓰지 않고 속성만 바꾼다
@@ -80,13 +80,13 @@ namespace sw::editor
             if ( bExists && FileUtil::readTextFile( path, text ).has_value() == false )
             {
                 release();
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a file to lock", path.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not read a file to lock", path.str() } );
             }
             _listLockedText.emplace_back( path, bExists ? optional<string>{ std::move( text ) } : nullopt );
             if ( bExists && FileUtil::setWritable( path, false ).has_value() == false )
             {
                 release();
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not make a file read-only", path.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not make a file read-only", path.str() } );
             }
         }
         return {};

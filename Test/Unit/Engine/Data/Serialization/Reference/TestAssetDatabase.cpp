@@ -58,11 +58,11 @@ namespace
             return string( builder.view() );
         }
 
-        static bool hasIssue( const vector<AssetIdentityIssue>& listIssue, AssetIdentityIssueKind kind, string_view assetID )
+        static bool hasIssue( const vector<AssetIdentityIssue>& listIssue, AssetIdentityIssueType type, string_view assetID )
         {
             for ( const AssetIdentityIssue& issue : listIssue )
             {
-                if ( issue._kind == kind && issue._assetID == assetID )
+                if ( issue._type == type && issue._assetID == assetID )
                     return true;
             }
             return false;
@@ -92,22 +92,22 @@ SW_TEST_CASE( AssetDatabaseTest, PackedSourceFolderKeepsOnlySourceFiles )
 SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
 {
     const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
-    SW_EXPECT_TRUE( rules.classify( "common/prefabs/bow.prefab.xml" ) == AssetIdentityKind::Source );
-    SW_EXPECT_TRUE( rules.classify( "engine/materials/nature/grass.material" ) == AssetIdentityKind::Source );
-    SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityKind::Source );
-    SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
-    SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
-    SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Source ); // 산출물도 `Source` 다 — 산출물인지는 곁 `.meta` 가 없는 것으로 안다
+    SW_EXPECT_TRUE( rules.classify( "common/prefabs/bow.prefab.xml" ) == AssetIdentityType::Source );
+    SW_EXPECT_TRUE( rules.classify( "engine/materials/nature/grass.material" ) == AssetIdentityType::Source );
+    SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityType::Source );
+    SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityType::Sidecar );
+    SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityType::Skipped );
+    SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityType::Source ); // 산출물도 `Source` 다 — 산출물인지는 곁 `.meta` 가 없는 것으로 안다
 }
 
 /** @brief [AssetDatabaseTest] 종류는 셋이다 — 원본(`raw/`) · 개발 전용(`dev/`) · 배포(산출물 포함) */
-SW_TEST_CASE( AssetDatabaseTest, RootKindFollowsTheFirstSegment )
+SW_TEST_CASE( AssetDatabaseTest, RootTypeFollowsTheFirstSegment )
 {
-    SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/common/models/a.glb" ) == ContentRootKind::Source );
-    SW_EXPECT_TRUE( AssetPaths::findRootKind( "scratch/raw/x/a.glb" ) == ContentRootKind::Source );
-    SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/dev/engine/models/a.glb" ) == ContentRootKind::Source );
-    SW_EXPECT_TRUE( AssetPaths::findRootKind( "dev/engine/maps/a.scene.xml" ) == ContentRootKind::Development );
-    SW_EXPECT_TRUE( AssetPaths::findRootKind( "common/models/a.mesh" ) == ContentRootKind::Authored );
+    SW_EXPECT_TRUE( AssetPaths::findRootType( "raw/common/models/a.glb" ) == ContentRootType::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootType( "scratch/raw/x/a.glb" ) == ContentRootType::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootType( "raw/dev/engine/models/a.glb" ) == ContentRootType::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootType( "dev/engine/maps/a.scene.xml" ) == ContentRootType::Development );
+    SW_EXPECT_TRUE( AssetPaths::findRootType( "common/models/a.mesh" ) == ContentRootType::Authored );
 }
 
 /** @brief [AssetDatabaseTest] 산출물은 손 에셋과 같은 콘텐츠 id 라 팩 안 경로도 같은 규칙이다 */
@@ -207,7 +207,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputGUIDComesFromTheSourceName )
     SW_REQUIRE_TRUE( mesh.has_value() );
     SW_EXPECT_TRUE( *mesh == AssetGUID::fromName( source, ".mesh" ) );
     SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight.mesh" ), rules.makeOutputID( "raw/common/models/kaykit/knight/knight.glb", ".mesh" ).value_or( string{} ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/models/kaykit/orphan.mesh" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::MissingMeta, "common/models/kaykit/orphan.mesh" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listIssue.size() );
 }
 
@@ -231,7 +231,7 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
     vector<AssetIdentityFile> listBroken;
     AssetDatabaseTestUtil::addAsset( listBroken, "game/redirects.xml", AssetGUID::create(), "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>" );
     (void)AssetDatabase::build( listBroken, rules, listIssue );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidRedirect, "game/redirects.xml" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::InvalidRedirect, "game/redirects.xml" ) );
 }
 
 /**
@@ -320,11 +320,11 @@ SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
     AssetDatabaseTestUtil::addAsset( listFile, "common/prefabs/b.prefab.xml", shared ); // 복사본
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::DuplicateGUID, "common/prefabs/b.prefab.xml" ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/prefabs/c.prefab.xml" ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/audio/lonely.ogg" ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::OrphanMeta, "common/audio/moved.ogg.meta" ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidMeta, "common/audio/wrong.ogg.meta" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::DuplicateGUID, "common/prefabs/b.prefab.xml" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::MissingMeta, "common/prefabs/c.prefab.xml" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::MissingMeta, "common/audio/lonely.ogg" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::OrphanMeta, "common/audio/moved.ogg.meta" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::InvalidMeta, "common/audio/wrong.ogg.meta" ) );
     SW_EXPECT_EQUAL( size_t{ 5 }, listIssue.size() );
     // 겹친 GUID 는 정렬 순서로 먼저 온 쪽만 남는다 — 새 GUID 로 메우지 않는다
     SW_EXPECT_EQUAL( string( "common/prefabs/a.prefab.xml" ), database.findPath( shared ).value_or( string{} ) );
@@ -607,7 +607,7 @@ SW_TEST_CASE( AssetDatabaseTest, StoredSourceIsIndexedWithoutAFile )
     listFile.push_back( AssetIdentityFile{ "common/a/horse.glb", {} } );
     const AssetDatabase both = AssetDatabase::build( listFile, rules, listIssue );
     SW_EXPECT_FALSE( both.findGUID( "common/a/horse.glb" ).has_value() );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidMeta, "common/a/horse.glb.meta" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueType::InvalidMeta, "common/a/horse.glb.meta" ) );
 }
 
 SW_TEST_CASE( AssetMetaTest, UnknownAttributeIsStillAnError )

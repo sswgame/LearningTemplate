@@ -19,7 +19,7 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "ACHV" };
 
             /** @brief @p value 가 그 통계 종류로 문턱에 닿았는가입니다. 최소 통계는 작을수록 좋은 기록이라 문턱 이하다. */
-            static bool isPastThreshold( StatKind kind, float64 value, float64 threshold ) { return kind == StatKind::Min ? value <= threshold : value >= threshold; }
+            static bool isPastThreshold( StatType type, float64 value, float64 threshold ) { return type == StatType::Min ? value <= threshold : value >= threshold; }
         };
     } // namespace
 
@@ -78,7 +78,7 @@ namespace sw
         // 기록이 없는 통계의 0 은 최소 통계의 문턱 이하로 읽히므로 값이 있는지 먼저 본다.
         const StatDef* const pStat     = _catalog.findStat( condition._statID );
         const bool           bRecorded = pStat != nullptr && _stats.hasValue( condition._statID );
-        return bRecorded && AchievementTrackerInternal::isPastThreshold( pStat->_kind, _stats.getValue( condition._statID ), condition._threshold );
+        return bRecorded && AchievementTrackerInternal::isPastThreshold( pStat->_type, _stats.getValue( condition._statID ), condition._threshold );
     }
 
     float64 AchievementTracker::computeProgress( const AchievementDef& achievement ) const
@@ -92,7 +92,7 @@ namespace sw
         {
             const StatDef* const pStat = _catalog.findStat( condition._statID );
             // 최소 통계는 작을수록 좋아 비율이 진행이 아니다.
-            const bool bHasRatio = pStat != nullptr && pStat->_kind != StatKind::Min;
+            const bool bHasRatio = pStat != nullptr && pStat->_type != StatType::Min;
             if ( isMet( condition ) )
                 sum += 1.0;
             else if ( bHasRatio && condition._threshold > 0.0 )

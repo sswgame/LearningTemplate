@@ -118,11 +118,11 @@ namespace sw
     expected<void> OnlineServiceClient::initialize( IStreamTransport* pTransport, const OnlineServiceClientDesc& settings )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
-        if ( settings._security._kind == OnlineClientSecurity::Kind::SharedEndpoint )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service client owns its endpoint - choose OnlineClientSecurity::tls (or plaintextLoopback), not sharedEndpoint" } );
+        if ( settings._security._type == OnlineClientSecurity::Type::SharedEndpoint )
+            return unexpected( Error{ ErrorType::InvalidArgument, "online service client owns its endpoint - choose OnlineClientSecurity::tls (or plaintextLoopback), not sharedEndpoint" } );
         // 평문은 같은 기계에만 — 다른 주소로 가는 평문 연결은 맺지 않는다(조용히 TLS 로 바꾸지도 않는다).
-        if ( settings._security._kind == OnlineClientSecurity::Kind::PlaintextLoopback && settings._serverAddress.isLoopback() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
+        if ( settings._security._type == OnlineClientSecurity::Type::PlaintextLoopback && settings._serverAddress.isLoopback() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
         _settings                               = settings;
         StreamEndpointDesc endpointSettings     = settings._endpointSettings;
         endpointSettings._security._pTLSContext = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
@@ -133,7 +133,7 @@ namespace sw
         const bool bTransportStartFailed        = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
                                                   pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
         if ( bTransportStartFailed )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "online service client could not start its stream transport" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "online service client could not start its stream transport" } );
         _ownedRequestClient->initialize( _ownedEndpoint.get() );
         _pEndpoint      = _ownedEndpoint.get();
         _pRequestClient = _ownedRequestClient.get();
@@ -147,7 +147,7 @@ namespace sw
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         const bool bInvalidClientArguments = pEndpoint == nullptr || pRequestClient == nullptr || handle.isValid() == false;
-        if ( bInvalidClientArguments || settings._security._kind != OnlineClientSecurity::Kind::SharedEndpoint )
+        if ( bInvalidClientArguments || settings._security._type != OnlineClientSecurity::Type::SharedEndpoint )
             return false;
         _settings        = settings;
         _schemaHash      = OnlineProtocolRegistry::computeSchemaHash();
@@ -225,7 +225,7 @@ namespace sw
         call._requestID        = _requestIDAllocator.allocate();
         call._deadline         = _now + params._timeout;
         call._method           = method;
-        call._kind             = params._kind;
+        call._type             = params._type;
         const uint64 requestID = call._requestID;
         if ( _bInitialized == SW_FALSE )
         {
@@ -238,7 +238,7 @@ namespace sw
             deliverFailure( onResponse, requestID, NetRequestStatus::ApplicationError, stopCode );
             return requestID;
         }
-        if ( _state != OnlineClientState::Ready || isHeld( call._kind ) )
+        if ( _state != OnlineClientState::Ready || isHeld( call._type ) )
         {
             _listQueuedCall.push_back( std::move( call ) );
             return requestID;
@@ -265,7 +265,7 @@ namespace sw
             {
                 if ( call._bCancelled == SW_TRUE )
                     continue;
-                if ( call._kind == OnlineRequestKind::Anonymous || _state != OnlineClientState::Ready )
+                if ( call._type == OnlineRequestType::Anonymous || _state != OnlineClientState::Ready )
                 {
                     _listQueuedCall.push_back( std::move( call ) );
                     continue;
@@ -279,9 +279,9 @@ namespace sw
             flushQueuedCalls();
     }
 
-    bool OnlineServiceClient::isHeld( OnlineRequestKind kind ) const
+    bool OnlineServiceClient::isHeld( OnlineRequestType type ) const
     {
-        return _bSessionHeld == SW_TRUE && kind == OnlineRequestKind::Session;
+        return _bSessionHeld == SW_TRUE && type == OnlineRequestType::Session;
     }
 
     bool OnlineServiceClient::isStopped() const
@@ -297,9 +297,9 @@ namespace sw
             _pEndpoint->close( _connection, StreamCloseMode::Graceful ); // 서버도 닫지만 이쪽에서도 연결을 남기지 않는다. 닫힘 알림은 멈춘 상태라 다시 연결하지 않는다
     }
 
-    void OnlineServiceClient::handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    void OnlineServiceClient::handleFrame( StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        if ( kind == StreamFrameKind::Message )
+        if ( type == StreamFrameType::Message )
             dispatchPush( pBody, bodySize );
     }
 
@@ -318,12 +318,12 @@ namespace sw
         sendHello();
     }
 
-    void OnlineServiceClient::onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    void OnlineServiceClient::onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        if ( _pRequestClient->handleFrame( handle, kind, pBody, bodySize ) )
+        if ( _pRequestClient->handleFrame( handle, type, pBody, bodySize ) )
             return;
         if ( handle == _connection )
-            handleFrame( kind, pBody, bodySize );
+            handleFrame( type, pBody, bodySize );
     }
 
     void OnlineServiceClient::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
@@ -380,7 +380,7 @@ namespace sw
         {
             if ( call._bCancelled == SW_TRUE )
                 continue;
-            if ( _state == OnlineClientState::Ready && isHeld( call._kind ) == false )
+            if ( _state == OnlineClientState::Ready && isHeld( call._type ) == false )
                 sendQueuedCall( std::move( call ) );
             else
                 _listQueuedCall.push_back( std::move( call ) ); // 보내는 도중 끊겼다 · 문이 닫혔다 — 다음 Hello · 문 열림을 기다린다
@@ -545,13 +545,13 @@ namespace sw
     {
         if ( bodySize < 2 )
             return;
-        const uint16         kind     = ByteReader( pBody, static_cast<size_t>( bodySize ) ).readUint16();
-        const uint16         range    = OnlineMethodRange::getRangeBase( kind );
+        const uint16         type     = ByteReader( pBody, static_cast<size_t>( bodySize ) ).readUint16();
+        const uint16         range    = OnlineMethodRange::getRangeBase( type );
         OnlineClientService* pService = VectorUtil::findBy<&OnlineClientService::getMethodRange>( _listService, range );
         if ( pService == nullptr )
             return;
         BitReader reader( pBody + 2, bodySize - 2 );
-        pService->onServicePush( kind, reader );
+        pService->onServicePush( type, reader );
     }
 
     void OnlineServiceClient::notifyAccountChanged()

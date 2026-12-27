@@ -78,11 +78,11 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     vector<AnimationParameterEntry> listDeclared( 4 );
     listDeclared[0]._name = hashed_string( "Move" );
     listDeclared[1]._name = hashed_string( "Dead" );
-    listDeclared[1]._kind = AnimationParameterKind::Bool;
+    listDeclared[1]._type = AnimationParameterType::Bool;
     listDeclared[2]._name = hashed_string( "Hit" );
-    listDeclared[2]._kind = AnimationParameterKind::Trigger;
+    listDeclared[2]._type = AnimationParameterType::Trigger;
     listDeclared[3]._name = hashed_string( "Attack" );
-    listDeclared[3]._kind = AnimationParameterKind::Trigger;
+    listDeclared[3]._type = AnimationParameterType::Trigger;
     SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
     pAnimator->getParameters().set( ShooterAnimationParameter::kDead, true ); // 적의 틱이 쓰는 값이다
     SW_REQUIRE_TRUE( pEnemy->isDead() );

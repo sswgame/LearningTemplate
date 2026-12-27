@@ -160,7 +160,7 @@ namespace sw
         /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
         static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch );
         /**
-         * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassKindInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
+         * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
          * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
          */
         static bool shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch );
@@ -683,8 +683,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 그릴 추가 뷰가 하나라도 있으면 true 입니다(프레임 그래프 기록 뒤에 정해진다 — 컬링이 못 돌린 뷰는 `_bRenderThisFrame` 이 내려간다). */
         bool hasExtraViewToRender() const;
-        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputKind 인 것을 그리고 그린 수를 돌려줍니다. */
-        uint32 renderExtraViewsOfKind( IRHIDevice* pDevice, RenderViewOutputKind outputKind );
+        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 그리고 그린 수를 돌려줍니다. */
+        uint32 renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType );
         /** @brief 모든 뷰를 낸 뒤의 마무리입니다 — 남은 비동기 묶음을 조인하고 버퍼 보기 · 프레임 끝 타임스탬프를 자기 리스트에 써서 제출합니다. */
         void recordFrameTail( IRHIDevice* pDevice );
         /** @brief 프레임 그래프의 큐 경계 함수입니다(`RenderGraph::setQueueBoundary`) — GPU 시계가 조각 사이의 빈 구간을 적는다. */

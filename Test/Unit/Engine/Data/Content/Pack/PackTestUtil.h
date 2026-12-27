@@ -28,7 +28,7 @@ namespace sw
         static constexpr int32  kDomainPriority   = 1000; ///< 테스트 도메인 팩의 마운트 우선순위(헤더 칸). 패치 팩은 0 이다
 
         /** @brief 압축 없는 테스트 팩의 쓰기 설정입니다. 도메인 팩은 `kDomainPriority` 를 헤더에 적는다. */
-        static PackWriterDesc makeDesc( string_view mountDomain, CompressionCodecKind compression = CompressionCodecKind::None )
+        static PackWriterDesc makeDesc( string_view mountDomain, CompressionCodecType compression = CompressionCodecType::None )
         {
             PackWriterDesc desc;
             desc._mountDomain      = string{ mountDomain };

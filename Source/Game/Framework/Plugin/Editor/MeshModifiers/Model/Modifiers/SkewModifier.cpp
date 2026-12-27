@@ -21,12 +21,12 @@ namespace sw::editor
         SkewModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Skew", "Sideways shift at the top of the main axis", "m" ) )
         },
-            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Skew", "Direction of the shift around the main axis", "deg" ) ) },
-            _lowerParam{ addParam( makeLimitParam( ModifierRangeKind::LowerLimit, "Start of the skewed range along the main axis (0 = bottom)" ) ) },
-            _upperParam{ addParam( makeLimitParam( ModifierRangeKind::UpperLimit, "End of the skewed range along the main axis (1 = top)" ) ) }
+            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Skew", "Direction of the shift around the main axis", "deg" ) ) },
+            _lowerParam{ addParam( makeLimitParam( ModifierRangeType::LowerLimit, "Start of the skewed range along the main axis (0 = bottom)" ) ) },
+            _upperParam{ addParam( makeLimitParam( ModifierRangeType::UpperLimit, "End of the skewed range along the main axis (1 = top)" ) ) }
         {
         }
 
@@ -55,7 +55,7 @@ namespace sw::editor
         RadialSkewModifier()
             : MeshModifier()
             , _angleParam{
-                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamKind::Float, kSkewAngleRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Angle", MeshModifierParamType::Float, kSkewAngleRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Outward lean of the sides (0 = no change, negative narrows toward the top)", "deg" ) )
         }
         {

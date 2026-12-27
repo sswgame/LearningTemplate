@@ -333,7 +333,7 @@ namespace sw
             const bool bBarrel = hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
             if ( bBarrel )
             {
-                static const hashed_string kDamageSource{ ReturningWeapon::kDamageKind };
+                static const hashed_string kDamageSource{ ReturningWeapon::kDamageType };
                 GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, VelmoraHeroGameModeComponentInternal::kBarrelDamage );
                 playHaptic( _pMetalHaptic );
             }
@@ -386,11 +386,11 @@ namespace sw
     {
         if ( command._bSwapGadget )
         {
-            _gadgetKind = _gadgetKind == GadgetKind::Jet ? GadgetKind::ExtendArm : GadgetKind::Jet;
+            _gadgetType = _gadgetType == GadgetType::Jet ? GadgetType::ExtendArm : GadgetType::Jet;
             playHaptic( _pMetalHaptic );
         }
-        if ( _gadget.getKind() != _gadgetKind )
-            _gadget.equip( _gadgetKind, _gadgetRules ); // 갈아 끼웠거나 저장을 불러온 판이다
+        if ( _gadget.getType() != _gadgetType )
+            _gadget.equip( _gadgetType, _gadgetRules ); // 갈아 끼웠거나 저장을 불러온 판이다
         const bool    bGrounded = _height <= 0.0f;
         const float32 lift      = _gadget.updateJet( _gadgetRules, frameTime, command._bGadgetHeld, bGrounded );
         const float32 rise      = lift > 0.0f ? lift : -VelmoraHeroGameModeComponentInternal::kFallSpeed;

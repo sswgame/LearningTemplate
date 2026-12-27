@@ -26,8 +26,8 @@ SW_TEST_CASE( NetStatsReportTest, ReportLineRoundTripsThroughALogLine )
     report._receivedBytesPerSecond = 512.5f;
     report._rttMilliseconds        = 12.25f;
     report._lossPercent            = 29.5f;
-    report._listKindEntry.push_back( NetStatsKindEntry{ { 100, 102400 }, 0x0F } );
-    report._listKindEntry.push_back( NetStatsKindEntry{ { 3, 90 }, 0x81 } );
+    report._listTypeEntry.push_back( NetStatsTypeEntry{ { 100, 102400 }, 0x0F } );
+    report._listTypeEntry.push_back( NetStatsTypeEntry{ { 3, 90 }, 0x81 } );
     StringBuilder<constant::buffer::kMax1024> lineBuilder;
     lineBuilder.appendFormat( "[12:00:01.234] [Info] [DevConsole] > net.stats : %#", report.makeLine() );
     const string_view line = lineBuilder.view();
@@ -42,16 +42,16 @@ SW_TEST_CASE( NetStatsReportTest, ReportLineRoundTripsThroughALogLine )
     SW_EXPECT_NEAR( parsed._receivedBytesPerSecond, 512.5f, 1.0e-3f );
     SW_EXPECT_NEAR( parsed._rttMilliseconds, 12.25f, 1.0e-4f );
     SW_EXPECT_NEAR( parsed._lossPercent, 29.5f, 1.0e-4f );
-    SW_REQUIRE_EQUAL( 2, static_cast<int32>( parsed._listKindEntry.size() ) );
-    SW_EXPECT_EQUAL( 0x0F, static_cast<int32>( parsed._listKindEntry[0]._kind ) );
-    SW_EXPECT_EQUAL( parsed._listKindEntry[0]._messageCount, uint64{ 100 } );
-    SW_EXPECT_EQUAL( parsed._listKindEntry[0]._byteCount, uint64{ 102400 } );
-    SW_EXPECT_EQUAL( 0x81, static_cast<int32>( parsed._listKindEntry[1]._kind ) );
+    SW_REQUIRE_EQUAL( 2, static_cast<int32>( parsed._listTypeEntry.size() ) );
+    SW_EXPECT_EQUAL( 0x0F, static_cast<int32>( parsed._listTypeEntry[0]._type ) );
+    SW_EXPECT_EQUAL( parsed._listTypeEntry[0]._messageCount, uint64{ 100 } );
+    SW_EXPECT_EQUAL( parsed._listTypeEntry[0]._byteCount, uint64{ 102400 } );
+    SW_EXPECT_EQUAL( 0x81, static_cast<int32>( parsed._listTypeEntry[1]._type ) );
 
-    // 종류가 없는 보고도 읽힌다(빈 kinds= 칸).
-    NetStatsReport emptyKinds;
-    SW_REQUIRE_TRUE( NetStatsReport::tryParseLine( NetStatsReport{}.makeLine(), emptyKinds ) );
-    SW_EXPECT_TRUE( emptyKinds._listKindEntry.empty() );
+    // 종류가 없는 보고도 읽힌다(빈 types= 칸).
+    NetStatsReport emptyTypes;
+    SW_REQUIRE_TRUE( NetStatsReport::tryParseLine( NetStatsReport{}.makeLine(), emptyTypes ) );
+    SW_EXPECT_TRUE( emptyTypes._listTypeEntry.empty() );
 }
 
 /**

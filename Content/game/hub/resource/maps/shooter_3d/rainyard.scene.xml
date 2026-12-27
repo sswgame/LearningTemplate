@@ -27,26 +27,26 @@
 					                          _tracerPoolSize="24"
 					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
-						<_listEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+						<_listEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-						</_listEnemyKind>
-						<_eliteEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
+							</ShooterEnemyType>
+						</_listEnemyType>
+						<_eliteEnemyType _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
 							<_pool _maxIdleCount="8" />
-						</_eliteEnemyKind>
+						</_eliteEnemyType>
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
 						<_listSpawnPoint>
 							<item>42</item>
@@ -138,7 +138,7 @@
 			<GameObject _schemaVersion="0" _name="LensWater" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:6e422487acb7775e9772b48ba917f848" _weight="0.6" _location="AfterTonemap" />
@@ -154,7 +154,7 @@
 			<GameObject _schemaVersion="0" _name="LeakingPane" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="8,1.5,-16" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Box" _halfExtents="2,2.5,2" _radius="1" />
+						<_volume _type="Box" _halfExtents="2,2.5,2" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:2a2265f381344d3f6b832547c6b86116" _weight="1" _location="BeforeTonemap" />

@@ -90,7 +90,7 @@ namespace sw
         ISceneParallelFrameSystem* findParallelSystem() final { return nullptr; }
     };
 
-    /** @class ISceneParallelFrameSystem @brief 워커 스레드 시스템입니다 — `runOnAnyThread` 를 구현합니다. 구조 쓰기(`SceneDataKind::Structure`)를 선언하면 등록이 거절됩니다. */
+    /** @class ISceneParallelFrameSystem @brief 워커 스레드 시스템입니다 — `runOnAnyThread` 를 구현합니다. 구조 쓰기(`SceneDataType::Structure`)를 선언하면 등록이 거절됩니다. */
     class SW_API ISceneParallelFrameSystem : public ISceneFrameSystem
     {
     public:

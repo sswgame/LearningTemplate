@@ -16,9 +16,9 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kSurvivorsCatalogXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest" maxRank="5"><Stats damage="10" cooldown="0.5" range="3" count="1"/><PerRank damage="3"/></Upgrade>
-        <Upgrade id="heart" kind="Passive" maxRank="3"><Stats maxHP="20"/></Upgrade>
-        <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest" maxRank="5"><Stats damage="10" cooldown="0.5" range="3" count="1"/><PerRank damage="3"/></Upgrade>
+        <Upgrade id="heart" type="Passive" maxRank="3"><Stats maxHP="20"/></Upgrade>
+        <Upgrade id="lamp" type="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
     </RunUpgradeCatalog>)";
 
     SurvivorsRules makeRules()
@@ -139,7 +139,7 @@ SW_TEST_CASE( SurvivorsRunTest, OverflowingGemsKeepTheirExperience )
 SW_TEST_CASE( SurvivorsRunTest, NearestWeaponHitsTheClosestFew )
 {
     constexpr const utf8* kFanXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="5" range="6" count="2"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="5" range="6" count="2"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kFanXML, "SurvivorsRunTest" ) );
@@ -246,9 +246,9 @@ SW_TEST_CASE( SurvivorsRunTest, PathsLeadToVictory )
 SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
 {
     constexpr const utf8* kEvolutionXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
-        <Upgrade id="heart" kind="Passive"><Stats maxHP="20"/></Upgrade>
-        <Upgrade id="star" kind="Evolution" behavior="nearest" requires="knife:1,heart" replaces="knife"><Stats damage="30" cooldown="0.2" range="6" count="1"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="heart" type="Passive"><Stats maxHP="20"/></Upgrade>
+        <Upgrade id="star" type="Evolution" behavior="nearest" requires="knife:1,heart" replaces="knife"><Stats damage="30" cooldown="0.2" range="6" count="1"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEvolutionXML, "SurvivorsRunTest" ) );
@@ -283,8 +283,8 @@ SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
 SW_TEST_CASE( SurvivorsRunTest, KeepsakeGrowsWithEachRunCarried )
 {
     constexpr const utf8* kKeepsakeXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
-        <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/><PerRank maxHP="10"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="bell" type="Keepsake" maxRank="2"><Stats maxHP="10"/><PerRank maxHP="10"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kKeepsakeXML, "SurvivorsRunTest" ) );
@@ -317,8 +317,8 @@ SW_TEST_CASE( SurvivorsRunTest, UpgradeStatNothingReadsRefusesTheRun )
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
-        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawn="1"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="horde" type="Condition" heat="2"><Stats spawn="1"/></Upgrade>
     </RunUpgradeCatalog>)",
                                                    "SurvivorsRunTest" ) );
     SurvivorsRun run;
@@ -328,10 +328,10 @@ SW_TEST_CASE( SurvivorsRunTest, UpgradeStatNothingReadsRefusesTheRun )
 SW_TEST_CASE( SurvivorsRunTest, AccountProgressRoundTripAndRefusal )
 {
     constexpr const utf8* kProgressXML = R"(<RunUpgradeCatalog>
-        <Upgrade id="knife" kind="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
-        <Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
-        <Upgrade id="horde" kind="Condition" heat="2"><Stats spawnRate="1"/></Upgrade>
-        <Upgrade id="bell" kind="Keepsake" maxRank="2"><Stats maxHP="10"/></Upgrade>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
+        <Upgrade id="lamp" type="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade>
+        <Upgrade id="horde" type="Condition" heat="2"><Stats spawnRate="1"/></Upgrade>
+        <Upgrade id="bell" type="Keepsake" maxRank="2"><Stats maxHP="10"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProgressXML, "SurvivorsRunTest" ) );

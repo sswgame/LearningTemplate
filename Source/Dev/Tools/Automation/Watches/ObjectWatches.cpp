@@ -130,7 +130,7 @@ namespace sw
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
             const ReflectValueTypeInfo facts        = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() );
             const ReflectBuiltinIndex  builtinIndex = facts._builtinIndex;
-            const ReflectBuiltinKind   builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+            const ReflectBuiltinType   builtinClass = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
             const void* const          pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
             float64                    number{ 0.0 };
             // 수 · bool · 비트필드 깃발은 칸 주인 형식이 읽는다. 비트필드는 pValue 가 nullptr 라 아래 글 갈래로 새지 않는다.
@@ -138,7 +138,7 @@ namespace sw
             {
                 outValue.setNumber( number );
             }
-            else if ( builtinClass == ReflectBuiltinKind::Text && pValue != nullptr )
+            else if ( builtinClass == ReflectBuiltinType::Text && pValue != nullptr )
             {
                 outValue.setText( ReflectBuiltinInfo::formatBuiltin( builtinIndex, pValue ) );
             }

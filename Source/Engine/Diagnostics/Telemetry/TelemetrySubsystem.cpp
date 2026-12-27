@@ -49,22 +49,22 @@ namespace sw
             {
                 switch ( value._type )
                 {
-                    case TelemetryFieldKind::Bool:
+                    case TelemetryFieldType::Bool:
                     {
                         target.setBool( value._bValue == SW_TRUE );
                         break;
                     }
-                    case TelemetryFieldKind::Int:
+                    case TelemetryFieldType::Int:
                     {
                         target.setInt( value._integer );
                         break;
                     }
-                    case TelemetryFieldKind::Float:
+                    case TelemetryFieldType::Float:
                     {
                         target.setFloat( value._number );
                         break;
                     }
-                    case TelemetryFieldKind::String:
+                    case TelemetryFieldType::String:
                     {
                         target.setString( value._text );
                         break;
@@ -76,22 +76,22 @@ namespace sw
             {
                 switch ( value._type )
                 {
-                    case TelemetryFieldKind::Bool:
+                    case TelemetryFieldType::Bool:
                     {
                         text.append( value._bValue == SW_TRUE ? "true" : "false" );
                         break;
                     }
-                    case TelemetryFieldKind::Int:
+                    case TelemetryFieldType::Int:
                     {
                         text.appendFormat( "%#", value._integer );
                         break;
                     }
-                    case TelemetryFieldKind::Float:
+                    case TelemetryFieldType::Float:
                     {
                         text.appendFormat( "%.3f", value._number );
                         break;
                     }
-                    case TelemetryFieldKind::String:
+                    case TelemetryFieldType::String:
                     {
                         text.append( value._text.c_str() );
                         break;
@@ -214,7 +214,7 @@ namespace sw
                     end.setFloat( "seconds", _sessionSeconds );
                     (void)recordLocked( end );
                 }
-                (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Close );
+                (void)submitSpoolJobLocked( TelemetrySpoolJobType::Close );
             }
             _bInitialized = SW_FALSE; // 이 뒤로는 일을 넘기지 않는다
             lastJob       = _lastSubmittedJob;
@@ -310,7 +310,7 @@ namespace sw
             _listPendingLine.clear();
             _frames.reset();
             _currentScene.clear();
-            (void)submitSpoolJobLocked( TelemetrySpoolJobKind::RemoveAll ); // 앞서 넘긴 쓰기 뒤에 온다 — 그것들이 남긴 파일까지 지운다
+            (void)submitSpoolJobLocked( TelemetrySpoolJobType::RemoveAll ); // 앞서 넘긴 쓰기 뒤에 온다 — 그것들이 남긴 파일까지 지운다
             if ( bWasEnabled )
                 SW_LOG_INFO_ID( "Telemetry.TelemetryConsentWithdrawnPending", "Telemetry consent withdrawn - pending events and spool files deleted" );
             return;
@@ -336,7 +336,7 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             if ( _bInitialized == SW_TRUE && _bConsent == SW_TRUE )
-                (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Close );
+                (void)submitSpoolJobLocked( TelemetrySpoolJobType::Close );
             lastJob = _lastSubmittedJob;
         }
         _spool.wait( lastJob, &uploader );
@@ -363,7 +363,7 @@ namespace sw
         for ( const TelemetryValue& value : event.getValues() )
         {
             const TelemetryFieldDef* pField   = pDef->findField( value._name );
-            const bool               bIntOk   = pField != nullptr && pField->_type == TelemetryFieldKind::Float && value._type == TelemetryFieldKind::Int;
+            const bool               bIntOk   = pField != nullptr && pField->_type == TelemetryFieldType::Float && value._type == TelemetryFieldType::Int;
             const bool               bMatches = pField != nullptr && ( pField->_type == value._type || bIntOk );
             if ( bMatches )
                 continue;
@@ -389,7 +389,7 @@ namespace sw
         _listPendingLine.push_back( makeEventLineLocked( event, *pDef ) );
         ++_stats._recorded;
         if ( _listPendingLine.size() >= _schema.getSettings()._batchEvents )
-            (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write );
+            (void)submitSpoolJobLocked( TelemetrySpoolJobType::Write );
         return TelemetryRecordResult::Recorded;
     }
 
@@ -470,7 +470,7 @@ namespace sw
             return;
         if ( _flushTimer.updateRepeat( deltaTime, _schema.getSettings()._flush, true ) == false )
             return;
-        (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
+        (void)submitSpoolJobLocked( TelemetrySpoolJobType::Write ); // 줄이 없어도 넘긴다 — 실패했던 올리기를 물러서기가 끝나면 다시 한다
     }
 
     void TelemetrySubsystem::recordFrame( string_view sceneID, RealSeconds frameTime )
@@ -520,16 +520,16 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             if ( _bInitialized == SW_TRUE && _bConsent == SW_TRUE )
-                (void)submitSpoolJobLocked( TelemetrySpoolJobKind::Write );
+                (void)submitSpoolJobLocked( TelemetrySpoolJobType::Write );
             lastJob = _lastSubmittedJob;
         }
         _spool.wait( lastJob, nullptr );
     }
 
-    uint64 TelemetrySubsystem::submitSpoolJobLocked( TelemetrySpoolJobKind kind )
+    uint64 TelemetrySubsystem::submitSpoolJobLocked( TelemetrySpoolJobType type )
     {
         TelemetrySpoolJob job;
-        job._kind          = kind;
+        job._type          = type;
         job._jobID         = _lastSubmittedJob + 1;
         job._settings      = _schema.getSettings();
         job._schemaVersion = _schema.getVersion();

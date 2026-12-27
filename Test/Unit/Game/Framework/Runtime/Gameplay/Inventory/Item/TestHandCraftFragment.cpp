@@ -48,7 +48,7 @@ SW_TEST_CASE( HandCraftFragmentTest, ArmorLayersMultiplyPerPart )
     registerCatalog( catalog );
     Equipment equipment{ catalog, "Padding,Mail", nullptr, nullptr };
     const hashed_string torso( "torso" );
-    SW_EXPECT_NEAR( 1.0f, ArmorLayerFragment::computeDamageScale( equipment, torso, StrikeKind::Slash ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, ArmorLayerFragment::computeDamageScale( equipment, torso, StrikeType::Slash ), 0.0001f );
 
     Inventory inventory{ catalog, 4 };
     SW_REQUIRE_EQUAL( 1, inventory.addItem( hashed_string( "padding" ), 1 ) );
@@ -56,9 +56,9 @@ SW_TEST_CASE( HandCraftFragmentTest, ArmorLayersMultiplyPerPart )
     SW_REQUIRE_TRUE( equipment.equipFromInventory( inventory, 0 ) == EquipResult::Ok );
     SW_REQUIRE_TRUE( equipment.equipFromInventory( inventory, 1 ) == EquipResult::Ok );
 
-    SW_EXPECT_NEAR( 0.4f, ArmorLayerFragment::computeDamageScale( equipment, torso, StrikeKind::Slash ), 0.0001f ); // 0.8 x 0.5
-    SW_EXPECT_NEAR( 0.8f, ArmorLayerFragment::computeDamageScale( equipment, hashed_string( "arm" ), StrikeKind::Slash ), 0.0001f );
-    SW_EXPECT_NEAR( 1.0f, ArmorLayerFragment::computeDamageScale( equipment, hashed_string( "head" ), StrikeKind::Slash ), 0.0001f );
+    SW_EXPECT_NEAR( 0.4f, ArmorLayerFragment::computeDamageScale( equipment, torso, StrikeType::Slash ), 0.0001f ); // 0.8 x 0.5
+    SW_EXPECT_NEAR( 0.8f, ArmorLayerFragment::computeDamageScale( equipment, hashed_string( "arm" ), StrikeType::Slash ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, ArmorLayerFragment::computeDamageScale( equipment, hashed_string( "head" ), StrikeType::Slash ), 0.0001f );
 }
 
 /** @brief [HandCraftFragmentTest] 배움이 모자라면 낱말마다 뒤집혀 보이고, 다 배우면 원문이다 */

@@ -61,7 +61,7 @@ namespace sw
         _host.pollInbound( _inbound ); // 받은 메시지도 꺼내 버린다 — 쌓아 두면 받기 상한(`NetConnection::kMaxPendingReceiveBytes`)에 닿아 끊긴다
         for ( const NetEndpointEvent& event : _inbound._listEvent )
         {
-            if ( event._kind == NetEndpointEvent::Kind::Connected )
+            if ( event._type == NetEndpointEvent::Type::Connected )
             {
                 _state = State::Connected;
                 continue;
@@ -79,7 +79,7 @@ namespace sw
             static constexpr string_view kClientBuild         = "1.0.0";
             static constexpr string_view kClientPlatform      = "loadbot";
             static constexpr string_view kPassword            = "loadbot-password";
-            static constexpr string_view kDefaultKind         = "game";
+            static constexpr string_view kDefaultType         = "game";
             static constexpr uint32      kLiveOpsBuild        = 1;
             static constexpr int32       kSecretWordCount     = LoginConstant::kDeviceSecretSize / static_cast<int32>( sizeof( uint64 ) );
             static constexpr string_view kBotPlaceholder      = "{bot}";
@@ -128,20 +128,20 @@ namespace sw
         _bAwaitingReply = SW_TRUE;
     }
 
-    LoadBotTradeProgress::ReplyKind LoadBotTradeProgress::applyReply( const TradeClientReply& reply )
+    LoadBotTradeProgress::ReplyType LoadBotTradeProgress::applyReply( const TradeClientReply& reply )
     {
         const bool bOk = reply._errorCode == 0 && reply._result == TradeResult::Ok;
         if ( _bAwaitingReply == SW_FALSE || reply._requestID != _requestID )
         {
             const bool bOtherTrade = reply._snapshot._tradeID != 0 && reply._snapshot._tradeID != _tradeID;
-            return bOk && bOtherTrade && reply._method == TradeMethod::Invite::kID ? ReplyKind::LateInvite : ReplyKind::Ignored;
+            return bOk && bOtherTrade && reply._method == TradeMethod::Invite::kID ? ReplyType::LateInvite : ReplyType::Ignored;
         }
         _bAwaitingReply = SW_FALSE;
         if ( bOk == false )
-            return ReplyKind::Failed;
+            return ReplyType::Failed;
         if ( _tradeID == 0 )
             _tradeID = reply._snapshot._tradeID;
-        return ReplyKind::Accepted;
+        return ReplyType::Accepted;
     }
 
     void LoadBotTradeProgress::applyInvite( const TradeSnapshot& snapshot, AccountID accountID )
@@ -201,7 +201,7 @@ namespace sw
         , _sendSequence{ 0 }
         , _pendingAccountOperation{ AccountMethodID::Login }
         , _pendingAction{ LoadBotAction::Wait }
-        , _awaitKind{ AwaitKind::None }
+        , _awaitType{ AwaitType::None }
         , _bPasswordLogin{ SW_FALSE }
         , _bConnecting{ SW_FALSE }
         , _bConnectionOpen{ SW_FALSE }
@@ -271,7 +271,7 @@ namespace sw
         if ( _bFinished == SW_TRUE )
             return;
         _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, errorKey );
-        _awaitKind = AwaitKind::None; // 뒤늦은 닫힘이 `disconnect` 단계의 성공으로 적히지 않는다
+        _awaitType = AwaitType::None; // 뒤늦은 닫힘이 `disconnect` 단계의 성공으로 적히지 않는다
         stop();
     }
 
@@ -285,9 +285,9 @@ namespace sw
             fail( "connection.setup" );
     }
 
-    void LoadBot::handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    void LoadBot::handleFrame( StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        _client.handleFrame( kind, pBody, bodySize );
+        _client.handleFrame( type, pBody, bodySize );
     }
 
     void LoadBot::handleClosed( StreamCloseReason reason )
@@ -300,16 +300,16 @@ namespace sw
             pollAccountReplies(); // 닫힘과 함께 온 답이 버퍼에 있다 — 마지막 로그아웃의 답이면 이 봇은 다 돌았다
         _client.shutdown();       // 다시 연결하면 새 연결로 다시 올린다(Hello — 계정 클라이언트는 토큰으로 재접속)
         _matchProgress.clear();   // 서버는 떠난 계정을 줄에서 뺀다
-        if ( _awaitKind == AwaitKind::Closed )
+        if ( _awaitType == AwaitType::Closed )
         {
             finishStep( string_view{} );
             return;
         }
         // 시나리오가 끊지 않았는데 끊겼다 — 더 돌 수 없다. 기다리던 것 · 머무는 시간 · 남은 단계가 있으면 도중에 끊긴 것이라 오류 하나다(내리는 중에 닫힌 것은 `fail` 이 거른다).
         // 날아가던 요청의 ConnectionLost 는 그 요청의 오류로 이미 세었고, 이것은 남은 단계를 못 돈 오류다.
-        const bool bCutShort = _awaitKind != AwaitKind::None || _pRunner->getNow() < _waitUntil || findCurrentStep() != nullptr;
+        const bool bCutShort = _awaitType != AwaitType::None || _pRunner->getNow() < _waitUntil || findCurrentStep() != nullptr;
         if ( bCutShort )
-            fail( _awaitKind == AwaitKind::Ready ? "reconnect.closed" : ( bNeverOpened ? "connection.failed" : "connection.closed" ) );
+            fail( _awaitType == AwaitType::Ready ? "reconnect.closed" : ( bNeverOpened ? "connection.failed" : "connection.closed" ) );
         else
             stop();
     }
@@ -326,35 +326,35 @@ namespace sw
             _client.update( MonotonicMilliseconds{ now.count() / constant::time::kNanosecondsPerMillisecond } ); // 서비스 클라이언트의 시계는 밀리초다(`IClock::nowMilliseconds`)
         pollNotifications();
         pollAccountReplies();
-        switch ( _awaitKind )
+        switch ( _awaitType )
         {
-            case AwaitKind::Match:
+            case AwaitType::Match:
             {
                 pollMatchResult( now );
                 return _bFinished == SW_FALSE;
             }
-            case AwaitKind::Ready:
+            case AwaitType::Ready:
             {
                 if ( _client.isReady() && _accountClient.getToken().isEmpty() )
                     finishStep( string_view{} ); // 토큰이 없으면 재접속할 것이 없다 — Hello 로 끝
                 return _bFinished == SW_FALSE;
             }
-            case AwaitKind::Game:
+            case AwaitType::Game:
             {
                 pollGameSession();
                 return _bFinished == SW_FALSE;
             }
-            case AwaitKind::Trade:
+            case AwaitType::Trade:
             {
                 pollTrade( now );
                 return _bFinished == SW_FALSE;
             }
-            case AwaitKind::Response:
-            case AwaitKind::Closed:
+            case AwaitType::Response:
+            case AwaitType::Closed:
             {
                 return true;
             }
-            case AwaitKind::None:
+            case AwaitType::None:
             {
                 break;
             }
@@ -433,13 +433,13 @@ namespace sw
         {
             case LoadBotAction::WaitMatch:
             {
-                _awaitKind = AwaitKind::Match;
+                _awaitType = AwaitType::Match;
                 _waitUntil = now + step.getParams<LoadBotTimeoutParams>()._timeout;
                 return;
             }
             case LoadBotAction::Disconnect:
             {
-                _awaitKind = AwaitKind::Closed;
+                _awaitType = AwaitType::Closed;
                 _pRunner->closeBot( _connection );
                 return;
             }
@@ -453,7 +453,7 @@ namespace sw
                 }
                 if ( settings._gameServerID.empty() == false )
                 {
-                    _awaitKind               = AwaitKind::Response; // 티켓이 오면 `pollAccountReplies` 가 UDP 를 연다. 지연은 티켓 발급까지 포함한 접속 시간이다
+                    _awaitType               = AwaitType::Response; // 티켓이 오면 `pollAccountReplies` 가 UDP 를 연다. 지연은 티켓 발급까지 포함한 접속 시간이다
                     _pendingAccountOperation = AccountMethodID::IssueGameTicket;
                     (void)_accountClient.issueGameTicket( settings._gameServerID );
                     return;
@@ -482,7 +482,7 @@ namespace sw
                     finishStep( string_view{} ); // 이미 붙어 있다
                     return;
                 }
-                _awaitKind   = AwaitKind::Ready;
+                _awaitType   = AwaitType::Ready;
                 _connection  = _pRunner->connectBot( _botIndex );
                 _bConnecting = _connection.isValid() ? SW_TRUE : SW_FALSE;
                 if ( _connection.isValid() == false )
@@ -504,7 +504,7 @@ namespace sw
             }
             case LoadBotAction::Logout:
             {
-                _awaitKind               = AwaitKind::Response;
+                _awaitType               = AwaitType::Response;
                 _pendingAccountOperation = AccountMethodID::Logout;
                 (void)_accountClient.logout();
                 return;
@@ -518,13 +518,13 @@ namespace sw
                     advance(); // 고를 상대가 아직 없다 — 건너뛴다(지표에 적지 않는다)
                     return;
                 }
-                _awaitKind = AwaitKind::Response;
+                _awaitType = AwaitType::Response;
                 (void)_socialClient.call<SocialMethod::RequestFriend>( SocialAccountRequest{ pOther->getAccountID() }, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::RequestFriend>, &LoadBot::onFriendRequested, this ) );
                 return;
             }
             default:
             {
-                _awaitKind = AwaitKind::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
+                _awaitType = AwaitType::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
                 if ( startRemoteStep( step ) == false )
                     finishStep( "unsupported" );
                 return;
@@ -534,7 +534,7 @@ namespace sw
 
     void LoadBot::startLogin( const LoadBotStep& step )
     {
-        _awaitKind      = AwaitKind::Response;
+        _awaitType      = AwaitType::Response;
         _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
@@ -566,9 +566,9 @@ namespace sw
             }
             case LoadBotAction::DirectoryAssign:
             {
-                const string&           kind = step.getParams<LoadBotKindParams>()._kind;
+                const string&           type = step.getParams<LoadBotTypeParams>()._type;
                 ServerAssignmentRequest request;
-                request._kind   = kind.empty() ? string( LoadBotInternal::kDefaultKind ) : kind;
+                request._type   = type.empty() ? string( LoadBotInternal::kDefaultType ) : type;
                 request._region = region;
                 callKit<ServerDirectoryMethod::AssignServer>( _directoryClient, request ); // NoServer · Maintenance 결과는 실패로 센다
                 return true;
@@ -720,7 +720,7 @@ namespace sw
             finishStep( "game.open" );
             return;
         }
-        _awaitKind = AwaitKind::Game;
+        _awaitType = AwaitType::Game;
     }
 
     void LoadBot::startTicketGameSession( const NetGameTicket& ticket )
@@ -800,7 +800,7 @@ namespace sw
         }
         _tradeProgress.start( _tradeClient.getSnapshot() );
         _bTradeInvited = SW_FALSE;
-        _awaitKind     = AwaitKind::Trade;
+        _awaitType     = AwaitType::Trade;
         _waitUntil     = now + params._timeout;
     }
 
@@ -810,10 +810,10 @@ namespace sw
         (void)_tradeClient.pollReplies( _listTradeReply );
         for ( const TradeClientReply& reply : _listTradeReply )
         {
-            const LoadBotTradeProgress::ReplyKind kind = _tradeProgress.applyReply( reply );
-            if ( kind == LoadBotTradeProgress::ReplyKind::LateInvite )
+            const LoadBotTradeProgress::ReplyType type = _tradeProgress.applyReply( reply );
+            if ( type == LoadBotTradeProgress::ReplyType::LateInvite )
                 (void)_tradeClient.cancel( reply._snapshot._tradeID );
-            if ( kind != LoadBotTradeProgress::ReplyKind::Failed )
+            if ( type != LoadBotTradeProgress::ReplyType::Failed )
                 continue;
             if ( _tradeProgress.hasTrade() )
                 (void)_tradeClient.cancel( _tradeProgress.getTradeID() ); // 짝이 시한까지 기다리지 않게 닫는다
@@ -894,14 +894,14 @@ namespace sw
     void LoadBot::finishStep( string_view errorKey )
     {
         _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, errorKey );
-        _awaitKind = AwaitKind::None;
+        _awaitType = AwaitType::None;
         _waitUntil = LoadBotRunner::kRunStart; // 시한(`wait_match` · `trade`)을 쓴 단계가 일찍 끝나도 다음 단계가 그 시한까지 기다리지 않는다
         advance();
     }
 
     void LoadBot::finishWithResult( uint16 errorCode, uint8 result )
     {
-        if ( _bFinished == SW_TRUE || _awaitKind != AwaitKind::Response )
+        if ( _bFinished == SW_TRUE || _awaitType != AwaitType::Response )
             return; // 내리는 중 · 늦게 온 응답
         if ( errorCode != 0 )
         {
@@ -942,7 +942,7 @@ namespace sw
         _socialClient.makeNotificationPoller().takeAll( _socialToken, _listSocialNotification );
         for ( const SocialNotification& notification : _listSocialNotification )
         {
-            if ( notification._kind == SocialNotificationKind::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
+            if ( notification._type == SocialNotificationType::FriendRequested ) // 받은 신청은 바로 수락한다(측정하지 않는다)
                 (void)_socialClient.call<SocialMethod::RespondFriend>( SocialRespondRequest{ notification._otherID, SW_TRUE }, OnlineReplyDelegate<SocialMethod::RespondFriend>{} );
         }
     }
@@ -955,14 +955,14 @@ namespace sw
         {
             if ( reply._bAutomatic == SW_TRUE )
             {
-                if ( _awaitKind == AwaitKind::Ready ) // 다시 연결 — 재접속 응답까지
+                if ( _awaitType == AwaitType::Ready ) // 다시 연결 — 재접속 응답까지
                 {
-                    _awaitKind = AwaitKind::Response;
+                    _awaitType = AwaitType::Response;
                     finishWithResult( reply._errorCode, static_cast<uint8>( reply._result._result ) );
                 }
                 continue;
             }
-            if ( _awaitKind != AwaitKind::Response || reply._operation != _pendingAccountOperation )
+            if ( _awaitType != AwaitType::Response || reply._operation != _pendingAccountOperation )
                 continue;
             if ( reply._operation == AccountMethodID::Register )
             {
@@ -1005,7 +1005,7 @@ namespace sw
         if ( _matchProgress.hasTicket() && now < _waitUntil )
             return;
         // 줄을 남기면 다음 줄서기가 `AlreadyQueued` 로 거절된다. 답을 받고 나서 다음 단계로 간다. 티켓이 없어도(줄서기 실패 · 응답을 잃음) 서버에는 남았을 수 있다
-        _awaitKind = AwaitKind::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
+        _awaitType = AwaitType::Response; // 응답이 그 자리에서 올 수 있다 — 보내기 전에
         (void)_matchmakingClient.call<MatchmakingMethod::QueueLeave>( SW_DELEGATE_METHOD( OnlineReplyDelegate<MatchmakingMethod::QueueLeave>, &LoadBot::onQueueLeft, this ) );
     }
 
@@ -1018,7 +1018,7 @@ namespace sw
 
     void LoadBot::onQueueLeft( const OnlineResult<MatchmakingTicketReply>& /*result*/ )
     {
-        if ( _bFinished == SW_TRUE || _awaitKind != AwaitKind::Response )
+        if ( _bFinished == SW_TRUE || _awaitType != AwaitType::Response )
             return; // 내리는 중
         const string_view errorKey = _matchProgress.hasTicket() ? "wait_match.timeout" : "wait_match.noticket";
         _matchProgress.clear();

@@ -186,7 +186,7 @@ namespace sw
                     for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
                     {
                         const ServiceWrite& write = listWrite[writeIndex];
-                        if ( write._kind != ServiceWrite::Kind::RequireRange )
+                        if ( write._type != ServiceWrite::Type::RequireRange )
                             continue;
                         vector<ServiceRecord> listRecord;
                         const SQLResult       result =
@@ -220,7 +220,7 @@ namespace sw
                     for ( size_t writeIndex = 0; writeIndex < listWrite.size(); ++writeIndex )
                     {
                         const ServiceWrite& write = listWrite[writeIndex];
-                        if ( write._kind == ServiceWrite::Kind::RequireRange )
+                        if ( write._type == ServiceWrite::Type::RequireRange )
                             continue; // `validateRanges` 가 쓰기 전에 봤다
                         const SQLValue table        = makeTableValue( write._table );
                         const SQLValue key          = SQLValue::makeText( write._key );
@@ -228,25 +228,25 @@ namespace sw
                         const bool     bAbsent      = write._expectedVersion == ServiceRecord::kAbsentVersion;
                         bool           bMatched     = true;
                         const bool     bUnversioned = bAny || bAbsent;
-                        if ( write._kind == ServiceWrite::Kind::Put && bUnversioned )
+                        if ( write._type == ServiceWrite::Type::Put && bUnversioned )
                         {
                             const SQLValue arrParam[] = { table, key, makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ) };
                             result                    = _connection.execute( bAny ? kUpsertSQL : kInsertAbsentSQL, arrParam, 4, &_rowSet );
                             bMatched                  = bAny || _rowSet._affectedRowCount == 1;
                         }
-                        else if ( write._kind == ServiceWrite::Kind::Put )
+                        else if ( write._type == ServiceWrite::Type::Put )
                         {
                             const SQLValue arrParam[] = { makeBytesValue( accessBytes( write ) ), SQLValue::makeInt64( commitVersion ), table, key,
                                                           SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
                             result                    = _connection.execute( kUpdateVersionedSQL, arrParam, 5, &_rowSet );
                             bMatched                  = _rowSet._affectedRowCount == 1;
                         }
-                        else if ( write._kind == ServiceWrite::Kind::Erase && bAny )
+                        else if ( write._type == ServiceWrite::Type::Erase && bAny )
                         {
                             const SQLValue arrParam[] = { table, key };
                             result                    = _connection.execute( kDeleteSQL, arrParam, 2, &_rowSet );
                         }
-                        else if ( write._kind == ServiceWrite::Kind::Erase && bAbsent == false )
+                        else if ( write._type == ServiceWrite::Type::Erase && bAbsent == false )
                         {
                             const SQLValue arrParam[] = { table, key, SQLValue::makeInt64( static_cast<int64>( write._expectedVersion ) ) };
                             result                    = _connection.execute( kDeleteVersionedSQL, arrParam, 3, &_rowSet );

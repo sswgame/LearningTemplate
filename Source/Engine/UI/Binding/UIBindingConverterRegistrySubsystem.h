@@ -25,8 +25,8 @@ namespace sw
     {
         hashed_string            _name{};
         UIBindingConvertFunction _pConvert{ nullptr };
-        ReflectBuiltinKind       _inputKind{ ReflectBuiltinKind::None };
-        ReflectBuiltinKind       _outputKind{ ReflectBuiltinKind::None };
+        ReflectBuiltinType       _inputType{ ReflectBuiltinType::None };
+        ReflectBuiltinType       _outputType{ ReflectBuiltinType::None };
     };
 
     /**

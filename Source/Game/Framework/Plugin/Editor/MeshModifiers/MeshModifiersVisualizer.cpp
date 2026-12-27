@@ -104,15 +104,15 @@ namespace sw::editor
                 const ImU32 color = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierRange" ) );
                 for ( const MeshModifierRangeShape& shape : listRange )
                 {
-                    switch ( shape._kind )
+                    switch ( shape._type )
                     {
-                        case MeshModifierRangeShapeKind::Segment:
+                        case MeshModifierRangeShapeType::Segment:
                             drawSegment( args, shape._from, shape._to, color, shape._thickness );
                             break;
-                        case MeshModifierRangeShapeKind::Arrow:
+                        case MeshModifierRangeShapeType::Arrow:
                             drawArrow( args, shape._from, shape._to, color, shape._thickness );
                             break;
-                        case MeshModifierRangeShapeKind::Marker:
+                        case MeshModifierRangeShapeType::Marker:
                             drawMarker( args, shape._from, color, shape._thickness );
                             break;
                     }
@@ -123,7 +123,7 @@ namespace sw::editor
             static void drawHandle( const EditorViewportVisualizerArgs& args, const MeshModifierHandle& handle, bool bHighlight )
             {
                 const ImU32 color = bHighlight ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : getAxisColor( handle._axis );
-                if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
+                if ( handle._type == MeshModifierHandleType::GizmoRotate )
                 {
                     // 고리 평면의 두 방향을 법선에서 만든다
                     const float3 helper = MathUtil::abs( handle._direction._y ) < 0.9f ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
@@ -146,7 +146,7 @@ namespace sw::editor
                 for ( const MeshModifierHandle& handle : listHandle )
                 {
                     ImVec2 screen;
-                    if ( handle._kind != MeshModifierHandleKind::GizmoMove )
+                    if ( handle._type != MeshModifierHandleType::GizmoMove )
                         continue;
                     if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;

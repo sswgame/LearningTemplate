@@ -24,7 +24,7 @@ namespace sw
 {
     /** @brief 어빌리티 · 소환 주문을 겨누는 방식입니다. */
     ENUM()
-    enum class LaneAimKind : uint8
+    enum class LaneAimType : uint8
     {
         Self = 0,  ///< 자기 둘레
         Point,     ///< 지점(사거리 안)
@@ -51,9 +51,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        LaneAimKind _aim{ LaneAimKind::Direction };
+        LaneAimType _aim{ LaneAimType::Direction };
         PROPERTY()
-        AreaShapeKind _shape{ AreaShapeKind::Circle };
+        AreaShapeType _shape{ AreaShapeType::Circle };
         PROPERTY()
         LaneAbilityEffect _effect{ LaneAbilityEffect::Damage };
         PROPERTY( Min = 0.0 )
@@ -154,7 +154,7 @@ namespace sw
 
     /** @brief 배치 한 줄의 종류입니다. */
     ENUM()
-    enum class LanePlacementKind : uint8
+    enum class LanePlacementType : uint8
     {
         LanePoint = 0, ///< 공격로의 점(`lane` 이름마다 적은 차례, 0 팀 본진에서 1 팀 본진 쪽)
         Turret,
@@ -173,7 +173,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        LanePlacementKind _kind{ LanePlacementKind::LanePoint };
+        LanePlacementType _type{ LanePlacementType::LanePoint };
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY()
@@ -288,7 +288,7 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. */
-        static constexpr const utf8* kDataKind         = "lanebattle";
+        static constexpr const utf8* kDataType         = "lanebattle";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".lanebattle.xml", AssetSuffixRole::Plain },
         };
@@ -300,7 +300,7 @@ namespace sw
         static constexpr utf8 kWardUnit[]   = "ward";
         ///@}
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         LaneBattleCatalog();
 

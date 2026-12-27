@@ -74,7 +74,7 @@ namespace sw
     /**
      * @struct RenderDiagnosticsPolicy
      * @brief 이 실행의 렌더러 진단 값입니다. 기본값이 배포 동작이다. 묻는 쪽마다 필요한 칸만 읽는다.
-     * @details 셰이더 메시지는 패스를 가리지 않는 스위치다 — 켜면 모든 패스가 메시지 변형이다(`RenderPassKindInfo::selectShader`).
+     * @details 셰이더 메시지는 패스를 가리지 않는 스위치다 — 켜면 모든 패스가 메시지 변형이다(`RenderPassTypeInfo::selectShader`).
      */
     struct RenderDiagnosticsPolicy
     {
@@ -91,7 +91,7 @@ namespace sw
         uint8               _bForcedHDROutput{ SW_FALSE };                  ///< 모니터 능력을 묻지 않고 HDR 출력을 받는 것으로 친다(`EngineRenderer::applyDisplayOutput` · `DXGISwapChain` 이 묻는다)
         uint32              _psoVariantDelayFrames{ 0 };                    ///< 기본 변형이 아닌 머티리얼 변형 PSO 의 생성을 이만큼 늦춘다(`IMaterialPSODelayHook` 를 건 개발 도구가 읽는다)
 
-        /** @brief 진단 패스의 스위치 @p request 가 켜졌는지입니다. None 은 false 입니다(`RenderPassKindInfo::isDiagnosticRequested`). */
+        /** @brief 진단 패스의 스위치 @p request 가 켜졌는지입니다. None 은 false 입니다(`RenderPassTypeInfo::isDiagnosticRequested`). */
         [[nodiscard]] bool isSwitchOn( RenderDiagnosticSwitch request ) const
         {
             bool bOn = false;

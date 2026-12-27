@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
     ENUM()
-    enum class BossRaidMechanicKind : uint8
+    enum class BossRaidMechanicType : uint8
     {
         Position = 0, ///< 제한 시간 끝에 모두가 안전 자리 안에 있어야 한다
         Order,        ///< 플레이어가 기둥을 알려 준 순서대로 밟는다
@@ -150,7 +150,7 @@ namespace sw
         PROPERTY()
         BossRaidAim _aim{ BossRaidAim::Front };
         PROPERTY()
-        AreaShapeKind _shape{ AreaShapeKind::Circle };
+        AreaShapeType _shape{ AreaShapeType::Circle };
         PROPERTY( Min = 0.1 )
         float32 _radius{ 3.0f };
         PROPERTY( Min = 0.0 )
@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY()
-        BossRaidMechanicKind _kind{ BossRaidMechanicKind::Position };
+        BossRaidMechanicType _type{ BossRaidMechanicType::Position };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _healthBelow{ 0.5f };
         PROPERTY( Min = 0.1, Units = s )
@@ -273,12 +273,12 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "raid";
+        static constexpr const utf8* kDataType         = "raid";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".raid.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         BossRaidCatalog();
 

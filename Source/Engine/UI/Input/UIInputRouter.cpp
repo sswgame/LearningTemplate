@@ -197,22 +197,22 @@ namespace sw
     {
         switch ( rawEvent._type )
         {
-            case RawInputEventKind::KeyDown:
-            case RawInputEventKind::GamepadButtonDown:
+            case RawInputEventType::KeyDown:
+            case RawInputEventType::GamepadButtonDown:
             {
                 outMode = UIInputMode::Navigation;
                 return true;
             }
-            case RawInputEventKind::GamepadAxis:
+            case RawInputEventType::GamepadAxis:
             {
                 if ( MathUtil::abs( rawEvent._payload._gamepadData._axisValue ) < settings._uiNavigationAxisMagnitude )
                     return false;
                 outMode = UIInputMode::Navigation;
                 return true;
             }
-            case RawInputEventKind::MouseMove:
-            case RawInputEventKind::MouseButtonDown:
-            case RawInputEventKind::MouseWheel:
+            case RawInputEventType::MouseMove:
+            case RawInputEventType::MouseButtonDown:
+            case RawInputEventType::MouseWheel:
             {
                 outMode = UIInputMode::Pointer;
                 return true;
@@ -233,7 +233,7 @@ namespace sw
         {
             // 커서 이동은 위치가 실제로 바뀔 때만 포인터 방식으로 본다. 창이 뜰 때나 포커스를 받을 때 OS 가 같은 위치로 보내는 이동 이벤트가
             // 패드로 고른 포커스를 지우지 않게 하기 위해서다(첫 이벤트는 위치만 기억한다).
-            if ( rawEvent._type == RawInputEventKind::MouseMove )
+            if ( rawEvent._type == RawInputEventType::MouseMove )
             {
                 const int2 pixel{ rawEvent._payload._mouseData._x, rawEvent._payload._mouseData._y };
                 const bool bMoved = _bMousePixelKnown == SW_TRUE && ( pixel._x != _lastMousePixel._x || pixel._y != _lastMousePixel._y );
@@ -286,20 +286,20 @@ namespace sw
         if ( bPressed )
         {
             // 손가락은 호버가 없다 — 닿는 자리로 먼저 옮겨야 누름이 그 위젯에 간다(마우스의 Move → Down 순서와 같게).
-            event._kind = UIPointerEventKind::Move;
+            event._type = UIPointerEventType::Move;
             (void)dispatchPointerEvent( listScreen, event );
-            event._kind = UIPointerEventKind::Down;
+            event._type = UIPointerEventType::Down;
             (void)dispatchPointerEvent( listScreen, event );
             _bTouchActive = SW_TRUE;
         }
         else if ( bDown && bReleased == false )
         {
-            event._kind = UIPointerEventKind::Move;
+            event._type = UIPointerEventType::Move;
             (void)dispatchPointerEvent( listScreen, event );
         }
         if ( bReleased )
         {
-            event._kind = UIPointerEventKind::Up;
+            event._type = UIPointerEventType::Up;
             (void)dispatchPointerEvent( listScreen, event );
             _bTouchActive = SW_FALSE;
             _pointer.clearHover(); // 손가락을 떼면 그 자리에 호버가 남지 않는다
@@ -333,7 +333,7 @@ namespace sw
         _bPointerKnown       = SW_TRUE;
         if ( bMoved )
         {
-            event._kind = UIPointerEventKind::Move;
+            event._type = UIPointerEventType::Move;
             (void)dispatchPointerEvent( listScreen, event );
         }
         for ( const MouseButton button : UIInputRouterInternal::kArrPointerButton )
@@ -342,13 +342,13 @@ namespace sw
             // 위젯이 처리한 버튼은 소비한다. 게임의 "왼쪽 클릭 = 사격" 이 메뉴 클릭을 같이 받지 않게 하기 위해서다. 빈 곳 클릭은 게임으로 넘어간다.
             if ( pMouse->wasButtonPressed( button ) )
             {
-                event._kind = UIPointerEventKind::Down;
+                event._type = UIPointerEventType::Down;
                 if ( dispatchPointerEvent( listScreen, event ) )
                     _consumption.consumeMouseButton( event );
             }
             if ( pMouse->wasButtonReleased( button ) )
             {
-                event._kind = UIPointerEventKind::Up;
+                event._type = UIPointerEventType::Up;
                 if ( dispatchPointerEvent( listScreen, event ) )
                     _consumption.consumeMouseButton( event );
             }
@@ -356,7 +356,7 @@ namespace sw
         const float32 wheel = pMouse->getMouseWheel();
         if ( wheel != 0.0f )
         {
-            event._kind  = UIPointerEventKind::Wheel;
+            event._type  = UIPointerEventType::Wheel;
             event._wheel = wheel;
             (void)dispatchPointerEvent( listScreen, event );
         }

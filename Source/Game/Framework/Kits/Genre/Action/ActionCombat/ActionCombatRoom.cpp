@@ -118,7 +118,7 @@ namespace sw
 
     void ActionCombatRoom::clear()
     {
-        _kind = ActionCombatRoomKind::None;
+        _type = ActionCombatRoomType::None;
         _listCombatant.clear();
         _projectiles.clear();
         _listMonsterDef.clear();
@@ -133,27 +133,27 @@ namespace sw
 
     void ActionCombatRoom::startEntrance()
     {
-        startFight( ActionCombatRoomKind::Hall, _layout._listEntranceSpawn, "entrance" );
+        startFight( ActionCombatRoomType::Hall, _layout._listEntranceSpawn, "entrance" );
     }
 
     void ActionCombatRoom::startHall()
     {
-        startFight( ActionCombatRoomKind::Hall, _layout._listHallSpawn, "hall" );
+        startFight( ActionCombatRoomType::Hall, _layout._listHallSpawn, "hall" );
     }
 
     void ActionCombatRoom::startBoss()
     {
-        startFight( ActionCombatRoomKind::Boss, _layout._listBossSpawn, "boss" );
+        startFight( ActionCombatRoomType::Boss, _layout._listBossSpawn, "boss" );
     }
 
-    void ActionCombatRoom::startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName )
+    void ActionCombatRoom::startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pTypeName )
     {
         clear();
-        _kind = kind;
+        _type = type;
         // 들어오면 문이 닫힌다. 진입이 닫은 것이다(오버월드는 이 존의 워프를 막는다).
         sendGateState( true, true );
         if ( listSpawn.empty() )
-            SW_LOG_ERROR_ID( "Action.RoomLayoutNoSpawns", "Action room layout has no %# spawns - the fight starts without enemies (ActionCombatRoom::setLayout)", pKindName );
+            SW_LOG_ERROR_ID( "Action.RoomLayoutNoSpawns", "Action room layout has no %# spawns - the fight starts without enemies (ActionCombatRoom::setLayout)", pTypeName );
         for ( const ActionCombatRoomSpawnDef& spawn : listSpawn )
         {
             spawnMonster( spawn._monsterID, spawn._position );
@@ -162,7 +162,7 @@ namespace sw
 
     void ActionCombatRoom::onPlayerDefeated()
     {
-        if ( _kind == ActionCombatRoomKind::None )
+        if ( _type == ActionCombatRoomType::None )
             return;
         PlayerDefeatedInRoomEvent defeated;
         defeated._returnMapPath = _site._returnMapPath;
@@ -190,7 +190,7 @@ namespace sw
 
     float32 ActionCombatRoom::getBossHPFill() const
     {
-        if ( _kind != ActionCombatRoomKind::Boss )
+        if ( _type != ActionCombatRoomType::Boss )
             return 0.0f;
         // 보스 룸 적 전부의 HP 합이다. 보스가 하나면 그 보스의 비율이고, 쓰러진 적은 0이다.
         float32 hp    = 0.0f;
@@ -281,7 +281,7 @@ namespace sw
         const float32               deltaTime = frameTime.count();
         ActionCombatRoomFrameResult result{};
         // 음수 시간은 적과 탄을 거꾸로 움직인다.
-        if ( _kind == ActionCombatRoomKind::None || deltaTime < 0.0f )
+        if ( _type == ActionCombatRoomType::None || deltaTime < 0.0f )
             return result;
 
         _attackCooldown.update( frameTime );
@@ -571,7 +571,7 @@ namespace sw
         {
             const ProjectileState& ended        = event._projectile;
             const bool             bMoved       = float3::getDistanceSquared( ended._previousPosition, ended._position ) > 0.0f;
-            const bool             bEndedMoving = event._kind == ProjectileEvent::Kind::Expired && bMoved;
+            const bool             bEndedMoving = event._type == ProjectileEvent::Type::Expired && bMoved;
             if ( bEndedMoving == false || hasPassedThrough( ended, hurt ) == false )
                 continue;
             outResult._damageToPlayer += static_cast<int32>( ended._damage );
@@ -589,7 +589,7 @@ namespace sw
         _bCleared                    = SW_TRUE;
         outResult._bClearedThisFrame = SW_TRUE;
         // 적을 하나도 세우지 못한 보스 룸(배치 없음 · 카탈로그 오류)은 비어서 끝난 것이지 보스를 쓰러뜨린 것이 아니다.
-        if ( _kind == ActionCombatRoomKind::Boss && _listCombatant.empty() == false )
+        if ( _type == ActionCombatRoomType::Boss && _listCombatant.empty() == false )
             outResult._bBossDefeated = SW_TRUE;
         // 이긴 방에서 남은 탄에 맞아 지지 않게 탄을 지운다(건전 · 하데스처럼 클리어가 탄을 거둔다).
         _projectiles.clear();

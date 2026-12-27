@@ -51,10 +51,10 @@ namespace sw
     }
 
     template <typename TTrigger>
-    TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeKind, const MinigameDef& definition )
+    TTrigger* MinigamePortalSpawnerComponent::spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeType, const MinigameDef& definition )
     {
         // 트리거 바디라 (이 컴포넌트, 열쇠)로 정체를 받는다. 열쇠는 미니게임 정의의 자리 번호와 볼륨 종류다(정의 목록 차례는 등록 이력마다 다를 수 있다).
-        const SpawnedChildKey orderKey = SpawnedChildKey::make( volumeKind, static_cast<uint32>( definition._portalSlot ) );
+        const SpawnedChildKey orderKey = SpawnedChildKey::make( volumeType, static_cast<uint32>( definition._portalSlot ) );
         GameObject* const     pVolume  = spawnChild( prefab.path(), orderKey, pName );
         TTrigger* const       pTrigger = pVolume != nullptr ? pVolume->getComponent<TTrigger>() : nullptr;
         SceneComponent* const pRoot    = pVolume != nullptr ? pVolume->getPrimarySceneComponent() : nullptr;
@@ -86,7 +86,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> nameBuilder;
             nameBuilder.appendFormat( "%#%#", kPortalNamePrefix, definition._name.c_str() );
-            MinigameTriggerComponent* const pTrigger = spawnVolume<MinigameTriggerComponent>( manager, _portalPrefab, nameBuilder.c_str(), kPortalVolumeKind, definition );
+            MinigameTriggerComponent* const pTrigger = spawnVolume<MinigameTriggerComponent>( manager, _portalPrefab, nameBuilder.c_str(), kPortalVolumeType, definition );
             if ( pTrigger == nullptr )
                 return; // 같은 프리팹이라 나머지도 진다
             pTrigger->setMinigame( definition._name );
@@ -95,7 +95,7 @@ namespace sw
                 continue;
             nameBuilder.clear();
             nameBuilder.appendFormat( "%#%#", kPreloadNamePrefix, definition._name.c_str() );
-            TriggerComponent* const pPreload = spawnVolume<TriggerComponent>( manager, _preloadPrefab, nameBuilder.c_str(), kPreloadVolumeKind, definition );
+            TriggerComponent* const pPreload = spawnVolume<TriggerComponent>( manager, _preloadPrefab, nameBuilder.c_str(), kPreloadVolumeType, definition );
             if ( pPreload == nullptr )
                 return;
             StringBuilder<constant::buffer::kMax256> actionBuilder;

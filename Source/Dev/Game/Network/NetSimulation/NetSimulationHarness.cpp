@@ -328,20 +328,20 @@ namespace sw
     {
         SW_ASSERT( _bStepping == false && "NetSimulationHarness::addClient called from inside step" );
         if ( _pServer == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the harness has no server world (initialize first)" } );
+            return unexpected( Error{ ErrorType::NotFound, "the harness has no server world (initialize first)" } );
         const int32 worldIndex = _nextWorldIndex;
         Link*       pLink      = createLink( worldIndex );
         if ( pLink == nullptr )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the client link" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
         setLinkConditions( worldIndex, conditions );
         unique_ptr<NetSimulationWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
         if ( pWorld->_host.connect( NetConnectDesc{ _pServer->getAddress() } ) == false )
         {
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationHarnessClientFailedStart", "NetSimulationHarness: client %# failed to start connecting", worldIndex );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the client failed to start connecting" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the client failed to start connecting" } );
         }
         pWorld->start( _pGame );
         _listClient.push_back( std::move( pWorld ) );

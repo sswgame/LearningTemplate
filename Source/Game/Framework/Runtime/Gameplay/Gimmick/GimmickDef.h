@@ -6,9 +6,9 @@
  *          XML 형식은 다음과 같다. 테스트와 도구에서 쓴다.
  * @code
  *     <Gimmick stepTime="0.0166667">
- *       <Node id="plate" kind="PressurePlate" threshold="50"/>
- *       <Node id="hold" kind="Pulse" seconds="3"/>
- *       <Node id="door" kind="Door" openTime="0.5" openOffset="0 3 0"/>
+ *       <Node id="plate" type="PressurePlate" threshold="50"/>
+ *       <Node id="hold" type="Pulse" seconds="3"/>
+ *       <Node id="door" type="Door" openTime="0.5" openOffset="0 3 0"/>
  *       <Wire from="plate.OnPress" to="hold.In"/>
  *       <Wire from="hold.Out" to="door.Open"/>
  *     </Gimmick>
@@ -57,7 +57,7 @@ namespace sw
         string _text{};
     };
 
-    /** @brief `<Node>` 의 칸입니다. id · kind 말고는 모두 노드 종류의 매개변수입니다. */
+    /** @brief `<Node>` 의 칸입니다. id · type 말고는 모두 노드 종류의 매개변수입니다. */
     REFLECT()
     struct SW_GAME_API GimmickNodeParams
     {
@@ -66,7 +66,7 @@ namespace sw
         PROPERTY()
         hashed_string _id{};
         PROPERTY()
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( ExtraAttributes )
         vector<GimmickParamDef> _listParam{};
     };
@@ -75,7 +75,7 @@ namespace sw
     struct SW_GAME_API GimmickNodeDef
     {
         hashed_string           _id{};
-        hashed_string           _kind{};
+        hashed_string           _type{};
         vector<GimmickParamDef> _listParam{};
 
         /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& element, ValidationContext& context );
 
         /** @brief 노드를 추가하고 그 인덱스를 반환합니다. */
-        GimmickNodeDef& addNode( const hashed_string& id, const hashed_string& kind );
+        GimmickNodeDef& addNode( const hashed_string& id, const hashed_string& type );
         /** @brief "node.port" 형식의 문자열 두 개로 배선을 추가합니다. 점이 없으면 false 를 반환하고 추가하지 않습니다. */
         [[nodiscard]] bool addWire( string_view from, string_view to, bool bInvert = false );
         void               clear();

@@ -92,9 +92,9 @@ namespace sw::editor
             }
         }
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( inoutSelected >= desc._count );
-        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonKind::Text, desc._pAddLabel } );
+        const bool               bAdd          = EditorWidgets::drawButton( { EditorButtonType::Text, desc._pAddLabel } );
         EditorAutomationTags::recordFormat( "%#.add%#", _pMarkPrefix, desc._pItemName );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, desc._pRemoveLabel } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, desc._pRemoveLabel } );
         EditorAutomationTags::recordFormat( "%#.remove%#", _pMarkPrefix, desc._pItemName );
         if ( bAdd )
         {
@@ -114,17 +114,17 @@ namespace sw::editor
 
     bool CatalogDomainPanel::drawFieldValue( const CatalogFieldRow& row, string& outEntered )
     {
-        switch ( row._kind )
+        switch ( row._type )
         {
-            case CatalogFieldKind::Flag:
+            case CatalogFieldType::Flag:
             {
                 bool bOn = row._value != 0;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##value", &bOn } ) == false )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##value", &bOn } ) == false )
                     return false;
                 outEntered = bOn ? "true" : "false";
                 return true;
             }
-            case CatalogFieldKind::Enum:
+            case CatalogFieldType::Enum:
             {
                 int64 value = row._value;
                 if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##value" ), row._pEnum, value ) == false || value == row._value )
@@ -132,19 +132,19 @@ namespace sw::editor
                 outEntered = row._pEnum->toString( value );
                 return true;
             }
-            case CatalogFieldKind::Asset:
+            case CatalogFieldType::Asset:
             {
-                EditorWidgets::drawAssetKindIcon( row._text );
+                EditorWidgets::drawAssetTypeIcon( row._text );
                 bool             bEntered = EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered, EditorWidth::inherit() );
                 EditorDropResult drop{};
-                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) )
+                if ( EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadTypeSet{ EditorPayloadType::Asset } }, drop ) )
                 {
                     outEntered = drop._name;
                     bEntered   = true;
                 }
                 return bEntered;
             }
-            case CatalogFieldKind::Text:
+            case CatalogFieldType::Text:
             {
                 return EditorWidgets::drawCommittedText( "##value", _fieldDraft, row._text, outEntered );
             }
@@ -154,7 +154,7 @@ namespace sw::editor
 
     bool CatalogDomainPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return AssetRefBase::isPathOfTarget( assetPath, getDomainModel().getKind() );
+        return AssetRefBase::isPathOfTarget( assetPath, getDomainModel().getType() );
     }
 
     const CatalogFileSession& CatalogDomainPanel::getCatalogSession() const

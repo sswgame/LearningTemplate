@@ -150,8 +150,8 @@ namespace
             return scratch._rawFolder.join( "textures/body" ).join( fileName );
         }
 
-        /** @brief 꺼낸 원본의 첫 텍셀이 기대한 색이고 `.meta` 가 쓰임 @p kind 를 선언하는지 봅니다. */
-        static void expectExtracted( const AbsolutePath& imagePath, const SolidImage& expected, string_view kind )
+        /** @brief 꺼낸 원본의 첫 텍셀이 기대한 색이고 `.meta` 가 쓰임 @p type 를 선언하는지 봅니다. */
+        static void expectExtracted( const AbsolutePath& imagePath, const SolidImage& expected, string_view type )
         {
             RawImageData image;
             const bool   bRead = RawImageData::loadImage( imagePath, image );
@@ -167,9 +167,9 @@ namespace
             SW_EXPECT_TRUE( bDeclared );
             if ( bDeclared == false )
                 return;
-            string kindValue = "\"";
-            kindValue.append( kind ).append( "\"" );
-            SW_EXPECT_EQUAL( kindValue, meta._listImportOverride[0]._value );
+            string typeValue = "\"";
+            typeValue.append( type ).append( "\"" );
+            SW_EXPECT_EQUAL( typeValue, meta._listImportOverride[0]._value );
         }
 
         static void expectTexel( const ModelImportTexture& texture, const SolidImage& expected )
@@ -223,7 +223,7 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, Mtoon1FillsEverySlotAndPacksTheMasks 
             const float32 strength = slot == ToonTextureSlot::ShadingShift ? 0.5f : 1.0f;
             SW_EXPECT_EQUAL( ModelImportUtil::formatMaterialNumber( strength ), Util::findAttribute( material, info._maskStrengthName, "defaultValue" ) );
         }
-        else if ( info._kind == TextureKind::Normal )
+        else if ( info._type == TextureType::Normal )
         {
             Util::expectExtracted( Util::findExtracted( scratch, path ), listImage[static_cast<size_t>( slot )], "Normal" );
         }

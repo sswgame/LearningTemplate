@@ -244,7 +244,7 @@ namespace
             sw::StateBytesTestUtil::appendHeader( written, inoutBattle );
             written << static_cast<uint32>( 1 ); // 적 의도(양, 종류 순 — 칸 선언 순서)
             written << _intentAmount;
-            written << static_cast<int64>( sw::CardBattleEffectKind::Damage );
+            written << static_cast<int64>( sw::CardBattleEffectType::Damage );
             written << _enemyHP;
             written << _enemyBlock;
             written << _intentIndex;
@@ -472,7 +472,7 @@ SW_TEST_CASE( CardGameReadStateTest, MatgoRefusesImpossibleTables )
     SW_EXPECT_FALSE( outOfDeck.readInto( restored ) );
 
     MatgoFixture wrongMonth = valid;
-    wrongMonth._floor.push( sw::Card{ 4, static_cast<uint8>( sw::HwatuKind::Gwang ), 1 } ); // 번호 4 는 2 월이다
+    wrongMonth._floor.push( sw::Card{ 4, static_cast<uint8>( sw::HwatuType::Gwang ), 1 } ); // 번호 4 는 2 월이다
     SW_EXPECT_FALSE( wrongMonth.readInto( restored ) );
 
     MatgoFixture goNegative = valid;
@@ -638,7 +638,7 @@ SW_TEST_CASE( CardGameReadStateTest, DeckBattleRefusesImpossibleBattles )
     settings._handLimit     = 1;
     sw::CardBattleEnemy enemy;
     enemy._hp = 10;
-    enemy._listIntent.push_back( sw::CardBattleEffect{ sw::CardBattleEffectKind::Damage, 3 } );
+    enemy._listIntent.push_back( sw::CardBattleEffect{ sw::CardBattleEffectType::Damage, 3 } );
     static_assert( std::is_default_constructible<sw::CardBattle>::value == false, "카탈로그 없는 전투가 형식으로 없어야 한다" );
     SW_EXPECT_LOG( "CardBattle.UnknownCard" );
     SW_EXPECT_FALSE( sw::CardBattle::make( catalog, settings, { "strike", "nope" }, enemy, 51u ).has_value() ); // 모르는 카드를 빼고 열지 않는다

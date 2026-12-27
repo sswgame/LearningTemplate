@@ -45,7 +45,7 @@ namespace sw
     {
     public:
         vector<PacketScreenshotRequest> _listPendingScreenshot; ///< 아직 렌더 패킷에 싣지 않은 스크린샷입니다.
-        string                          _currentStepKind;       ///< 마지막으로 시작한 실행 단계(입력 단계는 제외)
+        string                          _currentStepType;       ///< 마지막으로 시작한 실행 단계(입력 단계는 제외)
         string                          _clockHolderName;       ///< 시계를 붙잡은 조건의 이름(로그)
         string                          _waitingFor;            ///< 지금 붙잡은 단계가 기다리는 것(`waitUntilReady` 의 까닭). 놓이면 비운다
         optional<MonotonicNanoseconds>  _exitDeadline;          ///< `ExpectExitWithin` 이 정한 벽시계 시한(단조 시각)입니다. 비어 있으면 기다리지 않습니다.
@@ -58,7 +58,7 @@ namespace sw
         MonotonicNanoseconds            _clockHoldStart;        ///< 시계 잡기가 시작된 컴파일을 뺀 시각(`readNowWithoutCompile`)
         size_t                          _nextStepIndex;         ///< 다음에 돌 단계의 순번
         uint32                          _frameIndex;            ///< 지금 시나리오 프레임(시작 전이면 0) — 단계 시점과 시한(`timeoutFrames`)의 축. 단계가 시계를 붙잡는 동안은 서 있다
-        uint32                          _currentStepNumber;     ///< `_currentStepKind` 의 파일 순번
+        uint32                          _currentStepNumber;     ///< `_currentStepType` 의 파일 순번
         uint32                          _waitFrameCount;        ///< 시작 조건을 기다린 프레임 수입니다.
         uint32                          _screenshotRequestedCount;
         uint32                          _screenshotCompletedCount;
@@ -182,7 +182,7 @@ namespace sw
          * @details 그린 프레임에서만 바뀐 값은 렌더 스레드가 쓴다. `Simulation` 등록은 그리기 없이 시한을 다 써 버려 대기가 시한 탓으로 진다(5ac8a7ba12 `Log.Count`).
          *          그리지 않는 동안에도 바뀐 값(속도 · 자리)은 시뮬레이션이 쓰는 것이라 시한 실패다.
          */
-        [[nodiscard]] AutomationFailureKind finishDrawnProbe( bool bReadyAfterDraw, string_view valueTextAfter )
+        [[nodiscard]] AutomationFailureType finishDrawnProbe( bool bReadyAfterDraw, string_view valueTextAfter )
         {
             const bool bUnchanged     = _noDrawStartValue == _drawnProbeValue;
             const bool bChangedByDraw = bReadyAfterDraw || string_view{ _drawnProbeValue } != valueTextAfter;
@@ -190,7 +190,7 @@ namespace sw
             _noDrawStartValue.clear();
             _drawnProbeValue.clear();
             _bDrawnProbe = SW_FALSE;
-            return bRenderWritten ? AutomationFailureKind::WatchSourceMismatch : AutomationFailureKind::WaitTimeout;
+            return bRenderWritten ? AutomationFailureType::WatchSourceMismatch : AutomationFailureType::WaitTimeout;
         }
         /** @brief 아직 렌더 패킷에 싣지 않은 사진 하나를 꺼냅니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<PacketScreenshotRequest> takePendingScreenshot();
@@ -314,8 +314,8 @@ namespace sw
          * @details 실패만 적고 다음 단계로 가면 뒤의 대기가 모두 다시 시한까지 기다린다(사진마다 수천 프레임).
          * @param target 감시 값 · 조건 이름. 반복 실패 차단 열쇠 `<단계 종류> <target>` 의 꼬리다(`AutomationRunResult::withRepeatKey`).
          */
-        void giveUpWait( const AutomationStep& step, AutomationFailureKind kind, string_view target, string_view reason ) override;
-        void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) override;
+        void giveUpWait( const AutomationStep& step, AutomationFailureType type, string_view target, string_view reason ) override;
+        void giveUpAfterFrames( const AutomationStep& step, AutomationFailureType type, string_view target, uint32 frameCount, string_view waitingFor ) override;
         /** @brief 단계가 시나리오를 끝냅니다. `Pass` · `Fail` · `Skip` 을 판정 값(통과 · 단언 실패 · 건너뜀)으로 번역해 `finish` 를 부릅니다. */
         void endScenario( AutomationStepEnd end, string_view reason ) override;
         /** @brief 워커가 낼 값의 상한 판정을 `<Pass/>` 로 미룹니다(`AutomationEvaluator::deferExpectAtMost`). */
@@ -353,7 +353,7 @@ namespace sw
         /** @brief 시작 조건을 지나 단계를 돌기 시작했으면 true 입니다. */
         bool hasStarted() const { return _bStarted == SW_TRUE; }
         /** @brief 마지막으로 시작한 실행 단계의 이름입니다(아직 없으면 빈 글). 창 제목과 단계 로그가 씁니다. */
-        const string& getCurrentStepKind() const { return _run._currentStepKind; }
+        const string& getCurrentStepType() const { return _run._currentStepType; }
         /** @brief 그 단계가 파일에서 몇 번째인지(0 부터)입니다. */
         uint32 getCurrentStepNumber() const { return _run._currentStepNumber; }
         /**

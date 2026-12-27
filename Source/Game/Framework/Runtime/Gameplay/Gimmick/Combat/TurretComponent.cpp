@@ -12,8 +12,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Environment/Fog/SmokeCloudComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Link/SceneLinkSubsystem.h"
@@ -45,10 +45,10 @@ namespace sw
             static constexpr StateFormatDesc kStateFormat{ "TURT" };
 
             /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
-            static const hashed_string& getDamageKind()
+            static const hashed_string& getDamageType()
             {
-                static const hashed_string s_kind( "Turret" );
-                return s_kind;
+                static const hashed_string s_type( "Turret" );
+                return s_type;
             }
         };
 
@@ -83,7 +83,7 @@ namespace sw
         }
     }
 
-    void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceKindCatalog& table, const TagContainer& shotTags )
+    void TurretShotWorld::setSurfaceContext( const GameObjectManager& manager, const SurfaceTypeCatalog& table, const TagContainer& shotTags )
     {
         _pManager  = &manager;
         _pTable    = &table;
@@ -131,8 +131,8 @@ namespace sw
         outHit           = ProjectileHit{};
         outHit._position = from + ( to - from ) * ( ( from._y - height ) / ( from._y - to._y ) );
         outHit._normal   = float3{ 0.0f, 1.0f, 0.0f };
-        outHit._surface  = pWater->getSurfaceKind().empty() ? _pTable->_waterKind : pWater->getSurfaceKind();
-        outHit._kind     = ProjectileHitKind::Surface;
+        outHit._surface  = pWater->getSurfaceType().empty() ? _pTable->_waterType : pWater->getSurfaceType();
+        outHit._type     = ProjectileHitType::Surface;
         outHit._bWater   = true;
         return true;
     }
@@ -140,11 +140,11 @@ namespace sw
     const SurfaceReactionDef* TurretShotWorld::findSurfaceReaction( const ProjectileState& /*projectile*/, const ProjectileHit& hit, const SurfaceContact& contact ) const
     {
         // 대상(캐릭터)의 몸은 표면 이름이 없으면 반응 없이 그대로 피해만 준다.
-        const bool bNoSurface = hit._kind != ProjectileHitKind::Surface && hit._surface.empty();
+        const bool bNoSurface = hit._type != ProjectileHitType::Surface && hit._surface.empty();
         if ( _pTable == nullptr || bNoSurface )
             return nullptr;
-        const SurfaceKindDef* const pKind = _pTable->findKind( SurfaceSample::resolveMaterialName( *_pManager, hit._surface ) );
-        return pKind != nullptr ? pKind->findReaction( SurfaceEvent::ProjectileHit, false, *_pShotTags, contact ) : nullptr;
+        const SurfaceTypeDef* const pType = _pTable->findType( SurfaceSample::resolveMaterialName( *_pManager, hit._surface ) );
+        return pType != nullptr ? pType->findReaction( SurfaceEvent::ProjectileHit, false, *_pShotTags, contact ) : nullptr;
     }
 
     bool TurretShotWorld::trySampleField( const float3& position, PhysicsFieldSample& outSample ) const
@@ -193,7 +193,7 @@ namespace sw
             outHit._other    = ProjectileTargetID{ static_cast<uint32>( targetIndex ) };
             outHit._position = from + ray._direction * hit;
             outHit._normal   = ProjectileHit::makeBodyNormal( outHit._position, _listTarget[targetIndex]._position, ray._direction );
-            outHit._kind     = ProjectileHitKind::Target;
+            outHit._type     = ProjectileHitType::Target;
             outHit._objectID = _listTarget[targetIndex]._objectID;
         }
         // 비행 중에도 막는 것을 본다 — 쏜 뒤 생긴 벽 · 닫힌 문에 탄이 맞는다. 대상(태그를 가진 것)의 몸은 막지 않는다(그 대상은 구로 맞힌다).
@@ -204,7 +204,7 @@ namespace sw
         outHit._other    = ProjectileTargetID{};
         outHit._position = blocker._point;
         outHit._normal   = blocker._normal;
-        outHit._kind     = ProjectileHitKind::Surface;
+        outHit._type     = ProjectileHitType::Surface;
         outHit._objectID = blocker._objectID;
         outHit._surface  = blocker._material;
         return true;
@@ -232,7 +232,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _projectileSpeed > 0.0f )
-            _surfaceTableRef = SurfaceKindCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+            _surfaceTableRef = SurfaceTypeCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _bFireForward == SW_TRUE && _projectileSpeed <= 0.0f )
             SW_LOG_ERROR_ID( "Turret.FireForwardWithoutSpeed", "Turret '%#' sets _bFireForward without _projectileSpeed - it fires nothing", getOwner().getName().c_str() );
     }
@@ -292,7 +292,7 @@ namespace sw
     void TurretComponent::handleProjectileEvent( GameObject& owner, const TurretShotWorld& world, const ProjectileEvent& event )
     {
         const GameObjectManager* const pManager = owner.getManager();
-        if ( event._kind == ProjectileEvent::Kind::Expired || pManager == nullptr )
+        if ( event._type == ProjectileEvent::Type::Expired || pManager == nullptr )
             return;
         switch ( event._result )
         {
@@ -331,12 +331,12 @@ namespace sw
                 break;
             }
         }
-        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageKind() ) );
+        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageType() ) );
     }
 
-    uint32 TurretShotWorld::applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageKind ) const
+    uint32 TurretShotWorld::applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageType ) const
     {
-        if ( event._kind == ProjectileEvent::Kind::Expired )
+        if ( event._type == ProjectileEvent::Type::Expired )
             return 0;
         if ( event._pReaction != nullptr && _pTable != nullptr )
         {
@@ -348,16 +348,16 @@ namespace sw
             manager.executeOrDeferPostTickOnScene( [pReaction, point, normal, poolSize]( GameObjectManager& sceneManager )
             { sceneManager.getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, point, normal, poolSize ); } );
         }
-        if ( event._kind != ProjectileEvent::Kind::Hit )
+        if ( event._type != ProjectileEvent::Type::Hit )
             return 0;
         uint32            hitCount      = 0;
         const GameObject* pDirectVictim = nullptr;
-        if ( event._hit._kind == ProjectileHitKind::Target )
+        if ( event._hit._type == ProjectileHitType::Target )
             pDirectVictim = manager.findGameObjectByID( _listTarget[static_cast<size_t>( event._hit._other._value )]._objectID );
         if ( pDirectVictim != nullptr )
         {
             ++hitCount;
-            GimmickUtil::applyDamage( *pDirectVictim, &instigator, damageKind, event._projectile._damage );
+            GimmickUtil::applyDamage( *pDirectVictim, &instigator, damageType, event._projectile._damage );
         }
         const float32 blastRadius = event._projectile._blastRadius;
         if ( event._projectile._bAlive == SW_TRUE || blastRadius <= 0.0f )
@@ -374,7 +374,7 @@ namespace sw
             if ( pVictim == nullptr || pVictim == pDirectVictim )
                 continue;
             ++hitCount;
-            GimmickUtil::applyDamage( *pVictim, &instigator, damageKind, event._projectile._damage );
+            GimmickUtil::applyDamage( *pVictim, &instigator, damageType, event._projectile._damage );
         }
         return hitCount;
     }
@@ -389,7 +389,7 @@ namespace sw
             if ( pManager != nullptr && pVictimScene != nullptr )
                 SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;
-            GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageKind(), _damage );
+            GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageType(), _damage );
             return;
         }
         launchShot( origin, direction );

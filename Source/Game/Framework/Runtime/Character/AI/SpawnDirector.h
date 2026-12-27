@@ -170,7 +170,7 @@ namespace sw
     struct SpawnEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Spawned = 0, ///< 게임이 `_entryID` 를 실제로 만든다. 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
             Despawned,
@@ -179,7 +179,7 @@ namespace sw
         float32       _time{ 0.0f };
         float32       _cost{ 0.0f }; ///< 낸 비용(Despawned 는 돌려받은 비용)
         uint32        _spawnID{ 0 };
-        Kind          _kind{ Kind::Spawned };
+        Type          _type{ Type::Spawned };
     };
 
     /** @brief `SpawnDirector` 의 살아 있는 개체 하나입니다. 리플렉션 구조체 — 감독의 상태 칸(`vector`)이 원소로 싣는다. */

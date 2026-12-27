@@ -475,7 +475,7 @@ namespace sw
         fighter._carryX         = 0.0f;
         fighter._carryZ         = 0.0f;
         enterState( player, FighterState::WallSplat, _settings._wallSplatFrames );
-        pushEvent( FightingEvent::Kind::WallSplat, 1 - player, 0 );
+        pushEvent( FightingEvent::Type::WallSplat, 1 - player, 0 );
     }
 
     void FightingMatch::updateThrowBreak( int32 player, uint16 pressedButtons )
@@ -495,7 +495,7 @@ namespace sw
                 fighter._x += _arrFighter[opponent]._dirX * _settings._throwBreakPushDistance;
                 fighter._z += _arrFighter[opponent]._dirZ * _settings._throwBreakPushDistance;
                 clampToStage( player );
-                pushEvent( FightingEvent::Kind::ThrowBroken, player, 0 );
+                pushEvent( FightingEvent::Type::ThrowBroken, player, 0 );
                 return;
             }
         }
@@ -661,26 +661,26 @@ namespace sw
                                                                                                                                 : FighterPosture::Standing;
         }
         aimAtOpponent( player ); // 공격 방향은 여기서 고정한다(추적 기술만 다시 겨눈다)
-        pushEvent( FightingEvent::Kind::MoveStarted, player, moveIndex, move._frame._id );
+        pushEvent( FightingEvent::Type::MoveStarted, player, moveIndex, move._frame._id );
         const optional<int32> enteredWeapon = fighter._pDef->findWeaponEnteredBy( move._frame._id );
         if ( enteredWeapon.has_value() )
         {
             const MoveComboDef& weapon    = fighter._pDef->_listWeapon[static_cast<size_t>( *enteredWeapon )];
             fighter._weaponIndex          = *enteredWeapon;
             fighter._switchCooldownFrames = weapon._switchCooldownFrames;
-            pushEvent( FightingEvent::Kind::WeaponSwitched, player, *enteredWeapon, weapon._id );
+            pushEvent( FightingEvent::Type::WeaponSwitched, player, *enteredWeapon, weapon._id );
         }
         if ( move._bRageArt )
         {
             fighter._bRage     = SW_FALSE;
             fighter._bRageUsed = SW_TRUE;
-            pushEvent( FightingEvent::Kind::RageArt, player, 0, move._frame._id );
+            pushEvent( FightingEvent::Type::RageArt, player, 0, move._frame._id );
         }
         if ( move._bHeatBurst )
         {
             fighter._bHeatUsed  = SW_TRUE;
             fighter._heatFrames = _settings._heatFrames;
-            pushEvent( FightingEvent::Kind::HeatActivated, player, _settings._heatFrames, move._frame._id );
+            pushEvent( FightingEvent::Type::HeatActivated, player, _settings._heatFrames, move._frame._id );
         }
     }
 
@@ -734,7 +734,7 @@ namespace sw
             fighter._sidestepSign = bSidestepUp ? 1 : -1;
             fighter._stanceIndex  = constant::invalid_index::kInt32;
             fighter._posture      = FighterPosture::Standing;
-            pushEvent( FightingEvent::Kind::Sidestep, player, fighter._sidestepSign ); // 값은 옆걸음 방향(-1 · 1)이다
+            pushEvent( FightingEvent::Type::Sidestep, player, fighter._sidestepSign ); // 값은 옆걸음 방향(-1 · 1)이다
             return;
         }
         const optional<int32> jumpStep = bFloor ? findJumpStep( player, input, false ) : nullopt;
@@ -1101,21 +1101,21 @@ namespace sw
         DefenseAttack attack;
         attack._height            = frameData._height;
         attack._bUnblockable      = frameData._bUnblockable;
-        const DefenseKind defense = bInCombo ? DefenseKind::Hit : guard.resolve( DefenseRules{}, attack, nullptr )._kind;
-        if ( defense == DefenseKind::Evaded )
+        const DefenseType defense = bInCombo ? DefenseType::Hit : guard.resolve( DefenseRules{}, attack, nullptr )._type;
+        if ( defense == DefenseType::Evaded )
             return; // 높이가 맞지 않아 헛쳤다(앉은 상대에게 상단 기술이나 잡기). 지속 프레임 동안 다시 판정한다
 
         const float32 pushX = direction._x * move._pushback;
         const float32 pushZ = direction._y * move._pushback;
-        if ( defense == DefenseKind::Blocked && bShield )
+        if ( defense == DefenseType::Blocked && bShield )
         {
             // 실드로 받아냈다: 피해 · 경직 · 밀림이 없다. 받아낸 실드 기술은 닿은 것으로 쳐 `onHit` 캔슬 창(반격)을 연다.
             other._timeline.registerContact( false );
             finishContact( attacker, pProjectile, true );
-            pushEvent( FightingEvent::Kind::Blocked, attacker, 0, frameData._id );
+            pushEvent( FightingEvent::Type::Blocked, attacker, 0, frameData._id );
             return;
         }
-        if ( defense == DefenseKind::Blocked )
+        if ( defense == DefenseType::Blocked )
         {
             const int32 chip = computeDamage( attacker, frameData._chipDamage, false );
             applyDamage( defender, chip );
@@ -1127,7 +1127,7 @@ namespace sw
             clampToStage( defender );
             resetCombo( defender );
             finishContact( attacker, pProjectile, true );
-            pushEvent( FightingEvent::Kind::Blocked, attacker, chip, frameData._id );
+            pushEvent( FightingEvent::Type::Blocked, attacker, chip, frameData._id );
             return;
         }
 
@@ -1171,7 +1171,7 @@ namespace sw
             other._bWallSplatUsed = SW_TRUE;
             enterState( defender, FighterState::WallSplat, _settings._wallSplatFrames );
             other._airHits = 1;
-            pushEvent( FightingEvent::Kind::WallSplat, attacker, 0, frameData._id );
+            pushEvent( FightingEvent::Type::WallSplat, attacker, 0, frameData._id );
         }
         else if ( frameData._bKnockdown == SW_TRUE )
         {
@@ -1184,7 +1184,7 @@ namespace sw
             other._z += pushZ;
             clampToStage( defender );
         }
-        pushEvent( FightingEvent::Kind::Hit, attacker, damage, frameData._id );
+        pushEvent( FightingEvent::Type::Hit, attacker, damage, frameData._id );
     }
 
     void FightingMatch::grabOpponent( int32 attacker, const FighterMove& move )
@@ -1202,7 +1202,7 @@ namespace sw
         fighter._state       = FighterState::Throwing;
         fighter._stateFrames = MathUtil::max( 1, frameData._recovery );
         fighter._guard       = DefenseStance::None;
-        pushEvent( FightingEvent::Kind::ThrowGrab, attacker, 0, frameData._id );
+        pushEvent( FightingEvent::Type::ThrowGrab, attacker, 0, frameData._id );
     }
 
     void FightingMatch::hitAirborneOpponent( int32 attacker, const FighterMove& move, const float2& direction )
@@ -1216,13 +1216,13 @@ namespace sw
             other._velocityY  = _settings._screwVelocity;
             other._carryX     = direction._x * _settings._screwCarrySpeed;
             other._carryZ     = direction._y * _settings._screwCarrySpeed;
-            pushEvent( FightingEvent::Kind::Screw, attacker, 0, frameData._id );
+            pushEvent( FightingEvent::Type::Screw, attacker, 0, frameData._id );
         }
         else if ( move._bBound && other._bBoundUsed == SW_FALSE )
         {
             other._bBoundUsed = SW_TRUE;
             other._velocityY  = _settings._boundVelocity;
-            pushEvent( FightingEvent::Kind::Bound, attacker, 0, frameData._id );
+            pushEvent( FightingEvent::Type::Bound, attacker, 0, frameData._id );
         }
         else
         {
@@ -1242,7 +1242,7 @@ namespace sw
         const int32          damage    = computeDamage( attacker, frameData._damage, false );
         applyDamage( defender, damage );
         enterState( defender, FighterState::Down, _settings._downFrames );
-        pushEvent( FightingEvent::Kind::ThrowLanded, attacker, damage, frameData._id );
+        pushEvent( FightingEvent::Type::ThrowLanded, attacker, damage, frameData._id );
     }
 
     // ------------------------------------------------------------------------------
@@ -1258,7 +1258,7 @@ namespace sw
                 enterState( 0, FighterState::Knockout, 0 );
             if ( bKo1 )
                 enterState( 1, FighterState::Knockout, 0 );
-            endRound( bKo0 && bKo1 ? kDraw : ( bKo0 ? 1 : 0 ), FightingEvent::Kind::Knockout );
+            endRound( bKo0 && bKo1 ? kDraw : ( bKo0 ? 1 : 0 ), FightingEvent::Type::Knockout );
             return;
         }
 
@@ -1270,7 +1270,7 @@ namespace sw
             if ( bShouldEnterRage )
             {
                 fighter._bRage = SW_TRUE;
-                pushEvent( FightingEvent::Kind::RageEntered, player, fighter._health );
+                pushEvent( FightingEvent::Type::RageEntered, player, fighter._health );
             }
         }
 
@@ -1279,20 +1279,20 @@ namespace sw
         // 시간이 초과되면 체력 비율이 높은 쪽이 이긴다(정수 교차 곱으로 정확히 비교한다).
         const int64 left  = static_cast<int64>( _arrFighter[0]._health ) * MathUtil::max( 1, _arrFighter[1]._pDef->_health );
         const int64 right = static_cast<int64>( _arrFighter[1]._health ) * MathUtil::max( 1, _arrFighter[0]._pDef->_health );
-        endRound( left > right ? 0 : ( left < right ? 1 : kDraw ), FightingEvent::Kind::TimeOut );
+        endRound( left > right ? 0 : ( left < right ? 1 : kDraw ), FightingEvent::Type::TimeOut );
     }
 
-    void FightingMatch::endRound( int32 winner, FightingEvent::Kind reason )
+    void FightingMatch::endRound( int32 winner, FightingEvent::Type reason )
     {
         pushEvent( reason, winner, 0 );
         _lastRoundWinner = winner;
         // 무승부 라운드는 둘 다 1위라서 둘 다 1승이다. 라운드 중에만 호출되므로 거절되지 않는다.
         const RoundSeriesResult serviceResult = _series.reportRoundWinner( winner == kDraw ? RoundSeries::kNoWinner : winner );
-        pushEvent( FightingEvent::Kind::RoundEnd, winner, winner );
+        pushEvent( FightingEvent::Type::RoundEnd, winner, winner );
         if ( serviceResult != RoundSeriesResult::Finished )
             return;
         const int32 matchWinner = getMatchWinner();
-        pushEvent( FightingEvent::Kind::MatchEnd, matchWinner, matchWinner );
+        pushEvent( FightingEvent::Type::MatchEnd, matchWinner, matchWinner );
     }
 
     int32 FightingMatch::getRound() const
@@ -1307,10 +1307,10 @@ namespace sw
         return _series.getWinner() == RoundSeries::kNoWinner ? kDraw : _series.getWinner();
     }
 
-    void FightingMatch::pushEvent( FightingEvent::Kind kind, optional<int32> player, int32 value, const hashed_string& moveID )
+    void FightingMatch::pushEvent( FightingEvent::Type type, optional<int32> player, int32 value, const hashed_string& moveID )
     {
         FightingEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._player = std::move( player );
         event._value  = value;
         event._moveID = moveID;

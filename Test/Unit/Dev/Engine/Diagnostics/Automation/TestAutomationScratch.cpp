@@ -47,7 +47,7 @@ SW_TEST_CASE( AutomationScratchTest, LeftoversUnderTheContentTreeAreNotScratchID
 }
 
 /**
- * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_kindFolders` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
+ * @brief [AutomationScratchTest] 역할 질의는 `ContentFolders.json` 의 `_domainRoles` · `_typeFolders` 이름을 그대로 준다 — 시나리오 XML · 기존 id 가 이 이름을 적는다
  * @details 변이: 표의 이름을 바꾸면 이 단언이 지고, 시나리오 `as="scratch/…"` 는 읽기 검사(`AutomationScratchFolder::validate`)가 거절한다(아래 케이스).
  */
 SW_TEST_CASE( AutomationScratchTest, DomainRolesMatchTheContentFoldersTable )

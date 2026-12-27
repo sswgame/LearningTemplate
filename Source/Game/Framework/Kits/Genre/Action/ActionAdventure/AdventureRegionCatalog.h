@@ -132,8 +132,8 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다(게임 기능 `ActionAdventure` 가 미니게임 범위에 팩의 `*.regions.xml` 을 건다). */
-        static constexpr const utf8*   kDataKind  = "regions";
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr const utf8*   kDataType  = "regions";
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         /** @brief @p position 을 품은 지역입니다. 없으면 nullptr 입니다(지역은 겹치지 않는다). */
         const AdventureRegionDef* findAt( const float2& position ) const;

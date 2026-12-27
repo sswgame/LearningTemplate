@@ -18,10 +18,10 @@ namespace
 {
     struct EditorDocumentOpenTestUtil
     {
-        static EditorAssetIndexEntry makeEntry( const EditorAssetType& kind, const utf8* pPath )
+        static EditorAssetIndexEntry makeEntry( const EditorAssetType& type, const utf8* pPath )
         {
             EditorAssetIndexEntry entry{};
-            entry._kind = kind;
+            entry._type = type;
             entry._path = pPath;
             return entry;
         }
@@ -30,7 +30,7 @@ namespace
     };
 } // namespace
 
-SW_TEST_CASE( EditorDocumentPanelTest, CandidatesKeepOnlyTheKindThePanelAccepts )
+SW_TEST_CASE( EditorDocumentPanelTest, CandidatesKeepOnlyTheTypeThePanelAccepts )
 {
     const EditorAssetType               data{ EditorAssetTypeIDs::kData };
     const EditorAssetType               shader{ EditorAssetTypeIDs::kShader };

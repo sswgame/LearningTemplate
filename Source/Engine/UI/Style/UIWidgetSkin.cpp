@@ -237,7 +237,7 @@ namespace sw
         skin._focusRing._outset = focusRingPadding._x;
 
         if ( reader._missing.empty() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the engine widget skin sheet is missing a value", reader._missing } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the engine widget skin sheet is missing a value", reader._missing } );
         return skin;
     }
 

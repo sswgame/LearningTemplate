@@ -125,7 +125,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, QuestLogRoundTripsWithItsCatalog )
 {
     QuestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="intro"><Stage id="talk" next="end"><Objective kind="Talk" target="elder"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="intro"><Stage id="talk" next="end"><Objective type="Talk" target="elder"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                    "PlayerStateComponentsTest" ) );
     const hashed_string intro( "intro" );

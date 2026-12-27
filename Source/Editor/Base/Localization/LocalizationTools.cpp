@@ -87,19 +87,19 @@ namespace sw
                     const string_view value = node.getAttributeText( rule._attribute.c_str() );
                     if ( value.empty() )
                         continue;
-                    switch ( rule._kind )
+                    switch ( rule._type )
                     {
-                        case LocalizationAssetValueKind::Text:
+                        case LocalizationAssetValueType::Text:
                         {
                             gatherer.addTextOrKey( value, rule._context, origin );
                             break;
                         }
-                        case LocalizationAssetValueKind::Key:
+                        case LocalizationAssetValueType::Key:
                         {
                             gatherer.addKeyReference( value, origin );
                             break;
                         }
-                        case LocalizationAssetValueKind::NotText:
+                        case LocalizationAssetValueType::NotText:
                         {
                             break;
                         }

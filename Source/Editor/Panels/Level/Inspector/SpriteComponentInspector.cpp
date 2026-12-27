@@ -23,7 +23,7 @@ namespace sw::editor
         public:
             void drawFooter( const EditorPropertyGridTarget& /*target*/ ) override
             {
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "OpenSpriteClipTool" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "OpenSpriteClipTool" ) } ) )
                     InspectorComponentEditModel::openSpriteClipTool();
             }
         };

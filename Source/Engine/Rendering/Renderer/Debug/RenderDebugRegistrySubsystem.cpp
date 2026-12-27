@@ -22,22 +22,22 @@ namespace sw
             static SW_DEFINE_REGISTRATION_SLOT( getDebugChecksSlot, unique_ptr<IRenderDebugHook>(), "RenderDebugChecks" )
 
                 /** @brief 바인딩 종류의 HLSL 레지스터 글자입니다(b 상수 · t 읽기 · u 읽고 쓰기 · s 샘플러). */
-                static const utf8* getRegisterLetter( ShaderBindingKind kind )
+                static const utf8* getRegisterLetter( ShaderBindingType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case ShaderBindingKind::ConstantBuffer:
+                    case ShaderBindingType::ConstantBuffer:
                         return "b";
-                    case ShaderBindingKind::Texture:
-                    case ShaderBindingKind::StructuredBuffer:
+                    case ShaderBindingType::Texture:
+                    case ShaderBindingType::StructuredBuffer:
                         return "t";
-                    case ShaderBindingKind::RwStructuredBuffer:
-                    case ShaderBindingKind::RwTexture:
+                    case ShaderBindingType::RwStructuredBuffer:
+                    case ShaderBindingType::RwTexture:
                         return "u";
-                    case ShaderBindingKind::Sampler:
+                    case ShaderBindingType::Sampler:
                         return "s";
-                    case ShaderBindingKind::Unknown:
-                    case ShaderBindingKind::Count:
+                    case ShaderBindingType::Unknown:
+                    case ShaderBindingType::Count:
                         break;
                 }
                 return "?";
@@ -303,16 +303,16 @@ namespace sw
         for ( const ShaderBindingSlot& slot : layout.getSlots() )
         {
             StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._kind ), slot._registerIndex, slot._space, slot._name.c_str(),
-                               getEnumName( slot._kind ) );
-            if ( slot._kind == ShaderBindingKind::ConstantBuffer )
+            line.appendFormat( "%#%# space%# %# %#", RenderDebugRegistrySubsystemInternal::getRegisterLetter( slot._type ), slot._registerIndex, slot._space, slot._name.c_str(),
+                               getEnumName( slot._type ) );
+            if ( slot._type == ShaderBindingType::ConstantBuffer )
                 line.appendFormat( " %# B", slot._cbTotalSize );
             else if ( slot._elementStride > 0 )
                 line.appendFormat( " stride %#", slot._elementStride );
             if ( slot._arrayCount > 1 )
                 line.appendFormat( " [%#]", slot._arrayCount );
             outList.emplace_back( line.view() );
-            RenderDebugRegistrySubsystemInternal::appendMembers( slot._kind == ShaderBindingKind::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
+            RenderDebugRegistrySubsystemInternal::appendMembers( slot._type == ShaderBindingType::ConstantBuffer ? slot._listCbMember : slot._listElementMember, outList );
         }
     }
 

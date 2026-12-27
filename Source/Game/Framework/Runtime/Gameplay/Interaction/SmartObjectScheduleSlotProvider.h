@@ -4,7 +4,7 @@
  * @details 후보 슬롯은 씬을 훑지 않고 컴포넌트 레지스트리의 스마트 오브젝트 목록에서 모은다.
  *          일정은 계획을 세울 때 슬롯을 예약하고(`reserve`) 블록이 시작될 때 그 슬롯으로 간다. 스마트 오브젝트는 지금 점유(claim)만 하므로, 어댑터가 시간 창 예약 테이블을
  *          보관하고 계획에는 예약한 슬롯을 돌려주며, 블록이 시작될 때 게임이 `claimReserved` 로 실제 점유한다(끝나면 `releaseClaim`).
- *          `objectKind` 는 스마트 오브젝트 정의의 id(`<SmartObject id="Bench">`)와 같은 이름이고, 슬롯은 슬롯 하나가 한 번에 한 NPC 입니다.
+ *          `objectType` 는 스마트 오브젝트 정의의 id(`<SmartObject id="Bench">`)와 같은 이름이고, 슬롯은 슬롯 하나가 한 번에 한 NPC 입니다.
  *          같은 요청 순서에 늘 같은 답이다. 후보를 (오브젝트 id, 슬롯 번호) 순으로 정렬해 같은 조건이면 먼저 오는 쪽을 고른다(결정성).
  *          기반 폴더의 층 규칙상 상호작용(Gameplay)이 일정(Actor)을 읽는 방향이라 이 어댑터는 일정 쪽이 아니라 여기에 있다.
  */
@@ -71,8 +71,8 @@ namespace sw
 
         /** @brief 슬롯의 월드 위치(절대)를 구합니다. 오브젝트가 사라졌으면 false 입니다. */
         bool tryComputeSlotPosition( const ScheduleSlotKey& slot, float3& outPosition ) const;
-        /** @brief 정의 id 가 @p kind 인 스마트 오브젝트의 슬롯을 (오브젝트 id, 슬롯) 순으로 모읍니다. */
-        void collectCandidates( const hashed_string& kind, vector<Candidate>& outListCandidate ) const;
+        /** @brief 정의 id 가 @p type 인 스마트 오브젝트의 슬롯을 (오브젝트 id, 슬롯) 순으로 모읍니다. */
+        void collectCandidates( const hashed_string& type, vector<Candidate>& outListCandidate ) const;
         /** @brief 예약 id 가 가리키는 슬롯의 스마트 오브젝트입니다. 예약이나 오브젝트가 없으면 nullptr 입니다. */
         SmartObjectComponent* findReservedSmartObject( uint32 reservationID, int32& outSlot ) const;
 

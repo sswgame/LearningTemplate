@@ -71,9 +71,9 @@ namespace sw
         friend class XMLCatalog<DomainCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind = "domain"; ///< 데이터 종류 이름(팩 매니페스트의 `<Data kind="domain">`)
+        static constexpr const utf8* kDataType = "domain"; ///< 데이터 종류 이름(팩 매니페스트의 `<Data type="domain">`)
         /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         DomainCatalog();
 

@@ -80,7 +80,7 @@
 #include "Engine/Rendering/Renderer/Lighting/LightCookieAtlas.h"
 #include "Engine/Rendering/Renderer/Lighting/ShadowFilter.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -132,7 +132,7 @@ namespace sw
                     existing._access = access;
                 return;
             }
-            inoutListAccess.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableKind::Texture } );
+            inoutListAccess.push_back( RenderGraphResourceAccess{ name, access, RenderGraphViewableType::Texture } );
         }
 
         struct FrameRecorderInternal
@@ -142,7 +142,7 @@ namespace sw
             {
                 return ContainerUtil::containsIf( desc._listPass, [&desc, &name]( const RenderGraphPassDesc& pass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).isSourceCopy() == false || VectorUtil::contains( pass._listOutput, name ) == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).isSourceCopy() == false || VectorUtil::contains( pass._listOutput, name ) == false )
                         return false;
                     const RenderGraphPassDesc::ResolvedAttachment* const pInput  = pass.findInputByRole( EngineTextureRole::SourceColor );
                     const RenderPassAttachment* const                    pSource = pInput != nullptr ? desc.findAttachment( pInput->_attachment ) : nullptr;
@@ -416,14 +416,14 @@ namespace sw
             _state._mainSeedScratch = _state._frameContext;
         {
             SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
-            renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
+            renderExtraViewsOfType( pDevice, RenderViewOutputType::RenderTexture );
         }
 
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
         _pMainOutputCanvasView = &_state.getMainView();
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
-            if ( pView->_bRenderThisFrame == SW_TRUE && pView->_outputKind == RenderViewOutputKind::ScreenRect )
+            if ( pView->_bRenderThisFrame == SW_TRUE && pView->_outputType == RenderViewOutputType::ScreenRect )
                 _pMainOutputCanvasView = pView.get();
         }
 
@@ -437,9 +437,9 @@ namespace sw
 
         SW_PROFILE_SCOPE( "RT.Submit.afterMainGraph" );
         // 화면 사각형 뷰(분할 화면, PiP)는 주 시점 위에 겹친다.
-        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
+        renderExtraViewsOfType( pDevice, RenderViewOutputType::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
-        renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
+        renderExtraViewsOfType( pDevice, RenderViewOutputType::ViewportTarget );
         recordFrameTail( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
@@ -491,13 +491,13 @@ namespace sw
         return false;
     }
 
-    uint32 FrameRecorder::renderExtraViewsOfKind( IRHIDevice* pDevice, RenderViewOutputKind outputKind )
+    uint32 FrameRecorder::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
         uint32 renderedCount = 0;
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
             FrameViewTarget& view = *_state._listView[viewIndex];
-            if ( view._bRenderThisFrame == SW_FALSE || view._outputKind != outputKind )
+            if ( view._bRenderThisFrame == SW_FALSE || view._outputType != outputType )
                 continue;
             renderExtraView( pDevice, view );
             ++renderedCount;
@@ -572,9 +572,9 @@ namespace sw
         if ( _state._graph.execute( _graphContext, pCmd ) == false )
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
         // 렌더 텍스처는 이어서 주 시점의 머티리얼이, 호스트 타깃은 에디터 UI 가 읽는다 — 읽기 상태로 돌려 둔다(DX11 은 RTV 슬롯에서 뗀다).
-        if ( view._outputKind == RenderViewOutputKind::RenderTexture && view._pOutputTexture != nullptr )
+        if ( view._outputType == RenderViewOutputType::RenderTexture && view._pOutputTexture != nullptr )
             pCmd->transitionTextureToShaderRead( view._pOutputTexture->getHandle() );
-        else if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget != nullptr )
+        else if ( view._outputType == RenderViewOutputType::ViewportTarget && view._viewportTarget != nullptr )
             pCmd->transitionTextureToShaderRead( view._viewportTarget );
         pDevice->executeCommandList( pCmd->closeCommandList() );
 
@@ -992,7 +992,7 @@ namespace sw
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 if ( output._historyResource.empty() == false )
-                    _state._graph.declareResource( output._historyResource, RenderGraphResourceKind::Persistent );
+                    _state._graph.declareResource( output._historyResource, RenderGraphResourceType::Persistent );
             }
         }
 
@@ -1004,7 +1004,7 @@ namespace sw
         size_t       anchorOutput = listPass.size();
         for ( size_t anchorIndex = 0; anchorIndex < listPass.size(); ++anchorIndex )
         {
-            if ( anchorOutput == listPass.size() && RenderPassKindInfo::find( listPass[anchorIndex]._type ).isOutputPass() )
+            if ( anchorOutput == listPass.size() && RenderPassTypeInfo::find( listPass[anchorIndex]._type ).isOutputPass() )
                 anchorOutput = anchorIndex;
         }
         auto addExtensionPasses = [this, passCount]( ExtensionInjectionPoint stage )
@@ -1028,7 +1028,7 @@ namespace sw
                 if ( params._depthAttachment.empty() == false )
                     addAttachmentAccess( listExtensionAccess, params._depthAttachment, RenderGraphAccess::DepthWrite );
                 _state._graph.addPass( modulePass._graphName, std::move( listExtensionAccess ),
-                                       SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics, passCount + moduleIndex );
+                                       SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueType::Graphics, passCount + moduleIndex );
             }
         };
         auto addModulePassesAt = [&]( size_t index )
@@ -1074,9 +1074,9 @@ namespace sw
             appendEngineResourceAccesses( pass, &pass == pTonemapPass, listAccess );
 
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).
-            _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueKind::Graphics,
+            _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueType::Graphics,
                                    index );
-            if ( RenderPassKindInfo::find( pass._type ).overlapsAsyncCompute() )
+            if ( RenderPassTypeInfo::find( pass._type ).overlapsAsyncCompute() )
                 _state._graph.allowAsyncOverlap( pass._name );
         }
 
@@ -1109,7 +1109,7 @@ namespace sw
             inoutListAccess.push_back( ViewGraphResource::getAutoExposureHistory() );
             inoutListAccess.push_back( ViewGraphResource::getAutoExposureTarget() );
         }
-        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassKindInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `RenderGraphPassDesc::usesEngineResource` 가 본다.
+        // 그 밖의 엔진 자원은 종류 표가 고른다(`RenderPassTypeInfo::usesEngineResource`) — 종류마다 if 를 늘어놓지 않는다. 서술이 고르는 자원(그림자 캐시 층 · 후처리 자리 사본)은 `RenderGraphPassDesc::usesEngineResource` 가 본다.
         for ( const RenderPassEngineResource resource : EnumRange<RenderPassEngineResource>{} )
         {
             if ( pass.usesEngineResource( resource ) == false )
@@ -1181,7 +1181,7 @@ namespace sw
         vector<RenderGraphAliasJoin> listJoin;
         for ( const RenderGraphPassDesc& pass : listPass )
         {
-            const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+            const RenderPassTypeInfo& info = RenderPassTypeInfo::find( pass._type );
             for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
             {
                 const auto outputIt = mapCandidateIndex.find( output._attachment );
@@ -1224,7 +1224,7 @@ namespace sw
         _frameGraphContext.reset();
         for ( const RenderGraphResourceDesc& resource : _pipelineResource.getDesc()._listResource )
         {
-            frameGraph.declareResource( resource._name, resource._kind );
+            frameGraph.declareResource( resource._name, resource._type );
         }
         const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getDesc()._listFramePass;
         for ( uint32 index = 0; index < static_cast<uint32>( listFramePass.size() ); ++index )
@@ -1262,7 +1262,7 @@ namespace sw
         const RenderGraph::PassBarrierFunction pfnPassBarrier = _state._settings._bSerializePasses != SW_FALSE ? pfnFullBarrier : nullptr;
         frameGraph.setPassBarrier( pfnPassBarrier );
         _state._graph.setPassBarrier( pfnPassBarrier );
-        // 뷰 그래프는 프레임 그래프의 비동기 결과를 처음 읽는 패스 앞에서 조인한다(`RenderPassKindInfo::overlapsAsyncCompute`).
+        // 뷰 그래프는 프레임 그래프의 비동기 결과를 처음 읽는 패스 앞에서 조인한다(`RenderPassTypeInfo::overlapsAsyncCompute`).
         _state._graph.setAsyncProducer( &frameGraph );
         // 주인이 등록한 접근이 프레임 그래프의 시작이자 끝이다(언리얼 RegisterExternalBuffer) — 그래프가 끝에 되돌린다.
         frameGraph.importResources( _importedResourceTable );
@@ -1358,7 +1358,7 @@ namespace sw
                     continue;
                 const RenderGraphImportedResourceTable::Entry& entry = table.getEntries()[entryIndex];
                 bRegistered                                          = true;
-                if ( barrier._viewable == RenderGraphViewableKind::Buffer )
+                if ( barrier._viewable == RenderGraphViewableType::Buffer )
                 {
                     if ( barrier._bUAVBarrier != 0 )
                     {
@@ -1388,7 +1388,7 @@ namespace sw
                 }
             }
             // 등록하지 않은 버퍼는 이 프레임 · 뷰에 일하지 않는다(등록 조건이 실행 조건) — 전이를 내지 않는다.
-            if ( bRegistered || barrier._viewable != RenderGraphViewableKind::Texture )
+            if ( bRegistered || barrier._viewable != RenderGraphViewableType::Texture )
                 continue;
             // 컴퓨트로 쓰고 읽는 첨부(UAV · UAV 읽기) — 앞 레벨의 UAV 쓰기 뒤면(`_bUAVBarrier`) 상태는 그대로이고 텍스처 UAV 배리어로 기다린다.
             if ( barrier._access == RenderGraphAccess::UnorderedAccess || barrier._access == RenderGraphAccess::UnorderedAccessRead )
@@ -1489,7 +1489,7 @@ namespace sw
         const RenderGraphPassDesc& passDesc = listPass[passIndex];
         // 개발 보기 `gpu.show <첨부>` 는 Present(주 출력에 그리는 후처리 체인)가 선언 밖 첨부를 읽는 유일한 길이다 — 무엇을 보일지가 실행 중에 바뀌어(개발 명령) 선언으로 적을 수 없다.
         // 패스 몸통은 전체 리스트에 닿지 않으므로 실행기(그래프 문맥의 friend — 이 한 자리)가 몸통 앞에서 이 패스의 리스트로 옮긴다(개발 전용).
-        if ( RenderPassKindInfo::find( passDesc._type ).isPostChainOutput() && graphContext._pCommandList != nullptr )
+        if ( RenderPassTypeInfo::find( passDesc._type ).isPostChainOutput() && graphContext._pCommandList != nullptr )
             prepareVisualizedAttachment( *graphContext._pCommandList );
 
 #if SW_PROFILE_COMPILED
@@ -2010,10 +2010,10 @@ namespace sw
         // 텍스처에 그린다. 백버퍼는 핸들이 없어 읽을 수 없고, 후처리와 UI 가 끝난 최종 화면을 볼 방법이 그것뿐이다. 캡처는 주 출력만 받는다.
         const FrameViewTarget& activeView = *_pActiveView;
         RHITextureHandle       ownOutput{ 0 };
-        const bool             bExtraViewOwnOutput = isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::RenderTexture && activeView._pOutputTexture != nullptr;
+        const bool             bExtraViewOwnOutput = isRenderingExtraView() && activeView._outputType == RenderViewOutputType::RenderTexture && activeView._pOutputTexture != nullptr;
         if ( bExtraViewOwnOutput )
             ownOutput = activeView._pOutputTexture->getHandle();
-        else if ( isRenderingExtraView() && activeView._outputKind == RenderViewOutputKind::ViewportTarget )
+        else if ( isRenderingExtraView() && activeView._outputType == RenderViewOutputType::ViewportTarget )
             ownOutput = activeView._viewportTarget;
         const bool bOwnOutput     = ownOutput != nullptr;
         const bool bCaptureActive = _pCapture != nullptr && _pCapture->isPresentCaptureActive(); // 개발 도구가 없는 구성은 캡처가 없다
@@ -2571,9 +2571,9 @@ namespace sw
         state._bMerge = isDrawMergeEnabled() && _pDevice->getCapabilities()._bMultiDrawIndirect != SW_FALSE;
         // 패스가 머티리얼로 배치를 거르면(메시 외곽선 — 외곽선을 켠 머티리얼만) 그 밖의 배치는 그리지도 묶지도 않는다. 거르기는 패스 서술의 것이다(서술이 없는 그리기는 표의 기본값).
         state._passType        = context._passType;
-        state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassKindInfo::find( context._passType ).getDefaultMaterialFilter();
+        state._pMaterialFilter = context._pPassDesc != nullptr ? &context._pPassDesc->_resolvedMaterialFilter : &RenderPassTypeInfo::find( context._passType ).getDefaultMaterialFilter();
         // 강조 패스는 자기 방식의 인스턴스가 있는 배치만 그린다(언리얼 CustomDepth 처럼 그 플래그의 프리미티브만). 나머지 배치의 간접 인자는 내지 않는다.
-        state._highlightStyleFilter = RenderPassKindInfo::find( context._passType ).getHighlightStyleMask();
+        state._highlightStyleFilter = RenderPassTypeInfo::find( context._passType ).getHighlightStyleMask();
 
         state._argsBuffer = _state._gpuScene.getCullArgs()._buffer;
         state._argsBase   = _state._gpuScene.getCullLayout().getArgsBase( context._cullViewIndex );
@@ -2593,7 +2593,7 @@ namespace sw
         // 겹침 모드(ShadedWireframe)는 배치를 두 번 그린다 — Lit PSO 로 한 번, 그 모드의 PSO(선 · 깊이 바이어스)로 한 번. 입자는 첫 번째에만 끼운다.
         // 보기 모드는 지금 그리는 뷰의 설정이다(씬 뷰만 ShadedWireframe 이고 게임 뷰는 Lit 일 수 있다).
         const RenderViewMode viewMode       = _pActiveView->_settings._viewMode;
-        const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassKindInfo::find( state._passType ).shouldApplyViewMode();
+        const bool           bOverlayDraw   = RenderViewModeInfo::find( viewMode )._bOverlay && RenderPassTypeInfo::find( state._passType ).shouldApplyViewMode();
         const RenderViewMode arrDrawMode[]  = { bOverlayDraw ? RenderViewMode::Lit : viewMode, viewMode };
         const uint32         drawRoundCount = bOverlayDraw ? 2u : 1u;
         // meshlet 인자는 뒷면 컬링으로 그릴 때만 쓴다 — 원뿔 판정이 뒷면 삼각형을 뺀다(앞면 컬링 외곽선 · 컬 없는 보기 모드는 배치 인자).
@@ -2995,7 +2995,7 @@ namespace sw
         context._pCmd->draw( 3, 0 );
     }
 
-    // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
+    // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassTypeInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
     // 실행 함수는 종류의 줄(XML)이 적은 원형 이름으로 등록부(`ViewPassExecutorRegistration`)에서 찾는다. 줄이 적은 원형이 없으면 오류로 멈춘다 — 그 패스를 조용히 건너뛰지 않는다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
@@ -3037,7 +3037,7 @@ namespace sw
         // 파이프라인에서 없는 첨부(핸들 0 — 무효)를 열었다. 뎁스 로드 연산은 바인딩한 뎁스의 클리어 기록으로 정한다.
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = passDesc._listResolvedColorOutput;
 
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
         // 로드가 막았어야 할 상태다(검증 3-1). 여기서는 그리지 않고 끝낸다 — 백버퍼에 그리는 것보다 낫다.
         const bool bMissingDeclaredColor = info.usesDeclaredColor() && listDeclaredColor.empty();
         SW_ASSERT( bMissingDeclaredColor == false );
@@ -3073,8 +3073,8 @@ namespace sw
 
     FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( hashed_string type )
     {
-        // 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassKindInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`GenericFullscreen`)이 고른다.
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
+        // 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`GenericFullscreen`)이 고른다.
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
         if ( info.isViewPass() == false )
             return nullptr;
         const hashed_string& executorName = info.getExecutorName();
@@ -3385,7 +3385,7 @@ namespace sw
         }
         // 엔진 상수(시드가 이미 채운 값)에서 효과의 값을 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 어느 상수인지는 종류의 줄이 적는다(표 검사가 컴퓨트 구현 줄에 요구한다).
         uint32                         valueSize     = 0;
-        const optional<EngineConstant> paramConstant = RenderPassKindInfo::find( input._passType ).getComputeImplementationConstant();
+        const optional<EngineConstant> paramConstant = RenderPassTypeInfo::find( input._passType ).getComputeImplementationConstant();
         SW_ASSERT( paramConstant.has_value() );
         const uint8* pParam = paramConstant.has_value() ? context._passValues.find( EngineConstantNames::getBuiltin().get( *paramConstant ), valueSize ) : nullptr;
         if ( pParam != nullptr && valueSize >= sizeof( constants._arrParam ) )

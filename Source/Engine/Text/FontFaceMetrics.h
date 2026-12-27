@@ -64,16 +64,16 @@ namespace sw
      *          글리프당 CPU 비용이 더 들고 페이지 메모리가 네 배다. 셰이더가 알도록 글리프 사각형에 `CanvasQuadFlag::kMultiChannelGlyph` 가 붙는다.
      */
     ENUM()
-    enum class GlyphFieldKind : uint8
+    enum class GlyphFieldType : uint8
     {
         Sdf,
         MSDF,
     };
 
     /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */
-    constexpr uint32 getFieldBytesPerTexel( GlyphFieldKind kind )
+    constexpr uint32 getFieldBytesPerTexel( GlyphFieldType type )
     {
-        return kind == GlyphFieldKind::MSDF ? 4u : 1u;
+        return type == GlyphFieldType::MSDF ? 4u : 1u;
     }
 
     /** @brief SDF 래스터화 인자입니다. */

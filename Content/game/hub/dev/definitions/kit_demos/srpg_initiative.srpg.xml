@@ -5,7 +5,7 @@
 -->
 <SRPGCatalog _base="guid:4f1f6edd7e6e281918eb8d1426f35d1c">
 	<Rules moraleOnHit="0" moraleOnKill="0" moraleOnEvade="0" moraleOnDamaged="0" turnMode="Individual" zoneOfControl="true"/>
-	<Weapon id="rule_sword" name="Sword" kind="Melee" maxRange="1" power="1000" hit="999" crit="-999"/>
+	<Weapon id="rule_sword" name="Sword" type="Melee" maxRange="1" power="1000" hit="999" crit="-999"/>
 	<Unit id="rule_knight" name="Rule Knight" hp="5000" en="0" move="4" armor="100" weapons="rule_sword"/>
 	<Unit id="rule_scout" name="Rule Scout" hp="5000" en="0" move="4" armor="100" mobility="20" weapons="rule_sword"/>
 	<Unit id="rule_guard" name="Rule Guard" hp="5000" en="0" move="0" armor="100" mobility="5" weapons="rule_sword"/>

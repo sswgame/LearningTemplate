@@ -53,10 +53,10 @@ namespace sw
                 const SequencePlayerComponent* pPlayer = query.findTargetComponent<SequencePlayerComponent>( outValue );
                 if ( pPlayer == nullptr )
                     return false;
-                const optional<SequenceHistoryKind> kind = tryParseEnum<SequenceHistoryKind>( query._key );
-                if ( kind.has_value() )
+                const optional<SequenceHistoryType> type = tryParseEnum<SequenceHistoryType>( query._key );
+                if ( type.has_value() )
                 {
-                    outValue.setNumber( pPlayer->getHistory().countKind( *kind ) );
+                    outValue.setNumber( pPlayer->getHistory().countOfType( *type ) );
                     return true;
                 }
                 outValue.setText( "key must be Started, Finished, Stopped, Event, CameraSignal, UnboundBinding or Span" );

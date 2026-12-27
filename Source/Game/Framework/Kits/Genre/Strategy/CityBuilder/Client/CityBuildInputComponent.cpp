@@ -125,7 +125,7 @@ namespace sw
     {
         for ( const CityEvent& event : director.getStepEvents() )
         {
-            if ( event._kind != CityEvent::Kind::HouseEvolved )
+            if ( event._type != CityEvent::Type::HouseEvolved )
                 continue;
             (void)GameSound::postEvent( _evolvedSound );
             return; // 한 걸음에 여럿이 올라도 소리는 한 번

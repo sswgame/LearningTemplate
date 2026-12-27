@@ -19,14 +19,14 @@
 namespace sw::editor
 {
     /** @brief 끌어 놓기로 옮기는 것의 종류입니다. */
-    enum class EditorPayloadKind : uint8
+    enum class EditorPayloadType : uint8
     {
         Asset = 0,  ///< 에셋(id 는 에셋 id)
         GameObject, ///< 씬 오브젝트(id 는 게임 오브젝트 id)
         WidgetType, ///< UI 위젯 타입(id 는 타입 번호)
         Count,
     };
-    static_assert( static_cast<uint32>( EditorPayloadKind::Count ) <= 32, "EditorPayloadKindSet 은 uint32 비트 하나에 종류 하나를 담는다" );
+    static_assert( static_cast<uint32>( EditorPayloadType::Count ) <= 32, "EditorPayloadTypeSet 은 uint32 비트 하나에 종류 하나를 담는다" );
 
     /**
      * @struct EditorDragPayload
@@ -34,14 +34,14 @@ namespace sw::editor
      */
     struct EditorDragPayload
     {
-        EditorPayloadKind _kind{ EditorPayloadKind::Asset };
+        EditorPayloadType _type{ EditorPayloadType::Asset };
         uint64            _id{ 0 };
 
         // 페이로드 이름 표(종류마다 id → 이름). 끌기는 문자열 대신 id 를 싣고 받는 쪽이 이 표로 이름을 되찾는다. ImGui 가 없어 Model(명령)도 대상 id 를 푼다.
         /** @brief 이름(에셋 id · 위젯 타입 이름)을 페이로드 id 로 바꿉니다. 같은 이름은 같은 id 이고 `findName` 으로 되돌린다. */
-        SW_EDITOR_API static uint64 registerName( EditorPayloadKind kind, string_view name );
+        SW_EDITOR_API static uint64 registerName( EditorPayloadType type, string_view name );
         /** @brief `registerName` 이 만든 id 의 이름입니다. 모르는 id 면 false 입니다. */
-        [[nodiscard]] SW_EDITOR_API static bool findName( EditorPayloadKind kind, uint64 id, string& outName );
+        [[nodiscard]] SW_EDITOR_API static bool findName( EditorPayloadType type, uint64 id, string& outName );
         /** @brief 에셋 id 를 에셋 페이로드 id 로 올립니다. 디스크 경로(절대)를 넘기면 멈춘다(한 에셋은 한 id). */
         SW_EDITOR_API static uint64 registerAssetID( string_view assetID );
         /** @brief 에셋 페이로드 id 의 에셋 id 입니다. 디스크 자리가 필요한 쪽은 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다. */
@@ -63,36 +63,36 @@ namespace sw::editor
         SW_SUBSYSTEM_NAME( "EditorDragPayloadSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _arrMapName = NameTable{}; }
 
-        unordered_map<uint64, string>& getNames( EditorPayloadKind kind ) { return _arrMapName[kind]; }
+        unordered_map<uint64, string>& getNames( EditorPayloadType type ) { return _arrMapName[type]; }
 
     private:
-        using NameTable = EnumArray<EditorPayloadKind, unordered_map<uint64, string>>;
+        using NameTable = EnumArray<EditorPayloadType, unordered_map<uint64, string>>;
 
         NameTable _arrMapName{};
     };
 
     /**
-     * @struct EditorPayloadKindSet
+     * @struct EditorPayloadTypeSet
      * @brief 받는 쪽이 받을 페이로드 종류의 집합입니다. 집합 밖 종류는 놓을 자리로 보이지도 않는다.
      */
-    struct EditorPayloadKindSet
+    struct EditorPayloadTypeSet
     {
         uint32 _bits{ 0 };
 
-        constexpr EditorPayloadKindSet() = default;
-        constexpr EditorPayloadKindSet( std::initializer_list<EditorPayloadKind> listKind )
+        constexpr EditorPayloadTypeSet() = default;
+        constexpr EditorPayloadTypeSet( std::initializer_list<EditorPayloadType> listType )
         {
-            for ( const EditorPayloadKind kind : listKind )
+            for ( const EditorPayloadType type : listType )
             {
-                _bits |= makeBit( kind );
+                _bits |= makeBit( type );
             }
         }
-        /** @brief @p kind 를 받으면 true 입니다. */
-        constexpr bool contains( EditorPayloadKind kind ) const { return ( _bits & makeBit( kind ) ) != 0; }
+        /** @brief @p type 를 받으면 true 입니다. */
+        constexpr bool contains( EditorPayloadType type ) const { return ( _bits & makeBit( type ) ) != 0; }
         /** @brief 받는 종류가 하나도 없으면 true 입니다. */
         constexpr bool isEmpty() const { return _bits == 0; }
 
     private:
-        static constexpr uint32 makeBit( EditorPayloadKind kind ) { return EnumUtil::bit<uint32>( kind ); }
+        static constexpr uint32 makeBit( EditorPayloadType type ) { return EnumUtil::bit<uint32>( type ); }
     };
 } // namespace sw::editor

@@ -344,7 +344,7 @@ namespace sw
                 if ( player._pAI != nullptr )
                     player._pAI->notify( event );
             }
-            if ( event._kind == RTSEvent::Kind::PlayerDefeated )
+            if ( event._type == RTSEvent::Type::PlayerDefeated )
                 SW_LOG_INFO_ID( "SkirmishMatch.TPlayerLostEvery", "[Skirmish] t=%#s player %# lost every building and is defeated", static_cast<int32>( getWorld().getElapsed().count() ), *event._player );
         }
         _listEvent.insert( _listEvent.end(), _listFrameEvent.begin(), _listFrameEvent.end() );

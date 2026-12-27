@@ -149,20 +149,20 @@ namespace sw
     expected<void> FileSession::open( const AbsolutePath& root )
     {
         if ( isOpen() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the file session is already open", _folder.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the file session is already open", _folder.str() } );
         if ( root.empty() )
-            return unexpected( Error{ ErrorKind::NotFound, "the file session root is unknown (no user data folder)" } );
+            return unexpected( Error{ ErrorType::NotFound, "the file session root is unknown (no user data folder)" } );
         string             id     = HexUtil::encodeUint64( SecureRandom::nextUint64() );
         const AbsolutePath folder = root.join( id );
         if ( FileUtil::exists( folder ) )
-            return unexpected( Error{ ErrorKind::Conflict, "the new session id names an existing folder", folder.str() } ); // 남의 세션 폴더를 실패 정리로 지우지 않는다
+            return unexpected( Error{ ErrorType::Conflict, "the new session id names an existing folder", folder.str() } ); // 남의 세션 폴더를 실패 정리로 지우지 않는다
         if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the session folder", folder.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not create the session folder", folder.str() } );
         const int64 lockHandle = PlatformFileUtil::createExclusiveFile( folder.join( kLockFileName ) );
         if ( lockHandle == kInvalidNativeFileHandle )
         {
             (void)FileUtil::removeFolder( folder );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not create and lock the session lock file", folder.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not create and lock the session lock file", folder.str() } );
         }
         const int64 journalHandle = PlatformFileUtil::createExclusiveFile( folder.join( kWriteJournalFileName ) ); // 주인만 쓴다 — 회수는 주인이 끝난 뒤에 읽는다
         if ( PlatformFileUtil::writeNativeFile( lockHandle, id.data(), id.size() ) == false || journalHandle == kInvalidNativeFileHandle )
@@ -170,7 +170,7 @@ namespace sw
             PlatformFileUtil::closeNativeFile( journalHandle );
             PlatformFileUtil::closeNativeFile( lockHandle );
             (void)FileUtil::removeFolder( folder );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the session lock or journal", folder.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not write the session lock or journal", folder.str() } );
         }
         ScopedLock<mutex> lock{ _mutex };
         _folder        = folder;
@@ -200,7 +200,7 @@ namespace sw
         using Internal = FileSessionInternal;
         // 줄 바꿈이 든 경로는 기록을 두 줄로 쪼개 회수가 엉뚱한 경로를 지우게 한다
         if ( targetPath.str().find( '\n' ) != string::npos )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a path with a line break cannot be recorded in the file session journal", targetPath.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a path with a line break cannot be recorded in the file session journal", targetPath.str() } );
         AbsolutePath tempPath;
         bool         bRecorded = false;
         {
@@ -216,7 +216,7 @@ namespace sw
                 _listOpenTemp.push_back( tempPath );
         }
         if ( bRecorded == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not record the temp file in the file session journal", tempPath.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not record the temp file in the file session journal", tempPath.str() } );
         return tempPath;
     }
 

@@ -32,7 +32,7 @@ namespace sw::editor
         {
             static int32 computeFootprint( const RTSUnitDef* pDef )
             {
-                return pDef != nullptr && pDef->_kind != RTSUnitKind::Unit ? pDef->_footprint : 1;
+                return pDef != nullptr && pDef->_type != RTSUnitType::Unit ? pDef->_footprint : 1;
             }
 
             /** @brief 왼쪽 아래 칸 @p cell, 한 변 @p size 인 사각형이 배치 @p placement 와 겹치면 true 입니다. */
@@ -142,10 +142,10 @@ namespace sw::editor
     RTSMapEditResult RTSMapViewModel::place( SkirmishMap& map, const RTSCatalog& catalog, const TileMapData& tileMap, const int2& cell ) const
     {
         const RTSUnitDef* pDef          = catalog.find( _unitID );
-        const bool        bNotPlaceable = pDef == nullptr || pDef->_kind == RTSUnitKind::Research; // 판(`spawnUnit`)도 연구를 놓지 않는다
+        const bool        bNotPlaceable = pDef == nullptr || pDef->_type == RTSUnitType::Research; // 판(`spawnUnit`)도 연구를 놓지 않는다
         if ( bNotPlaceable )
             return RTSMapEditResult::UnknownUnit;
-        const bool bResource   = pDef->_kind == RTSUnitKind::Resource;
+        const bool bResource   = pDef->_type == RTSUnitType::Resource;
         const bool bKnownOwner = 0 <= _owner && static_cast<size_t>( _owner ) < map._listPlayerStart.size();
         if ( bResource == false && bKnownOwner == false )
             return RTSMapEditResult::UnknownOwner;
@@ -180,7 +180,7 @@ namespace sw::editor
             if ( &other != pNode && RTSMapViewModelInternal::overlaps( catalog, other, cell, size ) )
                 return RTSMapEditResult::Occupied;
         }
-        const bool bNeedsCoast = pDef->_kind == RTSUnitKind::Building && catalog.needsCoast( _unitID );
+        const bool bNeedsCoast = pDef->_type == RTSUnitType::Building && catalog.needsCoast( _unitID );
         if ( bNeedsCoast && RTSMapViewModelInternal::hasWaterAround( tileMap, cell, size ) == false )
             return RTSMapEditResult::NoCoast;
 
@@ -248,7 +248,7 @@ namespace sw::editor
         outState._unitIndex       = 0;
         for ( const RTSUnitDef& def : catalog.getAll() )
         {
-            if ( def._kind == RTSUnitKind::Research )
+            if ( def._type == RTSUnitType::Research )
                 continue;
             if ( _unitID.empty() )
                 _unitID = def._id;
@@ -261,7 +261,7 @@ namespace sw::editor
         const TileMapData& tileMap = *_pTileMap;
         outState._width            = tileMap._width;
         outState._height           = tileMap._height;
-        outState._listCell.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellKind::Ground ) );
+        outState._listCell.assign( static_cast<size_t>( tileMap._width ) * static_cast<size_t>( tileMap._height ), static_cast<uint8>( RTSMapCellType::Ground ) );
         const optional<uint32> cliffLayer = tileMap.findDataLayer( SkirmishMap::kCliffLayer );
         const optional<uint32> waterLayer = tileMap.findDataLayer( SkirmishMap::kWaterLayer );
         for ( int32 y = 0; y < tileMap._height; ++y )
@@ -270,23 +270,23 @@ namespace sw::editor
             {
                 uint8& cell = outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )];
                 if ( RTSMapViewModelInternal::isMarked( tileMap, cliffLayer, x, y ) )
-                    cell = static_cast<uint8>( RTSMapCellKind::Cliff );
+                    cell = static_cast<uint8>( RTSMapCellType::Cliff );
                 else if ( RTSMapViewModelInternal::isMarked( tileMap, waterLayer, x, y ) )
-                    cell = static_cast<uint8>( RTSMapCellKind::Water );
+                    cell = static_cast<uint8>( RTSMapCellType::Water );
             }
         }
         for ( const SkirmishUnitPlacement& placement : map._listPlacement )
         {
             const int32 size = RTSMapViewModelInternal::computeFootprint( catalog.find( placement._unitID ) );
-            const uint8 kind = placement._owner < 0 ? static_cast<uint8>( RTSMapCellKind::Resource )
-                                                    : static_cast<uint8>( static_cast<int32>( RTSMapCellKind::Player ) + placement._owner );
+            const uint8 type = placement._owner < 0 ? static_cast<uint8>( RTSMapCellType::Resource )
+                                                    : static_cast<uint8>( static_cast<int32>( RTSMapCellType::Player ) + placement._owner );
             for ( int32 y = placement._cell._y; y < placement._cell._y + size; ++y )
             {
                 for ( int32 x = placement._cell._x; x < placement._cell._x + size; ++x )
                 {
                     const bool bInside = 0 <= x && x < tileMap._width && 0 <= y && y < tileMap._height;
                     if ( bInside )
-                        outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = kind;
+                        outState._listCell[static_cast<size_t>( y ) * static_cast<size_t>( tileMap._width ) + static_cast<size_t>( x )] = type;
                 }
             }
         }

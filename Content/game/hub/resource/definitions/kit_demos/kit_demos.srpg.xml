@@ -15,9 +15,9 @@
 	<Terrain id="ledge" name="Ledge" height="1"/>
 	<Terrain id="grass" name="Tall Grass" surface="Grass"/>
 	<Terrain id="forest" name="Forest" cost="2 2 2 2" defense="20" evasion="10"/>
-	<Weapon id="demo_blade" name="Blade" kind="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
+	<Weapon id="demo_blade" name="Blade" type="Melee" maxRange="1" power="3000" hit="999" crit="-999"/>
 	<!-- MAP 병기: 겨눈 칸과 그 오른쪽 칸을 쓸어 맞는다(사거리 2..4, 탄 1). 개발한 기체만 든다 -->
-	<Weapon id="demo_blast" name="Blast" kind="Shooting" element="Fire" map="Target" pattern="0,0 1,0" minRange="2" maxRange="4" power="3000" hit="999" crit="-999" ammo="1"/>
+	<Weapon id="demo_blast" name="Blast" type="Shooting" element="Fire" map="Target" pattern="0,0 1,0" minRange="2" maxRange="4" power="3000" hit="999" crit="-999" ammo="1"/>
 	<Unit id="demo_knight" name="Knight" hp="3000" en="50" move="4" armor="500" weapons="demo_blade" developsTo="demo_knight_ex:2"/>
 	<Unit id="demo_knight_ex" name="Knight EX" hp="3000" en="50" move="4" armor="500" weapons="demo_blade,demo_blast"/>
 	<Unit id="demo_guard" name="Guard" hp="1000" en="0" move="0" armor="0" weapons="demo_blade"/>

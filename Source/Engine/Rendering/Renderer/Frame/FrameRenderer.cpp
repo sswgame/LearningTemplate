@@ -47,7 +47,7 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
@@ -1122,7 +1122,7 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        const uint8 bNanCheck        = RenderPassKindInfo::isDiagnosticRequested( "NanCheck" ) ? SW_TRUE : SW_FALSE;
+        const uint8 bNanCheck        = RenderPassTypeInfo::isDiagnosticRequested( "NanCheck" ) ? SW_TRUE : SW_FALSE;
         const bool  bNanCheckChanged = bNanCheck != _bPassResourcesNanCheck;
         _bPassResourcesNanCheck      = bNanCheck;
         if ( _bPassResourcesReady != SW_FALSE )
@@ -1373,7 +1373,7 @@ namespace sw
     void FrameRenderer::reportRenderTargetMemory() const
     {
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 패널 `RenderTargetRegistrySubsystem` 와 같은 목록). `[Profile] GPU memory by kind` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
+        // 주 시점의 첨부마다 크기를 남긴다(렌더 타깃 패널 `RenderTargetRegistrySubsystem` 와 같은 목록). `[Profile] GPU memory by type` 가 늘면 어느 첨부가 늘었는지 이 줄로 나눈다(측정 기준을 다시 뜰 때 함께 본다).
         // 패스 고르기가 첨부를 만들거나 놓은 프레임에만 부른다.
         uint64 totalBytes = 0;
         for ( const auto& [name, attachment] : _state.getMainView()._transientPool.getAll() )
@@ -1509,7 +1509,7 @@ namespace sw
         for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
-            const GPUInstance::Flag pass = pView->_outputKind == RenderViewOutputKind::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
+            const GPUInstance::Flag pass = pView->_outputType == RenderViewOutputType::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
             setSlot( pView->_cullSlot, GPUCullSlotVisibility::makeView( pass, pView->_settings._renderLayerMask ) );
             setSlot( pView->_shadowCullSlot, GPUCullSlotVisibility::makeShadow( shadowChannels ) );
         }
@@ -1681,7 +1681,7 @@ namespace sw
     {
         view._bSeenThisFrame = SW_TRUE;
         view._settings       = request._settings;
-        view._outputKind     = request._outputKind;
+        view._outputType     = request._outputType;
         view._captureSerial  = request._captureSerial;
         // 찍는 뷰는 앞 그림의 되읽기가 끝난 프레임에만 그린다. 되읽기는 풀을 다시 만들 수 있는 아래 준비보다 먼저 나아간다.
         const bool  bCaptureView = view._captureSerial != 0;
@@ -1691,12 +1691,12 @@ namespace sw
         view._bRenderThisFrame = bRender;
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
-        view._viewportTarget   = request._outputKind == RenderViewOutputKind::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
-        if ( view._outputKind == RenderViewOutputKind::ViewportTarget && view._viewportTarget == nullptr )
+        view._viewportTarget   = request._outputType == RenderViewOutputType::ViewportTarget ? request._viewportTarget : RHITextureHandle{ 0 };
+        if ( view._outputType == RenderViewOutputType::ViewportTarget && view._viewportTarget == nullptr )
             view._bRenderThisFrame = SW_FALSE;
 
         // 렌더 텍스처는 캐시에서 빌린다 — 머티리얼이 같은 경로로 읽는다. 크기는 텍스처의 실제 크기다(먼저 만든 쪽이 정했다).
-        const bool bRenderTexture       = view._outputKind == RenderViewOutputKind::RenderTexture;
+        const bool bRenderTexture       = view._outputType == RenderViewOutputType::RenderTexture;
         const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::isEveryEngineSubsystemBound();
         if ( bBorrowRenderTexture )
         {
@@ -1743,7 +1743,7 @@ namespace sw
         view._shadowCullInput._position = request._position;
         // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
         const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
-        const uint32  zoom   = view._outputKind == RenderViewOutputKind::ScreenRect ? view._settings._upscaleZoom : 0u;
+        const uint32  zoom   = view._outputType == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
         const uint32  width  = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
         const uint32  height = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );
         (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
@@ -2137,7 +2137,7 @@ namespace sw
                 inoutListDesc.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._listPass )
             {
-                const bool           bDepthPass = RenderPassKindInfo::find( pass._type ).shouldDrawStrandHairDepth();
+                const bool           bDepthPass = RenderPassTypeInfo::find( pass._type ).shouldDrawStrandHairDepth();
                 RHIPipelineStateDesc passDesc{};
                 if ( bDepthPass && renderer._psoManager.getCache().findDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
                     inoutListDesc.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );

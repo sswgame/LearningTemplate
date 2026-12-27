@@ -34,14 +34,14 @@ namespace sw
 
     bool ServerRegistration::initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor )
     {
-        const bool bNamesOk   = ServerRecord::isValidName( descriptor._kind ) && ServerRecord::isValidName( descriptor._region );
+        const bool bNamesOk   = ServerRecord::isValidName( descriptor._type ) && ServerRecord::isValidName( descriptor._region );
         const bool bAddressOk = descriptor._address.size() <= static_cast<size_t>( ServerRecord::kMaxAddressSize );
         // 읽는 쪽(`decode`)과 같은 규칙이다. 밖이면 모든 읽는 쪽이 기록을 거절해 서버가 목록에서 조용히 빠진다.
         const bool bPortsOk           = ServerDescriptor::isValidPortRange( descriptor._port, descriptor._portCount );
         const bool bInvalidDescriptor = pRouter == nullptr || descriptor._serverID == 0 || bNamesOk == false || bAddressOk == false || bPortsOk == false;
         if ( bInvalidDescriptor )
         {
-            SW_LOG_ERROR_ID( "ServerRegistration.InvalidDescriptor", "ServerRegistration: invalid descriptor (kind '%#', region '%#', id %#, ports %# x %#)", descriptor._kind.c_str(),
+            SW_LOG_ERROR_ID( "ServerRegistration.InvalidDescriptor", "ServerRegistration: invalid descriptor (kind '%#', region '%#', id %#, ports %# x %#)", descriptor._type.c_str(),
                              descriptor._region.c_str(), descriptor._serverID, descriptor._port, descriptor._portCount );
             return false;
         }
@@ -59,7 +59,7 @@ namespace sw
             return;
         const ServerDescriptor& descriptor = _status._descriptor;
         _pRouter->submit( CacheRequest::makeErase( ServerRecord::RecordKey{ descriptor._serverID }.view() ) );
-        _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ) ) );
+        _pRouter->submit( CacheRequest::makeScoreRemove( ServerRecord::IndexKey{ descriptor._type }.view(), ServerRecord::makeMember( descriptor._serverID ) ) );
         _pRouter = nullptr;
     }
 
@@ -110,7 +110,7 @@ namespace sw
         CacheValue              value;
         if ( tryMakeValue( _status, value ) )
             _pRouter->submit( CacheRequest::makeSet( ServerRecord::RecordKey{ descriptor._serverID }.view(), std::move( value ), kRecordTTL ) );
-        _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._kind }.view(), ServerRecord::makeMember( descriptor._serverID ),
+        _pRouter->submit( CacheRequest::makeScoreSet( ServerRecord::IndexKey{ descriptor._type }.view(), ServerRecord::makeMember( descriptor._serverID ),
                                                       now.toSeconds() ) );
         _lastWrittenMs = now;
         _bDirty        = SW_FALSE;

@@ -12,7 +12,7 @@
 	<ActionPress name="Spot"/>
 	<WaitUntil watch="Mark.Spotting" target="Player" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Mark.Count" target="Player" atLeast="1" timeout="10"/>
-	<Expect watch="Mark.Kinds" target="Player" is="Enemy"/>
+	<Expect watch="Mark.Types" target="Player" is="Enemy"/>
 	<Screenshot file="binoculars.ppm"/>
 	<ActionRelease name="Spot"/>
 	<WaitUntil watch="Mark.Spotting" target="Player" equals="0" timeoutFrames="10"/>

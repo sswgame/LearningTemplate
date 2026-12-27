@@ -30,11 +30,11 @@ namespace sw
 {
     class AssetScanCache;
     class ValidationContext;
-    enum class ContentRootKind : uint8;
+    enum class ContentRootType : uint8;
 
     /** @brief 콘텐츠 파일 하나가 정체성을 어디에 드는가입니다(`AssetIdentityRules::classify`). */
     ENUM()
-    enum class AssetIdentityKind : uint8
+    enum class AssetIdentityType : uint8
     {
         Skipped, ///< 정체성이 없는 파일(골든 · 출처 문서 · 도구 설정)
         Sidecar, ///< 원본의 서술 `<파일>.meta` 자신
@@ -109,7 +109,7 @@ namespace sw
          * @brief 뿌리가 @p sourceRoot 인 원본의 몸 @p body(원본 도메인 줄은 `raw/` 를 뗀 자리, 팩 포함 줄은 원본 id)가 이 줄의 원본이면 그 확장자, 아니면 nullptr 입니다.
          * @details 줄기가 남아야 한다(확장자만인 이름은 아니다). 산출물 자리 짓기(`makeOutputID`)와 거꾸로 찾기(`collectImportedOutputs`)가 같은 판정을 쓴다.
          */
-        [[nodiscard]] const string* findSourceExtension( ContentRootKind sourceRoot, string_view body ) const;
+        [[nodiscard]] const string* findSourceExtension( ContentRootType sourceRoot, string_view body ) const;
 
     private:
         /** @brief @p path 의 폴더 구간에 @p folder 가 있으면 true 입니다(대소문자 무시, 구간 경계에서만 맞춰 `voices/` · `xvoice/` 는 아니다). 도메인 바로 아래 폴더도 된다. */
@@ -178,7 +178,7 @@ namespace sw
         [[nodiscard]] bool isImportSource( string_view sourceFolder, string_view path ) const;
 
         /** @brief 에셋 id @p assetID 의 정체성 자리입니다(접미사로 정한다). 건너뛰는 패턴이 먼저입니다. 대소문자는 가리지 않습니다. */
-        AssetIdentityKind classify( string_view assetID ) const;
+        AssetIdentityType classify( string_view assetID ) const;
         /**
          * @brief 디스크 파일 @p absPath(에셋 id @p assetID)가 자기 정체성을 들면 true 입니다 — 곁 `.meta` 가 있을 때(`.meta` 자신도).
          * @details 건너뛰는 파일은 정체성이 없다(false). 임포터는 정체성을 든 파일을 제 산출물로 보지 않아 묻지 않고 덮지 않는다(언리얼 임포트의 덮어쓰기 확인).
@@ -430,7 +430,7 @@ namespace sw
 
     /** @brief 색인을 짓다 만난 결함의 종류입니다. */
     ENUM()
-    enum class AssetIdentityIssueKind : uint8
+    enum class AssetIdentityIssueType : uint8
     {
         DuplicateGUID,   ///< 두 파일이 같은 GUID 를 든다(복사)
         MissingMeta,     ///< 원본 곁에 `.meta` 가 없다
@@ -443,7 +443,7 @@ namespace sw
     /** @brief 결함 하나입니다. `_otherAssetID` 는 겹친 GUID 의 다른 쪽입니다. */
     struct SW_API AssetIdentityIssue
     {
-        AssetIdentityIssueKind _kind{ AssetIdentityIssueKind::Unreadable };
+        AssetIdentityIssueType _type{ AssetIdentityIssueType::Unreadable };
         string                 _assetID;
         string                 _otherAssetID;
 

@@ -160,7 +160,7 @@ namespace sw
         return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
             const RTSOrder* const pOrder = unit.findOrder();
-            return unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderKind::Patrol;
+            return unit._owner == player && pOrder != nullptr && pOrder->_type == RTSOrderType::Patrol;
         } );
     }
 
@@ -286,7 +286,7 @@ namespace sw
         return SkirmishGameModeComponentInternal::countUnits( _match, [player = getLocalPlayer()]( const RTSUnit& unit )
         {
             const RTSOrder* const pOrder = unit.findOrder();
-            const bool            bMoves = pOrder != nullptr && ( pOrder->_type == RTSOrderKind::Move || pOrder->_type == RTSOrderKind::AttackMove );
+            const bool            bMoves = pOrder != nullptr && ( pOrder->_type == RTSOrderType::Move || pOrder->_type == RTSOrderType::AttackMove );
             return unit._owner == player && bMoves;
         } );
     }

@@ -367,15 +367,15 @@ SW_TEST_CASE( GamepadGyroTest, SwitchUserCalibrationOverridesFactory )
 /** @brief [GamepadGyroTest] Joy-Con 한 짝은 가로로 쥔 것으로 스틱 · 버튼 · 자이로를 돌려 읽고, 좌우는 패드 하나로 합친다 */
 SW_TEST_CASE( GamepadGyroTest, JoyConReadsSidewaysAndMerges )
 {
-    SW_EXPECT_TRUE( SwitchPadProtocol::findKind( SwitchPadProtocol::kJoyConLeftID ) == SwitchPadKind::JoyConLeft );
-    SW_EXPECT_FALSE( SwitchPadProtocol::findKind( 0x1234 ).has_value() );
+    SW_EXPECT_TRUE( SwitchPadProtocol::findType( SwitchPadProtocol::kJoyConLeftID ) == SwitchPadType::JoyConLeft );
+    SW_EXPECT_FALSE( SwitchPadProtocol::findType( 0x1234 ).has_value() );
 
     HidPadState arrState[2]{};
     for ( uint32 side = 0; side < 2; ++side )
     {
         const bool        bLeft = side == 0;
         SwitchPadProtocol protocol;
-        protocol.reset( bLeft ? SwitchPadKind::JoyConLeft : SwitchPadKind::JoyConRight );
+        protocol.reset( bLeft ? SwitchPadType::JoyConLeft : SwitchPadType::JoyConRight );
         TestGamepadGyroInternal::runSwitchHandshake( protocol, false );
         SW_REQUIRE_TRUE( protocol.isReady() );
 
@@ -456,18 +456,18 @@ SW_TEST_CASE( GamepadGyroTest, SwitchVibrationEncodesAndRefreshes )
 /** @brief [GamepadGyroTest] 충전 그립의 칸은 USB 핸드셰이크 뒤 장치 정보로 좌우를 정하고 세로로 읽는다. 답 없는 칸(빠진 Joy-Con)은 실패다 */
 SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
 {
-    SW_EXPECT_TRUE( SwitchPadProtocol::findKind( SwitchPadProtocol::kChargingGripID ) == SwitchPadKind::ChargingGrip );
-    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadKind::ChargingGrip, SwitchPadKind::ChargingGrip ) );
-    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadKind::JoyConLeft, SwitchPadKind::JoyConRight ) );
-    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::JoyConLeft, SwitchPadKind::JoyConLeft ) );
-    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::ChargingGrip, SwitchPadKind::JoyConRight ) ); // 그립의 칸과 블루투스 한 짝은 섞지 않는다
-    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadKind::Pro, SwitchPadKind::JoyConRight ) );
+    SW_EXPECT_TRUE( SwitchPadProtocol::findType( SwitchPadProtocol::kChargingGripID ) == SwitchPadType::ChargingGrip );
+    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadType::ChargingGrip, SwitchPadType::ChargingGrip ) );
+    SW_EXPECT_TRUE( SwitchPadProtocol::canPair( SwitchPadType::JoyConLeft, SwitchPadType::JoyConRight ) );
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadType::JoyConLeft, SwitchPadType::JoyConLeft ) );
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadType::ChargingGrip, SwitchPadType::JoyConRight ) ); // 그립의 칸과 블루투스 한 짝은 섞지 않는다
+    SW_EXPECT_FALSE( SwitchPadProtocol::canPair( SwitchPadType::Pro, SwitchPadType::JoyConRight ) );
 
     SwitchPadProtocol protocol;
-    protocol.reset( SwitchPadKind::ChargingGrip );
+    protocol.reset( SwitchPadType::ChargingGrip );
     TestGamepadGyroInternal::runSwitchHandshake( protocol, true, TestGamepadGyroInternal::UserFlash::Erased, 2 );
     SW_REQUIRE_TRUE( protocol.isReady() );
-    SW_EXPECT_TRUE( protocol.getKind() == SwitchPadKind::JoyConRight );
+    SW_EXPECT_TRUE( protocol.getType() == SwitchPadType::JoyConRight );
 
     uint8 arrInput[TestGamepadGyroInternal::kSwitchReportSize]{};
     arrInput[0] = 0x30;
@@ -477,12 +477,12 @@ SW_TEST_CASE( GamepadGyroTest, ChargingGripResolvesSideFromDeviceInfo )
     SW_EXPECT_NEAR( 1.0f, state._rightStick._y, 1e-3f ); // 그립에 꽂힌 Joy-Con 은 가로로 돌려 읽지 않는다
 
     SwitchPadProtocol unknownDevice;
-    unknownDevice.reset( SwitchPadKind::ChargingGrip );
+    unknownDevice.reset( SwitchPadType::ChargingGrip );
     TestGamepadGyroInternal::runSwitchHandshake( unknownDevice, true, TestGamepadGyroInternal::UserFlash::Erased, 3 ); // Pro 는 그립에 꽂히지 않는다
     SW_EXPECT_TRUE( unknownDevice.hasFailed() );
 
     SwitchPadProtocol emptySlot;
-    emptySlot.reset( SwitchPadKind::ChargingGrip );
+    emptySlot.reset( SwitchPadType::ChargingGrip );
     TestGamepadGyroInternal::runSwitchHandshake( emptySlot, false );
     SW_EXPECT_TRUE( emptySlot.hasFailed() );
 }
@@ -867,12 +867,12 @@ SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
     map.update( kFrameSeconds );
     SW_EXPECT_NEAR( 0.0f, map.getVector2D( look )._x, 1e-6f );
 
-    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, 10, 10 ) ) );
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchDown, 0, 10, 10 ) ) );
     input.beginFrame( RealSeconds{ kFrameSeconds } );
     map.update( kFrameSeconds );
     SW_EXPECT_NEAR( 3.0f, map.getVector2D( look )._x, 1e-4f );
 
-    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, 10, 10 ) ) );
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchUp, 0, 10, 10 ) ) );
     input.beginFrame( RealSeconds{ kFrameSeconds } );
     map.update( kFrameSeconds );
     SW_EXPECT_NEAR( 0.0f, map.getVector2D( look )._x, 1e-6f );

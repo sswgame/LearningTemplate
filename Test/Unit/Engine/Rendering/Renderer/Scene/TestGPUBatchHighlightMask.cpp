@@ -5,7 +5,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
@@ -69,10 +69,10 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirS
     GPUMeshBatch silhouette        = test::GPUTestBatch::make( 5u, 1u );
     silhouette._highlightStyleMask = Util::bit( InstanceHighlightStyle::OccludedOutline );
 
-    const uint8 outlinePass  = RenderPassKindInfo::find( "HighlightOutline" ).getHighlightStyleMask();
-    const uint8 occludedPass = RenderPassKindInfo::find( "HighlightOccluded" ).getHighlightStyleMask();
-    const uint8 maskPass     = RenderPassKindInfo::find( "HighlightOccludedMask" ).getHighlightStyleMask();
-    const uint8 opaquePass   = RenderPassKindInfo::find( "ForwardOpaque" ).getHighlightStyleMask();
+    const uint8 outlinePass  = RenderPassTypeInfo::find( "HighlightOutline" ).getHighlightStyleMask();
+    const uint8 occludedPass = RenderPassTypeInfo::find( "HighlightOccluded" ).getHighlightStyleMask();
+    const uint8 maskPass     = RenderPassTypeInfo::find( "HighlightOccludedMask" ).getHighlightStyleMask();
+    const uint8 opaquePass   = RenderPassTypeInfo::find( "ForwardOpaque" ).getHighlightStyleMask();
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( opaquePass ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( occludedPass ), static_cast<uint32>( maskPass ) );
 

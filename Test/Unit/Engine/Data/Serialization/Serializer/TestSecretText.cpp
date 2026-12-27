@@ -12,7 +12,7 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Compression/CompressionCodecType.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
@@ -192,7 +192,7 @@ SW_TEST_CASE( SecretValueTest, SecretArchiveWritesObjectsUncompressed )
 
     Archive compressed = Archive::makeSecret();
     SW_EXPECT_LOG( "Archive.SecretCompression" );
-    SW_EXPECT_FALSE( compressed.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecKind::LZ4 ), context ) );
+    SW_EXPECT_FALSE( compressed.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecType::LZ4 ), context ) );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */

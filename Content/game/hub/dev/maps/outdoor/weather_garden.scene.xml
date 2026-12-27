@@ -129,7 +129,7 @@
 			<GameObject _schemaVersion="0" _name="Telegraph" _bActive="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-4,0,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<AreaIndicatorComponent _localID="8140227755106329944" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _shapeKind="Sector" _radius="3.5" _halfAngle="40" _damage="0" _bActivateOnBeginPlay="true">
+					<AreaIndicatorComponent _localID="8140227755106329944" _materialPath="guid:b01f08d2ec93202f4ecd166389d811ef" _shapeType="Sector" _radius="3.5" _halfAngle="40" _damage="0" _bActivateOnBeginPlay="true">
 						<_targetTags><_listTag><item>Telegraph.Target</item></_listTag></_targetTags>
 					</AreaIndicatorComponent>
 				</_listComponent>
@@ -271,7 +271,7 @@
 			<GameObject _schemaVersion="0" _name="Grade" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_overrides _bColorGain="true" _bSaturation="true" />
 					</PostProcessVolumeComponent>
 				</_listComponent>

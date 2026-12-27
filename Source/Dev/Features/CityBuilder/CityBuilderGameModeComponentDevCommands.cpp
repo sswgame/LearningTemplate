@@ -216,7 +216,7 @@ namespace sw
                 int32               count = 0;
                 for ( const CityBuilding& building : ( *director )->getCity().getBuildings() )
                 {
-                    const bool bStorage = building._bAlive == SW_TRUE && building._pDef->_kind == CityBuildingKind::Storage;
+                    const bool bStorage = building._bAlive == SW_TRUE && building._pDef->_type == CityBuildingType::Storage;
                     count += bStorage ? building._stock.getItemCount( good ) : 0;
                 }
                 outValue.setNumber( static_cast<float64>( count ) );

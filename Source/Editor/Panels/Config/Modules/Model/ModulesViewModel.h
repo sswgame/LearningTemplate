@@ -48,7 +48,7 @@ namespace sw::editor
     {
     public:
         /** @brief 표에 보이는 종류 순서입니다. */
-        static constexpr ModuleKind kArrKindOrder[] = { ModuleKind::GameFramework, ModuleKind::Kit, ModuleKind::EditorExtension, ModuleKind::DevFeature, ModuleKind::RHI, ModuleKind::Editor, ModuleKind::Game };
+        static constexpr ModuleType kArrTypeOrder[] = { ModuleType::GameFramework, ModuleType::Kit, ModuleType::EditorExtension, ModuleType::DevFeature, ModuleType::RHI, ModuleType::Editor, ModuleType::Game };
 
         ModulesViewModel();
 
@@ -70,20 +70,20 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 필터 · 고름
         // ------------------------------------------------------------------------------
-        /** @brief 보일 종류(`ModuleKind` 값, -1 은 전부)입니다. */
-        int32             getKindFilter() const { return _kindFilter; }
-        void              setKindFilter( int32 kindFilter ) { _kindFilter = kindFilter; }
+        /** @brief 보일 종류(`ModuleType` 값, -1 은 전부)입니다. */
+        int32             getTypeFilter() const { return _typeFilter; }
+        void              setTypeFilter( int32 typeFilter ) { _typeFilter = typeFilter; }
         ModuleStateFilter getStateFilter() const { return _stateFilter; }
         void              setStateFilter( ModuleStateFilter stateFilter ) { _stateFilter = stateFilter; }
         /** @brief 종류 필터에 맞으면 true 입니다. */
-        bool isKindVisible( ModuleKind kind ) const { return _kindFilter < 0 || static_cast<int32>( kind ) == _kindFilter; }
+        bool isTypeVisible( ModuleType type ) const { return _typeFilter < 0 || static_cast<int32>( type ) == _typeFilter; }
         /** @brief 켜짐 @p bActive 가 켜짐 필터에 맞으면 true 입니다. */
         bool matchesStateFilter( bool bActive ) const;
         /**
-         * @brief `kArrKindOrder[kindIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
+         * @brief `kArrTypeOrder[typeIndex]` 종류에서 검색 글 @p filterText 와 켜짐 필터에 맞는 줄입니다. 패널이 그리기마다 부릅니다.
          * @details 검색 글 · 켜짐 필터 · 줄(`applyModuleTable`)이 바뀐 때에만 종류 모두를 다시 거릅니다.
          */
-        const vector<const ModuleRow*>& syncShownRows( uint32 kindIndex, string_view filterText );
+        const vector<const ModuleRow*>& syncShownRows( uint32 typeIndex, string_view filterText );
         /** @brief 거른 줄을 다시 지은 횟수입니다. */
         uint32 getShownRebuildCount() const { return _shownRebuildCount; }
 
@@ -98,7 +98,7 @@ namespace sw::editor
         // 3) 켜고 끄기 — 미리보기를 물은 뒤 적용한다
         // ------------------------------------------------------------------------------
         /** @brief 끄면 이 창이 사라지거나 프로젝트가 없어지는 종류입니다 — 켜고 끄기 · 초기화를 막는다. */
-        static bool isLocked( ModuleKind kind ) { return kind == ModuleKind::Editor || kind == ModuleKind::Game; }
+        static bool isLocked( ModuleType type ) { return type == ModuleType::Editor || type == ModuleType::Game; }
 
         /** @brief @p moduleName 을 @p bEnabled 로 바꿀 때 함께 바뀌는 모듈을 미리 봅니다. 그래프가 깨지면 로그를 남기고 false(묻지 않는다)입니다. */
         [[nodiscard]] bool requestToggle( const string& moduleName, bool bEnabled );
@@ -126,14 +126,14 @@ namespace sw::editor
         ModuleCatalog               _catalog;
         ModuleResolution            _resolution;
         vector<ModuleRow>           _listRow;                                   ///< `applyModuleTable` 가 `_catalog` · `_resolution` 에서 만든다
-        vector<const ModuleRow*>    _arrShownRow[SW_COUNT_OF( kArrKindOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
+        vector<const ModuleRow*>    _arrShownRow[SW_COUNT_OF( kArrTypeOrder )]; ///< 종류마다 거른 줄(`syncShownRows`)
         string                      _shownFilterText;                           ///< 거른 줄을 지은 때의 검색 글
         ModuleStateFilter           _shownStateFilter;                          ///< 거른 줄을 지은 때의 켜짐 필터
         uint32                      _shownRebuildCount;
         string                      _loadError;
         string                      _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
         string                      _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)
-        int32                       _kindFilter;     ///< 보일 종류(`ModuleKind` 값, -1 은 전부)
+        int32                       _typeFilter;     ///< 보일 종류(`ModuleType` 값, -1 은 전부)
         ModuleStateFilter           _stateFilter;
         vector<ModuleInactiveEntry> _listNewlyInactive;
         vector<string>              _listNewlyActive;

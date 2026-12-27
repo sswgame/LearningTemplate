@@ -25,7 +25,7 @@ namespace sw::editor
     struct MeshModifierParamDef;
 
     /** @brief 목록 항목 한 줄에서 눌린 단추입니다. 패널은 목록을 다 그린 뒤에 이 동작 하나를 적용합니다. */
-    enum class MeshModifierListActionKind : uint8
+    enum class MeshModifierListActionType : uint8
     {
         None,
         Added, ///< 패널이 끝에 항목을 이미 붙였다(상한은 패널이 확인) - 적용할 것은 없고 목록이 바뀌었음만 알린다
@@ -38,7 +38,7 @@ namespace sw::editor
     /** @brief 목록 항목 동작 하나와 그 항목 번호입니다. */
     struct MeshModifierListAction
     {
-        MeshModifierListActionKind _kind{ MeshModifierListActionKind::None };
+        MeshModifierListActionType _type{ MeshModifierListActionType::None };
         size_t                     _index{ 0 };
     };
 
@@ -112,29 +112,29 @@ namespace sw::editor
         template <typename TElement>
         [[nodiscard]] static bool applyListAction( const MeshModifierListAction& action, vector<TElement>& inoutList, size_t maxCount, size_t stride = 1 )
         {
-            switch ( action._kind )
+            switch ( action._type )
             {
-                case MeshModifierListActionKind::None:
+                case MeshModifierListActionType::None:
                 {
                     return false;
                 }
-                case MeshModifierListActionKind::Added:
+                case MeshModifierListActionType::Added:
                 {
                     return true;
                 }
-                case MeshModifierListActionKind::MoveUp:
+                case MeshModifierListActionType::MoveUp:
                 {
                     return moveItemUp( inoutList, action._index, stride );
                 }
-                case MeshModifierListActionKind::MoveDown:
+                case MeshModifierListActionType::MoveDown:
                 {
                     return moveItemDown( inoutList, action._index, stride );
                 }
-                case MeshModifierListActionKind::Duplicate:
+                case MeshModifierListActionType::Duplicate:
                 {
                     return duplicateItem( inoutList, action._index, maxCount, stride );
                 }
-                case MeshModifierListActionKind::Remove:
+                case MeshModifierListActionType::Remove:
                 {
                     return removeItem( inoutList, action._index, stride );
                 }

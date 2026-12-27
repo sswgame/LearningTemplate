@@ -40,20 +40,20 @@ namespace sw::editor
     public:
         /** @brief Brushes 표의 열 — 위치 xyz · 반경 · 세기 · 감쇠(원소 6 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
-            {"Position", MeshModifierListColumnKind::Vector3},
-            {  "Radius",   MeshModifierListColumnKind::Float},
-            {"Strength",   MeshModifierListColumnKind::Float},
-            { "Falloff",   MeshModifierListColumnKind::Float},
+            {"Position", MeshModifierListColumnType::Vector3},
+            {  "Radius",   MeshModifierListColumnType::Float},
+            {"Strength",   MeshModifierListColumnType::Float},
+            { "Falloff",   MeshModifierListColumnType::Float},
         };
 
         PaintModifier()
             : MeshModifier()
             , _targetParam{
-                  addParam( MeshModifierParamDef{ "Target", MeshModifierParamKind::Int, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Target", MeshModifierParamType::Int, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "0 = paint vertex color, 1 = paint vertex weight" ) )
         },
-            _colorParam{ addParam( MeshModifierParamDef{ "Color", MeshModifierParamKind::Vector3, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Color painted by the brushes (Target 0)" ) ) },
-            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamKind::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kBrushStride, "x y z radius strength falloff" }.withColumns( kArrColumn ) ) }
+            _colorParam{ addParam( MeshModifierParamDef{ "Color", MeshModifierParamType::Vector3, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Color painted by the brushes (Target 0)" ) ) },
+            _brushesParam{ addParam( MeshModifierParamDef{ "Brushes", MeshModifierParamType::NumberList, kWorldPositionRange, float3{ 0.0f, 0.0f, 0.0f }, kBrushStride, "x y z radius strength falloff" }.withColumns( kArrColumn ) ) }
         {
         }
 

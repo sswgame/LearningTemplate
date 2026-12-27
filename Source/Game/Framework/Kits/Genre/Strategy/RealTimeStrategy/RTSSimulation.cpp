@@ -42,7 +42,7 @@ namespace sw
                 io.value( order._buildCell );
                 io.value( order._targetUnit );
                 io.value( order._arriveRadius );
-                io.enumValue( order._type, RTSOrderKind::Enter );
+                io.enumValue( order._type, RTSOrderType::Enter );
                 io.flag( bFlowField );
                 io.value( order._origin );
                 io.validate( 0.0f <= order._arriveRadius );
@@ -132,7 +132,7 @@ namespace sw
                     if ( io.isReading() )
                     {
                         const RTSUnitDef* pDef = pCatalog->find( researchID );
-                        io.validate( pDef != nullptr && pDef->_kind == RTSUnitKind::Research );
+                        io.validate( pDef != nullptr && pDef->_type == RTSUnitType::Research );
                     }
                 } );
                 io.value( player._blackout._remaining );
@@ -374,7 +374,7 @@ namespace sw
     bool RTSSimulation::grantResearch( int32 player, const hashed_string& researchID )
     {
         const RTSUnitDef* pDef        = _pCatalog->find( researchID );
-        const bool        bIsResearch = pDef != nullptr && pDef->_kind == RTSUnitKind::Research;
+        const bool        bIsResearch = pDef != nullptr && pDef->_type == RTSUnitType::Research;
         if ( bIsResearch == false || findPlayer( player ) == nullptr )
             return false;
         if ( hasResearched( player, researchID ) )
@@ -429,7 +429,7 @@ namespace sw
             return;
         building._charge = MathUtil::min( full, building._charge + deltaTime );
         if ( building._charge >= full )
-            pushEvent( RTSEvent::Kind::SuperweaponReady, building._owner, building._id, building._pDef->_id );
+            pushEvent( RTSEvent::Type::SuperweaponReady, building._owner, building._id, building._pDef->_id );
     }
 
     RTSCommandResult RTSSimulation::launchSuperweapon( RTSUnitID buildingID, const float3& target )
@@ -457,7 +457,7 @@ namespace sw
                 listHit.push_back( unit._id );
         }
         RTSEvent event;
-        event._kind     = RTSEvent::Kind::SuperweaponLaunched;
+        event._type     = RTSEvent::Type::SuperweaponLaunched;
         event._player   = owner;
         event._unit     = buildingID;
         event._defID    = weapon;
@@ -590,7 +590,7 @@ namespace sw
     {
         const RTSUnitDef* pDef          = _pCatalog->find( defID );
         const bool        bUnknownOwner = owner != kNoOwner && findPlayer( owner ) == nullptr;
-        const bool        bNotPlaceable = pDef == nullptr || pDef->_kind == RTSUnitKind::Research; // 연구는 판에 놓이지 않는다
+        const bool        bNotPlaceable = pDef == nullptr || pDef->_type == RTSUnitType::Research; // 연구는 판에 놓이지 않는다
         if ( bNotPlaceable || bUnknownOwner )
             return RTSUnitID{};
         int2      cell = _grid.computeCell( position );
@@ -625,14 +625,14 @@ namespace sw
                 return RTSUnitID{};
         }
         const int32 footprint = pDef->_footprint;
-        if ( pDef->_kind == RTSUnitKind::Building && _land.claimRect( cell._x, cell._y, cell._x + footprint - 1, cell._y + footprint - 1, LandTraversal::Blocking ) == false )
+        if ( pDef->_type == RTSUnitType::Building && _land.claimRect( cell._x, cell._y, cell._x + footprint - 1, cell._y + footprint - 1, LandTraversal::Blocking ) == false )
             return RTSUnitID{};
 
         const RTSUnitID unitID = allocateUnit();
         RTSUnit&        unit   = _listUnit[unitID.index()];
         unit._id               = unitID;
         unit._pDef             = pDef;
-        unit._owner            = pDef->_kind == RTSUnitKind::Resource ? kNoOwner : owner;
+        unit._owner            = pDef->_type == RTSUnitType::Resource ? kNoOwner : owner;
         unit._hp               = pDef->_hp;
         unit._resourceLeft     = pDef->_resourceAmount;
         unit._linkedResource   = linkedResource;
@@ -649,10 +649,10 @@ namespace sw
             unit._position = computeFootprintCenter( cell, pDef->_footprint );
             if ( pDef->_bExtractor == SW_FALSE )
                 placeFootprint( unit, true );
-            if ( pDef->_kind == RTSUnitKind::Building && owner != kNoOwner )
+            if ( pDef->_type == RTSUnitType::Building && owner != kNoOwner )
                 _listPlayer[static_cast<size_t>( owner )]._bHadBuilding = SW_TRUE;
         }
-        pushEvent( RTSEvent::Kind::UnitCreated, unit._owner, unitID, pDef->_id );
+        pushEvent( RTSEvent::Type::UnitCreated, unit._owner, unitID, pDef->_id );
         return unitID;
     }
 
@@ -913,10 +913,10 @@ namespace sw
         return GridTopology::isEveryCellInRect( unit._cell, int2{ footprint, footprint }, isHidden ) == false;
     }
 
-    void RTSSimulation::pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value, RTSUnitID otherID )
+    void RTSSimulation::pushEvent( RTSEvent::Type type, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value, RTSUnitID otherID )
     {
         RTSEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._player = player >= 0 ? optional<int32>( player ) : nullopt; // 유닛의 `_owner` 는 상태 칸이라 주인 없음이 -1 이다
         event._unit   = unitID;
         event._defID  = defID;
@@ -998,7 +998,7 @@ namespace sw
             unit._agent.stop();
             return;
         }
-        if ( unit._listOrder.front()._type == RTSOrderKind::Gather )
+        if ( unit._listOrder.front()._type == RTSOrderType::Gather )
             unit._gatherPhase = unit._cargoAmount > 0 ? RTSGatherPhase::Returning : RTSGatherPhase::ToResource;
     }
 
@@ -1009,7 +1009,7 @@ namespace sw
             _flowParams.release( order._pFlowField );
             order._pFlowField = nullptr;
         }
-        if ( order._type == RTSOrderKind::Gather || order._type == RTSOrderKind::Build )
+        if ( order._type == RTSOrderType::Gather || order._type == RTSOrderType::Build )
         {
             RTSUnit* pTarget = findUnitMutable( order._targetUnit );
             if ( pTarget != nullptr && pTarget->_harvester == unit._id )
@@ -1051,7 +1051,7 @@ namespace sw
         if ( pUnit->isMobile() == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type   = RTSOrderKind::Move;
+        order._type   = RTSOrderType::Move;
         order._target = target;
         return pushOrder( *pUnit, order, bQueue );
     }
@@ -1064,7 +1064,7 @@ namespace sw
         if ( pUnit->isMobile() == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type   = pUnit->_pDef->canAttack() ? RTSOrderKind::AttackMove : RTSOrderKind::Move;
+        order._type   = pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
         order._target = target;
         return pushOrder( *pUnit, order, bQueue );
     }
@@ -1078,7 +1078,7 @@ namespace sw
         if ( pUnit->isMobile() == false || canAttack( *pUnit, *pTarget ) == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type       = RTSOrderKind::Attack;
+        order._type       = RTSOrderType::Attack;
         order._targetUnit = targetID;
         order._target     = pTarget->_position;
         return pushOrder( *pUnit, order, bQueue );
@@ -1097,7 +1097,7 @@ namespace sw
         if ( bOpenNode == false && bExtractor == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type       = RTSOrderKind::Gather;
+        order._type       = RTSOrderType::Gather;
         order._targetUnit = assetID;
         order._target     = pTarget->_position;
         return pushOrder( *pUnit, order, bQueue );
@@ -1109,7 +1109,7 @@ namespace sw
         if ( pWorker == nullptr )
             return RTSCommandResult::InvalidUnit;
         const RTSUnitDef* pDef         = _pCatalog->find( buildingID );
-        const bool        bCannotBuild = pDef == nullptr || pDef->_kind != RTSUnitKind::Building || pWorker->_pDef->_bWorker == SW_FALSE || pDef->_producedBy != pWorker->_pDef->_id;
+        const bool        bCannotBuild = pDef == nullptr || pDef->_type != RTSUnitType::Building || pWorker->_pDef->_bWorker == SW_FALSE || pDef->_producedBy != pWorker->_pDef->_id;
         if ( bCannotBuild )
             return RTSCommandResult::CannotDo;
         const RTSCommandResult costResult = evaluateCost( pWorker->_owner, *pDef );
@@ -1118,7 +1118,7 @@ namespace sw
         if ( canPlaceBuilding( buildingID, cell, workerID ) == false )
             return RTSCommandResult::InvalidPlacement;
         RTSOrder order;
-        order._type      = RTSOrderKind::Build;
+        order._type      = RTSOrderType::Build;
         order._buildID   = buildingID;
         order._buildCell = cell;
         order._target    = computeFootprintCenter( cell, pDef->_footprint );
@@ -1134,7 +1134,7 @@ namespace sw
         if ( bCannotPatrol )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type   = RTSOrderKind::Patrol;
+        order._type   = RTSOrderType::Patrol;
         order._target = target;
         order._origin = pUnit->_position;
         return pushOrder( *pUnit, order, bQueue );
@@ -1149,7 +1149,7 @@ namespace sw
             return RTSCommandResult::CannotDo;
         pUnit->_stance               = stance;
         const RTSOrder* const pOrder = pUnit->findOrder();
-        if ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Attack )
+        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack )
             pUnit->_attackTarget = RTSUnitID{}; // 앞 태세가 고른 목표는 버린다
         return RTSCommandResult::Ok;
     }
@@ -1176,7 +1176,7 @@ namespace sw
         if ( canEnter( *pUnit, *pTarget ) == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type       = RTSOrderKind::Enter;
+        order._type       = RTSOrderType::Enter;
         order._targetUnit = targetID;
         order._target     = pTarget->_position;
         return pushOrder( *pUnit, order, bQueue );
@@ -1236,7 +1236,7 @@ namespace sw
         applyResearch( building ); // 새 주인의 연구를 받는다
 
         _listPlayer[static_cast<size_t>( newOwner )]._bHadBuilding = SW_TRUE;
-        pushEvent( RTSEvent::Kind::Captured, previousOwner, building._id, building._pDef->_id );
+        pushEvent( RTSEvent::Type::Captured, previousOwner, building._id, building._pDef->_id );
     }
 
     void RTSSimulation::infiltrate( RTSUnit& building, int32 spyOwner )
@@ -1259,7 +1259,7 @@ namespace sw
         {
             victim._blackout.start( _settings._spyBlackoutDuration );
         }
-        pushEvent( RTSEvent::Kind::Infiltrated, building._owner, building._id, building._pDef->_id, stolen );
+        pushEvent( RTSEvent::Type::Infiltrated, building._owner, building._id, building._pDef->_id, stolen );
     }
 
     bool RTSSimulation::unload( RTSUnit& passenger, const RTSUnit& container )
@@ -1366,7 +1366,7 @@ namespace sw
         if ( pUnit->isMobile() == false )
             return RTSCommandResult::CannotDo;
         RTSOrder order;
-        order._type   = RTSOrderKind::Hold;
+        order._type   = RTSOrderType::Hold;
         order._target = pUnit->_position;
         return pushOrder( *pUnit, order, false );
     }
@@ -1405,7 +1405,7 @@ namespace sw
                 if ( bShouldAssistBuild )
                 {
                     RTSOrder order;
-                    order._type       = RTSOrderKind::Build;
+                    order._type       = RTSOrderType::Build;
                     order._buildID    = pTarget->_pDef->_id;
                     order._buildCell  = pTarget->_cell;
                     order._targetUnit = targetID;
@@ -1451,7 +1451,7 @@ namespace sw
                 const float32 back   = static_cast<float32>( row ) * spacing;
                 RTSUnit*      pUnit  = findUnitMutable( listMember[index] );
                 RTSOrder      order;
-                order._type      = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderKind::AttackMove : RTSOrderKind::Move;
+                order._type      = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
                 order._target    = target + side * across - forward * back;
                 order._target._x = MathUtil::clamp( order._target._x, 0.5f, maxX );
                 order._target._z = MathUtil::clamp( order._target._z, 0.5f, maxZ );
@@ -1477,7 +1477,7 @@ namespace sw
             if ( pUnit == nullptr || pUnit->isMobile() == false )
                 continue;
             RTSOrder order;
-            order._type         = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderKind::AttackMove : RTSOrderKind::Move;
+            order._type         = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
             order._target       = target;
             order._arriveRadius = listUnit.size() > 1 ? arriveRadius : 0.0f;
             if ( bUseField && pUnit->isGroundUnit() )
@@ -1494,12 +1494,12 @@ namespace sw
         if ( pBuilding == nullptr )
             return RTSCommandResult::InvalidUnit;
         const RTSUnitDef* pDef         = _pCatalog->find( unitID );
-        const bool        bTrainable   = pDef != nullptr && ( pDef->isMobile() || pDef->_kind == RTSUnitKind::Research );
+        const bool        bTrainable   = pDef != nullptr && ( pDef->isMobile() || pDef->_type == RTSUnitType::Research );
         const bool        bCannotTrain = bTrainable == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false || pDef->_producedBy != pBuilding->_pDef->_id;
         if ( bCannotTrain )
             return RTSCommandResult::CannotDo;
         // 연구는 한 번뿐이다 — 끝냈거나 어느 건물의 대기열에 있으면 거절한다.
-        const bool bDuplicateResearch = pDef->_kind == RTSUnitKind::Research && ( hasResearched( pBuilding->_owner, unitID ) || countPlanned( pBuilding->_owner, unitID ) > 0 );
+        const bool bDuplicateResearch = pDef->_type == RTSUnitType::Research && ( hasResearched( pBuilding->_owner, unitID ) || countPlanned( pBuilding->_owner, unitID ) > 0 );
         const bool bDuplicateHero     = pDef->_bHero && countPlanned( pBuilding->_owner, unitID ) > 0; // 영웅은 하나다(죽으면 다시 만든다)
         if ( bDuplicateResearch || bDuplicateHero )
             return RTSCommandResult::CannotDo;
@@ -1559,7 +1559,7 @@ namespace sw
         unit._agent.stop();
         RTSPlayer& player = _listPlayer[static_cast<size_t>( unit._owner )];
         player._pWallet->add( unit._cargoResource, unit._cargoAmount );
-        pushEvent( RTSEvent::Kind::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
+        pushEvent( RTSEvent::Type::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
         unit._cargoAmount   = 0;
         unit._cargoResource = hashed_string{};
         unit._gatherPhase   = RTSGatherPhase::ToResource;
@@ -1580,7 +1580,7 @@ namespace sw
         target._harvester = RTSUnitID{};
         if ( source._resourceLeft > 0 )
             return;
-        pushEvent( RTSEvent::Kind::ResourceDepleted, unit._owner, source._id, source._pDef->_id );
+        pushEvent( RTSEvent::Type::ResourceDepleted, unit._owner, source._id, source._pDef->_id );
         const bool bExtractor = target._pDef->_bExtractor != SW_FALSE;
         if ( bExtractor == false )
             killUnit( source, RTSUnitID{} );
@@ -1735,7 +1735,7 @@ namespace sw
         {
             pBuilding->_builder = RTSUnitID{};
             pBuilding->_charge  = 0.0f;
-            pushEvent( RTSEvent::Kind::ConstructionComplete, pBuilding->_owner, pBuilding->_id, def._id );
+            pushEvent( RTSEvent::Type::ConstructionComplete, pBuilding->_owner, pBuilding->_id, def._id );
             finishOrder( unit );
         }
     }
@@ -1760,7 +1760,7 @@ namespace sw
             if ( player._supplyUsed + pDef->_supplyCost > player._supplyCap )
             {
                 if ( building._bSupplyBlocked == SW_FALSE )
-                    pushEvent( RTSEvent::Kind::SupplyBlocked, building._owner, building._id, pDef->_id );
+                    pushEvent( RTSEvent::Type::SupplyBlocked, building._owner, building._id, pDef->_id );
                 building._bSupplyBlocked = SW_TRUE;
                 return;
             }
@@ -1777,12 +1777,12 @@ namespace sw
     {
         const hashed_string defID     = building._listProduction.front();
         const RTSUnitDef*   pFinished = _pCatalog->find( defID );
-        if ( pFinished != nullptr && pFinished->_kind == RTSUnitKind::Research )
+        if ( pFinished != nullptr && pFinished->_type == RTSUnitType::Research )
         {
             building._listProduction.pop_front();
             building._productionTimer = 0.0f;
             (void)grantResearch( building._owner, defID );
-            pushEvent( RTSEvent::Kind::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
+            pushEvent( RTSEvent::Type::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
             return;
         }
         const RTSUnitDef* pDef = _pCatalog->find( defID );
@@ -1798,7 +1798,7 @@ namespace sw
         building._listProduction.pop_front();
         building._productionTimer = 0.0f;
         building._supplyReserved  = 0;
-        pushEvent( RTSEvent::Kind::ProductionComplete, building._owner, unitID, defID );
+        pushEvent( RTSEvent::Type::ProductionComplete, building._owner, unitID, defID );
         if ( building._bHasRally == SW_FALSE )
             return;
         const RTSUnitID rallyTarget = pickUnit( building._rallyPoint );
@@ -1856,7 +1856,7 @@ namespace sw
             { return queued == defID; } );
             count += ContainerUtil::countIf( unit._listOrder, [&defID]( const RTSOrder& order )
             {
-                const bool bBuildDef = order._type == RTSOrderKind::Build && order._buildID == defID;
+                const bool bBuildDef = order._type == RTSOrderType::Build && order._buildID == defID;
                 return bBuildDef && order._targetUnit.isValid() == false;
             } );
         }
@@ -1866,7 +1866,7 @@ namespace sw
     bool RTSSimulation::canPlaceBuilding( const hashed_string& buildingID, const int2& cell, RTSUnitID ignoreUnit ) const
     {
         const RTSUnitDef* pDef = _pCatalog->find( buildingID );
-        if ( pDef == nullptr || pDef->_kind != RTSUnitKind::Building )
+        if ( pDef == nullptr || pDef->_type != RTSUnitType::Building )
             return false;
         const int32 footprint = pDef->_footprint;
         if ( _grid.isInside( cell ) == false || _grid.isInside( cell._x + footprint - 1, cell._y + footprint - 1 ) == false )
@@ -1941,7 +1941,7 @@ namespace sw
     bool RTSSimulation::tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const
     {
         const RTSUnitDef* pDef = _pCatalog->find( buildingID );
-        if ( pDef == nullptr || pDef->_kind != RTSUnitKind::Building )
+        if ( pDef == nullptr || pDef->_type != RTSUnitType::Building )
             return false;
         if ( pDef->_bExtractor )
         {
@@ -2176,7 +2176,7 @@ namespace sw
     {
         const RTSOrder* pOrder        = unit.findOrder();
         const RTSUnit*  pTarget       = findUnit( unit._attackTarget );
-        const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Attack );
+        const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack );
         if ( bAutoTargeted == false )
             return;
         if ( computeGap( pathEnd, *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
@@ -2210,7 +2210,7 @@ namespace sw
         _listNeighborScratch.clear();
         // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
         const RTSOrder* pOrder = unit.findOrder();
-        if ( pOrder == nullptr || pOrder->_type != RTSOrderKind::Gather )
+        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Gather )
         {
             collectUnitsNear( unit._position, unit._pDef->_radius * 2.0f, _mobileExtent, _listQueryScratch ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
             for ( const RTSUnitID otherID : _listQueryScratch )
@@ -2220,7 +2220,7 @@ namespace sw
                 if ( bSkipOtherUnit )
                     continue;
                 const RTSOrder* pOtherOrder = pOther->findOrder();
-                if ( pOtherOrder != nullptr && pOtherOrder->_type == RTSOrderKind::Gather )
+                if ( pOtherOrder != nullptr && pOtherOrder->_type == RTSOrderType::Gather )
                     continue;
                 _listNeighborScratch.push_back( pOther->_position );
             }
@@ -2242,11 +2242,11 @@ namespace sw
         RTSOrder& order = unit._listOrder.front();
         switch ( order._type )
         {
-            case RTSOrderKind::Move:
-            case RTSOrderKind::AttackMove:
-            case RTSOrderKind::Patrol:
+            case RTSOrderType::Move:
+            case RTSOrderType::AttackMove:
+            case RTSOrderType::Patrol:
             {
-                const bool bFights = order._type != RTSOrderKind::Move && unit._pDef->canAttack() && unit._stance != RTSStance::Passive;
+                const bool bFights = order._type != RTSOrderType::Move && unit._pDef->canAttack() && unit._stance != RTSStance::Passive;
                 if ( bFights )
                 {
                     if ( findUnit( unit._attackTarget ) == nullptr )
@@ -2274,7 +2274,7 @@ namespace sw
                 const float32 distance = float3::getHorizontalDistance( unit._position, order._target );
                 const bool    bClose   = order._arriveRadius > 0.0f && distance <= order._arriveRadius;
                 const bool    bArrived = bClose || unit._agent.isMoving() == false;
-                if ( bArrived && order._type == RTSOrderKind::Patrol )
+                if ( bArrived && order._type == RTSOrderType::Patrol )
                 {
                     std::swap( order._target, order._origin );
                     unit._bOrderStarted = SW_FALSE;
@@ -2284,7 +2284,7 @@ namespace sw
                     finishOrder( unit );
                 return;
             }
-            case RTSOrderKind::Attack:
+            case RTSOrderType::Attack:
             {
                 if ( findUnit( order._targetUnit ) == nullptr )
                 {
@@ -2294,7 +2294,7 @@ namespace sw
                 unit._attackTarget = order._targetUnit;
                 return;
             }
-            case RTSOrderKind::Hold:
+            case RTSOrderType::Hold:
             {
                 if ( unit._agent.isMoving() )
                     unit._agent.stop();
@@ -2305,17 +2305,17 @@ namespace sw
                     unit._attackTarget = findAutoTarget( unit, computeRange( unit ) );
                 return;
             }
-            case RTSOrderKind::Enter:
+            case RTSOrderType::Enter:
             {
                 updateEnter( unit, order );
                 return;
             }
-            case RTSOrderKind::Gather:
+            case RTSOrderType::Gather:
             {
                 updateGather( unit, order, deltaTime );
                 return;
             }
-            case RTSOrderKind::Build:
+            case RTSOrderType::Build:
             {
                 updateBuild( unit, order, deltaTime );
                 return;
@@ -2337,7 +2337,7 @@ namespace sw
         }
         const float32   distance = computeEdgeDistance( unit, *pTarget );
         const RTSOrder* pOrder   = unit.findOrder();
-        const bool      bHold    = pOrder != nullptr && pOrder->_type == RTSOrderKind::Hold;
+        const bool      bHold    = pOrder != nullptr && pOrder->_type == RTSOrderType::Hold;
         if ( distance <= computeRange( unit ) )
         {
             if ( unit.isMobile() && unit._agent.isMoving() )
@@ -2350,7 +2350,7 @@ namespace sw
             }
             return;
         }
-        const bool bOrdered    = pOrder != nullptr && pOrder->_type == RTSOrderKind::Attack;
+        const bool bOrdered    = pOrder != nullptr && pOrder->_type == RTSOrderType::Attack;
         const bool bAnchored   = unit.isMobile() == false || bHold || ( bOrdered == false && unit._stance == RTSStance::Defensive );
         const bool bLostTarget = bAnchored || ( bOrdered == false && distance > computeSight( unit ) * _settings._autoTargetLeashScale );
         if ( bLostTarget )
@@ -2378,7 +2378,7 @@ namespace sw
             if ( bAlertCooled )
             {
                 owner._lastUnderAttackAlert = _stepCount;
-                pushEvent( RTSEvent::Kind::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
+                pushEvent( RTSEvent::Type::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
             }
         }
         // 할 일이 없을 때 맞으면 되받아친다.
@@ -2396,7 +2396,7 @@ namespace sw
         ++attacker._kills;
         const int32 rank = _settings.computeVeteranRank( attacker._kills );
         if ( rank > previousRank )
-            pushEvent( RTSEvent::Kind::Promoted, attacker._owner, attacker._id, attacker._pDef->_id, rank );
+            pushEvent( RTSEvent::Type::Promoted, attacker._owner, attacker._id, attacker._pDef->_id, rank );
     }
 
     void RTSSimulation::killUnit( RTSUnit& unit, RTSUnitID killerID )
@@ -2423,11 +2423,11 @@ namespace sw
         unit._agent.stop();
         if ( unit.isMobile() == false && unit._pDef->_bExtractor == SW_FALSE )
             placeFootprint( unit, false ); // 정제소는 해당하지 않는다. 간헐천이 그 셀을 계속 막고 있다
-        if ( unit._pDef->_kind == RTSUnitKind::Building )
+        if ( unit._pDef->_type == RTSUnitType::Building )
             _land.releaseRect( unit._cell._x, unit._cell._y, unit._cell._x + unit._pDef->_footprint - 1, unit._cell._y + unit._pDef->_footprint - 1 );
         // 부서진 건물의 생산 대기열 비용은 돌려주지 않는다(스타크래프트와 같다).
         unit._bAlive = SW_FALSE;
-        pushEvent( RTSEvent::Kind::UnitDied, unit._owner, unit._id, unit._pDef->_id, 0, killerID );
+        pushEvent( RTSEvent::Type::UnitDied, unit._owner, unit._id, unit._pDef->_id, 0, killerID );
     }
 
     // ------------------------------------------------------------------------------
@@ -2465,7 +2465,7 @@ namespace sw
             if ( bNotNewlyDefeated )
                 continue;
             player._bDefeated = SW_TRUE;
-            pushEvent( RTSEvent::Kind::PlayerDefeated, static_cast<int32>( index ), RTSUnitID{}, hashed_string{} );
+            pushEvent( RTSEvent::Type::PlayerDefeated, static_cast<int32>( index ), RTSUnitID{}, hashed_string{} );
         }
         int32       aliveTeam  = kNoTeam;
         int32       aliveCount = 0;
@@ -2668,62 +2668,62 @@ namespace sw
             return 0;
         const bool bQueue = command._bQueue != SW_FALSE;
         int32      count  = 0;
-        switch ( command._kind )
+        switch ( command._type )
         {
-            case RTSCommandKind::Smart:
+            case RTSCommandType::Smart:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += issueSmart( unitID, command._target, command._targetID, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::GroupMove:
+            case RTSCommandType::GroupMove:
                 count = issueGroupMove( listOwned, command._target, command._bAttackMove != SW_FALSE, bQueue, command._bFormation != SW_FALSE );
                 break;
-            case RTSCommandKind::Unload:
+            case RTSCommandType::Unload:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += unloadAll( unitID );
                 }
                 break;
-            case RTSCommandKind::Trade:
+            case RTSCommandType::Trade:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += trade( unitID, command._defID, command._boughtResource ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Gate:
+            case RTSCommandType::Gate:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += toggleGate( unitID ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Patrol:
+            case RTSCommandType::Patrol:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += issuePatrol( unitID, command._target, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Stance:
+            case RTSCommandType::Stance:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += issueStance( unitID, command._stance ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Hold:
-            case RTSCommandKind::Stop:
+            case RTSCommandType::Hold:
+            case RTSCommandType::Stop:
                 for ( const RTSUnitID unitID : listOwned )
                 {
-                    const RTSCommandResult result = command._kind == RTSCommandKind::Hold ? issueHold( unitID ) : issueStop( unitID );
+                    const RTSCommandResult result = command._type == RTSCommandType::Hold ? issueHold( unitID ) : issueStop( unitID );
                     count += result == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Build:
+            case RTSCommandType::Build:
                 count = issueBuild( listOwned.front(), command._defID, command._cell, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
                 break;
-            case RTSCommandKind::Train:
+            case RTSCommandType::Train:
                 count = train( listOwned.front(), command._defID ) == RTSCommandResult::Ok ? 1 : 0;
                 break;
-            case RTSCommandKind::Rally:
+            case RTSCommandType::Rally:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     const RTSUnit* pUnit = findUnit( unitID );
@@ -2733,16 +2733,16 @@ namespace sw
                     ++count;
                 }
                 break;
-            case RTSCommandKind::CancelTrain:
+            case RTSCommandType::CancelTrain:
                 count = cancelTrain( listOwned.front() ) ? 1 : 0;
                 break;
-            case RTSCommandKind::Launch:
+            case RTSCommandType::Launch:
                 for ( const RTSUnitID unitID : listOwned )
                 {
                     count += launchSuperweapon( unitID, command._target ) == RTSCommandResult::Ok ? 1 : 0;
                 }
                 break;
-            case RTSCommandKind::Count:
+            case RTSCommandType::Count:
                 break;
         }
         return count;

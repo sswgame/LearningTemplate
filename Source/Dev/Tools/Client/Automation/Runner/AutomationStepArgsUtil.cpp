@@ -18,7 +18,7 @@ namespace sw
         struct AutomationStepArgsUtilInternal
         {
             /** @brief 단계 속성 @p name 의 값 @p value 가 틀렸다는 오류입니다(대상이 `이름=값` 꼴이다). */
-            static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorKind::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
+            static Error makeBadAttribute( const utf8* pReason, string_view name, string_view value ) { return Error{ ErrorType::InvalidArgument, pReason, name }.appendDetail( "=" ).appendDetail( value ); }
             /** @brief 적은 비교 값의 글입니다. 적지 않았으면 nullptr 입니다. */
             static const string* findOperand( const optional<string>& operand ) { return operand.has_value() ? &*operand : nullptr; }
             /** @brief 적은 경로 칸(`isAsset`)의 글입니다. 적지 않았으면 nullptr 입니다. */
@@ -44,10 +44,10 @@ namespace sw
     {
         float64 remembered = 0.0;
         if ( pStoredText == nullptr || StringUtil::parseDouble( string_view{ *pStoredText }, remembered ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "no number was stored under increaseFrom (add <Store as=\"<name>\"> on a number watch before this step)" } );
+            return unexpected( Error{ ErrorType::NotFound, "no number was stored under increaseFrom (add <Store as=\"<name>\"> on a number watch before this step)" } );
         float32 increase = 0.0f;
         if ( params._increaseBy.has_value() == false || StringUtil::parseFloat( string_view{ *params._increaseBy }, increase ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy needs a number" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "increaseBy needs a number" } );
         return value - remembered >= static_cast<float64>( increase );
     }
 
@@ -71,7 +71,7 @@ namespace sw
             ++count;
         }
         if ( count != 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of", StringUtil::join( kArrWatchRuleAttribute, " · " ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "needs exactly one of", StringUtil::join( kArrWatchRuleAttribute, " · " ) } );
         return comparison;
     }
 
@@ -86,7 +86,7 @@ namespace sw
         if ( found.has_value() == false )
             return unexpected( found.error() );
         if ( AutomationStepArgsUtilInternal::kArrNumberRulePrefix[static_cast<size_t>( found->_rule )] == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "is not a number comparison", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "is not a number comparison", kArrWatchRuleAttribute[static_cast<size_t>( found->_rule )] } );
         NumberComparison comparison;
         comparison._tolerance = params._tolerance.value_or( nearTolerance );
         comparison._rule      = found->_rule;
@@ -144,14 +144,14 @@ namespace sw
         // 골든 이름은 파일 이름의 한 조각이다 — 경로 · 점을 받지 않는다(`<시나리오>.<이름>.<백엔드>.ppm` 이 하나로 읽혀야 한다).
         const bool bPlainName = params._golden.empty() == false && params._golden.find_first_of( "/\\.:" ) == string::npos;
         if ( bPlainName == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "golden must be a plain name (no path, no dot)", params._golden } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "golden must be a plain name (no path, no dot)", params._golden } );
         ExpectImageParams args;
         args._golden               = params._golden;
         args._maxDifferingFraction = params._tolerance;
         args._maxMeanDistance      = params._maxMeanDistance;
         args._maxDeepRegionPixels  = params._maxRegionPixels;
         if ( params._region.empty() == false && AutomationImage::tryParseRegion( params._region, args._region ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "region must be x0,y0,x1,y1 in 0..1 with x0<x1 and y0<y1", params._region } );
         return args;
     }
 

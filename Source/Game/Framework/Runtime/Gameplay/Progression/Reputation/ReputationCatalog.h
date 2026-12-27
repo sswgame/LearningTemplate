@@ -69,10 +69,10 @@ namespace sw
         friend class XMLCatalog<ReputationCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "friendship";
+        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "friendship";
         /** @brief 이 데이터 종류입니다(등록은 `ReputationCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<ReputationCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         /** @brief 세력이 하나도 없는 카탈로그입니다. 세력 정의 없이 값만 세는 곳(카탈로그 없이 여는 허브 장면, 단계를 적지 않은 식당)이 평판 상태를 열 때 빌립니다. 모르는 세력은 범위 0..1000 에 단계가 없다. */
         [[nodiscard]] static const ReputationCatalog& getEmpty();

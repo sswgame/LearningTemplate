@@ -90,7 +90,7 @@ namespace sw::editor
         {
             GimmickGraphNode node;
             node._id       = listNode[index]._id;
-            node._kind     = listNode[index]._kind;
+            node._type     = listNode[index]._type;
             node._params   = listNode[index]._params;
             node._target   = index < listTarget.size() ? listTarget[index] : GameObjectHandle{};
             node._position = listNode[index]._editorPosition;
@@ -150,7 +150,7 @@ namespace sw::editor
         {
             GimmickNodeDesc desc;
             desc._id             = node._id;
-            desc._kind           = node._kind;
+            desc._type           = node._type;
             desc._params         = node._params;
             desc._editorPosition = node._position;
             outListNode.push_back( std::move( desc ) );
@@ -212,15 +212,15 @@ namespace sw::editor
         return GimmickGraphEditModelInternal::findByGraphID( _listWire, wireGraphID );
     }
 
-    const GimmickNodeKind* GimmickGraphEditModel::findKind( const GimmickGraphNode& node ) const
+    const GimmickNodeType* GimmickGraphEditModel::findType( const GimmickGraphNode& node ) const
     {
-        return _pRegistry->findKind( node._kind );
+        return _pRegistry->findType( node._type );
     }
 
-    const GimmickNodeKind* GimmickGraphEditModel::findKindByGraphID( uint32 graphID ) const
+    const GimmickNodeType* GimmickGraphEditModel::findTypeByGraphID( uint32 graphID ) const
     {
         const optional<uint32> index = findNodeIndex( graphID );
-        return index.has_value() ? findKind( _listNode[*index] ) : nullptr;
+        return index.has_value() ? findType( _listNode[*index] ) : nullptr;
     }
 
     unordered_set<hashed_string> GimmickGraphEditModel::collectNodeIDs() const
@@ -233,9 +233,9 @@ namespace sw::editor
         return uniqueID;
     }
 
-    hashed_string GimmickGraphEditModel::makeUniqueID( const hashed_string& kind, const unordered_set<hashed_string>& uniqueUsed ) const
+    hashed_string GimmickGraphEditModel::makeUniqueID( const hashed_string& type, const unordered_set<hashed_string>& uniqueUsed ) const
     {
-        string base = kind.c_str();
+        string base = type.c_str();
         if ( base.empty() == false )
             base[0] = static_cast<utf8>( CharUtil::toLower( base[0] ) );
         for ( int32 serial = 1;; ++serial )
@@ -248,13 +248,13 @@ namespace sw::editor
         }
     }
 
-    expected<uint32> GimmickGraphEditModel::addNode( const hashed_string& kind )
+    expected<uint32> GimmickGraphEditModel::addNode( const hashed_string& type )
     {
-        if ( _pRegistry->findKind( kind ) == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown gimmick node kind", kind.c_str() } );
+        if ( _pRegistry->findType( type ) == nullptr )
+            return unexpected( Error{ ErrorType::NotFound, "unknown gimmick node kind", type.c_str() } );
         GimmickGraphNode node;
-        node._id      = makeUniqueID( kind, collectNodeIDs() );
-        node._kind    = kind;
+        node._id      = makeUniqueID( type, collectNodeIDs() );
+        node._type    = type;
         node._graphID = _nextNodeGraphID++;
         _listNode.push_back( std::move( node ) );
         return _listNode.back()._graphID;
@@ -271,9 +271,9 @@ namespace sw::editor
             if ( index.has_value() == false )
                 continue; // 고른 뒤 지운 노드
             GimmickGraphNode copy = _listNode[*index];
-            if ( findKind( copy ) == nullptr )
+            if ( findType( copy ) == nullptr )
                 continue; // 모르는 종류는 `addNode` 처럼 만들지 않는다
-            copy._id = makeUniqueID( copy._kind, uniqueID );
+            copy._id = makeUniqueID( copy._type, uniqueID );
             uniqueID.insert( copy._id );
             copy._graphID  = _nextNodeGraphID++;
             copy._position = copy._position + offset;
@@ -314,12 +314,12 @@ namespace sw::editor
     {
         const optional<uint32> index = findNodeIndex( graphID );
         if ( index.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "No such node" } );
+            return unexpected( Error{ ErrorType::NotFound, "No such node" } );
         if ( newID.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Node id is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Node id is empty" } );
         const optional<uint32> other = findNodeIndexByID( newID );
         if ( other.has_value() && *other != *index )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "Node id is already used by another node", newID.view() } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "Node id is already used by another node", newID.view() } );
         _listNode[*index]._id = newID;
         return {};
     }
@@ -334,9 +334,9 @@ namespace sw::editor
         vector<string>    listValue;
         parseParams( node._params, listName, listValue );
         const optional<size_t> found      = GimmickGraphEditModelInternal::findParamIndex( listName, name );
-        const GimmickNodeKind* pKind      = findKind( node );
-        const optional<uint32> paramIndex = pKind != nullptr ? pKind->findParam( hashed_string( name ) ) : nullopt;
-        const bool             bAsset     = paramIndex.has_value() && pKind->_listParam[*paramIndex]._type == GimmickParamKind::Asset;
+        const GimmickNodeType* pType      = findType( node );
+        const optional<uint32> paramIndex = pType != nullptr ? pType->findParam( hashed_string( name ) ) : nullopt;
+        const bool             bAsset     = paramIndex.has_value() && pType->_listParam[*paramIndex]._type == GimmickParamType::Asset;
         const string           written    = bAsset ? AssetIndex::makeIndexedReferenceText( value ) : string( value );
         if ( value.empty() )
         {
@@ -372,23 +372,23 @@ namespace sw::editor
         const optional<uint32> foundFrom = findNodeIndex( fromNode );
         const optional<uint32> foundTo   = findNodeIndex( toNode );
         if ( foundFrom.has_value() == false || foundTo.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "No such node" } );
+            return unexpected( Error{ ErrorType::NotFound, "No such node" } );
         const uint32           fromIndex = *foundFrom;
         const uint32           toIndex   = *foundTo;
-        const GimmickNodeKind* pFromKind = findKind( _listNode[fromIndex] );
-        const GimmickNodeKind* pToKind   = findKind( _listNode[toIndex] );
-        if ( pFromKind == nullptr || pToKind == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "The node kind is unknown" } );
-        if ( pFromKind->findOutput( hashed_string( fromPort ) ).has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The first end is not an output port of its node", fromPort } );
-        if ( pToKind->findInput( hashed_string( toPort ) ).has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The second end is not an input port of its node", toPort } );
+        const GimmickNodeType* pFromType = findType( _listNode[fromIndex] );
+        const GimmickNodeType* pToType   = findType( _listNode[toIndex] );
+        if ( pFromType == nullptr || pToType == nullptr )
+            return unexpected( Error{ ErrorType::NotFound, "The node kind is unknown" } );
+        if ( pFromType->findOutput( hashed_string( fromPort ) ).has_value() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "The first end is not an output port of its node", fromPort } );
+        if ( pToType->findInput( hashed_string( toPort ) ).has_value() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "The second end is not an input port of its node", toPort } );
         for ( const GimmickGraphWire& wire : _listWire )
         {
             const bool bWireExists = wire._fromNode == fromNode && wire._toNode == toNode && StringUtil::equals( wire._fromPort, fromPort, TextCase::IgnoreCase ) &&
                                      StringUtil::equals( wire._toPort, toPort, TextCase::IgnoreCase );
             if ( bWireExists )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "The wire already exists" } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "The wire already exists" } );
         }
         GimmickGraphWire wire;
         wire._fromNode       = fromNode;
@@ -480,7 +480,7 @@ namespace sw::editor
         if ( found.has_value() == false )
             return string();
         const string& written = listValue[*found];
-        if ( paramInfo._type != GimmickParamKind::Asset )
+        if ( paramInfo._type != GimmickParamType::Asset )
             return written;
         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( written ); // 매개변수 값은 참조 하나다
         return target.has_value() ? target->_path : written;
@@ -519,7 +519,7 @@ namespace sw::editor
         for ( const GimmickGraphNode& node : _listNode )
         {
             listBadPair.clear();
-            outDef.addNode( node._id, node._kind ).applyParamsText( node._params, listBadPair );
+            outDef.addNode( node._id, node._type ).applyParamsText( node._params, listBadPair );
             for ( const string_view pair : listBadPair )
             {
                 StringBuilder<constant::buffer::kMax256> message;

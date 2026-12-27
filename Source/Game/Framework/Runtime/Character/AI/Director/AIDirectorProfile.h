@@ -33,7 +33,7 @@ namespace sw
 
     /** @brief 긴장도 신호를 긴장도에 반영하는 방식입니다(파일에는 열거자 이름). */
     ENUM()
-    enum class AIDirectorSignalKind : uint8
+    enum class AIDirectorSignalType : uint8
     {
         Impulse = 0, ///< `addSignal( 양 )` 한 번에 양 × scale 이 더해진다(입은 피해, 가까이서 쓰러뜨림)
         Rate,        ///< `setSignal( 값 )` 이 유지되는 동안 초마다 값 × scale 이 더해진다(가까운 적 수)
@@ -53,7 +53,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Cap of what this signal adds at once (Impulse), per second (Rate) or as a floor (Level); unset is none" )
         optional<float32> _max{};
         PROPERTY( Required )
-        AIDirectorSignalKind _kind{ AIDirectorSignalKind::Impulse };
+        AIDirectorSignalType _type{ AIDirectorSignalType::Impulse };
         PROPERTY( Tooltip = "A combat signal resets the time since combat and stops the decay" )
         bool _bCombat{ false };
     };
@@ -115,7 +115,7 @@ namespace sw
 
     /** @brief 풀이 내는 것의 종류입니다. 게임이 받는 이벤트의 종류와 같습니다. */
     ENUM()
-    enum class AIDirectorPoolKind : uint8
+    enum class AIDirectorPoolType : uint8
     {
         Encounter = 0, ///< 조우나 사건(호드, 매복, 길가의 낯선 이)
         Reward,        ///< 보상이나 보급(탄약, 회복, 상자). 예산 풀은 단계의 rewardScale 만큼 쌓인다
@@ -172,7 +172,7 @@ namespace sw
         bool isAboveMaxIntensity( float32 intensity ) const { return _maxIntensity.has_value() && intensity > *_maxIntensity; }
     };
 
-    /** @brief 가중 풀 하나(`<Pool>`)입니다. `kind` · `trigger` · `pacing` 은 손으로 읽습니다. */
+    /** @brief 가중 풀 하나(`<Pool>`)입니다. `type` · `trigger` · `pacing` 은 손으로 읽습니다. */
     REFLECT()
     struct AIDirectorPoolDef
     {
@@ -203,7 +203,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _picks{ 1 };
         PROPERTY() ///< 적지 않으면 조우 풀이다
-        AIDirectorPoolKind _kind{ AIDirectorPoolKind::Encounter };
+        AIDirectorPoolType _type{ AIDirectorPoolType::Encounter };
         PROPERTY( Required )
         AIDirectorPoolTrigger _trigger{ AIDirectorPoolTrigger::Interval };
     };
@@ -226,9 +226,9 @@ namespace sw
      *     <AIDirector startPhase="BuildUp">
      *       <Calendar weathers="sunny,rain"/>                                         <!-- 조건 이름 검사(선택) -->
      *       <Intensity max="1" decayPerSecond="0.08" decayDelay="4">
-     *         <Signal id="damageTaken" kind="Impulse" scale="0.02" combat="true"/>
-     *         <Signal id="enemiesNearby" kind="Rate" scale="0.01" max="0.06"/>
-     *         <Signal id="lowResources" kind="Level" scale="0.3"/>
+     *         <Signal id="damageTaken" type="Impulse" scale="0.02" combat="true"/>
+     *         <Signal id="enemiesNearby" type="Rate" scale="0.01" max="0.06"/>
+     *         <Signal id="lowResources" type="Level" scale="0.3"/>
      *       </Intensity>
      *       <Phase id="BuildUp" spawnScale="1" spawnTags="Common">
      *         <Curve><Key time="0" value="0.5"/><Key time="40" value="1.5"/></Curve>
@@ -236,13 +236,13 @@ namespace sw
      *       </Phase>
      *       <Phase id="Peak" spawnScale="2"><Exit to="Relax" minTime="5"/></Phase>
      *       <Phase id="Relax" spawnScale="0" rewardScale="2"><Exit to="BuildUp" intensityBelow="0.25" calmFor="5" minTime="15"/></Phase>
-     *       <Pool id="horde" kind="Encounter" trigger="PhaseEnter" phase="Peak">
+     *       <Pool id="horde" type="Encounter" trigger="PhaseEnter" phase="Peak">
      *         <Encounter id="swarm" weight="3" count="6"/><Encounter id="elite" weight="1" cooldown="120" minCycle="2"/>
      *       </Pool>
      *       <Pool id="ambient" trigger="Interval" interval="20" chance="0.5" pacing="BuildUp,Relax">
      *         <Encounter id="ambush" areas="Forest" phases="Night" tags="Player.Mounted" notTags="Player.Hidden"/>
      *       </Pool>
-     *       <Pool id="supplies" kind="Reward" trigger="Budget" perMinute="2" maxBudget="4" need="lowResources" needScale="2">
+     *       <Pool id="supplies" type="Reward" trigger="Budget" perMinute="2" maxBudget="4" need="lowResources" needScale="2">
      *         <Encounter id="ammo" cost="1" weight="3"/><Encounter id="medkit" cost="2" maxIntensity="0.5"/>
      *       </Pool>
      *     </AIDirector>

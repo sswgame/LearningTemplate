@@ -53,7 +53,7 @@ namespace sw
             uint8 _bSkyAtmosphere{ SW_FALSE };           ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
             uint8 _bVolumetricFog{ SW_FALSE };           ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
             /// @brief 씬에 있지만 이 뷰 화면에 유지 프레임 동안 보이지 않은 배치 종류의 비트(`RenderPassVisibility`)입니다. 주 시점만 채운다(`PassVisibilityReadback::computeHiddenMask`).
-            ///        종류가 표의 칸(`RenderPassKindInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
+            ///        종류가 표의 칸(`RenderPassTypeInfo::getRequiredVisibleBatches`)인 패스가 빠지고, 굴절이 숨으면 반투명 패스가 장면 사본을 읽지 않는다.
             uint8 _hiddenBatchMask{ 0 };
             /// @brief 대기 LUT 가 읽는 이번 프레임 값입니다(`_bSkyAtmosphere` 일 때만 뜻이 있다). 뷰가 지난번 구운 값과 같으면 그 LUT 패스를 기록하지 않고 남은 내용을 읽는다.
             SkyLUTInputs _skyLUTInputs{};

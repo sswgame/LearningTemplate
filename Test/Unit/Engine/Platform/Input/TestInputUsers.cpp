@@ -353,7 +353,7 @@ SW_TEST_CASE( InputUsersTest, TriggerBindsAsButtonByAxisName )
 
     InputKey slot{};
     SW_REQUIRE_TRUE( InputKey::tryParse( "Gamepad.RightTrigger", slot ) );
-    SW_EXPECT_TRUE( slot._deviceKind == InputDeviceKind::Gamepad );
+    SW_EXPECT_TRUE( slot._deviceType == InputDeviceType::Gamepad );
     SW_EXPECT_EQUAL( GamepadDevice::kRightTriggerControl, slot._controlIndex );
     SW_EXPECT_TRUE( InputKey::toText( slot ) == "Gamepad.RightTrigger" );
     SW_EXPECT_FALSE( InputKey::tryParse( "Gamepad.RightX", slot ) ); // 방아쇠가 아닌 축은 버튼으로 읽지 않는다

@@ -31,7 +31,7 @@ namespace sw
 
     /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). */
     ENUM()
-    enum class KartItemKind : uint8
+    enum class KartItemType : uint8
     {
         Banana = 0,  ///< 뒤에 놓는 함정이며 멈춰 있다
         GreenShell,  ///< 앞으로 곧게 날아간다
@@ -42,7 +42,7 @@ namespace sw
     };
 
     /**
-     * @brief 카트 아이템의 아이템 조각입니다(`<Item id="banana"><KartItem kind="Banana" projectile="kart_banana"/></Item>`, 공통 `ItemCatalog`). 종류마다 쓰는 값만 읽습니다.
+     * @brief 카트 아이템의 아이템 조각입니다(`<Item id="banana"><KartItem type="Banana" projectile="kart_banana"/></Item>`, 공통 `ItemCatalog`). 종류마다 쓰는 값만 읽습니다.
      * @details 날아가거나 놓이는 아이템(바나나 · 껍질 · 1등 공격)의 속력 · 수명 · 반지름 · 유도 · 폭발 반지름은 `projectile` 이 가리키는 탄 정의(`ProjectileCatalog`)다.
      *          조각에는 맞은 뒤의 반응(회전 · 감속 · 방어막 뚫기)과 쓰는 법(종류)만 남는다. 같은 탄을 여러 아이템이 나누고 탄 변형은 탄 항목 `_base` 로 적는다.
      */
@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Name = "shield", Min = 0.0, Units = s )
         Duration _shieldTime{ Duration::fromSeconds( 8 ) }; ///< Shield 가 남는 시간
         PROPERTY( Required )
-        KartItemKind _kind{ KartItemKind::Banana };
+        KartItemType _type{ KartItemType::Banana };
         PROPERTY()
         bool _bIgnoresShield{ false }; ///< 방어막을 뚫는다
 
@@ -72,7 +72,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         /** @brief 탄으로 날거나 놓이는 종류(바나나 · 껍질 · 1등 공격)인지 나타냅니다. 이 종류는 `projectile` 을 적어야 합니다. */
-        bool isProjectile() const { return _kind != KartItemKind::Booster && _kind != KartItemKind::Shield; }
+        bool isProjectile() const { return _type != KartItemType::Booster && _type != KartItemType::Shield; }
     };
 
     /** @brief `<KartItemCatalog places="8">` 루트 속성의 스키마입니다. */

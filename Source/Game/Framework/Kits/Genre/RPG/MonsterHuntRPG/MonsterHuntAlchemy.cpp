@@ -44,12 +44,12 @@ namespace sw
         const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
-        if ( pDef->_kind != MonsterHuntAlchemyKind::Potion && pDef->_kind != MonsterHuntAlchemyKind::Decoction )
-            return MonsterHuntUseResult::WrongKind;
-        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, pDef->_kind );
+        if ( pDef->_type != MonsterHuntAlchemyType::Potion && pDef->_type != MonsterHuntAlchemyType::Decoction )
+            return MonsterHuntUseResult::WrongType;
+        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, pDef->_type );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
-        if ( pDef->_kind == MonsterHuntAlchemyKind::Decoction && isEffectActive( itemID ) )
+        if ( pDef->_type == MonsterHuntAlchemyType::Decoction && isEffectActive( itemID ) )
             return MonsterHuntUseResult::AlreadyActive;
         if ( getToxicity() + pDef->_toxicity > getMaxToxicity() + MathUtil::kLooseEpsilon )
             return MonsterHuntUseResult::TooToxic;
@@ -66,7 +66,7 @@ namespace sw
         MonsterHuntActiveEffect effect;
         effect._itemID = itemID;
         effect._remaining.start( pDef->_duration );
-        if ( pDef->_kind == MonsterHuntAlchemyKind::Decoction )
+        if ( pDef->_type == MonsterHuntAlchemyType::Decoction )
             effect._lockedToxicity = pDef->_toxicity;
         else
             _floatingToxicity += pDef->_toxicity;
@@ -85,7 +85,7 @@ namespace sw
 
     MonsterHuntUseResult MonsterHuntAlchemy::applyOil( const hashed_string& itemID, const Inventory& inventory )
     {
-        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Oil );
+        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyType::Oil );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
         const MonsterHuntAlchemyFragment* pDef = findDef( itemID ); // `evaluateUse` 가 정의가 있음을 보았다
@@ -98,7 +98,7 @@ namespace sw
     MonsterHuntUseResult MonsterHuntAlchemy::throwBomb( const hashed_string& itemID, const Inventory& inventory, hashed_string& outElement )
     {
         outElement                        = hashed_string{};
-        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyKind::Bomb );
+        const MonsterHuntUseResult result = evaluateUse( itemID, inventory, MonsterHuntAlchemyType::Bomb );
         if ( result != MonsterHuntUseResult::Ok )
             return result;
         spendCharge( itemID );
@@ -187,13 +187,13 @@ namespace sw
         return VectorUtil::findBy<&ChargeEntry::_itemID>( _listCharge, itemID );
     }
 
-    MonsterHuntUseResult MonsterHuntAlchemy::evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyKind kind ) const
+    MonsterHuntUseResult MonsterHuntAlchemy::evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const
     {
         const MonsterHuntAlchemyFragment* pDef = findDef( itemID );
         if ( pDef == nullptr )
             return MonsterHuntUseResult::UnknownItem;
-        if ( pDef->_kind != kind )
-            return MonsterHuntUseResult::WrongKind;
+        if ( pDef->_type != type )
+            return MonsterHuntUseResult::WrongType;
         if ( inventory.hasItem( itemID ) == false )
             return MonsterHuntUseResult::NotInInventory;
         if ( getCharges( itemID ) <= 0 )

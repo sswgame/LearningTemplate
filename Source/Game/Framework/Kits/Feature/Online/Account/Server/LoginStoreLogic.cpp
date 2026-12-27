@@ -76,27 +76,27 @@ namespace sw
         struct LoginStoreLogicInternal
         {
             /** @brief 이의 신청의 신고 사유 코드입니다(신고 코드 규칙 `[0-9a-z_.]`). */
-            static const utf8* getAppealReason( ServiceSanctionKind kind )
+            static const utf8* getAppealReason( ServiceSanctionType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case ServiceSanctionKind::ChatMute:
+                    case ServiceSanctionType::ChatMute:
                     {
                         return "chat_mute";
                     }
-                    case ServiceSanctionKind::Suspend:
+                    case ServiceSanctionType::Suspend:
                     {
                         return "suspend";
                     }
-                    case ServiceSanctionKind::Ban:
+                    case ServiceSanctionType::Ban:
                     {
                         return "ban";
                     }
-                    case ServiceSanctionKind::MatchBan:
+                    case ServiceSanctionType::MatchBan:
                     {
                         return "match_ban";
                     }
-                    case ServiceSanctionKind::Count:
+                    case ServiceSanctionType::Count:
                     {
                         break;
                     }
@@ -845,7 +845,7 @@ namespace sw
                 return answer;
 
             _result._listOnline.push_back( LoginSessionRef{ session._accountID, token._sessionID, LoginRevokeReason::None } );
-            _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Resumed } );
+            _result._listEvent.push_back( LoginEvent{ session._accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Type::Resumed } );
             outGrant._identity    = Internal::makeIdentity( session._accountID, profile );
             outGrant._deletionDue = profile._deletionDue;
             outGrant._token       = rotated;
@@ -899,7 +899,7 @@ namespace sw
         if ( erased != LoginResult::Ok )
             return erased;
         _result._listOffline.push_back( LoginSessionRef{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut } );
-        _result._listEvent.push_back( LoginEvent{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut, LoginEvent::Kind::LoggedOut } );
+        _result._listEvent.push_back( LoginEvent{ identity._accountID, token._sessionID, LoginRevokeReason::LoggedOut, LoginEvent::Type::LoggedOut } );
         return LoginResult::Ok;
     }
 
@@ -1498,33 +1498,33 @@ namespace sw
         ServiceSanctionState state;
         if ( ServiceSanctionStore::readState( _connection, accountID, state ) != ServiceStoreResult::Ok )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
-        for ( int32 index = 0; index < static_cast<int32>( ServiceSanctionKind::Count ); ++index )
+        for ( int32 index = 0; index < static_cast<int32>( ServiceSanctionType::Count ); ++index )
         {
-            const ServiceSanctionKind kind = static_cast<ServiceSanctionKind>( index );
-            if ( ServiceSanctionStore::isActive( state, kind, now ) )
-                outListSanction.push_back( AccountSanctionView{ state._reasonCode, state._arrUntil[kind], state._arrAppealCount[kind], kind } );
+            const ServiceSanctionType type = static_cast<ServiceSanctionType>( index );
+            if ( ServiceSanctionStore::isActive( state, type, now ) )
+                outListSanction.push_back( AccountSanctionView{ state._reasonCode, state._arrUntil[type], state._arrAppealCount[type], type } );
         }
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, UnixMilliseconds now )
+    LoginServiceResult LoginStoreLogic::submitAppeal( uint64 accountID, ServiceSanctionType type, string_view text, UnixMilliseconds now )
     {
-        if ( kind >= ServiceSanctionKind::Count )
+        if ( type >= ServiceSanctionType::Count )
             return LoginServiceResult::fail( OnlineError::kInvalidRequest );
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.SubmitAppeal", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             ServiceSanctionState state;
             if ( ServiceSanctionStore::readState( attempt, accountID, state ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
-            if ( ServiceSanctionStore::isActive( state, kind, now ) == false )
+            if ( ServiceSanctionStore::isActive( state, type, now ) == false )
                 return LoginServiceResult{ LoginResult::NotSanctioned };
-            if ( state._arrAppealCount[kind] >= _settings._maxAppealCount )
+            if ( state._arrAppealCount[type] >= _settings._maxAppealCount )
                 return LoginServiceResult{ LoginResult::AppealLimitReached };
-            ++state._arrAppealCount[kind];
+            ++state._arrAppealCount[type];
 
             ServiceReport report;
             report._category   = "appeal";
-            report._reason     = LoginStoreLogicInternal::getAppealReason( kind );
+            report._reason     = LoginStoreLogicInternal::getAppealReason( type );
             report._reporterID = accountID;
             report._targetID   = accountID;
             report._created    = now;
@@ -1532,7 +1532,7 @@ namespace sw
             ServiceTransaction transaction;
             ServiceSanctionStore::stageWrite( transaction, accountID, state ); // 읽은 판이 조건이라 겹쳐 낸 신청이 횟수를 넘지 못한다
             // 키는 {낸 시각, 계정, 고유 값} 이다. 센 횟수를 실어야 같은 밀리초의 다음 신청이 앞 신청의 키와 겹치지 않는다
-            const uint64 uniqueID = ( static_cast<uint64>( kind ) << 32 ) | static_cast<uint64>( state._arrAppealCount[kind] );
+            const uint64 uniqueID = ( static_cast<uint64>( type ) << 32 ) | static_cast<uint64>( state._arrAppealCount[type] );
             if ( ServiceReportStore::stageOpen( transaction, report, uniqueID ) == false )
                 return LoginServiceResult::fail( OnlineError::kInvalidRequest );
             return attempt.commitAnswer( transaction, LoginServiceResult{ LoginResult::Ok } );
@@ -1604,7 +1604,7 @@ namespace sw
         if ( replacedSessionID != 0 )
             _result._listRevoked.push_back( LoginSessionRef{ accountID, replacedSessionID, LoginRevokeReason::DuplicateLogin } );
         _result._listOnline.push_back( LoginSessionRef{ accountID, token._sessionID, LoginRevokeReason::None } );
-        _result._listEvent.push_back( LoginEvent{ accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Kind::LoggedIn } );
+        _result._listEvent.push_back( LoginEvent{ accountID, token._sessionID, LoginRevokeReason::None, LoginEvent::Type::LoggedIn } );
         outGrant._token             = token;
         outGrant._expiresAt         = expiresAt;
         outGrant._replacedSessionID = replacedSessionID;

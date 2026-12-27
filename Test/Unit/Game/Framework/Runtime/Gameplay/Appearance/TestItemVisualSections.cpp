@@ -21,7 +21,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, ReadsSectionMaterialsInOrder )
     sw::ValidationContext context;
     SW_REQUIRE_TRUE( sw::test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
-          <Part name="Body" kind="Skinned" mesh="body.mesh">
+          <Part name="Body" type="Skinned" mesh="body.mesh">
             <Section name="mi_body" material="body.material"/>
             <Section name="mi_hair" material="hair.material"/>
           </Part>
@@ -47,7 +47,7 @@ SW_TEST_CASE( ItemVisualSectionsTest, SectionsWithPartMaterialFail )
     // 지는 읽기다 — 오류는 context 에 있고 아래가 그 글을 본다
     (void)sw::test::ItemVisualTestCatalog::load( R"(<ItemVisualCatalog>
         <ItemVisual id="body_ubc">
-          <Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material">
+          <Part name="Body" type="Skinned" mesh="body.mesh" material="body.material">
             <Section name="mi_body" material="body.material"/>
           </Part>
         </ItemVisual>

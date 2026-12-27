@@ -68,7 +68,7 @@ namespace
         {
             vector<int32>  listValue;
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
             while ( client.receiveMessage( connectionID, channel, buffer ) )
             {
@@ -126,10 +126,10 @@ SW_TEST_CASE( ShardedNetPeersTest, SendReachesTheShardOfTheConnection )
     const vector<uint8> single    = NetTestUtil::makeMessage( 11 );
     const vector<uint8> broadcast = NetTestUtil::makeMessage( 22 );
     const vector<uint8> partial  = NetTestUtil::makeMessage( 33 );
-    SW_EXPECT_EQUAL( 1, rig._peers.send( NetSendTarget::connection( 1 ), NetChannelKind::ReliableOrdered, single.data(), static_cast<int32>( single.size() ) ) );
-    SW_EXPECT_EQUAL( 0, rig._peers.send( NetSendTarget::connection( 2 ), NetChannelKind::ReliableOrdered, single ) ); // 어느 샤드에도 없는 ID
-    SW_EXPECT_EQUAL( 2, rig._peers.send( NetSendTarget::all(), NetChannelKind::ReliableOrdered, broadcast ) );
-    SW_EXPECT_EQUAL( 1, rig._peers.send( NetSendTarget::all( 0 ), NetChannelKind::ReliableOrdered, partial ) );
+    SW_EXPECT_EQUAL( 1, rig._peers.send( NetSendTarget::connection( 1 ), NetChannelType::ReliableOrdered, single.data(), static_cast<int32>( single.size() ) ) );
+    SW_EXPECT_EQUAL( 0, rig._peers.send( NetSendTarget::connection( 2 ), NetChannelType::ReliableOrdered, single ) ); // 어느 샤드에도 없는 ID
+    SW_EXPECT_EQUAL( 2, rig._peers.send( NetSendTarget::all(), NetChannelType::ReliableOrdered, broadcast ) );
+    SW_EXPECT_EQUAL( 1, rig._peers.send( NetSendTarget::all( 0 ), NetChannelType::ReliableOrdered, partial ) );
     rig.run( 30 );
     SW_EXPECT_TRUE( ShardedNetPeersRig::takeValues( rig._firstClient ) == ( vector<int32>{ 22 } ) );
     SW_EXPECT_TRUE( ShardedNetPeersRig::takeValues( rig._secondClient ) == ( vector<int32>{ 11, 22, 33 } ) );
@@ -142,8 +142,8 @@ SW_TEST_CASE( ShardedNetPeersTest, InboundAndDisconnectUseFoldedIDs )
     rig.start();
     const vector<uint8> firstMessage  = NetTestUtil::makeMessage( 101 );
     const vector<uint8> secondMessage = NetTestUtil::makeMessage( 202 );
-    SW_REQUIRE_EQUAL( 1, rig._firstClient.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, firstMessage ) );
-    SW_REQUIRE_EQUAL( 1, rig._secondClient.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, secondMessage ) );
+    SW_REQUIRE_EQUAL( 1, rig._firstClient.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, firstMessage ) );
+    SW_REQUIRE_EQUAL( 1, rig._secondClient.send( NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered, secondMessage ) );
     rig.run( 30 );
     NetInbound inbound;
     rig._peers.pollInbound( inbound );

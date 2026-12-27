@@ -14,9 +14,9 @@
 		<SequenceBinding _id="2" _name="ArrivalCutB" />
 	</_listBinding>
 	<_listItem>
-		<SequenceTrackItem _name="Rider" _binding="1" _start="10" _end="44" _kind="CameraCut" />
-		<SequenceTrackItem _name="Town" _binding="2" _start="45" _end="80" _kind="CameraCut" />
-		<SequenceTrackItem _name="Welcome" _binding="0" _start="12" _end="80" _kind="Subtitle" _text="Welcome to Dry Gulch." />
+		<SequenceTrackItem _name="Rider" _binding="1" _start="10" _end="44" _type="CameraCut" />
+		<SequenceTrackItem _name="Town" _binding="2" _start="45" _end="80" _type="CameraCut" />
+		<SequenceTrackItem _name="Welcome" _binding="0" _start="12" _end="80" _type="Subtitle" _text="Welcome to Dry Gulch." />
 	</_listItem>
 	<_listTrack />
 </SequenceAsset>

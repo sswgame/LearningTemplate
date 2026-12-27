@@ -47,58 +47,58 @@ namespace sw
                         context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When> has an empty tag", source._path, ruleID.c_str() );
                         return false;
                     }
-                    outCondition._kind = bCharacter ? AppearanceRuleConditionKind::CharacterTag
-                                                    : ( outCondition._target.empty() ? AppearanceRuleConditionKind::AnyTag : AppearanceRuleConditionKind::TargetTag );
+                    outCondition._type = bCharacter ? AppearanceRuleConditionType::CharacterTag
+                                                    : ( outCondition._target.empty() ? AppearanceRuleConditionType::AnyTag : AppearanceRuleConditionType::TargetTag );
                 }
                 else if ( params._occupied.has_value() )
                 {
-                    outCondition._kind   = AppearanceRuleConditionKind::Occupied;
+                    outCondition._type   = AppearanceRuleConditionType::Occupied;
                     outCondition._target = *params._occupied;
                     if ( outCondition._target.empty() )
                         context.addError( "Appearance.NameEmpty", "%#: rule '%#' <When occupied> needs a slot name", source._path, ruleID.c_str() );
                 }
                 else
                 {
-                    outCondition._kind     = bBodyShape ? AppearanceRuleConditionKind::BodyShape : AppearanceRuleConditionKind::BodyType;
+                    outCondition._type     = bBodyShape ? AppearanceRuleConditionType::BodyShape : AppearanceRuleConditionType::BodyType;
                     outCondition._listName = std::move( bBodyShape ? params._listBodyShape : params._listBodyType );
                 }
                 // 속성은 공통 조건 · 동작의 줄임말이다.
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( outCondition._bNegate == SW_TRUE )
                     text.append( '!' );
-                switch ( outCondition._kind )
+                switch ( outCondition._type )
                 {
-                    case AppearanceRuleConditionKind::TargetTag:
+                    case AppearanceRuleConditionType::TargetTag:
                     {
                         text.appendFormat( "targetTag(%#, %#)", outCondition._target.c_str(), params._tag->c_str() );
                         break;
                     }
-                    case AppearanceRuleConditionKind::AnyTag:
+                    case AppearanceRuleConditionType::AnyTag:
                     {
                         text.appendFormat( "anyTag(%#)", params._tag->c_str() );
                         break;
                     }
-                    case AppearanceRuleConditionKind::CharacterTag:
+                    case AppearanceRuleConditionType::CharacterTag:
                     {
                         text.appendFormat( "tag(%#)", params._characterTag->c_str() );
                         break;
                     }
-                    case AppearanceRuleConditionKind::Occupied:
+                    case AppearanceRuleConditionType::Occupied:
                     {
                         text.appendFormat( "occupied(%#)", outCondition._target.c_str() );
                         break;
                     }
-                    case AppearanceRuleConditionKind::BodyShape:
-                    case AppearanceRuleConditionKind::BodyType:
+                    case AppearanceRuleConditionType::BodyShape:
+                    case AppearanceRuleConditionType::BodyType:
                     {
-                        text.append( outCondition._kind == AppearanceRuleConditionKind::BodyShape ? "bodyShape(" : "bodyType(" );
+                        text.append( outCondition._type == AppearanceRuleConditionType::BodyShape ? "bodyShape(" : "bodyType(" );
                         StringUtil::appendJoined( text, outCondition._listName, ", ", []( const hashed_string& name )
                         { return name.c_str(); } );
                         text.append( ')' );
                         break;
                     }
                 }
-                if ( outCondition._kind == AppearanceRuleConditionKind::Occupied && outCondition._target.empty() )
+                if ( outCondition._type == AppearanceRuleConditionType::Occupied && outCondition._target.empty() )
                     return false; // 빈 슬롯 이름은 위에서 알렸다
                 if ( ConditionExpr::compile( text.view(), source._path, outCondition._expr, GameFlags::makeNameResolver() ) == false )
                 {
@@ -121,13 +121,13 @@ namespace sw
 
                 const bool  bItemTag  = params._itemTag.has_value();
                 const bool  bRegion   = params._region.has_value();
-                const int32 kindCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
-                if ( kindCount != 1 )
+                const int32 typeCount = ( outAction._target.empty() ? 0 : 1 ) + ( bItemTag ? 1 : 0 ) + ( bRegion ? 1 : 0 );
+                if ( typeCount != 1 )
                 {
                     context.addError( "Appearance.RuleHideShape", "%#: rule '%#' <Hide> needs exactly one of target / itemTag / region", source._path, ruleID.c_str() );
                     return false;
                 }
-                outAction._kind = AppearanceRuleActionKind::HideTarget;
+                outAction._type = AppearanceRuleActionType::HideTarget;
                 if ( outAction._part.empty() == false && outAction._target.empty() )
                 {
                     context.addError( "Appearance.RuleHidePartNoTarget", "%#: rule '%#' <Hide part> needs a target (the owner whose part is hidden)", source._path, ruleID.c_str() );
@@ -135,13 +135,13 @@ namespace sw
                 }
                 if ( bItemTag )
                 {
-                    outAction._kind = AppearanceRuleActionKind::HideItemTag;
+                    outAction._type = AppearanceRuleActionType::HideItemTag;
                     outAction._tag  = *params._itemTag;
                     return outAction._tag.empty() == false;
                 }
                 if ( bRegion )
                 {
-                    outAction._kind = AppearanceRuleActionKind::HideRegion;
+                    outAction._type = AppearanceRuleActionType::HideRegion;
                     outAction._name = *params._region;
                     return outAction._name.empty() == false;
                 }
@@ -150,7 +150,7 @@ namespace sw
             [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleVariantParams params = GameDataXML::readDef<AppearanceRuleVariantParams>( node, source, context )._value;
-                outAction._kind                          = AppearanceRuleActionKind::ChooseVariant;
+                outAction._type                          = AppearanceRuleActionType::ChooseVariant;
                 outAction._target                        = params._target;
                 outAction._name                          = params._name;
                 return outAction._name.empty() == false;
@@ -158,7 +158,7 @@ namespace sw
             [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleSwapMeshParams params = GameDataXML::readDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
-                outAction._kind                           = AppearanceRuleActionKind::SwapMesh;
+                outAction._type                           = AppearanceRuleActionType::SwapMesh;
                 outAction._target                         = params._target;
                 outAction._part                           = params._part;
                 outAction._value                          = params._mesh.getKey();
@@ -167,7 +167,7 @@ namespace sw
             [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleSwapMaterialParams params = GameDataXML::readDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
-                outAction._kind                               = AppearanceRuleActionKind::SwapMaterial;
+                outAction._type                               = AppearanceRuleActionType::SwapMaterial;
                 outAction._target                             = params._target;
                 outAction._part                               = params._part;
                 outAction._section                            = params._section;
@@ -177,7 +177,7 @@ namespace sw
             [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceRuleMorphParams params = GameDataXML::readDef<AppearanceRuleMorphParams>( node, source, context )._value;
-                outAction._kind                        = AppearanceRuleActionKind::ApplyMorph;
+                outAction._type                        = AppearanceRuleActionType::ApplyMorph;
                 outAction._target                      = params._target;
                 outAction._name                        = params._name;
                 outAction._weight                      = params._weight;
@@ -187,7 +187,7 @@ namespace sw
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
                 const auto [params, bRead]   = GameDataXML::readDef<AppearanceRuleMaterialValueParams>( node, source, context );
-                outAction._kind              = AppearanceRuleActionKind::MaterialValue;
+                outAction._type              = AppearanceRuleActionType::MaterialValue;
                 outAction._target            = params._target;
                 outAction._part              = params._part;
                 outAction._section           = params._section;
@@ -202,7 +202,7 @@ namespace sw
             [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, source, context )._value;
-                outAction._kind                             = AppearanceRuleActionKind::OverrideSocket;
+                outAction._type                             = AppearanceRuleActionType::OverrideSocket;
                 outAction._name                             = params._name;
                 outAction._placement                        = params.makePlacement();
                 return outAction._name.empty() == false && outAction._placement.isEmpty() == false;
@@ -263,28 +263,28 @@ namespace sw
 
     bool AppearanceRuleCondition::isSameQuestion( const AppearanceRuleCondition& other ) const
     {
-        return _kind == other._kind && _target == other._target && _tag == other._tag && _listName == other._listName;
+        return _type == other._type && _target == other._target && _tag == other._tag && _listName == other._listName;
     }
 
     bool AppearanceRuleAction::isHide() const
     {
-        return _kind == AppearanceRuleActionKind::HideTarget || _kind == AppearanceRuleActionKind::HideItemTag || _kind == AppearanceRuleActionKind::HideRegion;
+        return _type == AppearanceRuleActionType::HideTarget || _type == AppearanceRuleActionType::HideItemTag || _type == AppearanceRuleActionType::HideRegion;
     }
 
     bool AppearanceRuleAction::hasSameTarget( const AppearanceRuleAction& other ) const
     {
-        if ( _kind != other._kind || _target != other._target )
+        if ( _type != other._type || _target != other._target )
             return false;
-        switch ( _kind )
+        switch ( _type )
         {
-            case AppearanceRuleActionKind::SwapMesh:
+            case AppearanceRuleActionType::SwapMesh:
                 return _part == other._part;
-            case AppearanceRuleActionKind::SwapMaterial:
+            case AppearanceRuleActionType::SwapMaterial:
                 return _part == other._part && _section == other._section; // 구간 하나를 바꾸는 것과 부품 전체를 바꾸는 것은 겹쳐 건다(넓은 것 먼저)
-            case AppearanceRuleActionKind::MaterialValue:
+            case AppearanceRuleActionType::MaterialValue:
                 return _part == other._part && _section == other._section && _name == other._name;
-            case AppearanceRuleActionKind::ApplyMorph:
-            case AppearanceRuleActionKind::OverrideSocket:
+            case AppearanceRuleActionType::ApplyMorph:
+            case AppearanceRuleActionType::OverrideSocket:
                 return _name == other._name;
             default:
                 return true;
@@ -338,7 +338,7 @@ namespace sw
                         if ( bConflict )
                         {
                             context.addError( "Appearance.RuleConflict", "%#: rules '%#' and '%#' both %# '%#' differently at priority %# - give one a higher priority", source._path, lhs._id.c_str(), rhs._id.c_str(),
-                                              getEnumName( left._kind ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
+                                              getEnumName( left._type ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
                         }
                     }
                 }

@@ -8,7 +8,7 @@
 	<Area id="reliquary_hall" name="유물고" region="shrine_inner" x="8" y="-6" w="14" h="12"/>
 	<Area id="sluice_room" name="수문실" region="shrine_inner" x="22" y="-6" w="12" h="12"/>
 	<Area id="sanctum_pool" name="지성소" region="shrine_inner" x="34" y="-6" w="14" h="12"/>
-	<Link from="forecourt_yard" to="reliquary_hall" kind="Passage"/>
-	<Link from="reliquary_hall" to="sluice_room" kind="Passage"/>
-	<Link from="sluice_room" to="sanctum_pool" kind="Passage"/>
+	<Link from="forecourt_yard" to="reliquary_hall" type="Passage"/>
+	<Link from="reliquary_hall" to="sluice_room" type="Passage"/>
+	<Link from="sluice_room" to="sanctum_pool" type="Passage"/>
 </AreaGraph>

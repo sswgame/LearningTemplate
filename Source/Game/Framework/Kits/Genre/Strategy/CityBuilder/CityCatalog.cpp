@@ -32,7 +32,7 @@ namespace sw
     const CityBuildingDef* CityCatalog::findHouseBuilding() const
     {
         return _buildingCatalog.findIf( []( const CityBuildingDef& def )
-        { return def._kind == CityBuildingKind::House; } );
+        { return def._type == CityBuildingType::House; } );
     }
 
     const CityHouseLevelDef* CityCatalog::findHouseLevel( int32 level ) const
@@ -76,7 +76,7 @@ namespace sw
             return XMLElementReadResult::makeFailed();
         }
         if ( findHouseBuilding() == nullptr )
-            context.addError( "CityCatalog.NoBuildingKindHouse", "no building has kind=\"House\" - nobody can live in this city" );
+            context.addError( "CityCatalog.NoBuildingTypeHouse", "no building has type=\"House\" - nobody can live in this city" );
         // 틀린 행 하나(빠진 필수 색 · 모르는 땅)는 파일째 실패다 — 그 행만 빼고 열면 건물 하나가 조용히 사라진 도시가 선다. 까닭은 행 읽기가 이미 남겼다.
         return result;
     }
@@ -153,7 +153,7 @@ namespace sw
             }
             building._utilityIndex = utility.value_or( constant::invalid_index::kInt32 );
         }
-        const bool bServiceWithoutService = building._kind == CityBuildingKind::Service && building._service.empty();
+        const bool bServiceWithoutService = building._type == CityBuildingType::Service && building._service.empty();
         if ( bServiceWithoutService )
         {
             context.addError( "CityCatalog.ServiceBuildingNeedsService", "service building '%#' needs service=\"...\"", building._id.c_str() );

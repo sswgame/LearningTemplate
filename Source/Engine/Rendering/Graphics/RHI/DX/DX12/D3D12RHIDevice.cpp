@@ -578,15 +578,15 @@ namespace sw
     }
 
     #if defined( SW_DO_CHECKS )
-    void D3D12RHIDevice::nameResourceForDiagnostics( ID3D12Resource* pResource, const utf16* pKind, uint64 handle )
+    void D3D12RHIDevice::nameResourceForDiagnostics( ID3D12Resource* pResource, const utf16* pType, uint64 handle )
     {
-        if ( pResource == nullptr || pKind == nullptr )
+        if ( pResource == nullptr || pType == nullptr )
             return;
         // DRED 페이지 폴트 출력(flushDebugMessages)은 폴트 주소를 덮는 할당을 이 이름으로 보여 준다. 이름이 없으면 "unnamed" 뿐이다.
         // 핸들 번호를 넣어 RHI 로그(핸들로 적는다)와 맞춰 볼 수 있게 한다. 크기 · 포맷은 같은 종류의 여러 할당을 가린다.
         const D3D12_RESOURCE_DESC desc = pResource->GetDesc();
         utf16                     arrName[constant::buffer::kMax128]{};
-        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pKind, handle, static_cast<uint64>( desc.Width ),
+        (void)swprintf_s( arrName, L"SW %ls %llu (%llux%u fmt %u)", pType, handle, static_cast<uint64>( desc.Width ),
                           static_cast<uint32>( desc.Height ), static_cast<uint32>( desc.Format ) );
         setResourceName( pResource, arrName );
     }
@@ -977,7 +977,7 @@ namespace sw
 
         _cbvDescriptorSize = _device->GetDescriptorHandleIncrementSize( D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
         // GPU 메모리를 차지하는 것은 셰이더 가시 힙뿐이다(RTV · DSV · 오프라인 힙은 CPU 메모리). 크기는 칸 수 × 칸 크기다.
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _cbvHeap.Get() ), RHIMemoryKind::Descriptor,
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _cbvHeap.Get() ), RHIMemoryType::Descriptor,
                                              static_cast<uint64>( cbvHeapDesc.NumDescriptors ) * _cbvDescriptorSize );
 
         // 오프라인(CPU 전용) 뷰 힙. 슬롯 테이블은 CopyDescriptors 로 굳히는데 셰이더 가시 힙은 복사 원본이 될 수 없다.
@@ -2665,7 +2665,7 @@ namespace sw
             return false;
         }
         outBuffer._pMapped = static_cast<uint8*>( pMapped );
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( outBuffer._resource.Get() ), RHIMemoryKind::Staging, computeAllocationBytes( outBuffer._resource.Get() ) );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( outBuffer._resource.Get() ), RHIMemoryType::Staging, computeAllocationBytes( outBuffer._resource.Get() ) );
         return true;
     }
 

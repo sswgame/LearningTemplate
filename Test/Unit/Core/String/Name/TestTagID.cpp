@@ -69,7 +69,7 @@ SW_TEST_CASE( TagIDTest, ReservedEmptyNameIsRejected )
     {
         const expected<DeclaredNameResult<TagID>> declared = TagRegistry::declare( TagID{}, reserved );
         SW_REQUIRE_FALSE( declared.has_value() );
-        SW_EXPECT_TRUE( declared.error().kind() == ErrorKind::InvalidArgument );
+        SW_EXPECT_TRUE( declared.error().type() == ErrorType::InvalidArgument );
     }
     SW_EXPECT_EQUAL( countBefore, TagRegistry::getCount() );
 }

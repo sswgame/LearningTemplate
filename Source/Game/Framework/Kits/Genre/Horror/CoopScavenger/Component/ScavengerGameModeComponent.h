@@ -227,11 +227,11 @@ namespace sw
         FUNCTION( Watch = "Scavenger.ThreatKills", Tooltip = "Threats the crew killed this match" )
         int32 getThreatKillCount() const { return _threatKillCount; }
         FUNCTION( Watch = "Scavenger.ThreatFrozen", Tooltip = "1 while the first threat of the kind (key) stands still because someone watches it; no value without such a threat" )
-        optional<bool> findThreatFrozen( const hashed_string& kindID ) const;
+        optional<bool> findThreatFrozen( const hashed_string& typeID ) const;
 
         // ---- 개발 명령 ----
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.goto", Tooltip = "Put a crew member in an area of the moon (ship, outside, entrance, room1 ...), past locked doors" ) bool placeCrew( int32 player, const hashed_string& areaID );
-        [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" ) bool spawnThreat( const hashed_string& kindID, const hashed_string& areaID );
+        [[nodiscard]] FUNCTION( DevCommand = "scavenger.spawnthreat", Tooltip = "Put a threat of the catalog in an area of the moon" ) bool spawnThreat( const hashed_string& typeID, const hashed_string& areaID );
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.hurt", Tooltip = "Take health from a crew member" ) bool hurtCrew( int32 player, float32 damage );
         [[nodiscard]] FUNCTION( DevCommand = "scavenger.skiptohour", Tooltip = "Move the day on the moon forward to an hour before the automatic departure" ) bool skipToHour( float32 hour );
 
@@ -271,8 +271,8 @@ namespace sw
         /** @brief 사람이 없는 승무원의 명령입니다. */
         ScavengerCommand makeBotCommand( int32 player ) const;
         void             updateThreats( float32 deltaTime );
-        /** @brief 위협 하나를 @p areaID 에 세웁니다. @p kindID 는 카탈로그에 있어야 합니다. @p spawnID 는 감독이 낸 번호(감독 밖에서 세웠으면 0)입니다. */
-        void addThreat( const hashed_string& kindID, const hashed_string& areaID, uint32 spawnID, bool bIndoor );
+        /** @brief 위협 하나를 @p areaID 에 세웁니다. @p typeID 는 카탈로그에 있어야 합니다. @p spawnID 는 감독이 낸 번호(감독 밖에서 세웠으면 0)입니다. */
+        void addThreat( const hashed_string& typeID, const hashed_string& areaID, uint32 spawnID, bool bIndoor );
         /** @brief 이벤트를 위협 · 로그 · 결과로 옮깁니다. */
         void settle();
 
@@ -311,8 +311,8 @@ namespace sw
         float32 _areaSpacing{ 6.0f };
         PROPERTY( Category = "Threat", DisplayName = "Threat Life Time", Min = 0.01, Units = s )
         Duration _threatLife{ Duration::fromSeconds( 60 ) };
-        PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventKind Sounds", Tooltip = "Sound event per ScavengerEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<ScavengerEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "ScavengerEventType Sounds", Tooltip = "Sound event per ScavengerEventType; an empty value is silent (every key must be written)" )
+        EnumArray<ScavengerEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Pickup Sound" )
         hashed_string _pickupSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Loaded Sound" )

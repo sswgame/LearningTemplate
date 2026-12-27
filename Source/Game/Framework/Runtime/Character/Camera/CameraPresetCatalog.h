@@ -422,7 +422,7 @@ namespace sw
         PROPERTY( Tooltip = "Distance along the rail added to the point nearest the target", Units = m )
         float32 _pathOffset{ 0.0f };
         PROPERTY( Tooltip = "How the control points are joined" )
-        SplineKind _type{ SplineKind::CatmullRom };
+        SplineType _type{ SplineType::CatmullRom };
         PROPERTY( Tooltip = "The rail loops back to its first point" )
         bool _bClosed{ false };
     };

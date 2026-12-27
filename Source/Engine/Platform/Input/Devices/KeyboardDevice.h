@@ -31,7 +31,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) IInputDevice 수명 주기
         // ------------------------------------------------------------------------------
-        InputDeviceKind getDeviceKind() const override { return InputDeviceKind::Keyboard; }
+        InputDeviceType getDeviceType() const override { return InputDeviceType::Keyboard; }
         string_view     getDeviceName() const override { return "Keyboard"; }
         bool            isConnected() const override { return true; }
 

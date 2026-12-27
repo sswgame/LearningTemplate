@@ -86,7 +86,7 @@ namespace sw
         // TILT= 줄 앞은 판 줄과 [키워드] 줄이다. 광도 계산에 쓰지 않아 읽지 않는다.
         const size_t tiltPosition = Internal::findTiltLine( text );
         if ( tiltPosition == string_view::npos )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES file has no TILT= line" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES file has no TILT= line" } );
         const size_t      valueStart = tiltPosition + string_view{ "TILT=" }.size();
         const size_t      lineEnd    = text.find_first_of( "\r\n", valueStart );
         const string_view tiltValue  = StringUtil::trim( text.substr( valueStart, lineEnd == string_view::npos ? string_view::npos : lineEnd - valueStart ) );
@@ -103,7 +103,7 @@ namespace sw
             return bAllNumbers;
         } );
         if ( bAllNumbers == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES file holds a token that is not a number after TILT" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES file holds a token that is not a number after TILT" } );
 
         size_t cursor = 0;
         if ( tiltValue == "INCLUDE" )
@@ -111,32 +111,32 @@ namespace sw
             // 램프-기구 배치 · 기울기 각 수 · 각 · 배율. 기울기 보정은 쓰지 않는다.
             const bool bTiltCountUnusable = listNumber.size() < 2 || listNumber[1] < 0.0f || listNumber[1] > Internal::kMaxAngleCount;
             if ( bTiltCountUnusable )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "IES TILT=INCLUDE data is truncated" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "IES TILT=INCLUDE data is truncated" } );
             cursor = 2 + 2 * static_cast<size_t>( listNumber[1] );
         }
         else if ( tiltValue != "NONE" )
         {
-            return unexpected( Error{ ErrorKind::Unsupported, "IES TILT file reference is not supported", tiltValue } );
+            return unexpected( Error{ ErrorType::Unsupported, "IES TILT file reference is not supported", tiltValue } );
         }
         if ( listNumber.size() < cursor + Internal::kHeaderNumberCount )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES file header is truncated" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES file header is truncated" } );
 
         const float32 multiplier      = listNumber[cursor + Internal::kMultiplierIndex];
         const float32 verticalCount   = listNumber[cursor + Internal::kVerticalIndex];
         const float32 horizontalCount = listNumber[cursor + Internal::kHorizontalIndex];
         if ( listNumber[cursor + Internal::kPhotometricIndex] != Internal::kPhotometricTypeC )
-            return unexpected( Error{ ErrorKind::Unsupported, "IES photometric type is not Type C" } );
+            return unexpected( Error{ ErrorType::Unsupported, "IES photometric type is not Type C" } );
         const bool bCountOutOfRange = verticalCount < 1.0f || horizontalCount < 1.0f || verticalCount > Internal::kMaxAngleCount || horizontalCount > Internal::kMaxAngleCount;
         const bool bCountFractional = verticalCount != MathUtil::floor( verticalCount ) || horizontalCount != MathUtil::floor( horizontalCount );
         const bool bCountInvalid    = bCountOutOfRange || bCountFractional;
         if ( bCountInvalid || multiplier < 0.0f )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES angle counts or candela multiplier are out of range" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES angle counts or candela multiplier are out of range" } );
         cursor += Internal::kHeaderNumberCount;
 
         const size_t verticalSize   = static_cast<size_t>( verticalCount );
         const size_t horizontalSize = static_cast<size_t>( horizontalCount );
         if ( listNumber.size() < cursor + verticalSize + horizontalSize + verticalSize * horizontalSize )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES file has fewer candela values than its angle counts" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES file has fewer candela values than its angle counts" } );
 
         IESProfile profile;
         profile._listVerticalAngle.assign( listNumber.begin() + static_cast<ptrdiff_t>( cursor ), listNumber.begin() + static_cast<ptrdiff_t>( cursor + verticalSize ) );
@@ -144,13 +144,13 @@ namespace sw
         profile._listHorizontalAngle.assign( listNumber.begin() + static_cast<ptrdiff_t>( cursor ), listNumber.begin() + static_cast<ptrdiff_t>( cursor + horizontalSize ) );
         cursor += horizontalSize;
         if ( Internal::isAscending( profile._listVerticalAngle ) == false || Internal::isAscending( profile._listHorizontalAngle ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "IES angles are not strictly ascending" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "IES angles are not strictly ascending" } );
         profile._listCandela.reserve( verticalSize * horizontalSize );
         for ( size_t index = 0; index < verticalSize * horizontalSize; ++index )
         {
             const float32 candela = listNumber[cursor + index];
             if ( candela < 0.0f )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "IES candela value is negative" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "IES candela value is negative" } );
             profile._listCandela.push_back( candela * multiplier );
         }
         profile.bakeTable( profile._listBakedValue );

@@ -90,9 +90,9 @@ namespace sw
         if ( bBusy == false )
             return;
         const FarmInteractionPointComponent* const pSpot = findSpot( pFarm->getPlayerPosition()._value );
-        if ( pSpot == nullptr || pSpot->getKind() != FarmInteractionPointKind::Fishing )
+        if ( pSpot == nullptr || pSpot->getType() != FarmInteractionPointType::Fishing )
             _state.cancelFishing();
-        if ( pSpot == nullptr || pSpot->getKind() != FarmInteractionPointKind::Mine )
+        if ( pSpot == nullptr || pSpot->getType() != FarmInteractionPointType::Mine )
             _state.leaveMine();
     }
 
@@ -136,14 +136,14 @@ namespace sw
         const WorldClock&   clock  = pRead->getClock();
         const int32         day    = clock.getDay();
         const hashed_string season = clock.getSeasonName();
-        switch ( pSpot->getKind() )
+        switch ( pSpot->getType() )
         {
-            case FarmInteractionPointKind::Forage:
+            case FarmInteractionPointType::Forage:
             {
                 const optional<hashed_string> item = _state.peekForage( *_pLife, spotID, day, season, _seed );
                 if ( item.has_value() == false )
                     return false;
-                const int32 count = computeYield( LifeSkillKind::Gathering );
+                const int32 count = computeYield( LifeSkillType::Gathering );
                 if ( pBag->hasRoomFor( *item, count ) == false )
                 {
                     FarmLifeGameModeComponentInternal::logBagFull( *item );
@@ -151,39 +151,39 @@ namespace sw
                 }
                 (void)pBag->addItem( *item, count ); // 위에서 자리를 봤다
                 _state.markForaged( spotID, day );
-                gainLifeXP( LifeSkillKind::Gathering );
+                gainLifeXP( LifeSkillType::Gathering );
                 SW_LOG_INFO_ID( "FarmLife.Foraged", "[Farm] %# 을(를) 땄다", item->c_str() );
                 return true;
             }
-            case FarmInteractionPointKind::Fishing:
+            case FarmInteractionPointType::Fishing:
             {
                 if ( _state._fishLine.isActive() == false )
                 {
                     const FarmGameModeComponent* const pFarm = getOwner().getComponent<FarmGameModeComponent>();
                     return _state.castLine( *_pLife, season, clock.getWholeHour(), pFarm != nullptr && pFarm->isRaining(), _seed );
                 }
-                const optional<hashed_string> fish = _state.reelIn( *pBag, computeYield( LifeSkillKind::Fishing ) );
+                const optional<hashed_string> fish = _state.reelIn( *pBag, computeYield( LifeSkillType::Fishing ) );
                 if ( fish.has_value() == false )
                 {
                     if ( _state._fishLine.isOpen() )
                         FarmLifeGameModeComponentInternal::logBagFull( _state._fish );
                     return false;
                 }
-                gainLifeXP( LifeSkillKind::Fishing );
+                gainLifeXP( LifeSkillType::Fishing );
                 SW_LOG_INFO_ID( "FarmLife.FishCaught", "[Farm] %# 을(를) 낚았다", fish->c_str() );
                 return true;
             }
-            case FarmInteractionPointKind::Mine:
+            case FarmInteractionPointType::Mine:
             {
                 return useMine( spotID, day, *pBag );
             }
-            case FarmInteractionPointKind::Machine:
-            case FarmInteractionPointKind::Kitchen:
+            case FarmInteractionPointType::Machine:
+            case FarmInteractionPointType::Kitchen:
             {
                 const int32 minute = FarmLifeGameModeComponentInternal::computeMinute( clock );
                 if ( _state.findMachine( spotID ) != nullptr )
                 {
-                    const LifeSkillKind skill = pSpot->getKind() == FarmInteractionPointKind::Kitchen ? LifeSkillKind::Cooking : LifeSkillKind::Processing;
+                    const LifeSkillType skill = pSpot->getType() == FarmInteractionPointType::Kitchen ? LifeSkillType::Cooking : LifeSkillType::Processing;
                     if ( _state.collectMachine( *_pRecipes, spotID, *pBag, minute, computeYield( skill ) - 1 ) == false )
                         return false;
                     gainLifeXP( skill );
@@ -191,21 +191,21 @@ namespace sw
                 }
                 return _state.startMachine( *_pRecipes, spotID, *pBag, minute );
             }
-            case FarmInteractionPointKind::Animal:
+            case FarmInteractionPointType::Animal:
             {
                 const FarmAnimalDef* const pAnimal     = _pLife->findAnimal( spotID );
                 ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
                 const bool                 bMissing    = pAnimal == nullptr || pReputation == nullptr;
                 if ( bMissing || pReputation->isOpen() == false )
                     return false;
-                const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day, computeYield( LifeSkillKind::Taming ) - 1 );
+                const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day, computeYield( LifeSkillType::Taming ) - 1 );
                 SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), getEnumName( result ) );
                 if ( result == FarmTendResult::Nothing )
                     return false;
-                gainLifeXP( LifeSkillKind::Taming );
+                gainLifeXP( LifeSkillType::Taming );
                 return true;
             }
-            case FarmInteractionPointKind::Project:
+            case FarmInteractionPointType::Project:
             {
                 const FarmProjectDef* const pProject = _pLife->findProject( spotID );
                 GameStateComponent* const   pState   = GameStateComponent::findOnOwner( *this );
@@ -218,22 +218,22 @@ namespace sw
                 }
                 return true;
             }
-            case FarmInteractionPointKind::Stall:
+            case FarmInteractionPointType::Stall:
             {
                 return buyFromStall( spotID, *pBag );
             }
-            case FarmInteractionPointKind::Orchard:
+            case FarmInteractionPointType::Orchard:
             {
                 if ( _state.findTree( spotID ) == nullptr )
                     return _state.plantTree( *_pLife, spotID, *pBag );
                 const int32 picked = _state.harvestTree( *_pLife, spotID, *pBag );
                 if ( picked <= 0 )
                     return false;
-                gainLifeXP( LifeSkillKind::Gathering );
+                gainLifeXP( LifeSkillType::Gathering );
                 SW_LOG_INFO_ID( "FarmLife.TreeHarvested", "[Farm] %# 에서 열매 %#개를 땄다", spotID.c_str(), picked );
                 return true;
             }
-            case FarmInteractionPointKind::Mailbox:
+            case FarmInteractionPointType::Mailbox:
             {
                 const optional<hashed_string> letter = _state.readLetter( *_pLife, pRead->getFlags(), *pBag );
                 if ( letter.has_value() == false )
@@ -241,7 +241,7 @@ namespace sw
                 SW_LOG_INFO_ID( "FarmLife.LetterRead", "[Farm] 편지 %# 을(를) 읽었다", letter->c_str() );
                 return true;
             }
-            case FarmInteractionPointKind::Fair:
+            case FarmInteractionPointType::Fair:
             {
                 const FarmFairDef* const  pFair  = _pLife->findFair( spotID );
                 GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
@@ -258,17 +258,17 @@ namespace sw
         return false;
     }
 
-    int32 FarmLifeGameModeComponent::computeYield( LifeSkillKind kind ) const
+    int32 FarmLifeGameModeComponent::computeYield( LifeSkillType type ) const
     {
         const LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
-        return pLifeSkill != nullptr ? 1 + pLifeSkill->getYieldBonus( kind ) : 1;
+        return pLifeSkill != nullptr ? 1 + pLifeSkill->getYieldBonus( type ) : 1;
     }
 
-    void FarmLifeGameModeComponent::gainLifeXP( LifeSkillKind kind )
+    void FarmLifeGameModeComponent::gainLifeXP( LifeSkillType type )
     {
         LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
-        if ( pLifeSkill != nullptr && pLifeSkill->gain( kind, _lifeXPPerAction ) > 0 )
-            SW_LOG_INFO_ID( "FarmLife.LifeLevelUp", "[Farm] %# 생활 레벨 %#", getEnumName( kind ), pLifeSkill->getLevel( kind ) );
+        if ( pLifeSkill != nullptr && pLifeSkill->gain( type, _lifeXPPerAction ) > 0 )
+            SW_LOG_INFO_ID( "FarmLife.LifeLevelUp", "[Farm] %# 생활 레벨 %#", getEnumName( type ), pLifeSkill->getLevel( type ) );
     }
 
     bool FarmLifeGameModeComponent::useMine( const hashed_string& spotID, int32 day, Inventory& bag )
@@ -292,7 +292,7 @@ namespace sw
         if ( bNoRock )
             return false;
         // 자리가 없으면 바위도 기력도 그대로다. 층의 바위 수가 정해져 있어 깨고 버리면 되돌릴 수 없다
-        const int32 count = computeYield( LifeSkillKind::Gathering );
+        const int32 count = computeYield( LifeSkillType::Gathering );
         if ( ore->empty() == false && bag.hasRoomFor( *ore, count ) == false )
         {
             FarmLifeGameModeComponentInternal::logBagFull( *ore );
@@ -306,7 +306,7 @@ namespace sw
         if ( hit.has_value() == false )
             return false;
         (void)bag.addItem( hit->_ore, count ); // 위에서 자리를 봤다
-        gainLifeXP( LifeSkillKind::Gathering );
+        gainLifeXP( LifeSkillType::Gathering );
         SW_LOG_INFO_ID( "FarmLife.RockBroken", "[Farm] %# 을(를) 캤다%#", hit->_ore.c_str(), hit->_bLadderFound ? " - 사다리를 찾았다" : "" );
         return true;
     }

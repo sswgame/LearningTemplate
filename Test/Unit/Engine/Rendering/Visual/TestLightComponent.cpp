@@ -1,4 +1,4 @@
-// LightComponentTest — 빛 종류마다의 그림자 모양 값(`LightComponent::findShadowSettings`)이 처리 표(LightKindTable)와 맞고, 기반이 GPU 원소의 덧칸에 싣는다(nogpu).
+// LightComponentTest — 빛 종류마다의 그림자 모양 값(`LightComponent::findShadowSettings`)이 처리 표(LightTypeTable)와 맞고, 기반이 GPU 원소의 덧칸에 싣는다(nogpu).
 #include "pch.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -29,7 +29,7 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
     SW_REQUIRE_NOT_NULL( pBase );
 
     GameObjectManager            manager;
-    EnumArray<LightKind, uint32> arrSeenCount{};
+    EnumArray<LightType, uint32> arrSeenCount{};
     registry.forEachType( [&]( const TypeInfo& type )
     {
         const bool bAddableLight = type.hasFlag( TypeDescFlag::kAbstract ) == false && type.isDerivedFrom( pBase ) && type._addComponent != nullptr;
@@ -39,13 +39,13 @@ SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
         SW_REQUIRE_NOT_NULL( pOwner );
         const LightComponent* pLight = static_cast<const LightComponent*>( static_cast<Component*>( type._addComponent( pOwner ) ) );
         SW_REQUIRE_NOT_NULL( pLight );
-        const LightKind kind = pLight->getLightKind();
-        SW_EXPECT_EQUAL( LightKindTable::hasFeature( kind, LightFeatureFlags::ContactShadow ), pLight->findShadowSettings() != nullptr );
-        ++arrSeenCount[kind];
+        const LightType lightType = pLight->getLightType();
+        SW_EXPECT_EQUAL( LightTypeTable::hasFeature( lightType, LightFeatureFlags::ContactShadow ), pLight->findShadowSettings() != nullptr );
+        ++arrSeenCount[lightType];
     } );
-    for ( const LightKind kind : EnumRange<LightKind>{} )
+    for ( const LightType lightType : EnumRange<LightType>{} )
     {
-        SW_EXPECT_TRUE( arrSeenCount[kind] > 0u ); // 종류마다 컴포넌트가 하나 이상 돌았다(리플렉션이 놓친 종류가 없다)
+        SW_EXPECT_TRUE( arrSeenCount[lightType] > 0u ); // 종류마다 컴포넌트가 하나 이상 돌았다(리플렉션이 놓친 종류가 없다)
     }
 
     const RectLightComponent* pRect = manager.createGameObject( hashed_string( "Rect" ) )->addComponent<RectLightComponent>();

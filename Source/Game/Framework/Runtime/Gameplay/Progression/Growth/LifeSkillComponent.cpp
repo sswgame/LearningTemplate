@@ -36,33 +36,33 @@ namespace sw
         io.end();
     }
 
-    int32 LifeSkillComponent::gain( LifeSkillKind kind, int64 xp )
+    int32 LifeSkillComponent::gain( LifeSkillType type, int64 xp )
     {
         if ( xp <= 0 )
             return 0;
-        const int32  before = getLevel( kind );
-        const size_t index  = static_cast<size_t>( kind );
+        const int32  before = getLevel( type );
+        const size_t index  = static_cast<size_t>( type );
         if ( _listXP.size() < kSkillCount )
             _listXP.resize( kSkillCount, 0 );
         _listXP[index] = MathUtil::addSaturated( _listXP[index], xp );
-        return getLevel( kind ) - before;
+        return getLevel( type ) - before;
     }
 
-    int64 LifeSkillComponent::getTotalXP( LifeSkillKind kind ) const
+    int64 LifeSkillComponent::getTotalXP( LifeSkillType type ) const
     {
-        const size_t index = static_cast<size_t>( kind );
+        const size_t index = static_cast<size_t>( type );
         return index < _listXP.size() ? _listXP[index] : 0;
     }
 
-    int32 LifeSkillComponent::getLevel( LifeSkillKind kind ) const
+    int32 LifeSkillComponent::getLevel( LifeSkillType type ) const
     {
         ExperienceCurve curve;
-        return rebuildCurve( curve ) ? curve.computeLevel( getTotalXP( kind ) ) : 1;
+        return rebuildCurve( curve ) ? curve.computeLevel( getTotalXP( type ) ) : 1;
     }
 
-    int32 LifeSkillComponent::getYieldBonus( LifeSkillKind kind ) const
+    int32 LifeSkillComponent::getYieldBonus( LifeSkillType type ) const
     {
-        return ( getLevel( kind ) - 1 ) / MathUtil::max( 1, _levelsPerBonus );
+        return ( getLevel( type ) - 1 ) / MathUtil::max( 1, _levelsPerBonus );
     }
 
     bool LifeSkillComponent::trySpendEnergy( int32 cost )
@@ -86,10 +86,10 @@ namespace sw
 
     optional<int32> LifeSkillComponent::findLevel( const hashed_string& skill ) const
     {
-        const optional<LifeSkillKind> kind = tryParseEnum<LifeSkillKind>( skill.c_str() );
-        if ( kind.has_value() == false )
+        const optional<LifeSkillType> type = tryParseEnum<LifeSkillType>( skill.c_str() );
+        if ( type.has_value() == false )
             return nullopt;
-        return getLevel( *kind );
+        return getLevel( *type );
     }
 
     bool LifeSkillComponent::rebuildCurve( ExperienceCurve& outCurve ) const

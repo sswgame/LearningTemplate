@@ -135,7 +135,7 @@ namespace sw
         if ( bGalloping == false && bWasLocked == false )
         {
             WesternHorseEvent event;
-            event._kind = WesternHorseEvent::Kind::Exhausted;
+            event._type = WesternHorseEvent::Type::Exhausted;
             _eventBuffer.push( event );
         }
         return bGalloping;
@@ -176,7 +176,7 @@ namespace sw
         WesternHorseEvent event;
         // 탄 사람이 있을 때만 떨어뜨릴 수 있다. 난수는 항상 하나 쓴다(탔는지와 상관없이 같은 수열이 나온다).
         const bool bBuck = _random.nextChance( ( 1.0f - resist ) * _pDef->_buckChanceScale ) && _bRidden != SW_FALSE;
-        event._kind      = bBuck ? WesternHorseEvent::Kind::ThrewRider : WesternHorseEvent::Kind::Spooked;
+        event._type      = bBuck ? WesternHorseEvent::Type::ThrewRider : WesternHorseEvent::Type::Spooked;
         _eventBuffer.push( event );
         if ( bBuck )
             _bRidden = SW_FALSE;
@@ -190,7 +190,7 @@ namespace sw
         if ( bCollapsed == false )
             return WesternHorseReaction::Calm;
         WesternHorseEvent event;
-        event._kind = WesternHorseEvent::Kind::ThrewRider;
+        event._type = WesternHorseEvent::Type::ThrewRider;
         _eventBuffer.push( event );
         _bRidden = SW_FALSE;
         return WesternHorseReaction::Bucked;
@@ -379,7 +379,7 @@ namespace sw
                     continue;
                 _listAbility.push_back( unlock );
                 WesternHorseEvent event;
-                event._kind    = WesternHorseEvent::Kind::AbilityUnlocked;
+                event._type    = WesternHorseEvent::Type::AbilityUnlocked;
                 event._ability = unlock;
                 event._value   = bond._level;
                 _eventBuffer.push( event );
@@ -389,7 +389,7 @@ namespace sw
         _stamina.setMaxBonus( staminaBonus + _pDef->_stamina * generationRatio );
         _health.setMaxBonus( healthBonus + _pDef->_health * generationRatio );
         WesternHorseEvent event;
-        event._kind  = WesternHorseEvent::Kind::BondLevelUp;
+        event._type  = WesternHorseEvent::Type::BondLevelUp;
         event._value = level;
         _eventBuffer.push( event );
     }

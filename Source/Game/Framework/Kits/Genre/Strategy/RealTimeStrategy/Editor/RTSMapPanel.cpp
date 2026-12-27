@@ -28,25 +28,25 @@ namespace sw::editor
         {
             static ImU32 findCellColor( uint8 cell )
             {
-                switch ( static_cast<RTSMapCellKind>( cell ) )
+                switch ( static_cast<RTSMapCellType>( cell ) )
                 {
-                    case RTSMapCellKind::Ground:
+                    case RTSMapCellType::Ground:
                     {
                         return ImGui::GetColorU32( ImGuiCol_FrameBg );
                     }
-                    case RTSMapCellKind::Cliff:
+                    case RTSMapCellType::Cliff:
                     {
                         return ImGui::GetColorU32( ImGuiCol_TextDisabled );
                     }
-                    case RTSMapCellKind::Water:
+                    case RTSMapCellType::Water:
                     {
                         return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ) );
                     }
-                    case RTSMapCellKind::Resource:
+                    case RTSMapCellType::Resource:
                     {
                         return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ) );
                     }
-                    case RTSMapCellKind::Player:
+                    case RTSMapCellType::Player:
                     {
                         return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ) );
                     }
@@ -78,7 +78,7 @@ namespace sw::editor
 
     void RTSMapPanel::drawReload()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPluginRTSMap", "Reload" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPluginRTSMap", "Reload" ) } ) )
             _viewModel.reload();
     }
 

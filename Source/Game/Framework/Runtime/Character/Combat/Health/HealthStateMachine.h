@@ -88,7 +88,7 @@ namespace sw
 
     /** @brief 체력 알림(이벤트)의 종류입니다. */
     ENUM()
-    enum class HealthEventKind : uint8
+    enum class HealthEventType : uint8
     {
         Damaged = 0,       ///< `_amount` = 실드 + 체력(또는 출혈 체력) 피해
         ShieldBroken,      ///< 실드가 0 이 됐다
@@ -108,7 +108,7 @@ namespace sw
     {
         float32         _amount{ 0.0f };
         optional<int32> _instigatorID{}; ///< 없으면 환경(자기장 · 낙사)이나 회복
-        HealthEventKind _type{ HealthEventKind::Damaged };
+        HealthEventType _type{ HealthEventType::Damaged };
     };
 
     /** @brief `applyDamage` 한 번의 결과입니다. */
@@ -238,7 +238,7 @@ namespace sw
         void finishRevive();
         /** @brief 살리는 중인 상태(깃발 · 살리는 쪽 · 배율)를 지우고, @p bKeepProgress 가 아니면 진행도 0 으로 둡니다. */
         void clearRevive( bool bKeepProgress );
-        void pushEvent( HealthEventKind type, float32 amount, optional<int32> instigatorID );
+        void pushEvent( HealthEventType type, float32 amount, optional<int32> instigatorID );
 
     private:
         PROPERTY( Transient )

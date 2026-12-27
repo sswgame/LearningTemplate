@@ -412,7 +412,7 @@ namespace sw
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event )
     {
         FracturePendingDamage pending;
-        pending._kind  = FracturePendingDamage::Kind::Mesh;
+        pending._type  = FracturePendingDamage::Type::Mesh;
         pending._event = event;
         queuePending( std::move( pending ) );
     }
@@ -420,20 +420,20 @@ namespace sw
     void FractureBaseComponent::applyPointDamageAtWorld( const float3& worldPoint, const float3& worldDirection, float32 strain, float32 impulse, PhysicsBodyHandle hitBody )
     {
         FracturePendingDamage pending;
-        pending._kind           = FracturePendingDamage::Kind::WorldPoint;
+        pending._type           = FracturePendingDamage::Type::WorldPoint;
         pending._worldPoint     = worldPoint;
         pending._worldDirection = worldDirection;
         pending._hitBody        = hitBody;
         pending._event._strain  = strain;
         pending._event._impulse = impulse;
-        pending._event._kind    = DestructionDamageKind::Point;
+        pending._event._type    = DestructionDamageType::Point;
         queuePending( std::move( pending ) );
     }
 
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event, const FractureGroupPose& groupPose )
     {
         FracturePendingDamage pending;
-        pending._kind          = FracturePendingDamage::Kind::Mesh;
+        pending._type          = FracturePendingDamage::Type::Mesh;
         pending._event         = event;
         pending._groupPose     = groupPose;
         pending._bHasGroupPose = SW_TRUE;
@@ -443,12 +443,12 @@ namespace sw
     void FractureBaseComponent::applyRadialDamageAtWorld( const float3& worldCenter, float32 radius, float32 strain, float32 impulse )
     {
         FracturePendingDamage pending;
-        pending._kind           = FracturePendingDamage::Kind::WorldRadial;
+        pending._type           = FracturePendingDamage::Type::WorldRadial;
         pending._worldPoint     = worldCenter;
         pending._event._radius  = radius;
         pending._event._strain  = strain;
         pending._event._impulse = impulse;
-        pending._event._kind    = DestructionDamageKind::Radial;
+        pending._event._type    = DestructionDamageType::Radial;
         queuePending( std::move( pending ) );
     }
 
@@ -490,7 +490,7 @@ namespace sw
                 return;
         }
         FracturePendingDamage pending;
-        pending._kind           = FracturePendingDamage::Kind::WorldPoint;
+        pending._type           = FracturePendingDamage::Type::WorldPoint;
         pending._worldPoint     = collision._point;
         pending._worldDirection = -collision._normal;
         pending._hitBody        = collision._selfBody;
@@ -698,12 +698,12 @@ namespace sw
         for ( const FracturePendingDamage& pending : listPending )
         {
             listEvent.clear();
-            if ( pending._kind == FracturePendingDamage::Kind::Snapshot )
+            if ( pending._type == FracturePendingDamage::Type::Snapshot )
             {
                 applySnapshotNow( physics, pending._snapshotBytes );
                 continue;
             }
-            if ( pending._kind == FracturePendingDamage::Kind::Mesh )
+            if ( pending._type == FracturePendingDamage::Type::Mesh )
             {
                 applyMeshEvent( physics, pending._event, pending._bHasGroupPose == SW_TRUE ? &pending._groupPose : nullptr );
                 continue;
@@ -735,12 +735,12 @@ namespace sw
             event._position              = float3::transform( pending._worldPoint - position, FractureBaseComponentInternal::inverse( rotation ) ) / scale;
             event._direction             = float3::transform( pending._worldDirection, FractureBaseComponentInternal::inverse( rotation ) );
             event._radius                = pending._event._radius / scale;
-            if ( pending._kind == FracturePendingDamage::Kind::WorldPoint && pending._event._kind == DestructionDamageKind::Impact )
+            if ( pending._type == FracturePendingDamage::Type::WorldPoint && pending._event._type == DestructionDamageType::Impact )
                 event._radius = getProfile()._impact._radius / scale;
             outListEvent.push_back( event );
             return;
         }
-        if ( pending._kind == FracturePendingDamage::Kind::WorldPoint )
+        if ( pending._type == FracturePendingDamage::Type::WorldPoint )
         {
             const optional<uint32>    groupID  = findGroupOfBody( pending._hitBody );
             const FractureGroupState* pRuntime = groupID.has_value() ? findRuntime( *groupID ) : nullptr;
@@ -756,7 +756,7 @@ namespace sw
             event._position              = toMeshSpace( *pRuntime, pending._worldPoint );
             event._direction             = float3::transform( pending._worldDirection, FractureBaseComponentInternal::inverse( pRuntime->_rotation ) );
             event._groupID               = pRuntime->_groupID;
-            event._radius                = pending._event._kind == DestructionDamageKind::Impact ? getProfile()._impact._radius / _objectScale : pending._event._radius / _objectScale;
+            event._radius                = pending._event._type == DestructionDamageType::Impact ? getProfile()._impact._radius / _objectScale : pending._event._radius / _objectScale;
             outListEvent.push_back( event );
             return;
         }
@@ -946,14 +946,14 @@ namespace sw
     {
         float3        center{};
         const float32 groupMass = _state.computeGroupMass( group, center ); // 질량과 중심은 한 번 훑어 함께 나온다
-        float3        push      = event._kind == DestructionDamageKind::Radial ? ( center - event._position ) : event._direction;
+        float3        push      = event._type == DestructionDamageType::Radial ? ( center - event._position ) : event._direction;
         if ( push.getLengthSquared() < 1.0e-8f )
             push = float3{ 0.0f, 1.0f, 0.0f };
         push = push.normalized();
         // 같은 시드와 같은 사건이면 같은 흩기가 나온다. 보기 좋게 조금 비틀지만 상태에는 영향이 없다.
         push            = ( push + random.nextPointInUnitSphere() * 0.25f ).normalized();
         float32 falloff = 1.0f;
-        if ( event._kind == DestructionDamageKind::Radial && event._radius > 0.0f )
+        if ( event._type == DestructionDamageType::Radial && event._radius > 0.0f )
             falloff = MathUtil::max( 0.0f, 1.0f - float3::getDistance( center, event._position ) / event._radius );
         const float32 mass = groupMass * computeVolumeScale();
         return float3::transform( push, runtime._rotation ) * ( event._impulse * falloff / MathUtil::max( mass, 1.0f ) );
@@ -1486,7 +1486,7 @@ namespace sw
             return;
         }
         FracturePendingDamage pending;
-        pending._kind = FracturePendingDamage::Kind::Snapshot;
+        pending._type = FracturePendingDamage::Type::Snapshot;
         pending._snapshotBytes.assign( pData, pData + size );
         queuePending( std::move( pending ) );
     }

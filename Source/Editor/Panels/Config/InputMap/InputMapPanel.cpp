@@ -129,7 +129,7 @@ namespace sw::editor
         drawDocumentOpenBar( "inputMap" );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertAllToDefault" ), SW_LOCKEY( "EditorInputMap", "RevertAllTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertAllToDefault" ), SW_LOCKEY( "EditorInputMap", "RevertAllTip" ) ) ) )
             _document.resetAllBindingsToDefault();
         if ( isDocumentDirty() )
         {
@@ -166,7 +166,7 @@ namespace sw::editor
         const InputMap& inputMap = _document.getInputMap();
         if ( InputMapViewModel::isSourceListPath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
             return;
-        const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
+        const ScopedEditorTreeNode openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
         const bool                 bOpen      = openHeader.isOpen();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BundleFilesTip" ) );
         if ( bOpen == false )
@@ -240,9 +240,9 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", sourceText.c_str() );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateHoldS", TextArgumentList().addText( "phase", _document.describeActionState( action ) ).addDecimal( "holdSeconds", static_cast<float64>( inputMap.getActionHeldSeconds( action ) ), 2 ) ).c_str() );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdLabel", "ResetToDefault" ), SW_LOCKEY( "EditorInputMap", "ResetActionTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdLabel", "ResetToDefault" ), SW_LOCKEY( "EditorInputMap", "ResetActionTip" ) ) ) )
             (void)_document.resetActionToDefault( action );
-        const bool bDeleteAction = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EditorInputMap", "DeleteAction" ), SW_LOCKEY( "EditorInputMap", "DeleteActionTip" ) ) );
+        const bool bDeleteAction = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EditorInputMap", "DeleteAction" ), SW_LOCKEY( "EditorInputMap", "DeleteActionTip" ) ) );
 
         // 바인딩마다 키(글리프), 레이어, 발화 규칙(트리거), 다시 잡기 · 지우기 버튼을 둔다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Bindings" ) );
@@ -268,7 +268,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( newBindingLayer.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
                 _document.beginNewBindingCapture();
         }
         EditorAutomationTags::record( "inputMap.addBinding" );
@@ -294,7 +294,7 @@ namespace sw::editor
         ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) ) );
         if ( const optional<hashed_string> picked = drawLayerCombo( "##layer", inputMap.findBindingLayer( action, bindIndex ) ) )
             (void)_document.setBindingLayer( action, bindIndex, *picked );
-        const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._kind ); // 파일에 남지 않는 칸은 보이지 않는다
+        const bool bTriggerProperties = InputMapViewModel::canSaveTriggerProperties( binding._type ); // 파일에 남지 않는 칸은 보이지 않는다
         if ( bTriggerProperties )
         {
             ImGui::SameLine( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) ) );
@@ -302,14 +302,14 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bRebindable == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Rebind" ) } ) )
                 _document.beginKeyCapture( bindIndex );
         }
         if ( bRebindable == false )
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NotRebindableTip" ) );
         else
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RebindTip" ) );
-        const bool bRemove = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Remove" ), SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) ) );
+        const bool bRemove = EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ), SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) ) );
         if ( bTriggerProperties )
             drawTriggerParams( action, bindIndex, binding, rightEdgeX );
         return bRemove;
@@ -393,7 +393,7 @@ namespace sw::editor
         bool bNegate = binding._bNegate;
         if ( bLineStart == false )
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Negate" ) ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Negate" ), &bNegate } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Negate" ), &bNegate } ) )
             (void)_document.setBindingNegate( action, bindIndex, bNegate );
     }
 
@@ -412,9 +412,9 @@ namespace sw::editor
             formatTruncated( conflictText, "%# on %# (layer %#)", InputGlyphResolver::makeSlotGlyph( view._slot, InputGlyphStyle::KeyboardMouse ).c_str(),
                              view._otherAction.c_str(), view._layer.c_str() );
             EditorThemeUtil::textError( conflictText.c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "RebindThis" ), SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RebindThis" ), SW_LOCKEY( "EditorInputMap", "RebindThisTip" ) ) ) )
                 _document.beginKeyCapture( view._bindIndex );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "UnbindOther" ), SW_LOCKEY( "EditorInputMap", "UnbindOtherTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "UnbindOther" ), SW_LOCKEY( "EditorInputMap", "UnbindOtherTip" ) ) ) )
                 (void)_document.removeBinding( view._otherAction, view._otherBindIndex ); // 한 프레임에 눌리는 단추는 하나다. 번호가 당겨진 충돌 표는 다음 프레임에 다시 모은다
         }
     }
@@ -440,13 +440,13 @@ namespace sw::editor
 
     void InputMapPanel::drawDebugTab()
     {
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "Devices" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "Devices" ), EditorTreeNodeFlags::DefaultOpen } ) )
             drawDeviceMonitorTab();
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "Graphs" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "Graphs" ) } ) )
             drawInputGraphTab();
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "ViewportHUD" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "ViewportHUD" ) } ) )
             drawViewportOverlayTab();
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "CommandPatternTester" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "CommandPatternTester" ) } ) )
             drawCommandPatternTester();
     }
 
@@ -467,7 +467,7 @@ namespace sw::editor
         const InputMap&              inputMap  = _document.getInputMap();
         const vector<hashed_string>& listLayer = inputMap.getLayerNames();
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "InputLayers" ) } ) )
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "LayerTable",
                                                                                   {
@@ -485,7 +485,7 @@ namespace sw::editor
                     {
                         const ScopedEditorID idScope( layerName.c_str() );
                         bEnabled = inputMap.isLayerEnabled( layerName );
-                        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##Enabled", &bEnabled } ) )
+                        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##Enabled", &bEnabled } ) )
                             _document.setLayerEnabled( sw::hashed_string( layerName.view() ), bEnabled );
                         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "LayerEnabledTip" ) );
                     }
@@ -507,7 +507,7 @@ namespace sw::editor
 
     void InputMapPanel::drawAddActionSection()
     {
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
         {
             EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, EditorWidth::columns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
@@ -520,7 +520,7 @@ namespace sw::editor
 
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
                     _newActionName = "";
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
@@ -533,7 +533,7 @@ namespace sw::editor
             EditorWidgets::inputInt( SW_WIDGET_ID( "##LayerPriority" ), &_newLayerPriority );
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.canCreateLayer( _newLayerName ) == false );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "CreateLayer" ) } ) && _document.createLayer( _newLayerName, _newLayerPriority ) )
                     _newLayerName = "";
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateLayerTip" ) );
@@ -618,7 +618,7 @@ namespace sw::editor
     void InputMapPanel::drawKeyboardMonitor( const InputMapDeviceState& state )
     {
         // 2) 키보드 실시간 모니터
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "KeyboardStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "KeyboardStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "HeldKeys" ) );
             ImGui::SameLine();
@@ -646,7 +646,7 @@ namespace sw::editor
     void InputMapPanel::drawMouseMonitor( const InputMapDeviceState& state )
     {
         // 3) 마우스 실시간 모니터
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "MouseStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "MouseStatus" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             const int32   mx       = state._mousePosition._x;
             const int32   my       = state._mousePosition._y;
@@ -676,7 +676,7 @@ namespace sw::editor
     void InputMapPanel::drawGamepadMonitor( const InputMapDeviceState& state )
     {
         // 4) 게임패드 실시간 모니터
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "Gamepad0Status" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "Gamepad0Status" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( state._bGamepadConnected )
             {
@@ -707,9 +707,9 @@ namespace sw::editor
                 EditorChrome::setNextItemWidthColumns( 16.0f );
                 EditorWidgets::sliderFloat( SW_WIDGET_ID( "##RightMotor" ), &_testVibrationRight, 0.0f, 1.0f );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RightMotorTip" ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "TestPulse03s" ), SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "TestPulse03s" ), SW_LOCKEY( "EditorInputMap", "TestPulseTip" ) ) ) )
                     InputMapViewModel::playGamepadVibration( _testVibrationLeft, _testVibrationRight, Duration::fromSeconds( 0.3 ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorInputMap", "StopVibrationTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorInputMap", "StopVibrationTip" ) ) ) )
                     InputMapViewModel::stopGamepadVibration();
             }
             else
@@ -747,7 +747,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "RealTimeInputGraphsLast120Frames" ) );
         ImGui::SameLine();
         bool bPaused = _document.isPlotPaused();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused } ) )
             _document.setPlotPaused( bPaused );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PauseGraphTip" ) );
 
@@ -798,11 +798,11 @@ namespace sw::editor
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Key" ) );
         EditorChrome::setNextItemWidthColumns( 20.0f );
         EditorWidgets::combo( SW_WIDGET_ID( "##Key" ), &_keyToInject, arrKeyName, static_cast<int32>( SW_COUNT_OF( kArrKey ) ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "InjectKeyDown" ), SW_LOCKEY( "EditorInputMap", "InjectKeyDownTip" ) ) ) )
             InputMapViewModel::postKey( kArrKey[_keyToInject], true );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "InjectKeyUp" ), SW_LOCKEY( "EditorInputMap", "InjectKeyUpTip" ) ) ) )
             InputMapViewModel::postKey( kArrKey[_keyToInject], false );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "TapKeyDownUp" ), SW_LOCKEY( "EditorInputMap", "TapKeyTip" ) ) ) )
         {
             InputMapViewModel::postKey( kArrKey[_keyToInject], true );
             InputMapViewModel::postKey( kArrKey[_keyToInject], false );
@@ -816,10 +816,10 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "SimStickY" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##SimStickY" ), &_virtualStick._y, -1.0f, 1.0f );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "SimStickYTip" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "InjectStickTilt" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "InjectStickTilt" ) } ) )
             InputMapViewModel::setVirtualStick( _virtualStick );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "InjectStickTip" ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetStickToCenter" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetStickToCenter" ) } ) )
         {
             _virtualStick = float2{ 0.0f, 0.0f };
             InputMapViewModel::setVirtualStick( _virtualStick );
@@ -836,10 +836,10 @@ namespace sw::editor
         (void)EditorWidgets::drawEditableAssetPath( "##ReplayFile", _document.editReplayFilePath(), EditorWidth::columns( InputMapPanelInternal::kReplayFileColumns ) ); // 확정한 경로만 Save · Load 가 쓴다
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ReplayFileTip" ) );
 
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "SaveReplay" ), SW_LOCKEY( "EditorInputMap", "SaveReplayTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveReplay" ), SW_LOCKEY( "EditorInputMap", "SaveReplayTip" ) ) ) )
             _document.saveReplay();
 
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "LoadReplay" ), SW_LOCKEY( "EditorInputMap", "LoadReplayTip" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "LoadReplay" ), SW_LOCKEY( "EditorInputMap", "LoadReplayTip" ) ) ) )
             _document.loadReplay();
 
         ImGui::Separator();
@@ -875,12 +875,12 @@ namespace sw::editor
                 };
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RECORDINGLIVEINPUTSFrames", TextArgumentList().addInteger( "frameCount", static_cast<int64>( replay._frameCount ) ) ).c_str() );
             }
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "■ Stop Recording", SW_LOCKEY( "EditorInputMap", "StopRecordingTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "■ Stop Recording", SW_LOCKEY( "EditorInputMap", "StopRecordingTip" ) ) ) )
                 _document.stopRecording();
         }
         else if ( bPlaying == false )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, "● Start Recording" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, "● Start Recording" } ) )
                 _document.startRecording();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "StartRecordingTip" ) );
         }
@@ -890,22 +890,22 @@ namespace sw::editor
     {
         if ( bPlaying )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, "⏸ Pause" } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, "⏸ Pause" } ) )
                 _document.seekReplay( currentFrame );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PauseReplayTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "⏹ Stop", SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "⏹ Stop", SW_LOCKEY( "EditorInputMap", "StopReplayTip" ) ) ) )
                 _document.seekReplay( 0 );
         }
         else
         {
             if ( replay._bRecording == false && replay._frameCount > 0 )
             {
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, "▶ Play Replay" } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, "▶ Play Replay" } ) )
                     _document.playReplay();
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PlayReplayTip" ) );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "⏮ Step Back", SW_LOCKEY( "EditorInputMap", "StepBackTip" ) ) ) && currentFrame > 0 )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "⏮ Step Back", SW_LOCKEY( "EditorInputMap", "StepBackTip" ) ) ) && currentFrame > 0 )
                     _document.seekReplay( currentFrame - 1 );
-                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, "⏭ Step Forward (1 Frame)", SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) ) ) )
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, "⏭ Step Forward (1 Frame)", SW_LOCKEY( "EditorInputMap", "StepForwardTip" ) ) ) )
                     _document.seekReplay( currentFrame + 1 );
 
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TimelineFrame" ) );
@@ -931,7 +931,7 @@ namespace sw::editor
         ViewportInputOverlayConfig& config = InputMapViewModel::editViewportOverlay();
 
         bool bEnabled = ( config._bEnabled == SW_TRUE );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "EnableViewportOnScreenHUDOverlay" ), &bEnabled } ) )
             config._bEnabled = bEnabled ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayEnableTip" ) );
 
@@ -952,15 +952,15 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "VisibleHUDElements" ) );
 
         bool bStick = ( config._bShowStick == SW_TRUE );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Show2DStickTriggerGauges" ), &bStick } ) )
             config._bShowStick = bStick ? SW_TRUE : SW_FALSE;
 
         bool bButtons = ( config._bShowButtons == SW_TRUE );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "ShowFaceButtonsABXY" ), &bButtons } ) )
             config._bShowButtons = bButtons ? SW_TRUE : SW_FALSE;
 
         bool bShowHistory = ( config._bShowCommandHistory == SW_TRUE );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "ShowLiveActionTriggerStream" ), &bShowHistory } ) )
             config._bShowCommandHistory = bShowHistory ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "OverlayHistoryTip" ) );
     }

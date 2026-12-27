@@ -22,15 +22,15 @@ namespace sw::editor
         : _document{ stack, std::move( readInteraction ) }
         , _pInheritanceSource{ pInheritanceSource }
         , _listWarning{}
-        , _kindLabel{}
+        , _typeLabel{}
         , _previousText{}
         , _validationState{ ValidationState::None }
     {
     }
 
-    void CatalogFileSession::open( string kindLabel, string text )
+    void CatalogFileSession::open( string typeLabel, string text )
     {
-        _kindLabel = std::move( kindLabel );
+        _typeLabel = std::move( typeLabel );
         _document.setInheritanceSource( _pInheritanceSource );
         (void)_document.load( text ); // 깨진 원문도 글 상자로 고치게 연다 — 이유는 문서의 `getError` 에 있다
         _previousText = std::move( text );
@@ -50,15 +50,15 @@ namespace sw::editor
             outStatus = SW_LOCKEY( "EdStatus", "CatalogReadFailed" );
             return ToolAssetLoadResult::Malformed;
         }
-        const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
-        outStaged._kindLabel       = pKind != nullptr ? string( pKind->_name ) : string();
+        const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
+        outStaged._typeLabel       = pType != nullptr ? string( pType->_name ) : string();
         SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
         return ToolAssetLoadResult::Loaded;
     }
 
     void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        open( std::move( staged._kindLabel ), std::move( staged._text ) );
+        open( std::move( staged._typeLabel ), std::move( staged._text ) );
     }
 
     bool CatalogFileSession::writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
@@ -150,25 +150,25 @@ namespace sw::editor
     void CatalogFileSession::validateSavedFile( string_view assetPath )
     {
         clearValidation();
-        const AssetTypeDesc* pKind = _kindLabel.empty() ? nullptr : AssetTypeRegistry::findType( _kindLabel );
-        if ( pKind == nullptr )
+        const AssetTypeDesc* pType = _typeLabel.empty() ? nullptr : AssetTypeRegistry::findType( _typeLabel );
+        if ( pType == nullptr )
         {
-            _status = SW_LOCKEY( "EdStatus", "CatalogKindNotRegistered" );
+            _status = SW_LOCKEY( "EdStatus", "CatalogTypeNotRegistered" );
             return;
         }
         vector<string> listWarning;
-        const bool     bLoaded = CatalogValidation::validate( *pKind, assetPath, listWarning );
+        const bool     bLoaded = CatalogValidation::validate( *pType, assetPath, listWarning );
         onValidated( bLoaded, std::move( listWarning ) );
         if ( _validationState == ValidationState::Passed )
-            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", _kindLabel.c_str() );
+            SW_LOG_INFO_ID( "Catalog.ValidationPassed", "Catalog validation passed (%#)", _typeLabel.c_str() );
         else
-            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _kindLabel.c_str(), _listWarning.size() );
+            SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _typeLabel.c_str(), _listWarning.size() );
     }
 
     bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
     {
-        const int32 byKind = StringUtil::compare( lhs._kindLabel, rhs._kindLabel, TextCase::IgnoreCase );
-        return byKind != 0 ? byKind < 0 : StringUtil::compare( lhs._assetID, rhs._assetID ) < 0;
+        const int32 byType = StringUtil::compare( lhs._typeLabel, rhs._typeLabel, TextCase::IgnoreCase );
+        return byType != 0 ? byType < 0 : StringUtil::compare( lhs._assetID, rhs._assetID ) < 0;
     }
 
     CatalogFileList::CatalogFileList()
@@ -199,12 +199,12 @@ namespace sw::editor
         for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listRow.size() ); ++rowIndex )
         {
             const CatalogFileRow& row = _listRow[rowIndex];
-            if ( listFilter.matchesAny( { string_view( row._assetID ), string_view( row._kindLabel ) } ) == false )
+            if ( listFilter.matchesAny( { string_view( row._assetID ), string_view( row._typeLabel ) } ) == false )
                 continue;
-            if ( _listGroup.empty() || _listGroup.back()._kindLabel != row._kindLabel )
+            if ( _listGroup.empty() || _listGroup.back()._typeLabel != row._typeLabel )
             {
                 _listGroup.emplace_back();
-                _listGroup.back()._kindLabel = row._kindLabel;
+                _listGroup.back()._typeLabel = row._typeLabel;
             }
             _listGroup.back()._listRow.push_back( rowIndex );
         }

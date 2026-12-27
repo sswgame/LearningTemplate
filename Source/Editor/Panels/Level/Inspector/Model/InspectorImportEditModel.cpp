@@ -90,16 +90,16 @@ namespace sw::editor
         };
     } // namespace
 
-    InspectorImportEditModel::SourceKind InspectorImportEditModel::findSourceKind( string_view assetID )
+    InspectorImportEditModel::SourceType InspectorImportEditModel::findSourceType( string_view assetID )
     {
         if ( AssetMeta::isSidecarPath( assetID ) )
-            return SourceKind::None;
+            return SourceType::None;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
         if ( AssetImportPipeline::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
-            return SourceKind::Model;
+            return SourceType::Model;
         if ( AssetImportPipeline::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
-            return SourceKind::Texture;
-        return SourceKind::None;
+            return SourceType::Texture;
+        return SourceType::None;
     }
 
     bool InspectorImportEditModel::refresh( string_view assetID )
@@ -111,15 +111,15 @@ namespace sw::editor
         const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
         if ( bSameFile && bSameRead )
             return true;
-        const SourceKind kind = findSourceKind( assetID );
+        const SourceType type = findSourceType( assetID );
         string           metaText;
-        if ( kind == SourceKind::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
+        if ( type == SourceType::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
         {
             _assetID.clear();
             _metaText.clear();
             _listRow.clear();
             _listMaterialSlot.clear();
-            _kind = SourceKind::None;
+            _type = SourceType::None;
             return false;
         }
         _seenContentSerial = serial;
@@ -127,7 +127,7 @@ namespace sw::editor
             return true;
         _assetID  = string{ assetID };
         _metaText = std::move( metaText );
-        _kind     = kind;
+        _type     = type;
         AssetMeta meta;
         if ( readMeta( meta ) == false )
         {
@@ -144,7 +144,7 @@ namespace sw::editor
 
     string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& listOverride, bool bFillRows )
     {
-        if ( _kind == SourceKind::Model )
+        if ( _type == SourceType::Model )
         {
             ModelImportConfig config;
             if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
@@ -163,7 +163,7 @@ namespace sw::editor
         const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
         if ( bFillRows )
         {
-            _ruleName = match._bMatched ? string( getEnumName( match._rule._kind ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
+            _ruleName = match._bMatched ? string( getEnumName( match._rule._type ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
             appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
         }
         return match._error;
@@ -171,7 +171,7 @@ namespace sw::editor
 
     bool InspectorImportEditModel::readMeta( AssetMeta& outMeta ) const
     {
-        return _kind != SourceKind::None && outMeta.parseXML( _metaText, _assetID ).has_value();
+        return _type != SourceType::None && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
     void InspectorImportEditModel::rebuild( const vector<AssetImportOverride>& listOverride )
@@ -292,7 +292,7 @@ namespace sw::editor
     void InspectorImportEditModel::rebuildMaterialSlots()
     {
         _listMaterialSlot.clear();
-        if ( _kind != SourceKind::Model )
+        if ( _type != SourceType::Model )
             return;
         const expected<vector<ModelMaterialSlot>> listSlot = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( listSlot.has_value() == false )
@@ -305,7 +305,7 @@ namespace sw::editor
 
     bool InspectorImportEditModel::extractMaterials()
     {
-        if ( _kind != SourceKind::Model )
+        if ( _type != SourceType::Model )
             return false;
         const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( extracted.has_value() == false )
@@ -326,7 +326,7 @@ namespace sw::editor
     bool InspectorImportEditModel::clearMaterialRemap( string_view slot )
     {
         AssetMeta meta;
-        if ( _kind != SourceKind::Model || readMeta( meta ) == false )
+        if ( _type != SourceType::Model || readMeta( meta ) == false )
             return false;
         const size_t countBefore = meta._listMaterialRemap.size();
         (void)VectorUtil::removeIf( meta._listMaterialRemap, [slot]( const AssetMaterialRemap& remap )

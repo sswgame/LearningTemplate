@@ -67,9 +67,9 @@ namespace sw
 
         /**
          * @brief @p pWindow 가 X11 창이면 `X11Window*`, 아니면(nullptr · Wayland · Win32) nullptr 입니다.
-         * @details 엔진은 RTTI 를 끄므로 종류(`getSurfaceKind`) 확인과 캐스트를 이 함수 한 곳에 둔다 — 다른 창 시스템의 창을 `X11Window*` 로 읽는 `static_cast` 를 바깥에 두지 않는다.
+         * @details 엔진은 RTTI 를 끄므로 종류(`getSurfaceType`) 확인과 캐스트를 이 함수 한 곳에 둔다 — 다른 창 시스템의 창을 `X11Window*` 로 읽는 `static_cast` 를 바깥에 두지 않는다.
          */
-        static X11Window* tryCast( GenericWindow* pWindow ) { return pWindow != nullptr && pWindow->getSurfaceKind() == NativeSurfaceKind::X11 ? static_cast<X11Window*>( pWindow ) : nullptr; }
+        static X11Window* tryCast( GenericWindow* pWindow ) { return pWindow != nullptr && pWindow->getSurfaceType() == NativeSurfaceType::X11 ? static_cast<X11Window*>( pWindow ) : nullptr; }
 
         /**
          * @brief Xlib 스레드 초기화(`XInitThreads`)를 합니다. 이미 했으면 그대로 성공이다. 실패하면 오류를 남기고 false 입니다. 기동 스레드에서만 부른다.
@@ -86,7 +86,7 @@ namespace sw
         /** @brief 큐가 비었으면 서버 연결 소켓을 `poll` 로 기다립니다. */
         void waitForMessages( uint32 timeoutMilliseconds ) override;
         /** @brief 핸들은 X11 Window, 디스플레이는 Display* 입니다. */
-        NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::X11; }
+        NativeSurfaceType getSurfaceType() const override { return NativeSurfaceType::X11; }
 
         /** @brief 창이 보이면 입력 초점을 요청합니다(`GenericWindow::requestInputFocus` · 창이 뜰 때). 창이 없거나 보이지 않으면 청하지 않고 false 입니다(BadMatch 로 프로세스가 끝난다). */
         [[nodiscard]] bool requestInputFocus() override;
@@ -195,7 +195,7 @@ namespace sw
         /** @brief 커서 · 입력 문맥 · 입력기를 내립니다. Display 를 닫기 전에 `destroy` 가 부른다. */
         void releaseInputResources();
         /** @brief 입력기가 낸 글을 처리기로 넘깁니다. */
-        void onInputMethodText( WindowTextInputKind kind, string_view text ) { dispatchTextInput( kind, text ); }
+        void onInputMethodText( WindowTextInputType type, string_view text ) { dispatchTextInput( type, text ); }
         /**
          * @brief XDND 사건(`XdndEnter` · `XdndPosition` · `XdndLeave` · `XdndDrop` 클라이언트 메시지와 `XdndSelection` 의 `SelectionNotify`)이면 처리하고 true 입니다. @p pEvent 는 `XEvent*` 입니다.
          * @details 위치마다 `XdndStatus` 로 답하고(`text/uri-list` 를 내놓는 끌기만 받는다), 놓기는 선택을 이 창 속성으로 변환해 받은 뒤 `XdndFinished` 로 끝낸다(freedesktop XDND 판 5).

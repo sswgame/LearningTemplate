@@ -24,11 +24,11 @@ namespace sw::editor
         DisplaceModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Displacement strength along the normal (0 = no change)", "m" ) )
         },
-            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamKind::Float, kFrequencyRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Pattern repeats per unit length" ) ) },
-            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Offset of the pattern", "deg" ) ) }
+            _frequencyParam{ addParam( MeshModifierParamDef{ "Frequency", MeshModifierParamType::Float, kFrequencyRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Pattern repeats per unit length" ) ) },
+            _phaseParam{ addParam( MeshModifierParamDef{ "Phase", MeshModifierParamType::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Offset of the pattern", "deg" ) ) }
         {
         }
 
@@ -62,13 +62,13 @@ namespace sw::editor
         DisplaceClampModifier()
             : MeshModifier()
             , _modeParam{
-                  addParam( MeshModifierParamDef{ "Mode", MeshModifierParamKind::Int, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Mode", MeshModifierParamType::Int, { 0.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Range", "0 = off, 1 = clamp to box Min/Max, 2 = clamp to sphere Radius" ) )
         },
-            _minParam{ addParam( MeshModifierParamDef{ "Min", MeshModifierParamKind::Vector3, kWorldPositionRange, float3{ -1.0f, -1.0f, -1.0f } }.withLayout( "Range", "Lower corner of the clamp box (Mode 1)", "m" ) ) },
-            _maxParam{ addParam( MeshModifierParamDef{ "Max", MeshModifierParamKind::Vector3, kWorldPositionRange, float3{ 1.0f, 1.0f, 1.0f } }.withLayout( "Range", "Upper corner of the clamp box (Mode 1)", "m" ) ) },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kFarDistanceRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Range", "Clamp sphere radius around the origin (Mode 2)", "m" ) ) },
-            _clampDisplacementParam{ addParam( MeshModifierParamDef{ "Clamp Displacement", MeshModifierParamKind::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Clamp the offset from the original (stack input) position instead of the resulting position" ) ) }
+            _minParam{ addParam( MeshModifierParamDef{ "Min", MeshModifierParamType::Vector3, kWorldPositionRange, float3{ -1.0f, -1.0f, -1.0f } }.withLayout( "Range", "Lower corner of the clamp box (Mode 1)", "m" ) ) },
+            _maxParam{ addParam( MeshModifierParamDef{ "Max", MeshModifierParamType::Vector3, kWorldPositionRange, float3{ 1.0f, 1.0f, 1.0f } }.withLayout( "Range", "Upper corner of the clamp box (Mode 1)", "m" ) ) },
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kFarDistanceRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( "Range", "Clamp sphere radius around the origin (Mode 2)", "m" ) ) },
+            _clampDisplacementParam{ addParam( MeshModifierParamDef{ "Clamp Displacement", MeshModifierParamType::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Clamp the offset from the original (stack input) position instead of the resulting position" ) ) }
         {
         }
 
@@ -119,11 +119,11 @@ namespace sw::editor
         PokeModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Height of the bump at the center (0 = no change, negative dents)", "m" ) )
         },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kPokeRadiusRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( nullptr, "Radius of the affected area", "m" ) ) },
-            _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamKind::Float, kExponentRange, float3{ 2.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Sharpness of the bump edge (higher = narrower peak)" ) ) }
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kPokeRadiusRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( nullptr, "Radius of the affected area", "m" ) ) },
+            _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamType::Float, kExponentRange, float3{ 2.0f, 0.0f, 0.0f } }.withLayout( nullptr, "Sharpness of the bump edge (higher = narrower peak)" ) ) }
         {
         }
 
@@ -162,7 +162,7 @@ namespace sw::editor
         PushModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Distance along the normal (0 = no change, negative shrinks)", "m" ) )
         }
         {

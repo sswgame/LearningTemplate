@@ -90,16 +90,16 @@ namespace sw
     class SW_GAME_API IZoneBehavior
     {
     public:
-        static constexpr const utf8* kEntryKind = "ZoneBehavior";
+        static constexpr const utf8* kEntryType = "ZoneBehavior";
 
         virtual ~IZoneBehavior() = default;
 
-        const utf8* getEntryName() const { return getKindName(); }
+        const utf8* getEntryName() const { return getTypeName(); }
         /** @brief 종류 이름 → 처리기 목록입니다(GameFramework 이미지의 함수 정적). */
         static LockedRegistrationList<const IZoneBehavior>& getEntries();
 
-        /** @brief 데이터가 적는 종류 이름입니다(`_kind`). */
-        virtual const utf8* getKindName() const = 0;
+        /** @brief 데이터가 적는 종류 이름입니다(`_type`). */
+        virtual const utf8* getTypeName() const = 0;
         /** @brief 매개변수 표입니다. */
         virtual void collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const = 0;
         /**

@@ -163,11 +163,11 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         {"Packs/second.pack", "0123456789"}
     } ) );
     const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
-    for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
+    for ( const AsyncIOBackendType type : { AsyncIOBackendType::Auto, AsyncIOBackendType::ThreadPool } )
     {
         AsyncFileIOSubsystem io;
         AsyncFileIODesc      settings;
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         vector<uint8>   bytes;
@@ -212,7 +212,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, AsyncReadOpensOffTheCallingThread )
     const BundledContentFileSource source( reader, makeRootedPath( "app/Packs" ), "Packs" );
     AsyncFileIOSubsystem           io;
     AsyncFileIODesc                settings;
-    settings._backendKind = AsyncIOBackendKind::ThreadPool;
+    settings._backendType = AsyncIOBackendType::ThreadPool;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
     reader._callerThread = ThreadUtil::getCurrentThreadID();
     AsyncReadHandle read = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::Normal, {} );

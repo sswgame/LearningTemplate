@@ -35,8 +35,8 @@ namespace sw
                 auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context );
                 if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
-                const int32 kindCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
-                if ( kindCount != 1 )
+                const int32 typeCount = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._listBodyShape.empty() ? 0 : 1 );
+                if ( typeCount != 1 )
                 {
                     context.addWarning( "ItemCatalog.ItemRequiresNeedsExactly", "item '%#' <Requires> needs exactly one of set / equippedTag / characterTag / bodyShape", pItemID );
                     return false;
@@ -46,7 +46,7 @@ namespace sw
                 if ( params._set.has_value() )
                 {
                     outCondition._uniqueID = *params._set;
-                    outCondition._kind     = params._pieces > 0 ? EquipmentConditionKind::SetPieces : EquipmentConditionKind::SetComplete;
+                    outCondition._type     = params._pieces > 0 ? EquipmentConditionType::SetPieces : EquipmentConditionType::SetComplete;
                     if ( outCondition._uniqueID.empty() )
                         return false;
                     if ( params._pieces > 0 )
@@ -58,7 +58,7 @@ namespace sw
                 {
                     const bool        bEquipped = params._equippedTag.has_value();
                     const string_view tagText   = bEquipped ? string_view( *params._equippedTag ) : string_view( *params._characterTag );
-                    outCondition._kind          = bEquipped ? EquipmentConditionKind::EquippedTag : EquipmentConditionKind::CharacterTag;
+                    outCondition._type          = bEquipped ? EquipmentConditionType::EquippedTag : EquipmentConditionType::CharacterTag;
                     const optional<TagID> tag   = TagRegistry::find( tagText );
                     if ( tag.has_value() == false )
                     {
@@ -70,7 +70,7 @@ namespace sw
                 }
                 else
                 {
-                    outCondition._kind = EquipmentConditionKind::BodyShape;
+                    outCondition._type = EquipmentConditionType::BodyShape;
                     text.append( "bodyShape(" );
                     StringUtil::appendJoined( text, params._listBodyShape, ", ", []( const hashed_string& name )
                     { return name.c_str(); } );
@@ -141,13 +141,13 @@ namespace sw
                     context.addError( "ItemCatalog.TooManySockets", "item '%#' has %# sockets - the limit is %#", pID, static_cast<uint32>( def._listSocket.size() ), InventorySlot::kMaxSockets );
                     bValid = false;
                 }
-                if ( def._socketKind.empty() == false && def._maxDurability > 0.0f )
+                if ( def._socketType.empty() == false && def._maxDurability > 0.0f )
                 {
                     // 끼운 것은 겹침 키(id · 품질)만 남아 내구도를 잃는다(`SocketedItem`)
-                    context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketKind and durability - a socketed item keeps no durability", pID );
+                    context.addError( "ItemCatalog.SocketableDurability", "item '%#' has socketType and durability - a socketed item keeps no durability", pID );
                     bValid = false;
                 }
-                const bool bNeverWorn = def.isEquipment() == false && def._socketKind.empty();
+                const bool bNeverWorn = def.isEquipment() == false && def._socketType.empty();
                 if ( def._listWornEffect.empty() == false && bNeverWorn )
                 {
                     context.addError( "ItemCatalog.WornEffectsNeedEquipment", "item '%#' has wornEffects but is neither equipment nor socketable", pID );
@@ -310,7 +310,7 @@ namespace sw
     bool ItemDef::canSocket( int32 socket, const ItemDef& socketed ) const
     {
         const bool bSocket = 0 <= socket && socket < static_cast<int32>( _listSocket.size() );
-        return bSocket && socketed._socketKind.empty() == false && _listSocket[static_cast<size_t>( socket )] == socketed._socketKind;
+        return bSocket && socketed._socketType.empty() == false && _listSocket[static_cast<size_t>( socket )] == socketed._socketType;
     }
 
     int32 ItemCatalog::countEnhanceLevels( const ItemDef& def ) const

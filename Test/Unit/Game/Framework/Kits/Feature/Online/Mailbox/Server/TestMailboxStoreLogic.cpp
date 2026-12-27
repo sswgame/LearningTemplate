@@ -199,7 +199,7 @@ namespace
         message._fundingHolder      = LedgerHolder::makeAccount( senderID );
         message._recipientAccountID = recipientID;
         message._instigatorID       = senderID;
-        message._instigatorKind     = LedgerInstigatorKind::Player;
+        message._instigatorType     = LedgerInstigatorType::Player;
         message._created            = kNow;
         message._expires            = expires;
         message._expiryAction       = ServiceMailExpiryAction::ReturnToSender;
@@ -431,7 +431,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     CampaignEndingConnection connection( database );
     MailboxClaimInput        input;
     input._mailKey          = MailboxCampaignMailKey{ kCampaignID }.str();
-    input._kind             = MailboxMailKind::Campaign;
+    input._type             = MailboxMailType::Campaign;
     input._accountID        = kRecipient;
     input._now              = kNow + Duration::fromMilliseconds( 1000 ); // 끼운 일이 끝 시각을 kNow + Duration::fromMilliseconds( 500 ) 으로 당긴다
     input._claimedRetention = kClaimed;
@@ -658,11 +658,11 @@ namespace
 {
     constexpr const utf8* kEquipment = test::OpenLedgerPolicy::kInstanceOnlyAsset;
 
-    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailKind kind, uint64 issueSeed )
+    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailType type, uint64 issueSeed )
     {
         MailboxClaimInput input;
         input._mailKey          = mailKey;
-        input._kind             = kind;
+        input._type             = type;
         input._accountID        = kRecipient;
         input._now              = kNow + Duration::fromMilliseconds( 1000 );
         input._claimedRetention = kClaimed;
@@ -727,19 +727,19 @@ SW_TEST_CASE( MailboxStoreLogicTest, EquipmentMailIssuesInstancesOnce )
     const string          mailKey    = sendReward( mail, "reward.equip", kEquipment, 2 );
     const uint64          hashBefore = mail.computeContentHash();
     // 난수는 요청이 아니라 서버(`MailboxService` 의 `SecureRandom`)가 뽑는다. 없는 것은 요청 잘못이 아니라 `toResult( LedgerResult::Invalid )` 의 `kUnavailable` 이다
-    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 0 ) ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 0 ) ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( hashBefore, mail.computeContentHash() );
-    SW_REQUIRE_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 5 ) ) == MailboxResult::Ok );
+    SW_REQUIRE_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 5 ) ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( mail, kRecipient, kEquipment ) ); // 수량으로는 들어가지 않는다
     const uint64 hashClaimed = mail.computeContentHash();
-    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
     SW_EXPECT_EQUAL( hashClaimed, mail.computeContentHash() );
 
     MemoryServiceDatabase campaign;
     const string          campaignKey = createEquipmentCampaign( campaign );
-    SW_REQUIRE_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 5 ) ) == MailboxResult::Ok );
-    SW_EXPECT_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
+    SW_REQUIRE_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailType::Campaign, 5 ) ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( claimEquipment( campaign, makeEquipmentClaim( campaignKey, MailboxMailType::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( campaign, kRecipient ) );
 }
 
@@ -751,14 +751,14 @@ SW_TEST_CASE( MailboxStoreLogicTest, RivalEquipmentClaimsIssueOnce )
 {
     MemoryServiceDatabase mail;
     const string          mailKey = sendReward( mail, "reward.rival", kEquipment, 2 );
-    RivalClaimConnection  mailConnection( mail, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 5 ) );
-    SW_EXPECT_TRUE( claimEquipment( mailConnection, makeEquipmentClaim( mailKey, MailboxMailKind::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
+    RivalClaimConnection  mailConnection( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 5 ) );
+    SW_EXPECT_TRUE( claimEquipment( mailConnection, makeEquipmentClaim( mailKey, MailboxMailType::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );
 
     MemoryServiceDatabase campaign;
     const string          campaignKey = createEquipmentCampaign( campaign );
-    RivalClaimConnection  campaignConnection( campaign, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 5 ) );
-    SW_EXPECT_TRUE( claimEquipment( campaignConnection, makeEquipmentClaim( campaignKey, MailboxMailKind::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
+    RivalClaimConnection  campaignConnection( campaign, makeEquipmentClaim( campaignKey, MailboxMailType::Campaign, 5 ) );
+    SW_EXPECT_TRUE( claimEquipment( campaignConnection, makeEquipmentClaim( campaignKey, MailboxMailType::Campaign, 6 ) ) == MailboxResult::AlreadyClaimed );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( campaign, kRecipient ) );
 }
 

@@ -126,9 +126,9 @@ namespace
             if ( bHandled == false )
                 return UIReply::makeUnhandled();
             UIReply reply = UIReply::makeHandled();
-            if ( _bCaptureOnDown == SW_TRUE && event._kind == UIPointerEventKind::Down )
+            if ( _bCaptureOnDown == SW_TRUE && event._type == UIPointerEventType::Down )
                 reply.capturePointer().requestFocus( getID() );
-            if ( _bCaptureOnDown == SW_TRUE && event._kind == UIPointerEventKind::Up )
+            if ( _bCaptureOnDown == SW_TRUE && event._type == UIPointerEventType::Up )
                 reply.releasePointer();
             return reply;
         }
@@ -166,10 +166,10 @@ namespace
             (void)UITestUtil::layout( _tree, float2{ 100.0f, 100.0f } );
         }
 
-        static UIPointerEvent makeEvent( UIPointerEventKind kind, float32 x, float32 y )
+        static UIPointerEvent makeEvent( UIPointerEventType type, float32 x, float32 y )
         {
             UIPointerEvent event;
-            event._kind     = kind;
+            event._type     = type;
             event._position = float2{ x, y };
             return event;
         }
@@ -540,7 +540,7 @@ SW_TEST_CASE( UIEventRouterTest, RouteTunnelsThenBubblesAndStopsWhenHandled )
     UIEventScene scene;
     UIWidgetPath path;
     SW_REQUIRE_TRUE( UIWidgetPath::hitTest( scene._tree, float2{ 10.0f, 10.0f }, path ) );
-    const UIPointerEvent event   = UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f );
+    const UIPointerEvent event   = UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f );
     WidgetID             handler = kInvalidWidgetID;
     SW_EXPECT_FALSE( UIWidgetPath::routePointerEvent( scene._tree, path, event, handler ).isHandled() );
     SW_EXPECT_TRUE( scene._log.take() == "root:T,leaf:T,leaf:B,root:B" );
@@ -564,7 +564,7 @@ SW_TEST_CASE( UIEventRouterTest, DisabledWidgetsBlockButDoNotReceive )
     SW_REQUIRE_TRUE( UIWidgetPath::hitTest( scene._tree, float2{ 10.0f, 10.0f }, path ) );
     SW_EXPECT_TRUE( path.getLeaf() == scene._pLeaf->getID() ); // 아래로 새지 않는다
     WidgetID handler = kInvalidWidgetID;
-    (void)UIWidgetPath::routePointerEvent( scene._tree, path, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ), handler );
+    (void)UIWidgetPath::routePointerEvent( scene._tree, path, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ), handler );
     SW_EXPECT_TRUE( scene._log.take() == "root:T,root:B" );
 }
 
@@ -585,17 +585,17 @@ SW_TEST_CASE( UIPointerStateTest, HoverEntersFromTheRootLeavesFromTheLeaf )
 {
     UIEventScene   scene;
     UIPointerState pointer;
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 10.0f, 10.0f ) );
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( scene._pLeaf->isHovered() );
     SW_EXPECT_TRUE( scene._log.take() == "root:+,leaf:+,root:T,leaf:T,leaf:B,root:B" );
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 90.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
     SW_EXPECT_FALSE( scene._pLeaf->isHovered() );
     SW_EXPECT_TRUE( scene._pRoot->isHovered() );
     SW_EXPECT_TRUE( scene._log.take() == "leaf:-,root:T,root:B" );
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 10.0f ) );
     SW_EXPECT_TRUE( pointer.findHoverTree() == nullptr );
     SW_EXPECT_TRUE( scene._log.take() == "root:-" );
 }
@@ -605,20 +605,20 @@ SW_TEST_CASE( UIPointerStateTest, CaptureKeepsEventsOnTheWidgetUntilReleased )
     UIEventScene scene;
     scene._pLeaf->setCaptureOnDown();
     UIPointerState        pointer;
-    const UIPointerResult down = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    const UIPointerResult down = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_EXPECT_TRUE( down._bHandled == SW_TRUE );
     SW_EXPECT_TRUE( down._handler == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( down._focusRequest == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( pointer.getCapturedWidget() == scene._pLeaf->getID() );
 
     // 위젯 밖이어도 잡은 위젯으로 간다.
-    const UIPointerResult move = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 500.0f ) );
+    const UIPointerResult move = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( move._handler == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pLeaf->getID() );
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Up, 500.0f, 500.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Up, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
-    const UIPointerResult after = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 500.0f ) );
+    const UIPointerResult after = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( after._bHitWidget == SW_FALSE );
 }
 
@@ -627,9 +627,9 @@ SW_TEST_CASE( UIPointerStateTest, CaptureEndsWhenTheWidgetIsRemoved )
     UIEventScene scene;
     scene._pLeaf->setCaptureOnDown();
     UIPointerState pointer;
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     DetachedWidget        removed = scene._pRoot->removeChild( scene._pLeaf );
-    const UIPointerResult result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 90.0f, 10.0f ) );
+    const UIPointerResult result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
     SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( result._bHitWidget == SW_TRUE );
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pRoot->getID() );
@@ -642,7 +642,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureTellsTheWidgetOnce )
     scene._pLeaf->setCaptureOnDown();
     UIPointerState pointer;
     pointer.cancelCapture(); // 잡은 것이 없다
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     (void)scene._log.take();
 
     pointer.cancelCapture();
@@ -652,10 +652,10 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureTellsTheWidgetOnce )
     pointer.cancelCapture();
     SW_EXPECT_TRUE( scene._log.take().empty() );
 
-    const UIPointerResult after = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 500.0f, 500.0f ) );
+    const UIPointerResult after = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( after._bHitWidget == SW_FALSE ); // 밖의 점은 더는 위젯으로 가지 않는다
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     (void)scene._log.take();
     DetachedWidget removed = scene._pRoot->removeChild( scene._pLeaf );
     pointer.cancelCapture(); // 이미 떨어진 위젯에는 알리지 않는다
@@ -676,11 +676,11 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsButtonPress )
     { ++clickCount; } );
 
     UIPointerState pointer;
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pButton->isPressed() );
     pointer.cancelCapture();
     SW_EXPECT_FALSE( pButton->isPressed() );
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Up, 10.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Up, 10.0f, 10.0f ) );
     SW_EXPECT_EQUAL( 0u, clickCount );
 }
 
@@ -694,11 +694,11 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsSliderDrag )
     (void)UITestUtil::layout( tree, float2{ 100.0f, 20.0f } );
 
     UIPointerState pointer;
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 20.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Down, 20.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pointer.getCapturedWidget() == pSlider->getID() );
     const float32 valueAtCancel = pSlider->getValue();
     pointer.cancelCapture();
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 90.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
     SW_EXPECT_NEAR( valueAtCancel, pSlider->getValue(), 1.0e-6f );
 }
 
@@ -711,18 +711,18 @@ SW_TEST_CASE( UIPointerStateTest, CaptureFlagFollowsEveryEnd )
     UIEventScene scene;
     scene._pLeaf->setCaptureOnDown();
     UIPointerState pointer;
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_EXPECT_TRUE( scene._pLeaf->hasPointerCapture() );
     SW_EXPECT_FALSE( scene._pRoot->hasPointerCapture() );
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Up, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Up, 10.0f, 10.0f ) );
     SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 뗌
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
     pointer.cancelCapture();
     SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 취소(마우스 잠금)
 
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
     pointer.removeTree( scene._tree );
     SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 트리를 버림
@@ -747,8 +747,8 @@ SW_TEST_CASE( UIFocusAndEventsTest, ButtonMayClearItsParentOnClick )
     } );
 
     UIPointerState pointer;
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
-    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventKind::Up, 10.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Up, 10.0f, 10.0f ) );
     SW_EXPECT_TRUE( bAliveInListener );
     SW_EXPECT_TRUE( bDestroyed );
     SW_EXPECT_FALSE( tree.isDispatching() );
@@ -759,14 +759,14 @@ SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
 {
     UIEventScene   scene;
     UIPointerState pointer;
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 10.0f, 10.0f ) );
     (void)scene._log.take();
     pointer.clearHover();
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( scene._log.take() == "leaf:-,root:-" );
 
     scene._pLeaf->setCaptureOnDown();
-    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     (void)scene._log.take();
     pointer.removeTree( scene._tree );
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
@@ -780,7 +780,7 @@ SW_TEST_CASE( UIPointerStateTest, TreeDestructionReleasesPointerState )
     UIPointerState           pointer;
     unique_ptr<UIEventScene> pScene = make_unique<UIEventScene>();
     pScene->_pLeaf->setCaptureOnDown();
-    (void)pointer.process( pScene->_tree, UIEventScene::makeEvent( UIPointerEventKind::Down, 10.0f, 10.0f ) );
+    (void)pointer.process( pScene->_tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pointer.getCaptureTree() == &pScene->_tree );
     SW_REQUIRE_TRUE( pointer.findHoverTree() == &pScene->_tree );
     pScene.reset();
@@ -789,7 +789,7 @@ SW_TEST_CASE( UIPointerStateTest, TreeDestructionReleasesPointerState )
 
     UIEventScene               scene;
     unique_ptr<UIPointerState> pPointer = make_unique<UIPointerState>();
-    (void)pPointer->process( scene._tree, UIEventScene::makeEvent( UIPointerEventKind::Move, 10.0f, 10.0f ) );
+    (void)pPointer->process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 10.0f, 10.0f ) );
     SW_REQUIRE_TRUE( pPointer->findHoverTree() == &scene._tree );
     pPointer.reset(); // 이어서 scene 이 지워질 때 지운 상태를 부르지 않는다
 }

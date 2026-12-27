@@ -67,8 +67,8 @@ namespace sw
                 return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
-            /** @brief 번호 하나를 받는 선택 명령의 본문입니다. @p pKind 는 답에 적을 번호의 종류다. */
-            static DevCommandResult selectIndex( const vector<string>& listArgument, void ( GPUPixelInspectorSubsystem::*pfnSelect )( uint32 ), const utf8* pKind )
+            /** @brief 번호 하나를 받는 선택 명령의 본문입니다. @p pType 는 답에 적을 번호의 종류다. */
+            static DevCommandResult selectIndex( const vector<string>& listArgument, void ( GPUPixelInspectorSubsystem::*pfnSelect )( uint32 ), const utf8* pType )
             {
                 const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = findInspectorOrFailure();
                 if ( inspector.has_value() == false )
@@ -78,7 +78,7 @@ namespace sw
                 if ( parseCoordinate( listArgument[0], index ) == false )
                     return DevCommandFailure::invalidArguments();
                 ( pInspector->*pfnSelect )( index );
-                return DevCommandReply::okFormat( "SW_GPU_PRINT_TEXT now writes for %# %#", pKind, index );
+                return DevCommandReply::okFormat( "SW_GPU_PRINT_TEXT now writes for %# %#", pType, index );
             }
 
             static DevCommandResult runThread( const vector<string>& listArgument ) { return selectIndex( listArgument, &GPUPixelInspectorSubsystem::selectThread, "compute dispatch thread" ); }

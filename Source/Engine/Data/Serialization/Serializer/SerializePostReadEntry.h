@@ -19,7 +19,7 @@ namespace sw
     /** @struct SerializePostReadEntry @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct SerializePostReadEntry
     {
-        static constexpr const utf8* kEntryKind = "Serialize post-read handler";
+        static constexpr const utf8* kEntryType = "Serialize post-read handler";
 
         const utf8*               _pName;     ///< 구조체 형식의 FQN(`TypeInfo::_fullyQualifiedName` · `typeFqn<T>()` · Layout 의존 이름과 같은 글)
         SerializePostReadFunction _pPostRead; ///< 읽은 뒤 처리기

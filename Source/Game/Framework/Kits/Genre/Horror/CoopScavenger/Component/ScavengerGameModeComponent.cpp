@@ -589,13 +589,13 @@ namespace sw
         { return threat._lifeRemaining.isActive() == false; } );
     }
 
-    void ScavengerGameModeComponent::addThreat( const hashed_string& kindID, const hashed_string& areaID, uint32 spawnID, bool bIndoor )
+    void ScavengerGameModeComponent::addThreat( const hashed_string& typeID, const hashed_string& areaID, uint32 spawnID, bool bIndoor )
     {
-        const ScavengerThreatDef& def = *_pCatalog->findThreat( kindID ); // 판을 열 때 표의 모든 항목을 봤고, 개발 명령은 부르기 전에 본다
+        const ScavengerThreatDef& def = *_pCatalog->findThreat( typeID ); // 판을 열 때 표의 모든 항목을 봤고, 개발 명령은 부르기 전에 본다
         ScavengerThreat           threat;
         threat._areaID  = areaID;
         threat._spawnID = spawnID;
-        threat._entryID = kindID;
+        threat._entryID = typeID;
         threat._health  = def._health;
         threat._stepRemaining.start( def._step );
         threat._lifeRemaining.start( _threatLife );
@@ -608,14 +608,14 @@ namespace sw
         return isAcceptingInput() && requireExpedition().placeCrew( player, areaID );
     }
 
-    bool ScavengerGameModeComponent::spawnThreat( const hashed_string& kindID, const hashed_string& areaID )
+    bool ScavengerGameModeComponent::spawnThreat( const hashed_string& typeID, const hashed_string& areaID )
     {
-        if ( isAcceptingInput() == false || _pCatalog->findThreat( kindID ) == nullptr )
+        if ( isAcceptingInput() == false || _pCatalog->findThreat( typeID ) == nullptr )
             return false;
         const bool bArea = requireExpedition().getFacility().getGraph().findArea( areaID ) != nullptr; // 궤도의 지도는 비어 있다
         if ( bArea == false || areaID == ScavengerFacility::getShipAreaID() )
             return false;
-        addThreat( kindID, areaID, 0, areaID != ScavengerFacility::getOutsideAreaID() ); // 감독의 번호는 1 부터라 0 은 사라져도 감독의 셈을 바꾸지 않는다
+        addThreat( typeID, areaID, 0, areaID != ScavengerFacility::getOutsideAreaID() ); // 감독의 번호는 1 부터라 0 은 사라져도 감독의 셈을 바꾸지 않는다
         return true;
     }
 
@@ -629,12 +629,12 @@ namespace sw
         return isAcceptingInput() && requireExpedition().skipToHour( hour );
     }
 
-    optional<bool> ScavengerGameModeComponent::findThreatFrozen( const hashed_string& kindID ) const
+    optional<bool> ScavengerGameModeComponent::findThreatFrozen( const hashed_string& typeID ) const
     {
-        const ScavengerThreat* const pThreat = VectorUtil::findBy<&ScavengerThreat::_entryID>( _listThreat, kindID );
+        const ScavengerThreat* const pThreat = VectorUtil::findBy<&ScavengerThreat::_entryID>( _listThreat, typeID );
         if ( pThreat == nullptr )
             return nullopt;
-        return pThreat->isFrozen( *_pCatalog->findThreat( kindID ), requireExpedition() );
+        return pThreat->isFrozen( *_pCatalog->findThreat( typeID ), requireExpedition() );
     }
 
     float32 ScavengerGameModeComponent::getPlayerHealth() const
@@ -678,16 +678,16 @@ namespace sw
 
     void ScavengerGameModeComponent::settle()
     {
-        using Kind         = ScavengerEvent::Kind;
+        using Type         = ScavengerEvent::Type;
         MatchResult result = MatchResult::Ongoing;
         _listEvent.clear();
         requireExpedition().pollEvents( _listEvent );
         for ( const ScavengerEvent& event : _listEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-            switch ( event._kind )
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            switch ( event._type )
             {
-                case Kind::ThreatSpawned:
+                case Type::ThreatSpawned:
                 {
                     const vector<AreaDef>& listArea = requireExpedition().getFacility().getGraph().getAreas();
                     if ( listArea.empty() )
@@ -696,33 +696,33 @@ namespace sw
                     addThreat( event._id, bIndoor ? listArea.back()._id : ScavengerFacility::getOutsideAreaID(), static_cast<uint32>( event._value ), bIndoor ); // 실내 위협은 가장 나중 방에서 나온다
                     break;
                 }
-                case Kind::Landed:
+                case Type::Landed:
                 {
                     SW_LOG_INFO_ID( "Scavenger.Landed", "[Scavenger] landed on '%#' - scrap worth %#", event._id.c_str(), event._value );
                     break;
                 }
-                case Kind::PlayerDied:
+                case Type::PlayerDied:
                 {
                     SW_LOG_INFO_ID( "Scavenger.CrewDied", "[Scavenger] crew member %# died", event._player.value() );
                     break;
                 }
-                case Kind::FinePaid:
+                case Type::FinePaid:
                 {
                     _fine = event._value;
                     break;
                 }
-                case Kind::ScrapSold:
+                case Type::ScrapSold:
                 {
                     SW_LOG_INFO_ID( "Scavenger.Sold", "[Scavenger] sold for %# credits (quota %# of %#)", event._value, getFulfilled(), getQuota() );
                     break;
                 }
-                case Kind::QuotaMet:
+                case Type::QuotaMet:
                 {
                     if ( requireExpedition().getQuota().getCycle() >= _cyclesToWin )
                         result = MatchResult::Win;
                     break;
                 }
-                case Kind::QuotaMissed:
+                case Type::QuotaMissed:
                 {
                     result = requireExpedition().getQuota().getResult();
                     break;

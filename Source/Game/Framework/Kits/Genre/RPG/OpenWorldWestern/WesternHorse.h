@@ -40,7 +40,7 @@ namespace sw
     struct WesternHorseEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             BondLevelUp = 0, ///< _value 는 새 단계
             AbilityUnlocked, ///< _ability 가 열렸다
@@ -50,7 +50,7 @@ namespace sw
         };
         hashed_string _ability{};
         int32         _value{ 0 };
-        Kind          _kind{ Kind::BondLevelUp };
+        Type          _type{ Type::BondLevelUp };
     };
 
     /**

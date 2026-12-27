@@ -68,7 +68,7 @@ namespace sw::editor
                 // 이름 · 아이템 · 태그 대상 가운데 하나만 있다(로더의 규칙). 태그는 번호라 "tag" 로만 적는다.
                 const utf8*                              pTarget = objective._tag.isValid() ? "tag" : objective.getTargetName().c_str();
                 StringBuilder<constant::buffer::kMax128> text;
-                text.appendFormat( "%# %# x%#", objective._kind.c_str(), pTarget, objective._count );
+                text.appendFormat( "%# %# x%#", objective._type.c_str(), pTarget, objective._count );
                 return text.toString();
             }
         };
@@ -83,7 +83,7 @@ namespace sw::editor
 
     bool QuestFlowEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void QuestFlowEditModel::rebuildRows()

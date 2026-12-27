@@ -1,7 +1,7 @@
 <AnimationGraphAsset entry="Idle">
 	<parameters>
-		<parameter name="Speed" kind="Float" />
-		<parameter name="Go" kind="Bool" />
+		<parameter name="Speed" type="Float" />
+		<parameter name="Go" type="Bool" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Idle" x="40" y="80" loopMode="Loop" />

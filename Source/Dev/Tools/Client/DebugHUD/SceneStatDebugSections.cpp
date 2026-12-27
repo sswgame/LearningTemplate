@@ -284,14 +284,14 @@ namespace sw
                 DebugSceneStatLines::writeTickCost( writer, profiler, bCount ? countScene( writer.getSceneIterationKey(), *pManager )._listType : listNone, kMaxTickTypes );
             }
 
-            /** @brief 메시 · 머티리얼별 배치 합을 앞에서부터 `kMaxMeshes` 줄까지 `<@p pKind> <이름>` 줄로 적습니다. */
-            static void writeBatches( DebugHUDSectionWriter& writer, const utf8* pKind, const vector<RenderBatchStats>& listBatch )
+            /** @brief 메시 · 머티리얼별 배치 합을 앞에서부터 `kMaxMeshes` 줄까지 `<@p pType> <이름>` 줄로 적습니다. */
+            static void writeBatches( DebugHUDSectionWriter& writer, const utf8* pType, const vector<RenderBatchStats>& listBatch )
             {
                 for ( size_t index = 0; index < writer.getShownCount( listBatch.size(), kMaxMeshes ); ++index )
                 {
                     const RenderBatchStats&                 batch = listBatch[index];
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "%# %#", pKind, batch._name.c_str() );
+                    formatTruncated( label, "%# %#", pType, batch._name.c_str() );
                     writer.addLineFormat( label.view(), "%# tris in %# batches", batch._triangleCount, batch._batchCount );
                 }
             }

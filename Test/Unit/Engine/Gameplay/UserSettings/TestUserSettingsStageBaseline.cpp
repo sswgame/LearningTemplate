@@ -29,13 +29,13 @@ namespace
     };
 
     constexpr const char* kStageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/>"
-                                            "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" targetKind=\"Handler\" target=\"test.sink\"/>"
+                                            "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" targetType=\"Handler\" target=\"test.sink\"/>"
                                             "<Setting id=\"test.plain\" category=\"test\" type=\"Bool\" default=\"true\"/>"
                                             "</UserSettingsSchema>";
 
     constexpr const char* kLanguageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"language\"/>"
                                                "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
-                                               "targetKind=\"Handler\" target=\"localization.language\"/>"
+                                               "targetType=\"Handler\" target=\"localization.language\"/>"
                                                "</UserSettingsSchema>";
 
     /** @brief 부르면 자기 구독을 풀고 자기 표지를 적는 콜백입니다. 세 델리게이트가 같은 형식을 품어, 지운 줄 자리로 당겨진 뒤 줄의 표지가 읽히면 드러난다. */

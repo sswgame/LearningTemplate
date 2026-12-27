@@ -64,7 +64,7 @@ namespace sw
                                                                    const SerializeContext& context )
             {
                 if ( params.getUnknown() != nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
                 JSONValue root = doc.makeObject();
                 if ( params.hasVersionHeader() )
                     root.set( kSchemaVersionKey ).setUint( params.getVersion() );
@@ -111,7 +111,7 @@ namespace sw
 
             /**
              * @brief 구조체가 아닌 값 하나를 JSON 스칼라로 씁니다. 내장 불리언 · 수 형식만 JSON 불리언 · 수가 되고 나머지는 문자열입니다.
-             * @details 갈래는 형식(`ReflectBuiltinKind`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
+             * @details 갈래는 형식(`ReflectBuiltinType`)으로 정한다. 글 처리기 값 `1E5` · `007` · `true` 를 글 생김새로 수 · 불리언으로 바꿔 쓰면
              *          읽을 때 `dump()` 가 다른 글(`100000.0` · `7`)을 돌려줘 왕복이 깨진다.
              *          8 KiB 글 버퍼는 인라인하지 않는 이 함수에만 둔다. 구조체 재귀(`writeJSONValue` → `writeObject`)의 프레임마다 쌓이지 않게.
              */
@@ -126,9 +126,9 @@ namespace sw
                 }
                 StringBuilder<constant::buffer::kMax8192> text;
                 ValueSerializer::valueToText( text, value, typeName, context, pBinding );
-                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( builtinIndex );
+                const ReflectBuiltinType builtinClass = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
                 // atomic 은 갈래가 Other 라 atomic_bool 만 따로 불리언으로 쓴다(읽기는 글 처리기라 어느 쪽이든 받는다).
-                if ( builtinClass == ReflectBuiltinKind::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
+                if ( builtinClass == ReflectBuiltinType::Bool || builtinIndex == ReflectBuiltinIndex::katomic_bool )
                 {
                     bool bValue{ false };
                     if ( StringUtil::tryParseBool( text.view(), bValue ) )
@@ -138,7 +138,7 @@ namespace sw
                     return;
                 }
                 // 시각(Ticks)은 숫자 갈래가 아니지만 글이 int64 칸과 같은 정수라 JSON 수로 쓴다(int64 에서 옮긴 칸의 파일이 그대로 읽힌다).
-                const bool bJSONNumber = builtinClass == ReflectBuiltinKind::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
+                const bool bJSONNumber = builtinClass == ReflectBuiltinType::Number || ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Ticks;
                 if ( bJSONNumber )
                 {
                     // JSON 수 문법이 아닌 글(NaN · inf)은 아래에서 문자열로 남는다.
@@ -501,12 +501,12 @@ namespace sw
                 const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 switch ( PropertySerializer::classifyProperty( prop ) )
                 {
-                    case PropertyFieldKind::BitField:
+                    case PropertyFieldCategory::BitField:
                     {
                         parent.set( prop._name.c_str() ).setBool( prop.getValue<bool>( instance.get() ) );
                         break;
                     }
-                    case PropertyFieldKind::Optional:
+                    case PropertyFieldCategory::Optional:
                     {
                         // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
                         const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
@@ -519,7 +519,7 @@ namespace sw
                             writeJSONValue( parent.set( prop._name.c_str() ), element, prop._container._elementTypeName, prop.findElementBinding(), context );
                         break;
                     }
-                    case PropertyFieldKind::Container:
+                    case PropertyFieldCategory::Container:
                     {
                         // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
                         const NestedContainerInfo& shape = prop._container;
@@ -527,12 +527,12 @@ namespace sw
                         ContainerVisitor::write( propValue, shape, writer, context );
                         break;
                     }
-                    case PropertyFieldKind::KeyUnitDuration:
+                    case PropertyFieldCategory::KeyUnitDuration:
                     {
                         writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, instance ) );
                         break;
                     }
-                    case PropertyFieldKind::Value:
+                    case PropertyFieldCategory::Value:
                     {
                         if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
                         {
@@ -560,7 +560,7 @@ namespace sw
                 const MutableValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 switch ( PropertySerializer::classifyProperty( prop ) )
                 {
-                    case PropertyFieldKind::BitField:
+                    case PropertyFieldCategory::BitField:
                     {
                         // 불리언 · 정수 · 불리언 글만 받는다. 그 밖의 것("ture" · 0.5 · 오브젝트 · null)은 실패다.
                         bool bFlag = false;
@@ -579,7 +579,7 @@ namespace sw
                         prop.setValue<bool>( instance.get(), bFlag );
                         return FieldReadResult::Read;
                     }
-                    case PropertyFieldKind::Optional:
+                    case PropertyFieldCategory::Optional:
                     {
                         const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop );
                         if ( propValue.get() == nullptr )
@@ -593,16 +593,16 @@ namespace sw
                             return readJSONValue( element, prop._container._elementTypeName, prop.findElementBinding(), field, context );
                         return readKeyUnitNumber( field, prop, element );
                     }
-                    case PropertyFieldKind::Container:
+                    case PropertyFieldCategory::Container:
                     {
                         ContainerReader reader( field, context, pOutListOrphan, prop );
                         return ContainerVisitor::toFieldResult( ContainerVisitor::read( propValue, prop._container, reader, context ) );
                     }
-                    case PropertyFieldKind::KeyUnitDuration:
+                    case PropertyFieldCategory::KeyUnitDuration:
                     {
                         return readKeyUnitNumber( field, prop, propValue );
                     }
-                    case PropertyFieldKind::Value:
+                    case PropertyFieldCategory::Value:
                     {
                         if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
                         {

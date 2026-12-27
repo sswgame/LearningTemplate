@@ -41,16 +41,16 @@ namespace sw
                 return true;
             }
 
-            /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
-            static const InstancedStructOps& findPropertiesOps( BehaviorNodeKind type )
+            /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
+            static const InstancedStructOps& findPropertiesOps( BehaviorNodeType type )
             {
                 switch ( type )
                 {
-#define SW_BEHAVIOR_NODE_KIND_PARAMS( id, category, paramsType ) \
-    case BehaviorNodeKind::id:                                   \
+#define SW_BEHAVIOR_NODE_TYPE_PARAMS( id, category, paramsType ) \
+    case BehaviorNodeType::id:                                   \
         return InstancedStructOps::of<paramsType>();
-                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_PARAMS ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
-#undef SW_BEHAVIOR_NODE_KIND_PARAMS
+                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_PARAMS ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+#undef SW_BEHAVIOR_NODE_TYPE_PARAMS
                 }
                 return InstancedStructOps::of<EmptyParams>(); // 열거 밖 값
             }
@@ -127,38 +127,38 @@ namespace sw
             const string name = data._name.empty() ? string( node.getName() ) : data._name; // 이름이 없으면 원소 이름(편집기 표시와 같다)
             switch ( data._type )
             {
-                case BehaviorNodeKind::Selector:
+                case BehaviorNodeType::Selector:
                 {
                     return _tree.addSelector( parent, name.c_str(), data._params.find<BehaviorSelectorParams>()->_bReactive );
                 }
-                case BehaviorNodeKind::Sequence:
+                case BehaviorNodeType::Sequence:
                 {
                     return _tree.addSequence( parent, name.c_str() );
                 }
-                case BehaviorNodeKind::Inverter:
+                case BehaviorNodeType::Inverter:
                 {
                     return _tree.addInverter( parent );
                 }
-                case BehaviorNodeKind::ForceSuccess:
+                case BehaviorNodeType::ForceSuccess:
                 {
                     return _tree.addForceSuccess( parent );
                 }
-                case BehaviorNodeKind::Repeat:
+                case BehaviorNodeType::Repeat:
                 {
                     return _tree.addRepeat( parent, data._params.find<BehaviorRepeatParams>()->_count );
                 }
-                case BehaviorNodeKind::Cooldown:
-                case BehaviorNodeKind::TimeLimit:
-                case BehaviorNodeKind::Wait:
+                case BehaviorNodeType::Cooldown:
+                case BehaviorNodeType::TimeLimit:
+                case BehaviorNodeType::Wait:
                 {
                     return _tree.addTimedNode( parent, data._type, data._params.find<BehaviorTimedParams>()->_duration );
                 }
-                case BehaviorNodeKind::MoveTo:
+                case BehaviorNodeType::MoveTo:
                 {
                     const BehaviorMoveToParams* pParams = data._params.find<BehaviorMoveToParams>();
                     return _tree.addMoveTo( parent, hashed_string( pParams->_key ), pParams->_repathDistance );
                 }
-                case BehaviorNodeKind::BlackboardCondition:
+                case BehaviorNodeType::BlackboardCondition:
                 {
                     const BehaviorConditionDecoratorParams* pParams = data._params.find<BehaviorConditionDecoratorParams>();
                     ConditionExpr                           condition;
@@ -166,14 +166,14 @@ namespace sw
                         return _tree.addConditionDecorator( parent, name.c_str(), condition, pParams->_abort );
                     break;
                 }
-                case BehaviorNodeKind::Condition:
+                case BehaviorNodeType::Condition:
                 {
                     ConditionExpr condition;
                     if ( ConditionExpr::compile( data._params.find<BehaviorConditionParams>()->_test, _context.getSourceLabel(), condition, GameFlags::makeNameResolver() ) )
                         return _tree.addCondition( parent, name.c_str(), condition );
                     break;
                 }
-                case BehaviorNodeKind::Action:
+                case BehaviorNodeType::Action:
                 {
                     // 동작 이름이 있는지는 런타임만 본다 — 편집기는 아직 안 만든 동작의 트리도 연다(`BehaviorTreeEditModel::collectIssues`).
                     const string&            task   = data._params.find<BehaviorActionParams>()->_task;
@@ -183,13 +183,13 @@ namespace sw
                     _context.addError( "BehaviorTreeAsset.NamesUnknownTaskRegistered", "<%#> names the unknown task '%#' (registered: %#)", node.getName(), task.c_str(), ActionRegistry::joinNames().c_str() );
                     break;
                 }
-                case BehaviorNodeKind::SubTree:
+                case BehaviorNodeType::SubTree:
                 {
                     return _tree.addSubTreeSlot( parent, name.c_str(), hashed_string( data._params.find<BehaviorSubTreeParams>()->_slot ) );
                 }
             }
             inoutbValid = false;
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
+            return unexpected( Error{ ErrorType::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
         }
 
         bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth )
@@ -199,7 +199,7 @@ namespace sw
                 _context.addError( "BehaviorTreeAsset.NestedDeeperLevels", "<%#> is nested deeper than %# levels", node.getName(), BehaviorTreeNames::kDepthLimits._maxDepth );
                 return false;
             }
-            BehaviorNodeKind type{};
+            BehaviorNodeType type{};
             if ( BehaviorTreeNames::parse( node.getName(), type ) == false )
             {
                 _context.addError( "BehaviorTreeAsset.UnknownBehaviorTreeNode", "unknown behavior tree node <%#> (%#)", node.getName(), BehaviorTreeNames::joinNodeTypeNames().c_str() );
@@ -210,7 +210,7 @@ namespace sw
             bool                 bValid = BehaviorTreeXML::readNodeProperties( node, type, _context, data );
             if ( bValid == false )
                 return false; // 칸이 틀린 노드는 뜻을 모른다 - 스키마 값을 믿고 더하지 않는다
-            if ( type == BehaviorNodeKind::SubTree )
+            if ( type == BehaviorNodeType::SubTree )
             {
                 const BehaviorSubTreeParams* pParams = data._params.find<BehaviorSubTreeParams>();
                 if ( pParams->_tree.empty() == pParams->_slot.empty() )
@@ -241,9 +241,9 @@ namespace sw
         }
     } // namespace
 
-    bool BehaviorTreeNames::parse( string_view text, BehaviorNodeKind& outValue )
+    bool BehaviorTreeNames::parse( string_view text, BehaviorNodeType& outValue )
     {
-        const optional<BehaviorNodeKind> value = tryParseEnum<BehaviorNodeKind>( text );
+        const optional<BehaviorNodeType> value = tryParseEnum<BehaviorNodeType>( text );
         if ( value.has_value() )
             outValue = *value;
         return value.has_value();
@@ -260,7 +260,7 @@ namespace sw
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;
-        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeKind>();
+        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
         if ( pInfo == nullptr )
             return text;
         StringUtil::appendJoined( text, pInfo->_listEnumerator, ", ", []( const EnumeratorInfo& enumerator )
@@ -268,7 +268,7 @@ namespace sw
         return text;
     }
 
-    void BehaviorTreeXML::resetNodeProperties( BehaviorNodeKind type, BehaviorTreeNodeData& inoutData )
+    void BehaviorTreeXML::resetNodeProperties( BehaviorNodeType type, BehaviorTreeNodeData& inoutData )
     {
         inoutData._type         = type;
         inoutData._params       = InstancedStruct( BehaviorTreeAssetInternal::findPropertiesOps( type ) );
@@ -276,7 +276,7 @@ namespace sw
         inoutData._listRawParam.clear();
     }
 
-    bool BehaviorTreeXML::readNodeProperties( const XMLNode& node, BehaviorNodeKind type, ValidationContext& context, BehaviorTreeNodeData& inoutData )
+    bool BehaviorTreeXML::readNodeProperties( const XMLNode& node, BehaviorNodeType type, ValidationContext& context, BehaviorTreeNodeData& inoutData )
     {
         using Internal = BehaviorTreeAssetInternal;
         resetNodeProperties( type, inoutData );
@@ -284,7 +284,7 @@ namespace sw
         inoutData._inheritID = head._inheritID;
         inoutData._name      = head._name;
         const InstancedStruct defaults( *inoutData._params.getOps() );
-        if ( type != BehaviorNodeKind::Action )
+        if ( type != BehaviorNodeType::Action )
             return XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &XMLFields::isFieldName<BehaviorNodeHeadParams> ) && bHead;
         const bool               bTask  = XMLFields::readProperties( node, inoutData._params.getInstance(), defaults.getInstance(), *inoutData._params.getType(), context, &Internal::isLeftToNextSchema );
         const bool               bValid = bTask && bHead;

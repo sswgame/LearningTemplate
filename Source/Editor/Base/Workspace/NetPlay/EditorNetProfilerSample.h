@@ -36,7 +36,7 @@ namespace sw::editor
         Count,
     };
 
-    struct EditorNetKindShare;
+    struct EditorNetTypeShare;
     struct EditorNetReplicaRate;
 
     /** @brief 시계열의 표본 하나입니다. */
@@ -61,7 +61,7 @@ namespace sw::editor
          */
         static EditorNetProfilerSample makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report );
         /** @brief 여러 보고의 종류별 집계를 종류마다 합치고 바이트 비율을 계산해, 바이트가 큰 순서로 @p outListShare 에 다시 씁니다. */
-        static void computeKindShares( const vector<NetStatsKindEntry>& listEntry, vector<EditorNetKindShare>& outListShare );
+        static void computeTypeShares( const vector<NetStatsTypeEntry>& listEntry, vector<EditorNetTypeShare>& outListShare );
         /**
          * @brief 복제 셈(누적)의 두 보고 차를 초당 값으로 바꿔 초당 바이트가 큰 순서로 @p outListRate 에 다시 씁니다.
          * @details 앞 보고에 없던 이름(상위 목록에 새로 든 것)과 줄어든 값은 0 입니다 — 기준선이 없는 값을 누적 전체로 읽지 않는다. 시간이 흐르지 않았으면 비웁니다.
@@ -71,12 +71,12 @@ namespace sw::editor
     };
 
     /** @brief 메시지 종류 하나의 비중입니다(받은 바이트 기준). */
-    struct EditorNetKindShare
+    struct EditorNetTypeShare
     {
         uint64  _messageCount{ 0 };
         uint64  _byteCount{ 0 };
         float32 _share{ 0.0f }; ///< 모든 종류의 바이트 합에 대한 비율(0~1)
-        uint8   _kind{ 0 };
+        uint8   _type{ 0 };
     };
 
     /** @brief 복제 셈 하나의 초당 값입니다(`replicas=` 의 누적 값 두 보고의 차). */

@@ -29,12 +29,12 @@ namespace
 {
     struct BuiltinAssetTypesTestUtil
     {
-        static string findID( string_view path ) { return string( EditorAssetTypeRegistry::findKind( path ).getID() ); }
+        static string findID( string_view path ) { return string( EditorAssetTypeRegistry::findType( path ).getID() ); }
     };
 } // namespace
 
 /** @brief [BuiltinAssetTypesTest] 경로의 접미사 · 자리가 종류 하나로 풀린다 — 원본과 산출물은 같은 종류이고 쿠킹 산출물 · 모르는 확장자는 그 종류가 아니다 */
-SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
+SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneType )
 {
     using Util = BuiltinAssetTypesTestUtil;
     SW_EXPECT_EQUAL( string( "Material" ), Util::findID( "game/a/rock.material" ) );
@@ -48,7 +48,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     SW_EXPECT_FALSE( Util::findID( "common/textures/rock.dds" ).empty() );
     SW_EXPECT_FALSE( Util::findID( "game/a/rock.matgraph.xml" ) == Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_FALSE( Util::findID( "common/prefabs/bow.prefab.bin" ) == string( "Prefab" ) );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findKind( "common/a.no_such_extension" ).isUnknown() );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findType( "common/a.no_such_extension" ).isUnknown() );
 }
 
 /**
@@ -78,7 +78,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, VoiceSourcesRebakeTheirVisemeTrack )
 }
 
 /** @brief [BuiltinAssetTypesTest] 프리팹 · 메시 · 텍스처는 뷰포트에 놓이고 씬 · 머티리얼은 놓이지 않으며, 텍스처 미리보기는 임포트한 DDS 다 */
-SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
+SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheType )
 {
     for ( const string_view path : { string_view{ "common/prefabs/bow.prefab.xml" }, string_view{ "common/models/rock.mesh" }, string_view{ "common/textures/rock.dds" } } )
     {
@@ -101,7 +101,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
 }
 
 /** @brief [BuiltinAssetTypesTest] 렌더 썸네일은 머티리얼 · 임포트한 메시 · 프리팹만 받는다. 메시의 원본(`.glb`)과 텍스처 · 씬은 렌더하지 않는다 */
-SW_TEST_CASE( BuiltinAssetTypesTest, RenderedThumbnailSubjectFollowsTheKind )
+SW_TEST_CASE( BuiltinAssetTypesTest, RenderedThumbnailSubjectFollowsTheType )
 {
     const auto findSubject = []( string_view path )
     {
@@ -172,8 +172,8 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ThumbnailImageComesFromTheColorSlotOfTheAss
 SW_TEST_CASE( BuiltinAssetTypesTest, ReloadRoutesNameTheCacheAndImporter )
 {
     const AssetReloadRoute material = EditorAssetTypeRegistry::findReloadRoute( "game/a/rock.material" );
-    SW_REQUIRE_NOT_NULL( material._pCacheKindName );
-    SW_EXPECT_EQUAL( string( "Material" ), string( material._pCacheKindName ) );
+    SW_REQUIRE_NOT_NULL( material._pCacheTypeName );
+    SW_EXPECT_EQUAL( string( "Material" ), string( material._pCacheTypeName ) );
     SW_EXPECT_TRUE( material._pfnImportSource == nullptr );
     SW_EXPECT_TRUE( material._referenceUse == AssetReferenceUse::InlinedAtLoad );
     for ( const string_view path : { string_view{ "raw/common/textures/rock.png" }, string_view{ "raw/common/models/rock.glb" } } )
@@ -228,14 +228,14 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 SW_TEST_CASE( BuiltinAssetTypesTest, ImagesOpenInTheTexturePanel )
 {
     const string textureID = BuiltinAssetTypesTestUtil::findID( "common/textures/rock.dds" );
-    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelKindForPath( "common/textures/rock.dds" ).getID() ) );
-    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelKindForPath( "raw/common/textures/rock.png" ).getID() ) );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelKindForPath( "raw/common/heightfields/hill.png" ).isUnknown() );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelKindForPath( "game/a/hero.sprite.xml" ) == EditorAssetType{ SpriteClipAsset::kAssetType } );
+    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelTypeForPath( "common/textures/rock.dds" ).getID() ) );
+    SW_EXPECT_EQUAL( textureID, string( EditorAssetTypeRegistry::findPanelTypeForPath( "raw/common/textures/rock.png" ).getID() ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelTypeForPath( "raw/common/heightfields/hill.png" ).isUnknown() );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findPanelTypeForPath( "game/a/hero.sprite.xml" ) == EditorAssetType{ SpriteClipAsset::kAssetType } );
 }
 
 /** @brief [BuiltinAssetTypesTest] 새 에셋 틀은 글과 베낄 원본 가운데 하나만 채우고, 만든 파일 이름이 그 틀의 종류로 풀린다 */
-SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
+SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirType )
 {
     vector<const EditorNewAssetTemplate*> listTemplate;
     EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
@@ -246,9 +246,9 @@ SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
         SW_EXPECT_TRUE( ( pTemplate->_pText != nullptr ) != ( pTemplate->_pfnSourcePath != nullptr ) );
         StringBuilder<constant::buffer::kMax256> path;
         path.appendFormat( "game/hub/new/%#%#", pTemplate->_pStem, pTemplate->_suffix );
-        const EditorAssetTypeRegistration* pKind = EditorAssetTypeRegistry::findKindInfoForPath( path.view() );
-        SW_REQUIRE_NOT_NULL( pKind );
-        SW_EXPECT_TRUE( pKind->_pNewAssetTemplate == pTemplate );
+        const EditorAssetTypeRegistration* pType = EditorAssetTypeRegistry::findTypeInfoForPath( path.view() );
+        SW_REQUIRE_NOT_NULL( pType );
+        SW_EXPECT_TRUE( pType->_pNewAssetTemplate == pTemplate );
     }
 }
 

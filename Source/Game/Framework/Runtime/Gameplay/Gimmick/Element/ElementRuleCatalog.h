@@ -9,8 +9,8 @@
  *       <Flag id="Flammable"/><Flag id="Conductive"/><Flag id="Updraft"/>
  *       <Material id="Empty"/>
  *       <Material id="Grass" flags="Flammable,Updraft" burnSteps="4"/>
- *       <Status id="Burning" kind="Age"/>
- *       <Status id="Charged" kind="Countdown" steps="2"/>
+ *       <Status id="Burning" type="Age"/>
+ *       <Status id="Charged" type="Countdown" steps="2"/>
  *       <Stimulus id="Fire">
  *         <On elementMaterial="Ice" setMaterial="Water" event="Melted"/>
  *         <On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/>
@@ -46,14 +46,14 @@ namespace sw
 
     /** @brief 상태 값이 스텝마다 어떻게 바뀌는지 나타냅니다. */
     ENUM()
-    enum class ElementStatusKind : uint8
+    enum class ElementStatusType : uint8
     {
         Age = 0,   ///< 붙은 뒤 지난 스텝 수. 0 부터 늘어나고 255 에서 멈춘다. 타는 중 상태에 쓴다
         Countdown, ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
     };
 
     /** @brief 스텝 규칙의 종류입니다. 테이블에 적힌 순서대로 같은 스텝 시작 상태를 보고 모은 뒤, 같은 순서로 적용합니다. */
-    enum class ElementStepRuleKind : uint8
+    enum class ElementStepRuleType : uint8
     {
         Expire = 0, ///< 상태가 재질 수치(`stepsParam`)만큼 오래되면 셀을 비우고 재질을 바꾼다(다 타서 맨땅이 됨)
         Convert,    ///< 상태가 있는 셀의 네 이웃 중 `neighbor` 재질을 다른 재질로 바꾼다(열이 얼음을 녹임)
@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _steps{ 1 }; ///< Countdown 이 붙을 때의 스텝 수
         PROPERTY()
-        ElementStatusKind _kind{ ElementStatusKind::Age };
+        ElementStatusType _type{ ElementStatusType::Age };
     };
 
     /** @brief 이름 하나만 받는 선언(`<Flag id/>` · `<Stimulus id>`)의 칸입니다. */
@@ -230,7 +230,7 @@ namespace sw
         optional<int32>      _setMaterial{}; ///< Expire, Convert 에서 쓰는, 바뀔 재질(비어 있으면 0 번 재질)
         optional<int32>      _toFlag{};      ///< Spread 에서 쓰는, 옮겨 붙는 재질의 플래그
         int32                _after{ 1 };    ///< Spread 에서 쓰는 값. 상태가 이만큼 오래돼야 옮긴다
-        ElementStepRuleKind  _kind{ ElementStepRuleKind::Spread };
+        ElementStepRuleType  _type{ ElementStepRuleType::Spread };
         ElementSpreadPattern _pattern{ ElementSpreadPattern::Neighbors4 };
         uint8                _bCrosswind{ SW_FALSE };
     };
@@ -274,7 +274,7 @@ namespace sw
         /** @brief 재질을 추가하고 재질 번호를 반환합니다. 겹치는 이름 · 넘치는 개수 · 추가하지 않은 플래그 이름이면 비어 있습니다. */
         optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag );
         /** @brief 상태를 추가하고 번호를 반환합니다. 겹치는 이름이거나 개수가 넘치면 비어 있습니다. */
-        optional<int32> addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps );
+        optional<int32> addStatus( const hashed_string& id, ElementStatusType type, int32 steps );
         int32           addStimulus( const hashed_string& id );
         void            addStimulusRule( int32 stimulus, const ElementStimulusRule& rule );
         void            addStepRule( const ElementStepRule& rule );
@@ -286,7 +286,7 @@ namespace sw
         [[nodiscard]] bool loadStimulus( const XMLNode& child, ValidationContext& context );
         [[nodiscard]] bool loadStep( const XMLNode& node, ValidationContext& context );
         /** @brief `<Step>` 의 규칙 원소 하나를 읽어 더합니다. 종류는 원소 이름이 정한다(원소 표의 줄, 몸통은 .cpp). */
-        template <ElementStepRuleKind Kind>
+        template <ElementStepRuleType Type>
         [[nodiscard]] bool loadStepRule( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const;
         [[nodiscard]] bool readStepRule( const XMLNode& node, ElementStepRule& outRule, ValidationContext& context ) const;

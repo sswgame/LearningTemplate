@@ -52,7 +52,7 @@ namespace sw::editor
                     if ( pChild != nullptr )
                         bSupported = bSupported && canMakeStack( *pChild, nullptr, depth + 1 ); // 묶음은 기록을 싣지 않는다 - 하위가 모두 옮겨지면 된다
                     else
-                        bSupported = bSupported && pModifier->getGPUKind().has_value();
+                        bSupported = bSupported && pModifier->getGPUType().has_value();
                     if ( bSupported == false )
                     {
                         if ( pOutBlockingIndex != nullptr )
@@ -94,7 +94,7 @@ namespace sw::editor
                             return false;
                         continue;
                     }
-                    const size_t recordStart = MeshDeformProgram::appendRecord( listProgram, static_cast<uint32>( pModifier->getGPUKind().value() ),
+                    const size_t recordStart = MeshDeformProgram::appendRecord( listProgram, static_cast<uint32>( pModifier->getGPUType().value() ),
                                                                                 MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ), bounds, localToLevel * levelToModifier );
 
                     const size_t paramStart = listProgram.size();
@@ -123,7 +123,7 @@ namespace sw::editor
         };
     } // namespace
 
-    uint32 MeshModifierGPUProgram::getKindCount()
+    uint32 MeshModifierGPUProgram::getTypeCount()
     {
         return SW_MODIFIER_PAINT + 1u; // 번호는 0 부터 이어지고 Paint 가 마지막이다(셰이더 switch 와 등록 인자가 같은 번호를 쓴다)
     }

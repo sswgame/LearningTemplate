@@ -109,14 +109,14 @@ namespace sw
     };
 
     /**
-     * @enum TickPrerequisiteKind
+     * @enum TickPrerequisiteType
      * @brief 틱 선행 조건이 무엇을 기다리는지입니다(`Component::addTickPrerequisite` 의 필수 인자 — 기본값이 없어 부르는 쪽이 고른다).
      * @details 틱 중 트랜스폼 쓰기는 대기 칸에 쌓였다가 게임 스레드가 적용해야 보인다. 그래서 선행이 쓴 자리를 읽는 간선은 레벨 장벽(그 앞에서 적용)이
      *          있어야 하고, 순서만 필요한 간선(선행이 고친 자기 멤버를 직접 읽거나 그냥 뒤에 돌면 되는 규칙 틱)은 태스크 간선(`TaskHandle::runAfter`)으로
      *          충분하다 — 장벽 · 적용 없이 선행이 끝나는 대로 돈다. 언리얼은 쓰기가 즉시라 이 구분이 없다(틱 함수 간선 하나). 여기서는 대기 칸 때문에 고른다.
      */
     ENUM()
-    enum class TickPrerequisiteKind : uint8
+    enum class TickPrerequisiteType : uint8
     {
         OrderOnly,   ///< 선행이 먼저 끝나기만 하면 된다 — 같은 레벨 안의 태스크 간선
         ReadsWrites, ///< 선행이 이번 틱에 쓴 트랜스폼을 읽는다 — 다음 레벨로, 그 앞에서 대기 쓰기를 적용한다
@@ -126,7 +126,7 @@ namespace sw
     struct SubTickPrerequisite
     {
         SubTickHandle        _handle{};
-        TickPrerequisiteKind _kind{ TickPrerequisiteKind::ReadsWrites };
+        TickPrerequisiteType _type{ TickPrerequisiteType::ReadsWrites };
     };
 
     /**
@@ -235,7 +235,7 @@ namespace sw
         GameObject*       _pInstigator{ nullptr };   ///< 때린 오브젝트(없으면 nullptr)
         PhysicsBodyHandle _body{};                   ///< 맞은 바디
         hashed_string     _zone{};                   ///< 히트 존 이름(없으면 빈 이름)
-        hashed_string     _kind{};                   ///< 때린 것의 이름이다(알림 이름이나 무기 종류)
+        hashed_string     _type{};                   ///< 때린 것의 이름이다(알림 이름이나 무기 종류)
         float3            _point{};                  ///< 맞은 점(월드)
         float3            _normal{};                 ///< 맞은 면의 법선(월드)
         float3            _direction{};              ///< 때린 방향(월드, 단위)
@@ -420,14 +420,14 @@ namespace sw
         // 선행 조건 걸기는 공개다 — 무엇이 무엇 뒤에 도는지는 게임 코드가 정한다(언리얼 `AddTickPrerequisiteComponent` 도 공개). 실패는 버리지 않는다(`[[nodiscard]]`).
         /**
          * @brief 틱 @p tickID(`kMainTickID` 면 주 틱 `onTick`, 아니면 서브틱)에 선행 조건을 추가합니다. prerequisiteHandle 이 먼저 실행되어야 합니다.
-         * @param kind 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
+         * @param type 순서만(`OrderOnly`, 태스크 간선) 또는 선행이 쓴 트랜스폼을 읽음(`ReadsWrites`, 레벨 장벽 · 적용). 같은 핸들을 다시 걸면 종류만 바꾼다.
          * @details 주 틱과 서브틱은 id 하나로 가른다(언리얼도 `FTickFunction` 마다 `AddPrerequisite` 하나다). 선행 조건이 뒤쪽 그룹에 있으면 이 틱이 그 그룹으로 옮겨 가서 돈다
          *          (언리얼의 `ActualStartTickGroup`). 체인을 따라 옮긴다. 선행 조건이 있는 틱만 별도 스테이지로 가고, 이 컴포넌트의 다른 틱과 체인 밖 오브젝트는 기본 경로 그대로 돈다.
          *          `ReadsWrites` 면 앞에서 실행된 선행 조건이 쓴 트랜스폼이 이 틱이 실행되기 전에 적용되어 같은 프레임에 보인다. `OrderOnly` 는 적용을 기다리지 않는다.
          *          주 틱의 선행 조건은 `_listSubTick` 맨 앞의 id 0 칸에 두며 처음 걸 때 만든다(컴포넌트 크기를 늘리지 않으려고). 주 틱이 꺼져 있으면(`canEverTick`) 순서를 만들지 않는다.
          *          등록하지 않은 서브틱과 `_objectID` 가 0 인 핸들은 받지 않는다(false). 틱 중이면 인자만 검사하고 틱 직후로 미루며, 이때는 true(접수됨)를 반환한다.
          */
-        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind ) { return addPrerequisite( tickID, prerequisiteHandle, kind ); }
+        [[nodiscard]] bool addTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type ) { return addPrerequisite( tickID, prerequisiteHandle, type ); }
         /** @brief 틱 @p tickID 의 선행 조건 하나를 제거합니다. 있었으면 true 입니다. 틱 중이면 틱 직후로 미루며 true(접수됨)를 반환합니다. 대상이 바뀌어 선행 조건을 다시 등록할 때 씁니다. */
         [[nodiscard]] bool removeTickPrerequisite( uint32 tickID, const SubTickHandle& prerequisiteHandle ) { return removePrerequisite( tickID, prerequisiteHandle ); }
         /**
@@ -695,7 +695,7 @@ namespace sw
         /** @brief `_listSubTick` 맨 앞에 주 틱 선행 조건 칸(id 0)이 있으면 1, 없으면 0 입니다. */
         size_t getMainTickSlotCount() const { return ( _listSubTick.empty() == false && _listSubTick.front()._subTickID == 0 ) ? 1 : 0; }
         /** @brief 틱 @p subTickID(0 이면 주 틱)에 선행 조건을 겁니다. 주 틱 칸은 처음 걸 때 맨 앞에 만든다. 틱 중이면 인자만 검사하고 틱 직후로 미룬다. */
-        bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteKind kind );
+        bool addPrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle, TickPrerequisiteType type );
         /** @brief 틱 @p subTickID(0 이면 주 틱)의 선행 조건 하나를 뺍니다. 틱 중이면 틱 직후로 미룬다. */
         bool removePrerequisite( uint32 subTickID, const SubTickHandle& prerequisiteHandle );
         /** @brief 이 컴포넌트의 틱 하나(@p subTickID, 0 이면 주 틱)를 가리키는 핸들을 만듭니다. 소유 오브젝트 id 를 함께 담습니다. */

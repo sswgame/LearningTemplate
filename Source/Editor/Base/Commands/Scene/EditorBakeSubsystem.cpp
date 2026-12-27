@@ -219,17 +219,17 @@ namespace sw::editor
         utf8                         arrMessage[constant::buffer::kMax512];
         if ( targetCount == 0 )
         {
-            notification.push( { _text._pTitle, _text._pNothingToBake, NotificationKind::Warning } );
+            notification.push( { _text._pTitle, _text._pNothingToBake, NotificationType::Warning } );
         }
         else if ( bCanceled || _bakedCount < targetCount )
         {
             formatTruncated( arrMessage, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
-            notification.push( { _text._pTitle, arrMessage, bCanceled ? NotificationKind::Warning : NotificationKind::Error } );
+            notification.push( { _text._pTitle, arrMessage, bCanceled ? NotificationType::Warning : NotificationType::Error } );
         }
         else
         {
             formatTruncated( arrMessage, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
-            notification.push( { _text._pTitle, arrMessage, NotificationKind::Success } );
+            notification.push( { _text._pTitle, arrMessage, NotificationType::Success } );
         }
     }
 

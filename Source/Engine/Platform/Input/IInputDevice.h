@@ -30,7 +30,7 @@ namespace sw
 
     /** @brief 입력 장치 종류입니다. */
     ENUM()
-    enum class InputDeviceKind : uint8
+    enum class InputDeviceType : uint8
     {
         Keyboard = 0,
         Mouse,
@@ -46,39 +46,39 @@ namespace sw
      */
     struct SW_API InputKey
     {
-        InputDeviceKind _deviceKind{ InputDeviceKind::Keyboard };
+        InputDeviceType _deviceType{ InputDeviceType::Keyboard };
         uint8           _deviceIndex{ 0 };
         uint16          _controlIndex{ 0 };
 
         static constexpr InputKey fromKey( Key key ) noexcept
         {
-            return InputKey{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( key ) };
+            return InputKey{ InputDeviceType::Keyboard, 0, static_cast<uint16>( key ) };
         }
 
         static constexpr InputKey fromMouseButton( MouseButton button ) noexcept
         {
-            return InputKey{ InputDeviceKind::Mouse, 0, static_cast<uint16>( button ) };
+            return InputKey{ InputDeviceType::Mouse, 0, static_cast<uint16>( button ) };
         }
 
         static constexpr InputKey fromGamepadButton( GamepadButton button, uint8 padIndex = 0 ) noexcept
         {
-            return InputKey{ InputDeviceKind::Gamepad, padIndex, static_cast<uint16>( button ) };
+            return InputKey{ InputDeviceType::Gamepad, padIndex, static_cast<uint16>( button ) };
         }
 
         /** @brief 손가락 하나입니다(`TouchDevice`). @p pointerIndex 는 닿은 순서로 플랫폼 창이 매긴 번호입니다. */
         static constexpr InputKey fromTouch( uint16 pointerIndex ) noexcept
         {
-            return InputKey{ InputDeviceKind::Touch, 0, pointerIndex };
+            return InputKey{ InputDeviceType::Touch, 0, pointerIndex };
         }
 
-        static constexpr InputKey fromCustom( InputDeviceKind kind, uint16 index, uint8 deviceIndex = 0 ) noexcept
+        static constexpr InputKey fromCustom( InputDeviceType type, uint16 index, uint8 deviceIndex = 0 ) noexcept
         {
-            return InputKey{ kind, deviceIndex, index };
+            return InputKey{ type, deviceIndex, index };
         }
 
         bool operator==( const InputKey& other ) const noexcept
         {
-            return _deviceKind == other._deviceKind && _deviceIndex == other._deviceIndex && _controlIndex == other._controlIndex;
+            return _deviceType == other._deviceType && _deviceIndex == other._deviceIndex && _controlIndex == other._controlIndex;
         }
 
         bool operator!=( const InputKey& other ) const noexcept
@@ -88,8 +88,8 @@ namespace sw
 
         bool operator<( const InputKey& other ) const noexcept
         {
-            if ( _deviceKind != other._deviceKind )
-                return _deviceKind < other._deviceKind;
+            if ( _deviceType != other._deviceType )
+                return _deviceType < other._deviceType;
             if ( _deviceIndex != other._deviceIndex )
                 return _deviceIndex < other._deviceIndex;
             return _controlIndex < other._controlIndex;
@@ -114,7 +114,7 @@ namespace sw
         IInputDevice( const IInputDevice& )            = delete;
         IInputDevice& operator=( const IInputDevice& ) = delete;
 
-        virtual InputDeviceKind getDeviceKind() const = 0;
+        virtual InputDeviceType getDeviceType() const = 0;
         virtual string_view     getDeviceName() const = 0;
         virtual uint32          getDeviceIndex() const { return 0; }
         virtual bool            isConnected() const { return true; }

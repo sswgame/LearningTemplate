@@ -156,7 +156,7 @@ namespace sw::editor
         if ( _viewport.isInitialized() == false || bTooSmall )
             return;
         StringBuilder<constant::buffer::kMax128> scopeBuilder;
-        scopeBuilder.appendFormat( "%#.preview", getDocumentKind().getID() );
+        scopeBuilder.appendFormat( "%#.preview", getDocumentType().getID() );
         const string_view scope  = scopeBuilder.view();
         const float32     margin = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetCursorScreenPos( ImVec2{ origin._x + margin, origin._y + margin } );
@@ -167,7 +167,7 @@ namespace sw::editor
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##previewBar", EditorSize::inherit(), childFlags, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoSavedSettings ) )
         {
             // 재생 · 멈춤 한 단추(라벨이 상태를 말한다) — 언리얼 Persona · 유니티 미리보기의 재생 단추.
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, _bPreviewPaused ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPlay" ), "PreviewPlayPause" )
                                                                                            : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewPause" ), "PreviewPlayPause" ) } ) )
                 _bPreviewPaused = _bPreviewPaused == false;
             EditorAutomationTags::recordFormat( "%#.pause", scope );
@@ -175,7 +175,7 @@ namespace sw::editor
             ImGui::SameLine();
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _bPreviewPaused == false );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewStep" ), "PreviewStep" ) } ) )
                     _stepFramesLeft = 1;
             }
             EditorAutomationTags::recordFormat( "%#.step", scope );
@@ -227,7 +227,7 @@ namespace sw::editor
             ImGui::SameLine();
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanFrame == false );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFrame" ), "PreviewFrame" ) } ) )
                     framePreviewSubject();
             }
             EditorAutomationTags::recordFormat( "%#.frame", scope );
@@ -235,7 +235,7 @@ namespace sw::editor
             if ( _viewport.hasFloor() || _bFloorShown == false )
             {
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ), _bFloorShown != SW_FALSE } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewFloor" ), "PreviewFloor" ), _bFloorShown != SW_FALSE } ) )
                 {
                     _bFloorShown   = _bFloorShown == false;
                     _bFloorChanged = SW_TRUE; // 씬의 바닥 오브젝트는 Model(`applyPreviewBar`)이 켜고 끈다
@@ -244,7 +244,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewFloorTip" ) );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ), _bAxesShown != SW_FALSE } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "PreviewAxes" ), "PreviewAxes" ), _bAxesShown != SW_FALSE } ) )
                 _bAxesShown = _bAxesShown == false;
             EditorAutomationTags::recordFormat( "%#.axes", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewAxesTip" ) );
@@ -317,8 +317,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
                          &tryGetPreviewTickCount, Simulation );
 
-    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
-        : EditorDocumentPanel{ kind, loadPolicy, initialSize }
+    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+        : EditorDocumentPanel{ type, loadPolicy, initialSize }
         , _viewport{}
         , _scrubTimeline{}
         , _requestedSky{}

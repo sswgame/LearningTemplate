@@ -66,7 +66,7 @@ namespace sw
             const size_t pixelBytes = sizeof( arrHalf );
             const bool   bFaceFits  = size * pixelBytes <= source._rowBytes && size * source._rowBytes <= source._bytes.size();
             if ( bFaceFits == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a captured face is shorter than its layout" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a captured face is shorter than its layout" } );
             face._listPixel.resize( size * size );
             for ( size_t row = 0; row < size; ++row )
             {

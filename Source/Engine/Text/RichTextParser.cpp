@@ -21,7 +21,7 @@ namespace sw
             static constexpr float32 kMaxSizeScale   = 16.0f;
 
             /** @brief 아는 태그입니다. */
-            enum class TagKind : uint8
+            enum class TagType : uint8
             {
                 Unknown,
                 Bold,
@@ -37,20 +37,20 @@ namespace sw
                 float32     _sizeScale{ 1.0f };
                 uint32      _colorRGBA{ kDefaultColor };
                 uint16      _colorToken{ 0 };
-                TagKind     _kind{ TagKind::Unknown };
+                TagType     _type{ TagType::Unknown };
             };
 
-            static TagKind findTagKind( string_view name )
+            static TagType findTagType( string_view name )
             {
                 if ( name == "b" )
-                    return TagKind::Bold;
+                    return TagType::Bold;
                 if ( name == "i" )
-                    return TagKind::Italic;
+                    return TagType::Italic;
                 if ( name == "color" )
-                    return TagKind::Color;
+                    return TagType::Color;
                 if ( name == "size" )
-                    return TagKind::Size;
-                return TagKind::Unknown;
+                    return TagType::Size;
+                return TagType::Unknown;
             }
 
             /** @brief `#rrggbb` 와 `#rrggbbaa` 를 0xRRGGBBAA 로 읽습니다. 태그 글은 `#` 없는 값을 색 이름으로 읽으므로 `Color::fromHex` 의 짧은 꼴 · `#` 생략은 받지 않습니다. */
@@ -87,15 +87,15 @@ namespace sw
             {
                 outTag       = ActiveTag{};
                 outTag._name = token._name;
-                outTag._kind = findTagKind( token._name );
-                switch ( outTag._kind )
+                outTag._type = findTagType( token._name );
+                switch ( outTag._type )
                 {
-                    case TagKind::Bold:
-                    case TagKind::Italic:
+                    case TagType::Bold:
+                    case TagType::Italic:
                     {
                         return token._value.empty();
                     }
-                    case TagKind::Color:
+                    case TagType::Color:
                     {
                         if ( parseHexColor( token._value, outTag._colorRGBA ) )
                             return true;
@@ -115,7 +115,7 @@ namespace sw
                         inoutMapColorToken.emplace( token._value, outTag._colorToken );
                         return true;
                     }
-                    case TagKind::Size:
+                    case TagType::Size:
                     {
                         float32 scale = 0.0f;
                         if ( StringUtil::parseFloat( token._value, scale ) == false )
@@ -123,7 +123,7 @@ namespace sw
                         outTag._sizeScale = scale;
                         return 0.0f < scale && scale <= kMaxSizeScale;
                     }
-                    case TagKind::Unknown:
+                    case TagType::Unknown:
                     {
                         return false;
                     }
@@ -137,31 +137,31 @@ namespace sw
                 outSpan = RichTextSpan{};
                 for ( const ActiveTag& tag : listActive )
                 {
-                    switch ( tag._kind )
+                    switch ( tag._type )
                     {
-                        case TagKind::Bold:
+                        case TagType::Bold:
                         {
                             outSpan._bBold = SW_TRUE;
                             break;
                         }
-                        case TagKind::Italic:
+                        case TagType::Italic:
                         {
                             outSpan._bItalic = SW_TRUE;
                             break;
                         }
-                        case TagKind::Color:
+                        case TagType::Color:
                         {
                             outSpan._colorRGBA  = tag._colorRGBA;
                             outSpan._colorToken = tag._colorToken;
                             break;
                         }
-                        case TagKind::Size:
+                        case TagType::Size:
                         {
                             // 태그마다 상한을 봐도 포갠 배율은 곱으로 커진다. 합친 값도 같은 상한으로 자른다([size=16] 서른두 겹이면 float 무한대).
                             outSpan._sizeScale = MathUtil::min( outSpan._sizeScale * tag._sizeScale, kMaxSizeScale );
                             break;
                         }
-                        case TagKind::Unknown:
+                        case TagType::Unknown:
                         {
                             break;
                         }
@@ -223,13 +223,13 @@ namespace sw
         for ( size_t index = 0; index < listToken.size(); ++index )
         {
             const MarkupToken& current = listToken[index];
-            if ( current._kind == MarkupTokenKind::OpenTag )
+            if ( current._type == MarkupTokenType::OpenTag )
             {
                 if ( Internal::readOpenTag( current, outResult._listColorName, mapColorToken, listOpenTag[index] ) )
                     listOpenIndex.push_back( index );
                 continue;
             }
-            if ( current._kind != MarkupTokenKind::CloseTag || listOpenIndex.empty() )
+            if ( current._type != MarkupTokenType::CloseTag || listOpenIndex.empty() )
                 continue;
             const size_t openIndex = listOpenIndex.back();
             if ( listToken[openIndex]._name == current._name )
@@ -245,21 +245,21 @@ namespace sw
         for ( size_t index = 0; index < listToken.size(); ++index )
         {
             const MarkupToken& current = listToken[index];
-            switch ( current._kind )
+            switch ( current._type )
             {
-                case MarkupTokenKind::Text:
+                case MarkupTokenType::Text:
                 {
                     Internal::appendText( current._text, listActive, outResult );
                     break;
                 }
-                case MarkupTokenKind::EscapedBracket:
+                case MarkupTokenType::EscapedBracket:
                 {
                     outResult._bHasMarkup = SW_TRUE;
                     Internal::appendText( "[", listActive, outResult );
                     break;
                 }
-                case MarkupTokenKind::OpenTag:
-                case MarkupTokenKind::CloseTag:
+                case MarkupTokenType::OpenTag:
+                case MarkupTokenType::CloseTag:
                 {
                     if ( listValid[index] == 0 )
                     {
@@ -270,7 +270,7 @@ namespace sw
                         break;
                     }
                     outResult._bHasMarkup = SW_TRUE;
-                    if ( current._kind == MarkupTokenKind::OpenTag )
+                    if ( current._type == MarkupTokenType::OpenTag )
                         listActive.push_back( listOpenTag[index] );
                     else
                         listActive.pop_back();

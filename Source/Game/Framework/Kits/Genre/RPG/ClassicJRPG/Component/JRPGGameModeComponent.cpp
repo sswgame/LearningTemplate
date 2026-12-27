@@ -57,9 +57,9 @@ namespace sw
         {
         }
 
-        bool tryGetPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const override
+        bool tryGetPressOffset( JRPGTimingType type, int32 memberIndex, float32& outOffset ) const override
         {
-            const size_t step = static_cast<size_t>( kind != JRPGTimingKind::Block ? memberIndex : _owner.getParty().getMemberCount() ); // 막기는 라운드에 한 번 누른다
+            const size_t step = static_cast<size_t>( type != JRPGTimingType::Block ? memberIndex : _owner.getParty().getMemberCount() ); // 막기는 라운드에 한 번 누른다
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
                 return false;
             outOffset = _owner._listTimingOffset[step];
@@ -754,8 +754,8 @@ namespace sw
         const JRPGParty& party = getParty();
         if ( step >= party.getMemberCount() )
             return step < computeTimingStepCount();
-        const JRPGCommandKind kind   = getBattle().getCommands()[static_cast<size_t>( step )]._kind;
-        const bool            bSwing = kind == JRPGCommandKind::Attack || kind == JRPGCommandKind::Shot;
+        const JRPGCommandType type   = getBattle().getCommands()[static_cast<size_t>( step )]._type;
+        const bool            bSwing = type == JRPGCommandType::Attack || type == JRPGCommandType::Shot;
         return party.getMember( step ).isAlive() && bSwing;
     }
 
@@ -999,15 +999,15 @@ namespace sw
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
     {
-        getSoundQueue().queueEvent( event._kind == JRPGBattleEvent::Kind::Damage && event._combatantTeam == kJRPGEnemyTeam ? _hurtSound : _arrEventSound[event._kind] );
+        getSoundQueue().queueEvent( event._type == JRPGBattleEvent::Type::Damage && event._combatantTeam == kJRPGEnemyTeam ? _hurtSound : _arrEventSound[event._type] );
         hashed_string techniqueSound;
-        const bool    bPartyAttack = event._kind == JRPGBattleEvent::Kind::Attack && event._combatantTeam == kJRPGPartyTeam;
+        const bool    bPartyAttack = event._type == JRPGBattleEvent::Type::Attack && event._combatantTeam == kJRPGPartyTeam;
         if ( bPartyAttack && event._combatant.has_value() )
         {
             const JRPGClassDef* const pClass = _pCatalog->findClass( getParty().getMember( *event._combatant )._classID );
             techniqueSound                   = pClass != nullptr ? pClass->_attackSound : hashed_string{};
         }
-        else if ( event._kind == JRPGBattleEvent::Kind::SpellCast )
+        else if ( event._type == JRPGBattleEvent::Type::SpellCast )
         {
             const JRPGSpellDef* const pSpell = _pCatalog->findSpell( event._id );
             techniqueSound                   = pSpell != nullptr ? pSpell->_castSound : hashed_string{};
@@ -1023,39 +1023,39 @@ namespace sw
         for ( const JRPGPartyEvent& event : _listPartyEvent )
         {
             const utf8* const pMemberID = event._memberIndex.has_value() ? party.getMember( *event._memberIndex )._id.c_str() : "the party";
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case JRPGPartyEvent::Kind::LevelUp:
+                case JRPGPartyEvent::Type::LevelUp:
                 {
                     getSoundQueue().queueEvent( _levelUpSound );
                     SW_LOG_INFO_ID( "JRPG.LevelUp", "[JRPG] '%#' reached level %#", pMemberID, event._value );
                     break;
                 }
-                case JRPGPartyEvent::Kind::LearnedSpell:
-                case JRPGPartyEvent::Kind::TechniqueUnlocked:
+                case JRPGPartyEvent::Type::LearnedSpell:
+                case JRPGPartyEvent::Type::TechniqueUnlocked:
                 {
                     getSoundQueue().queueEvent( _learnedSound );
                     SW_LOG_INFO_ID( "JRPG.Learned", "[JRPG] '%#' learned '%#'", pMemberID, event._id.c_str() );
                     break;
                 }
-                case JRPGPartyEvent::Kind::ClassChanged:
+                case JRPGPartyEvent::Type::ClassChanged:
                 {
                     getSoundQueue().queueEvent( _classChangeSound );
                     SW_LOG_INFO_ID( "JRPG.ClassChanged", "[JRPG] '%#' becomes '%#'", pMemberID, event._id.c_str() );
                     break;
                 }
-                case JRPGPartyEvent::Kind::ExpGained:
+                case JRPGPartyEvent::Type::ExpGained:
                 {
                     SW_LOG_INFO_ID( "JRPG.ExpGained", "[JRPG] '%#' gains %# experience", pMemberID, event._value );
                     break;
                 }
-                case JRPGPartyEvent::Kind::Rested:
+                case JRPGPartyEvent::Type::Rested:
                 {
                     getSoundQueue().queueEvent( _restSound );
                     SW_LOG_INFO_ID( "JRPG.Rested", "[JRPG] rested at the inn for %#, %# gold left", event._value, getGold() );
                     break;
                 }
-                case JRPGPartyEvent::Kind::Revived:
+                case JRPGPartyEvent::Type::Revived:
                 {
                     getSoundQueue().queueEvent( _healSound );
                     SW_LOG_INFO_ID( "JRPG.Revived", "[JRPG] '%#' stands again for %#", pMemberID, event._value );
@@ -1073,11 +1073,11 @@ namespace sw
         for ( const JRPGBattleEvent& event : _listBattleEvent )
         {
             queueBattleSound( event );
-            _timedCount += event._kind == JRPGBattleEvent::Kind::TimedHit || event._kind == JRPGBattleEvent::Kind::TimedBlock ? 1 : 0;
-            _counterCount += event._kind == JRPGBattleEvent::Kind::CounterAttack ? 1 : 0;
-            _breakCount += event._kind == JRPGBattleEvent::Kind::Broken ? 1 : 0;
-            _ultimateCount += event._kind == JRPGBattleEvent::Kind::Ultimate ? 1 : 0;
-            if ( event._kind == JRPGBattleEvent::Kind::Defeated )
+            _timedCount += event._type == JRPGBattleEvent::Type::TimedHit || event._type == JRPGBattleEvent::Type::TimedBlock ? 1 : 0;
+            _counterCount += event._type == JRPGBattleEvent::Type::CounterAttack ? 1 : 0;
+            _breakCount += event._type == JRPGBattleEvent::Type::Broken ? 1 : 0;
+            _ultimateCount += event._type == JRPGBattleEvent::Type::Ultimate ? 1 : 0;
+            if ( event._type == JRPGBattleEvent::Type::Defeated )
                 SW_LOG_INFO_ID( "JRPG.Defeated", "[JRPG] '%#' is down", event._id.c_str() );
         }
         reportPartyEvents();

@@ -8,7 +8,7 @@
     "_storeWorkerCount": 4,
     "_maxConnectionsPerRemote": 64,
     "_handshakeTimeout": 30,
-    "_serverKind": "game",
+    "_serverType": "game",
     "_publicAddress": "127.0.0.1",
     "_capacity": 100000,
     "_ioThreadCount": 0,

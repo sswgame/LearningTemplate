@@ -84,7 +84,7 @@ namespace sw::editor
     } // namespace
 
     ScopedEditorChrome::ScopedEditorChrome( ScopedEditorChrome&& other ) noexcept
-        : _kind( other._kind )
+        : _type( other._type )
         , _styleColorCount( other._styleColorCount )
         , _styleVarCount( other._styleVarCount )
         , _bVisible( other._bVisible )
@@ -92,7 +92,7 @@ namespace sw::editor
         , _indent( other._indent )
     {
         // 옮겨 간 쪽만 닫는다
-        other._kind            = Kind::None;
+        other._type            = Type::None;
         other._styleColorCount = 0;
         other._styleVarCount   = 0;
         other._bDisabled       = SW_FALSE;
@@ -102,11 +102,11 @@ namespace sw::editor
     {
         if ( _bDisabled != 0 )
             ImGui::EndDisabled();
-        if ( _kind == Kind::Group )
+        if ( _type == Type::Group )
             ImGui::EndGroup();
-        if ( _kind == Kind::Window )
+        if ( _type == Type::Window )
             ImGui::End();
-        if ( _kind == Kind::Indent )
+        if ( _type == Type::Indent )
             ImGui::Unindent( _indent );
         ScopedEditorStyle::Pushed pushed{};
         pushed._colorCount = _styleColorCount;
@@ -122,11 +122,11 @@ namespace sw::editor
 
     bool ScopedEditorChrome::finishResetToDefaultGroup( bool bDiffersFromDefault, bool& outbHovered )
     {
-        SW_ASSERT( _kind == Kind::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
+        SW_ASSERT( _type == Type::Group ); // `EditorWidgets::beginResetToDefaultGroup` 의 묶음만 닫는다
         ImGuiContext&           context   = *ImGui::GetCurrentContext();
         const ImGuiLastItemData innerItem = context.LastItemData;
         ImGui::EndGroup();
-        _kind                      = Kind::None;
+        _type                      = Type::None;
         outbHovered                = ImGui::IsItemHovered();
         const bool bResetRequested = bDiffersFromDefault && EditorInputGUI::wasItemResetRequested();
         context.LastItemData       = innerItem;
@@ -136,21 +136,21 @@ namespace sw::editor
     ScopedEditorChrome EditorChrome::beginGroup()
     {
         ImGui::BeginGroup();
-        return ScopedEditorChrome{ ScopedEditorChrome::Kind::Group, true };
+        return ScopedEditorChrome{ ScopedEditorChrome::Type::Group, true };
     }
 
     ScopedEditorChrome EditorChrome::beginIndent( const EditorPx& width )
     {
         const float32 screenWidth = width.toScreen();
         ImGui::Indent( screenWidth );
-        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::Indent, true };
+        ScopedEditorChrome scope{ ScopedEditorChrome::Type::Indent, true };
         scope._indent = screenWidth;
         return scope;
     }
 
     ScopedEditorChrome EditorChrome::beginDisabled( bool bDisabled )
     {
-        ScopedEditorChrome scope{ ScopedEditorChrome::Kind::None, true };
+        ScopedEditorChrome scope{ ScopedEditorChrome::Type::None, true };
         if ( bDisabled )
             scope.disable();
         return scope;
@@ -159,7 +159,7 @@ namespace sw::editor
     ScopedEditorChrome EditorChrome::beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags )
     {
         if ( pTitle == nullptr )
-            return ScopedEditorChrome{ ScopedEditorChrome::Kind::None, false };
+            return ScopedEditorChrome{ ScopedEditorChrome::Type::None, false };
 
         // 진단 스위치가 켜지면 저장된 레이아웃 없이 전부 떠 있는 창이 된다. ImGui 기본 크기는
         // 내용에 비해 작아 내부 Child 가 한 줄 높이로 눌리고, 그러면 덤프가 "내용 없음" 으로 읽는다.
@@ -177,7 +177,7 @@ namespace sw::editor
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
         EditorChromeInternal::recordCloseButton( pTitle, pOpen );
-        return ScopedEditorChrome{ ScopedEditorChrome::Kind::Window, bVisible };
+        return ScopedEditorChrome{ ScopedEditorChrome::Type::Window, bVisible };
     }
 
     uint32 EditorChrome::getCurrentWindowID()
@@ -195,25 +195,25 @@ namespace sw::editor
 
     EditorWidth EditorWidth::px( const EditorPx& width )
     {
-        return EditorWidth{ Kind::Screen, width.toScreen() };
+        return EditorWidth{ Type::Screen, width.toScreen() };
     }
 
     EditorWidth EditorWidth::em( float32 em )
     {
-        return EditorWidth{ Kind::Screen, EditorChrome::measureEm( em ) };
+        return EditorWidth{ Type::Screen, EditorChrome::measureEm( em ) };
     }
 
     float32 EditorWidth::toImGui() const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case Kind::Inherit:
+            case Type::Inherit:
                 return 0.0f;
-            case Kind::FillLeaving:
+            case Type::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN; // ImGui 의 음수 크기는 끝에서 그만큼 남긴다(-FLT_MIN 은 끝까지)
-            case Kind::Columns:
+            case Type::Columns:
                 return EditorChrome::measureColumns( _value );
-            case Kind::Screen:
+            case Type::Screen:
                 return _value;
         }
         return 0.0f;
@@ -227,26 +227,26 @@ namespace sw::editor
 
     void EditorWidth::applyToNextItem() const
     {
-        if ( _kind != Kind::Inherit )
+        if ( _type != Type::Inherit )
             ImGui::SetNextItemWidth( toImGui() );
     }
 
     EditorHeight EditorHeight::px( const EditorPx& height )
     {
-        return EditorHeight{ Kind::Screen, height.toScreen() };
+        return EditorHeight{ Type::Screen, height.toScreen() };
     }
 
     float32 EditorHeight::toImGui() const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case Kind::Inherit:
+            case Type::Inherit:
                 return 0.0f;
-            case Kind::FillLeaving:
+            case Type::FillLeaving:
                 return _value > 0.0f ? -_value : -FLT_MIN;
-            case Kind::Lines:
+            case Type::Lines:
                 return _value * ImGui::GetTextLineHeightWithSpacing();
-            case Kind::Screen:
+            case Type::Screen:
                 return _value;
         }
         return 0.0f;
@@ -448,7 +448,7 @@ namespace sw::editor
         if ( desc._borderSize.toScreen() > 0.0f )
             overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowBorderSize, desc._borderSize } );
         const ScopedEditorStyle::Pushed pushed = overlayStyle.detach();
-        ScopedEditorChrome              scope{ ScopedEditorChrome::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
+        ScopedEditorChrome              scope{ ScopedEditorChrome::Type::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
         scope._styleVarCount = pushed._varCount;
         return scope;
     }
@@ -461,7 +461,7 @@ namespace sw::editor
         const bool bHasViewport = tryGetMainViewportRect( viewportPosition, viewportSize );
         SW_ASSERT( bHasViewport );
         if ( bHasViewport == false )
-            return ScopedEditorChrome{ ScopedEditorChrome::Kind::None, false };
+            return ScopedEditorChrome{ ScopedEditorChrome::Type::None, false };
 
         EditorOverlayDesc overlayDesc{};
         overlayDesc._pID            = desc._pID; // null 이면 beginOverlay 가 멈춘다

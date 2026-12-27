@@ -116,10 +116,10 @@ namespace sw::editor
     {
         vector<string> listToken = StringUtil::splitQuotedTokens( commandTemplate );
         if ( listToken.empty() || location._file.empty() )
-            return unexpected( Error{ ErrorKind::NotFound, "no command template (Editor/General IDE open command in Preferences) or no file" } );
+            return unexpected( Error{ ErrorType::NotFound, "no command template (Editor/General IDE open command in Preferences) or no file" } );
         // 경로는 로그 본문에서 뽑은 바깥 글이다. cmd 는 따옴표 안의 `%이름%` 도 펼치므로(기본 템플릿이 `cmd /c`) 인용으로 막지 못한다.
         if ( location._file.find( '%' ) != string::npos )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the file path has '%', which cmd expands even inside quotes", location._file } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the file path has '%', which cmd expands even inside quotes", location._file } );
         const string line = to_string( location._line );
         for ( string& token : listToken )
         {

@@ -43,7 +43,7 @@ namespace
         {
             thread::id _threadID;
             void*           _pKey{ nullptr };
-            utf8            _kind{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
+            utf8            _type{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
 
         /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 사건은 버린다(`record`). */
@@ -60,12 +60,12 @@ namespace
         static void recordAcquired( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'A', pLock, access ); }
         static void recordReleased( void* pUser, void* pLock, LockMode access ) { static_cast<RecordingLockObserver*>( pUser )->record( 'R', pLock, access ); }
 
-        void record( utf8 kind, void* pKey, LockMode access )
+        void record( utf8 type, void* pKey, LockMode access )
         {
             if ( access == LockMode::Shared )
                 return;
             ScopedLock<mutex> lock{ _mutex };
-            _listEvent.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, kind } );
+            _listEvent.push_back( Event{ ThreadUtil::getCurrentThreadID(), pKey, type } );
         }
 
     private:
@@ -131,26 +131,26 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     SW_REQUIRE_NOT_NULL( pKey );
     SW_EXPECT_TRUE( ( reinterpret_cast<uintptr_t>( pKey ) & 1 ) == 1 ); // 홀수 — 정렬된 mutex 주소와 겹치지 않는다
 
-    string          kinds;
+    string          types;
     uint32          workerEventCount = 0;
     thread::id lastThreadID;
     for ( const RecordingLockObserver::Event& event : listAll )
     {
         if ( event._pKey != pKey )
             continue;
-        kinds += event._kind;
+        types += event._type;
         workerEventCount += event._threadID == workerID ? 1 : 0;
         lastThreadID = event._threadID;
     }
     // 워커의 획득 · 해제, 그리고 합류하는 쪽의 시도 · 획득 · 해제. 워커의 두 사건과 합류 시도의 순서는 스케줄에 달렸다.
-    SW_REQUIRE_EQUAL( size_t( 5 ), kinds.size() );
+    SW_REQUIRE_EQUAL( size_t( 5 ), types.size() );
     uint32 attemptCount = 0;
-    for ( const utf8 kind : kinds )
+    for ( const utf8 type : types )
     {
-        attemptCount += kind == 'T' ? 1 : 0;
+        attemptCount += type == 'T' ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 1u, attemptCount );
-    SW_EXPECT_TRUE( kinds.compare( kinds.size() - 2, 2, "AR" ) == 0 );
+    SW_EXPECT_TRUE( types.compare( types.size() - 2, 2, "AR" ) == 0 );
     SW_EXPECT_TRUE( lastThreadID == ThreadUtil::getCurrentThreadID() );
     SW_EXPECT_EQUAL( 2u, workerEventCount );
 }

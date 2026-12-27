@@ -35,7 +35,7 @@ namespace sw
     class HarborRunnerHUDViewModel;
     class QuestLog;
     /** @brief 목표 종류 하나의 걸기 · 판정입니다(표와 정의는 .cpp). */
-    struct HarborMissionKind;
+    struct HarborMissionType;
     /** @brief 한 걸음 동안 씬에서 읽은 심부름꾼의 처지입니다(정의는 .cpp). */
     struct HarborRunnerSenses;
 
@@ -67,7 +67,7 @@ namespace sw
         FUNCTION( Watch = "HarborRunner.Wanted", Tooltip = "Wanted level of the runner in the region of the last Evade mission on target (0 before one)" )
         int32 getWantedLevel() const;
         FUNCTION( Watch = "HarborRunner.Retries", Tooltip = "Times the runner on target was put back at the start of an mission" )
-        int32 getRetryCount() const { return _respawn.getPolicyUses( RespawnPolicyKind::LastCheckpoint ); }
+        int32 getRetryCount() const { return _respawn.getPolicyUses( RespawnPolicyType::LastCheckpoint ); }
         FUNCTION( Watch = "HarborRunner.Driving", Tooltip = "1 while the runner on target sits in a driver seat" )
         int32 getDrivingValue() const;
 
@@ -77,8 +77,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        /** @brief 종류 이름 @p kind 의 줄입니다. 이 디렉터가 돌리지 않는 종류(일지가 스스로 세는 것)면 nullptr 입니다. */
-        static const HarborMissionKind* findMissionKind( const hashed_string& kind );
+        /** @brief 종류 이름 @p type 의 줄입니다. 이 디렉터가 돌리지 않는 종류(일지가 스스로 세는 것)면 nullptr 입니다. */
+        static const HarborMissionType* findMissionType( const hashed_string& type );
 
         /** @brief 다시 하기의 규칙입니다 — 단계에 들어선 체크포인트에서 `_retryDelay` 뒤에 서고, `_retryLimit` 번까지다. */
         RespawnRules makeRetryRules() const;

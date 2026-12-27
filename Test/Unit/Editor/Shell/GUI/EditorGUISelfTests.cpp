@@ -188,12 +188,12 @@ namespace sw::editor
                 EditorSearchItem::appendCommands( listTail );
                 EditorSearchItem::appendPanels( listTail );
                 vector<EditorAssetIndexEntry> listEntry;
-                for ( uint32 kindIndex = 0; kindIndex < EditorAssetTypeRegistry::getKindCount(); ++kindIndex )
+                for ( uint32 typeIndex = 0; typeIndex < EditorAssetTypeRegistry::getTypeCount(); ++typeIndex )
                 {
-                    const EditorAssetTypeRegistration& kind  = EditorAssetTypeRegistry::getKindAt( kindIndex );
+                    const EditorAssetTypeRegistration& type  = EditorAssetTypeRegistry::getTypeAt( typeIndex );
                     EditorAssetIndexEntry&             entry = listEntry.emplace_back();
-                    entry._kind                              = kind.getType();
-                    entry._category                          = kind._pDisplayName;
+                    entry._type                              = type.getType();
+                    entry._category                          = type._pDisplayName;
                     entry._title                             = "probe";
                 }
                 vector<EditorSearchItem> listIndexed;
@@ -251,19 +251,19 @@ namespace sw::editor
                 return test::TestStep::Done;
             }
 
-            // 경로 칸의 아이콘 기록(감시 값 `Editor.AssetKindIconShown`)은 아는 종류만 센다 — 빈 칸의 일반 파일 아이콘도 세던 때는 빈 Startup Scene 칸만 보고 ui_audit 이 통과했다.
-            static test::TestStep runAssetKindIconCountsKnownKinds( test::TestStepContext& context )
+            // 경로 칸의 아이콘 기록(감시 값 `Editor.AssetTypeIconShown`)은 아는 종류만 센다 — 빈 칸의 일반 파일 아이콘도 세던 때는 빈 Startup Scene 칸만 보고 ui_audit 이 통과했다.
+            static test::TestStep runAssetTypeIconCountsKnownTypes( test::TestStepContext& context )
             {
                 EditorSelfTestProbe::beginProbeWindow();
-                const bool bDrawnElsewhere = EditorWidgets::wasAssetKindIconDrawnRecently(); // 열려 있는 다른 패널의 경로 칸
-                EditorWidgets::drawAssetKindIcon( {} );
+                const bool bDrawnElsewhere = EditorWidgets::wasAssetTypeIconDrawnRecently(); // 열려 있는 다른 패널의 경로 칸
+                EditorWidgets::drawAssetTypeIcon( {} );
                 ImGui::NewLine();
-                EditorWidgets::drawAssetKindIcon( "common/a.no_such_extension" );
+                EditorWidgets::drawAssetTypeIcon( "common/a.no_such_extension" );
                 ImGui::NewLine();
-                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
-                EditorWidgets::drawAssetKindIcon( "engine/materials/default/bench_textured.material" );
+                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently() == bDrawnElsewhere, "an empty path or an unknown kind counts as a drawn asset kind icon" );
+                EditorWidgets::drawAssetTypeIcon( "engine/materials/default/bench_textured.material" );
                 ImGui::NewLine();
-                (void)context.expect( EditorWidgets::wasAssetKindIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
+                (void)context.expect( EditorWidgets::wasAssetTypeIconDrawnRecently(), "the icon of a known asset kind was not recorded" );
                 ImGui::End();
                 return test::TestStep::Done;
             }
@@ -535,7 +535,7 @@ namespace sw::editor
     SW_EDITOR_SELF_TEST( widgets, helpMarker, &EditorGUISelfTestsInternal::runHelpMarkerDrawsTheMarker )
     SW_EDITOR_SELF_TEST( widgets, propertyRow, &EditorGUISelfTestsInternal::runPropertyRowPlacesTheValueColumn )
     SW_EDITOR_SELF_TEST( widgets, idScopeKeepsUpperBits, &EditorGUISelfTestsInternal::runIDScopeKeepsUpperBits )
-    SW_EDITOR_SELF_TEST( widgets, assetKindIconCountsKnownKinds, &EditorGUISelfTestsInternal::runAssetKindIconCountsKnownKinds )
+    SW_EDITOR_SELF_TEST( widgets, assetTypeIconCountsKnownTypes, &EditorGUISelfTestsInternal::runAssetTypeIconCountsKnownTypes )
     SW_EDITOR_SELF_TEST( widgets, emptyStateIconBelongsToItsWindow, &EditorGUISelfTestsInternal::runEmptyStateIconBelongsToItsWindow )
     SW_EDITOR_SELF_TEST( dock, corePanelsAreDocked, &EditorGUISelfTestsInternal::runCorePanelsAreDocked )
     SW_EDITOR_SELF_TEST( panels, everyPanelDraws, &EditorGUISelfTestsInternal::EveryPanelTestState::runEveryPanelDraws )

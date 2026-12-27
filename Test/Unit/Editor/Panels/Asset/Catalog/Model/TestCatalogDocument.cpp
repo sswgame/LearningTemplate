@@ -844,20 +844,20 @@ SW_TEST_CASE( CatalogTableEditModelTest, DescribesWhatChangedOrWhyItWasRefused )
         const expected<string, string> applied = edit.apply( document );
         SW_EXPECT_TRUE( applied.has_value() && *applied == pDescription );
     };
-    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::SetCell, row, "cost", "7" }, "Edited Item.cost" );
-    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, row, "cost", "" }, "Unset Item.cost" );
-    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::AddRow, sw::nullopt, "", "Item" }, "Added row to Item" );
-    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::DuplicateRow, row, "", "" }, "Duplicated row in Item" );
-    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, row, "", "" }, "Removed row from Item" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Type::SetCell, row, "cost", "7" }, "Edited Item.cost" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetCell, row, "cost", "" }, "Unset Item.cost" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Type::AddRow, sw::nullopt, "", "Item" }, "Added row to Item" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Type::DuplicateRow, row, "", "" }, "Duplicated row in Item" );
+    expectDescription( CatalogTableEditModel{ CatalogTableEditModel::Type::RemoveRow, row, "", "" }, "Removed row from Item" );
 
-    const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document );
+    const expected<string, string> refused = CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetCell, document.getGroups()[0]._listRow[0], "nope", "" }.apply( document );
     SW_REQUIRE_FALSE( refused.has_value() );
     SW_EXPECT_TRUE( refused.error() == "the element has no such attribute: nope" ); // 거절의 이유가 대상(속성 이름)과 함께 나온다(`문장: 대상`)
 }
 
 // ---------------------------------------------------------------------- 파일 목록
 
-SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
+SW_TEST_CASE( CatalogFileListTest, SortsByTypeThenIDAndFiltersIntoGroups )
 {
     CatalogFileList list;
     list.setRows( {
@@ -867,7 +867,7 @@ SW_TEST_CASE( CatalogFileListTest, SortsByKindThenIDAndFiltersIntoGroups )
     } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, list.getRows().size() );
     SW_EXPECT_TRUE( list.getRows()[0]._assetID == "game/a.items.xml" );
-    SW_EXPECT_TRUE( list.getRows()[2]._kindLabel == "VFX" );
+    SW_EXPECT_TRUE( list.getRows()[2]._typeLabel == "VFX" );
 
     const vector<CatalogFileGroup>& listAll = list.updateGroups( "" );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAll.size() );
@@ -904,7 +904,7 @@ SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange
     list.setRows( {
         CatalogFileRow{ "game/b.vfx.xml", "VFX" }
     } );
-    SW_EXPECT_TRUE( list.updateGroups( "" ).front()._kindLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
+    SW_EXPECT_TRUE( list.updateGroups( "" ).front()._typeLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
 }
 
 // ---------------------------------------------------------------------- 열린 파일
@@ -1151,7 +1151,7 @@ SW_TEST_CASE( CatalogDocumentTest, ChildSectionsShowInheritedElements )
     document.collectChildSections( b, listSection );
     const CatalogChildSection* pParts = Util::findSection( listSection, "Part" );
     SW_REQUIRE_TRUE( pParts != nullptr );
-    SW_EXPECT_TRUE( pParts->_kind == CatalogChildSectionKind::List );
+    SW_EXPECT_TRUE( pParts->_type == CatalogChildSectionType::List );
     SW_REQUIRE_EQUAL( pParts->_listNode.size(), static_cast<size_t>( 2 ) );
     const CatalogChildNode& shell = pParts->_listNode[0];
     SW_EXPECT_TRUE( shell._bInherited );
@@ -1297,7 +1297,7 @@ SW_TEST_CASE( CatalogDocumentTest, ChildGroupWithoutRuleReplacesWhole )
     document.collectChildSections( b, listSection );
     const CatalogChildSection* pRequires = Util::findSection( listSection, "Requires" );
     SW_REQUIRE_TRUE( pRequires != nullptr );
-    SW_EXPECT_TRUE( pRequires->_kind == CatalogChildSectionKind::Whole );
+    SW_EXPECT_TRUE( pRequires->_type == CatalogChildSectionType::Whole );
     SW_EXPECT_FALSE( pRequires->_bOverridden );
     SW_REQUIRE_EQUAL( pRequires->_listNode.size(), static_cast<size_t>( 2 ) );
 
@@ -1356,7 +1356,7 @@ SW_TEST_CASE( CatalogDocumentTest, RevertsWrittenCellToInheritedValue )
     SW_EXPECT_FALSE( document.canRevertToInherited( 999, "name" ) );
 
     // 되돌리기는 행 메뉴의 Unset 과 같은 편집 하나 — 부모 값이 보인다.
-    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Kind::UnsetCell, b, "name", "" }.apply( document ).has_value() ) );
+    SW_REQUIRE_TRUE( ( CatalogTableEditModel{ CatalogTableEditModel::Type::UnsetCell, b, "name", "" }.apply( document ).has_value() ) );
     SW_EXPECT_TRUE( document.findCellValue( b, "name" ) == nullptr );
     SW_REQUIRE_TRUE( document.findInheritedValue( b, "name" ) != nullptr );
     SW_EXPECT_EQUAL( string( "A" ), string( document.findInheritedValue( b, "name" ) ) );

@@ -162,10 +162,10 @@ namespace sw
         const GameObject* const        pTarget  = pManager->resolveGameObject( event._target );
         if ( pTarget == nullptr )
             return;
-        const hashed_string defeatKind = QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Defeat );
+        const hashed_string defeatType = QuestObjective::getCountedTypeName( QuestTrackedObjectiveType::Defeat );
         for ( const TagID tag : pTarget->getTags().getTags() )
         {
-            (void)_questLog->notifyTag( defeatKind, tag );
+            (void)_questLog->notifyTag( defeatType, tag );
         }
     }
 
@@ -174,7 +174,7 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._request._interaction.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._request._interactor ) == false )
             return;
-        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Interact ), event._request._interaction );
+        (void)_questLog->notify( QuestObjective::getCountedTypeName( QuestTrackedObjectiveType::Interact ), event._request._interaction );
     }
 
     void QuestLogComponent::handleCue( const GimmickCueEvent& event )
@@ -182,7 +182,7 @@ namespace sw
         const bool bOpenAndNamed = _restore.isOpen() && event._cue.empty() == false;
         if ( bOpenAndNamed == false || isOwnedPawn( event._target ) == false )
             return;
-        (void)_questLog->notify( QuestObjective::getCountedKindName( QuestTrackedObjectiveKind::Cue ), event._cue );
+        (void)_questLog->notify( QuestObjective::getCountedTypeName( QuestTrackedObjectiveType::Cue ), event._cue );
     }
 
     void QuestLogComponent::serializeState( StateIO& io )

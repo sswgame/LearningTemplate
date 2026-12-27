@@ -128,15 +128,15 @@ namespace sw
         return home.has_value() ? home->join( pHomeRelative ) : AbsolutePath{};
     }
 
-    LocalStoreLocation::LocalStoreLocation( Kind kind, string path )
+    LocalStoreLocation::LocalStoreLocation( Type type, string path )
         : _path{ std::move( path ) }
-        , _kind{ kind }
+        , _type{ type }
     {
     }
 
     LocalStoreLocation LocalStoreLocation::memory()
     {
-        return LocalStoreLocation( Kind::Memory, string{} );
+        return LocalStoreLocation( Type::Memory, string{} );
     }
 
     optional<LocalStoreLocation> LocalStoreLocation::tryUnderUserData( string_view relativePath )
@@ -145,19 +145,19 @@ namespace sw
         const bool bLeavesDataFolder = PathUtil::isAbsolutePath( relativePath ) || PathUtil::hasParentComponent( relativePath );
         if ( relativePath.empty() || bLeavesDataFolder )
             return nullopt; // `..` 는 데이터 폴더 밖으로 나간다
-        return LocalStoreLocation( Kind::UnderUserData, string( relativePath ) );
+        return LocalStoreLocation( Type::UnderUserData, string( relativePath ) );
     }
 
     LocalStoreLocation LocalStoreLocation::absolute( const AbsolutePath& path )
     {
-        return LocalStoreLocation( Kind::Absolute, path.str() );
+        return LocalStoreLocation( Type::Absolute, path.str() );
     }
 
     AbsolutePath LocalStoreLocation::resolveDiskPath( string_view gameName ) const
     {
-        if ( _kind == Kind::Memory )
-            reportFatalError( "A memory local store location has no disk path - check getKind() first" );
-        if ( _kind == Kind::UnderUserData )
+        if ( _type == Type::Memory )
+            reportFatalError( "A memory local store location has no disk path - check getType() first" );
+        if ( _type == Type::UnderUserData )
             return UserDataPath::getDataFolder( gameName ).join( _path );
         return FileUtil::toDiskPath( _path );
     }

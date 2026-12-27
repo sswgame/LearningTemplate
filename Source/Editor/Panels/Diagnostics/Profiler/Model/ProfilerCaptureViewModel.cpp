@@ -106,9 +106,9 @@ namespace sw::editor
         _rowQuery._sortOrder  = order;
     }
 
-    const vector<ProfilerScopeRow>& ProfilerCaptureViewModel::syncRows( ProfilerScopeKind kind, string_view filterText )
+    const vector<ProfilerScopeRow>& ProfilerCaptureViewModel::syncRows( ProfilerScopeType type, string_view filterText )
     {
-        _rowQuery._kind = kind;
+        _rowQuery._type = type;
         if ( string_view{ _rowQuery._filterText } != filterText )
             _rowQuery._filterText = string{ filterText };
         const uint64               frameCount = _scopeHistory.getCapturedFrameCount();
@@ -138,7 +138,7 @@ namespace sw::editor
         _bCapturePaused        = SW_TRUE;
         _rowQuery._frameOffset = 0;
         if ( EditorPlaySessionSubsystem::getUIState().isPlaying() )
-            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
         SW_LOG_INFO_ID( "Profiler.SpikePaused", "Profiler paused on a spike: GT.Frame %# ms (threshold %# ms)", Fmt( static_cast<float64>( frameMicro ) / constant::time::kMicrosecondsPerMillisecond, Format().precision( 2 ) ),
                         Fmt( static_cast<float64>( _spikeThresholdMs ), Format().precision( 1 ) ) );
     }

@@ -67,8 +67,8 @@ namespace sw
                 const EconomyWorkshopRequest& request  = input._request;
                 const bool                    bCaller  = input._accountID != 0 && input._idempotencyKey.isValid() && LedgerJournalKey::isValid( input._journalKey );
                 const bool                    bKnown   = request._action < EconomyWorkshopAction::Count;
-                const bool                    bItem    = request._assetID.getKind() == LedgerAssetKind::ItemInstance;
-                const bool                    bTarget  = request._action != EconomyWorkshopAction::Evolve || request._targetID.getKind() == LedgerAssetKind::Item;
+                const bool                    bItem    = request._assetID.getType() == LedgerAssetType::ItemInstance;
+                const bool                    bTarget  = request._action != EconomyWorkshopAction::Evolve || request._targetID.getType() == LedgerAssetType::Item;
                 const bool                    bInRange = 0.0f < request._wear && request._wear <= policy._maxWearPerReport;
                 const bool                    bWear    = request._action != EconomyWorkshopAction::Wear || bInRange;
                 const bool                    bValues  = bTarget && bWear;
@@ -84,14 +84,14 @@ namespace sw
                 request._memo           = target._item._assetID.getText();
                 request._time           = target._input._now;
                 request._instigatorID   = target._input._accountID;
-                request._instigatorKind = LedgerInstigatorKind::Player;
+                request._instigatorType = LedgerInstigatorType::Player;
                 return request;
             }
 
             /** @brief 재료 아이템 @p itemID 를 @p count 개 소각하는 다리를 붙입니다. id 가 원장 자산이 될 수 없으면(카탈로그 데이터 오류) 오류를 남기고 false 입니다. */
             [[nodiscard]] static bool appendMaterial( const Target& target, const hashed_string& itemID, int64 count, LedgerTransferRequest& inoutRequest )
             {
-                const optional<LedgerAssetID> assetID = LedgerAssetID::make( LedgerAssetKind::Item, itemID.c_str() );
+                const optional<LedgerAssetID> assetID = LedgerAssetID::make( LedgerAssetType::Item, itemID.c_str() );
                 if ( assetID.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "EconomyWorkshopJob.MaterialID", "재료 아이템 '%#' 은 원장 자산 id 가 될 수 없습니다 - 이 작업을 거절합니다", itemID.c_str() );
@@ -229,7 +229,7 @@ namespace sw
                 {
                     context._itemID = evolution._itemID.key();
                     // 요청의 글로 이름 표를 늘리지 않게 카탈로그 쪽을 자산 id 로 바꿔 견준다
-                    if ( LedgerAssetID::make( LedgerAssetKind::Item, evolution._targetID.c_str() ).value_or( LedgerAssetID{} ) != targetID || evolution.isMet( context ) == false )
+                    if ( LedgerAssetID::make( LedgerAssetType::Item, evolution._targetID.c_str() ).value_or( LedgerAssetID{} ) != targetID || evolution.isMet( context ) == false )
                         continue;
                     LedgerTransferRequest request   = makeRequest( target );
                     const bool            bTrigger  = evolution._itemID.empty() || appendMaterial( target, evolution._itemID.key(), 1, request );

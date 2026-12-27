@@ -67,18 +67,18 @@ namespace sw
             }
             static void serializePoint( StateIO& /*io*/, MinigameEntranceReturn& /*inoutEntrance*/ ) {}
 
-            /** @brief 갈래 번호 @p kind 의 빈 값을 @p outPoint 에 놓습니다. 갈래를 더해도 고칠 곳이 없다. */
+            /** @brief 갈래 번호 @p type 의 빈 값을 @p outPoint 에 놓습니다. 갈래를 더해도 고칠 곳이 없다. */
             template <size_t kIndex = 0>
-            static void emplaceKind( MinigameReturnPoint& outPoint, size_t kind )
+            static void emplaceType( MinigameReturnPoint& outPoint, size_t type )
             {
                 if constexpr ( kIndex < std::variant_size_v<MinigameReturnPoint> )
                 {
-                    if ( kind == kIndex )
+                    if ( type == kIndex )
                     {
                         outPoint.emplace<kIndex>();
                         return;
                     }
-                    emplaceKind<kIndex + 1>( outPoint, kind );
+                    emplaceType<kIndex + 1>( outPoint, type );
                 }
             }
 
@@ -86,12 +86,12 @@ namespace sw
             static void serializeFrame( StateIO& io, MinigameSavedFrame& inoutFrame )
             {
                 io.value( inoutFrame._minigame );
-                uint8 kind = static_cast<uint8>( inoutFrame._returnPoint.index() );
-                io.value( kind );
-                if ( io.validate( inoutFrame._minigame.empty() == false && kind < std::variant_size_v<MinigameReturnPoint> ) == false )
+                uint8 type = static_cast<uint8>( inoutFrame._returnPoint.index() );
+                io.value( type );
+                if ( io.validate( inoutFrame._minigame.empty() == false && type < std::variant_size_v<MinigameReturnPoint> ) == false )
                     return;
                 if ( io.isReading() )
-                    emplaceKind( inoutFrame._returnPoint, kind );
+                    emplaceType( inoutFrame._returnPoint, type );
                 std::visit( [&io]( auto& value )
                 { serializePoint( io, value ); }, inoutFrame._returnPoint );
             }

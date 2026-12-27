@@ -118,7 +118,7 @@ namespace sw
         static bool isMessage( string_view text );
 
     private:
-        LocalizedMessage& addValue( string_view name, utf8 kind, string_view value );
+        LocalizedMessage& addValue( string_view name, utf8 type, string_view value );
 
     private:
         string _body; ///< 닫는 문자를 뺀 글

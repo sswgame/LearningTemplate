@@ -25,7 +25,7 @@ namespace sw
 {
     namespace
     {
-        constexpr const utf8* kBattleDamageKind = "bullet";
+        constexpr const utf8* kBattleDamageType = "bullet";
         /** @brief 분대원과 겹쳐 서지 않게 비켜서는 거리(m)입니다. */
         constexpr float32 kSquadSpawnOffset = 1.0f;
 
@@ -62,7 +62,7 @@ namespace sw
         _basePosition = getPosition();
 
         RespawnPolicyEntry entry;
-        entry._kind = RespawnPolicyKind::NearestSpawnPoint;
+        entry._type = RespawnPolicyType::NearestSpawnPoint;
         RespawnRules rules;
         rules._listPolicy.push_back( entry );
         rules._delay            = _respawnDelay;
@@ -122,7 +122,7 @@ namespace sw
         {
             if ( _fireWait.isActive() == false )
             {
-                GimmickUtil::applyDamage( pTarget->getOwner(), &getOwner(), hashed_string{ kBattleDamageKind }, pPreset->_damage );
+                GimmickUtil::applyDamage( pTarget->getOwner(), &getOwner(), hashed_string{ kBattleDamageType }, pPreset->_damage );
                 _fireWait.start( pPreset->_fireInterval );
             }
             return;

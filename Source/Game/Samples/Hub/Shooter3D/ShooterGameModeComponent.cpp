@@ -56,9 +56,9 @@ namespace sw
             static constexpr const utf8* kEffectRepair = "Repair"; ///< 보상: 체력(`scale` × 디렉터의 회복량)
 
             /** @brief 풀 종류가 받는 `effect` 인지입니다 — 조우는 빈 글 · Elite, 보상은 Ammo · Repair. */
-            static bool isKnownEffect( AIDirectorPoolKind poolKind, const hashed_string& effect )
+            static bool isKnownEffect( AIDirectorPoolType poolType, const hashed_string& effect )
             {
-                if ( poolKind == AIDirectorPoolKind::Reward )
+                if ( poolType == AIDirectorPoolType::Reward )
                     return effect == hashed_string( kEffectAmmo ) || effect == hashed_string( kEffectRepair );
                 return effect.empty() || effect == hashed_string( kEffectElite );
             }
@@ -256,9 +256,9 @@ namespace sw
             io.value( record._spawnID );
             io.value( record._netObjectID );
             io.value( record._appearanceSeed );
-            io.value( record._kindIndex );
+            io.value( record._typeIndex );
             io.flag( record._bCounted );
-            io.validate( isKnownKind( record._kindIndex ) );
+            io.validate( isKnownType( record._typeIndex ) );
             uint8 bHasView = enemy._view.has_value() ? SW_TRUE : SW_FALSE;
             io.flag( bHasView );
             if ( bHasView == SW_TRUE )
@@ -401,7 +401,7 @@ namespace sw
         for ( EnemyRecord& enemy : _listEnemy )
         {
             if ( pManager != nullptr )
-                retireEnemy( *pManager, enemy._kindIndex, enemy._object );
+                retireEnemy( *pManager, enemy._typeIndex, enemy._object );
         }
         _listEnemy.clear();
         _listEnemyView.clear();
@@ -604,7 +604,7 @@ namespace sw
         _bPacingReady = SW_FALSE;
         // 적 종류(프리팹 + 프리셋)는 씬 데이터가 정본이다(C++ 에 기본값이 없다). 비었거나 외형 표에 없는 프리셋이면 이유를 남기고 적을 내지 않는다.
         const AppearanceDatabase*          pAppearance = game::findSubsystem<AppearanceDatabase>();
-        const bool                         bEnemiesSet = _listEnemyKind.empty() == false && _eliteEnemyKind._prefab.empty() == false;
+        const bool                         bEnemiesSet = _listEnemyType.empty() == false && _eliteEnemyType._prefab.empty() == false;
         const ShooterAutoPlayParams* const pParams     = game::findSubsystem<ShooterAutoPlayParams>();
         if ( pParams != nullptr && pParams->isEnemiesOff() )
             return; // 개발 스위치 — 적 없는 판(두 사람 대전 시나리오)
@@ -617,14 +617,14 @@ namespace sw
         }
         if ( ConfigRangeUtil::validateRanges( _enemyGrowth, "ShooterGameMode enemy growth" ) == false )
             return;
-        bool bPresetsKnown = pAppearance->getPresets().findPreset( _eliteEnemyKind._preset.key() ) != nullptr;
+        bool bPresetsKnown = pAppearance->getPresets().findPreset( _eliteEnemyType._preset.key() ) != nullptr;
         if ( bPresetsKnown == false )
-            SW_LOG_ERROR_ID( "ShooterGameMode.ElitePresetNotAppearance", "[Shooter] elite preset '%#' is not in the appearance presets", _eliteEnemyKind._preset.c_str() );
-        for ( const ShooterEnemyKind& kind : _listEnemyKind )
+            SW_LOG_ERROR_ID( "ShooterGameMode.ElitePresetNotAppearance", "[Shooter] elite preset '%#' is not in the appearance presets", _eliteEnemyType._preset.c_str() );
+        for ( const ShooterEnemyType& type : _listEnemyType )
         {
-            if ( pAppearance->getPresets().findPreset( kind._preset.key() ) != nullptr )
+            if ( pAppearance->getPresets().findPreset( type._preset.key() ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "ShooterGameMode.EnemyPresetNotAppearance", "[Shooter] enemy preset '%#' is not in the appearance presets", kind._preset.c_str() );
+            SW_LOG_ERROR_ID( "ShooterGameMode.EnemyPresetNotAppearance", "[Shooter] enemy preset '%#' is not in the appearance presets", type._preset.c_str() );
             bPresetsKnown = false;
         }
         if ( bPresetsKnown == false )
@@ -637,7 +637,7 @@ namespace sw
         // 감독은 항목의 `effect` 를 그대로 건넨다. 이 게임이 모르는 낱말은 아무 일도 하지 않으므로 데이터 오타를 여기서 알리고 서지 않는다.
         if ( hasKnownEffects( *_pProfile, _pacingProfile.c_str() ) == false )
             return;
-        if ( matchesSpawnTable( *_pTable, _listEnemyKind, _spawnTable.c_str() ) == false )
+        if ( matchesSpawnTable( *_pTable, _listEnemyType, _spawnTable.c_str() ) == false )
             return;
         _director.initialize( _pProfile.get(), _pTable.get(), static_cast<uint32>( _pacingSeed ) );
         _bPacingReady = SW_TRUE;
@@ -654,7 +654,7 @@ namespace sw
         {
             for ( const AIDirectorEncounterDef& encounter : pool._listEncounter )
             {
-                if ( ShooterGameModeComponentInternal::isKnownEffect( pool._kind, encounter._effect ) )
+                if ( ShooterGameModeComponentInternal::isKnownEffect( pool._type, encounter._effect ) )
                     continue;
                 SW_LOG_ERROR_ID( "ShooterGameMode.PacingProfileUnknownEffect", "[Shooter] pacing profile '%#': '%#' in pool '%#' has effect '%#' this game does not know (encounters: empty or Elite, rewards: Ammo or Repair)",
                                  profileName, encounter._id.c_str(), pool._id.c_str(), encounter._effect.c_str() );
@@ -664,20 +664,20 @@ namespace sw
         return bEffectsKnown;
     }
 
-    bool ShooterGameModeComponent::matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyKind>& listKind, string_view tableName )
+    bool ShooterGameModeComponent::matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& listType, string_view tableName )
     {
         bool bMatches = true;
-        for ( const ShooterEnemyKind& kind : listKind )
+        for ( const ShooterEnemyType& type : listType )
         {
-            if ( table.findEntry( kind._spawnEntryID ) != nullptr )
+            if ( table.findEntry( type._spawnEntryID ) != nullptr )
                 continue;
-            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] enemy kind '%#' stands for spawn entry '%#', which spawn table '%#' does not have - no enemies will come", kind._preset.c_str(),
-                             kind._spawnEntryID.c_str(), tableName );
+            SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] enemy kind '%#' stands for spawn entry '%#', which spawn table '%#' does not have - no enemies will come", type._preset.c_str(),
+                             type._spawnEntryID.c_str(), tableName );
             bMatches = false;
         }
         for ( const SpawnEntryDef& entry : table.getEntries() )
         {
-            if ( VectorUtil::findIndexBy<&ShooterEnemyKind::_spawnEntryID>( listKind, entry._id ).has_value() )
+            if ( VectorUtil::findIndexBy<&ShooterEnemyType::_spawnEntryID>( listType, entry._id ).has_value() )
                 continue;
             SW_LOG_ERROR_ID( "ShooterGameMode.SpawnEntryUnknown", "[Shooter] spawn table '%#' has entry '%#', but no enemy kind stands for it - no enemies will come", tableName, entry._id.c_str() );
             bMatches = false;
@@ -698,16 +698,16 @@ namespace sw
             request._slot    = _spawnCursor++;
             request._spawnID = spawnID;
             // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다.
-            request._kindIndex = bElite ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
+            request._typeIndex = bElite ? kEliteTypeIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyType.size() ) );
             _listPendingEnemy.push_back( request );
         }
     }
 
     void ShooterGameModeComponent::requestBoss()
     {
-        const bool bNoBoss   = _bossKind._prefab.empty() || _bReplica == SW_TRUE;
-        const bool bStanding = VectorUtil::findBy<&EnemyRecord::_kindIndex>( _listEnemy, kBossKindIndex ) != nullptr;
-        const bool bPending  = VectorUtil::findBy<&EnemyRequest::_kindIndex>( _listPendingEnemy, kBossKindIndex ) != nullptr;
+        const bool bNoBoss   = _bossType._prefab.empty() || _bReplica == SW_TRUE;
+        const bool bStanding = VectorUtil::findBy<&EnemyRecord::_typeIndex>( _listEnemy, kBossTypeIndex ) != nullptr;
+        const bool bPending  = VectorUtil::findBy<&EnemyRequest::_typeIndex>( _listPendingEnemy, kBossTypeIndex ) != nullptr;
         const bool bCalled   = bStanding || bPending;
         if ( bNoBoss || bCalled )
             return;
@@ -715,7 +715,7 @@ namespace sw
         request._health    = _bossHealth;
         request._speed     = computeEnemySpeed();
         request._slot      = _spawnCursor++;
-        request._kindIndex = kBossKindIndex;
+        request._typeIndex = kBossTypeIndex;
         _listPendingEnemy.push_back( request );
     }
 
@@ -734,27 +734,27 @@ namespace sw
         uint32 eliteCount = 0;
         for ( const ShooterEnemyView& view : _listEnemyView )
         {
-            eliteCount += view._kindIndex == kEliteKindIndex ? 1u : 0u;
+            eliteCount += view._typeIndex == kEliteTypeIndex ? 1u : 0u;
         }
         return eliteCount;
     }
 
-    bool ShooterGameModeComponent::spawnKindAt( const hashed_string& kind, float32 x, float32 z )
+    bool ShooterGameModeComponent::spawnTypeAt( const hashed_string& type, float32 x, float32 z )
     {
         GameObjectManager* const pManager = findMutableManager();
         if ( pManager == nullptr || _bReplica == SW_TRUE )
             return false;
-        optional<uint8> kindIndex;
-        if ( kind == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
-            kindIndex = kEliteKindIndex;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyKind.size() ) && kindIndex.has_value() == false; ++index )
+        optional<uint8> typeIndex;
+        if ( type == hashed_string( ShooterGameModeComponentInternal::kSpawnElite ) )
+            typeIndex = kEliteTypeIndex;
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEnemyType.size() ) && typeIndex.has_value() == false; ++index )
         {
-            if ( _listEnemyKind[index]._preset.key() == kind )
-                kindIndex = static_cast<uint8>( index );
+            if ( _listEnemyType[index]._preset.key() == type )
+                typeIndex = static_cast<uint8>( index );
         }
-        if ( kindIndex.has_value() == false )
+        if ( typeIndex.has_value() == false )
             return false;
-        return standEnemy( *pManager, *kindIndex, static_cast<uint32>( _pacingSeed ), float3{ x, 0.0f, z }, computeEnemyHealth( 1.0f ), computeEnemySpeed(), 0 ).isValid();
+        return standEnemy( *pManager, *typeIndex, static_cast<uint32>( _pacingSeed ), float3{ x, 0.0f, z }, computeEnemyHealth( 1.0f ), computeEnemySpeed(), 0 ).isValid();
     }
 
     void ShooterGameModeComponent::applyDirectorEvents()
@@ -763,9 +763,9 @@ namespace sw
         _director.pollEvents( _listDirectorEvent );
         for ( const AIDirectorEvent& event : _listDirectorEvent )
         {
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case AIDirectorEventKind::PhaseChanged:
+                case AIDirectorEventType::PhaseChanged:
                 {
                     // 쌓기로 돌아왔다 = 새 웨이브. 진행 사건(동의가 없으면 텔레메트리가 버린다).
                     TelemetrySubsystem* pTelemetry = game::findSubsystem<TelemetrySubsystem>();
@@ -784,18 +784,18 @@ namespace sw
                                     event._intensity );
                     break;
                 }
-                case AIDirectorEventKind::Spawned:
+                case AIDirectorEventType::Spawned:
                 {
                     requestEnemies( 1, 1.0f, event._spawnID, false );
                     break;
                 }
-                case AIDirectorEventKind::Encounter:
+                case AIDirectorEventType::Encounter:
                 {
                     requestEnemies( event._count, event._scale, 0, event._effect == hashed_string( ShooterGameModeComponentInternal::kEffectElite ) );
                     SW_LOG_INFO_ID( "ShooterGameMode.SkeletonsXHealthWave", "[Shooter] %# - %# skeletons (x%.1f health) on wave %#", event._id.c_str(), event._count, event._scale, getWave() );
                     break;
                 }
-                case AIDirectorEventKind::Reward:
+                case AIDirectorEventType::Reward:
                 {
                     if ( event._effect == hashed_string( ShooterGameModeComponentInternal::kEffectAmmo ) )
                         _bAmmoPending = SW_TRUE;
@@ -803,7 +803,7 @@ namespace sw
                         _pendingHeal += event._scale * _repairHealthPerScale;
                     break;
                 }
-                case AIDirectorEventKind::Despawned:
+                case AIDirectorEventType::Despawned:
                 {
                     break;
                 }
@@ -837,7 +837,7 @@ namespace sw
         {
             // 조종자와 그 행동 트리는 프리팹 데이터다(스켈레톤 적의 `enemy_ai.prefab.xml` 과 같은 길). 오브젝트 이름(`ShooterAutoPlay`)은 시나리오가 본다.
             (void)_autoPlay.sync( manager, *pAutoPlayPawn, isAutoPlayOn(), [this, &manager]()
-            { return spawnPrefab( manager, _autoPlayPrefab.path(), SpawnedChildKey::make( kAutoPlaySpawnKind, 0 ), "ShooterAutoPlay" ); } );
+            { return spawnPrefab( manager, _autoPlayPrefab.path(), SpawnedChildKey::make( kAutoPlaySpawnType, 0 ), "ShooterAutoPlay" ); } );
         }
         const bool bPlayerPending = _bAmmoPending == SW_TRUE || _pendingHeal > 0.0f;
         if ( bPlayerPending )
@@ -905,7 +905,7 @@ namespace sw
             const float3 base       = findSpawnPoint( manager, request._slot % pointCount );
             position                = float3{ base._x + static_cast<float32>( request._slot / pointCount % 3u ) * 1.2f, 0.0f, base._z };
         }
-        (void)standEnemy( manager, request._kindIndex, seed, position, request._health, request._speed, request._spawnID );
+        (void)standEnemy( manager, request._typeIndex, seed, position, request._health, request._speed, request._spawnID );
     }
 
     float3 ShooterGameModeComponent::findSpawnPoint( const GameObjectManager& manager, uint32 index ) const
@@ -917,9 +917,9 @@ namespace sw
 
     GameObjectHandle ShooterGameModeComponent::spawnInvader( GameObjectManager& manager, const AbsolutePosition& watcherEye, float32 health, float32 speed )
     {
-        if ( _invaderKind._prefab.empty() || _listSpawnPoint.empty() )
+        if ( _invaderType._prefab.empty() || _listSpawnPoint.empty() )
         {
-            SW_LOG_ERROR_ID( "ShooterGameMode.InvaderNotSet", "[Shooter] 난입 저격수 종류(`_invaderKind`)나 스폰 자리가 비었다" );
+            SW_LOG_ERROR_ID( "ShooterGameMode.InvaderNotSet", "[Shooter] 난입 저격수 종류(`_invaderType`)나 스폰 자리가 비었다" );
             return GameObjectHandle{};
         }
         // 눈이 보이는 자리가 먼저고 그중 가장 먼 곳이다. 모두 가려졌으면 가장 먼 곳에서 기다린다.
@@ -940,7 +940,7 @@ namespace sw
                 bBestClear   = bClear;
             }
         }
-        return standEnemy( manager, kInvaderKindIndex, static_cast<uint32>( _pacingSeed ), best, health, speed, 0 );
+        return standEnemy( manager, kInvaderTypeIndex, static_cast<uint32>( _pacingSeed ), best, health, speed, 0 );
     }
 
     bool ShooterGameModeComponent::hasClearLine( const float3& from, const float3& to ) const
@@ -948,10 +948,10 @@ namespace sw
         return ShooterGameModeComponentInternal::isVisible( from, to, _listBox );
     }
 
-    GameObjectHandle ShooterGameModeComponent::standEnemy( GameObjectManager& manager, uint8 kindIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID )
+    GameObjectHandle ShooterGameModeComponent::standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID )
     {
         const uint32           netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
-        ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
+        ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, typeIndex, seed, netObjectID );
         if ( pEnemy == nullptr )
         {
             releaseSpawnSlot( spawnID );
@@ -963,7 +963,7 @@ namespace sw
         if ( pEnemy->launch( getOwner().getHandle(), AbsolutePosition{ position }, yaw, health, speed ) == false )
         {
             // 체력 설정이 거절됐다(이유는 HealthStateMachine 가 남겼다) — 올려서 대신 세우지 않고 정리한다.
-            retireEnemy( manager, kindIndex, handle );
+            retireEnemy( manager, typeIndex, handle );
             releaseSpawnSlot( spawnID );
             return GameObjectHandle{};
         }
@@ -972,29 +972,29 @@ namespace sw
         record._spawnID        = spawnID;
         record._netObjectID    = netObjectID;
         record._appearanceSeed = seed;
-        record._kindIndex      = kindIndex;
+        record._typeIndex      = typeIndex;
         pEnemy->setNetObjectID( record._netObjectID );
         _listEnemy.push_back( record );
         return handle;
     }
 
-    ShooterEnemyComponent* ShooterGameModeComponent::spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID )
+    ShooterEnemyComponent* ShooterGameModeComponent::spawnEnemyObject( GameObjectManager& manager, uint8 typeIndex, uint32 seed, uint32 netObjectID )
     {
-        const ShooterEnemyKind& kind = findKind( kindIndex );
+        const ShooterEnemyType& type = findType( typeIndex );
         // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, SpawnedChildKey::make( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
+        GameObject*                   pObject     = spawnPrefab( manager, type._prefab, SpawnedChildKey::make( kEnemySpawnType, netObjectID ), type._preset.c_str(), type._pool );
         ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
         CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
         if ( pEnemy == nullptr )
         {
             GameObjectHandle handle = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
             if ( pObject != nullptr )
-                retireEnemy( manager, kindIndex, handle );
+                retireEnemy( manager, typeIndex, handle );
             return nullptr;
         }
         if ( pAppearance != nullptr )
-            pAppearance->setPreset( kind._preset.key(), seed );
-        if ( kindIndex == kInvaderKindIndex )
+            pAppearance->setPreset( type._preset.key(), seed );
+        if ( typeIndex == kInvaderTypeIndex )
             pEnemy->holdPosition(); // 저격수는 제자리에서 쏜다
         return pEnemy;
     }
@@ -1004,8 +1004,8 @@ namespace sw
         const EnemyRecord& saved = restored._record;
         // 몸 상태가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
         // 세우면 매니저가 꾸미기(외형 프리셋) 뒤에 같은 열쇠의 몸 상태를 입히고(`GameObjectManager::restoreDerivedStates`), 적 규칙은 그 바이트를 받는 때 붙는다.
-        const bool             bSaved = hasRestoredDerivedState( SpawnedChildKey::make( kEnemySpawnKind, saved._netObjectID ) );
-        ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
+        const bool             bSaved = hasRestoredDerivedState( SpawnedChildKey::make( kEnemySpawnType, saved._netObjectID ) );
+        ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._typeIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
         if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner().getHandle() ) )
         {
             EnemyRecord record = saved;
@@ -1019,7 +1019,7 @@ namespace sw
                 view._object          = record._object;
                 view._netObjectID     = record._netObjectID;
                 view._appearanceSeed  = record._appearanceSeed;
-                view._kindIndex       = record._kindIndex;
+                view._typeIndex       = record._typeIndex;
                 _listEnemyView.push_back( view );
             }
             return;
@@ -1028,7 +1028,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "ShooterGameMode.RestoredEnemyStateUnreadable", "[Shooter] the saved state of enemy %# could not be read - the enemy is not stood again", saved._netObjectID );
             GameObjectHandle handle = pEnemy->getOwner().getHandle();
-            retireEnemy( manager, saved._kindIndex, handle );
+            retireEnemy( manager, saved._typeIndex, handle );
         }
         if ( saved._bCounted == SW_FALSE )
             releaseSpawnSlot( saved._spawnID );
@@ -1052,16 +1052,16 @@ namespace sw
         view._appearanceSeed   = record._appearanceSeed;
         view._yaw              = yaw;
         view._phase            = phase;
-        view._kindIndex        = record._kindIndex;
+        view._typeIndex        = record._typeIndex;
         return view;
     }
 
-    void ShooterGameModeComponent::retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle )
+    void ShooterGameModeComponent::retireEnemy( GameObjectManager& manager, uint8 typeIndex, GameObjectHandle& inoutHandle )
     {
-        const ShooterEnemyKind& kind = findKind( kindIndex );
-        if ( kind._pool._maxIdleCount > 0 )
+        const ShooterEnemyType& type = findType( typeIndex );
+        if ( type._pool._maxIdleCount > 0 )
         {
-            releaseSpawned( manager, kind._prefab.path(), inoutHandle );
+            releaseSpawned( manager, type._prefab.path(), inoutHandle );
             return;
         }
         // 풀 없이 매번 스폰한 적 — 투구 · 망토는 씬의 부품 풀에 쉬게 한 뒤 지운다(다음 적이 꺼내 쓴다). 떨어진 무기는 부품 풀이 받지 않아 지워진다.
@@ -1076,15 +1076,15 @@ namespace sw
 
     void ShooterGameModeComponent::spawnReplicaEnemy( GameObjectManager& manager, const ShooterReplicatedEnemy& replica )
     {
-        const bool bKnownKind = isKnownKind( replica._kindIndex );
-        if ( bKnownKind == false )
+        const bool bKnownType = isKnownType( replica._typeIndex );
+        if ( bKnownType == false )
         {
-            SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyKindUnknown", "[Shooter] the server sent enemy kind %# but this scene has %# kinds - the enemy is not drawn", static_cast<int32>( replica._kindIndex ),
-                             static_cast<int32>( _listEnemyKind.size() ) );
+            SW_LOG_ERROR_ID( "ShooterGameMode.ReplicaEnemyTypeUnknown", "[Shooter] the server sent enemy kind %# but this scene has %# kinds - the enemy is not drawn", static_cast<int32>( replica._typeIndex ),
+                             static_cast<int32>( _listEnemyType.size() ) );
             return;
         }
         // 이름 · 외형은 서버 쪽과 같은 종류의 프리셋 · 씨앗이다
-        ShooterEnemyComponent* pEnemy = spawnEnemyObject( manager, replica._kindIndex, replica._appearanceSeed, replica._netObjectID );
+        ShooterEnemyComponent* pEnemy = spawnEnemyObject( manager, replica._typeIndex, replica._appearanceSeed, replica._netObjectID );
         if ( pEnemy == nullptr )
             return;
         pEnemy->launchReplica( getOwner().getHandle(), replica._position, replica._yaw );
@@ -1094,7 +1094,7 @@ namespace sw
         record._object         = pEnemy->getOwner().getHandle();
         record._netObjectID    = replica._netObjectID;
         record._appearanceSeed = replica._appearanceSeed;
-        record._kindIndex      = replica._kindIndex;
+        record._typeIndex      = replica._typeIndex;
         _listEnemy.push_back( record );
     }
 
@@ -1119,7 +1119,7 @@ namespace sw
             {
                 // 스냅샷에서 빠졌다(서버에서 쓰러졌거나 관심 영역 밖) — 복제 모습은 시체를 남기지 않는다.
                 GameObjectHandle handle = record._object;
-                retireEnemy( *pManager, record._kindIndex, handle );
+                retireEnemy( *pManager, record._typeIndex, handle );
                 VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }
@@ -1187,7 +1187,7 @@ namespace sw
                 if ( bLostUncounted )
                     releaseSpawnSlot( record._spawnID );
                 // 종류의 풀에 돌려준다(래그돌 · 절단 · 애니메이터 · 떨어진 무기 · 빙의를 스폰 상태로) — 풀이 없으면 외형 부품을 쉬게 한 뒤 지운다.
-                retireEnemy( *pManager, record._kindIndex, record._object );
+                retireEnemy( *pManager, record._typeIndex, record._object );
                 VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }

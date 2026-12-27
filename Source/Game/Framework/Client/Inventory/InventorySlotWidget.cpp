@@ -24,17 +24,17 @@ namespace sw
 
     UIReply InventorySlotWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
     {
-        const bool bRightDown = event._button == MouseButton::Right && event._kind == UIPointerEventKind::Down;
+        const bool bRightDown = event._button == MouseButton::Right && event._type == UIPointerEventType::Down;
         if ( phase == UIRoutePhase::Bubble && bRightDown )
         {
             _screen.onSlotSecondary( _bagSlot );
             return UIReply::makeHandled().requestFocus( getID() );
         }
         const bool bLeft = phase == UIRoutePhase::Bubble && event._button == MouseButton::Left;
-        if ( bLeft && event._kind == UIPointerEventKind::Down )
+        if ( bLeft && event._type == UIPointerEventType::Down )
             _screen.onSlotPressed( _bagSlot );
         const UIReply reply = ButtonWidget::onPointerEvent( event, phase ); // 누름 · 클릭 · 포인터 잡기는 단추 그대로
-        if ( bLeft && event._kind == UIPointerEventKind::Up )
+        if ( bLeft && event._type == UIPointerEventType::Up )
             _screen.onSlotReleased( _bagSlot, event._position );
         return reply;
     }

@@ -24,7 +24,7 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
@@ -159,7 +159,7 @@ namespace sw
     {
         for ( const auto& [passType, passState] : _pCache->getEnginePSOs() )
         {
-            const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
+            const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
             if ( passState._pso._handle != nullptr && info.shouldDrawSceneMeshes() )
                 fn( passState._pso._handle, passType, info.getDefaultMaterialFilter() ); // 서술이 없는 엔진 슬롯은 표의 거르기다
         }
@@ -168,7 +168,7 @@ namespace sw
         {
             const RenderGraphPassDesc& pass = listPass[passIndex];
             // 앞 패스와 PSO 를 함께 쓰는 패스는 그 패스 차례에 이미 불렀다(같은 변형을 두 번 만들지 않는다).
-            if ( ( _listPassPSOOwner[passIndex] == pass._name ) == false || RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
+            if ( ( _listPassPSOOwner[passIndex] == pass._name ) == false || RenderPassTypeInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                 continue;
             RHIPipelineStateHandle pso{ 0 };
             if ( _pCache->findPipelinePassPSO( pass._name, pso ) && pso != nullptr )
@@ -192,7 +192,7 @@ namespace sw
             return RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr );
         }
 
-        const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
+        const RenderPassTypeInfo& passInfo = RenderPassTypeInfo::find( passType );
         bool                      bChanged{ false };
         if ( pPermutation != nullptr )
         {
@@ -303,7 +303,7 @@ namespace sw
 
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
         {
-            const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
+            const RenderPassTypeInfo&         passInfo         = RenderPassTypeInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
             const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? listTransparentRequest : listOpaqueRequest;
             const uint32                      passViewModeMask = getPassViewModeMask( passInfo, viewModeMask ); // 패스마다 한 번 — 요청마다 표를 다시 찾지 않는다
@@ -337,7 +337,7 @@ namespace sw
                 const GPUShaderPermutation permutation = GPUMaterialRegistry::makeShaderPermutation( entry, bAppearanceDither );
                 forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& filter )
                 {
-                    const RenderPassKindInfo& passInfo = RenderPassKindInfo::find( passType );
+                    const RenderPassTypeInfo& passInfo = RenderPassTypeInfo::find( passType );
                     if ( passInfo.shouldDrawBatchListOf( &permutation._listDefine ) == false || filter.shouldDraw( &permutation._listDefine ) == false )
                         return;
                     // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
@@ -560,7 +560,7 @@ namespace sw
         _listBatchPSORow.clear();
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, hashed_string passType, const MaterialPassFilter& )
         {
-            const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
+            const RenderPassTypeInfo&         passInfo         = RenderPassTypeInfo::find( passType );
             const bool                        bTransparentPass = passInfo.usesTransparentBatch();
             const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? _listTransparentPSORequestScratch : _listOpaquePSORequestScratch;
             forEachViewMode( getPassViewModeMask( passInfo, viewModeMask ), [&]( RenderViewMode viewMode )
@@ -632,7 +632,7 @@ namespace sw
         return false;
     }
 
-    uint32 MaterialPSOVariantManager::getPassViewModeMask( const RenderPassKindInfo& passInfo, uint32 viewModeMask )
+    uint32 MaterialPSOVariantManager::getPassViewModeMask( const RenderPassTypeInfo& passInfo, uint32 viewModeMask )
     {
         // 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 모드마다 같은 PSO 다 — Lit 한 벌만 둔다(모드를 키에 섞으면 같은 PSO 를 또 만들고, 머티리얼 없는 배치는 찾는 키가 없어 그려지지 않았다).
         return passInfo.shouldApplyViewMode() ? viewModeMask : EnumUtil::bit<uint32>( RenderViewMode::Lit );

@@ -332,12 +332,12 @@ namespace sw
         // 서브시스템 칸 표는 엔진 범위(부모 범위까지)에서 행마다 한 번 찾아 둔다. 필수 행이 비면 서지 않는다 — 넣지 않은 서브시스템이다.
         // 칸은 타입마다 프로세스에 하나다 — 이미 엔진이 묶였으면 서지 않는다(프로세스당 엔진 하나가 계약이다).
         const engine::EngineSubsystemLinkResult linkResult = engine::linkEngineSubsystems( *_registrationList, _startup );
-        if ( linkResult._kind == engine::EngineSubsystemLinkKind::AlreadyLinked )
+        if ( linkResult._type == engine::EngineSubsystemLinkType::AlreadyLinked )
         {
             SW_LOG_ERROR_ID( "Engine.SecondEngineInProcess", "Another Engine already bound the engine services in this process - one Engine per process is the contract" );
             return false;
         }
-        if ( linkResult._kind == engine::EngineSubsystemLinkKind::MissingRequired )
+        if ( linkResult._type == engine::EngineSubsystemLinkType::MissingRequired )
         {
             SW_LOG_ERROR_ID( "Engine.RequiredEngineServiceNot", "Required engine service '%#' is not in any subsystem scope", linkResult._pTypeName );
             return false;

@@ -14,7 +14,7 @@
 namespace sw
 {
     ENUM()
-    enum class GadgetKind : uint8
+    enum class GadgetType : uint8
     {
         None = 0,
         Jet,
@@ -46,18 +46,18 @@ namespace sw
         GadgetSlot();
 
         /** @brief 장치를 갈아 끼웁니다. 새 장치는 연료가 가득이고 대기가 없습니다. */
-        void equip( GadgetKind kind, const GadgetRules& rules );
+        void equip( GadgetType type, const GadgetRules& rules );
         /** @brief 한 걸음 진행합니다. 분사를 누른 채 연료가 있으면 올라갈 속도(m/s)를, 아니면 0 을 돌려줍니다. 누르지 않고 땅에 닿아 있으면 연료가 찹니다. */
         float32 updateJet( const GadgetRules& rules, GameSeconds deltaTime, bool bHeld, bool bGrounded );
         /** @brief 팔을 뻗습니다. 팔이 아니거나 대기 중이거나 @p distance 가 닿지 않으면 false 입니다. */
         [[nodiscard]] bool punch( const GadgetRules& rules, float32 distance );
 
-        GadgetKind getKind() const { return _kind; }
+        GadgetType getType() const { return _type; }
         float32    getFuel() const { return _fuel; }
 
     private:
         Countdown  _armCooldown;
         float32    _fuel;
-        GadgetKind _kind;
+        GadgetType _type;
     };
 } // namespace sw

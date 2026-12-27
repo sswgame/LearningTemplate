@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 부품 종류입니다. 해석기는 차원을 구분하지 않으므로 메시 부품과 스프라이트 부품이 같은 경로를 탑니다. */
     ENUM()
-    enum class AppearancePartKind : uint8
+    enum class AppearancePartType : uint8
     {
         Skinned = 0,      ///< 캐릭터 스켈레톤을 따르는 메시(피팅과 병합을 거친다)
         SocketPrefab,     ///< 소켓에 붙이는 프리팹(견갑, 칼집, 총)
@@ -231,14 +231,14 @@ namespace sw
         PROPERTY()
         uint32 _lodDropLevel{ 0 }; ///< 병합하는 스킨드 부품: 이 LOD 단계(1 부터)부터 그리지 않는다(눈썹 · 장식). 0 이면 빼지 않는다
         PROPERTY( Required )
-        AppearancePartKind _kind{ AppearancePartKind::Skinned };
+        AppearancePartType _type{ AppearancePartType::Skinned };
         PROPERTY()
         optional<bool> _bDeforms{}; ///< 적은 `deforms`. 판정은 `canDeform()` 다
         PROPERTY()
         optional<bool> _bBreakable{}; ///< 적은 `breakable`. 판정은 `isBreakable()` 이다
 
         /** @brief 스킨드로 휘는지입니다(적지 않으면 스킨드만 휜다). `deforms="false"` 인 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 메시 조각이다(소켓 필수). */
-        bool canDeform() const { return _bDeforms.value_or( _kind == AppearancePartKind::Skinned ); }
+        bool canDeform() const { return _bDeforms.value_or( _type == AppearancePartType::Skinned ); }
         /** @brief 떨어져 나갈 수 있는지입니다(맞아서, 또는 피해 단계로). 적지 않으면 부서지는 단계를 적은 부품만 떨어진다. */
         bool isBreakable() const { return _bBreakable.value_or( _breakStage.empty() == false ); }
 

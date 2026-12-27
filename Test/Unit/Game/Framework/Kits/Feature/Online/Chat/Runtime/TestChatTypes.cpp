@@ -12,51 +12,51 @@ SW_TEST_FILE_BEGIN( TestChatTypes )
 using namespace sw;
 
 /** @brief [ChatTypesTest] 종류 표의 모양이 종류를 정하고, 이름 없는 id · 모르는 모양 · 숫자 칸이 아닌 길드 id · 허락하지 않은 글자 · 상한 + 1 은 거절한다 */
-SW_TEST_CASE( ChatTypesTest, TryParseReadsTheKindTableAndRejectsTheRest )
+SW_TEST_CASE( ChatTypesTest, TryParseReadsTheTypeTableAndRejectsTheRest )
 {
     // 틀리면: 표 줄이 종류와 어긋나면 종류 단언이, 이름 길이 · 숫자 칸 · 글자 · 상한 검사 중 하나를 빼면 해당 거짓 단언이 진다.
-    ChatChannelKind kind = ChatChannelKind::Count;
-    SW_REQUIRE_TRUE( ChatChannelID::tryParse( "world.kr_1", kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::World );
-    SW_REQUIRE_TRUE( ChatChannelID::tryParse( "custom.trade", kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::Custom );
+    ChatChannelType type = ChatChannelType::Count;
+    SW_REQUIRE_TRUE( ChatChannelID::tryParse( "world.kr_1", type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::World );
+    SW_REQUIRE_TRUE( ChatChannelID::tryParse( "custom.trade", type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::Custom );
 
-    kind = ChatChannelKind::Count;
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "world.", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "team.red", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "World.kr", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "world.kr-1", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "guild.1", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "whisper.x", kind ) );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "whisper.0000000000000003.0000000000000002", kind ) ); // 순서가 뒤집힌 쌍은 다른 채널이 된다
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( "", kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::Count ); // 거절은 종류를 쓰지 않는다
+    type = ChatChannelType::Count;
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "world.", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "team.red", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "World.kr", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "world.kr-1", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "guild.1", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "whisper.x", type ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "whisper.0000000000000003.0000000000000002", type ) ); // 순서가 뒤집힌 쌍은 다른 채널이 된다
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( "", type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::Count ); // 거절은 종류를 쓰지 않는다
 
     string longest{ "world." };
     longest.append( static_cast<size_t>( ChatLimit::kMaxChannelIDSize ) - longest.size(), 'a' );
-    SW_EXPECT_TRUE( ChatChannelID::tryParse( longest, kind ) );
+    SW_EXPECT_TRUE( ChatChannelID::tryParse( longest, type ) );
     longest.push_back( 'a' );
-    SW_EXPECT_FALSE( ChatChannelID::tryParse( longest, kind ) );
+    SW_EXPECT_FALSE( ChatChannelID::tryParse( longest, type ) );
 }
 
 /** @brief [ChatTypesTest] 만든 id 는 그 종류로 다시 읽히고 상한 안이며 옛 키 글과 같은 바이트다. 귓속말 키는 두 계정의 순서와 무관하다 */
-SW_TEST_CASE( ChatTypesTest, MadeIDsParseBackAsTheirKind )
+SW_TEST_CASE( ChatTypesTest, MadeIDsParseBackAsTheirType )
 {
     // 틀리면: 만들기가 상한을 넘는 id 를 내면(가장 큰 id) tryParse 가 거절해 REQUIRE 가, 모양 글이 옛 접두 · 구분과 다르면 표본 단언이(저장된 기록을 못 찾는다),
     //         귓속말 키가 순서를 따르면 같음 단언이 진다.
-    ChatChannelKind kind = ChatChannelKind::Count;
-    SW_REQUIRE_TRUE( ChatChannelID::tryParse( ChatChannelID::makeGuild( ~0ull ), kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::Guild );
-    SW_REQUIRE_TRUE( ChatChannelID::tryParse( ChatChannelID::makeParty( 1 ), kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::Party );
+    ChatChannelType type = ChatChannelType::Count;
+    SW_REQUIRE_TRUE( ChatChannelID::tryParse( ChatChannelID::makeGuild( ~0ull ), type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::Guild );
+    SW_REQUIRE_TRUE( ChatChannelID::tryParse( ChatChannelID::makeParty( 1 ), type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::Party );
     SW_EXPECT_EQUAL( string( "guild.000000000000002a" ), ChatChannelID::makeGuild( 0x2a ) );
     SW_EXPECT_EQUAL( string( "party.0000000000000001" ), ChatChannelID::makeParty( 1 ) );
 
     const string whisper = ChatChannelID::makeWhisper( ~0ull, 2 );
     SW_EXPECT_EQUAL( string( "whisper.0000000000000002.ffffffffffffffff" ), whisper );
     SW_EXPECT_EQUAL( whisper, ChatChannelID::makeWhisper( 2, ~0ull ) );
-    SW_REQUIRE_TRUE( ChatChannelID::tryParse( whisper, kind ) );
-    SW_EXPECT_TRUE( kind == ChatChannelKind::Whisper );
+    SW_REQUIRE_TRUE( ChatChannelID::tryParse( whisper, type ) );
+    SW_EXPECT_TRUE( type == ChatChannelType::Whisper );
     AccountID low  = kInvalidAccountID;
     AccountID high = kInvalidAccountID;
     SW_REQUIRE_TRUE( ChatChannelID::tryParseWhisper( whisper, low, high ) );

@@ -66,7 +66,7 @@ namespace sw
                     fixed_string<constant::buffer::kMax32> label;
                     formatstring( label, "t %#", it->_time );
                     fixed_string<constant::buffer::kMax256> value;
-                    formatTruncated( value, "%# %# from %#", getEnumName( it->_kind ), it->_effectID.c_str(), formatSource( it->_sourceName ) );
+                    formatTruncated( value, "%# %# from %#", getEnumName( it->_type ), it->_effectID.c_str(), formatSource( it->_sourceName ) );
                     writer.addLine( label.view(), value.view() );
                 }
             }

@@ -27,7 +27,7 @@ namespace
     {
     public:
         int32*               _pDecompressCount{ nullptr };
-        CompressionCodecKind getCodecType() const override { return CompressionCodecKind::Custom; }
+        CompressionCodecType getCodecType() const override { return CompressionCodecType::Custom; }
         const utf8*          getCodecName() const override { return "Counting"; }
         size_t               compressBound( size_t uncompressedSize ) const override { return uncompressedSize; }
         size_t               decompressBound( size_t compressedSize ) const override { return compressedSize; }
@@ -60,10 +60,10 @@ namespace
             (void)origin;
             ++_openedCount;
         }
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override
         {
             (void)handle;
-            (void)kind;
+            (void)type;
             _listMessage.emplace_back( pBody, pBody + bodySize );
         }
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
@@ -76,7 +76,7 @@ namespace
     NetCompressionDesc makeRLESettings()
     {
         NetCompressionDesc settings;
-        settings._codec = CompressionCodecKind::RLE;
+        settings._codec = CompressionCodecType::RLE;
         return settings;
     }
 } // namespace
@@ -88,7 +88,7 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
     SecretBuffer                      envelopeBytes;
     SW_REQUIRE_TRUE( NetCompressionDesc::compressEnvelope( makeRLESettings(), repeatedBytes.data(), 4000, envelopeBytes, &registry ) );
     SW_EXPECT_TRUE( envelopeBytes.size() < 200 );
-    SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecKind::RLE ), static_cast<int32>( envelopeBytes.data()[0] ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecType::RLE ), static_cast<int32>( envelopeBytes.data()[0] ) );
     SecretBuffer restoredBytes;
     SW_REQUIRE_TRUE( NetCompressionDesc::decompressEnvelope( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ), 4000, 1024, restoredBytes, &registry ) );
     SW_EXPECT_TRUE( vector<uint8>( restoredBytes.data(), restoredBytes.data() + restoredBytes.size() ) == repeatedBytes );

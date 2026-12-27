@@ -117,7 +117,7 @@ namespace sw
     struct ScheduleEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Departed = 0,      ///< 구간의 위치로 나섰다
             Arrived,           ///< 구간의 위치에 닿았다
@@ -134,7 +134,7 @@ namespace sw
         hashed_string _sourceID{};
         int32         _npcIndex{ constant::invalid_index::kInt32 };
         int32         _minute{ 0 }; ///< 0 일 0:00 부터 센 분
-        Kind          _kind{ Kind::Departed };
+        Type          _type{ Type::Departed };
     };
 
     /**
@@ -377,7 +377,7 @@ namespace sw
         void  processAppointmentCheck( AppointmentCheck& inoutCheck );
         void  refreshNPC( int32 npcIndex );
         int32 computeWakeMinute( int32 npcIndex ) const;
-        void  emitEvent( ScheduleEvent::Kind kind, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID );
+        void  emitEvent( ScheduleEvent::Type type, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID );
         void  emitSnapped( int32 npcIndex );
         /** @brief 구간의 칸이 적은 시작 · 끝 동작을 부릅니다. 사건을 내지 않는 동안(복원 · 빨리 감기)과 먼 NPC 를 다시 맞출 때(`emitSnapped`)는 부르지 않습니다. */
         void runBlockAction( int32 npcIndex, const ScheduleSegment& segment, bool bStart );

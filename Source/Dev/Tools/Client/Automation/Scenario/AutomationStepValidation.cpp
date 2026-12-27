@@ -37,7 +37,7 @@ namespace sw
             /** @brief 사진을 쓰는 단계(`_bWritesImage`)의 `file` 칸입니다. 다른 단계이거나 적지 않았으면 비어 있습니다. */
             static optional<string> findImageFile( const AutomationStep& step )
             {
-                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                 if ( pRegistration == nullptr || pRegistration->_bWritesImage == false )
                     return {};
                 const expected<AutomationFileStepParams> params = step.readPart<AutomationFileStepParams>();
@@ -66,19 +66,19 @@ namespace sw
              */
             static StableStep classifyStableStep( const AutomationStep& step, string& outName )
             {
-                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+                const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
                 if ( pRegistration == nullptr )
                     return StableStep::None;
                 if ( pRegistration->isWaitOnly() && pRegistration->needsRenderStable( step ) )
                 {
-                    outName = step._kind;
+                    outName = step._type;
                     return StableStep::Wait;
                 }
                 const AutomationWatchRegistration* pWatchEntry = pRegistration->isWaitOnly() ? AutomationWatchRegistry::findRegistrationForStep( step ) : nullptr;
                 if ( pWatchEntry != nullptr && pWatchEntry->_bRenderStableOrder )
                 {
                     StringBuilder<constant::buffer::kMax128> name;
-                    name.appendFormat( "%#(%#)", step._kind, pWatchEntry->_pName );
+                    name.appendFormat( "%#(%#)", step._type, pWatchEntry->_pName );
                     outName = name.toString();
                     return StableStep::Between;
                 }
@@ -141,10 +141,10 @@ namespace sw
 
     AutomationStepDependency AutomationStepValidation::findUnresolvedDependency( const AutomationStep& step, string& outName )
     {
-        outName                                         = step._kind;
-        const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+        outName                                         = step._type;
+        const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
         if ( pRegistration == nullptr )
-            return AutomationStepDependency::StepKind;
+            return AutomationStepDependency::StepType;
 
         const expected<AutomationRecordParams> watch = step.readPart<AutomationRecordParams>();
         if ( watch.has_value() && AutomationWatchRegistry::find( watch->_watch ) == nullptr )
@@ -184,7 +184,7 @@ namespace sw
                 return AutomationStepDependency::DevCommand;
             }
         }
-        outName = step._kind;
+        outName = step._type;
         return AutomationStepDependency::Resolved;
     }
 
@@ -194,15 +194,15 @@ namespace sw
             return {};
         if ( scenario.getTestParams()._bRequiresForeground )
         {
-            return unexpected( Error{ ErrorKind::InvalidArgument,
+            return unexpected( Error{ ErrorType::InvalidArgument,
                                       "requireForeground=\"true\" takes the OS foreground (desktop-global state), so the scenario must declare input=\"mixed\" and run alone in the Desktop suite" } );
         }
         for ( const AutomationStep& step : scenario.getSteps() )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration == nullptr || pRegistration->_bUsesDesktop == false )
                 continue;
-            return unexpected( Error{ ErrorKind::InvalidArgument,
+            return unexpected( Error{ ErrorType::InvalidArgument,
                                       "this step reads or writes desktop-global state (OS cursor clip / foreground / screen), so the scenario must declare input=\"mixed\" and run alone in the Desktop suite",
                                       step.describe() } );
         }
@@ -219,7 +219,7 @@ namespace sw
                 continue;
             if ( VectorUtil::contains( listFile, *file ) )
             {
-                return unexpected( Error{ ErrorKind::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
+                return unexpected( Error{ ErrorType::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
                                           step.describe() }
                                        .appendDetail( " " )
                                        .appendDetail( *file ) );
@@ -236,7 +236,7 @@ namespace sw
         {
             if ( pFrameEndStep != nullptr && pFrameEndStep->_frameIndex != step._frameIndex )
                 pFrameEndStep = nullptr;
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             // 모르는 단계 · 실행 없이 기다리기만 하는 단계(`WaitUntil` · `EditorWaitStable` — 제 프레임을 혼자 갖는다)는 건너뛴다.
             if ( pRegistration == nullptr || pRegistration->isWaitOnly() )
                 continue;
@@ -248,7 +248,7 @@ namespace sw
             }
             if ( pFrameEndStep != nullptr )
             {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a frame-start step runs before the judging step written above it - put <AdvanceSimulation frames=\"1\"/> between them",
+                return unexpected( Error{ ErrorType::InvalidArgument, "a frame-start step runs before the judging step written above it - put <AdvanceSimulation frames=\"1\"/> between them",
                                           step.describe() }
                                        .appendDetail( " before " )
                                        .appendDetail( pFrameEndStep->describe() ) );
@@ -272,7 +272,7 @@ namespace sw
         };
         for ( const AutomationStep& step : listStep )
         {
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             if ( pRegistration == nullptr || pRegistration->_bImageComparison == false )
                 continue;
             const expected<AutomationExpectImagesDifferParams> compared = step.readPart<AutomationExpectImagesDifferParams>();
@@ -288,7 +288,7 @@ namespace sw
                                  AutomationStepValidationInternal::tryDescribeStableOrder( listStep, secondIndex, secondOrder );
             if ( bStable == false || firstOrder == secondOrder )
                 continue;
-            return unexpected( Error{ ErrorKind::InvalidArgument,
+            return unexpected( Error{ ErrorType::InvalidArgument,
                                       "the two screenshots are taken in a different order after the render settles, so their TAA state differs - write the same steps before both",
                                       step.describe() }
                                    .appendDetail( ": first " )
@@ -303,7 +303,7 @@ namespace sw
     {
         static constexpr auto kArrLabel = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
             {      AutomationStepDependency::Resolved,                                                 "resolved"},
-            {      AutomationStepDependency::StepKind,                 "step kind not registered in this process"},
+            {      AutomationStepDependency::StepType,                 "step kind not registered in this process"},
             {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
             {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
             {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},

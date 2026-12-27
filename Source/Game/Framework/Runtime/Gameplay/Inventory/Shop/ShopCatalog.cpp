@@ -291,7 +291,7 @@ namespace sw
             if ( ShopStockDef::isFiniteStock( stockCount ) )
                 stockCount -= line._count;
             const int64 lineTotal = static_cast<int64>( computeBuyPrice( shopID, line._itemID ).value() ) * line._count;
-            _eventBuffer.push( ShopEvent{ shopID, line._itemID, lineTotal, line._count, ShopEvent::Kind::Bought } );
+            _eventBuffer.push( ShopEvent{ shopID, line._itemID, lineTotal, line._count, ShopEvent::Type::Bought } );
         }
         if ( pOutPaid != nullptr )
             *pOutPaid = total;
@@ -428,7 +428,7 @@ namespace sw
             }
             pFactor->_factor = MathUtil::max( pShop->_minSellFactor, pFactor->_factor - pShop->_saturation * static_cast<float32>( count ) );
         }
-        _eventBuffer.push( ShopEvent{ shopID, itemID, total, count, ShopEvent::Kind::Sold } );
+        _eventBuffer.push( ShopEvent{ shopID, itemID, total, count, ShopEvent::Type::Sold } );
     }
 
     ShopResult ShopManager::buyBack( const hashed_string& shopID, int32 buybackIndex, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
@@ -449,7 +449,7 @@ namespace sw
             return ShopResult::NotEnoughMoney;
         rollback.commit();
         const int64 paid = entry._price;
-        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopCatalogInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
+        _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopCatalogInternal::countPieces( entry._listPiece ), ShopEvent::Type::BoughtBack } );
         VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );
         if ( pOutPaid != nullptr )
             *pOutPaid = paid;
@@ -483,7 +483,7 @@ namespace sw
                 if ( bSkipRestock )
                     continue;
                 const int32 newCount = MathUtil::min( stock._count, stockCount + stock._restock );
-                _eventBuffer.push( ShopEvent{ runtime._shopID, stock._itemID.key(), 0, newCount - stockCount, ShopEvent::Kind::Restocked } );
+                _eventBuffer.push( ShopEvent{ runtime._shopID, stock._itemID.key(), 0, newCount - stockCount, ShopEvent::Type::Restocked } );
                 stockCount = newCount;
             }
         }

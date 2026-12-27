@@ -126,7 +126,7 @@ namespace sw
         PROPERTY( MaxCount = ServiceSanctionState::kMaxReasonCodeSize )
         string _reasonCode{}; ///< 제재 표시 사유이며 로컬라이제이션 키이다
         PROPERTY( MaxCount = ServiceScopedSanction::kMaxScopeSize )
-        string _sanctionScope{}; ///< SetSanction 의 범위(`server.<16진>` · `channel.<16진>` · 대화방 id). 비면 전체 범위(`_sanctionKind`)이다
+        string _sanctionScope{}; ///< SetSanction 의 범위(`server.<16진>` · `channel.<16진>` · 대화방 id). 비면 전체 범위(`_sanctionType`)이다
         PROPERTY( MaxCount = AdminProtocol::kMaxMemoSize )
         string _memo{}; ///< 티켓이나 사유이다. 상태를 바꾸는 명령에는 필수이며 1 KB 이하이다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxTitleSize )
@@ -162,9 +162,9 @@ namespace sw
         PROPERTY( Min = 1, Max = AdminProtocol::kMaxListCount )
         int32 _maxCount{ 20 }; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY()
-        ServiceSanctionKind _sanctionKind{ ServiceSanctionKind::ChatMute };
+        ServiceSanctionType _sanctionType{ ServiceSanctionType::ChatMute };
         PROPERTY()
-        ServiceScopedSanctionKind _scopedKind{ ServiceScopedSanctionKind::EntryBan }; ///< `_sanctionScope` 가 있을 때의 종류
+        ServiceScopedSanctionType _scopedType{ ServiceScopedSanctionType::EntryBan }; ///< `_sanctionScope` 가 있을 때의 종류
         PROPERTY()
         uint32 _channelNumber{ 0 }; ///< SetChannelOperator 의 채널 번호이다
         PROPERTY()
@@ -218,7 +218,7 @@ namespace sw
         PROPERTY()
         uint64 _instigatorID{ 0 };
         PROPERTY()
-        LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
+        LedgerInstigatorType _instigatorType{ LedgerInstigatorType::System };
     };
 
     /** @brief 라이브 이벤트 정의 하나입니다. 가변 길이 글의 목록이라 원소를 구조체로 감쌌습니다. */
@@ -310,9 +310,9 @@ namespace sw
     };
 
     /** @brief 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. 서버는 키트 설정에서 채웁니다. */
-    using AdminSanctionRoleTable = EnumArray<ServiceSanctionKind, AdminRole>;
+    using AdminSanctionRoleTable = EnumArray<ServiceSanctionType, AdminRole>;
     /** @brief 범위 제재 종류마다 그 제재를 걸거나 풀 수 있는 가장 낮은 등급입니다. */
-    using AdminScopedRoleTable = EnumArray<ServiceScopedSanctionKind, AdminRole>;
+    using AdminScopedRoleTable = EnumArray<ServiceScopedSanctionType, AdminRole>;
 
     /**
      * @struct AdminProtocol
@@ -340,7 +340,7 @@ namespace sw
         /** @brief 명령에 필요한 등급을 반환합니다. 모르는 메서드와 제재(`SetSanction` — 등급 표가 필요하다)는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
         static AdminRole getRequiredRole( uint16 method );
         /** @brief `getRequiredRole` 에 제재를 더한 판입니다. 제재는 @p table 의 종류별 등급이고, 표에 없는 종류는 Super 입니다(형식 검사가 뒤에서 거절한다). */
-        static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table );
+        static AdminRole getRequiredRole( uint16 method, ServiceSanctionType sanctionType, const AdminSanctionRoleTable& table );
         /** @brief 등급 @p role 이 등급 @p required 인 명령을 쓸 수 있으면 true 입니다. 모르는 명령(`Count`)은 누구도 쓸 수 없습니다. 서버와 메모리 제공자가 같이 씁니다. */
         static bool isRoleAllowed( AdminRole role, AdminRole required ) { return required < AdminRole::Count && role >= required; }
         /** @brief 상태를 바꾸는 명령의 메모(처리 근거)로 받을 수 있으면 true 입니다(비지 않고 `kMaxMemoSize` 이하). */

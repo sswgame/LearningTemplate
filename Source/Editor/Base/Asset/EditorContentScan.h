@@ -52,7 +52,7 @@ namespace sw::editor
         static constexpr string_view kArrDataXMLExtension[] = { ".xml" };
         /** @brief Data 종류의 JSON 문서 확장자입니다(상속 · 핫 리로드가 없다). */
         static constexpr string_view kArrDataJSONExtension[] = { ".json" };
-        /** @brief @p path 가 XML 문서 확장자(`kArrDataXMLExtension`)로 끝나면 true 입니다. 전용 종류(`.scene.xml`)도 XML 이므로 참이다 — 종류는 `EditorAssetTypeRegistry::findKind` 가 가른다. */
+        /** @brief @p path 가 XML 문서 확장자(`kArrDataXMLExtension`)로 끝나면 true 입니다. 전용 종류(`.scene.xml`)도 XML 이므로 참이다 — 종류는 `EditorAssetTypeRegistry::findType` 가 가른다. */
         [[nodiscard]] static bool isDataXMLPath( string_view path );
         /** @brief @p folder(디스크 경로) 아래 원본 곁 서술(`.meta`)입니다 — 파일 없이 서술만 있는 원본을 찾는 쪽(`AssetSourceLocator`)과 원본과 서술을 함께 옮기는 쪽(`ModelImporter`)이 쓴다. */
         [[nodiscard]] static bool collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath, ScanDepth depth );
