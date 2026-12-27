@@ -7,6 +7,7 @@
  *          전투는 살아 있는 멤버마다 명령을 하나씩 받는다(`submitCommand`). 판정 창(`_listTimingWindow`)을 적은 판은 마지막 명령 뒤에 타이밍 단계가 열려 공격하는 멤버마다 한 번,
  *          적의 공격에 한 번 누를 때를 받고(`submitTiming`) 라운드를 돌린다. 창이 없는 판은 마지막 명령이 바로 라운드를 돌린다.
  *          쉼터에서는 돈을 내고 쉬며 쓰러진 멤버를 일으키고 전직한다(`submitClassChange`). 장비는 걷는 동안 가방에서 낀다(`submitEquip`). 자동 플레이(`isAutoPlayOn`)도 같은 명령을 쓴다.
+ *          장소(`_listPlace`)를 적은 판은 마을 · 던전을 세계 지도로 오간다 — 문에서 지도를 열고(`submitWorldMap`) 장소를 골라 간다(`submitTravel`). 장소마다 걷는 네모와 조우 지역이 다르다.
  *          보스를 이기면 승리, 파티가 모두 쓰러지면 패배다. 판이 끝나면 `_resultHold` 뒤 미니게임을 끝내고(디렉터 계약 ③) 번 돈을 결과 값으로 낸다.
  *          장르 완결 루프 시나리오: `dev/game/automation/classic_jrpg/classic_jrpg_slice.scenario.xml`.
  */
@@ -49,7 +50,35 @@ namespace sw
     {
         Explore = 0, ///< 길을 걷는다
         Battle,      ///< 전투 명령을 기다린다
-        Timing       ///< 전투 중 — 타이밍 공격 · 방어의 누름을 받는다
+        Timing,      ///< 전투 중 — 타이밍 공격 · 방어의 누름을 받는다
+        WorldMap     ///< 세계 지도에서 갈 장소를 고른다(장소를 적은 판만)
+    };
+
+    /**
+     * @brief 세계 지도의 장소 하나입니다(마을 · 던전). 장소마다 걷는 네모와 조우 지역이 다르고, 문에서 세계 지도를 열어 다른 장소로 갑니다.
+     * @details 쉼터 · 목표 · 던전 문 · NPC 는 판의 자리 그대로다 — 그 자리가 든 장소에서만 닿는다. 장소를 더하는 곳은 판의 `_listPlace` 한 줄이다.
+     */
+    REFLECT()
+    struct SW_KIT_API JRPGPlaceDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _id{};
+        PROPERTY( Meta = "Localizable" )
+        string _name{}; ///< 세계 지도 · HUD 에 보이는 이름(현지화 키 · 원문)
+        PROPERTY()
+        CatalogKey<JRPGAreaDef> _area{}; ///< 걸음 조우 지역. 비면 조우가 없다(마을)
+        PROPERTY()
+        float2 _min{ 0.0f, 0.0f }; ///< 걷는 네모의 낮은 모서리(절대 땅 자리 X, Z)
+        PROPERTY()
+        float2 _max{ 0.0f, 0.0f }; ///< 걷는 네모의 높은 모서리
+        PROPERTY()
+        float2 _arrival{ 0.0f, 0.0f }; ///< 세계 지도에서 골라 왔을 때(첫 장소는 판을 열 때) 서는 자리
+        PROPERTY()
+        float2 _gate{ 0.0f, 0.0f }; ///< 세계 지도를 여는 문의 자리
+        PROPERTY()
+        float2 _mapPosition{ 0.0f, 0.0f }; ///< 세계 지도 판 위에서 이 장소의 표식이 서는 자리(절대 땅 자리)
     };
 
     /** @brief 챕터 하나의 끝에서 기다리는 보스입니다. 챕터 id 는 `StoryRules` 의 것입니다. */
@@ -210,6 +239,20 @@ namespace sw
         FUNCTION( Watch = "JRPG.DungeonEntries", Tooltip = "Dungeon entries left in this period" )
         int32 getDungeonEntries() const;
 
+        // ---- 세계 지도 ----
+        /** @brief 지금 장소의 문 앞에서 세계 지도를 엽니다. 열려 있으면 고르지 않고 닫아 걷던 자리로 돌아옵니다. 장소가 없는 판이거나 문 밖이면 false 입니다. */
+        [[nodiscard]] bool submitWorldMap();
+        /** @brief 세계 지도에서 @p placeID 로 갑니다 — 그 장소의 도착 자리에 서고 조우 거리를 처음부터 셉니다. 지도가 닫혀 있거나 모르는 장소 · 지금 있는 장소면 false 입니다. */
+        [[nodiscard]] bool          submitTravel( const hashed_string& placeID );
+        const vector<JRPGPlaceDef>& getPlaceList() const { return _listPlace; }
+        /** @brief 지금 있는 장소입니다. 장소가 없는 판이면 nullptr 입니다. */
+        const JRPGPlaceDef* findPlace() const;
+        /** @brief 장소 목록에서 지금 있는 장소의 번호입니다. 장소가 없는 판이면 -1 입니다. */
+        FUNCTION( Watch = "JRPG.Place", Tooltip = "Index of the place the party is in (-1 = a trail without places)" )
+        int32 getPlaceIndex() const;
+        /** @brief 지금 장소의 문 앞이면 true 입니다. */
+        bool isNearGate() const;
+
         // ---- 필드 커맨드 · 파티 대화 ----
         /** @brief 반지름 안의 가장 가까운 NPC 에게 조종하는 주인공의 커맨드(직업의 `_fieldCommand`)를 씁니다. 받는 NPC 가 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( DevCommand = "jrpg.field", Tooltip = "Use the story hero's field command on the nearest NPC" ) bool submitFieldCommand();
@@ -312,6 +355,12 @@ namespace sw
         [[nodiscard]] optional<JRPGParty> makeParty();
         /** @brief 챕터 · 던전 데이터를 봅니다. 모르는 주인공 · 챕터 · 적이거나 던전 횟수 규칙이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateStory() const;
+        /** @brief 장소 데이터를 봅니다. id 가 비었거나 겹치거나, 모르는 조우 지역이거나, 도착 자리 · 문이 걷는 네모 밖이거나, 목표가 어느 장소에도 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validatePlaces() const;
+        /** @brief 지금 걷는 설정입니다 — 장소가 있는 판은 그 장소의 네모, 없는 판은 `_walkSettings` 그대로입니다. */
+        GroundWalkSettings makeWalkSettings() const;
+        /** @brief 목표 자리가 든 장소입니다. 장소가 없는 판이면 nullptr 입니다(있는 판은 `validatePlaces` 가 있음을 보았다). */
+        const JRPGPlaceDef* findGoalPlace() const;
         /** @brief 계정 진행 파일을 읽고 오늘 날짜로 맞춥니다. 파일이 없으면 처음 상태입니다. */
         void openProgress();
         /** @brief 조종하는 주인공이 없으면 목록의 첫 주인공으로 두고, 던전 입장 횟수를 오늘 날짜로 맞춥니다. */
@@ -366,6 +415,9 @@ namespace sw
         StoryRules _storyRules{};
         PROPERTY( Category = "Story", DisplayName = "Chapter Bosses", Tooltip = "Boss waiting at the goal for each story chapter" )
         vector<JRPGChapterDef> _listChapter{};
+        // 키트를 같이 쓰는 게임은 제 이름을 적는다 — 한 파일을 나눠 쓰면 다른 게임의 조종 주인공 · 끝낸 NPC · 던전 횟수가 이 판에 들어온다
+        PROPERTY( Category = "Story", DisplayName = "Progress File", Tooltip = "Account progress file of this game (chapters, dungeon entries, finished NPCs, passives); also the claim name of the field command gold" )
+        string _progressFile{ "classic_jrpg.story" };
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Enemies", Tooltip = "Enemy ids of the instance dungeon; empty = no dungeon gate" )
         vector<CatalogKey<JRPGEnemyDef>> _listDungeon{};
         PROPERTY( Category = "Dungeon", DisplayName = "Dungeon Gate", Tooltip = "Absolute ground-plane position (X, Z) of the dungeon gate" )
@@ -391,6 +443,8 @@ namespace sw
         float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Trail", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };
+        PROPERTY( Category = "World Map", DisplayName = "Places", Tooltip = "Places of the world map, the party starts in the first; empty = one trail that uses Area, Start and the Walk box" )
+        vector<JRPGPlaceDef> _listPlace{};
         PROPERTY( Category = "Battle", DisplayName = "Element Chart", Tooltip = "Affinity table that decides enemy weakness and resistance (required)" )
         AssetRef<ElementChart> _elementChart;
         PROPERTY( Category = "Battle", DisplayName = "Battle Settings" )
@@ -497,6 +551,10 @@ namespace sw
         hashed_string _duelNPCID{}; ///< 지금 전투가 겨루기면 그 NPC
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.PartyChats", Tooltip = "Party chats played in this run" )
         int32 _chatCount{ 0 };
+        PROPERTY( RuntimeState )
+        hashed_string _placeID{}; ///< 지금 있는 장소. 장소가 없는 판은 빈 값이다
+        PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.Travels", Tooltip = "World map travels in this run" )
+        int32 _travelCount{ 0 };
         PROPERTY( Transient )
         string _message{};
 

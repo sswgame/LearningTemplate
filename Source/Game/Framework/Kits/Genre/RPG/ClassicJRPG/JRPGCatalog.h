@@ -336,6 +336,10 @@ namespace sw
         float32 _rate{ 0.0625f }; ///< 걸음 하나당 조우 확률
         PROPERTY( Name = "grace", Min = 0 )
         int32 _graceSteps{ 0 }; ///< 조우한 뒤 이 걸음 수 동안은 조우하지 않는다
+        PROPERTY( Name = "stepsMin", Min = 0 )
+        int32 _minSteps{ 0 }; ///< 걸은 거리로 정하는 조우의 하한 걸음 수(`stepsMax` 가 0 이면 보지 않는다)
+        PROPERTY( Name = "stepsMax", Min = 0 )
+        int32 _maxSteps{ 0 }; ///< 0 보다 크면 조우 사이 걸음 수를 [`stepsMin`, `stepsMax`] 에서 뽑고 `rate` 는 보지 않는다(`StepEncounterMode::Range`). 거리는 걸음 × 판의 걸음 길이다
     };
 
     /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
@@ -359,6 +363,7 @@ namespace sw
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`
      *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" element="Moon" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`
      *          `<Area id="field" rate="0.0625" grace="4"><Group enemies="slime,slime" weight="3"/></Area>`
+     *          `<Area id="cave" stepsMin="5" stepsMax="8"><Group enemies="bat" weight="1"/></Area>`(걸은 거리로 정하는 조우)
      */
     class SW_KIT_API JRPGCatalog : public XMLCatalog<JRPGCatalog>
     {

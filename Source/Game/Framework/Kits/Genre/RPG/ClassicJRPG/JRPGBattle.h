@@ -30,6 +30,7 @@ namespace sw
     /**
      * @class JRPGRandomEncounter
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
+     * @details 지역이 `stepsMax` 를 적었으면 걸은 거리로 정하고(`StepEncounterMode::Range`), 아니면 걸음마다 `rate` 확률이다(`Chance`).
      */
     REFLECT( DevOnly )
     class SW_KIT_API JRPGRandomEncounter
@@ -55,8 +56,9 @@ namespace sw
     private:
         DeterministicRandom32 _random;
         const JRPGCatalog*    _pCatalog;
+        uint32                _seed; ///< 걸은 거리 조우가 걸음 수를 뽑는 씨앗. 주인이 같은 씨앗으로 다시 만들므로 싣지 않는다
         PROPERTY( Transient )
-        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
+        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(판정은 `StepEncounterCounter::roll`). 테스트가 반사 칸으로 읽는다
     };
 
     class Archive;

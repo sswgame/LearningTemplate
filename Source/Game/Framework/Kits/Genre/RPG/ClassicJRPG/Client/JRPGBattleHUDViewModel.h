@@ -43,8 +43,18 @@ namespace sw
         void setRestShown( bool bShown );
         /** @brief 필드 커맨드 · 파티 대화의 글(현지화 키 · 원문)입니다. 빈 글이면 줄이 비어 보입니다. */
         void setMessage( string_view message );
+        /** @brief 지금 있는 장소와 세계 지도에서 고른 장소의 이름(현지화 키 · 원문), 문 안내를 보일지입니다. 장소가 없는 판은 빈 글 · false 입니다. */
+        void setPlace( string_view placeName, string_view destinationName, bool bGateShown );
 
     private:
+        PROPERTY( DisplayName = "Place Name", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _placeName{};
+        PROPERTY( DisplayName = "Destination Name", Tooltip = "Localization key (the source text when the table has no entry)" )
+        string _destinationName{};
+        PROPERTY( DisplayName = "Gate Visibility" )
+        WidgetVisibility _gateVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "World Map Visibility" )
+        WidgetVisibility _worldMapVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "Message", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _message{};
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
