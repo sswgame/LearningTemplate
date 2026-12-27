@@ -126,6 +126,10 @@ namespace sw
         MountMoveState simulate( const MountMoveState& state, const ControlIntent& intent, float32 deltaTime ) const;
 
     private:
+        /** @brief 걸음새 하나의 조절 칸(속도 · 조향 속도)을 가리키는 줄입니다(표는 .cpp 의 `findGaitTuning`). 걸음새를 더하면 그 표의 한 줄을 더한다. */
+        struct GaitTuning;
+        /** @brief @p gait 의 줄입니다. 줄이 없으면 nullptr 입니다. */
+        static const GaitTuning* findGaitTuning( MountGait gait );
         /** @brief 걸음새 · 조향 · 속도를 한 걸음 나아갑니다(자리는 옮기지 않는다). @p slopeSin 은 진행 방향 오르막 사인, @p outTurn 은 조향(-1..1)입니다. */
         void advance( MountMoveState& inoutState, const ControlIntent& intent, float32 slopeSin, float32 deltaTime, float32& outTurn ) const;
         /** @brief 애니메이터 파라미터(걸음새 · 조향)를 씁니다. */

@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TransformHistory.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -55,7 +56,7 @@ namespace sw
         FUNCTION( Category = "Time", Exec )
         bool recall( float32 seconds );
 
-        FUNCTION( Watch = "TimeAbility.Mode", Tooltip = "idle, frozen or rewinding" )
+        FUNCTION( Watch = "TimeAbility.Mode", Tooltip = "Idle, Frozen or Rewinding" )
         string describeMode() const;
         FUNCTION( Watch = "TimeAbility.Charge", Tooltip = "Stored impulse magnitude while frozen (N s)" )
         float32 getChargeMagnitude() const { return _charge.getMagnitude(); }
@@ -124,16 +125,7 @@ namespace sw
 
     string TimeAbilityComponent::describeMode() const
     {
-        switch ( _mode )
-        {
-            case TimeAbilityMode::Idle:
-                return string( "idle" );
-            case TimeAbilityMode::Frozen:
-                return string( "frozen" );
-            case TimeAbilityMode::Rewinding:
-                return string( "rewinding" );
-        }
-        return string( "idle" );
+        return string{ getEnumName( _mode ) };
     }
 
     bool TimeAbilityComponent::begin( TimeAbilityMode mode, float32 seconds )

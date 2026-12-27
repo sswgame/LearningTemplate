@@ -20,6 +20,25 @@ namespace sw
         Aim,         ///< 힘장 소유자가 보는 앞
         Return,      ///< 들어온 쪽으로 되돌려 보낸다
         Burst,       ///< 가운데에서 밖으로(모은 것을 한 번에 발산)
+        Count,
+    };
+
+    struct CaptureSeat;
+
+    /**
+     * @struct CaptureReleaseModeInfo
+     * @brief 놓는 방식 하나의 성질입니다. 방식을 더하면 `get` 의 표에 한 줄을 더한다(빠지면 컴파일이 멈춘다).
+     */
+    struct SW_GAME_API CaptureReleaseModeInfo
+    {
+        using DirectionFunction = float3 ( * )( const CaptureSeat& seat, const float3& center, const float3& aim );
+
+        DirectionFunction _pComputeDirection;   ///< 놓는 방향(정규화 전). 길이가 없으면 조준 방향을 쓴다
+        bool              _bKeepsOrbitVelocity; ///< 궤도를 돌던 속도가 있으면 크기째 그대로 넘긴다
+        bool              _bHoming;             ///< 놓은 탄을 유도한다. 유도하지 않는 방식은 흩어지는 것이 뜻이다
+        bool              _bRadialImpulse;      ///< 놓을 때 가운데에서 밖으로 미는 힘을 먼지 · 천에 함께 준다
+
+        static const CaptureReleaseModeInfo& get( CaptureReleaseMode mode );
     };
 
     /**

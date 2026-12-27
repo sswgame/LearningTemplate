@@ -2,10 +2,34 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/CaptureSeat.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
 {
+    namespace
+    {
+        struct CaptureSeatInternal
+        {
+            static float3 getAimDirection( const CaptureSeat& /*seat*/, const float3& /*center*/, const float3& aim ) { return aim; }
+            static float3 getReturnDirection( const CaptureSeat& seat, const float3& /*center*/, const float3& /*aim*/ ) { return seat._incomingVelocity * -1.0f; }
+            static float3 getBurstDirection( const CaptureSeat& seat, const float3& center, const float3& /*aim*/ ) { return seat._position - center; }
+        };
+    } // namespace
+
+    const CaptureReleaseModeInfo& CaptureReleaseModeInfo::get( CaptureReleaseMode mode )
+    {
+        using Internal = CaptureSeatInternal;
+        // 접선은 곡선의 속도를 그대로 넘기고, 아직 돌지 않았으면 조준 방향이다.
+        static constexpr auto kArrInfo = EnumArray<CaptureReleaseMode, CaptureReleaseModeInfo>::makeKeyed( {
+            {CaptureReleaseMode::Tangent,    { &Internal::getAimDirection, true, false, false }},
+            {    CaptureReleaseMode::Aim,    { &Internal::getAimDirection, false, true, false }},
+            { CaptureReleaseMode::Return, { &Internal::getReturnDirection, false, true, false }},
+            {  CaptureReleaseMode::Burst,  { &Internal::getBurstDirection, false, false, true }},
+        } );
+        return kArrInfo[mode];
+    }
+
     float3 CaptureSeat::samplePath( const vector<float3>& listPoint, float32 cursor )
     {
         const size_t count = listPoint.size();
@@ -58,33 +82,9 @@ namespace sw
 
     float3 CaptureSeat::computeReleaseVelocity( CaptureReleaseMode mode, const float3& center, const float3& aim, float32 speed ) const
     {
-        float3 direction{};
-        switch ( mode )
-        {
-            case CaptureReleaseMode::Tangent:
-            {
-                // 곡선의 속도를 그대로 넘긴다. 아직 돌지 않았으면 조준 방향이다.
-                if ( _velocity.getLengthSquared() > MathUtil::kEpsilon )
-                    return _velocity;
-                direction = aim;
-                break;
-            }
-            case CaptureReleaseMode::Aim:
-            {
-                direction = aim;
-                break;
-            }
-            case CaptureReleaseMode::Return:
-            {
-                direction = _incomingVelocity * -1.0f;
-                break;
-            }
-            case CaptureReleaseMode::Burst:
-            {
-                direction = _position - center;
-                break;
-            }
-        }
-        return direction.normalizedOr( aim, MathUtil::kEpsilon ) * speed;
+        const CaptureReleaseModeInfo& info = CaptureReleaseModeInfo::get( mode );
+        if ( info._bKeepsOrbitVelocity && _velocity.getLengthSquared() > MathUtil::kEpsilon )
+            return _velocity;
+        return info._pComputeDirection( *this, center, aim ).normalizedOr( aim, MathUtil::kEpsilon ) * speed;
     }
 } // namespace sw

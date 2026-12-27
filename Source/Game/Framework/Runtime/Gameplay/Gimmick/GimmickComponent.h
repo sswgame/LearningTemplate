@@ -178,41 +178,19 @@ namespace sw
         const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
-        /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
-        ENUM()
-        enum class Binding : uint8
-        {
-            None = 0,
-            Volume,
-            PressurePlate,
-            Laser,
-            Proximity,
-            Damage,
-            Interaction,
-            Signal,
-            Door,
-            Mover,
-            Elevator,
-            Rotator,
-            Spawner,
-            Hazard,
-            Light,
-            Sound,
-            Enable,
-        };
-
         /** @brief 바인딩 하나가 읽는 매개변수 수의 상한입니다. */
         static constexpr uint32 kMaxBoundParam = 2;
 
-        /** @brief 종류 이름 하나의 바인딩과 그 바인딩이 읽는 매개변수 이름(빈 칸은 nullptr), 작동기가 읽는 출력 이름(없으면 nullptr)입니다. */
-        struct BindingInfo
-        {
-            const utf8* _pType;
-            Binding     _binding;
-            const utf8* _arrParamName[kMaxBoundParam];
-            const utf8* _pOutput;
-            bool        _bPulse; ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
-        };
+        /**
+         * @brief 종류 이름 하나가 트리거로서 무엇을 읽고 액추에이터로서 무엇을 적용하는지 적은 줄입니다(표와 줄의 함수는 .cpp 의 `findBinding`). 게임이 추가한 종류는 줄이 없습니다.
+         * @details 종류를 가리키는 열거는 두지 않는다 — 줄의 주소가 종류다. 트리거 · 액추에이터를 하나 더하면 표 한 줄과 그 줄의 함수만 더한다.
+         */
+        struct BindingInfo;
+
+        /** @brief 충격 트리거(피해 · 사용)를 읽은 몫만큼 비우는 `GimmickTriggerComponent` 함수입니다. */
+        using ImpulseAcknowledgeFunction = void ( GimmickTriggerComponent::* )( const GimmickTriggerImpulse& );
+        /** @brief 충격 트리거를 비우지 않고 읽는 `GimmickTriggerComponent` 함수입니다. */
+        using ImpulsePeekFunction = GimmickTriggerImpulse ( GimmickTriggerComponent::* )() const;
 
         /** @brief 노드 하나에서 바인딩이 읽는 매개변수 칸과 출력 포트 번호입니다. 칸 순서는 `BindingInfo::_arrParamName` 과 같다. */
         struct BoundParams
@@ -226,7 +204,7 @@ namespace sw
         {
             TComponentHandle<GimmickTriggerComponent> _trigger{};
             GimmickTriggerImpulse                     _read{};
-            Binding                                   _binding{ Binding::None };
+            ImpulseAcknowledgeFunction                _pAcknowledge{ nullptr }; ///< 읽은 갈래(피해 · 사용)다. 같은 트리거의 같은 갈래는 한 틱에 한 번만 읽는다
         };
 
         void resolveNodeBindings();
@@ -237,7 +215,7 @@ namespace sw
          * @details 무게는 겹친 오브젝트(같은 그룹에서 틱할 수 있는 남)의 컴포넌트를 읽는다 — 틱의 스텝은 지난 틱 뒤의 사본을 쓴다.
          */
         void    refreshPlateWeights( const GameObjectManager& manager );
-        float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep );
+        float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, ImpulsePeekFunction pPeek, ImpulseAcknowledgeFunction pAcknowledge, bool bFirstStep );
         /**
          * @brief Spawner 노드 @p node 가 세워 지금 살아 있는 오브젝트 수입니다(`GimmickSpawnedComponent`). 노드의 maxAlive 가 이 수를 본다.
          * @details 이번 틱의 앞 스텝이 켠 스폰(`_listPendingPulse`)도 센다 — 틱 뒤에야 서므로 빼면 한 틱의 여러 스텝이 상한을 넘겨 낸다.
@@ -249,7 +227,7 @@ namespace sw
         void applyActuators( GameObjectManager& manager );
         /** @brief 모아 둔 일을 적용합니다: 읽은 충격 몫 비우기, 펄스를 (스텝, 노드) 순서로, 상태 작동기를 마지막 값으로(틱 뒤 · 틱 밖). */
         void applyPendingActuators( GameObjectManager& manager );
-        void applyActuator( GameObjectManager& manager, int32 node, Binding binding );
+        void applyActuator( GameObjectManager& manager, int32 node );
         /**
          * @brief `Flag` 노드의 플래그를 씬의 열린 월드 플래그(`IGameFlagsOwner::findOpen`)에 맞춥니다. 틱 밖 · 틱 뒤(게임 스레드)에서 부른다.
          * @details 플래그 주인이 없으면 쓰지 않는다. @p bReportMissingOwner 이면 그때 오류를 한 번(다시 지을 때까지) 남긴다 — 시작 · 복원은 판 상태가 아직 열리기 전일 수 있어 틱에서만 알린다.
@@ -266,9 +244,7 @@ namespace sw
         void              commitRestoredState();
         const GameObject* resolveTarget( const GameObjectManager& manager, int32 node ) const;
         GameObject*       resolveTarget( GameObjectManager& manager, int32 node ) const;
-        float32           computeProximity( const GameObjectManager& manager, int32 node, const GameObject& target );
-        float32           computeLaserBlocked( const GameObjectManager& manager, int32 node, const GameObject& target ) const;
-        /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr(바인딩 None)입니다. */
+        /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr 입니다. */
         static const BindingInfo* findBinding( const hashed_string& type );
         /**
          * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
@@ -303,7 +279,7 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( Transient )
-        vector<Binding> _listBinding;
+        vector<const BindingInfo*> _listBinding; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 줄이 없는 종류 · 묶지 못한 노드는 nullptr
         PROPERTY( Transient )
         vector<BoundParams> _listBoundParam; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
         PROPERTY( Transient )

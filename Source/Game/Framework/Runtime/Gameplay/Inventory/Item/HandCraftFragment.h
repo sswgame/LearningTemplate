@@ -57,6 +57,12 @@ namespace sw
 
         const hashed_string& findRecipe( HandCraftQuality quality ) const;
         float32              getRestore( HandCraftQuality quality ) const;
+
+    private:
+        /** @brief 품질 하나의 결과 칸(조합법 · 채우는 내구도)을 가리키는 줄입니다(표는 .cpp 의 `findQualityResult`). 품질을 더하면 그 표의 한 줄을 더한다. */
+        struct QualityResult;
+        /** @brief @p quality 의 줄입니다. 결과가 없는 품질(`Failed`)은 nullptr 입니다. */
+        static const QualityResult* findQualityResult( HandCraftQuality quality );
     };
 
     /** @brief 진행 중인 손 제작 하나입니다. 조각은 부르는 쪽이 도구 id 로 다시 찾아 넘깁니다(상태에는 정의 포인터를 두지 않는다). */

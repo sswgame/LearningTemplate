@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
@@ -267,6 +268,100 @@ namespace sw
         }
     }
 
+    struct ElementGrid::StepRuleOps
+    {
+        using CollectFunction = void ( * )( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex );
+        using ApplyFunction   = void ( * )( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position );
+
+        CollectFunction _pCollect; ///< 지금 상태만 보고 `_listPending` 에 모은다(행 우선)
+        ApplyFunction   _pApply;   ///< 모은 것 하나를 적용한다. 앞의 것이 바꾼 셀은 다시 확인한다
+
+        /** @brief 규칙의 상태가 붙은 셀마다 행 우선으로 @p visit( 자리, 상태 값 ) 을 부릅니다. 종류 고르기를 셀 반복 밖에 두려고 방문 함수를 템플릿으로 받는다. */
+        template <typename TVisit>
+        static void forEachStatusCell( const ElementGrid& grid, const ElementStepRule& rule, TVisit visit )
+        {
+            for ( int32 y = 0; y < grid._topology._height; ++y )
+            {
+                for ( int32 x = 0; x < grid._topology._width; ++x )
+                {
+                    const int2 position{ x, y };
+                    if ( grid.hasStatus( position, *rule._status ) )
+                        visit( position, grid.getStatusValue( position, *rule._status ) );
+                }
+            }
+        }
+
+        static void collectExpire( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
+        {
+            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 value )
+            {
+                const ElementMaterialDef& material = grid._pTable->getMaterials()[static_cast<size_t>( grid.getMaterial( position ) )];
+                // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
+                const optional<int32> steps = material.getParam( rule._stepsParam );
+                if ( steps.has_value() && value >= *steps )
+                    grid._listPending.push_back( PendingChange{ position, ruleIndex } );
+            } );
+        }
+
+        static void collectConvert( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
+        {
+            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 /*value*/ )
+            {
+                for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
+                {
+                    const int2             next      = GridTopology::getNeighbor( position, neighbor );
+                    const optional<size_t> nextIndex = grid._topology.findOffset( next );
+                    if ( nextIndex.has_value() && rule._material == static_cast<int32>( grid._listCell[*nextIndex]._material ) )
+                        grid._listPending.push_back( PendingChange{ next, ruleIndex } );
+                }
+            } );
+        }
+
+        static void collectSpreadRule( ElementGrid& grid, const ElementStepRule& rule, int32 ruleIndex )
+        {
+            forEachStatusCell( grid, rule, [&grid, &rule, ruleIndex]( const int2& position, int32 value )
+            {
+                if ( value >= rule._after )
+                    grid.collectSpread( rule, ruleIndex, position );
+            } );
+        }
+
+        static void applyExpire( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position )
+        {
+            cell           = Cell{};
+            cell._material = static_cast<uint8>( rule._setMaterial.value_or( 0 ) );
+            grid.pushEvent( rule._event, position );
+        }
+
+        static void applyConvert( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position )
+        {
+            if ( rule._material != static_cast<int32>( cell._material ) )
+                return;
+            cell._material = static_cast<uint8>( rule._setMaterial.value_or( 0 ) );
+            grid.pushEvent( rule._event, position );
+        }
+
+        static void applySpread( ElementGrid& grid, const ElementStepRule& rule, Cell& cell, const int2& position )
+        {
+            const bool bAlready   = ( cell._statusBits & ( 1u << static_cast<uint32>( *rule._status ) ) ) != 0;
+            const bool bCanSpread = bAlready == false && rule._toFlag.has_value();
+            if ( bCanSpread == false || grid._pTable->hasFlag( cell._material, *rule._toFlag ) == false )
+                return;
+            grid.addStatus( cell, rule._status );
+            grid.pushEvent( rule._event, position );
+        }
+
+        static const StepRuleOps& get( ElementStepRuleType type )
+        {
+            static constexpr auto kArrOps = EnumArray<ElementStepRuleType, StepRuleOps>::makeKeyed( {
+                { ElementStepRuleType::Expire,     { &collectExpire, &applyExpire }},
+                {ElementStepRuleType::Convert,   { &collectConvert, &applyConvert }},
+                { ElementStepRuleType::Spread, { &collectSpreadRule, &applySpread }},
+            } );
+            return kArrOps[type];
+        }
+    };
+
     void ElementGrid::collectStepChanges()
     {
         const vector<ElementStepRule>& listRule = _pTable->getStepRules();
@@ -274,45 +369,7 @@ namespace sw
         for ( size_t ruleIndex = 0; ruleIndex < listRule.size(); ++ruleIndex )
         {
             const ElementStepRule& rule = listRule[ruleIndex];
-            for ( int32 y = 0; y < _topology._height; ++y )
-            {
-                for ( int32 x = 0; x < _topology._width; ++x )
-                {
-                    const int2 position{ x, y };
-                    if ( hasStatus( position, *rule._status ) == false )
-                        continue;
-                    const int32 value = getStatusValue( position, *rule._status );
-                    switch ( rule._type )
-                    {
-                        case ElementStepRuleType::Expire:
-                        {
-                            const ElementMaterialDef& material = _pTable->getMaterials()[static_cast<size_t>( getMaterial( position ) )];
-                            // 재질이 수명 수치를 적지 않았으면 이 상태는 그 재질에서 끝나지 않는다.
-                            const optional<int32> steps = material.getParam( rule._stepsParam );
-                            if ( steps.has_value() && value >= *steps )
-                                _listPending.push_back( PendingChange{ position, static_cast<int32>( ruleIndex ) } );
-                            break;
-                        }
-                        case ElementStepRuleType::Convert:
-                        {
-                            for ( int32 neighbor = 0; neighbor < GridTopology::kOrthogonalCount; ++neighbor )
-                            {
-                                const int2             next      = GridTopology::getNeighbor( position, neighbor );
-                                const optional<size_t> nextIndex = _topology.findOffset( next );
-                                if ( nextIndex.has_value() && rule._material == static_cast<int32>( _listCell[*nextIndex]._material ) )
-                                    _listPending.push_back( PendingChange{ next, static_cast<int32>( ruleIndex ) } );
-                            }
-                            break;
-                        }
-                        case ElementStepRuleType::Spread:
-                        {
-                            if ( value >= rule._after )
-                                collectSpread( rule, static_cast<int32>( ruleIndex ), position );
-                            break;
-                        }
-                    }
-                }
-            }
+            StepRuleOps::get( rule._type )._pCollect( *this, rule, static_cast<int32>( ruleIndex ) );
         }
     }
 
@@ -325,35 +382,7 @@ namespace sw
             if ( cellIndex.has_value() == false )
                 continue;
             const ElementStepRule& rule = listRule[static_cast<size_t>( change._rule )];
-            Cell&                  cell = _listCell[*cellIndex];
-            switch ( rule._type )
-            {
-                case ElementStepRuleType::Expire:
-                {
-                    cell           = Cell{};
-                    cell._material = static_cast<uint8>( rule._setMaterial.value_or( 0 ) );
-                    pushEvent( rule._event, change._cell );
-                    break;
-                }
-                case ElementStepRuleType::Convert:
-                {
-                    if ( rule._material != static_cast<int32>( cell._material ) )
-                        break;
-                    cell._material = static_cast<uint8>( rule._setMaterial.value_or( 0 ) );
-                    pushEvent( rule._event, change._cell );
-                    break;
-                }
-                case ElementStepRuleType::Spread:
-                {
-                    const bool bAlready   = ( cell._statusBits & ( 1u << static_cast<uint32>( *rule._status ) ) ) != 0;
-                    const bool bCanSpread = bAlready == false && rule._toFlag.has_value();
-                    if ( bCanSpread == false || _pTable->hasFlag( cell._material, *rule._toFlag ) == false )
-                        break;
-                    addStatus( cell, rule._status );
-                    pushEvent( rule._event, change._cell );
-                    break;
-                }
-            }
+            StepRuleOps::get( rule._type )._pApply( *this, rule, _listCell[*cellIndex], change._cell );
         }
     }
 

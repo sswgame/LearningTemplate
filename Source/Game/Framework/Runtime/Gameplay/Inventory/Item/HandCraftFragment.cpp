@@ -11,33 +11,38 @@ namespace sw
 {
     SW_GAME_ITEM_FRAGMENT( HandCraft, HandCraftFragment );
 
+    struct HandCraftFragment::QualityResult
+    {
+        HandCraftQuality _quality;
+        hashed_string HandCraftFragment::* _pRecipeID;
+        float32 HandCraftFragment::* _pRestore;
+    };
+
+    const HandCraftFragment::QualityResult* HandCraftFragment::findQualityResult( HandCraftQuality quality )
+    {
+        static constexpr QualityResult kArrResult[] = {
+            {   HandCraftQuality::Good,    &HandCraftFragment::_goodRecipeID,    &HandCraftFragment::_goodRestore},
+            {HandCraftQuality::Perfect, &HandCraftFragment::_perfectRecipeID, &HandCraftFragment::_perfectRestore},
+        };
+        for ( const QualityResult& row : kArrResult )
+        {
+            if ( row._quality == quality )
+                return &row;
+        }
+        return nullptr;
+    }
+
     const hashed_string& HandCraftFragment::findRecipe( HandCraftQuality quality ) const
     {
         static const hashed_string kNone{};
-        switch ( quality )
-        {
-            case HandCraftQuality::Failed:
-                return kNone;
-            case HandCraftQuality::Good:
-                return _goodRecipeID;
-            case HandCraftQuality::Perfect:
-                return _perfectRecipeID;
-        }
-        return kNone;
+        const QualityResult*       pResult = findQualityResult( quality );
+        return pResult != nullptr ? this->*pResult->_pRecipeID : kNone;
     }
 
     float32 HandCraftFragment::getRestore( HandCraftQuality quality ) const
     {
-        switch ( quality )
-        {
-            case HandCraftQuality::Failed:
-                return 0.0f;
-            case HandCraftQuality::Good:
-                return _goodRestore;
-            case HandCraftQuality::Perfect:
-                return _perfectRestore;
-        }
-        return 0.0f;
+        const QualityResult* pResult = findQualityResult( quality );
+        return pResult != nullptr ? this->*pResult->_pRestore : 0.0f;
     }
 
     bool HandCraft::start( const hashed_string& toolID, const HandCraftFragment& definition )

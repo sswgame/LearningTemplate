@@ -64,40 +64,40 @@ namespace sw
         return moveAmount < Internal::kCanterThreshold ? MountGait::Trot : MountGait::Canter;
     }
 
+    struct MountMovementComponent::GaitTuning
+    {
+        MountGait _gait;
+        float32 MountMovementComponent::* _pSpeed; ///< 목표 속도 칸. 서 있는 걸음새는 nullptr(0 m/s)
+        float32 MountMovementComponent::* _pTurnRate;
+    };
+
+    const MountMovementComponent::GaitTuning* MountMovementComponent::findGaitTuning( MountGait gait )
+    {
+        static constexpr GaitTuning kArrTuning[] = {
+            {  MountGait::Idle,                               nullptr,   &MountMovementComponent::_idleTurnRate},
+            {  MountGait::Walk,   &MountMovementComponent::_walkSpeed,   &MountMovementComponent::_walkTurnRate},
+            {  MountGait::Trot,   &MountMovementComponent::_trotSpeed,   &MountMovementComponent::_trotTurnRate},
+            {MountGait::Canter, &MountMovementComponent::_canterSpeed, &MountMovementComponent::_canterTurnRate},
+            {MountGait::Gallop, &MountMovementComponent::_gallopSpeed, &MountMovementComponent::_gallopTurnRate},
+        };
+        for ( const GaitTuning& tuning : kArrTuning )
+        {
+            if ( tuning._gait == gait )
+                return &tuning;
+        }
+        return nullptr;
+    }
+
     float32 MountMovementComponent::computeGaitSpeed( MountGait gait ) const
     {
-        switch ( gait )
-        {
-            case MountGait::Idle:
-                return 0.0f;
-            case MountGait::Walk:
-                return _walkSpeed;
-            case MountGait::Trot:
-                return _trotSpeed;
-            case MountGait::Canter:
-                return _canterSpeed;
-            case MountGait::Gallop:
-                return _gallopSpeed;
-        }
-        return 0.0f;
+        const GaitTuning* pTuning = findGaitTuning( gait );
+        return pTuning != nullptr && pTuning->_pSpeed != nullptr ? this->*pTuning->_pSpeed : 0.0f;
     }
 
     float32 MountMovementComponent::computeGaitTurnRate( MountGait gait ) const
     {
-        switch ( gait )
-        {
-            case MountGait::Idle:
-                return _idleTurnRate;
-            case MountGait::Walk:
-                return _walkTurnRate;
-            case MountGait::Trot:
-                return _trotTurnRate;
-            case MountGait::Canter:
-                return _canterTurnRate;
-            case MountGait::Gallop:
-                return _gallopTurnRate;
-        }
-        return 0.0f;
+        const GaitTuning* pTuning = findGaitTuning( gait );
+        return pTuning != nullptr ? this->*pTuning->_pTurnRate : 0.0f;
     }
 
     static_assert( static_cast<uint8>( MountGait::Gallop ) == 4, "MountMoveState 의 걸음새 Max 를 열거의 끝 값과 맞춘다" );

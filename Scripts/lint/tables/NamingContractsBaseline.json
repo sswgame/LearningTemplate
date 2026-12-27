@@ -275,7 +275,6 @@
     "Source/Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.cpp": {"try-out": 1},
     "Source/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h": {"try-out": 1},
-    "Source/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"try-out": 1},

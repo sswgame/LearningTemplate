@@ -253,8 +253,7 @@ namespace sw
         float3 aim{ 0.0f, 0.0f, 1.0f };
         (void)tryComputeFrame( center, aim ); // 씬 자리가 없으면 원점 · 앞 방향으로 놓는다(놓지 않으면 얼어붙는다)
         const float3 velocity = seat.computeReleaseVelocity( mode, center, aim, _releaseSpeed );
-        // 조준 · 되돌리기만 유도한다 — 접선 · 발산은 흩어지는 것이 뜻이다
-        const bool bHoming = mode == CaptureReleaseMode::Aim || mode == CaptureReleaseMode::Return;
+        const bool   bHoming  = CaptureReleaseModeInfo::get( mode )._bHoming;
         _projectileSource.setTurnRate( bHoming ? MathUtil::toRadian( _releaseHomingRate ) : 0.0f );
         getSource( seat._sourceIndex ).release( manager, seat._key, seat._position, velocity );
         ++_releaseCount;
@@ -272,7 +271,7 @@ namespace sw
         // 발산의 그림: 먼지 · 천이 함께 터진다. 놓은 강체는 속도를 직접 받았으므로 바디는 밀지 않는다.
         float3 center{};
         float3 aim{};
-        if ( mode == CaptureReleaseMode::Burst && tryComputeFrame( center, aim ) )
+        if ( CaptureReleaseModeInfo::get( mode )._bRadialImpulse && tryComputeFrame( center, aim ) )
             manager.getSubsystem<ForceFieldSubsystem>().addRadialImpulse( center, _radius, _releaseSpeed, false );
         publishForceField( manager );
     }

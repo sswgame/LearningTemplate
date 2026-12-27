@@ -294,42 +294,24 @@ namespace sw
         const GameObjectManager* const pManager = owner.getManager();
         if ( event._type == ProjectileEvent::Type::Expired || pManager == nullptr )
             return;
-        switch ( event._result )
+        // 결과마다 세는 칸이다. 세지 않는 결과(`Default`)는 줄이 없다.
+        struct ResultCounter
         {
-            case SurfaceProjectileResult::Stick:
-            {
-                ++_stickCount;
-                break;
-            }
-            case SurfaceProjectileResult::Bounce:
-            {
-                ++_bounceCount;
-                break;
-            }
-            case SurfaceProjectileResult::Pierce:
-            {
-                ++_pierceCount;
-                break;
-            }
-            case SurfaceProjectileResult::Sink:
-            {
-                ++_sinkCount;
-                break;
-            }
-            case SurfaceProjectileResult::Destroy:
-            {
-                ++_destroyCount;
-                break;
-            }
-            case SurfaceProjectileResult::Explode:
-            {
-                ++_explodeCount;
-                break;
-            }
-            case SurfaceProjectileResult::Default:
-            {
-                break;
-            }
+            SurfaceProjectileResult _result;
+            int32 TurretComponent::* _pCount;
+        };
+        static constexpr ResultCounter kArrResultCounter[] = {
+            {  SurfaceProjectileResult::Stick,   &TurretComponent::_stickCount},
+            { SurfaceProjectileResult::Bounce,  &TurretComponent::_bounceCount},
+            { SurfaceProjectileResult::Pierce,  &TurretComponent::_pierceCount},
+            {   SurfaceProjectileResult::Sink,    &TurretComponent::_sinkCount},
+            {SurfaceProjectileResult::Destroy, &TurretComponent::_destroyCount},
+            {SurfaceProjectileResult::Explode, &TurretComponent::_explodeCount},
+        };
+        for ( const ResultCounter& counter : kArrResultCounter )
+        {
+            if ( counter._result == event._result )
+                ++( this->*counter._pCount );
         }
         _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageType() ) );
     }
