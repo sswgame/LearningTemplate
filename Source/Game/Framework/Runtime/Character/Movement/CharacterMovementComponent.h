@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    class PawnComponent;
     struct ControlIntent;
     struct MovementConstraint;
 
@@ -142,7 +143,7 @@ namespace sw
          *          이동 제약(이펙트) · 오르기 구역 · 물리 필드는 지금 값이다(`CharacterControllerComponent::simulateMotion` 과 같은 결정).
          */
         CharacterMoveState simulate( const CharacterMoveState& state, const ControlIntent& intent, float32 deltaTime, CharacterMotionPass pass );
-        /** @brief 이동 튜닝(빠르기 · 가감속 · 점프 · 오르기 · 조향 · 버튼)을 @p source 에서 옮깁니다 — 서버가 접속마다 세운 폰이 그 플레이어의 몸과 같은 걸음을 내게 한다. 버튼 번호도 다시 찾는다. */
+        /** @brief 이동 튜닝(빠르기 · 가감속 · 점프 · 오르기 · 조향 · 버튼)을 @p source 에서 옮깁니다 — 서버가 접속마다 세운 폰이 그 플레이어의 몸과 같은 걸음을 내게 한다. */
         void copyTuning( const CharacterMovementComponent& source );
 
     private:
@@ -153,9 +154,10 @@ namespace sw
          * @brief 오르기 구역에 있고 매달려야 하면 이번 걸음의 오르기 입력을 @p outInput 에 채우고 true 를 반환합니다.
          * @details 벽 쪽으로 미는 의도 + 위아래 의도가 오르는 세기다. 땅에 선 채 내려가는 쪽이면 매달리지 않는다(걸어 나간다). 점프는 벽을 차고 놓으며(밧줄은 가는 쪽으로) `_climbRelease` 동안 다시 잡지 않는다.
          */
-        [[nodiscard]] bool advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime, CharacterMotionInput& outInput ) const;
+        [[nodiscard]] bool advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const PawnComponent* pPawn, const MovementConstraint& constraint, float32 deltaTime,
+                                         CharacterMotionInput& outInput ) const;
         /** @brief 이동 방식 계산(`CharacterTraversalDef::step`)을 한 걸음 나아가고, 그 방식이 몸을 움직이면 @p outInput 에 지정 속도를 채우고 true 를 반환합니다. */
-        [[nodiscard]] bool advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, const CharacterControllerComponent& controller,
+        [[nodiscard]] bool advanceTraversal( CharacterMoveState& inoutState, const ControlIntent& intent, const PawnComponent* pPawn, const MovementConstraint& constraint, const CharacterControllerComponent& controller,
                                              float32 deltaTime, CharacterMotionInput& outInput ) const;
         /** @brief 몸 요 @p facingYaw 를 @p targetYaw 쪽으로 `_turnRate` 만큼 돌린 값입니다. 거의 같으면 그대로입니다. */
         float32 turnToward( float32 facingYaw, float32 targetYaw, float32 deltaTime ) const;
@@ -163,8 +165,6 @@ namespace sw
         CharacterMoveState makeState( const CharacterControllerComponent* pController ) const;
         /** @brief 몸 요를 바꾸고 바뀌었으면 트랜스폼에 씁니다. */
         void applyFacingYaw( float32 facingYaw );
-        /** @brief 버튼 이름의 번호를 폰 스키마에서 찾아 둡니다. */
-        void resolveButtons();
         /** @brief 이동 방식의 손 · 발 접점과 타는 장비의 발 높이를 같은 오브젝트의 리그에 넣습니다(표시 전용). */
         void applyTraversalContacts( float32 deltaTime );
 
@@ -215,20 +215,6 @@ namespace sw
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
         PROPERTY( RuntimeState )
         float32 _facingYaw{ 0.0f }; ///< 몸의 요
-        PROPERTY( Transient )
-        optional<int32> _sprintIndex;
-        PROPERTY( Transient )
-        optional<int32> _jumpIndex;
-        PROPERTY( Transient )
-        optional<int32> _ropeIndex;
-        PROPERTY( Transient )
-        optional<int32> _zipIndex;
-        PROPERTY( Transient )
-        optional<int32> _slideIndex;
-        PROPERTY( Transient )
-        optional<int32> _rideIndex;
-        PROPERTY( Transient )
-        optional<int32> _gearIndex;
         PROPERTY( RuntimeState, Category = "Traversal", DisplayName = "Traversal State", Tooltip = "Runtime" )
         CharacterTraversalState _traversal{};
         PROPERTY( Transient )

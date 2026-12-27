@@ -155,21 +155,12 @@ namespace sw
             const utf8*             _arrPass[kMaxPassCount];
         };
 
-        // 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 VolumetricClouds 가 묻지 않는다.
-        constexpr auto kFeaturePassTable = EnumArray<RenderPipelineFeature, RenderPipelineFeaturePasses>::makeKeyed( {
-            {         RenderPipelineFeature::DBufferDecal,                                                    { { "Decal" } }},
-            {         RenderPipelineFeature::DepthPrepass,                                             { { "DepthPrepass" } }},
-            {     RenderPipelineFeature::AmbientOcclusion,                                                     { { "SSAO" } }},
-            {        RenderPipelineFeature::ContactShadow,                                            { { "ContactShadow" } }},
-            {RenderPipelineFeature::ScreenSpaceReflection,                                    { { "ScreenSpaceReflection" } }},
-            {        RenderPipelineFeature::ScreenSpaceGI,                                            { { "ScreenSpaceGI" } }},
-            {                  RenderPipelineFeature::TAA,                                                      { { "TAA" } }},
-            {           RenderPipelineFeature::MotionBlur, { { "MotionBlurTileMax", "MotionBlurNeighborMax", "MotionBlur" } }},
-            {         RenderPipelineFeature::DepthOfField,                                             { { "DepthOfField" } }},
-            {     RenderPipelineFeature::VolumetricClouds,                                         { { "VolumetricClouds" } }},
-            {        RenderPipelineFeature::VolumetricFog,                  { { "VolumetricFog", "VolumetricFogIntegrate" } }},
-            {  RenderPipelineFeature::PostProcessMaterial,                                      { { "PostProcessMaterial" } }},
-        } );
+        // 줄은 열거자와 같은 목록(`SW_RENDER_PIPELINE_FEATURE_LIST`, `PackEngineSettings.h`)에서 나온다. 패스 이름이 `kMaxPassCount` 를 넘으면 컴파일 오류다.
+        // clang-format off
+#define SW_RENDER_PIPELINE_FEATURE_PASS_ROW( id, ... ) { RenderPipelineFeature::id, { { __VA_ARGS__ } } },
+        constexpr auto kFeaturePassTable = EnumArray<RenderPipelineFeature, RenderPipelineFeaturePasses>::makeKeyed( { SW_RENDER_PIPELINE_FEATURE_LIST( SW_RENDER_PIPELINE_FEATURE_PASS_ROW ) } );
+#undef SW_RENDER_PIPELINE_FEATURE_PASS_ROW
+        // clang-format on
     } // namespace
 
     bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const

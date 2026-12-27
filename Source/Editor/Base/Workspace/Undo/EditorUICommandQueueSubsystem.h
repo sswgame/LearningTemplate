@@ -22,7 +22,8 @@ namespace sw::editor
     /** @brief UI 가 보내는 명령의 종류입니다. */
     enum class EditorUICommandKind : uint8
     {
-        FitViewTarget = 0, ///< 뷰 렌더 타깃을 `_width` x `_height` 로 맞춘다(`EditorRenderViewSubsystem::ensureViewTargetSize`)
+        None = 0,          ///< 종류를 정하지 않은 명령(만들기 함수가 늘 채운다). 큐(`ConcurrentQueue`)가 그대로 복사하는 값만 받아 `optional` 대신 열거자로 둔다
+        FitViewTarget,     ///< 뷰 렌더 타깃을 `_width` x `_height` 로 맞춘다(`EditorRenderViewSubsystem::ensureViewTargetSize`)
         FitPreviewTarget,  ///< 미리보기 타깃 `_targetID` 를 `_width` x `_height` 로 맞춘다 — 없으면 만든다(`EditorRenderViewSubsystem::ensurePreviewTargetSize`)
         FreePreviewTarget, ///< 미리보기 타깃 `_targetID` 를 놓는다(`EditorRenderViewSubsystem::freePreviewTarget`)
         StartPlay,         ///< 플레이어가 조종하는 재생을 시작한다(`_bStartAtCamera` 면 에디터 카메라 위치에서, 멈춤에서 시작할 때만)
@@ -47,7 +48,7 @@ namespace sw::editor
     /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandKind` 에 적었다. */
     struct EditorUICommand
     {
-        EditorUICommandKind _kind{ EditorUICommandKind::Count };
+        EditorUICommandKind _kind{ EditorUICommandKind::None };
         EditorViewKind      _view{ EditorViewKind::Scene };
         uint8               _bStartAtCamera{ SW_FALSE };
         uint32              _width{ 0 };

@@ -27,7 +27,6 @@ namespace sw
         explicit ParallelShiftComponent( GameObject& owner );
         ~ParallelShiftComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 맞은편 세계로 옮깁니다. */
@@ -44,7 +43,5 @@ namespace sw
         float3 _firstCenter{};
         PROPERTY( Category = "Input", DisplayName = "Shift Button" )
         hashed_string _shiftButton{};
-        PROPERTY( Transient )
-        optional<int32> _shiftIndex;
     };
 } // namespace sw

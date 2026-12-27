@@ -689,7 +689,6 @@ namespace sw
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
             };
-            static_assert( SW_COUNT_OF( kArrBuiltinRow ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kArrBuiltinRow must have one row per ReflectBuiltins.xxx type" );
 
             /** @brief @p builtinIndex 의 줄입니다. 표 밖(`kNone`)이면 nullptr 입니다 — 열거형을 표 번호로 바꾸는 곳은 여기 하나다. */
             [[nodiscard]] static const BuiltinRow* findRow( const ReflectBuiltinIndex builtinIndex )

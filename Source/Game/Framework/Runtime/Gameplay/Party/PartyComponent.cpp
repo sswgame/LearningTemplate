@@ -271,7 +271,9 @@ namespace sw
         const bool bMemberTargeted = command._memberID.empty() == false;
         if ( bMemberTargeted && findDefinition( command._memberID ) == nullptr )
             return false;
-        switch ( command._kind )
+        if ( command._kind.has_value() == false )
+            return false;
+        switch ( *command._kind )
         {
             case PartyCommandKind::Recruit:
             {

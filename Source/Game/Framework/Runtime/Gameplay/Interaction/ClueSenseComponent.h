@@ -34,7 +34,6 @@ namespace sw
         explicit ClueSenseComponent( GameObject& owner );
         ~ClueSenseComponent() override = default;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -47,8 +46,6 @@ namespace sw
     private:
         PROPERTY( Transient )
         vector<TComponentHandle<InteractableComponent>> _listMarked;
-        PROPERTY( Transient )
-        optional<int32> _senseIndex;
         PROPERTY( Category = "Sense", DisplayName = "Sense Button", Tooltip = "Pawn button held to sense" )
         hashed_string _senseButton{};
         PROPERTY( Category = "Sense", DisplayName = "Radius", Min = 0.0, Units = m )

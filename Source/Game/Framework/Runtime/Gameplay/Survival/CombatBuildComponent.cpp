@@ -16,21 +16,14 @@ namespace sw
 {
     CombatBuildComponent::CombatBuildComponent( GameObject& owner )
         : Component{ owner }
-        , _buttonIndex{}
     {
-    }
-
-    void CombatBuildComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _buttonIndex = PawnComponent::findOwnerButton( *this, _buildButton );
     }
 
     void CombatBuildComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _buttonIndex ) == false )
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _buildButton ) == false )
             return;
         context.deferPostTickOnComponent( *this, []( CombatBuildComponent& self, GameObjectManager& manager )
         { (void)self.buildNearest( manager ); } ); // 지을 것이 없으면 아무 일도 없다

@@ -119,18 +119,31 @@ namespace sw
         float32 getControlYaw() const { return _intent._controlYaw; }
         FUNCTION( Watch = "Pawn.ControlPitch", Tooltip = "Control pitch of the pawn on target (radians, up is +)" )
         float32 getControlPitch() const { return _intent._controlPitch; }
-        /** @brief 버튼 이름의 인덱스(스키마 순서)입니다. 없거나 `ControlIntent::kButtonCount` 번째 뒤면 비어 있습니다. 사용하는 쪽은 시작할 때 한 번 찾아 둡니다. */
+        /** @brief 버튼 이름의 인덱스(스키마 순서)입니다. 없거나 `ControlIntent::kButtonCount` 번째 뒤면 비어 있습니다. 버튼을 목록으로 드는 쪽(`EmoteComponent`)이 시작할 때 한 번 찾아 둡니다. */
         optional<int32> findButton( const hashed_string& name ) const;
+        /**
+         * @brief `findButton` 과 같되 스키마에 없는 이름을 이름마다 한 번 오류로 알립니다(빈 이름은 알리지 않는다 — 그 기능을 쓰지 않는다는 뜻이다).
+         * @details 폰의 지금 의도가 아닌 의도(되감기 · 예측이 넘긴 것)를 읽는 이동 컴포넌트가 버튼 이름 칸을 이것으로 풀어 `ControlIntent::isDown` · `wasTriggered` 에 넘긴다.
+         */
+        optional<int32> findNamedButton( const hashed_string& name ) const;
         /** @brief 의도 칸(`ControlIntent::kButtonCount`)에 드는 버튼 수입니다. 그 뒤의 이름은 조종자가 채우지 않습니다. */
         int32 getButtonCount() const;
-        /** @brief @p component 와 같은 오브젝트에 붙은 폰에서 버튼 @p name 의 인덱스를 찾습니다. 폰이 없거나 이름이 비었으면 비어 있습니다(시작할 때 버튼을 찾아 두는 이동 · 탈것 컴포넌트가 쓴다). */
+        /**
+         * @brief @p component 와 같은 오브젝트에 붙은 폰에서 버튼 @p name 의 인덱스를 찾습니다. 폰이 없거나 이름이 비었으면 비어 있습니다. 스키마에 없는 이름은 이름마다 한 번 알립니다.
+         * @details 버튼을 표로 드는 컴포넌트(`BattleCommandComponent`)와 버튼이 있을 때만 틱을 켜는 화면이 시작할 때 쓴다. 버튼 이름 칸 하나를 보는 컴포넌트는 번호를 찾아 두지 않고 `isNamedButtonDown` · `wasNamedButtonTriggered` 로 묻는다.
+         */
         static optional<int32> findOwnerButton( const Component& component, const hashed_string& name );
         /** @brief 아날로그 이름의 인덱스입니다. 없거나 `ControlIntent::kAnalogCount` 번째 뒤면 비어 있습니다. */
         optional<int32> findAnalog( const hashed_string& name ) const;
         bool            isButtonDown( optional<int32> buttonIndex ) const { return _intent.isDown( std::move( buttonIndex ) ); }
         bool            wasButtonTriggered( optional<int32> buttonIndex ) const { return _intent.wasTriggered( std::move( buttonIndex ) ); }
-        /** @brief 버튼 @p name 이 이번에 눌렸는지입니다. 부를 때마다 이름을 찾으므로 버튼이 많은 데모 · 메뉴 조작에 쓴다. 틱마다 보는 이동 컴포넌트는 `findOwnerButton` 으로 한 번 찾아 둔다. */
-        bool wasNamedButtonTriggered( const hashed_string& name ) const { return wasButtonTriggered( findOwnerButton( *this, name ) ); }
+        /**
+         * @brief 버튼 @p name 을 누르고 있는지 · 이번에 눌렸는지입니다. 빈 이름과 스키마에 없는 이름은 false 이고, 없는 이름은 이름마다 한 번 알립니다.
+         * @details 버튼을 쓰는 컴포넌트는 이름 칸(`PROPERTY` `hashed_string`) 하나만 두고 이것으로 묻는다 — 찾은 번호 칸과 시작할 때 찾는 줄을 버튼마다 따로 적지 않는다.
+         *          스키마는 `ControlIntent::kButtonCount`(32) 이름 안의 해시 비교다(유니티 `Input.GetButton` · Godot `Input.is_action_pressed` 도 부를 때마다 이름으로 찾는다).
+         */
+        bool isNamedButtonDown( const hashed_string& name ) const { return isButtonDown( findNamedButton( name ) ); }
+        bool wasNamedButtonTriggered( const hashed_string& name ) const { return wasButtonTriggered( findNamedButton( name ) ); }
 
         /** @brief 지금 쥔 조종자 컴포넌트입니다. 없으면 무효 핸들입니다. */
         const TComponentHandle<ControllerComponent>& getController() const { return _controller; }

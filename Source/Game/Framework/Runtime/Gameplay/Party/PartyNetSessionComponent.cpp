@@ -327,8 +327,10 @@ namespace sw
         }
         for ( const PartyCommand& command : _listCommand )
         {
+            if ( command._kind.has_value() == false )
+                continue; // 종류가 없는 요청은 보내지 않는다(서버가 거절한다)
             PartyNetCommand body;
-            body._kind       = command._kind;
+            body._kind       = *command._kind;
             body._bValue     = command._bValue;
             body._memberName = string( command._memberID.view() );
             body._point      = command._point;

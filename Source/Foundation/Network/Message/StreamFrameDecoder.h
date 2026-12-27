@@ -39,7 +39,7 @@ namespace sw
 
         const uint8*    _pBody{ nullptr };
         int32           _bodySize{ 0 };
-        StreamFrameKind _kind{ StreamFrameKind::Count };
+        StreamFrameKind _kind{};
         uint8           _flags{ 0 };
 
         /** @brief 프레임 머리(길이 LE · 종류 · 깃발)를 씁니다. 길이는 몸에 종류 · 깃발 두 바이트를 더한 값이다. 읽기(`StreamFrameDecoder::next`)와 같은 TU 에 둔다. */

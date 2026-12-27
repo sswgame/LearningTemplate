@@ -53,8 +53,6 @@ namespace sw
         PROPERTY( Transient )
         UIOwnedScreen _screen;
         PROPERTY( Transient )
-        optional<int32> _wheelIndex;
-        PROPERTY( Transient )
         optional<int32> _pageIndex;
     };
 } // namespace sw

@@ -139,8 +139,6 @@ namespace sw
         PROPERTY( Transient )
         RigidBodyGrabPhysics _fallback;
         PROPERTY( Transient )
-        optional<int32> _grabIndex; ///< `_grabButton` 의 폰 버튼 번호(없으면 비어 있다)
-        PROPERTY( Transient )
         vector<GameObject*> _listTagged;             ///< 후보 버퍼(태그 색인 결과)
         Subscription        _unloadSubscription;     ///< 이 오브젝트가 내려가는 알림(`handleUnloading`)
         Subscription        _heldUnloadSubscription; ///< 쥔 것이 내려가는 알림(`handleUnloading`)

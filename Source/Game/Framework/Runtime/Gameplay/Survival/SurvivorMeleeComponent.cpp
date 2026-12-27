@@ -62,8 +62,6 @@ namespace sw
     void SurvivorMeleeComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _strikeIndex = PawnComponent::findOwnerButton( *this, _strikeButton );
-        _kickIndex   = PawnComponent::findOwnerButton( *this, _kickButton );
         if ( CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>() )
             (void)pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
     }
@@ -76,12 +74,12 @@ namespace sw
         if ( pPawn == nullptr )
             return;
         // 감염체를 고치는 일은 틱 뒤(게임 스레드)다. 람다를 캡처 없이 두려고 버튼마다 하나씩 넣는다.
-        if ( pPawn->wasButtonTriggered( _strikeIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _strikeButton ) )
         {
             context.deferPostTickOnComponent( *this, []( SurvivorMeleeComponent& self, GameObjectManager& manager )
             { (void)self.strike( manager, false ); } ); // 헛치면 아무 일도 없다
         }
-        else if ( pPawn->wasButtonTriggered( _kickIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _kickButton ) )
         {
             context.deferPostTickOnComponent( *this, []( SurvivorMeleeComponent& self, GameObjectManager& manager )
             { (void)self.strike( manager, true ); } );

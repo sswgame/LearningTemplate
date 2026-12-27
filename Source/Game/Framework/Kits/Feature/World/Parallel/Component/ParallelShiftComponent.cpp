@@ -19,17 +19,11 @@ namespace sw
     {
     }
 
-    void ParallelShiftComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _shiftIndex = PawnComponent::findOwnerButton( *this, _shiftButton );
-    }
-
     void ParallelShiftComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn != nullptr && pPawn->wasButtonTriggered( _shiftIndex ) )
+        if ( pPawn != nullptr && pPawn->wasNamedButtonTriggered( _shiftButton ) )
         {
             context.deferPostTickOnComponent( *this, []( ParallelShiftComponent& self )
             { self.shift(); } );

@@ -16,16 +16,7 @@ namespace sw
 {
     BodyPartAimComponent::BodyPartAimComponent( GameObject& owner )
         : Component{ owner }
-        , _focusIndex{}
-        , _partIndex{}
     {
-    }
-
-    void BodyPartAimComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _focusIndex = PawnComponent::findOwnerButton( *this, _focusButton );
-        _partIndex  = PawnComponent::findOwnerButton( *this, _partButton );
     }
 
     void BodyPartAimComponent::onTick( TickContext& context )
@@ -42,9 +33,9 @@ namespace sw
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
-        if ( pPawn->wasButtonTriggered( _focusIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _focusButton ) )
             (void)toggleAim(); // 대기 중이면 아무 일도 없다
-        else if ( pPawn->wasButtonTriggered( _partIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _partButton ) )
             cyclePart();
     }
 

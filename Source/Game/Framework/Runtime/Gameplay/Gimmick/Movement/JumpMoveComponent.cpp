@@ -32,14 +32,12 @@ namespace sw
         , _bWasGrounded{ SW_TRUE }
         , _bJumped{ SW_FALSE }
         , _bPounding{ SW_FALSE }
-        , _poundIndex{}
     {
     }
 
     void JumpMoveComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _poundIndex = PawnComponent::findOwnerButton( *this, _poundButton );
         if ( const CharacterMovementComponent* const pMovement = getOwner().getComponent<CharacterMovementComponent>() )
             _baseJumpSpeed = pMovement->getJumpSpeed();
     }
@@ -53,7 +51,7 @@ namespace sw
             return;
         const bool bGrounded = pController->isGrounded();
         const bool bCanPound = bGrounded == false && _bPounding == SW_FALSE;
-        if ( bCanPound && pPawn->wasButtonTriggered( _poundIndex ) )
+        if ( bCanPound && pPawn->wasNamedButtonTriggered( _poundButton ) )
             startPound();
         if ( bGrounded && _bWasGrounded == SW_FALSE )
         {

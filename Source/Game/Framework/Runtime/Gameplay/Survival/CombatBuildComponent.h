@@ -30,7 +30,6 @@ namespace sw
         explicit CombatBuildComponent( GameObject& owner );
         ~CombatBuildComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 닿는 방벽 하나를 짓거나 고칩니다(게임 스레드, 틱 밖). 할 것이 없거나 재료가 모자라면 false 입니다. */
@@ -40,8 +39,6 @@ namespace sw
         int32 getBuildCount() const { return _buildCount; }
 
     private:
-        PROPERTY( Transient )
-        optional<int32> _buttonIndex;
         PROPERTY( Category = "Build", DisplayName = "Build Button", Tooltip = "Pawn button that builds at once" )
         hashed_string _buildButton{};
         PROPERTY( Category = "Build", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "Distance from the edge of the barricade" )

@@ -30,8 +30,6 @@ namespace sw
         explicit MountInteractionComponent( GameObject& owner );
         ~MountInteractionComponent() override = default;
 
-        /** @brief 버튼 이름의 인덱스를 찾고 PrePhysics 에서 틱합니다. */
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
     private:
@@ -41,8 +39,5 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Interact Button", Tooltip = "Intent button that gets on or off" )
         hashed_string _interactButton{};
-
-        PROPERTY( Transient )
-        optional<int32> _interactIndex;
     };
 } // namespace sw

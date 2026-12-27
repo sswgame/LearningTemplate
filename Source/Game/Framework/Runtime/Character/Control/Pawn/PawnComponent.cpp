@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -156,11 +157,20 @@ namespace sw
     optional<int32> PawnComponent::findOwnerButton( const Component& component, const hashed_string& name )
     {
         const PawnComponent* const pPawn = name.empty() == false ? component.getOwner().getComponent<PawnComponent>() : nullptr;
-        if ( pPawn == nullptr )
+        return pPawn != nullptr ? pPawn->findNamedButton( name ) : nullopt;
+    }
+
+    optional<int32> PawnComponent::findNamedButton( const hashed_string& name ) const
+    {
+        if ( name.empty() )
             return nullopt;
-        const optional<int32> button = pPawn->findButton( name );
-        if ( button.has_value() == false ) // 적은 이름이 스키마에 없으면 그 기능이 말없이 꺼진다 — 오타를 알린다
-            SW_LOG_ERROR_ID( "Pawn.ButtonUnknown", "'%#': 버튼 '%#' 이 폰의 입력 스키마에 없다 - 그 버튼을 쓰는 기능이 돌지 않는다", component.getOwner().getName().c_str(), name.c_str() );
+        const optional<int32> button = findButton( name );
+        if ( button.has_value() == false )
+        {
+            // 적은 이름이 스키마에 없으면 그 기능이 말없이 꺼진다 — 오타를 알린다. 틱마다 묻는 길이라 이름마다 한 번이다.
+            const string_view nameText{ name.c_str() };
+            SW_LOG_ERROR_ONCE_FOR_ID( "Pawn.ButtonUnknown", nameText, "'%#': 버튼 '%#' 이 폰의 입력 스키마에 없다 - 그 버튼을 쓰는 기능이 돌지 않는다", getOwner().getName().c_str(), name.c_str() );
+        }
         return button;
     }
 

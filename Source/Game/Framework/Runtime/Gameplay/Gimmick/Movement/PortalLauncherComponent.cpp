@@ -18,16 +18,12 @@ namespace sw
 {
     PortalLauncherComponent::PortalLauncherComponent( GameObject& owner )
         : Component{ owner }
-        , _fireAIndex{}
-        , _fireBIndex{}
     {
     }
 
     void PortalLauncherComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _fireAIndex = PawnComponent::findOwnerButton( *this, _fireAButton );
-        _fireBIndex = PawnComponent::findOwnerButton( *this, _fireBButton );
         if ( _portalA.isValid() == false || _portalB.isValid() == false )
             SW_LOG_ERROR_ID( "PortalGun.NoPortal", "포털 총 '%#' 에 포털 오브젝트 둘이 필요합니다", getOwnerName().c_str() );
     }
@@ -39,12 +35,12 @@ namespace sw
         if ( pPawn == nullptr )
             return;
         // 틱 뒤 일은 캡처할 수 없어 포털마다 람다를 둔다.
-        if ( pPawn->wasButtonTriggered( _fireAIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _fireAButton ) )
         {
             context.deferPostTickOnComponent( *this, []( PortalLauncherComponent& gun )
             { gun.shootAimed( 0 ); } );
         }
-        else if ( pPawn->wasButtonTriggered( _fireBIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _fireBButton ) )
         {
             context.deferPostTickOnComponent( *this, []( PortalLauncherComponent& gun )
             { gun.shootAimed( 1 ); } );

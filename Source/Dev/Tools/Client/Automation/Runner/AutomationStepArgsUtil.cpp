@@ -27,13 +27,13 @@ namespace sw
             // 아래 두 표는 `WatchRule` 차례다 — 열거자와 같은 목록에서 나온다.
             /** @brief 값을 글 그대로 견주는 비교인지입니다. */
             static constexpr bool kArrTextComparison[] = {
-#define SW_AUTOMATION_WATCH_RULE_TEXT( id, attribute, field, bText, numberRule ) bText,
+#define SW_AUTOMATION_WATCH_RULE_TEXT( id, name, Type, bText, numberRule, propertyArguments ) bText,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_TEXT )
 #undef SW_AUTOMATION_WATCH_RULE_TEXT
             };
             /** @brief 수 비교(`NumberComparison`)의 실패 글 머리입니다. 수 비교가 아닌 종류는 nullptr 이다. */
             static constexpr const utf8* kArrNumberRulePrefix[] = {
-#define SW_AUTOMATION_WATCH_RULE_NUMBER( id, attribute, field, bText, numberRule ) numberRule,
+#define SW_AUTOMATION_WATCH_RULE_NUMBER( id, name, Type, bText, numberRule, propertyArguments ) numberRule,
                 SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_NUMBER )
 #undef SW_AUTOMATION_WATCH_RULE_NUMBER
             };
@@ -56,7 +56,7 @@ namespace sw
         using Internal = AutomationStepArgsUtilInternal;
         // `WatchRule` 차례 — 열거자와 같은 목록에서 나온다
         const string* const arrOperand[] = {
-#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, attribute, field, bText, numberRule ) Internal::findOperand( params.field ),
+#define SW_AUTOMATION_WATCH_RULE_OPERAND( id, name, Type, bText, numberRule, propertyArguments ) Internal::findOperand( params._##name ),
             SW_AUTOMATION_WATCH_RULE_LIST( SW_AUTOMATION_WATCH_RULE_OPERAND )
 #undef SW_AUTOMATION_WATCH_RULE_OPERAND
         };

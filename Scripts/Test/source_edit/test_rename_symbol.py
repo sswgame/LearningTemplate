@@ -159,6 +159,26 @@ class RenameRuleTest(unittest.TestCase):
         source = {"Source/Slot.h": "#define SW_SLOT_ENUMERATOR( type, name ) name,\nENUM()\nenum class Slot : uint8\n{\n    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n    Count\n};\n"}
         assert read_schema(source, shared).enums["Slot"].values == ["BloomParams", "ViewProjection", "Count"]
 
+    def test_schema_reads_list_macro_members(self) -> None:
+        """실제 사례(감시 값 비교): 열거자와 그 값을 든 칸을 한 목록에서 내면 형식 몸통에 칸 선언 글자가 없다. 펴지 않으면 시나리오의 `equals` · `near` 가 "선언에 없는 이름" 이다."""
+        schema = read_schema({"Source/Expect.h": (
+            "#define SW_RULE_LIST( X ) \\\n"
+            "    X( Equals, equals, optional<string>, \"==\", () ) \\\n"
+            "    X( IsAsset, isAsset, DataPath, nullptr, ( Tooltip = \"Asset (guid:...), or a scene\", Alias = \"asset\" ) )\n"
+            "REFLECT()\nstruct Expect\n{\n"
+            "    PROPERTY()\n    optional<float32> _tolerance{};\n"
+            "#define SW_RULE_FIELD( id, name, Type, prefix, propertyArguments ) \\\n"
+            "    PROPERTY propertyArguments \\\n"
+            "    Type _##name{};\n"
+            "    SW_RULE_LIST( SW_RULE_FIELD )\n"
+            "#undef SW_RULE_FIELD\n"
+            "#define SW_RULE_NAME( id, name, Type, prefix, propertyArguments ) #name,\n"
+            "    static constexpr const char* kArrName[] = { SW_RULE_LIST( SW_RULE_NAME ) };\n"   # 칸을 내지 않는 줄 매크로는 펴지 않는다
+            "};\n")})
+        fields = schema.types["Expect"].fields
+        assert [item.data_names for item in fields] == [("_tolerance", "tolerance"), ("_equals", "equals"), ("_isAsset", "isAsset", "asset")], fields
+        assert fields[1].item_type == "string" and fields[2].cpp_type == "DataPath", fields
+
     def test_serialized_names_in_code_text(self) -> None:
         """코드 · 문서 글은 직렬화 이름이 적히는 꼴만 바꾼다."""
         pair = ("fileName", "outputPath")

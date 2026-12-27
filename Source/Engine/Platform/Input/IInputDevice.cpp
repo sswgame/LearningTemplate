@@ -219,10 +219,10 @@ namespace sw
         }
         if ( StringUtil::equals( device, IInputDeviceInternal::kMousePrefix ) )
         {
-            const MouseButton button = findMouseButtonByName( name );
-            if ( button == MouseButton::Count )
+            const optional<MouseButton> button = findMouseButtonByName( name );
+            if ( button.has_value() == false )
                 return false;
-            outSlot = InputKey::fromMouseButton( button );
+            outSlot = InputKey::fromMouseButton( *button );
             return true;
         }
         if ( StringUtil::equals( device, IInputDeviceInternal::kTouchPrefix ) )
@@ -245,10 +245,10 @@ namespace sw
             const bool bPadInRange = 0 <= padIndex && padIndex < static_cast<int32>( kMaxGamepadSlot );
             if ( bPadInRange == false )
                 return false;
-            const GamepadButton button = findGamepadButtonByName( name );
-            if ( button != GamepadButton::Count )
+            const optional<GamepadButton> button = findGamepadButtonByName( name );
+            if ( button.has_value() )
             {
-                outSlot = InputKey::fromGamepadButton( button, static_cast<uint8>( padIndex ) );
+                outSlot = InputKey::fromGamepadButton( *button, static_cast<uint8>( padIndex ) );
                 return true;
             }
             // 방아쇠를 버튼으로 읽는 컨트롤(`Gamepad.RightTrigger`)

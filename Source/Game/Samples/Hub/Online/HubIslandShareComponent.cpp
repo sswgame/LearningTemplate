@@ -234,26 +234,11 @@ namespace sw
     HubIslandShareComponent::HubIslandShareComponent( GameObject& owner )
         : Component{ owner }
         , _replyState{ make_shared<HubIslandShareReplyState>() }
-        , _shareIndex{}
-        , _browseIndex{}
-        , _fetchIndex{}
-        , _reportIndex{}
-        , _removeIndex{}
     {
         setCanEverTick( true );
     }
 
     HubIslandShareComponent::~HubIslandShareComponent() = default;
-
-    void HubIslandShareComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _shareIndex  = PawnComponent::findOwnerButton( *this, _shareButton );
-        _browseIndex = PawnComponent::findOwnerButton( *this, _browseButton );
-        _fetchIndex  = PawnComponent::findOwnerButton( *this, _fetchButton );
-        _reportIndex = PawnComponent::findOwnerButton( *this, _reportButton );
-        _removeIndex = PawnComponent::findOwnerButton( *this, _removeButton );
-    }
 
     int32 HubIslandShareComponent::getUploadCount() const
     {
@@ -288,15 +273,15 @@ namespace sw
             return;
         (void)_fetchConfirm.update( context.getDeltaTime() );
         Command command = Command::None;
-        if ( pPawn->wasButtonTriggered( _shareIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _shareButton ) )
             command = Command::Share;
-        else if ( pPawn->wasButtonTriggered( _browseIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _browseButton ) )
             command = Command::Browse;
-        else if ( pPawn->wasButtonTriggered( _fetchIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _fetchButton ) )
             command = Command::Fetch;
-        else if ( pPawn->wasButtonTriggered( _reportIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _reportButton ) )
             command = Command::Report;
-        else if ( pPawn->wasButtonTriggered( _removeIndex ) )
+        else if ( pPawn->wasNamedButtonTriggered( _removeButton ) )
             command = Command::Remove;
         // 답은 틱 밖(세션 갱신)에서 상태에 쌓인다. 틱은 읽기만 한다
         if ( command == Command::None && _replyState->hasPending() == false )

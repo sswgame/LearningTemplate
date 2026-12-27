@@ -86,7 +86,7 @@ namespace sw::editor
         , _viewMin{}
         , _viewMax{}
         , _viewBarSize{}
-        , _pendingAlign{ EditorGraphAlign::Count }
+        , _pendingAlign{}
         , _currentNodeID{ 0 }
         , _pendingFocusNodeID{}
         , _pinDragSource{ 0 }
@@ -312,7 +312,7 @@ namespace sw::editor
             ed::NavigateToRect( position, ImVec2{ position.x + size.x, position.y + size.y }, false, EditorNodeGraphInternal::kNavigateSeconds.toSecondsFloat32() );
             _pendingFocusNodeID.reset();
         }
-        if ( _pendingAlign == EditorGraphAlign::Count )
+        if ( _pendingAlign.has_value() == false )
             return;
         vector<EditorGraphNodeRect> listRect;
         for ( const EditorGraphNodeRect& rect : _listMinimapRect ) // 앞 프레임에 모은 노드 중 고른 것 — 정렬 메뉴도 그 목록으로 켜고 껐다
@@ -328,7 +328,7 @@ namespace sw::editor
             listRect.push_back( current );
         }
         uint32 alignedCount = 0;
-        if ( EditorNodeGraphRules::alignNodes( listRect, _pendingAlign ) )
+        if ( EditorNodeGraphRules::alignNodes( listRect, *_pendingAlign ) )
         {
             // 패널은 다음 프레임에 캔버스 위치를 읽어 자기 데이터에 싣고 편집으로 남긴다(끌어 옮긴 것과 같은 길).
             for ( const EditorGraphNodeRect& rect : listRect )
@@ -338,7 +338,7 @@ namespace sw::editor
             alignedCount = static_cast<uint32>( listRect.size() );
         }
         getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._alignedNodeCount = alignedCount;
-        _pendingAlign                                                                          = EditorGraphAlign::Count;
+        _pendingAlign.reset();
     }
 
     bool EditorNodeGraph::drawComments( vector<GraphCommentBox>& listComment, bool bSeed )

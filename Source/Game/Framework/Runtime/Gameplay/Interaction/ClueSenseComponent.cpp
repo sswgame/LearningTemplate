@@ -17,14 +17,7 @@ namespace sw
     ClueSenseComponent::ClueSenseComponent( GameObject& owner )
         : Component{ owner }
         , _listMarked{}
-        , _senseIndex{}
     {
-    }
-
-    void ClueSenseComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _senseIndex = PawnComponent::findOwnerButton( *this, _senseButton );
     }
 
     void ClueSenseComponent::onEndPlay()
@@ -38,7 +31,7 @@ namespace sw
     {
         Component::onTick( context );
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        _bHeld                     = pPawn != nullptr && pPawn->isButtonDown( _senseIndex ) ? SW_TRUE : SW_FALSE;
+        _bHeld                     = pPawn != nullptr && pPawn->isNamedButtonDown( _senseButton ) ? SW_TRUE : SW_FALSE;
         // 대상의 강조는 남의 컴포넌트라 바뀐 프레임에만 틱 뒤로 넘긴다.
         if ( _bHeld != _bApplied )
         {

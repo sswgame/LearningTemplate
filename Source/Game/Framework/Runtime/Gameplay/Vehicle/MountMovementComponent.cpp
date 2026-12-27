@@ -32,7 +32,6 @@ namespace sw
 
     MountMovementComponent::MountMovementComponent( GameObject& owner )
         : Component{ owner }
-        , _sprintIndex{}
         , _netPosition{}
         , _bGallopAllowed{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
@@ -46,7 +45,6 @@ namespace sw
     void MountMovementComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _sprintIndex                = PawnComponent::findOwnerButton( *this, _sprintButton );
         const SceneComponent* pRoot = findOwnerScene();
         if ( pRoot != nullptr )
             _facingYaw = pRoot->getLocalRotation()._y;
@@ -155,7 +153,7 @@ namespace sw
         const float32 moveAmount = MathUtil::min( 1.0f, worldMove.getHorizontal().getLength() );
 
         // 걸음새: 요청에 질주 허용과 상한을 적용한다.
-        MountGait gait = computeRequestedGait( moveAmount, intent.isDown( _sprintIndex ) );
+        MountGait gait = computeRequestedGait( moveAmount, intent.isDown( PawnComponent::findOwnerButton( *this, _sprintButton ) ) );
         if ( gait == MountGait::Gallop && inoutState._bGallopAllowed == SW_FALSE )
             gait = MountGait::Canter;
         if ( static_cast<uint8>( gait ) > inoutState._maxGait )

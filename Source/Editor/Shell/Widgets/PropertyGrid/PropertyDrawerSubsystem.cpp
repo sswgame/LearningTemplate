@@ -1020,9 +1020,6 @@ namespace sw::editor
 
         constexpr const utf8* kRegistryLabel = "Inspector property type"; ///< 등록 거절 로그에 나오는 이름
 
-        static_assert( SW_COUNT_OF( kArrDrawMethodArgument ) == PropertyGridBuiltinValue::kBuiltinCount,
-                       "kArrDrawMethodArgument must have one entry per ReflectBuiltins.xxx type" );
-
     } // namespace
 
     PropertyDrawerSubsystem::PropertyDrawerSubsystem()

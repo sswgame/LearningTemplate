@@ -15,14 +15,7 @@ namespace sw
 {
     PowerArmorComponent::PowerArmorComponent( GameObject& owner )
         : Component{ owner }
-        , _wearIndex{}
     {
-    }
-
-    void PowerArmorComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _wearIndex = PawnComponent::findOwnerButton( *this, _wearButton );
     }
 
     void PowerArmorComponent::onTick( TickContext& context )
@@ -31,7 +24,7 @@ namespace sw
         if ( isWorn() )
             _charge = MathUtil::max( 0.0f, _charge - context.getDeltaTime().count() );
         const PawnComponent* pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _wearIndex ) == false )
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _wearButton ) == false )
             return;
         context.deferPostTickOnComponent( *this, []( PowerArmorComponent& self, GameObjectManager& )
         { (void)self.toggleWorn(); } ); // 입을 수 없으면 아무 일도 없다

@@ -230,6 +230,9 @@ SW_TEST_CASE( MaterialPackingTest, ShaderTypeFromReflection )
     SW_EXPECT_EQUAL( MaterialPropertyKind::Float4, Util::computeShaderType( ShaderScalarKind::Float, 16, 4 ) );
     SW_EXPECT_EQUAL( MaterialPropertyKind::Float4x4, Util::computeShaderType( ShaderScalarKind::Float, 64, 4, 4 ) );
 
+    // 성분을 모르면 크기가 같은 실수 행이다(종류 목록의 크기 칸 — 별칭 `Range` · `Color` 는 고르지 않는다)
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float, Util::computeShaderType( ShaderScalarKind::Unknown, 4 ) );
+    SW_EXPECT_EQUAL( MaterialPropertyKind::Float4, Util::computeShaderType( ShaderScalarKind::Unknown, 16 ) );
     SW_EXPECT_EQUAL( MaterialPropertyKind::Float2, Util::computeShaderType( ShaderScalarKind::Unknown, 8 ) );
     SW_EXPECT_EQUAL( MaterialPropertyKind::Float4x4, Util::computeShaderType( ShaderScalarKind::Unknown, 64 ) );
     SW_EXPECT_EQUAL( MaterialPropertyKind::Unknown, Util::computeShaderType( ShaderScalarKind::Float, 44, 4, 3 ) ); // float3x4 는 대응하는 머티리얼 타입이 없다

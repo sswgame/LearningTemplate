@@ -22,66 +22,46 @@ namespace sw
     {
     }
 
-    void TamerComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        // `Action` 차례 — 열거자와 같은 목록에서 나온다
-        const hashed_string* const arrName[] = {
-#define SW_TAMER_ACTION_BUTTON( id, buttonField ) &buttonField,
-            SW_TAMER_ACTION_LIST( SW_TAMER_ACTION_BUTTON )
-#undef SW_TAMER_ACTION_BUTTON
-        };
-        for ( uint32 index = 0; index < static_cast<uint32>( Action::Count ); ++index )
-        {
-            _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, *arrName[index] );
-        }
-    }
-
     void TamerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr )
+        if ( pPawn == nullptr || pPawn->getIntent()._listTrigger.empty() )
             return;
-        uint8 mask = 0;
-        for ( uint32 index = 0; index < static_cast<uint32>( Action::Count ); ++index )
-        {
-            if ( pPawn->wasButtonTriggered( _arrButtonIndex[index] ) )
-                mask = static_cast<uint8>( mask | ( 1u << index ) );
-        }
-        if ( mask == 0 )
-            return;
-        _pendingMask = mask;
-        // 버튼이 발동한 프레임에만 미룬다(남의 오브젝트를 바꾸고 생물을 세우거나 지우는 사건).
+        // 버튼이 발동한 프레임에만 미룬다(남의 오브젝트를 바꾸고 생물을 세우거나 지우는 사건). 어느 버튼인지는 틱 뒤 작업이 같은 의도에서 읽는다 —
+        // 의도는 조종 시스템이 다음 틱 전에 다시 쓸 때까지 그대로다(`RadialWheelComponent::applyInput` 과 같은 꼴).
         context.deferPostTickOnComponent( *this, []( TamerComponent& self, GameObjectManager& manager )
         { self.runPending( manager ); } );
     }
 
     void TamerComponent::runPending( GameObjectManager& manager )
     {
-        const uint8 mask   = _pendingMask;
-        _pendingMask       = 0;
-        const auto pressed = [mask]( Action action )
-        { return ( mask & ( 1u << static_cast<uint32>( action ) ) ) != 0; };
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr )
+            return;
+        const bool bTame   = pPawn->wasNamedButtonTriggered( _tameButton );
+        const bool bFeed   = pPawn->wasNamedButtonTriggered( _feedButton );
+        const bool bOrder  = pPawn->wasNamedButtonTriggered( _orderButton );
+        const bool bStore  = pPawn->wasNamedButtonTriggered( _storeButton );
+        const bool bSummon = pPawn->wasNamedButtonTriggered( _summonButton );
 
         TamingRosterComponent* const pRoster = getOwner().getComponent<TamingRosterComponent>();
-        if ( pressed( Action::Tame ) )
+        if ( bTame )
         {
             TameableComponent* const pWild = findNearest( manager, false );
             if ( pWild != nullptr )
                 (void)pWild->tame( getOwner() ); // 결과는 생물의 감시 값 · 로그로 본다
         }
-        const bool               bCare    = pressed( Action::Feed ) || pressed( Action::Order );
-        const bool               bForMine = bCare || pressed( Action::Store );
+        const bool               bForMine = bFeed || bOrder || bStore;
         TameableComponent* const pMine    = bForMine ? findNearest( manager, true ) : nullptr;
-        if ( pMine != nullptr && pressed( Action::Feed ) )
+        if ( pMine != nullptr && bFeed )
             (void)pMine->feed( getOwner() );
-        if ( pMine != nullptr && pressed( Action::Order ) )
+        if ( pMine != nullptr && bOrder )
             (void)pMine->cycleOrder( getOwner() );
-        const bool bStore = pressed( Action::Store ) && pRoster != nullptr;
-        if ( pMine != nullptr && bStore )
+        const bool bStoreMine = bStore && pRoster != nullptr;
+        if ( pMine != nullptr && bStoreMine )
             (void)pRoster->store( pMine->getOwner() ); // 거절 사유는 보관함이 남긴다
-        if ( pressed( Action::Summon ) && pRoster != nullptr )
+        if ( bSummon && pRoster != nullptr )
             (void)pRoster->summon( 0 );
     }
 

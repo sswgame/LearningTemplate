@@ -25,7 +25,6 @@ namespace sw
     ContentRulesScreenComponent::ContentRulesScreenComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
-        , _openIndex{}
         , _pauseMenuCommand{}
         , _bPlayTimeShown{ SW_FALSE }
     {
@@ -37,8 +36,6 @@ namespace sw
     void ContentRulesScreenComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _openButton.empty() == false )
-            _openIndex = PawnComponent::findOwnerButton( *this, _openButton );
         UIGlobalCommandRegistrySubsystem* const pCommands = game::findSubsystem<UIGlobalCommandRegistrySubsystem>();
         if ( pCommands != nullptr )
         {
@@ -66,7 +63,7 @@ namespace sw
         const bool                          bNotify   = bExceeded && _bPlayTimeShown == SW_FALSE;
         _bPlayTimeShown                               = bExceeded ? SW_TRUE : SW_FALSE;
         const PawnComponent* const pPawn              = getOwner().getComponent<PawnComponent>();
-        const bool                 bPressed           = pPawn != nullptr && pPawn->wasButtonTriggered( _openIndex );
+        const bool                 bPressed           = pPawn != nullptr && pPawn->wasNamedButtonTriggered( _openButton );
         if ( bNotify == false && bPressed == false )
             return;
         // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.

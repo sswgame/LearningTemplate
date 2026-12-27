@@ -14,7 +14,6 @@ namespace sw
 {
     RadioComponent::RadioComponent( GameObject& owner )
         : Component{ owner }
-        , _dialIndex{}
     {
         setCanEverTick( false );
     }
@@ -22,15 +21,14 @@ namespace sw
     void RadioComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _dialIndex = PawnComponent::findOwnerButton( *this, _dialButton );
-        setCanEverTick( _dialIndex.has_value() );
+        setCanEverTick( PawnComponent::findOwnerButton( *this, _dialButton ).has_value() );
     }
 
     void RadioComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _dialIndex ) == false )
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _dialButton ) == false )
             return;
         context.deferPostTickOnComponent( *this, []( RadioComponent& self, GameObjectManager& )
         { self.turnDial(); } );

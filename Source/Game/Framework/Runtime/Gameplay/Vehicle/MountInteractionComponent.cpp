@@ -16,21 +16,14 @@ namespace sw
 {
     MountInteractionComponent::MountInteractionComponent( GameObject& owner )
         : Component{ owner }
-        , _interactIndex{}
     {
-    }
-
-    void MountInteractionComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        _interactIndex = PawnComponent::findOwnerButton( *this, _interactButton );
     }
 
     void MountInteractionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
         const PawnComponent* pPawn         = getOwner().getComponent<PawnComponent>();
-        const bool           bNoMountInput = pPawn == nullptr || pPawn->wasButtonTriggered( _interactIndex ) == false;
+        const bool           bNoMountInput = pPawn == nullptr || pPawn->wasNamedButtonTriggered( _interactButton ) == false;
         if ( bNoMountInput )
             return;
         // 버튼이 발동한 프레임에만 미룬다(좌석 · 탑승자 계층을 바꾸는 사건) — 매 프레임 일이 아니라 시스템으로 옮기지 않는다.

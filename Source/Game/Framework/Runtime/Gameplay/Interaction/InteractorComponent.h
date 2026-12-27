@@ -161,8 +161,6 @@ namespace sw
         PROPERTY( Transient )
         InteractionSession _session;
         PROPERTY( Transient )
-        optional<int32> _interactIndex; ///< 폰 스키마의 `_interactButton` 번호(시작할 때 한 번 찾는다)
-        PROPERTY( Transient )
         hashed_string _resumeState; ///< 몽타주를 틀기 전 애니메이터 상태입니다. 취소하면 이 상태로 돌아갑니다(몽타주가 없었으면 비어 있다).
         PROPERTY( Transient )
         int32 _montageStep; ///< 이번 상호작용에서 몽타주를 튼 단계 번호입니다(상호작용이 아니면 -1).

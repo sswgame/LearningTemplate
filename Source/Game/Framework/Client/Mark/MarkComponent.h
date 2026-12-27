@@ -38,7 +38,6 @@ namespace sw
         explicit MarkComponent( GameObject& owner );
         ~MarkComponent() override;
 
-        void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
@@ -90,7 +89,7 @@ namespace sw
         /** @brief 협동 파티의 보이는 표식이 바뀌었으면 표시를 다시 둡니다(틱 뒤). */
         void refreshTeamMarks( GameObjectManager& manager );
         /** @brief 폰이 있으면 그 버튼, 없으면 입력 맵의 같은 이름 액션이 이번 틱에 눌렸는지입니다. */
-        [[nodiscard]] bool wasPressed( optional<int32> button, const hashed_string& action ) const;
+        [[nodiscard]] bool wasPressed( const hashed_string& action ) const;
 
     private:
         PROPERTY( Category = "Mark", DisplayName = "Rules" )
@@ -107,12 +106,6 @@ namespace sw
         float32 _spotMagnification{ 4.0f };
         PROPERTY( Transient )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
-        optional<int32> _spotIndex;
-        PROPERTY( Transient )
-        optional<int32> _wheelIndex;
-        PROPERTY( Transient )
-        optional<int32> _pingIndex;
         PROPERTY( Transient )
         PingBoard _board;
         PROPERTY( Transient )

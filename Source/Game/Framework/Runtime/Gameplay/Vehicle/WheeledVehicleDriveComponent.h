@@ -35,7 +35,6 @@ namespace sw
         explicit WheeledVehicleDriveComponent( GameObject& owner );
         ~WheeledVehicleDriveComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /**
@@ -49,8 +48,5 @@ namespace sw
         hashed_string _handBrakeButton{};
         PROPERTY( Category = "Vehicle", DisplayName = "Reverse Speed", Min = 0.0, Tooltip = "Backward intent brakes above this forward speed and reverses below it", Units = "m/s" )
         float32 _reverseSpeed{ 0.5f };
-
-        PROPERTY( Transient )
-        optional<int32> _handBrakeIndex;
     };
 } // namespace sw

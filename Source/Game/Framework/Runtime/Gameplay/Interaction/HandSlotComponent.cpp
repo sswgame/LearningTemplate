@@ -12,14 +12,12 @@ namespace sw
 {
     HandSlotComponent::HandSlotComponent( GameObject& owner )
         : Component{ owner }
-        , _swapIndex{}
     {
     }
 
     void HandSlotComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _swapIndex = PawnComponent::findOwnerButton( *this, _swapButton );
         apply();
     }
 
@@ -27,7 +25,7 @@ namespace sw
     {
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasButtonTriggered( _swapIndex ) == false )
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _swapButton ) == false )
             return;
         context.deferPostTickOnComponent( *this, []( HandSlotComponent& hands )
         { hands.swap(); } );

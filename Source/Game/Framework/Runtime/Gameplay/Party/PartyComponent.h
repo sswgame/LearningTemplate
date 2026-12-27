@@ -131,10 +131,10 @@ namespace sw
     /** @brief 편성 요청 하나입니다. 입력 · 넷 메시지가 같은 값을 만들어 `PartyComponent::submit` · `execute` 로 넘긴다. 누구의 편성인지는 싣지 않는다(받는 쪽이 요청자에서 정한다). */
     struct PartyCommand
     {
-        PartyCommandKind _kind{ PartyCommandKind::Count };
-        bool             _bValue{ false };
-        hashed_string    _memberID{};
-        float3           _point{}; ///< 절대 좌표(`SendTo`)
+        optional<PartyCommandKind> _kind{}; ///< 비면 종류를 정하지 않은 요청이다(`execute` 가 거절한다)
+        bool                       _bValue{ false };
+        hashed_string              _memberID{};
+        float3                     _point{}; ///< 절대 좌표(`SendTo`)
     };
 
     /**

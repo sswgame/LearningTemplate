@@ -44,7 +44,6 @@ namespace sw
         explicit BodyPartAimComponent( GameObject& owner );
         ~BodyPartAimComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 겨누기를 켜거나 끕니다. 켤 때 다시 켜기 대기 중이면 false 입니다. */
@@ -88,10 +87,6 @@ namespace sw
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( RuntimeState )
         AimPart _part{ AimPart::Torso };
-        PROPERTY( Transient )
-        optional<int32> _focusIndex;
-        PROPERTY( Transient )
-        optional<int32> _partIndex;
 
         PROPERTY( Interface = IMovementConstraintSource )
         MovementConstraintPort<BodyPartAimComponent> _movementConstraintPort{ *this };

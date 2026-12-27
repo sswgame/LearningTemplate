@@ -19,7 +19,6 @@ namespace sw
     RadialWheelComponent::RadialWheelComponent( GameObject& owner )
         : Component{ owner }
         , _screen{}
-        , _wheelIndex{}
         , _pageIndex{}
     {
         setCanEverTick( true );
@@ -30,12 +29,10 @@ namespace sw
     void RadialWheelComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        if ( _wheelButton.empty() == false )
-            _wheelIndex = PawnComponent::findOwnerButton( *this, _wheelButton );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( _pageAnalog.empty() == false && pPawn != nullptr )
             _pageIndex = pPawn->findAnalog( _pageAnalog );
-        setCanEverTick( _wheelIndex.has_value() || _pageIndex.has_value() );
+        setCanEverTick( PawnComponent::findOwnerButton( *this, _wheelButton ).has_value() || _pageIndex.has_value() );
     }
 
     void RadialWheelComponent::onEndPlay()
@@ -51,7 +48,7 @@ namespace sw
         if ( pPawn == nullptr )
             return;
         const bool bScrolled = _pageIndex.has_value() && pPawn->getIntent()._arrAnalog[*_pageIndex] != 0.0f;
-        if ( bScrolled == false && pPawn->wasButtonTriggered( _wheelIndex ) == false )
+        if ( bScrolled == false && pPawn->wasNamedButtonTriggered( _wheelButton ) == false )
             return;
         // 화면을 열고 퀵슬롯을 고치는 일은 병렬 틱 밖(틱 뒤)에서 한다.
         context.deferPostTickOnComponent( *this, []( RadialWheelComponent& component, GameObjectManager& )
@@ -63,7 +60,7 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
-        if ( pPawn->wasButtonTriggered( _wheelIndex ) )
+        if ( pPawn->wasNamedButtonTriggered( _wheelButton ) )
             (void)openQuickWheel();
         const float32             scroll     = _pageIndex.has_value() ? pPawn->getIntent()._arrAnalog[*_pageIndex] : 0.0f;
         QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();

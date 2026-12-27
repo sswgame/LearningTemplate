@@ -74,9 +74,5 @@ namespace sw
         hashed_string _fireBButton{};
         PROPERTY( RuntimeState, Category = "Portal Gun", DisplayName = "Placed Mask", Tooltip = "Runtime, bit 0 = A, bit 1 = B" )
         uint8 _placedMask{ 0 };
-        PROPERTY( Transient )
-        optional<int32> _fireAIndex;
-        PROPERTY( Transient )
-        optional<int32> _fireBIndex;
     };
 } // namespace sw

@@ -38,7 +38,6 @@ namespace sw
         explicit HubIslandShareComponent( GameObject& owner );
         ~HubIslandShareComponent() override;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         FUNCTION( Watch = "Hub.IslandShareUploads", Tooltip = "Islands of this player the server accepted" )
@@ -91,16 +90,6 @@ namespace sw
         Duration _fetchConfirmWindow{ Duration::fromSeconds( 5 ) };
         PROPERTY( Transient )
         shared_ptr<HubIslandShareReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다(컴포넌트가 먼저 사라지면 답을 버린다)
-        PROPERTY( Transient )
-        optional<int32> _shareIndex;
-        PROPERTY( Transient )
-        optional<int32> _browseIndex;
-        PROPERTY( Transient )
-        optional<int32> _fetchIndex;
-        PROPERTY( Transient )
-        optional<int32> _reportIndex;
-        PROPERTY( Transient )
-        optional<int32> _removeIndex;
         PROPERTY( Transient )
         string _fetchConfirmKey{}; ///< 받기를 한 번 누른 섬의 키
         PROPERTY( Transient )

@@ -30,7 +30,6 @@ namespace sw
         explicit ForceGrabComponent( GameObject& owner );
         ~ForceGrabComponent() override = default;
 
-        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
         /** @brief 요 · 피치(도)로 한 번 씁니다. 쥐고 있으면 던지고, 아니면 광선이 맞힌 동적 강체를 끌기 시작합니다. 무엇을 했으면 true 입니다. */
@@ -62,8 +61,6 @@ namespace sw
         hashed_string _useButton{};
         PROPERTY( RuntimeState, Category = "Gravity Gun", DisplayName = "Pulled", Tooltip = "Runtime" )
         GameObjectHandle _pullTarget{};
-        PROPERTY( Transient )
-        optional<int32> _useIndex;
         PROPERTY( Transient )
         float32 _stepSeconds; ///< 이번 틱의 걸음(틱 뒤 `pull` 이 읽는다)
     };
