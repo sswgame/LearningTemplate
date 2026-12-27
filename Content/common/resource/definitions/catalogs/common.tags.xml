@@ -90,6 +90,10 @@
 			<Tag name="Mana" />
 		</Tag>
 	</Tag>
+	<!-- 각인 — 낀 장비 가운데 같은 각인을 단 것의 수로 단계 효과가 걸린다(appearance.equipmentsets.xml 의 TagSet). -->
+	<Tag name="Engraving">
+		<Tag name="Vigil" />
+	</Tag>
 	<Tag name="Event">
 		<Tag name="Death" />
 		<Tag name="Hit" />
