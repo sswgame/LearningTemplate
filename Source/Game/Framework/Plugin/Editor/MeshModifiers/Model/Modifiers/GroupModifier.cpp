@@ -67,7 +67,9 @@ namespace sw::editor
         const expected<string> stackText = _stack.makeJSONText( -1 );
         if ( stackText.has_value() == false )
             return unexpected( stackText.error() );
-        object.set( "stack" ).setString( *stackText );
+        DeformableExtraParams extra{};
+        extra._stack = *stackText;
+        JSONFields::writeProperties( object, extra );
         return {};
     }
 

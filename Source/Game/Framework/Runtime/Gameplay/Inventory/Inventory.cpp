@@ -295,12 +295,19 @@ namespace sw
     bool Inventory::addStacks( const vector<InventorySlot>& listStack )
     {
         ScopedRollback<Inventory> rollback{ *this };
+        if ( addStacks( listStack, rollback ) == false )
+            return false;
+        rollback.commit();
+        return true;
+    }
+
+    bool Inventory::addStacks( const vector<InventorySlot>& listStack, const ScopedRollback<Inventory>& /*outerRollback*/ )
+    {
         for ( const InventorySlot& stack : listStack )
         {
             if ( addStack( stack ) == false )
                 return false;
         }
-        rollback.commit();
         return true;
     }
 

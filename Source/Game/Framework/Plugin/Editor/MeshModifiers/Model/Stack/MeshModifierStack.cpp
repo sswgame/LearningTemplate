@@ -317,18 +317,27 @@ namespace sw::editor
                 return false;
             }
 
+            /** @brief 모디파이어 @p modifier 의 공통 칸을 문서 꼴로 뜹니다. 쓰기와, 적지 않은 칸을 지금 값으로 두는 겹쳐 읽기가 함께 쓴다. */
+            [[nodiscard]] static MeshModifierEntryParams makeEntryParams( const MeshModifier& modifier )
+            {
+                const MeshModifierGizmo& gizmo = modifier.getGizmo();
+                MeshModifierEntryParams  entryParams;
+                entryParams._type           = modifier.getTypeID();
+                entryParams._name           = modifier.getName();
+                entryParams._spaceReference = modifier.getSpaceReference();
+                entryParams._center         = gizmo._center;
+                entryParams._rotation       = gizmo._rotationDegree;
+                entryParams._axis           = gizmo._axisIndex;
+                entryParams._bEnabled       = modifier.isEnabled() ? SW_TRUE : SW_FALSE;
+                entryParams._bWorldSpace    = modifier.isWorldSpace() ? SW_TRUE : SW_FALSE;
+                return entryParams;
+            }
+
             [[nodiscard]] static expected<void> writeModifier( const MeshModifier& modifier, const JSONValue& object )
             {
                 object.setObject();
-                object.set( "type" ).setString( modifier.getTypeID() );
-                object.set( "name" ).setString( modifier.getName() );
-                object.set( "enabled" ).setBool( modifier.isEnabled() );
-                object.set( "worldSpace" ).setBool( modifier.isWorldSpace() );
-                object.set( "spaceReference" ).setString( modifier.getSpaceReference() );
-                const MeshModifierGizmo& gizmo = modifier.getGizmo();
-                writeVector3( object, "center", gizmo._center );
-                writeVector3( object, "rotation", gizmo._rotationDegree );
-                object.set( "axis" ).setUint( gizmo._axisIndex );
+                // 읽기가 만든 모디파이어의 값 위에 겹쳐 읽으므로(적지 않은 칸은 종류마다의 초기값이다) 기본값과 같은 칸도 모두 쓴다.
+                JSONFields::writeEveryField( object, makeEntryParams( modifier ) );
                 const JSONValue params = object.set( kParamsKey );
                 params.setObject();
                 for ( uint32 paramIndex = 0; paramIndex < modifier.getParamCount(); ++paramIndex )
@@ -370,15 +379,8 @@ namespace sw::editor
                 }
                 MeshModifier& modifier = *outModifier;
                 // 적지 않은 칸은 만든 모디파이어의 초기값이다. 모르는 키 · 틀린 값 · 범위 밖 축은 `JSONFields` 가 키 이름과 함께 알린다.
-                MeshModifierGizmo&      gizmo = modifier.getGizmo();
-                MeshModifierEntryParams entryParams;
-                entryParams._name           = modifier.getName();
-                entryParams._spaceReference = modifier.getSpaceReference();
-                entryParams._center         = gizmo._center;
-                entryParams._rotation       = gizmo._rotationDegree;
-                entryParams._axis           = gizmo._axisIndex;
-                entryParams._bEnabled       = modifier.isEnabled() ? SW_TRUE : SW_FALSE;
-                entryParams._bWorldSpace    = modifier.isWorldSpace() ? SW_TRUE : SW_FALSE;
+                MeshModifierGizmo&                       gizmo       = modifier.getGizmo();
+                MeshModifierEntryParams                  entryParams = makeEntryParams( modifier );
                 StringBuilder<constant::buffer::kMax256> sourceBuilder;
                 sourceBuilder.appendFormat( "mesh modifier '%#'", typeID );
                 if ( JSONFields::overlayProperties( object, entryParams, sourceBuilder.view(), &isOwnerReadEntryKey ) == false )
@@ -505,10 +507,12 @@ namespace sw::editor
 
     expected<string> MeshModifierStack::makeJSONText( int32 indent ) const
     {
-        JSONDocument    document;
-        const JSONValue root = document.makeObject();
-        root.set( "version" ).setUint( kVersion );
-        root.set( "recomputeNormals" ).setBool( _bRecomputeNormals );
+        JSONDocument            document;
+        const JSONValue         root = document.makeObject();
+        MeshModifierStackParams head{};
+        head._version           = kVersion;
+        head._bRecomputeNormals = _bRecomputeNormals != SW_FALSE;
+        JSONFields::writeEveryField( root, head );
         const JSONValue modifiers = root.set( MeshModifierStackInternal::kModifiersKey );
         modifiers.setArray();
         const expected<void> written = MeshModifierStackInternal::writeModifiers( _listModifier, getModifierCount(), modifiers );

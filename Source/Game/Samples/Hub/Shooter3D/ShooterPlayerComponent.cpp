@@ -1972,17 +1972,13 @@ namespace sw
             pViewModel->setHealth( _healthStateMachine.getHealth(), _healthStateMachine.getHealthRatio() );
         const WeaponState& weapon = getCurrentWeapon();
         pViewModel->setAmmo( weapon.getMagazineAmmo(), weapon.getReserveAmmo() );
-        // 무기의 이름은 무기의 장비 아이템(무기 표의 item)의 이름 하나가 원본이고, 아이템 표의 원문이 현지화 키다. 두 줄(WeaponName · ItemName)이 같은 값을 읽는다.
+        // 무기의 이름은 무기의 장비 아이템(무기 표의 item)의 이름 하나가 원본이고, 아이템 표의 원문이 현지화 키다.
         // 외형 데이터가 없거나 아이템이 표에 없으면 이름 줄을 비운다.
         const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
         const ItemDef*            pItem     = pDatabase != nullptr ? pDatabase->requireItemCatalog().find( getWeaponItem( _weaponIndex ) ) : nullptr;
-        const string_view         itemName  = pItem != nullptr ? string_view( pItem->_name ) : string_view{};
-        pViewModel->setWeaponName( itemName );
-        // 거리 측정기: 정조준한 곳까지의 거리를 이름 줄에 붙인다
-        fixed_string<constant::buffer::kMax128> line;
-        if ( _aimDistance > 0.0f )
-            (void)formatTruncated( line, "%#  %# m", itemName, static_cast<int32>( _aimDistance ) );
-        pViewModel->setItemName( _aimDistance > 0.0f ? string_view( line.c_str() ) : itemName );
+        pViewModel->setWeaponName( pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
+        // 거리 측정기: 정조준한 곳까지의 거리는 이름 줄 위의 제 줄에 보인다(조준하지 않으면 그 줄을 숨긴다)
+        pViewModel->setAimDistance( _aimDistance );
     }
 
     void ShooterPlayerComponent::syncTriggerEffects()

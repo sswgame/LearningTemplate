@@ -443,7 +443,7 @@ namespace sw
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;
         ScopedRollback<Inventory> rollback{ inventory };
-        if ( inventory.addStacks( entry._listPiece ) == false )
+        if ( inventory.addStacks( entry._listPiece, rollback ) == false )
             return ShopResult::NoRoom;
         if ( wallet.trySpend( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;

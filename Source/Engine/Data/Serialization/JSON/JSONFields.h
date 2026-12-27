@@ -158,6 +158,30 @@ namespace sw
             return readKeys( object, &inoutDef, nullptr, *TDef::StaticType(), sourceName, listOwnerReadKey, &outListIgnoredKey );
         }
 
+        /**
+         * @brief `readProperties` 의 짝입니다 — @p pInstance 의 칸을 같은 키 규칙(`XMLFields::getAttributeName`)으로 객체 @p object 에 씁니다(`XMLFields::writeProperties` 의 JSON 짝).
+         * @details 쓰는 코드가 키를 글자로 다시 적지 않는다. 필수 칸(`Required`)은 늘 쓰고, 나머지는 @p pDefaults(같은 타입의 기본 인스턴스)와 값이 다를 때만 쓴다.
+         *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
+         *          구조체 칸은 객체로, 구조체의 `vector` · `deque` 칸은 객체 배열로, 구조체의 `map` 칸은 멤버 이름이 키인 객체로 들어가 같은 규칙으로 쓴다(원소는 모든 칸을 쓴다).
+         *          빈 `optional` 칸은 키를 쓰지 않는다. 벡터 · 색 칸은 글(`"1,2,3"`)로 쓴다(직렬화기와 같다, 읽기는 글 · 배열 · 축 객체를 모두 받는다).
+         *          열린 이름 목록(`PROPERTY( ExtraAttributes )`)은 원소마다 제 이름의 키로 쓴다(값 칸이 `RawJSON` 이면 원문, 아니면 글).
+         *          비밀을 품은 칸은 쓰지 않고 `JSONFields.SecretNotWritten` 으로 알린다. @p object 가 이미 객체면 다른 키는 그대로 둔다(주인이 문서째 쓰는 키와 한 객체에 쓴다).
+         */
+        static void writeProperties( const JSONValue& object, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
+        /** @brief `writeProperties` 의 타입 지정 버전입니다. 기본값은 `TDef{}` 입니다 — 새 `TDef{}` 에 읽는 쪽(`readProperties` · `readText` · `readAsset`)의 짝이다. */
+        template <typename TDef>
+        static void writeProperties( const JSONValue& object, const TDef& def )
+        {
+            const TDef defaults{};
+            writeProperties( object, &def, &defaults, *TDef::StaticType() );
+        }
+        /** @brief 기본값과 같은 칸도 모두 씁니다(@p pDefaults 없는 `writeProperties`). 지금 값 위에 겹쳐 읽는 쪽(`overlayProperties`)은 적지 않은 칸이 형식의 기본값이 아니라 이것을 쓴다. */
+        template <typename TDef>
+        static void writeEveryField( const JSONValue& object, const TDef& def )
+        {
+            writeProperties( object, &def, nullptr, *TDef::StaticType() );
+        }
+
     private:
         /**
          * @brief 읽기 함수들의 몸통입니다. @p pDefaults 가 nullptr 이면 덮어쓰기입니다.

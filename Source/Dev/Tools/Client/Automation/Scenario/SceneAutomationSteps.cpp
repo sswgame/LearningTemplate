@@ -42,9 +42,11 @@ namespace sw
             struct PendingLoad final : IAutomationStepState
             {
 
-                TaskFuture<SceneHandle> _future;
-                explicit PendingLoad( TaskFuture<SceneHandle> future )
+                TaskFuture<SceneHandle>   _future;
+                AutomationLoadSceneParams _params; ///< 붙잡는 동안 한 번만 푼 단계 속성(대기 프레임마다 다시 풀지 않는다)
+                PendingLoad( TaskFuture<SceneHandle> future, AutomationLoadSceneParams params )
                     : _future{ std::move( future ) }
+                    , _params{ std::move( params ) }
                 {
                 }
             };
@@ -56,20 +58,21 @@ namespace sw
 
             static AutomationStepReadiness holdLoadScene( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
-                const AutomationLoadSceneParams params = step.readValidatedProperties<AutomationLoadSceneParams>();
-                // 상태는 맡긴 이 단계만 만든다 — 같은 타입으로 되돌려 읽는다.
+                // 상태는 맡긴 이 단계만 만든다 — 같은 타입으로 되돌려 읽는다. 속성도 그 상태에 담아 붙잡는 프레임마다 다시 풀지 않는다.
                 PendingLoad* pPending = static_cast<PendingLoad*>( context.findHeldStepState( step ) );
                 if ( pPending == nullptr )
                 {
-                    TaskFuture<SceneHandle> future = engine::getSubsystem<SceneSubsystem>().loadSceneAsync( params._path.get(), SceneLoadKind::Travel );
+                    AutomationLoadSceneParams firstParams = step.readValidatedProperties<AutomationLoadSceneParams>();
+                    TaskFuture<SceneHandle>   future      = engine::getSubsystem<SceneSubsystem>().loadSceneAsync( firstParams._path.get(), SceneLoadKind::Travel );
                     if ( future.isValid() == false )
                     {
                         context.recordFailure( step, "the scene load could not be requested" );
                         return AutomationStepReadiness::Run;
                     }
-                    pPending = static_cast<PendingLoad*>( &context.setHeldStepState( step, make_unique<PendingLoad>( std::move( future ) ) ) );
+                    pPending = static_cast<PendingLoad*>( &context.setHeldStepState( step, make_unique<PendingLoad>( std::move( future ), std::move( firstParams ) ) ) );
                 }
-                const SceneLoadProgress progress = engine::getSubsystem<SceneSubsystem>().readLoadProgress( pPending->_future );
+                const AutomationLoadSceneParams& params   = pPending->_params; // 참조는 이 함수가 돌아올 때까지 산다(`AutomationHeldProperties::read` 와 같은 수명)
+                const SceneLoadProgress          progress = engine::getSubsystem<SceneSubsystem>().readLoadProgress( pPending->_future );
                 if ( progress == SceneLoadProgress::Failed )
                 {
                     // 로드가 실패로 끝났다 — 시한까지 붙잡지 않고 시작 씬 로드(`AutomationRunner::holdForStartScene`)처럼 바로 끝낸다. 포기가 상태(pPending)를 지운다.
@@ -102,22 +105,22 @@ namespace sw
                 return true;
             }
 
-            /** @brief `object`(`AutomationTarget` 규칙)의 시퀀스 재생기입니다. 못 고르거나 재생기가 없으면 그 까닭입니다. */
-            [[nodiscard]] static expected<SequencePlayerComponent*> findSequence( IAutomationStepContext& context, const AutomationStep& step )
+            /** @brief 단계 속성 @p params 의 `object`(`AutomationTarget` 규칙)의 시퀀스 재생기입니다. 못 고르거나 재생기가 없으면 그 까닭입니다. 속성은 부르는 쪽이 한 번 풀어 넘긴다. */
+            [[nodiscard]] static expected<SequencePlayerComponent*> findSequence( IAutomationStepContext& context, const AutomationSequenceStepParams& params )
             {
-                return AutomationTarget::findComponent<SequencePlayerComponent>( context.findActiveObjectManager(), step.readValidatedProperties<AutomationSequenceStepParams>()._object );
+                return AutomationTarget::findComponent<SequencePlayerComponent>( context.findActiveObjectManager(), params._object );
             }
 
             static bool runPlaySequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                const AutomationSequenceStepParams       params   = step.readValidatedProperties<AutomationSequenceStepParams>();
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, params );
                 if ( sequence.has_value() == false )
                 {
                     context.recordFailure( step, toString( sequence.error() ) );
                     return true;
                 }
-                SequencePlayerComponent* const     pSequence = *sequence;
-                const AutomationSequenceStepParams params    = step.readValidatedProperties<AutomationSequenceStepParams>();
+                SequencePlayerComponent* const pSequence = *sequence;
                 if ( params._loop.has_value() )
                     pSequence->setLoopMode( *params._loop );
                 if ( params._movement.has_value() )
@@ -140,7 +143,7 @@ namespace sw
 
             static bool runSkipSequence( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, step.readValidatedProperties<AutomationSequenceStepParams>() );
                 if ( sequence.has_value() == false )
                     context.recordFailure( step, toString( sequence.error() ) );
                 else if ( ( *sequence )->skipToEnd() == false )
@@ -150,8 +153,9 @@ namespace sw
 
             static AutomationStepReadiness holdWaitSequence( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
-                const AutomationSequenceStepParams       params   = step.readValidatedProperties<AutomationSequenceStepParams>();
-                const expected<SequencePlayerComponent*> sequence = findSequence( context, step );
+                // 붙잡는 프레임마다 다시 풀지 않는다(단계 상태). 참조는 이 함수가 돌아올 때까지 산다.
+                const AutomationSequenceStepParams&      params   = AutomationHeldProperties<AutomationSequenceStepParams>::read( context, step );
+                const expected<SequencePlayerComponent*> sequence = findSequence( context, params );
                 const bool                               bDone    = sequence.has_value() == false || ( *sequence )->isPlaying() == false;
                 StringBuilder<constant::buffer::kMax256> waitingFor;
                 if ( context.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다

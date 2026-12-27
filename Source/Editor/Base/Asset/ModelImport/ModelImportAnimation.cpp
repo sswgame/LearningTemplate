@@ -23,7 +23,6 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <algorithm>
@@ -458,52 +457,33 @@ namespace sw::editor
 
     void ModelImportAnimation::writeClipExtra( const JSONValue& clip, const optional<LoopMode>& loopMode, const vector<AnimationNotifyEvent>& listNotify, const vector<AnimationClipCurve>& listCurve )
     {
-        // 한 부모에 항목을 더하면 앞서 받은 형제 핸들이 무효다(`JSONValue` 머리말) — 하나를 받아 다 채운 뒤 다음 것을 받는다.
-        const ModelClipDataClip clipShape{};
-        clip.setObject();
-        if ( loopMode.has_value() )
-            clip.set( XMLFields::getFieldAttributeName( clipShape, clipShape._loopMode ) ).setString( getEnumName( *loopMode ) );
-        if ( listNotify.empty() == false )
+        // `readClipData` 의 거꾸로다 — 읽는 형식에 옮겨 담고 그 형식이 키 이름과 값 꼴을 쓴다. 비어 있는 칸(반복 · 알림 · 곡선)은 기본값이라 적지 않는다.
+        ModelClipDataClip clipData{};
+        clipData._loopMode = loopMode;
+        clipData._listNotify.reserve( listNotify.size() );
+        for ( const AnimationNotifyEvent& event : listNotify )
         {
-            const ModelClipDataNotify notifyShape{};
-            const string              nameKey     = XMLFields::getFieldAttributeName( notifyShape, notifyShape._name );
-            const string              timeKey     = XMLFields::getFieldAttributeName( notifyShape, notifyShape._time );
-            const string              durationKey = XMLFields::getFieldAttributeName( notifyShape, notifyShape._duration );
-            const JSONValue           notifies    = clip.set( XMLFields::getFieldAttributeName( clipShape, clipShape._listNotify ) );
-            notifies.setArray();
-            for ( const AnimationNotifyEvent& event : listNotify )
-            {
-                const JSONValue notify = notifies.pushBack();
-                notify.setObject();
-                notify.set( nameKey ).setString( event._name.view() );
-                notify.set( timeKey ).setFloat( StringUtil::toWrittenDouble( event._time ) );
-                if ( event._duration > Duration::zero() )
-                    notify.set( durationKey ).setFloat( StringUtil::toWrittenDouble( event._duration.toSecondsFloat32() ) );
-            }
+            ModelClipDataNotify notify{};
+            notify._name     = event._name;
+            notify._time     = event._time;
+            notify._duration = event._duration;
+            clipData._listNotify.push_back( notify );
         }
-        if ( listCurve.empty() )
-            return;
-        const ModelClipDataCurve    curveShape{};
-        const ModelClipDataCurveKey keyShape{};
-        const string                keyListKey = XMLFields::getFieldAttributeName( curveShape, curveShape._listKey );
-        const string                timeKey    = XMLFields::getFieldAttributeName( keyShape, keyShape._time );
-        const string                valueKey   = XMLFields::getFieldAttributeName( keyShape, keyShape._value );
-        const JSONValue             curves     = clip.set( XMLFields::getFieldAttributeName( clipShape, clipShape._mapCurve ) );
-        curves.setObject();
         for ( const AnimationClipCurve& curve : listCurve )
         {
-            const JSONValue curveValue = curves.set( curve._name.view() );
-            curveValue.setObject();
-            const JSONValue keys = curveValue.set( keyListKey );
-            keys.setArray();
+            ModelClipDataCurve curveData{};
+            curveData._listKey.reserve( curve._listKey.size() );
             for ( const AnimationClipCurveKey& key : curve._listKey )
             {
-                const JSONValue keyValue = keys.pushBack();
-                keyValue.setObject();
-                keyValue.set( timeKey ).setFloat( StringUtil::toWrittenDouble( key._time ) );
-                keyValue.set( valueKey ).setFloat( StringUtil::toWrittenDouble( key._value ) );
+                ModelClipDataCurveKey keyData{};
+                keyData._time  = key._time;
+                keyData._value = key._value;
+                curveData._listKey.push_back( keyData );
             }
+            clipData._mapCurve.emplace( string( curve._name.view() ), std::move( curveData ) );
         }
+        clip.setObject();
+        JSONFields::writeProperties( clip, clipData );
     }
 } // namespace sw::editor
 

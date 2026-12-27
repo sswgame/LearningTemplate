@@ -309,7 +309,7 @@ namespace sw
             RecipeCatalogInternal::applyInheritance( *pRecipe, inventory.getCatalog(), listInput, listUnitOutput );
             listOutput.insert( listOutput.end(), listUnitOutput.begin(), listUnitOutput.end() );
         }
-        if ( inventory.addStacks( listOutput ) == false )
+        if ( inventory.addStacks( listOutput, rollback ) == false )
             return CraftResult::NoRoom;
         rollback.commit();
         return CraftResult::Ok;

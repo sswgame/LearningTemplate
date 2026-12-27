@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -93,6 +94,45 @@ SW_TEST_CASE( InventoryTest, FillsMatchingStacksFirst )
     SW_EXPECT_EQUAL( 15, inventory.addItem( kArrow, 40 ) ); // 화살 칸 둘의 남은 자리(0 + 15)만
     SW_EXPECT_EQUAL( 40, inventory.getItemCount( kArrow ) );
     SW_EXPECT_FALSE( inventory.hasRoomFor( kStone, 1 ) );
+}
+
+/**
+ * @brief [InventoryTest] 바깥 되돌림을 받은 `addStacks` 는 사본을 따로 뜨지 않는다 — 실패하면 앞 조각이 든 채이고, 바깥 되돌림이 확정 없이 끝나면 가방이 처음으로 돌아간다
+ * @details 제작 · 되사기 · 분해 · 장비 바꾸기가 이 길을 쓴다. 결함이면 실패한 거래가 반쯤 넣은 결과를 남기거나, 확정한 거래가 되돌아간다.
+ */
+SW_TEST_CASE( InventoryTest, AddStacksUnderAnOuterRollbackIsUndoneByIt )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 2 };
+    SW_REQUIRE_EQUAL( 20, inventory.addItem( kArrow, 20 ) ); // 화살 칸은 가득 찼고 빈 칸은 하나다
+    sw::InventorySlot stone;
+    stone._itemID = kStone;
+    stone._count  = 1;
+    sw::InventorySlot arrow;
+    arrow._itemID = kArrow;
+    arrow._count  = 1;
+    sw::vector<sw::InventorySlot> listStack;
+    listStack.push_back( stone );
+    listStack.push_back( arrow );
+    {
+        sw::ScopedRollback<sw::Inventory> rollback{ inventory };
+        SW_EXPECT_FALSE( inventory.addStacks( listStack, rollback ) );
+        SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) ); // 앞 조각은 들어가 있다 — 되돌림은 바깥 몫이다
+    }
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kStone ) );
+    SW_EXPECT_EQUAL( 20, inventory.getItemCount( kArrow ) );
+
+    listStack.pop_back();
+    {
+        sw::ScopedRollback<sw::Inventory> rollback{ inventory };
+        SW_EXPECT_TRUE( inventory.addStacks( listStack, rollback ) );
+        rollback.commit();
+    }
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) );
+    listStack.push_back( arrow );
+    SW_EXPECT_FALSE( inventory.addStacks( listStack ) ); // 바깥 되돌림이 없는 길은 스스로 되돌린다
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) );
 }
 
 /**
