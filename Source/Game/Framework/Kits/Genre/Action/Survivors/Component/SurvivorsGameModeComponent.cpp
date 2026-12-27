@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -208,7 +209,10 @@ namespace sw
     {
         if ( hasRun() == false || _run.initialize( *_pCatalog, _rules, _seed ) == false )
             return;
-        _bKeepProgress = SW_TRUE;
+        _bKeepProgress                     = SW_TRUE;
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 읽지 못한 파일도 덮는다
         saveProgress();
     }
 

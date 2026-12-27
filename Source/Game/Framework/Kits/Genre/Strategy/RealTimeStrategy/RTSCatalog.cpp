@@ -72,12 +72,22 @@ namespace sw
             context.addError( "RTSCatalog.RoleInvalid", "'%#' has infantry, capturer, spy, wall, gate, garrison or naval on the wrong kind of unit", def._id.c_str() );
             bValid = false;
         }
-        for ( const RTSResourceAmount& cost : def._listCost )
+        for ( size_t index = 0; index < def._listCost.size(); ++index )
         {
-            if ( _rules.hasResource( cost._resource ) )
-                continue;
-            context.addError( "RTSCatalog.CostInvalid", "'%#' has a cost '%#' that is not one of the rules' resources", def._id.c_str(), cost._resource.c_str() );
-            bValid = false;
+            const RTSResourceAmount& cost = def._listCost[index];
+            if ( _rules.hasResource( cost._resource ) == false )
+            {
+                context.addError( "RTSCatalog.CostInvalid", "'%#' has a cost '%#' that is not one of the rules' resources", def._id.c_str(), cost._resource.c_str() );
+                bValid = false;
+            }
+            // 같은 자원을 두 번 적으면 값 검사(`RTSSimulation::evaluateCost`)는 줄마다 따로 통과하고, 치를 때(`payCost`) 뒤 줄이 모자라 앞 줄만 빠진다.
+            for ( size_t earlier = 0; earlier < index; ++earlier )
+            {
+                if ( def._listCost[earlier]._resource != cost._resource )
+                    continue;
+                context.addError( "RTSCatalog.CostRepeated", "'%#' 의 cost 에 자원 '%#' 이 두 번 적혔다", def._id.c_str(), cost._resource.c_str() );
+                bValid = false;
+            }
         }
         const bool bResourceUnknown = def._kind == RTSUnitKind::Resource && _rules.hasResource( def._resource ) == false;
         if ( bValid && bResourceUnknown )

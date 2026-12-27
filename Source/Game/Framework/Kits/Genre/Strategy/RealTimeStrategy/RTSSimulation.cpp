@@ -1807,7 +1807,7 @@ namespace sw
 
     void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
-        // evaluateCost 가 둘 다 된다고 판단한 뒤에만 호출한다. 한쪽만 빠지는 일이 없게 하려는 것이다.
+        // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 값 목록의 자원은 서로 다르므로(`RTSCatalog.CostRepeated`) 줄마다 본 검사가 전체 검사이고, 한쪽만 빠지지 않는다.
         for ( const RTSResourceAmount& cost : def._listCost )
         {
             if ( player._pWallet->trySpend( cost._resource, cost._amount ) == false )

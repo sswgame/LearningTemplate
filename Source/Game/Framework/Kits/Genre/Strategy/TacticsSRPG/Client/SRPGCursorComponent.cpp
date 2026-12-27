@@ -165,10 +165,16 @@ namespace sw
             const SRPGUnit& unit = field.getUnits()[index];
             if ( unit._bAlive == SW_FALSE )
                 continue;
-            const bool      bSelected = static_cast<int32>( index ) == director.getSelectedUnit();
-            const SRGBColor color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
-            const float32   unitLift  = static_cast<float32>( field.computeHeight( unit._cell ) ) * _heightStep;
+            const SRGBColor color    = findUnitColor( unit._team, static_cast<int32>( index ) == director.getSelectedUnit() );
+            const float32   unitLift = static_cast<float32>( field.computeHeight( unit._cell ) ) * _heightStep;
             (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), unitLift + _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
+    }
+
+    SRGBColor SRPGCursorComponent::findUnitColor( int32 team, bool bSelected ) const
+    {
+        if ( team == kSRPGPlayerTeam )
+            return bSelected ? _selectedColor : _playerColor;
+        return team == kSRPGThirdTeam ? _thirdColor : _enemyColor;
     }
 } // namespace sw

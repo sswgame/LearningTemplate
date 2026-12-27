@@ -200,14 +200,12 @@ namespace sw
             pRig->setFocusPoint( manager.getWorldOrigin().toLocal( float3{ pLocalPlayer->_startPosition._x, 0.0f, pLocalPlayer->_startPosition._z } ) );
         if ( bHuman )
         {
-            SW_LOG_INFO_ID( "RTSCommandInput.YouBlueDragSelect", "[Skirmish] you are %# - drag to select, right click to move/attack/gather, A attack-move, S stop, H hold, Q/W/E train, Delete cancel the last train, Ctrl+click same type, "
-                                                                 "B depot · N barracks · G refinery · Y academy · F factory · T starport · U bunker at the cursor, Ctrl+1..9 groups, arrows pan, "
-                                                                 "wheel zoom, - = speed, P pause, F1 status",
-                            director.getLocalPlayer() == 0 ? "blue" : "red" );
+            // 키와 팀 색은 여기 적지 않는다. 키는 입력 맵, 색은 전장 뷰의 데이터라 코드의 글은 데이터가 바뀌면 틀린 안내가 된다.
+            SW_LOG_INFO_ID( "RTSCommandInput.LocalPlayer", "[Skirmish] you are player %#", director.getLocalPlayer() );
         }
         else
         {
-            SW_LOG_INFO_ID( "RTSCommandInput.WatchingComputerVsComputer", "[Skirmish] watching computer vs computer - arrows/WASD pan, wheel zoom, - = speed, P pause, F1 status" );
+            SW_LOG_INFO_ID( "RTSCommandInput.WatchingComputerVsComputer", "[Skirmish] watching computer vs computer" );
         }
     }
 
@@ -615,7 +613,7 @@ namespace sw
                 }
                 case RTSEvent::Kind::SupplyBlocked:
                 {
-                    SW_LOG_INFO_ID( "RTSCommandInput.NotEnoughSupplyBuild", "[Skirmish] not enough supply - build a Supply Depot (B)" );
+                    SW_LOG_INFO_ID( "RTSCommandInput.NotEnoughSupplyBuild", "[Skirmish] not enough supply - build a Supply Depot" );
                     (void)GameSound::postEvent( _blockedSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }

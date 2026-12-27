@@ -461,7 +461,10 @@ namespace sw
         if ( pRogue == nullptr )
             return;
         _rogue.initialize( *pRogue, *_pUpgrades, _rogueSeed );
-        _bKeepRogueProgress = SW_TRUE;
+        _bKeepRogueProgress                = SW_TRUE;
+        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        if ( pStats != nullptr )
+            pStats->discardRefusedProgress( *this ); // 일부러 비웠으니 읽지 못한 파일도 덮는다
         saveRogueProgress();
     }
 

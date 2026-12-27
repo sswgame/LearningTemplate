@@ -1,3 +1,5 @@
+#include "pch.h"
+
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntEncounter.h"
 
 #include "Core/Algorithm/VectorUtil.h"

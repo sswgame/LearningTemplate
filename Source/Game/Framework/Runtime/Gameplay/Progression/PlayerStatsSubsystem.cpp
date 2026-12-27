@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/PathRules.h"
 #include "Core/Registry/RegistrationList.h"
@@ -22,6 +23,7 @@ namespace sw
         , _stats{}
         , _achievements{}
         , _unlockSubscription{}
+        , _listRefusedProgressFile{}
     {
     }
 
@@ -128,6 +130,24 @@ namespace sw
     {
         outBytes.clear();
         return _pPlatform != nullptr && _pPlatform->readCloudFile( fileName, outBytes );
+    }
+
+    bool PlayerStatsSubsystem::isProgressFileRefused( string_view fileName ) const
+    {
+        return VectorUtil::contains( _listRefusedProgressFile, string( fileName ) );
+    }
+
+    void PlayerStatsSubsystem::markProgressFile( string_view fileName, bool bRead )
+    {
+        const string name( fileName );
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, name );
+        if ( bRead == false )
+            _listRefusedProgressFile.push_back( name );
+    }
+
+    void PlayerStatsSubsystem::discardRefusedProgress( const GameModeComponent& gameMode )
+    {
+        (void)VectorUtil::removeSingle( _listRefusedProgressFile, string( findProgressFileName( gameMode ) ) );
     }
 
     string_view PlayerStatsSubsystem::findProgressFileName( const GameModeComponent& gameMode )

@@ -26,17 +26,13 @@ namespace sw
 
         struct RTSBattlefieldViewComponentInternal
         {
-            static constexpr int32 kUnitLookCategory = 5; ///< 0번 팀, 1번 팀, 주인 없음, 광물, 가스.
-
-            /** @brief 모습 종류입니다. 팀(0번, 1번, 그 밖)이거나 자원(광물, 가스)입니다. */
-            static int32 computeLookCategory( const RTSUnit& unit )
-            {
-                if ( unit.isResource() )
-                    return unit._pDef->_bNeedsExtractor ? 4 : 3;
-                if ( unit._owner == 0 || unit._owner == 1 )
-                    return unit._owner;
-                return 2;
-            }
+            /** @name 모습 종류는 플레이어 번호(색 목록의 차례)이고, 그 뒤에 이 셋이 이 차례로 온다. */
+            ///@{
+            static constexpr int32 kNeutralLook    = 0; ///< 주인 없음
+            static constexpr int32 kMineralLook    = 1;
+            static constexpr int32 kGasLook        = 2;
+            static constexpr int32 kFixedLookCount = 3;
+            ///@}
 
             /**
              * @brief 해당 모습의 모델에 곱할 색입니다. 키트의 흰색과 회색 몸체가 팀 색(파랑, 빨강)으로, 자원은 광물이 하늘색, 가스가 초록색으로 보입니다. 선택하면 흰색 쪽으로 절반 섞습니다.
@@ -96,7 +92,7 @@ namespace sw
     const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitVisual( const RTSUnit& unit, bool bSelected ) const
     {
         static const shared_ptr<MaterialInstance> kNoLook{};
-        const int32                               lookIndex = RTSBattlefieldViewComponentInternal::computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 );
+        const int32                               lookIndex = computeLookCategory( unit ) * 2 + ( bSelected ? 1 : 0 );
         if ( lookIndex >= static_cast<int32>( _listUnitLook.size() ) )
             return kNoLook;
         // 유닛 뷰가 워커에서 부른다. 컨테이너 인덱스 대신 포인터로 읽는다.
@@ -105,14 +101,37 @@ namespace sw
 
     SRGBColor RTSBattlefieldViewComponent::computeUnitTint( const RTSUnit& unit, bool bSelected ) const
     {
-        return computeCategoryTint( RTSBattlefieldViewComponentInternal::computeLookCategory( unit ), bSelected );
+        return computeCategoryTint( computeLookCategory( unit ), bSelected );
+    }
+
+    int32 RTSBattlefieldViewComponent::computeLookCategory( const RTSUnit& unit ) const
+    {
+        using Internal          = RTSBattlefieldViewComponentInternal;
+        const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
+        if ( unit.isResource() )
+            return playerCount + ( unit._pDef->_bNeedsExtractor ? Internal::kGasLook : Internal::kMineralLook );
+        // 판의 플레이어마다 색이 있음은 처음에 보았다(`hasColorForEveryPlayer`). 그 밖의 주인은 주인 없음뿐이다.
+        const bool bPlayer = 0 <= unit._owner && unit._owner < playerCount;
+        return bPlayer ? unit._owner : playerCount + Internal::kNeutralLook;
     }
 
     SRGBColor RTSBattlefieldViewComponent::computeCategoryTint( int32 category, bool bSelected ) const
     {
-        using Internal                                                       = RTSBattlefieldViewComponentInternal;
-        const SRGBColor* const arrCategoryColor[Internal::kUnitLookCategory] = { &_playerZeroColor, &_playerOneColor, &_neutralColor, &_mineralColor, &_gasColor };
-        return Internal::computeLookColor( *arrCategoryColor[category], bSelected );
+        using Internal          = RTSBattlefieldViewComponentInternal;
+        const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
+        if ( category < playerCount )
+            return Internal::computeLookColor( _listPlayerColor.data()[category], bSelected ); // 유닛 뷰가 워커에서 부른다
+        const SRGBColor* const arrFixedColor[Internal::kFixedLookCount] = { &_neutralColor, &_mineralColor, &_gasColor };
+        return Internal::computeLookColor( *arrFixedColor[category - playerCount], bSelected );
+    }
+
+    bool RTSBattlefieldViewComponent::hasColorForEveryPlayer( const RTSSimulation& world ) const
+    {
+        if ( world.getPlayerCount() <= static_cast<int32>( _listPlayerColor.size() ) )
+            return true;
+        SW_LOG_ERROR_ID( "RTSBattlefieldView.PlayerColorMissing", "RTSBattlefieldViewComponent: 판의 플레이어는 %# 명인데 플레이어 색(_listPlayerColor)은 %# 개다 - 아무것도 그리지 않는다", world.getPlayerCount(),
+                         _listPlayerColor.size() );
+        return false;
     }
 
     void RTSBattlefieldViewComponent::updateViews( GameObjectManager& manager, const RTSGameModeComponent& director )
@@ -120,7 +139,7 @@ namespace sw
         if ( _bModelsChecked == SW_FALSE )
         {
             _bModelsChecked = SW_TRUE;
-            _bModelsValid   = acquireUnitModels( director ) ? SW_TRUE : SW_FALSE;
+            _bModelsValid   = acquireUnitModels( director ) && hasColorForEveryPlayer( director.getWorld() ) ? SW_TRUE : SW_FALSE;
         }
         if ( _bModelsValid == SW_FALSE )
             return;
@@ -287,9 +306,9 @@ namespace sw
 
     void RTSBattlefieldViewComponent::prepareUnitLooks( Material* pMaterial )
     {
-        using Internal = RTSBattlefieldViewComponentInternal;
-        _listUnitLook.assign( static_cast<size_t>( Internal::kUnitLookCategory ) * 2, nullptr );
-        for ( int32 category = 0; category < Internal::kUnitLookCategory; ++category )
+        const int32 categoryCount = static_cast<int32>( _listPlayerColor.size() ) + RTSBattlefieldViewComponentInternal::kFixedLookCount;
+        _listUnitLook.assign( static_cast<size_t>( categoryCount ) * 2, nullptr );
+        for ( int32 category = 0; category < categoryCount; ++category )
         {
             for ( int32 selected = 0; selected < 2; ++selected )
             {
