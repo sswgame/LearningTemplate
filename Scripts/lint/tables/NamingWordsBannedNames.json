@@ -11897,7 +11897,7 @@
     "SettlementStage": "StagedSettlement — Source/Game 의 형식은 Stage 로 끝나지 않는다 — stageSettlement 가 트랜잭션에 붙인 정산의 기록",
     "QuestStage": "QuestStep — Source/Game 의 형식은 Stage 로 끝나지 않는다 — 차례의 한 칸은 Step",
     "VehiclePartStage": "VehiclePartCondition — Source/Game 의 형식은 Stage 로 끝나지 않는다 — 부위의 손상 상태(EquipmentCondition 과 같은 낱말)",
-    "GameFeatureScope": "ScopedGameFeature — ",
+    "GameFeatureScope": "ScopedGameFeature — 만들 때 걸고 파괴될 때 거두는 RAII 객체는 Scoped…",
     "FakeShaderBytecodeScope": "ScopedFakeShaderBytecode — 만들 때 걸고 파괴될 때 푸는 RAII 객체는 Scoped…",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
