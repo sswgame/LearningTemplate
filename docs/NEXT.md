@@ -13,7 +13,6 @@
   - 같은 구조로 남은 표(2026-12-27 `w-extpoints2`): 열거와 표를 따로 적고 `EnumArray::makeKeyed` · `isEnumKeyedTableOrdered` 로 맞추는 곳이 191 곳 104 파일이다(RHI 백엔드에 많다: `GPUCullShader.h` 18 · `ICacheStore.cpp` 14 · `WebGPURHIUtil.h` 8 · `VulkanRHIUtil.h` 7 · `OpenGLRHICommandContext.cpp` 7). 1 로 줄이지 않은 넷(CMake 명단 · 띠 구조 버퍼 · `WatchRule` · `TamerComponent::Action`)과 손 표 단언 7 곳이 남는다. 끝 쉼표 일괄 커밋 `eac96a22a6b`(590 파일)는 컴파일된 적이 없어 병합 빌드에서 본다.
 - 렌더 패스를 XML 정의로 끝낸다(사용자 지시 2026-11-26 · 12-26): C++ 에는 실행 원형(지오메트리 · 풀스크린 · 컴퓨트 · 복사)만 둔다. 종류 열거는 지웠고(종류 표의 줄 이름이 열쇠) 표 87 줄은 `default.passkinds.xml` 로 갔으며 종류 이름 비교 41 줄 가운데 39 줄은 표의 칸으로 옮겼다. 남은 몫: 새 원형 = 새 파일 하나 · 중앙 수정 0, 이름 비교 2 줄(쿠커의 디퍼드 타일 변형 `ShaderCookRequestCollector.cpp` · 컴퓨트 구현의 엔진 상수 고르기 `FrameRecorder.cpp`), 4 백엔드 골든 동일.
 - 빌드 스크립트(CMake)를 `Scripts` 처럼 단순화한다(고칠 곳 1, Debug · Release · Shipping 통과). 조사한 중복 · 과분할은 main 에서 대부분 합쳤다. 남은 몫: `cmake/Modules/Build` 의 평평한 29 파일을 하는 일별로 나눌지 정하기, `Generating done` 4 초를 옵션을 하나씩 바꿔 가며 재기, 키트 DLL 배포(POST_BUILD)가 줄 서는 비용.
-- `Scripts/<폴더>/tests` 를 `Test/Scripts/<폴더>` 로 옮긴다.
 - 시나리오 시간이 늘었는지 확인한다(사용자 지적 2026-12-27): 2026-12-26 통과 실행은 과거 중앙값 대비 백엔드별 중앙 배율 0.95~1.04 · 합계 +20%, 2 배 이상 168 건. 큰 것 가운데 `screen_adapt` · `wild_west_arrival_cut` 은 체인 첫 단계라 앱 시작 시간이 붙은 값이고(보고 `timeline.startMilliseconds`), `hub_portals`(23 → 91 초)는 시나리오가 451 → 748 줄로 늘었으며 91 초 중 60 초가 시계를 세운 시간(그중 `Assets.Pending` 이 2,358 프레임 중 1,474)이다. 남은 결함 후보는 OpenGL 앱 시작이다(중앙 2.4 초 · p90 7.2 초 · 최대 83 초, DX11 은 1.6 · 2.9 · 8 초. `screen_adapt` OpenGL 로그에 9.6 초 · 4.6 초 빈 구간). 로그 집계: 시작 구간의 2 초 넘는 멈춤이 GL 92 번 · 376 초, DX12 · Vulkan 2 번씩, DX11 0 번. 멈춤 직전 줄은 `OpenGL.GLDebugPerformance` 이고, 프로그램 새 빌드(185 개 · 246 초)는 멈춤 수를 가르지 못했다. push 뒤 검증 층(GL 디버그 콘텍스트)을 끄고 켜며 잰다. `verify-history report` 의 `app_suspend` · `material_library` 추세는 12-22~23 기록이다. 시나리오 실행은 검증 층 · DRED · GPU 빵부스러기를 켜고 돈다(로그). `changed` 단계의 `load_check` 48 분도 본다.
 - 전체 검증을 20 분 안으로(사용자 결정 2026-12-27). 아직 못 맞췄다. 2026-12-27 실측: build 9 분 42 초(다 이어 받으면 3 분 35 초), changed 약 24 분(그중 새 시나리오의 결정성 확인 약 16 분을 하나씩 돈다, 진 5 개만 다시 돌면 3 분 57 초), cpu · gpu-release · load 는 이 묶음에서 재지 못했다. 단계마다 시간을 적고 병렬(구성별 빌드 · 시나리오 프로세스 · 백엔드), 증분, 통과 건너뛰기, 층 나누기(모든 백엔드 × 검증 레이어를 상시에서 빼기)로 줄인다.
   - 검증 입력 가르기의 남은 것(2026-12-27 `w-verifyinput`): 테스트 파일을 함께 고친 커밋은 build · cpu 는 건너뛰지만 gpu-release 가 돌고, 그때 시나리오 없는 항목 전부(C++ 단위 포함)를 돈다 — `stage_scope.read_gpu_plan` 이 바뀐 입력이 자체 테스트뿐이면 명령줄에 그 파일이 든 `Scripts.*` 항목만 고르게 한다(지운 파일도 보게 `list_changed_between` 으로 판정). 자체 테스트가 import 하는 모듈만 고친 커밋의 자체 테스트는 그 묶음이 아니라 다음 gpu-release 실행에서 돈다.
@@ -116,7 +115,6 @@
 
 ## 00-1. 병합 대기 갈래(main 에 들어가면 그 줄을 지운다)
 
-- `w-scriptsphase2`(`b9e604855a0`)는 통합 갈래와 28 곳이 부딪쳐 되돌렸다. 그 갈래의 워크트리에서 `w-integ` 를 먼저 합쳐 푼 뒤 다시 넘긴다(합친 파일 13 개에 통합 갈래의 변경을 손으로 옮기고, `Scripts/verify` 는 폴더로 나뉘었다).
 - 병합 빌드 뒤 `App --gather-text -loc-project=all` 로 현지화 표를 다시 쓰고 `--check-text` 를 본다(가면 릴레이 카탈로그 원문 21 개 · 고철 원정 이름 다섯 줄이 새로 모인다). 그 전에 `rewrite-localization` 을 돌리면 허브 ko 번역에서 원문 줄이 아직 없는 번역이 지워진다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
