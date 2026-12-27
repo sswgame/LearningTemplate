@@ -29,7 +29,7 @@ CTEST_ITEMS = (_RUN_ITEM,)
 
 _LOG_ID_PREFIX = "PairedAnimationReplication."
 _SCENE = "dev/common/maps/motion/paired_anim_net.scene.xml"
-_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 60 초 — 세션 하나가 1.7 초라 서른 번쯤 시작한다)
+_SERVER_TICKS = 1800  # 서버가 이 틱 수를 돈 뒤 끝난다(30 틱/초 기준 시뮬레이션 60 초 — 세션 하나가 1.7 초라 서른 번쯤 시작한다)
 _DISTANCE_TOLERANCE = 0.05   # m
 _MIN_RESTORED = 3     # 늦은 참가 하나와 처음부터 끝까지 받은 세션 둘
 
@@ -83,7 +83,7 @@ def _report(result: CompareResult, logs: list[Path]) -> int:
 
 
 def _run(preset: str) -> int:
-    with MultiProcessSession("paired-animation-session", preset, "PairedAnimationNetPair", budget_seconds=_RUN_ITEM.session_seconds) as group:
+    with MultiProcessSession("paired-animation-session", preset, "PairedAnimationNetPair", budget_seconds=_RUN_ITEM.session_seconds, frame_barrier=True) as group:
         list_exe = group.require("Server", "App")
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)

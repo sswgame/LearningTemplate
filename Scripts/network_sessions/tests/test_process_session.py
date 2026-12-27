@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from network_sessions import process_session  # noqa: E402
 from common.project_constants import DIR_AUTOMATION  # noqa: E402
 from common.key_tables import make_scenario_report  # noqa: E402
-from common.run_process import ExitCode  # noqa: E402
+from common.run_process import ExitCode, run_process  # noqa: E402
 from common.app_run import count_id, free_port, payloads, problem_lines  # noqa: E402
 from network_sessions.process_session import ChildProcess, MultiProcessSession, report  # noqa: E402
 
@@ -174,8 +174,28 @@ class MultiProcessSessionTest(unittest.TestCase):
             self.assertEqual(child.scenario_problems(), [])
 
     def test_free_port_can_be_bound(self) -> None:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            probe.bind(("127.0.0.1", free_port(socket.SOCK_DGRAM)))
+        for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+            with self.subTest(kind=kind), socket.socket(socket.AF_INET, kind) as probe:
+                probe.bind(("127.0.0.1", free_port(kind)))
+
+    def test_free_port_is_not_given_to_another_process(self) -> None:
+        """서버가 아직 묶지 않은 번호도 나란히 도는 세션이 받지 않는다 — 두 프로세스에게 번호 하나만 고르게 해 본다."""
+        port = free_port(socket.SOCK_STREAM)
+        for kind in ("SOCK_STREAM", "SOCK_DGRAM"):
+            other = ("import socket, sys\nsys.path.insert(0, sys.argv[1])\nfrom common import app_run\n"
+                     f"app_run._LAUNCH_PORTS = range({port}, {port + 1})\ntry:\n    print(app_run.free_port(socket.{kind}))\nexcept OSError:\n    print('taken')")
+            result = run_process([sys.executable, "-X", "utf8", "-c", other, str(Path(__file__).resolve().parents[2])], timeout_seconds=60)
+            self.assertEqual(result.stdout.strip(), "taken", result.stderr)
+
+    def test_sessions_with_the_same_last_folder_keep_their_own_user_data(self) -> None:
+        printer = "import os\nprint(os.environ['SW_USER_DATA_ROOT'])"
+        list_root = []
+        for out_name in ("NetPairRun/room", "OnlineLocalRun/room"):
+            with MultiProcessSession("test", "Preset", out_name, budget_seconds=600) as group:
+                child = group.start("client", [sys.executable, "-c", printer], stdin=False)
+                child.process.wait(30)
+            list_root.append(child.text().strip())
+        self.assertNotEqual(*list_root)
 
 
 if __name__ == "__main__":

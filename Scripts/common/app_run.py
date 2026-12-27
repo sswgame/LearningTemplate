@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import random
 import re
 import shlex
 import socket
@@ -428,11 +429,31 @@ def read_stage_runs(entry: dict) -> list[StageRun]:
 # ------------------------------------------------------------------------------
 # 로컬 서버를 띄우는 스크립트(`pack-file-server` · `telemetry-session` · `web-package-check` · `shipping-check` · 세션 실행기)가 함께 쓰는 자리 — 빈 포트 받기, 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
 # ------------------------------------------------------------------------------
+#: `free_port` 가 고르는 번호의 범위. Windows(49152~65535)와 리눅스(32768~60999)의 임시 포트 밖이라, 포트 0 으로 묶거나 나가는 연결을 만든 다른 프로세스가 OS 에게서 이 번호를 받지 않는다.
+_LAUNCH_PORTS = range(20000, 32768)
+#: 이 프로세스가 내준 번호의 표지. 프로세스가 끝나면 OS 가 닫는다.
+_list_port_marker: list[socket.socket] = []
+
+
 def free_port(kind: int) -> int:
-    """지금 비어 있는 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`)."""
-    with socket.socket(socket.AF_INET, kind) as probe:
-        probe.bind(("127.0.0.1", 0))
-        return probe.getsockname()[1]
+    """
+    띄울 서버가 묶을 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`). 이 프로세스가 끝날 때까지 다른 `free_port` 호출(다른 프로세스 포함)은 같은 번호를 받지 않는다.
+    서버 설정의 0 은 "끔" 이라 서버에게 0 을 주어 OS 가 고르게 할 수 없다. 번호만 알아내고 놓으면 서버가 묶기 전에 나란히 도는 세션이 같은 번호를 받는다 —
+    그래서 같은 번호의 다른 프로토콜 소켓(TCP 를 청하면 UDP)을 표지로 쥔다. 서버가 묶을 프로토콜은 비어 있어 표지가 서버를 막지 않는다.
+    """
+    marker_kind = socket.SOCK_DGRAM if kind == socket.SOCK_STREAM else socket.SOCK_STREAM
+    for port in random.sample(_LAUNCH_PORTS, len(_LAUNCH_PORTS)):
+        marker = socket.socket(socket.AF_INET, marker_kind)
+        try:
+            marker.bind(("127.0.0.1", port))
+            with socket.socket(socket.AF_INET, kind) as probe:
+                probe.bind(("127.0.0.1", port))
+        except OSError:
+            marker.close()   # 남이 쥔 번호이거나 OS 가 떼어 둔 번호
+            continue
+        _list_port_marker.append(marker)
+        return port
+    raise OSError(f"루프백 포트 {_LAUNCH_PORTS.start}~{_LAUNCH_PORTS.stop - 1} 에 빈 번호가 없다")
 
 
 class QuietRequestHandler(http.server.BaseHTTPRequestHandler):
