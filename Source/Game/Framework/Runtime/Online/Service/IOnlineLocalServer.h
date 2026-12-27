@@ -15,7 +15,6 @@
 
 namespace sw
 {
-    class IClock;
     class ServiceStore;
 
     /** @class IOnlineLocalServer @brief 세션이 드는 프로세스 안 서버 하나입니다. 지우면 서버가 내려갑니다. 게임 스레드에서 부릅니다. */
@@ -40,9 +39,9 @@ namespace sw
 
         /**
          * @brief @p serverConfigPath(전용 서버의 `-server-config` 와 같은 파일)와 옆의 온라인 설정으로 서버를 세우고 루프백의 아무 포트에서 평문으로 받기 시작합니다.
-         * @param clock 메모리 캐시 만료를 재는 단조 시계입니다. 빌려 쓰며 서버보다 오래 살아야 합니다.
+         * @param now 서비스 시각입니다. 메모리 캐시의 만료도 이것과 `update` 의 `now` 로 잽니다.
          * @return 설정을 읽지 못하거나 키트가 서지 못하면 오류입니다.
          */
-        [[nodiscard]] virtual expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds now ) = 0;
+        [[nodiscard]] virtual expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, UnixMilliseconds now ) = 0;
     };
 } // namespace sw

@@ -255,7 +255,7 @@ namespace sw
                     return ProcessExitCode::UsageError;
                 }
 
-                SystemMonotonicClock clock; // 로컬 서버(메모리 캐시 만료)와 실행기가 빌린다. 둘보다 먼저 선언한다
+                SystemMonotonicClock clock; // 실행기가 빌린다. 먼저 선언한다
                 LoadBotRunnerDesc    runnerSettings;
                 runnerSettings._pClock = &clock;
                 ServerConfig       storeConfig; // 로컬 서버가 빌린다(`--store-config`). 서버보다 먼저 선언한다
@@ -277,7 +277,6 @@ namespace sw
                     serverSettings._port           = static_cast<uint16>( params._localServerPort );
                     serverSettings._region         = scenario._region;
                     serverSettings._maxConnections = scenario._botCount + LoadBotRunner::kSpareConnectionCount;
-                    serverSettings._pClock         = &clock;
                     serverSettings._bGamePort      = scenario.hasAction( LoadBotAction::GameConnect ); // 쓰지 않는 시나리오의 측정에 네트워크 스레드를 섞지 않는다
                     const expected<void> started   = localServer.initialize( serverSettings );
                     if ( started.has_value() == false )

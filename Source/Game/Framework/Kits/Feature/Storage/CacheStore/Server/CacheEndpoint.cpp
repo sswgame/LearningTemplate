@@ -8,15 +8,12 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPCacheStore.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
-#include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
-#include "Game/Framework/Runtime/Online/Server/OnlineServerRuntime.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
@@ -71,8 +68,8 @@ namespace sw
     /**
      * @class CacheStoreSubsystem
      * @brief 캐시 키트의 캐시 드라이버입니다 — 이 키트의 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Engine, … )`)이고 `ICacheStoreDriver` 로 공개된다.
-     * @details "memory" 캐시의 데이터(같은 프로세스의 저장소끼리 나눠 쓴다)를 값으로 든다. 만료는 엔진 시계로 잰다. 저장소는 이 데이터를
-     *          주소로 들므로 키트가 내려가기(자식 범위가 걷히기) 전에 소멸해야 한다(서버 조립이 그렇게 한다 — 저장소 코드도 이 키트에 있다).
+     * @details "memory" 캐시는 여기서 만들지 않는다 — 서버 조립(`OnlineServerRuntime`)이 제 서비스 시각으로 만료하는 메모리 데이터를 직접 만든다
+     *          (여기서 엔진 시계를 빌려 만들면 캐시 시한과 서비스 시각이 따로 주입된다).
      *          `ICacheStoreDriver` 는 상속하지 않는다 — 서브시스템이 가진 어댑터 멤버가 구현하고, 등록이 그 멤버를 공개한다(`getPublishedProvider`).
      */
     class CacheStoreSubsystem final : public Subsystem
@@ -80,36 +77,21 @@ namespace sw
     public:
         SW_SUBSYSTEM_NAME( "RespCacheStoreDriver", MemoryTag::Game );
 
-        CacheStoreSubsystem()
-            : _memoryDatabase{ DeterministicRunUtil::getRunClock() }
-            , _driver{ _memoryDatabase }
-        {
-        }
-
         // Subsystem — 세울 것이 없다.
 
         /** @brief 공개할 캐시 드라이버입니다(`ModuleSubsystemRegistration` 이 `ICacheStoreDriver` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
         ICacheStoreDriver& getPublishedProvider() { return _driver; }
 
     private:
-        /** @brief 캐시 드라이버 능력입니다. "memory" 캐시의 데이터를 참조로 듭니다(수명은 서브시스템과 같다). */
+        /** @brief 캐시 드라이버 능력입니다. */
         class Driver final : public ICacheStoreDriver
         {
         public:
-            explicit Driver( MemoryCacheDatabase& memoryDatabase )
-                : _memoryDatabase{ memoryDatabase }
-            {
-            }
-
             /** @param secret AUTH 비밀(`ServerSecret::read` 로 읽은 것)입니다. 쓰고 나면 호출한 쪽이 비웁니다. */
             expected<unique_ptr<ICacheStore>> createCacheStore( string_view driverName, string_view endpoint, string_view secret, Duration linkDelay ) override;
-
-        private:
-            MemoryCacheDatabase& _memoryDatabase;
         };
 
-        MemoryCacheDatabase _memoryDatabase; ///< "memory" 캐시의 데이터 — 같은 프로세스의 저장소끼리 나눠 쓴다
-        Driver              _driver;         ///< `ICacheStoreDriver` 로 공개되는 부분
+        Driver _driver{}; ///< `ICacheStoreDriver` 로 공개되는 부분
     };
 
     SW_MODULE_SUBSYSTEM( Engine, CacheStoreSubsystem, ICacheStoreDriver );
@@ -119,10 +101,8 @@ namespace sw
         const bool bDelayLink = linkDelay > Duration::zero();
         if ( bDelayLink && build::kShipping )
             return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelay is a development setting; shipping builds need 0", driverName } );
-        if ( driverName == OnlineServerStoreDesc::kMemoryDriverName )
-            return unique_ptr<ICacheStore>( make_unique<MemoryCacheStore>( &_memoryDatabase ) );
         if ( driverName != CacheEndpoint::kRESPDriverName )
-            return unexpected( Error{ ErrorKind::Unsupported, "the cache driver is not in this build (memory, resp)", driverName } );
+            return unexpected( Error{ ErrorKind::Unsupported, "the cache driver is not in this build (resp; the server runtime makes 'memory' itself)", driverName } );
         CacheEndpoint  parsed;
         expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed );
         if ( endpointRead.has_value() == false )

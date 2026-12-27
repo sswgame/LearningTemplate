@@ -58,7 +58,8 @@ namespace sw
         };
 
         /**
-         * @param clock 만료를 계산하는 시계입니다(운영 `SystemMonotonicClock`, 가짜 시각으로 도는 서버 · 테스트는 `ManualClock`). 데이터보다 오래 살아야 합니다(참조만 든다).
+         * @param clock 만료를 계산하는 시계입니다. 서버 조립(`OnlineServerRuntime`)은 서비스 시각을 따르는 시계를 주고, 캐시만 보는 테스트는 `ManualClock` 을 줍니다. 데이터보다 오래 살아야 합니다(참조만 든다).
+         *              이 데이터를 쓰는 서비스의 시각과 다른 박자로 흐르는 시계를 주면, 기록을 다시 쓰는 주기(서비스 시각)보다 시한(이 시계)이 먼저 끝난다.
          */
         explicit MemoryCacheDatabase( const IClock& clock );
 

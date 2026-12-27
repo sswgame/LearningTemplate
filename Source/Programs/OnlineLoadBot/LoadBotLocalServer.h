@@ -25,7 +25,6 @@
 
 namespace sw
 {
-    class IClock;
     struct LoadBotServerStats;
     class MetricRegistry;
     class OnlineServerRuntime;
@@ -41,7 +40,6 @@ namespace sw
         const ServerConfig* _pStoreConfig{ nullptr }; ///< 있으면 그 `_mapStore` · `_mapCache` 에서 온라인 설정의 `_storeName` · `_cacheName` 을 고른다(비밀은 환경 변수). 없으면 메모리. 빌려 쓴다
         string              _region{ "kr" };          ///< 게임 서버 지역
         UnixMilliseconds    _startMs{ 0 };            ///< 서비스 시각의 시작. 0 이면 지금 — 가짜 시계 테스트는 첫 `update` 와 같은 값을 준다
-        const IClock*       _pClock{ nullptr };       ///< 필수. 메모리 캐시 만료를 재는 단조 시계(실행은 `SystemMonotonicClock`, 결정적 테스트는 `ManualClock` 을 틱마다 민다). 빌려 쓴다
         uint64              _serverID{ 1 };           ///< 버스 · 접속 상태 · 디렉터리의 서버 id
         int32               _maxConnections{ 1024 };  ///< 받을 연결 상한(봇 수보다 크게)
         uint16              _port{ 0 };               ///< 0 이면 OS 가 고른다(`getListenPort` 로 읽는다 - 나란히 도는 테스트가 포트를 다투지 않는다)
