@@ -3,6 +3,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Encoding/Base64Util.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -146,6 +147,43 @@ SW_TEST_CASE( AppearanceSelectionTest, FolderLoadSkipsOnlyMissingOptionalFiles )
     AppearanceDatabase brokenOptional;
     SW_EXPECT_FALSE( brokenOptional.loadFromFolder( folder, catalog ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( brokenOptional.getLoadIssues(), "Appearance.DataUnreadable" ) );
+}
+
+/**
+ * @brief [AppearanceSelectionTest] 쥐어 두는 폴더 읽기(`loadFromRetainedFolder`)는 파일이 그대로면 다시 읽지 않고 읽어 둔 것을 베끼며, 파일이 바뀌면 새로 읽는다
+ * @details 게임 인스턴스가 다시 설 때마다 외형 폴더를 다시 읽던 자리다. "다시 읽지 않았다" 는 공유 캐시의 실패(miss) 수로 본다.
+ *          음성 대조: 늘 읽으면 둘째 읽기에서 실패 수가 오르고, 읽어 둔 것을 베끼지 않고 내주면 앞 데이터를 비운 뒤의 둘째가 빈 슬롯 표를 받는다.
+ */
+SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderIsCopiedUntilAFileChanges )
+{
+    const test::ScopedScratchDomain domain;
+    (void)domain.makeDiskFolder( "appearance" );
+    const string       folder    = test::ScopedScratchDomain::makeID( "appearance" ).str();
+    const AbsolutePath slotsPath = domain.makeDiskPath( "appearance/appearance.slots.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotsPath, string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
+    ItemCatalog                     catalog;
+    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( SharedAssetCache<AppearanceFolderRead>::kAssetTypeName ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+
+    AppearanceDatabase first;
+    SW_REQUIRE_TRUE( first.loadFromRetainedFolder( folder, catalog ) );
+    SW_EXPECT_TRUE( first.getSlotCatalog().hasSlot( hashed_string( "Head" ) ) );
+    const uint64 missCount = pStats->getMissCount();
+
+    // 앞 인스턴스가 제 데이터를 고쳐도(프리셋 올리기 · 다시 읽기) 다음 인스턴스는 읽은 그대로를 받는다.
+    first.clear();
+    AppearanceDatabase second;
+    SW_REQUIRE_TRUE( second.loadFromRetainedFolder( folder, catalog ) );
+    SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
+    SW_EXPECT_TRUE( second.getSlotCatalog().hasSlot( hashed_string( "Head" ) ) );
+    SW_EXPECT_FALSE( second.getSlotCatalog().hasSlot( hashed_string( "Torso" ) ) );
+
+    // 파일이 바뀌면 새로 읽는다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotsPath, string_view( R"(<SlotCatalog><Slot name="Head"/><Slot name="Torso"/></SlotCatalog>)" ) ).has_value() );
+    AppearanceDatabase third;
+    SW_REQUIRE_TRUE( third.loadFromRetainedFolder( folder, catalog ) );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    SW_EXPECT_TRUE( third.getSlotCatalog().hasSlot( hashed_string( "Torso" ) ) );
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */

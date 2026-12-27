@@ -1,6 +1,12 @@
 // AudioSubsystemTest: 장치 출력을 잃으면 서비스가 오프라인 렌더로 넘기고 백오프 간격으로 기본 장치를 다시 연다(감사 P0-13). 가짜 출력 장치, 장치 스레드 없음.
+// 장치 없이 선 서비스의 소리 창구가 같은 이벤트 라이브러리를 다시 올릴 때 읽어 둔 정의를 쓰는지도 여기서 본다.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Diagnostics/CacheStats.h"
+#include "Core/File/FileUtil.h"
+
+#include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
@@ -10,6 +16,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAudioOutputLoss )
 
@@ -171,6 +178,70 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     SW_EXPECT_FALSE( service.isOutputSuspended() );
     service.update( 0.0f ); // 백오프를 기다리지 않는다
     SW_EXPECT_TRUE( service.isOutputOpen() );
+}
+
+/**
+ * @brief [AudioSubsystemTest] 같은 이벤트 라이브러리를 내렸다 다시 올리면(게임 인스턴스가 다시 섰다) 파일이 그대로일 때 다시 읽지 않고 읽어 둔 정의를 엔진에 올리며, 파일이 바뀌면 새로 읽는다
+ * @details "다시 읽지 않았다" 는 계측 칸(`AudioSoundPlayer::kEventLibraryCacheName`)의 적중 · 실패 수로 본다. 엔진에 올리는 길은 두 갈래가 같아 올릴 때마다 이벤트가 엔진에 있다.
+ *          변이: 늘 읽으면 둘째 올리기에서 실패 수가 오르고, 지문을 보지 않고 경로만 견주면 고친 파일의 새 이벤트가 엔진에 없다.
+ */
+SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefinition )
+{
+    const sw::hashed_string             stepEvent( "Kept.Step" );
+    const sw::hashed_string             jumpEvent( "Kept.Jump" );
+    sw::vector<sw::hashed_string>       listEvent; // 엔진에 올라 있는 이벤트 이름(`AudioEngine::collectEventNames`)
+    const sw::test::ScopedScratchDomain domain;
+    const sw::AbsolutePath              filePath  = domain.makeDiskPath( "kept.audioevents.xml" );
+    const sw::AssetID                   libraryID = sw::test::ScopedScratchDomain::makeID( "kept.audioevents.xml" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Kept.Step" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
+    </_listEvent></AudioEventLibrary>)" ) )
+                         .has_value() );
+
+    sw::AudioSubsystem service{ nullptr }; // 장치 없이 선다
+    SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
+    // 이벤트의 클립은 올릴 때 디코드를 청한다 — 같은 열쇠의 가짜 클립을 미리 넣어 워커 디코드가 돌지 않게 한다(경로는 있는 파일이라 참조 검사에 걸리지 않는다).
+    sw::shared_ptr<sw::AudioClipData> pClip = sw::make_shared<sw::AudioClipData>();
+    pClip->_listSample.assign( sw::AudioBlockView::kSampleRate, 0.25f );
+    pClip->_frameCount   = sw::AudioBlockView::kSampleRate;
+    pClip->_sampleRate   = sw::AudioBlockView::kSampleRate;
+    pClip->_channelCount = 1;
+    service.getEngine().getClipStore().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
+
+    sw::AudioSoundPlayer&               player = service.getSoundPlayer();
+    const sw::CacheStatsCounters* const pStats = sw::CacheStats::getOrCreate( sw::AudioSoundPlayer::kEventLibraryCacheName ).getCounters();
+    SW_REQUIRE_TRUE( pStats != nullptr );
+    const uint64 hitCount  = pStats->getHitCount();
+    const uint64 missCount = pStats->getMissCount();
+
+    SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    service.getEngine().collectEventNames( listEvent );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+    player.unloadEvents( libraryID.view() ); // 인스턴스가 내려갔다
+    service.getEngine().collectEventNames( listEvent );
+    SW_EXPECT_FALSE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+
+    // 다시 섰다 — 파일이 그대로면 읽어 둔 정의를 올린다.
+    SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
+    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    service.getEngine().collectEventNames( listEvent );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, stepEvent ) );
+    player.unloadEvents( libraryID.view() );
+
+    // 파일이 바뀌면 새로 읽는다.
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, sw::string_view( R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Kept.Step" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
+        <AudioEventDef _name="Kept.Jump" _bus="sfx"><_listClip><AudioClipEntry _path="dev/engine/voice/test_line.wav" /></_listClip></AudioEventDef>
+    </_listEvent></AudioEventLibrary>)" ) )
+                         .has_value() );
+    SW_REQUIRE_TRUE( player.loadEvents( libraryID ) );
+    SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() );
+    SW_EXPECT_EQUAL( missCount + 2, pStats->getMissCount() );
+    service.getEngine().collectEventNames( listEvent );
+    SW_EXPECT_TRUE( sw::VectorUtil::contains( listEvent, jumpEvent ) );
+    player.unloadEvents( libraryID.view() );
 }
 
 SW_TEST_FILE_END()

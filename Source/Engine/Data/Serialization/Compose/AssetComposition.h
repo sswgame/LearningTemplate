@@ -80,7 +80,7 @@ namespace sw
          * @return 뿌리가 비었거나 겹치면 오류를 남기고 false 입니다(목록을 바꾸지 않는다).
          */
         [[nodiscard]] bool setLayers( const vector<string>& listRoot );
-        /** @brief 지금 층 목록입니다(사본). */
+        /** @brief 지금 층 목록입니다(사본). 층 목록을 읽는 길은 이것 하나라, 읽기 기록 중이면 문맥을 본 읽기로 적는다(`AssetReadTrace::recordContextRead`). */
         [[nodiscard]] vector<string> getLayers() const;
         /**
          * @brief 데이터 상속 사슬의 깊이 상한 사본을 바꿉니다(`EngineConfig::_dataInheritanceMaxDepth`). 게임 스레드만 부른다 — 에셋 매니저가 기동과 설정 다시 읽기 알림에서 뜬다.

@@ -61,8 +61,6 @@ namespace sw
         PROPERTY( DefaultName )
         string _fallbackLanguage{ "en_us" }; ///< 대체(Fallback) 언어
 
-        // 입력 맵 묶음(`<inputMap path>` 여러 줄)은 이 구조체의 칸이 아니다 — 쿠킹 · 패널도 게임 설정 없이 읽으므로 엔진의 `InputMapSourceList` 이 같은 파일에서 읽는다(`<Engine>` 과 같다).
-
         PROPERTY()
         DataPath _loadingScreen; ///< 씬을 비동기로 바꾸는 동안 띄우는 로딩 화면 문서(Loading 층 — `LoadingScreenSubsystem`). 기준은 팩의 gamesettings 이고 적지 않으면 로딩 화면 없음
 
@@ -154,6 +152,12 @@ namespace sw
          */
         map<string, string> _mapRequiredDataPack{};
 
+        /**
+         * 입력 맵 묶음입니다 — `<inputMap path="…"/>` 줄을 적은 차례대로(공통 묶음, 맨 끝이 게임 차이). 줄은 엔진의 `InputMapSourceList::collectAssets` 가 이 파일을 읽을 때 함께 읽는다.
+         * 게임 인스턴스는 이 목록으로 맵을 읽는다(설정 파일을 묶음용으로 한 번 더 열지 않는다). 게임 설정 없이 읽는 쿠킹 · 입력 맵 패널은 같은 함수의 에셋 id 판을 쓴다.
+         */
+        vector<AssetID> _listInputMap{};
+
         /** @brief 에셋 경로(XML)에서 팩 설정 테이블을 로드합니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID = {} );
         /** @brief `loadFromAsset` 의 XML 문자열 버전이며 테스트가 씁니다. 먼저 비우고 읽습니다. */
@@ -161,7 +165,7 @@ namespace sw
 
     private:
         /**
-         * @brief `<GameSettings>` 루트의 칸과 `<RequiredData>` 줄을 읽습니다(`GameDataXML::loadFromAsset`).
+         * @brief `<GameSettings>` 루트의 칸과 `<RequiredData>` 줄, 입력 맵 묶음(`_listInputMap`)을 읽습니다(`GameDataXML::loadFromAsset`).
          * @details 다른 읽는 쪽의 원소(`<Engine>` · `<inputMap>`) 밖의 모르는 원소 · 속성, 빠진 `PROPERTY( Required )` 칸은 로드 오류다.
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& issues );
