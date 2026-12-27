@@ -470,9 +470,18 @@ namespace sw
             {
                 LineFaceMetrics faceMetrics{};
                 faceMetrics.accumulate( rasterizer, chain._arrFace[0], style._fontSize );
+                // 같은 면 · 같은 크기가 이어지면 다시 묻지 않는다(더해도 값이 같다) — 줄은 대개 면 하나라 글리프마다의 면 조회가 줄에 한 번으로 준다
+                FontFaceID previousFace = chain._arrFace[0];
+                float32    previousSize = style._fontSize;
                 for ( uint32 index = range._begin; index < end; ++index )
                 {
-                    faceMetrics.accumulate( rasterizer, view._listShaped[index]._face, view._listSize[index] );
+                    const FontFaceID face = view._listShaped[index]._face;
+                    const float32    size = view._listSize[index];
+                    if ( face == previousFace && size == previousSize )
+                        continue;
+                    faceMetrics.accumulate( rasterizer, face, size );
+                    previousFace = face;
+                    previousSize = size;
                 }
                 if ( range._bEllipsis )
                     faceMetrics.accumulate( rasterizer, ellipsis._face, style._fontSize );
@@ -654,8 +663,9 @@ namespace sw
         outResult._bTruncated = SW_FALSE;
         if ( text.empty() || chain._faceCount == 0 )
             return;
-        // 스타일이 언어를 적지 않았으면 지금 문화권이다 — 비워 두면 `und` 로 셰이핑돼 CJK 의 언어별 글리프(`locl`)가 골라지지 않는다
-        _shapingLanguage = style._language.empty() ? _fontService.getCurrentLanguage() : style._language;
+        // 스타일이 언어를 적지 않았으면 사슬을 만든 문화권이다 — 비워 두면 `und` 로 셰이핑돼 CJK 의 언어별 글리프(`locl`)가 골라지지 않는다.
+        // 글꼴 서비스에 묻지 않는다: 이 함수는 여러 배치기가 함께 도는 본문이고, 물으면 건마다 문화권 잠금을 잡는다.
+        _shapingLanguage = style._language.empty() ? chain._language : style._language;
         shapeText( text, style, chain, pListSpan );
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
@@ -734,11 +744,8 @@ namespace sw
         // 글 밖에서 결과를 정하는 입력이 문맥이다. 글은 키가 따로 훑고 글 사본으로 확인한다(`TextMeasureKey` — 해시만으로는 부딪힘이 다른 글의 크기를 돌려준다).
         uint64 context = Internal::hashStyle( style );
         context        = Internal::hashFloat( context, maxWidth );
-        if ( style._language.empty() ) // 지금 문화권으로 셰이핑한다(`layout`) — 면 연쇄가 같은 두 문화권도 글리프가 다를 수 있어 키에 넣는다
-        {
-            const string language = _fontService.getCurrentLanguage();
-            context               = Hash::compute<HashAlgorithm::Local>( context, Hash::compute( language.data(), language.size(), TextCase::IgnoreCase ) );
-        }
+        if ( style._language.empty() ) // 사슬의 문화권으로 셰이핑한다(`layout`) — 면 연쇄가 같은 두 문화권도 글리프가 다를 수 있어 키에 넣는다
+            context = Hash::compute<HashAlgorithm::Local>( context, Hash::compute( chain._language.data(), chain._language.size(), TextCase::IgnoreCase ) );
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
             context = Hash::compute<HashAlgorithm::Local>( context, chain._arrFace[index].getValue() );

@@ -74,7 +74,7 @@ namespace sw
         /** @brief 문단 방향입니다. 스타일 데이터가 아니라 위젯이 자기 흐름 방향(`Widget::getResolvedFlowDirection`)으로 채웁니다. 정렬 Start 와 End, 양방향 수준이 이를 따릅니다. */
         TextDirection _paragraphDirection{ TextDirection::LeftToRight };
         /**
-         * @brief 셰이핑 언어(BCP 47, 예 "ko" · "ja")입니다. 비면 지금 문화권(`FontSubsystem::getCurrentLanguage`)으로 셰이핑합니다(Godot `Control.language` 와 같다).
+         * @brief 셰이핑 언어(BCP 47, 예 "ko" · "ja")입니다. 비면 면 연쇄를 만든 문화권(`FontFallbackChain::_language`)으로 셰이핑합니다(Godot `Control.language` 와 같다).
          *        스타일 데이터가 아니라, 화면 언어와 다른 언어의 글(다른 나라 플레이어 이름)을 그리는 쪽이 채웁니다.
          * @details 셰이퍼가 기계의 로캘로 언어를 짐작하지 않게 입력으로 받는다(같은 입력이면 어느 기계에서든 같은 글리프다). 실제로 쓴 언어가 측정 캐시 키에 들어간다.
          */
@@ -143,6 +143,7 @@ namespace sw
         /**
          * @brief 위와 같되 스타일 글꼴의 면 연쇄 @p chain 을 받습니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
          * @details 여러 배치기가 함께 도는 본문(`UIPaintContext::prepareText`)이 쓴다 — 평문 배치는 글꼴 서비스의 연쇄 표 · 문화권 잠금 · 키 문자열 할당에 닿지 않는다.
+         *          스타일이 비운 셰이핑 언어도 @p chain 에 실린 것을 읽는다.
          *          리치 텍스트 구간의 굵기 · 기울기 연쇄는 구간마다 서비스에서 읽는다(이미 열려 있어 읽기만 한다).
          */
         void layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
@@ -184,7 +185,7 @@ namespace sw
         vector<uint8>           _listLineLevelScratch;  ///< 한 줄의 수준입니다(줄 끝 공백은 문단 수준이고 줄임표도 포함합니다).
         vector<uint32>          _listVisualScratch;     ///< 한 줄의 눈에 보이는 순서(줄 안 논리 번호)
         PROPERTY( Transient )
-        string           _shapingLanguage; ///< 지금 배치의 셰이핑 언어(스타일이 비웠으면 지금 문화권). 런이 이 글을 가리킨다. 테스트만 개발 구성 칸으로 읽는다
+        string           _shapingLanguage; ///< 지금 배치의 셰이핑 언어(스타일이 비웠으면 면 연쇄의 문화권). 런이 이 글을 가리킨다. 테스트만 개발 구성 칸으로 읽는다
         TextMeasureCache _measureCache;    ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).
         TextLayoutResult _measureScratch;  ///< 측정이 쓰는 배치 결과(재사용)
     };
