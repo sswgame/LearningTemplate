@@ -18,6 +18,7 @@
 ## 2. 개명 · 구조 정리
 
 - `InventoryCommand` 를 종류마다 `FUNCTION( Server )` 원격 호출로 옮긴다.
+- 화면 명령 함수가 값을 돌려주지 않아 사라진 "처리되지 않은 명령" 경고를 되살린다(메인 메뉴 · 목록에 없는 줄 단추 · 받지 않는 서버 줄).
 - `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
@@ -108,6 +109,7 @@
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
+- 화면의 `onCommand` 사슬이 반사 함수로 바뀐 것을 본다: `ConfirmDialogTest`, 새 `REFLECT( Abstract )` 화면 8 곳의 반사 호출기, 옵션 메뉴의 닫기(`RequestClose`).
 - 줄 명령이 함수 이름으로 바뀐 것을 본다: `DialogueScreensTest` · `ContentRulesScreenTest` · `GameMacroEditorTest`, 시나리오 `cash_shop` · `online_guild` · `online_guild_roles` · `growth` · `inventory_rules` · `court_case`.
 - `App --gather-text -loc-project=all` → `--check-text` 를 돌리고 `LifeCareerTest` 를 본다(키트 HUD 글이 현지화 표 키로 바뀌었다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
