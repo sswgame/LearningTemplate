@@ -22,9 +22,8 @@ from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PAT
 from common.include_graph import QUOTED_INCLUDE  # noqa: E402
 from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from source_edit.create_kit import KIT_ROOT, REFERENCE_TABLE, add_reference_rows, describe_invalid_request, make_files, make_plan  # noqa: E402
-from source_edit.create_online_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT as ONLINE_KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range,
-                                           make_files as make_online_files)  # noqa: E402
+from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, RANGE_HEADER, REFERENCE_TABLE, add_kit_name, add_method_range,
+                                    add_reference_rows, describe_invalid_request, make_files, make_online_files, make_plan)  # noqa: E402
 
 
 # ------------------------------------------------------------------------------

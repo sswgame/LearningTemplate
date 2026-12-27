@@ -1,26 +1,26 @@
 """
-Scripts/source_edit/error_text.py
+Scripts/source_edit/cpp_rewrites.py
 
-`Error` 를 문장 · 대상 둘로 펼쳐 서식에 넘긴 자리(`"%# (%#)", e.message(), e.detail()`)를 `"%#", e` 로 바꾼다. 서식 글의 두 자리와 그 사이 글
-(` (…)` · `: ` · ` '…'` · ` - ` …)은 `%#` 하나가 된다 — `formatString` 이 Error 를 `문장: 대상`(대상이 비면 문장만)으로 쓴다.
-옛 바닥에서 갈라진 갈래를 합친 뒤에도 다시 돌린다. 저절로 못 바꾸는 자리(서식 글이 리터럴이 아님 · 자리 수와 인자 수가 어긋남 · 모르는 사이 글 ·
-두 인자의 받는 식이 다름)는 줄과 까닭을 찍고 손으로 고친다.
-
-  py -3 -m Scripts error-text [--dry-run] [경로 …]   # 경로가 없으면 Source · Test
+C++ 글을 한 번에 고쳐 쓰는 명령 — `Error` 서식 펼침 접기(`error-text`), 여러 번 연 `namespace sw` 합치기(`merge-namespaces`).
 """
 
 from __future__ import annotations
 
 import argparse
+import collections
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from common.cpp_text import CPP_TOKEN, get_line_of, strip_code
+from common.cpp_text import CPP_TOKEN, find_gap_list, get_line_of, is_our_cpp, merge_text, strip_code
 from common.run_process import ExitCode
-from common.script_command import Command, ScriptContext
+from common.script_command import Command, CommandError, ScriptContext
 from lint.rules.hand_written_patterns import ERROR_TEXT_PATTERN
 
+
+# ------------------------------------------------------------------------------
+# `Error` 를 문장 · 대상 둘로 펼쳐 서식에 넘긴 자리(`ErrorTextCommand`)
+# ------------------------------------------------------------------------------
 #: 받는 식(이름 · 멤버 · 부르기 · 첨자 사슬)과 `.message(), <같은 식>.detail()`. 두 받는 식은 글자까지 같아야 한다.
 RECEIVER = r"[A-Za-z_]\w*(?:\s*(?:\.|->|::)\s*[A-Za-z_]\w*|\s*\(\s*\)|\s*\[[^\[\]\n]*\])*"
 PAIR = re.compile(rf"(?<![\w.>:])(?P<recv>{RECEIVER})\s*(?P<op>\.|->)\s*message\s*\(\s*\)\s*,\s*(?P=recv)\s*(?P=op)\s*detail\s*\(\s*\)")
@@ -146,6 +146,15 @@ def _count_sites(text: str) -> int:
 
 
 class ErrorTextCommand(Command):
+    """
+    `Error` 를 문장 · 대상 둘로 펼쳐 서식에 넘긴 자리(`"%# (%#)", e.message(), e.detail()`)를 `"%#", e` 로 바꾼다. 서식 글의 두 자리와 그 사이 글
+    (` (…)` · `: ` · ` '…'` · ` - ` …)은 `%#` 하나가 된다 — `formatString` 이 Error 를 `문장: 대상`(대상이 비면 문장만)으로 쓴다.
+    옛 바닥에서 갈라진 갈래를 합친 뒤에도 다시 돌린다. 저절로 못 바꾸는 자리(서식 글이 리터럴이 아님 · 자리 수와 인자 수가 어긋남 · 모르는 사이 글 ·
+    두 인자의 받는 식이 다름)는 줄과 까닭을 찍고 손으로 고친다.
+
+      py -3 -m Scripts error-text [--dry-run] [경로 …]   # 경로가 없으면 Source · Test
+    """
+
     name = "error-text"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
@@ -180,4 +189,70 @@ class ErrorTextCommand(Command):
             print(f"  사이 글 '{separator}': {count}")
         for line in list_left:
             print(f"  손으로: {line}")
+        return ExitCode.PASSED
+
+
+# ------------------------------------------------------------------------------
+# 한 파일에 여러 번 연 `namespace sw` 블록을 하나로 합친다(`MergeNamespacesCommand`)
+# ------------------------------------------------------------------------------
+BRACE_MISMATCH = "괄호 짝을 못 찾음(전처리 갈래)"
+
+
+class MergeNamespacesCommand(Command):
+    """
+    한 파일에 여러 번 연 `namespace sw` 블록을 하나로 합친다(판정 · 합치기는 `common/cpp_text.py`). 뜻이 바뀌지 않는 틈만 합치고,
+    남는 틈은 까닭별로 센다. 옛 바닥에서 갈라진 갈래를 합친 뒤에도 다시 돌린다. 줄 끝(CRLF)은 지킨다.
+
+      py -3 -m Scripts merge-namespaces [--dry-run] [--list] [경로 …]   # 경로가 없으면 Source · Test
+    """
+
+    name = "merge-namespaces"
+
+    def add_arguments(self, parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("paths", nargs="*", help="볼 파일 · 폴더(없으면 Source · Test)")
+        parser.add_argument("--dry-run", action="store_true", help="고치지 않고 수만 찍는다")
+        parser.add_argument("--list", action="store_true", help="합치는 파일과 남는 틈의 파일 · 까닭을 모두 찍는다")
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        root = context.root.resolve()
+        list_root = [(root / path).resolve() for path in args.paths] or [root / "Source", root / "Test"]
+        list_file = sorted({file for start in list_root for file in ([start] if start.is_file() else start.rglob("*"))})
+        counts: collections.Counter[str] = collections.Counter()
+        gap_reasons: collections.Counter[str] = collections.Counter()
+        file_reasons: collections.Counter[str] = collections.Counter()
+        merged_gaps = 0
+        for file in list_file:
+            relative = file.relative_to(root).as_posix()
+            if is_our_cpp(relative) is False:
+                continue
+            raw = file.read_bytes().decode("utf-8")
+            text = raw.replace("\r\n", "\n")
+            list_gap = find_gap_list(text)
+            if list_gap is None:
+                if text.count("namespace sw") > 2:   # 블록 하나는 여는 줄 · 닫는 주석 둘이다
+                    counts["못 합침"] += 1
+                    file_reasons[BRACE_MISMATCH] += 1
+                    if args.list:
+                        print(f"  못 합침: {relative}: {BRACE_MISMATCH}")
+                continue
+            if not list_gap:
+                continue
+            try:
+                merged, merged_count = merge_text(text)
+            except ValueError as error:
+                raise CommandError(f"{relative}: {error}") from error
+            left = [gap.reason for gap in find_gap_list(merged) or []]
+            merged_gaps += merged_count
+            gap_reasons.update(left)
+            file_reasons.update(set(left))
+            state = "못 합침" if merged_count == 0 else "일부" if left else "전부"
+            counts[state] += 1
+            if args.list:
+                print(f"  {state}: {relative}: 합침 {merged_count}, 남음 {dict(collections.Counter(left))}")
+            if merged_count and args.dry_run is False:
+                file.write_bytes((merged.replace("\n", "\r\n") if "\r\n" in raw else merged).encode("utf-8"))
+        print(f"[merge-namespaces] 블록이 여럿인 파일 {sum(counts.values())}: 전부 합침 {counts['전부']}, 일부 {counts['일부']}, 못 합침 {counts['못 합침']}"
+              f" — 합친 틈 {merged_gaps}{' (dry-run)' if args.dry_run else ''}")
+        for reason, count in file_reasons.most_common():
+            print(f"  남는 까닭 '{reason}': 파일 {count}, 틈 {gap_reasons[reason]}")
         return ExitCode.PASSED

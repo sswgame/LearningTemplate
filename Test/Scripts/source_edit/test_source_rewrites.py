@@ -1,7 +1,9 @@
 """
-소스 옮기기(`move_source.py`) 경로 규칙 회귀 검사 — 한 번만 바뀌고, 더 긴 이름 · 바깥 경로 · 곁 이름을 가른다.
+Test/Scripts/source_edit/test_source_rewrites.py
 
-실행: python -X utf8 Test/Scripts/source_edit/test_move_source.py (CTest `Scripts.MoveSource`). 저장소를 읽지 않는다(표 테스트는 임시 폴더에 만든다).
+소스를 옮기고 고쳐 쓰는 명령 검사 — `move-source`, `error-text` · `merge-namespaces`(`cpp_rewrites.py`), `naming-census` · `new-api-names`(`name_reports.py`).
+
+실행: python -X utf8 Test/Scripts/source_edit/test_source_rewrites.py (CTest `Scripts.SourceRewrites`).
 """
 
 from __future__ import annotations
@@ -14,15 +16,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
-from common.run_process import ExitCode  # noqa: E402
+from common.cpp_text import find_gap_list, merge_text  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
 from common.layer_rules import GRID_FILE, TARGET_LAYERS_FILE, get_layer_table_path  # noqa: E402
+from common.run_process import ExitCode  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
-from source_edit.move_source import (SOURCE_PREFIX,MoveSourceCommand, expand_moves, find_split_view_folders,make_bare_name_rule, make_file_tag_rules, make_path_rule,  # noqa: E402
-                                  map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
-                                  rewrite_python_folder_tables, to_source_moves)
+from source_edit.cpp_rewrites import rewrite_text  # noqa: E402
+from source_edit.move_source import (MoveSourceCommand, SOURCE_PREFIX, expand_moves, find_split_view_folders, make_bare_name_rule, make_file_tag_rules, make_path_rule,
+                                     map_include_paths, rewrite_bare_includes, rewrite_clang_format, rewrite_cmake_relative, rewrite_layer_tables, rewrite_own_file_tag,
+                                     rewrite_python_folder_tables, to_source_moves)  # noqa: E402
+from source_edit.name_reports import NewName, build_census, count_concepts, find_overlaps, parse_new_names  # noqa: E402
 
 
+# ------------------------------------------------------------------------------
+# 소스 옮기기(`move_source.py`) 경로 규칙 회귀 검사 — 한 번만 바뀌고, 더 긴 이름 · 바깥 경로 · 곁 이름을 가른다.
+# ------------------------------------------------------------------------------
 class PathRuleTest(unittest.TestCase):
     def test_include_root_crossing(self) -> None:
         map_file = {"Source/Core/TestFramework/TestRunner.h": "Test/Framework/TestRunner.h", "Source/Engine/A/Tests/TestA.cpp": "Test/Unit/Engine/A/TestA.cpp"}
@@ -184,6 +192,195 @@ class TableRuleTest(unittest.TestCase):
         assert len(list_warning) == 1 and "Engine/Sound/" in list_warning[0], list_warning
         assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Audio/Sub/A.h")]) == []   # 허용 폴더 안으로 옮긴 것은 덮인다
         assert find_split_view_folders(root, [("Engine/Audio/A.h", "Engine/Sound/A.h"), ("Engine/Audio/B.h", "Engine/Sound/B.h")]) == []   # 폴더째 옮기면 쪼갠 것이 아니다
+
+
+# ------------------------------------------------------------------------------
+# Error 펼침 고치기(`cpp_rewrites.py`) 회귀 검사 — 서식 글의 두 자리와 사이 글을 `%#` 하나로, 두 인자를 받는 식 하나로 바꾼다.
+# ------------------------------------------------------------------------------
+class ErrorTextTest(unittest.TestCase):
+    def test_separators_fold_into_one_placeholder(self) -> None:
+        cases = {
+            'SW_LOG_ERROR_ID( "A.B", "load %# failed: %# (%#)", path, e.message(), e.detail() );': 'SW_LOG_ERROR_ID( "A.B", "load %# failed: %#", path, e );',
+            'b.appendFormat( "%#: %#", r.error().message(), r.error().detail() );': 'b.appendFormat( "%#", r.error() );',
+            'b.appendFormat( "%# \'%#\' at %#", pError->message(), pError->detail(), 3 );': 'b.appendFormat( "%# at %#", *pError, 3 );',
+            'SW_LOG_WARNING_ID( "A.B",\r\n    "x %# - %#", e.message(),\r\n    e.detail() );': 'SW_LOG_WARNING_ID( "A.B",\r\n    "x %#", e );',
+        }
+        for before, after in cases.items():
+            text, list_separator, list_left = rewrite_text(before)
+            self.assertEqual(after, text)
+            self.assertEqual([], list_left)
+            self.assertEqual(1, len(list_separator))
+
+    def test_unreadable_sites_are_left_with_a_reason(self) -> None:
+        for before in ('f( pFormat, e.message(), e.detail() );',            # 서식 글이 리터럴이 아니다
+                       'f( "%# [%#", e.message(), e.detail() );',            # 닫는 글이 없다
+                       'f( "%#|%#", e.message(), e.detail() );',             # 모르는 사이 글
+                       'f( "%# (%#)", a.message(), b.detail() );',           # 받는 식이 다르다
+                       'f( "%# (%#) %#", e.message(), e.detail() );',        # 자리 수가 어긋난다
+                       'f( "%# (%#)", string( e.message() ), string( e.detail() ) );',   # 감싼 두 인자
+                       'f( "%# (%#)", e.messageText(), e.detail().data() );'):            # messageText
+            text, _, list_left = rewrite_text(before)
+            self.assertEqual(before, text)
+            self.assertEqual(1, len(list_left), before)
+
+    def test_comments_and_strings_are_not_touched(self) -> None:
+        before = '// "%# (%#)", e.message(), e.detail()\nconst char* p = "e.message(), e.detail()";\n'
+        self.assertEqual((before, [], []), rewrite_text(before))
+
+
+# ------------------------------------------------------------------------------
+# `namespace sw` 블록 합치기(`common/cpp_text.py`) 회귀 검사 — 주석 · 전처리 줄을 지키고, 뜻이 바뀌는 틈은 그대로 둔다.
+# ------------------------------------------------------------------------------
+FIRST = "namespace sw\n{\n    class A;\n} // namespace sw\n"
+SECOND = "namespace sw\n{\n    class B;\n} // namespace sw\n"
+
+
+class MergeNamespacesTest(unittest.TestCase):
+    def test_adjacent_block_merge(self) -> None:
+        self.assertEqual(("namespace sw\n{\n    class A;\n\n    class B;\n\n    class A;\n} // namespace sw\n", 2),
+                         merge_text(f"{FIRST}\n{SECOND}\n{FIRST}"))
+
+    def test_comment_and_directive_move_inside(self) -> None:
+        gap = "\n// ----\n// 둘째 절 { namespace sw }\n// ----\n#define SW_X 1 \\\n    + 1\n#if defined( SW_X )\n#endif\n"
+        merged, count = merge_text(f"#include \"A.h\"\n\n{FIRST}{gap}{SECOND}")
+        self.assertEqual(1, count)
+        self.assertEqual("#include \"A.h\"\n\nnamespace sw\n{\n    class A;\n\n    // ----\n    // 둘째 절 { namespace sw }\n    // ----\n"
+                         "#define SW_X 1 \\\n    + 1\n#if defined( SW_X )\n#endif\n    class B;\n} // namespace sw\n", merged)
+
+    def test_comment_on_the_closing_line_is_kept(self) -> None:
+        merged, _ = merge_text(FIRST.replace("} // namespace sw", "} // A 는 여기까지") + SECOND)
+        self.assertIn("    // A 는 여기까지\n", merged)
+
+    def test_nested_name_merge_only_itself(self) -> None:
+        editor = FIRST.replace("namespace sw", "namespace sw::editor")
+        self.assertEqual(1, merge_text(editor + editor)[1])
+        self.assertEqual(0, merge_text(FIRST + editor)[1])
+
+    def test_meaning_change_gap_stay(self) -> None:
+        cases = {
+            "include": '#include "Foo.h"\n',
+            "include(.gen.inl)": '#include "Foo.cpp.gen.inl"\n',
+            "#if 경계": "#if defined( SW_X )\n",
+            "다른 네임스페이스": "namespace other\n{\n}\n",
+            "extern": 'extern "C" void f();\n',
+            "템플릿 · 특수화": "template <>\nstruct std::hash<sw::A>\n{\n};\n",
+            "전역 SW_ 매크로": "SW_REGISTER( sw::A );\n",
+            "그 밖의 전역 선언": "struct ImVec2;\n",
+        }
+        for reason, between in cases.items():
+            text = FIRST + between + SECOND + ("#endif\n" if reason == "#if 경계" else "")
+            self.assertEqual([reason], [gap.reason for gap in find_gap_list(text)], reason)
+            self.assertEqual((text, 0), merge_text(text))
+
+    def test_else_between_blocks_stays(self) -> None:
+        text = f"#if defined( SW_X )\n{FIRST}#else\n{SECOND}#endif\n"
+        self.assertEqual((text, 0), merge_text(text))
+
+    def test_brace_mismatch_across_branch_is_skipped(self) -> None:
+        text = "namespace sw\n{\n#if A\n    void f() {\n#else\n    void g() {\n#endif\n    }\n}\n"
+        self.assertIsNone(find_gap_list(text))
+
+
+# ------------------------------------------------------------------------------
+# 이름 전수 집계(`name_reports.py`) 회귀 검사 — 종류별 이름을 낱말로 쪼개 센다.
+# ------------------------------------------------------------------------------
+class NamingCensusTest(unittest.TestCase):
+    def test_names_are_split_into_words(self) -> None:
+        census = build_census([("member", "_walkSpeed", "a.h"), ("function", "hoverMark", "a.h"), ("file", "SceneWalkKey", "Source/a/SceneWalkKey.h")])
+        assert set(census["walk"]) == {"_walkSpeed", "SceneWalkKey"} and census["walk"]["_walkSpeed"] == ("member", "a.h"), census
+        assert "hover" in census and "mark" in census and "_" not in "".join(census), census
+
+    def test_concepts_count_synonym_names(self) -> None:
+        census = build_census([("function", "liveReload", "a.h"), ("member", "_reloadLive", "a.h"), ("type", "SceneFingerprint", "a.h"), ("type", "SceneDigest", "a.h")])
+        rows = count_concepts(census, {"해시": {"word": "Digest", "synonyms": ["Fingerprint"]}, "바꿔 끼우기": {"word": "HotReload", "synonyms": ["LiveReload"]}})  # keep-old-name
+        self.assertEqual(rows, [("해시", "Digest", "Fingerprint", ["SceneFingerprint"]), ("바꿔 끼우기", "HotReload", "LiveReload", ["liveReload"])])   # 음성: 차례가 다른 _reloadLive keep-old-name
+
+
+# ------------------------------------------------------------------------------
+# new-api-names 회귀 검사 — diff 글에서 새 함수 · 멤버 · 등록 이름 · Config 키를 모으고, 두 갈래가 각자 더한 같은 이름을 겹침으로 낸다(D3-4).
+# ------------------------------------------------------------------------------
+BRANCH_A = """diff --git a/Source/Engine/Rendering/Renderer/RenderStability.h b/Source/Engine/Rendering/Renderer/RenderStability.h
+--- a/Source/Engine/Rendering/Renderer/RenderStability.h
++++ b/Source/Engine/Rendering/Renderer/RenderStability.h
+@@ -1,3 +1,5 @@
++        [[nodiscard]] static uint32 countSettledFrames( const FrameViewTarget& target );
++        uint32 _settledFrameCount{ 0 };
+diff --git a/Source/Engine/Rendering/Renderer/RenderWatches.cpp b/Source/Engine/Rendering/Renderer/RenderWatches.cpp
+--- /dev/null
++++ b/Source/Engine/Rendering/Renderer/RenderWatches.cpp
+@@ -0,0 +1,2 @@
++    SW_AUTOMATION_WATCH( renderSettled, "Render.Settled", "Frames settled", &readSettled );
++    #define SW_AUTOMATION_WATCH( id, pName, pDescription, pRead ) "ignored"
+diff --git a/Config/Engine/EngineConfig.json b/Config/Engine/EngineConfig.json
+--- a/Config/Engine/EngineConfig.json
++++ b/Config/Engine/EngineConfig.json
+@@ -1,2 +1,3 @@
++    "_renderStability": { "_frames": 4 },
+"""
+
+BRANCH_B = """diff --git a/Source/Engine/Rendering/Renderer/RenderStability.h b/Source/Engine/Rendering/Renderer/RenderStability.h
+--- a/Source/Engine/Rendering/Renderer/RenderStability.h
++++ b/Source/Engine/Rendering/Renderer/RenderStability.h
+@@ -1,3 +1,4 @@
++        uint32 _settledFrameCount = 0;
+diff --git a/Source/Engine/Audio/AudioWatches.cpp b/Source/Engine/Audio/AudioWatches.cpp
+--- a/Source/Engine/Audio/AudioWatches.cpp
++++ b/Source/Engine/Audio/AudioWatches.cpp
+@@ -1,2 +1,3 @@
++    SW_AUTOMATION_WALL_WATCH( audioSettled, "Render.Settled", "Voices settled", &readVoices );
+diff --git a/Source/Engine/Audio/AudioMixer.h b/Source/Engine/Audio/AudioMixer.h
+--- a/Source/Engine/Audio/AudioMixer.h
++++ b/Source/Engine/Audio/AudioMixer.h
+@@ -1,2 +1,3 @@
++        uint32 _settledFrameCount{ 0 };
+-        [[nodiscard]] uint32 countSettledFrames() const;
++        [[nodiscard]] uint32 countSettledFrames( uint32 bus ) const;
+diff --git a/Config/Engine/EngineConfig.json b/Config/Engine/EngineConfig.json
+--- a/Config/Engine/EngineConfig.json
++++ b/Config/Engine/EngineConfig.json
+@@ -1,2 +1,3 @@
++    "_renderStability": { "_frames": 8 },
+"""
+
+
+#: .cpp 안의 리플렉션 형식 — 바로 앞 줄이 PROPERTY · FUNCTION 인 칸 · 함수만 이름이다. 본문의 대입 · 호출 줄은 아니다.
+SOURCE_REFLECTION = """diff --git a/Source/Engine/World/Physics/LaunchVelocity.cpp b/Source/Engine/World/Physics/LaunchVelocity.cpp
+--- a/Source/Engine/World/Physics/LaunchVelocity.cpp
++++ b/Source/Engine/World/Physics/LaunchVelocity.cpp
+@@ -1,2 +1,9 @@
++        PROPERTY( Min = 0.0 )
++        float32 _launchSpeed;
++        FUNCTION()
++        void launchNow();
++        uint8 _bPendingLaunch;
++        _bPendingLaunch = SW_TRUE;
++        steerTowardVelocity();
+"""
+
+
+class ApiDiffTest(unittest.TestCase):
+    def test_collect_each_kind(self) -> None:
+        names = {(n._kind, n._name) for n in parse_new_names(BRANCH_A)}
+        self.assertEqual(names, {("function", "countSettledFrames"), ("member", "_settledFrameCount"), ("registration", "Render.Settled"), ("config", "_renderStability")})
+
+    def test_reflected_names_in_source(self) -> None:
+        names = {(n._kind, n._name) for n in parse_new_names(SOURCE_REFLECTION)}
+        self.assertEqual(names, {("member", "_launchSpeed"), ("function", "launchNow")})
+
+    def test_name_on_removed_line_is_not_new(self) -> None:
+        self.assertNotIn("countSettledFrames", {n._name for n in parse_new_names(BRANCH_B)})
+
+    def test_overlap_across_refs(self) -> None:
+        overlaps = find_overlaps({"w-a": parse_new_names(BRANCH_A), "w-b": parse_new_names(BRANCH_B)})
+        self.assertEqual(set(overlaps), {("member", "_settledFrameCount", "Source/Engine/Rendering/Renderer/RenderStability.h"), ("registration", "Render.Settled", ""),
+                                         ("config", "_renderStability", "Config/Engine/EngineConfig.json")})
+        # 다른 파일의 같은 멤버 이름(AudioMixer.h)은 겹침이 아니다.
+        self.assertEqual(overlaps[("member", "_settledFrameCount", "Source/Engine/Rendering/Renderer/RenderStability.h")],
+                         [("w-a", "Source/Engine/Rendering/Renderer/RenderStability.h"), ("w-b", "Source/Engine/Rendering/Renderer/RenderStability.h")])
+
+    def test_one_branch_alone_has_no_overlap(self) -> None:
+        self.assertEqual(find_overlaps({"w-a": parse_new_names(BRANCH_A)}), {})
+        self.assertEqual(find_overlaps({"w-a": [NewName("function", "f", "a.h")], "w-b": [NewName("function", "g", "a.h")]}), {})
 
 
 if __name__ == "__main__":

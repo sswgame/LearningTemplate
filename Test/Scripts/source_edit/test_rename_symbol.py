@@ -1,19 +1,9 @@
 """
-이름 바꾸기 도구의 안전 규칙 회귀 검사 — 임시 git 저장소에서 돌린다.
+Test/Scripts/source_edit/test_rename_symbol.py
 
-- C 계열 · 파이썬 소스의 문자열 안은 기본으로 건너뛰고, `--include-strings` 면 함께 바꾼다.
-- 새 이름이 코드에 이미 있으면 멈추고, `--force` 면 바꾼다.
-- 짧거나 흔한 이름(낱말 하나 · 6 글자 미만)은 거절한다.
-- 옛 이름을 `_bannedNames` 에 올린다(까닭과 날짜를 적는다). 새 이름이 표의 옛 이름이면 거절하고, 되돌리기는 반대 방향 줄을 지운다.
-- 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다. 옮길 자리가 이미 있으면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
-- `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
-- `keep-old-name` 표지가 있는 줄은 그대로 둔다.
-- 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
-- 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
-- 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
-- 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
+이름 바꾸기(`rename-symbol`)와 데이터에 적힌 리플렉션 이름(`serialized_rename.py`) 검사.
 
-실행: python -X utf8 Test/Scripts/source_edit/test_rename_symbol.py (CTest `Scripts.RenameSymbol`). 저장소를 읽지 않는다(임시 git 저장소를 테스트가 만든다).
+실행: python -X utf8 Test/Scripts/source_edit/test_rename_symbol.py (CTest `Scripts.RenameSymbol`).
 """
 
 from __future__ import annotations
@@ -31,15 +21,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common import script_command as command  # noqa: E402
 from common.fixture_files import write_fixture_file  # noqa: E402
 from common.git import run_git_or_raise  # noqa: E402
+from environment_setup import toolchain_detect  # noqa: E402
 from lint.banned_names import BANNED_NAMES_END_TEXT  # noqa: E402
 from lint.rules.naming_words import find_banned_names_cycle_problem, find_banned_names_end_problem  # noqa: E402
-from source_edit.rename_scan import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
-from source_edit.reflection_schema import make_serialized_name, read_schema  # noqa: E402
-from source_edit.serialized_rename import make_field_rename, replace_serialized_name  # noqa: E402
 from source_edit import rename_symbol  # noqa: E402
-from environment_setup import toolchain_detect  # noqa: E402
+from source_edit.move_source import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
+from source_edit.rename_symbol import RenameSymbolCommand  # noqa: E402
+from source_edit.serialized_rename import make_field_rename, make_serialized_name, read_schema, replace_serialized_name  # noqa: E402
 
 
+# ------------------------------------------------------------------------------
+# 이름 바꾸기 도구의 안전 규칙 회귀 검사 — 임시 git 저장소에서 돌린다.
+#
+# - C 계열 · 파이썬 소스의 문자열 안은 기본으로 건너뛰고, `--include-strings` 면 함께 바꾼다.
+# - 새 이름이 코드에 이미 있으면 멈추고, `--force` 면 바꾼다.
+# - 짧거나 흔한 이름(낱말 하나 · 6 글자 미만)은 거절한다.
+# - 옛 이름을 `_bannedNames` 에 올린다(까닭과 날짜를 적는다). 새 이름이 표의 옛 이름이면 거절하고, 되돌리기는 반대 방향 줄을 지운다.
+# - 형식 이름과 같은 줄기의 파일(`Old.h` · `TestOld.cpp`)을 `git mv` 로 옮긴다. 옮길 자리가 이미 있으면 아무 파일도 바꾸지 않고, 적용 중 실패하면 되돌린다.
+# - `--reapply` 는 새 이름이 이미 있어도 남은 옛 이름을 마저 바꾼다(병합 뒤 다시 돌리기).
+# - `keep-old-name` 표지가 있는 줄은 그대로 둔다.
+# - 쌍의 `paths` 범위는 그 접두 아래만 바꾸고, 흔한 이름도 받고, 옛 이름을 막지 않는다.
+# - 뒤에 `/` 가 오는 낱말(경로의 폴더 이름)은 바꾸지 않는다.
+# - 리플렉션 칸의 개명은 데이터에서 그 형식의 원소만 바꾸고, 형식을 정할 수 없거나 바꾼 뒤 읽는 곳이 없는 이름이 남으면 아무것도 바꾸지 않는다.
+# - 셰이더 코드의 같은 철자는 멈추고(`--include-shader-code` · `"shaders": true` 면 바꾼다), 셰이더 주석과 공유 선언 헤더는 바꾼다.
+# ------------------------------------------------------------------------------
 def _run_rename(root: Path, list_argument: list[str]) -> int:
     """도구를 @p root 저장소에서 돌린다. 이름 기준선 낮추기 · clang-format 은 이 저장소의 린트라 건너뛰고, 바깥 헤더는 임시 저장소의 ThirdParty/ 만 본다."""
     with mock.patch.object(command, "get_project_root", return_value=root), mock.patch.object(rename_symbol, "format_changed", return_value=0), \
@@ -495,6 +500,17 @@ class RenameSymbolTest(unittest.TestCase):
         self.assertEqual(_run_rename(self.root, ["--reapply"]), 0)
         self.assertEqual(self.read("Source/Engine/Merged.cpp"), "NewWidgetPanel b;\n")
         self.assertEqual(self.read("Source/Engine/Thing.cpp"), "OldWidgetThing c;\n", "reapply 하지 않는다 줄은 건너뛴다")
+
+
+# ------------------------------------------------------------------------------
+# 데이터 문서(Content · Config)에 적힌 이름이 모두 지금 선언과 맞는지 — 칸 · 열거형 값 · `형식._칸` · 손으로 읽는 원소의 속성.
+#
+# 씬 · 프리팹 읽기는 모르는 이름을 경고만 하고 넘기므로, 선언을 손으로 바꾸면 그 값을 쓰는 화면이 고장 날 때까지 모른다. 지면 개명을
+# `py -3 -m Scripts rename-symbol 형식._옛칸=_새칸` 으로 다시 하거나 데이터를 고친다.
+# ------------------------------------------------------------------------------
+class DataNamesTest(unittest.TestCase):
+    def test_every_data_name_matches_its_declaration(self) -> None:
+        self.assertEqual(int(RenameSymbolCommand.main(["--verify"])), 0, "위 자리의 이름을 읽는 칸 · 코드가 없다")
 
 
 if __name__ == "__main__":

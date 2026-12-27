@@ -10,7 +10,7 @@
   py -3 -m Scripts rename-symbol --verify                          # 바꾸지 않고 데이터 문서 전부의 이름이 선언과 맞는지만 본다(CTest `Scripts.DataNames`)
 
 안전 규칙(기본은 안전한 쪽, 풀려면 옵션):
-- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/rename_scan.py`).
+- 낱말 경계로만 바꾼다(부분 일치 없음). 옛 이름을 일부러 적은 줄은 `keep-old-name` 표지로 남고, 금지 이름 표의 키 · 이름 기준선은 지킨다(`source_edit/move_source.py`).
 - 뒤에 `/` 가 오는 낱말은 경로의 폴더 이름이라 바꾸지 않는다(`FooPanel/FooPanel.h` 의 폴더 — 이 도구는 폴더를 옮기지 않는다).
 - C 계열(C++ · HLSL) · 파이썬 소스의 문자열 리터럴 안은 건너뛰고 그 파일을 알린다 — 파일 매직("OggS") · JSON 키 · 내보내기 기호처럼 바깥이 정한 철자다(`--include-strings`).
 - 셰이더(.hlsl · .hlsli)의 주석 밖 코드에 옛 이름이 있으면 셰이더가 따로 가진 이름이라 파일 · 줄을 알리고 멈춘다. 셰이더 주석 속 이름과
@@ -58,14 +58,12 @@ from common.project_constants import SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS
 from common.git import move_tracked_file
 from common.module_manifest import MANIFEST_SUFFIX
-from source_edit.rename_scan import (
+from source_edit.move_source import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
-from source_edit.reflection_schema import Schema, make_serialized_name, read_schema
-from source_edit.serialized_rename import (
-    MigrationResult, DataMigration, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename, make_serialized_pattern, migrate_texts, replace_serialized_name,
-)
+from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
+                                           make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, replace_serialized_name)
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
 from lint.banned_names import get_banned_new_name
 

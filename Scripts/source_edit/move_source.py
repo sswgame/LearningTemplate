@@ -1,37 +1,109 @@
 """
-소스 파일 · 폴더를 옮기고 저장소의 참조를 한 번에 고친다 — 구조 개편 단계마다 같은 방법으로 옮기려고 둔다. 이름 바꾸기는 `source_edit/rename_symbol.py`(`rename-symbol`)다.
+Scripts/source_edit/move_source.py
 
-  py -3 -m Scripts move-source Engine/Object/SceneAnimation=Engine/Animation/Scene Engine/A/B.h=Engine/C/B.h [--dry-run]
-  py -3 -m Scripts move-source --base . cmake/Engine=cmake/Modules/Build
-  py -3 -m Scripts move-source --base . --pairs-file <파일> [--dry-run]   (쌍이 수백 개일 때 — 한 줄에 old=new 하나)
-
-move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 폴더 포함). `--base .` 이면 저장소 루트 기준(`cmake/` · `Config/` 처럼 Source 밖 파일). 하는 일:
-  1. `git mv`
-  2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/<폴더>/<파일>`)와
-     폴더 접두어(`Engine/<폴더>/` — CMake 정규식 · 주석)를 새 경로로. `--base .` 에서 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 글도 바꾼다
-     (`GameFramework/Kits` → `Game/Framework/Kits`, 두 마디 이상만). 도구 자신과 그 테스트(`SKIP_REWRITE`)는 예시 경로라 건드리지 않는다
-  3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
-  4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
-  5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
-  6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/<옛 폴더>/<파일>` → `<새 폴더>/<파일>`, `map_include_paths`)
-  7. 층 표(`Config/Build/Layers/*.toml` · `Scripts/common/LayerGrid.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
-     새 자리로(`rewrite_layer_tables`). 새 자리가 표의 기준 폴더 밖이면 경고한다. 파이썬 표의 한 마디 폴더 이름(`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키)도 같이 바꾼다
-  `--dry-run` 은 옮기지 않고 위 고치기를 메모리에서 돌려, 고칠 글 파일 수와 고친 뒤에도 옛 폴더 이름이 남는 줄(손으로 볼 곳)을 찍는다
-  8. 최상위 폴더를 옮기면 `.clang-format` 의 include 묶음(`'^"App/'`)을 새 최상위 이름으로. 그 이름의 묶음이 이미 있으면 경고한다
-  9. 에디터 View 허용 폴더(EditorLayers `[panelViewAllowedFolders]`)의 일부만 옮겨 새 폴더가 목록 밖이면 경고한다(목록에 더하지는 않는다)
+소스 파일 · 폴더 옮기기(`move-source`)와, 옮기기 · 이름 바꾸기 도구가 함께 쓰는 예외 규칙.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from pathlib import Path
+from typing import Callable
 
-from common.script_command import Command, ScriptContext
+from common.git import list_tracked_files, move_tracked_file
+from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.run_process import ExitCode
-from common.git import move_tracked_file
-from source_edit.rename_scan import CPP_SUFFIX, C_LIKE_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
+from common.script_command import Command, ScriptContext
+from lint.banned_names import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT
+from lint.rule_tables import get_table_path
 
+
+# ------------------------------------------------------------------------------
+# 이름 · 경로 바꾸기 도구(`move-source` · `rename-symbol`)가 함께 쓰는 예외 규칙.
+#
+# 문서도 코드와 같이 바꾼다 — 문서를 건너뛰면 개명마다 규칙 문서(`docs/agents/`)의 이름 · 경로가 낡는다.
+# 옛 이름을 일부러 적은 줄("쓰지 않는 것" 예, 이력)만 그 줄에 표지 `keep-old-name` 를 적어 남긴다(Markdown 은 `<!-- keep-old-name -->`).
+# 린트 예외 표(`Scripts/lint/tables/` 의 JSON)도 지금 이름을 가리키니 함께 고친다 — 옛 이름을 일부러 적는 두 곳만 지킨다(`rewrite_rename_target`).
+# ------------------------------------------------------------------------------
+KEEP_OLD_NAME_MARKER = "keep-old-name"
+BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 이력 — `_bannedNames` 의 키가 옛 이름이다
+
+TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
+               ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold · asset-guid · shader-assist)
+CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
+SCAN_ROOT = ["Source", "Content", "Source/Programs/ReflectionParser", "Source/Programs/OnlineLoadBot", "cmake", "Scripts", "Tools", "docs", "Config", "Test", "ThirdParty",
+             "CMakeLists.txt", CMAKE_PRESETS_FILE, "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
+SKIP_SCAN_PART = "/vcpkg-port/"   # ThirdParty 는 우리 감싸기 CMake 만 — vcpkg 포트는 남의 코드다
+#: 소스 이름 바꾸기에서 문자열을 건너뛰는 C 계열 형식(`rename_symbol`) — 파일 줄기 바꾸기도 이 형식은 짧은 이름 규칙을 쓰지 않는다.
+C_LIKE_SUFFIX = CPP_SUFFIX | SHADER_SOURCE_EXTENSIONS | {".c", ".xxx"}
+
+
+def list_tracked_text(root: Path, suffixes: set[str] = TEXT_SUFFIX) -> list[Path]:
+    """`SCAN_ROOT` 아래 추적 중인 글 파일(@p suffixes 형식)."""
+    return [root / line for line in list_tracked_files(root, *SCAN_ROOT)
+            if Path(line).suffix.lower() in suffixes and SKIP_SCAN_PART not in line and (root / line).is_file()]
+
+
+def read_text(path: Path) -> str:
+    return path.read_bytes().decode("utf-8", "surrogateescape")
+
+
+def write_text(path: Path, text: str) -> None:
+    path.write_bytes(text.encode("utf-8", "surrogateescape"))
+
+
+def dump_naming_table(data: dict) -> str:
+    """
+    금지 이름 표 글. 끝 표지(`BANNED_NAMES_END_KEY`)를 늘 맨 끝 줄로 옮겨 쓴다. dict 에 새 키를 넣으면 끝에 붙어 표지 뒤로 갔고(2026-11-29 두 번),
+    표를 쓰는 길은 모두 이 함수를 지나므로 여기서 한 번 맞춘다.
+    쓴 글을 다시 읽어 같은 표인지 본다. 표가 깨지면 모든 린트가 서고, 작업자 프로세스 안에서는 까닭이 BrokenProcessPool 로만 보였다.
+    """
+    banned = data.get("_bannedNames")
+    if not isinstance(banned, dict):
+        raise ValueError("금지 이름 표의 `_bannedNames` 가 객체여야 한다")
+    banned[BANNED_NAMES_END_KEY] = banned.pop(BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT)
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    if json.loads(text) != data:
+        raise ValueError("금지 이름 표를 쓰기 전 되읽기가 맞지 않는다")
+    return text
+
+
+def write_naming_table(path: Path, data: dict) -> None:
+    """금지 이름 표를 쓰고 파일에서 다시 읽어 JSON 인지 본다(손 편집 · 병합이 깬 표를 개명 도구가 덮어 감추지 않게)."""
+    write_text(path, dump_naming_table(data))
+    if json.loads(read_text(path)) != data:
+        raise ValueError(f"{path}: 쓴 금지 이름 표를 다시 읽으니 다르다")
+
+
+def is_rename_table(relative_path: str) -> bool:
+    """옛 이름을 일부러 적는 표(이름 이력)면 true — `rewrite_rename_target` 이 따로 다룬다. 쌍 표는 저장소에 두지 않는다(`rename-symbol --pairs`)."""
+    return relative_path == BANNED_NAMES_PATH
+
+
+def rewrite_rename_target(relative_path: str, text: str, rewrite: Callable[[str], str]) -> str:
+    """
+    이름 바꾸기 도구가 파일 하나(@p relative_path — 저장소 기준 posix)를 고친다. 예전에 두 도구가 따로 짰을 때 한 도구는 린트 표를 통째로 건너뛰고
+    한 도구는 금지 이름 표의 키까지 바꿔, 개명마다 예외 표가 낡거나 금지 이름이 지워졌다 — 그래서 이 함수 하나로 둔다.
+    """
+    if relative_path == BANNED_NAMES_PATH:
+        data = json.loads(text)
+        data["_bannedNames"] = {old: rewrite_unmarked_lines(advice, rewrite) for old, advice in data["_bannedNames"].items()}   # 키(옛 이름)는 지키고 안내의 새 이름은 따라간다
+        return dump_naming_table(data)
+    return rewrite_unmarked_lines(text, rewrite)
+
+
+def rewrite_unmarked_lines(text: str, rewrite: Callable[[str], str]) -> str:
+    """@p text 의 줄 가운데 표지가 없는 줄에만 @p rewrite 를 적용한다(표지가 없는 글은 한 번에 바꾼다)."""
+    if KEEP_OLD_NAME_MARKER not in text:
+        return rewrite(text)
+    return "".join(line if KEEP_OLD_NAME_MARKER in line else rewrite(line) for line in text.splitlines(keepends=True))
+
+
+# ------------------------------------------------------------------------------
+# 소스 파일 · 폴더를 옮기고 저장소의 참조를 한 번에 고친다(`MoveSourceCommand`)
+# ------------------------------------------------------------------------------
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
 #: 빌드가 폴더와 무관하게 푸는 진입 헤더(`sw_add_pch_entry_folder`). 뿌리 곁 파일을 옮기면 `#include "pch.h"` 가 `Engine/pch.h` 로 바뀌어 맨 앞 자리를 잃고 층 순환이 났다.
 PCH_ENTRY_NAME = "pch.h"
@@ -378,7 +450,7 @@ def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | No
 
 
 #: 글 고치기에서 빼는 파일. 이 도구와 그 테스트는 예시 경로(`Engine/<경로>` · `Games/<옛 폴더>/<파일>`)를 적고, 고치면 예시와 픽스처가 깨진다.
-SKIP_REWRITE = frozenset({"Scripts/source_edit/move_source.py", "Test/Scripts/source_edit/test_move_source.py"})
+SKIP_REWRITE = frozenset({"Scripts/source_edit/move_source.py", "Test/Scripts/source_edit/test_source_rewrites.py"})
 
 
 def _list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]:
@@ -437,6 +509,29 @@ def _preview_rewrites(root: Path, source: Path, base_prefix: str, map_file: dict
 
 
 class MoveSourceCommand(Command):
+    """
+    소스 파일 · 폴더를 옮기고 저장소의 참조를 한 번에 고친다 — 구조 개편 단계마다 같은 방법으로 옮기려고 둔다. 이름 바꾸기는 `source_edit/rename_symbol.py`(`rename-symbol`)다.
+
+      py -3 -m Scripts move-source Engine/Object/SceneAnimation=Engine/Animation/Scene Engine/A/B.h=Engine/C/B.h [--dry-run]
+      py -3 -m Scripts move-source --base . cmake/Engine=cmake/Modules/Build
+      py -3 -m Scripts move-source --base . --pairs-file <파일> [--dry-run]   (쌍이 수백 개일 때 — 한 줄에 old=new 하나)
+
+    move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 폴더 포함). `--base .` 이면 저장소 루트 기준(`cmake/` · `Config/` 처럼 Source 밖 파일). 하는 일:
+      1. `git mv`
+      2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/<폴더>/<파일>`)와
+         폴더 접두어(`Engine/<폴더>/` — CMake 정규식 · 주석)를 새 경로로. `--base .` 에서 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 글도 바꾼다
+         (`GameFramework/Kits` → `Game/Framework/Kits`, 두 마디 이상만). 도구 자신과 그 테스트(`SKIP_REWRITE`)는 예시 경로라 건드리지 않는다
+      3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
+      4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
+      5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
+      6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/<옛 폴더>/<파일>` → `<새 폴더>/<파일>`, `map_include_paths`)
+      7. 층 표(`Config/Build/Layers/*.toml` · `Scripts/common/LayerGrid.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
+         새 자리로(`rewrite_layer_tables`). 새 자리가 표의 기준 폴더 밖이면 경고한다. 파이썬 표의 한 마디 폴더 이름(`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키)도 같이 바꾼다
+      `--dry-run` 은 옮기지 않고 위 고치기를 메모리에서 돌려, 고칠 글 파일 수와 고친 뒤에도 옛 폴더 이름이 남는 줄(손으로 볼 곳)을 찍는다
+      8. 최상위 폴더를 옮기면 `.clang-format` 의 include 묶음(`'^"App/'`)을 새 최상위 이름으로. 그 이름의 묶음이 이미 있으면 경고한다
+      9. 에디터 View 허용 폴더(EditorLayers `[panelViewAllowedFolders]`)의 일부만 옮겨 새 폴더가 목록 밖이면 경고한다(목록에 더하지는 않는다)
+    """
+
     name = "move-source"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
