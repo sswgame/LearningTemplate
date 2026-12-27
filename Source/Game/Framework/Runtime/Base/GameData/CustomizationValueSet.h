@@ -70,7 +70,9 @@ namespace sw
 
         const CustomizationValue* findValue( const hashed_string& parameter ) const;
         /** @brief 판과 이름 · 값이 모두 같은 집합인지입니다. 순서는 보지 않고, 판을 찍지 않은 쪽(지금 판)은 어느 판과도 맞는 것으로 봅니다. */
-        bool                              isEquivalent( const CustomizationValueSet& other ) const;
+        bool isEquivalent( const CustomizationValueSet& other ) const;
+        /** @brief 순서 · 판까지 그대로 같은 집합인지입니다(바뀐 것이 없는지 보는 판정). 뜻이 같은지는 `isEquivalent` 다. */
+        bool                              operator==( const CustomizationValueSet& other ) const { return _listValue == other._listValue && _schemaVersion == other._schemaVersion; }
         const vector<CustomizationValue>& getValues() const { return _listValue; }
         bool                              isEmpty() const { return _listValue.empty(); }
         size_t                            getCount() const { return _listValue.size(); }

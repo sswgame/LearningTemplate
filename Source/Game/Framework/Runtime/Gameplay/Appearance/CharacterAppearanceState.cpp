@@ -40,6 +40,9 @@ namespace sw
 
     void CharacterAppearanceState::setSpec( const ExpandedAppearance& spec )
     {
+        // 조립(`CharacterAppearanceComponent::assemble`)은 바뀐 것이 없어도 사양을 다시 펼쳐 넘긴다 — 같은 값이면 판을 올리지 않아 `update` 가 다시 해석하지 않는다.
+        if ( _spec == spec )
+            return;
         _spec = spec;
         ++_specRevision;
     }
@@ -64,6 +67,8 @@ namespace sw
 
     void CharacterAppearanceState::setCustomization( const CustomizationValueSet& values )
     {
+        if ( _spec._customization == values )
+            return;
         _spec._customization = values;
         ++_specRevision;
     }

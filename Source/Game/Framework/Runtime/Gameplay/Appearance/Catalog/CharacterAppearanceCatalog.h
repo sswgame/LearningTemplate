@@ -105,6 +105,14 @@ namespace sw
         hashed_string                    _bodyProfile{}; ///< 몸 프로필 id(비어 있으면 없음 — 지글 · 주름 · 동공 · 체액이 쉰다)
         uint32                           _seed{ 0 };
 
+        /** @brief 모든 칸이 같은 사양인지입니다. 같은 사양은 같은 해석을 낸다(`CharacterAppearanceState::setSpec` 이 이것으로 다시 해석을 건너뛴다) — 칸을 더하면 여기에도 더한다. */
+        bool operator==( const ExpandedAppearance& other ) const
+        {
+            return _customization == other._customization && _listSlot == other._listSlot && _listSocketOverride == other._listSocketOverride && _listSkinLayer == other._listSkinLayer &&
+                   _tags.getTags() == other._tags.getTags() && _presetID == other._presetID && _schema == other._schema && _bodyType == other._bodyType && _bodyShape == other._bodyShape &&
+                   _face == other._face && _bodyVisual == other._bodyVisual && _bodyProfile == other._bodyProfile && _seed == other._seed;
+        }
+
         AppearanceSlotRequest*       findSlot( const hashed_string& slot );
         const AppearanceSlotRequest* findSlot( const hashed_string& slot ) const;
         /**
