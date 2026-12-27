@@ -27,6 +27,8 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/AreaIndicatorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/PartyComponent.h"
 
+#include "sw/config/ArenaInputActions.gen.h" // 아레나 미니게임 입력 맵(`game/input/ability_arena/arena.input.xml`)의 액션 이름
+
 #include "Foundation/Reflection/TypeFqn.h"
 
 namespace sw
@@ -123,8 +125,8 @@ namespace sw
             _facing = move;
 
         // (2) 버튼 → 어빌리티 입력 번호. 플레이어의 영입 · 명령 버튼은 편성(남의 오브젝트)을 쓰므로 틱 뒤로 미룬다.
-        static const hashed_string s_inviteButton{ "Arena.Invite" };
-        static const hashed_string s_orderButton{ "Arena.Order" };
+        static const hashed_string s_inviteButton{ ArenaInputActions::kArenaInvite };
+        static const hashed_string s_orderButton{ ArenaInputActions::kArenaOrder };
         if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_inviteButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
@@ -133,7 +135,7 @@ namespace sw
                     (void)pParty->submit( PartyCommand{ PartyCommandKind::RecruitNext, false, hashed_string{}, float3{} } );
             } );
         }
-        static const hashed_string s_selectButton{ "Arena.Select" };
+        static const hashed_string s_selectButton{ ArenaInputActions::kArenaSelect };
         if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_selectButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
@@ -150,7 +152,7 @@ namespace sw
                     (void)pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, self._selectedMember, float3{} } );
             } );
         }
-        static const hashed_string s_sendButton{ "Arena.Send" };
+        static const hashed_string s_sendButton{ ArenaInputActions::kArenaSend };
         if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_sendButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )

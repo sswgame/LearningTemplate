@@ -53,8 +53,6 @@ namespace sw
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 HUD 조작 · 감시 값이 찾는다
         // 설정 스키마(Dev 기동이 엔진과 게임 스키마 뒤에 덧붙인다)와 섹션 체크 상자 창 문서는 엔진 기본 에셋 표가 기준이다
         // (`EngineDefaultAssets::_debugHUDSettingsSchema` · `_uiDebugHUD`, 창은 `UISubsystem::getEngineDefaultAssets()._uiDebugHUD.get()`).
-        /** @brief 디버그 키 입력 맵(`engine/input/actions/default.input.xml`) Debug 레이어의 마스터 단축키 액션입니다(Ctrl+F3). */
-        static constexpr const utf8* kToggleActionName = "DebugHUDToggle";
         /** @brief HUD 패널 위젯 이름입니다(레이아웃 덤프와 감시 값이 찾습니다). */
         static constexpr const utf8* kPanelName = "DebugHUDPanel";
         /** @brief 불투명도 범위입니다(설정 정의와 같으며, 0 이면 HUD 를 켜도 보이지 않습니다). */

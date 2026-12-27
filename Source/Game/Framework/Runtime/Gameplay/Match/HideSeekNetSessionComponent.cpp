@@ -32,8 +32,8 @@ namespace sw
             static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                        ///< 키 0.. 은 참가자, 그 뒤는 복제
             static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
-            static constexpr float32     kCloneTolerance      = 0.05f; ///< 놓인 복제(m)
-            static constexpr const utf8* kArrHostOnlyButton[] = { HideSeekComponent::kSaveMapButton, HideSeekComponent::kLoadMapButton };
+            static constexpr float32     kCloneTolerance      = 0.05f;                                                              ///< 놓인 복제(m)
+            static constexpr const utf8* kArrHostOnlyButton[] = { CommonInputActions::kHSSaveMap, CommonInputActions::kHSLoadMap }; ///< 호스트만 누르는 버튼. 원격 입력에서 이 이름의 비트를 뺀다
 
             static bool isHostOnlyButton( const hashed_string& name )
             {

@@ -99,18 +99,18 @@ namespace sw
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn == nullptr )
             return;
-        static const hashed_string s_modeButton{ "Squad.Mode" };
-        static const hashed_string s_startButton{ "Squad.Start" };
-        static const hashed_string s_pick1Button{ "Squad.Pick1" };
-        static const hashed_string s_pick2Button{ "Squad.Pick2" };
-        static const hashed_string s_pick3Button{ "Squad.Pick3" };
-        static const hashed_string s_touchButton{ "Squad.Touch" };
-        static const hashed_string s_switchButton{ "Squad.Switch" };
-        static const hashed_string s_aimModeButton{ "Squad.AimMode" };
-        static const hashed_string s_aimNextButton{ "Squad.AimNext" };
-        static const hashed_string s_burstButton{ "Squad.Burst" };
-        static const hashed_string s_reloadButton{ "Squad.Reload" };
-        static const hashed_string s_fireButton{ "Squad.Fire" };
+        static const hashed_string s_modeButton{ CommonInputActions::kSquadMode };
+        static const hashed_string s_startButton{ CommonInputActions::kSquadStart };
+        static const hashed_string s_pick1Button{ CommonInputActions::kSquadPick1 };
+        static const hashed_string s_pick2Button{ CommonInputActions::kSquadPick2 };
+        static const hashed_string s_pick3Button{ CommonInputActions::kSquadPick3 };
+        static const hashed_string s_touchButton{ CommonInputActions::kSquadTouch };
+        static const hashed_string s_switchButton{ CommonInputActions::kSquadSwitch };
+        static const hashed_string s_aimModeButton{ CommonInputActions::kSquadAimMode };
+        static const hashed_string s_aimNextButton{ CommonInputActions::kSquadAimNext };
+        static const hashed_string s_burstButton{ CommonInputActions::kSquadBurst };
+        static const hashed_string s_reloadButton{ CommonInputActions::kSquadReload };
+        static const hashed_string s_fireButton{ CommonInputActions::kSquadFire };
 
         if ( pPawn->wasNamedButtonTriggered( s_modeButton ) )
             changeMode();

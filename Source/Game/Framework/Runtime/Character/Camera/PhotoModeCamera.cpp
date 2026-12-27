@@ -22,6 +22,8 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 
+#include "sw/config/PhotoModeInputActions.gen.h" // 포토 모드 입력 맵(`EngineDefaultAssets::_photoModeInputMap`)의 액션 이름
+
 namespace sw
 {
     namespace
@@ -30,19 +32,12 @@ namespace sw
         {
             /** @brief 켠 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
             static constexpr const utf8* kBlockLayer = "PhotoMode";
-            /** @brief 포토 모드 입력 맵(`engine/input/actions/photo_mode.input.xml`)의 액션 이름입니다. 맵 파일과 이 표가 계약이다. */
-            static constexpr const utf8* kMoveAction     = "Photo.Move";
-            static constexpr const utf8* kRiseAction     = "Photo.Rise";
-            static constexpr const utf8* kLookAction     = "Photo.Look";
-            static constexpr const utf8* kRollAction     = "Photo.Roll";
-            static constexpr const utf8* kZoomAction     = "Photo.Zoom";
-            static constexpr const utf8* kExposureAction = "Photo.Exposure";
 
-            /** @brief 맵에 액션이 모두 있으면 true 입니다. 빠진 이름마다 오류를 남긴다(맵에 없는 액션 질의는 로그 없이 0 이라 조작이 조용히 멈춘다). */
+            /** @brief 읽은 맵에 액션이 모두 있으면 true 입니다. 빠진 이름마다 오류를 남긴다(맵에 없는 액션 질의는 로그 없이 0 이라 조작이 조용히 멈춘다 — 빌드 뒤 맵만 바꾼 팩). */
             [[nodiscard]] static bool hasActions( const InputMap& inputMap, string_view mapPath )
             {
                 bool bComplete = true;
-                for ( const utf8* pAction : { kMoveAction, kRiseAction, kLookAction, kRollAction, kZoomAction, kExposureAction } )
+                for ( const utf8* pAction : { PhotoModeInputActions::kMove, PhotoModeInputActions::kRise, PhotoModeInputActions::kLook, PhotoModeInputActions::kRoll, PhotoModeInputActions::kZoom, PhotoModeInputActions::kExposure } )
                 {
                     if ( inputMap.getActionHandle( hashed_string( pAction ) ).isValid() )
                         continue;
@@ -101,18 +96,17 @@ namespace sw
 
     PhotoModeInput PhotoModeControls::read( float32 unscaledDeltaTime )
     {
-        using Internal = PhotoModeCameraInternal;
         PhotoModeInput input;
         if ( _pInputMap == nullptr || game::findSubsystem<InputSubsystem>() == nullptr )
             return input;
         _pInputMap->update( unscaledDeltaTime );
         const GameInputView inputMap( *_pInputMap, game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다
-        const hashed_string zoomAction( Internal::kZoomAction );
-        const hashed_string exposureAction( Internal::kExposureAction );
-        input._move = inputMap.getVector2D( hashed_string( Internal::kMoveAction ) );
-        input._rise = inputMap.getAxis1D( hashed_string( Internal::kRiseAction ) );
-        input._look = inputMap.getVector2D( hashed_string( Internal::kLookAction ) );
-        input._roll = inputMap.getAxis1D( hashed_string( Internal::kRollAction ) );
+        const hashed_string zoomAction( PhotoModeInputActions::kZoom );
+        const hashed_string exposureAction( PhotoModeInputActions::kExposure );
+        input._move = inputMap.getVector2D( hashed_string( PhotoModeInputActions::kMove ) );
+        input._rise = inputMap.getAxis1D( hashed_string( PhotoModeInputActions::kRise ) );
+        input._look = inputMap.getVector2D( hashed_string( PhotoModeInputActions::kLook ) );
+        input._roll = inputMap.getAxis1D( hashed_string( PhotoModeInputActions::kRoll ) );
         if ( inputMap.wasActionTriggered( zoomAction ) ) // 휠은 굴린 프레임, 패드 버튼 축은 누름 · 반복마다 한 칸
             input._zoomNotches = inputMap.getAxis1D( zoomAction );
         if ( inputMap.wasActionTriggered( exposureAction ) )

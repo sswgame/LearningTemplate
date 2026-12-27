@@ -26,9 +26,6 @@ namespace sw
         {
             /** @brief 마우스 버튼 중 UI 가 이벤트로 받는 것(왼쪽, 오른쪽, 가운데)입니다. */
             static constexpr MouseButton kArrPointerButton[] = { MouseButton::Left, MouseButton::Right, MouseButton::Middle };
-            /** @brief UI 액션 맵의 레이어 이름입니다(활성 화면이 있을 때만 켭니다). */
-            static constexpr utf8 kUILayerName[]       = "UI";
-            static constexpr utf8 kUIGlobalLayerName[] = "UIGlobal"; ///< 화면이 없을 때의 UI 액션(일시정지)입니다.
 
             /** @struct NavigationAction @brief 탐색 액션 이름과 방향입니다. */
             struct NavigationAction
@@ -649,8 +646,8 @@ namespace sw
     {
         if ( _uiInputMap == nullptr )
             return;
-        _uiInputMap->setLayerEnabled( UIInputRouterInternal::kUILayerName, pActive != nullptr );
-        _uiInputMap->setLayerEnabled( UIInputRouterInternal::kUIGlobalLayerName, pActive == nullptr && bHasPauseMenu );
+        _uiInputMap->setLayerEnabled( UIActionName::Layer::kUI, pActive != nullptr );
+        _uiInputMap->setLayerEnabled( UIActionName::Layer::kUIGlobal, pActive == nullptr && bHasPauseMenu ); // 화면이 없을 때의 UI 액션(일시정지)
     }
 
     void UIInputRouter::removeScreen( UIScreen& screen )

@@ -43,6 +43,8 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "sw/config/DefaultInputActions.gen.h"
+
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <utility>
@@ -647,7 +649,7 @@ namespace sw
         : _pUI{ &ui }
         , _pOverlay{ &overlay }
         , _pSettings{ pSettings }
-        , _toggleAction{ kToggleActionName }
+        , _toggleAction{ DefaultInputActions::kDebugHUDToggle } // 디버그 키 입력 맵 Debug 레이어의 마스터 단축키 액션(Ctrl+F3)
         , _screen{}
         , _window{}
         , _lastFrame{}

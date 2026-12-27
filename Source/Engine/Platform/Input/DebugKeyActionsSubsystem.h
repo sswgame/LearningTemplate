@@ -26,13 +26,13 @@ namespace sw
     class InputSubsystem;
     class InputMap;
 
-    /** @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 이름은 `InputMapDefaults` 상수이고, 맵을 만들 때 한 번 intern 한다. */
+    /** @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 이름은 그 맵에서 만든 `DefaultInputActions` 상수이고, 맵을 만들 때 한 번 intern 한다. */
     ENUM()
     enum class DebugKeyAction : uint8
     {
-        ReloadShaders = 0, ///< `InputMapDefaults::kReloadShadersAction`
-        ReloadGame,        ///< `InputMapDefaults::kReloadGameAction`
-        ReloadEditor,      ///< `InputMapDefaults::kReloadEditorAction`(에디터 모드만)
+        ReloadShaders = 0, ///< `DefaultInputActions::kReloadShaders`
+        ReloadGame,        ///< `DefaultInputActions::kReloadGame`
+        ReloadEditor,      ///< `DefaultInputActions::kReloadEditor`(에디터 모드만)
         Count,
     };
 

@@ -1,67 +1,16 @@
 /**
  * @file EditorInputActionNames.h
  * @brief 명령이 아닌 에디터 입력 액션(코드가 `EditorInputGUI::wasActionTriggered` · `isActionDown` 으로 읽는 것)의 열거와 이름입니다.
- * @details 단축키 데이터(`Content/editor/resource/input/editor.input.xml`)의 액션은 명령의 액션(`*.commands.xml` 의 `_inputAction`)이거나 여기 이름이어야 한다 —
- *          에디터가 명령 표를 맞출 때 둘 다 아닌 액션(오타 · 지운 명령의 남은 줄)과 입력 맵에 없는 여기 이름을 오류로 멈춘다(`EditorDefaultCommands`).
- *          언리얼은 단축키가 C++ 명령 멤버(`TCommands<>`)를 가리켜 오타가 컴파일 오류이고, 여기는 단축키가 데이터라 읽을 때 대조한다.
+ * @details 열거자와 이름의 목록(`SW_EDITOR_INPUT_ACTION_LIST`)은 단축키 데이터(`Content/editor/resource/input/editor.input.xml`)에서 configure 때 만든다 —
+ *          그 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것이 코드 액션이다. 액션을 더하는 곳은 맵 파일 하나이고, 맵에 없는 열거자는 컴파일되지 않는다.
+ *          실행 때 읽은 맵은 에디터가 명령 표를 맞출 때 한 번 더 대조한다(`EditorShortcutMap::collectActionMismatches` — 빌드 뒤 맵만 바꾼 팩, 명령 줄만 남고 등록이 없는 액션).
+ *          명령도 코드도 읽지 않는 남은 줄은 쓰지 않는 열거자가 된다. 언리얼은 단축키가 C++ 명령 멤버(`TCommands<>`)를 가리켜 코드가 원본이고, 여기는 단축키가 데이터라 데이터가 원본이다.
  *          코드는 열거자로 묻고 이름(`hashed_string`)은 주인(`EditorShortcutMap`)이 한 번 만든다 — 묻는 곳마다 글을 intern 하지 않는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-// 열거자와 데이터 이름을 한 목록에서 낸다. 따로 적으면 차례가 어긋나 다른 액션을 읽는다.
-#define SW_EDITOR_INPUT_ACTION_LIST( X )                                 \
-    X( ConsoleCopySelection, "console.copySelection" )                   \
-    X( ContentBrowserNavigateBack, "contentBrowser.navigateBack" )       \
-    X( ContentBrowserNavigateForward, "contentBrowser.navigateForward" ) \
-    X( HierarchySelectAll, "hierarchy.selectAll" )                       \
-    X( HierarchySelectNext, "hierarchy.selectNext" )                     \
-    X( HierarchySelectPrevious, "hierarchy.selectPrevious" )             \
-    X( PropertyCopyValue, "property.copyValue" )                         \
-    X( PropertyPasteValue, "property.pasteValue" )                       \
-    X( TileMapBrush, "tileMap.brush" )                                   \
-    X( TileMapFill, "tileMap.fill" )                                     \
-    X( TileMapLine, "tileMap.line" )                                     \
-    X( TileMapPicker, "tileMap.picker" )                                 \
-    X( TileMapRect, "tileMap.rect" )                                     \
-    X( ViewFrameHovered, "view.frameHovered" )                           \
-    X( ViewportFlyBack, "viewport.flyBack" )                             \
-    X( ViewportFlyDown, "viewport.flyDown" )                             \
-    X( ViewportFlyForward, "viewport.flyForward" )                       \
-    X( ViewportFlyLeft, "viewport.flyLeft" )                             \
-    X( ViewportFlyRight, "viewport.flyRight" )                           \
-    X( ViewportFlyUp, "viewport.flyUp" )                                 \
-    X( ViewportFrameSelected, "viewport.frameSelected" )                 \
-    X( ViewportGizmoCycle, "viewport.gizmoCycle" )                       \
-    X( ViewportGizmoRotate, "viewport.gizmoRotate" )                     \
-    X( ViewportGizmoScale, "viewport.gizmoScale" )                       \
-    X( ViewportGizmoTranslate, "viewport.gizmoTranslate" )               \
-    X( ViewportPlacementRotate, "viewport.placementRotate" )             \
-    X( ViewportPlacementRotateBack, "viewport.placementRotateBack" )     \
-    X( ViewportRulerHold, "viewport.rulerHold" )                         \
-    X( ViewportToggleMaximize, "viewport.toggleMaximize" )               \
-    X( ViewportToggleOrthographic, "viewport.toggleOrthographic" )       \
-    X( ViewportViewFront, "viewport.viewFront" )                         \
-    X( ViewportViewRight, "viewport.viewRight" )                         \
-    X( ViewportViewTop, "viewport.viewTop" )                             \
-    X( ViewportBookmark1, "viewport.bookmark1" )                         \
-    X( ViewportBookmark2, "viewport.bookmark2" )                         \
-    X( ViewportBookmark3, "viewport.bookmark3" )                         \
-    X( ViewportBookmark4, "viewport.bookmark4" )                         \
-    X( ViewportBookmark5, "viewport.bookmark5" )                         \
-    X( ViewportBookmark6, "viewport.bookmark6" )                         \
-    X( ViewportBookmark7, "viewport.bookmark7" )                         \
-    X( ViewportBookmark8, "viewport.bookmark8" )                         \
-    X( ViewportBookmark9, "viewport.bookmark9" )                         \
-    X( ViewportSetBookmark1, "viewport.setBookmark1" )                   \
-    X( ViewportSetBookmark2, "viewport.setBookmark2" )                   \
-    X( ViewportSetBookmark3, "viewport.setBookmark3" )                   \
-    X( ViewportSetBookmark4, "viewport.setBookmark4" )                   \
-    X( ViewportSetBookmark5, "viewport.setBookmark5" )                   \
-    X( ViewportSetBookmark6, "viewport.setBookmark6" )                   \
-    X( ViewportSetBookmark7, "viewport.setBookmark7" )                   \
-    X( ViewportSetBookmark8, "viewport.setBookmark8" )                   \
-    X( ViewportSetBookmark9, "viewport.setBookmark9" )
+#include "sw/config/EditorInputActions.gen.h" // SW_EDITOR_INPUT_ACTION_LIST( X ) — X( 열거자, 데이터 이름 ), 이름 차례
 
 namespace sw::editor
 {

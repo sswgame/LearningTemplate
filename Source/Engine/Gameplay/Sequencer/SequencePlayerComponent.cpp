@@ -27,20 +27,15 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
+#include "sw/config/CutsceneInputActions.gen.h" // 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
     namespace
     {
-        struct SequencePlayerComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "SEQP" };
-            /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
-            static constexpr const utf8* kCutsceneLayer     = "Cutscene";
-            static constexpr const utf8* kSkipAction        = "Cutscene.Skip";
-            static constexpr const utf8* kFastForwardAction = "Cutscene.FastForward";
-        };
+        constexpr StateFormatDesc kSequencePlayerStateFormat{ "SEQP" };
     } // namespace
 
     SW_COMPONENT_STATE_CODEC( SequencePlayerComponent )
@@ -91,7 +86,7 @@ namespace sw
             _state._bRestoreCaptured = SW_FALSE;
             endPlayback( SequenceHistoryKind::Stopped );
         }
-        io.header( SequencePlayerComponentInternal::kStateFormat );
+        io.header( kSequencePlayerStateFormat );
         uint8 bRestoreCaptured = _state._bRestoreCaptured;
         io.flag( bRestoreCaptured );
         // 읽기는 지역 목록에 받아 진행까지 맞을 때만 옮긴다. 진행(`SequencePlayer::serializeState`)이 마지막이라 그 앞에서 지면 아무것도 바뀌지 않는다.
@@ -338,7 +333,7 @@ namespace sw
         if ( pInput == nullptr )
             return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
         // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
-        const hashed_string layerName( SequencePlayerComponentInternal::kCutsceneLayer );
+        const hashed_string layerName( CutsceneInputActions::Layer::kCutscene );
         for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
         {
             InputMap* const pInputMap = pInput->findUserMap( userIndex );
@@ -393,8 +388,8 @@ namespace sw
             const InputMap* const pInputMap = pInput->findUserMap( userIndex );
             if ( pInputMap == nullptr )
                 continue;
-            bSkip = bSkip || pInputMap->wasActionTriggered( hashed_string( SequencePlayerComponentInternal::kSkipAction ) );
-            bHeld = bHeld || pInputMap->isActionDown( hashed_string( SequencePlayerComponentInternal::kFastForwardAction ) );
+            bSkip = bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );
+            bHeld = bHeld || pInputMap->isActionDown( hashed_string( CutsceneInputActions::kFastForward ) );
         }
         if ( _bSkippable == SW_TRUE && bSkip )
         {

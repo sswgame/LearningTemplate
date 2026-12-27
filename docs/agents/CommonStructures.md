@@ -263,6 +263,7 @@
 | 게임 모드 뷰의 HUD 뷰모델 만들고 걸기 | `GameModeViewComponent::ensureHUDViewModel` | Game/Framework/Client/View/GameModeViewComponent.h | 만들기와 걸기를 따로(`make_unique` · `unique_ptr`) |
 | 축을 놓았다 다시 기울일 때만 한 칸(메뉴 · 카드 · 칸 커서) | `AxisStepEdge` | Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h | `_lastStep` + 문턱 |
 | UI 사각형 안의 점(반열림) | `UIRect::contains` | Engine/UI/WidgetTree/WidgetGeometry.h | 손 네 변 비교(닫힘 · 반열림이 갈린다) |
+| 입력 맵의 액션 · 레이어 이름을 코드에 적기 | 맵 파일에서 만든 `UIActionName` · `DefaultInputActions` · `PhotoModeInputActions` · `CutsceneInputActions` · `CommonInputActions` · `FarmInputActions` · `ArenaInputActions`(레이어는 `::Layer`), 에디터 코드 액션은 `EditorInputAction` | 생성 헤더 `sw/config/<구조체>.gen.h`(Scripts/generators/config_headers.py 의 `INPUT_ACTION_TABLES`) | 이름 글자 리터럴 · 손으로 적은 이름 표(맵과 어긋나도 컴파일된다) |
 | 패드 방아쇠 적응형 효과 걸고 풀기 | `InputSubsystem::claimTriggerEffects`(구독이 풀리면 꺼짐), 데이터 `TriggerEffectDef`, 무기 `WeaponDef::getTriggerEffect`. XML `<TriggerEffect>` | Engine/Platform/Input/InputSubsystem.h · Engine/Platform/Input/Core/GamepadButton.h | `setTriggerEffect` 직접 호출, 효과 값 재정의(`getGamepad`) |
 
 ## 온라인

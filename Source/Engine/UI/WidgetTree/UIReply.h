@@ -13,6 +13,8 @@
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "sw/config/UIActionName.gen.h" // `UIActionName` — UI 액션 맵(`engine/input/actions/ui.input.xml`)의 액션 · 레이어 이름. 맵 파일에서 만든다
+
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
@@ -57,45 +59,10 @@ namespace sw
      */
     struct UIActionEvent
     {
-        hashed_string _action{};             ///< 액션 이름입니다(`UIActionName`, 예: `UI.Accept`, `UI.NavigateLeft`).
+        hashed_string _action{};             ///< 액션 이름입니다(생성 헤더의 `UIActionName`, 예: `UI.Accept`, `UI.NavigateLeft`).
         float2        _value{};              ///< 축 값입니다(스틱 탐색과 스크롤이며, 위와 오른쪽이 +). 버튼이면 0 입니다.
         float32       _deltaSeconds{ 0.0f }; ///< 이번 입력 프레임의 시간입니다. 축 액션(스크롤)이 속도 × 시간으로 이동합니다.
         uint8         _bRepeat{ SW_FALSE };  ///< 누르고 있는 동안의 반복 발화이면 SW_TRUE 입니다.
-    };
-
-    /** @brief UI 액션 맵(`engine/input/actions/ui.input.xml`)의 액션 이름입니다. `UISubsystem` 과 위젯(버튼, 슬라이더, 스크롤)이 같은 이름을 씁니다. */
-    struct UIActionName
-    {
-        static constexpr utf8 kNavigateUp[]    = "UI.NavigateUp";
-        static constexpr utf8 kNavigateDown[]  = "UI.NavigateDown";
-        static constexpr utf8 kNavigateLeft[]  = "UI.NavigateLeft";
-        static constexpr utf8 kNavigateRight[] = "UI.NavigateRight";
-        static constexpr utf8 kNavigateStick[] = "UI.NavigateStick";
-        static constexpr utf8 kFocusNext[]     = "UI.FocusNext";
-        static constexpr utf8 kFocusPrevious[] = "UI.FocusPrevious";
-        static constexpr utf8 kAccept[]        = "UI.Accept";
-        static constexpr utf8 kBack[]          = "UI.Back";
-        static constexpr utf8 kTabNext[]       = "UI.TabNext";
-        static constexpr utf8 kTabPrevious[]   = "UI.TabPrevious";
-        static constexpr utf8 kContextMenu[]   = "UI.ContextMenu";   ///< 포커스 위젯의 동작 메뉴(사용 · 장착 · 버리기)를 엽니다 — 패드 X · 키보드 메뉴 키. 마우스 오른쪽 · 길게 누르기는 위젯이 직접 받는다
-        static constexpr utf8 kScroll[]        = "UI.Scroll";        ///< 패드 오른쪽 스틱이며 값을 가집니다.
-        static constexpr utf8 kTextBackspace[] = "UI.TextBackspace"; ///< 텍스트 입력 위젯이 키보드 포커스를 가진 동안만 쓰며, 커서 앞 글자 하나를 지웁니다.
-        static constexpr utf8 kPause[]         = "UI.Pause";         ///< 화면이 없을 때만 쓰며(레이어 `UIGlobal`) 일시정지 메뉴를 엽니다.
-
-        // 글 편집 액션입니다. 모두 글 입력 위젯이 키보드 포커스를 가진 동안만 쓰고, 그 밖의 키 입력은 UI 의 것이 아닙니다.
-        static constexpr utf8 kTextDelete[]      = "UI.TextDelete";      ///< 커서 뒤 글자 하나(선택이 있으면 선택)를 지웁니다.
-        static constexpr utf8 kTextCaretLeft[]   = "UI.TextCaretLeft";   ///< 커서를 화면 기준 왼쪽 글자로 옮기고 선택을 풉니다.
-        static constexpr utf8 kTextCaretRight[]  = "UI.TextCaretRight";  ///< 커서를 화면 기준 오른쪽 글자로 옮기고 선택을 풉니다.
-        static constexpr utf8 kTextHome[]        = "UI.TextHome";        ///< 커서를 글 처음으로 옮깁니다.
-        static constexpr utf8 kTextEnd[]         = "UI.TextEnd";         ///< 커서를 글 끝으로 옮깁니다.
-        static constexpr utf8 kTextSelectLeft[]  = "UI.TextSelectLeft";  ///< 선택을 화면 기준 왼쪽 글자까지 넓힙니다.
-        static constexpr utf8 kTextSelectRight[] = "UI.TextSelectRight"; ///< 선택을 화면 기준 오른쪽 글자까지 넓힙니다.
-        static constexpr utf8 kTextSelectHome[]  = "UI.TextSelectHome";  ///< 선택을 글 처음까지 넓힙니다.
-        static constexpr utf8 kTextSelectEnd[]   = "UI.TextSelectEnd";   ///< 선택을 글 끝까지 넓힙니다.
-        static constexpr utf8 kTextSelectAll[]   = "UI.TextSelectAll";   ///< 글 전체를 선택합니다.
-        static constexpr utf8 kTextCopy[]        = "UI.TextCopy";        ///< 선택을 클립보드로 복사합니다.
-        static constexpr utf8 kTextCut[]         = "UI.TextCut";         ///< 선택을 클립보드로 옮기고 지웁니다.
-        static constexpr utf8 kTextPaste[]       = "UI.TextPaste";       ///< 클립보드 글(한 줄)을 선택 자리에 넣습니다.
     };
 
     /**

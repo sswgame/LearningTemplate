@@ -298,20 +298,17 @@ SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 }
 
 /**
- * @brief [InputMapSourceListTest] 공용 이름 표가 공통 맵과 맞고, 공통 맵은 차이 없이도 겹치지 않는다. 가상 커서는 켜지 않는다(미니게임 레이어의 몫)
+ * @brief [InputMapSourceListTest] 공통 맵은 차이 없이도 겹치지 않고, 그 맵에서 만든 이름 상수(`CommonInputActions`)가 읽은 맵의 액션 · 레이어다. 가상 커서는 켜지 않는다(미니게임 레이어의 몫)
  */
-SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonMap )
+SW_TEST_CASE( InputMapSourceListTest, CommonMapLoadsAloneAndHasItsGeneratedNames )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( { AssetID{ "common/input/common.input.xml" } } ) );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
-    for ( const utf8* pAction :
-          { CommonInputActions::kMove, CommonInputActions::kJump, CommonInputActions::kSprint, CommonInputActions::kLook, CommonInputActions::kToggleMouseLock, CommonInputActions::kCameraPan, CommonInputActions::kCameraRotate,
-            CommonInputActions::kCameraLook, CommonInputActions::kCameraLookHold, CommonInputActions::kCameraZoom, CommonInputActions::kInteract, CommonInputActions::kStatus, CommonInputActions::kPause, CommonInputActions::kSlower,
-            CommonInputActions::kFaster, CommonInputActions::kFastForward } )
-    {
-        SW_EXPECT_TRUE_MSG( map.hasAction( hashed_string( pAction ) ), pAction );
-    }
+    // 상수는 configure 때의 맵 글이다 — 생성 단계가 낡으면(맵을 고치고 다시 구성하지 않은 빌드) 여기서 어긋난다.
+    SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kMove ) );
+    SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kCameraLookHold ) );
+    SW_EXPECT_TRUE( map.hasLayer( CommonInputActions::Layer::kMovement ) );
 }
 
 /**

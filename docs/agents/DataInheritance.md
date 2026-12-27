@@ -103,7 +103,8 @@
 - 레이어는 한 파일이 정의하고, 공통 맵은 기능마다 레이어를 나눈다(다른 기능 · 미니게임과 같은 키를 쓸 수 있게). 한 장소 · 미니게임만 쓰는 레이어는 `enabled="0"` 으로 두고 폰의 `_listInputLayer` 나 미니게임의 `inputContexts` 가 켠다.
 - `<override>` 는 `layer` 를 적지 않으면 덮는 액션의 레이어에 남는다. 한 액션은 묶음에서 한 번만 덮거나 지운다.
 - 같은 레이어 · 발화 규칙 · 입력의 두 액션, 없는 액션을 가리킨 차이, 깨진 묶음은 오류로 게임을 띄우지 않는다(`InputMap::loadSources` — 게임 시작 · 쿠킹 · `InputMapSourceListTest` · 패널 다시 읽기 강제).
-- **액션 이름**: 두 미니게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의는 공통 맵, 코드 `Engine/Platform/Input/Map/GameInputView.h` 의 `CommonInputActions`), 한 미니게임만 쓰면 그 접두어(`Farm.Use`, 다른 미니게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
+- **액션 이름**: 두 미니게임 이상이 같은 뜻이면 접두어 없는 공용 이름(`Move`, `Interact`; 정의는 공통 맵), 한 미니게임만 쓰면 그 접두어(`Farm.Use`, 다른 미니게임에 같은 뜻이 생기면 공용으로 옮긴다). 기준은 묶인 키가 아니라 뜻이다. 장치 이름공간(`Camera.Pan`)과 별도 맵 이름(`Photo.Move`, `UI.Pause`)은 접두어를 유지한다.
+- **코드가 적는 이름은 맵에서 만든 상수다**(강제: 컴파일): 엔진 맵(`ui` · `default` · `photo_mode` · `cutscene`)과 공통 맵의 액션 · 레이어 이름은 configure 가 맵 파일에서 `sw/config/<구조체>.gen.h` 로 만든다(`UIActionName` · `DefaultInputActions` · `PhotoModeInputActions` · `CutsceneInputActions` · `CommonInputActions`, 레이어는 `<구조체>::Layer`. 에디터 맵은 코드 액션 열거 `EditorInputAction`). 액션을 더하거나 이름을 바꾸는 곳은 맵 파일 하나이고, 이름 글자를 코드에 다시 적지 않는다. 맵을 더하려면 `Scripts/generators/config_headers.py` 의 `INPUT_ACTION_TABLES` 에 한 줄을 적는다. 미니게임 차이 맵의 액션은 뷰 · 폰의 PROPERTY 칸이 데이터로 받아 코드에 이름이 없다. 키트 코드가 폰 버튼 이름을 적어야 하는 맵만 그 표에 올린다(`FarmInputActions` · `ArenaInputActions`).
 - 게임 코드는 키를 묻지 않는다. 한 공용 액션을 읽는 쪽은 하나로 정한다(디렉터 둘이 읽으면 둘 다 발화).
 - 우선순위: 공통 < 미니게임 차이 < 플레이어 재배치(`UserSettingsSubsystem::reapplyAll`). 재배치 겹침은 함께 켜진 레이어까지 본다(`canLayersFireTogether`).
 - 한 미니게임의 키를 바꿀 때는 공통 맵을 고치지 않고(모든 미니게임이 바뀐다) 꺼진 자기 레이어에 액션을 둔다. `<override>` 도 묶음 전체의 액션을 덮으므로 Hub 전체에서 바뀌어도 되는 키에만 쓴다.

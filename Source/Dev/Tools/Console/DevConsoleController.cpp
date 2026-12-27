@@ -9,21 +9,23 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
+#include "sw/config/DefaultInputActions.gen.h"
+
 namespace sw
 {
     namespace
     {
         struct DevConsoleControllerInternal
         {
-            /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 `InputMapDefaults` 상수 하나만 씁니다. */
+            /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다(`DevConsoleController::ActionIndex` 자리). 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다. */
             static constexpr EnumArray<DevConsoleController::ActionIndex, const utf8*> kArrActionName = EnumArray<DevConsoleController::ActionIndex, const utf8*>::makeKeyed( {
-                {        DevConsoleController::ActionIndex::Toggle,         InputMapDefaults::kDevConsoleToggleAction},
-                {         DevConsoleController::ActionIndex::Close,          InputMapDefaults::kDevConsoleCloseAction},
-                {        DevConsoleController::ActionIndex::Submit,         InputMapDefaults::kDevConsoleSubmitAction},
-                {      DevConsoleController::ActionIndex::Complete,       InputMapDefaults::kDevConsoleCompleteAction},
-                {   DevConsoleController::ActionIndex::HistoryBack,    InputMapDefaults::kDevConsoleHistoryBackAction},
-                {DevConsoleController::ActionIndex::HistoryForward, InputMapDefaults::kDevConsoleHistoryForwardAction},
-                {DevConsoleController::ActionIndex::DeleteBackward, InputMapDefaults::kDevConsoleDeleteBackwardAction},
+                {        DevConsoleController::ActionIndex::Toggle,         DefaultInputActions::kDevConsoleToggle},
+                {         DevConsoleController::ActionIndex::Close,          DefaultInputActions::kDevConsoleClose},
+                {        DevConsoleController::ActionIndex::Submit,         DefaultInputActions::kDevConsoleSubmit},
+                {      DevConsoleController::ActionIndex::Complete,       DefaultInputActions::kDevConsoleComplete},
+                {   DevConsoleController::ActionIndex::HistoryBack,    DefaultInputActions::kDevConsoleHistoryBack},
+                {DevConsoleController::ActionIndex::HistoryForward, DefaultInputActions::kDevConsoleHistoryForward},
+                {DevConsoleController::ActionIndex::DeleteBackward, DefaultInputActions::kDevConsoleDeleteBackward},
             } );
 
             /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). 줄에 비밀 인자가 들 수 있어 덜어 낸 바이트는 0 으로 덮는다. */
@@ -212,10 +214,10 @@ namespace sw
         _bShellMapChecked  = SW_TRUE;
         _bShellMapComplete = SW_TRUE;
         // 이름은 이 한 번 검사에서 intern 해 둔다 — `update` 가 프레임마다 묻는다.
-        _layerName = hashed_string( InputMapDefaults::kDevConsoleLayerName );
+        _layerName = hashed_string( DefaultInputActions::Layer::kDevConsole );
         if ( shellMap.hasLayer( _layerName ) == false )
         {
-            SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", InputMapDefaults::kDevConsoleLayerName );
+            SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", DefaultInputActions::Layer::kDevConsole );
             _bShellMapComplete = SW_FALSE;
         }
         for ( const ActionIndex actionIndex : EnumRange<ActionIndex>{} )

@@ -63,6 +63,8 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "sw/config/DefaultInputActions.gen.h"
+
 #include <utility>
 
 // 에디터 호스트 모듈은 동적 모듈 구성에만 있다(정적 구성은 `Dev/Tools/Host/Client` 를 짓지 않는다 — DevTools CMakeLists).
@@ -456,7 +458,7 @@ namespace sw
                     if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( DebugKeyAction::ReloadShaders ) )
                     {
                         pRecompiler->queueReloadAll();
-                        SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", InputMapDefaults::kReloadShadersAction );
+                        SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", DefaultInputActions::kReloadShaders );
                     }
                 }
                 // 시작 인자 사진(`-gv_screenshot`)의 차례 · 결과와 `-gv_screenshotQuit` 의 종료 — 렌더러가 있는 실행만 섰다.

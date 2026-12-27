@@ -116,7 +116,7 @@ namespace sw
                 if ( client.getSeat() == SeatSessionMessage::kNoSeat )
                     return;
                 // 자세를 먼저 처리해야 복제가 자세의 크기를 따른다(`HideSeekComponent` 의 버튼 차례).
-                for ( const utf8* pButton : { "HS.Pose", "HS.Clone" } )
+                for ( const utf8* pButton : { CommonInputActions::kHSPose, CommonInputActions::kHSClone } )
                 {
                     const optional<int32> button = pPawn->findButton( hashed_string( pButton ) );
                     if ( button.has_value() )

@@ -8,6 +8,8 @@
   A Shift binding fires the plain binding too (Shift+Left also fires Left); the router skips the plain edit action when its Shift twin fired.
   UI.Scroll (right stick) goes to the focused widget's path, or the hovered path without focus; a scroll panel moves at its stick speed.
   The UIGlobal layer is on only while no screen is active and the game preset enables the pause menu: UI.Pause opens it (and is consumed).
+  UI.ContextMenu opens the focused widget's action menu (use, equip, drop). Right click and long press go to the widget directly.
+  Code reads these names as UIActionName constants (sw/config/UIActionName.gen.h), generated from this file at configure time: add an action here only.
 -->
 <InputMap>
 	<layers>

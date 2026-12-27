@@ -1,6 +1,6 @@
 /**
  * @file GameInputView.h
- * @brief 게임 코드가 입력을 읽는 창구입니다. 먼저 가져간 입력(런타임 UI 가 먹은 입력, 모달 · 로딩 화면)을 걸러 돌려주는 읽기 전용 뷰, 그 포획 질의, 공용 액션 이름 표.
+ * @brief 게임 코드가 입력을 읽는 창구입니다. 먼저 가져간 입력(런타임 UI 가 먹은 입력, 모달 · 로딩 화면)을 걸러 돌려주는 읽기 전용 뷰, 그 포획 질의, 공용 액션 이름(생성 헤더).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -9,36 +9,14 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+// `CommonInputActions` — 공통 입력 맵(`common/input/common.input.xml`)의 액션 · 레이어 이름. 맵 파일에서 만들어 이름을 코드에 다시 적지 않는다.
+// 코드가 공용 이름을 적어야 할 때(프로퍼티의 초기값, 씬 데이터로 받지 않는 디렉터) 이 상수를 읽고, 씬 · 프리팹 · 시나리오는 데이터에 이름을 그대로 적는다.
+// 이름 규칙(공용은 접두어 없음, 한 미니게임 것은 접두어)은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
+#include "sw/config/CommonInputActions.gen.h"
+
 namespace sw
 {
     class InputMap;
-
-    /**
-     * @struct CommonInputActions
-     * @brief 여러 미니게임이 같은 뜻으로 쓰는 공용 입력 액션 이름의 표입니다. 정의(키)는 공통 입력 맵(`common/input/common.input.xml`)이 갖습니다.
-     * @details 코드가 공용 이름을 적어야 할 때(프로퍼티의 초기값, 씬 데이터로 받지 않는 디렉터) 글자를 흩지 않고 여기서 읽습니다. 씬 · 프리팹 · 시나리오는 데이터에 이름을 그대로 적습니다.
-     *          표와 파일이 맞는지는 테스트(`InputMapSourceListTest`)가 봅니다. 이름 규칙(공용은 접두어 없음, 한 미니게임 것은 접두어)은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
-     *          상용 엔진: 언리얼의 Native Gameplay Tag(`InputTag_Move`) 표, Godot 의 기본 액션 이름(`ui_accept`)과 같은 자리입니다.
-     */
-    struct CommonInputActions
-    {
-        static constexpr const utf8* kMove            = "Move";
-        static constexpr const utf8* kJump            = "Jump";
-        static constexpr const utf8* kSprint          = "Sprint";
-        static constexpr const utf8* kLook            = "Look";
-        static constexpr const utf8* kToggleMouseLock = "ToggleMouseLock";
-        static constexpr const utf8* kCameraPan       = "Camera.Pan";
-        static constexpr const utf8* kCameraRotate    = "Camera.Rotate";
-        static constexpr const utf8* kCameraLook      = "Camera.Look";
-        static constexpr const utf8* kCameraLookHold  = "Camera.LookHold";
-        static constexpr const utf8* kCameraZoom      = "Camera.Zoom";
-        static constexpr const utf8* kInteract        = "Interact";
-        static constexpr const utf8* kStatus          = "Status";
-        static constexpr const utf8* kPause           = "Pause";
-        static constexpr const utf8* kSlower          = "Slower";
-        static constexpr const utf8* kFaster          = "Faster";
-        static constexpr const utf8* kFastForward     = "FastForward";
-    };
 
     /**
      * @class IInputCaptureQuery
