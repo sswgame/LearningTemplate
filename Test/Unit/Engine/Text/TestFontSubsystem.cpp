@@ -335,8 +335,9 @@ SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
 
     sw::test::FakeFontSubsystemFixture fixture( &localization );
     FontSubsystemTestUtil::configureLatinHangul( *fixture._pRasterizer );
+    const sw::FontCatalogDef catalog = FontSubsystemTestUtil::makeLatinHangulCatalog();
     SW_EXPECT_LOG( "Text.FontFamilyMissing" ); // 테스트 카탈로그에 없는 문화권 대체 가족이 한 번씩 경고한다
-    SW_REQUIRE_TRUE( fixture.initialize( FontSubsystemTestUtil::makeLatinHangulCatalog() ) );
+    SW_REQUIRE_TRUE( fixture.initialize( catalog ) );
     SW_EXPECT_EQUAL( sw::string( "ja" ), fixture._fontService->getCurrentLanguage() );
 
     sw::TextLayoutEngine layout( *fixture._fontService );
