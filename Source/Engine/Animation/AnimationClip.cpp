@@ -365,6 +365,7 @@ namespace sw
                     staged._notifyTrack.addEvent( event );
                 }
             }
+            // 트랙 이름과 같다 — 실패는 아래 끝의 `isFullyRead` 가 본다.
             (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
             {
                 curve._name = AnimationClipInternal::readName( reader );

@@ -18,7 +18,7 @@ namespace sw
     enum class PlayerNotificationKind : uint8
     {
         Info, ///< 일반 알림(저장됨 · 게임 흐름)
-        Hint  ///< 튜토리얼 힌트(리치 텍스트 행동 태그 `[action=이름]` 을 쓸 수 있다)
+        Hint, ///< 튜토리얼 힌트(리치 텍스트 행동 태그 `[action=이름]` 을 쓸 수 있다)
     };
 
     /** @class IPlayerNotificationSink @brief 플레이어 알림을 받는 쪽입니다. 게임 스레드에서 부릅니다. */

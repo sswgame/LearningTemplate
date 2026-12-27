@@ -17,12 +17,13 @@
 	<WaitRenderStable/>
 	<!-- 프리패스 판을 먼저 그린다 — 구간은 한 번 돈 뒤에야 값이 있어, 돌기 전의 0 은 읽지 못한다 -->
 	<Screenshot file="forward_prepass.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.DepthPrepass" atLeast="1"/>
+	<!-- GPU 구간은 타임스탬프가 읽힌 창에만 값이 있다(몇 프레임 늦다) — 그 창을 기다린다 -->
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthPrepass" atLeast="1" timeoutFrames="60"/>
 	<Variable name="gv_renderPipeline" value="guid:a75d4f411b530b43612e42001606bcec"/>
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="forward_prepass_base.ppm"/>
-	<Expect watch="Profile.ScopeCalls" key="GPU.DepthPrepass" equals="0"/>
+	<WaitUntil watch="Profile.ScopeCalls" key="GPU.DepthPrepass" equals="0" timeoutFrames="60"/> <!-- 바꾼 판의 프레임이 읽힌 창의 0 -->
 	<DevCommand line="gpu.timings off"/>
 	<ExpectImagesDiffer first="forward_prepass_base.ppm" second="forward_prepass.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.002"/>
 	<ExpectImage file="forward_prepass.ppm" golden="forward_prepass"/>

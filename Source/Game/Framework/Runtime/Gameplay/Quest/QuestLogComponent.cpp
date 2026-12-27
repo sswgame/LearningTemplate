@@ -187,7 +187,7 @@ namespace sw
 
     void QuestLogComponent::serializeState( StateIO& io )
     {
-        _restore.serializeSlot( io, *this, _questLog, [this]()
+        _restore.serializeSlot( io, *this, _questLog, [this]
         { return makeQuestLog(); } );
     }
 } // namespace sw

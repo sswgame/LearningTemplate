@@ -215,7 +215,7 @@ namespace sw
                 // 엄격한 읽기도 읽지 못한 필드를 받는 컨텍스트(오브젝트 상태)이면 이 필드만 건너뛴다. 크기를 알아 다음 필드 위치는 맞다. 모르는 열거자 하나가
                 // 컴포넌트를, 그래서 그 뒤 컴포넌트까지 버리던 경로다. 혼합 빌드 사이의 메시지는 받지 않는다(그 필드가 읽기 전 값으로 남는다).
                 // 읽다 만 값은 세션이 읽기 전 값으로 되돌린다. 되돌릴 수 없거나(소유 포인터 목록, 코덱 결함) 안쪽에 금지된 필드가 있으면 객체째 실패다.
-                state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]()
+                state._session.finishField( readTaggedPayload( prop, state._pInstance, payload._pBytes, payload._byteCount, wireTypeHash, state._context, state._wireVersion ), [&]
                 {
                     if ( state._strictness == ReadStrictness::Soft )
                         return state._session.keepOrphan( SchemaOrphanValue::makeBinary( prop._name, tagHash, wireTypeHash, payload._pBytes, payload._byteCount, state._wireVersion ) );

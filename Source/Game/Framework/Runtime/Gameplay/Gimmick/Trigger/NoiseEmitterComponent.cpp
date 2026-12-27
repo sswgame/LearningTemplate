@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -24,6 +25,9 @@ namespace sw
         const GameObject& owner = getOwner();
         if ( owner.getComponent<AIStimulusSourceComponent>() == nullptr )
             SW_LOG_ERROR_ID( "NoiseEmitterComponent.NoStimulusSource", "Noise emitter '%#' has no AIStimulusSourceComponent on its object - AI cannot hear it", owner.getName().c_str() );
+        // 올라섬 소리는 같은 오브젝트의 기믹 트리거가 센 겹친 것으로 낸다. 발소리 · 주기 소리만 내는 방출기는 트리거가 없어 묻지 않는다.
+        if ( _bOnStep && owner.getComponent<GimmickTriggerComponent>() != nullptr )
+            OccupantIndex::requireOverlapSensor( owner, "NoiseEmitterComponent" );
     }
 
     void NoiseEmitterComponent::emit( float32 radius )

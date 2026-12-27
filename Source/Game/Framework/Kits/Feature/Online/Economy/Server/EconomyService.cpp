@@ -221,8 +221,8 @@ namespace sw
             failCallByID( callID, OnlineError::kUnavailable );
         }
         // 영수증 검증 완료도 호출을 끝내므로 단계마다 같이 회수한다.
-        _store.flushUntilIdle( [this]()
-        { return getOpenJobCount() == 0; }, [this]()
+        _store.flushUntilIdle( [this]
+        { return getOpenJobCount() == 0; }, [this]
         { return pollReceipts(); } );
         _calls.abandonAll();
         _localCalls.clear();
@@ -806,7 +806,7 @@ namespace sw
         audit._after      = "rate-limited"; // 영수증 · 스토어 이름은 클라이언트가 보낸 글이라 싣지 않는다
         audit._time       = now;
         _store.submit( [audit]( IServiceStoreConnection& connection )
-        { ServiceAuditLog::commitRejection( connection, audit ); }, []() {} );
+        { ServiceAuditLog::commitRejection( connection, audit ); }, [] {} );
     }
 
     template <typename TReply, typename TRun>

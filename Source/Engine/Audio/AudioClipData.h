@@ -104,6 +104,8 @@ namespace sw
 
         /** @brief 스트리밍 기준의 기본값(초)입니다. 48 kHz 스테레오 float 로 풀면 약 7.7 MB 에 해당합니다. */
         static constexpr Duration kDefaultStreamMinSeconds = Duration::fromSeconds( 20 );
+        /** @brief 푼 클립과 엔트리를 세는 용도입니다. 요청 · 디코드 · 넣기가 이 태그 구간에서 돈다 — 소리를 처음 튼 쪽(게임 · 핫 리로드)의 용도로 잡히지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Audio;
 
         /** @brief 준비된 클립입니다. 아직 없거나 실패했으면 nullptr 입니다. 디코드하지 않습니다. */
         shared_ptr<const AudioClipData> findClip( const hashed_string& path ) const;

@@ -44,7 +44,7 @@ namespace sw
             {
                 Missing,
                 Failed,
-                Done
+                Done,
             };
 
             /**

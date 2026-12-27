@@ -56,6 +56,7 @@ namespace sw
 {
     struct CharacterHitResult;
     struct Ray;
+    struct ShooterAvatarPose;
 
     class GameObject;
     class GameObjectManager;
@@ -126,6 +127,11 @@ namespace sw
 
         PROPERTY( Replicated, Min = 0, Max = 8 )
         uint8 _floorNumber{ 0 }; ///< 디딘 움직이는 바닥의 번호(`ShooterGameModeComponent::tryComputeFloorPose`, 0 이면 없다). 받는 쪽은 자기 화면의 바닥에 얹는다
+
+        // 발사 횟수 대신 시간을 싣는다 — 받는 쪽이 사건을 세는 상태 없이 자기 몸과 같은 식(`ShooterPlayerComponent::computeWeaponKick`)에 넣는다(`NetSampleRatio::interpolateElapsed`).
+        // 상한(1 초)은 사격 동작 · 반동이 끝나는 시간(0.2 초)보다 넉넉히 길다 — 그 뒤의 값은 읽는 곳이 없어 쓸 때 상한으로 잘린다(`Step` 칸).
+        PROPERTY( Replicated, Min = 0, Max = 1, Step = 0.005 )
+        float32 _timeSinceShot{ 1.0f }; ///< 마지막으로 쏜 뒤 지난 시간(초, 5 ms 간격). 기본값은 쏜 적 없음이다
     };
 
     /**
@@ -256,6 +262,12 @@ namespace sw
         optional<float32> findRemoteFloorZ() const { return findRemoteFloor().findZ(); }
         /** @brief @p from 에서 가장 가까운 남의 몸의 발입니다(클라이언트). 보이는 남이 없으면 비어 있습니다. */
         optional<AbsolutePosition> findNearestRemotePawn( const AbsolutePosition& from ) const;
+        /**
+         * @brief 남의 몸 @p netObjectID 가 화면 시각에 따를 자세입니다(클라이언트) — 앞뒤 스냅샷을 보간하고, 바닥 위의 몸은 이 화면의 바닥에 얹습니다. 읽기만 해서 몸(`ShooterViewComponent`)이 제 틱에서 부릅니다.
+         * @details 사격은 복제받은 발사 뒤 시간을 이 화면 플레이어의 반동 식(`ShooterPlayerComponent::computeWeaponKick`)에 넣어 자기 몸과 같은 값을 낸다.
+         * @return 그 시각에 없거나, 내 몸이거나(내 몸을 알기 전 포함), 디딘 바닥을 이 화면에서 아직 찾지 못했으면 false 이고 @p outPose 는 그대로입니다.
+         */
+        [[nodiscard]] bool tryComputeRemotePose( uint32 netObjectID, ShooterAvatarPose& outPose ) const;
         /** @brief 입력 틱 @p commandTick 의 예측 스윕이 맞힌 적을 다음 입력에 실어 서버로 주장합니다(클라이언트, 틱 뒤). */
         void queueMeleeClaim( uint32 enemyNetObjectID, uint32 commandTick );
         /** @brief 입력에 실어 보낸 맞음 주장 수입니다(클라이언트). */
@@ -360,7 +372,11 @@ namespace sw
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트
-        /** @brief 받은 남의 몸을 모습에 옮기고, 새로 보이는 것을 세우고, 사라진 것을 거둡니다(틱 뒤 · 게임 스레드). */
+        /** @brief 남의 몸 하나의 화면 시각 표본입니다(자세와 표가 적는 것). 몸의 자세 형식을 이 헤더에 들이지 않으려고 cpp 에 정의한다. */
+        struct RemotePawnSample;
+        /** @brief `tryComputeRemotePose` 의 몸통입니다 — 표(`syncRemotePawnList`)가 적는 무기 슬롯 · 바닥 자리까지 한 번에 냅니다. */
+        [[nodiscard]] bool trySampleRemotePawn( uint32 netObjectID, RemotePawnSample& outSample ) const;
+        /** @brief 새로 보이는 남의 몸을 세우고 사라진 것을 거두며, 표의 자리 · 무기를 맞춥니다(틱 뒤 · 게임 스레드). 자세는 몸이 제 틱에서 읽는다(`tryComputeRemotePose`). */
         void                            syncRemotePawnList( GameObjectManager& manager );
         void                            clearRemotePawnList( GameObjectManager& manager );
         const ShooterPlayerComponent*   findPlayer() const;

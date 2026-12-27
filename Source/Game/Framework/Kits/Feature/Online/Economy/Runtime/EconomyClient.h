@@ -28,7 +28,7 @@ namespace sw
     enum class EconomyBalanceUpdate : uint8
     {
         Changed = 0, ///< 바뀐 통화만 담았다(구매 · 지급 응답, 잔액 변경 알림). 담긴 통화만 덮는다
-        Snapshot     ///< 지갑 전체다(지갑 응답). 캐시를 통째로 바꾼다
+        Snapshot,    ///< 지갑 전체다(지갑 응답). 캐시를 통째로 바꾼다
     };
 
     /**

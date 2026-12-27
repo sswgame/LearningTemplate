@@ -38,6 +38,10 @@ namespace sw
     // Render 다: 기다리는 줄을 렌더 스레드가 그린 프레임에서 남길 수 있다(GPU 메시지 되읽기 · `RHIContractCheck.Done`). 그리지 않는 프레임으로 기다리면 그 줄이 오지 않는다.
     SW_AUTOMATION_QUERY_WATCH( logCount, "Log.Count", "Log lines whose log id is key, collected since the scenario started (the same lines <ExpectLog> counts)", &AutomationLogCaptureInternal::tryGetLogCount,
                                false, true, Render );
+    // 같은 수를 Simulation 으로 읽는다: 게임 스레드가 남기는 줄(넷 세션 사건 · 온라인 응답)의 대기가 그리지 않고 배속을 받는다(여러 프로세스 시나리오는 장벽이 가장 느린 프로세스에 묶는다).
+    // 렌더 스레드가 남기는 줄을 이것으로 기다리면 시한 뒤 그려 보기가 `WatchSourceMismatch` 로 진다.
+    SW_AUTOMATION_QUERY_WATCH( logSimulationCount, "Log.SimulationCount", "Log.Count for lines a game step writes: the same count, waited for without drawing", &AutomationLogCaptureInternal::tryGetLogCount,
+                               false, true, Simulation );
 
     AutomationLogCapture::AutomationLogCapture( size_t maxLogLine )
         : _mutex{}
@@ -128,12 +132,12 @@ namespace sw
         return 0;
     }
 
-    AutomationLogGap AutomationLogCapture::takeLongestGap()
+    AutomationLogGap AutomationLogCapture::takeLongestGap( bool bKeep )
     {
         if ( _listenerSubscription.isActive() == false )
             return {};
         ScopedLock<mutex> lock{ _mutex };
-        return _gapTracker.finishFrame( MonotonicClock::now() );
+        return _gapTracker.finishFrame( MonotonicClock::now(), bKeep );
     }
 
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )

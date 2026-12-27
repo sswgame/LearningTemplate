@@ -72,8 +72,8 @@ namespace sw
         bool containsLine( string_view needle ) const;
         /** @brief 지금까지 모은 Warning · Error 줄 수입니다(허용 판정 전 — 진행 표시용, 판정은 `evaluateLines`). 아무 스레드에서나 읽는다. */
         uint32 getWarningErrorCount() const { return _warningErrorCount.load( std::memory_order_relaxed ); }
-        /** @brief 앞서 부른 뒤로(프레임 하나) 줄이 가장 오래 끊긴 구간을 꺼내고 지금부터 다시 잽니다. 모으는 중이 아니면 빈 구간입니다. */
-        [[nodiscard]] AutomationLogGap takeLongestGap();
+        /** @brief 앞서 부른 뒤로(프레임 하나) 줄이 가장 오래 끊긴 구간을 꺼내고 지금부터 다시 잽니다. 모으는 중이 아니거나 @p bKeep 이 false 면 빈 구간입니다(`AutomationLogGapTracker::finishFrame`). */
+        [[nodiscard]] AutomationLogGap takeLongestGap( bool bKeep );
 
     private:
         /** @brief 프레임 하나가 시작된 순간의 다음 순번입니다. */

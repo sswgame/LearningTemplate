@@ -30,6 +30,14 @@
     #error "A shipping build links its modules statically - SW_SHIPPING needs SW_STATIC_MODULES (cmake/Modules/Config/BuildOptions.cmake)"
 #endif
 
+// 플랫폼의 열거자(`build::Platform` · 사용자 설정의 `UserSettingPlatform`) · 데이터 이름(`build::kArrPlatformID`) · 이 빌드의 플랫폼(`build::kPlatform`)을 한 목록에서 낸다.
+// 셋째 칸은 그 플랫폼의 툴체인 파일(`cmake/Toolchain/Platform/`)이 정의하는 매크로다. 플랫폼을 더하면 여기 한 줄이다(그 플랫폼의 컴파일러 대조는 `TargetMacroCheck.h` 에 적는다).
+#define SW_BUILD_PLATFORM_LIST( X )              \
+    X( Windows, "windows", SW_PLATFORM_WINDOWS ) \
+    X( Linux, "linux", SW_PLATFORM_LINUX )       \
+    X( Android, "android", SW_PLATFORM_ANDROID ) \
+    X( Web, "web", SW_PLATFORM_WEB )
+
 namespace sw::build
 {
 #if defined( SW_SHIPPING )
@@ -70,30 +78,34 @@ namespace sw::build
 #else
     inline constexpr bool kStaticModules = false;
 #endif
-    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 순서다. */
+    /** @brief 빌드하는 플랫폼입니다. 값은 `kArrPlatformID` 의 줄 번호이고, 사용자 설정의 `UserSettingPlatform` 이 같은 목록에서 나온다. */
     enum class Platform : uint8
     {
-        Windows,
-        Linux,
-        Android,
-        Web,
-        Count
+#define SW_BUILD_PLATFORM_ENUMERATOR( id, text, macro ) id,
+        SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ENUMERATOR )
+#undef SW_BUILD_PLATFORM_ENUMERATOR
+        Count,
     };
     /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
-    inline constexpr const utf8* kArrPlatformID[] = { "windows", "linux", "android", "web" };
-    static_assert( SW_COUNT_OF( kArrPlatformID ) == static_cast<size_t>( Platform::Count ), "kArrPlatformID needs one row per Platform" );
-#if defined( SW_PLATFORM_WINDOWS )
+    inline constexpr const utf8* kArrPlatformID[] = {
+#define SW_BUILD_PLATFORM_ID( id, text, macro ) text,
+        SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ID )
+#undef SW_BUILD_PLATFORM_ID
+    };
+// 목록의 줄에서는 `defined()` 를 쓸 수 없어(전처리 줄 전용) 매크로를 펼친 글로 본다 — 정의된 매크로는 펼친 글이 제 이름과 다르고, 정의되지 않은 이름은 펼쳐도 그대로다.
+// 이름 글(`#macro`)은 줄 매크로 안에서 바로 뜬다. 다른 매크로에 인자로 넘기면 넘기기 전에 펼쳐진다.
+#define SW_BUILD_PLATFORM_MACRO_TEXT( macro )       #macro
+#define SW_BUILD_PLATFORM_IS_DEFINED( macro, name ) ( string_view( SW_BUILD_PLATFORM_MACRO_TEXT( macro ) ) != name )
+#define SW_BUILD_PLATFORM_COUNT( id, text, macro )  +( SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? 1 : 0 )
+#define SW_BUILD_PLATFORM_SELECT( id, text, macro ) SW_BUILD_PLATFORM_IS_DEFINED( macro, #macro ) ? Platform::id:
+    static_assert( ( 0 SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_COUNT ) ) == 1,
+                   "Exactly one platform macro of SW_BUILD_PLATFORM_LIST must be defined (cmake/Toolchain/Platform via sw_global_options)." );
     /** @brief 이 빌드의 플랫폼입니다. 플랫폼 갈래는 이름 글(`kPlatformName`)을 견주지 않고 이 상수로 고른다. */
-    inline constexpr Platform kPlatform = Platform::Windows;
-#elif defined( SW_PLATFORM_LINUX )
-    inline constexpr Platform kPlatform = Platform::Linux;
-#elif defined( SW_PLATFORM_ANDROID )
-    inline constexpr Platform kPlatform = Platform::Android;
-#elif defined( SW_PLATFORM_WEB )
-    inline constexpr Platform kPlatform = Platform::Web;
-#else
-    #error "Unsupported platform"
-#endif
+    inline constexpr Platform kPlatform = SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_SELECT ) Platform::Count;
+#undef SW_BUILD_PLATFORM_SELECT
+#undef SW_BUILD_PLATFORM_COUNT
+#undef SW_BUILD_PLATFORM_IS_DEFINED
+#undef SW_BUILD_PLATFORM_MACRO_TEXT
     /** @brief 데이터에 적는 이 빌드의 플랫폼 이름입니다. */
     inline constexpr const utf8* kPlatformID = kArrPlatformID[static_cast<size_t>( kPlatform )];
     /** @brief Android 빌드면 true 입니다. */

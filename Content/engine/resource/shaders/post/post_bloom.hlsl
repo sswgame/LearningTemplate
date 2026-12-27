@@ -81,7 +81,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
         color = Fxaa::apply( input._uv, texel, color, CameraGrade::applyExposure( float3( 1.0f, 1.0f, 1.0f ) ).g, false );
     }
     #endif
-    // 후처리를 끈 뷰(CCTV · 표면 값 보기 모드) · 품질 미달이면 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::kBypassesToSource).
+    // 후처리를 끈 뷰(CCTV · 표면 값 보기 모드) · 품질 미달이면 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::BypassesToSource).
     // 파이프라인이 반해상도 밝은 부분(BloomBright)을 입력으로 선언했으면 그것을 업샘플해 더하고, 아니면 여기서 구한다. 인덱스는 패스 상수라 분기가 고르다.
     const bool   bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
     const float3 bloomed               = bHasDownsampledBright ? Bloom::applyBright( input._uv, color ) : Bloom::apply( input._uv, texel, color );

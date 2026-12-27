@@ -120,7 +120,9 @@ namespace sw
             { Internal::readPack( reader, pack ); } );
             if ( bPacksRead == false )
                 break;
-            if ( Internal::validateChunk( files, sourceLabel ) == false || manifest.addChunk( std::move( files ), sourceLabel ) == false )
+            if ( Internal::validateChunk( files, sourceLabel ) == false )
+                return false;
+            if ( manifest.addChunk( std::move( files ), sourceLabel ) == false )
                 return false;
         }
         const uint32 sceneCount = reader.readCount( Internal::kSceneMinBytes );

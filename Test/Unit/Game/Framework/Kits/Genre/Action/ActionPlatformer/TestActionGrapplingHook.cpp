@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -10,7 +12,7 @@ SW_TEST_FILE_BEGIN( TestActionGrapplingHook )
 
 namespace
 {
-    constexpr float32 kHookTolerance = 1.0e-3f;
+    constexpr float32 kHookTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct ActionHookTestUtil
     {

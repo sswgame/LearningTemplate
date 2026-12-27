@@ -8,12 +8,12 @@
 #pragma once
 #include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineSharedPCH.h"
 
 namespace sw
 {
-    enum class RenderPassKind : uint32; // 정의는 RenderGraphPassDesc.h — 패스 종류를 값으로만 받으므로 에셋 헤더(파이프라인 XML 구조)를 끌지 않는다
     // 정의는 ShaderBindingSlots.h(셰이더 칸 계약). 렌더 확장 계약(IRenderExtension.h)이 이 헤더를 거쳐 게임 타깃에 닿으므로 셰이더 칸 헤더를 끌지 않는다(게임 타깃 가드).
     enum class EngineTextureRole : uint8;
 
@@ -73,6 +73,6 @@ namespace sw
          * @brief 풀스크린 패스 타입의 입력 계약을 반환합니다(`RenderPassKindInfo` 의 항목). 메시 패스(Shadow, GBuffer, ForwardOpaque, Transparent …)는 nullptr 입니다.
          * @details 메시 패스의 입력은 지오메트리 드로우가 정하고(그림자, 인스턴스, 머티리얼), 선언은 그래프 순서용입니다.
          */
-        [[nodiscard]] static const RenderPassInputSignature* find( RenderPassKind type );
+        [[nodiscard]] static const RenderPassInputSignature* find( hashed_string type );
     };
 } // namespace sw

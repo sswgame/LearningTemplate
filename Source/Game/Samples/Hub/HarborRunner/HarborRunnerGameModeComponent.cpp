@@ -227,7 +227,7 @@ namespace sw
 
     void HarborRunnerGameModeComponent::stepMission( QuestLog& log, const HarborRunnerSenses& senses, GameSeconds frameTime )
     {
-        const QuestStage* const pStage = log.findCurrentStage( _questID );
+        const QuestStep* const pStage = log.findCurrentStage( _questID );
         if ( pStage == nullptr )
             return;
         if ( _armedStage != pStage->_id )
@@ -251,7 +251,7 @@ namespace sw
         }
     }
 
-    void HarborRunnerGameModeComponent::armStage( QuestLog& log, const QuestStage& stage, const HarborRunnerSenses& senses )
+    void HarborRunnerGameModeComponent::armStage( QuestLog& log, const QuestStep& stage, const HarborRunnerSenses& senses )
     {
         _armedStage = stage._id;
         _tailTimer  = HarborTailTimer{};
@@ -289,7 +289,7 @@ namespace sw
         if ( _hudViewModel == nullptr )
             _hudViewModel = make_unique<HarborRunnerHUDViewModel>();
         IHUDViewModelBinder::bindIfPresent( getOwner(), _hudViewModel.get() ); // 같은 뷰모델이면 아무 일도 하지 않는다. 전용 서버에는 창구가 없다
-        const QuestStage* const    pStage      = log.findCurrentStage( _questID );
+        const QuestStep* const     pStage      = log.findCurrentStage( _questID );
         const QuestProgress* const pProgress   = log.findProgress( _questID );
         const bool                 bStageKnown = pStage != nullptr && pProgress != nullptr;
         const bool                 bTimed      = bStageKnown && pStage->_timeLimit > Duration::zero();

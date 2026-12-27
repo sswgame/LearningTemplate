@@ -57,7 +57,7 @@ namespace
                 const float32     weightA  = ( ( b._arrPosition[2] - c._arrPosition[2] ) * ( x - c._arrPosition[0] ) + ( c._arrPosition[0] - b._arrPosition[0] ) * ( z - c._arrPosition[2] ) ) / determinant;
                 const float32     weightB  = ( ( c._arrPosition[2] - a._arrPosition[2] ) * ( x - c._arrPosition[0] ) + ( a._arrPosition[0] - c._arrPosition[0] ) * ( z - c._arrPosition[2] ) ) / determinant;
                 const float32     weightC  = 1.0f - weightA - weightB;
-                constexpr float32 kSlack   = -1.0e-4f;
+                constexpr float32 kSlack   = -MathUtil::kLooseEpsilon;
                 const bool        bOutside = weightA < kSlack || weightB < kSlack || weightC < kSlack;
                 if ( bOutside )
                     continue;

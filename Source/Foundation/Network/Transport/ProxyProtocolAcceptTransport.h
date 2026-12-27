@@ -33,7 +33,7 @@ namespace sw
     {
         NeedMore = 0, ///< 아직 머리가 다 오지 않았다(지금까지는 맞다)
         Parsed,       ///< 머리를 읽었다 — `ProxyProtocolHeader::_headerSize` 바이트 뒤가 실제 스트림이다
-        Invalid       ///< 서명 · 판 · 명령 · 주소족 · 길이가 틀렸다 — 연결을 닫는다
+        Invalid,      ///< 서명 · 판 · 명령 · 주소족 · 길이가 틀렸다 — 연결을 닫는다
     };
 
     /** @brief PROXY protocol v2 머리 하나입니다. 해석(`parse`)과 쓰기(`appendIpv4`)가 이 형식의 일입니다. */

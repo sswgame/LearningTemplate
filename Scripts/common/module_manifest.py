@@ -12,7 +12,7 @@ Scripts/common/module_manifest.py
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Iterable
 
@@ -23,7 +23,10 @@ from common.key_tables import ModuleManifestKey, ScriptMember
 MANIFEST_SUFFIX = ".module.json"
 DEFAULT_VERSION = "1.0.0"   # `_version` 을 적지 않은 모듈의 판. 의존의 `_minVersion` 이 묻는 판을 올릴 때만 적는다
 CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
-MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", ModuleManifestKey._listModuleOverride)
+GAME_DEPENDENCY_KEY = "_bGameDependency"   # 키트 공유 모듈(`Game_<X>`)이 게임 모듈의 의존인가(기본 true — `add_game_kit_dependencies`)
+MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", GAME_DEPENDENCY_KEY,
+                 ModuleManifestKey._listModuleOverride)
+NO_MIN_VERSION = "0.0.0"   # `_minVersion` 을 적지 않은 의존
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
 CONFIGURATION_NAMES = ("Dev", "Shipping")
@@ -85,6 +88,7 @@ class ModuleManifest:
     list_dependency_min_version: tuple[str, ...]
     list_override: tuple[tuple[str, bool], ...]   # 프로젝트의 켜기 / 끄기 표(게임 모듈만)
     description: str = ""
+    game_dependency: bool = True   # 키트 공유 모듈만 뜻이 있다(`GAME_DEPENDENCY_KEY`)
 
     @property
     def list_enabled_override(self) -> tuple[str, ...]:
@@ -100,7 +104,7 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
     return names
 
 
-def read_module_words(source_dir: Path) -> dict[str, list[str]]:
+def _read_module_words(source_dir: Path) -> dict[str, list[str]]:
     """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`KINDS` · `TARGETS`)와 `PLATFORMS` · `CONFIGURATIONS`."""
     header_text = (source_dir / CATALOG_HEADER).read_text(encoding="utf-8")
     words = {key: read_enum_names(header_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
@@ -160,7 +164,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     for entry in data.get("_listDependency", []):
         if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str):
             raise ConfigError(path, "_listDependency 의 줄마다 _name 이 있어야 한다")
-        min_version = entry.get("_minVersion", "0.0.0")
+        min_version = entry.get("_minVersion", NO_MIN_VERSION)
         if not isinstance(min_version, str) or VERSION.fullmatch(min_version) is None:
             raise ConfigError(path, f"_listDependency '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
         list_dependency.append(entry["_name"])
@@ -185,14 +189,41 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     description = data.get("_description", "")
     if not isinstance(description, str):
         raise ConfigError(path, "_description 은 글이다")
+    if GAME_DEPENDENCY_KEY in data and not is_game_kit(name, kind):
+        raise ConfigError(path, f"{GAME_DEPENDENCY_KEY} 는 키트 공유 모듈(Game_<키트>)만 가진다")
     return ModuleManifest(path, name, kind, folder, version, tuple(list_platform), list_configuration, list_target,
                           _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override),
-                          description)
+                          description, _read_bool(data.get(GAME_DEPENDENCY_KEY, True), path, GAME_DEPENDENCY_KEY))
+
+
+def is_game_kit(name: str, kind: str) -> bool:
+    """키트 공유 모듈(`Game_<X>` — 서버 · 클라이언트 짝과 에디터 확장이 아닌 것)인가."""
+    return kind == "Kit" and KIT_SHARED_MODULE.fullmatch(name) is not None
+
+
+def add_game_kit_dependencies(list_manifest: list[ModuleManifest]) -> list[ModuleManifest]:
+    """
+    게임 모듈의 의존에 키트 공유 모듈을 모두 더한 목록. 키트를 더할 때 게임 매니페스트를 고치지 않는다 — 키트는 게임 의존으로만 링크되고(`sw_add_game_module`),
+    쓰지 않는 키트 빼기(`SW_BUILD_UNUSED_KITS=OFF`)도 게임 의존에서 닿는 것만 남긴다. 언리얼이 `EnabledByDefault` 플러그인을 `.uproject` 에 적지 않는 자리다.
+
+    게임이 쓰지 않는 키트는 제 매니페스트에 `_bGameDependency: false` 를 적는다(다른 모듈이 의존할 때만 남는다). 게임이 적은 의존(순서 · 최소 판)은 그대로 두고
+    나머지를 이름 순으로 뒤에 붙인다. 매니페스트 목록을 만드는 곳(`read_module_manifests` · 린트의 색인 요약)이 모두 이 함수를 지난다.
+    """
+    list_kit = sorted(manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.kind))
+    list_result: list[ModuleManifest] = []
+    for manifest in list_manifest:
+        if manifest.kind == "Game":
+            list_added = [name for name in list_kit if name not in manifest.list_dependency]
+            manifest = replace(manifest, list_dependency=(*manifest.list_dependency, *list_added),
+                               list_dependency_min_version=(*manifest.list_dependency_min_version, *(NO_MIN_VERSION for _ in list_added)))
+        list_result.append(manifest)
+    return list_result
 
 
 def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
-    """`Source/` 의 매니페스트를 모두 읽고 검사한다(경로 글 순). 게임 밖 모듈의 이름이 겹치면 멈춘다 — 게임 모듈은 이름이 모두 SWGame 이다."""
-    words = read_module_words(source_dir)
+    """`Source/` 의 매니페스트를 모두 읽고 검사한다(경로 글 순). 게임 밖 모듈의 이름이 겹치면 멈춘다 — 게임 모듈은 이름이 모두 SWGame 이다.
+    게임 모듈의 의존에는 키트 공유 모듈이 더해져 있다(`add_game_kit_dependencies`)."""
+    words = _read_module_words(source_dir)
     # 매니페스트만 고른 뒤 정렬한다(기준 경로가 같아 상대 경로 글 순이 곧 전체 경로 글 순이다) — `Source/` 파일 7 천 개를 모두 `Path` 로 만들어 정렬하지 않는다
     list_manifest = [read_module_manifest(source_dir / relative, source_dir, words)
                      for relative in sorted(relative for relative in list_relative_files_under(source_dir) if relative.endswith(MANIFEST_SUFFIX))]
@@ -203,7 +234,14 @@ def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:
         if manifest.name in map_path:
             raise ConfigError(manifest.path, f"모듈 '{manifest.name}' 을 {describe_path(map_path[manifest.name])} 에서도 선언했다")
         map_path[manifest.name] = manifest.path
-    return list_manifest
+    # 같은 사실을 게임 매니페스트에 다시 적지 못하게 한다 — 적을 수 있으면 키트를 더할 때마다 그 줄을 더하던 꼴로 돌아간다.
+    set_game_kit = {manifest.name for manifest in list_manifest if manifest.game_dependency and is_game_kit(manifest.name, manifest.kind)}
+    for manifest in list_manifest:
+        list_repeated = [name for name in manifest.list_dependency if name in set_game_kit] if manifest.kind == "Game" else []
+        if list_repeated:
+            raise ConfigError(manifest.path, f"_listDependency 의 {', '.join(list_repeated)} 는 적지 않아도 게임 의존인 키트다 — 줄을 지운다"
+                                             f"(쓰지 않는 키트는 그 키트 매니페스트에 `{GAME_DEPENDENCY_KEY}: false`)")
+    return add_game_kit_dependencies(list_manifest)
 
 def _find_kit_target_pairs(name: str, map_by_name: dict[str, ModuleManifest]) -> list[str]:
     match = KIT_SHARED_MODULE.fullmatch(name)

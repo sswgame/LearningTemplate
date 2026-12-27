@@ -1,6 +1,8 @@
 // SeatSessionTest — 자리 기반 여러 사람 플레이의 전송 규약: 들어온 연결의 자리 배정, 입력 자르기, 행동의 자리 도장, 낡은 상태 버리기, 음성 속도 제한(nogpu, 연결 없음 — 가짜 상대).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Compression/VoiceChatFormat.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
@@ -19,7 +21,7 @@ namespace
     {
         static constexpr int32   kSeatCount = 3;
         static constexpr int32   kHostSeats = 1;
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
         test::FakeNetPeers _serverPeers{ NetPeerRole::Server };
         test::FakeNetPeers _clientPeers{ NetPeerRole::Client };

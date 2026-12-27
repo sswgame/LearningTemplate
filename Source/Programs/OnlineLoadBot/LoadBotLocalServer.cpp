@@ -123,7 +123,6 @@ namespace sw
         runtimeSettings._listenAddress   = NetAddress::makeLoopback( settings._port );
         runtimeSettings._gamePort        = _gamePort != 0 ? _gamePort : Internal::kGameServerPort; // 디렉터리에 알리는 포트 — 열지 않았으면 배정 답만 채우는 이름뿐인 값이다
         runtimeSettings._bTLS            = SW_FALSE;                                               // 봇과 테스트는 평문 루프백이다
-        runtimeSettings._pClock          = settings._pClock;
         runtimeSettings._pMetricRegistry = _metricRegistry.get();
         if ( settings._pStoreConfig != nullptr )
         {

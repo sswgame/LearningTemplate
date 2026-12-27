@@ -7,9 +7,9 @@
  *
  * 버퍼 배치(uint 원소):
  *   머리 SW_GPU_MESSAGE_HEADER_UINTS 칸 — [0] 지금까지 적은 기록 수(누적 · GPU 만 쓴다 · 지우지 않는다) · [1] 고른 픽셀 x · [2] 고른 픽셀 y · [3] 고른 스레드 ·
- *     [4] SW_GPU_LOG 의 id 당 프레임 예산 · [5..7] 예약. [1..4] 는 CPU 가 프레임마다 올린다(GPUMessageChannel::updateControl).
+ *     [4] SW_GPU_LOG 의 id 당 프레임 예산 · [5] 고른 정점 · [6] 고른 프리미티브 · [7] 예약. [1..6] 은 CPU 가 프레임마다 올린다(GPUMessageChannel::updateControl).
  *   예산 칸 SW_GPU_MESSAGE_BUDGET_SLOTS 칸 — SW_GPU_LOG 가 id % 칸 수 자리를 원자적으로 올려 예산을 넘으면 적지 않는다. CPU 가 프레임마다 0 으로 올린다.
- *   기록 SW_GPU_MESSAGE_RING_CAPACITY 칸(한 칸 SW_GPU_MESSAGE_RECORD_UINTS 개) — [0] 메시지 id · [1] 픽셀 x 또는 스레드 · [2] 픽셀 y(스레드면 NO_COORD) ·
+ *   기록 SW_GPU_MESSAGE_RING_CAPACITY 칸(한 칸 SW_GPU_MESSAGE_RECORD_UINTS 개) — [0] 메시지 id · [1] 픽셀 x 또는 스레드 · 정점 · 프리미티브 번호 · [2] 픽셀 y 또는 번호의 종류(NO_COORD · Y_VERTEX · Y_PRIMITIVE) ·
  *     [3..6] 인자 넷(비트 — 종류는 글의 서식 `%f` · `%u` 가 정한다) · [7] 순번 + 1(0 = 빈 칸 — 마지막에 쓴다).
  *   순번 s 의 칸은 s % 용량 이다 — 링이 한 바퀴 돌면 오래된 기록이 덮이고, CPU 가 지난번 읽은 누적 수와의 차에서 덮인 수를 센다(버려진 수만 센다).
  */
@@ -27,11 +27,13 @@
 #define SW_GPU_MESSAGE_BUFFER_UINTS  65608 // 머리 8 + 예산 64 + 8192 칸 x 8 — 위 값들의 식이다(산술식 금지라 값으로 적고 GPUMessageChannel.h 가 static_assert 로 확인한다)
 
 // 머리 칸 번호
-#define SW_GPU_MESSAGE_HEADER_COUNTER       0
-#define SW_GPU_MESSAGE_HEADER_SELECT_X      1
-#define SW_GPU_MESSAGE_HEADER_SELECT_Y      2
-#define SW_GPU_MESSAGE_HEADER_SELECT_THREAD 3
-#define SW_GPU_MESSAGE_HEADER_LOG_BUDGET    4
+#define SW_GPU_MESSAGE_HEADER_COUNTER          0
+#define SW_GPU_MESSAGE_HEADER_SELECT_X         1
+#define SW_GPU_MESSAGE_HEADER_SELECT_Y         2
+#define SW_GPU_MESSAGE_HEADER_SELECT_THREAD    3
+#define SW_GPU_MESSAGE_HEADER_LOG_BUDGET       4
+#define SW_GPU_MESSAGE_HEADER_SELECT_VERTEX    5
+#define SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE 6
 
 // 기록 칸 번호
 #define SW_GPU_MESSAGE_RECORD_ID       0
@@ -42,9 +44,12 @@
 
 // 좌표가 없다는 값 — 스레드 기록의 y, 아무것도 고르지 않은 선택 칸.
 #define SW_GPU_MESSAGE_NO_COORD 4294967295u
+// 기록의 y 칸이 픽셀 y 대신 담는 종류 표지 — 그 기록의 x 가 정점 · 프리미티브 번호다(스레드 기록의 표지는 NO_COORD). 렌더 타깃 높이보다 훨씬 커 픽셀 y 와 겹치지 않는다.
+#define SW_GPU_MESSAGE_Y_VERTEX    4294967294u
+#define SW_GPU_MESSAGE_Y_PRIMITIVE 4294967293u
 
 // 쓰기 슬롯 — SW_SLOT_GPU_MESSAGE_UAV(binding_slots.hlsli 3 절, u7). 컴퓨트 · 그래픽스 단계가 같은 번호를 쓰고 셰이더 소유 쓰기 버퍼 · RW 텍스처와 겹치지 않으므로 어느 셰이더든 메시지를 가질 수 있다.
-// 픽셀 셰이더는 DX11 에서 u 번호가 렌더 타깃 칸과 같은 자리라 렌더 타깃이 여덟 장인 패스에서만 걸지 못한다.
+// 그래픽스 단계는 DX11 에서 u 번호가 렌더 타깃 칸과 같은 자리라 렌더 타깃이 여덟 장인 패스에서만 걸지 못한다.
 #include "shared/binding/binding_slots.hlsli"
 
 // 메시지 번호 — 위 2 비트가 심각도, 아래 30 비트가 파일 이름과 글의 해시다. 번호는 셰이더 컴파일이 글에서 만든다(ShaderMessageText::resolveAll). 심각도가 1 부터라 번호 0 은 없다.

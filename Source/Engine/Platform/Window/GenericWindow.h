@@ -188,8 +188,12 @@ namespace sw
          */
         void simulateAppInterruption( uint32 tickCount );
         /**
-         * @brief 이 프로세스가 입력 포커스를 가졌는지입니다(Win32 `WM_ACTIVATEAPP`, X11 `FocusIn` · `FocusOut`, Wayland 키보드 enter · leave).
-         * @details 처음에는 false 다 — 활성화 통보가 와야 true 가 된다. Win32 는 창 하나가 아니라 앱 단위로 본다(에디터의 떠 있는 ImGui 창으로 옮겨도 배경이 아니다).
+         * @brief 이 앱의 창이 창 시스템의 키보드 입력 자리(전경)를 가졌는지입니다. 프레임 페이싱의 전경 · 배경(`FramePacer`)이 읽는다.
+         * @details 규칙은 플랫폼마다 같다. 창 시스템 전체에 하나뿐인 사실을 따르고(Win32 전경 창의 프로세스, X11 입력 포커스, Wayland 키보드 enter · leave, Android 창 포커스,
+         *          웹 `document.hasFocus()` · window `focus` · `blur`), 창 하나가 아니라 앱 단위로 본다(에디터의 떠 있는 ImGui 창으로 옮겨도 배경이 아니다).
+         *          Win32 의 활성화 메시지(`WM_ACTIVATEAPP` · `WM_ACTIVATE`)는 스레드 메시지 큐 안의 사실이라 따르지 않는다 — 전경 권한 없이 띄운 창도 제 큐에서는 활성이라
+         *          창 넷이 함께 포커스를 쥔 것으로 남았다(`Win32Window::processMessages`).
+         *          처음에는 false 이고 창 시스템이 알려야 true 가 된다. Android 만 창을 만들 때 true 로 둔다(창 포커스 통보를 창 객체가 서기 전의 글루가 먼저 꺼낸다 — `AndroidWindow::waitForInitialSurface`).
          */
         [[nodiscard]] bool hasFocus() const { return _bFocused == SW_TRUE; }
 
@@ -359,6 +363,8 @@ namespace sw
         /**
          * @brief 자기 창에 포커스를 잃거나(@p bFocused false) 얻는 OS 이벤트를 보내 실제 이벤트 경로를 타게 합니다. OS 포커스는 그대로입니다. 창 스레드(메인 스레드)에서만 부른다.
          * @details 자동화 시나리오(`PostWindowMessage` 의 `KillFocus` · `SetFocus`)가 부른다. Win32 는 이 호출 안에서 처리기가 돌고(`SendMessageW`), X11 은 다음 `processMessages` 가 받는다.
+         *          받은 뒤에는 `hasFocus` 도 @p bFocused 다 — 창이 화면에 보여 포커스를 쥔 실행에서도 시나리오가 배경 상태를 만든다. 창 시스템의 포커스가 실제로 바뀌면 그 값이 다시 덮는다
+         *          (통보를 받는 창은 다음 통보, 물어서 아는 Win32 는 물은 값이 바뀔 때 — `syncPlatformFocus`).
          *          언리얼 `FGenericWindow` · Godot `DisplayServer` 처럼 창 시스템 일은 창의 가상 함수에 두어 자동화 층이 플랫폼을 모른다.
          * @return 지원하지 않는 플랫폼이면 false 입니다(Wayland 는 클라이언트가 자기 키보드 enter · leave 를 보낼 길이 없다).
          */
@@ -547,6 +553,12 @@ namespace sw
         void setMinimizedState( bool bMinimized ) { _bMinimized = bMinimized ? SW_TRUE : SW_FALSE; }
         /** @brief 플랫폼 메시지 처리가 포커스 이벤트를 받으면 부릅니다(`hasFocus`). */
         void setFocusState( bool bFocused ) { _bFocused = bFocused ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief 포커스 통보가 없어 창 시스템에 물어 아는 플랫폼(Win32 전경 창)이 `processMessages` 마다 물은 값을 넘깁니다. 물은 값이 바뀐 때만 포커스 상태를 바꿉니다.
+         * @details 바뀜만 통보로 삼아야 통보를 받는 창(X11 `FocusIn` · `FocusOut`)과 같은 규칙이 된다 — 그 사이 `sendFocusEvent` 가 적은 상태는 창 시스템의 포커스가 실제로 바뀔 때까지 남는다.
+         *          물을 때마다 덮으면 전경에 있는 창에서 시나리오의 `KillFocus` 가 다음 프레임에 지워진다.
+         */
+        void syncPlatformFocus( bool bPlatformFocused );
         /** @brief 플랫폼 메시지 처리가 모니터 변화를 받으면 부릅니다(`getMonitorGeneration`). */
         void notifyMonitorsChanged() { ++_monitorGeneration; }
 
@@ -596,6 +608,7 @@ namespace sw
         DelegateSlot<WindowModalLoopUpdateDelegate> _onModalLoopUpdate;
         uint8                                       _bResizePending     : 1; /**< 적용을 기다리는 크기 변경(`applyPendingResize`). */
         uint8                                       _bInModalLoopUpdate : 1; /**< 모달 루프 틱 콜백이 도는 중(`updateModalLoop` 의 재진입 가드). */
-        [[maybe_unused]] uint8                      _reservedResize     : 6;
+        uint8                                       _bPlatformFocused   : 1; /**< 창 시스템에 마지막으로 물은 포커스(`syncPlatformFocus`). `_bFocused` 와 달리 `sendFocusEvent` 가 바꾸지 않는다. */
+        [[maybe_unused]] uint8                      _reservedResize     : 5;
     };
 } // namespace sw

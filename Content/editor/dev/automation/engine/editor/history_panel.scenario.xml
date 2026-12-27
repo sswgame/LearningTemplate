@@ -44,7 +44,6 @@
 	<EditorWaitStable/>
 	<EditorExpectObject name="GameObject" count="0"/>
 	<!-- 다시 실행 단추 · 끝 줄 -->
-	<EditorWaitStable/>
 	<EditorClick mark="history.redo"/>
 	<WaitUntil watch="Editor.UndoIndex" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>

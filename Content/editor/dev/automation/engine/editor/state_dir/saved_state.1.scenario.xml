@@ -8,7 +8,6 @@
 <Scenario name="editor.saved_state.1" fixedDelta="0.0166667" timeoutFrames="300" startAfter="Immediately" input="exclusive">
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="panel.focus prefab_editor"/>
 	<WaitUntil watch="Editor.SceneViewDrawn" equals="0" timeoutFrames="75"/>
 	<DevCommand line="editor editor.themeSettings"/>

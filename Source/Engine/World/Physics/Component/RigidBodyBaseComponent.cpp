@@ -88,6 +88,15 @@ namespace sw
             static bool isAngularAtRest( float32 angular ) { return angular == 0.0f; }
             static bool hasTorque( const float3& torque ) { return torque.getLengthSquared() > 0.0f; }
             static bool hasTorque( float32 torque ) { return torque != 0.0f; }
+
+            /** @brief 바디 회전 칸입니다. 성분 넷을 그대로 싣는다(`Archive` 가 바이트 그대로 받는 형식에 쿼터니언이 없다). 스텝 상태를 싣는 차원(3D)의 것만 있다. */
+            static void serializeRotation( StateIO& io, quaternion& inoutRotation )
+            {
+                io.value( inoutRotation._x );
+                io.value( inoutRotation._y );
+                io.value( inoutRotation._z );
+                io.value( inoutRotation._w );
+            }
         };
     } // namespace
 
@@ -577,6 +586,50 @@ namespace sw
             return;
         _kinematicStartPosition = position;
         _kinematicStartRotation = rotation;
+    }
+
+    template <typename TDimension>
+    void RigidBodyMotion<TDimension>::serializeStepState( [[maybe_unused]] StateIO& io )
+    {
+        // 씬이 시뮬레이션 상태를 뜨지 못하는 차원(2D)은 바디가 트랜스폼에서 다시 선다 — 스텝 자세만 되돌리면 바디와 어긋나 싣지 않는다.
+        if constexpr ( TDimension::kSupportsSimulationState )
+        {
+            PhysicsBodyPage<TDimension>&       page     = *_pPosePage;
+            const uint32                       index    = getPoseIndex();
+            const ScenePhysicsSubsystem* const pPhysics = _owner.findScenePhysics();
+            const bool                         bNoBody  = pPhysics == nullptr || page._arrBody[index].isValid() == false || _owner._bodyType == PhysicsBodyType::Static;
+            if ( bNoBody )
+                return;
+            // 깨어 있음은 스텝 번호 비교다(`endFrame` · `stepKinematic`). 되돌리면 번호가 새로 매겨지므로 견준 답을 싣는다.
+            const uint64 lastStepSerial   = pPhysics->getLastStepSerial( _owner.getOwner().getTimeClock() );
+            uint8        bMovedLastStep   = page._arrMovedStep[index] == lastStepSerial ? SW_TRUE : SW_FALSE;
+            uint8        bRestPoseWritten = _bRestPoseWritten ? SW_TRUE : SW_FALSE;
+            // 잠들어 멈춘 자세를 이미 쓴 동적 바디와 서 있는 키네마틱은 `restoreFromBody` 가 세운 그대로다 — 큰 씬의 잠든 바디마다 칸을 쓰지 않는다.
+            const bool bAtRest = bMovedLastStep == SW_FALSE && ( bRestPoseWritten == SW_TRUE || _owner._bodyType != PhysicsBodyType::Dynamic );
+            if ( io.isWriting() && bAtRest )
+                return;
+            Vector   previousPosition = page._arrPreviousPosition[index];
+            Rotation previousRotation = page._arrPreviousRotation[index];
+            Vector   currentPosition  = page._arrCurrentPosition[index];
+            Rotation currentRotation  = page._arrCurrentRotation[index];
+            io.value( bMovedLastStep );
+            io.value( bRestPoseWritten );
+            io.value( previousPosition );
+            RigidBodyBaseComponentInternal::serializeRotation( io, previousRotation );
+            io.value( currentPosition );
+            RigidBodyBaseComponentInternal::serializeRotation( io, currentRotation );
+            const bool bFlagsInRange = bMovedLastStep <= SW_TRUE && bRestPoseWritten <= SW_TRUE;
+            if ( io.isWriting() || io.validate( bFlagsInRange ) == false )
+                return;
+            // 트랜스폼은 두 스텝 사이를 그린 값이고 `restoreFromBody` 는 두 자세를 마지막 스텝의 것 하나로 둔다 — 스텝이 없는 프레임의 `endFrame` 이 기록과 같은 두 끝을 보간하게 한다.
+            page._arrPreviousPosition[index] = previousPosition;
+            page._arrPreviousRotation[index] = previousRotation;
+            page._arrCurrentPosition[index]  = currentPosition;
+            page._arrCurrentRotation[index]  = currentRotation;
+            if ( bMovedLastStep == SW_TRUE )
+                page._arrMovedStep[index] = lastStepSerial;
+            _bRestPoseWritten = bRestPoseWritten == SW_TRUE;
+        }
     }
 
     template <typename TDimension>

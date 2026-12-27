@@ -38,7 +38,6 @@
 	<Expect watch="Editor.ProfilerCapturePaused" equals="1"/>
 	<ExpectLog id="Profiler.CaptureLoaded" atLeast="1"/>
 	<!-- 3) Pause on spike -->
-	<EditorWaitStable/>
 	<EditorClick mark="profiler.capture.pauseOnSpike"/>
 	<EditorWaitStable/>
 	<EditorClick mark="profiler.capture.spikeMs" mods="ctrl"/>

@@ -109,6 +109,7 @@ namespace sw
             entry._mesh            = source._mesh;
             entry._skinSlot        = source._skinSlot;
             entry._lodIndex        = source._lodIndex;
+            entry._bOptional       = source._bOptional;
             entry._firstRow        = rowCount;
             entry._boneCount       = static_cast<uint32>( source._pPalette->size() );
             if ( source._pMorphWeight != nullptr && source._pMorphWeight->empty() == false )
@@ -190,7 +191,8 @@ namespace sw
             if ( skinSlot == AnimationSkinAllocation::kNone || skinSlot != pSkeletalMesh->getOwnSkinSlot() )
                 continue;
             _listSource.push_back( PaletteSource{ pSkeletalMesh->getMesh(), &pSkeletalMesh->getSkinPalette(), &pSkeletalMesh->getMorphWeights(), pSkeletalMesh,
-                                                  pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod() } );
+                                                  pSkeletalMesh->getOwnSkinSlotKey(), pSkeletalMesh->getLODIndex(), pSkeletalMesh->getSkinningMethod(),
+                                                  pSkeletalMesh->isSkinResultOptional() ? SW_TRUE : SW_FALSE } );
         }
         // 군중 묶음은 묶음 하나가 메시 하나, 결과 구간 하나, 팔레트 하나다(멤버가 몇이든). 가리키는 유닛이 있는 묶음만 그려진다.
         for ( const unique_ptr<AnimationCrowdBucket>& bucket : animation.getCrowd().getBuckets() )

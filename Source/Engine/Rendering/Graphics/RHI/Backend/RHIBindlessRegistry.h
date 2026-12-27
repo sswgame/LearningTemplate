@@ -146,7 +146,7 @@ namespace sw
     enum class RHIBindlessReuse : uint8
     {
         Immediately, ///< 바로 빈 목록으로 — 기록 때 번호를 자원으로 푸는 백엔드(DX11 · GL · WebGPU 에뮬). 기록이 끝난 번호를 GPU 가 읽지 않는다
-        AfterFence   ///< `finishRelease` 까지 대기 — GPU 가 번호로 디스크립터를 읽는 백엔드(Vulkan · DX12)
+        AfterFence,  ///< `finishRelease` 까지 대기 — GPU 가 번호로 디스크립터를 읽는 백엔드(Vulkan · DX12)
     };
 
     /**
@@ -158,8 +158,8 @@ namespace sw
     ENUM()
     enum class RHIBindlessLink : uint8
     {
-        Owned,   ///< 자원의 번호 — 주인 목록에 올라 자원을 부술 때 함께 놓인다
-        Borrowed ///< 번호를 받은 쪽의 것 — 주인 목록에 오르지 않고 `release` 로만 놓인다(다시 묶어도 그대로)
+        Owned,    ///< 자원의 번호 — 주인 목록에 올라 자원을 부술 때 함께 놓인다
+        Borrowed, ///< 번호를 받은 쪽의 것 — 주인 목록에 오르지 않고 `release` 로만 놓인다(다시 묶어도 그대로)
     };
 
     /**

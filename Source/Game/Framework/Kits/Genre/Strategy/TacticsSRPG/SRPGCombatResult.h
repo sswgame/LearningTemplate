@@ -21,7 +21,7 @@ namespace sw
         Counter,
         Support, ///< 지원 공격
         Sync,    ///< 동기 공격
-        Map
+        Map,
     };
 
     /** @brief 한 번의 타격 예측입니다. 쏘는 쪽이 -1 이면 없는 타격입니다. */

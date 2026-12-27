@@ -163,7 +163,7 @@ namespace sw
             builder.append( digit );
             outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, static_cast<int32>( Command::Digit ), digit } );
         }
-        outListRow.push_back( PanelRow{ string( "Erase" ), hashed_string{}, static_cast<int32>( Command::Erase ) } );
+        outListRow.push_back( PanelRow{ string( "Erase" ), hashed_string{}, static_cast<int32>( Command::Clear ) } );
         outListRow.push_back( PanelRow{ string( "OK" ), hashed_string{}, static_cast<int32>( Command::Confirm ) } );
         outListRow.push_back( PanelRow{ string( "Cancel" ), hashed_string{}, static_cast<int32>( Command::Cancel ) } );
     }
@@ -180,7 +180,7 @@ namespace sw
                     _digits.push_back( static_cast<utf8>( '0' + row._argument ) );
                 return true;
             }
-            case Command::Erase:
+            case Command::Clear:
             {
                 _digits.clear();
                 return true;

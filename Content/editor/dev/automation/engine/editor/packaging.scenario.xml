@@ -15,7 +15,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.PackagingState" is="Idle"/>
 	<!-- 체크 · 단추는 누름과 뗌을 다른 프레임에 나눠야 눌린다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="packaging.skipBuild" state="Down"/>
 	<AdvanceSimulation frames="3"/> <!-- 누름 · 뗌을 다른 프레임에 둔다(프레임 경계) -->
 	<EditorClick mark="packaging.skipBuild" state="Up"/>

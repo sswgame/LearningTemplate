@@ -19,6 +19,7 @@
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternEncounter.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
@@ -52,6 +53,8 @@ namespace sw
      *          무법자가 정한 월드 시간 배율 · 말들의 게임 시간 · 탄 말의 총상은 프레임마다 월드에 건다(`applyOutlawToWorld`).
      *          판 상태는 플레이어의 삶(`WesternOutlaw`)이고 시계 · 날씨는 월드 상태, 지갑 · 평판은 플레이어 상태 오브젝트의 컴포넌트가 싣는다(규칙은 틱 뒤 게임 스레드에서 돌아 다른 오브젝트를 읽고 쓴다). 말 상태는 말 컴포넌트가 스냅숏에 싣는다.
      *          자동 플레이(`_bAutoPlay` · 게임의 자동 플레이 스위치)는 기수를 가장 가까운 말에 태운다.
+     *          맵이 켜는 규칙 셋(모두 기본 꺼짐): 판을 열 때의 수배(`_startingCrime`), 든 사체를 말 곁에서 행동 버튼으로 싣기(카탈로그의 `<Haul>`), 길목의 매복(`_encounterTable` — 기수가
+     *          `_encounterSite` 에 다가오면 터지고, 곁에 있는 동안 체력 코어가 깎이며 행동 버튼이 습격자를 하나씩 쓰러뜨린다).
      */
     REFLECT( Category = "Western", DisplayName = "Western Game Mode", Tooltip = "Opens the western catalog, runs the player's honor, law, survival and hunting, whistles horses and does deeds" )
     class SW_KIT_API WesternGameModeComponent : public GameModeComponent
@@ -99,6 +102,14 @@ namespace sw
             return _outlaw.transform( []( const WesternOutlaw& outlaw )
             { return outlaw.getSurvival().getCore( WesternCore::Stamina ); } );
         }
+        FUNCTION( Watch = "Western.HealthCore", Tooltip = "Health core (0..100) of the western game mode on target" )
+        optional<float32> findHealthCore() const
+        {
+            return _outlaw.transform( []( const WesternOutlaw& outlaw )
+            { return outlaw.getSurvival().getCore( WesternCore::Health ); } );
+        }
+        FUNCTION( Watch = "Western.Raiders", Tooltip = "Raiders standing at the road ambush of the western game mode on target (0 before it is triggered)" )
+        optional<int32> findRaiderCount() const { return _encounter.transform( &WesternEncounter::getAliveCount ); }
         FUNCTION( Watch = "Western.Warmth", Tooltip = "Warmth of the clothes worn on the western game mode on target" )
         optional<float32> findWarmth() const
         {
@@ -215,6 +226,18 @@ namespace sw
         void leaveStoreUnpaid( GameObjectManager& manager, const float3& position );
         /** @brief 진열대 · 계산대 · 기수 · 말의 `GoodsDisplayComponent` 에 가게의 목록을 넣습니다. */
         void refreshGoods( GameObjectManager& manager );
+        /** @brief 사체를 들어 옮기는 카탈로그(`<Haul>`)면 사냥 자리마다 사체 몸이 있는지 봅니다. 없는 자리가 있으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool validateCarcassBodies() const;
+        /** @brief 기수가 사체를 든 채 말 곁(`_careRange`)이면 그 사체를 싣습니다. 싣기를 시도했으면(가득 차 거절돼도) true 라 다른 행동 자리를 대신 쓰지 않습니다. 틱 뒤에 돕니다. */
+        bool stowHeldCarcass();
+        /** @brief 구성 표를 읽고 매복을 엽니다. 표 · 자리가 없거나 표의 항목이 카탈로그의 습격자가 아니면 오류이고 false 입니다. */
+        [[nodiscard]] bool openEncounter();
+        /** @brief 기수가 매복 자리 곁(`_encounterRange`)에 있는지입니다. */
+        bool isRiderAtEncounter() const;
+        /** @brief 매복의 시간을 흘리고(기수가 다가와 터진 뒤부터) 곁의 기수 체력 코어를 깎고, 선 습격자 수만큼 몸을 켭니다. 틱 뒤에 돕니다. */
+        void updateEncounter();
+        /** @brief 매복 곁에서 선 습격자 하나를 쓰러뜨리고 그 값을 지갑에 넣습니다. 쓰러뜨렸으면 true 입니다. 틱 뒤에 돕니다. */
+        bool fightEncounter();
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Western Data", Tooltip = "WesternCatalog XML (horse breeds, bond levels, survival)" )
@@ -250,6 +273,18 @@ namespace sw
         float32 _witnessSightRange{ 12.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )
         int32 _startingMoney{ 0 };
+        PROPERTY( Category = "Outlaw", DisplayName = "Starting Crime", Tooltip = "<Crime id> the law already holds against the player when a new game opens (its bounty and wanted level); empty opens with a clean record" )
+        CatalogKey<LawCrimeDef> _startingCrime{};
+        PROPERTY( Category = "Encounter", DisplayName = "Encounter Table", Tooltip = "Who lies in wait on the road and how many (*.spawns.xml; every entry id is a <Raider> of the western catalog); empty means this map has no ambush" )
+        AssetRef<SpawnTable> _encounterTable;
+        PROPERTY( Category = "Encounter", DisplayName = "Encounter Site", Tooltip = "Object the ambush lies around" )
+        GameObjectHandle _encounterSite{};
+        PROPERTY( Category = "Encounter", DisplayName = "Encounter Range", Min = 0.1, Tooltip = "How near the site the rider triggers the ambush, is shot at and shoots back", Units = m )
+        float32 _encounterRange{ 8.0f };
+        PROPERTY( Category = "Encounter", DisplayName = "Encounter Seed", Min = 1 )
+        uint32 _encounterSeed{ 1 };
+        PROPERTY( Category = "Encounter", DisplayName = "Raider Bodies", Tooltip = "Objects turned on as the raiders standing, in standing order; more raiders than bodies stand unseen" )
+        vector<GameObjectHandle> _listRaiderBody{};
         PROPERTY( Required, Category = "Sound", DisplayName = "LawEventKind Sounds", Tooltip = "Sound event per LawEventKind; an empty value is silent (every key must be written)" )
         EnumArray<LawEventKind, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Honor Tier Sound" )
@@ -271,7 +306,10 @@ namespace sw
         PROPERTY( CustomState )
         optional<WesternOutlaw> _outlaw;
         PROPERTY( CustomState )
-        optional<WesternStore>        _store;
+        optional<WesternStore> _store;
+        PROPERTY( CustomState )
+        optional<WesternEncounter>    _encounter;
+        BoundAssetRef<SpawnTable>     _pEncounterTable; ///< 매복의 감독이 빌려 쓴다
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
         BoundAssetRef<ShopCatalog>    _pShopCatalog;

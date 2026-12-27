@@ -8,7 +8,6 @@
 include("${CMAKE_CURRENT_LIST_DIR}/Log.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/AutoOption.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/MemoryBackend.cmake")
 
 # Tracy 프로파일러 클라이언트(엔진 프로파일러의 두 번째 출력, Source/Engine/Diagnostics/Profiling). Shipping 은 언제나 뺀다.
 # Windows 는 TracyClient.dll 을 링크하지 않고 `-gv_tracy` 로 켤 때 `Bin/ThirdParty` 에서 올린다 — 그전에는 DLL 도, 수집 스레드도 없다.

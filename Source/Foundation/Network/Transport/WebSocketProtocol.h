@@ -26,7 +26,7 @@ namespace sw
         Binary       = 2,
         Close        = 8,
         Ping         = Close + 1,
-        Pong         = Close + 2
+        Pong         = Close + 2,
     };
 
     /** @brief 업그레이드 요청 · 응답과 서버 프레임 쓰기입니다(전부 static). */

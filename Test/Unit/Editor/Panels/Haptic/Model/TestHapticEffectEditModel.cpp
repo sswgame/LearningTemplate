@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Haptic/Model/HapticEffectEditModel.h"
 #include "Editor/Panels/Haptic/Model/HapticPreviewModel.h"
@@ -26,7 +28,7 @@ namespace
                                      "  </_listKey>\n"
                                      "</HapticEffectDef>\n";
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 } // namespace
 
 // 두 키 사이에 더한 키는 가운데 시각 · 세기라 곡선이 그대로고, 끝에 더한 키는 정해진 간격 뒤에 같은 세기로 선다. 되돌리면 원문이 그대로 돌아온다.

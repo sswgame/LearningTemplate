@@ -14,7 +14,7 @@ namespace sw
     {
         struct BossRaidProgressInternal
         {
-            static constexpr int64 kSecondsPerWeek = 7 * 24 * 60 * 60;
+            static constexpr int64 kSecondsPerWeek = int64{ 7 } * 24 * 60 * 60;
         };
     } // namespace
 

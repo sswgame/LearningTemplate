@@ -922,7 +922,7 @@ namespace sw
         {
             // 배치가 끝날 때까지 등록 · 로드 뒤 처리를 미룬다 — 값을 다 읽고 연결한 뒤 등록한다(쥔 미루기가 있으면 그것이 받을 때까지 더 미룬다).
             _objectManager->beginDeferredRegistration();
-            const ScopeExit endDeferred{ [this]()
+            const ScopeExit endDeferred{ [this]
             { _objectManager->endDeferredRegistration(); } };
             // 레이어 묶음은 이미 지은 늘 올라 있는 씬 오브젝트를 파일 id 로 가리킨다 — 배치에 없는 id 는 씬에 묻는다.
             if ( build != NodeBuild::Document )

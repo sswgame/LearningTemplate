@@ -132,6 +132,28 @@ class RenameRuleTest(unittest.TestCase):
         # `Name =` 을 적은 칸 · 리플렉션이 아닌 멤버의 개명은 데이터에 할 일이 없다
         assert make_field_rename(schema, "_listClipName", "_listClipTitle") is None and make_field_rename(schema, "_plainField", "_simpleField") is None
 
+    def test_schema_reads_list_macro_enumerators(self) -> None:
+        """실제 사례(w-enumtables · w-expansion 병합): 열거자를 목록 매크로로 내자 `ArenaUnitKind` · `WesternInteractionKind` 의 데이터 값 39 곳이 "값이 아니다" 로 걸렸다."""
+        schema = read_schema({"Source/Kind.h": (
+            "#define SW_UNIT_KIND_LIST( X ) \\\n"
+            "    X( Player, 1, makeColor( 1, 2 ) ) /* 조종자 */ \\\n"
+            "    X( Grunt, 2, makeColor( 3, 4 ) )\n"
+            "#define SW_UNIT_KIND_ENUMERATOR( id, cost, color ) id,\n"
+            "ENUM()\nenum class UnitKind : uint8\n{\n"
+            "    SW_UNIT_KIND_LIST( SW_UNIT_KIND_ENUMERATOR )\n"
+            "#undef SW_UNIT_KIND_ENUMERATOR\n"
+            "    Count\n};\n"
+            "ENUM()\nenum class Slot : uint8\n{\n"
+            "#define SW_SLOT_ENUMERATOR( type, name ) name,\n"
+            "    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n"   # 목록이 다른 파일에 있다 — 펴지 않아 그 열거형을 적은 데이터는 검사에 걸린다(조용히 지나가지 않는다)
+            "};\n")})
+        assert schema.enums["UnitKind"].values == ["Player", "Grunt", "Count"], schema.enums["UnitKind"]
+        assert schema.enums["Slot"].values == ["SW_SLOT_LIST"], schema.enums["Slot"]
+        # 실제 사례(패스 종류 표의 XML 이전): 표가 적는 `EngineConstant` · `EngineTextureRole` 의 목록은 셰이더와 함께 읽는 .hlsli 에 있다
+        shared = {"Content/shared/slots.hlsli": "// 칸 목록\n#define SW_SLOT_LIST( X ) \\\n    X( float4, BloomParams ) \\\n    X( float4x4, ViewProjection )\n"}
+        source = {"Source/Slot.h": "#define SW_SLOT_ENUMERATOR( type, name ) name,\nENUM()\nenum class Slot : uint8\n{\n    SW_SLOT_LIST( SW_SLOT_ENUMERATOR )\n    Count\n};\n"}
+        assert read_schema(source, shared).enums["Slot"].values == ["BloomParams", "ViewProjection", "Count"]
+
     def test_serialized_names_in_code_text(self) -> None:
         """코드 · 문서 글은 직렬화 이름이 적히는 꼴만 바꾼다."""
         pair = ("fileName", "outputPath")

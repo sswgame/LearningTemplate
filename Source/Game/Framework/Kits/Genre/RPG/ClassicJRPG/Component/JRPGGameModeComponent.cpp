@@ -25,9 +25,7 @@ namespace sw
         struct JRPGGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "JRGM" };
-            static constexpr const utf8*     kProgressFile          = "classic_jrpg.story";
             static constexpr const utf8*     kDungeonAllowance      = "jrpg_dungeon";
-            static constexpr const utf8*     kFieldGoldClaim        = "jrpg_field_gold"; ///< 필드 커맨드 돈의 받기 이름
             static constexpr int64           kMillisecondsPerSecond = 1000;
 
             static int64 computeUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().count() / kMillisecondsPerSecond; }
@@ -70,7 +68,7 @@ namespace sw
 
         bool tryGetHitResponse( int32 hitIndex, JRPGDefenseResponse& outResponse, float32& outOffset ) const override
         {
-            const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() + 1 + hitIndex );
+            const size_t step = static_cast<size_t>( _owner.getParty().getMemberCount() ) + 1 + static_cast<size_t>( hitIndex );
             if ( step >= _owner._listTimingPressed.size() || _owner._listTimingPressed[step] == SW_FALSE )
                 return false;
             outResponse = static_cast<JRPGDefenseResponse>( _owner._listTimingResponse[step] );
@@ -85,7 +83,8 @@ namespace sw
     bool JRPGGameModeComponent::validateSetup() const
     {
         const bool bBothTeamsSet = _listHero.empty() == false && _listBoss.empty() == false;
-        if ( bBothTeamsSet == false || _pCatalog->findArea( _area.key() ) == nullptr )
+        const bool bAreaKnown    = _listPlace.empty() == false || _pCatalog->findArea( _area.key() ) != nullptr; // 장소가 있는 판은 장소마다 지역을 적는다(`validatePlaces`)
+        if ( bBothTeamsSet == false || bAreaKnown == false )
         {
             SW_LOG_ERROR_ID( "JRPG.SetupIncomplete", "JRPG game mode: heroes (%#), boss enemies (%#) and a known encounter area ('%#') are all required - the trail does not open",
                              _listHero.size(), _listBoss.size(), _area.c_str() );
@@ -108,7 +107,101 @@ namespace sw
             SW_LOG_ERROR_ID( "JRPG.UnknownBoss", "JRPG game mode: the catalog has no enemy '%#' - the trail does not open", boss.c_str() );
             return false;
         }
-        return validateStory();
+        return validatePlaces() && validateStory();
+    }
+
+    bool JRPGGameModeComponent::validatePlaces() const
+    {
+        for ( const JRPGPlaceDef& place : _listPlace )
+        {
+            const AABB2D box{ place._min, place._max };
+            const bool   bAreaKnown = place._area.empty() || _pCatalog->findArea( place._area.key() ) != nullptr;
+            const bool   bInsideBox = box.contains( place._arrival ) && box.contains( place._gate );
+            const bool   bValid     = place._id.empty() == false && bAreaKnown && bInsideBox;
+            if ( bValid )
+                continue;
+            SW_LOG_ERROR_ID( "JRPG.PlaceInvalid", "JRPG 판: 장소 '%#' 는 id 가 있고, 조우 지역 '%#' 이 카탈로그에 있고, 도착 자리와 문이 걷는 네모 안이어야 한다", place._id.c_str(), place._area.c_str() );
+            return false;
+        }
+        if ( VectorUtil::findDuplicateBy<&JRPGPlaceDef::_id>( _listPlace ) != nullptr )
+        {
+            SW_LOG_ERROR_ID( "JRPG.PlaceDuplicate", "JRPG 판: 장소 id 가 겹친다" );
+            return false;
+        }
+        if ( _listPlace.empty() == false && findGoalPlace() == nullptr )
+        {
+            SW_LOG_ERROR_ID( "JRPG.GoalOutsidePlaces", "JRPG 판: 목표 자리가 어느 장소의 걷는 네모에도 없어 보스에 닿을 수 없다" );
+            return false;
+        }
+        return true;
+    }
+
+    const JRPGPlaceDef* JRPGGameModeComponent::findPlace() const
+    {
+        return VectorUtil::findBy<&JRPGPlaceDef::_id>( _listPlace, _placeID );
+    }
+
+    const JRPGPlaceDef* JRPGGameModeComponent::findGoalPlace() const
+    {
+        return VectorUtil::findIf( _listPlace, [this]( const JRPGPlaceDef& place )
+        { return AABB2D{ place._min, place._max }.contains( _goalPosition ); } );
+    }
+
+    int32 JRPGGameModeComponent::getPlaceIndex() const
+    {
+        const JRPGPlaceDef* const pPlace = findPlace();
+        return pPlace != nullptr ? static_cast<int32>( pPlace - _listPlace.data() ) : constant::invalid_index::kInt32;
+    }
+
+    bool JRPGGameModeComponent::isNearGate() const
+    {
+        const JRPGPlaceDef* const pPlace = findPlace();
+        return pPlace != nullptr && isNear( pPlace->_gate );
+    }
+
+    GroundWalkSettings JRPGGameModeComponent::makeWalkSettings() const
+    {
+        GroundWalkSettings        settings = _walkSettings;
+        const JRPGPlaceDef* const pPlace   = findPlace();
+        if ( pPlace != nullptr )
+        {
+            settings._min = pPlace->_min;
+            settings._max = pPlace->_max;
+        }
+        return settings;
+    }
+
+    bool JRPGGameModeComponent::submitWorldMap()
+    {
+        if ( isMatchInProgress() == false )
+            return false;
+        if ( _phase == JRPGGamePhase::WorldMap )
+        {
+            _phase = JRPGGamePhase::Explore; // 고르지 않고 닫는다 — 걷던 자리 그대로다
+            return true;
+        }
+        if ( _phase != JRPGGamePhase::Explore || isNearGate() == false )
+            return false;
+        _commandMove = float2{ 0.0f, 0.0f };
+        _phase       = JRPGGamePhase::WorldMap;
+        return true;
+    }
+
+    bool JRPGGameModeComponent::submitTravel( const hashed_string& placeID )
+    {
+        const JRPGPlaceDef* const pDestination = VectorUtil::findBy<&JRPGPlaceDef::_id>( _listPlace, placeID );
+        const bool                bMapOpen     = isMatchInProgress() && _phase == JRPGGamePhase::WorldMap;
+        const bool                bElsewhere   = pDestination != nullptr && ( placeID == _placeID ) == false;
+        if ( bMapOpen == false || bElsewhere == false )
+            return false;
+        _placeID        = placeID;
+        _playerPosition = pDestination->_arrival;
+        _stride.reset();
+        requireRun()._walker.restartGrace(); // 조우 거리는 도착한 자리부터 센다
+        ++_travelCount;
+        _phase = JRPGGamePhase::Explore;
+        SW_LOG_INFO_ID( "JRPG.Traveled", "[JRPG] 세계 지도에서 '%#' 로 간다", placeID.c_str() );
+        return true;
     }
 
     bool JRPGGameModeComponent::validateStory() const
@@ -171,8 +264,8 @@ namespace sw
     {
         _progress                          = JRPGStoryProgress{};
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( JRPGGameModeComponentInternal::kProgressFile, _progress ) == false )
-            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", JRPGGameModeComponentInternal::kProgressFile );
+        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
+            SW_LOG_ERROR_ID( "JRPG.ProgressRefused", "JRPG 판: 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", string( getProgressFile() ).c_str() );
         prepareProgress();
     }
 
@@ -188,7 +281,7 @@ namespace sw
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr )
             return; // 플랫폼 저장이 없는 실행(전용 서버 · 테스트)은 이 판 동안만 남긴다
-        if ( pStats->writeProgress( JRPGGameModeComponentInternal::kProgressFile, _progress ) == false )
+        if ( pStats->writeProgress( *this, _progress ) == false )
             SW_LOG_WARNING_ID( "JRPG.ProgressNotSaved", "JRPG 판: 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }
 
@@ -538,6 +631,9 @@ namespace sw
         optional<JRPGParty> party = makeParty();
         if ( party.has_value() == false )
             return false;
+        // 챕터 · 던전 입장을 남기고, NPC 가 한 번만 주는 돈의 받기 이름도 진행 파일 이름이다(`collectExtraResult`) — 비면 그 돈이 판의 돈과 합쳐진다.
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _judge.setWindows( _listTimingWindow );
         _wallet.clear();
         _runFieldGold = 0;
@@ -545,7 +641,9 @@ namespace sw
             _wallet.add( _pCatalog->getCurrency(), _startGold );
         _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
-        _playerPosition = _startPosition;
+        // 장소가 있는 판은 첫 장소의 도착 자리에서 연다
+        _placeID        = _listPlace.empty() ? hashed_string{} : _listPlace.front()._id;
+        _playerPosition = _listPlace.empty() ? _startPosition : _listPlace.front()._arrival;
         _commandMove    = float2{ 0.0f, 0.0f };
         openProgress();
         applyPassive();
@@ -612,7 +710,10 @@ namespace sw
 
     bool JRPGGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        return tryMakeCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
+        // 세계 지도가 열린 동안은 지도 판에서 지금 장소의 표식을 본다
+        const JRPGPlaceDef* const pPlace = _phase == JRPGGamePhase::WorldMap ? findPlace() : nullptr;
+        const AbsolutePosition    focus  = pPlace != nullptr ? AbsolutePosition::fromGround( pPlace->_mapPosition ) : getPlayerPosition();
+        return tryMakeCameraFocus( focus._value, outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::submitMove( float2 move )
@@ -856,10 +957,13 @@ namespace sw
 
     void JRPGGameModeComponent::updateExplore( float32 deltaTime )
     {
-        const int32 stepCount = _walkSettings.walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
+        // 장소가 있는 판은 그 장소의 네모와 조우 지역이다(마을은 지역이 비어 조우가 없다)
+        const JRPGPlaceDef* const pPlace    = findPlace();
+        const hashed_string       areaID    = pPlace != nullptr ? pPlace->_area.key() : _area.key();
+        const int32               stepCount = makeWalkSettings().walkSteps( findManager(), _playerPosition, _commandMove, deltaTime, _stepLength, _stride );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
-            const JRPGEncounterGroup* pGroup = requireRun()._walker.step( _area.key() );
+            const JRPGEncounterGroup* pGroup = requireRun()._walker.step( areaID );
             if ( pGroup == nullptr )
                 continue;
             startBattle( pGroup->_listEnemyID, false );
@@ -1029,14 +1133,13 @@ namespace sw
         const float32 deltaTime = frameTime.count();
         if ( isAutoPlayOn() )
             updateAutoPlay();
-        if ( isMatchEnded() || _phase == JRPGGamePhase::Battle )
-            return; // 자동 플레이가 이 걸음에 판을 끝냈을 수 있다. 전투는 명령이 진행한다
+        if ( isMatchEnded() )
+            return; // 자동 플레이가 이 걸음에 판을 끝냈을 수 있다
+        // 전투와 세계 지도는 명령이 진행한다
         if ( _phase == JRPGGamePhase::Timing )
-        {
             updateTiming( deltaTime );
-            return;
-        }
-        updateExplore( deltaTime );
+        else if ( _phase == JRPGGamePhase::Explore )
+            updateExplore( deltaTime );
     }
 
     void JRPGGameModeComponent::updateAutoPlay()
@@ -1054,8 +1157,19 @@ namespace sw
             }
             if ( bHurt )
                 (void)submitRest();
-            const float2 toGoal = _goalPosition - _playerPosition;
-            (void)submitMove( toGoal.normalizedOr( float2{ 0.0f, 0.0f }, MathUtil::kEpsilon ) );
+            // 목표가 다른 장소에 있으면 문으로 걸어 세계 지도를 연다(문 밖이면 거절되어 계속 걷는다)
+            const JRPGPlaceDef* const pPlace         = findPlace();
+            const bool                bGoalElsewhere = pPlace != nullptr && pPlace != findGoalPlace();
+            if ( bGoalElsewhere && submitWorldMap() )
+                return;
+            const float2 toTarget = ( bGoalElsewhere ? pPlace->_gate : _goalPosition ) - _playerPosition;
+            (void)submitMove( toTarget.normalizedOr( float2{ 0.0f, 0.0f }, MathUtil::kEpsilon ) );
+        }
+        else if ( _phase == JRPGGamePhase::WorldMap )
+        {
+            // 목표가 든 장소를 고른다. 지금 장소가 그곳이면(손으로 연 지도) 거절되어 닫는다
+            if ( submitTravel( findGoalPlace()->_id ) == false ) // 지도가 열린 판은 장소가 있고 `validatePlaces` 가 목표의 장소를 보았다
+                (void)submitWorldMap();
         }
         else if ( _phase == JRPGGamePhase::Timing )
         {
@@ -1079,7 +1193,8 @@ namespace sw
     {
         if ( getMatchResult() != MatchResult::Lose && _pCatalog.get() != nullptr )
             MinigameResultValue::addMoney( outListValue, _wallet.getBalance( _pCatalog->getCurrency() ) - _startGold - _runFieldGold );
-        MinigameResultValue::addCumulative( outListValue, hashed_string( JRPGGameModeComponentInternal::kFieldGoldClaim ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
+        // 받기 이름은 진행 파일 이름이다 — 합이 그 파일에 있고, 키트를 같이 쓰는 게임끼리 받은 양이 섞이지 않는다
+        MinigameResultValue::addCumulative( outListValue, hashed_string( getProgressFile() ), hashed_string( MinigameResultValue::kMoneyName ), _progress._fieldGold );
     }
 
     void JRPGGameModeComponent::serializeGameState( StateIO& io )
@@ -1097,7 +1212,7 @@ namespace sw
             return;
         }
         const bool bInBattle = isInBattle();
-        if ( io.optionalValue( _bag, [this]()
+        if ( io.optionalValue( _bag, [this]
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _bagSlotCount }
  }; } ) == false )
@@ -1136,8 +1251,14 @@ namespace sw
         const bool        bBattleConsistent = bInBattle == false || bBattleValid;
         if ( io.validate( party.getMemberCount() > 0 && bBattleConsistent ) == false )
             return;
+        // 장소도 상태 칸이라 앞에서 읽혔다. 장소가 있는 판은 아는 장소여야 하고 없는 판은 비어야 한다 — 세계 지도 단계는 장소가 있는 판에만 있다.
+        const bool bPlaceKnown = _listPlace.empty() ? _placeID.empty() : findPlace() != nullptr;
+        const bool bMapValid   = _phase != JRPGGamePhase::WorldMap || _listPlace.empty() == false;
+        if ( io.validate( bPlaceKnown && bMapValid ) == false )
+            return;
         // 자리는 상태 칸이라 앞에서 읽혔다. 길 밖 · NaN 은 길 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
-        if ( io.validate( AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition ) ) == false )
+        const GroundWalkSettings walkSettings = makeWalkSettings();
+        if ( io.validate( AABB2D{ walkSettings._min, walkSettings._max }.contains( _playerPosition ) ) == false )
             return;
         if ( _phase != JRPGGamePhase::Timing )
             return;

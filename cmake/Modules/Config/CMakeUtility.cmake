@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Config/CMakeUtility.cmake
-# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 경로 표로 목록 거르기, 모든 타깃 모으기, 타깃의 컴파일 소스. 함수만 둔다
+# @brief CMake 언어에 없는 작은 도구 — 정규식 이스케이프, 바뀐 때만 파일 쓰기, 경로 표로 목록 거르기, 모든 타깃 모으기, 타깃의 컴파일 소스. 함수만 둔다
 # ==============================================================================
 include_guard(GLOBAL)
 
@@ -8,6 +8,24 @@ include_guard(GLOBAL)
 function(sw_escape_regex OUT_VAR TEXT)
 	string(REGEX REPLACE "([][\\.+*?^$()|{}])" "\\\\\\1" escaped "${TEXT}")
 	set(${OUT_VAR} "${escaped}" PARENT_SCOPE)
+endfunction()
+
+# 내용이 달라졌을 때만 파일을 쓴다 — 같으면 mtime 이 그대로라 그 파일에 건 빌드 단계가 다시 돌지 않는다.
+# 언리얼 UBT 의 FileReference.WriteAllText 와 같은 자리다. 읽어 비교하고 임시 파일을 남기지 않는다.
+function(sw_write_file_if_changed PATH CONTENT)
+	if(EXISTS "${PATH}")
+		file(READ "${PATH}" old_content)
+		if(old_content STREQUAL CONTENT)
+			return()
+		endif()
+	endif()
+	file(WRITE "${PATH}" "${CONTENT}")
+endfunction()
+
+# 줄(ARGN — 인자 여럿이나 목록 하나)을 LF 로 잇고 끝에 LF 를 붙여 sw_write_file_if_changed 로 쓴다(목록 파일 · 응답 파일 · 생성한 triplet).
+function(sw_write_lines_if_changed PATH)
+	string(REPLACE ";" "\n" text "${ARGN}")
+	sw_write_file_if_changed("${PATH}" "${text}\n")
 endfunction()
 
 # 경로 목록(ARGN, 절대 경로)에서 BASE_DIR 기준 경로가 LIST_PREFIX 의 줄(폴더나 파일 — 마디 경계로 맞춘다) 아래인 것을 뺀다.

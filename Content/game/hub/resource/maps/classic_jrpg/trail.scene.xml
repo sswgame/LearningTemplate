@@ -83,6 +83,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<JRPGGameModeComponent _localID="7507309250333822388"
+					                       _progressFile="classic_jrpg.story"
 					                       _area="lantern_trail"
 						                       _elementChart="guid:3bfe8629c189f66bac7263017ff470aa"
 					                       _startPosition="0,0"
@@ -247,6 +248,7 @@
 					                     _equipPassiveAction="JRPG.EquipPassive"
 					                     _fieldAction="JRPG.FieldCommand"
 					                     _chatAction="JRPG.PartyChat"
+					                     _worldMapAction="JRPG.WorldMap"
 					                     _npcColor="0.6,1,0.7,1"
 					                     _classChangeMember="1"
 					                     _bodyPrefab="guid:5da136097d86e842f0e09dd78e7556e5"

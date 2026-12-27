@@ -2,7 +2,8 @@
 
 /**
  * @file Extension.js
- * @brief 확장 진입점입니다 — 저장할 때 진단(`ShaderChecker`), 정의로 이동 · 호버(`ShaderIndex`), 매크로를 켜는 머티리얼 목록(`MaterialReport`), `SW_GPU_*` 자동 완성(`MessageSnippet`)을 VS Code 에 잇습니다.
+ * @brief 확장 진입점입니다 — 저장할 때 진단(`ShaderChecker`), 정의로 이동 · 호버(`ShaderIndex`), 매크로를 켜는 머티리얼 목록(`MaterialReport`), `SW_GPU_*` 자동 완성(`MessageSnippet`),
+ *        HLSL 언어 서버의 설정 쓰기(`ServerConfig`)를 VS Code 에 잇습니다.
  * @details 저장소(콘텐츠 배치 표가 있는 작업 폴더)마다 하나씩 만들고, 색인은 처음 물을 때 읽습니다.
  *          API: https://github.com/microsoft/vscode/blob/release/1.85/src/vscode-dts/vscode.d.ts
  */
@@ -11,13 +12,15 @@ const fs = require('fs');
 const path = require('path');
 const vscode = require('vscode');
 
+const { AssetIndex } = require('vscode-shared/Source/AssetIndex');
 const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/ContentLayout');
 
 const { kArrSourceFolder } = require('./MacroSource');
 const { NameKind } = require('./MaterialDefine');
 const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
 const { kMessageHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
-const { ShaderChecker } = require('./ShaderChecker');
+const { makeServerConfig, makeSourceMap, writeServerConfig } = require('./ServerConfig');
+const { readCompilePlan, ShaderChecker } = require('./ShaderChecker');
 const { kEngineConstantsPath, ShaderIndex } = require('./ShaderIndex');
 const { findNameAt } = require('./ShaderText');
 
@@ -25,6 +28,17 @@ const kDocumentSelector = Object.freeze({ scheme: 'file', pattern: '**/*.{hlsl,h
 /** @brief 호버 하나에 보이는 선언 수입니다. include 로 닿지 않는 이름은 셰이더마다 정의가 있어 수십 개가 나오기도 합니다. */
 const kMaxHoverSymbols = 5;
 const kShowMaterialsCommand = 'shaderAssist.showMaterials';
+/**
+ * @brief HLSL 언어 서버 확장 shader-validator 의 id · 설정 · 명령입니다. 덮어쓰기 파일의 자리는 작업 폴더 설정(`.vscode/settings.json`)의 `configOverride` 하나가 정합니다.
+ * @details 변형 목록은 작업 폴더에서 저절로 읽히지 않아 명령으로 올립니다. 올린 파일은 그 확장이 지켜보고(v2.1.1 `shaderVariantTreeView.ts` 의 `loadDatabase`),
+ *          다음 창에서도 읽는 것은 변형을 체크하거나 그 창에서 목록을 고친 뒤입니다(`loadDatabase` 는 `save` 를 부르지 않는다). 다시 올리면 켜 둔 변형은 꺼집니다.
+ *          덮어쓰기 파일은 서버가 뜰 때와 설정이 바뀔 때만 읽으므로(`ServerSerializedConfig::compute_engine_config`) 쓴 뒤 서버를 다시 띄웁니다.
+ */
+const kServerExtensionId = 'antaalt.shader-validator';
+const kServerSection = 'shader-validator';
+const kServerOverrideSetting = 'configOverride';
+const kServerLoadVariantsCommand = 'shader-validator.loadVariantDatabaseFromUri';
+const kServerRestartCommand = 'shader-validator.restartServer';
 
 /** @brief 처음 물을 때 읽고 `reset` 까지 붙드는 값입니다. 읽는 사이 `reset` 되면 다음 물음이 다시 읽습니다. */
 class CachedLoad {
@@ -101,6 +115,12 @@ class ShaderProject {
     toUri(filePath) {
         return vscode.Uri.file(path.join(this.root, filePath));
     }
+
+    /** @brief 언어 서버의 덮어쓰기 설정 파일(절대 경로)입니다. 이 작업 폴더가 정하지 않았으면 null 입니다. */
+    getServerOverridePath() {
+        const setting = vscode.workspace.getConfiguration(kServerSection, this.folder.uri).get(kServerOverrideSetting, '');
+        return setting === '' ? null : path.resolve(this.root, setting.replace('${workspaceFolder}', this.root));
+    }
 }
 
 class ShaderAssistController {
@@ -139,9 +159,62 @@ class ShaderAssistController {
         if (folder === undefined || !fs.existsSync(path.join(folder.uri.fsPath, kLayoutTablePath)))
             return null;
         const key = folder.uri.toString();
-        if (!this._mapProject.has(key))
-            this._mapProject.set(key, new ShaderProject(folder, (project, state) => this._handleCheck(project, state)));
+        if (!this._mapProject.has(key)) {
+            const project = new ShaderProject(folder, (checked, state) => this._handleCheck(checked, state));
+            this._mapProject.set(key, project);
+            // 서버 확장이 있는데 덮어쓰기 파일이 아직 없으면(새 클론 · 새 워크트리) 한 번 쓴다. 그 뒤로는 명령으로 다시 쓴다.
+            const overridePath = project.getServerOverridePath();
+            if (vscode.extensions.getExtension(kServerExtensionId) !== undefined && overridePath !== null && !fs.existsSync(overridePath))
+                void this.updateServerConfig(project);
+        }
         return this._mapProject.get(key);
+    }
+
+    /** @brief @p folder(URI 글)의 저장소, 주지 않으면 활성 편집기나 열린 작업 폴더의 저장소입니다. 없으면 알리고 null 입니다. */
+    _findOpenProject(folder) {
+        const activeEditor = vscode.window.activeTextEditor;
+        const listUri = folder !== undefined ? [vscode.Uri.parse(folder)]
+            : [...(activeEditor === undefined ? [] : [activeEditor.document.uri]), ...(vscode.workspace.workspaceFolders || []).map((workspaceFolder) => workspaceFolder.uri)];
+        const project = listUri.map((uri) => this.getProject(uri)).find((candidate) => candidate !== null);
+        if (project === undefined)
+            void vscode.window.showWarningMessage(`Shader Assist: no open folder has ${kLayoutTablePath}`);
+        return project || null;
+    }
+
+    /**
+     * @brief 쿠커의 컴파일 계획에서 언어 서버의 덮어쓰기 설정과 변형 목록을 쓰고, 서버 확장이 있으면 변형 목록을 올리고 서버를 다시 띄웁니다.
+     * @param project 쓸 저장소입니다. 명령 팔레트에서 부르면 없고, 열린 저장소를 씁니다.
+     */
+    async updateServerConfig(project = this._findOpenProject()) {
+        if (project === null)
+            return;
+        const overridePath = project.getServerOverridePath();
+        if (overridePath === null) {
+            void vscode.window.showWarningMessage(`Shader Assist: the shader server config was not written - this folder does not set ${kServerSection}.${kServerOverrideSetting}`);
+            return;
+        }
+        try {
+            const variantPath = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Writing the shader server config' }, async () => {
+                const [plan, index, assetIndex] = await Promise.all([readCompilePlan(project.root), project.getIndex(), AssetIndex.open(project.root)]);
+                const config = makeServerConfig(plan, path.join(project.root, index.contentFolder), makeSourceMap(project.root, index.getFiles(), assetIndex.layout));
+                const variantCount = config.listVariantFile.reduce((count, { variants }) => count + variants.length, 0);
+                this._output.appendLine(`Shader server config: ${config.format}, ${config.listVariantFile.length} shaders, ${variantCount} variants -> ${overridePath}`);
+                if (config.listMissing.length > 0)
+                    this._output.appendLine(`Not on disk, so without variants: ${config.listMissing.join(', ')}`);
+                return writeServerConfig(overridePath, config);
+            });
+            const server = vscode.extensions.getExtension(kServerExtensionId);
+            if (server === undefined) {
+                void vscode.window.showInformationMessage(`Shader Assist: wrote the shader server config, but the extension ${kServerExtensionId} is not installed`);
+                return;
+            }
+            await server.activate();
+            await vscode.commands.executeCommand(kServerLoadVariantsCommand, vscode.Uri.file(variantPath));
+            await vscode.commands.executeCommand(kServerRestartCommand);
+        } catch (error) {
+            this._output.appendLine(String(error.stack || error));
+            void vscode.window.showWarningMessage(`Shader Assist: the shader server config was not written - ${error.message}`, 'Show Output').then((choice) => choice !== undefined && this.showOutput());
+        }
     }
 
     async dropFolder(folder) {
@@ -252,14 +325,9 @@ class ShaderAssistController {
      * @param target 호버의 링크가 주는 `{ folder, kind, name }` 입니다. 명령 팔레트에서 부르면 없고, 이름부터 고릅니다.
      */
     async showMaterials(target) {
-        const activeEditor = vscode.window.activeTextEditor;
-        const listFolderUri = target !== undefined ? [vscode.Uri.parse(target.folder)]
-            : [...(activeEditor === undefined ? [] : [activeEditor.document.uri]), ...(vscode.workspace.workspaceFolders || []).map((folder) => folder.uri)];
-        const project = listFolderUri.map((uri) => this.getProject(uri)).find((candidate) => candidate !== null);
-        if (project === undefined) {
-            void vscode.window.showWarningMessage(`Shader Assist: no open folder has ${kLayoutTablePath}`);
+        const project = this._findOpenProject(target === undefined ? undefined : target.folder);
+        if (project === null)
             return;
-        }
         const [index, report] = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'Reading materials' }, () => Promise.all([project.getIndex(), project.getMaterialReport()]));
         for (const problem of report.materialIndex.getProblems())
             this._output.appendLine(`Material not listed: ${problem}`);
@@ -375,6 +443,7 @@ function activate(context) {
     context.subscriptions.push(
         vscode.commands.registerCommand('shaderAssist.showOutput', () => controller.showOutput()),
         vscode.commands.registerCommand(kShowMaterialsCommand, (target) => controller.showMaterials(target)),
+        vscode.commands.registerCommand('shaderAssist.updateServerConfig', () => controller.updateServerConfig()),
         vscode.languages.registerDefinitionProvider(kDocumentSelector, controller),
         vscode.languages.registerHoverProvider(kDocumentSelector, controller),
         vscode.languages.registerCompletionItemProvider(kDocumentSelector, controller),

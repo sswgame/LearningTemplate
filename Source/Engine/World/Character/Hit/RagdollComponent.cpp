@@ -21,6 +21,7 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 namespace sw
 {
@@ -49,6 +50,12 @@ namespace sw
             return true;
         return ContainerUtil::containsIf( _listReactionTime, []( const Countdown& reactionTime )
         { return reactionTime.isActive(); } );
+    }
+
+    bool RagdollComponent::isHitZoneActive() const
+    {
+        const bool bAwake = isAnimationActive() || _bGettingUp || _listPendingImpulse.empty() == false;
+        return bAwake || SignificanceComponent::isSimplifiedObject( getOwner() ) == false;
     }
 
     void RagdollComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
@@ -744,6 +751,13 @@ namespace sw
         {
             releasePhysics( physics );
             _listPendingImpulse.clear(); // 줄 바디가 생기지 않는다 — 쌓아 두면 계속 자란다
+            return;
+        }
+        // 쉬는 먼 몸은 히트 존을 쥐지 않는다. 다시 지으라는 표시 · 낡은 에셋은 그대로 남아 깨어나는 프레임이 처리한다.
+        if ( isHitZoneActive() == false )
+        {
+            if ( _ragdoll.isEmpty() == false )
+                releasePhysics( physics );
             return;
         }
         IPhysicsScene3D* pScene = physics.getScene3D();

@@ -1289,7 +1289,7 @@ namespace sw
         // 14 패스에서 그래프 400 µs 중 300 µs. 같은 리스트 안의 기록 순서와 레벨마다의 배리어가 레벨 순서를 지키므로 GPU 순서는 그대로다. 병렬이 고정
         // 비용보다 많이 줄이는 레벨(`ParallelScratch::isWorthRecordingInParallel`)만 병렬로 기록하고, 그 앞에서 이어 기록하던 리스트를 먼저 제출한다.
         IRHICommandList* pSerialList      = nullptr;
-        auto             submitSerialList = [&device, &pSerialList]()
+        auto             submitSerialList = [&device, &pSerialList]
         {
             if ( pSerialList == nullptr )
                 return;
@@ -1314,14 +1314,15 @@ namespace sw
             const vector<ParallelPassEntry>& listPassEntry   = _pParallelScratch->_listPassEntry;
             const bool                       bRecordSerially = bParallelRecording == false || _pParallelScratch->isWorthRecordingInParallel() == false;
             // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다 — 첫 패스의 것을 연다.
-            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && listPassEntry.empty() == false;
+            const bool bNoPass         = listPassEntry.empty();
+            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && bNoPass == false;
             if ( bOpenSerialList )
                 openSerialList( listPassEntry[0]._pPassCommandList );
             // 열린 리스트를 넘기면 그 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다). 열린 것이 없을 때만
             // 앞 그래프가 제 리스트로 낸다 — 그 길은 배리어만 든 리스트가 큐에 하나 더 나간다.
             if ( bJoinAsync )
                 _pAsyncProducer->joinPendingAsync( pSerialList );
-            if ( listPassEntry.empty() )
+            if ( bNoPass )
                 continue;
             maxLevelWidth = MathUtil::max( maxLevelWidth, listPassEntry.size() );
             if ( bRecordSerially )

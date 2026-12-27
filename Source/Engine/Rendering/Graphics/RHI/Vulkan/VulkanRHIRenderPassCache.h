@@ -11,6 +11,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
@@ -29,6 +30,9 @@ namespace sw
     class VulkanRHIRenderPassCache
     {
     public:
+        /** @brief 두 표의 칸을 세는 용도입니다. PSO 를 만든 쪽(렌더러 · 에디터 UI 백엔드)의 태그로 세지 않는다. */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
+
         /**
          * @brief VkRenderPass 하나의 디스크립터입니다. 렌더패스를 만드는 모든 곳이 이것을 채워 `createFromKey` 에 넘깁니다.
          * @details 스왑체인(CLEAR/LOAD), 공용 오프스크린, 포맷별 오프스크린, PSO 호환용, 합성 프레임버퍼, desc 기반 생성이

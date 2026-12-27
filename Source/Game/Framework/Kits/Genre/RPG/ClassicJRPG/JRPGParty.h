@@ -98,7 +98,7 @@ namespace sw
         LevelTooLow,
         MissingItem,
         Dead,
-        MissingRequirement ///< 직업의 선행 직업 레벨이 모자란다
+        MissingRequirement, ///< 직업의 선행 직업 레벨이 모자란다
     };
 
     /** @brief 파티에서 일어난 일입니다. */
@@ -113,7 +113,7 @@ namespace sw
             ClassChanged,      ///< `_id` 는 새 직업
             ExpGained,         ///< `_value` 는 받은 경험치
             Rested,            ///< 여관에서 쉬었다. `_value` 는 낸 돈
-            Revived            ///< 교회에서 부활했다. `_value` 는 낸 돈
+            Revived,           ///< 교회에서 부활했다. `_value` 는 낸 돈
         };
         hashed_string   _id{};
         optional<int32> _memberIndex{};
@@ -121,10 +121,18 @@ namespace sw
         Kind            _kind{ Kind::LevelUp };
     };
 
+    /** @brief 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다. */
+    struct JRPGGearStat
+    {
+        static constexpr utf8 kAttack[]      = "attack";
+        static constexpr utf8 kDefense[]     = "defense";
+        static constexpr utf8 kGuardWindow[] = "guardWindow"; ///< 막기 타이밍 창 배율(1 에 더한다)
+    };
+
     /**
      * @class JRPGParty
      * @brief 멤버 최대 4명과 지갑, 인벤토리를 관리합니다. 카탈로그 둘은 빌려 씁니다.
-     * @details 공격력은 힘에 장비 "attack" 을 더한 값이고, 방어력은 체력 / 2 에 장비 "defense" 를 더한 값이다(장비는 기반 `Equipment` 를 쓰며 아이템의 `<Stats attack="12"/>` 로 정한다).
+     * @details 공격력은 힘에 장비 `JRPGGearStat::kAttack` 을 더한 값이고, 방어력은 체력 / 2 에 장비 `kDefense` 를 더한 값이다(장비는 기반 `Equipment` 를 쓰며 아이템의 `<Stats attack="12"/>` 로 정한다).
      *          경험치 분배는 DQ 식이다. 살아 있는 멤버 수로 나눈 몫(내림)을 각자 받고, 골드는 지갑에 그대로 들어간다.
      */
     REFLECT( Abstract )

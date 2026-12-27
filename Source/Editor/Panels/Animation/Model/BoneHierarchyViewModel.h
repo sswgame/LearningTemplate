@@ -23,7 +23,7 @@ namespace sw::editor
         NothingSelected = 0, ///< 고른 오브젝트가 없다(인스펙터와 같은 안내 `EdCommon.NothingSelected`)
         NoActiveScene,       ///< 편집 중인 씬이 없다
         ObjectNotFound,      ///< 고른 오브젝트를 활성 씬에서 찾지 못했다
-        Tree                 ///< 줄이 있다
+        Tree,                ///< 줄이 있다
     };
 
     /** @brief 계층 한 줄입니다(값만). 오브젝트 줄은 펼칠 수 있고, 컴포넌트 줄은 잎이다. */

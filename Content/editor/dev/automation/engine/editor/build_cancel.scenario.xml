@@ -18,7 +18,6 @@
 	<ExpectLog id="ModuleCompiler.CompilationCancelledUser" contains="cancelled" count="1"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

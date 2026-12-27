@@ -434,7 +434,7 @@ namespace sw
         // 기본 생성(항등 행렬)에 위임해 두고, 배열이 있으면 덮어쓴다. nullptr 이면 항등 행렬로 남는다.
         if ( pArray == nullptr )
             return;
-        float32* const pElement = &_11; // 행 우선 16 칸 — Math(층 1)는 Memory(층 2)를 보지 않는다(Config/Build/Layers/CoreLayers.toml)
+        float32* const pElement = data(); // 행 우선 16 칸 — Math(층 1)는 Memory(층 2)를 보지 않는다(Config/Build/Layers/CoreLayers.toml)
         for ( uint32 index = 0; index < 16; ++index )
         {
             pElement[index] = pArray[index];
@@ -757,7 +757,7 @@ namespace sw
 
     bool float4x4::isFinite() const noexcept
     {
-        const float32* pValue = &_11;
+        const float32* pValue = data();
         for ( uint32 index = 0; index < MatrixMathInternal::kMatrixElementCount; ++index )
         {
             if ( MathUtil::isFinite( pValue[index] ) == false )

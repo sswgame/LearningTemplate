@@ -32,7 +32,7 @@ namespace sw
         Open        ENUMERATOR( DisplayName = "open" ),
         Draining    ENUMERATOR( DisplayName = "draining" ),    ///< 새 손님은 받지 않고 있는 손님은 둔다(종료 전)
         Maintenance ENUMERATOR( DisplayName = "maintenance" ), ///< 점검 중이라 허용 계정만 받는다
-        Count
+        Count,
     };
 
     /**

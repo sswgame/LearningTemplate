@@ -530,7 +530,7 @@ namespace sw
         const int32 checkpointCount = _pTrack->getCheckpointCount();
         // 한 걸음에 여러 문을 지날 수 있다(가까이 놓인 문, 같은 자리의 문). 하나만 세면 뒤의 문은 다시 지날 길이 없어 그 바퀴를 끝낼 수 없다.
         bool       bPassedForward  = false;
-        const auto passCheckpoints = [&]()
+        const auto passCheckpoints = [&]
         {
             while ( kart._nextCheckpoint < checkpointCount && _pTrack->computeGateCrossing( kart._nextCheckpoint + 1, kart._previousPosition, position ) > 0 )
             {

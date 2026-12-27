@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  고철 원정 미니게임(maps/scrap_run · 데이터 yard.extractionraid.xml) — 이기는 판: 기지에서 가방을 꾸려 나서고, 상자와 쓰러뜨린 봇을 뒤지고, 탈출구에서 버텨 가방을 보관함으로 옮긴다.
+  이어 다시 들어가 보관함이 남아 있는지 보고, 지는 판: 꺼내 든 가방을 시간 초과로 잃는다(보관함은 나설 때 그대로다).
+  보관함과 가방의 경계(기지에서만 옮긴다 · 나서면 0 개 · 정산), 시야 원뿔(등 뒤의 봇은 보이지 않아 쏘지 못한다), 관통 등급(등급 2 방어구가 관통 1 탄을 막는다), 출혈과 치료를 값으로 판정한다.
+  봇의 명중 · 출혈 굴림은 씨앗이 정하므로 봇은 가만히 두고(extractionraid.pacify), 출혈은 명중률 1 · 출혈 1 인 용접공의 한 발로 받는다. 자리는 extractionraid.place 로 잡는다(기지를 나서는 걸음만 실제 입력).
+  감시 값: ExtractionRaid.Phase(ExtractionRaidPhase) · .Result(ExtractionRaidResult) · .BagItems · .StashItems · .VisibleBots · .LivingBots · .Shots · .BlockedShots · .ArmorTier · .BleedCount · .KeptItems · .LostItems · Match.Result.
+  실행: App -scenario=dev/game/automation/scrap_run/scrap_run_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.scrap_run)
+-->
+<Scenario name="game.scrap_run.scrap_run_slice" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="scraprun"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
+	<!-- 앞 실행의 보관함을 지운다. 보급(탄 24 · 붕대 2)만 남는다 -->
+	<DevCommand line="extractionraid.reset_stash Raid"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="26"/>
+	<Expect watch="ExtractionRaid.BagItems" equals="0"/>
+	<Expect watch="ExtractionRaid.PlayerX" near="0" tolerance="0.01"/>
+	<Expect watch="ExtractionRaid.RaidTimeLeft" near="0" tolerance="0.01"/>
+
+	<!-- 기지: 고른 칸(탄)을 꺼내고, 다음 칸(붕대)을 꺼냈다가 도로 넣고 다시 꺼낸다. 한 걸음에 커서와 꺼내기가 함께 와도 커서가 먼저다 -->
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="24" timeoutFrames="30"/>
+	<Action name="ScrapRun.Cursor"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="26" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
+	<Action name="ScrapRun.Store"/>
+	<WaitUntil watch="ExtractionRaid.StashItems" equals="2" timeoutFrames="30"/>
+	<Action name="ScrapRun.Cursor"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="26" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.ArmorTier" equals="0"/>
+
+	<!-- 출격: 걸어서 기지(반지름 5 m)를 나서면 보관함이 잠기고 시계가 돈다 -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Raid" timeoutFrames="240"/>
+	<Release slot="Key.W"/>
+	<ExpectLog id="ExtractionRaid.Deployed" count="1"/>
+	<Expect watch="ExtractionRaid.RaidTimeLeft" atLeast="140"/>
+	<Expect watch="ExtractionRaid.StashItems" equals="0"/>
+	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<Expect watch="ExtractionRaid.LivingBots" equals="3"/>
+
+	<!-- 상자: 구리 코일 둘 -->
+	<DevCommand line="extractionraid.place Raid 6 9"/>
+	<WaitUntil watch="ExtractionRaid.PlayerZ" near="9" tolerance="0.01" timeoutFrames="10"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" equals="28" timeoutFrames="30"/>
+
+	<!-- 시야 원뿔: 고물지기(6, 12)를 등지면 보이지 않아 쏘지 못한다. 돌아보면 고물지기와 멀리 용접공이 보인다 -->
+	<DevCommand line="extractionraid.place Raid 6 6"/>
+	<DevCommand line="extractionraid.face Raid 0 -1"/>
+	<WaitUntil watch="ExtractionRaid.VisibleBots" equals="0" timeoutFrames="10"/>
+	<Action name="ScrapRun.Fire"/>
+	<AdvanceSimulation frames="10"/> <!-- 겨눌 것이 없어 쏘지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="ExtractionRaid.Shots" equals="0"/>
+	<Expect watch="ExtractionRaid.BagItems" equals="28"/>
+	<DevCommand line="extractionraid.face Raid 0 1"/>
+	<WaitUntil watch="ExtractionRaid.VisibleBots" equals="2" timeoutFrames="10"/>
+
+	<!-- 맨몸의 고물지기(체력 60)는 관통 1 탄(22)이 뚫는다. 세 발이면 쓰러진다(출혈이 먼저 끝내면 남은 발은 나가지 않는다) -->
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.Shots" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="30"/> <!-- 연사 간격 0.4 초(시간이 내용) -->
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.Shots" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="30"/> <!-- 연사 간격 0.4 초(시간이 내용) -->
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.LivingBots" equals="2" timeoutFrames="600"/>
+	<Expect watch="ExtractionRaid.BlockedShots" equals="0"/>
+	<WaitUntil watch="ExtractionRaid.VisibleBots" equals="1" timeoutFrames="10"/>
+	<Store watch="ExtractionRaid.BagItems" as="before_corpse"/>
+	<DevCommand line="extractionraid.place Raid 6 12"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" increaseFrom="before_corpse" increaseBy="8" timeoutFrames="30"/>
+
+	<!-- 방어구: 누더기 조끼(등급 2)를 주우면 가방에 든 것으로 입는다 -->
+	<DevCommand line="extractionraid.place Raid -4 9"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.ArmorTier" equals="2" timeoutFrames="30"/>
+
+	<!-- 관통 등급: 등급 2 방어구의 용접공(9, 20)에게 관통 1 탄은 막힌다 -->
+	<DevCommand line="extractionraid.place Raid 9 13"/>
+	<DevCommand line="extractionraid.face Raid 0 1"/>
+	<Store watch="ExtractionRaid.Shots" as="before_welder"/>
+	<Action name="ScrapRun.Fire"/>
+	<WaitUntil watch="ExtractionRaid.Shots" increaseFrom="before_welder" increaseBy="1" timeoutFrames="60"/>
+	<Expect watch="ExtractionRaid.BlockedShots" equals="1"/>
+	<Expect watch="ExtractionRaid.LivingBots" equals="2"/>
+
+	<!-- 출혈과 치료: 용접공의 관통 3 탄(26)은 등급 2 조끼를 뚫고 피를 낸다. 붕대가 체력을 채우고 피를 멎게 한다 -->
+	<DevCommand line="extractionraid.hurt Raid 20"/>
+	<WaitUntil watch="ExtractionRaid.PlayerHealth" atMost="80" timeoutFrames="10"/>
+	<Expect watch="ExtractionRaid.BleedCount" equals="0"/>
+	<DevCommand line="extractionraid.pacify Raid 0"/>
+	<WaitUntil watch="ExtractionRaid.BleedCount" atLeast="1" timeoutFrames="120"/>
+	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<Expect watch="ExtractionRaid.PlayerHealth" atMost="54"/>
+	<Action name="ScrapRun.Heal"/>
+	<WaitUntil watch="ExtractionRaid.BleedCount" equals="0" timeoutFrames="30"/>
+	<Expect watch="ExtractionRaid.Phase" is="Raid"/>
+
+	<!-- 탈출: 북문에서 3 초를 버티면 가방이 통째로 보관함으로 간다 -->
+	<DevCommand line="extractionraid.place Raid 0 22"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Settled" timeoutFrames="300"/>
+	<Expect watch="ExtractionRaid.Result" is="Extracted"/>
+	<Expect watch="ExtractionRaid.KeptItems" atLeast="30"/>
+	<Expect watch="ExtractionRaid.LostItems" equals="0"/>
+	<Expect watch="ExtractionRaid.BagItems" equals="0"/>
+	<Expect watch="ExtractionRaid.StashItems" atLeast="30"/>
+	<WaitUntil watch="Match.Result" is="Win" timeoutFrames="30"/>
+	<ExpectLog id="ExtractionRaid.Settled" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+
+	<!-- 다시 들어가면 보관함이 남아 있다(정산 뒤에 쓴 파일). 꺼내 든 가방은 시간이 다하면 잃고, 보관함은 나설 때 그대로다 -->
+	<DevCommand line="minigame.enter scraprun"/>
+	<WaitUntil watch="Minigame.Active" is="scraprun" timeoutWall="60"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
+	<Expect watch="ExtractionRaid.StashItems" atLeast="30"/>
+	<Expect watch="ExtractionRaid.BagItems" equals="0"/>
+	<Action name="ScrapRun.Interact"/>
+	<WaitUntil watch="ExtractionRaid.BagItems" atLeast="20" timeoutFrames="30"/>
+	<DevCommand line="extractionraid.place Raid 0 8"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Raid" timeoutFrames="30"/>
+	<ExpectLog id="ExtractionRaid.Deployed" count="2"/>
+	<DevCommand line="extractionraid.pacify Raid 1"/>
+	<Store watch="ExtractionRaid.StashItems" as="stash_at_deploy"/>
+	<DevCommand line="extractionraid.clock Raid 1"/>
+	<WaitUntil watch="ExtractionRaid.RaidTimeLeft" atMost="1" timeoutFrames="10"/>
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<WaitUntil watch="ExtractionRaid.Phase" is="Settled" timeoutFrames="120"/>
+	<Expect watch="ExtractionRaid.Result" is="Expired"/>
+	<Expect watch="ExtractionRaid.KeptItems" equals="0"/>
+	<Expect watch="ExtractionRaid.LostItems" atLeast="20"/>
+	<Expect watch="ExtractionRaid.BagItems" equals="0"/>
+	<Expect watch="ExtractionRaid.StashItems" sameAs="stash_at_deploy"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<ExpectLog id="ExtractionRaid.Settled" count="2"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

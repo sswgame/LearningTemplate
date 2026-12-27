@@ -29,7 +29,7 @@ namespace sw
         SpinButton,  ///< 좌우로 하나씩 넘기는 선택기(로테이터)입니다.
         TextInput,   ///< 글 입력 칸입니다.
         List,        ///< 목록입니다.
-        Count        ///< 역할 수. 플랫폼 브리지의 역할 표 크기를 맞춘다
+        Count,       ///< 역할 수. 플랫폼 브리지의 역할 표 크기를 맞춘다
     };
 
     /** @brief `AccessibleInfo::_states` 의 비트입니다. */
@@ -62,7 +62,7 @@ namespace sw
     ENUM()
     enum class UIAnnouncePriority : uint8
     {
-        Polite,   ///< 읽고 있던 것이 끝난 뒤에 읽습니다(저장했습니다, 힌트).
-        Assertive ///< 읽던 것을 끊고 바로 읽습니다(경고).
+        Polite,    ///< 읽고 있던 것이 끝난 뒤에 읽습니다(저장했습니다, 힌트).
+        Assertive, ///< 읽던 것을 끊고 바로 읽습니다(경고).
     };
 } // namespace sw

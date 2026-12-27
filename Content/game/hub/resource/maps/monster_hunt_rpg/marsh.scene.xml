@@ -87,6 +87,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<MonsterHuntGameModeComponent _localID="18066833828639407452"
+					                              _progressFile="monster_hunt.progress"
 					                              _contract="silent_ferry"
 					                              _monster="mire_howler"
 					                              _quests="guid:5cbbe12597864155afcacc12570792ba"

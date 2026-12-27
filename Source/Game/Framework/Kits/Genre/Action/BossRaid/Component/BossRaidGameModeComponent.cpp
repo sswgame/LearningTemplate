@@ -28,7 +28,6 @@ namespace sw
         struct BossRaidGameModeComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "BRAD" };
-            static constexpr const utf8*     kProgressFile          = "bossraid.progress"; ///< 플랫폼 클라우드 저장의 파일 이름
             static constexpr int64           kMillisecondsPerSecond = 1000;
             static constexpr size_t          kBossSlot              = BossRaidEncounter::kPartySize; ///< `NetPoseTrack` 의 칸. 그 앞은 공격대원 번호다
 
@@ -85,6 +84,8 @@ namespace sw
         }
         if ( _pTrees->validateStatNames( BossRaidStat::kArrSkillName ) == false )
             return false;
+        if ( PlayerStatsSubsystem::findProgressFileName( *this ).empty() )
+            return false; // 주간 보상 진행을 남기는 판이라 진행 파일 이름 없이는 열지 않는다(까닭은 위 함수가 남겼다)
         _encounter = BossRaidEncounter{};
         _build.reset( *_pCatalog );
         openProgress();
@@ -279,15 +280,15 @@ namespace sw
         _progress.reset( *_pCatalog );
         _refusalCount                      = 0;
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        if ( pStats != nullptr && pStats->readProgress( Internal::kProgressFile, _progress ) == false )
-            SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", Internal::kProgressFile );
+        if ( pStats != nullptr && pStats->readProgress( *this, _progress ) == false )
+            SW_LOG_ERROR_ID( "BossRaid.ProgressRefused", "[BossRaid] 저장한 진행 '%#' 을 읽지 못해 처음부터 시작한다", string( getProgressFile() ).c_str() );
         _progress.advanceTo( *_pCatalog, DeterministicRunUtil::nowUnixMilliseconds().count() / Internal::kMillisecondsPerSecond );
     }
 
     void BossRaidGameModeComponent::saveProgress() const
     {
         PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
-        const bool                  bSaved = pStats != nullptr && pStats->writeProgress( BossRaidGameModeComponentInternal::kProgressFile, _progress );
+        const bool                  bSaved = pStats != nullptr && pStats->writeProgress( *this, _progress );
         if ( bSaved == false )
             SW_LOG_WARNING_ID( "BossRaid.ProgressNotSaved", "[BossRaid] 진행을 저장하지 못했다 — 게임을 끄면 사라진다" );
     }

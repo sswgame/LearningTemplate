@@ -138,6 +138,11 @@ namespace sw
         applyToCamera();
     }
 
+    void FirstPersonCameraComponent::setViewModelKick( float32 kick )
+    {
+        _viewModelKick = MathUtil::clamp( kick, 0.0f, 1.0f );
+    }
+
     void FirstPersonCameraComponent::setMagnification( float32 magnification )
     {
         _magnification        = MathUtil::max( magnification, 1.0f );
@@ -181,8 +186,12 @@ namespace sw
         // 카메라의 자식이면 로컬 자리만 두면 시점을 따라간다. 아니면 붙인다(틱 중이면 엔진이 틱 뒤로 미룬다).
         if ( pViewModel->getParent() != pCamera )
             (void)pViewModel->attachToComponent( pCamera, AttachRule::KeepRelative ); // 붙일 수 없는 부모면 false — 뷰모델은 제자리에 남는다
-        pViewModel->setLocalPosition( _viewModelOffset );
-        pViewModel->setLocalRotation( float3{ 0.0f, _viewModelYawOffset.radians(), 0.0f } );
+        // 반동은 카메라 공간에서 뒤로 밀고 앞을 든다. 오일러는 롤 → 피치 → 요 순이라 요 오프셋 앞의 피치 · 롤은 모델 축 기준이다 — 카메라 X 축 둘레의 작은 각(위가 −)을
+        // 요만큼 돌린 모델 축으로 나눠 넣는다(요 180° 면 피치 +, 0° 면 피치 −, 그 사이는 롤이 받는다).
+        const float32 yawOffset = _viewModelYawOffset.radians();
+        const float32 kickPitch = -_viewModelKickPitch.radians() * _viewModelKick;
+        pViewModel->setLocalPosition( _viewModelOffset + _viewModelKickOffset * _viewModelKick );
+        pViewModel->setLocalRotation( float3{ kickPitch * MathUtil::cos( yawOffset ), yawOffset, kickPitch * MathUtil::sin( yawOffset ) } );
     }
 
     PawnComponent* FirstPersonCameraComponent::findPawn() const

@@ -37,7 +37,7 @@ namespace
 
     struct PropertyShapeTestInternal
     {
-        static constexpr float32 kTolerance = 1.0e-4f;
+        static constexpr float32 kTolerance = sw::MathUtil::kLooseEpsilon;
 
         /** @brief 원점 (1, 2, 3) 에 놓인 회전 없는 모양 값입니다. */
         static PropertyShapeValue makeValue( PropertyShapeKind kind )

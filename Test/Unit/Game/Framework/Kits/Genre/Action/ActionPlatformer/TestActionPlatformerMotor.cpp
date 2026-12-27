@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -27,7 +29,7 @@ namespace
 </ActionPlatformer>)";
 
     constexpr float32 kBodyStep      = 1.0f / 60.0f;
-    constexpr float32 kBodyTolerance = 1.0e-3f;
+    constexpr float32 kBodyTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // 갈고리 지점은 (6.5, 9.5)다.
     constexpr const utf8* kOpenRoom = R"(

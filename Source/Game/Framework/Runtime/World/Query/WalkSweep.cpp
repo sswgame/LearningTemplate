@@ -15,7 +15,7 @@ namespace sw
         struct WalkSweepInternal
         {
             static constexpr int32   kMaxSlide = 2; ///< 한 걸음에 미끄러지는 벽의 수(구석은 둘)
-            static constexpr float32 kMinStep  = 1.0e-4f;
+            static constexpr float32 kMinStep  = MathUtil::kLooseEpsilon;
         };
     } // namespace
 

@@ -21,8 +21,9 @@ set(SW_MODULE_GROUPS Engine RHI Editor Dev Game)
 # `Bin/Modules` 에 두므로 낡은 산출물 지우기(`sw_find_stale_module_outputs`)도 이 이름을 안다(모르는 파일 경고 · 옛 `Bin` 자리 지우기).
 set(SW_PROGRAM_MODULE_NAMES OnlineLoadBotCore FuzzSaveHeaderCore)
 # 모듈 팩토리를 거치지 않는 공유 라이브러리(`sw_add_bin_library`) — Engine 계열과 Windows 호스트 실행 파일의 코드 이미지(`<실행 파일>Main`, `sw_add_host_executable`).
-set(SW_ENGINE_LIBRARY_NAMES Engine ModuleManager DevTools EngineDev AppMain ServerMain OnlineLoadBotMain)
-set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev) # 위 목록 가운데 `Dev` 폴더에 두는 것. 나머지는 `Engine`
+# 이름은 두는 폴더의 목록 하나에만 적는다: `Dev` 폴더에 두는 것은 첫 줄, `Engine` 폴더에 두는 것은 둘째 줄(전체 명단이 첫 줄을 품는다).
+set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev)
+set(SW_ENGINE_LIBRARY_NAMES Engine GameHost AppMain ServerMain OnlineLoadBotMain ${SW_DEV_ENGINE_LIBRARY_NAMES})
 
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
 #   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
@@ -143,6 +144,7 @@ endfunction()
 
 # sw_remove_stale_binary_outputs — 위에서 고른 낡은 산출물을 지운다(ninja 는 지어 놓은 파일을 치우지 않는다). 모든 구성의 뿌리 CMakeLists 가 모듈을 만들기 전에 부른다.
 #   실행 중인 App 이 DLL 을 쥐고 있으면 지우지 못한다. 경고만 하고 넘어간다(다음 configure 가 다시 지운다).
+#   배포 구성은 `Bin/Modules` · `Bin/ThirdParty` 에 파일이 하나도 없으면 폴더도 지운다 — 배포 구성은 이 폴더를 만들지 않는다(OutputLayout.cmake). 파일이 남은 폴더는 둔다.
 function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	sw_find_stale_module_outputs("${ACTIVE_MODULES}" list_stale list_unknown)
 	if(list_unknown)
@@ -161,5 +163,14 @@ function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	endforeach()
 	if(removed_count GREATER 0)
 		sw_log(Build STATUS "Removed ${removed_count} stale output(s) from Bin (old layout or modules this configuration turns off)")
+	endif()
+	if(SW_SHIPPING_BUILD)
+		foreach(folder_name IN ITEMS "${SW_MODULE_FOLDER_NAME}" "${SW_THIRD_PARTY_FOLDER_NAME}")
+			set(folder "${CMAKE_BINARY_DIR}/Bin/${folder_name}")
+			file(GLOB_RECURSE list_left_file LIST_DIRECTORIES false "${folder}/*")
+			if(IS_DIRECTORY "${folder}" AND "${list_left_file}" STREQUAL "")
+				file(REMOVE_RECURSE "${folder}")
+			endif()
+		endforeach()
 	endif()
 endfunction()

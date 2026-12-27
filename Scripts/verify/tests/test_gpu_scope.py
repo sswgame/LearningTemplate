@@ -1,5 +1,5 @@
 """
-gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
+gpu-release 범위 판정(`stage_scope.py`)과 changed 가 통과시킨 항목 · 시나리오의 기록(`changed_tests.accumulate_passed`).
 
 실행: python -X utf8 Scripts/verify/tests/test_gpu_scope.py (CTest `Scripts.GpuScope`). ctest 를 띄우지 않고, git 은 옮긴 골든 테스트의 임시 저장소에만 쓴다.
 """
@@ -7,19 +7,25 @@ gpu-release 범위 판정(`gpu_scope.py`)과 changed 가 통과시킨 항목 · 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
+from common.app_run import AppExitLabel, StageRun, make_stage_report_path  # noqa: E402
 from common.content_layout import GOLDEN_ROOT, LAYOUT  # noqa: E402
+from common.key_tables import ReportKey, ReportKind, make_scenario_report, make_test_report  # noqa: E402
+from verify.verify_record import PARENT_REPORT_NAME, BackendRun  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import move_tracked_file, read_head_commit  # noqa: E402
 from verify.changed_tests import (PASSED_TESTS_FILE, ChangedFile, ChangedRow, ChangedRun, CtestItem, ScenarioBatch, accumulate_passed,  # noqa: E402
                                   list_passed_batch_scenarios, list_passed_whole_tests, list_session_scenarios, select_carried_passed)
-from verify.gpu_scope import GpuPlan, apply_changed_passed, decide_scope, merge_pending, read_changed_passed, read_scope_inputs  # noqa: E402
+from verify.stage_scope import (GpuPlan, apply_changed_passed, decide_scope, list_stage_results, merge_pending, read_changed_passed, read_failed_chain_stages,  # noqa: E402
+                              read_gpu_plan, read_scope_inputs)
 
 SHA = "a" * 40
 GAME = "game"
@@ -50,8 +56,34 @@ A, B = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
 D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/net_pair/n.scenario.xml"
 
 
+CHAIN3 = CtestItem("Scenario.hub", ("App", f"-scenario={A},{B},{D}"), "", labels=("hostgpu",))   # 단계 셋 — 진 단계 · 통과한 단계 · 그 뒤 바뀐 단계를 가른다
+
+
 def _scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
     return decide_scope(list(changed), FIND_SCENARIO, REFERENCES, ITEMS, NET_TESTS, passed)
+
+
+def _backend(backend: str, *stages: tuple[str, str | None], result: str = "failed") -> BackendRun:
+    """부모 보고의 백엔드 자식 하나 — 단계마다 (경로, 보고의 결과. None 이면 보고가 없다)."""
+    return BackendRun(backend, result, 0, "", [StageRun(path, path, Path("report.json"), None if stage_result is None else {ReportKey.result: stage_result})
+                                               for path, stage_result in stages])
+
+
+def _write_chain_report(automation: Path, folder: str, map_backend: dict[str, tuple[str, list[tuple[str, str]]]]) -> Path:
+    """체인 실행 하나의 부모 보고와 단계 보고를 App 이 쓰는 꼴로 쓴다(@p map_backend: 백엔드 → (자식 결과 이름, 단계마다 (경로, 결과))). 부모 보고 경로를 돌려준다."""
+    run_folder = automation / folder
+    run_folder.mkdir(parents=True)
+    list_entry = []
+    for backend, (label, list_stage) in map_backend.items():
+        report = run_folder / f"{backend}.json"
+        for index, (path, result) in enumerate(list_stage):
+            make_stage_report_path(report, index, len(list_stage)).write_text(
+                json.dumps(make_scenario_report({ReportKey.name: path, ReportKey.result: result, ReportKey.startedAtUnixMs: 1, ReportKey.backend: backend})), encoding="utf-8")
+        list_entry.append({ReportKey.name: backend, ReportKey.result: label, ReportKey.exitCode: 0, ReportKey.log: "", ReportKey.report: report.as_posix(),
+                           ReportKey.startedAtUnixMs: 1, ReportKey.stages: [{ReportKey.path: path, ReportKey.name: path} for path, _ in list_stage]})
+    parent = run_folder / PARENT_REPORT_NAME
+    parent.write_text(json.dumps(make_test_report(ReportKind.ScenarioParent, {}, list_entry)), encoding="utf-8")
+    return parent
 
 
 class GpuScopeTest(unittest.TestCase):
@@ -73,7 +105,7 @@ class GpuScopeTest(unittest.TestCase):
                                        f"{CONTENT}/automation/net_pair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
-        list_run, _, _ = _scope("Scripts/verify/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
+        list_run, _, _ = _scope("Scripts/verify/stage_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets"], "스크립트 · 테스트 코드만 바뀌면 시나리오 항목은 돌지 않는다")
 
     def test_changed_passed_scenarios_are_not_run_twice(self) -> None:
@@ -96,6 +128,70 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
         self.assertEqual(merge_pending(["Scenario.hub"], [], ["Scenario.hub"], ITEMS, NET_TESTS, {B})[1], [B], "이 커밋의 changed 가 통과시킨 단계는 진 체인에서도 뺀다")
 
+    def test_resumed_chain_runs_failed_and_reached_stages_only(self) -> None:
+        """진 체인은 진 커밋까지 통과했다고 적힌 단계를 빼고 돈다. 그 뒤 바뀐 것이 닿는 단계는 통과 기록이 있어도 돌고, 단계를 나누지 않는 항목은 통째로 돈다."""
+        items = [UNIT, CHAIN3, PAIR, NET]
+        self.assertEqual(merge_pending([], [], ["Scenario.hub"], items, NET_TESTS, set(), {A, D}), (["Scenario.hub"], [A, D], []), "진 b 만 돈다")
+        self.assertEqual(merge_pending(["Scenario.hub"], [B, D], ["Scenario.hub"], items, NET_TESTS, set(), {A, D})[1], [D],
+                         "진 커밋 뒤 바뀐 것이 닿은 a 는 통과 기록이 있어도 돈다 - 빼면 바뀐 입력을 보지 않고 통과한다")
+        self.assertEqual(merge_pending([], [], ["Scenario.hub"], items, NET_TESTS)[1], [], "통과 기록이 없는 체인은 통째로 돈다")
+        pair, net = ["Scenario.hub.sequence.s", "Net.login.mmo"], {f"{GAME}/automation/sequence/s.1.scenario.xml", N}
+        self.assertEqual(merge_pending([], [], pair, items, NET_TESTS, set(), net), (pair, [], []), "쌍 · 여러 프로세스 항목은 단계를 빼지 않는다")
+        self.assertEqual(merge_pending(["Scenario.editor"], ["x.scenario.xml"], ["Scenario.hub"], [*items, EDITOR], NET_TESTS, set(), {A})[1], ["x.scenario.xml", A],
+                         "다른 체인의 뺄 단계는 그대로다")
+
+    def test_resumed_plan_reads_the_passed_stages_of_the_failed_commit(self) -> None:
+        """실제 범위 판정(`read_gpu_plan`)이 진 커밋의 통과 기록을 읽어 진 체인에서 진 단계와 그 뒤 바뀐 단계만 고른다."""
+        failed_sha = "f" * 40
+        read_record = mock.Mock(side_effect=lambda root, record, sha: (A, D) if (record, sha) == ("gpu-release", failed_sha) else ())
+        with mock.patch.multiple("verify.stage_scope", get_main_working_tree=mock.Mock(return_value=Path(".")), get_build_dir=mock.Mock(return_value=Path(".")),
+                                 read_changed_passed=mock.Mock(return_value=([], [])), read_scope_inputs=mock.Mock(return_value=([f"{CONTENT}/automation/a.scenario.xml"], REFERENCES)),
+                                 _read_ctest_items=mock.Mock(return_value=[UNIT, CHAIN3]), read_passed_stages=read_record), \
+                mock.patch("network_sessions.network_test_items.read_items", return_value=[]):
+            plan = read_gpu_plan(Path("."), "P", SHA, failed_sha, ["Scenario.hub"])
+            self.assertEqual((plan.list_run, plan.list_skip_scenario), (("Scenario.hub",), (D,)), "a 는 그 뒤 바뀌어 돌고, 진 b 도 돌고, d 만 뺀다")
+            self.assertIn("앞 실행의 진 항목 1 개 더함(Scenario.hub 2/3 단계)", plan.reason)
+            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, "e" * 40, ["Scenario.hub"]).list_skip_scenario, (), "다른 커밋의 통과 기록으로는 빼지 않는다")
+            read_record.reset_mock()
+            self.assertEqual(read_gpu_plan(Path("."), "P", SHA, failed_sha).list_skip_scenario, (B, D), "진 항목 없이 도는 범위는 닿은 단계만 돈다")
+            read_record.assert_not_called()
+
+    def test_only_confirmed_stages_count_as_passed(self) -> None:
+        """진 체인의 단계 가운데 통과로 적는 것은 맡은 백엔드가 모두 보고로 확인한 것뿐이다 - 여기서 참이면 다음 실행이 그 단계를 돌지 않는다."""
+        passed_run = _backend("vk", (A, "Passed"), (B, "Passed"), (D, "Passed"), result="passed")
+        self.assertEqual(list_stage_results([_backend("dx12", (A, "Passed"), (B, "Failed"), (D, "Passed")), passed_run]), {A: True, B: False, D: True},
+                         "한 백엔드에서 진 단계는 다른 백엔드가 통과해도 진 것이다")
+        self.assertEqual(list_stage_results([_backend("dx12", (A, "Passed"), (B, "Crash"), (D, None)), passed_run]), {A: True, B: False, D: False},
+                         "크래시한 단계와 그 뒤 돌지 못한 단계는 통과가 아니다")
+        self.assertEqual(list_stage_results([_backend("dx12", (A, "Passed"), (B, "Passed"), (D, "Crash")), passed_run]), {A: False, B: False, D: False},
+                         "끝 단계의 지은 Crash 뿐이면 종료 중 실패일 수 있다 - 어느 단계 탓인지 몰라 그 자식이 돈 단계를 모두 다시 돈다")
+        self.assertEqual(list_stage_results([_backend("dx12", (A, "Skipped"), (B, "Failed")), _backend("vk", (A, "Skipped"), (B, "Passed"))]), {A: False, B: False},
+                         "모든 백엔드가 건너뛴 단계는 한 번도 돌지 않았다")
+        self.assertEqual(list_stage_results([_backend("dx12", (A, "Skipped"), (B, "Failed")), _backend("vk", (A, "Passed"), (B, "Passed"))])[A], True)
+        skipped_run = _backend("gl", (A, None), (B, None), result=AppExitLabel.RHIUnusableHere)
+        self.assertEqual(list_stage_results([skipped_run, _backend("dx12", (A, "Passed"), (B, "Failed"))]), {A: True, B: False}, "이 기계에서 못 여는 백엔드는 세지 않는다")
+        self.assertEqual(list_stage_results([skipped_run]), {A: False, B: False}, "돈 백엔드가 없으면 통과가 아니다")
+        both = [_backend("dx12", (A, "Passed"), (B, "Passed")), _backend("vk", (A, "Passed"), (B, "Passed"))]
+        self.assertEqual(list_stage_results(both, [f"{B}: dx12 와 vk 의 기록이 다르다"]), {A: True, B: False}, "백엔드 사이 기록이 다른 단계는 단계 보고가 통과여도 진 것이다")
+        self.assertEqual(list_stage_results(both, ["어느 단계인지 모르는 줄"]), {A: False, B: False})
+
+    def test_failed_chain_reports_are_read_from_this_run_only(self) -> None:
+        """통과한 단계는 이번 ctest 가 쓴 진 체인의 부모 보고에서만 읽는다. 앞 실행의 보고 · 못 읽은 보고 · 진 단계를 짚지 못한 체인은 통과를 보태지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            automation = Path(folder)
+            _write_chain_report(automation, "hub/per-backend-1", {"dx12": ("failed", [(A, "Passed"), (B, "Failed")])})
+            _write_chain_report(automation, "desktop/per-backend-2", {"dx12": ("passed", [(D, "Passed")])})
+            _write_chain_report(automation, "net/per-backend-3", {"dx12": ("failed", [(N, "Passed")])})   # 단계 보고는 통과인데 자식이 졌다(종료 중 실패)
+            stale = _write_chain_report(automation, "hub/per-backend-0", {"dx12": ("failed", [(A, "Failed"), ("old.scenario.xml", "Passed")])})
+            os.utime(stale, (1.0, 1.0))
+            (automation / "hub/per-backend-9").mkdir()
+            (automation / "hub/per-backend-9/parent.json").write_text("{", encoding="utf-8")
+            self.assertEqual(read_failed_chain_stages(automation, 100.0), {A: True, B: False, N: False},
+                             "통과한 체인(d)은 싣지 않고, 종료 중에 진 자식의 단계(n)는 보고가 통과여도 진 것이다. 앞 실행의 보고(per-backend-0)와 깨진 보고는 읽지 않는다")
+            _write_chain_report(automation, "hub/per-backend-4", {"vk": ("failed", [(A, "Failed"), (B, "Passed")])})
+            self.assertEqual(read_failed_chain_stages(automation, 100.0), {A: False, B: False, N: False}, "두 보고에 나온 단계는 하나라도 지면 진 것이다")
+            self.assertEqual(read_failed_chain_stages(automation / "none", 100.0), {}, "보고 폴더가 없으면 통과한 단계도 없다")
+
     def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
         """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""
         with tempfile.TemporaryDirectory() as folder:
@@ -113,7 +209,7 @@ class GpuScopeTest(unittest.TestCase):
 
     def test_scenario_item_without_known_scenarios_runs(self) -> None:
         unknown = CtestItem("Scenario.mystery", ("App", "-mystery"), "", labels=("hostgpu",))
-        list_run = decide_scope(["Scripts/verify/gpu_scope.py"], FIND_SCENARIO, REFERENCES, [unknown], {})[0]
+        list_run = decide_scope(["Scripts/verify/stage_scope.py"], FIND_SCENARIO, REFERENCES, [unknown], {})[0]
         self.assertEqual(list_run, ["Scenario.mystery"])
 
     def test_changed_passed_items_are_excluded(self) -> None:

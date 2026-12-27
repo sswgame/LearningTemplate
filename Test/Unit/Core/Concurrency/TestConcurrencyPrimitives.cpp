@@ -3,7 +3,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
-#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/StopToken.h"
@@ -106,74 +105,6 @@ SW_TEST_CASE( OnceInitTest, ArrowReachesTheObjectThroughAnyPointerKind )
     OnceInit<shared_ptr<Config>> byShared;
     byShared.set( make_shared<Config>( Config{ 8 } ) );
     SW_EXPECT_EQUAL( 8, byShared->_value );
-}
-
-// ---------------------------------------------------------------------- 쌓고 통째로 가져가는 큐
-
-SW_TEST_CASE( LockedSwapQueueTest, TakeAllReturnsInOrderAndEmptiesTheQueue )
-{
-    LockedSwapQueue<int32> queue;
-    vector<int32>          listTaken;
-    SW_EXPECT_TRUE( queue.isEmpty() );
-    SW_EXPECT_FALSE( queue.takeAll( listTaken ) );
-
-    queue.push( 1 );
-    const int32 two = 2;
-    queue.push( two );
-    queue.pushRange( { 3, 4 } );
-    SW_EXPECT_FALSE( queue.isEmpty() );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 1, listTaken[0] );
-    SW_EXPECT_EQUAL( 4, listTaken[3] );
-    SW_EXPECT_TRUE( queue.isEmpty() );
-}
-
-// 가져간 저장소를 비워 다시 넘기면 번갈아 돌아 다시 할당하지 않는다.
-SW_TEST_CASE( LockedSwapQueueTest, DrainedStorageIsReused )
-{
-    LockedSwapQueue<int32> queue;
-    queue.reserve( 16 );
-    vector<int32> listTaken;
-    queue.push( 1 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    const size_t capacity = listTaken.capacity();
-    SW_EXPECT_TRUE( capacity >= 16u );
-    listTaken.clear();
-    queue.push( 2 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    listTaken.clear();
-    queue.push( 3 );
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_EXPECT_EQUAL( capacity, listTaken.capacity() );
-}
-
-SW_TEST_CASE( LockedSwapQueueTest, ClearDropsWhatIsPending )
-{
-    LockedSwapQueue<int32> queue;
-    queue.push( 1 );
-    queue.clear();
-    SW_EXPECT_TRUE( queue.isEmpty() );
-}
-
-// 믿을 수 없는 쪽(네트워크)이 쌓는 큐는 용량에서 멈추고, 가져간 뒤에는 다시 받는다. 쌓인 대상의 갱신은 용량을 쓰지 않는다.
-SW_TEST_CASE( BoundedLockedSwapQueueTest, PushStopsAtTheCapacity )
-{
-    BoundedLockedSwapQueue<int32> queue{ 2 };
-    SW_EXPECT_EQUAL( size_t{ 2 }, queue.getCapacity() );
-    SW_EXPECT_TRUE( queue.push( 1 ) );
-    const int32 two = 2;
-    SW_EXPECT_TRUE( queue.push( two ) );
-    SW_EXPECT_FALSE( queue.push( 3 ) );
-    SW_EXPECT_TRUE( queue.pushOrAssign( 20, []( int32 pending )
-    { return pending == 2; } ) );
-    SW_EXPECT_FALSE( queue.pushOrAssign( 5, []( int32 pending )
-    { return pending == 5; } ) );
-    vector<int32> listTaken;
-    SW_REQUIRE_TRUE( queue.takeAll( listTaken ) );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );
-    SW_EXPECT_EQUAL( 20, listTaken[1] );
-    SW_EXPECT_TRUE( queue.push( 4 ) );
 }
 
 // ---------------------------------------------------------------------- 잠금

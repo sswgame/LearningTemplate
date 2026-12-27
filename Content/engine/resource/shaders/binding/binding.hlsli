@@ -79,6 +79,8 @@
 
 #include "common/common.hlsli"
 #include "common/octahedral.hlsli"
+#include "shared/binding/engine_constants.hlsli"
+#include "shared/binding/engine_structured_buffers.hlsli"
 #include "shared/instance/instance_data.hlsli"
 #include "shared/lighting/light_grid_common.hlsli"
 
@@ -329,220 +331,45 @@ struct ShadowCascade
 };
 
 // ------------------------------------------------------------------------------
-// 1) 엔진 상수 버퍼 — 갱신 빈도로 셋이다(binding_slots.hlsli 1 절). 셰이더가 실제 쓰는 필드만 두고, 엔진이 리플렉션 이름으로 채운다.
-//    필드를 더할 때는 C++ 가 그 값을 쓰는 때(프레임 시드 · 뷰 시드 · 패스)에 맞는 버퍼에 두고 C++ 표 shaderslot::kEngineConstants 의 그 줄에 같은 버퍼를 적는다(굽기 검사가 대조한다).
-//    패스가 덮어쓰는 값(플래그 · 원본 텍셀 · 기록 표본 · 패스 전용 매개변수)은 뷰 · 프레임 버퍼에 두지 않는다. 그 버퍼는 뷰 · 프레임마다 한 번만 올라간다.
+// 1) 엔진 상수 버퍼 — 갱신 빈도로 셋이다(binding_slots.hlsli 1 절). 엔진이 리플렉션 이름으로 채운다.
+//    칸(형식 · 이름 · 드는 버퍼 · 뜻)은 목록 shared/binding/engine_constants.hlsli 하나가 정하고, C++ 열거 EngineConstant 와 표 shaderslot::kEngineConstants 도 거기서 나온다.
+//    칸을 더할 때는 그 목록에 한 줄을 더한다. 아래 버퍼 몸통에 필드를 손으로 적지 않는다 — 목록에 없는 필드는 채우는 쪽이 없어 굽기 검사가 멈춘다.
 // ------------------------------------------------------------------------------
-// 1-1) FrameCB — b4. 프레임 시드(C++ FrameRenderer::updateEngineConstants)가 프레임마다 한 번 채운다. 모든 뷰 · 패스가 같은 버퍼를 읽는다(유니티 UnityPerFrame 자리).
+#define SW_ENGINE_CONSTANT_FIELD( type, name ) type g_##name;
+
+// 서식기는 목록 호출 하나뿐인 몸통을 선언 줄에 붙여 쓴다.
+// clang-format off
+// 1-1) FrameCB — b4. 프레임 시드(C++ FrameRenderer::updateEngineConstants)가 프레임마다 한 번 채운다.
 SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
 {
-    float4 g_KeyLightDirIntensity;
-    float4 g_KeyLightColor;
-    // 하늘 그러데이션(스카이 패스 sky.hlsl, C++ SkyGradient) — 천정(rgb, w 지평선 지수) · 지평선(rgb) · 땅(rgb, w 세기). 씬에 하늘이 없으면 스카이 패스가 돌지 않는다
-    float4 g_SkyZenith;
-    float4 g_SkyHorizon;
-    float4 g_SkyGround;
-    // 대기 산란 하늘(스카이 패스 sky.hlsl, C++ SkyAtmosphere) — (레일리 산란 계수 rgb 1/km, 대기 모드 1 · 그러데이션 0) · (미 산란 계수 1/km, 미 규모 높이 km, 미 이방성, 해 복사휘도 배율) ·
-    // (행성 반지름 km, 대기 두께 km, 눈 고도 km, 해 원반 각 반지름 rad). 해 방향 · 색은 키 라이트 상수(g_KeyLightDirIntensity · g_KeyLightColor)에서 읽는다.
-    float4 g_SkyAtmosphereRayleigh;
-    float4 g_SkyAtmosphereMie;
-    float4 g_SkyAtmosphereGeometry;
-    // 구름 층(sky.hlsl, C++ SkyClouds) — (덮는 비율, 층 고도 km, 노이즈 배율 1/km, 최대 불투명도) · (바람 방향 xz 단위 벡터, 바람 속도 km/s, 경계 부드러움) · (구름 색 rgb, 종류 — 0 없음 · 1 평면 · 2 볼륨).
-    float4 g_SkyCloudShape;
-    float4 g_SkyCloudWind;
-    float4 g_SkyCloudColor;
-    float4 g_SkyCloudSun;
-    float4 g_SkyCloudAmbient;
-    float4 g_SkyCloudGround;
-    // 스카이 라이트(lighting.hlsli SkyLight, C++ SkyLightData) — 하늘을 거칠기 단계마다 거른 환경광이 g_SwLightProbes(t13)에서 차지한 자리:
-    // (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, 첫 원소 번호, 0). 씬에 하늘이 없으면 모두 0 이고 환경광은 앰비언트 색이다. 배치는 binding_slots.hlsli 8 절.
-    // g_SkyLightAmbient0..6 은 확산 SH9 원소 일곱(C++ SH9Color::makeGPUElement) — 씬에 하나라 픽셀마다 버퍼를 읽지 않는다(언리얼 SkyIrradianceEnvironmentMap · 유니티 unity_SHAr).
-    float4 g_SkyLight;
-    float4 g_SkyLightAmbient0;
-    float4 g_SkyLightAmbient1;
-    float4 g_SkyLightAmbient2;
-    float4 g_SkyLightAmbient3;
-    float4 g_SkyLightAmbient4;
-    float4 g_SkyLightAmbient5;
-    float4 g_SkyLightAmbient6;
-    // 높이 · 거리 지수 안개(안개 패스 fog.hlsl, C++ FogSettings) — (안개 색 rgb, 밀도) · (높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도) · (방향광 산란 색 × 세기 rgb, 지수).
-    // 씬에 안개가 없으면 안개 패스가 돌지 않는다. 넷째 줄(볼륨 안개)은 패스가 고쳐 쓰므로 PassCB 의 g_FogVolumeParams 다.
-    float4 g_FogColorDensity;
-    float4 g_FogHeightParams;
-    float4 g_FogInscatter;
-    // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
-    float4 g_SurfaceDeformParams;
-    // 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli) — (창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1) · (텍셀 크기 m, 0, 0, 0).
-    // w 가 0 이면 층이 없다. 텍스처는 엔진 칸 WaterRipple(g_WaterRippleIndex)
-    float4 g_WaterRippleParams;
-    float4 g_WaterRippleControl;
-    // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
-    float4 g_MaterialGlobalWeather;     // x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather
-    float4 g_MaterialGlobalRain;        // x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) — 같은 묶음의 Rain
-    float4 g_MaterialGlobalEnvironment; // xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다)
-    float4 g_MaterialGlobalWind;        // xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0(C++ MaterialGlobals::_wind)
-    // 시점에 가까운 식생을 눕히는 구 넷(xyz 중심, w 반지름 — 0 이면 빈 칸, C++ MaterialGlobals::_arrFoliageInfluencer). 모든 식생이 같은 넷을 읽는다(foliage.hlsl computeBend)
-    float4 g_MaterialGlobalFoliageInfluencer0;
-    float4 g_MaterialGlobalFoliageInfluencer1;
-    float4 g_MaterialGlobalFoliageInfluencer2;
-    float4 g_MaterialGlobalFoliageInfluencer3;
-    // 비 가림 맵(C++ FrameRainOcclusion) — 위에서 내려다본 정사영 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬 1). 맵이 없는 프레임은 w 가 0 이다. 텍스처는 엔진 칸 RainOcclusion
-    float4x4 g_RainOcclusionViewProj;
-    float4   g_RainOcclusionParams;
-    // 지난번 그린 프레임의 환경 시간(초, g_MaterialGlobalEnvironment.w 의 지난 값 — C++ MaterialGlobals::selectPreviousEnvironmentTime). 화면 속도가 위치 오프셋 훅을
-    // 이 시간으로 한 번 더 푼다(VertexContext::computePreviousWorldPosition).
-    float g_PrevEnvironmentTime;
+    SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
+    // 전역 머티리얼 값(C++ MaterialGlobals) — 목록 줄 하나가 `float4 g_MaterialGlobal<이름>` 하나다.
+#define SW_MATERIAL_GLOBAL_FIELD( name ) float4 g_MaterialGlobal##name;
+    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+#undef SW_MATERIAL_GLOBAL_FIELD
 };
 
-// 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
-//      CCTV 같은 추가 뷰는 제 ViewCB 를 받는다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 자리).
+// 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyView*)가 뷰마다 한 번 채운다.
 SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
 {
-    float4x4 g_ViewProj;
-    // 뷰-투영의 역행렬 — 디퍼드 조명이 **깊이에서 월드 위치를 복원**하는 데 쓴다(G버퍼에 위치를
-    // 따로 저장하지 않는다: 첨부 하나를 통째로 아끼고, 언리얼도 깊이에서 복원한다). 점광은 위치가
-    // 있어야 거리 감쇠를 계산할 수 있으므로 이게 없으면 디퍼드에 점광을 넣을 수 없다.
-    float4x4 g_InvViewProj;
-    // 지난번 이 뷰를 그린 뷰-투영 — 모션 블러가 깊이로 복원한 월드 위치를 다시 투영해 화면 속도를 구한다(motion_blur.hlsl). 처음 · 컷 프레임은 g_ViewProj 와 같다.
-    float4x4 g_PrevViewProj;
-    // 지난번 이 뷰를 그린 눈의 월드 위치(xyz, w 0). 처음 · 컷 프레임은 이번 눈이다 — 볼륨 안개가 지난 froxel 의 거리 조각을 찾는다(volumetric_fog.hlsl).
-    float4 g_PrevViewPosition;
-    // 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, w 0). 머티리얼 그래프의 CameraPosition 노드가 읽는다. 시선 방향은 직교 카메라 때문에 View::computeToView 로 구한다.
-    float4 g_ViewPosition;
-    // 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PrevViewProj 에는 없다), z 는 디더 문턱 오프셋(0 ~ 1, Appearance::clipDither), w 는 0.
-    // TAA 가 돌지 않는 뷰는 모두 0 이다(C++ TemporalJitterSequence).
-    float4 g_TemporalJitter;
-    // 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수). 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture)
-    float4 g_TextureMipBias;
-    float4 g_ShadowParams;
-    // 방향광 캐스케이드 — x 수, y 칸 배율(1 = 아틀라스 전체, 0.5 = 사분면), z 경계 섞기 폭(캐스케이드 깊이 구간의 비율), w 그림자 거리 끝에서 옅어지기 시작하는 뷰 깊이(m, 1e30 이면 옅어지지 않음). 칸 c 의 원점은 사분면 c 다(lighting.hlsli).
-    float4 g_ShadowCascadeLayout;
-    // 캐스케이드마다 (배율, 이동 x, 이동 y, 깊이 끝) — 기준 NDC(g_LightViewProj) xy 를 그 캐스케이드 NDC 로 옮긴다. 배열이 아닌 까닭은 C++ 가 이름으로 채우기 때문이다(GL 리플렉션은 배열 이름에 [0] 을 붙인다).
-    float4 g_ShadowCascade0;
-    float4 g_ShadowCascade1;
-    float4 g_ShadowCascade2;
-    float4 g_ShadowCascade3;
-    // 그림자 필터(C++ ShadowFilter::makeShaderParams) — x 품질(SW_SHADOW_FILTER_*). PCF · PCSS: y 방향광 반그림자 배율(기준 볼륨 텍셀 / NDC 깊이 1), z · w 커널 반지름 상한 · 하한(텍셀).
-    // 지수: y 깊이 구간(m), z 지수(1/m). 분산: y 깊이 구간(m), z 분산 하한(m²), w 빛 번짐 줄이기(0 ~ 1)
-    float4 g_ShadowFilter;
-    // 접촉 그림자 채널 넷의 빛 원소 번호(C++ FrameShadowData::_contactShadowLights, -1 = 빈 채널) — 접촉 그림자 패스(contact_shadow.hlsl)만 읽는다
-    float4 g_ContactShadowLights;
-    // 블룸(post_bloom.hlsli, C++ PostProcessSettings) — x 문턱, y 세기, z 무릎, w 피라미드 업 단계의 산란
-    float4 g_BloomParams;
-    float4 g_CameraGrade; // 카메라별 색 보정 — x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기(PostProcessSettings, post_grade.hlsli)
-    float4 g_CameraFrame; // 카메라별 화면 틀 — x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(color_vision.hlsli, 렌더 텍스처 뷰는 0)
-    // 화면 출력(display_encode.hlsli, C++ FrameDisplayEncode) — x 톤 곡선 어깨(SDR 1, HDR 출력에 그리는 뷰는 최대 휘도 / 종이 흰색), y 톤 곡선 번호(C++ ToneCurve), z 렌더 텍스처 뷰면 1(선형으로 쓴다), w 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli kScreenBuffer*). 톤맵 · Present 패스만 읽는다
-    float4 g_DisplayOutput;
-    // 컬러 그레이딩(post_grade.hlsli, C++ PostGradeConstants) — 화이트 밸런스 3x3 행(xyz), 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋 rgb(전역을 미리 합쳤다),
-    // (그림자 끝 휘도, 밝은 부분 시작 휘도, 켬 1 · 끔 0, 0), (LUT 한 변 N — 0 이면 없음, LUT 세기, 0, 0). 톤맵하는 패스만 읽는다
-    float4 g_GradeWhiteBalance0;
-    float4 g_GradeWhiteBalance1;
-    float4 g_GradeWhiteBalance2;
-    float4 g_GradeShadowsSaturation;
-    float4 g_GradeShadowsContrast;
-    float4 g_GradeShadowsGamma;
-    float4 g_GradeShadowsGain;
-    float4 g_GradeShadowsOffset;
-    float4 g_GradeMidtonesSaturation;
-    float4 g_GradeMidtonesContrast;
-    float4 g_GradeMidtonesGamma;
-    float4 g_GradeMidtonesGain;
-    float4 g_GradeMidtonesOffset;
-    float4 g_GradeHighlightsSaturation;
-    float4 g_GradeHighlightsContrast;
-    float4 g_GradeHighlightsGamma;
-    float4 g_GradeHighlightsGain;
-    float4 g_GradeHighlightsOffset;
-    float4 g_GradeParams;
-    float4 g_GradeLUT;
-    // 렌즈 · 필름(post_grade.hlsli, C++ PostProcessSettings) — (색수차 세기, 색수차 시작 반경, 렌즈 왜곡, 선명화) · (필름 그레인 세기, 그레인 크기 px, 0, 0). 톤맵하는 패스만 읽는다
-    float4 g_LensParams;
-    float4 g_GrainParams;
-    // 블룸 렌즈(post_bloom.hlsli, C++ PostProcessSettings) — (먼지 마스크 세기 — 마스크가 없으면 0, 플레어 세기, 고스트 간격, 헤일로 반지름) · (플레어 색 rgb, 플레어 문턱). 블룸을 더하는 패스만 읽는다
-    float4 g_BloomLens;
-    float4 g_FlareTint;
-    // 화면 공간 반사(screen_space_reflection.hlsl, C++ PostProcessSettings) — (세기, 최대 거리 m, 두께 m, 최대 거칠기). ScreenSpaceReflection 패스만 읽는다
-    float4 g_SSRParams;
-    float4 g_CameraLens; // 카메라별 피사계 심도 — x 초점 거리(m), y 착란원 반지름 배율(px, 반지름 = y · |1 - x / 깊이|), z 반지름 상한(px), w 켬 1 · 끔 0(depth_of_field.hlsl)
-    // 카메라 가림 구멍(C++ CameraComponent::setOcclusionHole) — xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율). 반지름 0 이면 구멍이 없다(binding.hlsli 8-1 절)
-    float4 g_CameraOcclusionHole;
-    float4 g_OutlineParams;
-    // 뷰 사각형(C++ FrameRendererUtil::makeViewRectConstants) — 첨부 풀 안에서 이 뷰가 그리는 구간(원점 0,0). 자동 렌더 배율은 풀을 다시 만들지 않고 이 구간만 줄인다(언리얼 ViewRect).
-    // g_ViewRectScale: xy 이번 사각형 / 풀 배율, zw 지난 프레임의 그 배율(TAA 히스토리). g_ViewRectSize: xy 사각형 픽셀, zw 1 / 풀 픽셀. UV 변환은 PassTexture 한 곳이다(11-3 절).
-    float4 g_ViewRectScale;
-    float4 g_ViewRectSize;
-    // 출력 해상도 공간(시간 업스케일 뒤 — C++ TransientAttachmentPool::getOutputWidth)의 사각형: xy 사각형 픽셀, zw 1 / 출력 풀 픽셀. 사각형 배율은 렌더 공간과 같다(g_ViewRectScale).
-    // 업스케일하지 않으면 g_ViewRectSize 와 같다. TAA 기록(출력 공간)을 읽는 자리 · 출력 픽셀 단위를 쓰는 자리가 읽는다.
-    float4 g_OutputRectSize;
-    // 시간 업스케일(TAAU — taa.hlsl): x 업스케일하면 1 · 아니면 0, y 렌더 / 출력 배율(가로), zw 0. 0 이면 TAA 가 업스케일 없는 경로와 같은 값을 낸다.
-    float4 g_TemporalUpscale;
+    SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
 };
+// clang-format on
 
-// 1-3) PassCB — b0. 패스마다 올라가는 값이다(언리얼 패스 유니폼 버퍼 자리). 드로우마다 바뀌는 값은 여기 두지 않는다(2 절 루트 상수 · 3 절 인스턴스 버퍼).
+// 1-3) PassCB — b0. 패스마다 올라가는 값이다. 드로우마다 바뀌는 값은 여기 두지 않는다(2 절 루트 상수 · 3 절 인스턴스 버퍼).
 SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
 {
-    float4x4 g_LightViewProj;
-    float4   g_SSRHZBParams; // 화면 공간 반사의 HZB(hzb.hlsli) — xy 지은 깊이 사각형 px, z 밉 수, w 0. ScreenSpaceReflection 패스만 읽는다(C++ FrameRecorder::executeScreenSpaceReflectionPass)
-    float4   g_OutlineColor;
-    float4   g_SourceTexel; // xy = 1 / 원본(SourceColor 역할 입력) 크기, zw = 그 크기. 원본이 없는 패스는 프레임 크기 — 반해상도 첨부를 읽는 패스가 비켜 읽는 거리
-    // 볼륨 구름(volumetric_clouds.hlsl, C++ SkyClouds) — (층 두께 km, 소멸 계수 1/km, 기록 비율 — 기록이 없으면 0, 걸음 수) · (해 복사휘도에 곱할 배율 rgb — 투과율 · 대기 모드의 해 배율, 산란 옥타브 수) ·
-    // (구름이 받는 하늘빛 rgb, 층 바닥에서 가리는 비율) · (땅에서 반사해 올라오는 빛 rgb, 산란 옥타브마다 이어지는 몫).
-    float4 g_SkyCloudVolume;
-    // 시간 누적 표본(기록 첨부를 첫 출력으로 쓰는 패스마다, C++ FrameRecorder::bindOutputHistory) — (텍셀 안 자리 xy: 텍셀 단위 ±0.5, 걸음 시작 0..1, 첨부 나눗수). 기록을 버리면 0 번 표본부터.
-    float4 g_TemporalSample;
-    // 볼륨 안개(안개 패스 fog.hlsl) — (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(FrameRecorder::executeFogPass 가 고쳐 쓴다).
-    float4 g_FogVolumeParams;
-    float4 g_FogVolumeTemporal; // 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — (기록 비율: 기록이 없으면 0, 방향광 그림자 표본 수: 0 이면 읽지 않음, 0, 0)
-    float4 g_FogDebugParams;    // 안개 진단 보기(C++ FrameFog::makeDebugParams) — x 보기(0 없음 · 1 비교 · 2 산란 단면 · 3 투과율 단면), y 단면 조각, z 비교 경계 uv.x. 안개 패스만 읽는다
-    // 데칼 구조 버퍼 g_SwDecals(decal.hlsl)의 원소 수 — 범위 밖 원소를 막는다. 묶음의 첫 원소는 루트 상수 g_SwDrawFirst 다.
-    uint g_DecalCount;
-    uint g_DeferredTileCapacity; // 디퍼드 조명 타일 목록의 종류 하나 칸 수(deferred_lighting.hlsl VSTile — 타일 그리기만 쓴다)
-    // 마스크 볼륨(binding_slots.hlsli 10 절 SW_MASK_*, C++ GPULightBuffer::getMaskVolumeFirst)의 라이트 버퍼 안 첫 원소와 수. 수가 0 이면 읽지 않는다.
-    uint g_SwMaskVolumeFirst;
-    uint g_SwMaskVolumeCount;
-    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 표에서 나온 이름으로만 선언한다.
-    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이 펴고, 엔진 구조 버퍼는 컴파일러가 넣는 SW_ENGINE_BUFFER_INDEX_<선언 이름>(표 kEngineStructuredBufferNames 의 줄 그대로)다.
-    // 바인더는 표에 있는 칸만 채운다. 표 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다.
-#if !defined( SW_ENGINE_BUFFER_INDEX_g_SwInstances ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVisibleInstanceIDs ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwShadowTiles ) ||           \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwMorphVertices ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds ) || \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwLights ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightGrid ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwLightProbes ) ||                       \
-    !defined( SW_ENGINE_BUFFER_INDEX_g_SwBatches ) || !defined( SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation )
-    #error "SW_ENGINE_BUFFER_INDEX_* missing - ShaderCompiler::appendEngineDefines injects one per shaderslot::kEngineStructuredBufferNames row; a renamed row must rename the PassCB field below"
-#endif
+    SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
+    // bindless 번호 칸(C++ shaderslot::BindlessIndexField) — C++ 가 패스 레지스트리의 번호로 채우는 칸은 목록에서 나온 이름으로만 선언한다.
+    // 엔진 텍스처 `g_<역할>Index` 는 역할 목록(engine_texture_roles.hlsli)이, 엔진 구조 버퍼 `g_Sw<이름>Index` 는 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)이 편다.
+    // 바인더는 목록에 있는 칸만 채운다. 목록 밖 이름으로 번호 칸을 두면 채우는 쪽이 없어 굽기 검사가 멈춘다. 걸려 있지 않은 칸은 kInvalidIndex 다. 버퍼의 원소 수는 위 목록의 g_Sw*Count 다.
 #define SW_ENGINE_TEXTURE_INDEX_FIELD( role, slot ) uint g_##role##Index;
     SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_INDEX_FIELD )
 #undef SW_ENGINE_TEXTURE_INDEX_FIELD
-    uint  g_Flags;
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwInstances;          // 인스턴스 구조버퍼가 걸려 있으면 유효, kInvalidIndex 면 단위 월드 행렬 폴백 (풀스크린·픽스처)
-    uint  g_SwInstanceCount;                             // 인스턴스 버퍼 원소 수 — 범위 밖 인덱스를 막는다 (DX12 루트 SRV 는 경계 검사가 없다)
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwVisibleInstanceIDs; // 컬링이 만든 가시 ID 목록이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwVisibleSlotCount;                          // 그 목록의 칸 수(가시 구간의 합 — LOD 그룹이 없으면 인스턴스 수) — 범위 밖 슬롯을 막는다
-    uint  g_SwVisiblePerSlot;                            // 컬링 슬롯 하나의 가시 목록 칸 수(C++ GPUCullLayout::_visiblePerSlot). 인스턴스 슬롯 ÷ 이 값이 그 인스턴스의 컬링 슬롯이다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwShadowTiles;        // 그림자 타일 표(g_SwShadowTiles, t11)가 걸려 있으면 유효. 그림자 패스가 타일을 묶어 그릴 때만 건다(View::getInstanceViewProjection)
-    uint  g_SwShadowTileCount;                           // 그 표의 원소 수. 범위 밖 원소를 막는다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwMorphVertices;      // GPU 가 변형한 정점 풀이 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwMorphVertexCount;                          // 그 풀의 원소 수 — 범위 밖 인덱스를 막는다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwSkinResultOffsets;  // 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, t14)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwSkinResultOffsetCount;                     // 그 표의 칸 수 — 범위 밖 칸을 막는다
-    uint  g_SwSkinResultShift;                           // 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUDeformPool::getSkinCurrentShift)
-    uint  g_SwSkinPreviousShift;                         // 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwPrevInstanceWorlds; // 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds, t15)가 걸려 있으면 유효, 아니면 kInvalidIndex — 지난 행렬이 이번 행렬이다(속도는 카메라 움직임뿐)
-    uint  g_SwPrevInstanceWorldCount;                    // 그 버퍼의 원소 수(인스턴스 수) — 범위 밖 번호를 막는다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwLights;             // 씬 라이트 버퍼가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwLightCount;                                // 그 버퍼의 빛 원소 수 (0 이면 빛 없음 — 앰비언트만 받는다)
-    uint  g_SwLightElementCount;                         // 그 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소) — 범위 밖 타일 원소를 막는다(LightBuffer::loadElement)
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwLightGrid;          // 라이트 그리드 버퍼(g_SwLightGrid, t12)가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwLightGridBase;                             // 지금 뷰의 라이트 그리드 첫 단어(g_SwLightGrid 안). kInvalidIndex 면 그리드 없이 목록 전체를 돈다(gv_lightCulling 0)
-    uint  g_SwLightGridWordCount;                        // 그 버퍼의 단어 수 — 범위 밖 단어를 막는다(LightGrid::loadWord)
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwLightProbes;        // 라이트 프로브 SH9 버퍼(g_SwLightProbes, t13)가 걸려 있으면 유효, 아니면 kInvalidIndex — 프로브 볼륨 원소는 이것이 유효할 때만 읽는다
-    uint  g_SwLightProbeElementCount;                    // 그 버퍼의 원소(float4) 수 — 범위 밖 원소를 막는다(LightProbe::readElement)
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwBatches;            // 씬 배치 표가 걸려 있으면 유효, 아니면 kInvalidIndex (풀스크린·픽스처)
-    uint  g_SwBatchCount;                                // 그 표의 원소 수 — 범위 밖 배치 번호를 막는다
-    uint  SW_ENGINE_BUFFER_INDEX_g_SwVertexAnimation;    // 정점 애니메이션(VAT) 표가 걸려 있으면 유효, 아니면 kInvalidIndex
-    uint  g_SwVertexAnimationCount;                      // 그 표의 단어(uint32) 수 — 범위 밖 번호를 막는다
-    float g_SwVertexAnimationTime;                       // VAT 시계(초) — 게임 스레드의 군중 시계를 EngineConfig _shaderTimeRollover 주기로 접은 값(인스턴스 위상도 같은 접힌 시계로 잰다)
-    float g_SwMaterialTime;                              // 머티리얼 애니메이션 시계(초, 툰 UV 애니메이션) — VAT 시계와 같은 값이지만 VAT 표가 없어도 늘 걸린다
-    uint  g_VirtualShadowElement;                        // g_SwLights 의 빛 뒤에서 가상 그림자 머리 원소의 자리 + 1. 0 이면 끔(lighting.hlsli Shadow::sampleVirtualPages)
+#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;
+    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )
+#undef SW_ENGINE_BUFFER_INDEX_FIELD
     // 풀스크린 패스(`_type="Fullscreen"`, C++ FrameRecorder::executeFullscreenPass)의 칸 — 셰이더가 binding.hlsli 를 include 하기 전에 적는다:
     //     #define SW_PASS_CB_USER_PARAMS uint g_<입력>Index; uint g_<출력>HistoryIndex; float g_<값>;
     // 엔진 칸과 같은 규칙으로 C++ 가 리플렉션 이름으로 채운다(미러 없음). 유니티 Full Screen Pass 가 셰이더 프로퍼티 이름으로 거는 쪽이고, 언리얼은 패스마다 C++ 매개변수 구조체를 따로 선언한다.
@@ -553,6 +380,7 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     SW_PASS_CB_USER_PARAMS
 #endif
 };
+#undef SW_ENGINE_CONSTANT_FIELD
 
 // ------------------------------------------------------------------------------
 // 2) 드로우별 루트 상수 — **배치마다 달라지는 값만** 여기 둔다.
@@ -987,7 +815,7 @@ static float Transform::computeViewDepthFromDepth( float2 uv, float deviceDepth 
 }
 
 /**
- * @brief 깊이로 복원한 월드 위치를 지난 뷰-투영(g_PrevViewProj)으로 옮긴 화면 UV 입니다 — 카메라 움직임만의 재투영(하늘 · 속도 없는 픽셀).
+ * @brief 깊이로 복원한 월드 위치를 지난 뷰-투영(g_PreviousViewProj)으로 옮긴 화면 UV 입니다 — 카메라 움직임만의 재투영(하늘 · 속도 없는 픽셀).
  * @details 이 픽셀의 깊이는 지터를 실은 래스터에서 왔고 지난 뷰-투영에는 지터가 없다. 지터(g_TemporalJitter.xy)를 더해 "UV - 화면 속도" 와 같은 자리를 낸다
  *          (화면 속도는 이번 위치에서 지터를 뺀다 — material_shader_main.hlsli). 카메라가 서 있으면 이 UV 는 이 픽셀 그대로다.
  * @param outPreviousClipW 지난 클립 w — 0 이하면 지난 프레임에 카메라 뒤였다
@@ -995,7 +823,7 @@ static float Transform::computeViewDepthFromDepth( float2 uv, float deviceDepth 
 static float2 Transform::computeCameraPreviousUv( float2 uv, float deviceDepth, out float outPreviousClipW )
 {
     const float3 worldPosition = Transform::computeWorldPositionFromDepth( uv, deviceDepth );
-    const float4 previousClip  = mul( float4( worldPosition, 1.0f ), g_PrevViewProj );
+    const float4 previousClip  = mul( float4( worldPosition, 1.0f ), g_PreviousViewProj );
     const float2 previousNdc   = previousClip.xy / max( abs( previousClip.w ), 1e-5f ) * sign( previousClip.w ) + g_TemporalJitter.xy;
     outPreviousClipW           = previousClip.w;
     return previousNdc * float2( 0.5f, -0.5f ) + 0.5f;
@@ -1085,17 +913,17 @@ struct InstancePrevWorld
 {
     float4x4 _world;
 };
-SW_DECLARE_STRUCTURED_BUFFER( InstancePrevWorld, g_SwPrevInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
+SW_DECLARE_STRUCTURED_BUFFER( InstancePrevWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
 
 /** @brief 인스턴스 슬롯의 지난 월드 행렬입니다. 버퍼가 없거나 범위 밖이거나 기록이 없는 칸(`_44` 가 0)이면 @p currentWorld 입니다. early-return 없이 값을 고른다. */
 static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 currentWorld )
 {
     float4x4   previous = currentWorld;
     const uint element  = InstanceData::resolveID( instanceSlot );
-    const bool bValid   = ( g_SwPrevInstanceWorldsIndex != kInvalidIndex ) && ( element < g_SwPrevInstanceWorldCount );
+    const bool bValid   = ( g_SwPreviousInstanceWorldsIndex != kInvalidIndex ) && ( element < g_SwPreviousInstanceWorldCount );
     if ( bValid )
     {
-        const float4x4 stored = g_SwPrevInstanceWorlds[element]._world;
+        const float4x4 stored = g_SwPreviousInstanceWorlds[element]._world;
         previous              = ( stored[3][3] != 0.0f ) ? stored : currentWorld;
     }
     return previous;

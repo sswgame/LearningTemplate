@@ -32,10 +32,10 @@ namespace sw
     ENUM()
     enum class CanvasQuadKind : uint32
     {
-        Rect   = SW_CANVAS_QUAD_RECT,  ///< 단색, 둥근 모서리, 테두리(SDF)
-        Image  = SW_CANVAS_QUAD_IMAGE, ///< 텍스처 × 색(둥근 모서리 마스크 가능)
-        Glyph  = SW_CANVAS_QUAD_GLYPH, ///< SDF 글리프(아틀라스 R 채널). 굵게 표시와 외곽선은 임계값을 이동해 만든다.
-        Shadow = SW_CANVAS_QUAD_SHADOW ///< 둥근 상자의 흐린 그림자(SDF)
+        Rect   = SW_CANVAS_QUAD_RECT,   ///< 단색, 둥근 모서리, 테두리(SDF)
+        Image  = SW_CANVAS_QUAD_IMAGE,  ///< 텍스처 × 색(둥근 모서리 마스크 가능)
+        Glyph  = SW_CANVAS_QUAD_GLYPH,  ///< SDF 글리프(아틀라스 R 채널). 굵게 표시와 외곽선은 임계값을 이동해 만든다.
+        Shadow = SW_CANVAS_QUAD_SHADOW, ///< 둥근 상자의 흐린 그림자(SDF)
     };
 
     /** @brief `CanvasQuad::_flags` 의 비트입니다. 값은 `canvas.hlsl` 의 `kCanvasFlag*` 와 같은 정의(binding_slots.hlsli)다. */

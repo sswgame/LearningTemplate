@@ -31,7 +31,7 @@ namespace sw
         UnknownBoard, ///< 등록하지 않은 보드이다
         NotAllowed,   ///< 클라이언트가 낼 수 없는 보드이다
         NotRanked,    ///< 이 기간에 점수가 없거나 시즌 밖이다
-        Count
+        Count,
     };
 
     /** @brief 정렬 방향입니다. 와이어 값입니다. 데이터에는 열거자 이름을 적습니다(대소문자 무시). */
@@ -40,7 +40,7 @@ namespace sw
     {
         Descending = 0, ///< 큰 값이 1등이다
         Ascending,      ///< 작은 값이 1등이다. 달리기 시간이 예이다
-        Count
+        Count,
     };
 
     /** @brief 같은 보드에 다시 낼 때의 갱신 방식입니다. */
@@ -50,7 +50,7 @@ namespace sw
         Best = 0, ///< 더 좋을 때만 갱신한다. 정렬 방향을 기준으로 한다
         Latest,   ///< 항상 덮어쓴다
         Sum,      ///< 값을 더한다
-        Count
+        Count,
     };
 
     /** @brief 초기화 주기입니다. 기간 id 가 바뀌면 빈 보드로 시작하며 지난 기간의 점수는 그대로 남습니다. */
@@ -61,7 +61,7 @@ namespace sw
         Daily,
         Weekly,
         Season, ///< 보드의 시즌 목록을 쓴다. 기간 id 는 지금을 품은 시즌 id 이며 시즌 밖이면 0이고 제출은 NotRanked 이다
-        Count
+        Count,
     };
 
     /** @brief 시즌 보상 구간 하나입니다. 순위 from 부터 to 까지에게 자산과 수량을 우편으로 줍니다. `<Reward>` 의 스키마이기도 합니다. */

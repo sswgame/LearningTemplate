@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include <limits>
+
 namespace sw
 {
     FarmField::FarmField( int32 width, int32 height, const CropCatalog& catalog )
@@ -32,7 +34,7 @@ namespace sw
 
     void FarmField::serializeState( StateIO& io )
     {
-        // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1)
+        // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
         { serializeTile( tileIO, tile ); },
@@ -70,6 +72,7 @@ namespace sw
         uint8 flags = static_cast<uint8>( ( tile._bTilled != SW_FALSE ? 1u : 0u ) | ( tile._bWatered != SW_FALSE ? 2u : 0u ) |
                                           ( tile._bReady != SW_FALSE ? 4u : 0u ) | ( tile._bWithered != SW_FALSE ? 8u : 0u ) );
         io.value( flags );
+        io.value( tile._dryDays );
         if ( io.validate( flags <= 15u && 0 <= tile._growth ) == false )
             return;
         if ( io.isReading() )
@@ -89,7 +92,10 @@ namespace sw
         if ( tile._bWatered == SW_TRUE && tile._bTilled == SW_FALSE )
             return false;
         if ( tile.hasCrop() == false )
-            return tile._growth == 0 && tile._bReady == SW_FALSE && tile._bWithered == SW_FALSE;
+        {
+            const bool bNoMarks = tile._bReady == SW_FALSE && tile._bWithered == SW_FALSE;
+            return bNoMarks && tile._growth == 0 && tile._dryDays == 0;
+        }
         // 모르는 작물은 `advanceDay` 가 건너뛰고 `harvest` 가 거절해 타일이 영영 막힌다. 다 자란 표시는 자란 날로 번다.
         const CropDef* pCrop       = findCropDef( tile );
         const bool     bTilledCrop = pCrop != nullptr && tile._bTilled != SW_FALSE;
@@ -168,7 +174,7 @@ namespace sw
         const CropDef* pCrop = findCropDef( *pTile );
         if ( pCrop == nullptr )
             return FarmActionResult::UnknownSeed;
-        if ( pBag != nullptr && pBag->hasRoomFor( pCrop->_produceItem, pCrop->_harvestCount ) == false )
+        if ( pBag != nullptr && pBag->hasRoomFor( pCrop->_produceItem, pCrop->_harvestCount, _pCatalog->findHarvestQuality( pTile->_dryDays ) ) == false )
             return FarmActionResult::BagFull;
         outProduceItem = pCrop->_produceItem;
         outCount       = pCrop->_harvestCount;
@@ -176,14 +182,21 @@ namespace sw
         if ( pCrop->_regrowDays > 0 )
         {
             // 다시 자라는 작물은 남는다. `_regrowDays` 만큼 다시 물을 받아 자라면 또 거둘 수 있다.
-            pTile->_growth = MathUtil::max( 0, pCrop->_growthDays - pCrop->_regrowDays );
-            pTile->_bReady = SW_FALSE;
+            pTile->_growth  = MathUtil::max( 0, pCrop->_growthDays - pCrop->_regrowDays );
+            pTile->_bReady  = SW_FALSE;
+            pTile->_dryDays = 0; // 다음 열매의 품질은 다시 자라는 동안만 본다
         }
         else
         {
             pTile->clearCrop();
         }
         return FarmActionResult::Done;
+    }
+
+    int32 FarmField::computeHarvestQuality( int32 x, int32 y ) const
+    {
+        const FarmTile* pTile = findTile( x, y );
+        return pTile != nullptr && pTile->_bReady == SW_TRUE ? _pCatalog->findHarvestQuality( pTile->_dryDays ) : 0;
     }
 
     void FarmField::advanceDay( const hashed_string& newSeason, bool bRain )
@@ -193,12 +206,16 @@ namespace sw
             const CropDef* pCrop = tile.hasCrop() ? findCropDef( tile ) : nullptr;
             if ( pCrop != nullptr && tile._bWithered == SW_FALSE )
             {
-                // 1) 자람: 어제 물을 받았으면 하루 자란다.
-                if ( tile._bWatered == SW_TRUE && tile._bReady == SW_FALSE )
+                // 1) 자람: 어제 물을 받았으면 하루 자란다. 받지 못한 날은 수확 품질을 깎는 거른 날로 센다.
+                if ( tile._bReady == SW_FALSE && tile._bWatered == SW_TRUE )
                 {
                     ++tile._growth;
                     if ( tile._growth >= pCrop->_growthDays )
                         tile._bReady = SW_TRUE;
+                }
+                else if ( tile._bReady == SW_FALSE && tile._dryDays < FarmTile::kMaxDryDays )
+                {
+                    ++tile._dryDays;
                 }
                 // 2) 시듦: 새 계절에 자라지 않으면 시든다(다 자란 것도 마찬가지이다).
                 if ( pCrop->canGrowIn( newSeason ) == false )
@@ -261,34 +278,57 @@ namespace sw
 
     void FarmShippingBin::serializeState( StateIO& io )
     {
-        io.value( _bin );
+        vector<InventorySlot>  listRead;
+        vector<InventorySlot>& listPiece = io.isWriting() ? _listPiece : listRead;
+        io.list( listPiece, Inventory::kSlotStateMinBytes, [&io]( InventorySlot& piece )
+        {
+            Inventory::serializeSlot( io, piece );
+            (void)io.validate( piece.isEmpty() == false ); // 빈 조각은 넣지 않는다 — 실려 있으면 깨진 바이트다
+        } );
+        if ( io.isReading() && io.isOk() )
+            _listPiece = std::move( listRead ); // 읽다 어긋나면 든 것을 그대로 둔다
     }
 
     bool FarmShippingBin::shipItem( Inventory& inoutBag, const hashed_string& itemID, int32 count )
     {
-        if ( count <= 0 || inoutBag.consumeItem( itemID, count ) == false )
-            return false;
-        _bin.addItem( itemID, count );
-        return true;
+        // 조각으로 꺼내 품질째 넣는다(`consumeItem` 은 조각을 버린다)
+        return count > 0 && inoutBag.takeItem( itemID, count, _listPiece );
     }
 
-    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count )
+    void FarmShippingBin::addItem( const hashed_string& itemID, int32 count, int32 quality )
     {
-        if ( 0 < count )
-            _bin.addItem( itemID, count );
+        const bool bNothingToAdd = itemID.empty() || count <= 0;
+        if ( bNothingToAdd || quality < 0 )
+            return;
+        InventorySlot piece;
+        piece._itemID  = itemID;
+        piece._count   = count;
+        piece._quality = quality;
+        _listPiece.push_back( std::move( piece ) );
+    }
+
+    int32 FarmShippingBin::getShippedItemCount() const
+    {
+        int64 total = 0; // 조각마다는 int32 안이어도 합은 넘칠 수 있다
+        for ( const InventorySlot& piece : _listPiece )
+        {
+            total += piece._count;
+        }
+        return static_cast<int32>( MathUtil::min<int64>( total, std::numeric_limits<int32>::max() ) );
     }
 
     int64 FarmShippingBin::settleShipping( const CropCatalog& catalog, Wallet& inoutWallet, const ItemCatalog* pGoods )
     {
-        // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다.
+        // 개수는 상태 바이트에서 int32 상한까지 온다 — 값은 지갑과 같은 64 비트로 더한다. 품질 배율은 정수 백분율이라 한 개 값이 정확하다(내림).
         int64 earned = 0;
-        for ( const auto& [itemID, count] : _bin.getItems() )
+        for ( const InventorySlot& piece : _listPiece )
         {
-            const ItemDef* pGood = pGoods != nullptr ? pGoods->find( itemID ) : nullptr;
-            const int32    price = pGood != nullptr ? pGood->_value : catalog.findSellPrice( itemID );
-            earned += static_cast<int64>( price ) * count;
+            const ItemDef* pGood   = pGoods != nullptr ? pGoods->find( piece._itemID ) : nullptr;
+            const int32    price   = pGood != nullptr ? pGood->_value : catalog.findSellPrice( piece._itemID );
+            const int32    quality = pGood != nullptr ? pGood->computeQuality( piece._quality ) : piece._quality;
+            earned += static_cast<int64>( price ) * catalog.findSellPercent( quality ) / kPercentBase * piece._count;
         }
-        _bin.clear();
+        _listPiece.clear();
         if ( 0 < earned )
             inoutWallet.add( catalog.getCurrency(), earned );
         return earned;

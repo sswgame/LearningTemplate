@@ -356,6 +356,8 @@ namespace sw
         uint32 _morphWeightCount{ 0 }; ///< 모프 가중치 수(0이면 모프 없음)
         /// @brief 본 세 행이 듀얼 쿼터니언(실수부 · 허수부 · 스케일)이다. 아니면 행렬 세 열이다(`SkinningMethod`, mesh_skin.hlsl 가 인스턴스마다 고른다).
         uint8 _bDualQuaternion{ SW_FALSE };
+        /// @brief 이 칸의 결과는 없어도 된다(유닛이 어느 뷰의 절두체에도 없다 — `MeshComponent::isSkinResultOptional`). 변형 풀이 모자랄 때만 읽는다(`GPUDeformPool::update`).
+        uint8 _bOptional{ SW_FALSE };
     };
 
     /**
@@ -538,7 +540,7 @@ namespace sw
         uint64 _exportSerial{ 0 };
         /**
          * @brief 불투명 배치의 강조 방식 비트(`GPUMeshBatch::_highlightStyleMask`)를 모두 합친 값입니다. 빌더가 배치 비트를 다시 셀 때 함께 구한다.
-         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`FrameRecorder::executeHighlightPass`). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
+         * @details 그 방식의 배치가 없으면 패스가 렌더 패스를 열지 않는다(`executeHighlightPass`(GeometryPassExecutor.cpp)). 있으면 그 비트의 배치만 그린다. 불투명 배치를 모두 그리고
          *          정점 셰이더가 버리게 두면 강조가 하나만 있어도 씬의 모든 정점(스키닝 포함)을 패스마다 다시 돈다(기사 200 명 부하에서 2.6 ms).
          */
         uint8 _highlightStyleMask{ 0 };

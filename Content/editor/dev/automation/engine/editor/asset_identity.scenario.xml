@@ -2,7 +2,7 @@
 <!--
   에디터 시나리오 — 에셋 정체성(GUID)의 짝: 가져오기는 새 GUID 를 주고, 내용 바꾸기는 GUID 를 지킨다(Source/Engine/Data/Serialization/Reference/AssetDatabase.h).
   가져오기는 콘텐츠 브라우저 Import 와 같은 길(asset.import — EditorAssetFileCommands::importFiles)이고 대상은 리소스 트리 안의 임시 폴더 scratch/import/ 뿐이다(.gitignore 가 무시).
-  ① 우리 형식 글(프리팹)과 SQL 글을 곁의 .meta 와 함께 하나씩 가져온다. 가져온 프리팹은 원본의 .meta 를 베낀 채 복사되므로 새 GUID 로 바뀌어야 한다.
+  ① 우리 형식 글(프리팹)과 SQL 글을 곁의 .meta 와 함께 하나씩 가져온다. 가져온 프리팹은 원본의 .meta 를 베낀 채 복사되므로 새 GUID 로 바뀌어야 한다(asset.expectImportedGUIDDiffers 가 원본의 GUID 와 견준다).
   ② 둘의 내용을 다른 파일로 바꾼다(asset.replaceContent) — 바꾸기 전에 GUID 가 없거나(가져오기가 주지 않았다) 바꾼 뒤 GUID 가 다르면 명령이 실패한다.
   원본은 반응하는 로더가 없는 SQL 글이다(그림 · 소리는 핫 리로드 임포터가 움직인다).
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/asset_identity.scenario.xml -unattended
@@ -16,11 +16,18 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.import guid:7c9bccb57bcf829ae1c6e13603539eee scratch/import/editor.asset_identity"/>
 	<DevCommand line="asset.import guid:2fbdfdc289a35c28ec3b7a215b7fe131 scratch/import/editor.asset_identity"/>
-	<!-- ② 내용 바꾸기 — GUID 그대로 -->
 	<EditorWaitStable/>
+	<!-- 사본의 GUID 는 원본과 다르다 — 원본의 .meta 를 베낀 채 두면(한 GUID 를 두 파일이 든다) 명령이 실패한다 -->
+	<DevCommand line="asset.expectImportedGUIDDiffers scratch/import/editor.asset_identity/flicker_light.prefab.xml guid:7c9bccb57bcf829ae1c6e13603539eee"/>
+	<DevCommand line="asset.expectImportedGUIDDiffers scratch/import/editor.asset_identity/0000_local_slot.sql guid:2fbdfdc289a35c28ec3b7a215b7fe131"/>
+	<!-- ② 내용 바꾸기 — GUID 그대로 -->
 	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/flicker_light.prefab.xml guid:1fa9fc703a38fb1e65ea5f1b27820b0c"/>
 	<DevCommand line="asset.replaceContent scratch/import/editor.asset_identity/0000_local_slot.sql guid:b1225245d5832b92deb01d634dd7c107"/>
 	<EditorWaitStable/>
+	<!-- 바꾸기가 쓰지 않고 성공만 답해도 GUID 는 그대로다 — 두 번 바꿨다는 사건과 새 글(다른 파일에만 있는 낱말)을 본다 -->
+	<ExpectLog id="Asset.ContentReplaced" count="2"/>
+	<DevCommand line="asset.expectScratchContains scratch/import/editor.asset_identity/flicker_light.prefab.xml HidingSpot"/>
+	<DevCommand line="asset.expectScratchContains scratch/import/editor.asset_identity/0000_local_slot.sql sw_record"/>
 	<DevCommand line="asset.removeImportFolder scratch/import/editor.asset_identity"/>
 	<EditorWaitStable/>
 	<Pass/>

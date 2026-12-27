@@ -32,7 +32,7 @@ namespace sw
         Ok = 0,
         NoServer,    ///< 받을 서버가 없다. 모두 가득 찼거나 닫혔거나 하트비트가 오래됐다
         Maintenance, ///< 점검 중이다. 끝 시각과 안내 문구 키를 함께 준다
-        Count
+        Count,
     };
 
     /** @brief 서버 로직의 결과입니다. 업무 결과(`ServerDirectoryResult`) 또는 공통 범주 · 키트 오류(`OnlineError` · `ServerDirectoryError`)입니다. 변경할 때 없는 공지나 점검은 `kNotFound` 이다. */

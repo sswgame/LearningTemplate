@@ -109,6 +109,12 @@ namespace sw
         void applyWorldOffset( const float3& delta );
         /** @brief 키에서 되돌린 바디 자세 · 속도로 강체 칸과 키네마틱 출발 자세를 맞춥니다. 트랜스폼에서 다시 지은 바디는 이미 옮긴 목표에서 출발해 첫 스텝이 기록과 갈렸다. */
         void restoreFromBody( const Scene& scene );
+        /**
+         * @brief 보간하는 앞 · 마지막 스텝 자세와 "마지막 스텝에 깨어 있었다" · "멈춘 자세를 썼다" 를 리플레이 키에 싣고 되읽습니다(`PhysicsComponent::serializeStepState`).
+         * @details 바디가 없거나 정적이거나, 잠들어 멈춘 자세를 이미 쓴 바디는 싣지 않는다(`restoreFromBody` 가 세운 그대로다). 되읽기도 바디가 선 뒤에만 한다.
+         *          씬이 시뮬레이션 상태를 뜨지 못하는 차원(2D)은 싣지 않는다 — 바디가 트랜스폼에서 다시 서므로 스텝 자세만 되돌리면 바디와 어긋난다.
+         */
+        void serializeStepState( StateIO& io );
         /** @brief 바디를 놓습니다. 몇 번 불려도 됩니다. */
         void releaseBody( ScenePhysicsSubsystem& physics );
 

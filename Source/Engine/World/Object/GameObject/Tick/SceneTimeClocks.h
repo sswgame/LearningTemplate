@@ -120,6 +120,8 @@ namespace sw
         };
 
         bool isUsed( uint16 clock ) const { return clock < _listClock.size() && _listClock[clock]._bUsed != SW_FALSE; }
+        /** @brief 시계 자리 수입니다(지운 자리 포함). 번호가 `uint16` 이라 같은 폭으로 돈다(`addClock` 이 `kInheritClock` 아래로 지킨다). */
+        uint16 getClockCount() const { return static_cast<uint16>( _listClock.size() ); }
         /** @brief 정지 요청의 구독이 풀렸습니다(@p token 은 세대와 시계 번호). */
         void releasePauseRequest( uint64 token );
         /** @brief 이번 프레임의 시계별 배속 · 걸음 수를 정합니다. @p bSplit 이 아니면 모두 한 걸음입니다. */

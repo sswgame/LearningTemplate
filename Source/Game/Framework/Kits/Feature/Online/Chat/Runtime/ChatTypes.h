@@ -39,7 +39,7 @@ namespace sw
         Rejected        ENUMERATOR( DisplayName = "Message was blocked by the word filter" ), ///< 금칙어이다. 거절 방식일 때 나온다
         TargetOffline   ENUMERATOR( DisplayName = "That player is offline" ),                 ///< 귓속말 상대가 없다
         TooManyChannels ENUMERATOR( DisplayName = "Too many channels" ),
-        Count
+        Count,
     };
 
     /**
@@ -59,7 +59,7 @@ namespace sw
         Custom,
         Whisper,
         Channel, ///< 게임 채널(`channel.<번호 16진>`)의 대화방. 채널 로직만 멤버를 넣는다. 저장 값이라 끝에 더했다
-        Count
+        Count,
     };
 
     /** @brief 채팅의 상한 값들입니다. */

@@ -108,7 +108,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_REQUIRE_EQUAL( size_t{ 1 }, pGameMode->getPlacements().size() );
 
     // 요 90 도 — 앞(+Z)이 +X 로, +X 가 -Z 로 간다.
-    constexpr float32                           kTolerance = 0.001f;
+    constexpr float32                           kTolerance = MathUtil::kCoarseEpsilon;
     const ParkGameModeComponent::RidePlacement& placement  = pGameMode->getPlacements()[0];
     SW_EXPECT_NEAR( 100.0f, placement._position._x, kTolerance );
     SW_EXPECT_NEAR( 3.0f, placement._position._y, kTolerance );

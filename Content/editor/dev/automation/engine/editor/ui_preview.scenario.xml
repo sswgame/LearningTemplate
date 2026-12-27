@@ -95,7 +95,6 @@
 	<DevCommand line="panel.focus ui_preview"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoCount" equals="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="editor edit.undo"/>
 	<WaitUntil watch="Editor.UIPreviewSelectedOpacity" near="1" tolerance="0.001" timeoutFrames="60"/>
 	<EditorWaitStable/>
@@ -124,7 +123,6 @@
 	<EditorClick mark="uipreview.nav.accept"/>
 	<EditorWaitStable/>
 	<ExpectLog id="UI.CommandNotWired" atLeast="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="uipreview.interact"/>
 	<!-- 5) 애니메이션: Play 가 Open 을 끝까지 틀고, 시간 막대는 그 시각에서 멈춘다 -->
 	<EditorWaitStable/>

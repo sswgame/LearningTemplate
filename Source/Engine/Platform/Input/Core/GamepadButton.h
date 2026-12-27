@@ -36,7 +36,7 @@ namespace sw
         RightShoulder,
         LeftThumb,
         RightThumb,
-        Count
+        Count,
     };
 
     /** @brief 이름(열거자 철자 그대로)의 GamepadButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 Count 입니다(`Key.h` 와 같은 꼴). */

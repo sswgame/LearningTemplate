@@ -28,7 +28,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.RenderTargetPixelRed" atLeast="0"/>
 	<Expect watch="Editor.RenderTargetPixelRed" atMost="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="renderTargets.linearize"/>
 	<WaitUntil watch="Editor.RenderTargetLinearized" equals="0" timeoutFrames="60"/>
 	<EditorClick mark="renderTargets.refresh"/>
@@ -52,7 +51,6 @@
 	<Expect watch="Editor.RenderTargetPixelRed" atLeast="0"/>
 	<Expect watch="Editor.RenderTargetPixelRed" atMost="1"/>
 	<!-- 4) 값 범위 고정: 켜면 지금 분포의 범위에서 시작하고, 분포는 그 범위로 다시 센다 -->
-	<EditorWaitStable/>
 	<EditorClick mark="renderTargets.fixedRange"/>
 	<WaitUntil watch="Editor.RenderTargetFixedRange" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Editor.RenderTargetHistogramCount" atLeast="1" timeoutFrames="60"/>

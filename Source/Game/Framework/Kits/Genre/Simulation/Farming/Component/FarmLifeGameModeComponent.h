@@ -1,6 +1,6 @@
 /**
  * @file FarmLifeGameModeComponent.h
- * @brief 농장 생활 디렉터 — 채집 · 낚시 · 층 광산 · 가공 장치 · 목축 · 마을 복구 · 연애와 가족을 씬의 지점(`FarmInteractionPointComponent`)에 잇는다. 규칙은 `FarmLifeState` 다.
+ * @brief 농장 생활 디렉터 — 채집 · 낚시 · 층 광산 · 가공 장치 · 목축 · 마을 복구 · 연애와 가족 · 과수 · 편지함 · 축제 품평회를 씬의 지점(`FarmInteractionPointComponent`)에 잇는다. 규칙은 `FarmLifeState` 다.
  * @details 농장 디렉터(`FarmGameModeComponent`)와 같은 오브젝트의 뒤에 붙인다. 버튼은 농장 디렉터가 읽어 여기로 넘긴다.
  */
 #pragma once
@@ -42,6 +42,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr StateFormatDesc kStateFormat{ "FLIF" };
+        static constexpr int32           kNoItemQuality = -1; ///< `findItemQuality` 가 가방에 없는 아이템에 내는 값
 
         explicit FarmLifeGameModeComponent( GameObject& owner );
         ~FarmLifeGameModeComponent() override;
@@ -77,6 +78,12 @@ namespace sw
         hashed_string getSpouse() const { return _state._spouse; }
         FUNCTION( Watch = "FarmLife.Children", Tooltip = "Children in the family" )
         int32 getChildCount() const { return _state._childCount; }
+        FUNCTION( Watch = "FarmLife.ItemQuality", Tooltip = "Highest quality among the bag stacks of the item named by key (-1 without the item)" )
+        int32 findItemQuality( const hashed_string& itemID ) const;
+        FUNCTION( Watch = "FarmLife.TreeProduce", Tooltip = "Produce hanging on the tree at the orchard spot named by key" )
+        int32 findTreeProduceCount( const hashed_string& spotID ) const;
+        FUNCTION( Watch = "FarmLife.UnreadLetters", Tooltip = "Letters that arrived in the mailbox and are not read yet" )
+        int32 getUnreadLetterCount() const;
 
         /** @brief 개발 명령 `farm.give <object> <item> <count>` — 가방에 넣습니다. */
         FUNCTION( DevCommand = "farm.give", Tooltip = "Put items into the bag" )
@@ -100,7 +107,8 @@ namespace sw
         /** @brief @p position 에서 `_spotReach` 안의 가장 가까운 지점입니다. */
         const FarmInteractionPointComponent* findSpot( const float3& position ) const;
         Inventory*                           findBag();
-        void                                 advanceDay( int32 day );
+        const Inventory*                     findBag() const;
+        void                                 advanceDay( int32 day, const hashed_string& season );
         bool                                 useMine( const hashed_string& spotID, int32 day, Inventory& bag );
         bool                                 buyFromStall( const hashed_string& itemID, Inventory& bag );
         bool                                 eatHeld( Inventory& bag );

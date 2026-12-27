@@ -33,7 +33,7 @@ namespace sw
     enum class ZoneLogEvent : uint8
     {
         Enter = 0,
-        Exit
+        Exit,
     };
 
     /** @brief 지역 기록 한 줄입니다(진단 HUD 섹션 `zone`). */
@@ -110,7 +110,7 @@ namespace sw
         {
             Enter = 0,
             Stay,
-            Exit
+            Exit,
         };
 
         /**

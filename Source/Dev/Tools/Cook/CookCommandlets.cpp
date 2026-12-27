@@ -175,6 +175,7 @@ namespace sw
                 params._cookedDir          = cookedDir;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 commandLine.overrideIfGiven( DevToolsArguments::kCookDLC, params._onlyDLC );
+                commandLine.overrideIfGiven( DevToolsArguments::kDLCBase, params._releasedBaseRecordPath ); // `-cook-dlc` 없이 주면 cookAllPacks 가 오류로 멈춘다
                 params._shaderFolder = string( ShaderCooker::getSubfolderForFormat( resolveShaderTarget( commandLine ) ) );
                 params._buildTarget  = bDedicatedServer ? BuildTarget::Server : BuildTarget::Client;
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.

@@ -100,7 +100,7 @@ endif()
 if(SW_STATIC_MODULES)
 	target_compile_definitions(sw_global_options INTERFACE SW_STATIC_MODULES)
 	if(NOT SW_SHIPPING_BUILD)
-		sw_log(Build STATUS "BuildConfig: Dev with static modules: Engine/ModuleManager/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
+		sw_log(Build STATUS "BuildConfig: Dev with static modules: Engine/GameHost/GameFramework/kits/active game/DevTools STATIC, one RHI backend linked into Engine, no editor and no live reload (SW_STATIC_MODULES=ON)")
 	endif()
 endif()
 
@@ -173,8 +173,12 @@ function(sw_keep_import_library_if_unchanged TARGET_NAME)
 endfunction()
 
 include("${CMAKE_CURRENT_LIST_DIR}/ModuleOutputs.cmake") # 모듈 산출물의 자리 · 낡은 산출물 지우기
-# 서드파티 폴더는 그 DLL 이 없는 구성(정적 서드파티 리눅스 배포)에도 둔다 — Windows 부트스트랩이 사용자 폴더로 등록하고(cmake/Templates/WindowsHostBootstrap.cpp.in) 쿠킹 지문(`--binaries`)이 늘 같은 폴더를 본다.
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")
-foreach(group IN LISTS SW_MODULE_GROUPS)
-	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}/${group}")
-endforeach()
+# 배포 구성은 두 폴더를 만들지 않는다 — 실행 파일 하나에 정적으로 링크해 놓을 것이 없고, 빈 폴더가 배포 `Bin` 에 남는다. 놓을 파일이 있는 구성은 복사 단계가 폴더를 만든다(`sw_apply_runtime_copies`).
+# 없는 폴더는 읽는 쪽이 받는다: Windows 부트스트랩은 등록을 건너뛰고(cmake/Templates/WindowsHostBootstrap.cpp.in `addSearchFolder`), 쿠킹 지문(`--binaries`)은 빈 폴더와 같게 센다(cook_if_inputs_changed.py).
+# 옛 구성이 만든 빈 폴더는 `sw_remove_stale_binary_outputs` 가 지운다.
+if(NOT SW_SHIPPING_BUILD)
+	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")
+	foreach(group IN LISTS SW_MODULE_GROUPS)
+		file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}/${group}")
+	endforeach()
+endif()

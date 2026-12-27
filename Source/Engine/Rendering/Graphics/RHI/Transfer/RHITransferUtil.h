@@ -84,7 +84,7 @@ namespace sw
         [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout = kWaitTimeout )
         {
             const RHITransferWaitResult waited = waitWhilePending(
-                [&]()
+                [&]
             {
                 outSubmit = submit();
                 return outSubmit._result == RHISubmitResult::Busy ? AsyncLoadState::Pending : AsyncLoadState::Ready;

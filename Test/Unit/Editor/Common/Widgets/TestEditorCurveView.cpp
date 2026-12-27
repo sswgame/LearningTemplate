@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Widgets/Model/EditorCurveView.h"
 
 #include "Engine/Data/Curve/FloatCurve.h"
@@ -15,7 +17,7 @@ namespace
 {
     struct TestEditorCurveViewInternal
     {
-        static constexpr float32 kTolerance = 1e-4f;
+        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
     };
 } // namespace
 

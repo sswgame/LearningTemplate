@@ -40,10 +40,12 @@
   <Data kind="friendship" owner="harvestvalley" asset="3f9c2a7b51d84e06a1c4b8d27e5f90a3"/>
   <Data kind="items" owner="harvestvalley" asset="6b1f4c2d9a7e4f35b8c0d12e3a94f761"/>
   <Data kind="tags" owner="harvestvalley" asset="42ea6e516e597ed0495b2b8afc4b6036"/>
+  <Data kind="srpg" owner="ironfront" asset="ae2c8fe0eb2a47c9a103c0d3bdac0909"/>
   <Data kind="monsters" owner="kitdemo_actioncombat" asset="2d8239c0234a97a081b630eb393519e0"/>
   <Data kind="srpg" owner="kitdemo_tactics" asset="4f1f6edd7e6e281918eb8d1426f35d1c"/>
   <Data kind="flags" owner="lanterndeep" asset="d24418ffa4c848129d467da7f68d166e"/>
   <Data kind="metroidvania" owner="lanterndeep" asset="3018a836443f42fe9c11ccd14f72001b"/>
+  <Data kind="western" owner="lastcamp" asset="4d59586ca74b46fd97af9a964c25c025"/>
   <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
   <Data kind="crops" owner="meadowvillage" asset="5efbe5ce055cfd4987645616fe67011c"/>
   <Data kind="flags" owner="meadowvillage" asset="dd0f71b4a7d2d846c888031bc72974e6"/>
@@ -58,6 +60,7 @@
   <Data kind="monsterhunt" owner="monsterhuntrpg" asset="4ee10b45c6d441dcb59fe4c704b68435"/>
   <Data kind="quests" owner="monsterhuntrpg" asset="5cbbe12597864155afcacc12570792ba"/>
   <Data kind="recipes" owner="monsterhuntrpg" asset="9097a5e708c79480f87f4b8995343030"/>
+  <Data kind="fighters" owner="moonduel" asset="ee34b68c19f74ef4b984ea5c18e7098f"/>
   <Data kind="runupgrades" owner="nightswarm" asset="3b8e5f21a94c4d07b6c2e8f10d5a7349"/>
   <Data kind="autoplan" owner="nilecity" asset="32449a3941f2568d5a842067fcba3de2"/>
   <Data kind="city" owner="nilecity" asset="b9b78a37f924b6b00dd1d7c53dc18678"/>
@@ -67,14 +70,30 @@
   <Data kind="recipes" owner="restaurantsim" asset="b7999fb75704436296adea6b0e37587d"/>
   <Data kind="restaurant" owner="restaurantsim" asset="b440c4aa457f4ee4a6c684b36d341994"/>
   <Data kind="ruintrial" owner="ruintrial" asset="7a1c3e9b5d2f4a6891b0c4d7e2f58a13"/>
+  <Data kind="extractionraid" owner="scraprun" asset="d34fc23cc51de526326380a9c1db084c"/>
+  <Data kind="items" owner="scraprun" asset="b6756543983812567e312c0a654bcb52"/>
   <Data kind="seavoyage" owner="seavoyage" asset="4f7a2c9d1b8e4a35a6d0e92c8b5f1470"/>
   <Data kind="tags" owner="shooter3d" asset="74b4fcdb3ef8c7b87c5af2bfe9b9eb84"/>
   <Data kind="conquest" owner="sidescrollconquest" asset="8b513f2b5f93488993f7c3e1924d7948"/>
+  <Data kind="jrpg" owner="starroad" asset="e3fc95c4f2e64bc4b8bcca611f11383c"/>
   <Data kind="rtsunits" owner="starskirmish" asset="7fc7857ebaa1d14af919f348c2c71d2d"/>
+  <Data kind="cooking" owner="sunkenshrine" asset="f20bae38167a4cbab2349a8f199cde18"/>
+  <Data kind="flags" owner="sunkenshrine" asset="3786fb6b5e7642e98c4cb7766956c6fc"/>
+  <Data kind="monsters" owner="sunkenshrine" asset="0f90f21d33ca42aeb810dd9c57dc467a"/>
+  <Data kind="quests" owner="sunkenshrine" asset="a173ed37d2ad4cd592f55b5e2be0c537"/>
+  <Data kind="recipes" owner="sunkenshrine" asset="3bd894fedfdc4197a24ce278b1d55b8f"/>
+  <Data kind="regions" owner="sunkenshrine" asset="cda7f39b09d041ffb9f27610d4c4f061"/>
   <Data kind="flags" owner="survivalhorror" asset="3ab5383d98d0c9c6765b1e14bc1d0f46"/>
   <Data kind="horror" owner="survivalhorror" asset="5f686ca24dc648d59771a5d1c1bf01ac"/>
   <Data kind="coasters" owner="themepark" asset="5461238328984f5063e5d2d61e423748"/>
   <Data kind="parklayout" owner="themepark" asset="8bb1bf80a75061ae63c2edc0278ca335"/>
+  <Data kind="crops" owner="valleyrestore" asset="099afdb442af41b2b679cf4a9b2b7335"/>
+  <Data kind="estate" owner="valleyrestore" asset="f1915dd3627e4ce49bde288f0e89aa82"/>
+  <Data kind="farmlife" owner="valleyrestore" asset="619ff2448134425caf9d3739c06160f4"/>
+  <Data kind="flags" owner="valleyrestore" asset="afbe76230482475d9dd968e270d8dc0f"/>
+  <Data kind="friendship" owner="valleyrestore" asset="05642bb9d20a4e9ba85f108972c5886b"/>
+  <Data kind="items" owner="valleyrestore" asset="4249b2a807824d43afc1cb6a5b1a42ce"/>
+  <Data kind="tags" owner="valleyrestore" asset="8ef9b0b3da56478fb1e87e327bd2cb29"/>
   <Data kind="cooking" owner="velmora" asset="52884f4ad51840ba93438715b5d7d3ed"/>
   <Data kind="flags" owner="velmora" asset="393d0c685305a1e5981595004b71fcd2"/>
   <Data kind="monsters" owner="velmora" asset="c9af8efa8d9ae611e85c423caa3f34e1"/>

@@ -26,7 +26,6 @@
 	<EditorClick mark="viewport.billboard.GameCamera"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SelectionCount" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="hierarchy.lock.GameCamera"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.billboard.GameCamera"/>

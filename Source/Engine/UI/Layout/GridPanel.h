@@ -20,7 +20,7 @@ namespace sw
     {
         Auto,  ///< 그 트랙에만 걸친(넓이 1) 자식들의 원하는 크기 중 최댓값입니다.
         Fixed, ///< `_value` UI 단위입니다.
-        Fill   ///< 남은 길이를 `_value` 가중치로 나눕니다.
+        Fill,  ///< 남은 길이를 `_value` 가중치로 나눕니다.
     };
 
     /** @struct UIGridTrack @brief 격자의 열 또는 행 하나입니다. */

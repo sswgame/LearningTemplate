@@ -33,7 +33,7 @@ namespace sw
     {
         Calm = 0, ///< 버텼다
         Rearing,  ///< 뒷발로 섰다(잠깐 움직일 수 없다)
-        Bucked    ///< 탄 사람을 떨어뜨렸다
+        Bucked,   ///< 탄 사람을 떨어뜨렸다
     };
 
     /** @brief 말에 생긴 일입니다. */
@@ -46,7 +46,7 @@ namespace sw
             AbilityUnlocked, ///< _ability 가 열렸다
             Exhausted,       ///< 질주하다 스태미나가 바닥났다
             Spooked,         ///< 뒷발로 섰다
-            ThrewRider       ///< 탄 사람을 떨어뜨렸다
+            ThrewRider,      ///< 탄 사람을 떨어뜨렸다
         };
         hashed_string _ability{};
         int32         _value{ 0 };

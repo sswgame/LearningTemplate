@@ -20,6 +20,7 @@ namespace sw
     /** @brief 주 시점 GPU 컬링 통계입니다(`PassVisibilityReadback` 이 몇 프레임 늦게 되읽은 값). 렌더 디버거 · 감시 값이 읽는다. */
     struct RenderCullStats
     {
+        uint64 _visibleTriangles{ 0 };   ///< 그 인스턴스들의 삼각형 수(배치 인자의 인덱스 수 / 3 × 인스턴스 수의 합 — meshlet 컬링이 빼기 전의 수)
         uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
         uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
         uint32 _batchCount{ 0 };

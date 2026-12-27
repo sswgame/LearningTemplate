@@ -145,7 +145,7 @@ namespace sw
         template <typename THandle>
         void releaseOwnedBy( THandle handle )
         {
-            releaseOwnedBy( handle, []() {} );
+            releaseOwnedBy( handle, [] {} );
         }
         /** @brief 버퍼의 번호를 모두 비우며 비운 칸마다 @p fnFreedBuffer · @p fnFreedUAV( index ) 를 배타 잠금 아래에서 부릅니다(`AfterFence` 의 회수 예약). */
         template <typename FnFreedBuffer, typename FnFreedUAV>

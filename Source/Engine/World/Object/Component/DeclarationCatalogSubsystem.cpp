@@ -84,7 +84,6 @@ namespace sw
             /** @brief @p pack 의 표를 올립니다. @p pOutAdded 가 있으면 새로 더한 이름을 거기 붙인다(기동 때는 빼지 않으므로 없다). 매니페스트가 없는 팩은 선언한 표가 없다. */
             static bool declarePack( string_view pack, DeclaredNameSet* pOutAdded )
             {
-                static_assert( SW_COUNT_OF( DeclarationCatalogSubsystem::kArrTableFile ) == 2, "a new declaration table needs its reader here" );
                 const expected<ContentPackManifest> manifest = ContentPackManifest::load( pack );
                 if ( manifest.has_value() == false && manifest.error().kind() != ErrorKind::NotFound )
                 {
@@ -92,8 +91,13 @@ namespace sw
                     return false;
                 }
                 const ContentPackManifest* const pManifest = manifest.findValue();
-                return declareTable<TagCatalog>( pack, pManifest, DeclarationCatalogSubsystem::kTagTableFile, pOutAdded != nullptr ? &pOutAdded->_listTag : nullptr ) &&
-                       declareTable<FlagCatalog>( pack, pManifest, DeclarationCatalogSubsystem::kFlagTableFile, pOutAdded != nullptr ? &pOutAdded->_listFlag : nullptr );
+                // 표마다 한 번, 목록 차례로 읽는다. 하나가 틀리면 뒤의 표는 읽지 않는다.
+                bool bDeclared = true;
+#define SW_DECLARATION_TABLE_READ( id, kind, bRequiredInEnginePack ) \
+    bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_list##id : nullptr );
+                SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_READ )
+#undef SW_DECLARATION_TABLE_READ
+                return bDeclared;
             }
         };
     } // namespace

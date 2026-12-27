@@ -1,5 +1,5 @@
 """
-affected_scenarios 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 원본 · include), 소스가 정의한 이름, 상한과 표본.
+affected_tests 회귀 검사 — 참조 닫힘(경로 · GUID · 임포트 원본 · include), 소스가 정의한 이름, 상한과 표본.
 
 실행: python -X utf8 Scripts/verify/tests/test_affected_scenarios.py (CTest `Scripts.AffectedScenarios`). 저장소를 읽지 않는다.
 """
@@ -17,8 +17,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from verify import affected_scenarios  # noqa: E402
-from verify.affected_scenarios import Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached  # noqa: E402
+from verify import affected_tests  # noqa: E402
+from verify.affected_tests import Reach, extract_tokens, find_asset_reach, find_source_reach, read_file_tokens, resolve_references, resolve_token, select_reached  # noqa: E402
 from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
 IMPORTED = [ImportedFolder("models", (".glb",), (".mesh",), True)]
@@ -81,8 +81,8 @@ class ScenarioReachTest(unittest.TestCase):
             header = root / "Source" / "Game" / "Probe.h"
             header.parent.mkdir(parents=True)
             header.write_text('FUNCTION( Watch = "Nav.Agents", Tooltip = "x" )\nuint32 getAgentCount() const;\n', encoding="utf-8")
-            with mock.patch.object(affected_scenarios, "read_reference_map", return_value=(map_scenario, {})):
-                list_reach = affected_scenarios.read_reach(root, ["Source/Game/Probe.h"], [])
+            with mock.patch.object(affected_tests, "read_reference_map", return_value=(map_scenario, {})):
+                list_reach = affected_tests.read_reach(root, ["Source/Game/Probe.h"], [])
         self.assertEqual([(reach.path, reach.list_scenario) for reach in list_reach], [("Source/Game/Probe.h", ("dev/game/automation/g/idle.scenario.xml",))])
 
     def test_wide_file_is_sampled_and_the_narrow_file_goes_first(self) -> None:
@@ -99,7 +99,7 @@ class ScenarioReachTest(unittest.TestCase):
         """낱말 캐시: 고친 시각 · 크기가 같은 파일은 다시 열지 않고, 고친 파일만 다시 뽑는다. 캐시 없이 뽑은 것과 같은 낱말이다."""
         with tempfile.TemporaryDirectory() as folder:
             root, cache = Path(folder), Path(folder) / "cache" / "tokens.json"
-            map_disk = {asset_id: root / affected_scenarios.make_source_disk_path(asset_id) for asset_id in TEXT}
+            map_disk = {asset_id: root / affected_tests.make_source_disk_path(asset_id) for asset_id in TEXT}
             for asset_id, path in map_disk.items():
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(TEXT[asset_id], encoding="utf-8")
@@ -112,7 +112,7 @@ class ScenarioReachTest(unittest.TestCase):
             changed = next(asset_id for asset_id in TEXT if asset_id.endswith(".material"))
             map_disk[changed].write_text('<MaterialDef shader="engine/shaders/other.hlsl"/>', encoding="utf-8")
             os.utime(map_disk[changed], (old + 1, old + 1))
-            with mock.patch.object(affected_scenarios, "extract_tokens", wraps=extract_tokens) as extract:
+            with mock.patch.object(affected_tests, "extract_tokens", wraps=extract_tokens) as extract:
                 got = read_file_tokens(root, list(TEXT), cache)
             self.assertEqual([call.args[0] for call in extract.call_args_list], [changed], "고친 파일만 다시 연다")
             self.assertEqual(got[changed].paths, ("engine/shaders/other.hlsl",))
@@ -121,17 +121,17 @@ class ScenarioReachTest(unittest.TestCase):
 
     def test_token_code_change_uses_a_new_cache(self) -> None:
         """낱말을 뽑는 코드가 바뀌면 에셋 파일이 그대로여도 새 캐시 파일을 쓴다. 메타를 읽는 코드가 GUID 를 못 읽던 때의 빈 낱말이 남지 않게."""
-        set_code = {path.resolve() for path in affected_scenarios.TOKEN_CODE_FILES}
-        for function in (extract_tokens, affected_scenarios.parse_meta):
+        set_code = {path.resolve() for path in affected_tests.TOKEN_CODE_FILES}
+        for function in (extract_tokens, affected_tests.parse_meta):
             self.assertIn(Path(inspect.getfile(function)).resolve(), set_code, function.__name__)
         with tempfile.TemporaryDirectory() as folder:
             code = Path(folder) / "asset_guid.py"
             code.write_text("a", encoding="utf-8")
-            with mock.patch.object(affected_scenarios, "TOKEN_CODE_FILES", (code,)), mock.patch.object(affected_scenarios, "get_main_working_tree", return_value=Path(folder)):
-                before = affected_scenarios.find_token_cache(Path(folder))
-                self.assertEqual(affected_scenarios.find_token_cache(Path(folder)), before)
+            with mock.patch.object(affected_tests, "TOKEN_CODE_FILES", (code,)), mock.patch.object(affected_tests, "get_main_working_tree", return_value=Path(folder)):
+                before = affected_tests.find_token_cache(Path(folder))
+                self.assertEqual(affected_tests.find_token_cache(Path(folder)), before)
                 code.write_text("b", encoding="utf-8")
-                self.assertNotEqual(affected_scenarios.find_token_cache(Path(folder)), before)
+                self.assertNotEqual(affected_tests.find_token_cache(Path(folder)), before)
 
 
 if __name__ == "__main__":

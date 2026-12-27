@@ -1454,7 +1454,7 @@ namespace sw::editor
                     formatTruncated( nameWithIcon, "%#  %#%#%#", kind._pIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
                     // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
                     drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
-                    const auto drawNameRow = [&]()
+                    const auto drawNameRow = [&]
                     {
                         const ScopedEditorStyle textColor{
                             { ImGuiCol_Text, kind._color }

@@ -57,7 +57,7 @@ namespace sw::editor
     {
         Stopped = 0,
         Playing,
-        Paused
+        Paused,
     };
 
     /**

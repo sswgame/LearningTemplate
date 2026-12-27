@@ -60,7 +60,7 @@ namespace sw
             Receive = 0,
             Send,
             Connect,
-            Accept
+            Accept,
         };
 
         /** @brief 요청해 둔 비동기 작업 하나입니다. OVERLAPPED 가 맨 앞이라 완료 통지의 포인터에서 바로 되찾을 수 있습니다. 슬롯은 움직이지 않습니다(연결과 수락 슬롯이 unique_ptr 이거나 고정 배열입니다). */
@@ -128,7 +128,7 @@ namespace sw
             StreamReceiveScratch& getReceiveScratch() { return _receiveBuffer; }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
-            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
+            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings ) SW_REQUIRES_LOCK( _mutex )
             {
                 openStateLocked( remote, phase, settings );
                 _receiveBuffer.resize( settings._receiveChunkBytes );
@@ -142,7 +142,7 @@ namespace sw
             }
 
             /** @brief ConnectEx 를 걸 작업 칸을 비워 돌려줍니다(받기 칸을 같이 쓴다 — 받기는 연결이 열린 뒤에 건다). */
-            IocpOperation& beginConnectOperationLocked()
+            IocpOperation& beginConnectOperationLocked() SW_REQUIRES_LOCK( _mutex )
             {
                 Memory::set( &_receiveOperation._overlapped, 0, sizeof( _receiveOperation._overlapped ) );
                 _receiveOperation._kind = IocpOperationKind::Connect;
@@ -155,7 +155,7 @@ namespace sw
              * @details 완료 패킷이 실패한 포트에 갇혀 오지 않으므로, OS 가 OVERLAPPED 를 놓았는지(`HasOverlappedIoCompleted`)를 걸림 표시마다 본다.
              *          아직 쥔 작업은 꺼내지 않는다(부르는 쪽이 연결이 다 거둬질 때까지 다시 본다).
              */
-            bool takeReleasedOperationLocked( IocpOperationKind& outKind ) const
+            bool takeReleasedOperationLocked( IocpOperationKind& outKind ) const SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bReceiveSlotPosted = _bReceivePosted == SW_TRUE || _bConnectPosted == SW_TRUE;
                 if ( bReceiveSlotPosted && HasOverlappedIoCompleted( &_receiveOperation._overlapped ) )
@@ -171,7 +171,7 @@ namespace sw
                 return false;
             }
 
-            void closeSocketLocked( StreamCloseReason reason, bool bAbortive, HANDLE completionPort )
+            void closeSocketLocked( StreamCloseReason reason, bool bAbortive, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _socket == INVALID_SOCKET )
                     return;
@@ -185,7 +185,7 @@ namespace sw
                 (void)PostQueuedCompletionStatus( completionPort, _receiveOperation._index, IocpStreamTransportInternal::kRetireKey, nullptr );
             }
 
-            void postReceiveLocked( HANDLE completionPort )
+            void postReceiveLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bCannotPostReceive = canReceiveLocked() == false || isReceivePausedLocked() || _socket == INVALID_SOCKET || _bReceivePosted == SW_TRUE;
                 if ( bCannotPostReceive )
@@ -206,7 +206,7 @@ namespace sw
                 ++_pendingOperationCount;
             }
 
-            void postSendLocked( HANDLE completionPort )
+            void postSendLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 const bool bCannotPostSend = canSendLocked() == false || _socket == INVALID_SOCKET || _bSendPosted == SW_TRUE;
                 if ( bCannotPostSend )
@@ -236,10 +236,10 @@ namespace sw
             }
 
             /** @brief 작업 참조 하나를 놓습니다(잠금 안). 마지막이었는지는 `takeRetireLocked` 가 본다. */
-            void releaseOperationLocked() { --_pendingOperationCount; }
+            void releaseOperationLocked() SW_REQUIRES_LOCK( _mutex ) { --_pendingOperationCount; }
 
             /** @brief 소켓이 닫혔고 걸린 작업이 없으면 정리 상태로 바꾸고 true 를 반환합니다. 부르는 쪽이 잠금을 푼 뒤 닫힘을 알리고 `freeLocked` 해야 합니다. */
-            bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason )
+            bool takeRetireLocked( uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( _pendingOperationCount != 0 )
                     return false;
@@ -250,7 +250,7 @@ namespace sw
              * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveScratch` 로 넘긴 뒤 받기를 다시 건다.
              * @details 0 바이트는 상대의 FIN 이다(`markRemoteFinishedLocked`).
              */
-            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort )
+            bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 _bReceivePosted = SW_FALSE;
                 if ( bSucceeded == false )
@@ -271,7 +271,7 @@ namespace sw
             }
 
             /** @brief 보내기 완료를 반영하고 다음 보내기를 겁니다(잠금 안). 큐가 낮은 수위 밑으로 내려가 쓰기 가능을 알릴 차례면 true 다. */
-            bool completeSendLocked( bool bSucceeded, DWORD transferred, HANDLE completionPort )
+            bool completeSendLocked( bool bSucceeded, DWORD transferred, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 _bSendPosted = SW_FALSE;
                 if ( bSucceeded == false )
@@ -285,7 +285,7 @@ namespace sw
             }
 
             /** @brief 연결 완료를 반영합니다(잠금 안). 열렸으면 true 이고 @p outRemote 에 상대 주소를 담는다. 실패면 소켓을 닫는다. */
-            bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote )
+            bool completeConnectLocked( bool bSucceeded, bool bTCPNoDelay, HANDLE completionPort, NetAddress& outRemote ) SW_REQUIRES_LOCK( _mutex )
             {
                 outRemote                   = _remote;
                 _bConnectPosted             = SW_FALSE;
@@ -301,7 +301,7 @@ namespace sw
             }
 
             /** @brief 보낼 바이트를 큐에 넣고 보내기를 겁니다(잠금 안). 살아 있는 열린 · 연결 중 연결이 아니면 닫힘이다. */
-            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, HANDLE completionPort )
+            StreamSendResult appendSendLocked( StreamConnectionHandle handle, const uint8* pData, int32 size, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( canQueueSendLocked( handle ) == false )
                     return StreamSendResult::Closed;
@@ -312,7 +312,7 @@ namespace sw
             }
 
             /** @brief 닫기를 요청합니다(잠금 안). 끊기 · 연결 중이면 바로 닫고, 열려 있으면 큐를 비운 뒤 FIN 을 주고받는 우아한 종료로 간다. */
-            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort )
+            void requestCloseLocked( StreamConnectionHandle handle, StreamCloseMode mode, Duration closeLinger, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 switch ( StreamConnectionState::requestCloseLocked( handle, mode, closeLinger ) )
                 {
@@ -334,7 +334,7 @@ namespace sw
                 }
             }
 
-            void setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused, HANDLE completionPort )
+            void setReceivePausedLocked( StreamConnectionHandle handle, bool bPaused, HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 if ( StreamConnectionState::setReceivePausedLocked( handle, bPaused ) && bPaused == false )
                     postReceiveLocked( completionPort );
@@ -342,7 +342,7 @@ namespace sw
 
         private:
             /** @brief 보내기 큐가 빈 뒤의 우아한 종료 단계를 밟습니다 — FIN 을 보내고, 상대 FIN 도 받았으면 닫는다. */
-            void finishFlushedSendLocked( HANDLE completionPort )
+            void finishFlushedSendLocked( HANDLE completionPort ) SW_REQUIRES_LOCK( _mutex )
             {
                 StreamConnectionState::SendFlushedStep step = takeSendFlushedStepLocked();
                 if ( step == SendFlushedStep::ShutdownSend )
@@ -398,14 +398,14 @@ namespace sw
         /** @brief 소켓 @p socket 의 연결 슬롯을 엽니다. nullptr 이면 부르는 쪽이 소켓을 닫는다(`allocateConnection`). */
         IocpConnection* openSocketConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
-            return allocateConnection( remote, phase, [&]( IocpConnection& connection, uint32 index )
+            return allocateConnection( remote, phase, [&]( IocpConnection& connection, uint32 index ) SW_REQUIRES_LOCK( connection.getMutex() )
             { connection.openLocked( index, socket, remote, phase, _settings.get() ); }, outHandle );
         }
 
         void retire( IocpConnection& connection, StreamConnectionHandle handle, StreamCloseReason reason )
         {
             _pHandler->onStreamClosed( handle, reason );
-            _table.release( connection, handle.index(), []( IocpConnection& freed )
+            _table.release( connection, handle.index(), []( IocpConnection& freed ) SW_REQUIRES_LOCK( freed.getMutex() )
             { freed.freeLocked(); } );
         }
 
@@ -625,8 +625,9 @@ namespace sw
                     connection.closeSocketLocked( StreamCloseReason::Shutdown, true, _completionPort.get() );
                     return;
                 }
-                connection.sweepLocked( now, idleTimeout, [&connection, this]( StreamCloseReason reason )
-                { connection.closeSocketLocked( reason, true, _completionPort.get() ); } );
+                const optional<StreamCloseReason> expired = connection.sweepLocked( now, idleTimeout );
+                if ( expired.has_value() )
+                    connection.closeSocketLocked( *expired, true, _completionPort.get() );
             } );
         }
 

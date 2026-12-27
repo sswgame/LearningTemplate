@@ -69,7 +69,7 @@ namespace sw
         DiskPath, ///< 디스크 경로(`GlobalDiskPath`) - 글을 받을 때 기동 기준 폴더로 한 번 절대화한다(R5). 저장은 `sw::string`
         Secret,   ///< 비밀 값(`GlobalSecret`) - 글로 바꾸는 길(`getValueAsString` - 콘솔 · 로그 · 프리셋 · 시나리오 보고)은 늘 `GlobalSecret::kMask` 다
         /** @brief 열거자 수입니다. 변수의 타입이 아니며 `registerVariable` 이 거절합니다. */
-        Count
+        Count,
     };
 
     /**

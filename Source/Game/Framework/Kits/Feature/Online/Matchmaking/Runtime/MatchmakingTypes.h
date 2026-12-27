@@ -44,7 +44,7 @@ namespace sw
         BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
         MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸려 있다
         ModeClosed,        ///< 일정 모드(`MatchModeDef::_liveEvent`)인데 그 이벤트가 지금 닫혀 있다
-        Count
+        Count,
     };
 
     /**
@@ -296,7 +296,7 @@ namespace sw
     {
         Open = 0,
         Starting, ///< 방장이 시작했고 전용 서버를 배정하는 중이다. 실패하면 Open 으로 돌아온다
-        Count
+        Count,
     };
 
     /**
@@ -360,7 +360,7 @@ namespace sw
         Timeout,   ///< 모드 시한을 넘었거나 권한 서버가 바뀌어 티켓을 잃었다. 다시 줄을 선다
         NoServer,  ///< 경기는 만들었지만 전용 서버에 끝내 배정할 슬롯이 없었거나 게임 서버가 읽을 명단 기록을 남기지 못했다. 다시 줄을 선다
         Cancelled, ///< 대기열에서 빠졌다. 본인이 뺐거나 파티가 바뀐 경우이다
-        Count
+        Count,
     };
 
     /** @brief 클라이언트가 받는 매칭 결과입니다. `Found` 이면 게임이 계정 클라이언트로 접속 티켓을 받아 그 서버에 UDP 로 접속합니다. 매칭 알림과 서버 버스(결과 주제)의 본문입니다. */

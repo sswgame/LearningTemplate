@@ -435,8 +435,8 @@ namespace sw
         /**
          * @brief `<AdvanceSimulation>` 진행 구간(@p frameCount 프레임)이 시작하는 프레임에 한 번 부릅니다 — 그 단계의 실행부는 여기 한 곳이다.
          * @details 그리지 않고 흘릴 프레임 수(`_run._packedAdvanceFrames`)를 정한다 — 시뮬레이션 결과는 같고 렌더만 건너뛴다. 프레임마다 `skipDrawingThisFrame` 이 엔진에 맡긴다.
-         *          뒤 단계가 그린 결과를 읽거나(`AutomationScenario::hasDrawnResultReaderFrom`) 부하 측정이면 마지막 `AutomationGoldenPolicy::_advanceDrawnFrames` 프레임은 맡기지 않고 그린다
-         *          (구간이 그보다 짧으면 모두 그린다). 읽는 단계가 없으면 구간을 모두 맡긴다. `render="true"` 진행은 여기 오지 않는다(재지 않는 부하 실행이면 `onFrameBegin` 이 걸음만 묶는다).
+         *          바로 뒤 단계가 그린 결과를 읽거나(`AutomationScenario::needsDrawnAdvanceTail`) 부하 측정이면 마지막 `AutomationGoldenPolicy::_advanceDrawnFrames` 프레임은 맡기지 않고 그린다
+         *          (구간이 그보다 짧으면 모두 그린다). 읽는 단계가 없거나 그 앞에 끝을 그리는 구간이 또 있으면 구간을 모두 맡긴다. `render="true"` 진행은 여기 오지 않는다(재지 않는 부하 실행이면 `onFrameBegin` 이 걸음만 묶는다).
          */
         void advanceSimulation( uint32 frameCount );
         /**
@@ -510,6 +510,13 @@ namespace sw
          *          대기 단계가 놓이면 풀고, 사진은 그 사진을 패킷에 실은 뒤 푼다(`forwardPendingScreenshot`). 포기 · 끝도 푼다.
          */
         void holdGameTimeUntilRenderStable();
+        /**
+         * @brief 활성 씬의 등장 디더(도착한 메시가 `MeshComponent::_appear` 동안 서서히 나타나는 램프)를 끝냅니다 — 에셋 일 0 을 기다리는 대기가 붙잡는 프레임마다 부릅니다.
+         * @details 부르는 대기는 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)과 정착 감시 값(`AutomationWatchRegistration::_bRenderStableOrder`, `Assets.Pending`)의 `<WaitUntil>` 이다.
+         *          디더는 다 읽힌 메시의 연출인데 에셋 일(`PrimitiveRegistry::countAssetWaiters`)에 세어, 씬을 열 때마다 그 길이(0.4 초 = 24 프레임)를 그리며 기다렸다. 게임 시간을 멈춘 정착 대기는
+         *          경과 0 이라 끝나지도 않는다. 로드 대기는 남는다. 언리얼이 카메라 컷에서 거리 페이드 전환을 끄는(`bDisableDistanceBasedFadeTransitions`) 자리다.
+         */
+        void finishAppearDither();
         /** @brief 감시 스레드가 읽을 스냅샷을 갱신합니다(@p position 은 `describeRunPosition`). 감시가 돌고 있지 않으면 아무것도 하지 않습니다. */
         void publishHangSnapshot( string_view position );
 

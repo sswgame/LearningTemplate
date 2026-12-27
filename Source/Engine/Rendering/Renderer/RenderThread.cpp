@@ -395,6 +395,7 @@ namespace sw
     {
         // 게임 스레드(워커 없음) 경로다. 이 프레임 동안 이 스레드가 그래픽스 컨텍스트를 가진다.
         // 못 잡으면 기록 단계가 다시 확인해 그 프레임을 기록하지 않는다(실패 로그는 디바이스가 남긴다).
+        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 워커의 `threadMain` 과 같은 용도 — 렌더 쪽 풀이 스레드 모드 · 낸 쪽에 따라 다른 줄에 잡히지 않는다
         (void)ensureContextOnCurrentThread();
         executePacket( packet );
     }
@@ -529,6 +530,8 @@ namespace sw
 
     bool RenderThread::runCommand( const RenderCommandDelegate& command )
     {
+        // 워커가 없으면 명령을 맡긴 스레드(`executeAndWait` — 캡처 · 개발 도구)가 여기를 돈다. 그 태그가 아니라 렌더 쪽 용도로 센다.
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( _pDevice == nullptr || ensureContextOnCurrentThread() == false )
             return false;
         command( *_pDevice );

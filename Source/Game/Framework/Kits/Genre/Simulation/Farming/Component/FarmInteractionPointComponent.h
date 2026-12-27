@@ -1,6 +1,6 @@
 /**
  * @file FarmInteractionPointComponent.h
- * @brief 농부가 서서 쓰는 지점 하나(채집 · 낚시 · 광산 · 가공 장치 · 가축 · 마을 복구 · 가판대)의 씬 데이터입니다. 규칙은 `FarmLifeGameModeComponent` 가 돌린다.
+ * @brief 농부가 서서 쓰는 지점 하나(채집 · 낚시 · 광산 · 가공 장치 · 가축 · 마을 복구 · 가판대 · 과수 · 편지함 · 축제)의 씬 데이터입니다. 규칙은 `FarmLifeGameModeComponent` 가 돌린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -25,7 +25,10 @@ namespace sw
         Animal,  ///< 가축. id 는 가축 id
         Project, ///< 마을 복구 게시판. id 는 사업 id
         Stall,   ///< 가판대. id 는 파는 아이템
-        Kitchen  ///< 부엌. 가공 장치와 같되 요리 레벨이 오른다
+        Kitchen, ///< 부엌. 가공 장치와 같되 요리 레벨이 오른다
+        Orchard, ///< 과수 자리. 비었으면 묘목을 심고, 나무가 있으면 열매를 딴다
+        Mailbox, ///< 편지함. 온 편지를 읽고 동봉한 것을 받는다
+        Fair     ///< 축제 품평회. id 는 품평회 id
     };
 
     /**

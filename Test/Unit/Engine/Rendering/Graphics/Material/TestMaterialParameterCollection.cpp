@@ -145,9 +145,9 @@ SW_TEST_CASE( MaterialParameterCollectionTest, GlobalValuesGoToTheFrameConstants
 
     MaterialGlobals globals;
     SW_EXPECT_TRUE( collection.writeGlobals( globals ) );
-    SW_EXPECT_NEAR( 0.5f, globals._weather._x, 1e-6f );
-    SW_EXPECT_NEAR( 10.0f, globals._weather._w, 1e-6f );
-    SW_EXPECT_NEAR( 0.75f, globals._rain._x, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, globals._arrValue[MaterialGlobal::Weather]._x, 1e-6f );
+    SW_EXPECT_NEAR( 10.0f, globals._arrValue[MaterialGlobal::Weather]._w, 1e-6f );
+    SW_EXPECT_NEAR( 0.75f, globals._arrValue[MaterialGlobal::Rain]._x, 1e-6f );
 
     desc._listParameter[1]._global = MaterialGlobalSlot::None;
     SW_EXPECT_FALSE( MaterialParameterCollection{ desc }.writeGlobals( globals ) );
@@ -165,13 +165,13 @@ SW_TEST_CASE( MaterialParameterCollectionTest, PreviousEnvironmentTimeIsLastDraw
 {
     MaterialGlobals previous;
     MaterialGlobals current;
-    current._environment._w = 2.0f;
+    current._arrValue[MaterialGlobal::Environment]._w = 2.0f;
     SW_EXPECT_NEAR( 2.0f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f ); // 처음 그리는 프레임
 
-    previous._environment._w = 1.5f;
+    previous._arrValue[MaterialGlobal::Environment]._w = 1.5f;
     SW_EXPECT_NEAR( 1.5f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
 
-    current._environment._w = 0.25f; // 씬 교체로 시간이 0 부터 다시 흐른다
+    current._arrValue[MaterialGlobal::Environment]._w = 0.25f; // 씬 교체로 시간이 0 부터 다시 흐른다
     SW_EXPECT_NEAR( 0.25f, MaterialGlobals::selectPreviousEnvironmentTime( previous, current ), 1e-6f );
 }
 

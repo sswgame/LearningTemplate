@@ -32,7 +32,7 @@ namespace sw::editor
         TracyStartFailed ENUMERATOR( DisplayName = "Tracy could not start (see the log)" ),
         /// 뷰어 실행 파일을 찾지 못했다(`gv_tracyViewerPath` 가 가리키는 경로)
         ViewerNotFound     ENUMERATOR( DisplayName = "Tracy viewer not found at gv_tracyViewerPath: put tracy-profiler (0.15.1) there or point the variable at it" ),
-        ViewerLaunchFailed ENUMERATOR( DisplayName = "Failed to launch the Tracy viewer (see the log)" ) ///< 뷰어 프로세스를 띄우지 못했다
+        ViewerLaunchFailed ENUMERATOR( DisplayName = "Failed to launch the Tracy viewer (see the log)" ), ///< 뷰어 프로세스를 띄우지 못했다
     };
 
     /**

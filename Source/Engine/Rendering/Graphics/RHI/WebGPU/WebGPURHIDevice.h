@@ -57,23 +57,22 @@ namespace sw
     {
         WebGPUOwned<WGPUBuffer> _buffer;
         uint64                  _sizeBytes;
-        uint32                  _elementSize;
-        RHIBufferKind           _kind;
-        uint64                  _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
-        WGPUBuffer              _overrideBuffer;      ///< 그 칸의 링 버퍼(빌린 것 — 링이 가진다)
-        uint64                  _overrideOffset;      ///< 그 칸의 오프셋
-        uint8                   _bReadbackReady  : 1; ///< 복사한 프레임의 매핑이 끝나 `readReadbackBuffer` 가 읽을 수 있다
-        uint8                   _bReadbackQueued : 1; ///< 이번 프레임에 복사 도착지가 됐다 — 제출 뒤 매핑한다
-        [[maybe_unused]] uint8  _reserved        : 6;
+        /**
+         * @brief 만들 때 준 WebGPU 용도 비트입니다(종류마다의 값은 `WebGPURHIDevice::createBufferNative` 의 갈래가 정한다).
+         * @details 복사 · 간접 인자 · 되읽기 입구가 받는 종류(`RHIBufferKind`)는 그 명령이 요구하는 비트를 모두 가진다. 용도 비트가 없는 버퍼를 명령에 넣으면
+         *          인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세). MapRead 는 CopyDst 하고만 묶인다(https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read).
+         */
+        WGPUBufferUsage        _usage;
+        uint32                 _elementSize;
+        RHIBufferKind          _kind;
+        uint64                 _overrideSerial;      ///< 상수 링 칸이 유효한 프레임 시리얼(0 이면 없음)
+        WGPUBuffer             _overrideBuffer;      ///< 그 칸의 링 버퍼(빌린 것 — 링이 가진다)
+        uint64                 _overrideOffset;      ///< 그 칸의 오프셋
+        uint8                  _bReadbackReady  : 1; ///< 복사한 프레임의 매핑이 끝나 `readReadbackBuffer` 가 읽을 수 있다
+        uint8                  _bReadbackQueued : 1; ///< 이번 프레임에 복사 도착지가 됐다 — 제출 뒤 매핑한다
+        [[maybe_unused]] uint8 _reserved        : 6;
 
         WebGPUBufferRecord();
-
-        /**
-         * @brief 종류 @p kind 의 WebGPU 용도 비트입니다. 복사 · 간접 인자 · 되읽기 입구가 받는 종류(`RHIBufferKind`)는 그 명령이 요구하는 비트를 모두 가진다.
-         * @details 용도 비트가 없는 버퍼를 명령에 넣으면 인코더가 무효가 되어 그 프레임 기록이 통째로 버려진다(명세). MapRead 는 CopyDst 하고만 묶인다
-         *          (https://gpuweb.github.io/gpuweb/#dom-gpubufferusage-map_read).
-         */
-        [[nodiscard]] static WGPUBufferUsage findUsage( RHIBufferKind kind );
     };
 
     /**
@@ -551,8 +550,8 @@ namespace sw
         [[nodiscard]] bool      unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
     private:
-        /** @brief 종류 @p kind 의 버퍼(용도는 `WebGPUBufferRecord::findUsage`)를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
-        RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, const void* pData, const utf8* pLabel );
+        /** @brief 종류 @p kind · 용도 @p usage 의 버퍼를 만들고 @p pData 가 있으면 담습니다. 크기는 4 의 배수로 올린다(명세의 쓰기 정렬). */
+        RHIBufferHandle createBufferOfKind( uint64 sizeBytes, uint32 elementSize, RHIBufferKind kind, WGPUBufferUsage usage, const void* pData, const utf8* pLabel );
         /**
          * @brief 셰이더 꾸러미로 셰이더 모듈을 만들고, 그 WGSL 의 그룹 0 바인딩을 단계 @p stage 가 보는 레이아웃 항목으로 @p ioListLayoutEntry 에 더합니다(번호 오름차순).
          * @details 다른 단계가 같은 번호를 이미 더했으면 보이는 단계만 합친다. 꾸러미가 아니거나, 선언을 읽지 못하거나, 두 단계의 선언이 다르면 오류를 남기고 nullptr 입니다.

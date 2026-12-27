@@ -261,7 +261,7 @@ namespace sw
             Jumped,
             LeftGround,
             Landed,
-            RailEnded ///< 열린 레일 끝에 닿았다
+            RailEnded, ///< 열린 레일 끝에 닿았다
         };
         int32 _value{ 0 };
         Kind  _kind{ Kind::DriftStarted };

@@ -131,13 +131,14 @@ namespace sw
         /**
          * @brief 활동 한 번을 하고 점수를 `changeValue` 로 더합니다(연결 세력에도 번진다).
          * @param pGift 선물이면 그 아이템(취향 점수), 아니면 nullptr
+         * @param giftQuality 건넨 묶음의 품질(`InventorySlot::_quality` — 가방에서 꺼낸 조각의 것). 적지 않으면 아이템 정의의 품질만 봅니다
          */
-        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr );
+        BondResult perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
         /**
          * @brief 코드가 정한 활동(`BondRules::kTalkActivity` 들)을 합니다. 카탈로그에 세력이 있는데 이 세력이나 활동이 없으면 데이터 오류로 알립니다.
          * @details 데이터가 고른 활동(대화 동작 · 육성)은 `perform` 이 결과로 알린다. 카탈로그 없이 연 평판은 활동을 세지 않으므로 알리지 않는다.
          */
-        BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr );
+        BondResult performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
         /** @brief 코드가 @p factionID 에게 할 활동이 데이터에 모두 있으면 true 입니다. 하나라도 없으면 오류를 남기고 false 입니다 — 판을 시작할 때 묻는다(카탈로그 없이 연 평판은 활동이 없으므로 false). */
         [[nodiscard]] bool hasRequiredActivities( const hashed_string& factionID, std::initializer_list<const utf8*> listActivityID ) const;
         /** @brief 하루가 지났을 때 부릅니다. 식는 세력을 시작값 쪽으로 되돌립니다. `idleOnly` 세력은 그날 활동이 없었을 때만 식습니다. */

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Editor/Model/RhythmChartEditModel.h"
@@ -27,7 +29,7 @@ namespace
                                       "  <Note lane=\"2\" beat=\"4\" endBeat=\"6\"/>\n"
                                       "</Chart>\n";
 
-    constexpr float32 kTolerance = 1.0e-4f;
+    constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
     constexpr float32 kSnapBeats = 0.25f; ///< 맞춤 걸음이자 롱노트의 가장 짧은 길이(16 분음표)
 } // namespace
 

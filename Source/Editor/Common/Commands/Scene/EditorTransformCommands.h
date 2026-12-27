@@ -26,7 +26,7 @@ namespace sw::editor
     {
         Min = 0,
         Center,
-        Max
+        Max,
     };
 
     /**

@@ -1,5 +1,5 @@
 /**
- * depth_of_field.hlsl — 피사계 심도 패스(RenderPassKind::DepthOfField).
+ * depth_of_field.hlsl — 피사계 심도 패스(DepthOfField).
  *
  * 입력은 HDR 색(SourceColor)과 장면 깊이(SceneDepth), 출력은 같은 형식의 색이다. 렌즈 값은 PassCB 의 g_CameraLens 이고 엔진이 뷰마다 채운다
  * (FrameRecorder::applyViewEngineConstants — 카메라의 DepthOfFieldSettings 에서 얇은 렌즈 식으로 착란원 배율을 구한다).
@@ -8,7 +8,7 @@
  * 가까운 탭(앞의 물체)은 **자기** 반지름이 이 픽셀까지 닿을 때만 센다 — 초점이 맞은 앞 물체가 뒤의 흐린 배경으로 번져 후광이 생기지 않게 한다.
  * 흐린 앞 물체가 초점이 맞은 뒤 물체 위로 번지는 것(앞 번짐)은 중심 반지름이 0 이라 모으지 않는다 — 산란(scatter) 방식이 아니라서 생기는 한계다.
  *
- * 끈 뷰(조리개 0 · 직교 · 후처리 끔)는 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::kBypassesToSource) — 여기서는 늘 흐린다.
+ * 끈 뷰(조리개 0 · 직교 · 후처리 끔)는 이 패스를 기록하지 않고 출력 이름이 원본을 가리킨다(RenderPassTraitFlag::BypassesToSource) — 여기서는 늘 흐린다.
  */
 #if defined( SW_PASS_COMPUTE )
     #define SW_RW_SLOT0_GL_FORMAT "rgba16f" // 출력(DepthOfFieldColor) — GL 은 묶은 포맷과 선언이 같아야 한다

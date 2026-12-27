@@ -139,7 +139,7 @@ namespace sw
         unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
         if ( transport == nullptr )
             return unexpected( Error{ ErrorKind::Unsupported, "this platform has no stream transport" } );
-        expected<unique_ptr<IOnlineLocalServer>> server = pFactory->createLocalServer( serverConfigPath, DeterministicRunUtil::getRunClock(), DeterministicRunUtil::nowUnixMilliseconds() );
+        expected<unique_ptr<IOnlineLocalServer>> server = pFactory->createLocalServer( serverConfigPath, DeterministicRunUtil::nowUnixMilliseconds() );
         if ( server.has_value() == false )
             return unexpected( server.error() );
         disconnect();

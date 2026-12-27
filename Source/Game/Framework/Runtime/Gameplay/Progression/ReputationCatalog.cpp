@@ -199,20 +199,20 @@ namespace sw
         return pFaction->canPerform( pEntry != nullptr ? pEntry->_bond : untouched, activityID, day );
     }
 
-    BondResult ReputationState::perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift )
+    BondResult ReputationState::perform( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality )
     {
         const BondResult result = canPerform( factionID, activityID, day );
         if ( result != BondResult::Ok )
             return result;
         int32 points = 0;
-        (void)findFaction( factionID )->consume( getOrCreateEntry( factionID )._bond, activityID, day, pGift, points ); // 위에서 Ok 를 확인했다
-        (void)changeValue( factionID, points );                                                                         // 바뀐 양은 쓰지 않는다
+        (void)findFaction( factionID )->consume( getOrCreateEntry( factionID )._bond, activityID, day, pGift, giftQuality, points ); // 위에서 Ok 를 확인했다
+        (void)changeValue( factionID, points );                                                                                      // 바뀐 양은 쓰지 않는다
         return BondResult::Ok;
     }
 
-    BondResult ReputationState::performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift )
+    BondResult ReputationState::performRequired( const hashed_string& factionID, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality )
     {
-        const BondResult result = perform( factionID, activityID, day, pGift );
+        const BondResult result = perform( factionID, activityID, day, pGift, giftQuality );
         if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
             ReputationCatalogInternal::logActivityMissing( factionID, activityID );
         return result;

@@ -2,7 +2,8 @@
  * @file FramePassRecorder.h
  * @brief 프레임 패스(파이프라인 XML 의 `_listFramePass`)의 실행입니다 — 깊이 히스토리 · HZB · GPU 입자 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨 ·
  *        GPU 컬링(+ 인스턴스 정렬) · 라이트 그리드 · 볼륨 안개 · 실시간 프로브 · 화면 마커 투영.
- * @details 무엇이 어떤 순서로 도는지는 코드가 아니라 파이프라인 XML 이 정한다. 프레임 그래프(`FrameRenderState::_frameGraph`)가 패스의 읽기 · 쓰기 선언
+ * @details 종류마다의 기록 함수(실행 원형)는 `<원형>PassExecutor.cpp` 에 있고 이 클래스는 원형들이 함께 쓰는 상태 · 도움 함수와 프레임의 처음 · 끝을 맡는다.
+ *          무엇이 어떤 순서로 도는지는 코드가 아니라 파이프라인 XML 이 정한다. 프레임 그래프(`FrameRenderState::_frameGraph`)가 패스의 읽기 · 쓰기 선언
  *          (`_listResource` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_listPass`)와 달리 프레임에 한 번
  *          돌고 모든 뷰의 몫(컬링 슬롯 · 라이트 그리드 · 깊이 히스토리)을 한꺼번에 기록한다 — 뷰 그래프보다 먼저 큐에 낸다(인다이렉트 인자 준비가 앞선다).
  *          언리얼 RDG 는 한 그래프에 뷰 패스와 컴퓨트 패스를 함께 넣지만, 이 엔진의 뷰 그래프는 뷰마다 다시 돌아 프레임 범위 일을 따로 둔다.
@@ -36,6 +37,9 @@ namespace sw
     class IRHIPassCommandList;
     class IRHIDevice;
     class RHIUploadPhase;
+    struct FramePassExecuteContext;
+    template <typename TPass>
+    struct PassExecutorBody;
     struct FrameRenderState;
     struct RenderFrameSettings;
     struct FrameViewTarget;
@@ -52,8 +56,8 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevOnly );
-        /** @brief 프레임 패스 종류 하나의 실행 함수입니다(종류 → 실행 함수 표의 칸). */
-        using PassExecutor = void ( FramePassRecorder::* )( const RenderGraphPassContext& );
+        /** @brief 실행 원형의 기록 함수입니다(`FramePassExecutorRegistration::Function` 과 같은 형식 — PassExecutorRegistration.h). */
+        using PassExecutor = void ( * )( const FramePassExecuteContext& );
 
         FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager );
         FramePassRecorder( const FramePassRecorder& )            = delete;
@@ -71,13 +75,13 @@ namespace sw
          * @param cmd 프레임 그래프를 기록할 리스트입니다 — 셰이더 메시지 링의 UAV 전이를 그래프 앞에 넣는다.
          */
         void beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table );
-        /** @brief 이번 프레임의 셰이더 메시지 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
+        /** @brief 이번 프레임의 셰이더 메시지 선택(`GPUMessageSelection`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
         void prepareGPUMessageControl( const RHIUploadPhase& phase );
         /**
          * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
-        void executePass( RenderPassKind type, const RenderGraphPassContext& graphContext );
+        void executePass( hashed_string type, const RenderGraphPassContext& graphContext );
         /** @brief 프레임 그래프가 끝난 뒤 부릅니다. 되읽기 복사(메시지가 켜진 디스패치의 링 · 주 시점 가림 타일 · 뒤 단계가 없는 프레임의 컬링 결과)를 @p cmd 에 요청합니다. */
         void endFrame( IRHICommandList& cmd );
         /** @brief 이번 프레임의 컬링 결과가 뷰 그래프에서 완성되는지입니다(2 단계 가림의 뒤 단계). true 면 모든 뷰 뒤에 `requestCullResultReadback` 을 부릅니다. */
@@ -94,7 +98,7 @@ namespace sw
          */
         void registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB );
         /**
-         * @brief 2 단계 가림의 뒤 단계 패스(`RenderPassKind::LateOcclusion` — 깊이 프리패스 뒤)입니다. 그 깊이로 HZB 를 다시 짓고, 앞 단계에서 가려졌던 차례만 다시 컬링해
+         * @brief 2 단계 가림의 뒤 단계 패스(`LateOcclusion` — 깊이 프리패스 뒤)입니다. 그 깊이로 HZB 를 다시 짓고, 앞 단계에서 가려졌던 차례만 다시 컬링해
          *        이제 보이는 것을 주 시점 간접 인자에 더합니다(gpu_cull.hlsl 머리말). 뒤 패스(G버퍼 · 포워드 불투명)가 더한 것까지 그린다.
          * @details 자원은 모두 이 패스가 선언한 것이다(장면 깊이 · 깊이 사본 · HZB · 가림 타일 · 컬링 인자 · 가시 목록 · LOD 상태 · 차례 표시) — 앞 전이는 그래프 레벨 콜백이 내고,
          *          패스 안 왕복(장면 깊이 셰이더 읽기 ↔ 깊이 쓰기, 깊이 사본 UAV, 그리는 쪽 상태로 돌리기)은 `RenderGraphPassContext::transition` 이다. 실행기 멤버를 쓰지 않는다.
@@ -166,32 +170,14 @@ namespace sw
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
     private:
-        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 프레임 패스 종류가 아니면 nullptr 입니다. */
+        /** @brief 종류 @p type 의 실행 원형입니다 — 줄이 적은 이름(`_executor`)을 등록부(`FramePassExecutorRegistration`)에서 찾는다. 프레임 패스 종류가 아니거나 등록되지 않은 이름이면 nullptr 입니다. */
         FUNCTION( DevOnly )
-        static PassExecutor findPassExecutor( RenderPassKind type );
-        /** @brief GPU 입자 시뮬레이션을 기록합니다(`VFXGPUSimulation::recordSimulation`). */
-        void recordVFXSimulation( const RenderGraphPassContext& graphContext );
-        /** @brief GPU 입자 정렬을 기록합니다(`VFXGPUSimulation::recordSort`). */
-        void recordVFXParticleSort( const RenderGraphPassContext& graphContext );
-        /** @brief 메시 입자의 인스턴스 쓰기를 기록합니다(`VFXGPUSimulation::recordMeshInstances`). */
-        void recordVFXMeshInstances( const RenderGraphPassContext& graphContext );
-        /** @brief 프레임 패스 `GPUCull` 입니다. 이번 프레임 차례 수로 `dispatchCullAndSort` 를 부른다. */
-        void dispatchGPUCull( const RenderGraphPassContext& graphContext );
-        /** @brief 장면 복셀 칠하기를 기록합니다. 칠하는 프레임에만 버퍼를 등록했다(`beginFrame`). */
-        void dispatchSceneVoxelize( const RenderGraphPassContext& graphContext );
-        /** @brief 화면 마커 투영을 기록합니다. 마커가 있는 프레임에만 버퍼를 등록했다(`beginFrame`). */
-        void dispatchCanvasMarkers( const RenderGraphPassContext& graphContext );
-        /**
-         * @brief 인스턴스 애니메이션 컴퓨트를 기록합니다(instance_animation.hlsl).
-         * @details 컬링보다 먼저여야 한다 — XML 에서 둘 다 `InstanceBuffer` 를 쓰고(애니메이션) 읽어(컬링) 그래프가 순서를 정한다. 회전을 요청한 인스턴스가 없으면 통째로 건너뛴다.
-         */
-        void dispatchInstanceAnimation( const RenderGraphPassContext& graphContext );
+        static PassExecutor findPassExecutor( hashed_string type );
+        /// @brief 실행 원형의 몸통(`<원형>PassExecutor.cpp` 의 특수화 — PassExecutorRegistration.h)만 아래 상태 · 도움 함수를 쓴다. 원형을 더해도 이 헤더는 고치지 않는다.
+        template <typename TPass>
+        friend struct PassExecutorBody;
         /** @brief 이번 프레임 인스턴스 애니메이션이 도는지입니다(회전 인스턴스 · PSO · 상수 버퍼 · UAV). `InstanceBuffer` 등록과 디스패치가 같은 판정을 본다. */
         bool shouldAnimateInstances() const;
-        /** @brief 모프를 요청한 메시들의 정점을 GPU 가 변형합니다(레스트에서 결과로). 컬링 앞이다(XML: `DeformVertices` 를 쓰고 컬링이 읽는다). 전이는 그래프가 낸다. */
-        void dispatchMeshMorph( const RenderGraphPassContext& graphContext );
-        /** @brief 스킨드 메시들의 정점을 GPU 가 본 팔레트로 블렌딩합니다(바인드 포즈에서 모프 풀의 스킨 구간으로). 디스패치 하나가 모든 스킨드 메시를 처리한다. */
-        void dispatchMeshSkin( const RenderGraphPassContext& graphContext );
         /** @brief 메시 변형(모프 · 스킨) 컴퓨트를 쓸 수 있는지입니다 — 백엔드 능력이 있거나 진단 모드가 켜졌다. 장치가 있을 때만 부른다. */
         bool canRunGPUDeform( MeshMorphDiagMode morphDiag ) const;
         /** @brief 파이프라인이 메시 변형 패스(MeshMorph · MeshSkin)를 하나라도 선언했는지 — 그 PSO 는 선언했을 때만 있다(`FramePSOManager::createPassPSOs`). */
@@ -259,18 +245,12 @@ namespace sw
                                                 const FrameViewTarget* pOcclusionView, const RHIConstantBuffer& constants, bool bCountCulled ) const;
         /** @brief 이번 프레임의 LOD 전환 진행량(`_lodFadeStep`)을 렌더러 시계의 프레임 간격(`FrameRenderState::_frameClock`)에서 정합니다. 컬링 디스패치 앞에서 한 번 부른다. */
         void computeLODFadeStep();
-        /** @brief GPU 생산자로 뷰마다의 라이트 그리드를 채웁니다(light_grid.hlsl, 그룹 하나 = 뷰 하나). 생산자가 GPU 가 아니면 아무것도 하지 않습니다. */
-        void dispatchLightGrid( const RenderGraphPassContext& graphContext );
         /** @brief 이번 프레임에 실시간 프로브를 갱신하는가 — 버퍼 등록(`beginFrame`)의 판정이고, 패스 몸통은 등록만 본다(`RenderGraphPassContext::isRegistered`). */
         [[nodiscard]] bool shouldUpdateRealtimeProbes() const;
-        /** @brief 실시간 프로브 갱신 컴퓨트를 기록합니다. `prepareRealtimeProbes` 가 켠 프레임에만 돕니다. */
-        void dispatchRealtimeProbes( const RenderGraphPassContext& graphContext );
         /** @brief 뷰 @p view 의 지난 깊이를 이번 프레임에 히스토리로 옮길 수 있으면 true 입니다(지난 깊이 · 히스토리 · PSO 가 모두 있다). */
         bool canCopyDepthHistory( const FrameViewTarget& view ) const;
         /** @brief 뷰 @p view 의 장면 깊이 첨부를 깊이 히스토리 텍스처에 옮길 수 있으면 true 입니다(히스토리 · 복사 PSO · 장면 깊이가 있다 — 지난 깊이인지는 묻지 않는다). */
         bool canCopySceneDepth( const FrameViewTarget& view ) const;
-        /** @brief 뷰마다 지난 장면 깊이를 깊이 히스토리로 옮기는 풀스크린을 기록합니다(depth_history.hlsl). 프레임 패스 `DepthHistory` 의 일입니다. */
-        void recordDepthHistories( const RenderGraphPassContext& graphContext );
         /** @brief 이번 프레임에 깊이 히스토리를 옮기는 뷰의 지난 장면 깊이 · 히스토리를 @p table 에 등록합니다(`PreviousSceneDepth` · `DepthHistory`, 칸은 HZB 와 같다). */
         void registerDepthHistoryResources( RenderGraphImportedResourceTable& table ) const;
         /**
@@ -289,12 +269,6 @@ namespace sw
         void drawDepthCopy( IRHIPassCommandList& cmd, RHITextureSRVIndex sourceSRV, const RHITextureSlot& target ) const;
         /** @brief 이번 프레임에 지난 비 가림 맵을 강수의 사본으로 옮길 수 있는지입니다 — 등록 · 복사 · 강수 입력이 같은 판정을 본다. */
         [[nodiscard]] bool canCopyRainOcclusion() const;
-        /**
-         * @brief 뷰마다 깊이 히스토리(지난 장면 깊이)에서 HZB 를 짓고 주 시점 가림 타일 되읽기를 요청합니다(hzb_build.hlsl). 프레임 패스 `HZBBuild` 의 일입니다.
-         * @details 가림 판정을 켠 프레임에 컬링이 있는 백엔드에서만 짓는다(화면 공간 반사는 이번 프레임 깊이로 따로 짓는다 — `recordSceneDepthHZB`). 기록을 버리는 프레임(처음 · 컷)은
-         *          지난 깊이가 다른 장면이라 짓지 않는다. 쉬는 추가 뷰는 컬링하지 않으므로 짓지 않는다.
-         */
-        void recordFrameHZBs( const RenderGraphPassContext& graphContext );
         /** @brief 프레임 패스 `HZBBuild` 가 이번 프레임에 뷰 @p view 의 피라미드를 짓는지입니다(가림 판정 켬 · 컬링 능력 · 기록을 버리지 않는 프레임 · 깊이 히스토리 복사). 등록과 짓기가 같은 판정을 본다. */
         bool shouldBuildFrameHZB( const FrameViewTarget& view ) const;
         /** @brief 가림 판정을 켰고(프레임 설정 사본) 백엔드에 GPU 컬링이 있는지입니다. 컬링이 없는 백엔드(DX11)는 피라미드를 읽을 쪽이 없다. */

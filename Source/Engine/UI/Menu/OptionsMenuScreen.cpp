@@ -404,7 +404,7 @@ namespace sw
             return;
         // 창의 버튼은 이 메뉴를 번호로 찾는다. 메뉴가 먼저 닫혀도(핫 리로드) 매달린 포인터가 없다.
         const UIScreenHandle menuHandle = getHandle();
-        const auto           findMenu   = [pUI, menuHandle]()
+        const auto           findMenu   = [pUI, menuHandle]
         { return static_cast<OptionsMenuScreen*>( pUI->findScreen( menuHandle ) ); };
         _listPromptCommand.clear(); // 앞서 연 창의 구독(창이 닫혔으면 이미 무효)
         _listPromptCommand.push_back( pPrompt->registerCommand( "Apply", SW_DELEGATE_LAMBDA( UICommandDelegate, [pPrompt, findMenu]( const hashed_string&, Widget& )

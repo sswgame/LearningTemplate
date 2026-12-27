@@ -91,9 +91,9 @@ namespace sw::editor
     unique_ptr<MeshModifier> MeshModifierRegistry::create( string_view id )
     {
         const MeshModifierRegistration* pRegistration = findRegistration( id );
-        unique_ptr<MeshModifier>        modifier;
-        if ( pRegistration != nullptr && pRegistration->_pCreateFn != nullptr )
-            modifier = pRegistration->_pCreateFn();
+        if ( pRegistration == nullptr || pRegistration->_pCreateFn == nullptr )
+            return nullptr;
+        unique_ptr<MeshModifier> modifier = pRegistration->_pCreateFn();
         if ( modifier != nullptr )
         {
             modifier->setTypeID( pRegistration->_pID );

@@ -2,9 +2,10 @@
 
 /**
  * @file MacroSource.js
- * @brief 머티리얼 밖에서 매크로를 정하는 곳(파일 · 줄)을 찾습니다: 렌더 파이프라인 XML 의 `_listPermutation`, C++ 의 define 글, 셰이더의 `#define`.
- * @details C++ 은 글자열만 봅니다. 패스 · 버텍스 팩토리 · 백엔드 · 쿠커의 define 은 모두 글자열로 적혀 있고(`RenderPassKindInfo.h` 의 상수, `ShaderCompiler.cpp` 의 표),
- *          번호를 붙여 만드는 이름은 앞부분(`"SW_ENGINE_BUFFER_INDEX_"` · `"MATERIAL_USAGE_%#"`)이 가장 길게 맞는 글자열입니다.
+ * @brief 머티리얼 밖에서 매크로를 정하는 곳(파일 · 줄)을 찾습니다: 렌더 파이프라인 XML 의 `_listPermutation`, 패스 종류 표 XML 의 `_passDefine`, C++ 의 define 글, 셰이더의 `#define`.
+ * @details C++ 은 글자열만 봅니다. 버텍스 팩토리 · 백엔드 · 쿠커의 define 은 모두 글자열로 적혀 있고(`RenderPassKindInfo.h` 의 상수, `ShaderCompiler.cpp` 의 표),
+ *          번호를 붙여 만드는 이름은 앞부분(`"MATERIAL_USAGE_%#"`)이 가장 길게 맞는 글자열입니다.
+ *          패스 종류마다의 define(`SW_PASS_GBUFFER=1` 류)은 코드가 아니라 패스 종류 표(`*.passkinds.xml`)의 줄이 적습니다.
  */
 
 const { collectFiles, readFiles } = require('vscode-shared/Source/FileScan');
@@ -14,7 +15,7 @@ const { maskComments, SymbolKind } = require('./ShaderText');
 
 /** @brief define 을 조립하는 C++ 폴더입니다. 셰이더의 조건 이름이 여기서 다 풀리는지 테스트가 봅니다. */
 const kArrSourceFolder = Object.freeze(['Source/Engine/Rendering', 'Source/Dev/Tools/Material']);
-const SourceKind = Object.freeze({ Pipeline: 'render pipeline', Code: 'C++', Shader: 'shader', Compiler: 'shader compiler' });
+const SourceKind = Object.freeze({ Pipeline: 'render pipeline', PassKind: 'render pass kind', Code: 'C++', Shader: 'shader', Compiler: 'shader compiler' });
 
 function appendRowInternal(mapRow, name, row) {
     if (mapRow.has(name))
@@ -30,6 +31,15 @@ function readPermutationsInternal(element, handle) {
             handle(child.text.split('=')[0].trim(), child.line);
         readPermutationsInternal(child, handle);
     }
+}
+
+/** @brief 패스 종류 표 XML 에서 `_passDefine` 을 적은 줄마다 @p handle( 이름, 줄 )을 부릅니다. */
+function readPassDefinesInternal(element, handle) {
+    const define = element.mapAttribute.get('_passdefine');
+    if (define !== undefined && define.value !== '')
+        handle(define.value.split('=')[0].trim(), define.line);
+    for (const child of element.listChild)
+        readPassDefinesInternal(child, handle);
 }
 
 /**
@@ -72,6 +82,8 @@ class MacroSourceIndex {
         await readFiles(root, listDataPath, (filePath, text) => {
             if (text !== null && text.includes('<_listPermutation'))
                 readPermutationsInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { kind: SourceKind.Pipeline, path: filePath, line }));
+            if (text !== null && text.includes('_passDefine='))
+                readPassDefinesInternal(parseXML(text), (name, line) => appendRowInternal(index._mapExact, name, { kind: SourceKind.PassKind, path: filePath, line }));
         });
         await readFiles(root, listCodePath.flat(), (filePath, text) => {
             for (const { name, line, bPrefix } of text === null ? [] : findCodeMacros(text))

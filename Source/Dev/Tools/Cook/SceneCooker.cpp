@@ -560,7 +560,7 @@ namespace sw
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
                 const CookJobDesc  sideDesc   = CookJobDesc::make( pTransform->_cooker, reflectionDigest );
-                const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]()
+                const CookResult   sideResult = cookCache.cookFile( sideDesc, sideID, sidePath, [&]
                 { return mount.writeTransform( services, sideDesc, *pTransform, scenePath, sidePath ); } );
                 inoutPass.addSideOutput( sideResult );
             }
@@ -568,7 +568,7 @@ namespace sw
             CookJobDesc sceneDesc   = desc;
             sceneDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, relativeScene );
             const Stopwatch  sceneStopwatch;
-            const CookResult result = cookCache.cookFile( sceneDesc, outputID, outputPath, [&]()
+            const CookResult result = cookCache.cookFile( sceneDesc, outputID, outputPath, [&]
             { return SceneCookerInternal::cookScene( services, sceneDesc, mount, source, outputPath, featureCheck ); } );
             inoutPass.addOutput( result );
             const int64 sceneNanoseconds = sceneStopwatch.getElapsed().toNanoseconds();
@@ -586,12 +586,12 @@ namespace sw
                 return;
             const string       preloadID   = ScenePreloadList::makeListPath( outputID );
             const AbsolutePath preloadPath = cookedDir.join( preloadID );
-            inoutPass.addSideOutput( cookCache.cookFile( preloadDesc, preloadID, preloadPath, [&]()
+            inoutPass.addSideOutput( cookCache.cookFile( preloadDesc, preloadID, preloadPath, [&]
             { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, preloadDesc, mount, scenePath, preloadPath ); } ) );
 
             const string       meshID   = SceneHLODMeshCooker::makeMeshPath( outputID );
             const AbsolutePath meshPath = cookedDir.join( meshID );
-            inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, meshPath, [&]()
+            inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, meshPath, [&]
             { return SceneCookerInternal::cookHLODMesh( services, meshDesc, mount, scenePath, meshPath ); } ) );
         } );
 

@@ -82,10 +82,10 @@ SW_TEST_CASE( EventBufferTest, LeaseHolderDrainsAndCopiesCarryNoLease )
     // 복사본은 쌓인 알림만 물려받고 표는 아무도 안 쥔다.
     buffer.push( 3 );
     EventBuffer<int32> copy = buffer;
-    ConsumerToken      copyLease;
-    SW_REQUIRE_TRUE( copy.claim( copyLease ) );
+    ConsumerToken      copyToken;
+    SW_REQUIRE_TRUE( copy.claim( copyToken ) );
     listEvent.clear();
-    copy.takeAll( copyLease, listEvent );
+    copy.takeAll( copyToken, listEvent );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), buffer.getCount() ); // 원본은 그대로
 

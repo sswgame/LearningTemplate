@@ -256,7 +256,7 @@ namespace sw
     {
         Small = 0,
         Medium,
-        Large
+        Large,
     };
 
     /** @brief 동물 한 종입니다. */
@@ -402,6 +402,30 @@ namespace sw
         hashed_string _owner{}; ///< 이 주인공(`WesternProtagonistComponent` 의 id)만 산다. 비면 누구나 산다
     };
 
+    /** @brief `<Haul>` — 잡은 사체를 들어 말에 실어야 가진 것이 되는 규칙입니다(레드 데드 2 의 사체 운반). 적지 않으면(`capacity` 0) 꺼져 있어 잡은 사체가 바로 가진 것이 됩니다. */
+    REFLECT()
+    struct WesternHaulDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _capacity{ 0 }; ///< 말에 싣는 사체 수
+    };
+
+    /** @brief 길목에 매복하는 습격자 한 종류입니다. `id` 는 매복 구성 표(`*.spawns.xml`)의 `<Entry id>` 입니다(누가 몇이나 서는지는 그 표가 정한다). */
+    REFLECT()
+    struct WesternRaiderDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Name = "damage", Min = 0.0 )
+        float32 _damagePerSecond{ 0.0f }; ///< 서 있는 동안 곁의 기수 체력 코어를 초당 깎는 양
+        PROPERTY( Min = 0 )
+        int32 _reward{ 0 }; ///< 쓰러뜨리면 얻는 돈(카탈로그 통화)
+    };
+
     /**
      * @class WesternCatalog
      * @brief 서부극 키트의 XML 하나를 읽는 카탈로그입니다. 형식은 다음과 같습니다.
@@ -424,7 +448,9 @@ namespace sw
      *       <PeltGrade scales="0,0.3,0.6,1"/>
      *       <WeaponCare foulPerShot="20" dirtyAt="100" starPenalty="1" cleanCost="2"/>
      *       <Store bagItem="paper_bag" styleCategories="Hair,Tattoo"/>
-     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="arthur"/>
+     *       <Business id="saloon" price="100" income="12" periodDays="7" owner="gunslinger"/>
+     *       <Haul capacity="2"/>
+     *       <Raider id="rustler" damage="2" reward="12"/>
      *     </WesternCatalog>
      * @endcode
      * @details 음식 · 옷 · 사냥 무기는 공통 `ItemCatalog` 의 아이템 조각(`WesternFoodFragment` · `WesternClothingFragment` · `WesternHuntWeaponFragment`)이다(언리얼 Lyra 아이템 조각 자리).
@@ -472,6 +498,9 @@ namespace sw
         /** @brief 가게 규칙(`<Store>`)입니다. 적지 않았으면 nullptr 입니다. */
         const WesternStoreDef*    findStore() const { return _store._bagItem.empty() ? nullptr : &_store; }
         const WesternBusinessDef* findBusiness( const hashed_string& id ) const { return _businessCatalog.find( id ); }
+        /** @brief 사체를 들어 옮기는 규칙(`<Haul>`)입니다. 적지 않았으면 nullptr 입니다. */
+        const WesternHaulDef*   findHaul() const { return _haul._capacity > 0 ? &_haul : nullptr; }
+        const WesternRaiderDef* findRaider( const hashed_string& id ) const { return _raiderCatalog.find( id ); }
         /** @brief 명예 세력 하나가 가진 평판 카탈로그입니다(`ReputationState` 가 빌려 씁니다). */
         const ReputationCatalog& getHonorReputation() const { return _honorReputation; }
         /** @brief 등급(0..3)의 값 배율입니다. */
@@ -496,6 +525,7 @@ namespace sw
         GameCatalog<WesternHitZoneDef>     _hitZoneCatalog;
         GameCatalog<WesternHonorActionDef> _honorActionCatalog;
         GameCatalog<WesternBusinessDef>    _businessCatalog;
+        GameCatalog<WesternRaiderDef>      _raiderCatalog;
         vector<WesternHonorTierDef>        _listHonorTier;    ///< 낮은 값부터
         vector<WesternBondLevelDef>        _listBondLevel;    ///< 낮은 단계부터
         vector<WesternSlowAimLevelDef>     _listSlowAimLevel; ///< 낮은 단계부터
@@ -507,6 +537,7 @@ namespace sw
         WesternSurvivalDef                 _survival;
         WesternWeaponCareDef               _weaponCare;
         WesternStoreDef                    _store;
+        WesternHaulDef                     _haul;
         LawCatalog                         _law;
         int32                              _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
     };

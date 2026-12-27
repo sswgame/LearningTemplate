@@ -19,7 +19,7 @@ namespace sw
      * @brief 텍스처 입력의 자리입니다. 엔진 역할(`EngineTextureRole`) · 머티리얼 칸 서수 둘 중 하나입니다.
      * @details 셰이더에 넘길 번호의 규약은 자리 종류가 정한다(`getShaderIndex`). 엔진 역할은 에뮬에서 0(셰이더가 역할 칸을 읽는다),
      *          머티리얼 칸은 에뮬에서 서수(셰이더가 서수로 칸을 고른다)다. 규약을 한 형식에 두어 부르는 쪽이 백엔드 능력을 묻고 갈래를 쓰지 않게 한다.
-     *          이름 바인딩 패스의 입력도 머티리얼 칸을 차례로 빌린다(`FrameRecorder::executeFullscreenPass`).
+     *          이름 바인딩 패스의 입력도 머티리얼 칸을 차례로 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp)).
      */
     class RHITextureParameter
     {

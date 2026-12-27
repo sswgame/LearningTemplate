@@ -9,7 +9,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
@@ -241,10 +243,16 @@ namespace sw::editor
             if ( pPanel == nullptr )
                 continue;
             ++createdCount;
-            const utf8*      pTitle = pPanel->getPanelTitle();
+            // 제목은 창 ID 이자 이름 표의 열쇠다. 빈 제목(문서 패널의 애셋 종류 등록에 패널 제목이 없다)과 표에 줄이 없는 제목은 등록 때 멈춘다 —
+            // 그리기 전에는 드러나지 않아 그 창을 여는 시나리오만 졌다. 표는 데이터라 컴파일로 막지 못한다(언리얼도 탭 스포너를 등록할 때 이름을 단언한다).
+            const utf8* const pTitle = pPanel->getPanelTitle();
+            if ( StringUtil::isNullOrEmpty( pTitle ) )
+                reportFatalError( "에디터 패널 '%#' 의 제목이 비었습니다 - 문서 패널이면 그 애셋 종류 등록(SW_EDITOR_ASSET_TYPE)에 패널 제목을 적습니다", registration._pID );
+            if ( _pTitleCache->acquireRow( pTitle ) == nullptr )
+                reportFatalError( "에디터 패널 '%#' 의 제목 '%#' 이 패널 이름 표에 없습니다 - 표(editor.panels.xml)에 줄을 더합니다", registration._pID, pTitle );
             EditorPanelEntry entry{};
             entry._id             = registration._pID;
-            entry._title          = pTitle != nullptr ? pTitle : "";
+            entry._title          = pTitle;
             entry._category       = registration._category;
             entry._pRegistration  = &registration;
             entry._bOpenByDefault = pPanel->isOpen();
@@ -280,7 +288,8 @@ namespace sw::editor
             const bool bSkippedCore = entry._category == EditorPanelCategory::Core && bIncludeCore == false;
             if ( entry._pInstance == nullptr || bSkippedCore )
                 continue;
-            const bool bOpenAfterReset = entry._category == EditorPanelCategory::Core && entry._bOpenByDefault;
+            // 전부 되돌릴 때(단계 초기화)는 새 프로세스처럼 열린 채 시작하는 도구 패널(Prefab Overrides)도 연다. 도구만 되돌릴 때는 모두 닫는다.
+            const bool bOpenAfterReset = bIncludeCore && entry._bOpenByDefault;
             entry._pInstance->shutdown();
             entry._pInstance = entry._pRegistration->_pCreate();
             if ( entry._pInstance != nullptr )
@@ -565,7 +574,7 @@ namespace sw::editor
                 const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
+                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
                 return true;
             }
         };

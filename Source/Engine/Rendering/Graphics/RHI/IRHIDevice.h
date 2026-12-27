@@ -152,7 +152,7 @@ namespace sw
     enum class RHIBindlessIndexSpace : uint8
     {
         Texture = 0, ///< `registerBindlessTexture` 가 준 텍스처 SRV 인덱스
-        Buffer       ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
+        Buffer,      ///< `registerBindlessBufferSRV` 가 준 버퍼(구조 버퍼 SRV · 상수 버퍼) 인덱스
     };
 
     /** @brief `RHINativeHandles` 의 버전 번호입니다. 필드, 순서, 의미가 바뀌면 올립니다. */

@@ -14,5 +14,6 @@
     "_listTarget": [
         "Client",
         "Server"
-    ]
+    ],
+    "_bGameDependency": false
 }

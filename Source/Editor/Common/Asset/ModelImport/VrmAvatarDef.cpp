@@ -565,7 +565,7 @@ namespace sw::editor
                     VrmKeysOnlyParams    colliderKeys;
                     VrmKeysOnlyParams    shapeKeys;
                     const expected<void> keysRead =
-                        ModelImportJSON::overlayExternal( colliderValue, "VRMC_springBone.colliders", colliderContext, colliderKeys, pOutListIgnored, { "node", "shape" } ).and_then( [&]()
+                        ModelImportJSON::overlayExternal( colliderValue, "VRMC_springBone.colliders", colliderContext, colliderKeys, pOutListIgnored, { "node", "shape" } ).and_then( [&]
                     { return ModelImportJSON::overlayExternal( shape, "VRMC_springBone.colliders.shape", colliderContext, shapeKeys, pOutListIgnored, { "sphere", "capsule" } ); } );
                     if ( keysRead.has_value() == false )
                         return keysRead;
@@ -708,11 +708,11 @@ namespace sw::editor
             {
                 VrmKeysOnlyParams springBoneKeys;
                 return ModelImportJSON::overlayExternal( springBone, "VRMC_springBone", "VRM 1.0 VRMC_springBone", springBoneKeys, pOutListIgnored, { "specVersion", "colliders", "colliderGroups", "springs" } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1Colliders( springBone, names, inoutDef, pOutListIgnored ); } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1ColliderGroups( springBone, inoutDef, pOutListIgnored ); } )
-                    .and_then( [&]()
+                    .and_then( [&]
                 { return readVrm1SpringChains( springBone, names, inoutDef, pOutListIgnored ); } );
             }
 
@@ -765,7 +765,7 @@ namespace sw::editor
                 const VrmSpring& spring = def._listSpring[springIndex];
                 SpringChainDesc  current;
                 current._springIndex = springIndex;
-                auto flush           = [&]()
+                auto flush           = [&]
                 {
                     if ( current._listBone.size() >= 2 )
                     {
@@ -830,11 +830,11 @@ namespace sw::editor
         const expected<void> read =
             ModelImportJSON::overlayExternal( vrm, "VRM", "VRM 0.x", rootKeys, pOutListIgnored,
                                               { "exporterVersion", "specVersion", "meta", "humanoid", "firstPerson", "blendShapeMaster", "secondaryAnimation", "materialProperties" } )
-                .and_then( [&]()
+                .and_then( [&]
         { return humanoid.isObject() ? Internal::readVrm0Humanoid( humanoid, names, def, pOutListIgnored ) : expected<void>{}; } )
-                .and_then( [&]()
+                .and_then( [&]
         { return master.isObject() ? Internal::readVrm0Expressions( master, names, def, pOutListIgnored ) : expected<void>{}; } )
-                .and_then( [&]()
+                .and_then( [&]
         { return secondary.isObject() ? Internal::readVrm0Springs( secondary, names, def, pOutListIgnored ) : expected<void>{}; } );
         if ( read.has_value() == false )
             return unexpected( read.error() );
@@ -860,11 +860,11 @@ namespace sw::editor
         VrmKeysOnlyParams    keysOnly;
         const expected<void> keysRead =
             ModelImportJSON::overlayExternal( vrmcVrm, "VRMC_vrm", "VRM 1.0", keysOnly, pOutListIgnored, { "specVersion", "meta", "humanoid", "firstPerson", "lookAt", "expressions" } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( humanoid, "VRMC_vrm.humanoid", "VRM 1.0 humanoid", keysOnly, pOutListIgnored, { "humanBones" } ); } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( expressions, "VRMC_vrm.expressions", "VRM 1.0 expressions", keysOnly, pOutListIgnored, { "preset", "custom" } ); } )
-                .and_then( [&]()
+                .and_then( [&]
         { return ModelImportJSON::overlayExternal( firstPerson, "VRMC_vrm.firstPerson", "VRM 1.0 firstPerson", keysOnly, pOutListIgnored, { "meshAnnotations" } ); } );
         if ( keysRead.has_value() == false )
             return unexpected( keysRead.error() );

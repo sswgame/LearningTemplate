@@ -49,6 +49,7 @@
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
 					<BeastHuntGameModeComponent _localID="3316098245510097463" _componentName="BeastHuntGameModeComponent" _bActive="true"
+					                            _progressFile="beasthunt.camp"
 					                            _seed="7"
 					                            _monster="fen_tyrant"
 					                            _lootPath="guid:23b4571687f1455b929d48d78ff1a6f0"

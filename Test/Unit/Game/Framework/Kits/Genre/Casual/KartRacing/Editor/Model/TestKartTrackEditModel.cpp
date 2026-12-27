@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Editor/Model/KartTrackEditModel.h"
@@ -33,7 +35,7 @@ namespace
                                       "  <Track id=\"scene_road\" name=\"Scene Road\" width=\"10\" laps=\"1\"/>\n"
                                       "</KartTrackCatalog>\n";
 
-    constexpr float32 kTolerance     = 1.0e-4f;
+    constexpr float32 kTolerance     = MathUtil::kLooseEpsilon;
     constexpr float32 kPolygonLength = 160.0f; ///< 조절점을 곧게 이은 둘레 — 조절점을 지나는 중심선은 이보다 짧을 수 없다
     constexpr uint32  kSquare        = 0;
     constexpr uint32  kSceneRoad     = 1;

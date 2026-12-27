@@ -20,7 +20,7 @@ SW_TEST_FILE_BEGIN( TestLatticeDeform )
 
 namespace
 {
-    constexpr float32 kTolerance   = 1e-4f;
+    constexpr float32 kTolerance   = sw::MathUtil::kLooseEpsilon;
     constexpr float32 kStepSeconds = 1.0f / 60.0f;
 } // namespace
 

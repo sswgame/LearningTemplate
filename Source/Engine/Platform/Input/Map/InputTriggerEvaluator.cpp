@@ -107,13 +107,9 @@ namespace sw
                 mapTime = _settings._doubleClick;
                 break;
             }
-            case ActionTrigger::Pressed:
-            case ActionTrigger::Released:
-            case ActionTrigger::Down:
-            case ActionTrigger::Repeat: // 지연 · 간격 두 값이라 설정 값(`InputSettings::_navRepeatDelay` · `_navRepeatRate`)만 쓴다
-            case ActionTrigger::Click:  // 시간이 아니라 거리(`_dragThreshold`)를 본다
-            case ActionTrigger::Drag:
-            case ActionTrigger::Count:
+            // 나머지 트리거는 시간 값 하나가 없다 — Repeat 는 지연 · 간격 두 값이라 설정 값(`InputSettings::_navRepeatDelay` · `_navRepeatRate`)만 쓰고,
+            // Click · Drag 는 시간이 아니라 거리(`_dragThreshold`)를 본다.
+            default:
             {
                 return 0.0f;
             }

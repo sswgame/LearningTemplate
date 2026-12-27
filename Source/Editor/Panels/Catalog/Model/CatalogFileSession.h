@@ -75,7 +75,7 @@ namespace sw::editor
     {
         None = 0,
         Passed,
-        Failed
+        Failed,
     };
 
     /** @brief 읽기 단계가 채우는 파일 하나입니다(`CatalogFileSession::readDocument`). */
@@ -85,17 +85,10 @@ namespace sw::editor
         string _text{};
     };
 
-    /** @brief 문서 글을 디스크에 쓴 결과입니다(`CatalogFileSession::writeDocument`). */
-    struct CatalogWriteResult
-    {
-        string      _replacedText{};     ///< 덮기 전 디스크의 글(파일이 없었으면 문서의 저장한 글). 썼을 때만 뜻이 있다
-        const utf8* _pStatus{ nullptr }; ///< 쓰지 못한 까닭(상태 줄 문장). 쓰기 문이 이미 알렸으면 nullptr 이다
-        bool        _bWritten{ false };
-    };
-
     /**
      * @class CatalogFileSession
-     * @brief 파일 머리말을 참고하세요. 도메인 편집 모델(`CatalogDomainEditModel` — 확장 모듈의 기술 · 일정 · 채보 · 코스 창)도 열린 파일의 상태를 이것 하나로 들려고 내보낸다.
+     * @brief 파일 머리말을 참고하세요. 카탈로그 창 틀(`CatalogPanelBase`)이 여는 파일의 상태는 모두 이것 하나다 — 카탈로그 창은 직접, 도메인 창 · 어빌리티 창은 편집 모델
+     *        (`CatalogDomainEditModel` · `AbilityCatalogEditModel`)이 든다. 확장 모듈이 쓰도록 내보낸다.
      */
     class SW_EDITOR_API CatalogFileSession : public EditorDocumentModel<CatalogFileText>
     {
@@ -124,12 +117,12 @@ namespace sw::editor
         const vector<string>&  getWarnings() const { return _listWarning; }
 
         /**
-         * @brief 문서 @p document 의 글을 @p diskPath(에셋 @p assetID 의 디스크 자리. 풀지 못했으면 빈 값)에 씁니다. 저장 지점은 건드리지 않는다.
-         * @details 덮기 전 디스크의 글을 결과에 담는다("이전 파일" — 밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다). 깨진 원문 · 못 읽은 디스크 글 · 쓰기 실패는 쓰지 않고 까닭을 돌려준다.
-         *          카탈로그 창 틀(`CatalogPanelBase` — 세션 없이 문서만 든 어빌리티 창도)과 `saveDocument` 가 이 한 차례를 탄다.
+         * @brief 이 파일의 글을 @p diskPath(에셋 @p assetID 의 디스크 자리. 풀지 못했으면 빈 값)에 쓰고, 썼으면 저장 지점 · "이전 파일" 을 맞춥니다(`onSaved`). 검증은 하지 않는다.
+         * @details 덮기 전 디스크의 글이 "이전 파일" 이다(밖에서 바뀐 글을 모르고 덮어도 되쓸 수 있다). 깨진 원문 · 못 읽은 디스크 글 · 쓰기 실패는 쓰지 않고 까닭을 상태 줄에 두고 false 다
+         *          (쓰기 문이 거절했으면 문이 이미 알려 상태 줄은 그대로다). 카탈로그 창 틀(`CatalogPanelBase::saveDocument` — 검증은 파생의 것)과 `saveDocument` 가 이 한 차례를 탄다.
          */
-        [[nodiscard]] static CatalogWriteResult writeDocument( const CatalogDocument& document, AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
-        /** @brief 이 파일의 글을 쓰고(`writeDocument`), 썼으면 저장 지점 · "이전 파일" 을 맞춘 뒤 실제 로더로 검증합니다(`validateSavedFile`). 쓰지 못했으면 까닭을 상태 줄에 두고 false 입니다. */
+        [[nodiscard]] bool writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
+        /** @brief 이 파일의 글을 쓰고(`writeDocument`), 썼으면 이 종류의 실제 로더로 검증합니다(`validateSavedFile`). 쓰지 못했으면 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
         /** @brief 쓰기에 성공한 뒤 부릅니다. 저장 직전 디스크의 글 @p replacedText 를 "이전 파일" 로 남깁니다. */
         void onSaved( string replacedText );
@@ -138,6 +131,13 @@ namespace sw::editor
         const string& getPreviousText() const { return _previousText; }
         /** @brief "이전 파일" 을 디스크에 되쓴 뒤 부릅니다. 고치던 글은 Undo 로 돌아옵니다. */
         void onRestored();
+
+        /**
+         * @brief 편집 명령의 결과 @p bEdited 를 상태 줄 · 검증 결과에 남깁니다. 창이 편집 모델의 명령을 부른 뒤 그 결과를 넘긴다.
+         * @details 넣었으면 앞 저장의 검증과 상태를 비운다(고친 글은 아직 검증하지 않았다). 넣지 못했으면 문서가 든 이유를 상태 줄로 옮긴다
+         *          — 이유는 한 번만 보고한다. 움직일 것이 없던 다음 명령이 앞 거절의 이유를 다시 적지 않는다.
+         */
+        void reportEdit( bool bEdited );
 
         /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
         void clearValidation();

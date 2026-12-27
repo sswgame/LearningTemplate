@@ -34,6 +34,8 @@ namespace sw
             static constexpr uint16          kPunchButton = 1; ///< 커맨드 "1"
             static constexpr uint16          kHeavyButton = 2; ///< 커맨드 "2"
             static constexpr int32           kRightFacing = 1;
+
+            static constexpr utf8 kPresenceStat[] = "presence"; ///< 낀 옷(아이템의 `<Stats>`)에서 읽는 능력치 이름 — NPC 가 차림을 볼 때 더한다
         };
     } // namespace
 
@@ -171,7 +173,7 @@ namespace sw
         static const hashed_string s_washButton{ "Med.Wash" };
         static const hashed_string s_approachButton{ "Med.Approach" };
         static const hashed_string s_persuadeButton{ "Med.Persuade" };
-        static const hashed_string s_presenceStat{ "presence" };
+        static const hashed_string s_presenceStat{ MedievalDemoComponentInternal::kPresenceStat };
 
         if ( pawn.wasNamedButtonTriggered( s_equipButton ) )
         {

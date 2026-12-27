@@ -9,23 +9,23 @@
 	<DevCommand line="online.connect"/>
 	<WaitUntil watch="Online.SessionState" isOneOf="Ready,VersionMismatch,HandshakeFailed" timeoutWall="30"/>
 	<DevCommand line="hub.online.login"/>
-	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeoutWall="30"/>
+	<WaitUntil watch="Hub.OnlineLoggedIn" equals="1" timeout="30"/>
 	<DevCommand line="hub.online.joinhub {gv_gameServerAddress}"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="minigame.enter shooter3d_match"/>
-	<WaitUntil watch="Hub.MatchState" is="Playing" timeoutWall="90"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="60"/>
+	<WaitUntil watch="Hub.MatchState" is="Playing" timeout="90"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="60"/>
 	<!-- 첫째 · 둘째 쓰러짐: 같은 매치에서 다시 태어난다 -->
-	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWall="240"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="30"/>
-	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeoutWall="240"/>
-	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeoutWall="30"/>
+	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeout="240"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="30"/>
+	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeout="240"/>
+	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="30"/>
 	<Expect watch="Minigame.RestoreCount" equals="0"/>
 	<!-- 셋째: 판이 끝난다 -->
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="240"/>
-	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="Hub.MatchState" is="None" timeoutWall="60"/>
-	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeoutWall="60"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeout="240"/>
+	<WaitUntil watch="Minigame.RestoreCount" equals="1" timeout="60"/>
+	<WaitUntil watch="Hub.MatchState" is="None" timeout="60"/>
+	<WaitUntil watch="Hub.AvatarID" atLeast="1" timeout="60"/>
 	<DevCommand line="online.disconnect"/>
 	<Pass/>
 </Scenario>

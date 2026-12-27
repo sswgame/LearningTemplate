@@ -29,7 +29,7 @@ namespace sw
         VersionMismatch,
         Unreadable,
         OutOfRange,
-        Count
+        Count,
     };
 
     /** @brief `MixedBuildCodec::decode` 가 읽은 결과와 버전 머리입니다. */

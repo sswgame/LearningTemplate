@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  부하 시나리오 — 플레이 중에 파괴물 무대(maps/simulation/destruction_showcase, FractureComponent 6 개)를 연다. 잎 셰이프 미리 짓기가 창 예산(gv_fractureShapeWarmMicroseconds, 4 ms 창)에 끊겨 여러 프레임에 나뉘는 길을 잰다.
+  측정 창은 결정적 정책을 끄므로 예산이 실제로 걸린다: 창의 예산을 다 쓴 뒤의 파괴물은 그 창을 건너뛰고, 다 못 지은 잎은 다음 프레임이 잇는다. 창 밖에서 열면 그 프레임에 다 지어 이 길을 밟지 않는다.
+  한 바퀴: 무대를 연다 → 온전한 동안 나눠 짓는다 → 도화선 드럼통(BarrelFuse, 1.5 s)이 터져 벽 · 상자가 깨진다 → 빈 무대로 돌아간다. 씬마다 물리 씬이 새것이라 잎 셰이프를 처음부터 짓는다. 세 바퀴 돈다.
+  실행: ctest -L ^load$ -R testbed.load.fracture_warm · App -scenario=dev/game/automation/testbed/load/fracture_warm.scenario.xml -memory-tracking -unattended
+-->
+<Scenario name="game.testbed.load.fracture_warm" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">
+	<Launch variable="gv_firstScene" value="guid:b3fdbd2e29297cae9d6c89508393807e"/>
+	<!-- 씬을 갈아 여는 순회라 창 안의 메모리가 오르내린다 -->
+	<Load frames="1200" scales="1" scope="GT.Scene.tick.physics.fractureWarm" steadyMemory="false"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<BeginLoadWindow/>
+	<!-- 첫 바퀴 -->
+	<LoadScene path="guid:f42e9a703e73a46622781523326ae007" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="1" timeout="4"/>
+	<WaitUntil watch="Fracture.Fractured" target="BrickWall" equals="1" timeoutFrames="30"/>
+	<Expect watch="Fracture.StaticBodies" target="BrickWall" atLeast="1"/> <!-- 바닥에 붙은 조각은 서 있다 -->
+	<WaitUntil watch="Fracture.Fractured" target="CrateRight" equals="1" timeout="2"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<Store watch="Scene.ObjectCount" as="objectsEmptyStage"/>
+	<!-- 둘째 바퀴 -->
+	<LoadScene path="guid:f42e9a703e73a46622781523326ae007" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="1" timeout="4"/>
+	<WaitUntil watch="Fracture.Fractured" target="BrickWall" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Fracture.Fractured" target="CrateRight" equals="1" timeout="2"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 셋째 바퀴 -->
+	<LoadScene path="guid:f42e9a703e73a46622781523326ae007" timeoutFrames="600"/>
+	<WaitUntil watch="Object.Property" target="BarrelFuse" key="ExplosiveBarrelComponent._bExploded" equals="1" timeout="4"/>
+	<WaitUntil watch="Fracture.Fractured" target="BrickWall" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Fracture.Fractured" target="CrateRight" equals="1" timeout="2"/>
+	<AdvanceSimulation frames="60" render="true"/>
+	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<!-- 깨진 조각이 무대와 함께 사라졌다 — 빈 무대의 개체 수가 첫 바퀴 뒤와 같다 -->
+	<WaitUntil watch="Scene.ObjectCount" sameAs="objectsEmptyStage" timeoutFrames="60"/>
+</Scenario>

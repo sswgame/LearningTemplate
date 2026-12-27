@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
@@ -45,15 +46,15 @@ namespace
     const sw::hashed_string kSlash2{ "slash2" };
 
     const sw::float2  kRigPlayer{ 0.0f, 0.0f };
-    constexpr float32 kRigTolerance = 1.0e-3f;
+    constexpr float32 kRigTolerance = sw::MathUtil::kCoarseEpsilon;
 
     struct ActionCombatSimulationTestUtil
     {
         /** @brief `PROPERTY( RuntimeState )` 칸(`_hitStop` · `_comboIndex` · `_gun`)을 읽습니다. */
-        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( sim, "_hitStop" ).getRemaining(); }
-        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sim.getDefense().isReflectActive(); }
-        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_comboIndex" ); }
-        static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( sim, "_gun" ); }
+        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<sw::HitStopClock>( simulation, "_hitStop" ).getRemaining(); }
+        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& simulation ) { return simulation.getDefense().isReflectActive(); }
+        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::read<int32>( simulation, "_comboIndex" ); }
+        static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& simulation ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( simulation, "_gun" ); }
 
         static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f,
                                              sw::Duration lifetimeSeconds = sw::Duration::fromSeconds( 3 ) )

@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
@@ -22,7 +23,7 @@ namespace sw
     {
         Solid = 0, ///< 서 있을 수 있다
         Shaking,   ///< 누군가 올라섰다. `_crumbleDelay` 뒤에 무너진다
-        Fallen     ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
+        Fallen,    ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
     };
 
     /** @class CrumblePlatformComponent */
@@ -37,6 +38,8 @@ namespace sw
         explicit CrumblePlatformComponent( GameObject& owner );
         ~CrumblePlatformComponent() override = default;
 
+        /** @brief 밟힘을 세는 트리거와 감지체가 같은 오브젝트에 있는지 봅니다(없으면 오류 — 영영 무너지지 않는다). */
+        void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세운다. */
         void onStateApplied( bool bRestored ) override;
@@ -61,6 +64,12 @@ namespace sw
         , _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
         , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
+    }
+
+    void CrumblePlatformComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        OccupantIndex::requireOverlapSensor( getOwner(), "CrumblePlatformComponent" );
     }
 
     void CrumblePlatformComponent::onStateApplied( bool /*bRestored*/ )

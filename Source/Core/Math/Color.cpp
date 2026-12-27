@@ -13,8 +13,6 @@ namespace sw
     {
         struct ColorInternal
         {
-            /** @brief 색상환의 구간 수입니다(빨강 → 노랑 → 초록 → 청록 → 파랑 → 자홍). */
-            static constexpr float32 kHueSectorCount = 6.0f;
             /** @brief 초록 · 파랑이 가장 큰 채널일 때 색상이 시작하는 구간입니다. */
             static constexpr float32 kGreenSector = 2.0f;
             static constexpr float32 kBlueSector  = 4.0f;
@@ -38,7 +36,7 @@ namespace sw
                 uint8 _secondChannel;
             };
 
-            /** @brief 구간마다의 채널입니다. 줄 수가 구간 수와 다르면 아래 static_assert 가 멈춘다. */
+            /** @brief 구간마다의 채널입니다. */
             static constexpr HueSectorChannel kArrHueSectorChannel[] = {
                 {0, 1}, // 빨강 → 노랑
                 {1, 0}, // 노랑 → 초록
@@ -47,7 +45,8 @@ namespace sw
                 {2, 0}, // 파랑 → 자홍
                 {0, 2}, // 자홍 → 빨강
             };
-            static_assert( SW_COUNT_OF( kArrHueSectorChannel ) == static_cast<size_t>( kHueSectorCount ), "a channel row per hue sector" );
+            /** @brief 색상환의 구간 수입니다(표의 줄 수). */
+            static constexpr float32 kHueSectorCount = static_cast<float32>( SW_COUNT_OF( kArrHueSectorChannel ) );
 
             /**
              * @brief 색상(0~1) · 채도 폭(span: 가장 큰 채널 − 가장 작은 채널) · 밝기 바닥(@p minimum)에서 RGB 를 만듭니다. HSV 는 폭 = 명도 × 채도, 바닥 = 명도 − 폭이다.

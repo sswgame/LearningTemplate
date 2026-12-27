@@ -1,7 +1,9 @@
 // optional_stages.hlsl — 파이프라인 XML 의 선택 스테이지 시험용 패스 셰이더입니다. 시나리오: automation/geometrystage · tessellation_stage.
 // 풀스크린 삼각형을 스테이지 안에서 반으로 줄인다 — 줄어든 그림이 보이면 그 스테이지가 돈 것이다. 정점 · 픽셀 스테이지는 그대로다.
+// 정점 · 헐 · 도메인 · 지오메트리 단계의 셰이더 메시지도 여기서 확인한다(`-gv_gpuMessages=1`, 개발 명령 `gpu.vertex 0` · `gpu.primitive 0`).
 #include "binding/binding.hlsli"
 #include "common/fullscreen.hlsli"
+#include "gpu/gpu_message.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
@@ -9,8 +11,11 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 }
 
 // 지오메트리: 삼각형 하나를 받아 줄여서 낸다.
-[maxvertexcount( 3 )] void GSMain( triangle PSInput arrInput[3], inout TriangleStream<PSInput> outStream )
+[maxvertexcount( 3 )] void GSMain( triangle PSInput arrInput[3], uint primitiveID : SV_PrimitiveID, inout TriangleStream<PSInput> outStream )
 {
+    SW_GPU_MESSAGE_PRIMITIVE( message, primitiveID );
+    SW_GPU_PRINT_TEXT( message, "geometry stage: first corner %f %f", arrInput[0]._position.xy );
+
     for ( uint vertexIndex = 0; vertexIndex < 3; ++vertexIndex )
     {
         PSInput output = arrInput[vertexIndex];
@@ -29,10 +34,12 @@ struct ControlPoint
 
 ControlPoint VSPatchMain( uint vertexID : SV_VertexID )
 {
+    SW_GPU_MESSAGE_VERTEX( message, vertexID );
     const PSInput fullscreen = VSMain( vertexID );
     ControlPoint  output;
     output._clipPosition = fullscreen._position;
     output._uv           = fullscreen._uv;
+    SW_GPU_PRINT_TEXT( message, "vertex stage: clip position %f %f", output._clipPosition.xy );
     return output;
 }
 
@@ -58,13 +65,18 @@ PatchConstants PatchConstantMain()
     [outputcontrolpoints( 3 )]
     [patchconstantfunc( "PatchConstantMain" )]
     [maxtessfactor( 2.0f )] ControlPoint
-    HSMain( InputPatch<ControlPoint, 3> patch, uint pointIndex : SV_OutputControlPointID )
+    HSMain( InputPatch<ControlPoint, 3> patch, uint pointIndex : SV_OutputControlPointID, uint primitiveID : SV_PrimitiveID )
 {
+    SW_GPU_MESSAGE_PRIMITIVE( message, primitiveID );
+    SW_GPU_PRINT_TEXT( message, "hull stage: control point %u", pointIndex );
     return patch[pointIndex];
 }
 
-    [domain( "tri" )] PSInput DSMain( PatchConstants constants, float3 barycentric : SV_DomainLocation, const OutputPatch<ControlPoint, 3> patch )
+    [domain( "tri" )] PSInput DSMain( PatchConstants constants, float3 barycentric : SV_DomainLocation, const OutputPatch<ControlPoint, 3> patch, uint primitiveID : SV_PrimitiveID )
 {
+    SW_GPU_MESSAGE_PRIMITIVE( message, primitiveID );
+    SW_GPU_PRINT_TEXT( message, "domain stage: barycentric %f %f %f", barycentric );
+
     PSInput output;
     output._position = patch[0]._clipPosition * barycentric.x + patch[1]._clipPosition * barycentric.y + patch[2]._clipPosition * barycentric.z;
     output._uv       = patch[0]._uv * barycentric.x + patch[1]._uv * barycentric.y + patch[2]._uv * barycentric.z;

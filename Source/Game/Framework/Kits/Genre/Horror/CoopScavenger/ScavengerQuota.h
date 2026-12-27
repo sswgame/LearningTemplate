@@ -22,9 +22,9 @@ namespace sw
     /** @brief 마감 판정의 결과입니다. 판 결과는 `ScavengerQuota::getResult` 가 따로 든다. */
     enum class ScavengerDeadlineResult : uint8
     {
-        NotDue = 0, ///< 아직 마감 날이 아니며 하루가 줄었다
-        QuotaMet,   ///< 다음 주기로 넘어가며, 할당량이 오르고 날이 다시 찬다
-        QuotaMissed ///< 못 채웠다. 판은 `MatchResult::Lose` 로 끝났다
+        NotDue = 0,  ///< 아직 마감 날이 아니며 하루가 줄었다
+        QuotaMet,    ///< 다음 주기로 넘어가며, 할당량이 오르고 날이 다시 찬다
+        QuotaMissed, ///< 못 채웠다. 판은 `MatchResult::Lose` 로 끝났다
     };
 
     /**

@@ -30,7 +30,7 @@ namespace sw
         unordered_map<RHIPipelineStateHandle, RHIPipelineStateDesc> _mapPSODesc         SW_GUARDED_BY( _layoutMutex );
         mutable shared_mutex                                                            _layoutMutex; ///< 기록 워커들이 배치마다 조회만 한다 — 공유 잠금(언리얼 PSO 캐시의 `FRWLock`)
         /// @brief 엔진이 만들어 둔 패스별 PSO 입니다. 키가 enum 이라 조회에 문자열을 만들지 않습니다.
-        unordered_map<RenderPassKind, PassPSOEntry> _mapEnginePSO;
+        unordered_map<hashed_string, PassPSOEntry> _mapEnginePSO;
         /// @brief 주 출력에 그리는 패스의 PSO 를 대상 렌더 타깃 포맷별로 둡니다(키 = makeOutputPSOKey). 백버퍼와 에디터 뷰 RT 는 포맷이 다를 수 있습니다.
         unordered_map<uint64, RHIPipelineState> _mapOutputPSO;
         /// @brief 코드가 짓는 PSO 입니다(키 = 서술체 지문 `RHIPipelineStateDesc::computeHash`).
@@ -41,7 +41,7 @@ namespace sw
         unordered_map<hashed_string, PassPSOEntry> _mapPipelineComputePSO;
         /// @brief 셰이더 핫 리로드가 위 다섯 표에서 빼 맡아 둔 옛 PSO 입니다(키는 그 표와 같다, `invalidatePSOsUsingShader`). 그 칸에 새 PSO 가 들어오면 놓고(`replacePSO`),
         ///        새 PSO 를 만들지 못하면 되돌린다(`restorePrevious`). 다시 만들지 않는 칸 · 되돌리지 않은 것은 그 칸에 새 PSO 가 오거나 `releaseAll` 까지 남는다. 렌더 스레드만 쓴다(셋업).
-        unordered_map<RenderPassKind, PassPSOEntry>                     _mapPreviousEnginePSO;
+        unordered_map<hashed_string, PassPSOEntry>                      _mapPreviousEnginePSO;
         unordered_map<uint64, RHIPipelineState>                         _mapPreviousOutputPSO;
         unordered_map<uint64, RHIPipelineState>                         _mapPreviousGlobalPSO;
         unordered_map<hashed_string, RHIPipelineState>                  _mapPreviousPipelinePassPSO;
@@ -60,10 +60,10 @@ namespace sw
         atomic<uint64> _generation{ 0 };
         void           markChanged() { _generation.fetch_add( 1, std::memory_order_relaxed ); }
 
-        /** @brief (패스 << 32 | 대상 포맷) 키입니다. */
-        static uint64 makeOutputPSOKey( RenderPassKind passType, RHIFormat targetFormat )
+        /** @brief (패스 종류 이름의 intern 번호 << 32 | 대상 포맷) 키입니다. 프로세스 안의 키라 저장하지 않는다. */
+        static uint64 makeOutputPSOKey( hashed_string passType, RHIFormat targetFormat )
         {
-            return ( static_cast<uint64>( passType ) << 32 ) | static_cast<uint64>( targetFormat );
+            return ( static_cast<uint64>( passType.getIndex() ) << 32 ) | static_cast<uint64>( targetFormat );
         }
 
         static RHIPipelineState&       getPSO( RHIPipelineState& pso ) { return pso; }
@@ -313,7 +313,7 @@ namespace sw
 
     RenderPSOCache::~RenderPSOCache() = default;
 
-    const unordered_map<RenderPassKind, RenderPSOCache::PassPSOEntry>& RenderPSOCache::getEnginePSOs() const
+    const unordered_map<hashed_string, RenderPSOCache::PassPSOEntry>& RenderPSOCache::getEnginePSOs() const
     {
         return _impl->_mapEnginePSO;
     }
@@ -379,40 +379,40 @@ namespace sw
         _impl->_mapPSODesc[pso] = desc;
     }
 
-    void RenderPSOCache::setEnginePSO( IRHIDevice* pDevice, RenderPassKind passType, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings )
+    void RenderPSOCache::setEnginePSO( IRHIDevice* pDevice, hashed_string passType, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings )
     {
         PassPSOEntry& slot    = _impl->replacePSO( pDevice, _impl->_mapEnginePSO, _impl->_mapPreviousEnginePSO, passType, std::move( pso ) );
         slot._computeBindings = computeBindings;
     }
 
-    RHIPipelineStateHandle RenderPSOCache::restoreEnginePSO( RenderPassKind passType, const ShaderBindingLayout* pNewLayout )
+    RHIPipelineStateHandle RenderPSOCache::restoreEnginePSO( hashed_string passType, const ShaderBindingLayout* pNewLayout )
     {
         return _impl->restorePrevious( _impl->_mapEnginePSO, _impl->_mapPreviousEnginePSO, passType, pNewLayout );
     }
 
-    RHIPipelineStateHandle RenderPSOCache::findEnginePSO( RenderPassKind passType ) const
+    RHIPipelineStateHandle RenderPSOCache::findEnginePSO( hashed_string passType ) const
     {
         const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapEnginePSO, passType );
         return pEntry != nullptr ? pEntry->_pso._handle : RHIPipelineStateHandle{ 0 };
     }
 
-    ComputePipeline RenderPSOCache::findEngineComputePSO( RenderPassKind passType ) const
+    ComputePipeline RenderPSOCache::findEngineComputePSO( hashed_string passType ) const
     {
         const PassPSOEntry* pEntry = Impl::findEntry( _impl->_mapEnginePSO, passType );
         return pEntry != nullptr ? ComputePipeline{ pEntry->_pso._handle, pEntry->_computeBindings } : ComputePipeline{};
     }
 
-    void RenderPSOCache::setOutputPSO( IRHIDevice* pDevice, RenderPassKind passType, RHIFormat targetFormat, RHIPipelineState&& pso )
+    void RenderPSOCache::setOutputPSO( IRHIDevice* pDevice, hashed_string passType, RHIFormat targetFormat, RHIPipelineState&& pso )
     {
         (void)_impl->replacePSO( pDevice, _impl->_mapOutputPSO, _impl->_mapPreviousOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), std::move( pso ) );
     }
 
-    RHIPipelineStateHandle RenderPSOCache::restoreOutputPSO( RenderPassKind passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout )
+    RHIPipelineStateHandle RenderPSOCache::restoreOutputPSO( hashed_string passType, RHIFormat targetFormat, const ShaderBindingLayout* pNewLayout )
     {
         return _impl->restorePrevious( _impl->_mapOutputPSO, _impl->_mapPreviousOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), pNewLayout );
     }
 
-    bool RenderPSOCache::findOutputPSO( RenderPassKind passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
+    bool RenderPSOCache::findOutputPSO( hashed_string passType, RHIFormat targetFormat, RHIPipelineStateHandle& outPipelineState ) const
     {
         return Impl::tryGetHandle( _impl->_mapOutputPSO, Impl::makeOutputPSOKey( passType, targetFormat ), outPipelineState );
     }

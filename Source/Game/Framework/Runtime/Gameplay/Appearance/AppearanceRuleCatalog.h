@@ -33,7 +33,7 @@ namespace sw
         CharacterTag,  ///< 캐릭터가 태그를 가지고 있다
         Occupied,      ///< 슬롯에 보이는 장비가 있다(점유 처리 뒤)
         BodyShape,     ///< 체형이 목록에 있는 것 중 하나다
-        BodyType       ///< 몸 종류가 목록에 있는 것 중 하나다
+        BodyType,      ///< 몸 종류가 목록에 있는 것 중 하나다
     };
 
     /** @brief 규칙 동작의 종류입니다. */
@@ -48,7 +48,7 @@ namespace sw
         SwapMaterial,   ///< 주인 부품의 머티리얼을 바꾼다. `_section` 이 있으면 그 구간 하나만
         ApplyMorph,     ///< 주인(비어 있으면 몸)에 모프를 적용한다
         OverrideSocket, ///< 소켓 하나를 옮기거나 새로 만든다
-        MaterialValue   ///< 주인(비어 있으면 몸) 부품 · 구간의 머티리얼 매개변수 `_name` 에 `_materialValue` 를 건다
+        MaterialValue,  ///< 주인(비어 있으면 몸) 부품 · 구간의 머티리얼 매개변수 `_name` 에 `_materialValue` 를 건다
     };
 
     /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */

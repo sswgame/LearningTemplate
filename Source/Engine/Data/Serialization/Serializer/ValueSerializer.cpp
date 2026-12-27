@@ -154,11 +154,15 @@ namespace sw
 
             /**
              * @brief enum 값 하나를 열거자 정체성(이름 해시)으로 읽습니다.
-             * @return 바이트가 모자라면 false 입니다. 모르는 열거자 이름이면 값은 그대로 두고 false 입니다(바이트는 끝까지 읽었으며, XML 의 모르는 이름과 같은 필드
-             *         실패입니다).
+             * @details 끝 표식(`Count`) 이상인 값은 받지 않는다. 값이 아니라 칸 수라서, 받으면 바이트 하나가 열거 크기 표(`EnumArray` · 손 배열)를 한 줄 넘겨 읽는
+             *          색인이 된다(글 읽기 `EnumInfo::tryParseText` 와 같은 규칙). 이름 해시 · 이름 없이 실린 값 · 플래그 조합이 모두 지나도록 모은 값 하나를 본다.
+             *          읽기 실패 되돌리기(`SerializeContext::isRestoringValueBeforeRead`)만 받는다. 방금 같은 칸에서 쓴 읽기 전 값이고, 기본값이 끝 표식인 칸
+             *          (`InputMapBindParams::_trigger`)에서 되돌리기까지 막으면 칸 하나의 읽기 실패가 객체째 실패로 커진다.
+             * @return 바이트가 모자라면 false 입니다. 모르는 열거자 이름이나 끝 표식이면 값은 그대로 두고 false 입니다(바이트는 끝까지 읽었으며, XML 의 모르는 이름과
+             *         같은 필드 실패입니다).
              */
             [[nodiscard]] static bool readEnumBinary( const EnumInfo& enumInfo, const MutableValueAddress address, const uint8* pData, size_t dataSize, size_t& inoutOffset,
-                                                      BinaryWireVersion /*wireVersion*/ )
+                                                      const SerializeContext& context, BinaryWireVersion /*wireVersion*/ )
             {
                 // 현재 읽는 버전은 하나뿐이다(`BinaryWireVersion`). 버전이 늘면 여기서 분기한다
                 int64 value{ 0 };
@@ -188,6 +192,8 @@ namespace sw
                     }
                 }
                 if ( bKnown == false )
+                    return false;
+                if ( enumInfo.isEndMarker( value ) && context.isRestoringValueBeforeRead() == false )
                     return false;
                 enumInfo.writeValueToMemory( address.get(), value );
                 return true;
@@ -244,7 +250,7 @@ namespace sw
                 const utf8* const pName = pRuntimeType->_name.c_str();
                 ByteWriter{ buffer }.writeString( pName != nullptr ? string_view( pName, pRuntimeType->_name.size() ) : string_view{} );
 
-                return writeSizedBlock( buffer, [&]()
+                return writeSizedBlock( buffer, [&]
                 { return BinarySerializer::serialize( pObject, *pRuntimeType, buffer, {}, context ); } );
             }
 
@@ -581,7 +587,7 @@ namespace sw
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             { return BinarySerializer::serialize( pValuePointer, *pStructInfo, listBuffer, {}, context ); } );
         }
 
@@ -589,7 +595,7 @@ namespace sw
         if ( pTextWriter != nullptr )
         {
             const string text = ( *pTextWriter )( pValuePointer );
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             {
                 listBuffer.insert( listBuffer.end(), text.begin(), text.end() );
                 return true;
@@ -599,7 +605,7 @@ namespace sw
         if ( codecs._pStateValue != nullptr )
         {
             // 상태 바이트와 같은 코덱 바이트를 크기 블록에 싣는다 — 값 형식의 규칙(NaN · 범위 · 씨앗 0)이 상태 바이트와 한 벌이다.
-            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]()
+            return ValueSerializerInternal::writeSizedBlock( listBuffer, [&]
             {
                 StateIO::writeStateValue( codecs._pStateValue, pValuePointer, listBuffer );
                 return true;
@@ -620,7 +626,7 @@ namespace sw
             return ContainerVisitor::makeFieldResult( ( *pReader )( pValuePointer, pData, dataSize, offset ) );
 
         if ( const EnumInfo* pEnumInfo = codecs.findEnum( context ) )
-            return ContainerVisitor::makeFieldResult( ValueSerializerInternal::readEnumBinary( *pEnumInfo, value, pData, dataSize, offset, wireVersion ) );
+            return ContainerVisitor::makeFieldResult( ValueSerializerInternal::readEnumBinary( *pEnumInfo, value, pData, dataSize, offset, context, wireVersion ) );
 
         if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
         {

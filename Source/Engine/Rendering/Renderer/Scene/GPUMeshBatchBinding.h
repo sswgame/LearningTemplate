@@ -34,7 +34,7 @@ namespace sw
         MaterialConstants, ///< 머티리얼 상수 버퍼가 다르다(CB 를 거는 셰이더)
         MaterialTextures,  ///< 슬롯 바인딩 백엔드의 머티리얼 텍스처 칸이 다르다
         Meshlet,           ///< meshlet 간접 인자로 따로 그린다(`GPUMeshletCulling`)
-        Count
+        Count,
     };
 
     /**

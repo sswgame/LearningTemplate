@@ -4,6 +4,6 @@
   클라이언트(`hub_match_<게임>_client`)가 호스트가 보낸 상태를 받고 나갈 때(로그 id `HubMatchNet.PeerLeft`)까지 판을 이어 준다 — 먼저 나가면 보낼 곳이 없다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<WaitUntil watch="Log.Count" key="HubMatchNet.PeerLeft" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="HubMatchNet.PeerLeft" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

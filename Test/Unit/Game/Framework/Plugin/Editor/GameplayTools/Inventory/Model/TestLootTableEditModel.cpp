@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Inventory/Model/LootTableEditModel.h"
@@ -32,7 +34,7 @@ namespace
                                      "  <Table id=\"empty\" none=\"3\"/>\n"
                                      "</LootCatalog>\n";
 
-    constexpr float32 kTolerance   = 1.0e-4f;
+    constexpr float32 kTolerance   = MathUtil::kLooseEpsilon;
     constexpr uint32  kFirstTable  = 0;
     constexpr uint32  kEmptyTable  = 2;
     constexpr uint32  kFirstEntry  = 0;

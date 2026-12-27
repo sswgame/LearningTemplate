@@ -32,10 +32,10 @@ namespace sw
     ENUM()
     enum class GridPathResult : uint8
     {
-        Found = 0,   ///< 목적지까지
-        Partial,     ///< 못 닿거나 예산이 다해 가장 가까운 곳까지
-        NoPath,      ///< 갈 곳이 없다(부분 경로를 받지 않을 때)
-        InvalidStart ///< 시작 셀이 밖이거나 막혔다
+        Found = 0,    ///< 목적지까지
+        Partial,      ///< 못 닿거나 예산이 다해 가장 가까운 곳까지
+        NoPath,       ///< 갈 곳이 없다(부분 경로를 받지 않을 때)
+        InvalidStart, ///< 시작 셀이 밖이거나 막혔다
     };
 
     /**

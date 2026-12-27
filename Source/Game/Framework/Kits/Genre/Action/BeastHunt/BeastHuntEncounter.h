@@ -35,7 +35,7 @@ namespace sw
         Carve,    ///< 토벌한 몸을 갈무리한다
         Slain,    ///< 토벌하고 갈무리가 끝났다(승리)
         Captured, ///< 잡았다(승리)
-        Failed
+        Failed,
     };
 
     /** @brief 괴물의 지금 상태입니다. */
@@ -47,7 +47,7 @@ namespace sw
         Sleep,   ///< 둥지에서 자며 회복한다
         Trapped, ///< 함정에 걸렸다
         Mounted, ///< 사냥꾼이 올라타 있다
-        TurfWar  ///< 다른 괴물과 싸운다
+        TurfWar, ///< 다른 괴물과 싸운다
     };
 
     /** @brief 사냥꾼이 지금 하는 동작입니다. */
@@ -58,7 +58,7 @@ namespace sw
         Swing, ///< 무기 동작(앞동작 → 뒷동작)
         Reload,
         Sharpen,
-        Dodge
+        Dodge,
     };
 
     /** @brief 인계선을 놓는 단계입니다. */
@@ -67,7 +67,7 @@ namespace sw
     {
         None = 0,
         Anchored, ///< 한쪽 끝을 박았다
-        Armed     ///< 괴물이 지나가면 터진다
+        Armed,    ///< 괴물이 지나가면 터진다
     };
 
     /** @brief 플레이어의 이번 걸음 명령입니다. */

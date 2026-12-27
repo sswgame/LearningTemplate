@@ -16,6 +16,8 @@
 #include "Core/Container/EnumArray.h"
 
 #include "shared/binding/binding_slots.hlsli"
+#include "shared/binding/engine_constants.hlsli"
+#include "shared/binding/engine_structured_buffers.hlsli"
 #include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/batch_data.hlsli"
 #include "shared/common/root_constant_blocks.hlsli"
@@ -109,28 +111,22 @@ namespace sw
     };
 
     /**
-     * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<이름>` 선언)입니다. 선언 이름은 `shaderslot::kEngineStructuredBufferNames` 가 든다.
+     * @brief 엔진이 거는 구조 버퍼(셰이더의 `g_Sw<열거자>` 선언)입니다. 열거자 · 선언 이름 · 칸 · 원소 크기 · PassCB 번호 칸은 셰이더와 함께 읽는 목록
+     *        engine_structured_buffers.hlsli 의 한 줄이 정한다. 버퍼를 더하는 곳은 그 목록 하나다(값 차례는 번호 칸이 있는 목록 → 없는 목록의 줄 차례).
      * @details 같은 이름을 렌더러의 등록 키와 굽기 검사의 예약 목록이 따로 적으면 한쪽만 바뀌어도 컴파일된다(등록한 버퍼를 셰이더가 못 찾는다).
      *          그래서 둘 다 이 열거자로 표에서 꺼낸다. 프레임 레지스트리의 버퍼 칸도 이 열거자가 열쇠다(`FrameResourceRegistry::registerBuffer`).
      */
     ENUM()
     enum class EngineStructuredBuffer : uint8
     {
-        Instances,              ///< t4. GPUScene 인스턴스
-        Materials,              ///< t5. 배치의 머티리얼 데이터. 배치마다 등록한다
-        VisibleInstanceIDs,     ///< t6. 컬링이 만든 가시 인스턴스 ID 목록
-        MorphVertices,          ///< t7. GPU 가 변형한 정점 풀
-        Lights,                 ///< t8. 씬 라이트(lighting.hlsli). 패스당 한 번 건다
-        Batches,                ///< t9. 씬 배치 표. 패스당 한 번 걸고 드로우는 배치 번호만 넘긴다
-        VertexAnimation,        ///< t10. 정점 애니메이션(VAT) 표
-        ShadowTiles,            ///< t11(그림자 패스가 타일을 묶어 그릴 때). 타일마다의 뷰-투영(binding.hlsli ShadowTileView)
-        LightGrid,              ///< t12. 뷰마다의 라이트 그리드 단어. CPU · GPU 생산자 공통
-        LightProbes,            ///< t13. 라이트 프로브 SH9(프로브 하나가 float4 일곱 개). 볼륨이 있는 프레임에만 건다
-        SkinResultOffsets,      ///< t14. 스킨 칸 → 결과 시작 표
-        PreviousInstanceWorlds, ///< t15. 인스턴스마다의 지난 월드 행렬
-        Decals,                 ///< decal.hlsl 패스 SRV. 원소 DecalData(decal_data.hlsli)
-        LocalFogVolumes,        ///< volumetric_fog.hlsl 패스 SRV. 원소 LocalFogVolumeData(local_fog_volume_data.hlsli)
+    // 서식기는 쉼표 없이 이어진 목록 호출을 한 식의 이어 쓴 줄로 들여 쓴다(끝 열거자까지).
+    // clang-format off
+#define SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR( name, slot, elementBytes ) name,
+        SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR )
+        SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR )
+#undef SW_ENGINE_STRUCTURED_BUFFER_ENUMERATOR
         Count,
+        // clang-format on
     };
 
     /**
@@ -147,139 +143,29 @@ namespace sw
     };
 
     /**
-     * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 이름(`g_<열거자>`)과 드는 버퍼는
-     *        `shaderslot::kEngineConstants` 의 한 줄이 든다(`EngineConstantInfo::getBuffer` 가 읽는다).
-     * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
-     *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidator). 번호가 붙은 필드(캐스케이드 ·
-     *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
+     * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 열거자 · 셰이더 필드(`g_<열거자>`) · 드는 버퍼 · 칸의 뜻은
+     *        셰이더와 함께 읽는 목록 engine_constants.hlsli 의 한 줄이 정한다. 칸을 더하는 곳은 그 목록 하나다(값 차례는 Frame → 전역 머티리얼 값 → View → Pass 목록의 줄 차례).
+     *        전역 머티리얼 값의 칸 `MaterialGlobal<이름>` 은 그 목록(`MaterialGlobal` 과 같은 줄)에서 나오고 FrameCB 에 든다.
+     * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고, 열거자 · 셰이더 필드 · 표
+     *          (`shaderslot::kEngineConstants`)를 한 목록에서 편다. 번호가 붙은 필드(캐스케이드 · 그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고,
+     *          묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
      */
     ENUM()
     enum class EngineConstant : uint8
     {
-        LightViewProj,
-        ViewProj,
-        InvViewProj,          ///< 뷰-투영의 역행렬. 디퍼드 조명이 깊이에서 월드 위치를 복원한다
-        PreviousViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
-        PreviousViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
-        ViewPosition,         ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
-        TemporalJitter,       ///< 이번 프레임 투영 지터(xy, NDC — 화면 속도가 뺀다)와 디더 문턱 오프셋(z, `TemporalJitterSequence::getDitherOffset`)
-        TextureMipBias,       ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
-        KeyLightDirIntensity,
-        KeyLightColor,
-        SkyZenith, ///< 하늘 그러데이션(스카이 패스, 배치는 `SkyGradient` 머리 주석): 천정(rgb, w 지수) · 지평선(rgb) · 땅(rgb, w 세기)
-        SkyHorizon,
-        SkyGround,
-        SkyAtmosphereRayleigh, ///< 대기 산란과 구름 층(스카이 패스). 배치는 `FrameRenderer::FrameSkyState` 주석
-        SkyAtmosphereMie,
-        SkyAtmosphereGeometry,
-        SkyCloudShape,
-        SkyCloudWind,
-        SkyCloudColor,
-        SkyCloudVolume,
-        SkyCloudSun,
-        SkyCloudAmbient,
-        SkyCloudGround,
-        TemporalSample,   ///< 기록 첨부를 쓰는 패스마다 그 기록의 시간 표본(`FrameRecorder::bindOutputHistory`)
-        SkyLight,         ///< 스카이 라이트의 프로브 버퍼 자리(lighting.hlsli `SkyLight`). 배치는 `SkyLightConstants::_location`
-        SkyLightAmbient0, ///< 스카이 라이트의 확산 SH9 원소 일곱(`SkyLightConstants::_arrAmbient`). 낱개 필드인 까닭은 `ShadowCascade0` 과 같다
-        SkyLightAmbient1,
-        SkyLightAmbient2,
-        SkyLightAmbient3,
-        SkyLightAmbient4,
-        SkyLightAmbient5,
-        SkyLightAmbient6,
-        FogColorDensity, ///< 높이 · 거리 지수 안개(안개 패스, 배치는 `FogSettings` 머리 주석): 색 · 밀도 / 높이 감쇠 · 기준 높이 · 시작 거리 · 최대 불투명도 / 방향광 산란 / 볼륨 안개
-        FogHeightParams,
-        FogInscatter,
-        FogVolumeParams,
-        FogVolumeTemporal,     ///< 볼륨 안개 froxel 패스의 (기록 비율, 그림자 표본 수, 지역 안개 볼륨 수, 연막 구멍 수). 기록이 없으면 비율 0(`FrameFog::makeTemporalParams`)
-        SurfaceDeformParams,   ///< 표면 변형 층의 창(`SurfaceDeformBinding::_params`). 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다
-        WaterRippleParams,     ///< 물 잔물결 층의 창(`WaterRippleRenderer::makeShaderParams`). 층이 없으면 0 이고 물 셰이더가 읽지 않는다
-        WaterRippleControl,    ///< 물 잔물결 층의 텍셀 크기(`WaterRippleRenderer::makeShaderControl`)
-        MaterialGlobalWeather, ///< 전역 머티리얼 값(`MaterialGlobals`)
-        MaterialGlobalRain,
-        MaterialGlobalEnvironment,
-        MaterialGlobalWind,
-        MaterialGlobalFoliageInfluencer0, ///< 식생을 눕히는 구 넷(`MaterialGlobals::_arrFoliageInfluencer`). 낱개 필드인 까닭은 `ShadowCascade0` 과 같다
-        MaterialGlobalFoliageInfluencer1,
-        MaterialGlobalFoliageInfluencer2,
-        MaterialGlobalFoliageInfluencer3,
-        PreviousEnvironmentTime, ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`). 정점 변형의 화면 속도가 지난 위치를 다시 푼다
-        RainOcclusionViewProj,   ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
-        RainOcclusionParams,
-        FogDebugParams,       ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`, fog.hlsl)
-        DecalCount,           ///< 데칼 구조 버퍼의 원소 수. 셰이더가 그 밖을 읽지 않는다(묶음의 첫 원소는 그리기마다라 루트 상수 `DrawRootConstants::_first`)
-        DeferredTileCapacity, ///< 디퍼드 조명 타일 목록의 종류 하나 칸 수(타일 그리기, deferred_lighting.hlsl VSTile)
-        ShadowParams,
-        ShadowCascadeLayout, ///< 방향광 캐스케이드 배치: x 수, y 칸 배율, z 경계 섞기 폭, w 거리 끝에서 옅어지기 시작하는 깊이(`ViewShadowData::_cascadeLayout`)
-        ShadowCascade0,      ///< 캐스케이드마다 (배율, 이동 x, 이동 y, 깊이 끝). 필드가 넷인 까닭은 배열 멤버의 리플렉션 이름이 백엔드마다 달라서다(GL 은 `[0]` 이 붙는다)
-        ShadowCascade1,
-        ShadowCascade2,
-        ShadowCascade3,
-        ShadowFilter,        ///< 그림자 필터: x 품질(`ShadowFilterMode`), yzw 는 품질마다 다르다(`ShadowFilter::makeShaderParams`)
-        ContactShadowLights, ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널). `FrameShadowData::_contactShadowLights`, contact_shadow.hlsl
-        BloomParams,         ///< 블룸 문턱(x) · 세기(y) · 무릎(z) · 피라미드 업 단계의 산란(w). `PostProcessSettings`, post_bloom.hlsli
-        CameraGrade,         ///< 카메라별 색 보정: x 노출 배율(2^EV), y 채도, z 대비, w 비네트 세기. `PostProcessSettings`, post_grade.hlsli
-        CameraFrame,         ///< 카메라별 화면 틀: x 레터박스로 남길 가로/세로 비율(0 = 없음), y 지금 뷰의 가로/세로 비율, z 색각 보정 방식(화면 출력 뷰만). post_grade.hlsli
-        DisplayOutput,       ///< 화면 출력: x 톤 곡선 어깨(SDR 1, HDR 출력은 `FrameDisplayEncode::getToneShoulder`), y 톤 곡선 번호(`ToneCurve`), z 렌더 텍스처 뷰면 1, w 보기 모드가 고른 화면 버퍼(`RenderViewScreenBuffer`). display_encode.hlsli
-        CameraLens,          ///< 카메라별 피사계 심도: x 초점 거리(m), y 착란원 반지름 배율(px), z 반지름 상한(px), w 켬(1) · 끔(0). depth_of_field.hlsl
-        CameraOcclusionHole, ///< 카메라 가림 구멍: xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율), 반지름 0 이면 없음. `CameraComponent::getOcclusionHole`, binding.hlsli 8-1 절
-        GradeWhiteBalance0,  ///< 컬러 그레이딩 화이트 밸런스 행 셋(`PostGradeConstants::_arrWhiteBalance`, post_grade.hlsli)
-        GradeWhiteBalance1,
-        GradeWhiteBalance2,
-        GradeShadowsSaturation, ///< 컬러 그레이딩 범위(그림자 · 중간 · 밝은 부분)마다 채도 · 대비 · 감마 · 게인 · 오프셋. `PostGradeConstants::_arrRange` 와 같은 차례다
-        GradeShadowsContrast,
-        GradeShadowsGamma,
-        GradeShadowsGain,
-        GradeShadowsOffset,
-        GradeMidtonesSaturation,
-        GradeMidtonesContrast,
-        GradeMidtonesGamma,
-        GradeMidtonesGain,
-        GradeMidtonesOffset,
-        GradeHighlightsSaturation,
-        GradeHighlightsContrast,
-        GradeHighlightsGamma,
-        GradeHighlightsGain,
-        GradeHighlightsOffset,
-        GradeParams, ///< 컬러 그레이딩 범위 경계 · 켬(`PostGradeConstants::_params`)과 LUT 크기 · 세기(`_lut`)
-        GradeLUT,
-        LensParams, ///< 렌즈 효과(색수차 세기 · 시작 반경 · 렌즈 왜곡 · 선명화)와 필름 그레인(세기 · 크기 px). post_grade.hlsli `CameraGrade::applyLens` · `applyFilmGrain`
-        GrainParams,
-        BloomLens, ///< 블룸 렌즈(먼지 마스크 세기 · 플레어 세기 · 고스트 간격 · 헤일로 반지름)와 플레어 색. post_bloom.hlsli `Bloom::computeLensFlare` · `applyDirt`
-        FlareTint,
-        SSRParams,           ///< 화면 공간 반사(세기 · 최대 거리 · 두께 · 최대 거칠기). screen_space_reflection.hlsl
-        ReflectionHZBParams, ///< 화면 공간 반사의 HZB(xy 지은 깊이 사각형 px, z 밉 수). screen_space_reflection.hlsl 의 hi-z trace
-        OutlineColor,
-        OutlineParams,
-        SourceTexel,
-        ViewRectScale,                ///< 뷰 사각형 배율(xy 이번, zw 지난 프레임). `FrameRendererUtil::makeViewRectConstants`
-        ViewRectSize,                 ///< 뷰 사각형 크기(xy 픽셀)와 풀 텍셀(zw = 1 / 풀 픽셀)
-        OutputRectSize,               ///< 출력 해상도 공간(시간 업스케일 뒤)의 사각형 크기(xy 픽셀)와 출력 풀 텍셀(zw). 업스케일하지 않으면 `ViewRectSize` 와 같다
-        TemporalUpscale,              ///< 시간 업스케일(x 켬 1 · 끔 0, y 렌더 / 출력 배율). taa.hlsl
-        Flags,                        ///< 패스 플래그(`shaderslot::kPassFlag*`)
-        SwInstanceCount,              ///< 인스턴스 버퍼 원소 수. 셰이더 InstanceData::load 가 범위를 제한한다
-        SwVisibleSlotCount,           ///< 가시 인스턴스 ID 목록의 칸 수(가시 구간의 합). 셰이더 InstanceData::resolveID 가 슬롯 범위를 제한한다
-        SwVisiblePerSlot,             ///< 컬링 슬롯 하나의 가시 목록 칸 수(`GPUCullLayout::_visiblePerSlot`). 그림자 패스가 인스턴스의 컬링 슬롯으로 타일을 고른다
-        SwShadowTileCount,            ///< 그림자 타일 표(g_SwShadowTiles)의 원소 수. 머티리얼 데이터 원소 수는 드로우 그룹마다 달라 루트 상수(binding.hlsli g_SwMaterialCount)에 있다
-        SwMorphVertexCount,           ///< 변형 정점 풀(g_SwMorphVertices)의 원소 수
-        SwSkinResultOffsetCount,      ///< 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수
-        SwSkinResultShift,            ///< 스킨 결과의 이번 벌 이동(정점, `GPUDeformPool::getSkinCurrentShift`)
-        SwSkinPreviousShift,          ///< 지난 프레임 스킨 결과가 든 벌의 이동(정점, 없으면 무효)
-        SwPreviousInstanceWorldCount, ///< 지난 월드 행렬 버퍼(g_SwPrevInstanceWorlds)의 원소 수
-        SwBatchCount,                 ///< 씬 배치 표(g_SwBatches)의 원소 수
-        SwLightCount,                 ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
-        SwLightElementCount,          ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
-        SwMaskVolumeFirst,            ///< 라이트 버퍼 안 마스크 볼륨의 첫 원소(그림자 타일 뒤, `GPULightBuffer::getMaskVolumeFirst`)
-        SwMaskVolumeCount,            ///< 마스크 볼륨 원소 수. 0 이면 셰이더가 읽지 않는다(mask_volume.hlsli MaskVolume::isMasked)
-        SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
-        SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
-        SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
-        VirtualShadowElement,         ///< 라이트 버퍼의 빛 뒤에서 가상 그림자 머리 원소의 자리 + 1. 0 이면 끔(캐스케이드만 읽는다)
-        SwVertexAnimationCount,       ///< VAT 표(g_SwVertexAnimation)의 원소 수
-        SwVertexAnimationTime,        ///< VAT 시계(초)
-        SwMaterialTime,               ///< 머티리얼 애니메이션 시계(초). VAT 표가 없어도 패스마다 건다(툰 UV 애니메이션)
+    // 서식기는 쉼표 없이 이어진 목록 호출을 한 식의 이어 쓴 줄로 들여 쓴다(끝 열거자까지).
+    // clang-format off
+#define SW_ENGINE_CONSTANT_ENUMERATOR( type, name ) name,
+#define SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR( name ) MaterialGlobal##name,
+        SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
+        SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR )
+        SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR )
+        SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
+        SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
+#undef SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR
+#undef SW_ENGINE_CONSTANT_ENUMERATOR
         Count,
+        // clang-format on
     };
 
     /** @brief `EngineConstant` 의 값 도우미입니다. */
@@ -288,11 +174,10 @@ namespace sw
         /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
         [[nodiscard]] static constexpr uint32 getRunLength( EngineConstant first, EngineConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
         /**
-         * @brief 칸이 드는 엔진 상수 버퍼입니다. binding.hlsli 의 선언 자리와 같아야 한다(굽기 검사 ShaderBindingValidator 가 대조한다).
+         * @brief 칸이 드는 엔진 상수 버퍼입니다. 그 칸이 적힌 목록(engine_constants.hlsli 의 Frame · View · Pass)이 정하고 셰이더의 선언 자리도 같은 목록에서 나온다.
          * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
-         *          표(`shaderslot::kEngineConstants`)의 줄이 이름과 함께 버퍼를 든다. 열거자를 더하고 줄을 빠뜨리면 표가 컴파일되지 않는다(`EnumArray::makeKeyed`).
          */
         [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( EngineConstant constant );
     };
@@ -379,7 +264,8 @@ namespace sw
          *          같은 샘플러를 바인딩한다(언리얼 후처리 입력의 Bilinear, Clamp 정적 샘플러). 랩이면 화면 가장자리의 탭이 반대편을 읽는다.
          */
         inline constexpr uint32 kEngineTextureSampler = SW_ENGINE_TEXTURE_SAMPLER;
-        inline constexpr uint32 kInstanceBuffer       = SW_SLOT_INSTANCE_SRV;
+        /// @brief SRV 띠의 첫 칸(t4, 인스턴스 버퍼)입니다. 엔진 구조 버퍼마다의 칸은 `kEngineStructuredBufferSlots` 가 든다(목록 engine_structured_buffers.hlsli).
+        inline constexpr uint32 kInstanceBuffer = SW_SLOT_INSTANCE_SRV;
         /**
          * @brief 네이티브 bindless 가 없는 백엔드(DX11, GL)의 머티리얼 텍스처 슬롯 t16..t31(16 칸)입니다. 머티리얼 하나가 받는 텍스처 수의 상한이기도 합니다(네 백엔드 공통).
          * @details 그 두 백엔드는 머티리얼이 준 전역 인덱스를 셰이더에서 해석할 수 없다. DX11 은 SM5.0 이라
@@ -409,31 +295,6 @@ namespace sw
         /// @brief GPUScene 머티리얼 데이터 구조 버퍼(g_SwMaterials)입니다. 인스턴스의 materialIndex 로 읽습니다.
         inline constexpr uint32 kMaterialBuffer = SW_SLOT_MATERIAL_BUFFER;
         /**
-         * @brief GPU 컬링이 만든 가시 인스턴스 ID 목록(g_SwVisibleInstanceIDs)입니다.
-         * @details 컬링 컴퓨트가 살아남은 인스턴스 번호를 배치 구간에 압축해 넣고, 정점 셰이더가 이 순서로
-         *          읽는다. 언리얼 FInstanceCullingContext 의 InstanceIDBuffer 에 해당한다.
-         */
-        inline constexpr uint32 kVisibleInstanceBuffer = SW_SLOT_VISIBLE_INSTANCE_SRV;
-        inline constexpr uint32 kMorphVertexBuffer     = SW_SLOT_MORPH_VERTEX_SRV;
-        /**
-         * @brief 씬의 라이트 목록(g_SwLights)입니다. 방향광과 점광이 한 버퍼에 섞여 있습니다.
-         * @details 포워드와 디퍼드가 같은 버퍼를 같은 루프로 읽는다. 상수 버퍼가 아닌 이유는
-         *          인스턴스와 머티리얼 때와 같다. 개수가 씬마다 다르고, 패스당 한 번 바인딩하면 드로우 사이에
-         *          바인딩이 바뀌지 않는다.
-         */
-        inline constexpr uint32 kLightBuffer = SW_SLOT_LIGHT_SRV;
-        /**
-         * @brief 씬 배치 테이블(g_SwBatches)입니다. 배치마다 인스턴스 시작, 모프 풀 시작, 정점 풀 시작을 담습니다.
-         * @details 정점 셰이더가 자기 배치 번호로 읽는다. 배치마다 바뀌는 값이 모두 여기 있어 루트 상수를 배치마다
-         *          다시 바인딩할 필요가 없고, 그래서 같은 PSO 의 배치들이 멀티 드로우 하나로 나간다. 컬링 컴퓨트의 t1 과 같은 버퍼다.
-         */
-        inline constexpr uint32 kBatchBuffer = SW_SLOT_BATCH_SRV;
-        /**
-         * @brief 정점 애니메이션(VAT) 테이블(g_SwVertexAnimation)입니다. 먼 군중의 메시마다 첫 원소와 프레임 × 정점 데이터를 담습니다.
-         * @details 정점 셰이더가 배치 테이블의 VAT 시작과 인스턴스의 시간 오프셋으로 읽는다(binding.hlsli `InstanceData::loadAnimatedVertex`).
-         */
-        inline constexpr uint32 kVertexAnimationBuffer = SW_SLOT_VERTEX_ANIMATION_SRV;
-        /**
          * @brief 패스 전용 구조 버퍼 슬롯입니다. 캔버스 패스는 사각형(g_SwCanvasQuads)을, 투명 패스의 입자 그리기는 입자(g_SwParticles)를 겁니다.
          * @details 정점 셰이더가 원소 하나를 인스턴스 하나로 읽고 `SV_VertexID` 로 모서리를 만든다(동적 정점 버퍼는 없다). 두 그리기는 같은 패스에서 겹치지 않으므로
          *          슬롯을 나눠 쓴다.
@@ -441,16 +302,7 @@ namespace sw
         inline constexpr uint32 kPassBuffer = SW_SLOT_PASS_SRV;
         /// @brief 입자 순서 목록(particle.hlsl 의 g_SwParticleOrder)입니다. 비어 있던 t0..t3 의 칸이라 띠(t4..)와 겹치지 않는다.
         inline constexpr uint32 kParticleOrderBuffer = SW_SLOT_PARTICLE_ORDER_SRV;
-        /**
-         * @brief 지금 뷰의 라이트 그리드(g_SwLightGrid, `uint` 단어 배열)입니다. 뷰마다의 그리드가 이어 붙어 있고 PassCB `g_SwLightGridBase` 가 첫 단어입니다.
-         * @details CPU 생산자(`LightGrid`)는 동적 버퍼로, GPU 생산자(light_grid.hlsl)는 기본 힙 UAV 버퍼로 같은 슬롯에 바인딩한다. 셰이더는 생산자를 모른다.
-         */
-        inline constexpr uint32 kLightGridBuffer = SW_SLOT_LIGHT_GRID_SRV;
-        /**
-         * @brief 라이트 프로브의 SH9(g_SwLightProbes, float4 배열)입니다. 프로브 하나가 `kLightProbeFloat4Count` 원소입니다.
-         * @details 볼륨은 라이트 목록의 `kLightTypeProbeVolume` 원소이고 그 원소가 이 버퍼의 첫 프로브 번호를 싣는다(binding_slots.hlsli 8절).
-         */
-        inline constexpr uint32 kLightProbeBuffer      = SW_SLOT_LIGHT_PROBE_SRV;
+        /// @brief 라이트 프로브 하나의 SH9 원소(float4) 수입니다(g_SwLightProbes — binding_slots.hlsli 8 절).
         inline constexpr uint32 kLightProbeFloat4Count = SW_LIGHT_PROBE_FLOAT4_COUNT;
         /// @brief 프로브 가시성(거리 모먼트) 옥타헤드럴 한 변 텍셀 수와 프로브 하나의 모먼트 원소 수(float4 하나에 텍셀 둘)입니다 — binding_slots.hlsli 8 절.
         inline constexpr uint32 kProbeVisibilityResolution  = SW_PROBE_VISIBILITY_RESOLUTION;
@@ -458,17 +310,7 @@ namespace sw
         /// @brief 실시간 프로브 갱신이 읽는 라이트의 상한(목록 앞에서부터)입니다 — probe_update.hlsl.
         inline constexpr uint32 kProbeMaxDirectLights = SW_PROBE_MAX_DIRECT_LIGHTS;
         static_assert( kProbeVisibilityResolution * kProbeVisibilityResolution == kProbeVisibilityFloat4Count * 2u, "모먼트 텍셀 둘이 float4 하나다" );
-        /**
-         * @brief 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets, `uint` 배열)입니다. 칸마다 모프 풀 안 그 스킨 결과의 첫 원소(못 든 칸은 무효)입니다.
-         * @details 인스턴스의 `GPUInstance::_skinSlot` 으로 읽는다(binding.hlsli `MorphPool::loadSkinResultOffset`). RT 의 모프 풀이 스킨 집합이 바뀐 프레임에만 올린다.
-         */
-        inline constexpr uint32 kSkinResultOffsetBuffer = SW_SLOT_SKIN_RESULT_OFFSET_SRV;
-        /**
-         * @brief 인스턴스마다의 지난 월드 행렬(g_SwPrevInstanceWorlds, `float4x4` 배열 — 인스턴스 번호 순서)입니다. 정점 셰이더가 화면 속도의 지난 위치를 만든다.
-         * @details 렌더 쪽 움직임 기록(`GPUInstanceMotionHistory`)이 프레임마다 채우고 `GPUScene` 이 올린다. 기록이 없는 칸은 모두 0 이다(binding.hlsli `InstanceData::loadPreviousWorld`).
-         */
-        inline constexpr uint32 kPreviousInstanceWorldBuffer = SW_SLOT_PREV_INSTANCE_WORLD_SRV;
-        inline constexpr uint32 kSRVSlotCount                = SW_SRV_SLOT_COUNT;
+        inline constexpr uint32 kSRVSlotCount = SW_SRV_SLOT_COUNT;
 
         // ------------------------------------------------------------------------------
         // 2-1) 라이트 원소의 타입 값. binding_slots.hlsli 가 기준이다(셰이더와 같은 파일).
@@ -614,8 +456,10 @@ namespace sw
         inline constexpr uint32 kComputeUAVSlotCount = SW_COMPUTE_UAV_SLOT_COUNT;
         /// @brief 컴퓨트 셰이더가 제 쓰기 버퍼로 쓰는 슬롯 수입니다(u0..u3).
         inline constexpr uint32 kComputeShaderUAVSlotCount = SW_COMPUTE_SHADER_UAV_SLOT_COUNT;
-        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u7)입니다 — 마지막 칸이라 D3D11 픽셀 셰이더가 렌더 타깃 일곱 장까지 함께 겁니다. 그래픽스 단계도 같은 번호다(`IRHIDevice::setGPUMessageUAV`).
+        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u7)입니다. 컨텍스트는 그래픽스 단계도 이 번호로 겁니다(`IRHIDevice::setGPUMessageUAV`).
         inline constexpr uint32 kGPUMessageUAV = SW_SLOT_GPU_MESSAGE_UAV;
+        /// @brief 기능 수준 11_1 이상의 D3D11 장치에서 그래픽스 단계의 메시지 링이 놓이는 레지스터(u8)입니다. 렌더 타깃 여덟 칸 뒤라 어느 패스에서나 걸린다(binding_slots.hlsli 3 절).
+        inline constexpr uint32 kGPUMessageUAVBehindTargets = SW_SLOT_GPU_MESSAGE_UAV_BEHIND_TARGETS;
         /// @brief 버퍼를 거는 쓰기 슬롯 수입니다(셰이더 소유 버퍼 + 메시지 링). 나머지 쓰기 슬롯은 RW 텍스처다.
         inline constexpr uint32 kComputeBufferUAVSlotCount = kComputeShaderUAVSlotCount + 1;
         /// @brief 쓰기 슬롯 @p slot 이 버퍼 자리인지입니다. 아니면 RW 텍스처 자리이고, 네이티브 bindless(DX12 · Vulkan)에서는 빈 자리입니다.
@@ -824,150 +668,49 @@ namespace sw
             const utf8*          _pName;
             EngineConstantBuffer _buffer;
         };
-        /** @brief 엔진 상수 칸의 셰이더 이름과 버퍼입니다(binding.hlsli 의 선언 이름 · 자리와 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
+        /**
+         * @brief 엔진 상수 칸의 셰이더 이름(`g_<열거자>`)과 버퍼입니다. 줄은 목록 engine_constants.hlsli 가 펴고, 셰이더의 버퍼 몸통(binding.hlsli 1 절)도 같은 목록에서 나온다.
+         * @details 목록 밖에서 버퍼 몸통에 손으로 적은 필드는 쿠킹의 계약 검사(ShaderBindingValidator)가 잡는다.
+         */
+        // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
+        // clang-format off
+#define SW_ENGINE_FRAME_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::Frame } },
+#define SW_ENGINE_VIEW_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::View } },
+#define SW_ENGINE_PASS_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::Pass } },
+#define SW_MATERIAL_GLOBAL_CONSTANT_ROW( name ) { EngineConstant::MaterialGlobal##name, { "g_MaterialGlobal" #name, EngineConstantBuffer::Frame } },
         inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
-            {                   EngineConstant::LightViewProj,                     { "g_LightViewProj", EngineConstantBuffer::Pass }},
-            {                        EngineConstant::ViewProj,                          { "g_ViewProj", EngineConstantBuffer::View }},
-            {                     EngineConstant::InvViewProj,                       { "g_InvViewProj", EngineConstantBuffer::View }},
-            {                EngineConstant::PreviousViewProj,                      { "g_PrevViewProj", EngineConstantBuffer::View }},
-            {            EngineConstant::PreviousViewPosition,                  { "g_PrevViewPosition", EngineConstantBuffer::View }},
-            {                    EngineConstant::ViewPosition,                      { "g_ViewPosition", EngineConstantBuffer::View }},
-            {                  EngineConstant::TemporalJitter,                    { "g_TemporalJitter", EngineConstantBuffer::View }},
-            {                  EngineConstant::TextureMipBias,                    { "g_TextureMipBias", EngineConstantBuffer::View }},
-            {            EngineConstant::KeyLightDirIntensity,             { "g_KeyLightDirIntensity", EngineConstantBuffer::Frame }},
-            {                   EngineConstant::KeyLightColor,                    { "g_KeyLightColor", EngineConstantBuffer::Frame }},
-            {                       EngineConstant::SkyZenith,                        { "g_SkyZenith", EngineConstantBuffer::Frame }},
-            {                      EngineConstant::SkyHorizon,                       { "g_SkyHorizon", EngineConstantBuffer::Frame }},
-            {                       EngineConstant::SkyGround,                        { "g_SkyGround", EngineConstantBuffer::Frame }},
-            {           EngineConstant::SkyAtmosphereRayleigh,            { "g_SkyAtmosphereRayleigh", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyAtmosphereMie,                 { "g_SkyAtmosphereMie", EngineConstantBuffer::Frame }},
-            {           EngineConstant::SkyAtmosphereGeometry,            { "g_SkyAtmosphereGeometry", EngineConstantBuffer::Frame }},
-            {                   EngineConstant::SkyCloudShape,                    { "g_SkyCloudShape", EngineConstantBuffer::Frame }},
-            {                    EngineConstant::SkyCloudWind,                     { "g_SkyCloudWind", EngineConstantBuffer::Frame }},
-            {                   EngineConstant::SkyCloudColor,                    { "g_SkyCloudColor", EngineConstantBuffer::Frame }},
-            {                  EngineConstant::SkyCloudVolume,                    { "g_SkyCloudVolume", EngineConstantBuffer::Pass }},
-            {                     EngineConstant::SkyCloudSun,                      { "g_SkyCloudSun", EngineConstantBuffer::Frame }},
-            {                 EngineConstant::SkyCloudAmbient,                  { "g_SkyCloudAmbient", EngineConstantBuffer::Frame }},
-            {                  EngineConstant::SkyCloudGround,                   { "g_SkyCloudGround", EngineConstantBuffer::Frame }},
-            {                  EngineConstant::TemporalSample,                    { "g_TemporalSample", EngineConstantBuffer::Pass }},
-            {                        EngineConstant::SkyLight,                         { "g_SkyLight", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient0,                 { "g_SkyLightAmbient0", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient1,                 { "g_SkyLightAmbient1", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient2,                 { "g_SkyLightAmbient2", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient3,                 { "g_SkyLightAmbient3", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient4,                 { "g_SkyLightAmbient4", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient5,                 { "g_SkyLightAmbient5", EngineConstantBuffer::Frame }},
-            {                EngineConstant::SkyLightAmbient6,                 { "g_SkyLightAmbient6", EngineConstantBuffer::Frame }},
-            {                 EngineConstant::FogColorDensity,                  { "g_FogColorDensity", EngineConstantBuffer::Frame }},
-            {                 EngineConstant::FogHeightParams,                  { "g_FogHeightParams", EngineConstantBuffer::Frame }},
-            {                    EngineConstant::FogInscatter,                     { "g_FogInscatter", EngineConstantBuffer::Frame }},
-            {                 EngineConstant::FogVolumeParams,                   { "g_FogVolumeParams", EngineConstantBuffer::Pass }},
-            {               EngineConstant::FogVolumeTemporal,                 { "g_FogVolumeTemporal", EngineConstantBuffer::Pass }},
-            {             EngineConstant::SurfaceDeformParams,              { "g_SurfaceDeformParams", EngineConstantBuffer::Frame }},
-            {               EngineConstant::WaterRippleParams,                { "g_WaterRippleParams", EngineConstantBuffer::Frame }},
-            {              EngineConstant::WaterRippleControl,               { "g_WaterRippleControl", EngineConstantBuffer::Frame }},
-            {           EngineConstant::MaterialGlobalWeather,            { "g_MaterialGlobalWeather", EngineConstantBuffer::Frame }},
-            {              EngineConstant::MaterialGlobalRain,               { "g_MaterialGlobalRain", EngineConstantBuffer::Frame }},
-            {       EngineConstant::MaterialGlobalEnvironment,        { "g_MaterialGlobalEnvironment", EngineConstantBuffer::Frame }},
-            {              EngineConstant::MaterialGlobalWind,               { "g_MaterialGlobalWind", EngineConstantBuffer::Frame }},
-            {EngineConstant::MaterialGlobalFoliageInfluencer0, { "g_MaterialGlobalFoliageInfluencer0", EngineConstantBuffer::Frame }},
-            {EngineConstant::MaterialGlobalFoliageInfluencer1, { "g_MaterialGlobalFoliageInfluencer1", EngineConstantBuffer::Frame }},
-            {EngineConstant::MaterialGlobalFoliageInfluencer2, { "g_MaterialGlobalFoliageInfluencer2", EngineConstantBuffer::Frame }},
-            {EngineConstant::MaterialGlobalFoliageInfluencer3, { "g_MaterialGlobalFoliageInfluencer3", EngineConstantBuffer::Frame }},
-            {         EngineConstant::PreviousEnvironmentTime,              { "g_PrevEnvironmentTime", EngineConstantBuffer::Frame }},
-            {           EngineConstant::RainOcclusionViewProj,            { "g_RainOcclusionViewProj", EngineConstantBuffer::Frame }},
-            {             EngineConstant::RainOcclusionParams,              { "g_RainOcclusionParams", EngineConstantBuffer::Frame }},
-            {                  EngineConstant::FogDebugParams,                    { "g_FogDebugParams", EngineConstantBuffer::Pass }},
-            {                      EngineConstant::DecalCount,                        { "g_DecalCount", EngineConstantBuffer::Pass }},
-            {            EngineConstant::DeferredTileCapacity,              { "g_DeferredTileCapacity", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::ShadowParams,                      { "g_ShadowParams", EngineConstantBuffer::View }},
-            {             EngineConstant::ShadowCascadeLayout,               { "g_ShadowCascadeLayout", EngineConstantBuffer::View }},
-            {                  EngineConstant::ShadowCascade0,                    { "g_ShadowCascade0", EngineConstantBuffer::View }},
-            {                  EngineConstant::ShadowCascade1,                    { "g_ShadowCascade1", EngineConstantBuffer::View }},
-            {                  EngineConstant::ShadowCascade2,                    { "g_ShadowCascade2", EngineConstantBuffer::View }},
-            {                  EngineConstant::ShadowCascade3,                    { "g_ShadowCascade3", EngineConstantBuffer::View }},
-            {                    EngineConstant::ShadowFilter,                      { "g_ShadowFilter", EngineConstantBuffer::View }},
-            {             EngineConstant::ContactShadowLights,               { "g_ContactShadowLights", EngineConstantBuffer::View }},
-            {                     EngineConstant::BloomParams,                       { "g_BloomParams", EngineConstantBuffer::View }},
-            {                     EngineConstant::CameraGrade,                       { "g_CameraGrade", EngineConstantBuffer::View }},
-            {                     EngineConstant::CameraFrame,                       { "g_CameraFrame", EngineConstantBuffer::View }},
-            {                   EngineConstant::DisplayOutput,                     { "g_DisplayOutput", EngineConstantBuffer::View }},
-            {                      EngineConstant::CameraLens,                        { "g_CameraLens", EngineConstantBuffer::View }},
-            {             EngineConstant::CameraOcclusionHole,               { "g_CameraOcclusionHole", EngineConstantBuffer::View }},
-            {              EngineConstant::GradeWhiteBalance0,                { "g_GradeWhiteBalance0", EngineConstantBuffer::View }},
-            {              EngineConstant::GradeWhiteBalance1,                { "g_GradeWhiteBalance1", EngineConstantBuffer::View }},
-            {              EngineConstant::GradeWhiteBalance2,                { "g_GradeWhiteBalance2", EngineConstantBuffer::View }},
-            {          EngineConstant::GradeShadowsSaturation,            { "g_GradeShadowsSaturation", EngineConstantBuffer::View }},
-            {            EngineConstant::GradeShadowsContrast,              { "g_GradeShadowsContrast", EngineConstantBuffer::View }},
-            {               EngineConstant::GradeShadowsGamma,                 { "g_GradeShadowsGamma", EngineConstantBuffer::View }},
-            {                EngineConstant::GradeShadowsGain,                  { "g_GradeShadowsGain", EngineConstantBuffer::View }},
-            {              EngineConstant::GradeShadowsOffset,                { "g_GradeShadowsOffset", EngineConstantBuffer::View }},
-            {         EngineConstant::GradeMidtonesSaturation,           { "g_GradeMidtonesSaturation", EngineConstantBuffer::View }},
-            {           EngineConstant::GradeMidtonesContrast,             { "g_GradeMidtonesContrast", EngineConstantBuffer::View }},
-            {              EngineConstant::GradeMidtonesGamma,                { "g_GradeMidtonesGamma", EngineConstantBuffer::View }},
-            {               EngineConstant::GradeMidtonesGain,                 { "g_GradeMidtonesGain", EngineConstantBuffer::View }},
-            {             EngineConstant::GradeMidtonesOffset,               { "g_GradeMidtonesOffset", EngineConstantBuffer::View }},
-            {       EngineConstant::GradeHighlightsSaturation,         { "g_GradeHighlightsSaturation", EngineConstantBuffer::View }},
-            {         EngineConstant::GradeHighlightsContrast,           { "g_GradeHighlightsContrast", EngineConstantBuffer::View }},
-            {            EngineConstant::GradeHighlightsGamma,              { "g_GradeHighlightsGamma", EngineConstantBuffer::View }},
-            {             EngineConstant::GradeHighlightsGain,               { "g_GradeHighlightsGain", EngineConstantBuffer::View }},
-            {           EngineConstant::GradeHighlightsOffset,             { "g_GradeHighlightsOffset", EngineConstantBuffer::View }},
-            {                     EngineConstant::GradeParams,                       { "g_GradeParams", EngineConstantBuffer::View }},
-            {                        EngineConstant::GradeLUT,                          { "g_GradeLUT", EngineConstantBuffer::View }},
-            {                      EngineConstant::LensParams,                        { "g_LensParams", EngineConstantBuffer::View }},
-            {                     EngineConstant::GrainParams,                       { "g_GrainParams", EngineConstantBuffer::View }},
-            {                       EngineConstant::BloomLens,                         { "g_BloomLens", EngineConstantBuffer::View }},
-            {                       EngineConstant::FlareTint,                         { "g_FlareTint", EngineConstantBuffer::View }},
-            {                       EngineConstant::SSRParams,                         { "g_SSRParams", EngineConstantBuffer::View }},
-            {             EngineConstant::ReflectionHZBParams,                      { "g_SSRHZBParams", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::OutlineColor,                      { "g_OutlineColor", EngineConstantBuffer::Pass }},
-            {                   EngineConstant::OutlineParams,                     { "g_OutlineParams", EngineConstantBuffer::View }},
-            {                     EngineConstant::SourceTexel,                       { "g_SourceTexel", EngineConstantBuffer::Pass }},
-            {                   EngineConstant::ViewRectScale,                     { "g_ViewRectScale", EngineConstantBuffer::View }},
-            {                    EngineConstant::ViewRectSize,                      { "g_ViewRectSize", EngineConstantBuffer::View }},
-            {                  EngineConstant::OutputRectSize,                    { "g_OutputRectSize", EngineConstantBuffer::View }},
-            {                 EngineConstant::TemporalUpscale,                   { "g_TemporalUpscale", EngineConstantBuffer::View }},
-            {                           EngineConstant::Flags,                             { "g_Flags", EngineConstantBuffer::Pass }},
-            {                 EngineConstant::SwInstanceCount,                   { "g_SwInstanceCount", EngineConstantBuffer::Pass }},
-            {              EngineConstant::SwVisibleSlotCount,                { "g_SwVisibleSlotCount", EngineConstantBuffer::Pass }},
-            {                EngineConstant::SwVisiblePerSlot,                  { "g_SwVisiblePerSlot", EngineConstantBuffer::Pass }},
-            {               EngineConstant::SwShadowTileCount,                 { "g_SwShadowTileCount", EngineConstantBuffer::Pass }},
-            {              EngineConstant::SwMorphVertexCount,                { "g_SwMorphVertexCount", EngineConstantBuffer::Pass }},
-            {         EngineConstant::SwSkinResultOffsetCount,           { "g_SwSkinResultOffsetCount", EngineConstantBuffer::Pass }},
-            {               EngineConstant::SwSkinResultShift,                 { "g_SwSkinResultShift", EngineConstantBuffer::Pass }},
-            {             EngineConstant::SwSkinPreviousShift,               { "g_SwSkinPreviousShift", EngineConstantBuffer::Pass }},
-            {    EngineConstant::SwPreviousInstanceWorldCount,          { "g_SwPrevInstanceWorldCount", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::SwBatchCount,                      { "g_SwBatchCount", EngineConstantBuffer::Pass }},
-            {                    EngineConstant::SwLightCount,                      { "g_SwLightCount", EngineConstantBuffer::Pass }},
-            {             EngineConstant::SwLightElementCount,               { "g_SwLightElementCount", EngineConstantBuffer::Pass }},
-            {               EngineConstant::SwMaskVolumeFirst,                 { "g_SwMaskVolumeFirst", EngineConstantBuffer::Pass }},
-            {               EngineConstant::SwMaskVolumeCount,                 { "g_SwMaskVolumeCount", EngineConstantBuffer::Pass }},
-            {                 EngineConstant::SwLightGridBase,                   { "g_SwLightGridBase", EngineConstantBuffer::Pass }},
-            {            EngineConstant::SwLightGridWordCount,              { "g_SwLightGridWordCount", EngineConstantBuffer::Pass }},
-            {        EngineConstant::SwLightProbeElementCount,          { "g_SwLightProbeElementCount", EngineConstantBuffer::Pass }},
-            {            EngineConstant::VirtualShadowElement,              { "g_VirtualShadowElement", EngineConstantBuffer::Pass }},
-            {          EngineConstant::SwVertexAnimationCount,            { "g_SwVertexAnimationCount", EngineConstantBuffer::Pass }},
-            {           EngineConstant::SwVertexAnimationTime,             { "g_SwVertexAnimationTime", EngineConstantBuffer::Pass }},
-            {                  EngineConstant::SwMaterialTime,                    { "g_SwMaterialTime", EngineConstantBuffer::Pass }},
+            SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_FRAME_CONSTANT_ROW )
+            SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
+            SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
+            SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_VIEW_CONSTANT_ROW )
+            SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_PASS_CONSTANT_ROW )
         } );
+#undef SW_MATERIAL_GLOBAL_CONSTANT_ROW
+#undef SW_ENGINE_FRAME_CONSTANT_ROW
+#undef SW_ENGINE_VIEW_CONSTANT_ROW
+#undef SW_ENGINE_PASS_CONSTANT_ROW
+        // clang-format on
 
-        /** @brief 엔진 구조 버퍼의 셰이더 선언 이름입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다. */
+        // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
+        // clang-format off
+        /**
+         * @brief 엔진 구조 버퍼의 셰이더 선언 이름 `g_Sw<열거자>` 입니다(binding.hlsli · lighting.hlsli · decal.hlsl · volumetric_fog.hlsl). 줄은 목록 engine_structured_buffers.hlsli 가 편다.
+         * @details 굽기 검사의 예약 목록, 렌더러의 등록 키, PassCB 번호 칸(`BindlessIndexField`)이 함께 읽는다.
+         */
+#define SW_ENGINE_STRUCTURED_BUFFER_NAME( name, slot, elementBytes ) { EngineStructuredBuffer::name, "g_Sw" #name },
         inline constexpr EnumArray<EngineStructuredBuffer, const utf8*> kEngineStructuredBufferNames = EnumArray<EngineStructuredBuffer, const utf8*>::makeKeyed( {
-            {             EngineStructuredBuffer::Instances,          "g_SwInstances"},
-            {             EngineStructuredBuffer::Materials,          "g_SwMaterials"},
-            {    EngineStructuredBuffer::VisibleInstanceIDs, "g_SwVisibleInstanceIDs"},
-            {         EngineStructuredBuffer::MorphVertices,      "g_SwMorphVertices"},
-            {                EngineStructuredBuffer::Lights,             "g_SwLights"},
-            {               EngineStructuredBuffer::Batches,            "g_SwBatches"},
-            {       EngineStructuredBuffer::VertexAnimation,    "g_SwVertexAnimation"},
-            {           EngineStructuredBuffer::ShadowTiles,        "g_SwShadowTiles"},
-            {             EngineStructuredBuffer::LightGrid,          "g_SwLightGrid"},
-            {           EngineStructuredBuffer::LightProbes,        "g_SwLightProbes"},
-            {     EngineStructuredBuffer::SkinResultOffsets,  "g_SwSkinResultOffsets"},
-            {EngineStructuredBuffer::PreviousInstanceWorlds, "g_SwPrevInstanceWorlds"},
-            {                EngineStructuredBuffer::Decals,             "g_SwDecals"},
-            {       EngineStructuredBuffer::LocalFogVolumes,    "g_SwLocalFogVolumes"},
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_NAME )
         } );
+#undef SW_ENGINE_STRUCTURED_BUFFER_NAME
+        /** @brief 엔진 구조 버퍼의 레지스터 t# 입니다(같은 목록의 칸). 굽기 검사가 셰이더 선언의 자리를 이 값과 견준다. 패스 전용 칸(`kPassBuffer`)은 여러 버퍼가 나눠 쓴다. */
+#define SW_ENGINE_STRUCTURED_BUFFER_SLOT( name, slot, elementBytes ) { EngineStructuredBuffer::name, slot },
+        inline constexpr EnumArray<EngineStructuredBuffer, uint32> kEngineStructuredBufferSlots = EnumArray<EngineStructuredBuffer, uint32>::makeKeyed( {
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_SLOT )
+        } );
+#undef SW_ENGINE_STRUCTURED_BUFFER_SLOT
+        // clang-format on
 
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kEngineStructuredBufferNames` 에 있다.
         namespace resname
@@ -1032,26 +775,26 @@ namespace sw
 
         /** @brief 셰이더 구조체 → C++ 바이트 수 표입니다(`GPUStructSize`). 같은 구조체를 여러 이름으로 선언하면 이름마다 줄이 하나다. */
         inline constexpr GPUStructSize kGPUStructSizes[] = {
+        // 엔진 구조 버퍼의 원소 — 목록 engine_structured_buffers.hlsli 의 줄마다 하나(인스턴스 · 배치 · 빛 · 데칼 · 지역 안개는 두 언어 공유 선언의 sizeof,
+        // 그림자 타일 · 지난 월드 행렬은 float4x4, 머티리얼은 패커가 리플렉션 오프셋으로 채운다. 기본형 원소의 줄은 굽기 검사가 읽지 않는다)
+        // clang-format off
+#define SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE( name, slot, elementBytes ) { "g_Sw" #name, elementBytes },
+            SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE )
+            SW_ENGINE_UNINDEXED_BUFFERS( SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE )
+#undef SW_ENGINE_STRUCTURED_BUFFER_ELEMENT_SIZE
+            // clang-format on
             // 인스턴스 원소(instance_data.hlsli, 두 언어 공유 선언 — C++ GPUInstance)
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Instances], sizeof( shadermath::InstanceData ) },
             { "g_Instances", sizeof( shadermath::InstanceData ) }, // gpu_cull · instance_sort
             { "g_InstancesRW", sizeof( shadermath::InstanceData ) }, // instance_animation
             { "g_MarkerInstances", sizeof( shadermath::InstanceData ) }, // canvas_marker
             { "g_VFXInstancesRW", sizeof( shadermath::InstanceData ) }, // vfx_mesh_instance
-            // 배치 · 빛 · 캔버스 사각형 · 데칼 · 지역 안개 원소(batch_data · light_data · canvas_quad · decal_data · local_fog_volume_data.hlsli, 두 언어 공유 선언)
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Batches], sizeof( shadermath::BatchData ) },
+            // 배치 · 빛 · 캔버스 사각형 원소(batch_data · light_data · canvas_quad.hlsli, 두 언어 공유 선언)
             { "g_BatchInfo", sizeof( shadermath::BatchData ) }, // gpu_cull · instance_sort
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Lights], sizeof( shadermath::LightData ) },
             { "g_LightGridLights", sizeof( shadermath::LightData ) }, // light_grid
             { "g_ProbeLights", sizeof( shadermath::LightData ) }, // probe_update
             { "g_VFXLightsRW", sizeof( shadermath::LightData ) }, // vfx_simulate
             { resname::kCanvasQuads, sizeof( shadermath::CanvasQuad ) },
             { "g_MarkerQuadsRW", sizeof( shadermath::CanvasQuad ) }, // canvas_marker
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Decals], sizeof( shadermath::DecalData ) },
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes], sizeof( shadermath::LocalFogVolumeData ) },
-            // ShadowTileView · InstancePrevWorld(binding.hlsli) ↔ float4x4
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::ShadowTiles], sizeof( float4x4 ) },
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds], sizeof( float4x4 ) },
             // 입자 원소 · 그리기 기록(vfx_simulate.hlsli, 두 언어 공유 선언)
             { resname::kParticles, sizeof( shadermath::GPUParticle ) },
             { "g_VFXParticles", sizeof( shadermath::GPUParticle ) }, // vfx_mesh_instance · vfx_particle_sort
@@ -1062,8 +805,6 @@ namespace sw
             { "g_LensFlareSprites", sizeof( shadermath::LensFlareSprite ) },
             // ComputeData(Content/engine sample_compute.hlsl): 읽는 C++ 형식이 없는 예제 셰이더라 sizeof 로 채울 형식이 없어 숫자로 둔다
             { "g_OutputBuffer", 32 },
-            // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
-            { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },
             // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validateEngineConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
             { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
@@ -1127,24 +868,36 @@ namespace sw
                            SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
-        /** @brief SRV 띠의 버퍼 칸을 이어진 차례로 나열한 표입니다. 차례가 곧 띠의 번호이고, 띠 끝이 `kSRVSlotCount` 다(셰이더 `binding_slots.hlsli` 의 선언 차례). */
-        inline constexpr uint32 kArrSRVBandSlot[] = { kInstanceBuffer, kMaterialBuffer, kVisibleInstanceBuffer, kMorphVertexBuffer, kLightBuffer,
-                                                      kBatchBuffer, kVertexAnimationBuffer, kPassBuffer, kLightGridBuffer, kLightProbeBuffer,
-                                                      kSkinResultOffsetBuffer, kPreviousInstanceWorldBuffer };
-        /** @brief SRV 띠의 버퍼 칸이 `kArrSRVBandSlot` 차례로 이어지는지 컴파일 때 봅니다. */
+        /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kEngineStructuredBufferSlots`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
         struct SRVBandCheck
         {
-            [[nodiscard]] static constexpr bool isContiguous()
+            /** @brief 엔진 구조 버퍼 가운데 칸 @p slot 을 쓰는 것이 있으면 true 입니다. */
+            [[nodiscard]] static constexpr bool isUsed( uint32 slot )
             {
-                for ( size_t index = 1; index < SW_COUNT_OF( kArrSRVBandSlot ); ++index )
+                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
                 {
-                    if ( kArrSRVBandSlot[index] != kArrSRVBandSlot[index - 1] + 1 )
+                    if ( bufferSlot == slot )
+                        return true;
+                }
+                return false;
+            }
+            /** @brief 띠의 칸마다 쓰는 버퍼가 있고 띠 밖 칸을 쓰는 버퍼가 없으면 true 입니다. */
+            [[nodiscard]] static constexpr bool isFilled()
+            {
+                for ( uint32 slot = kInstanceBuffer; slot < kSRVSlotCount; ++slot )
+                {
+                    if ( isUsed( slot ) == false )
                         return false;
                 }
-                return kArrSRVBandSlot[SW_COUNT_OF( kArrSRVBandSlot ) - 1] + 1 == kSRVSlotCount;
+                for ( const uint32 bufferSlot : kEngineStructuredBufferSlots )
+                {
+                    if ( bufferSlot < kInstanceBuffer || kSRVSlotCount <= bufferSlot )
+                        return false;
+                }
+                return true;
             }
         };
-        static_assert( SRVBandCheck::isContiguous(), "SRV 띠의 버퍼 칸은 kArrSRVBandSlot 차례로 빈틈 없이 이어지고 마지막이 SRV 슬롯의 끝이다" );
+        static_assert( SRVBandCheck::isFilled(), "엔진 구조 버퍼의 칸(engine_structured_buffers.hlsli)은 SRV 띠 t4.. 를 빈틈없이 채우고 띠 끝(SW_SRV_SLOT_COUNT)을 넘지 않는다" );
         static_assert( kLightTypeDirectional < kLightTypeCount && kLightTypePoint < kLightTypeCount &&
                            kLightTypeSpot < kLightTypeCount && kLightTypePoint2D < kLightTypeCount && kLightTypeGlobal2D < kLightTypeCount &&
                            kLightTypeFreeform2D < kLightTypeCount && kLightTypeRect < kLightTypeCount && kLightTypeShadow2D >= kLightTypeCount && kLightTypeProbeVolume >= kLightTypeCount &&
@@ -1209,7 +962,7 @@ namespace sw
         /**
          * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
          * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
-         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 컴파일러가 이 표로 넣는 매크로(`SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
+         *          셰이더는 텍스처 필드를 역할 목록(engine_texture_roles.hlsli)으로, 버퍼 필드를 버퍼 목록(engine_structured_buffers.hlsli 의 번호 칸이 있는 목록)으로만 펴 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
          *          셰이더 형식(`typedef uint BindlessIndex`)으로 가르지 않는 까닭: FXC · DXC 리플렉션은 형식 이름을 성분 형식에서 다시 지어 `uint` 만 남기고(DXC
          *          `CShaderReflectionType::Initialize`), SPIR-V 스칼라 형식에는 이름이 없다. 구조체로 감싸면 cbuffer 16 바이트 경계로 배치가 바뀐다.
@@ -1232,11 +985,9 @@ namespace sw
             uint32 _ordinal{ 0 };
         };
 
-        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 구조 버퍼 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`BindlessIndexField::tryParse`)이 함께 읽는다.
+        /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 셰이더가 목록으로 펴는 필드(binding.hlsli 1-3 절)와 같은 꼴이고 `BindlessIndexField::tryParse` 가 대조한다.
         inline constexpr string_view kBindlessIndexFieldPrefix = "g_";
         inline constexpr string_view kBindlessIndexFieldSuffix = "Index";
-        /// @brief 구조 버퍼 번호 칸의 매크로 이름 앞말입니다. 뒤에 선언 이름이 그대로 붙는다(`SW_ENGINE_BUFFER_INDEX_g_SwInstances` 의 값은 `g_SwInstancesIndex`). 선언 이름을 다듬은 별칭을 두지 않는다.
-        inline constexpr const utf8* kBufferIndexMacroPrefix = "SW_ENGINE_BUFFER_INDEX_";
         /// @brief 머티리얼 원소(`SW_MATERIAL_BEGIN`)의 채움 칸 이름은 `<앞말><번호>` 다. 셰이더는 binding.hlsli 의 `SW_MATERIAL_PADDING( n )` 으로만 적고, 앞말은 매크로 `kMaterialPaddingMacro` 의 값으로
         ///        받는다(`ShaderCompiler::appendEngineDefines`). 짓는 쪽과 가리는 쪽(`ShaderFieldNameUtil::isMaterialPaddingField`)이 이 값 하나를 읽는다. 언리얼 셰이더 파라미터 구조체도 채움을 C++ 선언이 짓는다.
         inline constexpr string_view kMaterialPaddingFieldPrefix = "_swPad";

@@ -60,7 +60,7 @@ namespace sw
         if ( angle < 0.0f )
             angle += MathUtil::kTwoPi;
         const float32 step = MathUtil::kTwoPi / static_cast<float32>( count );
-        return static_cast<int32>( angle / step + 0.5f ) % count;
+        return MathUtil::roundToInt<int32>( angle / step ) % count;
     }
 
     void RadialMenuScreen::onTick( float32 deltaSeconds )

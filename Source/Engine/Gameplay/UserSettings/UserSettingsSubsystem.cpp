@@ -309,9 +309,9 @@ namespace sw
         }
         // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
         // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
-        const auto writeText = [&filePath, &text]()
+        const auto writeText = [&filePath, &text]
         { return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value(); };
-        const bool bWritten = [&writeText]()
+        const bool bWritten = [&writeText]
         {
             if ( engine::isEveryEngineSubsystemBound() == false )
                 return writeText();

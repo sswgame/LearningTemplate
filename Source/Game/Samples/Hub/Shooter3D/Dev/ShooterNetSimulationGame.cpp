@@ -134,8 +134,8 @@ namespace sw
 
             size_t countMeleeSweeps() const
             {
-                const MeleeSweepHistory* pLedger = MeleeSweepHistory::find( *_pManager );
-                return pLedger != nullptr ? pLedger->getRecordCount() : 0u;
+                const MeleeSweepHistory* pHistory = MeleeSweepHistory::find( *_pManager );
+                return pHistory != nullptr ? pHistory->getRecordCount() : 0u;
             }
 
             size_t countEnemies( const ShooterPlayerComponent& player ) const

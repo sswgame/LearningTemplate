@@ -16,7 +16,7 @@ namespace sw
             /** @brief 이보다 작은 행렬식은 광선이 삼각형 면과 나란한 것으로 봅니다. */
             static constexpr float32 kParallelDeterminant = 1.0e-12f;
             /** @brief 이보다 작은 1 - cos² 는 광선이 축과 나란한 것으로 봅니다. */
-            static constexpr float32 kParallelAxis = 1.0e-6f;
+            static constexpr float32 kParallelAxis = MathUtil::kEpsilon;
         };
     } // namespace
 

@@ -58,7 +58,7 @@ namespace
   <Projectile id="blue_shell" speed="45" lifetime="3" range="0" radius="1.2" homingRate="171.8873" blastRadius="4" gravityScale="0"/>
 </ProjectileCatalog>)";
 
-    constexpr float32 kKartTolerance = 1.0e-3f;
+    constexpr float32 kKartTolerance = sw::MathUtil::kCoarseEpsilon;
 
     // KartRace 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const char* kFieldRaceStep    = "_raceStep";

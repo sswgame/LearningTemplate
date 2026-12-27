@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -53,6 +54,23 @@ namespace sw
         int32 _count{ 1 };
     };
 
+    /**
+     * @brief 세계에 놓인 장치 하나입니다(`<Device id at needs/>`). 플레이어가 곁에서 쓰면 회로에 사용 하나가 들어간다.
+     * @details id 가 곧 회로의 트리거 노드(`Interaction`)다 — `<Gimmick>` 에 `<Node>` 를 따로 적지 않고 `<Wire from="id.OnUsed" …>` 로 잇는다(장치 하나를 더할 때 적는 곳이 이 줄 하나다).
+     */
+    REFLECT()
+    struct AdventureDevicePlacement
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required, Name = "at" )
+        float2 _position{ 0.0f, 0.0f }; ///< 평면 (x, z)
+        PROPERTY( Name = "needs" )
+        FlagName _toolFlag{}; ///< 이 플래그(얻은 도구)가 있어야 움직인다. 비면 맨손으로 움직인다
+    };
+
     /** @brief 던전 하나입니다. */
     REFLECT()
     struct SW_KIT_API AdventureDungeonDef
@@ -62,9 +80,10 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string                _region{};   ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
-        vector<LockDef>              _listDoor{}; ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
-        vector<AdventureTreasureDef> _listTreasure{};
+        hashed_string                    _region{};   ///< `AreaGraph` 의 지역(지도가 한 번에 드러내는 단위)
+        vector<LockDef>                  _listDoor{}; ///< 문(`<Lock>`). 열쇠는 던전 열쇠 `SmallKey`(쓰면 하나 준다) · `BossKey` 만 적는다
+        vector<AdventureTreasureDef>     _listTreasure{};
+        vector<AdventureDevicePlacement> _listDevice{}; ///< `<Device>` — 도구로 움직이는 장치. 회로에 같은 id 의 `Interaction` 노드로 들어간다
         /// @brief 장치 회로(`<Gimmick>`). 스위치 · 눌림판 · 시간제 스위치 · 횃불은 트리거 노드이고, `Flag` 노드의 출력이 장치가 풀린 플래그다. 노드가 없으면 장치가 없다
         GimmickDef _circuit{};
 
@@ -80,6 +99,7 @@ namespace sw
      *        <Wire from="torch.OnUsed" to="lit.Count"/><Wire from="lit.Reached" to="torchFlag.In"/></Gimmick></Dungeon></AdventureDungeons>`
      * @details 장치는 따로 정의 형식을 두지 않고 기믹 회로로 적는다(스위치는 Interaction → Latch, 시간제 스위치는 Interaction → Pulse, 눌림판은 PressurePlate, 횃불은 Interaction → Counter 의 window).
      *          회로는 읽을 때 기본 레지스트리(`GimmickNodeRegistrySubsystem`)로 검증하고, 틀리면 그 던전을 넣지 않는다.
+     *          플레이어가 세계에서 쓰는 장치는 `<Device id="wheel" at="26,0" needs="shrine.tool.fork"/>` 로 놓는다 — 자리와 필요한 도구만 적고, 회로는 `<Wire from="wheel.OnUsed" …>` 로 잇는다.
      */
     class SW_KIT_API AdventureDungeonCatalog : public GameCatalog<AdventureDungeonDef, XMLCatalog<AdventureDungeonCatalog>>
     {
@@ -121,16 +141,16 @@ namespace sw
         UnknownDoor,
         NeedSmallKey,
         NeedBossKey,
-        ConditionNotMet
+        ConditionNotMet,
     };
 
     /** @brief 던전 알림 종류입니다. */
     enum class AdventureDungeonEventKind : uint8
     {
         DoorOpened = 0,
-        TreasureOpened,   ///< `_item` 과 `_count` 가 나온 것
-        DeviceActivated,  ///< 회로의 `Flag` 노드가 켜졌다(플래그 1)
-        DeviceDeactivated ///< `Flag` 노드가 꺼졌다(눌림판에서 내려왔거나 시간이 다 됐다)
+        TreasureOpened,    ///< `_item` 과 `_count` 가 나온 것
+        DeviceActivated,   ///< 회로의 `Flag` 노드가 켜졌다(플래그 1)
+        DeviceDeactivated, ///< `Flag` 노드가 꺼졌다(눌림판에서 내려왔거나 시간이 다 됐다)
     };
 
     /** @brief 던전 알림 하나입니다. */
@@ -141,6 +161,13 @@ namespace sw
         hashed_string             _item{};
         int32                     _count{ 0 };
         AdventureDungeonEventKind _type{ AdventureDungeonEventKind::DoorOpened };
+    };
+
+    /** @brief 장치 쓰기 한 번의 결과입니다. `_pDevice` 는 손이 닿은 가장 가까운 장치(없으면 nullptr)이고, `_bUsed` 는 그것을 움직였는지입니다(도구가 없으면 거짓). */
+    struct AdventureDeviceUse
+    {
+        const AdventureDevicePlacement* _pDevice{ nullptr };
+        bool                            _bUsed{ false };
     };
 
     /**
@@ -173,6 +200,11 @@ namespace sw
         bool addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount = 1.0f );
         /** @brief 트리거 노드의 수준 값을 넣습니다(눌림판 위의 무게, 신호). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
         bool setTriggerValue( const hashed_string& dungeonID, const hashed_string& nodeID, float32 value );
+        /**
+         * @brief 평면 자리 @p position 에서 @p reach 안의 가장 가까운 장치(`<Device>`)를 씁니다 — 그 장치의 회로 노드에 사용 하나를 넣는다(결과는 다음 `update` 스텝에 난다).
+         * @details 장치의 도구 플래그(`needs`)가 @p flags 에 없으면 쓰지 못한다. 더 먼 다른 장치로 넘어가지 않는다(손이 닿은 것이 답이다). 모르는 던전이면 닿은 장치가 없다.
+         */
+        [[nodiscard]] AdventureDeviceUse useDevice( const hashed_string& dungeonID, const float2& position, float32 reach, const GameFlags& flags );
         /** @brief 시간을 흘려 회로를 고정 스텝으로 돌립니다. 스텝마다 출력이 바뀐 `Flag` 노드의 플래그를 1 · 0 으로 쓰고 알림을 쌓습니다. */
         void update( GameSeconds frameTime, GameFlags& flags );
         /** @brief 쌓인 알림을 @p outListEvent 뒤에 붙이고 비웁니다. */

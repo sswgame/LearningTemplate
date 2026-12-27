@@ -158,7 +158,7 @@ namespace sw
     SW_SCENE_SUBSYSTEM( FractureLeafShapeCacheSubsystem, FlushEnd, SceneFrameAccess{} )
 
     FractureLeafShapeCacheSubsystem::FractureLeafShapeCacheSubsystem( [[maybe_unused]] GameObjectManager& manager )
-        : _table{}
+        : _table{ kSubsystemMemoryTag }
     {
     }
 

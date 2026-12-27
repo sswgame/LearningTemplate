@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    class GameModeComponent;
+
     /** @brief 계정 진행 한 벌입니다. */
     struct SW_GAME_API RunAccountProgress
     {
@@ -39,9 +41,9 @@ namespace sw
 
         /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
         [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
-        /** @brief 진행 파일 @p fileName 을 읽습니다. 파일이 없으면 그대로 두고 true, 읽었는데 틀렸으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool load( const RunUpgradeCatalog& catalog, string_view fileName );
-        /** @brief 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
-        void save( string_view fileName ) const;
+        /** @brief 판 @p gameMode 의 진행 파일(씬 칸 `_progressFile`)을 읽습니다. 파일이 없으면 그대로 두고 true, 이름이 틀렸거나 읽었는데 틀렸으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool load( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
+        /** @brief 판 @p gameMode 의 진행 파일에 씁니다. 쓰지 못하면 경고를 남깁니다. */
+        void save( const GameModeComponent& gameMode ) const;
     };
 } // namespace sw

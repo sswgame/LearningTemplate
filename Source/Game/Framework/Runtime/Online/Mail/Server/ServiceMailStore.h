@@ -42,7 +42,7 @@ namespace sw
     {
         Discard = 0,    ///< 버린다(운영, 보상 우편). 발행한 것은 아무것도 움직이지 않고, 에스크로에 맡긴 것은 소각으로 보낸다
         ReturnToSender, ///< 에스크로에서 보낸 계정으로 돌려준다(플레이어 우편이며 재원이 계정일 때만)
-        Count
+        Count,
     };
 
     /** @brief 보낼 우편 하나입니다. 저장 레코드(`ServiceMailStoreRecord`)에 그대로 실린다. */

@@ -185,7 +185,7 @@ namespace sw
         bool contains( const hashed_string& name ) const { return _mapAttachment.find( name ) != _mapAttachment.end(); }
 
         /**
-         * @brief 이번 프레임에 @p name 이 @p source 의 첨부를 가리키게 합니다(꺼진 효과의 출력 — `RenderPassTraitFlag::kBypassesToSource`).
+         * @brief 이번 프레임에 @p name 이 @p source 의 첨부를 가리키게 합니다(꺼진 효과의 출력 — `RenderPassTraitFlag::BypassesToSource`).
          * @details @p source 가 다시 다른 이름을 가리키면 끝까지 따라간다(꺼진 효과가 잇달아 있을 때). 고리는 로드 검증이 막는다(출력은 그 패스만 쓴다).
          * @return 가리키는 곳이 바뀌었으면 true 입니다.
          */

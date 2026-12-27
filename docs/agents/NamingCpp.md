@@ -15,9 +15,12 @@
 | 상수 | `kPascalCase` |
 | 전역 | `gv_camelCase` |
 | 정적 변수 | `s_camelCase`, private 정적은 `_s_camelCase` |
+| 스레드 지역 변수(`thread_local`) | `t_camelCase`, private 정적 멤버는 `_t_camelCase`(`s_` 를 쓰지 않는다 — 스레드마다 다른 칸임을 이름이 말한다) |
 | 매크로 | `SW_SCREAMING_CASE` |
 
 - 이름은 뜻을 말한다. 뜻이 안 보이는 약어를 쓰지 않고 반복 변수 `i` / `j` / `k` 도 쓰지 않는다(최소 `index`).
+- 접두어는 범위(`_` · `s_` · `t_` · `gv_` · `out`) 다음에 형식(`b` · `p` · `list` …) 차례로 붙인다: `t_bInHook` · `s_pInnerScope` · `_listItem` · `outbChanged`.
+- 상수는 `k` 뒤에 컨테이너 접두어만 받는다(`kArrCommandLineArgumentRange`). bool · 포인터 상수는 `b` · `p` 없이 뜻만 적는다(`kShipping`, `kbShipping` 금지) — 상수는 값이 바뀌지 않아 이름이 조건문에서 그대로 읽히고, 구글 `kName` · 언리얼 빌드 상수도 형식을 붙이지 않는다. 수학 상수도 예외 없이 `kPascalCase` 이고(`MathUtil::kPi` · `kTwoPi`, `PI` · `M_PI` 금지) 정밀도가 다른 사본만 비트 수 꼬리를 단다(`kPi64`).
 - **전역 변수**(`Core/GlobalVariable/GlobalVariableManager.h`)는 형식을 앞에 둔다.
   - `SW_GLOBAL_VARIABLE( type, name, default, desc )`: 에디터나 배포 게임에서 바꾸는 런타임 설정. `Dev/` 소스(배포가 짓지 않는 개발 도구)에서는 컴파일 오류다(`SourcePathUtil::isDevFolderSourcePath`). 개발 도구의 스위치는 테스트용이다.
   - `SW_TEST_GLOBAL_VARIABLE`: 벤치 · 자동화 · 진단 스위치. Shipping 에서 상수로 접히고 개발 전용 자리에서만 선언한다(매크로의 `static_assert` 가 부른 파일 경로를 본다).
@@ -29,6 +32,7 @@
 | 종류 | 접두어 | 예 |
 | --- | --- | --- |
 | 원시 포인터 | `p` | `pObject`, `_pObject` |
+| C 문자열 포인터(`const char*`) | `p`(`sz` · `psz` · `str` 없음). 바깥 API 경계 밖의 글 인자는 `string_view` | `pText`, `_pTypeToken` |
 | 이중 포인터 | `pp` | `ppMember` |
 | 삼중 이상 포인터 | 금지 | |
 | 연관 컨테이너 | `map` | `_mapIDToName` |
@@ -41,7 +45,7 @@
 
 #### Parameters
 
-- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
+- 출력은 `out` + PascalCase(`outValue`), 컨테이너는 `out` 뒤에 단수(`outListItem`), bool 은 `outb` + PascalCase(`outbChanged`, 입출력은 `inoutbChanged`. 형식마다 겹쳐 실은 읽기 함수의 `outValue` 는 bool 판에서도 그대로 둔다 — `XMLFields::readValueText`). 원시 포인터 출력은 `pOutBuffer` · `ppOutObject`, 입출력은 `inout` / `pInOut`. 헤더 선언에서 맨 `out` 은 막는다.
 
 #### GPU resource verbs (closed vocabulary)
 
@@ -300,3 +304,4 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 - 전역 · cbuffer 멤버와 이름 · 시맨틱 · 외부 정의(`DX11` · `SW_PASS_*` · `MATERIAL_*`) · `binding_slots.hlsli` 매크로 · 셰이더 파일 이름 · 머티리얼 필드는 C++ 에서 **이름으로** 묶인다. 서식 때문에 바꾸지 않고, 컨테이너 · 복수 · 약어 규칙도 적용되지 않는다.
 - **하나를 개명하면 같은 커밋에서 C++ 도 바꾼다.** `ShaderBindingValidator::validate` 는 모르는 반사 이름을 예약 텍스처 · 샘플러 자리와 엔진 상수 버퍼 필드(둘 다 DX 만) 밖에서는 건너뛰어 놓침이 조용하다.
 - **엔진 텍스처 인덱스는 한 표에서 나온다**: 역할은 `shared/binding/engine_texture_roles.hlsli` 의 끝에 한 줄로만 더한다. C++ 열거 `EngineTextureRole` · PassCB `g_<Name>Index` · 에뮬 칸 선언이 거기서 나온다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.
+- **엔진 상수 칸도 한 표에서 나온다**: `shared/binding/engine_constants.hlsli` 의 버퍼 목록(Frame · View · Pass)에 `X( 형식, 이름 )` 한 줄로만 더한다. 셰이더 필드는 `g_<이름>` 이고 이름은 C++ 열거자(`EngineConstant::<이름>`) 그대로라 C++ 낱말 규칙을 따른다(`Prev` 가 아니라 `Previous`).

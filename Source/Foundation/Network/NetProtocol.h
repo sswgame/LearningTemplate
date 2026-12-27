@@ -73,7 +73,7 @@ namespace sw
         ReliableUnordered,   ///< 반드시 도착하고, 받는 대로 처리한다. 앞 신뢰 메시지를 잃어도 기다리지 않는다(번호로 스스로 순서를 맞추는 파괴 사건 등). 1KB까지이며 조각나지 않는다.
         UnreliableSequenced, ///< 잃어도 되지만 옛 메시지는 버린다(위치 스냅샷, 입력). 메시지 첫 바이트(종류)마다 따로 처리하므로 다른 종류끼리는 서로 지우지 않는다.
         Unreliable,          ///< 잃어도 되고 순서도 상관없다(소리, 이펙트).
-        Count
+        Count,
     };
 
     /** @brief 반드시 도착하는 채널(순서 · 무순서 신뢰)이면 true 입니다. */
@@ -87,7 +87,7 @@ namespace sw
     enum class NetFlowDirection : uint8
     {
         Send = 0, ///< 보낸 곳(트레이스 흐름 `s`)
-        Receive   ///< 받은 곳(트레이스 흐름 `f`)
+        Receive,  ///< 받은 곳(트레이스 흐름 `f`)
     };
 
     /**

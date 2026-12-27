@@ -25,7 +25,7 @@ namespace sw
     {
         Ok = 0,
         Degraded, ///< 돌지만 나빠졌다(캐시 없이 영속만 — 준비됨은 유지)
-        Failing   ///< 준비 필수 검사면 준비되지 않음
+        Failing,  ///< 준비 필수 검사면 준비되지 않음
     };
 
     SW_API const utf8* toString( HealthState state );

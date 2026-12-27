@@ -87,7 +87,7 @@ namespace sw
 
             /**
              * @brief 키보드와 마우스 장치에서 바인딩 하나의 표기를 반환합니다. 이 장치로 보일 것이 없으면 빈 문자열이며, 다음 바인딩을 봅니다.
-             * @details `BindingKind` 를 빠짐없이 다룬다. `-Werror=switch` 가 빠진 종류를 알려 준다.
+             * @details 이 장치의 표기가 있는 종류만 적는다. 나머지(게임패드 전용 종류 포함)는 빈 문자열이라 액션에 표기가 하나도 없으면 `[ ? ]` 로 보인다.
              */
             static string makeKeyboardMouseGlyph( const ActionBinding& binding, InputGlyphStyle device )
             {
@@ -145,9 +145,7 @@ namespace sw
                     {
                         return "[ Any Key ]";
                     }
-                    case BindingKind::GamepadStick2D: // 게임패드 전용이라 키보드 표기가 없다
-                    case BindingKind::GamepadGyro2D:
-                    case BindingKind::Count:
+                    default: // 게임패드 전용 종류(스틱 · 자이로)는 키보드 표기가 없다
                     {
                         return {};
                     }
@@ -156,7 +154,7 @@ namespace sw
 
             /**
              * @brief 게임패드 장치에서 바인딩 하나의 표기를 반환합니다. 이 장치로 보일 것이 없으면 빈 문자열이며, 다음 바인딩을 봅니다.
-             * @details `BindingKind` 를 빠짐없이 다룬다. `-Werror=switch` 가 빠진 종류를 알려 준다.
+             * @details 이 장치의 표기가 있는 종류만 적는다. 나머지(키보드 · 마우스 전용 종류 포함)는 빈 문자열이다.
              */
             static string makeGamepadGlyph( const ActionBinding& binding, InputGlyphStyle device )
             {
@@ -193,12 +191,7 @@ namespace sw
                             return {};
                         return formatGlyph( "[ %# / %# ]", slotToGlyph( binding._arrSlot[0], device ), slotToGlyph( binding._arrSlot[1], device ) );
                     }
-                    case BindingKind::Vector2DComposite: // 키보드와 마우스 전용 종류라 게임패드 표기가 없다
-                    case BindingKind::MouseDelta2D:
-                    case BindingKind::MouseWheel1D:
-                    case BindingKind::VirtualJoystick2D:
-                    case BindingKind::Shortcut:
-                    case BindingKind::Count:
+                    default: // 키보드와 마우스 전용 종류(2D 합성 · 마우스 이동 · 휠 · 가상 조이스틱 · 단축키)는 게임패드 표기가 없다
                     {
                         return {};
                     }

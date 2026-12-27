@@ -97,8 +97,8 @@ namespace sw
         LevelTooLow,
         MissingInputs,
         MissingTools,
-        NoRoom,      ///< 결과를 넣을 공간이 없다
-        InvalidCount ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
+        NoRoom,       ///< 결과를 넣을 공간이 없다
+        InvalidCount, ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
     };
 
     /**
@@ -112,7 +112,7 @@ namespace sw
         friend class XMLCatalog<RecipeCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.recipes.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.recipes.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "recipes";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RecipeCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

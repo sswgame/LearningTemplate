@@ -23,6 +23,5 @@
 	<EditorClick mark="sceneView.canvas" button="1" state="Up"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewCameraX" atLeast="3"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

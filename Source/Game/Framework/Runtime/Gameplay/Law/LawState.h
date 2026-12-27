@@ -78,7 +78,7 @@ namespace sw
         UnknownRegion,
         NoBounty,
         ActivelyWanted, ///< 쫓기는 중에는 우체국에서 낼 수 없다
-        NotEnoughMoney
+        NotEnoughMoney,
     };
 
     /** @brief `LawEvent` 의 종류입니다(`LawEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -93,7 +93,7 @@ namespace sw
         WantedLowered,   ///< 법을 따돌렸다(_value 는 수배 단계)
         BountyPaid,      ///< _value 는 낸 돈
         PursuitChanged,  ///< 추적 단계가 바뀌었다(_value 는 수배 단계)
-        Count
+        Count,
     };
 
     /** @brief 법 쪽에서 생긴 일입니다. */

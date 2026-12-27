@@ -118,6 +118,8 @@ namespace sw
 
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. */
         static constexpr const utf8* kAssetKindName = "Mesh";
+        /** @brief 메시와 표를 세는 용도입니다(로드 작업 · `AssetLoadTable` 이 이 태그 구간에서 돈다 — 요청한 쪽의 용도로 잡히지 않는다). */
+        static constexpr MemoryTag kMemoryTag = MemoryTag::Mesh;
         /** @brief 레지스트리의 종류 이름("Mesh")입니다. 에디터 에셋 종류 목록이 이 이름으로 핫 리로드를 보냅니다. */
         const utf8* getAssetKindName() const override { return kAssetKindName; }
         /** @brief 그 경로의 메시가 사용 중이면 true 입니다. */

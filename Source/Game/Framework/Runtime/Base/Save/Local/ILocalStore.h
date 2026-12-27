@@ -30,7 +30,7 @@ namespace sw
         WrongKey, ///< 봉인을 풀 키가 이 장치 · 계정 것이 아니다
         IOError,  ///< 디스크 가득 참, 권한, 경로, 종료된 저장소
         Invalid,  ///< 슬롯 이름 규칙이나 크기 상한(64 MiB) 위반, 또는 봉인할 암호 인터페이스가 없다
-        Tampered  ///< 봉투의 봉인이 슬롯이 바라는 봉인과 다르거나 AEAD 태그가 틀렸다. 직전 세대로 돌아가지 않는다(되감기 막기)
+        Tampered, ///< 봉투의 봉인이 슬롯이 바라는 봉인과 다르거나 AEAD 태그가 틀렸다. 직전 세대로 돌아가지 않는다(되감기 막기)
     };
 
     enum class LocalStoreOperation : uint8
@@ -38,7 +38,7 @@ namespace sw
         Read = 0,
         Write,
         Erase,
-        List ///< 그룹 접두로 슬롯 이름, 크기, 쓴 시각을 나열한다
+        List, ///< 그룹 접두로 슬롯 이름, 크기, 쓴 시각을 나열한다
     };
 
     /** @brief 봉투의 봉인 방식입니다. */
@@ -46,7 +46,7 @@ namespace sw
     {
         None = 0,      ///< CRC32 만(사람이 열어 볼 세이브 · 개발)
         Authenticated, ///< AEAD 태그. 고치면 Corrupt 다(가벼운 변조 막기, 내용은 보인다)
-        Encrypted      ///< AEAD. 내용도 숨긴다(계정 연동 토큰, 결제 대기 영수증)
+        Encrypted,     ///< AEAD. 내용도 숨긴다(계정 연동 토큰, 결제 대기 영수증)
     };
 
     /** @brief 슬롯 하나를 쓸 때의 선택 사항입니다. */

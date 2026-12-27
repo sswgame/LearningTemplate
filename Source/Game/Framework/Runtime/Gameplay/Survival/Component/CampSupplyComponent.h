@@ -19,7 +19,7 @@ namespace sw
     {
         Empty = 0,
         Low,
-        Good
+        Good,
     };
 
     /**

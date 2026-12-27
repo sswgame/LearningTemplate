@@ -260,7 +260,7 @@ namespace sw
         /**
          * @brief 라이트 버퍼를 올리고, 뷰마다 라이트 그리드를 준비합니다.
          * @param listGridViewProj 그리드를 만들 뷰의 뷰-투영(셰이더의 `g_ViewProj` 와 같은 값). 순서가 그리드 번호입니다.
-         * @param producer CPU 면 여기서 만들어 그리드 버퍼(t12)로 올리고, GPU 면 뷰 정보만 올리고 그리드 버퍼(UAV)를 잡습니다 — 채우기는 `FramePassRecorder::dispatchLightGrid`.
+         * @param producer CPU 면 여기서 만들어 그리드 버퍼(t12)로 올리고, GPU 면 뷰 정보만 올리고 그리드 버퍼(UAV)를 잡습니다 — 채우기는 `dispatchLightGrid`(LightGridPassExecutor.cpp).
          *                 None 이면 그리드 없이 올립니다.
          * @param requestedGPULightSlotCount GPU 방출기들이 요청한 파티클 라이트 슬롯의 합. 생산자가 GPU 가 아니면 오류를 한 번 남기고 0 으로 받는다(`selectGPULightSlotCount`).
          * @details 프로브 버퍼(t13)는 라이트가 하나도 없어도 올린다 — 스카이 라이트는 라이트 원소 없이 그 버퍼만 쓴다(빛이 없는 하늘 장면).

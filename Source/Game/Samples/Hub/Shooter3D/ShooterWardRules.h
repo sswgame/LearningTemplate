@@ -22,7 +22,7 @@ namespace sw
         Idle = 0,
         Running,
         Solved,
-        Failed
+        Failed,
     };
 
     /** @brief 눈금판 해킹 퍼즐입니다. */

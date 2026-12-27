@@ -209,6 +209,9 @@ namespace sw
         {
             uint32  _lodIndex{ kKeepLOD }; ///< 줄 단계(`kKeepLOD` 면 그대로)
             float32 _allowedError{ 0.0f }; ///< 화면 오차로 골랐을 때의 허용 오차(스킨 예산 맞추기가 쓴다). 고정 단계 · 그대로면 0
+
+            /** @brief 어느 뷰의 절두체에도 없다고 판정했으면 true 입니다(`LODViewSet::computeAllowedError` 의 `kMaxFloat`). 그런 스킨 칸은 변형 풀 예산을 차지하지 않는다. */
+            bool isOutOfView() const;
         };
 
         /** @brief 넘기는 고르기의 입력입니다. 일이 도는 동안 바뀌지 않습니다. */

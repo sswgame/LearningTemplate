@@ -23,7 +23,7 @@ namespace sw::editor
     {
         Nothing,  ///< 쓸 것이 없다(깨끗하다 · 지난 사본과 같다 · 사본을 두지 않는 문서)
         Deferred, ///< 끌기 · 글 칸 같은 상호작용 구간 중이다 — 구간 중간 상태를 사본으로 두지 않게 다음 프레임으로 미룬다
-        Ready     ///< 사본으로 쓸 문서 id 와 글을 꺼냈다
+        Ready,    ///< 사본으로 쓸 문서 id 와 글을 꺼냈다
     };
 
     /** @brief 문서 패널이 받는 문서의 넓이입니다. 한 파일을 여러 패널이 받으면 좁은 쪽이 연다(`EditorPanelCollectionSubsystem::choosePanelForDocument`). 값이 작을수록 좁다. */
@@ -31,7 +31,7 @@ namespace sw::editor
     {
         Dedicated, ///< 그 종류만 다루는 전용 창
         Catalog,   ///< 등록된 카탈로그 종류를 모두 받는 창(카탈로그 편집기)
-        AnyData    ///< 데이터 XML 이면 모두 받는 창(데이터 테이블)
+        AnyData,   ///< 데이터 XML 이면 모두 받는 창(데이터 테이블)
     };
 
     /**

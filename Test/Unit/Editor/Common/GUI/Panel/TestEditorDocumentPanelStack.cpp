@@ -287,6 +287,34 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
     SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &catalog );
 }
 
+/** @brief [EditorDocumentPanelStackTest] 패널을 모두 되돌리면 새 프로세스의 가시성이다 — 열린 채 시작하는 도구 패널도 열린다. 도구만 되돌리면 도구는 모두 닫힌다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibility )
+{
+    EditorPanelCollectionSubsystem panels;
+    panels.registerDefaultPanels();
+    SW_REQUIRE_FALSE( panels.getPanels().empty() );
+    bool bToolStartsOpen{ false };
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_REQUIRE_NOT_NULL( entry._pInstance.get() );
+        bToolStartsOpen = bToolStartsOpen || ( entry._category != EditorPanelCategory::Core && entry._bOpenByDefault );
+        entry._pInstance->setOpen( entry._bOpenByDefault == false );
+    }
+    SW_EXPECT_TRUE( bToolStartsOpen ); // Prefab Overrides — 없어지면 아래 비교가 이 경우를 보지 못한다
+
+    (void)panels.resetAllPanels();
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_EXPECT_EQUAL( entry._bOpenByDefault, entry._pInstance->isOpen() );
+    }
+
+    (void)panels.resetOptionalPanels();
+    for ( const EditorPanelEntry& entry : panels.getPanels() )
+    {
+        SW_EXPECT_EQUAL( entry._category == EditorPanelCategory::Core && entry._bOpenByDefault, entry._pInstance->isOpen() );
+    }
+}
+
 namespace
 {
     /** @brief 디스크 대신 노드 id 하나로 그래프를 읽는 그래프 문서 패널입니다. 캔버스는 그리지 않는다. */

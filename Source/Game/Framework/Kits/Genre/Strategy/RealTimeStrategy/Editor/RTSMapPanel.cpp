@@ -124,7 +124,7 @@ namespace sw::editor
             for ( int32 x = 0; x < _viewState._width; ++x )
             {
                 const ImVec2 corner = computeCorner( x, y );
-                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, RTSMapPanelInternal::findCellColor( _viewState._listCell[static_cast<size_t>( y * _viewState._width + x )] ) );
+                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, RTSMapPanelInternal::findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
             }
         }
         for ( const int2& start : _viewState._listStart )

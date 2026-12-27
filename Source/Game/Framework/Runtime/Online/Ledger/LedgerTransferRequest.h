@@ -31,7 +31,7 @@ namespace sw
         Escrow,      ///< 에스크로(경매, 우편 첨부). 음수가 되지 않는다. 도메인과 토큰으로 이름을 정한다
         Mint,        ///< 발행. 잔액 레코드가 없다(분개의 합이 발행량)
         Sink,        ///< 소각. 잔액 레코드가 없다
-        Count
+        Count,
     };
 
     /**
@@ -45,7 +45,7 @@ namespace sw
         Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
         ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템. 수량은 1 이다(`LedgerAssetID::isValidAmount`)
         Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
-        Count
+        Count,
     };
 
     /** @brief 원장 보유자 하나입니다. 키는 `acct.<16 진 16>`, `esc.<도메인>.<토큰>`, `sys.mint`, `sys.sink` 중 하나이고, `tryMakeKey` 와 `tryParseKey` 가 같은 접두 표를 씁니다. 원장 키의 앞 칸이라 '/' 가 없다. */
@@ -286,7 +286,7 @@ namespace sw
         System = 0, ///< 서버 로직(보상, 만료, 예약 작업)
         Player,     ///< 플레이어 요청(구매, 거래, 수령)
         Admin,      ///< GM 도구
-        Count
+        Count,
     };
 
     /** @brief 원장 호출의 결과입니다. */
@@ -301,7 +301,7 @@ namespace sw
         Invalid,           ///< 규칙 위반(레그 수, 금액, 같은 보유자끼리, 시스템끼리, 글자 규칙, 쓰기 상한)
         Unavailable,       ///< 저장소 오류로 적용됐는지 모른다(같은 키로 다시 하면 판명된다)
         AccountDeleted,    ///< 다리의 계정이 탈퇴로 지워졌다(묘비 `ledger_tombstone`). 받을 이도 거둘 잔액도 없다
-        Count
+        Count,
     };
 
     /** @brief 자산마다 계정 잔액 상한과 계정 사이 이전 가능 여부를 알려 주는 인터페이스입니다. 화폐 카탈로그가 구현합니다. */

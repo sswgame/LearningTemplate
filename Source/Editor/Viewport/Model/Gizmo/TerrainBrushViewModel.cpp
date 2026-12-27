@@ -839,7 +839,7 @@ namespace sw::editor
         bool bAllWritten = true;
         for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
         {
-            bAllWritten = bAllWritten && transaction.writeFile( writer, file._path, [&writer, &file]()
+            bAllWritten = bAllWritten && transaction.writeFile( writer, file._path, [&writer, &file]
             { return writer.writeBytes( file._path, file._bytes ); } );
         }
         if ( transaction.finish( bAllWritten ) != EditorFileTransaction::FinishResult::Committed )

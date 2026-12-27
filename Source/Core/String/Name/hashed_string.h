@@ -49,7 +49,7 @@ namespace sw
 #include "Core/String/Name/PredefinedNameType.xxx"
 
 #undef REGISTER_NAME
-        Count
+        Count,
     };
 
     /** @brief intern 표(청크 · 문자열 아레나 · 샤드 맵)입니다. 정의는 `HashedStringPoolStorage.h`(언리얼 FNamePool 자리). */

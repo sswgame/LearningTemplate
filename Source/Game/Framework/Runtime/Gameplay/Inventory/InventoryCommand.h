@@ -45,7 +45,7 @@ namespace sw
         Disassemble,      ///< 가방 칸 `_fromSlot` 의 아이템 하나를 분해한다
         Evolve,           ///< 대상을 아이템 `_itemID` 로 진화시킨다. 대상은 장비 칸 `_equipSlot`, 비우면 가방 칸 `_toSlot`
         Devolve,          ///< 대상을 진화 앞 아이템으로 되돌린다
-        Reroll            ///< 대상의 부옵션을 앞의 `_count` 줄만 두고 다시 굴린다. 난수 · 지갑이 필요해 `CharacterEquipmentComponent` 가 적용한다
+        Reroll,           ///< 대상의 부옵션을 앞의 `_count` 줄만 두고 다시 굴린다. 난수 · 지갑이 필요해 `CharacterEquipmentComponent` 가 적용한다
     };
 
     /** @brief 명령 검사 · 적용의 결과입니다. 가방 화면의 상태 줄은 `DisplayName` 이다(`LocalizedText::makeEnumKey`). */
@@ -58,7 +58,7 @@ namespace sw
         InvalidCount ENUMERATOR( DisplayName = "That amount is not possible." ), ///< 0 이하이거나 가진 것보다 많은 수량(복제 요청), 나누기에 전부를 적음
         NoRoom       ENUMERATOR( DisplayName = "Your bag is full." ),            ///< 빈 칸 · 무게가 모자라다
         Refused      ENUMERATOR( DisplayName = "You cannot equip this there." ), ///< 장비 조건 · 종류가 맞지 않는다
-        NotUsable    ENUMERATOR( DisplayName = "This cannot be used." )          ///< 쓰임이 없는 아이템이다
+        NotUsable    ENUMERATOR( DisplayName = "This cannot be used." ),         ///< 쓰임이 없는 아이템이다
     };
 
     /**

@@ -61,7 +61,7 @@ namespace sw
         if ( bNotNeeded )
             return;
         // 측정 PSO 와 같은 포맷 한 곳(R 지금 EV · G 목표 EV)
-        RHITextureDesc desc = RHITextureDesc::makeColorTarget( 1, 1, RenderPassKindInfo::find( RenderPassKind::AutoExposure ).getColorFormats()[0] );
+        RHITextureDesc desc = RHITextureDesc::makeColorTarget( 1, 1, RenderPassKindInfo::find( "AutoExposure" ).getColorFormats()[0] );
         // 히스토그램 컴퓨트가 도는 백엔드(PSO 를 만드는 조건과 같다 — 컴퓨트)는 같은 칸에 RW 로도 쓴다. 풀스크린 길은 RT 로 쓴다.
         const bool bHistogramCompute = _pDevice->getCapabilities()._bCompute != SW_FALSE;
         desc._bIsUnorderedAccess     = bHistogramCompute ? SW_TRUE : SW_FALSE;
@@ -89,7 +89,7 @@ namespace sw
             return;
         }
         const bool bHasHistory = view._autoExposureHistory.isValid();
-        const bool bHasPSO     = _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) != nullptr || findHistogramPSO( view ) != nullptr;
+        const bool bHasPSO     = _psoManager.getEnginePSO( "AutoExposure" ) != nullptr || findHistogramPSO( view ) != nullptr;
         const bool bMeasures   = view._settings.usesPostProcess() && bHasHistory && bHasPSO;
         if ( bMeasures == false )
             return;
@@ -112,7 +112,7 @@ namespace sw
 
     RHIPipelineStateHandle FrameAutoExposure::findHistogramPSO( const FrameViewTarget& view ) const
     {
-        return view._autoExposureHistory.supportsUnorderedAccess() ? _psoManager.getEnginePSO( RenderPassKind::AutoExposureHistogram ) : RHIPipelineStateHandle{ 0 };
+        return view._autoExposureHistory.supportsUnorderedAccess() ? _psoManager.getEnginePSO( "AutoExposureHistogram" ) : RHIPipelineStateHandle{ 0 };
     }
 
     void FrameAutoExposure::readBackAdaptation( FrameViewTarget& view )
@@ -191,7 +191,7 @@ namespace sw
         graphPass.transition( ViewGraphResource::getAutoExposureTarget(), RenderGraphAccess::RenderTarget );
 
         context.beginRenderPass( RHIRenderPassBeginInfo::color( target, RHIRenderPassLoadOp::DontCare ).setExtent( RHIPhysicalExtent{ 1, 1 } ) );
-        context.setPipeline( _psoManager.getEnginePSO( RenderPassKind::AutoExposure ) );
+        context.setPipeline( _psoManager.getEnginePSO( "AutoExposure" ) );
         // 입력 — 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(auto_exposure.hlsl 이 같은 이름으로 읽는다). PSO 뒤에 건다(setPipelineState 가 슬롯 상태를 비운다).
         constants._source  = cmd.bindTextureParameter( EngineTextureRole::SourceColor, source._srv );
         constants._history = cmd.bindTextureParameter( EngineTextureRole::AutoExposure, previous._srv );

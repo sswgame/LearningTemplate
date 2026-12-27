@@ -458,16 +458,7 @@ namespace sw
                 model.send<SocialMethod::GuildRevokeWithdrawal>( session, GuildWithdrawalGrantRequest{ id, LedgerAssetID::parseOrEmpty( name ), 0 } );
                 break;
             }
-            case Command::None:
-            case Command::Refresh:
-            case Command::ChannelMove:
-            case Command::ClaimParcel:
-            case Command::ReturnParcel:
-            case Command::Send:
-            case Command::SendCashOnDelivery:
-            case Command::StashAdd:
-            case Command::StashTake:
-            case Command::StashExpand:
+            default: // 길드 줄이 아닌 요청은 `handleRow` 가 맡는다
             {
                 break;
             }
@@ -622,26 +613,7 @@ namespace sw
             {
                 break;
             }
-            case Command::GuildCreate:
-            case Command::GuildAccept:
-            case Command::GuildApply:
-            case Command::GuildLeave:
-            case Command::GuildApprove:
-            case Command::GuildReject:
-            case Command::GuildPromote:
-            case Command::GuildDemote:
-            case Command::GuildKick:
-            case Command::GuildOpen:
-            case Command::GuildDeposit:
-            case Command::GuildWithdraw:
-            case Command::GuildCheckIn:
-            case Command::GuildDonate:
-            case Command::GuildBuff:
-            case Command::GuildBase:
-            case Command::GuildInvite:
-            case Command::GuildAnnounce:
-            case Command::GuildGrant:
-            case Command::GuildRevoke:
+            default: // 나머지는 길드 줄이다(`handleGuildRow` 의 갈래)
             {
                 // 여는 줄의 `_argument` 는 값(열기 1 · 닫기 0)이고, 나머지 길드 줄은 `_listShownID` 의 자리다
                 handleGuildRow( *pSession, pFlow->getGuildModel(), static_cast<Command>( pressed._command ), argument );

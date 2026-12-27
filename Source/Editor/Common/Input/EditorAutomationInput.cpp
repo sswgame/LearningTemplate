@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Common/Input/EditorFileDrop.h"
+#include "Editor/Common/Input/EditorLayoutStability.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -84,13 +85,8 @@ namespace sw::editor
         HitSample                                  _hitSample{};
         uint32                                     _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
         uint32                                     _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
-        uint64                                     _layoutSignature{ 0 };           ///< 바로 앞 프레임이 끝난 뒤의 창 배치 서명(`sampleLayoutSignature`)
-        uint32                                     _layoutFrame{ 0 };               ///< `_layoutSignature` 를 뜬 ImGui 프레임(그 서명은 이 바로 앞 프레임의 것이다)
-        uint32                                     _layoutTag{ 0 };                 ///< `_layoutSignature` 가 그린 프레임이 열릴 때 찍힌 기다림 번호
-        uint32                                     _stablePairTag{ 0 };             ///< 지금 서명이 바로 앞 표본과 같으면 그 앞 표본의 번호, 다르면 0(`isLayoutStableAfter`)
-        uint32                                     _stabilityWaitSerial{ 0 };       ///< 마지막 `beginStabilityWait` 의 번호
-        uint32                                     _openFrameTag{ 0 };              ///< 지금 열린 프레임에 찍은 기다림 번호
-        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(`_layoutSignature` 의 재료) — 바뀐 창을 이름으로 알린다
+        EditorLayoutStability                      _layoutStability{};              ///< 창 배치 서명(`sampleLayoutSignature`)의 프레임 표본과 기다림 번호(`isLayoutStableAfter`)
+        vector<WindowPlace>                        _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
         string                                     _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
         string                                     _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
         float2                                     _heldMousePosition{};
@@ -361,6 +357,61 @@ namespace sw::editor
                 outCoverName = pHit->Name != nullptr ? pHit->Name : "?";
                 return EditorTagHit::Covered;
             }
+
+            /** @brief 큐 앞에서 다음 프레임 경계(`FrameBreak`)까지를 ImGuiIO 에 넣고 큐에서 뺍니다. 경계 뒤의 이벤트는 남아 다음 프레임에 들어간다. */
+            static void deliverUntilFrameBreak( vector<PendingEvent>& listEvent )
+            {
+                ImGuiIO& io            = ImGui::GetIO();
+                size_t   consumedCount = 0;
+                for ( const PendingEvent& event : listEvent )
+                {
+                    ++consumedCount;
+                    if ( event._kind == EventKind::FrameBreak )
+                        break;
+                    switch ( event._kind )
+                    {
+                        case EventKind::MousePosition:
+                        {
+                            io.AddMousePosEvent( event._position._x, event._position._y );
+                            // 떠 있는 창(자기 플랫폼 창)은 플랫폼이 실제 커서로 고른 뷰포트로 호버가 갈린다 — 위젯의 뷰포트를 뒤에 넣어 이긴다.
+                            if ( event._code != 0 )
+                                io.AddMouseViewportEvent( static_cast<ImGuiID>( event._code ) );
+                            break;
+                        }
+                        case EventKind::MouseButton:
+                        {
+                            // 끌기의 누름은 앞 클릭과 잇지 않는다 — 같은 자리를 더블클릭 시간 안에 다시 누르면 ImGui 가 더블클릭으로 보아 끌기 칸이 글 입력으로 바뀌어
+                            // 단계 사이 벽시계 간격이 결과를 바꿨다(editor.inspector_undo_scale). 더블클릭은 `EditorClick count="2"` 로 적는다(Playwright clickCount).
+                            const bool bFreshPress  = event._bDown != SW_FALSE && event._bFreshClick != SW_FALSE;
+                            const bool bMouseButton = 0 <= event._code && event._code < ImGuiMouseButton_COUNT;
+                            if ( bFreshPress && bMouseButton )
+                                io.MouseClickedTime[event._code] = -FLT_MAX;
+                            io.AddMouseButtonEvent( event._code, event._bDown != SW_FALSE );
+                            break;
+                        }
+                        case EventKind::Text:
+                        {
+                            io.AddInputCharactersUTF8( event._text.c_str() );
+                            break;
+                        }
+                        case EventKind::Key:
+                        {
+                            io.AddKeyEvent( static_cast<ImGuiKey>( event._code ), event._bDown != SW_FALSE );
+                            break;
+                        }
+                        case EventKind::MouseWheel:
+                        {
+                            io.AddMouseWheelEvent( 0.0f, event._position._y );
+                            break;
+                        }
+                        case EventKind::FrameBreak:
+                        {
+                            break;
+                        }
+                    }
+                }
+                listEvent.erase( listEvent.begin(), listEvent.begin() + static_cast<ptrdiff_t>( consumedCount ) );
+            }
         };
     } // namespace
 
@@ -616,7 +667,7 @@ namespace sw::editor
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
         if ( pState == nullptr )
             return false;
-        // 표본이 지난 프레임 것이어야 한다 — 오래된 표본(기록을 다시 켰다)은 지금 초점을 말하지 않는다.
+        // 표본이 방금 닫은 프레임 것이어야 한다(프레임 안에서 물으면 바로 앞 프레임) — 오래된 표본(기록을 다시 켰다)은 지금 초점을 말하지 않는다.
         const bool bFresh = EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( pState->_keyboardTargetFrame ) );
         return bFresh && pState->_keyboardTargetFrame > pState->_keyboardTargetStableStart;
     }
@@ -624,22 +675,19 @@ namespace sw::editor
     uint32 EditorAutomationInput::beginStabilityWait()
     {
         EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        if ( pState == nullptr )
-            return 0;
-        return ++pState->_stabilityWaitSerial;
+        return pState != nullptr ? pState->_layoutStability.beginWait() : 0;
     }
 
     uint32 EditorAutomationInput::getStabilityWaitSerial()
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        return pState != nullptr ? pState->_stabilityWaitSerial : 0;
+        return pState != nullptr ? pState->_layoutStability.getWaitSerial() : 0;
     }
 
     bool EditorAutomationInput::isLayoutStableAfter( uint32 waitSerial )
     {
         const EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
-        // 같은 두 표본 중 앞 것의 번호가 기다림 번호 이상이면 뒤 것도 그렇다(번호는 줄지 않는다).
-        return pState != nullptr && waitSerial != 0 && pState->_stablePairTag >= waitSerial;
+        return pState != nullptr && pState->_layoutStability.isStableAfter( waitSerial );
     }
 
     string EditorAutomationInput::describeLastLayoutChange()
@@ -664,15 +712,6 @@ namespace sw::editor
         vector<EditorAutomationInputInternal::PendingEvent>& listEvent = state._listEvent;
         if ( state._bEnabled )
         {
-            // 앞 프레임이 끝난 뒤의 초점이다(이번 프레임의 입력을 넣기 전). 바로 앞 프레임과 같으면 자리 잡은 첫 프레임을 이어받는다.
-            const EditorAutomationInputInternal::KeyboardTarget target     = EditorAutomationInputInternal::sampleKeyboardTarget();
-            const uint32                                        frame      = static_cast<uint32>( ImGui::GetFrameCount() );
-            const bool                                          bContinued = EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( state._keyboardTargetFrame ) ) && state._keyboardTarget == target;
-            if ( bContinued == false )
-                state._keyboardTargetStableStart = frame;
-            state._keyboardTarget      = target;
-            state._keyboardTargetFrame = frame;
-
             // 바로 앞 프레임의 포인터 자리와 그 점의 최상위 창이다(그 프레임의 NewFrame 이 같은 포인터로 정했다) — 이번 입력을 넣기 전에 뜬다.
             const ImGuiContext& imguiContext = *ImGui::GetCurrentContext();
             const ImGuiIO&      imguiIO      = ImGui::GetIO();
@@ -683,22 +722,9 @@ namespace sw::editor
             }
             state._hitSample = EditorAutomationInputInternal::HitSample{
                 float2{ imguiIO.MousePos.x, imguiIO.MousePos.y },
-                imguiContext.HoveredWindow != nullptr ? imguiContext.HoveredWindow->ID : 0u, frame,
+                imguiContext.HoveredWindow != nullptr ? imguiContext.HoveredWindow->ID : 0u, static_cast<uint32>( ImGui::GetFrameCount() ),
                 static_cast<uint8>( bMouseDown ), static_cast<uint8>( ImGui::IsMousePosValid() )
             };
-
-            // 바로 앞 프레임의 배치다 — 그 프레임이 열릴 때 찍은 번호를 붙인다. 그다음 이번에 여는 프레임에 지금 번호를 찍는다.
-            vector<EditorAutomationInputInternal::WindowPlace> listPlace;
-            const uint64                                       signature     = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
-            const bool                                         bLayoutStayed = state._layoutFrame + 1 >= frame && state._layoutSignature == signature;
-            if ( state._layoutSignature != signature )
-                state._lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( state._listWindowPlace, listPlace );
-            state._listWindowPlace = std::move( listPlace );
-            state._stablePairTag   = bLayoutStayed ? state._layoutTag : 0;
-            state._layoutSignature = signature;
-            state._layoutFrame     = frame;
-            state._layoutTag       = state._openFrameTag;
-            state._openFrameTag    = state._stabilityWaitSerial;
         }
         if ( state._bHoldMouse )
         {
@@ -707,58 +733,33 @@ namespace sw::editor
             if ( state._heldMouseViewportID != 0 )
                 io.AddMouseViewportEvent( static_cast<ImGuiID>( state._heldMouseViewportID ) );
         }
-        if ( listEvent.empty() )
+        if ( listEvent.empty() == false )
+            EditorAutomationInputInternal::deliverUntilFrameBreak( listEvent );
+        // 이번에 여는 프레임에 지금 기다림 번호를 찍는다 — 큐가 비었을 때만이다(`EditorLayoutStability::openFrame`). 그 배치는 프레임을 닫은 뒤에 뜬다(`sampleClosedFrame`).
+        if ( state._bEnabled )
+            state._layoutStability.openFrame( listEvent.empty() );
+    }
+
+    void EditorAutomationInput::sampleClosedFrame()
+    {
+        EditorAutomationInputInternal::State* pState = EditorAutomationInputInternal::findState();
+        if ( pState == nullptr || pState->_bEnabled == false )
             return;
-        ImGuiIO& io            = ImGui::GetIO();
-        size_t   consumedCount = 0;
-        for ( const EditorAutomationInputInternal::PendingEvent& event : listEvent )
-        {
-            ++consumedCount;
-            if ( event._kind == EditorAutomationInputInternal::EventKind::FrameBreak )
-                break;
-            switch ( event._kind )
-            {
-                case EditorAutomationInputInternal::EventKind::MousePosition:
-                {
-                    io.AddMousePosEvent( event._position._x, event._position._y );
-                    // 떠 있는 창(자기 플랫폼 창)은 플랫폼이 실제 커서로 고른 뷰포트로 호버가 갈린다 — 위젯의 뷰포트를 뒤에 넣어 이긴다.
-                    if ( event._code != 0 )
-                        io.AddMouseViewportEvent( static_cast<ImGuiID>( event._code ) );
-                    break;
-                }
-                case EditorAutomationInputInternal::EventKind::MouseButton:
-                {
-                    // 끌기의 누름은 앞 클릭과 잇지 않는다 — 같은 자리를 더블클릭 시간 안에 다시 누르면 ImGui 가 더블클릭으로 보아 끌기 칸이 글 입력으로 바뀌어
-                    // 단계 사이 벽시계 간격이 결과를 바꿨다(editor.inspector_undo_scale). 더블클릭은 `EditorClick count="2"` 로 적는다(Playwright clickCount).
-                    const bool bFreshPress  = event._bDown != SW_FALSE && event._bFreshClick != SW_FALSE;
-                    const bool bMouseButton = 0 <= event._code && event._code < ImGuiMouseButton_COUNT;
-                    if ( bFreshPress && bMouseButton )
-                        io.MouseClickedTime[event._code] = -FLT_MAX;
-                    io.AddMouseButtonEvent( event._code, event._bDown != SW_FALSE );
-                    break;
-                }
-                case EditorAutomationInputInternal::EventKind::Text:
-                {
-                    io.AddInputCharactersUTF8( event._text.c_str() );
-                    break;
-                }
-                case EditorAutomationInputInternal::EventKind::Key:
-                {
-                    io.AddKeyEvent( static_cast<ImGuiKey>( event._code ), event._bDown != SW_FALSE );
-                    break;
-                }
-                case EditorAutomationInputInternal::EventKind::MouseWheel:
-                {
-                    io.AddMouseWheelEvent( 0.0f, event._position._y );
-                    break;
-                }
-                case EditorAutomationInputInternal::EventKind::FrameBreak:
-                {
-                    break;
-                }
-            }
-        }
-        listEvent.erase( listEvent.begin(), listEvent.begin() + static_cast<ptrdiff_t>( consumedCount ) );
+        // 닫은 프레임 끝의 초점이다. 바로 앞 프레임과 같으면 자리 잡은 첫 프레임을 이어받는다. 배치 표본과 같이 닫은 자리에서 뜬다 —
+        // 다음 프레임을 열 때 뜨면 이 호스트 프레임 끝의 키 · 글 단계가 한 프레임 묵은 초점을 보아, 방금 들어간 입력이 초점을 옮긴 프레임을 보지 못했다.
+        const EditorAutomationInputInternal::KeyboardTarget target     = EditorAutomationInputInternal::sampleKeyboardTarget();
+        const uint32                                        frame      = static_cast<uint32>( ImGui::GetFrameCount() );
+        const bool                                          bContinued = EditorWidgets::isCurrentOrPreviousFrame( static_cast<int32>( pState->_keyboardTargetFrame ) ) && pState->_keyboardTarget == target;
+        if ( bContinued == false )
+            pState->_keyboardTargetStableStart = frame;
+        pState->_keyboardTarget      = target;
+        pState->_keyboardTargetFrame = frame;
+
+        vector<EditorAutomationInputInternal::WindowPlace> listPlace;
+        const uint64                                       signature = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
+        if ( pState->_layoutStability.closeFrame( frame, signature ) )
+            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, listPlace );
+        pState->_listWindowPlace = std::move( listPlace );
     }
 } // namespace sw::editor
 

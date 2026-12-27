@@ -220,7 +220,7 @@ namespace sw
                     Element::of<&SlotReader::readValue>( "Value" ),
                 };
                 SlotReader reader{ slot, inoutDef._id, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 if ( slot._slot.empty() )
                 {
                     context.addError( "Appearance.EquipNeedsSetOrSlot", "%#: preset '%#' <Equip> needs a set or a slot", source._path, inoutDef._id.c_str() );
@@ -244,7 +244,7 @@ namespace sw
                     Element::of<&PresetReader::readSocketOverride>( "SocketOverride" ),
                 };
                 PresetReader reader{ def, source };
-                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source );
+                (void)XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ); // 오류는 모두 context 에 있다
                 return def;
             }
 

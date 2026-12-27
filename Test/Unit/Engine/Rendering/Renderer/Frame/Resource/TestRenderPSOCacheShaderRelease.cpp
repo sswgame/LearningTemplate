@@ -3,7 +3,7 @@
  * @brief 셰이더 핫 리로드가 그 셰이더를 쓰는 PSO 만 칸에서 빼는가 — 패스 자원 · 다른 셰이더의 PSO 는 그대로다(`RenderPSOCache::invalidatePSOsUsingShader`).
  *        뺀 PSO 는 새 PSO 가 그 칸에 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 머티리얼 데이터의 구조가 바뀌었으면 되돌리지 않는다.
  * @details 디바이스는 가짜(`test::FakeRHIDevice`)이고 팩토리(`test::FakeRHIDevice`)가 파괴한 PSO 를 적는다. desc 는 레이아웃 없이 적는다(`registerDesc` — 리플렉션이 필요 없다).
- *          마지막 케이스는 만드는 쪽(`FramePSOManager::createPassPSOs`)이 되돌리기를 부르는지 가짜 셰이더(`test::FakeShaderBytecodeScope`)로 패스 표를 돌려 본다.
+ *          마지막 케이스는 만드는 쪽(`FramePSOManager::createPassPSOs`)이 되돌리기를 부르는지 가짜 셰이더(`test::ScopedFakeShaderBytecode`)로 패스 표를 돌려 본다.
  */
 #include "pch.h"
 
@@ -27,7 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
@@ -162,9 +162,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
 
     RenderPSOCache cache;
     cache.registerDesc( kForwardPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
-    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kForwardPSO ) );
+    cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kForwardPSO ) );
     cache.registerDesc( kShadowPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
-    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kShadowPSO ) );
+    cache.setEnginePSO( &device, "Shadow", makePSO( kShadowPSO ) );
     RHIPipelineStateDesc computeDesc{};
     computeDesc._computeShaderPath = "shaders/blur_cs.hlsl";
     cache.registerDesc( kBlurPSO, computeDesc );
@@ -181,8 +181,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
     ComputePipeline found{};
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computePassName, found ) );
-    SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
-    SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( kForwardPSO, cache.findEnginePSO( "ForwardOpaque" ) );
+    SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( "Shadow" ) );
     SW_EXPECT_EQUAL( kVariantPSO, cache.findMaterialPSO( makeVariantKey( 100 ) )._pso );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 101 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 102 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
@@ -198,16 +198,16 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     device._listDestroyedPipelineState.clear();
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
-    SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "ForwardOpaque" ) );
+    SW_EXPECT_EQUAL( kShadowPSO, cache.findEnginePSO( "Shadow" ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 100 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     RHIPipelineStateDesc desc{};
     SW_EXPECT_TRUE( cache.findDesc( kForwardPSO, desc ) ); // 맡아 둔 PSO 의 서술은 되돌릴 때까지 남는다
     // 새 포워드 패스 PSO 가 들어오면 옛 패스 PSO 를 놓고 서술도 지운다. 그 위에 맡아 둔 변형은 아직 새 변형이 없어 놓지 않는다.
     const RHIPipelineStateHandle kNewForwardPSO{ 6 };
-    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kNewForwardPSO ) );
+    cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kNewForwardPSO ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kForwardPSO } );
-    SW_EXPECT_EQUAL( kNewForwardPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
+    SW_EXPECT_EQUAL( kNewForwardPSO, cache.findEnginePSO( "ForwardOpaque" ) );
     SW_EXPECT_FALSE( cache.findDesc( kForwardPSO, desc ) );
     SW_EXPECT_TRUE( cache.findDesc( kVariantPSO, desc ) );
     SW_EXPECT_TRUE( cache.findDesc( kShadowPSO, desc ) );
@@ -244,7 +244,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     SW_EXPECT_EQUAL( kCascadePSO, found );
     SW_REQUIRE_TRUE( cache.findPipelinePassPSO( localName, found ) );
     SW_EXPECT_EQUAL( kLocalPSO, found );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::Shadow ) ); // 종류 칸과 섞이지 않는다
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "Shadow" ) ); // 종류 칸과 섞이지 않는다
 
     MaterialPSOKey variantKey{};
     variantKey._passPSO         = kLocalPSO;
@@ -280,15 +280,15 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, OverwriteReleasesThePreviousPSO )
     const RHIPipelineStateHandle kNew{ 12 };
     constexpr uint64             kProgramDescHash = 0x5052'4F47ull; // 서술체 지문 하나(값은 무엇이든 같은 키)
     RenderPSOCache               cache;
-    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kOld ) );
+    cache.setEnginePSO( &device, "Shadow", makePSO( kOld ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
-    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kNew ) );
+    cache.setEnginePSO( &device, "Shadow", makePSO( kNew ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kOld } );
-    SW_EXPECT_EQUAL( kNew, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( kNew, cache.findEnginePSO( "Shadow" ) );
 
     device._listDestroyedPipelineState.clear();
-    cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kOld ) );
-    cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kNew ) );
+    cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kOld ) );
+    cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kNew ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( kOld ) );
     cache.setGlobalPSO( &device, kProgramDescHash, makePSO( RHIPipelineStateHandle{} ) ); // 실패(0)로 덮어도 옛 핸들은 놓는다
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == ( vector<RHIPipelineStateHandle>{ kOld, kOld } ) );
@@ -427,9 +427,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
         cache.registerDesc( pso, makeGraphicsDesc( "shaders/edited.hlsl" ) );
     }
     cache.registerDesc( kComputePSO, computeDesc );
-    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kEnginePSO ) );
+    cache.setEnginePSO( &device, "Shadow", makePSO( kEnginePSO ) );
     cache.setPipelinePassPSO( &device, passName, makePSO( kPassPSO ) );
-    cache.setOutputPSO( &device, RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, makePSO( kOutputPSO ) );
+    cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kOutputPSO ) );
     cache.setGlobalPSO( &device, kGlobalDescHash, makePSO( kGlobalPSO ) );
     cache.setPipelineComputePSO( &device, computeName, makePSO( kComputePSO ), ComputeShaderBindings{} );
 
@@ -437,25 +437,25 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     SW_EXPECT_EQUAL( 5u, cache.invalidatePSOsUsingShader( "shaders/edited.hlsl" ) );
     RHIPipelineStateHandle found{ 0 };
     ComputePipeline        foundCompute{};
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "Shadow" ) );
     SW_EXPECT_FALSE( cache.findPipelinePassPSO( passName, found ) );
-    SW_EXPECT_FALSE( cache.findOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, found ) );
+    SW_EXPECT_FALSE( cache.findOutputPSO( "Present", RHIFormat::R8G8B8A8_UNORM, found ) );
     SW_EXPECT_FALSE( cache.findGlobalPSO( kGlobalDescHash, found ) );
     SW_EXPECT_FALSE( cache.findPipelineComputePSO( computeName, foundCompute ) );
 
     // 새 PSO 를 만들지 못했다 — 칸마다 옛 PSO 를 되돌려 받고, 같은 칸을 다시 되돌리면 0 이다.
-    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( RenderPassKind::Shadow, nullptr ) );
+    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( "Shadow", nullptr ) );
     SW_EXPECT_EQUAL( kPassPSO, cache.restorePipelinePassPSO( passName, nullptr ) );
-    SW_EXPECT_EQUAL( kOutputPSO, cache.restoreOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, nullptr ) );
+    SW_EXPECT_EQUAL( kOutputPSO, cache.restoreOutputPSO( "Present", RHIFormat::R8G8B8A8_UNORM, nullptr ) );
     SW_EXPECT_EQUAL( kGlobalPSO, cache.restoreGlobalPSO( kGlobalDescHash, nullptr ) );
     SW_EXPECT_EQUAL( kComputePSO, cache.restorePipelineComputePSO( computeName, nullptr ) );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( RenderPassKind::Shadow, nullptr ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( "Shadow", nullptr ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreGlobalPSO( kGlobalDescHash, nullptr ) );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreOutputPSO( RenderPassKind::Present, RHIFormat::B8G8R8A8_UNORM, nullptr ) ); // 다른 포맷의 칸에는 맡아 둔 것이 없다
-    SW_EXPECT_EQUAL( kEnginePSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreOutputPSO( "Present", RHIFormat::B8G8R8A8_UNORM, nullptr ) ); // 다른 포맷의 칸에는 맡아 둔 것이 없다
+    SW_EXPECT_EQUAL( kEnginePSO, cache.findEnginePSO( "Shadow" ) );
     SW_REQUIRE_TRUE( cache.findPipelinePassPSO( passName, found ) );
     SW_EXPECT_EQUAL( kPassPSO, found );
-    SW_REQUIRE_TRUE( cache.findOutputPSO( RenderPassKind::Present, RHIFormat::R8G8B8A8_UNORM, found ) );
+    SW_REQUIRE_TRUE( cache.findOutputPSO( "Present", RHIFormat::R8G8B8A8_UNORM, found ) );
     SW_EXPECT_EQUAL( kOutputPSO, found );
     SW_REQUIRE_TRUE( cache.findGlobalPSO( kGlobalDescHash, found ) );
     SW_EXPECT_EQUAL( kGlobalPSO, found );
@@ -466,9 +466,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     // 고친 셰이더의 다음 리로드: 되돌린 PSO 를 다시 빼고, 이번에는 새 PSO 가 들어와 옛것을 놓는다.
     const RHIPipelineStateHandle kNewEnginePSO{ 36 };
     SW_EXPECT_EQUAL( 5u, cache.invalidatePSOsUsingShader( "shaders/edited.hlsl" ) );
-    cache.setEnginePSO( &device, RenderPassKind::Shadow, makePSO( kNewEnginePSO ) );
+    cache.setEnginePSO( &device, "Shadow", makePSO( kNewEnginePSO ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ kEnginePSO } );
-    SW_EXPECT_EQUAL( kNewEnginePSO, cache.findEnginePSO( RenderPassKind::Shadow ) );
+    SW_EXPECT_EQUAL( kNewEnginePSO, cache.findEnginePSO( "Shadow" ) );
 }
 
 /**
@@ -490,13 +490,13 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
 
     RenderPSOCache cache;
     cache.registerDesc( kPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
-    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kPassPSO ) );
+    cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kPassPSO ) );
     cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
 
     // 머티리얼 셰이더만 바뀌었다 — 패스 PSO 는 그대로이고 변형만 빠진다.
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
-    SW_EXPECT_EQUAL( kPassPSO, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
+    SW_EXPECT_EQUAL( kPassPSO, cache.findEnginePSO( "ForwardOpaque" ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( variantKey )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( variantKey ) );
     SW_EXPECT_TRUE( cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) ) == RenderPSOCache::MaterialPSOState::Ready );
@@ -602,18 +602,18 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsPreviousAsideWhenMaterialStr
 
     RenderPSOCache cache;
     cache.linkLayout( kEnginePSO, oldLayout, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
-    cache.setEnginePSO( &device, RenderPassKind::ForwardOpaque, makePSO( kEnginePSO ) );
+    cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kEnginePSO ) );
     cache.linkLayout( kGlobalPSO, oldLayout, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setGlobalPSO( &device, kGlobalDescHash, makePSO( kGlobalPSO ) );
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
 
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &changedLayout ) );
-    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( RenderPassKind::ForwardOpaque ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.restoreEnginePSO( "ForwardOpaque", &changedLayout ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "ForwardOpaque" ) );
     SW_EXPECT_EQUAL( kGlobalPSO, cache.restoreGlobalPSO( kGlobalDescHash, &emptyLayout ) );
 
     // 구조를 되돌린 다음 리로드에서도 PSO 생성이 졌다 — 맡아 둔 옛 PSO 를 다시 쓸 수 있다.
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
-    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( RenderPassKind::ForwardOpaque, &sameLayout ) );
+    SW_EXPECT_EQUAL( kEnginePSO, cache.restoreEnginePSO( "ForwardOpaque", &sameLayout ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
 }
 
@@ -630,7 +630,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     test::FakeRHIDevice device;
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     device._bFailPipelineState = SW_TRUE;
-    const test::FakeShaderBytecodeScope shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };
 
     const RHIPipelineStateHandle kSamePSO{ 91 };
     const RHIPipelineStateHandle kChangedPSO{ 92 };
@@ -682,11 +682,11 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     GPUScene                            gpuScene;
     RenderFrameSettings                 settings{};
     FramePSOManager                     psoManager{ pDevice, pipeline, gpuScene, settings };
-    const test::FakeShaderBytecodeScope shaders;
+    const test::ScopedFakeShaderBytecode shaders;
     psoManager.createPassPSOs();
 
     const RHIFormat              targetFormat = device.getUITargetFormat();
-    const RHIPipelineStateHandle presentPSO   = psoManager.findOutputPSO( RenderPassKind::Present, targetFormat );
+    const RHIPipelineStateHandle presentPSO   = psoManager.findOutputPSO( "Present", targetFormat );
     RHIPipelineStateDesc         presentDesc{};
     SW_REQUIRE_TRUE( psoManager.getCache().findDesc( presentPSO, presentDesc ) );
     const string shaderPath = presentDesc._vertexShaderPath;
@@ -696,14 +696,14 @@ SW_TEST_CASE( FramePSOManagerShaderReloadTest, FailedRebuildKeepsThePreviousOutp
     device._bFailPipelineState = SW_TRUE;
     psoManager.onShaderRecompiled( shaderPath );
     psoManager.createPassPSOs();
-    SW_EXPECT_EQUAL( presentPSO, psoManager.findOutputPSO( RenderPassKind::Present, targetFormat ) );
+    SW_EXPECT_EQUAL( presentPSO, psoManager.findOutputPSO( "Present", targetFormat ) );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
 
     // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다.
     device._bFailPipelineState = SW_FALSE;
     psoManager.onShaderRecompiled( shaderPath );
     psoManager.createPassPSOs();
-    const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( RenderPassKind::Present, targetFormat );
+    const RHIPipelineStateHandle rebuiltPSO = psoManager.findOutputPSO( "Present", targetFormat );
     SW_EXPECT_TRUE( rebuiltPSO != presentPSO );
     SW_EXPECT_TRUE( VectorUtil::contains( device._listDestroyedPipelineState, presentPSO ) );
     psoManager.release();

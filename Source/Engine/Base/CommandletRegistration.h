@@ -115,7 +115,7 @@ namespace sw
     enum class CommandletLeakBaseline : uint8
     {
         Capture, ///< 기동 길 — 기준선을 잡는다(`CommandletState::enterHeadless`)
-        Keep     ///< 이미 잡힌 기준선 안에서 고르는 규칙만 본다(테스트) — 표시만 한다(`markHeadless`)
+        Keep,    ///< 이미 잡힌 기준선 안에서 고르는 규칙만 본다(테스트) — 표시만 한다(`markHeadless`)
     };
 
     /** @brief `CommandletRegistration::selectAndRun` 의 결과입니다. */

@@ -140,6 +140,39 @@ SW_TEST_CASE( EquipmentSetCatalogTest, VariantDuplicatesAreRefused )
     (void)database.getLoadIssues().report();
 }
 
+// 태그 수 효과의 단계는 그 태그를 단 아이템을 받는 칸의 수를 넘지 못하고, 같은 태그의 <TagSet> 은 하나다.
+SW_TEST_CASE( EquipmentSetCatalogTest, TagSetTiersAreCheckedAgainstTheSlots )
+{
+    (void)test::declareTestTag( "EquipmentSetCatalogTest.Ember" );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="ember_helm" slot="Head" tags="EquipmentSetCatalogTest.Ember"/><Item id="ember_ring" slot="Ring" tags="EquipmentSetCatalogTest.Ember"/><Item id="blade" slot="MainHand"/>
+    </ItemCatalog>)",
+                                                 "test" ) );
+    constexpr const utf8* kTagSlotsXML = R"(<SlotCatalog><Slot name="Head"/><Slot name="Ring1" accept="Ring"/><Slot name="Ring2" accept="Ring"/><Slot name="MainHand"/></SlotCatalog>)";
+
+    AppearanceDatabase fits; // 머리 칸 하나 + 반지 칸 둘 = 셋까지 낀다
+    SW_REQUIRE_TRUE( fits.loadSectionFromDetachedText( kTagSlotsXML, "test" ) );
+    SW_REQUIRE_TRUE( fits.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="3" effects="GE_Ember"/></TagSet></EquipmentSetCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( fits.finishLoad( items ) );
+
+    SW_EXPECT_LOG( "Appearance.TagSetBonusTier" );
+    AppearanceDatabase tooMany;
+    SW_REQUIRE_TRUE( tooMany.loadSectionFromDetachedText( kTagSlotsXML, "test" ) );
+    SW_REQUIRE_TRUE( tooMany.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="4" effects="GE_Ember"/></TagSet></EquipmentSetCatalog>)", "test" ) );
+    SW_EXPECT_FALSE( tooMany.finishLoad( items ) );
+    (void)tooMany.getLoadIssues().report();
+
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    AppearanceDatabase twice;
+    SW_EXPECT_FALSE( twice.loadSectionFromDetachedText( R"(<EquipmentSetCatalog>
+        <TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="1" effects="GE_Ember"/></TagSet>
+        <TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="2" effects="GE_Ember"/></TagSet>
+    </EquipmentSetCatalog>)",
+                                                        "test" ) );
+    (void)twice.getLoadIssues().report();
+}
+
 // 장비를 바꿨다고 알리면 주소 · 판 번호가 그대로여도 다시 푼다 — 지운 장비 자리에 같은 판 번호의 새 장비가 와도 옛 해석이 남지 않는다.
 SW_TEST_CASE_F( AppearanceResolverTest, StateResolvesAgainAfterEquipmentChange )
 {

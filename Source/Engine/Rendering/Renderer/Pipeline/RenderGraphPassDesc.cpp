@@ -27,7 +27,7 @@ namespace sw
         };
 
         // 네이티브 bindless 를 요구하는 패스는 없다. 컴퓨트 구현(`_implementation="Compute"`)은 에뮬 백엔드에서 같은 패스의 픽셀 구현이 돌고,
-        // 이름 바인딩 패스(풀스크린 · 컴퓨트)는 에뮬에서 머티리얼 칸 띠를 빌린다(`FrameRecorder::executeFullscreenPass`).
+        // 이름 바인딩 패스(풀스크린 · 컴퓨트)는 에뮬에서 머티리얼 칸 띠를 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp)).
         const RenderPassCapabilityRow kArrCapabilityRow[] = {
             {     RenderPassCapability::GeometryStage,      &RHICapabilities::_bGeometryStage, &RenderGraphPassDesc::_geometryEntryPoint},
             {RenderPassCapability::TessellationStages, &RHICapabilities::_bTessellationStages,     &RenderGraphPassDesc::_hullEntryPoint},
@@ -88,7 +88,7 @@ namespace sw
 
     bool RenderGraphPassDesc::validateNamedPassCBParams( const vector<ShaderVariableInfo>& listPassCbMember ) const
     {
-        // C++ 가 채우는 칸 — 차례는 `FrameRecorder::executeFullscreenPass` 와 같지만 이름으로 넣으니 차례는 보지 않는다.
+        // C++ 가 채우는 칸 — 차례는 `executeFullscreenPass`(NamedFullscreenPassExecutor.cpp) 와 같지만 이름으로 넣으니 차례는 보지 않는다.
         vector<hashed_string> listFilled;
         for ( const ResolvedAttachment& input : _listResolvedInput )
         {
@@ -160,14 +160,18 @@ namespace sw
 
     bool RenderGraphPassDesc::usesTonemap() const
     {
-        if ( _type == RenderPassKind::Tonemap )
-            return hasPermutationDefine( kPostDisplayEncodeDefine ) == false;
-        return _type == RenderPassKind::Present && hasPermutationDefine( kPostTonemapDefine );
+        // 표에 없는 종류 이름은 검증이 로드 오류로 알린다 — 조회 표를 짓는 쪽(`RenderPipelineAsset::rebuildPassSlots`)이 그 앞에서 부르므로 여기서 멈추지 않는다.
+        const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( _type );
+        if ( pKind == nullptr || pKind->isPostChain() == false )
+            return false;
+        // 톤맵 자리는 부호화만 하라고 적지 않으면 톤맵하고, 주 출력에 그리는 체인(Present)은 톤맵을 적었을 때만 한다.
+        return pKind->isTonemapStage() ? hasPermutationDefine( kPostDisplayEncodeDefine ) == false : hasPermutationDefine( kPostTonemapDefine );
     }
 
     bool RenderGraphPassDesc::supportsScreenBufferView() const
     {
-        const bool bPostChainKind = _type == RenderPassKind::Tonemap || _type == RenderPassKind::Present;
+        const RenderPassKindInfo* const pKind          = RenderPassKindInfo::tryGet( _type );
+        const bool                      bPostChainKind = pKind != nullptr && pKind->isPostChain();
         return usesTonemap() || ( bPostChainKind && hasPermutationDefine( kPostDisplayEncodeDefine ) );
     }
 

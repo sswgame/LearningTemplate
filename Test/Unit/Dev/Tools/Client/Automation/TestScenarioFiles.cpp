@@ -263,11 +263,64 @@ SW_TEST_CASE( ScenarioFilesTest, SkippedFramesFollowTheLaterRenderReaders )
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
     SW_EXPECT_FALSE( needsDrawn( "<Screenshot file=\"a.ppm\"/><Expect watch=\"Assets.Pending\" equals=\"0\"/>" ) );
     SW_EXPECT_TRUE( needsDrawn( "<Screenshot file=\"a.ppm\"/><EndFrameStats file=\"frames.json\"/>" ) );
-    // 진행 구간의 끝 프레임은 정착 사진만 뒤에 있어도 그린다(깊이 충돌 GPU 입자).
+    // `render="true"` 읽기 검사는 정착 사진도 그린 결과를 읽는 단계로 센다.
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.drawn\"><Screenshot file=\"a.ppm\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_TRUE( scenario.hasDrawnResultReaderFrom( 0 ) );
     SW_EXPECT_FALSE( scenario.hasDrawnResultReaderFrom( 1 ) );
+}
+
+// 진행 구간의 끝 프레임은 그린 결과를 읽는 단계 바로 앞 구간만 그린다 - 뒤에 읽는 단계가 하나라도 있으면 구간마다 그리던 때는 발자국 서른두 자리가 자리마다 16 프레임을 그렸다.
+// 변이: 뒤의 읽기를 모두 세면 첫 구간 줄이, 다음 구간이면 길이와 상관없이 끝을 맡는다고 보면 짧은 구간 줄이 진다.
+SW_TEST_CASE( ScenarioFilesTest, OnlyTheAdvanceBeforeARenderReaderDrawsItsTail )
+{
+    constexpr uint32   kTailFrames = 16;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.tail\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"60\"/><Expect watch=\"Scene.Transitioning\" equals=\"0\"/>"
+                                     "<AdvanceSimulation frames=\"60\"/><Screenshot file=\"a.ppm\"/><AdvanceSimulation frames=\"60\"/><Pass/></Scenario>",
+                                     "test.scenario.xml" )
+                         .has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
+    const uint32 secondSpan = scenario.getSteps()[0]._frameIndex + 1u; // 구간은 앞 단계가 돈 프레임 다음에서 시작한다
+    const uint32 thirdSpan  = scenario.getSteps()[1]._frameIndex + 1u;
+    SW_REQUIRE_EQUAL( 60u, scenario.findAdvanceSimulationFramesStartingAt( 0 ) );
+    SW_REQUIRE_EQUAL( 59u, scenario.findAdvanceSimulationFramesStartingAt( secondSpan ) );
+    SW_REQUIRE_EQUAL( 59u, scenario.findAdvanceSimulationFramesStartingAt( thirdSpan ) );
+    SW_EXPECT_FALSE( scenario.needsDrawnAdvanceTail( 0, kTailFrames ) );         // 사진 앞의 둘째 구간이 끝을 그린다
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( secondSpan, kTailFrames ) ); // 정착 사진만 뒤에 있어도 그린다(깊이 충돌 GPU 입자)
+    SW_EXPECT_FALSE( scenario.needsDrawnAdvanceTail( thirdSpan, kTailFrames ) ); // 뒤에 읽는 단계가 없다
+
+    // 끝 프레임 수보다 짧은 구간은 통째로 그려도 그 수를 못 채운다 - 앞 구간도 끝을 그려 사진 앞에 그린 프레임이 그 수 이상 이어진다.
+    SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.tail\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"60\"/><Expect watch=\"Scene.Transitioning\" equals=\"0\"/>"
+                                     "<AdvanceSimulation frames=\"4\"/><Screenshot file=\"a.ppm\"/><Pass/></Scenario>",
+                                     "test.scenario.xml" )
+                         .has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( 0, kTailFrames ) );
+    SW_EXPECT_TRUE( scenario.needsDrawnAdvanceTail( scenario.getSteps()[0]._frameIndex + 1u, kTailFrames ) );
+}
+
+// `<WaitRenderStable/>` 바로 뒤 단계가 렌더 정착을 다시 기다리면(기본 `<Screenshot>`) 앞 대기는 기다리지 않는다 - 뒤 단계가 뷰 기록을 새로 시작해 같은 정착을 두 번 그렸다(사진마다 17 프레임).
+// 뒤 사진이 정착하지 않거나(`Assets` · `None`) 사이에 판정 · 입력 · 진행 구간이 있으면 앞 대기가 세운 화면을 쓰므로 기다린다(변이: 뒤 단계의 종류만 보면 `Assets` · `None` 줄이, 프레임을 안 보면 진행 구간 줄이 진다).
+SW_TEST_CASE( ScenarioFilesTest, RenderStableWaitYieldsToTheStableStepRightAfter )
+{
+    const auto isFollowed = []( string_view stepsAfterWait )
+    {
+        StringBuilder<constant::buffer::kMax512> text;
+        text.appendFormat( "<Scenario name=\"test.repeat\" fixedDelta=\"0.0166667\"><WaitRenderStable/>%#<Pass/></Scenario>", stepsAfterWait );
+        AutomationScenario scenario;
+        SW_EXPECT_TRUE( scenario.parse( text.view(), "test.scenario.xml" ).has_value() );
+        return scenario.isFollowedByRenderStableStep( 0 );
+    };
+    SW_EXPECT_TRUE( isFollowed( "<Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_TRUE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"Render\"/>" ) );
+    SW_EXPECT_TRUE( isFollowed( "<WaitRenderStable/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"Assets\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Screenshot file=\"a.ppm\" stability=\"None\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Expect watch=\"Scene.Transitioning\" equals=\"0\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<Press slot=\"Key.D\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "<AdvanceSimulation frames=\"3\"/><Screenshot file=\"a.ppm\"/>" ) );
+    SW_EXPECT_FALSE( isFollowed( "" ) ); // 뒤가 `<Pass/>` 다
 }
 
 namespace ScenarioFilesTestUtil
@@ -385,6 +438,10 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     const AutomationWatchRegistration* pAssets = AutomationWatchRegistry::find( AutomationBlocker::kPendingCaptureWatch );
     SW_REQUIRE_TRUE( pAssets != nullptr );
     SW_EXPECT_TRUE( pAssets->_bRenderStableOrder );
+    // 실행기는 정착 감시 값의 대기에서만 등장 디더를 끝낸다(`AutomationRunner::finishAppearDither`) - 같은 벽시계 렌더 감시 값이어도 정착 값이 아니면 디더가 흐르는 그대로 본다.
+    const AutomationWatchRegistration* pPresented = AutomationWatchRegistry::find( "Render.PresentedFrames" );
+    SW_REQUIRE_TRUE( pPresented != nullptr );
+    SW_EXPECT_FALSE( pPresented->_bRenderStableOrder );
     const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
     SW_REQUIRE_TRUE( pCut != nullptr );
     SW_EXPECT_TRUE( pCut->_bRenderStableOrder == SW_TRUE );
@@ -447,6 +504,21 @@ SW_TEST_CASE( ScenarioFilesTest, LoadScaleComesFromTheDeclaredList )
         SW_EXPECT_FALSE_MSG( parseLoadScenario( scenario, attributes.view(), "<BeginLoadWindow/>" ).has_value(), pScales );
     }
     SW_EXPECT_TRUE( isRejectedWith( scenario.parse( "<Scenario name=\"test.plain\"><Pass/></Scenario>", "test.scenario.xml", AutomationLoadRequest{ 50 } ), "has no <Load>" ) );
+}
+
+// 규모를 고르지 않은 측정은 첫 값 다음 규모를 작은 값부터 이어 잰다 - 규모를 골랐거나 재지 않는 실행은 규모 하나다.
+SW_TEST_CASE( ScenarioFilesTest, LoadMeasuresTheLaterScalesInOneProcess )
+{
+    using namespace ScenarioFilesTestUtil;
+    AutomationScenario scenario;
+    SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<BeginLoadWindow/>" ).has_value() );
+    const AutomationLoad& load      = *scenario.getTestParams()._load;
+    const vector<uint32>  listLater = load.collectRemainingScales( AutomationLoadRequest{} );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listLater.size() );
+    SW_EXPECT_EQUAL( 200u, listLater[0] );
+    SW_EXPECT_EQUAL( 800u, listLater[1] );
+    SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 50 } ).empty() );
+    SW_EXPECT_TRUE( load.collectRemainingScales( AutomationLoadRequest{ 0, 0, true } ).empty() );
 }
 
 // `{scale}` · `{scale*K}` 는 루트 · `<Launch>` · 단계의 값에서 이번 규모가 된다. 모양이 틀리거나 넘치면, 또 `<Load>` 가 없으면 거절한다 - 안 바뀐 글이 남으면 규모와 상관없는 부하를 잰다.

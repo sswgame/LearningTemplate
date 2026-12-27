@@ -33,7 +33,7 @@ namespace sw
     {
         Oil = 0,
         Bomb,
-        Sign
+        Sign,
     };
 
     /** @brief 도감에 적힌 약점 하나입니다. */
@@ -82,7 +82,7 @@ namespace sw
         Potion = 0,
         Decoction, ///< 변이 혼합물이다. 오래 가고 독성이 효과 동안 묶인다
         Oil,
-        Bomb
+        Bomb,
     };
 
     /**
@@ -350,7 +350,7 @@ namespace sw
         friend class XMLCatalog<MonsterHuntCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "monsterhunt";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterHuntCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

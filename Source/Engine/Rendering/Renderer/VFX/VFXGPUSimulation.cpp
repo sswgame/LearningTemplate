@@ -829,7 +829,7 @@ namespace sw
         // 다중 그룹: 패스마다 앞 패스가 쓴 상태 · 인자 버퍼를 읽는다 - 패스 사이에 선언한 UAV 핸들의 장벽을 둔다(같은 상태의 연속이라 전이로는 알 수 없다).
         // 한 단계 = 적분 -> 접두사 합 -> 압축.
         const uint32 groupCount = getGroupCount( state._clock.getDef() );
-        const auto   barrier    = [&]()
+        const auto   barrier    = [&]
         {
             context.uavBarrier( RenderGraphBufferUAV{ VFXFrameResource::state() }, slot );
             context.uavBarrier( RenderGraphBufferUAV{ VFXFrameResource::args() }, slot );

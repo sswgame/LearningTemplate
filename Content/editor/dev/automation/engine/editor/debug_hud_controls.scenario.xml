@@ -19,7 +19,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.DebugHUDEnabled" equals="0"/>
 	<Expect watch="Editor.DebugHUDShownSections" equals="4"/>
-	<EditorWaitStable/>
 	<EditorClick mark="gameView.hud"/>
 	<WaitUntil watch="Editor.DebugHUDEnabled" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>

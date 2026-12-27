@@ -25,7 +25,7 @@ namespace sw
     {
         None = 0,
         Damage,
-        Cooldown
+        Cooldown,
     };
 
     /** @brief 출정 구성 하나입니다. */

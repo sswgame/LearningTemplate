@@ -11,7 +11,17 @@
 - 벤치는 문턱 없이 값만 로그로 남긴다. 문턱은 통합이 정한다(`--test-run-disabled`, Release 5 번 중앙값).
 - 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다([EditorUI](EditorUI.md) MVVM).
 - 테스트 .cpp 는 유니티 빌드로 묶인다(최상위 폴더마다 `SW_UNITY_BATCH_SIZE` 개). `#include` 뒤 본문을 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싸고(케이스 등록 매크로는 밖에서 컴파일되지 않는다), `::sw` 에 있어야 하는 선언(리플렉션 형식 · friend 창구 · 특수화)만 감싸개 밖에 둔다. 도움 이름은 `namespace sw { namespace { … } }` 가 아니라 감싸개 안에 둔다.
-- 테스트가 private 값을 읽고 쓸 때, 리플렉션 칸이 있는 `PROPERTY` 는 friend 대신 `TypeInfo::requireCodeProperty` 로 접근한다. 키가 `Transient` · `CustomState` 하나뿐인 멤버도 개발 구성에서 칸이 생긴다(테스트는 배포 구성에서 돌지 않는다, [CppStyle](CppStyle.md) "Reflection", 사용자 결정 2026-12-20). 평범한 값은 `test::ReflectedFieldRead::read`, 포인터 · `unique_ptr` · `DevCounter` · 원자 · 반사 안 된 구조체는 `readReference<선언 형식>` 으로 읽는다. 칸 이름은 테스트 도우미 한 곳에 상수로 둔다(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다). 이미 반사된 형식의 멤버에 `PROPERTY( Transient )` 만 다는 것은 배포 비용이 없어 friend 대신 쓴다(컴포넌트 · 상태 칸 형식이 아니어도 된다. `HideInInspector` 같은 키를 더하면 배포 칸이 생긴다). 생성자는 friend 대신 열쇠(`PassKey`)를 받고 테스트는 `PassKeyAccess<열쇠>` 를 물려받아 연다(`RHIUploadPhaseKey`). 반사 안 된 형식의 비공개 멤버는 그 형식에 `REFLECT( DevOnly )` · `REFLECT_BODY( DevOnly );` 를 달고 멤버에 `PROPERTY( Transient )` 를 적어 읽는다(배포에는 등록 · 칸이 없다, [CppStyle](CppStyle.md) "Reflection"). 쓰기는 `ReflectedFieldRead::write`(평범한 값 · 깃발) · `edit`(자리만 든 칸의 참조), 읽기는 위와 같다. 테스트의 `XxxTestAccess` 는 칸 이름 상수와 읽기 한 줄만 든 도우미 구조체이고 friend 가 아니니 파일 감싸개 안 무명 이름공간에 둔다. 테스트가 `readReference<T>` 의 `T` 로 써야 하는 중첩 형식은 접근자 없이 public 으로 올리고, C 배열 멤버는 `array`(`Core/Container/array.h`)로 바꿔 칸을 만든다. 반사 안 된 클래스는 `REFLECT( DevOnly )` + `REFLECT_BODY( DevOnly );` 로 칸을 받는다(배포에서 사라진다. 컴포넌트는 파서 오류라 멤버에 `PROPERTY( Transient )` 만). 운영 코드도 부르는 비공개 · 보호 함수를 테스트가 직접 불러야 하면 friend 대신 함수에 `FUNCTION( DevOnly )` 를 달고(테스트만 부르는 함수는 [CppStyle](CppStyle.md) 규칙대로 지운다) `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`, 서명이 다르면 치명 오류. 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다). 비공개 칸의 참조는 위 `ReflectedFieldRead::edit` · `readReference` 로 받는다(`mutex` 도 칸이라 같은 길이고 도우미가 잠근다). 같은 일을 공개 API 가 이미 하면 그것을 쓴다: 비공개 `putBytes` 대신 `put( ServiceOpaqueTable … )`. 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY` · `REFLECT`(DevOnly 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용). Core 는 반사를 못 쓰므로 늘 friend 다([CppStyle](CppStyle.md) "Reflection").
+- 테스트는 비공개 값 · 함수에 friend 없이 아래 길로 닿는다. 표지(`PROPERTY( Transient )` · `REFLECT( DevOnly )` · `FUNCTION( DevOnly )`)를 다는 조건과 칸이 생기는 멤버는 [CppStyle](CppStyle.md) "Reflection" 이 정하고, 여기에는 테스트 쪽 쓰는 법만 둔다(사용자 결정 2026-12-20).
+  - 공개 API: 같은 일을 공개 API 가 이미 하면 그것을 쓴다(비공개 `putBytes` 대신 `put( ServiceOpaqueTable … )`).
+  - 칸: 리플렉션 칸이 있는 `PROPERTY` 는 `TypeInfo::requireCodeProperty` 로 접근한다. 키가 `Transient` · `CustomState` 하나뿐인 멤버도 된다(개발 구성에만 칸이 생기고 테스트는 배포 구성에서 돌지 않는다).
+  - 읽기: 평범한 값은 `test::ReflectedFieldRead::read`, 포인터 · `unique_ptr` · `DevCounter` · 원자 · 반사 안 된 구조체는 `readReference<선언 형식>`.
+  - 쓰기: `ReflectedFieldRead::write`(평범한 값 · 깃발) · `edit`(자리만 든 칸의 참조). `mutex` 도 칸이라 `edit` · `readReference` 로 참조를 받고 도우미가 잠근다.
+  - 칸이 없는 멤버: 이미 반사된 형식은 멤버에 `PROPERTY( Transient )` 만 단다(배포 비용이 없다). 반사 안 된 클래스는 `REFLECT( DevOnly )` · `REFLECT_BODY( DevOnly );` 를 달고 멤버에 `PROPERTY( Transient )` 를 적는다(컴포넌트는 파서 오류라 멤버에 `PROPERTY( Transient )` 만). 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY`(`HideInInspector` 같은 키를 더한 것) · `REFLECT`(DevOnly 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용).
+  - 칸이 못 되는 꼴: `readReference<T>` 의 `T` 로 써야 하는 중첩 형식은 접근자 없이 public 으로 올리고, C 배열 멤버는 `array`(`Core/Container/array.h`)로 바꿔 칸을 만든다.
+  - 칸 이름: 테스트 도우미 한 곳에 상수로 둔다(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다). `XxxTestAccess` 는 칸 이름 상수와 읽기 한 줄만 든 도우미 구조체이고 friend 가 아니니 파일 감싸개 안 무명 이름공간에 둔다.
+  - 함수: `FUNCTION( DevOnly )` 를 단 비공개 · 보호 함수는 `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`). 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다.
+  - 생성자: friend 대신 열쇠(`PassKey`)를 받고 테스트는 `PassKeyAccess<열쇠>` 를 물려받아 연다(`RHIUploadPhaseKey`).
+  - Core: 반사를 못 쓰므로 늘 friend 다.
 - 신뢰 경계 파서의 퍼저 크래시 입력은 테스트 옆 `Snapshots/` + 단위 케이스로 남긴다(경로는 [FolderLayout](FolderLayout.md) 3 절).
 
 ## 시나리오
@@ -20,6 +30,8 @@
 - 골든 · `<Record>` 는 혼자 돈 실행에서만 기록하고 체인으로 검증한다.
 - 기다림은 `<WaitUntil>` · `<Expect watch>` 조건 대기로 한다. 짧은 고정 대기 · 시나리오마다 `gv_timeScale` 적기(그리지 않는 프레임의 배속은 실행기가 `gv_scenarioTimeScale` 로 한 번에 건다. 그리며 기다리는 구간만 [시나리오 README](../../Test/Integration/Scenario/README.md) "대기" 대로 감싼다) · 사진 수 줄이기 · 백엔드 함께 돌리기는 하지 않는다.
 - 새 시나리오의 시간 기준은 백엔드당 5 초(`py -3 -m Scripts verify-history report` 의 중앙값)다. 넘으면 씬 로드 · 고정 진행 · 그리는 대기 가운데 무엇이 드는지 재서 커밋 본문에 적는다. `<AdvanceSimulation>` 은 시간이 내용인 구간에만 그 길이만큼 쓰고, `render="true"` 는 그린 프레임을 읽는 단계가 있을 때만 쓴다(없으면 읽기 오류). 같은 씬을 여는 확인은 새 시나리오를 만들지 않고 있는 시나리오에 단계를 더한다.
+- 새 · 바뀐 시나리오는 묶음 끝의 `changed` 단계에서 그 체인의 백엔드 나누기대로만 돈다(단계가 백엔드마다 판정되는 시나리오는 실행기가 모든 백엔드에 준다, 시나리오 README 의 `-scenario-backend-split`). 나머지 백엔드 · 결정성 · 부하 전부는 push 를 막지 않는 주기 검증이 돈다. 그래서 다른 백엔드의 실패는 다음 묶음 검증의 시작 줄에서 드러난다(읽는 법은 스킬 `preflight` 2, 단계의 정본은 `bash Scripts/verify/preflight.sh --help`).
+- 흔들림 판정(`verify-history flaky`)은 묶음 검증이 돌린 실행만 센다. `changed` 단계와 주기 검증의 시나리오 묶음도 여기에 들고, 결정성 실행 · 손 실행 · 다시 돌리기 도구의 실행은 들지 않는다.
 - 시나리오가 느리거나 필요한 것을 automation 이 못 하면 우회나 "안 됨" 으로 끝내지 않고 automation 기능을 고친다(사용자 결정 2026-12-24).
 - 단계마다 프로세스 · 체인 순서 섞기 · 정지 시한에 걸린 자식 다시 띄우기는 하지 않는다. `{out}` · 체인 보고를 실행 뿌리로 옮기지 않는다(도구가 시나리오 이름으로 찾는다).
 - 자동 플레이는 플레이어와 같은 입력 · 서비스를 쓴다(치트 경로 금지).

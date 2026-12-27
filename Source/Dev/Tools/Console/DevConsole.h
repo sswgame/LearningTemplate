@@ -19,7 +19,7 @@ namespace sw
         Ok = 0,
         Empty,          ///< 빈 줄
         UnknownCommand, ///< 명령도 전역 변수도 아니다
-        Failed          ///< 인자가 잘못됐거나 명령이 실패했다
+        Failed,         ///< 인자가 잘못됐거나 명령이 실패했다
     };
 
     /** @brief 한 줄을 실행하지 못한 까닭입니다. */

@@ -44,7 +44,7 @@ namespace sw
         Week,      ///< 계절의 몇째 주인지(`weeks`). 1 부터 세며 1 ~ 7 일이 첫째 주다
         DateRange, ///< 계절을 넘나드는 날짜 범위(`fromSeason` · `fromDay`, `toSeason` · `toDay`)
         Affinity,  ///< NPC 의 호감도(관계 단계) 범위(`minAffinity`, `maxAffinity`)
-        Count
+        Count,
     };
 
     SW_GAME_API const utf8* toString( ScheduleConditionClause clause );

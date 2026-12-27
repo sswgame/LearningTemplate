@@ -39,7 +39,7 @@ namespace sw
         PositiveY, ///< 윗면
         NegativeY, ///< 아랫면
         PositiveZ,
-        NegativeZ
+        NegativeZ,
     };
 
     /** @brief 면의 개수입니다. */
@@ -56,7 +56,7 @@ namespace sw
         WireOn,
         Piston,
         PistonOn,
-        Sensor
+        Sensor,
     };
 
     /** @brief 정수 블록 좌표입니다. 월드 단위이며 블록 하나가 1입니다. */
@@ -212,7 +212,7 @@ namespace sw
         {
             Pending, ///< 머티리얼이 아직 준비되지 않았다
             Matches,
-            Differs
+            Differs,
         };
 
         State _state{ State::Pending };

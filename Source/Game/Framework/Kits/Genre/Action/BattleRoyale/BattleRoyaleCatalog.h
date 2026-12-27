@@ -102,7 +102,7 @@ namespace sw
     enum class BattleRoyaleArmorKind : uint8
     {
         Helmet = 0, ///< 머리
-        Vest        ///< 몸
+        Vest,       ///< 몸
     };
 
     /** @brief 방어구(헬멧, 조끼)의 아이템 조각입니다(`<Item id="helmet_knight"><BattleRoyaleArmor slot="Helmet" tier="1" reduction="0.3" durability="60"/></Item>`, 공통 `ItemCatalog`). */
@@ -217,7 +217,7 @@ namespace sw
         Smoke,    ///< 연막(시야를 가린다)
         Flash,    ///< 섬광(눈이 멀어 쏘지 못한다)
         Fire,     ///< 화염(남아 있는 동안 초당 피해)
-        Bombing   ///< 폭격 구역
+        Bombing,  ///< 폭격 구역
     };
 
     /** @brief 투척물 하나입니다. id 는 인벤토리 아이템 id 입니다(`<Throwable id="br_frag" kind="Frag" .../>`). */
@@ -298,7 +298,7 @@ namespace sw
     {
         Flare = 0, ///< 조명탄 — 그 자리에 보급 상자를 부른다(PUBG 플레어 건)
         Boost,     ///< 에너지 음료 — `_amount` 초 동안 빨라진다(PUBG 부스트)
-        Fuel       ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
+        Fuel,      ///< 연료통 — 곁의 차에 `_amount` 를 넣는다
     };
 
     /** @brief 소모품 하나입니다. id 는 아이템 id 입니다. */
@@ -397,7 +397,7 @@ namespace sw
         friend class XMLCatalog<BattleRoyaleCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
+        /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.battleroyale.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
         static constexpr const utf8* kDataKind = "battleroyale";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<BattleRoyaleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

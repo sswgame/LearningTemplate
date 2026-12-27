@@ -94,5 +94,17 @@
 	<ExpectLog id="ActionPlatformer.EnemyDefeated" count="4"/>
 	<Record watch="ActionPlatformer.Hits"/>
 	<Record watch="ActionPlatformer.PlayerX"/>
+	<!-- 지는 판: 목숨 셋을 다 잃으면 게임 오버(Lose)다 — kit_demo_game_over 와 같은 길을 이 스테이지(combat-1)에서 본다 -->
+	<Expect watch="Match.Result" is="Ongoing"/>
+	<Expect watch="ActionPlatformer.Lives" equals="3"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="ActionPlatformer.Lives" equals="2" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="ActionPlatformer.Lives" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="ActionPlatformer.RespawnPhase" is="Alive" timeoutFrames="120"/>
+	<DevCommand line="actionplatformer.kill"/>
+	<WaitUntil watch="Match.Result" is="Lose" timeoutFrames="30"/>
+	<Expect watch="ActionPlatformer.Lives" equals="0"/>
 	<Pass/>
 </Scenario>

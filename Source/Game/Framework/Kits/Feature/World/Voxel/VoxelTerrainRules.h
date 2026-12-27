@@ -38,7 +38,7 @@ namespace sw
     {
         Plains = 0,
         Desert, ///< 모래 지면, 나무 없음
-        Snowy   ///< 눈 지면
+        Snowy,  ///< 눈 지면
     };
 
     /** @brief 지형 생성 설정입니다. 값은 데이터(디렉터의 `_terrain`)에 있고 코드에는 기본값이 없다 — 디렉터가 그대로 넘긴다. 블록은 id 로 고르며 모두 카탈로그에 있어야 한다(`resolvePalette`, 디렉터가 시작할 때 본다). */

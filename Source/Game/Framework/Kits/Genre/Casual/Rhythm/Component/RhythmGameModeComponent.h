@@ -29,8 +29,8 @@ namespace sw
     ENUM()
     enum class RhythmClock : uint8
     {
-        Music = 0, ///< 클라이언트가 넘기는 음악 시각(`submitMusicTime`) — 넘기기 전에는 곡이 흐르지 않는다
-        Simulation ///< 프레임 시간을 더한다
+        Music = 0,  ///< 클라이언트가 넘기는 음악 시각(`submitMusicTime`) — 넘기기 전에는 곡이 흐르지 않는다
+        Simulation, ///< 프레임 시간을 더한다
     };
 
     /**

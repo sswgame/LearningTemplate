@@ -107,7 +107,7 @@ namespace sw
     {
         None = 0, ///< 세션 없음(혼자 하는 게임)
         Server,   ///< 포트를 열고 클라이언트를 받는다(전용 서버 · 리슨 호스트)
-        Client    ///< 서버에 붙는다
+        Client,   ///< 서버에 붙는다
     };
 
     /** @brief 세션을 여는 인자입니다. */
@@ -144,7 +144,7 @@ namespace sw
     {
         None = 0, ///< 실행 인자도 서버 문맥도 없다 — 혼자 하는 게임
         Open,     ///< 인자가 정해졌다 — 이 인자로 연다
-        Invalid   ///< 실행 인자나 서버 설정이 틀렸다(로그를 남겼다) — 게임 인스턴스를 세우지 않는다
+        Invalid,  ///< 실행 인자나 서버 설정이 틀렸다(로그를 남겼다) — 게임 인스턴스를 세우지 않는다
     };
 
     /** @brief 서버가 클라이언트에 알리는 끊김 사유입니다(`NetSessionSubsystem::sendShutdownNotification`). 선 형식이라 등록 열거자 밖 값은 본문 읽기가 거절한다. */
@@ -153,7 +153,7 @@ namespace sw
     {
         ServerRestart = 0, ///< 오케스트레이터의 종료 신호(재배포 · 스케일 인) — 곧 다시 뜬다. 클라이언트는 다시 접속을 시도해도 된다
         Maintenance,       ///< 점검으로 내려간다 — 점검이 끝날 때까지 다시 붙지 말라
-        ServerStopped      ///< 운영자가 내렸다(콘솔 · 관리 채널)
+        ServerStopped,     ///< 운영자가 내렸다(콘솔 · 관리 채널)
     };
 
     /** @brief 서버 종료 통지입니다. @p _graceSeconds 는 서버가 남은 접속을 기다려 주는 최대 시간으로 0 이면 바로 내려간다. 메시지 본문(`NetSessionMessage::ShutdownNotification`)이기도 하다. */

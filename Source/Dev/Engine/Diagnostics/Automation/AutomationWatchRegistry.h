@@ -29,7 +29,7 @@ namespace sw
         NotGiven = 0, ///< `target` 이 없다
         Found,        ///< 오브젝트 하나를 찾았다
         Missing,      ///< 그 이름(그 번호)의 오브젝트가 없다 — `Object.Exists` 는 0 이다
-        Rejected      ///< 글이 잘못됐거나 여럿 중 하나를 고를 수 없다 — 어떤 감시 값도 값을 내지 않는다
+        Rejected,     ///< 글이 잘못됐거나 여럿 중 하나를 고를 수 없다 — 어떤 감시 값도 값을 내지 않는다
     };
 
     /**

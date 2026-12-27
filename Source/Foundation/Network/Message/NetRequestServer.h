@@ -147,7 +147,7 @@ namespace sw
                 Dispatch = 0, ///< 처리기를 부른다
                 Reply,        ///< 바로 답한다(모르는 메서드 · 과부하 · 기억한 응답)
                 Wait,         ///< 처리 중인 같은 키 — 첫 응답을 같이 받는다
-                Closed        ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
+                Closed,       ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
             };
             NetRequestContext  _context{};
             SecretBuffer       _replyBytes{};

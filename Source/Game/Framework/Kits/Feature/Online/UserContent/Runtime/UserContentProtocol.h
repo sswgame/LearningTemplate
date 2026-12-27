@@ -46,7 +46,7 @@ namespace sw
         TooLarge,     ///< 서버 설정의 바이트 상한을 넘었다
         QuotaReached, ///< 계정이 올려 둔 수가 상한이다 — 지운 뒤 다시 올린다
         OwnContent,   ///< 자기가 올린 것은 신고하지 않는다
-        Count
+        Count,
     };
 
     /** @brief 저장 함수의 결과입니다. 업무 결과이거나 공통 범주입니다. */

@@ -43,15 +43,15 @@ namespace sw
     /** @brief 인자를 적으면 따라오는 실행 성격입니다(`CommandLineOption`). */
     enum class CommandLineRunKind : uint8
     {
-        None,      /**< 없음 */
-        Unattended /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
+        None,       /**< 없음 */
+        Unattended, /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
     };
 
     /** @brief 글 인자가 빈 값(`-key=`)을 받는지입니다(`CommandLineOption`). */
     enum class CommandLineTextRule : uint8
     {
         MayBeEmpty, /**< 받는다 — 빈 글은 "주지 않음" 이다(`CommandLine::readText`) */
-        NonEmpty    /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
+        NonEmpty,   /**< `parse` 가 거절한다 — 적지 않은 것이 "전부" 를 뜻하는 인자가 쓴다(빈 셸 변수가 범위를 조용히 넓히지 않는다) */
     };
 
     /**
@@ -164,7 +164,7 @@ namespace sw
 #include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
-        Count /**< 등록된 인자의 총 개수 */
+        Count, /**< 등록된 인자의 총 개수 */
     };
 
     /**
@@ -207,8 +207,8 @@ namespace sw
      */
     enum class CommandLineValueForm : uint8
     {
-        Joined,          /**< `-key=value` 만 받는다 */
-        JoinedOrSeparate /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
+        Joined,           /**< `-key=value` 만 받는다 */
+        JoinedOrSeparate, /**< `-key=value` 와 `-key value`(값이 다음 인자) 둘 다 받는다 */
     };
 
     // ------------------------------------------------------------------------------

@@ -29,7 +29,7 @@ namespace sw
         Closed,          ///< 점검으로 닫혔다
         NotAllowed,      ///< 운영자 권한 밖이다
         NotInChannel,    ///< 대상이나 요청자가 그 채널에 없다
-        Count
+        Count,
     };
 
     /** @brief 운영자가 자기 채널에서 할 수 있는 조치입니다. */
@@ -38,7 +38,7 @@ namespace sw
     {
         Kick = 0,
         Mute,
-        Count
+        Count,
     };
 
     /** @brief 채널 하나의 규칙입니다. */

@@ -44,7 +44,7 @@ namespace sw
     enum class GameMacroRunMode : uint8
     {
         Sequence, ///< 적은 차례대로. 못 내는 단계는 건너뛴다
-        Priority  ///< 낼 때마다 위에서부터 처음 되는 단계(자동 사냥의 스킬 우선순위)
+        Priority, ///< 낼 때마다 위에서부터 처음 되는 단계(자동 사냥의 스킬 우선순위)
     };
 
     /** @struct GameMacroStep @brief 행동 하나와 그 조건입니다. */

@@ -363,11 +363,11 @@ namespace sw
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
         if ( io.validateFilled( _simulation ) == false )
             return;
-        const bool bBorrowed = io.optionalValue( _pantry, [this]()
+        const bool bBorrowed = io.optionalValue( _pantry, [this]
         { return optional<Inventory>{
               Inventory{ *_pItemCatalog, _pantrySlotCount }
  }; } ) &&
-                               io.optionalValue( _reputation, [this]()
+                               io.optionalValue( _reputation, [this]
         { return optional<ReputationState>{ ReputationState{ RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) } }; } );
         if ( bBorrowed == false )
             return;

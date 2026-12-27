@@ -991,9 +991,9 @@ namespace sw
             _listOrderSlot[static_cast<size_t>( neighbor )] = position;
             --position;
         }
-        while ( position + 1 < static_cast<int32>( _listOrderX.size() ) && isOrderedBefore( _listOrderX[static_cast<size_t>( position + 1 )], unitIndex ) )
+        while ( position + 1 < static_cast<int32>( _listOrderX.size() ) && isOrderedBefore( _listOrderX[static_cast<size_t>( position ) + 1], unitIndex ) )
         {
-            const int32 neighbor                            = _listOrderX[static_cast<size_t>( position + 1 )];
+            const int32 neighbor                            = _listOrderX[static_cast<size_t>( position ) + 1];
             _listOrderX[static_cast<size_t>( position )]    = neighbor;
             _listOrderSlot[static_cast<size_t>( neighbor )] = position;
             ++position;

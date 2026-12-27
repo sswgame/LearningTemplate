@@ -18,7 +18,7 @@
  * 주의: 보이는 **개수만** 세어 `instanceCount` 에 넣으면 드로우는 늘 배치 앞쪽 N 개를 그린다 — 앞이 안 보이고 뒤가
  * 보이는 상황에서 **보이는 쪽이 사라지고 안 보이는 쪽이 그려진다**. 개수만으로는 무엇을 그릴지 고를 수 없어 압축 목록을 만든다.
  *
- * 성긴 칸은 비어 있고 블록 개수는 0 이어야 한다 — 같은 파일의 되돌리기 커널(`SW_CULL_RESET_ARGS`, C++ RenderPassKind::IndirectArgsReset)이 컬링 바로 앞에서
+ * 성긴 칸은 비어 있고 블록 개수는 0 이어야 한다 — 같은 파일의 되돌리기 커널(`SW_CULL_RESET_ARGS`, C++ IndirectArgsReset)이 컬링 바로 앞에서
  * 비운다(배치마다 개수 0 도 쓴다). CPU 는 배치 표가 바뀔 때만 인자 전체를 올린다.
  *
  * 가시 목록의 슬롯 구간(C++ GPUCullLayout::computeVisiblePerSlot — 가시 칸 수 V, 블록 칸 수 W = V / 64 + 배치 수):

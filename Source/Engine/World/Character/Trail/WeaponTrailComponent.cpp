@@ -107,7 +107,7 @@ namespace sw
             const bool bUsed        = static_cast<size_t>( segment ) + 1 < listSample.size();
             if ( bUsed )
             {
-                for ( uint32 end = 0; end < 2; ++end )
+                for ( size_t end = 0; end < 2; ++end )
                 {
                     const WeaponTrailSample& sample = listSample[segment + end];
                     arrCorner[end * 2]              = sample._base + ( sample._tip - sample._base ) * MathUtil::saturate( sample._age / lifetime );
@@ -123,7 +123,8 @@ namespace sw
             {
                 for ( const uint32 corner : arrFace[face] )
                 {
-                    const float2 uv{ static_cast<float32>( segment + corner / 2 ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
+                    const uint32 sampleIndex = segment + corner / 2; // 모서리 0 · 1 은 앞 샘플, 2 · 3 은 뒤 샘플
+                    const float2 uv{ static_cast<float32>( sampleIndex ) / static_cast<float32>( segmentCount ), static_cast<float32>( corner % 2 ) };
                     outListVertex.push_back( MeshVertex::make( arrCorner[corner], face == 0 ? normal : normal * -1.0f, uv ) );
                 }
             }

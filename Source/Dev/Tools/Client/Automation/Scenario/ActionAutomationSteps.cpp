@@ -69,7 +69,7 @@ namespace sw
             static expected<void> validateAction( const AutomationStep& step )
             {
                 return step.readProperties<AutomationActionParams>().and_then( []( const AutomationActionParams& params )
-                { return validateDurationChoice( params._hold, params._holdTime, "hold", "holdTime" ).and_then( [&]()
+                { return validateDurationChoice( params._hold, params._holdTime, "hold", "holdTime" ).and_then( [&]
                   { return validateDurationChoice( params._interval, params._intervalTime, "interval", "intervalTime" ); } ); } );
             }
 

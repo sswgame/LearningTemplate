@@ -6,6 +6,6 @@
 extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
 {
     sw::XMLDocument document;
-    (void)document.parse( sw::string_view{ reinterpret_cast<const char*>( pData ), size }, "fuzz" );
+    (void)document.parse( sw::string_view{ reinterpret_cast<const char*>( pData ), size }, "fuzz" ); // 퍼저는 죽지 않는지만 본다 — 거절도 정상 결과다
     return 0;
 }

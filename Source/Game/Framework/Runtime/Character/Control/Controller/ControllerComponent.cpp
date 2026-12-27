@@ -91,7 +91,7 @@ namespace sw
         if ( pManager == nullptr )
             return;
         const TComponentHandle<ControllerComponent> self{ this };
-        pManager->executeOrDeferPostTick( [pManager, self, pawnObject]()
+        pManager->executeOrDeferPostTick( [pManager, self, pawnObject]
         {
             ControllerComponent* pController = pManager->resolveComponent( self );
             if ( pController != nullptr )

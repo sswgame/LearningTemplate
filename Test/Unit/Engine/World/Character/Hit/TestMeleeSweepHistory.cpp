@@ -23,13 +23,13 @@ namespace
         static constexpr uint32 kStep       = 5; ///< 휘두른 걸음(입력 틱)
 
         GameObjectManager _manager;
-        MeleeSweepHistory _ledger;
+        MeleeSweepHistory _history;
 
         void advance( uint32 frameCount )
         {
             for ( uint32 frame = 0; frame < frameCount; ++frame )
             {
-                _ledger.runMain( _manager, GameSeconds{ 1.0f / 60.0f } );
+                _history.runMain( _manager, GameSeconds{ 1.0f / 60.0f } );
             }
         }
 
@@ -43,7 +43,7 @@ namespace
             vector<float3>       listCurrent;
             listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
             listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-            _ledger.record( kAttackerID, params, listPrevious, listCurrent );
+            _history.record( kAttackerID, params, listPrevious, listCurrent );
         }
     };
 } // namespace
@@ -56,7 +56,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ConfirmsAClaimTheBladeCovers )
     rig.recordSweep();
     MeleeHitParams params;
     MeleeHitClaim  claim{ MeleeSweepHistoryTestRig::kStep + MeleeSweepHistory::kClaimSlackSteps, 3 };
-    SW_EXPECT_TRUE( rig._ledger.verify( MeleeSweepHistoryTestRig::kAttackerID, claim, float3{ 0.5f, 0.6f, 0.0f }, 0.4f, &params ) == MeleeClaimResult::Confirmed );
+    SW_EXPECT_TRUE( rig._history.verify( MeleeSweepHistoryTestRig::kAttackerID, claim, float3{ 0.5f, 0.6f, 0.0f }, 0.4f, &params ) == MeleeClaimResult::Confirmed );
     SW_EXPECT_NEAR( 12.0f, params._damage, 1e-5f );
 }
 
@@ -66,7 +66,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, RefusesATargetOutsideTheBlade )
     MeleeSweepHistoryTestRig rig;
     rig.recordSweep();
     const MeleeHitClaim claim{ MeleeSweepHistoryTestRig::kStep, 3 };
-    SW_EXPECT_TRUE( rig._ledger.verify( MeleeSweepHistoryTestRig::kAttackerID, claim, float3{ 0.5f, 3.0f, 0.0f }, 0.4f, nullptr ) == MeleeClaimResult::OutOfBlade );
+    SW_EXPECT_TRUE( rig._history.verify( MeleeSweepHistoryTestRig::kAttackerID, claim, float3{ 0.5f, 3.0f, 0.0f }, 0.4f, nullptr ) == MeleeClaimResult::OutOfBlade );
 }
 
 /** @brief [MeleeSweepHistoryTest] 휘두른 적 없는 주장(다른 쪽의 스윕 · 먼 프레임)은 기록이 없어 거절한다 — 클라이언트가 맞음을 지어낼 수 없다. */
@@ -76,9 +76,9 @@ SW_TEST_CASE( MeleeSweepHistoryTest, RefusesAClaimWithoutASweep )
     rig.recordSweep();
     const float3        center{ 0.5f, 0.1f, 0.0f };
     const MeleeHitClaim sameFrame{ MeleeSweepHistoryTestRig::kStep, 3 };
-    SW_EXPECT_TRUE( rig._ledger.verify( 99, sameFrame, center, 0.4f, nullptr ) == MeleeClaimResult::NoSweep );
+    SW_EXPECT_TRUE( rig._history.verify( 99, sameFrame, center, 0.4f, nullptr ) == MeleeClaimResult::NoSweep );
     const MeleeHitClaim farFrame{ MeleeSweepHistoryTestRig::kStep + MeleeSweepHistory::kClaimSlackSteps + 1u, 3 };
-    SW_EXPECT_TRUE( rig._ledger.verify( MeleeSweepHistoryTestRig::kAttackerID, farFrame, center, 0.4f, nullptr ) == MeleeClaimResult::NoSweep );
+    SW_EXPECT_TRUE( rig._history.verify( MeleeSweepHistoryTestRig::kAttackerID, farFrame, center, 0.4f, nullptr ) == MeleeClaimResult::NoSweep );
 }
 
 /** @brief [MeleeSweepHistoryTest] 보관 프레임이 지난 기록은 버린다. */
@@ -87,9 +87,9 @@ SW_TEST_CASE( MeleeSweepHistoryTest, DropsRecordsPastTheKeepWindow )
     MeleeSweepHistoryTestRig rig;
     rig.recordSweep();
     rig.advance( MeleeSweepHistory::kKeepFrameCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, rig._ledger.getRecordCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, rig._history.getRecordCount() );
     rig.advance( 1 );
-    SW_EXPECT_EQUAL( size_t{ 0 }, rig._ledger.getRecordCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, rig._history.getRecordCount() );
 }
 
 /** @brief [MeleeSweepHistoryTest] 인정되면 표적을 창의 맞힘 목록에 더하고, 이미 있으면 더하지 않는다(창 하나에 한 번). 거절이면 목록은 그대로다. */
@@ -106,18 +106,18 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitAddsTheTargetOncePerWindow )
     vector<float3>       listCurrent;
     listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
     listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-    rig._ledger.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
+    rig._history.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
 
     vector<GameObjectHandle> listHitTarget;
     const MeleeHitClaim      claim{ MeleeSweepHistoryTestRig::kStep, 3 };
     const float3             center{ 0.5f, 0.1f, 0.0f };
-    SW_EXPECT_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_EXPECT_TRUE( rig._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
     SW_EXPECT_EQUAL( size_t{ 1 }, listHitTarget.size() );
-    SW_EXPECT_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_EXPECT_TRUE( rig._history.claimHit( *pAttacker, *pTarget, claim, center, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
     SW_EXPECT_EQUAL( size_t{ 1 }, listHitTarget.size() );
 
     vector<GameObjectHandle> listOther;
-    SW_EXPECT_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 9.0f, 0.0f }, 0.4f, listOther ) == MeleeClaimResult::OutOfBlade );
+    SW_EXPECT_TRUE( rig._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 9.0f, 0.0f }, 0.4f, listOther ) == MeleeClaimResult::OutOfBlade );
     SW_EXPECT_TRUE( listOther.empty() );
 }
 
@@ -139,7 +139,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     vector<float3>       listCurrent;
     listCurrent.push_back( float3{ 0.0f, 0.0f, 0.0f } );
     listCurrent.push_back( float3{ 1.0f, 0.0f, 0.0f } );
-    rig._ledger.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
+    rig._history.record( pAttacker->getObjectID(), params, listPrevious, listCurrent );
 
     HitInfo            received;
     uint32             hitCount = 0;
@@ -150,7 +150,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     } );
     vector<GameObjectHandle> listHitTarget;
     const MeleeHitClaim      claim{ MeleeSweepHistoryTestRig::kStep, 3 };
-    SW_REQUIRE_TRUE( rig._ledger.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
+    SW_REQUIRE_TRUE( rig._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
     SW_REQUIRE_EQUAL( 1u, hitCount );
     SW_EXPECT_TRUE( received._pInstigator == pAttacker );
     SW_EXPECT_TRUE( received._kind == hashed_string( "Slash" ) );

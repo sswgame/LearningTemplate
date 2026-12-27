@@ -89,7 +89,7 @@ namespace sw
         /** @brief 지금 단계를 한 걸음 돌립니다 — 새 단계면 걸고, 건 단계면 열린 목표를 판정해 일지에 세거나 다시 하기를 시작합니다. */
         void stepMission( QuestLog& log, const HarborRunnerSenses& senses, GameSeconds frameTime );
         /** @brief 단계 @p stage 에 들어섰습니다 — 지금 자리를 체크포인트로 켜고 목표마다 걸기를 부릅니다. 걸지 못한 목표가 있으면 오류를 남기고 퀘스트를 실패시킵니다. */
-        void armStage( QuestLog& log, const QuestStage& stage, const HarborRunnerSenses& senses );
+        void armStage( QuestLog& log, const QuestStep& stage, const HarborRunnerSenses& senses );
         /** @brief 심부름이 실패했습니다 — 법 기록을 지우고 다시 하기를 시작합니다. 한도를 넘었으면 퀘스트를 실패시킵니다. */
         void failMission( QuestLog& log, const HarborRunnerSenses& senses );
         /** @brief 뷰모델을 HUD 에 걸고 지금 단계 · 남은 시간 · 수배 · 경고 · 결과를 넣습니다. */

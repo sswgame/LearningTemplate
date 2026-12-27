@@ -12,6 +12,8 @@
 	<Release slot="Key.W"/>
 	<Expect watch="SeaVoyage.Depth" atMost="10"/>
 	<WaitUntil watch="SeaVoyage.GroundedFeet" atLeast="2" timeoutFrames="240"/>
+	<!-- 닻을 내리기 전(배가 가는 중)에도 몸은 이번 프레임의 배 갑판에 얹혀 있다 — 몸을 배가 움직이기 전(애니메이션 앞)에 얹으면 배가 한 프레임에 간 만큼 벗어난다 -->
+	<Expect watch="SeaVoyage.DeckBodyDrift" atMost="0.005"/>
 	<Action name="SeaVoyage.Anchor"/>
 	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
 	<Action name="SeaVoyage.Fish"/>

@@ -5,12 +5,12 @@
   같은 보스 체력 · 단계 · 결과와 제 이번 주 보상(빈 진행에서 시작해 1 관문 골드 1000 을 한 번만 받는다)을 본다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_ember_keep_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<WaitUntil watch="BossRaidNet.SnapshotTick" atLeast="1" timeoutWall="180"/>
-	<WaitUntil watch="BossRaidNet.LocalMember" equals="1" timeoutWall="60"/>
-	<WaitUntil watch="BossRaid.Preparing" equals="0" timeoutWall="120"/>
+	<WaitUntil watch="BossRaidNet.SnapshotTick" atLeast="1" timeout="180"/>
+	<WaitUntil watch="BossRaidNet.LocalMember" equals="1" timeout="60"/>
+	<WaitUntil watch="BossRaid.Preparing" equals="0" timeout="120"/>
 	<ActionAxis name="Move" x="1" holdTime="0.3"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
-	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeoutWall="600"/>
+	<WaitUntil watch="BossRaid.Stage" is="Cleared" timeout="600"/>
 	<Expect watch="BossRaid.BossHealth" equals="0"/>
 	<Expect watch="Match.Result" is="Win"/>
 	<Expect watch="BossRaid.Gold" equals="1000"/>

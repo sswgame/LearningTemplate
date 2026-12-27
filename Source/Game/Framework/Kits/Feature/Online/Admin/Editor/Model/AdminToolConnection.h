@@ -30,7 +30,7 @@ namespace sw::editor
         Disconnected = 0,
         Connecting, ///< 연결을 걸었고 Hello 를 기다린다
         Ready,      ///< Hello 가 끝났다(로그인은 `AccountGMLogin` 이 보낸다)
-        Failed      ///< 주소를 읽지 못했거나 전송을 못 띄웠거나 스키마 해시가 다르다. 다시 `open` 하기 전에는 아무것도 하지 않는다
+        Failed,     ///< 주소를 읽지 못했거나 전송을 못 띄웠거나 스키마 해시가 다르다. 다시 `open` 하기 전에는 아무것도 하지 않는다
     };
 
     /**

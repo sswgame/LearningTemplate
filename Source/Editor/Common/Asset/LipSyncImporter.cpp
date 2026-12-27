@@ -137,11 +137,13 @@ namespace sw::editor
 
     AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, WriteMode mode )
     {
-        LipSyncImportInputs inputs;
-        string              problem = inputs.find();
-        if ( problem.empty() == false )
+        LipSyncImportInputs          inputs;
+        string                       problem = inputs.find();
+        const LipSyncSettings* const pTable  = inputs._pTable.get();
+        const bool                   bFound  = pTable != nullptr && inputs._pDecoder != nullptr; // `find` 가 빈 글을 주면 둘 다 있다
+        if ( problem.empty() == false || bFound == false )
             return AssetImportSummary::makeFailed( std::move( problem ) );
-        const LipSyncSourceImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        const LipSyncSourceImporter importer{ *pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
         return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 
@@ -175,14 +177,16 @@ namespace sw::editor
         const vector<AssetSourceBatchEntry> listEntry = batch.collectSourceEntries( &isRawVoicePath );
         if ( listEntry.empty() )
             return;
-        LipSyncImportInputs inputs;
-        const string        problem = inputs.find();
-        if ( problem.empty() == false )
+        LipSyncImportInputs          inputs;
+        const string                 problem = inputs.find();
+        const LipSyncSettings* const pTable  = inputs._pTable.get();
+        const bool                   bFound  = pTable != nullptr && inputs._pDecoder != nullptr; // `find` 가 빈 글을 주면 둘 다 있다
+        if ( problem.empty() == false || bFound == false )
         {
             SW_LOG_ERROR_ID( "LipSyncImporter.ChangedVoiceNotImported", "%#", problem.c_str() );
             return;
         }
-        const LipSyncSourceImporter importer{ *inputs._pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
+        const LipSyncSourceImporter importer{ *pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
 } // namespace sw::editor

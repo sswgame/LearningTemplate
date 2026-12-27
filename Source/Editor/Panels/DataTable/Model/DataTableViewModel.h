@@ -42,8 +42,8 @@ namespace sw::editor
     /** @brief 현지화 표에서 어떤 행을 볼지입니다. */
     enum class LocalizationRowFilter : uint8
     {
-        All = 0,  ///< 모든 행
-        NeedsWork ///< 할 일이 남은 행만(`LocalizationRecord::needsWork`) — 언리얼 번역 편집기의 Untranslated · Needs Review 탭 자리
+        All = 0,   ///< 모든 행
+        NeedsWork, ///< 할 일이 남은 행만(`LocalizationRecord::needsWork`) — 언리얼 번역 편집기의 Untranslated · Needs Review 탭 자리
     };
 
     /** @brief 문화권 하나의 상태별 번역 수입니다. */

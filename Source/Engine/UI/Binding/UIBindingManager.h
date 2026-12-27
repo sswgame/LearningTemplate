@@ -28,7 +28,7 @@ namespace sw
     {
         ViewModel, ///< `{bind:필드}` 입니다. 화면 뷰모델의 필드이며, 바뀐 필드 알림으로만 갱신합니다(UE5 MVVM).
         Poll,      ///< `{poll:필드}` 입니다. 화면 뷰모델의 필드를 매 프레임 비교합니다(개발 편의용이며 비용 카운터는 UI.PollBindings).
-        Setting    ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
+        Setting,   ///< `{setting:설정 id}` 입니다. 사용자 설정(`UserSettingsSubsystem`)의 값, 범위, 선택지, 사용 가능 여부입니다.
     };
 
     /** @brief 값이 흐르는 방향입니다. 식의 `mode=` 값은 열거자 이름 그대로다. */
@@ -36,7 +36,7 @@ namespace sw
     enum class UIBindingMode : uint8
     {
         OneWay, ///< 소스에서 위젯으로만 흐릅니다.
-        TwoWay  ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
+        TwoWay, ///< 소스에서 위젯으로 흐르고, 사용자가 위젯 값을 바꾸면 위젯에서 소스로도 흐릅니다(슬라이더, 체크, 콤보, 텍스트 입력).
     };
 
     /**

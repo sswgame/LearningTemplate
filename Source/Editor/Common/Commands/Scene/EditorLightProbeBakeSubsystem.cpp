@@ -85,7 +85,7 @@ namespace sw::editor
             return false;
         }
         LightProbeBakeInput  input{};
-        const expected<void> started = LightProbeBakeInput::collectInput( scene, *pVolume, _pOccluders, input ).and_then( [&]()
+        const expected<void> started = LightProbeBakeInput::collectInput( scene, *pVolume, _pOccluders, input ).and_then( [&]
         { return _job.begin( pVolume->computeLayout(), input ); } );
         if ( started.has_value() == false )
         {

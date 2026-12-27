@@ -3,9 +3,9 @@
 // EV 는 평균 휘도가 중간 회색(0.18)일 때 0 이다. 목표는 카메라의 범위(최소 · 최대 EV)로 자른 측정값이고, 밝아질 때와 어두워질 때 다가가는 비율이 다르다(언리얼 Speed Up · Down).
 // 비율이 1 이면(처음 · 컷 프레임) 지난 값을 섞지 않는다 — 새 기록에는 값이 없어 NaN 일 수 있으므로 lerp 가 아니라 고르기다.
 // 두 구현이 같은 식(아래 AutoExposure)을 쓴다:
-//   - SW_PASS_AUTO_EXPOSURE_HISTOGRAM(컴퓨트, RenderPassKind::AutoExposureHistogram) — 한 그룹 256 스레드가 128² 표본을 그룹 공유 히스토그램에 모으고
+//   - SW_PASS_AUTO_EXPOSURE_HISTOGRAM(컴퓨트, AutoExposureHistogram) — 한 그룹 256 스레드가 128² 표본을 그룹 공유 히스토그램에 모으고
 //     한 스레드가 컷 · 적응해 이번 칸에 RW 칸 0 의 번호(루트 상수 `_output`)로 쓴다.
-//   - 풀스크린 1x1(PSMain, RenderPassKind::AutoExposure) — 컴퓨트가 없는 백엔드의 길. 한 픽셀이 32² 표본으로 같은 히스토그램을 지역 배열에 모은다.
+//   - 풀스크린 1x1(PSMain, AutoExposure) — 컴퓨트가 없는 백엔드의 길. 한 픽셀이 32² 표본으로 같은 히스토그램을 지역 배열에 모은다.
 // 원본 · 지난 EV 는 네이티브는 bindless 번호(루트 상수), 에뮬은 SourceColor · AutoExposure 칸(C++ 의 `bindComputeTextureParameter` · `bindTextureParameter` 가 건다)이다.
 // 톤맵(post_grade.hlsli)이 이 칸을 g_AutoExposureIndex 로 읽어 2^-EV 를 곱한다. C++: FrameAutoExposure::recordAutoExposure — 톤맵하는 패스 앞에 같은 리스트로 기록한다.
 #define SW_OWN_ROOT_CONSTANTS 1

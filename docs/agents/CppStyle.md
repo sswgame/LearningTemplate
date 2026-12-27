@@ -39,6 +39,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
 - `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
+- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
 
 ### Constructors and fields
 
@@ -70,7 +71,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 | 쓰는 곳 | 둘 곳 |
 | --- | --- |
-| `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수). 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
+| `.cpp` 하나 | 그 파일의 TU 전용 자리(꼴은 [Internal 규칙](#internal-규칙) 하나가 정한다): 도우미가 상수뿐이면 익명 네임스페이스의 `constexpr`, `XxxInternal` 구조체가 있으면 그 `static constexpr`. 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
 | 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
@@ -115,16 +116,16 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
    - 자유 함수는 넷뿐: (1) 딸린 형식이 없는 열거만의 함수(`findKeyByName`, 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 선례가 있으면 그쪽).
    - 헤더의 그 밖 자유 함수는 `cpp-style` 규칙 33 이 막는다. (2) · (4) 와 서비스 창구 · 언어 시설(`castTo` 류)은 예외 `_freeFunction` 에 까닭을 적는다. 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
 2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다). 이름의 정본은 이 줄이다. 도메인 명사 하나로 된 기존 묶음(`Memory` · `AssetPaths`)은 두되 새로 만들지 않는다.
-3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스.
+3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스(안의 꼴은 [Internal 규칙](#internal-규칙)).
 
 - 구조체를 더하기 전에 낮은 층에 같은 꼴이 있는지 찾는다(`Ray`, `HTTPHeader`). 인자가 많지 않으면 인자만 담는 구조체를 만들지 않는다.
 - 둘째 사용자 · 등록 매크로 · 테스트가 헤더를 요구하기 전에는 `.h`/`.cpp` 쌍을 새로 만들지 않는다. 헤더 없는 `.cpp` 는 스스로 등록하는 단위 · 플랫폼 구현 · 모듈 진입점뿐. 다른 파일이 이름을 부르지 않는 반사 형식은 `.cpp` 에 두고 끝에서 전역 범위로 `<name>.cpp.gen.inl` 을 include 한다(없으면 파서가 멈춘다).
 
 ### Internal 규칙
 
-- TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
+- TU 전용 도우미는 익명 네임스페이스 안에 두고 꼴은 함수 수로 고른다: 상수뿐이면 맨 `constexpr`, 함수 하나면 자유 함수(파일에서 유일한 이름, 상수는 그 옆에 맨 `constexpr`), 함수가 둘 이상이면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`)에 함수와 상수를 함께 둔다. 상수만 담은 `XxxInternal` 은 만들지 않는다(언리얼도 TU 상수는 익명 · `Private` 네임스페이스에 두고 상수용 구조체를 세우지 않는다). 도우미를 쓰는 클래스가 같은 `.cpp` 에 선언돼 있으면 그 클래스의 private 정적 멤버로 둔다(사용자 결정).
 - 파일마다 `namespace sw` 블록 하나(사용자 결정, `cpp-style` 규칙 32): 클래스 여럿을 한 블록에 두고 구역을 나누려고 다시 열지 않는다(`sw::editor` 같은 이름의 블록, 안쪽 `namespace internal` 도 한 번). `#if` 갈래는 블록 안에 두고, include · 전역 매크로 · `std` 특수화 · 앞 선언만 든 블록은 순서를 바꿔 합친다. 못 합치는 자리는 같은 `.cpp` 의 생성 코드(`.gen.inl`) 특수화를 뒤 블록이 쓰는 곳뿐이고 예외 `_splitNamespace` 에 까닭을 적는다. 순서를 바꾸지 않아도 되는 틈은 `py -3 -m Scripts merge-namespaces` 가 합친다.
-- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고 자유 `static` 함수는 쓰지 않는다(`cpp-style` 규칙 3 강제).
+- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고(`#if` 갈래가 갈리면 갈래마다 하나) 자유 `static` 함수는 쓰지 않는다. `cpp-style` 규칙 3 이 강제하는 것은 빈 블록뿐이고, 블록 수와 자유 `static` 은 검토가 본다(clang-tidy `misc-use-anonymous-namespace` 는 등록 매크로가 펼친 `static` 때문에 껐다, `.clang-tidy`).
 
 ## Includes and layers
 
@@ -132,17 +133,18 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
-- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
+- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만. 게임은 키트 공유 모듈(`Game_<키트>`)을 적지 않아도 모두 본다([FolderLayout](FolderLayout.md) 4 절의 매니페스트 줄).
 - **전용 서버**는 `Engine/Rendering/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Rendering/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
 - 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_WASM32` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
 
 ### Locks, services, memory
 
-- 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 원자 값은 층과 상관없이 `sw::atomic`(`Core/Base/atomic.h`)이고 `std::atomic` 칸은 쓰지 않는다(`cpp-style` 규칙 23, 형질 조회 · 펜스는 std). 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
+- 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 원자 값은 층과 상관없이 `sw::atomic`(`Core/Base/atomic.h`)이고 `std::atomic` 칸은 쓰지 않는다(`cpp-style` 규칙 23, 형질 조회 · 펜스는 std). 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 이름이 `Locked` 로 끝나는 함수는 선언에 `SW_REQUIRES_LOCK`(읽기만 하면 `SW_REQUIRES_SHARED_LOCK`)을 붙인다(붙여야 clang `-Wthread-safety` 가 잠그지 않은 호출을 경고한다. 이름만으로는 검사되지 않는다). 잠금이 인자의 칸이면 `SW_REQUIRES_LOCK( connection._mutex )`, 접근자로 내주면 접근자에 `SW_RETURNS_LOCK( _mutex )`, 잠금 안에서 불리는 람다는 인자의 잠금을 적는다(`[]( T& x ) SW_REQUIRES_LOCK( x.getMutex() )`). 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
 - 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. `editor::` 의 둘은 에디터 스레드에서만 부르고, 워커가 읽는 호스트 서비스는 `getSubsystemFrom<T>( editor::findHostSubsystems() )` 로 찾는다. 프로세스마다 Engine 하나 · GameInstance 하나.
 - 새 엔진 서비스는 형식에 `SW_SUBSYSTEM_SLOT( T, 필수, 노출 )` 을 선언하고 .cpp 에 `SW_ENGINE_SUBSYSTEM( T, 단계, 공장 )` · `SW_ENGINE_SUBSYSTEM_SLOT( T )` 을 둔다. 수명 · 노출은 형식이 말하고, 공장이 받은 서브시스템(`scope.get<T>()`)이 만드는 순서와 수명 의존이다 — 같은 의존을 `getSubsystemDependencies` 에 또 적지 않는다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
 - 메모리 태그는 함수 인자로 넘기지 않는다(사용자 지적, 언리얼 `LLM_SCOPE` 와 같다). 일을 하는 함수가 몸통에서 `ScopedMemoryTag{ kSubsystemMemoryTag }` 로 열고, 프레임 루프의 단계는 `FrameStep` 표에 `of<MemoryTag::…>` 줄로만 더한다(강제: 컴파일).
+- 여럿이 같이 쓰는 캐시 · 풀은 제 태그로 센다(처음 놓친 호출자의 태그로 세지 않는다). 틀이 태그를 받아 스스로 구간을 연다(강제: 컴파일 — 태그 없이는 지을 수 없다): 정책 칸 `kMemoryTag`(`AssetCache<정책>` · `ComponentDataPool` 페이지), 생성자 인자(`PoolAllocator` · `WeakInternTable` · `AssetLoadTable`), 로드 작업(`AssetLoadOperation`). 틀을 쓰지 않는 캐시는 형식에 `kMemoryTag` 를 두고 넣는 함수 몸통에서 연다.
 - 온라인 프로토콜은 `OnlineProtocolService` 위에. 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
 - **빌리면 포인터, 들면 핸들**: 소유하지 않은 `GameObject*` / `Component*` 는 현재 호출 안에서만 유효하다. 오래 들려면 `GameObjectHandle` / `ComponentHandle`. 저장 상태는 다른 객체를 이름이 아니라 id 로 가리킨다.
 
@@ -174,7 +176,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
 | `SW_ONLINE_CORE_SERVER_API` | `Game_Server_OnlineCore`(다른 서버 키트가 링크) | 같음 |
 | `SW_EDITOR_API` | `EditorModule.dll` | CMake `sw_configure_dll_exports` EDITOR |
-| `SW_MODULEMANAGER_API` | `ModuleManager.dll`(배포는 정적) | CMake `sw_configure_dll_exports` MODULEMANAGER |
+| `SW_GAMEHOST_API` | `GameHost.dll`(배포는 정적) | CMake `sw_configure_dll_exports` GAMEHOST |
 | `SW_DEV_TOOLS_API` | `DevTools.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_TOOLS |
 | `SW_DEV_ENGINE_API` | `EngineDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_ENGINE |
 | `SW_DEV_GAME_API` | `GameFrameworkDev.dll`(Shipping 에는 짓지 않는다) | CMake `sw_configure_dll_exports` DEV_GAME |

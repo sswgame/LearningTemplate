@@ -4,7 +4,7 @@
   클라이언트(`hub_match_area_survival_client`)가 원격 자리에 앉아 명령을 보내고 나갈 때(로그 id `AreaSurvivalNet.PeerLeft`)까지 판을 이어 준다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_area_survival_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
-	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeoutWall="240"/>
-	<WaitUntil watch="Log.Count" key="AreaSurvivalNet.PeerLeft" atLeast="1" timeoutWall="240"/>
+	<WaitUntil watch="AreaSurvivalNet.RemoteCommands" atLeast="1" timeout="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="AreaSurvivalNet.PeerLeft" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

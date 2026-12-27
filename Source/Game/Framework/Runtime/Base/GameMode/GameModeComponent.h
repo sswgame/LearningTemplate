@@ -141,6 +141,11 @@ namespace sw
         /** @brief 플레이어 상태 오브젝트(`_playerState` — 조종자)입니다. 가리키는 것이 없으면 nullptr 입니다. */
         const GameObject* findPlayerState() const { return findGameObject( _playerState ); }
         /**
+         * @brief 판을 넘는 진행 파일의 이름(씬 칸 `_progressFile`)입니다. 진행을 저장하는 판만 적는다.
+         * @details `PlayerStatsSubsystem::readProgress` · `writeProgress` 는 이름 글 대신 디렉터를 받아 이 칸을 읽는다 — 이름이 키트 상수면 같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다.
+         */
+        string_view getProgressFile() const { return _progressFile; }
+        /**
          * @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`, 또는 플레이어가 켠 자동 모드 @p bPlayerRequested).
          * @details 콘텐츠 규칙 `auto_play` 가 끄면 어느 쪽이든 false 다. 자동 사냥 · 자동 계획 같은 자동 모드는 이 인자로 넘긴다(`isAutoPlayOn() ||` 로 이으면 규칙을 건너뛴다).
          */
@@ -274,7 +279,7 @@ namespace sw
             return false;
         }
         /**
-         * @brief 게임 기능 범위가 건 카탈로그(`GameFeatureScope::registerCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
+         * @brief 게임 기능 범위가 건 카탈로그(`ScopedGameFeature::registerCatalog`)를 같이 쥡니다. 걸려 있지 않으면 오류를 남기고 false 입니다 — 경로 칸으로 따로 읽지 않는다.
          * @details 씬을 나가는 동안(범위를 끈 뒤 새 씬이 서기 전) 디렉터가 더 돈다 — 날 포인터 대신 참조로 쥐어 그동안 끊기지 않는다.
          */
         template <typename TCatalog>
@@ -348,6 +353,10 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Player State",
                   Tooltip = "Object that holds the player's wallet, inventory, reputation and quest log (the player controller object); game modes that open one of them do not start without it" )
         GameObjectHandle _playerState{};
+
+        PROPERTY( Category = "Game Mode", DisplayName = "Progress File",
+                  Tooltip = "Platform cloud file that keeps this game's progress across matches (lowercase file name, one per game); game modes that save progress do not start without it" )
+        string _progressFile{};
 
         PROPERTY( Transient )
         vector<GameObjectHandle> _listSpawned;

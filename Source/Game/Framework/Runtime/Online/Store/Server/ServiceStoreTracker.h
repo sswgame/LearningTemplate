@@ -150,7 +150,7 @@ namespace sw
         /** @brief 맡긴 일이 모두 끝나거나 시간 제한이 지날 때까지 완료를 거둡니다. */
         void flushUntilIdle()
         {
-            flushUntilIdle( [this]()
+            flushUntilIdle( [this]
             { return isIdle(); } );
         }
 

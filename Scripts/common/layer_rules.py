@@ -15,7 +15,7 @@ from pathlib import Path
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.cpp_text import strip_code
 from common.include_graph import ANY_INCLUDE_PATTERN
-from common.module_manifest import ModuleManifest, collect_dependency_closure, read_module_manifests
+from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import CODE_ROOTS, SOURCE_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
 
@@ -377,19 +377,20 @@ def _is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
 
 
 def extract_manifest(path: str, text: str) -> list | None:
-    """린트 색인에 둘 매니페스트 사실 `[이름, 종류, 의존 이름들, 대상들]`. 깨진 매니페스트는 None — 읽기 오류는 configure 가 멈춘다.
+    """린트 색인에 둘 매니페스트 사실 `[이름, 종류, 의존 이름들, 대상들, 게임 의존인가]`. 깨진 매니페스트는 None — 읽기 오류는 configure 가 멈춘다.
     커밋 훅은 스테이지 밖 파일을 열지 못해 `read_module_manifests` 대신 색인(`repo_index`)의 요약으로 읽는다."""
     try:
         data = json.loads(text)
-        return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", [])]
+        return [data["_name"], data["_kind"], [entry["_name"] for entry in data.get("_listDependency", [])], data.get("_listTarget", []), data.get(GAME_DEPENDENCY_KEY, True)]
     except (ValueError, KeyError, TypeError):
         return None
 
 
-def make_manifest(path: str, name: str, kind: str, list_dependency: Sequence[str], list_target: Sequence[str] = ()) -> ModuleManifest:
-    """include 경계가 쓰는 칸(이름 · 종류 · 폴더 · 의존 · 대상)만 채운 매니페스트 — 형식 검사 · 기본값은 configure(`read_module_manifests`)의 몫이다."""
+def make_manifest(path: str, name: str, kind: str, list_dependency: Sequence[str], list_target: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
+    """include 경계가 쓰는 칸(이름 · 종류 · 폴더 · 의존 · 대상 · 게임 의존)만 채운 매니페스트 — 형식 검사 · 기본값은 configure(`read_module_manifests`)의 몫이다.
+    목록으로 모은 뒤 `add_game_kit_dependencies` 를 지나야 게임 모듈이 키트를 본다."""
     return ModuleManifest(Path(path), name, kind, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(list_target), True,
-                          tuple(list_dependency), (), ())
+                          tuple(list_dependency), (), (), game_dependency=game_dependency)
 
 
 def _get_guard_name(module: ModuleManifest) -> str:

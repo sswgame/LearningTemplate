@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.verify_record import (  # noqa: E402
     FAILED_TESTS_FILE, FAILURES_HEAD, FAILURES_SEEN, FAILURES_TABLE, OK_FILE, STAGES_FILE, VerifyFailure, append_failures, decide_scope_base, decide_skip, find_unverified_pushes, format_duration,
-    clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, LoadGroupRecord, read_failed_tests, read_load_groups, read_stages, update_load_groups, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
+    clear_stage, format_remaining, is_non_input, find_resume_point, list_resume_records, LoadGroupRecord, read_failed_tests, read_load_groups, read_passed_stages, read_stages, update_load_groups, reset_failures, run_failures, write_failed_tests, write_ok, write_stage,
 )
 from environment_setup.git_hooks import install_pre_commit_hook  # noqa: E402
 from common.verify_config import read_verify_list  # noqa: E402
@@ -166,7 +166,15 @@ class VerifyRecordTest(unittest.TestCase):
                 self.assertEqual(read_stages(root), {"build": old, "changed": old, "cpu": base}, "다시 도는 하위 일은 옛 기록을 지운다")
                 write_failed_tests(root, "gpu-release", base, ["UnitTests.3", "Scenario.login", "UnitTests.3"])
                 self.assertEqual(read_failed_tests(root)["gpu-release"], {"sha": base, "tests": ["Scenario.login", "UnitTests.3"]})
-                write_failed_tests(root, "gpu-release", base, [])
+                self.assertEqual(read_passed_stages(root, "gpu-release", base), (), "통과한 단계를 적지 않은 기록은 체인을 통째로 돌게 한다")
+                write_failed_tests(root, "gpu-release", base, ["Scenario.hub"], ["game/b.scenario.xml", "game/a.scenario.xml", "game/b.scenario.xml"])
+                self.assertEqual(read_failed_tests(root)["gpu-release"], {"sha": base, "tests": ["Scenario.hub"], "passed_stages": ["game/a.scenario.xml", "game/b.scenario.xml"]})
+                self.assertEqual(read_passed_stages(root, "gpu-release", base), ("game/a.scenario.xml", "game/b.scenario.xml"))
+                self.assertEqual(read_passed_stages(root, "gpu-release", head), (), "통과한 단계는 그 진 커밋에 묶인다 - 다른 커밋의 기록으로 단계를 빼지 않는다")
+                self.assertEqual(read_passed_stages(root, "linux", base), (), "다른 칸의 기록을 읽지 않는다")
+                write_failed_tests(root, "gpu-release", head, ["Scenario.hub"])
+                self.assertEqual(read_passed_stages(root, "gpu-release", head), (), "다시 진 실행이 통과한 단계를 적지 않으면 앞 기록의 단계가 남지 않는다")
+                write_failed_tests(root, "gpu-release", base, [], ["game/a.scenario.xml"])
                 self.assertEqual(read_failed_tests(root), {}, "통과하면 칸을 지운다")
                 write_ok(root, head)
                 self.assertEqual((root / OK_FILE).read_text(encoding="utf-8"), head + "\n")

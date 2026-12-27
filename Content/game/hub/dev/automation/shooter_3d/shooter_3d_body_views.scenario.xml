@@ -70,6 +70,7 @@
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 총 흔들림 최대(시간이 내용) -->
 	<Expect watch="Shooter.GunJerkMax" atMost="0.01"/>
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
+	<Expect watch="Shooter.BodyPoseDrift" atMost="0.001"/>
 	<Release slot="Key.W"/>
 	<DevCommand line="camera.preset firstperson"/>
 	<AdvanceSimulation frames="20"/>
@@ -78,7 +79,30 @@
 	<AdvanceSimulation frames="60"/> <!-- 걷는 1 초 동안 총 흔들림 최대(시간이 내용) -->
 	<Expect watch="Shooter.GunJerkMax" atMost="0.01"/>
 	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
+	<!-- 걷는 중에도 그려진 손이 시점 총에 있다 — 몸이 리그를 푼 뒤에 옮겨지면 HandReachError 가 0 이어도 손이 한 프레임 걸음(5.5 m/s 에 9 cm)만큼 총에서 벗어난다 -->
+	<Expect watch="Shooter.BodyPoseDrift" atMost="0.001"/>
 	<Release slot="Key.W"/>
+	<!-- ⑥ 사격 반동 — 쏘면 총이 밀리고(Shooter.GunKick) 총을 쥔 손이 실제로 간다(Shooter.GunKickTravel: 몸 공간에서 반동 전 자리와의 거리). 밀린 동안에도 두 손은 총의 Grip · SupportHand 에 있다.
+	     1인칭의 카메라 반동만으로는 소총 한 발에 손이 4.5 mm 간다(0.55 도 × 눈에서 총까지 0.47 m) — 6 mm 는 시점 총이 뒤로 밀려야 넘는다(소총은 가장 큰 반동의 0.275 배: 1인칭 1.4 cm · 3인칭 1.1 cm). -->
+	<WaitUntil watch="Shooter.GunJerkMax" equals="0" timeoutFrames="60"/> <!-- 멈춰 섰다 -->
+	<AdvanceSimulation frames="20"/> <!-- 걷기에서 서기로 섞이는 동안(0.2 초)의 손 움직임이 반동에 섞이지 않게 한다(시간이 내용) -->
+	<Expect watch="Shooter.GunKickTravel" equals="0"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Shooter.GunKick" atLeast="0.1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.GunKickTravel" atLeast="0.006" timeoutFrames="5"/>
+	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
+	<Expect watch="Shooter.BodyPoseDrift" atMost="0.001"/>
+	<WaitUntil watch="Shooter.GunKickTravel" equals="0" timeoutFrames="30"/> <!-- 제자리로 돌아온다 -->
+	<DevCommand line="camera.preset thirdperson"/>
+	<WaitUntil watch="Appearance.FirstPersonHiddenParts" target="PlayerBody" equals="0" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.FireReady" equals="1" timeoutFrames="30"/>
+	<Expect watch="Shooter.GunKickTravel" equals="0"/>
+	<Tap slot="Mouse.Left" hold="1"/>
+	<WaitUntil watch="Shooter.GunKick" atLeast="0.1" timeoutFrames="10"/>
+	<WaitUntil watch="Shooter.GunKickTravel" atLeast="0.005" timeoutFrames="5"/> <!-- 3인칭은 리그의 RightHandKick 이 오른손을 민다 -->
+	<Expect watch="Shooter.BodyPoseDrift" atMost="0.001"/>
+	<Expect watch="Shooter.HandReachError" atMost="0.03"/>
+	<WaitUntil watch="Shooter.GunKickTravel" equals="0" timeoutFrames="30"/>
 	<ExpectImage file="firstperson_level.ppm" golden="firstperson_level"/>
 	<ExpectImage file="firstperson_down_a.ppm" golden="firstperson_down_a"/>
 	<ExpectImage file="firstperson_down_b.ppm" golden="firstperson_down_b"/>

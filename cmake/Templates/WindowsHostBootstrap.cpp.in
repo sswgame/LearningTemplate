@@ -6,7 +6,7 @@
 //      응용 프로그램 폴더 · AddDllDirectory 로 더한 폴더 · System32 만 본다. 현재 폴더와 PATH 는 빠진다(DLL 바꿔치기 차단).
 //   3) AddDllDirectory(`Bin/@SW_THIRD_PARTY_FOLDER_NAME@`) · AddDllDirectory(`Bin/@SW_MODULE_FOLDER_NAME@/<성격>` 마다). 이후 모듈 로더(`DynamicLibrary::loadAt`)와 핫 리로드 섀도 사본도 이 등록으로 서드파티를 찾는다.
 //   4) LoadLibraryExW(`Bin/@SW_MODULE_FOLDER_NAME@/@SW_HOST_CODE_IMAGE_GROUP@/@SW_HOST_CODE_IMAGE_NAME@`, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS):
-//      이미지가 import 하는 Engine · ModuleManager 는 같은 폴더(DLL 로드 폴더)에서, DevTools 와 서드파티는 사용자 폴더에서 풀린다.
+//      이미지가 import 하는 Engine · GameHost 는 같은 폴더(DLL 로드 폴더)에서, DevTools 와 서드파티는 사용자 폴더에서 풀린다.
 //   5) 이미지 핸들을 내보내는 변수 `swHostCodeImage` 에 적고, 진입 함수(`sw::HostEntry::kSymbolName`)를 부르고 그 반환값으로 끝낸다. 이미지는 내리지 않는다(프로세스 끝까지 쓴다).
 // 배포(`SW_HOST_STATIC_IMAGE`)는 부트스트랩이 아니다: 코드 · 서드파티가 이 실행 파일에 정적으로 들어 있고, `main` 은 2) 만 걸고 `swHostMain` 을 부른다.
 // 출처: https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories

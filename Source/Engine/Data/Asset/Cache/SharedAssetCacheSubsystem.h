@@ -70,7 +70,7 @@ namespace sw
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset )
     {
-        const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag };
+        // 태그는 표가 연다(`AssetLoadTable` 생성자의 용도 — 이 캐시의 로더 태그).
         return toSharedCache( SharedAssetCacheLookup::getCache( kAssetKindName ) )._pTable->loadAndIntern( path, &SharedAssetCacheType<AssetType>::load, outAsset );
     }
 
@@ -83,7 +83,6 @@ namespace sw
     template <typename AssetType>
     bool SharedAssetCache<AssetType>::reloadIn( Table& table, string_view path )
     {
-        const ScopedMemoryTag memoryScope{ SharedAssetCacheType<AssetType>::kMemoryTag }; // 처음 읽을 때와 같은 태그 — 같은 줄에서 센다
         if ( table.reloadShared( path, &SharedAssetCacheType<AssetType>::load ) == false )
             return false;
         SharedAssetCacheLookup::advanceReloadEpoch(); // 표의 횟수가 오른 뒤다 — 새 판을 본 감시가 새 횟수를 본다
@@ -110,7 +109,7 @@ namespace sw
     template <typename AssetType>
     SharedAssetCache<AssetType>::SharedAssetCache()
         : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
-        , _pTable{ make_unique<Table>() }
+        , _pTable{ make_unique<Table>( SharedAssetCacheType<AssetType>::kMemoryTag ) }
     {
     }
 

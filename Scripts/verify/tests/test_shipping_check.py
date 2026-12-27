@@ -17,9 +17,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.project_constants import DEV_FOLDERS_FILE  # noqa: E402
-from verify import shipping_check, shipping_image_scan  # noqa: E402
-from verify.shipping_image_scan import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
-from verify.shipping_result import SmokeResult, evaluate_result  # noqa: E402
+from verify import shipping_check  # noqa: E402
+from verify.shipping_check import AbsentNames, collect_absent_names, find_names_left, find_root_paths, find_unlisted_libraries  # noqa: E402
+from verify.shipping_check import SmokeResult, evaluate_result  # noqa: E402
 
 SOURCE = """
 SW_DEV_COMMAND( spawnCrate, "dev.spawnCrate", "<count>", "Spawns crates", &spawn );
@@ -207,13 +207,13 @@ class BuildFolderCheckTest(unittest.TestCase):
             list_binary[1].write_bytes(b"\x00dev.command\x00" + str(root).encode("utf-8") + b"\\Source\\a.cpp\x00")
             names = AbsentNames(["gv_testOnly"], ["dev.command"])
             original_read = Path.read_bytes
-            with mock.patch.object(shipping_image_scan, "collect_absent_names", return_value=names), \
-                    mock.patch.object(shipping_image_scan, "list_shipping_binaries", return_value=list_binary), \
+            with mock.patch.object(shipping_check, "collect_absent_names", return_value=names), \
+                    mock.patch.object(shipping_check, "list_shipping_binaries", return_value=list_binary), \
                     mock.patch.object(Path, "read_bytes", autospec=True, side_effect=original_read) as read:
-                list_result = shipping_image_scan.validate_shipping_images(root)
+                list_result = shipping_check.validate_shipping_images(root)
                 self.assertEqual(read.call_count, len(list_binary))
                 list_binary[1].unlink()
-                list_missing = shipping_image_scan.validate_shipping_images(root)
+                list_missing = shipping_check.validate_shipping_images(root)
         self.assertEqual([(result.name, result.passed) for result in list_result], [("NoTestVariables", False), ("NoDevRegistrations", False), ("NoBuildMachinePaths", False)])
         self.assertIn("App.exe:gv_testOnly", list_result[0].reason)
         self.assertIn("Server.exe:dev.command", list_result[1].reason)

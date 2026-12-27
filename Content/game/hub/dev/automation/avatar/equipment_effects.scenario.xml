@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  낀 동안의 이펙트 · 어빌리티, 세트 조각 수 효과, 함께 못 끼는 조합(common.items.xml 의 wornEffects, appearance.equipmentsets.xml 의 Warden · Exclusive).
+  낀 동안의 이펙트 · 어빌리티, 세트 조각 수 효과, 태그 수 효과, 함께 못 끼는 조합(common.items.xml 의 wornEffects, appearance.equipmentsets.xml 의 Warden · TagSet · Exclusive).
   무대 maps/avatar/equipment_demo. 값으로 판정한다(골든 없음).
-  ① 장비 능력치가 어트리뷰트에 들고 낀 동안만 어빌리티가 있다 ② 두 조각이면 세트 효과, 벗으면 거둔다 ③ 긴 활과 둥근 방패는 함께 못 낀다
+  ① 장비 능력치가 어트리뷰트에 들고 낀 동안만 어빌리티가 있다 ② 두 조각이면 세트 효과, 각인 둘이면 태그 수 효과, 벗으면 거둔다 ③ 긴 활과 둥근 방패는 함께 못 낀다
   ④ 저장한 뒤 새 판에서 불러와도 장비 효과가 한 번만 걸린다.
   실행: App -scenario=dev/game/automation/avatar/equipment_effects.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -15,20 +15,24 @@
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="0"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="100"/>
 	<Expect watch="Equipment.EffectCount" target="Player" equals="0"/>
+	<Expect watch="Equipment.WornTagCount" target="Player" key="Armor.Heavy" equals="0"/>
 	<DevCommand line="ability.activate GA_Heal" expect="Failed"/>
 
-	<!-- ① 투구 — 방어 3, 최대 체력 +10 -->
+	<!-- ① 투구 — 방어 3, 최대 체력 +10. 낀 태그 수는 태그 수 효과(TagSet)의 단계가 세는 값이다. 각인은 하나라 아직 걸리지 않는다 -->
 	<DevCommand line="equipment.equip Player 0"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="3"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="110"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="10"/>
 	<Expect watch="Equipment.EffectCount" target="Player" equals="1"/>
-	<!-- ② 장화까지 — 걷는 속도 +20% 와 세트 효과(최대 체력 +20, GA_Heal) -->
+	<Expect watch="Equipment.WornTagCount" target="Player" key="Armor.Heavy" equals="1"/>
+	<!-- ② 장화까지 — 걷는 속도 +20%, 세트 효과(최대 체력 +20, GA_Heal), 파수 각인 둘의 태그 수 효과(공격력 +5) -->
 	<DevCommand line="equipment.equip Player 1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MoveSpeedScale" equals="1.2"/>
 	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="1"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="4"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="130"/>
-	<Expect watch="Equipment.EffectCount" target="Player" equals="3"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="15"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="4"/>
 	<DevCommand line="ability.activate GA_Heal"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Mana" equals="70"/>
 	<DevCommand line="equipment.unequip Player Feet"/>
@@ -36,6 +40,7 @@
 	<Expect watch="Ability.HasTag" target="Player" key="State.Hasted" equals="0"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="110"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Armor" equals="3"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="10"/>
 	<Expect watch="Equipment.EffectCount" target="Player" equals="1"/>
 	<DevCommand line="ability.activate GA_Heal" expect="Failed"/>
 
@@ -66,9 +71,10 @@
 	<DevCommand line="game.load testbed/equipment_effects"/>
 	<WaitUntil watch="Save.Loaded" differsFrom="loadedBefore" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
-	<WaitUntil watch="Equipment.EffectCount" target="Player" equals="3" timeoutFrames="60"/>
+	<WaitUntil watch="Equipment.EffectCount" target="Player" equals="4" timeoutFrames="60"/>
 	<AdvanceSimulation frames="10"/> <!-- 다시 맞추는 틱이 지난 뒤에도 겹치지 않는다(일어나지 않음 — 시간이 내용) -->
-	<Expect watch="Equipment.EffectCount" target="Player" equals="3"/>
+	<Expect watch="Equipment.EffectCount" target="Player" equals="4"/>
+	<Expect watch="Ability.Attribute" target="Player" key="AttackPower" equals="15"/>
 	<Expect watch="Equipment.Worn" target="Player" key="Head" is="helm_warden"/>
 	<Expect watch="Ability.Attribute" target="Player" key="MaxHealth" equals="130"/>
 	<Expect watch="Ability.Attribute" target="Player" key="Health" equals="110"/> <!-- 장비 효과보다 먼저 잘리면 100 이다 -->

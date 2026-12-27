@@ -19,17 +19,14 @@
 	<DevCommand line="scene.layer Wall off"/>
 	<Store watch="Render.RealtimeReflectionUpdates" as="updates_before_probe"/>
 	<DevCommand line="scene.layer Probe on"/>
-	<Variable name="gv_timeScale" value="4"/> <!-- 그리며 기다린다 — 면 하나마다 그리기 · 되읽기가 몇 프레임이다 -->
+	<!-- 그리며 기다린다 — 면 하나마다 그리기 · 되읽기가 몇 프레임이다. 찍기는 그린 프레임마다 나아가므로 게임 배속으로는 빨라지지 않는다 -->
 	<WaitUntil watch="Render.RealtimeReflectionUpdates" increaseFrom="updates_before_probe" increaseBy="1" timeoutWall="60"/>
-	<Variable name="gv_timeScale" value="1"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="realtime_reflection_probe.ppm"/>
 	<DevCommand line="scene.layer Wall on"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Store watch="Render.RealtimeReflectionUpdates" as="updates_before_wall"/>
-	<Variable name="gv_timeScale" value="4"/>
 	<WaitUntil watch="Render.RealtimeReflectionUpdates" increaseFrom="updates_before_wall" increaseBy="2" timeoutWall="60"/>
-	<Variable name="gv_timeScale" value="1"/>
 	<DevCommand line="camera.cut"/>
 	<Screenshot file="realtime_reflection_probe_wall.ppm"/>
 	<ExpectImagesDiffer first="realtime_reflection_no_probe.ppm" second="realtime_reflection_no_probe_wall.ppm" region="0.3,0.3,0.7,0.7" minDiffering="0" maxDiffering="0.01"/>

@@ -63,7 +63,7 @@ namespace sw
          * @details 도구 창의 키도 이 매니저의 장치에 넣어 입력 맵 하나로 판정하되(에디터 단축키), 그동안 게임 쪽 조회는 그 키를 보지 않는다 — Ctrl+S 가 게임의 S 로 새지 않게.
          */
         Tool,
-        Count
+        Count,
     };
 
     /**
@@ -611,7 +611,7 @@ namespace sw
         {
             PointerLock = 0,
             CursorShape,
-            CursorVisible
+            CursorVisible,
         };
         /** @brief @p feature 를 알린 것으로 표시합니다. 처음이면 true — 검사와 표시를 `fetch_or` 한 번으로 해 두 스레드가 동시에 와도 알림은 한 번이다. */
         bool markUnsupportedReported( UnsupportedWindowFeature feature );

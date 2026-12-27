@@ -45,7 +45,7 @@ namespace sw::editor
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 EditorNetProfilerHistory& history = pSession->getProfilerHistory();
-                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]()
+                pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
                 {
                     history.update( *pSession, MonotonicClock::now() );
                     return false; // 시한까지 모은다

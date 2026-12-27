@@ -8,6 +8,5 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="0"/>
 	<Expect watch="Editor.AccentColor" equals="10902002"/>
-	<EditorWaitStable/>
 	<Pass/>
 </Scenario>

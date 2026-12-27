@@ -118,7 +118,7 @@ namespace sw
     {
         Ongoing = 0,
         Win,
-        Lose
+        Lose,
     };
 
     /** @brief 분대원 하나의 상태입니다. */

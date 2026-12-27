@@ -24,7 +24,7 @@ namespace sw
     {
         Weapon = 0,
         Armor,
-        Food ///< 장착하지 않고 먹는다
+        Food, ///< 장착하지 않고 먹는다
     };
 
     /** @brief 무기 종류입니다. 숙련도는 종류마다 쌓입니다. */
@@ -34,7 +34,7 @@ namespace sw
         Fist = 0,
         Blade,
         Spear,
-        Bow
+        Bow,
     };
 
     /** @brief 지역 하나입니다. */

@@ -18,6 +18,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace sw
@@ -40,6 +41,20 @@ namespace sw
                 const Blackboard*      pBlackboard = context.find<BlackboardContextKey>();
                 const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
                 return pValue != nullptr && pValue->isSet();
+            }
+
+            /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)에서 칸 구조체가 `BehaviorTimedParams` 인 줄이다. */
+            static bool isTimedKind( BehaviorNodeKind type )
+            {
+                switch ( type )
+                {
+#define SW_BEHAVIOR_NODE_KIND_TIMED( id, category, paramsType ) \
+    case BehaviorNodeKind::id:                                  \
+        return std::is_same_v<paramsType, BehaviorTimedParams>;
+                    SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_TIMED )
+#undef SW_BEHAVIOR_NODE_KIND_TIMED
+                }
+                return false; // 열거 밖 값
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )
@@ -226,8 +241,7 @@ namespace sw
 
     expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeKind type, Duration duration )
     {
-        const bool bTimed = type == BehaviorNodeKind::Cooldown || type == BehaviorNodeKind::TimeLimit || type == BehaviorNodeKind::Wait;
-        if ( bTimed == false )
+        if ( BehaviorTreeInternal::isTimedKind( type ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the node kind has no duration" } );
         const expected<int32> index = addNode( std::move( parent ), type, getEnumName( type ) );
         if ( index.has_value() )
@@ -319,26 +333,16 @@ namespace sw
 
     BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeKind type )
     {
+        // 분류는 종류 목록(`SW_BEHAVIOR_NODE_KIND_LIST`)의 둘째 칸이다.
         switch ( type )
         {
-            case BehaviorNodeKind::Selector:
-            case BehaviorNodeKind::Sequence:
-                return BehaviorNodeCategory::Composite;
-            case BehaviorNodeKind::Inverter:
-            case BehaviorNodeKind::ForceSuccess:
-            case BehaviorNodeKind::Repeat:
-            case BehaviorNodeKind::Cooldown:
-            case BehaviorNodeKind::TimeLimit:
-            case BehaviorNodeKind::BlackboardCondition:
-                return BehaviorNodeCategory::Decorator;
-            case BehaviorNodeKind::Action:
-            case BehaviorNodeKind::Condition:
-            case BehaviorNodeKind::Wait:
-            case BehaviorNodeKind::MoveTo:
-            case BehaviorNodeKind::SubTree:
-                return BehaviorNodeCategory::Leaf;
+#define SW_BEHAVIOR_NODE_KIND_CATEGORY( id, category, paramsType ) \
+    case BehaviorNodeKind::id:                                     \
+        return BehaviorNodeCategory::category;
+            SW_BEHAVIOR_NODE_KIND_LIST( SW_BEHAVIOR_NODE_KIND_CATEGORY )
+#undef SW_BEHAVIOR_NODE_KIND_CATEGORY
         }
-        return BehaviorNodeCategory::Leaf;
+        return BehaviorNodeCategory::Leaf; // 열거 밖 값 — 자식을 받지 않는다
     }
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeKind type, size_t childCount )

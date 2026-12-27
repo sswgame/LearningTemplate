@@ -32,7 +32,7 @@ namespace sw::editor
     {
         Bound = 0,     ///< 오브젝트에 붙었다(`_objectName`)
         NotSpawnedYet, ///< 스폰 항목이 아직 만들지 않았다
-        Unbound        ///< 붙을 곳이 없다(오류)
+        Unbound,       ///< 붙을 곳이 없다(오류)
     };
 
     /** @brief 바인딩 표의 한 줄입니다(값만). */

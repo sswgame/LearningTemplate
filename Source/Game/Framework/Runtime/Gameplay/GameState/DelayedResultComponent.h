@@ -24,7 +24,7 @@ namespace sw
     {
         Wait = 0,
         Schedule,
-        Deliver
+        Deliver,
     };
 
     /** @brief 선택 하나와 그 결과입니다. */

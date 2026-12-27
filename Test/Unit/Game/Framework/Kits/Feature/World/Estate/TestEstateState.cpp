@@ -146,6 +146,34 @@ SW_TEST_CASE( EstateStateTest, JobWithTwoOutputsNeedsRoomForBoth )
     SW_EXPECT_EQUAL( energy - 1, pLife->getEnergy() );
 }
 
+/**
+ * @brief [EstateStateTest] 결함: 창고에 맡기면 품질 묶음이 id · 수로 줄어 찾을 때 보통 묶음이 됐다. 창고는 보통 묶음만 받고 품질 묶음은 가방에 남는다
+ * @details 변이: `EstateState::deposit` 이 `Inventory::consumeItem` 으로 빼면 품질 2 약초 하나까지 맡겨져 첫 단언이 `Ok` 라 진다.
+ */
+SW_TEST_CASE( EstateStateTest, DepositTakesOnlyPlainStacks )
+{
+    EstateCatalog catalog;
+    ItemCatalog   items;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEstateXML, "estate" ) );
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="wild_herb" maxStack="9"/></ItemCatalog>)", "estate" ) );
+    EstateState state;
+    Inventory   bag( items, 4 );
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2 ) );    // 0 번 칸: 보통 둘
+    SW_REQUIRE_EQUAL( 2, bag.addItem( kHerb, 2, 2 ) ); // 1 번 칸: 품질 2 둘
+
+    SW_EXPECT_TRUE( state.deposit( catalog, kVillage, kHerb, 3, bag ) == EstateResult::NoItems ); // 보통 묶음은 둘뿐이다
+    SW_EXPECT_EQUAL( 4, bag.getItemCount( kHerb ) );
+    SW_REQUIRE_TRUE( state.deposit( catalog, kVillage, kHerb, 2, bag ) == EstateResult::Ok );
+    SW_EXPECT_EQUAL( 2, state.getStock( kVillage, kHerb ) );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 1 )._count );
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 1 )._quality );
+
+    SW_REQUIRE_TRUE( state.withdraw( kVillage, kHerb, 2, bag ) == EstateResult::Ok ); // 찾은 것은 맡긴 그대로 보통 묶음이다
+    SW_EXPECT_EQUAL( 2, bag.getSlot( 0 )._count );
+    SW_EXPECT_EQUAL( 0, bag.getSlot( 0 )._quality );
+}
+
 /** @brief [EstateStateTest] 화제는 대화 중에, 아는 것만, 한 번씩 꺼낸다. 흥미가 차야 친밀도가 오르고 같은 묶음이 이어지면 더 오른다 */
 SW_TEST_CASE( EstateStateTest, TopicPickRulesAndCombo )
 {

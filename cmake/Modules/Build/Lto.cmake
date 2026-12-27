@@ -33,7 +33,7 @@ else()
 	set(lto_jobs_option "LINKER:--thinlto-jobs=")
 endif()
 
-# 링크 하나의 코드 생성 스레드 = 코어 수 / 링크 풀 크기(`LinkJobPool.cmake` — ThinLTO 구성은 1 이라 논리 코어 전부). lld 기본은 물리 코어 수다.
+# 링크 하나의 코드 생성 스레드 = 코어 수 / 링크 풀 크기(`sw_get_link_pool_size` — ThinLTO 구성은 1 이라 논리 코어 전부). lld 기본은 물리 코어 수다.
 # 풀을 늘려도 스레드의 합이 코어 수에 맞아 메모리가 링크 수에 곱으로 늘지 않는다. 풀이 없는 생성기(Ninja 가 아님)는 상한을 두지 않는다(lld 기본).
 set(lto_job_count "")
 if(SW_LINK_JOB_COUNT)

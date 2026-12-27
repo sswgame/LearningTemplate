@@ -27,7 +27,7 @@ namespace sw
         {
             Ok,
             BadIntent, ///< 의도 본문이 깨졌다
-            BadClaims  ///< 주장 수가 상한을 넘거나, 주장 · 폰 id 가 깨졌다
+            BadClaims, ///< 주장 수가 상한을 넘거나, 주장 · 폰 id 가 깨졌다
         };
 
         /** @brief 의도 · 주장 · 폰 id 를 씁니다. 의도를 쓸 수 없으면 false 입니다. 주장 수 상한은 부르는 쪽이 먼저 본다. */

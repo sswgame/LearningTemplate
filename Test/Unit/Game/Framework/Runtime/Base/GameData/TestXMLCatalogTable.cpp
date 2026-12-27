@@ -321,8 +321,8 @@ SW_TEST_CASE( XMLCatalogTableTest, NameErrorsCarryTheElementLine )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext context;
-    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", kText } );
-    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", {} } );
+    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", kText } ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
+    (void)XMLElementReadResult::readChildren( catalog, root, context, XMLCatalogTableTestUtil::kArrOnce, XMLSourceText{ "a.xml", {} } ); // 위와 같다
     const vector<ValidationIssue>& listIssue = context.getIssues();
     SW_REQUIRE_EQUAL( size_t( 4 ), listIssue.size() );
     SW_EXPECT_EQUAL( string( "a.xml:4: <Root> has unknown element <Mystery>" ), listIssue[0]._message );
@@ -341,7 +341,7 @@ SW_TEST_CASE( XMLCatalogTableTest, RootReadCarriesTheDocumentLine )
     XMLCatalogTableTestCatalog catalog;
 
     sw::ValidationContext context( "a.xml" );
-    (void)XMLCatalogLoader::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement );
+    (void)XMLCatalogLoader::readInDocumentOrder( catalog, XMLCatalogRoot{ document, root }, context, XMLCatalogTableTestUtil::kArrElement ); // 오류는 모두 context 에 있다 — 아래가 그 글을 본다
     const vector<ValidationIssue>& listIssue = context.getIssues();
     SW_REQUIRE_EQUAL( size_t( 1 ), listIssue.size() );
     SW_EXPECT_EQUAL( 3u, listIssue[0]._line );
