@@ -423,9 +423,9 @@ namespace sw
                     {
                         if ( RenderPassKindInfo::tryGet( pass._type ) != nullptr )
                             continue;
-                        const string kinds = joinPassKindNames( []( const RenderPassKindInfo& info )
+                        const string kindNames = joinPassKindNames( []( const RenderPassKindInfo& info )
                         { return info.isPipelinePass(); } );
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassKindUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, kinds );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassKindUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, kindNames );
                         ++issueCount;
                     }
                 }

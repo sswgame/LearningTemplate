@@ -1953,7 +1953,7 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     testSet.insert( 1 ); // 같은 번호 자리를 다시 채워 범위 안을 읽게 한다 — 세대 단언만 본다
     testSet.insert( 2 );
     testSet.insert( 3 );
-    [[maybe_unused]] const int32 valueSet = *setStale;
+    [[maybe_unused]] const int32 staleValue = *setStale;
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 3u, capture.getCount() );
 }

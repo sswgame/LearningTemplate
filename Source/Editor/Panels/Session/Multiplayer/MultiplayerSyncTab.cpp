@@ -59,7 +59,7 @@ namespace sw::editor
         string                   _channelName;                                         ///< 읽을 해시 줄 이름(편집 필드)
         string                   _paths[EditorNetPlayParams::kSyncSourceCount];        ///< 슬롯마다 파일 경로(편집 필드)
         MultiplayerChannelInput  _channelArray[EditorNetPlayParams::kSyncSourceCount]; ///< 슬롯마다 채널 주소 · 토큰(편집 필드)
-        string                   _replayPaths;                                         ///< 재생할 `.swreplay` 경로(편집 필드)
+        string                   _replayPath;                                          ///< 재생할 `.swreplay` 경로(편집 필드)
         int32                    _replayStepCount;                                     ///< 재생 서버를 한 번에 진행할 틱 수(편집 필드)
         uint8                    _bChannelNameLoaded : 1;                              ///< 줄 이름 칸을 모델 값으로 한 번 채웠다
     };
@@ -70,7 +70,7 @@ namespace sw::editor
         , _channelName{}
         , _paths{}
         , _channelArray{}
-        , _replayPaths{}
+        , _replayPath{}
         , _replayStepCount{ 1 }
         , _bChannelNameLoaded{ SW_FALSE }
     {
@@ -133,11 +133,11 @@ namespace sw::editor
     {
         const bool bSessionRunning = _viewState._bSessionRunning != SW_FALSE;
         EditorWidth::em( SW_THEME_METRIC( "Layout", "FieldPathEm" ) ).applyToNextItem();
-        (void)EditorWidgets::drawHintField( "##SyncReplayPath", _replayPaths, "<name>.swreplay", nullptr );
+        (void)EditorWidgets::drawHintField( "##SyncReplayPath", _replayPath, "<name>.swreplay", nullptr );
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning || _replayPaths.empty() );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSessionRunning || _replayPath.empty() );
             if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ReplayServer" ) } ) )
-                _viewModel.startReplayServer( _replayPaths.c_str() );
+                _viewModel.startReplayServer( _replayPath.c_str() );
         }
         // 한 틱씩 진행은 떠 있는 서버가 있을 때만 — 전용 서버는 멈춘 채 떠서 `step` 만큼만 돈다.
         {
