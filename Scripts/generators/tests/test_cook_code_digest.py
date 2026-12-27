@@ -63,7 +63,7 @@ class CookCodeDigestTest(unittest.TestCase):
             version = make_tool_version_text(_write_status(folder, STATUS_TEXT), "arm64-linux", MANIFEST)
         self.assertEqual("directx-dxc none; dawn none", version)
 
-    def test_compile_flags_change_every_digest(self) -> None:
+    def test_compile_flags_leave_the_shader_digest_alone(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             flags_path = root / "cmake" / "Toolchain" / "Compiler" / "Clang.cmake"
@@ -71,10 +71,13 @@ class CookCodeDigestTest(unittest.TestCase):
             flags_path.write_text("-ffp-contract=fast\n", encoding="utf-8")
             (root / "vcpkg.json").write_text("{}\n", encoding="utf-8")
             (root / "cooker.cpp").write_text("int x;\n", encoding="utf-8")
-            before = compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
+            before = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
+            shader_before = compute_digest(root, "ShaderCompiler", ["cooker.cpp"], FileDigestCache(root / "cache_shader_before.json"))
             flags_path.write_text("-ffp-contract=off\n", encoding="utf-8")
-            after = compute_digest(root, ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
+            after = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
+            shader_after = compute_digest(root, "ShaderCompiler", ["cooker.cpp"], FileDigestCache(root / "cache_shader_after.json"))
         self.assertNotEqual(before, after)
+        self.assertEqual(shader_before, shader_after)
 
 
 if __name__ == "__main__":
