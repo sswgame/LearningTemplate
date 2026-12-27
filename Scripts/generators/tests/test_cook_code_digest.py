@@ -79,6 +79,17 @@ class CookCodeDigestTest(unittest.TestCase):
         self.assertNotEqual(before, after)
         self.assertEqual(shader_before, shader_after)
 
+    def test_dependency_resolution_scripts_leave_every_digest_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for relative in ("cmake/Toolchain/Compiler/Clang.cmake", "cmake/Toolchain/Vcpkg/Vcpkg.cmake", "vcpkg.json", "cooker.cpp"):
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text("x\n", encoding="utf-8")
+            before = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_before.json"))
+            (root / "cmake/Toolchain/Vcpkg/Vcpkg.cmake").write_text("lock\n", encoding="utf-8")
+            after = compute_digest(root, "TextureImport", ["cooker.cpp"], FileDigestCache(root / "cache_after.json"))
+        self.assertEqual(before, after)
+
 
 if __name__ == "__main__":
     unittest.main()
