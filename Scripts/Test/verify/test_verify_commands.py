@@ -583,7 +583,9 @@ class VerifyRecordTest(unittest.TestCase):
             with mock.patch.object(verify_record, "get_main_working_tree", return_value=root), mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
                     mock.patch.object(verify_record, "list_changed_between", return_value=(path,)), \
                     mock.patch.object(verify_record, "read_blobs", side_effect=lambda cwd, list_spec: {spec: map_blob[spec] for spec in list_spec}):
-                return [record for record in list_record if not verify_record.read_skip_decision(root, record, sha)[0]]
+                rerun = [record for record in list_record if not verify_record.read_skip_decision(root, record, sha)[0]]
+                self.assertEqual([record for record in list_record if verify_record.list_stage_input_changes(root, record, old, sha)], rerun, "다시 도는 단계는 바뀐 입력이 있는 단계다")
+                return rerun
 
         self.assertEqual(list_rerun(stages, "class LoadStage(Stage):\n"), ["load", "periodic"], "load 단계만 고치면 build · cpu · gpu-release 는 건너뛴다(주기 검증은 load 를 부른다)")
         rerun = list_rerun(stages, "class ShippingBuildJob(Job):\n")

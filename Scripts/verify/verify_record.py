@@ -810,11 +810,28 @@ def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
     return [*_read_listed_non_inputs(project_root, stage), *_list_unused_scripts(stage, list_script)]
 
 
+def _read_changed_non_inputs(project_root: Path, stage: str, recorded: str, sha: str, list_changed: Sequence[str]) -> list[str]:
+    """
+    @p recorded 와 @p sha 사이 바뀐 @p list_changed 를 가를 단계 @p stage 의 입력이 아닌 경로(`build.shipping` 은 build 의 것) — Verify.json 의 두 표와,
+    바뀐 검증 스크립트 가운데 이 단계가 실행하지 않거나 쓰는 정의가 그대로인 것. 스크립트를 가르는 일(`_read_stage_scripts`, 처음에 몇 초)은 검증 스크립트가 바뀐 때만 한다.
+    """
+    owner = stage.partition(".")[0]
+    list_prefix = _read_listed_non_inputs(project_root, owner)
+    if any(_is_stage_script(path) for path in list_changed):
+        list_prefix += [*_list_unused_scripts(owner, list_changed), *_list_unchanged_scripts(project_root, owner, recorded, sha, list_changed)]
+    return list_prefix
+
+
+def list_stage_input_changes(project_root: Path, stage: str, recorded: str, sha: str) -> list[str]:
+    """@p recorded 와 @p sha 사이 바뀐 파일(지운 것도 든다) 가운데 단계 @p stage 의 입력 — `read_skip_decision` 이 그 단계를 다시 돌게 하는 파일이다. 못 견주면 RuntimeError."""
+    list_changed = list_changed_between(project_root, recorded, sha)
+    return find_input_changes(list_changed, _read_changed_non_inputs(project_root, stage, recorded, sha, list_changed))
+
+
 def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
     """
     `decide_skip` 을 기록 파일 · git · Scripts/verify/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
-    입력이 아닌 경로는 `read_non_input_paths` 와, 바뀐 검증 스크립트 가운데 이 단계가 쓰는 정의가 그대로인 것이다(`build.shipping` 은 build 의 것).
-    스크립트를 가르는 일(`_read_stage_scripts`, 처음에 몇 초)은 검증 스크립트가 바뀐 때만 한다.
+    입력이 아닌 경로는 `_read_changed_non_inputs` 다.
     """
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
@@ -825,11 +842,7 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    owner = stage.partition(".")[0]
-    list_prefix = _read_listed_non_inputs(project_root, owner)
-    if recorded and list_changed and any(_is_stage_script(path) for path in list_changed):
-        list_prefix += [*_list_unused_scripts(owner, list_changed), *_list_unchanged_scripts(project_root, owner, recorded, sha, list_changed)]
-    return decide_skip(stage, sha, map_stage, list_changed, list_prefix)
+    return decide_skip(stage, sha, map_stage, list_changed, _read_changed_non_inputs(project_root, stage, recorded or "", sha, list_changed or ()))
 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:

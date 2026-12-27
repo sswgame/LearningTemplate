@@ -44,6 +44,7 @@ CTEST_FAILED_LINE = re.compile(r"^\s*\d+\s+-\s+(\S+)\s+\(")
 SKIP_SCENARIOS_FILE = Path("Testing") / "verify.skip_scenarios.txt"
 SKIP_SCENARIOS_VARIABLE = "SW_SCENARIO_SKIP_FILE"
 SHOW_WINDOWS_VARIABLE = "SW_SHOW_WINDOWS"   # "1" 이면 무인 실행도 창을 띄운다(App 의 `MainWindowSubsystem::shouldRenderOffScreen`)
+BUILD_RECORD = "build"   # build 단계의 통과 기록 — 묶음 검증의 `BuildStage` 가 이 상수를 제 기록 이름으로 쓴다. 구성에 넘기는 검증한 커밋(`StageContext.build`)을 이 기록에서 고른다
 
 
 class StageFailedError(Exception):
@@ -378,9 +379,13 @@ class StageContext:
             raise StageFailedError(" · ".join(list_reason))
 
     def build(self, preset: str) -> None:
-        """구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`)."""
+        """
+        구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`).
+        구성에는 build 단계가 마지막으로 통과한 커밋(범위 기준)을 `SW_UNITY_VERIFIED_COMMIT` 으로 넘긴다. 그 뒤 바뀐 소스는 유니티 묶음 밖에서 따로 컴파일돼,
+        묶음이 가리는 빠진 include 가 이 묶음의 Windows 빌드에서 멈춘다(cmake/Modules/Build/UnityBuild.cmake 1-1).
+        """
         logs = f"build/{preset}/Testing/Logs"
-        configure = ["cmake", "--preset", preset]
+        configure = ["cmake", "--preset", preset, f"-DSW_UNITY_VERIFIED_COMMIT={self.find_scope_base(BUILD_RECORD)}"]
         self.announce(f"{preset} build")
         # 재압축이 바깥 프로세스(백신 검사)에 막혀 지면 — 이 문구일 때만 한 번 더 구성한다. 구성 시작이 기록을 제자리에 돌린다(cmake/Modules/Build/NinjaBuildLogs.cmake).
         if self.run(configure, f"{logs}/verify.configure.log") != 0 and not (

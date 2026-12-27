@@ -58,6 +58,11 @@ OK_LINE = f"WINDOWS_OK={SHA} (시작 단계 build, gpu-release 전체 · 뺀 항
 Fails = Callable[[str], bool]
 
 
+def _make_configure_line(preset: str) -> str:
+    """`StageContext.build` 의 구성 줄. 검증한 커밋은 build 의 범위 기준이고, FakeShell 은 그 기준으로 origin/main 을 돌려준다."""
+    return f"cmake --preset {preset} -DSW_UNITY_VERIFIED_COMMIT=origin/main"
+
+
 class FakeShell(StageContext):
     """자식을 띄우지 않고 부른 줄을 모은다 — `fails` 가 참인 줄은 진다. 기록 판정(`verify-history skip`)은 `skipped` 의 이름만 건너뛴다."""
 
@@ -185,7 +190,8 @@ class StageTest(PreflightTest):
     def test_build(self) -> None:
         shell = self.shell()
         shell.build("P")
-        self.assertEqual(shell.list_call, ["cmake --preset P", "cmake --build --preset P -- -k 0"])
+        self.assertEqual(shell.list_call, [_make_configure_line("P"), "cmake --build --preset P -- -k 0"])
+        self.assertEqual(shell.list_scope, [("build",)], "유니티 묶음에서 뺄 소스의 기준은 build 의 통과 기록이다(origin/main 고정이면 push 가 밀린 만큼 따로 컴파일한다)")
         for failing, reason in (("cmake --preset P", "P configure"), ("cmake --build", "P build")):
             with self.assertRaisesRegex(StageFailedError, f"^{reason}$"):
                 self.shell(failing).build("P")
@@ -242,9 +248,9 @@ class StageTest(PreflightTest):
     def test_configure_is_retried_only_for_denied_log_rewrite(self) -> None:
         shell = self.shell()
         with mock.patch("verify.stage_context.read_lines", return_value=[NINJA_DENIED_TEXT]):
-            shell.fails = lambda line: line == "cmake --preset P" and shell.list_call.count(line) == 1
+            shell.fails = lambda line: line == _make_configure_line("P") and shell.list_call.count(line) == 1
             shell.build("P")
-        self.assertEqual(shell.list_call.count("cmake --preset P"), 2)
+        self.assertEqual(shell.list_call.count(_make_configure_line("P")), 2)
 
     def test_run_tests_records_failed_runs_and_excludes_quarantine(self) -> None:
         shell = self.shell("ctest -j")
@@ -304,9 +310,9 @@ class StageTest(PreflightTest):
             (LintJob(), ["py -3 -m Scripts lint --all"]),
             (ServerUnitJob(), [f"build/Ninja-Release-Server/Bin/Server.exe --test -unattended --test-report={(self.root / ServerUnitJob.report).as_posix()}"]),
             (ExtensionTestsJob(), ["py -3 -m Scripts vscode-extension test Tools/launch-args Tools/comment-fold Tools/asset-guid Tools/shader-assist"]),
-            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (f"cmake --preset {preset}", f"cmake --build --preset {preset} -- -k 0")]
+            (ShippingBuildJob(), [line for preset in ("Ninja-Shipping", "Ninja-Release-Server", "Ninja-Shipping-Server") for line in (_make_configure_line(preset), f"cmake --build --preset {preset} -- -k 0")]
              + ["py -3 -m Scripts preflight shipping-check --skip-build"]),
-            (DebugBuildJob(), ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"]),
+            (DebugBuildJob(), [_make_configure_line("Ninja-Debug"), "cmake --build --preset Ninja-Debug -- -k 0"]),
         ):
             with self.subTest(job=job.name):
                 shell = self.shell()
@@ -316,8 +322,8 @@ class StageTest(PreflightTest):
                     self.assertEqual(commands[-1], want[-1])
                     commands, want = sorted(commands), sorted(want)
                 self.assertEqual(commands, want)
-                want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else []
-                self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을 본다")
+                want_scope = [("cpu",)] if isinstance(job, ServerUnitJob) else [("build",)] * sum("cmake --build" in line for line in want)
+                self.assertEqual(shell.list_scope, want_scope, "이어 돌 진 이름을 읽는 갈래는 단계의 범위 기준을, 짓는 갈래는 프리셋마다 build 의 범위 기준을 본다")
                 self.assertFalse(job.run(self.shell(want[-1])), "마지막 명령이 지면 갈래가 진다")
 
     def test_server_job_checks_shipping_only_when_build_record_is_skipped(self) -> None:
@@ -914,13 +920,13 @@ class RunTest(PreflightTest):
         shell = self.shell(skipped=covered, no_linux=True)
         self.assertEqual(self.run_all(shell), 0)
         build_calls = [line for line in self.commands(shell) if "cmake" in line or "-L import" in line or "shipping-check" in line]
-        self.assertEqual(build_calls, ["cmake --preset Ninja-Debug", "cmake --build --preset Ninja-Debug -- -k 0"], "덮지 않는 하위 일만 돈다")
+        self.assertEqual(build_calls, [_make_configure_line("Ninja-Debug"), "cmake --build --preset Ninja-Debug -- -k 0"], "덮지 않는 하위 일만 돈다")
         self.assertIn("py -3 -m Scripts lint --all", shell.list_call, "lint 는 늘 다시")
         for record in covered:
             self.assertIn(f"{record}: 건너뜀(통과 기록이 이 커밋을 덮는다)", shell.list_line)
             self.assertFalse(any(line in (f"py -3 -m Scripts verify-history clear {record}", f"py -3 -m Scripts verify-history pass {record} {SHA}") for line in shell.list_call), record)
         cleared = shell.list_call.index("py -3 -m Scripts verify-history clear build.debug")
-        self.assertLess(cleared, shell.list_call.index("cmake --preset Ninja-Debug"), "돌기 전에 옛 기록을 지운다")
+        self.assertLess(cleared, shell.list_call.index(_make_configure_line("Ninja-Debug")), "돌기 전에 옛 기록을 지운다")
         self.assertIn(f"py -3 -m Scripts verify-history pass build.debug {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history pass build {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call, "건너뛴 Release 빌드도 마련된 입력이라 tidy 를 띄운다")
@@ -965,7 +971,7 @@ class RunTest(PreflightTest):
                 self.assertEqual(clear in shell.list_call, cleared)
         shell = self.shell(start="cpu", no_linux=True)
         self.run_all(shell)
-        self.assertLess(shell.list_call.index(clear), shell.list_call.index("cmake --preset Ninja-Release-Server"), "짓기 전에 지운다")
+        self.assertLess(shell.list_call.index(clear), shell.list_call.index(_make_configure_line("Ninja-Release-Server")), "짓기 전에 지운다")
 
     def test_failed_run_records_skipped_stages(self) -> None:
         """--from 으로 건너뛰고 기록이 덮지 못한 앞 단계는 실행기가 모아 둔다(뒤 단계가 그 단계의 산출물을 직접 짓는다). 진 기록은 이름만 적는다."""
