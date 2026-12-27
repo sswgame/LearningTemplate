@@ -581,7 +581,7 @@ namespace sw
                     if ( path.empty() )
                         return 0;
                     // 런타임은 필수 데이터를 통째로 읽고 모든 항목의 GUID 를 푼다(하나라도 못 풀면 게임이 뜨지 않는다). 그래서 모든 항목이 가리키는 에셋을 담는다(언리얼 DataTable 의 하드 참조 쿠킹).
-                    resolve( path, settingsID, kRequiredDataElement, PackCatalogDependency::Whole );
+                    resolve( path, settingsID, RequiredDataParams::kElementName, PackCatalogDependency::Whole );
                     return 1;
                 }
 
