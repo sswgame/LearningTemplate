@@ -10,6 +10,7 @@
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Editor/Base/Asset/EditorAssetIndex.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
@@ -178,6 +179,7 @@ namespace sw::editor
 
     void EditorRenderedThumbnailCache::update( uint64 sourceRevision, const EditorAssetIndex& index, MonotonicNanoseconds now )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.thumbnail.rendered" );
         subscribeModulePhases();
         _mapEntry.beginFrame();
         _sourceRevision              = sourceRevision;

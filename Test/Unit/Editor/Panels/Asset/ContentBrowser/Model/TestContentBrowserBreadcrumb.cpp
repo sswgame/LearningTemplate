@@ -9,6 +9,7 @@
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserBreadcrumb.h"
 #include "Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserFileActions.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestContentBrowserBreadcrumb )
@@ -177,6 +178,23 @@ SW_TEST_CASE( ContentBrowserFolderCacheTest, ScansOncePerFolderAndSortsChildren 
 
     ContentBrowserFolderCache noScan{ nullptr };
     SW_EXPECT_TRUE( noScan.acquireChildFolders( Util::makePath( "a" ) ).empty() );
+}
+
+// 결함: 폴더 트리가 보이는 노드마다 프레임마다 묻는데 물을 때마다 키 글 셋(끝 구분자 떼기 · 접기 · 사본)을 새로 잡았다 - 읽어 둔 폴더를 다시 물으면 할당이 없다.
+SW_TEST_CASE( ContentBrowserFolderCacheTest, CachedLookupDoesNotAllocate )
+{
+    Util::s_scanCount = 0;
+    ContentBrowserFolderCache cache{ &Util::scanFolders };
+    const AbsolutePath        folder = Util::makePath( "content/game/hub/resource/a_folder_name_longer_than_the_inline_string_buffer" );
+    (void)cache.acquireChildFolders( folder );
+
+    const test::ScopedAllocationCount allocations;
+    const vector<AbsolutePath>&       listChild = cache.acquireChildFolders( folder );
+    const uint64                      allocated = allocations.getCount();
+    SW_EXPECT_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_EQUAL( 1u, Util::s_scanCount );
+    if ( test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_EQUAL( uint64{ 0 }, allocated );
 }
 
 SW_TEST_CASE( ContentBrowserHistoryTest, BackAndForwardTraverseTheVisits )
