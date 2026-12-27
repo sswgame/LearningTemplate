@@ -420,11 +420,11 @@ namespace sw
         }
         ++_window._arrPacingBin[findPacingBinIndex( intervalMicro )];
         // 큰 순으로 다섯 칸 — 들어갈 자리부터 뒤로 민다.
-        for ( uint32 index = 0; index < kWorstFrameCount; ++index )
+        for ( uint32 index = 0; index < FrameProfileReport::kWorstFrameCount; ++index )
         {
             if ( intervalMicro <= _window._arrWorstFrameMicro[index] )
                 continue;
-            for ( uint32 moveIndex = kWorstFrameCount - 1; moveIndex > index; --moveIndex )
+            for ( uint32 moveIndex = FrameProfileReport::kWorstFrameCount - 1; moveIndex > index; --moveIndex )
             {
                 _window._arrWorstFrameMicro[moveIndex] = _window._arrWorstFrameMicro[moveIndex - 1];
             }

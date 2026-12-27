@@ -77,7 +77,7 @@
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. `-scenario-scale` 을 빼면 규모 전부다. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json`(둘째 규모부터 폴더 이름에 번호가 붙는다)이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
 - `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 배속으로 돈다(체인용). 창의 남은 프레임을 채우지 않고 마지막 단계에서 끝난다. `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
-- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 끊김은 구간 기록(`<EndFrameStats file>`)이 있으면 구간마다 그 안의 가장 긴 프레임만 판정하고, 없으면 창 전체에서 본다. 시나리오가 선언한 구간과 기록 · 예산 줄의 구간이 다르면 진다. 판정과 별개로 개체 하나가 늘 때 드는 시간, 가장 작은 규모에서 느린 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임(구간 밖 포함)을 표로 찍는다.
+- 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 끊김은 구간 기록(`<EndFrameStats file>`)이 있으면 구간마다 그 안의 프레임만 판정하고, 없으면 창 전체에서 본다. 시나리오가 선언한 구간과 기록 · 예산 줄의 구간이 다르면 진다. 판정과 별개로 개체 하나가 늘 때 드는 시간, 가장 작은 규모에서 느린 스코프, 구간을 둔 시나리오의 창 전체에서 긴 프레임(구간 밖 포함)을 표로 찍는다.
 
 ## 이미지 골든
 

@@ -8,6 +8,8 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfileReport.h"
+
 #include <algorithm>
 
 namespace sw
@@ -48,11 +50,17 @@ namespace sw
     FrameStatsSummary AutomationFrameStats::summarize( vector<float64> listMillisecond )
     {
         FrameStatsSummary summary;
+        // 측정 창의 `FrameProfileReport::_listWorstFrameMicro` 와 같은 꼴(늘 같은 수, 모자란 칸은 0)이라 읽는 쪽이 두 기록을 한 식으로 센다.
+        summary._listWorstMilliseconds.assign( FrameProfileReport::kWorstFrameCount, 0.0 );
         if ( listMillisecond.empty() )
             return summary;
         VectorUtil::sort( listMillisecond );
         const size_t count = listMillisecond.size();
-        float64      total = 0.0;
+        for ( size_t rank = 0; rank < summary._listWorstMilliseconds.size() && rank < count; ++rank )
+        {
+            summary._listWorstMilliseconds[rank] = listMillisecond[count - 1 - rank];
+        }
+        float64 total = 0.0;
         for ( const float64 milliseconds : listMillisecond )
         {
             total += milliseconds;
@@ -86,6 +94,13 @@ namespace sw
         writer.valueFloat( summary._minMilliseconds );
         writer.key( "maxMs" );
         writer.valueFloat( summary._maxMilliseconds );
+        writer.key( "worstMs" );
+        writer.beginArray();
+        for ( const float64 milliseconds : summary._listWorstMilliseconds )
+        {
+            writer.valueFloat( milliseconds );
+        }
+        writer.endArray();
         writer.key( "p50Ms" );
         writer.valueFloat( summary._p50Milliseconds );
         writer.key( "p95Ms" );

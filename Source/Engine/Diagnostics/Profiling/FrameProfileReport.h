@@ -82,6 +82,8 @@ namespace sw
 
         /** @brief 보고 판입니다. */
         static constexpr uint32 kSchemaVersion = 0;
+        /** @brief 기록 하나가 싣는 가장 긴 프레임 수입니다. 측정 창(`_listWorstFrameMicro`)과 시나리오 구간 기록(`FrameStatsSummary::_listWorstMilliseconds`)이 같은 수를 싣고, 읽는 쪽은 이보다 적은 끊김만 셀 수 있다. */
+        static constexpr uint32 kWorstFrameCount = 5;
 
         PROPERTY()
         uint32 _schemaVersion{ kSchemaVersion };

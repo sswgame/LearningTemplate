@@ -25,6 +25,8 @@ namespace sw
         float64 _p95Milliseconds{ 0.0 };
         float64 _p99Milliseconds{ 0.0 };
         float64 _averageFramesPerSecond{ 0.0 };
+        /** @brief 가장 긴 프레임들(큰 순, `FrameProfileReport::kWorstFrameCount` 개 — 프레임이 모자란 칸은 0)입니다. 끊김을 몇 번까지 허용하는 판정이 `_maxMilliseconds` 하나로는 세지 못한다. */
+        vector<float64> _listWorstMilliseconds{};
     };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */
