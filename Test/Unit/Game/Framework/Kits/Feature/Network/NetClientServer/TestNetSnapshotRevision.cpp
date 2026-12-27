@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/NetSnapshot.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 
@@ -74,6 +75,90 @@ namespace
             _server.endTick();
             _server.sendSnapshots();
             pollUntilDelivered();
+        }
+    };
+
+    /** @brief 클라이언트가 세운 남의 폰 하나입니다(`RemotePawnTable` 의 항목 — 세운 횟수만 센다). */
+    struct OutageRemote
+    {
+        uint32 _netObjectID{ 0 };
+        uint32 _spawnCount{ 0 };
+    };
+
+    /**
+     * @brief 보낸 기록이 짧고(4 틱) 예산이 복제 객체 열 개(32 바이트씩)를 한 번에 못 싣는 서버와, 그 클라이언트의 남의 폰 표입니다.
+     * @details 확인이 기록보다 오래 끊기면 서버가 기준 없는 본문을 예산만큼만 싣는다 — 관련 객체가 예산보다 많은 판(MMO)이 확인 2.1 초 끊김마다 겪는 꼴을 틱 몇 개로 만든다.
+     */
+    struct NetSnapshotOutageTestFixture : NetSnapshotRevisionTestFixture
+    {
+        static constexpr uint32 kNetObjectCount = 10;
+        static constexpr int32  kHistorySize    = 4;
+        static constexpr int32  kBudgetBytes    = 150;
+
+        RemotePawnTable<OutageRemote> _table;
+        uint32                        _destroyedCount;
+
+        NetSnapshotOutageTestFixture()
+            : _table{}
+            , _destroyedCount{ 0 }
+        {
+            ReplicationServerDesc serverSettings;
+            serverSettings._historySize         = kHistorySize;
+            serverSettings._snapshotBudgetBytes = kBudgetBytes;
+            SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), serverSettings ) ); // 아직 아무것도 보내지 않았다 — 기본 설정을 갈아 끼운다
+        }
+
+        /** @brief 틱 하나를 싣고 보냅니다. 복제 객체 열 개가 모두 @p value 다. @p bAcksReachServer 가 false 면 클라이언트가 보낸 것(스냅샷 확인)을 서버가 받지 못한다. */
+        void sendTickOfValue( uint32 tick, uint8 value, bool bAcksReachServer )
+        {
+            _server.beginTick( tick );
+            for ( uint32 netObjectID = 1; netObjectID <= kNetObjectCount; ++netObjectID )
+            {
+                _server.setNetObject( netObjectID, test::ReplicationTestTypes::get<test::ReplicationTestType::Gimmick>(), NetSnapshotRevisionTestInternal::makeBytes( value, 32 ) );
+            }
+            _server.endTick();
+            _server.sendSnapshots();
+            _cluster.deliver( [this, bAcksReachServer]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
+            {
+                if ( bAcksReachServer )
+                    (void)_server.handleMessage( connectionID, buffer );
+            }, [this]( const SecretBuffer& buffer, NetChannelType )
+            { (void)_client.handleMessage( 0, buffer ); }, 8 );
+        }
+
+        /**
+         * @brief 게임의 프레임처럼 가장 새 스냅샷의 복제 id 로 남의 폰 표를 맞춥니다(빠진 것을 거두고 새것을 세운다). 스냅샷이 없으면 아무것도 하지 않는다.
+         * @details 게임은 보간 구간의 스냅샷으로 맞춘다(`ReplicationClient::collectVisibleNetObjects`) — 끊긴 뒤의 스냅샷 어느 것이 골라져도 같으려면 스냅샷마다 열 개가 모두 있어야 하고, 그것을 여기서 가장 새 것으로 본다.
+         */
+        void syncRemoteTable()
+        {
+            const NetSnapshot* pLatest = _client.getLatest();
+            if ( pLatest == nullptr )
+                return;
+            vector<uint32> listVisible;
+            for ( const NetObjectState& netObject : pLatest->_listNetObject )
+            {
+                listVisible.push_back( netObject._netObjectID );
+            }
+            _table.retainVisible( listVisible, [this]( const OutageRemote& )
+            { ++_destroyedCount; } );
+            for ( const uint32 netObjectID : listVisible )
+            {
+                (void)_table.acquire( netObjectID, []( OutageRemote& added )
+                { ++added._spawnCount; } );
+            }
+        }
+
+        /** @brief 가장 새 스냅샷에서 이어 둔 채(`_bCarried`)인 복제 객체 수입니다. */
+        size_t countCarried() const
+        {
+            const NetSnapshot* pLatest = _client.getLatest();
+            size_t             count   = 0;
+            for ( size_t index = 0; pLatest != nullptr && index < pLatest->_listNetObject.size(); ++index )
+            {
+                count += pLatest->_listNetObject[index]._bCarried ? 1u : 0u;
+            }
+            return count;
         }
     };
 } // namespace
@@ -465,6 +550,78 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
         SW_EXPECT_EQUAL( listWorld[index]._netObjectID, second._listNetObject[index]._netObjectID );
         SW_EXPECT_TRUE( listWorld[index]._buffer == second._listNetObject[index]._buffer );
         SW_EXPECT_FALSE( second._listNetObject[index]._bCarried );
+    }
+}
+
+/**
+ * @brief [NetSnapshotRevisionTest] 확인이 보낸 기록보다 오래 끊긴 연결을 서버 · 망 · 클라이언트 · 남의 폰 표까지 한 줄로 돌린다 — 예산에 밀려 일부만 실린 기준 없는 본문이
+ *        틱마다 와도 클라이언트의 남의 폰은 하나도 거둬지지 않고, 확인이 돌아오면 모두 새 값이 되며 이어 둔 표시가 내려간다
+ * @details 위 케이스(`PartialBaselinelessSnapshotKeepsWhatTheClientHas`)는 쓰기 · 읽기 함수만 본다. 여기는 그 사이의 길이다: `ReplicationServer::sendSnapshot` 이 확인 틱의 기록을
+ *          못 찾아 기준 없이 쓰고(`_historySize`), 메시지가 루프백 엔드포인트를 지나고, `ReplicationClient::receive` 가 가장 새 스냅샷을 넘겨 이어 두고, 표가 그 목록으로 거둔다.
+ *          두 프로세스 시나리오 대신 한 프로세스에서 본다 — 이 길은 프로세스 경계에 기대는 곳이 없고(같은 `NetEndpoint` 가 소켓 대신 루프백을 탄다), 예산보다 많은 관련 객체와
+ *          한 방향 끊김을 틱 단위로 정확히 만들 수 있다. 변이: 받는 쪽이 `_bComplete` 를 보지 않으면 끊긴 구간에서 스냅샷의 객체 수가 줄고 표가 거둔다.
+ */
+SW_TEST_CASE( NetSnapshotRevisionTest, AckOutageLongerThanTheSentHistoryKeepsEveryRemote )
+{
+    using Rig = NetSnapshotOutageTestFixture;
+    Rig    rig;
+    uint32 tick = 0;
+    // 확인이 오가는 동안 예산(틱마다 몇 개)으로 열 개가 모두 건너간다.
+    const auto hasEveryNetObject = [&rig]
+    {
+        const NetSnapshot* pLatest = rig._client.getLatest();
+        return pLatest != nullptr && pLatest->_listNetObject.size() == Rig::kNetObjectCount;
+    };
+    for ( uint32 round = 0; round < 30 && hasEveryNetObject() == false; ++round )
+    {
+        rig.sendTickOfValue( ++tick, 1, true );
+    }
+    SW_REQUIRE_TRUE( hasEveryNetObject() );
+    rig.syncRemoteTable();
+    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, rig._table.getCount() );
+
+    // 확인이 끊긴다. 객체는 틱마다 모두 바뀐다. 기록(4 틱)이 밀려난 뒤로는 서버가 기준 없이 예산만큼만 싣는다.
+    const uint32 ackedBeforeOutage = rig._server.getAckedTick( rig._connectionID );
+    uint32       carriedTickCount  = 0;
+    for ( int32 outageTick = 0; outageTick < Rig::kHistorySize + 6; ++outageTick )
+    {
+        ++tick;
+        rig.sendTickOfValue( tick, static_cast<uint8>( 100u + tick ), false );
+        const NetSnapshot* pLatest = rig._client.getLatest();
+        SW_REQUIRE_NOT_NULL( pLatest );
+        SW_EXPECT_EQUAL( tick, pLatest->_tick );                                                // 스냅샷은 계속 닿는다(끊긴 것은 확인 쪽이다)
+        SW_EXPECT_EQUAL( size_t{ Rig::kNetObjectCount }, pLatest->_listNetObject.size() ); // 못 실린 것도 남아 있다
+        carriedTickCount += rig.countCarried() > 0 ? 1u : 0u;
+        rig.syncRemoteTable();
+    }
+    SW_EXPECT_EQUAL( ackedBeforeOutage, rig._server.getAckedTick( rig._connectionID ) ); // 서버는 그동안 확인을 받지 못했다
+    SW_EXPECT_TRUE( carriedTickCount > 0 );                                              // 일부만 실린 기준 없는 본문이 실제로 왔다
+    SW_EXPECT_EQUAL( 0u, rig._destroyedCount );
+
+    // 확인이 돌아온다. 값이 멈추면 몇 틱 안에 열 개가 모두 서버의 값이 되고 이어 둔 표시가 내려간다.
+    constexpr uint8 kFinalValue = 200;
+    const auto      hasFinalValues     = [&rig]
+    {
+        const NetSnapshot* pLatest  = rig._client.getLatest();
+        bool               bFinal = pLatest != nullptr && pLatest->_listNetObject.size() == Rig::kNetObjectCount && rig.countCarried() == 0;
+        for ( size_t index = 0; bFinal && index < pLatest->_listNetObject.size(); ++index )
+        {
+            bFinal = pLatest->_listNetObject[index]._buffer == NetSnapshotRevisionTestInternal::makeBytes( kFinalValue, 32 );
+        }
+        return bFinal;
+    };
+    for ( uint32 round = 0; round < 30 && hasFinalValues() == false; ++round )
+    {
+        rig.sendTickOfValue( ++tick, kFinalValue, true );
+        rig.syncRemoteTable();
+    }
+    SW_EXPECT_TRUE( hasFinalValues() );
+    SW_EXPECT_TRUE( rig._server.getAckedTick( rig._connectionID ) > ackedBeforeOutage );
+    SW_EXPECT_EQUAL( 0u, rig._destroyedCount ); // 끊겼다 돌아오는 내내 하나도 거두지 않았다
+    SW_REQUIRE_EQUAL( size_t{ Rig::kNetObjectCount }, rig._table.getCount() );
+    for ( const OutageRemote& remote : rig._table.getEntries() )
+    {
+        SW_EXPECT_EQUAL( 1u, remote._spawnCount ); // 다시 세운 것도 없다
     }
 }
 

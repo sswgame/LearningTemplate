@@ -40,6 +40,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
@@ -1056,6 +1057,8 @@ namespace sw
             launchPathRequests();
             return;
         }
+        // 이미 마련한 내비메시의 입력을 오르내린 데이터 레이어 묶음에 맞춘다. 아래에서 새로 마련하는 것은 지금 기하로 서므로 그 앞에 둔다.
+        refreshDataLayerGeometry();
         // 플레이 중이면 표면이 맡은 종류를 마련한다(처음 쓸 때 — 쿠킹본이 맞으면 읽고 아니면 베이크한다).
         if ( _pManager->hasBegunPlay() )
         {
@@ -1103,6 +1106,49 @@ namespace sw
     void SceneNavigationSubsystem::processDirtyAreas( NavPendingMeshPolicy arrival )
     {
         _tileRebaker.processDirtyAreas( _listRuntime, _listObstacle, *_pManager, _settings, _listGeometrySource.getItems(), arrival );
+    }
+
+    void SceneNavigationSubsystem::refreshDataLayerGeometry()
+    {
+        const uint64 groupSerial = _pManager->getSubsystem<SceneDataLayerSubsystem>().getGroupSerial();
+        if ( groupSerial == _dataLayerGroupSerial )
+            return;
+        SW_PROFILE_SCOPE( "GT.Navigation.layerGeometry" );
+        for ( const unique_ptr<NavMeshState>& pRuntime : _listRuntime )
+        {
+            NavMeshState& runtime = *pRuntime;
+            if ( runtime._listStreamTile.empty() == false || runtime._pGeometry == nullptr )
+                continue; // 스트리밍 타일은 셀 조각이 레이어를 싣는다(`updateTileStreaming`)
+            shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
+            const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, runtime._pSurface, _settings, _listGeometrySource.getItems(),
+                                                                                                  NavPendingMeshPolicy::Defer, *pGeometry );
+            if ( pendingMeshCount > 0 )
+            {
+                _waitingMeshCount += pendingMeshCount; // 오른 묶음의 메시를 아직 읽는 중이다 — 덜 모인 기하로 견주지 않는다. 번호를 따라가지 않아 다음 갱신이 다시 모은다
+                return;
+            }
+            // 격자(경계)는 마련할 때 정해져 그 밖에 오른 기하는 내비메시에 들지 못한다 — 표면에 경계 상자를 주면 격자가 레이어와 무관하게 선다.
+            const AABB wanted   = NavGeometryCollector::computeBakeBounds( runtime._pSurface, *pGeometry );
+            const bool bInsideX = runtime._bounds._min._x <= wanted._min._x && wanted._max._x <= runtime._bounds._max._x;
+            const bool bInsideZ = runtime._bounds._min._z <= wanted._min._z && wanted._max._z <= runtime._bounds._max._z;
+            const bool bInside  = pGeometry->isEmpty() || ( bInsideX && bInsideZ );
+            if ( bInside == false )
+                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.LayerGeometryOutsideNavmesh", "내비메시 '%#': 켠 데이터 레이어의 기하가 경계 밖이라 들지 않는다 - 표면에 경계 상자를 준다", runtime._agentType.c_str() );
+            const NavTileGrid& grid = runtime._pNavMesh->getTileGrid();
+            pGeometry->rebuildSpatialIndex( NavMeshGeometry::computeIndexCellSize( grid._tileWorldSize ) );
+            for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
+            {
+                for ( int32 tileX = 0; tileX < grid._tileCountX; ++tileX )
+                {
+                    // 입력이 그대로인 타일은 굽지 않는다(스트리밍 타일의 `_geometryHash` 견주기와 같은 판정).
+                    const AABB region = runtime._pNavMesh->computeTileBakeRegion( tileX, tileZ );
+                    if ( runtime._pGeometry->computeRegionHash( region ) != pGeometry->computeRegionHash( region ) )
+                        runtime.addDirtyTile( int2{ tileX, tileZ } );
+                }
+            }
+            runtime._pGeometry = std::move( pGeometry ); // 다시 베이크는 이 지금 기하를 읽는다(옛 일은 옛 사본을 끝까지 읽는다)
+        }
+        _dataLayerGroupSerial = groupSerial;
     }
 
     void SceneNavigationSubsystem::updateTileStreaming( const NavMeshWriteAccess& /*access*/ )

@@ -387,6 +387,13 @@ namespace sw
          *          타일을 바꾸므로 쓰기 증표가 있는 자리에서만 부른다. 결정적 실행은 읽기를 그 자리에서 기다린다.
          */
         void updateTileStreaming( const NavMeshWriteAccess& access );
+        /**
+         * @brief 데이터 레이어 묶음이 오르내렸으면(`SceneDataLayerSubsystem::getGroupSerial`) 기하를 다시 모으고, 입력이 바뀐 타일만 재베이크 줄에 넣습니다 — 스트리밍하지 않는 씬에서 셀 오르내림(`updateTileStreaming`)의 자리다.
+         * @details 끈 레이어에 든 벽 · 다리는 표면이 늘 켜져 있어도 내비메시에 없다. 레이어를 켜면 그 자리가 막히거나 이어져야 한다(언리얼의 동적 내비 생성이 레벨 · 데이터 레이어가 오른 자리를 다시 짓는 것과 같다).
+         *          타일마다 옛 · 새 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)를 견줘 다른 타일만 굽는다. 오른 묶음의 메시를 아직 읽는 중이면 번호를 따라가지 않고 다음 갱신이 다시 모은다.
+         *          쿠킹본 타일을 원점 둘레로 올리는 종류(`NavMeshState::_listStreamTile`)는 셀 조각이 레이어를 실어 `updateTileStreaming` 이 맡는다.
+         */
+        void refreshDataLayerGeometry();
         /** @brief 내비메시를 읽는 워커가 없게 합니다 — 군중 진행을 기다리고 경로 질의를 수확한다(결과가 칸에 든다). 그 증표로 타일을 바꾼다. 게임 스레드에서만 부릅니다. */
         [[nodiscard]] NavMeshWriteAccess completeNavMeshReads();
         /** @brief ④ — 에이전트 요청 · 자리를 군중에 넣습니다(게임 스레드). */
@@ -425,6 +432,7 @@ namespace sw
         vector<NavMeshLinkComponent*>     _listLink; ///< 링크 컴포넌트(등록 · 해제는 `_navIndex` 로 O(1)). 순회는 매 갱신 `applyLinkStates` 의 켜짐 표지 확인과 `findLink`(에이전트가 링크에 오른 첫 갱신) 뿐이다. 링크는 문 · 사다리 · 점프 지점이라 씬당 수십 ~ 수백이어서 선형으로 충분하다. 수천이 되면 껐다 켠 링크만 모으는 목록과 id 색인으로 바꾼다
 
         uint64                               _streamingChangeSerial{ 0 }; ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 어디까지 반영했는가
+        uint64                               _dataLayerGroupSerial{ 0 };  ///< 데이터 레이어 묶음이 오르내린 번호(`SceneDataLayerSubsystem::getGroupSerial`)를 어디까지 반영했는가
         RegistrationList<INavGeometrySource> _listGeometrySource;         ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
         vector<hashed_string>                _listFailedAgentType;        ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride>             _listAreaCostOverride;       ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)

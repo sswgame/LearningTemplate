@@ -25,6 +25,14 @@ namespace sw
     struct RecastUtil
     {
         static constexpr uint8 kNullArea = 0;
+        /**
+         * @brief 바깥 파일(쿠킹본)에서 온 타일 · 층 · 링크 좌표 크기의 상한입니다. Detour 의 거리 셈(좌표 차의 제곱 합)이 float32 를 넘치지 않는 크기다.
+         * @details 넘치면 `closestPointOnDetailEdges` 의 비교(`d < dmin`)가 모두 거짓이라 가장 가까운 변을 고르지 못하고 빈 포인터를 읽는다(Detour 1.6.0 `DetourNavMesh.cpp`).
+         */
+        static constexpr float32 kMaxCoordinate = 1.0e15f;
+
+        /** @brief 좌표 @p value 가 유한하고 크기가 `kMaxCoordinate` 이하면 true 입니다. NaN 은 비교가 거짓이라 걸러진다. */
+        static bool isCoordinate( float32 value ) { return MathUtil::abs( value ) <= kMaxCoordinate; }
 
         /** @brief 엔진 영역 번호(또는 걷지 못함)의 Recast 영역입니다. */
         static uint8 toRecastArea( uint8 area )

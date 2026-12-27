@@ -255,7 +255,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
  */
 SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
 {
-    SW_EXPECT_LOG( "RecastNavMesh.NavmeshRejectedTileBytes" );
+    SW_EXPECT_LOG( "RecastNavMesh.TileBytesMalformed" ); // 표가 깨진 바이트는 Detour 에 닿기 전에 걸린다
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavTileStreamFailed" );
     const NavMeshSettings settings   = Util::makeSettings();
     const hashed_string   agentName  = settings._listAgentType[0]._name;
