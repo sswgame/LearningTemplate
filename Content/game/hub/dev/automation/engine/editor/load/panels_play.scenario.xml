@@ -2,6 +2,7 @@
 <!--
   편집기 부하 시나리오 — 플레이 중에 보는 디버그 패널 5 개(panels 가 밟지 않는 것). 무대마다 플레이를 걸고 패널을 띄운다.
   패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
+  끊김은 그리는 30 프레임(산출물 폴더의 panel_<id>.json, <BeginFrameStats> ~ <EndFrameStats>) 안만 판정한다. 씬을 열고 플레이를 거는 프레임은 그 앞이라 로드 시간이다.
   실행: ctest -L ^load$ -R editor.load.panels_play · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_play.scenario.xml -memory-tracking -unattended
 -->
 <Scenario name="editor.load.panels_play" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="Immediately" input="exclusive">
@@ -27,7 +28,9 @@
 	<EditorClick mark="abilityDebug.candidate.ArenaPlayer"/>
 	<WaitUntil watch="Editor.AbilityDebugAttributeCount" atLeast="2" timeoutFrames="60"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_ability_debugger.json"/>
 	<DevCommand line="panel.close ability_debugger"/>
 	<EditorWaitStable/>
 	<DevCommand line="stop"/>
@@ -49,7 +52,9 @@
 	<EditorClick mark="schedule.npc.pierre"/>
 	<WaitUntil watch="Editor.ScheduleTimelineRowCount" atLeast="3" timeoutFrames="60"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_npc_schedule.json"/>
 	<DevCommand line="panel.close npc_schedule"/>
 	<EditorWaitStable/>
 	<DevCommand line="stop"/>
@@ -70,7 +75,9 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.RigDebugNodeCount" equals="2" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_rig_debug.json"/>
 	<DevCommand line="panel.close rig_debug"/>
 	<EditorWaitStable/>
 	<!-- animation_rewind -->
@@ -79,13 +86,17 @@
 	<EditorClick mark="animationRewind.record"/>
 	<WaitUntil watch="Editor.AnimationRewindTrackCount" atLeast="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_animation_rewind.json"/>
 	<DevCommand line="panel.close animation_rewind"/>
 	<EditorWaitStable/>
 	<!-- sequence_debugger -->
 	<DevCommand line="panel.focus sequence_debugger"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_sequence_debugger.json"/>
 	<DevCommand line="panel.close sequence_debugger"/>
 	<EditorWaitStable/>
 	<DevCommand line="stop"/>

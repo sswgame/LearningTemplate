@@ -2,6 +2,7 @@
 <!--
   편집기 부하 시나리오 — 문서 패널 26 개(panels 가 밟지 않는 것). 문서는 원본을 베낀 사본(scratch)이나 빠른 열기로 연다.
   패널마다 열어 30 프레임을 그리고 닫는다(앞 패널의 비용이 뒤 패널에 섞이지 않는다). 읽을 구간은 `GT.Editor.panel.<id>` 다.
+  끊김은 그리는 30 프레임(산출물 폴더의 panel_<id>.json, <BeginFrameStats> ~ <EndFrameStats>) 안만 판정한다. 문서 · 씬을 여는 프레임은 그 앞이라 로드 시간이다.
   tileset_edit 의 맵은 scratch/tilesetedit 의 타일셋을 가리켜 사본 폴더 이름이 정해져 있다.
   실행: ctest -L ^load$ -R editor.load.panels_documents · App -EnableEditor -scenario=dev/game/automation/engine/editor/load/panels_documents.scenario.xml -memory-tracking -unattended
 -->
@@ -43,7 +44,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadmaterial/preview_blue.material"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_material.json"/>
 	<DevCommand line="panel.close material"/>
 	<EditorWaitStable/>
 	<!-- sequencer -->
@@ -52,7 +55,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadsequencer/sequencer_keys.seq.xml"/>
 	<WaitUntil watch="Editor.SequencerBindingCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_sequencer.json"/>
 	<DevCommand line="panel.close sequencer"/>
 	<EditorWaitStable/>
 	<!-- sprite_clip -->
@@ -61,7 +66,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadspriteclip/hero.sprite.xml"/>
 	<WaitUntil watch="Editor.SpriteClipFrameCount" equals="2" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_sprite_clip.json"/>
 	<DevCommand line="panel.close sprite_clip"/>
 	<EditorWaitStable/>
 	<!-- audiograph -->
@@ -69,7 +76,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadaudiograph/tone.audiograph.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_audiograph.json"/>
 	<DevCommand line="panel.close audiograph"/>
 	<EditorWaitStable/>
 	<!-- behavior_tree -->
@@ -77,7 +86,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadconditions/guard.bt.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_behavior_tree.json"/>
 	<DevCommand line="panel.close behavior_tree"/>
 	<EditorWaitStable/>
 	<!-- dialogue_graph -->
@@ -85,7 +96,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadconditions/report.dialogue.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_dialogue_graph.json"/>
 	<DevCommand line="panel.close dialogue_graph"/>
 	<EditorWaitStable/>
 	<!-- audioevents -->
@@ -94,7 +107,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadaudioevents/hub.audioevents.xml"/>
 	<WaitUntil watch="Editor.AudioEventEditCount" atLeast="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_audioevents.json"/>
 	<DevCommand line="panel.close audioevents"/>
 	<EditorWaitStable/>
 	<!-- input_map -->
@@ -102,7 +117,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadinputmap/default.input.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_input_map.json"/>
 	<DevCommand line="panel.close input_map"/>
 	<EditorWaitStable/>
 	<!-- data_table -->
@@ -111,7 +128,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloaddatatable/default.surfacekinds.xml"/>
 	<WaitUntil watch="Editor.DataTableGameDataRowCount" atLeast="1" timeoutWall="10"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_data_table.json"/>
 	<DevCommand line="panel.close data_table"/>
 	<EditorWaitStable/>
 	<!-- collision_responses -->
@@ -119,7 +138,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/panelsloadphysics/physics_settings.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_collision_responses.json"/>
 	<DevCommand line="panel.close collision_responses"/>
 	<EditorWaitStable/>
 	<!-- tileset_editor -->
@@ -128,7 +149,9 @@
 	<DevCommand line="asset.openScratch scratch/tilesetedit/town.tileset.xml"/>
 	<WaitUntil watch="Editor.TileSetBrushCount" equals="3" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_tileset_editor.json"/>
 	<DevCommand line="panel.close tileset_editor"/>
 	<EditorWaitStable/>
 	<!-- tile_map -->
@@ -136,7 +159,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/tilesetedit/town.tilemap.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_tile_map.json"/>
 	<DevCommand line="panel.close tile_map"/>
 	<EditorWaitStable/>
 	<!-- materialgraph -->
@@ -144,7 +169,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="asset.openScratch scratch/materials/panelsloadmatgraph/rim_glow.matgraph.xml"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_materialgraph.json"/>
 	<DevCommand line="panel.close materialgraph"/>
 	<EditorWaitStable/>
 	<!-- charactereditor.retarget -->
@@ -153,7 +180,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadretarget/knight_to_minion.retarget.xml"/>
 	<WaitUntil watch="Editor.RetargetChainCount" atLeast="6" timeoutFrames="195"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_charactereditor_retarget.json"/>
 	<DevCommand line="panel.close charactereditor.retarget"/>
 	<EditorWaitStable/>
 	<!-- vfx_preview -->
@@ -162,7 +191,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadvfx/auto_reload.vfx.xml"/>
 	<WaitUntil watch="Editor.VFXEmitterCount" equals="2" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_vfx_preview.json"/>
 	<DevCommand line="panel.close vfx_preview"/>
 	<EditorWaitStable/>
 	<!-- ragdoll_preview -->
@@ -171,7 +202,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadragdoll/chain.physics.xml"/>
 	<WaitUntil watch="Editor.RagdollPreviewDocumentBodies" equals="3" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_ragdoll_preview.json"/>
 	<DevCommand line="panel.close ragdoll_preview"/>
 	<EditorWaitStable/>
 	<!-- animation_graph -->
@@ -180,7 +213,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadanimgraph/anim_graph_edit.animgraph.xml"/>
 	<WaitUntil watch="Editor.GraphNodeCount" equals="2" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_animation_graph.json"/>
 	<DevCommand line="panel.close animation_graph"/>
 	<EditorWaitStable/>
 	<!-- ui_preview -->
@@ -189,7 +224,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloaduipreview/save_probe.ui.xml"/>
 	<WaitUntil watch="Editor.UIPreviewWidgetCount" atLeast="1" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_ui_preview.json"/>
 	<DevCommand line="panel.close ui_preview"/>
 	<EditorWaitStable/>
 	<!-- ability_catalog -->
@@ -198,7 +235,9 @@
 	<DevCommand line="asset.openScratch scratch/panelsloadabilitycatalog/abilities.xml"/>
 	<WaitUntil watch="Editor.AbilityCatalogEntryCount" equals="6" timeoutFrames="120"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_ability_catalog.json"/>
 	<DevCommand line="panel.close ability_catalog"/>
 	<EditorWaitStable/>
 	<!-- catalog_editor -->
@@ -209,7 +248,9 @@
 	<EditorClick mark="catalog.file.first"/>
 	<WaitUntil watch="Editor.CatalogRowCount" atLeast="1" timeoutFrames="300"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_catalog_editor.json"/>
 	<DevCommand line="panel.close catalog_editor"/>
 	<EditorWaitStable/>
 	<!-- mesh_preview -->
@@ -223,14 +264,18 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.MeshPreviewVertexCount" atLeast="3" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_mesh_preview.json"/>
 	<DevCommand line="panel.close mesh_preview"/>
 	<EditorWaitStable/>
 	<!-- texture_preview -->
 	<DevCommand line="asset.openScratch scratch/panelsloadtexture/splash.dds"/>
 	<WaitUntil watch="Editor.TexturePreviewImageWidth" atLeast="1" timeoutWall="30"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_texture_preview.json"/>
 	<DevCommand line="panel.close texture_preview"/>
 	<EditorWaitStable/>
 	<!-- animation_clip_preview -->
@@ -248,7 +293,9 @@
 	<EditorClick mark="clip.spawn"/>
 	<WaitUntil watch="Editor.ClipPreviewDuration" near="1.6667" tolerance="0.05" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_animation_clip_preview.json"/>
 	<DevCommand line="panel.close animation_clip_preview"/>
 	<EditorWaitStable/>
 	<!-- camerapreset_preview -->
@@ -262,7 +309,9 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.CameraPresetCount" equals="4" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_camerapreset_preview.json"/>
 	<DevCommand line="panel.close camerapreset_preview"/>
 	<EditorWaitStable/>
 	<!-- charactereditor.pairedanimation -->
@@ -276,7 +325,9 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PairedAnimationRoleCount" equals="2" timeoutFrames="600"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_charactereditor_pairedanimation.json"/>
 	<DevCommand line="panel.close charactereditor.pairedanimation"/>
 	<EditorWaitStable/>
 	<!-- prefab_window — 콘텐츠 브라우저에서 두 번 눌러 연다. 같은 자리에 뜨는 오버라이드 도구(prefab_editor)는 닫는다 -->
@@ -291,5 +342,7 @@
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PanelOpen" equals="1" timeoutFrames="300"/>
 	<EditorWaitStable/>
+	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>
+	<EndFrameStats file="panel_prefab_window.json"/>
 </Scenario>
