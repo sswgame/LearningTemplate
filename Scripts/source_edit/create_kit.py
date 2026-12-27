@@ -499,13 +499,26 @@ namespace sw
     return files
 
 
-def make_files(name: str, group: str) -> dict[str, str]:
-    """키트 폴더 기준 상대 경로 → 글. C++ 은 놓은 뒤 `py -3 -m Scripts format` 이 맞춘다."""
+def find_genre_base_module(root: Path, name: str, group: str) -> str | None:
+    """
+    장르 키트 @p name 이 의존할 제 장르 바탕 키트 모듈(`Game_<장르>Base`, FolderLayout 4 절). 장르 키트의 `Game_*` 의존은 이것 하나다.
+    바탕 키트 자신 · 바탕 키트 폴더가 없는 장르 · 기능 키트는 None.
+    """
+    kind, _, genre = group.partition("/")
+    base = f"{genre}Base"
+    if kind != "Genre" or name == base or not (root / KIT_ROOT / group / base).is_dir():
+        return None
+    return f"Game_{base}"
+
+
+def make_files(name: str, group: str, base_module: str | None = None) -> dict[str, str]:
+    """키트 폴더 기준 상대 경로 → 글. @p base_module 은 제 장르 바탕 키트(`find_genre_base_module`)다. C++ 은 놓은 뒤 `py -3 -m Scripts format` 이 맞춘다."""
     include = f"Game/Framework/Kits/{group}/{name}"
     lower_camel = name[0].lower() + name[1:]
     kind = name.lower()
     files: dict[str, str] = {}
-    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", ["GameFramework"], ["Dev", "Shipping"], ["Client", "Server"])
+    list_dependency = ["GameFramework"] + ([base_module] if base_module else [])
+    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", list_dependency, ["Dev", "Shipping"], ["Client", "Server"])
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{kind}.xml` 에서 읽습니다.
@@ -832,7 +845,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group), ((REFERENCE_TABLE, add_reference_rows),)
+        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((REFERENCE_TABLE, add_reference_rows),)
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:
@@ -872,6 +885,7 @@ class NewKitCommand(Command):
       Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
     중앙 표 한 곳에 두 줄을 더한다: 카탈로그 키(`engine/settings/data_catalog_references.xml` 의 `<CatalogKey>` · `<Field>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
     게임 의존 · 이진 쿠킹 루트 · 데이터 파일 자리는 적지 않는다(매니페스트는 그대로 게임 의존이고, 쿠킹 루트는 `kXMLRootName` 선언에서, 자리는 `definitions/` 기본에서 온다).
+    장르 키트(`--group Genre/<장르>`)는 제 장르 바탕 키트 폴더(`<장르>Base`)가 있으면 매니페스트 의존에 `Game_<장르>Base` 를 넣는다.
     온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
     """
 
