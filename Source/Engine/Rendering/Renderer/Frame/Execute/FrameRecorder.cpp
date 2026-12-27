@@ -2556,9 +2556,10 @@ namespace sw
         if ( _state._gpuScene.getInstanceBuffer()._srv != kInvalidDescriptorIndex )
             registerInstanceBuffer( context );
 
+        // `_boundPSO` 는 0 으로 둔다 — 첫 묶음이 제 PSO 를 걸면서 슬롯 1(인스턴스 슬롯 스트림)을 함께 건다(`drawBatchGroup`). 위에서 건 패스 PSO 를 적어 두면
+        // 배치 PSO 가 패스 PSO 그대로인 묶음(패스 셰이더로 그리는 깊이 패스, `MaterialPSOVariantManager` 의 `makeFromPass`)이 슬롯 1 없이 그려진다.
         BatchDrawState state{};
         state._listShadowTile = listShadowTile;
-        state._boundPSO       = pso;
         state._casterFilter   = context._shadowCasterFilter;
         state._batches        = bTransparentPass ? _state._gpuScene.getTransparentBatches() : _state._gpuScene.getOpaqueBatches();
         state._bindings       = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();

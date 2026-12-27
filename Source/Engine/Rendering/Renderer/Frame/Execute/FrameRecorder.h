@@ -285,7 +285,7 @@ namespace sw
             vector_reference<const GPUMeshBatchBinding>        _bindings{};           ///< `_batches` 와 같은 구간의 렌더 쪽 값(`GPUScene::getOpaqueBatchBindings`)
             vector_reference<const GPUTransparentParticleSlot> _listParticleSlot{};
             const vector<uint32>*                              _pOrder{ nullptr }; ///< 추가 뷰의 투명 패스가 도는 배치 순서(없으면 배치 번호 순서)
-            RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 지금 커맨드 리스트에 걸린 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다)
+            RHIPipelineStateHandle                             _boundPSO{ 0 };     ///< 묶음이 슬롯 1 과 함께 건 PSO(배치마다 다를 수 있어 바뀔 때만 다시 건다). 패스 PSO 로 채우지 않는다 — 첫 묶음이 슬롯 1 을 걸어야 한다
             RHIBufferHandle                                    _boundVertexBuffer{ 0 };
             RHIBufferHandle                                    _slotStream{ 0 }; ///< 인스턴스 슬롯 스트림(슬롯 1)
             RHIBufferHandle                                    _argsBuffer{ 0 }; ///< 모든 컬링 슬롯의 간접 인자
