@@ -18,6 +18,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
 #include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -448,6 +449,8 @@ namespace sw::editor
         applyChangedSources( documentPath );
         if ( _bCompileDirty == SW_FALSE )
             return;
+        // 문서를 여는 프레임의 창 구간(`GT.Editor.panel.materialgraph`)이 167 ms 다 — 이 구간과 `GT.Editor.materialGraph.preview` 를 뺀 것이 캔버스를 처음 그리는 몫이다.
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.compile" );
         _bCompileDirty = SW_FALSE;
         _bSubgraph     = MaterialGraphCompileResult::isSubgraph( _graph ) ? SW_TRUE : SW_FALSE;
         _result        = MaterialGraphCompileResult{};
@@ -481,6 +484,7 @@ namespace sw::editor
         const bool bWaiting = pScene == nullptr || _bPreviewDirty == SW_FALSE || _previewFramesLeft > 0 || documentPath.empty();
         if ( bWaiting )
             return;
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.preview" ); // 미리보기 머티리얼 · 셰이더 파일을 쓰고 갈아 끼운다
         _previewFramesLeft   = kPreviewIntervalFrames;
         _bPreviewDirty       = SW_FALSE;
         const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;

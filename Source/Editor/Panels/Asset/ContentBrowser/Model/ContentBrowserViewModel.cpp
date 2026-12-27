@@ -12,6 +12,7 @@
 #include "Editor/Base/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -234,6 +235,8 @@ namespace sw::editor
 
     void ContentBrowserViewModel::update( bool bSearchActive )
     {
+        // 창 구간(`GT.Editor.panel.content_browser`, 보일 때 1.31 ms)에서 이 구간과 썸네일 두 구간(`GT.Editor.thumbnail.*`)을 뺀 것이 View 의 그리기다 — View 는 구간을 열 수 없다.
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.contentBrowser.update" );
         // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다. 파일 여부는 글이 바뀐 때만 디스크에 묻는다(대소문자만 바뀐 이름도 새 값이다).
         ContentBrowserPublishedSelection& published = editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
         if ( published._assetAbs.str() != _selectedAssetAbs.str() )

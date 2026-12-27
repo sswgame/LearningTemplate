@@ -138,15 +138,22 @@ namespace sw
          */
         void layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan = nullptr );
         /**
+         * @brief 위와 같되 스타일 글꼴의 면 연쇄 @p chain 을 받습니다(`openFaces` 가 돌려준 값). 스타일로 연쇄를 다시 찾지 않습니다.
+         * @details 여러 배치기가 함께 도는 본문(`UIPaintContext::prepareText`)이 쓴다 — 평문 배치는 글꼴 서비스의 연쇄 표 · 문화권 잠금 · 키 문자열 할당에 닿지 않는다.
+         *          리치 텍스트 구간의 굵기 · 기울기 연쇄는 구간마다 서비스에서 읽는다(이미 열려 있어 읽기만 한다).
+         */
+        void layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
+                     const vector<RichTextSpan>* pListSpan = nullptr );
+        /**
          * @brief 크기만 측정합니다(레이아웃의 measure 단계). `layout(...)._size` 와 같습니다.
          * @details (텍스트, 스타일, 너비, 지금 면 연쇄)로 캐시한다. 문화권이 바뀌어 연쇄가 달라지면 키도 달라져 낡은 항목은 조회되지 않는다. 캐시는 LRU 이고
          *          (`TextMeasureCache`) 상한(`kMeasureCacheCapacity`)을 넘으면 가장 오래 안 쓴 항목 하나만 버린다 — 전체를 비우지 않는다.
          */
         float2 measure( string_view text, const TextLayoutStyle& style, float32 maxWidth, const vector<RichTextSpan>* pListSpan = nullptr );
         /**
-         * @brief 이 스타일 · 구간의 배치가 쓸 면 연쇄를 지금 엽니다. 면 열기는 `FontSubsystem` 을 고치므로, 여러 배치기가 함께 `layout` 하기 전에 한 스레드가 부릅니다.
+         * @brief 이 스타일 · 구간의 배치가 쓸 면 연쇄를 지금 열고 스타일 글꼴의 연쇄를 돌려줍니다. 면 열기는 `FontSubsystem` 을 고치므로, 여러 배치기가 함께 `layout` 하기 전에 한 스레드가 부릅니다.
          */
-        void openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan );
+        [[nodiscard]] FontFallbackChain openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan );
         /** @brief 이 배치기가 글꼴을 읽는 서비스입니다. */
         FontSubsystem& getFontSubsystem() const { return _fontService; }
 

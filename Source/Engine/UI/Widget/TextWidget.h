@@ -29,12 +29,13 @@ namespace sw
     {
         string_view                 _text{};               ///< 위젯이 든 평문(위젯을 고치기 전까지 유효)
         TextLayoutStyle             _style{};              ///< 배치 스타일
+        FontFallbackChain           _chain{};              ///< 스타일 글꼴의 면 연쇄. 모으는 스레드가 열었다(`TextLayoutEngine::openFaces`) — `run` 은 글꼴 서비스에서 다시 찾지 않는다
         float32                     _maxWidth{ 0.0f };     ///< 픽셀 맞춤 여유를 더한 너비
         const vector<RichTextSpan>* _pListSpan{ nullptr }; ///< 리치 텍스트 구간(없으면 nullptr)
         TextLayoutResult*           _pOutput{ nullptr };   ///< 위젯의 배치 캐시
 
         /** @brief @p engine 으로 배치해 결과 칸을 채웁니다. */
-        void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _maxWidth, *_pOutput, _pListSpan ); }
+        void run( TextLayoutEngine& engine ) const { engine.layout( _text, _style, _chain, _maxWidth, *_pOutput, _pListSpan ); }
     };
 
     /**
@@ -90,7 +91,7 @@ namespace sw
 
         /**
          * @brief 이번 칠하기에 배치를 다시 해야 하면 인자를 @p outRequest 에 담고 true 입니다. 배치 캐시를 채운 것으로 표시하므로 true 를 받은 쪽은 칠하기 전에 `run` 해야 합니다.
-         * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintContext`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱까지 여기서 끝내 `run` 은 배치만 합니다.
+         * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintContext`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱 · 면 연쇄 열기까지 여기서 끝내 `run` 은 배치만 합니다.
          */
         [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, UITextLayoutRequest& outRequest ) const;
 

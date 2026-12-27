@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Log/LogOnce.h"
 
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Shell/Backend/ImGuiRenderer.h"
@@ -102,6 +103,7 @@ namespace sw::editor
 
     void EditorThumbnailCache::update()
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.thumbnail.images" );
         _mapEntry.beginFrame();
         if ( EditorThumbnailCacheInternal::findRenderer() == nullptr )
             return;

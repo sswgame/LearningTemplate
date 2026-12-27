@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw::editor
@@ -62,13 +64,14 @@ namespace sw::editor
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan )
         : _mapChildFolder{}
         , _pfnScan{ pfnScan }
+        , _keyScratch{}
     {
     }
 
     const vector<AbsolutePath>& ContentBrowserFolderCache::acquireChildFolders( const AbsolutePath& folderAbs )
     {
-        const string key = PathUtil::normalizePath( PathUtil::trimTrailingSlashes( folderAbs.str() ) ).str();
-        const auto   it  = _mapChildFolder.find( key );
+        PathUtil::normalizePathInto( PathRules::trimTrailingSlashes( folderAbs.str() ), _keyScratch );
+        const auto it = _mapChildFolder.find( _keyScratch );
         if ( it != _mapChildFolder.end() )
             return *it->second;
 
@@ -77,7 +80,7 @@ namespace sw::editor
             _pfnScan( folderAbs, *pListChild );
         VectorUtil::sort( *pListChild );
         const vector<AbsolutePath>& listChild = *pListChild;
-        _mapChildFolder.emplace( key, std::move( pListChild ) );
+        _mapChildFolder.emplace( _keyScratch, std::move( pListChild ) );
         return listChild;
     }
 
