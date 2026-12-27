@@ -217,8 +217,11 @@ class PreflightRun:
         try:
             self._select()
             for stage in self.stages:
-                if not isinstance(stage, BackgroundStage) and stage not in self._list_after_push:
+                is_until = stage.name == self.shell.options.until   # push 를 막지 않게 둔 단계(load)도 --until 이 고르면 여기서 돌고 멈춘다
+                if not isinstance(stage, BackgroundStage) and (stage not in self._list_after_push or is_until):
                     self._run_stage(stage)
+                if is_until:
+                    return self._stop_after(stage)
             self._write_ok()
             return self._run_after_push()
         except RunStop as stopped:
@@ -327,6 +330,15 @@ class PreflightRun:
 
     def _stop(self, reason: str) -> RunStop:
         return RunStop(make_windows_failure(reason, self.shell.sha))
+
+    def _stop_after(self, stage: Stage) -> int:
+        """
+        `--until` 의 끝 — 그 단계까지의 통과 기록만 남기고 멈춘다. push 표지(build/Verify/ok) · WINDOWS_OK 는 쓰지 않고 떼어 띄우는 단계 · WINDOWS_OK 뒤 단계도 띄우지 않는다.
+        병합 담당이 갈래 몇 개마다 "빌드부터 새 시나리오까지" 만 볼 때 쓴다. 남긴 단계 기록은 다음 전체 실행이 이 커밋을 덮는 만큼 건너뛴다.
+        """
+        self._write_final(f"[dry] {stage.name} 까지 돌고 멈춘다(--until)" if self._dry else
+                          f"UNTIL_OK={self.shell.sha} ({stage.name} 까지 통과 - push 표지는 남기지 않는다. 전체 검증은 --until 없이 돌린다)")
+        return ExitCode.PASSED
 
     def _write_ok(self) -> None:
         notes = "".join(f", {record} {note}" for record, (note, _) in self.shell.stage_notes.items())   # gpu-release 전체 / 범위(n 항목) · 뺀 항목 m

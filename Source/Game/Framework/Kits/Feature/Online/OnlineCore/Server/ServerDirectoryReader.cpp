@@ -24,6 +24,8 @@ namespace sw
         , _seatReservationTTL{}
         , _lastRefreshStart{}
         , _snapshotRevision{ 0 }
+        , _startedReadCount{ 0 }
+        , _snapshotReadNumber{ 0 }
         , _refreshCount{}
         , _outstandingCount{ 0 }
         , _bRefreshRequested{ SW_TRUE }
@@ -65,15 +67,17 @@ namespace sw
         startRefresh( now );
     }
 
-    void ServerDirectoryReader::requestRefresh()
+    uint32 ServerDirectoryReader::requestRefresh()
     {
         _bRefreshRequested = SW_TRUE;
+        return _startedReadCount + 1; // 읽는 중이든 아니든 다음에 시작할 읽기다
     }
 
     void ServerDirectoryReader::startRefresh( UnixMilliseconds now )
     {
         _bRefreshRequested = SW_FALSE;
         _lastRefreshStart  = now;
+        ++_startedReadCount;
         _listBuilding.clear();
         _mapServerToReserved.clear();
         _outstandingCount = 1;
@@ -153,6 +157,7 @@ namespace sw
         _listBuilding.clear();
         _mapServerToReserved.clear();
         ++_snapshotRevision;
+        _snapshotReadNumber = _startedReadCount;
         _refreshCount.add();
     }
 

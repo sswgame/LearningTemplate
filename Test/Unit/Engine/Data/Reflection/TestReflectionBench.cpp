@@ -17,9 +17,11 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/ReflectionInvoke.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -168,6 +170,7 @@ SW_TEST_CASE( ReflectionBenchTest, CallWithTextCost, ._tags = "bench", ._disable
 /**
  * @brief [ReflectionBenchTest] 구조체 원소 1 천 · 1 만 개 목록을 든 XML 문서를 해석하는 비용과, 해석한 문서에서 형식으로 읽는 비용(원소당 ns)을 잽니다.
  * @details 두 크기의 원소당 값이 같아야 한다. 원소마다 형제를 처음부터 훑으면 원소 수를 따라 는다.
+ *          자식 원소로 적는 목록 둘(부모 바로 아래에 되풀이하는 `RepeatedElement`, 감싼 원소 안에 적는 `ItemElement`)도 같은 크기로 잰다 — 카탈로그 · 에셋 파일이 줄을 이렇게 적는다.
  */
 SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
@@ -199,6 +202,48 @@ SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._tags = "bench", ._disabled
         SW_REQUIRE_EQUAL( static_cast<size_t>( elementCount ), target._listInner.size() );
         SW_EXPECT_EQUAL( elementCount - 1, target._listInner.back()._x );
         SW_LOG_INFO_ID( "ReflectionBenchTest.ReadXMLListCost", "%# elements (%# bytes): parse %# / read %# ns per element", elementCount, xml.size(), parseNanos, readNanos );
+    }
+
+    struct ElementListCase
+    {
+        const utf8*                                     _pName;
+        vector<ElementRowSubject> ElementFieldSubject::*_pList;
+    };
+    static const ElementListCase kArrCase[] = { { "RepeatedElement", &ElementFieldSubject::_listClip }, { "ItemElement", &ElementFieldSubject::_listNode } };
+    for ( const ElementListCase& listCase : kArrCase )
+    {
+        for ( const int32 elementCount : kArrElementCount )
+        {
+            ElementFieldSubject source;
+            source._source._name = hashed_string( "hips" ); // 필수 칸
+            for ( int32 index = 0; index < elementCount; ++index )
+            {
+                ElementRowSubject row;
+                row._name  = hashed_string( "row" );
+                row._count = index;
+                ( source.*listCase._pList ).push_back( row );
+            }
+            XMLDocument written;
+            XMLFields::writeProperties( written.appendRoot( "Row" ), source );
+            const string xml = written.saveToString();
+
+            XMLDocument     document;
+            const Stopwatch parseWatch;
+            const bool      bParsed    = document.parse( xml );
+            const int64     parseNanos = parseWatch.getElapsed().toNanoseconds() / elementCount;
+            SW_REQUIRE_TRUE( bParsed );
+
+            ValidationContext context( "Row" );
+            const Stopwatch   readWatch;
+            const auto [target, bRead] = XMLFields::readProperties<ElementFieldSubject>( document.getRoot(), context );
+            const int64 readNanos      = readWatch.getElapsed().toNanoseconds() / elementCount;
+            SW_REQUIRE_TRUE_MSG( bRead, context.joinMessages().c_str() );
+            const vector<ElementRowSubject>& listRead = target.*listCase._pList;
+            SW_REQUIRE_EQUAL( static_cast<size_t>( elementCount ), listRead.size() );
+            SW_EXPECT_EQUAL( elementCount - 1, listRead.back()._count );
+            SW_LOG_INFO_ID( "ReflectionBenchTest.ReadXMLChildListCost", "%# %# elements (%# bytes): parse %# / read %# ns per element", listCase._pName, elementCount, xml.size(), parseNanos,
+                            readNanos );
+        }
     }
 }
 

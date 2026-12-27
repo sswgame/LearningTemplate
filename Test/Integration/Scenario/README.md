@@ -43,6 +43,7 @@
 
 - 렌더 정착 조건은 그 상태를 만든 기능이 세 값(준비됨 · 해당 없음 · 진행 중 + 진척)으로 등록한다(`SW_AUTOMATION_STABILITY_CONDITION`). 문턱 · 정지 시한 · 반복 실패 한도는 `Config/Dev/DevConfig.json:_scenarioRun`. 진척이 `_stallFrames` 동안 그대로면 `WaitStalled`, 한 체인에서 같은 대기 실패가 `_repeatedFailureLimit` 번이면 체인이 `RepeatedFailure` 로 멈춘다.
 - `<WaitUntil>` 의 시한은 `timeoutFrames`(시나리오 프레임) · `timeout`(게임 초) · `timeoutWall`(벽시계 초 — 자식 프로세스 종료 · 파일 · GPU 같은 바깥 일) 가운데 하나다. 무인 실행은 프레임이 실시간보다 빨리 돌아 바깥 일을 게임 초로 기다리면 금방 끝난다.
+- 감시 값이 다시 바뀌지 않는 실패 상태를 가지면 `failIs="<그 값의 글>"` 을 함께 적는다(`<WaitUntil watch="Editor.PackagingState" is="Succeeded" failIs="Failed" timeoutWall="300"/>`). 그 값이 되면 시한을 기다리지 않고 그 자리에서 진다.
 - 바깥 일(자식 프로세스 · 컴파일러 · 파일 감시 · 워커 비동기 로드 · GPU 회수 · 로컬 저장소의 쓰기와 읽기 — `Scene.Transitioning` · `Assets.Pending` · `Save.Written`)을 따르는 감시 값은 `SW_AUTOMATION_WALL_WATCH` 로 등록한다(반사 감시 값은 `FUNCTION( Watch = "…", Clock = Wall )` — 필드의 `PROPERTY( Watch )` 는 시계를 적지 못하니 함수로 올린다). 그 값을 기다리는 `<WaitUntil>` 이 `timeoutWall` 가 아니면 로드 오류다.
 - 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
 - `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeout` 이 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.

@@ -471,17 +471,17 @@ namespace sw::editor
 
         float3 translation = socket._translation;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Translation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Translation" ), &translation._x, CharacterEditorPanelInternal::kDragSpeed ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Translation" ), translation.data(), CharacterEditorPanelInternal::kDragSpeed ) )
             _document.reportEdit( sockets.setTranslation( name, translation ) );
 
         float3 degrees = socket._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Rotation" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), &degrees._x, CharacterEditorPanelInternal::kRotationDragSpeed ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), degrees.data(), CharacterEditorPanelInternal::kRotationDragSpeed ) )
             _document.reportEdit( sockets.setRotationDegrees( name, degrees ) );
 
         float3 scale = socket._scale;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Scale" ) );
-        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Scale" ), &scale._x, CharacterEditorPanelInternal::kDragSpeed ) )
+        if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Scale" ), scale.data(), CharacterEditorPanelInternal::kDragSpeed ) )
             _document.reportEdit( sockets.setScale( name, scale ) );
 
         SocketAnchor anchor = socket._anchor;
@@ -866,7 +866,7 @@ namespace sw::editor
                 for ( size_t point = 0; point < listPoint.size(); ++point )
                 {
                     const ScopedEditorID idScope2( static_cast<int32>( point ) );
-                    bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), &listPoint[point]._x, Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
+                    bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##point" ), listPoint[point].data(), Internal::kUVDragSpeed, 0.0f, 1.0f ) || bChanged;
                 }
                 if ( bChanged )
                     (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
@@ -1048,9 +1048,9 @@ namespace sw::editor
                 if ( index == 0 || reverse == state._listLayer.size() )
                     EditorAutomationTags::record( "charactereditor.body.placeLayer" );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOffset" ), SW_LOCKEY( "EdPlugin", "LayerOffsetTooltip" ) );
-                bool bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##offset" ), &value._offset._x, CharacterEditorPanelInternal::kDragSpeed, 0.0f, 1.0f );
+                bool bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##offset" ), value._offset.data(), CharacterEditorPanelInternal::kDragSpeed, 0.0f, 1.0f );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerScale" ), SW_LOCKEY( "EdPlugin", "LayerScaleTooltip" ) );
-                bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##scale" ), &value._scale._x, CharacterEditorPanelInternal::kDragSpeed, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale ) || bChanged;
+                bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##scale" ), value._scale.data(), CharacterEditorPanelInternal::kDragSpeed, SkinLayerValue::kMinScale, SkinLayerValue::kMaxScale ) || bChanged;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerRotation" ), SW_LOCKEY( "EdPlugin", "LayerRotationTooltip" ) );
                 float32 rotationDegrees = value._rotation.degrees();
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##rotation" ), &rotationDegrees, CharacterEditorPanelInternal::kRotationDragSpeed, -SkinLayerValue::kMaxRotation, SkinLayerValue::kMaxRotation ) )

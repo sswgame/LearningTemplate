@@ -205,7 +205,7 @@ namespace sw
         if ( canLeaveForMatch( *pSession, definition._name.c_str() ) == false )
             return false;
         const string& region = pSession->getGameSettings()._onlineRegion;
-        if ( requireSetting( region, "onlineRegion" ) == false )
+        if ( validateSetting( region, "onlineRegion" ) == false )
             return false;
         _matchMinigame = definition._name;
         // 방 설정을 바꿨으면 대기열 대신 방(로비)을 만든다 — 설정 없는 판은 남과 섞는 대기열 그대로다.
@@ -322,7 +322,7 @@ namespace sw
             clearMatch();
     }
 
-    bool HubOnlineFlow::requireSetting( string_view value, const utf8* pField )
+    bool HubOnlineFlow::validateSetting( string_view value, const utf8* pField )
     {
         if ( value.empty() == false )
             return true;
@@ -335,7 +335,7 @@ namespace sw
         if ( _shopProvider != nullptr )
             return _shopProvider.get();
         const DataPath& offerCatalog = session.getGameSettings()._onlineOfferCatalog;
-        if ( requireSetting( offerCatalog.isSet() ? string_view( offerCatalog.get() ) : string_view{}, "onlineOfferCatalog" ) == false )
+        if ( validateSetting( offerCatalog.isSet() ? string_view( offerCatalog.get() ) : string_view{}, "onlineOfferCatalog" ) == false )
             return nullptr;
         _offers = SharedAssetCache<OfferCatalog>::acquire( offerCatalog.get() ).snapshot();
         if ( _offers == nullptr )
@@ -875,7 +875,7 @@ namespace sw
     void HubOnlineFlow::requestSubmitKills( OnlineSessionSubsystem& session, int64 kills )
     {
         const string& board = session.getGameSettings()._onlineLeaderboard;
-        if ( requireSetting( board, "onlineLeaderboard" ) == false )
+        if ( validateSetting( board, "onlineLeaderboard" ) == false )
             return;
         LeaderboardSubmitRequest request;
         request._boardID = board;
@@ -904,7 +904,7 @@ namespace sw
     {
         const GameSettings& settings = session.getGameSettings();
         const string_view   board    = boardID.empty() ? string_view{ settings._onlineLeaderboard } : boardID;
-        if ( requireSetting( board, "onlineLeaderboard" ) == false )
+        if ( validateSetting( board, "onlineLeaderboard" ) == false )
             return;
         if ( settings._onlineLeaderboardTopCount <= 0 )
         {
@@ -932,7 +932,7 @@ namespace sw
     void HubOnlineFlow::requestLiveEvents( OnlineSessionSubsystem& session )
     {
         const string& region = session.getGameSettings()._onlineRegion;
-        if ( requireSetting( region, "onlineRegion" ) == false )
+        if ( validateSetting( region, "onlineRegion" ) == false )
             return;
         (void)session.get<LiveOpsClient>().requestLiveState( region, 0, SW_DELEGATE_FUNCTION( OnlineReplyDelegate<LiveOpsMethod::GetLiveState>, &HubOnlineFlowInternal::onLiveEvents ) );
     }
@@ -1079,7 +1079,7 @@ namespace sw
     void HubOnlineFlow::requestSendParcel( OnlineSessionSubsystem& session, string_view recipientName, int64 amount, bool bCashOnDelivery )
     {
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
-        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+        if ( validateSetting( currency, "onlineSoftCurrency" ) == false )
             return;
         MailboxParcelRequest request;
         request._recipientName = string( recipientName );
@@ -1172,7 +1172,7 @@ namespace sw
     void HubOnlineFlow::requestStashMove( OnlineSessionSubsystem& session, int64 amount, bool bDeposit )
     {
         const string& currency = session.getGameSettings()._onlineSoftCurrency;
-        if ( requireSetting( currency, "onlineSoftCurrency" ) == false )
+        if ( validateSetting( currency, "onlineSoftCurrency" ) == false )
             return;
         const EconomyStashMoveRequest request{ LedgerAssetID::parseOrEmpty( currency ), amount }; // 규칙 밖 설정은 서버가 거절한다
         if ( bDeposit )

@@ -1099,6 +1099,27 @@ class RunTest(PreflightTest):
                 self.assertEqual([line for line in shell.list_call if "verify-history failed gpu-release" in line][-1].partition(SHA)[2],
                                  f" Scenario.hub --passed-stages {stage}" if code else "", "통과하면 칸을 지우고, 지면 진 이름과 통과가 유효한 단계가 남는다")
 
+    def test_until_stops_without_the_push_mark(self) -> None:
+        """--until 은 그 단계까지만 돈다 — 돈 단계의 통과 기록은 남기고(다음 전체 실행이 건너뛴다) push 표지(build/Verify/ok)와 뒤 단계 · 떼어 띄우는 단계는 건드리지 않는다."""
+        shell = self.shell(until="changed")
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertIn(f"py -3 -m Scripts verify-history pass changed {SHA}", shell.list_call)
+        self.assertFalse(any(f"verify-history ok {SHA}" in line for line in shell.list_call), "push 표지를 쓰지 않는다")
+        self.assertFalse(any(f"verify-history pass cpu {SHA}" in line or f"verify-history pass gpu-release {SHA}" in line for line in shell.list_call), "뒤 단계는 돌지 않는다")
+        self.assertFalse(any(line.startswith("WINDOWS_OK=") for line in shell.list_line))
+        self.assertTrue(any(line.startswith(f"UNTIL_OK={SHA}") for line in shell.list_line), shell.list_line[-3:])
+
+    def test_until_load_measures_even_when_load_does_not_block_push(self) -> None:
+        """`_loadBlocksPush` 0 이면 load 는 WINDOWS_OK 뒤 단계지만, --until load 는 그 단계를 돌고 push 표지 없이 멈춘다(돌지 않고 멈추면 `UNTIL_OK` 가 재지 않은 측정을 통과로 알린다)."""
+        self.write_load_policy(0)
+        shell = self.shell(until="load")
+        self.assertEqual(self.run_all(shell), 0)
+        self.assertIn("ctest -j6 --output-on-failure -L ^load$", shell.list_call)
+        self.assertIn(f"py -3 -m Scripts verify-history pass load {SHA}", shell.list_call)
+        self.assertFalse(any(f"verify-history ok {SHA}" in line for line in shell.list_call), "push 표지를 쓰지 않는다")
+        self.assertFalse(any("verify-history flaky" in line for line in shell.list_call), "뒤 단계는 돌지 않는다")
+        self.assertTrue(any(line.startswith(f"UNTIL_OK={SHA}") for line in shell.list_line), shell.list_line[-3:])
+
     def test_dry_run_writes_no_record(self) -> None:
         shell = self.shell(dry_run=True)
         self.run_all(shell)

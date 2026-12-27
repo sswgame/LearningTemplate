@@ -11,41 +11,41 @@ namespace sw
     namespace
     {
         /** @brief 이 스레드에서 `ScopedForbidBlockingTransfer` 가 겹쳐 열린 수입니다. */
-        thread_local uint32 s_forbidBlockingDepth = 0;
+        thread_local uint32 t_forbidBlockingDepth = 0;
         /** @brief 이 스레드가 쥔 `PendingReadback` 의 수입니다. */
-        thread_local uint32 s_heldReadbackCount = 0;
+        thread_local uint32 t_heldReadbackCount = 0;
     } // namespace
 
     void* RHITransferUtil::acquireHeldSlot() noexcept
     {
-        ++s_heldReadbackCount;
-        return &s_heldReadbackCount;
+        ++t_heldReadbackCount;
+        return &t_heldReadbackCount;
     }
 
     void RHITransferUtil::releaseHeldSlot( void* pSlot ) noexcept
     {
         if ( pSlot == nullptr )
             return;
-        const bool bSameThread = pSlot == &s_heldReadbackCount;
+        const bool bSameThread = pSlot == &t_heldReadbackCount;
         SW_ASSERT( bSameThread ); // 다른 스레드의 칸이면 그 스레드의 수를 여기서 줄일 수 없다
         if ( bSameThread )
-            --s_heldReadbackCount;
+            --t_heldReadbackCount;
     }
 
     void RHITransferUtil::assertNoHeldReadbackBeforeSubmit()
     {
         assertBlockingAllowed();
-        SW_ASSERT( s_heldReadbackCount == 0 );
+        SW_ASSERT( t_heldReadbackCount == 0 );
     }
 
     RHITransferUtil::ScopedForbidBlockingTransfer::ScopedForbidBlockingTransfer()
     {
-        ++s_forbidBlockingDepth;
+        ++t_forbidBlockingDepth;
     }
 
     RHITransferUtil::ScopedForbidBlockingTransfer::~ScopedForbidBlockingTransfer()
     {
-        --s_forbidBlockingDepth;
+        --t_forbidBlockingDepth;
     }
 
     void RHITransferUtil::reportTimeout( Duration timeout )
@@ -63,7 +63,7 @@ namespace sw
 
     void RHITransferUtil::assertBlockingAllowed()
     {
-        SW_ASSERT( s_forbidBlockingDepth == 0 );
+        SW_ASSERT( t_forbidBlockingDepth == 0 );
     }
 
     bool RHITransferUtil::waitForTransfer( IRHIDevice& device, RHITransferTicket ticket )

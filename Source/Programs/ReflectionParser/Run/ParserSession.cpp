@@ -89,11 +89,9 @@ namespace sw
             {
                 const bool bKnownTextConv = isSame( row._pTextConv, kTextConvNumber ) || isSame( row._pTextConv, kTextConvPacked ) || isSame( row._pTextConv, kTextConvNone );
                 const bool bKnownRoles    = ( row._roles & ~kTypeRoleMask ) == 0;
-                const bool bInterpLayout  = row._layout == ReflectBuiltinLayout::Number || row._layout == ReflectBuiltinLayout::Float32 || row._layout == ReflectBuiltinLayout::Angle;
-                const bool bInterpOk      = ( row._roles & Interp ) == 0 || bInterpLayout;
+                const bool bInterpOk      = ( row._roles & Interp ) == 0 || ReflectBuiltinTraits::isInterpLayout( row._layout );
                 const bool bWidgetOk      = isSame( row._pWidget, kWidgetPacked ) == false || isSame( row._pTextConv, kTextConvPacked );
-                const bool bMemberLayout  = row._layout == ReflectBuiltinLayout::Float32 || row._layout == ReflectBuiltinLayout::Int32;
-                const bool bMembersOk     = bMemberLayout == ( string_view( row._pLayoutMember ).empty() == false );
+                const bool bMembersOk     = ReflectBuiltinTraits::hasMemberComponents( row._layout ) == ( string_view( row._pLayoutMember ).empty() == false );
                 return bKnownTextConv && bKnownRoles && bInterpOk && bWidgetOk && bMembersOk;
             }
 

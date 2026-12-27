@@ -747,11 +747,9 @@ namespace sw
     {
         if ( io.isReading() )
             slot = InventorySlot{};
-        io.value( slot._itemID );
-        io.value( slot._count );
-        io.value( slot._quality );
-        io.value( slot._durability );
-        io.value( slot._damage );
+#define SW_INVENTORY_SLOT_VALUE_STATE( type, name, initial, stateBytes ) io.value( slot.name );
+        SW_INVENTORY_SLOT_VALUE_LIST( SW_INVENTORY_SLOT_VALUE_STATE )
+#undef SW_INVENTORY_SLOT_VALUE_STATE
         CustomizationValueSet values        = slot.getCustomization();
         uint32                schemaVersion = values.getSchemaVersion().value_or( 0 ); // 값이 있으면 늘 찍혀 있다(`InventorySlot::setCustomization`) — 빈 집합의 판은 뜻이 없다
         io.value( schemaVersion );
@@ -767,9 +765,6 @@ namespace sw
                 values.setValue( value );
         }
         io.list( slot._listDetachedPart );
-        io.value( slot._enhanceLevel );
-        io.value( slot._enhanceFailCount );
-        io.value( slot._instanceID );
         io.list( slot._listSocketed, InventoryInternal::kSocketedStateMinBytes, [&io]( SocketedItem& socketed )
         {
             io.value( socketed._itemID );

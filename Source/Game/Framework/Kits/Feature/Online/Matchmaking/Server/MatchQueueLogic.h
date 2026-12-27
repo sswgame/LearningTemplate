@@ -64,6 +64,9 @@ namespace sw
         /** @brief 줄 서는 사람의 통계 읽기를 기다리는 시간(밀리초)입니다. 넘으면 RatingUnavailable 입니다. */
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _ratingWait{};
+        /** @brief 게임 서버 목록을 다시 읽는 주기(밀리초)입니다. 서버를 고르지 못한 경기 · 로비는 이 주기를 기다리지 않고 따로 읽기를 청합니다. */
+        PROPERTY( Required, Min = 100, Units = ms )
+        Duration _registryRefreshPeriod{};
     };
 
     struct CacheReply;
@@ -88,10 +91,9 @@ namespace sw
         IAccountStatSource*    _pStatSource{ nullptr };    ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
         const ILiveEventQuery* _pLiveEvents{ nullptr };    ///< 일정 모드(`_liveEvent`)의 열림. 없으면 그 모드는 늘 닫혀 있다
         uint64                 _serverID{ 1 };             ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
-        Duration               _registryRefreshPeriod{ Duration::fromMilliseconds( 2000 ) };
-        Duration               _cancelConfirmWait{};  ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
-        MatchQueueSettings     _policy{};             ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
-        Duration               _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
+        Duration               _cancelConfirmWait{};       ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
+        MatchQueueSettings     _policy{};                  ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
+        Duration               _seatReservationTTL{};      ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
     };
 
     /** @brief 요청 하나의 완료입니다. */
@@ -200,9 +202,9 @@ namespace sw
         {
             LobbySnapshot    _lobby{};
             uint64           _matchID{ 0 };
-            UnixMilliseconds _started{};                    ///< 시작 요청 시각이다. 목록 읽기가 답하지 않아도 `_noServerGiveUp` 뒤에는 끝낸다
-            uint32           _triedRevision{ 0 };           ///< 마지막으로 골라 본 서버 목록의 판이다
-            uint8            _bRereadRequested{ SW_FALSE }; ///< 새 판에서도 고르지 못해 한 번 더 읽기를 청했다. 그 판이 마지막이다
+            UnixMilliseconds _started{};          ///< 시작 요청 시각이다. 목록 읽기가 답하지 않아도 `_noServerGiveUp` 뒤에는 끝낸다
+            uint32           _triedRevision{ 0 }; ///< 마지막으로 골라 본 서버 목록의 판이다
+            uint32           _awaitedRead{ 0 };   ///< 시작 요청 뒤에 시작한 서버 목록 읽기의 번호다(`ServerDirectoryReader::requestRefresh`). 그 읽기의 목록에서도 고르지 못하면 NoServer 다
 
             /** @brief 로비의 팀 그대로인 경기입니다. 로비 경기는 실력으로 고르지 않아 모두 @p rating 이다. */
             MatchFormed makeMatch( int32 rating ) const;

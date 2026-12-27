@@ -74,31 +74,31 @@ namespace sw
 
             static const SceneCount& countScene( const SceneIterationKey& key, const GameObjectManager& manager )
             {
-                static thread_local SceneCount s_count{};
+                static thread_local SceneCount t_count{};
                 const SceneSubLevelSubsystem&  subLevels  = manager.getSubsystem<SceneSubLevelSubsystem>();
                 const uint64                   generation = manager.getStructureGeneration();
                 vector<string>                 listLevelName;
                 subLevels.collectSubLevelNames( listLevelName );
                 const uint32 loadedCount = subLevels.getLoadedSubLevelCount();
-                const bool   bSameLevels = s_count._listLevel.size() == listLevelName.size() && s_count._loadedLevelCount == loadedCount;
-                if ( s_count._structureGeneration == generation && bSameLevels )
-                    return s_count;
+                const bool   bSameLevels = t_count._listLevel.size() == listLevelName.size() && t_count._loadedLevelCount == loadedCount;
+                if ( t_count._structureGeneration == generation && bSameLevels )
+                    return t_count;
 
-                s_count                      = SceneCount{};
-                s_count._structureGeneration = generation;
-                s_count._loadedLevelCount    = loadedCount;
+                t_count                      = SceneCount{};
+                t_count._structureGeneration = generation;
+                t_count._loadedLevelCount    = loadedCount;
                 for ( const string& name : listLevelName )
                 {
-                    s_count._listLevel.push_back( LevelCount{ name, 0, 0 } );
+                    t_count._listLevel.push_back( LevelCount{ name, 0, 0 } );
                 }
                 manager.forEachGameObject( key, [&subLevels]( const GameObject* pObject )
                 {
                     if ( pObject == nullptr )
                         return;
                     const uint32 componentCount = static_cast<uint32>( pObject->getComponentCount() );
-                    ++s_count._objectCount;
-                    s_count._componentCount += componentCount;
-                    for ( LevelCount& level : s_count._listLevel )
+                    ++t_count._objectCount;
+                    t_count._componentCount += componentCount;
+                    for ( LevelCount& level : t_count._listLevel )
                     {
                         if ( subLevels.isObjectInSubLevel( level._name, pObject->getObjectID() ) == false )
                             continue;
@@ -106,16 +106,16 @@ namespace sw
                         level._componentCount += componentCount;
                     }
                     pObject->forEachComponent( []( const Component* pComponent )
-                    { addType( s_count._listType, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
+                    { addType( t_count._listType, pComponent->getTypeInfo()->_name, pComponent->canEverTick() ); } );
                 } );
                 // 순회 차례는 실행마다 다르다 — 많은 것 먼저, 같으면 이름순으로 고정한다.
-                VectorUtil::sort( s_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
+                VectorUtil::sort( t_count._listType, []( const DebugSceneTypeCount& left, const DebugSceneTypeCount& right )
                 {
                     if ( left._count != right._count )
                         return left._count > right._count;
                     return string_view( left._name.c_str() ) < string_view( right._name.c_str() );
                 } );
-                return s_count;
+                return t_count;
             }
 
             static void addType( vector<DebugSceneTypeCount>& listType, const hashed_string& name, bool bTicking )

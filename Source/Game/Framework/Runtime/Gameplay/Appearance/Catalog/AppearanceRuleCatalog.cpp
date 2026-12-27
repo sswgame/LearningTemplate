@@ -23,7 +23,7 @@ namespace sw
         {
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                auto [params, bRead] = GameDataXML::readDef<AppearanceRuleWhenParams>( node, source, context );
+                auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleWhenParams>( node, source, context );
                 if ( bRead == false )
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
@@ -113,7 +113,7 @@ namespace sw
 
             [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                const auto [params, bRead] = GameDataXML::readDef<AppearanceRuleHideParams>( node, source, context );
+                const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleHideParams>( node, source, context );
                 if ( bRead == false )
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outAction._target = params._target;
@@ -149,7 +149,7 @@ namespace sw
             }
             [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleVariantParams params = GameDataXML::readDef<AppearanceRuleVariantParams>( node, source, context )._value;
+                const AppearanceRuleVariantParams params = GameDataXML::readLeafDef<AppearanceRuleVariantParams>( node, source, context )._value;
                 outAction._type                          = AppearanceRuleActionType::ChooseVariant;
                 outAction._target                        = params._target;
                 outAction._name                          = params._name;
@@ -157,7 +157,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleSwapMeshParams params = GameDataXML::readDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
+                const AppearanceRuleSwapMeshParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
                 outAction._type                           = AppearanceRuleActionType::SwapMesh;
                 outAction._target                         = params._target;
                 outAction._part                           = params._part;
@@ -166,7 +166,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleSwapMaterialParams params = GameDataXML::readDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
+                const AppearanceRuleSwapMaterialParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
                 outAction._type                               = AppearanceRuleActionType::SwapMaterial;
                 outAction._target                             = params._target;
                 outAction._part                               = params._part;
@@ -176,7 +176,7 @@ namespace sw
             }
             [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleMorphParams params = GameDataXML::readDef<AppearanceRuleMorphParams>( node, source, context )._value;
+                const AppearanceRuleMorphParams params = GameDataXML::readLeafDef<AppearanceRuleMorphParams>( node, source, context )._value;
                 outAction._type                        = AppearanceRuleActionType::ApplyMorph;
                 outAction._target                      = params._target;
                 outAction._name                        = params._name;
@@ -186,7 +186,7 @@ namespace sw
             [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
-                const auto [params, bRead]   = GameDataXML::readDef<AppearanceRuleMaterialValueParams>( node, source, context );
+                const auto [params, bRead]   = GameDataXML::readLeafDef<AppearanceRuleMaterialValueParams>( node, source, context );
                 outAction._type              = AppearanceRuleActionType::MaterialValue;
                 outAction._target            = params._target;
                 outAction._part              = params._part;
@@ -201,7 +201,7 @@ namespace sw
             }
             [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleAction& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, source, context )._value;
+                const AppearanceSocketOverrideParams params = GameDataXML::readLeafDef<AppearanceSocketOverrideParams>( node, source, context )._value;
                 outAction._type                             = AppearanceRuleActionType::OverrideSocket;
                 outAction._name                             = params._name;
                 outAction._placement                        = params.makePlacement();

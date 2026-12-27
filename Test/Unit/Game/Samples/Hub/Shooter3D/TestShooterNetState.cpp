@@ -12,6 +12,7 @@
 
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
@@ -52,14 +53,33 @@ SW_TEST_CASE( ShooterNetStateTest, EnemyStateRoundTripsWithinQuantizationStep )
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( badPhase, badWriter ) );
 }
 
+/**
+ * @brief [ShooterNetStateTest] 클라이언트의 자기 몸은 서버가 알려 준 체력이 깎이면 맞은 표시를 낸다 — 첫 보고와 같은 체력 · 늘어난 체력(다시 태어남)에는 내지 않는다
+ * @details 결함: 클라이언트에서는 피해를 정하는 `takeDamage` 가 돌지 않아 네트 판에서 자기 몸의 움찔 · 렌즈의 피가 나오지 않았다.
+ */
+SW_TEST_CASE( ShooterNetStateTest, ServerHealthDropShowsTheOwnBodyHurt )
+{
+    GameObjectManager             manager;
+    ShooterPlayerComponent* const pPlayer = manager.createGameObject( hashed_string( "Player" ) )->addComponent<ShooterPlayerComponent>();
+    SW_REQUIRE_TRUE( pPlayer != nullptr );
+    pPlayer->applyServerReport( 0, 0, 100.0f, false ); // 첫 보고는 기준이다
+    SW_EXPECT_EQUAL( 0u, pPlayer->getHitReactionCount() );
+    pPlayer->applyServerReport( 0, 0, 80.0f, false );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHitReactionCount() );
+    pPlayer->applyServerReport( 0, 0, 80.0f, false );
+    pPlayer->applyServerReport( 0, 0, 100.0f, false );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHitReactionCount() );
+}
+
 /** @brief [ShooterNetStateTest] 남의 몸 상태는 양자화 간격 안에서 돌아오고, 없는 무기 슬롯은 쓰지 않는다. 몸과 적의 복제 객체 번호는 겹치지 않는다. */
 SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
 {
     ShooterPawnNetState sent;
     sent._position    = float3{ 4.0f, 0.0f, -16.0f };
     sent._yaw         = -2.5f;
-    sent._weaponIndex = 2;
-    sent._bAlive      = SW_FALSE;
+    sent._weaponIndex      = 2;
+    sent._bAlive           = SW_FALSE;
+    sent._hitReactionCount = 201;
     // 쏜 적 없는 플레이어의 발사 뒤 시간(10 초)은 복제 범위의 상한(1 초)으로 잘려 실린다 — 받는 쪽은 사격 동작(0.2 초) · 반동(0.12 초)이 끝난 뒤로만 읽는다.
     sent._timeSinceShot = 10.0f;
     BitWriter writer;
@@ -72,6 +92,7 @@ SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
     SW_EXPECT_TRUE( MathUtil::abs( received._yaw - sent._yaw ) <= 0.001f );
     SW_EXPECT_EQUAL( sent._weaponIndex, received._weaponIndex );
     SW_EXPECT_EQUAL( sent._bAlive, received._bAlive );
+    SW_EXPECT_EQUAL( sent._hitReactionCount, received._hitReactionCount ); // 남의 몸의 맞음 움찔은 이 수가 바뀐 것으로 안다
     SW_EXPECT_NEAR( 1.0f, received._timeSinceShot, 0.005f );
 
     // 막 쏜 몸: 반동이 돌아오는 시간 안의 값이 5 ms 간격으로 돌아온다.

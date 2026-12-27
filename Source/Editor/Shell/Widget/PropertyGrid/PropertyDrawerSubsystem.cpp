@@ -383,7 +383,7 @@ namespace sw::editor
         bool drawRotationWidget( EditorWidgetID id, T& value )
         {
             float3 degrees = value.getEulerAngles() * MathUtil::kRadianToDegree;
-            if ( EditorWidgets::dragFloat3( id, &degrees._x, 0.5f, 0.0f, 0.0f, "%.1f deg" ) == false )
+            if ( EditorWidgets::dragFloat3( id, degrees.data(), 0.5f, 0.0f, 0.0f, "%.1f deg" ) == false )
                 return false;
             value = quaternion::makeFromYawPitchRoll( degrees * MathUtil::kDegreeToRadian );
             return true;
@@ -441,7 +441,7 @@ namespace sw::editor
         bool drawDirectionWidget( EditorWidgetID id, T& value )
         {
             float3 direction = value.toNormal();
-            if ( EditorWidgets::dragFloat3( id, &direction._x, kFineDragSpeed ) == false )
+            if ( EditorWidgets::dragFloat3( id, direction.data(), kFineDragSpeed ) == false )
                 return false;
             value = OctahedralNormal::fromNormal( direction );
             return true;
@@ -509,15 +509,15 @@ namespace sw::editor
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector2 )
             {
-                return EditorWidgets::dragFloat2( id, &value._x, EditorWidgets::kDefaultDragSpeed );
+                return EditorWidgets::dragFloat2( id, value.data(), EditorWidgets::kDefaultDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector3 )
             {
-                return EditorWidgets::dragFloat3( id, &value._x, EditorWidgets::kDefaultDragSpeed );
+                return EditorWidgets::dragFloat3( id, value.data(), EditorWidgets::kDefaultDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector4 )
             {
-                return EditorWidgets::dragFloat4( id, &value._x, kFineDragSpeed );
+                return EditorWidgets::dragFloat4( id, value.data(), kFineDragSpeed );
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Matrix )
             {
@@ -949,7 +949,7 @@ namespace sw::editor
                 bool   bChanged = false;
                 if ( row._bColor != SW_FALSE )
                 {
-                    bChanged = EditorWidgets::colorEdit3( kValueWidgetID, &edited._x, getColorFlags( row ) );
+                    bChanged = EditorWidgets::colorEdit3( kValueWidgetID, edited.data(), getColorFlags( row ) );
                 }
                 else if ( row._scale != 1.0f )
                 {
@@ -974,7 +974,7 @@ namespace sw::editor
             void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const float4& value ) override
             {
                 float4     edited   = value;
-                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, &edited._x, getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, &edited._x, kFineDragSpeed );
+                const bool bChanged = row._bColor != SW_FALSE ? EditorWidgets::colorEdit4( kValueWidgetID, edited.data(), getColorFlags( row ) ) : EditorWidgets::dragFloat4( kValueWidgetID, edited.data(), kFineDragSpeed );
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowValue( row._rowID, TaskValue{ edited } );

@@ -43,7 +43,6 @@
     "Source/Editor/Base/Commands/Scene/LightProbeBakeInput.h": {"try-out": 1},
     "Source/Editor/Base/Config/EditorThemeConfig.h": {"mutable-query": 2},
     "Source/Editor/Base/Config/EditorThemeTokens.h": {"try-out": 1},
-    "Source/Editor/Base/Localization/TextGatherer.h": {"get-or-create": 1},
     "Source/Editor/Base/Localization/TranslationMemory.h": {"try-out": 1},
     "Source/Editor/Base/Workspace/Layout/EditorPanelVisibility.h": {"try-out": 1},
     "Source/Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h": {"mutable-query": 3},
@@ -171,7 +170,6 @@
     "Source/Engine/Rendering/Renderer/Scene/GPUTransparentSorter.h": {"mutable-query": 1},
     "Source/Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h": {"try-out": 3},
     "Source/Engine/Rendering/Visual/Component/MeshComponent.h": {"try-out": 1},
-    "Source/Engine/Rendering/Visual/MeshLODSubsystem.h": {"get-or-create": 1},
     "Source/Engine/System/Config/Serialization/PlatformConfigOverride.h": {"try-out": 1},
     "Source/Engine/Text/FontSubsystem.h": {"mutable-query": 3},
     "Source/Engine/Text/GlyphAtlas.h": {"try-out": 1},
@@ -278,7 +276,6 @@
     "Source/Game/Framework/Runtime/Gameplay/Interaction/IInteractionAuthority.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h": {"mutable-query": 1},
     "Source/Game/Framework/Runtime/Online/Security/OpenSSL/OpenSSLNetSecurityProvider.cpp": {"try-out": 1},
-    "Source/Game/Samples/Hub/Online/HubOnlineFlow.h": {"failing-require": 1},
     "Source/Game/Samples/Hub/Shooter3D/HitDecalComponent.h": {"try-out": 1},
     "Source/Game/Samples/Hub/Shooter3D/ShooterViewComponent.h": {"mutable-query": 1}
   }

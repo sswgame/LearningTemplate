@@ -133,9 +133,7 @@ namespace sw
         DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
         if ( pRunner == nullptr )
             return nullptr;
-        const DialogueRunnerState state = pRunner->getState();
-        const bool                bBusy = state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice;
-        return bBusy ? nullptr : pRunner;
+        return pRunner->isWaiting() ? nullptr : pRunner;
     }
 
     const InvestigationSpot* InvestigationComponent::findOpenSpot( const hashed_string& spotID ) const

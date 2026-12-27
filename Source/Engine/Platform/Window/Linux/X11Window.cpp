@@ -30,10 +30,7 @@ namespace sw
         constexpr int32 kDefaultPositionX = 100;
         /** @brief 위와 같습니다(세로 좌표). */
         constexpr int32 kDefaultPositionY = 100;
-    } // namespace
 
-    namespace
-    {
         /** @brief 받는 XDND 판입니다(freedesktop XDND 5 — `XdndAware` 에 적는다). */
         constexpr uint32 kXdndVersion = 5;
         /** @brief 놓은 파일 목록(`text/uri-list`)을 한 번에 읽는 최대 길이(32 비트 단위)입니다. 4 MB — 파일 수만 개의 경로다. */

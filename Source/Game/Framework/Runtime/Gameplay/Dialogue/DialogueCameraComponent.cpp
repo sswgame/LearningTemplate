@@ -32,8 +32,7 @@ namespace sw
     void DialogueCameraComponent::update( GameObjectManager& manager )
     {
         const DialogueRunnerComponent* pRunner = getOwner().getComponent<DialogueRunnerComponent>();
-        const DialogueRunnerState      state   = pRunner != nullptr ? pRunner->getState() : DialogueRunnerState::Idle;
-        const bool                     bShown  = state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice;
+        const bool                     bShown  = pRunner != nullptr && pRunner->isWaiting();
         _framedSpeaker                         = 0;
         if ( bShown == false )
         {

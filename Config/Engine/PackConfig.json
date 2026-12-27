@@ -105,8 +105,6 @@
       { "_field": "_saveItem", "_type": "item" },
       { "_field": "_listOutfit", "_type": "item" },
       { "_field": "_listCheckInReward", "_type": "item" },
-      { "_field": "ammo", "_type": "item" },
-      { "_field": "loot", "_type": "item" },
       { "_field": "produce", "_type": "item" }
     ]
   }

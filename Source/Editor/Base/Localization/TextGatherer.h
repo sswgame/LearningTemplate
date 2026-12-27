@@ -120,7 +120,7 @@ namespace sw
         uint32                         getFileCount() const { return _fileCount; }
 
     private:
-        GatheredText& getOrAddText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded );
+        GatheredText& getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded );
 
     private:
         vector<GatheredText>    _listText;

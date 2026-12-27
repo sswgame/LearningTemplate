@@ -90,28 +90,20 @@ namespace sw
 
     namespace
     {
-        // 역할과 모양의 짝 — Interp 는 섞는 길이 있는 모양(num · f32 · angle)에만. 파서도 시작할 때 같은 규칙으로 멈춘다.
-        constexpr bool isInterpLayout( const ReflectBuiltinLayout layout )
-        {
-            return layout == ReflectBuiltinLayout::Number || layout == ReflectBuiltinLayout::Float32 || layout == ReflectBuiltinLayout::Angle;
-        }
-
-#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                    \
-    struct BuiltinLayoutCheck_##Canon                                                                                                                                            \
-    {                                                                                                                                                                            \
-        using T = CppType;                                                                                                                                                       \
-        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false || \
-                                                                    isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ),                    \
-                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                \
-        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                                \
-                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );             \
+        // 역할과 모양의 짝 — Interp 는 섞는 길이 있는 모양(`ReflectBuiltinTraits::isInterpLayout`)에만. 파서도 시작할 때 같은 판정으로 멈춘다.
+#define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, TextConv, Ns, Widget, Layout, Members, ... )                                                                                       \
+    struct BuiltinLayoutCheck_##Canon                                                                                                                                               \
+    {                                                                                                                                                                               \
+        using T = CppType;                                                                                                                                                          \
+        SW_BUILTIN_LAYOUT_CHECK_##Layout Members static_assert( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::Interp ) == false ||    \
+                                                                    ReflectBuiltinTraits::isInterpLayout( ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon )._layout ), \
+                                                                "ReflectBuiltins.xxx: Interp needs a num, f32 or angle layout" );                                                   \
+        static_assert( ReflectBuiltinTraitTable::isStateCarried( ReflectBuiltinIndex::k##Canon ),                                                                                   \
+                       "ReflectBuiltins.xxx: a State row needs a num, f32, i32 or angle layout or a hand handler (ReflectBuiltinTraitTable::hasStateHandHandler)" );                \
     };
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
-    } // namespace
 
-    namespace
-    {
         /**
          * @brief 정수 @p value 가 정수 형식 T 에 담기면 true 입니다. NaN 은 두 비교가 모두 거짓이라 거절됩니다.
          * @details 위쪽은 열린 상한(`< max + 1`)이다. int64 · uint64 의 max 는 float64 로 바꾸면 2^63 · 2^64 로 올라가서, 닫힌 상한이면 그 경계값이 통과해 `INT64_MIN` 으로 접힌다.

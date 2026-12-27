@@ -38,9 +38,10 @@ namespace sw
         // 씬을 훑지 않는다 — 스마트 오브젝트는 붙을 때 컴포넌트 레지스트리에 등록된다.
         for ( SmartObjectComponent* pSmart : _manager.getComponentRegistry().getAll<SmartObjectComponent>() )
         {
-            const GameObject& owner            = pSmart->getOwner();
-            const bool        bSkipSmartObject = pSmart->isPendingDestroy() || pSmart->getDefinitionID() != type;
-            if ( bSkipSmartObject )
+            const GameObject& owner = pSmart->getOwner();
+            // 꺼진 것도 뺀다 — 되감기(`RewindComponent`)가 파괴를 맡은 오브젝트는 삭제 예정이 아닌 채 꺼져 있고, 레지스트리는 꺼진 컴포넌트도 든다.
+            const bool bGone = pSmart->isPendingDestroy() || pSmart->isActiveInHierarchy() == false;
+            if ( bGone || pSmart->getDefinitionID() != type )
                 continue;
             // 열쇠는 파일 id 다 — 오브젝트가 내려갔다 새 런타임 id 로 올라와도 같은 예약에 닿는다. 0 은 씬이 저장하지 않는 오브젝트(다시 스폰되는 중첩 부품)라 런타임 id 로 가린다.
             const uint64 fileID    = _scene.getOrAssignFileID( owner.getObjectID() );

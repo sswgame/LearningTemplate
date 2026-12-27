@@ -638,7 +638,7 @@ namespace sw::editor
         const size_t indexCount  = ( end - begin ) * 3;
         const size_t vertexCount = inoutMesh._listVertex.size();
         meshopt_optimizeVertexCache( pIndex, pIndex, indexCount, vertexCount );
-        meshopt_optimizeOverdraw( pIndex, pIndex, indexCount, &inoutMesh._listVertex[0]._position._x, vertexCount, sizeof( ModelImportUtil::ImportVertex ), kOverdrawThreshold );
+        meshopt_optimizeOverdraw( pIndex, pIndex, indexCount, inoutMesh._listVertex[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ), kOverdrawThreshold );
     }
 
     void ModelImportGeometry::makeMeshData( ModelImportUtil::ImportMesh& inoutMesh, uint32 skinBoneCount, MeshAssetData& outData )
@@ -715,7 +715,7 @@ namespace sw::editor
         const size_t sourceIndexCount = mesh._listIndex.size();
         const size_t vertexCount      = mesh._listVertex.size();
         // meshopt 의 오차는 메시 크기에 대한 비율이다. 이 배율을 곱해 메시 공간 거리로 싣는다(meshoptimizer.h `meshopt_simplifyScale`).
-        const float32 errorScale    = meshopt_simplifyScale( &mesh._listVertex[0]._position._x, vertexCount, sizeof( ModelImportUtil::ImportVertex ) );
+        const float32 errorScale    = meshopt_simplifyScale( mesh._listVertex[0]._position.data(), vertexCount, sizeof( ModelImportUtil::ImportVertex ) );
         float32       previousError = 0.0f;
         for ( size_t lodIndex = 0; lodIndex < rule._listLOD.size(); ++lodIndex )
         {
@@ -727,7 +727,7 @@ namespace sw::editor
             simplified._listVertex = mesh._listVertex;
             simplified._listIndex.resize( sourceIndexCount );
             float32      resultError = 0.0f;
-            const size_t indexCount  = meshopt_simplify( simplified._listIndex.data(), mesh._listIndex.data(), sourceIndexCount, &mesh._listVertex[0]._position._x, vertexCount,
+            const size_t indexCount  = meshopt_simplify( simplified._listIndex.data(), mesh._listIndex.data(), sourceIndexCount, mesh._listVertex[0]._position.data(), vertexCount,
                                                          sizeof( ModelImportUtil::ImportVertex ), targetIndexCount, lodRule._maxError, 0, &resultError );
             const bool   bReduced    = 0 < indexCount && indexCount < sourceIndexCount;
             if ( bReduced == false )

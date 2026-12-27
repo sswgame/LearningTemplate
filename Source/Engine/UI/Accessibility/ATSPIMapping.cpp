@@ -30,10 +30,7 @@ namespace sw
         {
             inoutSet._word[state / kStateBitsPerWord] |= 1u << ( state % kStateBitsPerWord );
         }
-    } // namespace
 
-    namespace
-    {
         /** @brief 역할 하나의 AT-SPI 값입니다. */
         struct ATSPIRoleRow
         {

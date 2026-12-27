@@ -131,10 +131,7 @@ namespace sw
                 return NetDisconnectReason::Rejected;
             }
         };
-    } // namespace
 
-    namespace
-    {
         /**
          * @struct NetEndpointSecurityPolicy
          * @brief 엔드포인트가 자기 설정과 상대의 알림을 어디까지 믿는지입니다. 배포 구성은 값을 걸지 않아 `kShippingPolicy`(엄격한 쪽)로 돈다.

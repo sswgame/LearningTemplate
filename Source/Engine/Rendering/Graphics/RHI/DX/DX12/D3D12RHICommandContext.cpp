@@ -152,10 +152,7 @@ namespace sw
                 return storeOp == RHIRenderPassStoreOp::DontCare ? D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_DISCARD : D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_PRESERVE;
             }
         };
-    } // namespace
 
-    namespace
-    {
         constexpr auto kArrD3D12BufferState = EnumArray<RHIBufferState, D3D12_RESOURCE_STATES>::makeKeyed( {
             {          RHIBufferState::Common,                                   D3D12_RESOURCE_STATE_COMMON                                              },
             {  RHIBufferState::ShaderResource,                 D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE},
@@ -767,7 +764,7 @@ namespace sw
             if ( colorDesc.BeginningAccess.Type == D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_CLEAR )
             {
                 colorDesc.BeginningAccess.Clear.ClearValue.Format = format;
-                Memory::copy( colorDesc.BeginningAccess.Clear.ClearValue.Color, &beginInfo._arrClearColor[attachmentIndex]._x, sizeof( float32 ) * 4u );
+                Memory::copy( colorDesc.BeginningAccess.Clear.ClearValue.Color, beginInfo._arrClearColor[attachmentIndex].data(), sizeof( float32 ) * 4u );
             }
             colorDesc.EndingAccess.Type = D3D12RHICommandContextInternal::toEndingAccess( beginInfo._arrStoreOp[attachmentIndex] );
         }

@@ -16,6 +16,7 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -26,6 +27,7 @@
 namespace sw
 {
     class ItemCatalog;
+    struct ItemDef;
 
     /** @brief 규칙 수치(`<Rules>`)입니다. 값은 데이터에만 있다(없는 파일은 읽기 실패). */
     REFLECT()
@@ -85,7 +87,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _id{};
+        CatalogKey<ItemDef> _id{}; ///< 아이템 id 다. 키 칸이라 쿠커가 그 아이템을 팩에 담는다
         PROPERTY( Min = 0.0 )
         float32 _damage{ 20.0f };
         PROPERTY( Min = 0, Max = 6 )
@@ -117,7 +119,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _id{};
+        CatalogKey<ItemDef> _id{};
         PROPERTY( Min = 1, Max = 6 )
         int32 _tier{ 1 };
     };
@@ -129,7 +131,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _id{};
+        CatalogKey<ItemDef> _id{};
         PROPERTY( Min = 0.0 )
         float32 _amount{ 0.0f }; ///< 쓰면 차는 체력
         PROPERTY()
@@ -143,7 +145,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
     };
@@ -210,7 +212,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string _item{};
+        CatalogKey<ItemDef> _item{};
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
         PROPERTY()
@@ -230,9 +232,9 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY( Required )
-        hashed_string _ammo{}; ///< 쏘는 탄(`<Ammo>` id)
+        CatalogKey<ItemDef> _ammo{}; ///< 쏘는 탄(`<Ammo>` id — 아이템 id 다)
         PROPERTY()
-        hashed_string _loot{}; ///< 쓰러지면 남기는 아이템(비면 없다)
+        CatalogKey<ItemDef> _loot{}; ///< 쓰러지면 남기는 아이템(비면 없다)
         PROPERTY( Min = 1 )
         int32 _lootCount{ 1 };
         PROPERTY()
@@ -291,9 +293,9 @@ namespace sw
         const vector<ExtractionRaidWallDef>&   getWallDefs() const { return _listWall; }
         const vector<ExtractionRaidCrateDef>&  getCrateDefs() const { return _crateCatalog.getAll(); }
         const vector<ExtractionRaidBotDef>&    getBots() const { return _botCatalog.getAll(); }
-        const ExtractionRaidAmmoDef*           findAmmo( const hashed_string& itemID ) const { return _ammoCatalog.find( itemID ); }
-        const ExtractionRaidArmorDef*          findArmor( const hashed_string& itemID ) const { return _armorCatalog.find( itemID ); }
-        const ExtractionRaidHealDef*           findHeal( const hashed_string& itemID ) const { return _healCatalog.find( itemID ); }
+        const ExtractionRaidAmmoDef*           findAmmo( const hashed_string& itemID ) const { return _ammoCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
+        const ExtractionRaidArmorDef*          findArmor( const hashed_string& itemID ) const { return _armorCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
+        const ExtractionRaidHealDef*           findHeal( const hashed_string& itemID ) const { return _healCatalog.find( CatalogKey<ItemDef>{ itemID } ); }
         /** @brief 선분 @p from → @p to 사이에 벽이 있으면 true 입니다. 시야 · 탄 · 걸음이 함께 쓰는 하나뿐인 가림 판정입니다. */
         bool isBlocked( const float2& from, const float2& to ) const;
         /** @brief 탄 · 방어구 · 치료 · 보급 · 상자 · 봇 전리품이 가리키는 아이템이 @p items 에 있는지, 방어구를 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */

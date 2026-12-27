@@ -49,10 +49,7 @@ namespace sw::editor
             /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 저장 목록 판이 바뀐 프레임에만 부른다(`GimmickEditSession::sync`). */
             static uint64 computeSignature( GimmickComponent& component );
         };
-    } // namespace
 
-    namespace
-    {
         struct GimmickEditSessionInternal
         {
             /** @brief 겨누는 창의 선택에서 회로를 가진 첫 오브젝트의 회로입니다 — 고른 오브젝트의 컴포넌트를 고치는 창(디테일 패널의 확장)이라 미리보기 창의 오브젝트도 편집한다. */

@@ -1,6 +1,7 @@
 // LocalizationToolsTest — 글 수집(`--gather-text`)이 표를 쓰지 못하면 수집 오류로 남고, 카탈로그의 규칙 없는 글은 경고로 남는다.
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/String/StringUtil.h"
@@ -96,6 +97,33 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
     SW_EXPECT_TRUE( gatherer.getIssues().empty() );
     SW_REQUIRE_EQUAL( size_t( 1 ), gatherer.getTexts().size() );
     SW_EXPECT_EQUAL( string( "Iron Tongue" ), gatherer.getTexts()[0]._key );
+}
+
+/** @brief [LocalizationToolsTest] `TextList` 줄은 쉼표로 이은 화면 글을 낱말마다 모은다(앞뒤 공백 · 빈 칸은 뺀다) — 선택지 목록(`listChoice`)이 통째로 한 글이 되거나 번역 밖에 남지 않는다 */
+SW_TEST_CASE( LocalizationToolsTest, TextListRuleGathersEachItem )
+{
+    LocalizationProject project;
+    SW_REQUIRE_TRUE( project.loadFromDetachedText( "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables>"
+                                                   "<assetRules><rule files=\".contentrules.xml\" attribute=\"listChoice\" type=\"TextList\" context=\"Rule choice\"><elements><item>Rule</item></elements></rule>"
+                                                   "<rule files=\".contentrules.xml\" attribute=\"name\" type=\"Text\"><elements><item>Rule</item></elements></rule></assetRules>"
+                                                   "</LocalizationProject>",
+                                                   "t.locproject.xml" )
+                         .has_value() );
+    const string catalogText = "<ContentRuleCatalog><Rule id=\"difficulty\" name=\"Room difficulty\" listChoice=\"Easy,  Normal ,, Hard\"/></ContentRuleCatalog>";
+    TextGatherer gatherer;
+    LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.contentrules.xml" );
+
+    SW_EXPECT_TRUE( gatherer.getIssues().empty() );
+    vector<string> listKey;
+    for ( const auto& text : gatherer.getTexts() )
+    {
+        listKey.push_back( text._key );
+    }
+    for ( const utf8* const pExpected : { "Easy", "Normal", "Hard", "Room difficulty" } )
+    {
+        SW_EXPECT_TRUE_MSG( ContainerUtil::contains( listKey, string( pExpected ) ), pExpected );
+    }
+    SW_EXPECT_EQUAL( size_t( 4 ), listKey.size() );
 }
 
 SW_TEST_FILE_END()

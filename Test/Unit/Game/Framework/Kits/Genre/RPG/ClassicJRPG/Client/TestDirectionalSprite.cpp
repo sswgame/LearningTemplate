@@ -56,4 +56,18 @@ SW_TEST_CASE( DirectionalSpriteTest, ObliqueAnglesSnapToTheNearestOfFourDirectio
     SW_EXPECT_EQUAL( FacingDirection::Down, DirectionalSpriteComponent::pickDirection( 225.0f * MathUtil::kDegreeToRadian, kCameraYaw ) );
 }
 
+/** @brief [DirectionalSpriteTest] 방향 애니메이션의 이름은 줄기 뒤에 `_` 와 방향의 열거자 이름이고(`walk_Down`), (방향, 움직임) 짝마다 번호가 다르다 — 뷰 둘이 이 꼴 하나를 쓴다 */
+SW_TEST_CASE( DirectionalSpriteTest, AnimationNameIsStemThenDirection )
+{
+    string name = "walk";
+    FacingDirectionInfo::appendAnimationSuffix( name, FacingDirection::Down );
+    SW_EXPECT_EQUAL( string( "walk_Down" ), name );
+    string idle = "idle";
+    FacingDirectionInfo::appendAnimationSuffix( idle, FacingDirection::Left );
+    SW_EXPECT_EQUAL( string( "idle_Left" ), idle );
+
+    SW_EXPECT_TRUE( FacingDirectionInfo::makeAnimationKey( FacingDirection::Down, false ) != FacingDirectionInfo::makeAnimationKey( FacingDirection::Down, true ) );
+    SW_EXPECT_TRUE( FacingDirectionInfo::makeAnimationKey( FacingDirection::Up, true ) != FacingDirectionInfo::makeAnimationKey( FacingDirection::Right, true ) );
+}
+
 SW_TEST_FILE_END()

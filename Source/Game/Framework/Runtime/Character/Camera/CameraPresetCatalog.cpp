@@ -26,10 +26,7 @@ namespace sw
             /** @brief 채널마다 시간을 조금씩 어긋나게 한다 — 시드만 다르면 정수 자리(값 0)가 모든 채널에서 같은 때 온다. */
             static constexpr float32 kChannelTimeOffset = 17.31f;
         };
-    } // namespace
 
-    namespace
-    {
         struct CameraPresetInternal
         {
             static constexpr const utf8* kAnyPreset = "*";

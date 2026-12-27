@@ -163,7 +163,7 @@ namespace sw
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
-                if ( HubOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
+                if ( HubOnlineFlow::validateSetting( currency, "onlineSoftCurrency" ) == false )
                     return DevCommandFailure::make( "hub.online.sendmail: the game setting onlineSoftCurrency is empty" );
                 const UnixMilliseconds now   = DeterministicRunUtil::nowUnixMilliseconds();
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, currency, amount, now );

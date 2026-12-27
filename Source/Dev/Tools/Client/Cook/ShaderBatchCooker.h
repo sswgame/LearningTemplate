@@ -129,6 +129,12 @@ namespace sw
          *          요청마다의 기록에 적는다. 소스마다의 기록은 팩 쿠킹이 통째로 쓰는 것이라 함께 돌 때 덮지 않게 한다.
          */
         [[nodiscard]] static bool bakeDevelopmentShaders();
+        /**
+         * @brief 개발 굽기가 요청 @p listRequest 를 백엔드 @p listBackend 로 컴파일하는 변형을 @p outListDesc 에 모읍니다(`bakeDevelopmentShaders` 가 굽는 목록 그대로).
+         * @details 그 백엔드가 PSO 를 만들지 않는 스테이지는 빠진다. 장치 능력으로 define 이 느는 형식(`RHIShaderRequest::applyDeviceDefines`)은 능력이 있는 장치의 변형과 없는 장치의 원래
+         *          변형을 함께 든다. 실행은 캐시 미스를 컴파일하지 않으므로, 런타임이 청할 수 있는 변형이 여기서 빠지면 그 장치에서 패스가 서지 않는다.
+         */
+        static void collectBakeVariants( const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listBackend, vector<ShaderCompileDesc>& outListDesc );
 
         /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
         static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );

@@ -434,19 +434,19 @@ namespace sw
 
     Archive& Archive::operator>>( float2& outData )
     {
-        readFiniteFloats( &outData._x, 2 );
+        readFiniteFloats( outData.data(), 2 );
         return *this;
     }
 
     Archive& Archive::operator>>( float3& outData )
     {
-        readFiniteFloats( &outData._x, 3 );
+        readFiniteFloats( outData.data(), 3 );
         return *this;
     }
 
     Archive& Archive::operator>>( float4& outData )
     {
-        readFiniteFloats( &outData._x, 4 );
+        readFiniteFloats( outData.data(), 4 );
         return *this;
     }
 

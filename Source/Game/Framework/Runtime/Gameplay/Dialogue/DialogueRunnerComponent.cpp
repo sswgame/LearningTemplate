@@ -117,8 +117,7 @@ namespace sw
         if ( io.isWriting() )
             return;
         io.end();
-        const bool               bWaiting = _state == DialogueRunnerState::ShowingDialogue || _state == DialogueRunnerState::WaitingForChoice;
-        const DialogueAssetNode* pNode    = bWaiting && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
+        const DialogueAssetNode* pNode = isWaiting() && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
         // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다(거절하면 OR_REVERT 가 앞 상태로 되돌린다).
         const bool bChoiceState = _state == DialogueRunnerState::WaitingForChoice;
         const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeType::Dialogue || pNode->_type == DialogueAssetNodeType::Statement );

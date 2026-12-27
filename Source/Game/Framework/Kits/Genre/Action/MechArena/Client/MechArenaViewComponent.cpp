@@ -154,17 +154,17 @@ namespace sw
     {
         const float2 move = view.getVector2D( _moveAction );
         MechInput    input;
-        input._moveX    = move._x;
-        input._moveZ    = move._y;
-        input._bFire    = view.isActionDown( _fireAction ) ? SW_TRUE : SW_FALSE;
-        input._bMelee   = view.wasActionTriggered( _meleeAction ) ? SW_TRUE : SW_FALSE;
-        input._bSpecial = view.wasActionTriggered( _specialAction ) ? SW_TRUE : SW_FALSE;
-        input._bDash    = view.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
-        input._bJump    = view.wasActionTriggered( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        input._bHover   = view.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        input._bLockOn  = view.wasActionTriggered( _lockAction ) ? SW_TRUE : SW_FALSE;
+        input._moveX = move._x;
+        input._moveZ = move._y;
+        input.setDown( MechButton::kFire, view.isActionDown( _fireAction ) );
+        input.setDown( MechButton::kMelee, view.wasActionTriggered( _meleeAction ) );
+        input.setDown( MechButton::kSpecial, view.wasActionTriggered( _specialAction ) );
+        input.setDown( MechButton::kDash, view.wasActionTriggered( _dashAction ) );
+        input.setDown( MechButton::kJump, view.wasActionTriggered( _jumpAction ) );
+        input.setDown( MechButton::kHover, view.isActionDown( _jumpAction ) );
+        input.setDown( MechButton::kLockOn, view.wasActionTriggered( _lockAction ) );
         if ( _transformAction.empty() == false && view.wasActionTriggered( _transformAction ) )
-            input._bTransform = SW_TRUE;
+            input.setDown( MechButton::kTransform, true );
         for ( size_t slot = 0; slot < _listSkillAction.size(); ++slot )
         {
             if ( view.wasActionTriggered( _listSkillAction[slot] ) )
@@ -172,7 +172,7 @@ namespace sw
         }
         // 판이 끝났거나 덱이 하나면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const bool bDestroyed = director.findPlayerState() == MechPilotState::Destroyed;
-        if ( bDestroyed && input._bSpecial == SW_TRUE )
+        if ( bDestroyed && input.isDown( MechButton::kSpecial ) )
             (void)director.requestNextMech();
         // 트리가 없거나 포인트가 모자라면 디렉터가 거절한다 — 누름 하나에 한 번이다.
         if ( _developAction.empty() == false && view.wasActionTriggered( _developAction ) )

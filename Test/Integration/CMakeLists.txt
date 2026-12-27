@@ -235,7 +235,9 @@ endif()
 # 지우면 뒤에 도는 시나리오 체인이 모두 빈 캐시로 돌아 백엔드마다 실행 시한에 걸렸다.
 # 사람이 짓는 Debug(Linux 단위 포함)와 새니타이저 구성(쿠커 단언은 SW_DO_CHECKS 로 들어 있다)에만 둔다: 보는 것은 빈 캐시에서 다시 만드는 길(구성과 무관한 로직)이다.
 # 묶음 검증(Ninja-Release)은 이 항목을 돌리지 않는다 — Ninja-Release 에 두면 GPU 단계의 시간 판정 시나리오와 CPU 를 다투고, Debug 503 초 + Release 361 초를 차례로 썼다(2026-11-13).
-# 묶음 검증이 보는 셰이더 길은 cpu 단계의 shader warm(`preflight_stages.py`)과 shipping-check(배포 구성 빌드의 CookAssets)다.
+# 묶음 검증이 보는 셰이더 길은 build 단계의 `WarmedShaders`(`preflight_stages.py` — 콘텐츠가 쓰는 변형을 데스크톱 네 백엔드로 굽는다, `-cook-development-shaders`)와
+# shipping-check(배포 구성 빌드의 CookAssets — 모든 요청을 굽고 판정한다)다.
+# 이 항목만 보는 것은 WGSL 표본(묶음 검증에는 웹 빌드가 없다)과 지운 두 폴더가 다시 차는지다.
 # CPU 를 다 쓰는 굽기라 시간 판정이 있는 항목(hostgpu · load)은 이것 뒤에 돈다(`SW_CPU_HEAVY_TEST` → DEPENDS, 아래 · Scenario/) — 다른 nogpu 항목과는 함께 돈다(예전 RUN_SERIAL 은 그것까지 막았다).
 set(SW_CPU_HEAVY_TEST "")
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
@@ -252,7 +254,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR SW_ENABLE_SANITIZER)
 			"-DCOOKED_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderCacheSubsystem/Cooked" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"
 			-P "${CMAKE_CURRENT_SOURCE_DIR}/Shader/RunShaderCacheRebuild.cmake")
 	set(SW_CPU_HEAVY_TEST ShaderCacheSubsystem.RebuildFromEmpty)
-	# 요청 기록만 컴파일하는 데우기(`Shader/RunShaderWarm.cmake`) — 같은 요청의 둘째 컴파일이 DDC 에 맞는지 본다. 셰이더 하나라 몇 초다. 묶음 검증 cpu 단계의 shader warm 이 이 길이다.
+	# 요청 기록만 컴파일하는 데우기(`Shader/RunShaderWarm.cmake`) — 같은 요청의 둘째 컴파일이 DDC 에 맞는지 본다. 셰이더 하나라 몇 초다.
+	# 묶음 검증은 요청 기록이 아니라 콘텐츠에서 열거해 굽는다(`WarmedShaders`) — 기록으로 굽는 이 길은 여기서만 본다.
 	sw_add_test(ShaderCacheSubsystem.WarmFromRequestLog LABEL nogpu TIMEOUT 300
 		COMMAND ${CMAKE_COMMAND} -DAPP=$<TARGET_FILE:App> "-DDDC_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/DDC"
 			"-DREQUEST_DIR=${CMAKE_BINARY_DIR}/Testing/ShaderWarm/Requests" "-DLOG_DIR=${CMAKE_BINARY_DIR}/Testing/Logs"

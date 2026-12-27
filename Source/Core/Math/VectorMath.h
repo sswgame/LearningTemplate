@@ -36,6 +36,15 @@ namespace sw
         /** @brief 성분 수입니다(`_x` 부터 차례로). */
         static constexpr size_t kComponentCount = N;
 
+        /**
+         * @brief 성분들을 연속된 배열로 봅니다(`_x` 부터 N 칸). 성분 여럿을 포인터로 받는 API(위젯 · 직렬화 · 서드파티)에는 `&v._x` 대신 이것을 넘깁니다.
+         * @details 객체 주소를 돌려준다. 첫 멤버의 주소(`&_x`)는 정적 분석기가 한 칸짜리 영역으로 보아, 그 포인터로 `[1]` 뒤를 읽는 코드를 경계 위반으로 짚는다.
+         *          표준 배치 형식에 빈 기반이라 두 주소는 같고, 형식마다의 static_assert 가 가정(패딩 없이 N 칸)을 컴파일 타임에 지킵니다.
+         */
+        const TScalar* data() const noexcept { return reinterpret_cast<const TScalar*>( static_cast<const TVector*>( this ) ); }
+        /** @brief 쓰기 가능한 오버로드입니다. */
+        TScalar* data() noexcept { return reinterpret_cast<TScalar*>( static_cast<TVector*>( this ) ); }
+
         /** @brief 두 벡터 사이의 거리(유클리드)를 구합니다. */
         static TScalar getDistance( const TVector& from, const TVector& to ) noexcept { return MathUtil::sqrt( getDistanceSquared( from, to ) ); }
         /** @brief 두 벡터 사이 거리의 제곱을 구합니다. 제곱근을 피하고 싶을 때 씁니다. */
@@ -545,15 +554,6 @@ namespace sw
         float32 _x;
         float32 _y;
         float32 _z;
-
-        /**
-         * @brief 세 성분을 연속된 float 배열로 봅니다.
-         * @details 객체 주소를 돌려준다. 첫 멤버의 주소(`&_x`)는 정적 분석기가 float 한 칸짜리 영역으로 보아, 그 포인터로 `[1]` · `[2]` 를 읽는
-         *          코드를 경계 위반으로 짚는다. 표준 배치 형식이라 두 주소는 같고, 아래 static_assert 가 가정(패딩 없이 3 칸)을 컴파일 타임에 지킵니다.
-         */
-        const float32* data() const noexcept { return reinterpret_cast<const float32*>( this ); }
-        /** @brief 쓰기 가능한 오버로드입니다. */
-        float32* data() noexcept { return reinterpret_cast<float32*>( this ); }
 
         /** @brief (0, 0, 0) 으로 둡니다. */
         constexpr float3() noexcept

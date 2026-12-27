@@ -126,7 +126,7 @@ namespace sw
             const bool                bWholeStatic = pComponent->getSkinSlot() == constant::invalid_index::kUint32 && pComponent->getSectionName().empty();
             const bool                bShow        = bHasImpostor && bWholeStatic &&
                                                      MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), refineHysteresis );
-            const ImpostorDraw* const pDraw        = bShow ? findOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
+            const ImpostorDraw* const pDraw        = bShow ? acquireImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
             if ( pDraw != nullptr )
                 pComponent->setDrawProxy( pDraw->_card, pDraw->_materialHandle.get(), pDraw->_instance );
             else
@@ -135,7 +135,7 @@ namespace sw
         }
     }
 
-    const MeshLODSubsystem::ImpostorDraw* MeshLODSubsystem::findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint )
+    const MeshLODSubsystem::ImpostorDraw* MeshLODSubsystem::acquireImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint )
     {
         for ( const unique_ptr<ImpostorDraw>& pDraw : _listImpostorDraw )
         {

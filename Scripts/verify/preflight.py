@@ -20,6 +20,8 @@
   첫 측정 몫(`_preflightLoadFirstPassSeconds`)에 들지 않는 시나리오는 다음 묶음으로 미루고 끝 줄에 `load 미룬 항목 N` 을 찍는다(`stage_scope.py`). --full 이면 미루지 않는다.
 - changed 는 새 · 바뀐 · 옮긴 시나리오를 체인의 백엔드 나누기대로 돈다(`changed_tests.py` — 판정이 백엔드에 달린 시나리오는 나누기에서도 모든 백엔드다). 나머지 백엔드는 주기 검증이 돈다. --full 이면 모두 네 백엔드다.
 - gpu-release 는 바뀐 것만 돈다(`stage_scope.py`). --full 이면 Release ctest 전부다.
+- --until 은 그 단계까지만 돌고 멈춘다(끝 줄 `UNTIL_OK=<sha>`). 돈 단계의 통과 기록은 남기고 push 표지(build/Verify/ok) · WINDOWS_OK 는 남기지 않는다 — 병합 담당이 갈래 몇 개마다
+  빌드부터 changed 까지만 볼 때 쓰고, push 앞에는 --until 없이 돌린다(남긴 기록이 이 커밋을 덮는 단계는 건너뛴다).
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
@@ -136,6 +138,8 @@ class PreflightCommand(Command):
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
+        parser.add_argument("--until", choices=[stage.name for stage in list_stage if not isinstance(stage, BackgroundStage) and not stage.needs_linux],
+                            help="이 단계까지만 돌고 멈춘다(끝 줄 UNTIL_OK=<sha>). push 표지 · WINDOWS_OK 를 남기지 않아 push 할 수 없다 — 병합 담당이 빌드부터 changed 까지만 볼 때 쓴다")
         parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · load · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
@@ -153,9 +157,9 @@ class PreflightCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         sys.stdout.reconfigure(newline="\n")   # 끝 줄을 읽는 쪽(셸 · 감시)이 CR 을 떼지 않아도 되게
         root = context.root
-        if args.mode is not None and (args.dry_run or args.no_linux or args.record or args.show or args.full
+        if args.mode is not None and (args.dry_run or args.no_linux or args.record or args.show or args.full or args.until
                                       or args.start != self.parser.get_default("start")):
-            self.parser.error(f"{args.mode} 는 --from · --full · --no-linux · --record · --show · --dry-run 을 받지 않는다")
+            self.parser.error(f"{args.mode} 는 --from · --until · --full · --no-linux · --record · --show · --dry-run 을 받지 않는다")
         if args.mode == "startup-check":
             from verify.shipping_check import run_startup_check
             return run_startup_check(root)
@@ -206,7 +210,7 @@ class PreflightCommand(Command):
                 print(f"앞 실행이 떼어 띄운 {' · '.join(list_stuck)} 이 물러나지 않는다 — 그 프로세스를 확인한 뒤 돌린다(build/Verify/*.lock)")
                 return ExitCode.USAGE_ERROR
 
-        shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full), "")
+        shell = StageContext(root, sha, PreflightParams(args.start, ctest_jobs, args.dry_run, args.no_linux, args.record, args.full, args.until), "")
         report_last_background(shell)
         # 끝났다고 적힌 할 일 줄(커밋 꼬리말 `NEXT: <줄 앞말> 끝`)이 docs/NEXT.md 에 남아 있으면 여기서 멈춘다 — 줄을 지운 커밋이 검증할 sha 여야 한다.
         if not shell.run_record_command("check-next-done") and not args.dry_run:

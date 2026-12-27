@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 첫 단계에서 고른 단계까지의 걸음 수입니다(감시 값 `Editor.QuestFlowDepth`). 고른 단계가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetDepth( int32& outValue ) const;
         /** @brief 고른 단계에 첫 단계에서 닿는가입니다(감시 값 `Editor.QuestFlowReachable`). 고른 단계가 없으면 false 를 돌려줍니다. */
-        [[nodiscard]] bool tryGetReachable( bool& outValue ) const;
+        [[nodiscard]] bool tryGetReachable( bool& outbValue ) const;
 
     protected:
         CatalogDomainEditModel&       editDomainModel() override { return _model; }
@@ -121,12 +121,12 @@ namespace sw::editor
         return true;
     }
 
-    bool QuestFlowPanel::tryGetReachable( bool& outValue ) const
+    bool QuestFlowPanel::tryGetReachable( bool& outbValue ) const
     {
         const QuestStageRow* pStage = findSelectedStage();
         if ( pStage == nullptr )
             return false;
-        outValue = pStage->_bReachable;
+        outbValue = pStage->_bReachable;
         return true;
     }
 

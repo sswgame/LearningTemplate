@@ -750,7 +750,7 @@ namespace sw::editor
         void drawPaddingAlignment()
         {
             field( "padding", SW_LOCKEY( "EditorUIPreview", "SlotPadding" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat4( id, &s._padding._x, kDragSpeed ); } );
+            { return EditorWidgets::dragFloat4( id, s._padding.data(), kDragSpeed ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotPaddingTip" ) );
             field( "halign", SW_LOCKEY( "EditorUIPreview", "SlotHorizontalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::comboEnum( id, s._horizontalAlignment ); } );
@@ -799,13 +799,13 @@ namespace sw::editor
         {
             drawAnchorPreset();
             field( "anchormin", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._anchorMin._x, kAnchorSpeed, 0.0f, 1.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._anchorMin.data(), kAnchorSpeed, 0.0f, 1.0f ); } );
             field( "anchormax", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._anchorMax._x, kAnchorSpeed, 0.0f, 1.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._anchorMax.data(), kAnchorSpeed, 0.0f, 1.0f ); } );
             field( "offsetmin", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._offsetMin._x, kDragSpeed ); } );
+            { return EditorWidgets::dragFloat2( id, s._offsetMin.data(), kDragSpeed ); } );
             field( "offsetmax", SW_LOCKEY( "EditorUIPreview", "SlotOffsetMax" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._offsetMax._x, kDragSpeed ); } );
+            { return EditorWidgets::dragFloat2( id, s._offsetMax.data(), kDragSpeed ); } );
             field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::drawToggle( { EditorToggleType::Checkbox, id.c_str(), &s._bAutoSize } ); } );
             field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
@@ -825,9 +825,9 @@ namespace sw::editor
             { return EditorWidgets::dragFloat( id, &s._heightOverride, kDragSpeed, 0.0f, 100000.0f ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotOverrideTip" ) );
             field( "minsize", SW_LOCKEY( "EditorUIPreview", "SlotMinSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._minSize._x, kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._minSize.data(), kDragSpeed, 0.0f, 100000.0f ); } );
             field( "maxsize", SW_LOCKEY( "EditorUIPreview", "SlotMaxSize" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return EditorWidgets::dragFloat2( id, &s._maxSize._x, kDragSpeed, 0.0f, 100000.0f ); } );
+            { return EditorWidgets::dragFloat2( id, s._maxSize.data(), kDragSpeed, 0.0f, 100000.0f ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotMaxSizeTip" ) );
         }
     };

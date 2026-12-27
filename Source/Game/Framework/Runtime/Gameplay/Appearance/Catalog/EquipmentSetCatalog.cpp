@@ -36,7 +36,7 @@ namespace sw
             /** @brief `<Piece>` 하나를 읽어 @p inoutListPiece 에 더합니다(세트 · 체형 변형이 함께 쓴다). 한 목록의 같은 슬롯 둘은 오류로 남는다(뒤 것이 말없이 이기지 않게). */
             static void readPieceInto( const XMLNode& node, vector<EquipmentSetPieceDef>& inoutListPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                const EquipmentSetPieceDef piece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                const EquipmentSetPieceDef piece = GameDataXML::readLeafDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 if ( piece._slot.empty() || piece._listItem.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
@@ -53,7 +53,7 @@ namespace sw
             /** @brief `<Bonus>` 하나를 읽어 @p inoutListBonus 에 더합니다(세트 · 태그 수 효과가 함께 쓴다). @p pOwner 는 오류 글에 적는 주인(세트 id · 태그)입니다. */
             static void readBonusInto( const XMLNode& node, vector<EquipmentSetBonusDef>& inoutListBonus, ValidationContext& context, const XMLSourceText& source, const utf8* pOwner )
             {
-                EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, source, context )._value;
+                EquipmentSetBonusDef bonus = GameDataXML::readLeafDef<EquipmentSetBonusDef>( node, source, context )._value;
                 if ( bonus._listEffect.empty() )
                     context.addError( "Appearance.SetBonusShape", "%#: '%#' <Bonus> needs effects", source._path, pOwner );
                 inoutListBonus.push_back( std::move( bonus ) );

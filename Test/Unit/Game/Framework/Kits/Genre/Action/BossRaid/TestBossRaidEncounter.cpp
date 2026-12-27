@@ -1,7 +1,9 @@
 #include "pch.h"
 
 #include "Core/Container/string.h"
+#include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -369,6 +371,25 @@ SW_TEST_CASE( BossRaidEncounterTest, SelfPredictionWalksLikeTheHost )
     SW_EXPECT_TRUE( raid._encounter.canMove( kRemote ) );
     SW_REQUIRE_TRUE( raid._encounter.hurtMember( kRemote, 10000.0f ) );
     SW_EXPECT_FALSE( raid._encounter.canMove( kRemote ) );
+}
+
+/** @brief [BossRaidEncounterTest] 호스트가 읽는 축은 `NetStickAxis::toReceived` 가 말한 값과 비트까지 같다(범위 밖 값은 경계) — 예측이 걷는 값과 호스트가 걷는 값이 한 식이다 */
+SW_TEST_CASE( BossRaidEncounterTest, SticksArriveAsNetStickAxisSays )
+{
+    for ( float32 value = -1.3f; value <= 1.3f; value += 0.013f )
+    {
+        BossRaidMemberInput sent;
+        sent._moveX = value;
+        sent._moveY = -value;
+        BitWriter writer;
+        SW_REQUIRE_TRUE( LayoutSerializer::write( sent, writer ) );
+        const vector<uint8> bytes = writer.getBytes();
+        BossRaidMemberInput received;
+        SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), received ) == LayoutReadResult::Ok );
+        SW_EXPECT_TRUE( received._moveX == sent.computeMove()._x );
+        SW_EXPECT_TRUE( received._moveY == sent.computeMove()._y );
+        SW_EXPECT_TRUE( received.isSameAs( sent ) ); // 받은 값과 보낸 값은 같은 칸이다
+    }
 }
 
 /** @brief [BossRaidEncounterTest] 올리는 조작은 양자화한 축으로 견준다 — 한 걸음보다 작게 기울였다 놓아도 호스트가 받는 값이 바뀌면 다른 조작이다 */

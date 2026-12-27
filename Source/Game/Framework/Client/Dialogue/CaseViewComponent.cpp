@@ -337,8 +337,7 @@ namespace sw
             if ( pText != nullptr && pText->getText() != text )
                 pText->setText( text );
         };
-        const DialogueRunnerState state    = runner.getState();
-        const bool                bWaiting = state == DialogueRunnerState::ShowingDialogue || state == DialogueRunnerState::WaitingForChoice;
+        const bool bWaiting = runner.isWaiting();
         set( "Speaker", bWaiting ? CaseViewComponentInternal::resolve( runner.getCurrentSpeaker() ) : string() );
         set( "Line", bWaiting ? runner.getRevealedText() : string() );
         set( "Shout", CaseViewComponentInternal::resolve( runner.getShoutText() ) );

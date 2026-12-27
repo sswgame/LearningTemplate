@@ -64,12 +64,11 @@ namespace sw
 
         SpriteAnimatorComponent* const pAnimator  = owner.getComponent<SpriteAnimatorComponent>();
         const FacingDirection          direction  = pickDirection( _facingYaw, cameraYaw );
-        const int32                    playingKey = static_cast<int32>( direction ) * 2 + ( _bMoving == SW_TRUE ? 1 : 0 );
+        const int32                    playingKey = FacingDirectionInfo::makeAnimationKey( direction, _bMoving == SW_TRUE );
         if ( pAnimator == nullptr || playingKey == _playingKey )
             return;
         string animation = _bMoving == SW_TRUE ? _moveClip : _idleClip;
-        animation += "_";
-        animation += getEnumName( direction );
+        FacingDirectionInfo::appendAnimationSuffix( animation, direction );
         pAnimator->play( animation );
         _playingKey = playingKey;
     }

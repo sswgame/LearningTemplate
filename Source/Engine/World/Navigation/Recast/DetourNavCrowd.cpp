@@ -302,7 +302,7 @@ namespace sw
                     {
                         _listPushed[slot] = SW_FALSE;
                         // 통로를 따라 새 위치로 끌어 옮긴다(벽을 넘지 않는다). 경로는 유지한다.
-                        if ( pAgent->corridor.movePosition( &_listPushedPosition[slot]._x, pQuery, _crowd.getFilter( 0 ) ) )
+                        if ( pAgent->corridor.movePosition( _listPushedPosition[slot].data(), pQuery, _crowd.getFilter( 0 ) ) )
                             dtVcopy( pAgent->npos, pAgent->corridor.getPos() );
                     }
                     // 갱신이 에이전트를 링크 위로 옮기면 모퉁이를 지운다 — 어느 링크인지는 갱신 전의 마지막 모퉁이로만 알 수 있다.
@@ -543,10 +543,10 @@ namespace sw
             return NavCrowdAgentID{};
         dtCrowdAgentParams detourParams{};
         DetourNavCrowdInternal::toDetourParams( params, detourParams );
-        int32      agentIndex     = _pCrowd->addAgent( &position._x, &detourParams, slot.getValue() );
+        int32      agentIndex     = _pCrowd->addAgent( position.data(), &detourParams, slot.getValue() );
         const bool bEverySlotUsed = agentIndex < 0 && bSlotRequested == false;
         if ( bEverySlotUsed && reserveAgentSlots( static_cast<uint32>( _listLink.size() ) + 1 ) )
-            agentIndex = _pCrowd->addAgent( &position._x, &detourParams, slot.getValue() );
+            agentIndex = _pCrowd->addAgent( position.data(), &detourParams, slot.getValue() );
         if ( agentIndex < 0 )
             return NavCrowdAgentID{};
         // Detour 는 목표 자리 · 모퉁이 수 · 링크 애니메이션을 채우지 않아 앞 할당의 힙 값(NaN 일 수 있다)이 남는다. 리플레이 키가 그 값을 실으면 읽는 쪽이 거절한다.
@@ -980,10 +980,10 @@ namespace sw
         pAgent->partial         = state._bPartial;
         pAgent->topologyOptTime = state._topologyOptTime;
         pAgent->desiredSpeed    = state._desiredSpeed;
-        dtVcopy( pAgent->npos, &state._arrMotion[0]._x );
-        dtVcopy( pAgent->dvel, &state._arrMotion[1]._x );
-        dtVcopy( pAgent->nvel, &state._arrMotion[2]._x );
-        dtVcopy( pAgent->vel, &state._arrMotion[3]._x );
+        dtVcopy( pAgent->npos, state._arrMotion[0].data() );
+        dtVcopy( pAgent->dvel, state._arrMotion[1].data() );
+        dtVcopy( pAgent->nvel, state._arrMotion[2].data() );
+        dtVcopy( pAgent->vel, state._arrMotion[3].data() );
         // 쓰지 않는 모퉁이 칸은 0 이다(뜬 쪽과 같은 메모리여야 다음 갱신이 비트까지 같다).
         float32   arrCornerVert[DT_CROWDAGENT_MAX_CORNERS * 3]{};
         uint8     arrCornerFlag[DT_CROWDAGENT_MAX_CORNERS]{};
@@ -991,7 +991,7 @@ namespace sw
         for ( size_t cornerIndex = 0; cornerIndex < state._listCorner.size(); ++cornerIndex )
         {
             const AgentState::Corner& corner = state._listCorner[cornerIndex];
-            dtVcopy( &arrCornerVert[cornerIndex * 3], &corner._vertex._x );
+            dtVcopy( &arrCornerVert[cornerIndex * 3], corner._vertex.data() );
             arrCornerFlag[cornerIndex] = corner._flags;
             arrCornerPoly[cornerIndex] = static_cast<dtPolyRef>( corner._poly );
         }
@@ -1004,27 +1004,27 @@ namespace sw
         pAgent->targetPathqRef   = DT_PATHQ_INVALID;
         pAgent->targetReplan     = state._bTargetReplan;
         pAgent->targetReplanTime = state._targetReplanTime;
-        dtVcopy( pAgent->targetPos, &state._targetPosition._x );
+        dtVcopy( pAgent->targetPos, state._targetPosition.data() );
         vector<dtPolyRef> listPath;
         listPath.reserve( state._listPath.size() );
         for ( const uint64 polyRef : state._listPath )
         {
             listPath.push_back( static_cast<dtPolyRef>( polyRef ) );
         }
-        pAgent->corridor.reset( listPath[0], &state._pathPosition._x );
-        pAgent->corridor.setCorridor( &state._pathTarget._x, listPath.data(), static_cast<int32>( listPath.size() ) );
+        pAgent->corridor.reset( listPath[0], state._pathPosition.data() );
+        pAgent->corridor.setCorridor( state._pathTarget.data(), listPath.data(), static_cast<int32>( listPath.size() ) );
         // 이 에이전트의 탐색은 다음 갱신이 빈 줄에서 다시 세운다. 키를 입히는 쪽(`SceneNavigationSubsystem`)도 걸지만, 군중에 늦게 든 에이전트도 줄 칸 없이 남지 않게 여기서도 건다.
         if ( state._targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH )
             restartPathSearches();
         if ( state._boundaryPoly != 0 )
-            pAgent->boundary.update( static_cast<dtPolyRef>( state._boundaryPoly ), &state._boundaryCenter._x, pAgent->params.collisionQueryRange, _pQuery, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
+            pAgent->boundary.update( static_cast<dtPolyRef>( state._boundaryPoly ), state._boundaryCenter.data(), pAgent->params.collisionQueryRange, _pQuery, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
         else
             pAgent->boundary.reset();
         dtCrowdAgentAnimation* pAnim = _pCrowd->getEditableAgentAnim( agentIndex );
         pAnim->active                = state._bAnimActive;
-        dtVcopy( pAnim->initPos, &state._arrAnim[0]._x );
-        dtVcopy( pAnim->startPos, &state._arrAnim[1]._x );
-        dtVcopy( pAnim->endPos, &state._arrAnim[2]._x );
+        dtVcopy( pAnim->initPos, state._arrAnim[0].data() );
+        dtVcopy( pAnim->startPos, state._arrAnim[1].data() );
+        dtVcopy( pAnim->endPos, state._arrAnim[2].data() );
         pAnim->polyRef    = static_cast<dtPolyRef>( state._animPoly );
         pAnim->t          = state._animTime;
         pAnim->tmax       = state._animTimeMax;

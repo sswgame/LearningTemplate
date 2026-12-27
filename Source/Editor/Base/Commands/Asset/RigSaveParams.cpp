@@ -321,9 +321,9 @@ namespace sw::editor
                 const bool   bWriteTranslation = bHasTranslation || bOverride || target.findAttribute( translationKey.c_str() ) != nullptr;
                 const bool   bWriteRotation    = bHasRotation || bOverride || target.findAttribute( rotationKey.c_str() ) != nullptr;
                 if ( bWriteTranslation )
-                    target.setAttribute( translationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( &params._translation._x, 3 ) } );
+                    target.setAttribute( translationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( params._translation.data(), 3 ) } );
                 if ( bWriteRotation )
-                    target.setAttribute( rotationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( &degrees._x, 3 ) } );
+                    target.setAttribute( rotationKey.c_str(), string_view{ XMLReadUtil::makeFloatListText( degrees.data(), 3 ) } );
             } );
             if ( bFound == false )
             {

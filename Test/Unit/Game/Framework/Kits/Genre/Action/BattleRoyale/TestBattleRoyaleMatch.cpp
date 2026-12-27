@@ -9,7 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
 #include <limits>
@@ -48,6 +48,13 @@ namespace
     constexpr float32 kMatchTolerance = 1.0e-2f;
 
     using EventType = sw::BattleRoyaleEvent::Type;
+
+    /** @brief 판의 비공개 칸 이름입니다(깨진 상태를 만드는 테스트가 리플렉션 칸으로 닿는다). */
+    struct MatchTestAccess
+    {
+        static constexpr const utf8* kPlayers     = "_listPlayer";
+        static constexpr const utf8* kSupplyDrops = "_listSupplyDrop";
+    };
 
     /** @brief 카탈로그와 판을 묶어 둡니다. 팀 A(0번 사람부터 @p teamASize 명), 팀 B(그다음 한 명)로 시작합니다. */
     struct MatchFixture
@@ -589,51 +596,73 @@ SW_TEST_CASE( BattleRoyaleMatchTest, StateRoundTripResumes )
  */
 SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
 {
+    MatchFixture target;
+    SW_REQUIRE_TRUE( target.setUp( kMatchXML, 3 ) );
+    // 깨진 값은 바이트 오프셋을 세어 덮지 않고, 그 값을 든 판이 쓴 바이트로 만든다 — 상태에 칸이 늘어도 다른 칸을 가리키지 않는다.
+    const auto expectRejected = [&target]( const MatchFixture& broken )
+    {
+        sw::Archive bytes;
+        broken._match->writeState( bytes );
+        sw::Archive reading( bytes.getData(), bytes.getSize() );
+        SW_EXPECT_FALSE( target._match->readState( reading ) );
+        SW_EXPECT_EQUAL( 4, target._match->getPlayerCount() );
+    };
+    const auto expectPlayerRejected = [&expectRejected]( auto breakPlayer )
+    {
+        MatchFixture broken;
+        SW_REQUIRE_TRUE( broken.setUp( kMatchXML, 1 ) );
+        breakPlayer( sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyalePlayer>>( *broken._match, MatchTestAccess::kPlayers ).back() );
+        expectRejected( broken );
+    };
+    const float32 nan = std::numeric_limits<float32>::quiet_NaN();
+    expectPlayerRejected( [nan]( sw::BattleRoyalePlayer& player )
+    { player._position._x = nan; } );
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._position._y = std::numeric_limits<float32>::infinity(); } );
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._kills = -1; } );
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._knocks = -1; } );
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._downedBy = 2; } ); // 사람은 둘(0, 1)
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._downedBy = -2; } );
+    expectPlayerRejected( []( sw::BattleRoyalePlayer& player )
+    { player._revivingTarget = 2; } );
+
     MatchFixture noDrop;
     SW_REQUIRE_TRUE( noDrop.setUp( kMatchXML, 1 ) );
     sw::Archive written;
     noDrop._match->writeState( written );
-
-    MatchFixture target;
-    SW_REQUIRE_TRUE( target.setUp( kMatchXML, 3 ) );
-    const auto expectRejected = [&target]( const sw::Archive& bytes, size_t offsetFromEnd, auto value )
-    {
-        const size_t      size = static_cast<size_t>( bytes.getSize() );
-        sw::vector<uint8> listByte( bytes.getData(), bytes.getData() + size );
-        sw::Memory::copy( listByte.data() + size - offsetFromEnd, &value, sizeof( value ) );
-        sw::Archive reading( listByte.data(), listByte.size() );
-        SW_EXPECT_FALSE( target._match->readState( reading ) );
-        SW_EXPECT_EQUAL( 4, target._match->getPlayerCount() );
-    };
-
-    // 바이트는 리플렉션 칸(머리, 판 상태, 자기장, 난수, 타이머, 상자, 걸음 수 8, 다음 상자 4) 뒤에 사람들이 온다.
-    // 끝에서: 마지막 사람의 살리는 대상(4) 기절시킨 사람(4) 기절 수(4) 처치(4) 위치(8).
-    constexpr size_t kTailEnd = 12; // 반사 블록 끝의 걸음 수 · 다음 상자
-    const float32    nan      = std::numeric_limits<float32>::quiet_NaN();
-    expectRejected( written, 24, nan );
-    expectRejected( written, 20, std::numeric_limits<float32>::infinity() );
-    expectRejected( written, 16, static_cast<int32>( -1 ) );
-    expectRejected( written, 12, static_cast<int32>( -1 ) );
-    expectRejected( written, 8, static_cast<int32>( 2 ) ); // 사람은 둘(0, 1)
-    expectRejected( written, 8, static_cast<int32>( -2 ) );
-    expectRejected( written, 4, static_cast<int32>( 2 ) );
-
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target._match->readState( truncated ) );
 
-    // 반사 블록의 상자 끝에서: 상자 위치(8), 무더기의 죽은 사람 상자(4), 내구(4), 지점(4), 품질(4), 개수(4). 자리는 바이트 끝에서 사람들 몫을 지나 센다.
+    const auto expectDropRejected = [&expectRejected]( auto breakDrop )
+    {
+        MatchFixture broken;
+        SW_REQUIRE_TRUE( broken.setUp( kMatchXML, 1 ) );
+        broken.stepFrames( 3 );
+        sw::vector<sw::BattleRoyaleSupplyDrop>& listDrop = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listDrop.size() );
+        SW_REQUIRE_FALSE( listDrop[0]._listItem.empty() );
+        breakDrop( listDrop[0] );
+        expectRejected( broken );
+    };
+    expectDropRejected( [nan]( sw::BattleRoyaleSupplyDrop& drop )
+    { drop._position._x = nan; } );
+    expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
+    { drop._listItem.back()._count = 0; } );
+    expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
+    { drop._listItem.back()._count = -3; } );
+    expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
+    { drop._listItem.back()._quality = -1; } ); // 품질은 0 이상
+
     MatchFixture withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );
     withDrop.stepFrames( 3 );
     SW_REQUIRE_EQUAL( size_t( 1 ), withDrop._match->getSupplyDrops().size() );
     sw::Archive dropWritten;
     withDrop._match->writeState( dropWritten );
-    const size_t kDropEnd = static_cast<size_t>( dropWritten.getSize() ) - sw::StateIOTestUtil::computeReflectedBytes( *withDrop._match ) + kTailEnd;
-    expectRejected( dropWritten, kDropEnd + 8, nan );
-    expectRejected( dropWritten, kDropEnd + 28, static_cast<int32>( 0 ) );
-    expectRejected( dropWritten, kDropEnd + 28, static_cast<int32>( -3 ) );
-    expectRejected( dropWritten, kDropEnd + 24, static_cast<int32>( -1 ) ); // 품질은 0 이상
-
     sw::Archive whole( dropWritten.getData(), dropWritten.getSize() );
     SW_EXPECT_TRUE( target._match->readState( whole ) );
     SW_EXPECT_EQUAL( 2, target._match->getPlayerCount() );

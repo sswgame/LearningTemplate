@@ -27,10 +27,7 @@ namespace sw
         {
             static float64 toMillis( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
         };
-    } // namespace
 
-    namespace
-    {
         /**
          * @brief `-gv_assetLoadProfile=0` — 에셋 로드 기록을 끕니다(기본 켬, 로드마다 시계 몇 번이라 싸다).
          * @details 익명 이름공간이다 — 로드 워커 · 렌더 스레드(업로드 구간)는 이 변수를 보지 못하고 게임 스레드가 뜬 사본(`AssetLoadProfilerSubsystem::_bEnabled`)만 읽는다.

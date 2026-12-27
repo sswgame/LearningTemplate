@@ -200,6 +200,43 @@ SW_TEST_CASE( InventoryTest, EmptySlotWritesTheMinimumBytes )
 }
 
 /**
+ * @brief [InventoryTest] 칸의 낱값은 목록(`SW_INVENTORY_SLOT_VALUE_LIST`)의 것이 모두 상태에 실리고 같음 판정에 든다 — 값을 더할 때 고치는 곳이 그 목록 한 줄이다
+ * @details 앞에는 선언 · `isSameContent` · `serializeSlot` · `kSlotStateMinBytes` 네 곳을 따로 고쳤고, 하나를 빠뜨리면 그 값만 다른 칸이 같은 칸이 되거나 세이브에서 사라졌다.
+ */
+SW_TEST_CASE( InventoryTest, EverySlotValueIsCarriedAndCompared )
+{
+    sw::InventorySlot full;
+    full._itemID           = kSword;
+    full._count            = 1;
+    full._quality          = 2;
+    full._durability       = 3.5f;
+    full._damage           = 0.25f;
+    full._enhanceLevel     = 4;
+    full._enhanceFailCount = 5;
+    full._instanceID       = 77;
+
+    sw::Archive written;
+    sw::StateIO writing( written );
+    sw::Inventory::serializeSlot( writing, full );
+    sw::Archive       reading( written.getData(), written.getSize() );
+    sw::StateIO       io( reading );
+    sw::InventorySlot restored;
+    sw::Inventory::serializeSlot( io, restored );
+    SW_EXPECT_TRUE( io.isOk() );
+    SW_EXPECT_TRUE( restored.isSameContent( full ) );
+
+    // 낱값 하나만 초기값으로 돌려도 다른 칸이다. 위의 값은 모두 초기값이 아니다.
+#define SW_TEST_SLOT_VALUE_DIFFERS( type, name, initial, stateBytes ) \
+    {                                                                 \
+        sw::InventorySlot changed = full;                             \
+        changed.name              = decltype( changed.name ) initial; \
+        SW_EXPECT_FALSE( changed.isSameContent( full ) );             \
+    }
+    SW_INVENTORY_SLOT_VALUE_LIST( SW_TEST_SLOT_VALUE_DIFFERS )
+#undef SW_TEST_SLOT_VALUE_DIFFERS
+}
+
+/**
  * @brief [InventoryTest] 상태를 쓰고 같은 크기의 인벤토리에 읽으면 슬롯이 같다. 슬롯 수가 줄어도 빈 슬롯에 들어가면 그대로 읽힌다
  */
 SW_TEST_CASE( InventoryTest, StateRoundTrips )

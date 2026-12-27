@@ -282,12 +282,12 @@ namespace sw::editor
             return;
         float2& atlasSize = _model.editAtlasPixelSize();
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorSpriteClip", "AtlasSize" ) );
-        EditorWidgets::inputFloat2( SW_WIDGET_ID( "##atlasSize" ), &atlasSize._x, "%.0f" );
+        EditorWidgets::inputFloat2( SW_WIDGET_ID( "##atlasSize" ), atlasSize.data(), "%.0f" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             (void)_model.commitAtlasPixelSize(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasSizeTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorSpriteClip", "Border" ) );
-        EditorWidgets::inputFloat4( SW_WIDGET_ID( "##border" ), &frame._borderPixels._x, "%.0f" );
+        EditorWidgets::inputFloat4( SW_WIDGET_ID( "##border" ), frame._borderPixels.data(), "%.0f" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             (void)_model.commitSelectedFrameBorder(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "BorderTip" ) );

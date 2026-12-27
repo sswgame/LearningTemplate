@@ -72,8 +72,14 @@ namespace sw
 
         /** @brief 주기가 됐거나(또는 `requestRefresh`) 읽는 중이 아니면 새로 읽기 시작합니다. */
         void update( UnixMilliseconds now );
-        /** @brief 다음 `update` 에 주기와 상관없이 읽습니다(읽는 중이면 끝난 뒤의 `update` 에). */
-        void requestRefresh();
+        /**
+         * @brief 다음 `update` 에 주기와 상관없이 읽습니다(읽는 중이면 끝난 뒤의 `update` 에). 이 요청 뒤에 시작하는 읽기의 번호를 돌려줍니다.
+         * @details 지금 읽는 중인 목록은 요청보다 먼저 시작해 요청 뒤에 등록한 서버를 담지 못한다. 요청한 쪽은 `hasSnapshotOfRead( 번호 )` 로 요청 뒤에 시작한 읽기의 목록이 왔는지 본다 —
+         *          "새 판이 왔다" 만으로는 그 판이 요청 앞의 것인지 몰라 한 번 더 읽어야 했다.
+         */
+        uint32 requestRefresh();
+        /** @brief 지금 스냅숏이 @p readNumber 번째(`requestRefresh` 가 준 번호) 또는 그 뒤에 시작한 읽기의 것이면 true 입니다. 읽기가 지면(캐시 장애) 스냅숏이 바뀌지 않아 false 로 남는다. */
+        [[nodiscard]] bool hasSnapshotOfRead( const uint32 readNumber ) const { return _snapshotReadNumber >= readNumber; }
 
         /** @brief 서버를 고릅니다. 고르면 그 서버에 @p query 의 `_seatCount` 를 더합니다(다음 스냅숏까지). */
         [[nodiscard]] bool pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus );
@@ -101,6 +107,8 @@ namespace sw
         Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;
         uint32                       _snapshotRevision;
+        uint32                       _startedReadCount;   ///< 시작한 읽기 수다. 읽기는 한 번에 하나라 지금 읽는 것의 번호이기도 하다
+        uint32                       _snapshotReadNumber; ///< 지금 스냅숏을 만든 읽기의 번호(`_startedReadCount` 의 그때 값)다
         PROPERTY( Transient )
         DevCounter _refreshCount;
         PROPERTY( Transient )

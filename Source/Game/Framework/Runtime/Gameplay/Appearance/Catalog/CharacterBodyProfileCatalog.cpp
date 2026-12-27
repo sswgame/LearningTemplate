@@ -24,7 +24,7 @@ namespace sw
         {
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, source, context );
+                auto [fluid, bFluidRead] = GameDataXML::readLeafDef<BodyFluidDef>( node, source, context );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )

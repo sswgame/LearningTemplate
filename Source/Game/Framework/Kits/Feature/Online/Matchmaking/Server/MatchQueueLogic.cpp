@@ -203,7 +203,7 @@ namespace sw
             ModeState& state = _mapModeState[mode._modeID]; // 모드 정의의 정본은 매처가 든 것 하나다(`findMode`)
             state._maker     = std::move( maker );
             state._reader    = make_unique<ServerDirectoryReader>();
-            state._reader->initialize( dependencies._pRouter, mode._serverType, dependencies._registryRefreshPeriod, dependencies._seatReservationTTL );
+            state._reader->initialize( dependencies._pRouter, mode._serverType, dependencies._policy._registryRefreshPeriod, dependencies._seatReservationTTL );
             if ( dependencies._pBus == nullptr )
                 state._bAuthority = SW_TRUE; // 서버가 한 대이므로 항상 권한을 가진다
         }
@@ -881,9 +881,9 @@ namespace sw
         }
         if ( tryPlaceLobby( *pState, unplaced, now ) )
             return;
-        // 스냅숏은 주기로 읽은 것이라 그 뒤에 등록한 서버가 없다. 새로 읽은 목록에서도 고르지 못할 때만 NoServer 다(`placeUnplacedLobbies`)
+        // 스냅숏은 주기로 읽은 것이라 그 뒤에 등록한 서버가 없다. 이 요청 뒤에 시작한 읽기의 목록에서도 고르지 못할 때만 NoServer 다(`placeUnplacedLobbies`)
         unplaced._triedRevision = pState->_reader->getSnapshotRevision();
-        pState->_reader->requestRefresh();
+        unplaced._awaitedRead   = pState->_reader->requestRefresh();
         pState->_listUnplacedLobby.push_back( std::move( unplaced ) );
     }
 
@@ -896,7 +896,7 @@ namespace sw
         listUnplaced.swap( state._listUnplacedLobby ); // 남는 것만 도로 넣는다
         for ( UnplacedLobby& unplaced : listUnplaced )
         {
-            const bool bGiveUp      = now - unplaced._started >= _dependencies._policy._noServerGiveUp; // 목록 읽기가 지면(캐시 장애) 판이 오르지 않는다
+            const bool bGiveUp      = now - unplaced._started >= _dependencies._policy._noServerGiveUp; // 목록 읽기가 지면(캐시 장애) 기다리는 읽기의 판이 오지 않는다
             const bool bNewSnapshot = revision != unplaced._triedRevision;
             if ( bGiveUp == false && bNewSnapshot == false )
             {
@@ -905,15 +905,13 @@ namespace sw
             }
             if ( tryPlaceLobby( state, unplaced, now ) )
                 continue;
-            if ( bGiveUp || unplaced._bRereadRequested != SW_FALSE )
+            if ( bGiveUp || state._reader->hasSnapshotOfRead( unplaced._awaitedRead ) )
             {
                 failLobby( unplaced );
                 continue;
             }
-            // 처음 본 새 판은 시작 요청보다 먼저 시작한 읽기의 것일 수 있다. 요청 뒤에 시작한 읽기까지 보고 끝낸다
-            unplaced._triedRevision    = revision;
-            unplaced._bRereadRequested = SW_TRUE;
-            state._reader->requestRefresh();
+            // 이 판은 시작 요청보다 먼저 시작한 읽기의 것이다. 요청 뒤에 시작한 읽기(이미 청해 두었다)의 판까지 보고 끝낸다
+            unplaced._triedRevision = revision;
             state._listUnplacedLobby.push_back( std::move( unplaced ) );
         }
     }

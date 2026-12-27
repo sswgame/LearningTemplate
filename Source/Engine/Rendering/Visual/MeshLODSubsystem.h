@@ -199,7 +199,7 @@ namespace sw
         /** @brief `MeshImpostorComponent` 마다 화면 크기로 카드와 원래 메시를 고릅니다(게임 스레드). 원래 메시로 돌아가는 여유는 @p refineHysteresis 입니다. */
         void updateImpostorLOD( float32 refineHysteresis );
         /** @brief (메시, 색)의 카드 · 머티리얼을 찾거나 만듭니다. 머티리얼이나 카드를 못 만들면 nullptr 입니다. */
-        const ImpostorDraw* findOrCreateImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
+        const ImpostorDraw* acquireImpostorDraw( const MeshComponent& component, const Mesh& mesh, const float4& tint );
 
         /** @brief `LODSelection` 의 "단계를 건드리지 않는다" 입니다(구간 컴포넌트 · GPU 가 고르는 것 · 뷰 없음). */
         static constexpr uint32 kKeepLOD = constant::invalid_index::kUint32;
@@ -271,6 +271,6 @@ namespace sw
         uint8                                   _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
         uint8                                   _bViewCutRequested;   ///< 다음 `update` 가 뷰 컷으로 고른다(`selectForViewCut`)
         SnapshotFrameJob<PickInput, PickOutput> _job;                 ///< 넘긴 고르기 일. 사본 · 고른 단계를 갖는다
-        vector<unique_ptr<ImpostorDraw>>        _listImpostorDraw;    ///< `findOrCreateImpostorDraw`
+        vector<unique_ptr<ImpostorDraw>>        _listImpostorDraw;    ///< `acquireImpostorDraw`
     };
 } // namespace sw

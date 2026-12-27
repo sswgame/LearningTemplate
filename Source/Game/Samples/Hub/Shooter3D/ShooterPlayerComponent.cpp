@@ -700,7 +700,7 @@ namespace sw
         const HealthDamageResult result = _healthStateMachine.applyDamage( amount );
         if ( result._bIgnored == SW_TRUE )
             return;
-        ++_hitReactionCount;
+        showHurt();
         if ( _bKillcamTriggered == SW_TRUE && pManager != nullptr )
         {
             // 맞는 중에는 처치 연출을 보지 않는다(스나이퍼 엘리트는 세상을 멈춘다 — 여기는 멈추지 않으므로 카메라를 돌려준다).
@@ -709,10 +709,6 @@ namespace sw
                 pKillcam->skip();
             _bKillcamTriggered = SW_FALSE;
         }
-        // 렌즈에 피 — 화면 값 · 시간은 씬의 `Screen Reaction` 데이터가 정한다.
-        TagPostProcessComponent* const pHurtScreen = getOwner().getComponent<TagPostProcessComponent>();
-        if ( pHurtScreen != nullptr )
-            pHurtScreen->pulse();
         if ( pGameMode != nullptr )
             pGameMode->reportPlayerDamage( amount );
         if ( result._bDied == SW_FALSE )
@@ -733,8 +729,20 @@ namespace sw
         }
     }
 
+    void ShooterPlayerComponent::showHurt()
+    {
+        ++_hitReactionCount; // 몸(`ShooterViewComponent`)이 이 수가 바뀐 프레임에 움찔한다
+        // 렌즈에 피 — 화면 값 · 시간은 씬의 `Screen Reaction` 데이터가 정한다.
+        TagPostProcessComponent* const pHurtScreen = getOwner().getComponent<TagPostProcessComponent>();
+        if ( pHurtScreen != nullptr )
+            pHurtScreen->pulse();
+    }
+
     void ShooterPlayerComponent::applyServerReport( uint32 confirmedHitCount, uint32 killCount, float32 health, bool bOut )
     {
+        // 클라이언트에서는 `takeDamage` 가 돌지 않는다(피해는 서버가 정한다) — 서버가 알려 준 체력이 깎인 것이 맞았다는 소식이다. 첫 보고는 기준일 뿐이다.
+        if ( _bServerHealth == SW_TRUE && health < _serverHealth )
+            showHurt();
         _serverHealth    = health;
         _serverKillCount = killCount;
         _bServerHealth   = SW_TRUE;

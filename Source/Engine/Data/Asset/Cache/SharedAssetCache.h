@@ -15,9 +15,10 @@
  *
  *          비동기 로드의 표(진행 중 로드 묶기 · 값 표에 넣은 뒤 빼기)는 메시 캐시와 같은 정책 템플릿 `AssetLoadTable<정책>`(AssetLoadTable.h)입니다.
  *          종류 이름은 에셋 헤더의 종류 정의(`AssetType::kAssetType`) 이름이고, 등록 줄의 정의는 그 정의에 로더를 더한 것이다(이름이 다르면 인스턴스화가 멈춘다).
- *          캐시 껍데기는 `AssetCache<정책>`(AssetCache.h)과 따로 `AssetCacheBase` 를 직접 잇는다(까닭은 AssetCache.h 머리말 — 창구를 한 이미지에서 명시적으로
- *          인스턴스화해 내보내는 꼴과 헤더 포함 상한을 지킨다). 읽는 함수는 인스턴스화하는 .cpp 의 정의에만 있다.
- *          `PrefabCache` 는 같은 표를 강한 참조 정책(`AssetRetention::Strong`)으로 쓴다. `TextureCache` · `MaterialCache`(참조 횟수 수명) · `UITextAssetCache` 는 표 밖이다(까닭은 각 헤더).
+ *          캐시 껍데기는 `AssetCache<정책>`(AssetCache.h)에 넣지 않고 `AssetCacheBase` 를 직접 잇는다. 그 템플릿은 몸체를 헤더에 다 둔 동기 약한 참조 캐시이고,
+ *          여기는 읽는 함수가 인스턴스화하는 .cpp 의 정의에만 있어 멤버를 한 이미지에서만 인스턴스화하며 비동기 핸들 · 판 사슬 · 다시 읽은 횟수를 낸다. 메시 · 프리팹 캐시와 겹치는 것은
+ *          표로 넘기는 한 줄짜리 셋(`isCached` · `getCachedCount` · `clear`)뿐이라, 한 템플릿에 넣으면 이름만 하나고 `if constexpr` 로 갈린 형식 셋이 된다.
+ *          `PrefabCache` · `UITextAssetCache` 는 같은 표를 강한 참조 정책(`AssetRetention::Strong`)으로 쓴다. `TextureCache` · `MaterialCache` 는 참조 횟수 표(`AssetRefCountTable<정책>`)다.
  *          개발 도구의 `AudioReloadAdapter` · `LocalizationReloadAdapter` 는 표가 없는 어댑터라 `AssetCacheBase` 구현으로 둡니다(데이터는 각 서브시스템이 쥔다).
  */
 #pragma once

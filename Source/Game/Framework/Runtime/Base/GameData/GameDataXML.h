@@ -104,6 +104,29 @@ namespace sw
             }
         }
         /**
+         * @brief 정의 줄 @p node 에 @p TDef 의 칸이 아닌 자식 원소가 없으면 true 입니다. 있으면 하나마다 오류(`Xml.UnknownElement`)를 적습니다.
+         * @details 스키마 읽기(`XMLFields::readProperties`)는 속성과 자식 칸만 보아, 오타 난 자식 원소가 말없이 버려진다. 스스로 읽는 정의(`load` 멤버)는 제 읽기가 자식을 본다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static bool hasOnlyDefChildren( const XMLNode& node, ValidationContext& context )
+        {
+            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
+                return true;
+            else
+                return XMLFields::hasOnlyFieldChildren<TDef>( node, context );
+        }
+        /**
+         * @brief 자식 원소를 받는 곳이 없는 줄(잎)을 @p TDef 로 읽습니다 — `readDef` 에 더해, 칸이 아닌 자식 원소가 있으면 오류를 적고 결과를 무효로 합니다(`hasOnlyDefChildren`).
+         * @details 읽은 뒤 그 줄의 자식을 제 표로 읽는 곳(표가 모르는 자식을 알린다)만 `readDef` 를 쓴다. 손으로 읽는 줄이 `readDef` 만 부르고 자식을 보지 않으면 오타 난 자식 원소가 조용히 사라진다.
+         */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readLeafDef( const XMLNode& node, ValidationContext& context )
+        {
+            PropertyReadResult<TDef> result = readDef<TDef>( node, context );
+            result._bValid                  = hasOnlyDefChildren<TDef>( node, context ) && result._bValid;
+            return result;
+        }
+        /**
          * @brief 문맥만 받는 공용 읽기 @p read( ValidationContext& ) 를 빈 문맥에 돌리고, 남은 결과를 @p source 의 경로(원문이 있으면 줄)를 단 @p node 의 오류로 @p context 에 옮깁니다. @p read 의 결과를 돌려줍니다.
          * @details 문맥 하나에 여러 파일의 결과를 모으는 읽기(외형 데이터)가 쓴다. 옮기기는 `XMLSourceText::addIssues` 이고 결과는 모두 오류가 된다.
          *          문맥의 출처 이름을 바꾸지 않으므로 손으로 적는 오류(`"%#: …", 경로`)와 글 꼴이 같고, 출처 이름을 보지 않는 `joinMessages` 에도 파일 이름이 남는다.
@@ -128,6 +151,18 @@ namespace sw
             } ); // 성공 여부는 result 에 있다
             return result;
         }
+        /** @brief `readLeafDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        template <typename TDef>
+        [[nodiscard]] static PropertyReadResult<TDef> readLeafDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
+        {
+            PropertyReadResult<TDef> result{};
+            (void)relayIssues( source, node, context, [&]( ValidationContext& issues )
+            {
+                result = readLeafDef<TDef>( node, issues );
+                return result._bValid;
+            } ); // 성공 여부는 result 에 있다
+            return result;
+        }
         /** @brief `XMLFields::overlayProperties`(적지 않은 칸은 @p inoutDef 의 지금 값을 둔다)의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
         [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context )
@@ -136,11 +171,14 @@ namespace sw
             { return XMLFields::overlayProperties( node, inoutDef, issues ); } );
         }
 
-        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */
+        /**
+         * @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류 · 칸이 아닌 자식 원소 · 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다).
+         * @details 줄은 여기서 카탈로그에 들어가 읽은 뒤 자식을 받는 곳이 없다 — 잎으로 읽는다(`readLeafDef`).
+         */
         template <typename TDef, typename TBase, auto TKeyMember>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
         {
-            auto [def, bValid] = readDef<TDef>( node, context );
+            auto [def, bValid] = readLeafDef<TDef>( node, context );
             if ( bValid == false )
                 return false;
             return addUnique( def, context, outCatalog );
@@ -206,11 +244,11 @@ namespace sw
             reportAddFailed( context, added.error() );
             return false;
         }
-        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류면 더하지 않고 false 입니다. */
+        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류나 칸이 아닌 자식 원소가 있으면 더하지 않고 false 입니다(잎으로 읽는다, `readLeafDef`). */
         template <typename TDef>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
         {
-            auto [def, bValid] = readDef<TDef>( node, context );
+            auto [def, bValid] = readLeafDef<TDef>( node, context );
             if ( bValid == false )
                 return false;
             outList.push_back( std::move( def ) );

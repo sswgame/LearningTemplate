@@ -791,29 +791,50 @@ namespace sw
             /** @brief 굽기 결과에서 졌는지만 남깁니다(워커에서 불린다 — `ShaderBatchCooker::bakeDevelopmentShaders`). */
             static uint8 isBakeFailed( uint32 /*requestIndex*/, const ShaderCompileResult& result ) { return result._bSuccess ? SW_FALSE : SW_TRUE; }
 
+            /**
+             * @brief @p desc 의 형식에서 장치 능력으로 define 이 느는 변형입니다(11_1 이상 DX11 장치의 메시지 링 자리). 늘지 않으면 없음입니다.
+             * @details 그 define 은 굽는 때 모른다 — 런타임과 같은 함수(`RHIShaderRequest::applyDeviceDefines`)로 능력이 있는 장치의 변형을 만든다. 개발 굽기(`collectBakeVariants`)와
+             *          컴파일 계획(`writeCompilePlan`)이 이 규칙 하나를 쓴다. define 이 늘 때만이다 — 줄어든 결과(쓰지 못하는 장치의 앞 단계)는 다른 요청의 기본 변형과 같은 키라
+             *          `compileBatch` 에 같은 변형을 둘 넣게 된다.
+             */
+            static optional<ShaderCompileDesc> makeDeviceVariant( const ShaderCompileDesc& desc )
+            {
+                ShaderCompileDesc deviceDesc = desc;
+                RHIShaderRequest::applyDeviceDefines( deviceDesc, RHIAvailability::getStaticCapabilities( desc._targetFormat ) );
+                if ( deviceDesc._listDefine.size() > desc._listDefine.size() )
+                    return deviceDesc;
+                return nullopt;
+            }
+
+            /** @brief 컴파일 계획의 요청 한 줄입니다(`ShaderBatchCooker::writeCompilePlan`). @p listFormat 은 그 변형을 굽는 형식이다. */
+            static void writePlanRequest( JSONWriter& writer, const ShaderCompileDesc& desc, const vector<RHIBackend>& listFormat )
+            {
+                writer.beginObject();
+                writer.key( ShaderPlanKey::kSource );
+                writer.valueString( desc._source.str() );
+                writer.key( ShaderPlanKey::kEntry );
+                writer.valueString( desc._entryPoint );
+                writer.key( ShaderPlanKey::kStage );
+                writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
+                writer.key( ShaderPlanKey::kDefines );
+                writeDefineArray( writer, desc._listDefine );
+                writer.key( ShaderPlanKey::kFormats );
+                writer.beginArray();
+                for ( const RHIBackend format : listFormat )
+                {
+                    writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
+                }
+                writer.endArray();
+                writer.endObject();
+            }
+
             /** @brief 요청들을 셰이더 DDC 에만 굽습니다(`ShaderBatchCooker::bakeDevelopmentShaders` 의 본체). */
             [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& listRequest )
             {
-                const Stopwatch           watch;
-                const ShaderEnginePolicy  enginePolicy = ShaderEnginePolicy::capture();
-                vector<ShaderCompileDesc> listDesc;
-                for ( const ShaderCookRequest& request : listRequest )
-                {
-                    for ( const RHIBackend backend : RHIAvailability::getScenarioBackends() )
-                    {
-                        if ( findBinarySlot( request, backend ).has_value() == false )
-                            continue;
-                        ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation );
-                        // 장치 능력으로 붙는 define(11_1 이상 DX11 장치의 메시지 링 자리)은 굽는 때 모른다. 런타임과 같은 함수로 그 변형도 굽고, 능력이 없는 장치가 청하는 원래 요청도 남긴다.
-                        // define 이 늘 때만이다 — 줄어든 결과(쓰지 못하는 장치의 앞 단계)는 다른 요청의 기본 변형과 같은 키라 `compileBatch` 에 같은 변형을 둘 넣게 된다.
-                        ShaderCompileDesc deviceDesc = desc;
-                        RHIShaderRequest::applyDeviceDefines( deviceDesc, RHIAvailability::getStaticCapabilities( backend ) );
-                        const bool bDeviceVariant = deviceDesc._listDefine.size() > desc._listDefine.size();
-                        listDesc.push_back( std::move( desc ) );
-                        if ( bDeviceVariant )
-                            listDesc.push_back( std::move( deviceDesc ) );
-                    }
-                }
+                const Stopwatch              watch;
+                const span<const RHIBackend> spanBackend = RHIAvailability::getScenarioBackends();
+                vector<ShaderCompileDesc>    listDesc;
+                ShaderBatchCooker::collectBakeVariants( listRequest, vector<RHIBackend>( spanBackend.begin(), spanBackend.end() ), listDesc );
                 const vector<uint8> listFailed  = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
                 uint32              failedCount = 0;
                 for ( size_t index = 0; index < listDesc.size(); ++index )
@@ -830,6 +851,26 @@ namespace sw
             }
         };
     } // namespace
+
+    void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listBackend, vector<ShaderCompileDesc>& outListDesc )
+    {
+        const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();
+        outListDesc.clear();
+        for ( const ShaderCookRequest& request : listRequest )
+        {
+            for ( const RHIBackend backend : listBackend )
+            {
+                if ( ShaderBatchCookerInternal::findBinarySlot( request, backend ).has_value() == false )
+                    continue;
+                ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation );
+                // 능력이 없는 장치가 청하는 원래 요청도 남긴다.
+                optional<ShaderCompileDesc> deviceDesc = ShaderBatchCookerInternal::makeDeviceVariant( desc );
+                outListDesc.push_back( std::move( desc ) );
+                if ( deviceDesc.has_value() )
+                    outListDesc.push_back( std::move( *deviceDesc ) );
+            }
+        }
+    }
 
     bool ShaderBatchCooker::bakeDevelopmentShaders()
     {
@@ -1088,30 +1129,27 @@ namespace sw
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax-check 는 거기 없는 형식으로 컴파일하지 않는다.
+        // 장치 능력으로 define 이 느는 형식은 그 변형을 그 형식만의 요청으로 한 줄 더 적는다(`makeDeviceVariant` — 개발 굽기와 같은 규칙). 문법 검사가 그 define 도 컴파일한다.
         writer.key( ShaderPlanKey::kRequests );
         writer.beginArray();
+        vector<RHIBackend> listBaked;
         for ( const ShaderCookRequest& request : listRequest )
         {
-            const ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy,
-                                                                          request._listPermutation );
-            writer.beginObject();
-            writer.key( ShaderPlanKey::kSource );
-            writer.valueString( desc._source.str() );
-            writer.key( ShaderPlanKey::kEntry );
-            writer.valueString( desc._entryPoint );
-            writer.key( ShaderPlanKey::kStage );
-            writer.valueString( ShaderStageInfo::find( desc._stage )._pTag );
-            writer.key( ShaderPlanKey::kDefines );
-            ShaderBatchCookerInternal::writeDefineArray( writer, desc._listDefine );
-            writer.key( ShaderPlanKey::kFormats );
-            writer.beginArray();
+            ShaderCompileDesc desc = ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, RHIBackend::DirectX12, enginePolicy, request._listPermutation );
+            listBaked.clear();
             for ( const RHIBackend format : listFormat )
             {
                 if ( ShaderBatchCookerInternal::findBinarySlot( request, format ).has_value() )
-                    writer.valueString( ShaderCooker::getSubfolderForFormat( format ) );
+                    listBaked.push_back( format );
             }
-            writer.endArray();
-            writer.endObject();
+            ShaderBatchCookerInternal::writePlanRequest( writer, desc, listBaked );
+            for ( const RHIBackend format : listBaked )
+            {
+                desc._targetFormat                           = format; // define 은 형식과 무관하다(형식 define 은 위 칸) — 형식만 바꿔 그 형식의 장치 변형을 묻는다
+                const optional<ShaderCompileDesc> deviceDesc = ShaderBatchCookerInternal::makeDeviceVariant( desc );
+                if ( deviceDesc.has_value() )
+                    ShaderBatchCookerInternal::writePlanRequest( writer, *deviceDesc, vector<RHIBackend>{ format } );
+            }
         }
         writer.endArray();
         writer.endObject();

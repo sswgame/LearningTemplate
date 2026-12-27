@@ -124,7 +124,7 @@
 | 데이터 경로 | `DataPath` | Engine/Data/Serialization/Reference/DataPath.h | 경로 `string` |
 | `CloseHandle` 로 닫는 Windows 핸들(스레드별은 `thread_local`) | `ScopedWindowsHandle` | Core/Base/Windows/ScopedWindowsHandle.h | 지역 RAII 형식 |
 | 파이프에 쓰는 동안 SIGPIPE 막기(POSIX) | `ScopedPipeSignalBlock`(EPIPE 뒤 `consumeBrokenPipeSignal`), 소켓은 `MSG_NOSIGNAL` | Core/Process/Posix/ScopedPipeSignalBlock.h | 전역 `signal( SIGPIPE, SIG_IGN )`(자식에 상속), 손 `pthread_sigmask` · `sigtimedwait` |
-| UDP 포트 하나를 소켓 여럿에 나눌 수 있나 | `PlatformSocketUtil::kbCanShareUDPPort`(플랫폼 판정 `SW_PLATFORM_LINUX` 를 파일마다 쓰지 않는다) | Foundation/Network/Transport/PlatformSocketUtil.h | 파일마다 플랫폼 상수 |
+| UDP 포트 하나를 소켓 여럿에 나눌 수 있나 | `PlatformSocketUtil::kCanShareUDPPort`(플랫폼 판정 `SW_PLATFORM_LINUX` 를 파일마다 쓰지 않는다) | Foundation/Network/Transport/PlatformSocketUtil.h | 파일마다 플랫폼 상수 |
 | 읽기 결과(없음 · 읽기 실패 · 읽음) | `ReadResult`, 선택 글 파일은 `readOptionalTextFile` | Core/Base/ReadResult.h · Core/File/FileUtil.h | 읽기 실패를 "없음" 으로 접기 |
 | 오래 쥐는 큰 읽기 전용 파일(시스템 글꼴) | `MappedFile`(OS 파일 캐시를 비춘다, 힙에 잡히지 않는다). 프로그램이 다시 쓰는 파일에는 쓰지 않는다 | Core/File/MappedFile.h | 파일 전체를 `vector<uint8>` 로 읽어 실행 내내 쥐기 |
 | 리눅스 의사 파일(`/proc` · `/sys`) 읽기 | `Process::readKernelFile` | Core/Process/Process.h | `FileUtil` 의 크기 재는 읽기(빈 글 · 짧은 읽기), 손 `read` 한 번 |

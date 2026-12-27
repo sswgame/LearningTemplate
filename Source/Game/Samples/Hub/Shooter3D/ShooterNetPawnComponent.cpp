@@ -635,10 +635,11 @@ namespace sw
             state._teleportCount = pMovement->getTeleportCount();
             if ( pPlayer != nullptr )
             {
-                state._yaw           = MathUtil::wrapAngle( pPlayer->getLookYaw() );
-                state._weaponIndex   = static_cast<uint8>( pPlayer->getWeaponIndex() );
-                state._bAlive        = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
-                state._timeSinceShot = pPlayer->getTimeSinceShot(); // 복제 범위의 상한에서 잘려 실린다(`Step` 칸)
+                state._yaw              = MathUtil::wrapAngle( pPlayer->getLookYaw() );
+                state._weaponIndex      = static_cast<uint8>( pPlayer->getWeaponIndex() );
+                state._bAlive           = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
+                state._timeSinceShot    = pPlayer->getTimeSinceShot();                          // 복제 범위의 상한에서 잘려 실린다(`Step` 칸)
+                state._hitReactionCount = static_cast<uint8>( pPlayer->getHitReactionCount() ); // 아래 8 비트만 — 받는 쪽은 바뀌었는지만 본다
             }
             // 바닥 위의 몸은 바닥 기준으로 보낸다 — 받는 쪽은 자기가 그리는 시각의 바닥에 얹는다(절대 자리면 지연만큼 바닥에서 미끄러져 보인다).
             const ShooterGameModeComponent* pGameMode = findGameMode();
@@ -1255,6 +1256,7 @@ namespace sw
         pose._yaw               = ratio.interpolateAngle( from._yaw, to._yaw );
         pose._bAlive            = ratio.choose( from._bAlive, to._bAlive );
         pose._bOnGround         = ratio.choose( from._bOnGround, to._bOnGround );
+        pose._hitReactionCount  = ratio.choose( from._hitReactionCount, to._hitReactionCount );
         const float3 velocity   = ratio.computeVelocity( from._position, to._position, _net._netTickInterval );
         pose._velocity          = float3{ velocity._x, 0.0f, velocity._z };
         // shortcut: 남의 부착물은 복제하지 않아 두 손 여부 · 반동 크기를 이 화면의 같은 슬롯 총 정의로 읽는다, 부착물을 복제하게 되면 그 총의 정의로 바꾼다.

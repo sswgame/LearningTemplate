@@ -98,7 +98,7 @@ namespace sw
 
             static void readValue( const XMLNode& node, CharacterAppearanceDef& inoutDef, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceValueParams>( node, source, context );
+                auto [params, bRead] = GameDataXML::readLeafDef<CharacterAppearanceValueParams>( node, source, context );
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 CharacterAppearanceValueDef value;
@@ -123,7 +123,7 @@ namespace sw
 
             static void readItemValue( const XMLNode& node, CharacterAppearanceSlotDef& inoutSlot, ValidationContext& context, const XMLSourceText& source, const hashed_string& presetID )
             {
-                auto [params, bRead] = GameDataXML::readDef<CharacterAppearanceItemValueParams>( node, source, context );
+                auto [params, bRead] = GameDataXML::readLeafDef<CharacterAppearanceItemValueParams>( node, source, context );
                 if ( bRead == false )
                     return; // 빠진 이름 · 깨진 값은 위 읽기가 보고서에 남겼다
                 const int32 shapeCount   = ( params._value.has_value() ? 1 : 0 ) + ( params._color.has_value() ? 1 : 0 ) + ( params._option.has_value() ? 1 : 0 );
@@ -186,7 +186,7 @@ namespace sw
                 }
                 bool readSocketOverride( const XMLNode& node, ValidationContext& context )
                 {
-                    const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, _source, context )._value;
+                    const AppearanceSocketOverrideParams params = GameDataXML::readLeafDef<AppearanceSocketOverrideParams>( node, _source, context )._value;
                     const AppearanceSocketOverride       socketOverride{ params.makePlacement(), params._name };
                     if ( socketOverride._name.empty() || socketOverride._placement.isEmpty() )
                         context.addError( "Appearance.SocketOverrideInvalid", "%#: preset '%#' <SocketOverride> needs a name and a parent", _source._path, _def._id.c_str() );

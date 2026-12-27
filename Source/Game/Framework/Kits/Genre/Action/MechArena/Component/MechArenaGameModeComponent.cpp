@@ -320,12 +320,7 @@ namespace sw
     MechInput MechArenaGameModeComponent::consumePlayerInput()
     {
         const MechInput input = _command;
-        MechInput       held;
-        held._moveX  = _command._moveX;
-        held._moveZ  = _command._moveZ;
-        held._bFire  = _command._bFire;
-        held._bHover = _command._bHover;
-        _command     = held;
+        _command.clearTaps(); // 누름은 걸음 하나가 쓴다
         return input;
     }
 
@@ -361,15 +356,15 @@ namespace sw
         if ( bDecision )
         {
             hand._strafeSign = _random.nextChance( Internal::kEvenChance ) ? 1.0f : -1.0f;
-            input._bDash     = _random.nextChance( _botDashChance ) ? SW_TRUE : SW_FALSE;
-            input._bSpecial  = _random.nextChance( _botSpecialChance ) ? SW_TRUE : SW_FALSE;
-            input._bMelee    = distance <= _botMeleeRange ? SW_TRUE : SW_FALSE;
+            input.setDown( MechButton::kDash, _random.nextChance( _botDashChance ) );
+            input.setDown( MechButton::kSpecial, _random.nextChance( _botSpecialChance ) );
+            input.setDown( MechButton::kMelee, distance <= _botMeleeRange );
         }
         const bool   bCloseIn = distance > _botKeepDistance;
         const float3 move     = bCloseIn ? forward : float3( forward._z, 0.0f, -forward._x ) * hand._strafeSign;
         input._moveX          = move._x;
         input._moveZ          = move._z;
-        input._bFire          = distance <= _botFireRange ? SW_TRUE : SW_FALSE;
+        input.setDown( MechButton::kFire, distance <= _botFireRange );
         return input;
     }
 

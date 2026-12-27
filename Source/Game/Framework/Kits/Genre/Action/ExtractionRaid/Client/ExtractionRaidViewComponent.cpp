@@ -294,7 +294,7 @@ namespace sw
             {
                 const ExtractionRaidAmmoDef* const pAmmo = run.findLoadedAmmo();
                 key._raidSeconds                         = static_cast<int32>( run.getRaidTimeLeft() );
-                key._roundCount                          = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0;
+                key._roundCount                          = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id.key() ) : 0;
                 key._visibleCount                        = run.countVisibleBots();
                 key._bExtractHold                        = run.getExtractTimeLeft() > 0.0f;
                 key._bBetterArmor                        = run.findBetterArmorSlot().has_value();

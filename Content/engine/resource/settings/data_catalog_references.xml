@@ -87,7 +87,7 @@
 	<Catalog root="ScavengerCatalog">
 		<Reference owner="Moon" attribute="scraps" target="Scrap"/>
 	</Catalog>
-	<!-- 출격 · 탈출의 탄 · 방어구 · 치료 id 와 보급 · 상자 · 전리품 아이템은 아이템 카탈로그(다른 파일)라 이 표에 적지 않는다 — 판을 열 때 ExtractionRaidCatalog::validateItems 가 본다. -->
+	<!-- 출격 · 탈출의 탄 · 방어구 · 치료 id 와 보급 · 상자 · 전리품 아이템은 아이템 카탈로그(다른 파일)를 가리키는 CatalogKey<ItemDef> 칸이다(아래 <Field> 줄). 그 카탈로그 한 벌에 있는지는 판을 열 때 ExtractionRaidCatalog::validateItems 가 본다. -->
 	<Catalog root="ExtractionRaidCatalog">
 		<Reference owner="Bot" attribute="ammo" target="Ammo"/>
 	</Catalog>
@@ -534,6 +534,19 @@
 	<Field owner="FarmLetterDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmFairDef" catalog="FarmLifeCatalog" path="Fair"/>
 	<Field owner="FarmFairDef" field="_reward" tag="ItemDef"/>
+	<Element type="ExtractionRaidAmmoDef" catalog="ExtractionRaidCatalog" path="Ammo"/>
+	<Field owner="ExtractionRaidAmmoDef" field="_id" tag="ItemDef"/>
+	<Element type="ExtractionRaidArmorDef" catalog="ExtractionRaidCatalog" path="Armor"/>
+	<Field owner="ExtractionRaidArmorDef" field="_id" tag="ItemDef"/>
+	<Element type="ExtractionRaidHealDef" catalog="ExtractionRaidCatalog" path="Heal"/>
+	<Field owner="ExtractionRaidHealDef" field="_id" tag="ItemDef"/>
+	<Element type="ExtractionRaidSupplyDef" catalog="ExtractionRaidCatalog" path="Supply"/>
+	<Field owner="ExtractionRaidSupplyDef" field="_item" tag="ItemDef"/>
+	<Element type="ExtractionRaidCrateDef" catalog="ExtractionRaidCatalog" path="Crate"/>
+	<Field owner="ExtractionRaidCrateDef" field="_item" tag="ItemDef"/>
+	<Element type="ExtractionRaidBotDef" catalog="ExtractionRaidCatalog" path="Bot"/>
+	<Field owner="ExtractionRaidBotDef" field="_ammo" tag="ItemDef"/>
+	<Field owner="ExtractionRaidBotDef" field="_loot" tag="ItemDef"/>
 	<!-- 팩에 이진 쿠킹본(XMLBinary)으로 담는 루트 가운데 카탈로그 프레임(XMLCatalog) 밖의 것입니다(GameDataXML 로 읽는 문서). 프레임의 루트는 적지 않습니다 — 선언(kXMLRootName)을
 	     configure 가 엔진에 굽습니다(sw/config/XMLCatalogRoots.gen.h). 프레임 루트를 여기 다시 적으면 겹친 줄이라 표가 읽히지 않습니다. -->
 	<Cooked root="Chart"/>

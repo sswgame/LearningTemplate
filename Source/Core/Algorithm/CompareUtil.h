@@ -70,9 +70,9 @@ namespace sw
         template <typename TLeftKey, typename TRightKey>
         static bool isKeyLess( const TLeftKey& left, const TRightKey& right )
         {
-            constexpr bool kbMixedText = std::is_same_v<TLeftKey, TRightKey> == false && std::is_constructible_v<string_view, const TLeftKey&> &&
-                                         std::is_constructible_v<string_view, const TRightKey&>;
-            if constexpr ( kbMixedText )
+            constexpr bool kMixedText = std::is_same_v<TLeftKey, TRightKey> == false && std::is_constructible_v<string_view, const TLeftKey&> &&
+                                        std::is_constructible_v<string_view, const TRightKey&>;
+            if constexpr ( kMixedText )
                 return string_view{ left } < string_view{ right };
             else
                 return left < right;

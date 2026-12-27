@@ -86,7 +86,7 @@ namespace sw
     namespace
     {
         /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓰는 창 예산이다. 파괴물이 모두 나눠 써, 파괴물이 많아도 한 창에 예산만큼만 쓴다. */
-        thread_local WindowedTimeBudget s_leafWarmBudget;
+        thread_local WindowedTimeBudget t_leafWarmBudget;
 
         struct FractureBaseComponentInternal
         {
@@ -153,7 +153,7 @@ namespace sw
                 if ( budgetMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
                 // 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다(정책이 창 안에서 켜져도 `refill` 이 다시 채운다).
-                FrameTimeBudget& budget = s_leafWarmBudget.refill( kLeafWarmInterval, Duration::fromMicroseconds( budgetMicroseconds ) );
+                FrameTimeBudget& budget = t_leafWarmBudget.refill( kLeafWarmInterval, Duration::fromMicroseconds( budgetMicroseconds ) );
                 if ( budget.isExhausted() )
                     return;
                 SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureWarm" );

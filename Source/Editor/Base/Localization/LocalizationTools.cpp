@@ -103,6 +103,18 @@ namespace sw
                         {
                             break;
                         }
+                        case LocalizationAssetValueType::TextList:
+                        {
+                            for ( string_view rest = value; rest.empty() == false; )
+                            {
+                                const size_t      comma = rest.find( ',' );
+                                const string_view item  = StringUtil::trim( rest.substr( 0, comma ) );
+                                if ( item.empty() == false )
+                                    gatherer.addTextOrKey( item, rule._context, origin );
+                                rest = comma == string_view::npos ? string_view{} : rest.substr( comma + 1 );
+                            }
+                            break;
+                        }
                     }
                 }
                 for ( const XMLNode child : node.children() )

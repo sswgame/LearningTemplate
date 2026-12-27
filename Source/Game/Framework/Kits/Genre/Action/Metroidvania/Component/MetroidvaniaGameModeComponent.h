@@ -93,7 +93,23 @@ namespace sw
         Dead,        ///< 죽어 되살아나기를 기다린다
     };
 
-    /** @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. */
+    /** @brief `MetroidvaniaPlayerCommand::_presses` 의 비트입니다. 합치기 · 비우기가 칸 하나라 새 누름은 비트만 더합니다(`ActionPlatformerPress` 와 같은 꼴). */
+    struct MetroidvaniaPress
+    {
+        static constexpr uint16 kJump      = 1u << 0;
+        static constexpr uint16 kDash      = 1u << 1;
+        static constexpr uint16 kAttack    = 1u << 2;
+        static constexpr uint16 kParry     = 1u << 3;
+        static constexpr uint16 kUse       = 1u << 4;  ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
+        static constexpr uint16 kFlask     = 1u << 5;  ///< 물약을 마신다
+        static constexpr uint16 kCharm     = 1u << 6;  ///< 쉬는 곳 곁에서 고른 부적을 끼거나 벗는다
+        static constexpr uint16 kCharmNext = 1u << 7;  ///< 쉬는 곳 곁에서 다음 부적을 고른다
+        static constexpr uint16 kTool      = 1u << 8;  ///< 문장의 도구를 던진다
+        static constexpr uint16 kCrest     = 1u << 9;  ///< 쉬는 곳 곁에서 다음 문장으로 갈아 낀다
+        static constexpr uint16 kListen    = 1u << 10; ///< 곁의 적의 속마음을 듣는다
+    };
+
+    /** @brief 한 프레임의 플레이어 입력입니다. 누름(`_presses`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. 누른 채(`…Held`)는 마지막 값으로 덮는다. */
     REFLECT()
     struct SW_KIT_API MetroidvaniaPlayerCommand
     {
@@ -101,51 +117,24 @@ namespace sw
         PROPERTY()
         float2 _move{ 0.0f, 0.0f };
         PROPERTY()
+        uint16 _presses{ 0 }; ///< 이번 프레임의 누름(`MetroidvaniaPress` 비트)
+        PROPERTY()
         uint8 _bJumpHeld{ SW_FALSE };
         PROPERTY()
         uint8 _bGuardHeld{ SW_FALSE };
         PROPERTY()
         uint8 _bHeavyHeld{ SW_FALSE }; ///< 누르는 동안 강공을 모으고 떼면 친다
         PROPERTY()
-        uint8 _bJumpPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bDashPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bAttackPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bParryPressed{ SW_FALSE };
-        PROPERTY()
-        uint8 _bUsePressed{ SW_FALSE }; ///< 곁의 지점을 쓴다(쉬기 · 지도 사기 · 빠른 이동)
-        PROPERTY()
-        uint8 _bFlaskPressed{ SW_FALSE }; ///< 물약을 마신다
-        PROPERTY()
-        uint8 _bCharmPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 고른 부적을 끼거나 벗는다
-        PROPERTY()
-        uint8 _bCharmNextPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 다음 부적을 고른다
-        PROPERTY()
         uint8 _bFocusHeld{ SW_FALSE }; ///< 영혼으로 집중 회복(땅에서 누른 채, 문장이 허락하면 공중에서도)
-        PROPERTY()
-        uint8 _bToolPressed{ SW_FALSE }; ///< 문장의 도구를 던진다
-        PROPERTY()
-        uint8 _bCrestPressed{ SW_FALSE }; ///< 쉬는 곳 곁에서 다음 문장으로 갈아 낀다
-        PROPERTY()
-        uint8 _bListenPressed{ SW_FALSE }; ///< 곁의 적의 속마음을 듣는다
 
+        /** @brief 누름 @p press(`MetroidvaniaPress`)를 더합니다. */
+        void press( uint16 press ) { _presses = static_cast<uint16>( _presses | press ); }
+        /** @brief @p press(`MetroidvaniaPress`)가 눌려 있으면 true 입니다. */
+        [[nodiscard]] bool hasPress( uint16 press ) const { return ( _presses & press ) != 0; }
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
-        void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued )
-        {
-            _bJumpPressed      = static_cast<uint8>( _bJumpPressed | queued._bJumpPressed );
-            _bDashPressed      = static_cast<uint8>( _bDashPressed | queued._bDashPressed );
-            _bAttackPressed    = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
-            _bParryPressed     = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
-            _bUsePressed       = static_cast<uint8>( _bUsePressed | queued._bUsePressed );
-            _bFlaskPressed     = static_cast<uint8>( _bFlaskPressed | queued._bFlaskPressed );
-            _bCharmPressed     = static_cast<uint8>( _bCharmPressed | queued._bCharmPressed );
-            _bCharmNextPressed = static_cast<uint8>( _bCharmNextPressed | queued._bCharmNextPressed );
-            _bToolPressed      = static_cast<uint8>( _bToolPressed | queued._bToolPressed );
-            _bCrestPressed     = static_cast<uint8>( _bCrestPressed | queued._bCrestPressed );
-            _bListenPressed    = static_cast<uint8>( _bListenPressed | queued._bListenPressed );
-        }
+        void mergeQueuedPresses( const MetroidvaniaPlayerCommand& queued ) { press( queued._presses ); }
+        /** @brief 누름을 모두 버립니다(이동 · 든 상태는 둡니다). 누름은 걸음 하나가 쓴다. */
+        void clearPresses() { _presses = 0; }
     };
 
     /** @brief 휘두르기 한 번의 세기입니다. 기본값이 약공입니다. */

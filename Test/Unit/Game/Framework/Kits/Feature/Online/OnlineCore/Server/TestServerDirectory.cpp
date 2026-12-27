@@ -394,8 +394,17 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderSnapshotsRegisteredServersAndCountsPick
     second.shutdown();
     reader.requestRefresh();
     reader.update( now + sw::Duration::fromMilliseconds( 2000 ) );
+    SW_REQUIRE_TRUE( isRefreshing( reader ) );
+    // 읽는 중에 청한 읽기는 그 읽기 다음 것이다 — 읽던 것이 끝나도 청한 읽기의 목록은 아직 오지 않았다(결함: 새 판이 요청 앞의 읽기인지 몰라 로비 시작이 읽기를 한 번 더 했다)
+    const uint32 awaitedRead = reader.requestRefresh();
     rig.pollAll();
     SW_EXPECT_EQUAL( uint64( 2 ), getRefreshCount( reader ) );
+    SW_EXPECT_FALSE( reader.hasSnapshotOfRead( awaitedRead ) );
+    SW_EXPECT_EQUAL( awaitedRead, reader.requestRefresh() ); // 읽지 않는 동안 다시 청해도 같은 다음 읽기다
+    reader.update( now + sw::Duration::fromMilliseconds( 2000 ) );
+    rig.pollAll();
+    SW_EXPECT_TRUE( reader.hasSnapshotOfRead( awaitedRead ) );
+    SW_EXPECT_EQUAL( uint64( 3 ), getRefreshCount( reader ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
     SW_EXPECT_EQUAL( 2, reader.getSnapshot()[0]._load ); // 새 스냅숏은 기록의 부하에 서버 사이의 좌석 예약(1 에 고른 둘)을 더한다

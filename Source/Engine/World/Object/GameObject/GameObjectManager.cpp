@@ -147,12 +147,12 @@ namespace sw
                 uint32 _generation; ///< 채울 때의 `TypeRegistry::getGeneration`
                 Slot   _arrSlot[kSlotCount];
             };
-            inline static thread_local ComponentTypeCache s_typeCache{};
+            inline static thread_local ComponentTypeCache t_typeCache{};
 
             /** @brief `findComponentType` 의 캐시 앞단입니다. 못 찾은 이름은 적지 않습니다(다음 등록이 세대를 올리기 전이라도 매번 다시 찾는다). */
             static const TypeInfo* findComponentTypeCached( hashed_string typeName )
             {
-                ComponentTypeCache& cache      = s_typeCache;
+                ComponentTypeCache& cache      = t_typeCache;
                 const uint32        generation = engine::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {

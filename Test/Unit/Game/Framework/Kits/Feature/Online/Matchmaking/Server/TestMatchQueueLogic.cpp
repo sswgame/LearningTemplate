@@ -1012,10 +1012,9 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyPlacementKeepsTeams )
 
     world._server._queue.placeLobby( lobby, kNow );              // 서버가 없다
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() ); // 가진 스냅숏만 보고 끝내지 않는다
-    world._server.update( kNow );                                // 목록을 새로 읽는다
-    world._server.update( kNow );                                // 새 판에도 없다. 요청 뒤에 시작한 읽기인지 몰라 한 번 더 읽는다
+    world._server.update( kNow );                                // 목록을 새로 읽는다. 시작 요청 뒤에 시작한 읽기다(읽는 쪽이 번호로 안다)
     SW_EXPECT_TRUE( world._server.takeNotifications().empty() );
-    world._server.update( kNow ); // 그 판에도 없다
+    world._server.update( kNow ); // 그 읽기의 판에도 없다 — 한 번 더 읽지 않고 끝낸다(앞에는 요청 뒤의 읽기인지 몰라 읽기를 한 번 더 했다)
     vector<MatchQueueNotification> listResult = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 2 ), listResult.size() );
     SW_EXPECT_TRUE( listResult[0]._assignment._result == MatchQueueResult::NoServer );

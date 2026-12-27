@@ -51,6 +51,18 @@ SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
 }
 
 /**
+ * @brief [ContentRulesTest] 손으로 읽는 잎 줄(`<AgeLimit>` — `GameDataXML::readInto`)에 적힌 자식 원소도 파일째 거절한다
+ * @details 결함: 줄을 손으로 읽는 카탈로그가 스키마 읽기만 부르고 그 줄의 자식을 보지 않아, 오타 난 자식 원소(지역별 제한을 적으려던 `<Region>`)가 말없이 버려졌다.
+ *          판정은 `readInto` · `readLeafDef` 한 곳이라 손으로 읽는 모든 잎 줄에 같다.
+ */
+SW_TEST_CASE( ContentRulesTest, UnknownChildOfAHandReadLeafRowIsRefused )
+{
+    ContentRuleCatalog catalog;
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ContentRuleCatalog><Rule id="content.blood" maxValue="2" defaultValue="2"><AgeLimit belowAge="18" maxValue="1"><Region code="kr"/></AgeLimit></Rule></ContentRuleCatalog>)", "test" ) );
+}
+
+/**
  * @brief [ContentRulesTest] 등급 카탈로그는 게임 설정이 고른다 — 적으면 그 파일의 규칙이 걸리고, 적었는데 못 읽으면 기동이 실패하고, 적지 않으면 막는 것이 없다.
  *        결함: 공용 런타임이 허브 팩의 파일 경로를 코드에 박아 읽었고, 못 읽어도 제한 없이 돌았다
  */

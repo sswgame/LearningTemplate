@@ -1,11 +1,14 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
@@ -185,6 +188,28 @@ SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteDa
         SW_REQUIRE_TRUE( headOnly.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules armorSlot="Head"/><Base/><Ammo id="round_soft"/><Armor id="vest_plate"/><Exit id="out"/></ExtractionRaidCatalog>)",
                                                         "ExtractionRaidTest" ) );
         SW_EXPECT_FALSE( headOnly.validateItems( items ) );
+    }
+}
+
+/**
+ * @brief [ExtractionRaidTest] 탄 · 방어구 · 치료의 id 와 봇의 탄 · 전리품은 참조 표가 아이템 키로 알아 쿠커가 그 아이템을 본다(보급 · 상자에 없는 것도)
+ * @details 이 칸들이 손 형식(`hashed_string`)이던 때는 `<Armor id>` 처럼 보급 · 상자에 없는 아이템을 쿠커가 보지 못해, 쓰는 것만 담는 팩에서 빠지고 판이 열리지 않았다.
+ */
+SW_TEST_CASE( ExtractionRaidTest, ItemIDsAreCatalogKeysTheCookSees )
+{
+    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+    SW_REQUIRE_TRUE( pRules != nullptr );
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Ammo id="round_soft"/><Armor id="vest_plate"/><Heal id="field_wrap"/><Exit id="out"/>
+        <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
+                                     "ExtractionRaidTest" ) );
+    vector<DataCatalogKeyUse> listUse;
+    pRules->collectKeyUses( document.getRoot(), listUse );
+    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "field_wrap", "round_hard", "copper_coil" } )
+    {
+        const bool bSeen = ContainerUtil::containsIf( listUse, [pItemID]( const DataCatalogKeyUse& use )
+        { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
+        SW_EXPECT_TRUE_MSG( bSeen, pItemID );
     }
 }
 
