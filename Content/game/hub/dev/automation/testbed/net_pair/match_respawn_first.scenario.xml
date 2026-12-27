@@ -19,7 +19,9 @@
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="60"/>
 	<Expect watch="Shooter.RemotePawnCount" equals="0"/>
 	<WaitUntil watch="Shooter.RemotePawnCount" equals="1" timeout="180"/>
-	<!-- ② 쓰러짐 → 다시 태어남 -->
+	<!-- ② 둘째가 쏘는 동안 그 몸(RemotePlayerBody)의 총 쥔 손이 반동으로 밀린다 — 남의 몸도 복제받은 발사 뒤 시간으로 자기 몸과 같은 반동 값을 리그 슬롯 GunKick 에 넣는다(소총 한 발 0.275 에서 0.12 초 동안 0 으로) -->
+	<WaitUntil watch="Rig.SlotWeight" target="RemotePlayerBody" key="GunKick" atLeast="0.05" timeout="120"/>
+	<!-- 쓰러짐 → 다시 태어남 -->
 	<WaitUntil watch="Shooter.ServerHealth" atMost="0" timeout="120"/>
 	<WaitUntil watch="Shooter.ServerHealth" atLeast="50" timeout="30"/>
 	<Expect watch="Minigame.RestoreCount" equals="0"/>

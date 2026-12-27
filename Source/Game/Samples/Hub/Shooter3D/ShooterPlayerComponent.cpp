@@ -808,10 +808,10 @@ namespace sw
         return MathUtil::clamp( recoil / fullRecoil, 0.0f, 1.0f ) * left * left;
     }
 
-    float32 ShooterPlayerComponent::computeGunKick() const
+    float32 ShooterPlayerComponent::computeWeaponKick( int32 weaponIndex, float32 timeSinceShot ) const
     {
         // 반동의 크기는 든 총의 정의에서 읽는다(부착물이 줄인 값) — 마지막 발의 값(`_lastShotRecoil`)은 싣지 않는 칸이라 되살린 판의 그림이 기록과 갈린다.
-        return computeKickAmount( getCurrentWeapon().getDef()._recoilPitch.radians(), _fullKickRecoil.radians(), _timeSinceShot, _kickRecover.toSecondsFloat32() );
+        return computeKickAmount( getWeapon( weaponIndex ).getDef()._recoilPitch.radians(), _fullKickRecoil.radians(), timeSinceShot, _kickRecover.toSecondsFloat32() );
     }
 
     void ShooterPlayerComponent::placeViewCamera( FirstPersonCameraComponent& camera ) const

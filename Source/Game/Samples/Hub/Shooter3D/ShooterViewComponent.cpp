@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 namespace sw
@@ -80,10 +81,9 @@ namespace sw
         , _gunSampleCount{ 0 }
         , _gunRest{ 0.0f, 0.0f, 0.0f }
         , _appliedGunKick{ 0.0f }
-        , _replicatedPose{}
+        , _remoteNetObjectID{}
         , _bYawReady{ SW_FALSE }
         , _bStrideErrorShown{ SW_FALSE }
-        , _bReplicated{ SW_FALSE }
         , _bFirstPerson{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -108,20 +108,45 @@ namespace sw
 
     void ShooterViewComponent::setPlayer( GameObject* pPlayer )
     {
-        _player                     = pPlayer != nullptr ? pPlayer->getHandle() : GameObjectHandle{};
-        PoseModifierComponent* pRig = getOwner().getComponent<PoseModifierComponent>();
-        if ( pRig != nullptr && _lookSourceObject.empty() == false )
-            pRig->linkObject( _lookSourceObject, pPlayer );
+        _player = pPlayer != nullptr ? pPlayer->getHandle() : GameObjectHandle{};
+        linkLookSource( pPlayer );
     }
 
-    void ShooterViewComponent::setReplicatedPose( const ShooterAvatarPose& pose )
+    void ShooterViewComponent::setRemoteSource( const GameObject& netPawnObject, uint32 netObjectID )
     {
-        _replicatedPose = pose;
-        if ( _bReplicated == SW_TRUE )
-            return;
-        _bReplicated = SW_TRUE;
-        setPlayer( &getOwner() ); // 남의 카메라는 이 화면에 없다 — 몸 자신의 앞이 보는 곳이다
+        _player            = netPawnObject.getHandle();
+        _remoteNetObjectID = netObjectID;
+        linkLookSource( &getOwner() ); // 남의 카메라는 이 화면에 없다 — 몸 자신의 앞이 보는 곳이다
         setFirstPerson( false );
+    }
+
+    void ShooterViewComponent::linkLookSource( GameObject* pObject )
+    {
+        PoseModifierComponent* pRig = getOwner().getComponent<PoseModifierComponent>();
+        if ( pRig != nullptr && _lookSourceObject.empty() == false )
+            pRig->linkObject( _lookSourceObject, pObject );
+    }
+
+    bool ShooterViewComponent::tryReadPose( const GameObject& source, ShooterAvatarPose& outPose ) const
+    {
+        if ( _remoteNetObjectID.has_value() )
+        {
+            const ShooterNetPawnComponent* const pNetPawn = source.getComponent<ShooterNetPawnComponent>();
+            return pNetPawn != nullptr && pNetPawn->tryComputeRemotePose( *_remoteNetObjectID, outPose );
+        }
+        const ShooterPlayerComponent* const pPlayer = source.getComponent<ShooterPlayerComponent>();
+        if ( pPlayer == nullptr )
+            return false;
+        outPose._feet             = pPlayer->getDisplayFeetPosition();
+        outPose._velocity         = pPlayer->getMoveVelocity();
+        outPose._yaw              = pPlayer->getLookYaw();
+        outPose._timeSinceShot    = pPlayer->getTimeSinceShot();
+        outPose._hitReactionCount = pPlayer->getHitReactionCount();
+        outPose._bAlive           = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
+        outPose._bOnGround        = pPlayer->isOnGround() ? SW_TRUE : SW_FALSE;
+        outPose._bTwoHanded       = pPlayer->getWeapon( pPlayer->getWeaponIndex() ).getDef()._bTwoHanded;
+        outPose._gunKick          = pPlayer->computeGunKick();
+        return true;
     }
 
     void ShooterViewComponent::setFirstPerson( bool bFirstPerson )
@@ -267,26 +292,14 @@ namespace sw
     void ShooterViewComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const GameObject*             pObject             = context.getManager().resolveGameObject( _player );
-        const ShooterPlayerComponent* pPlayer             = pObject != nullptr ? pObject->getComponent<ShooterPlayerComponent>() : nullptr;
-        SkeletalAnimatorComponent*    pAnimator           = getOwner().getComponent<SkeletalAnimatorComponent>();
-        SceneComponent*               pScene              = findOwnerScene();
-        const bool                    bMissingAvatarParts = ( pPlayer == nullptr && _bReplicated == SW_FALSE ) || pScene == nullptr || context.getDeltaTime().count() <= 0.0f;
-        if ( bMissingAvatarParts )
+        const GameObject*          pSource   = context.getManager().resolveGameObject( _player );
+        SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
+        SceneComponent*            pScene    = findOwnerScene();
+        // 자기 몸도 남의 몸도 이 틱에서 이번 프레임의 자세를 읽는다 — 남의 몸의 표본은 프레임 처음(망 폴링)에 정해져 틱 안에서 바뀌지 않는다(`ReplicationClient::findBracket`).
+        ShooterAvatarPose pose;
+        const bool        bPosed = pSource != nullptr && pScene != nullptr && context.getDeltaTime().count() > 0.0f && tryReadPose( *pSource, pose );
+        if ( bPosed == false )
             return;
-        ShooterAvatarPose pose = _replicatedPose;
-        if ( _bReplicated == SW_FALSE )
-        {
-            pose._feet             = pPlayer->getDisplayFeetPosition();
-            pose._velocity         = pPlayer->getMoveVelocity();
-            pose._yaw              = pPlayer->getLookYaw();
-            pose._timeSinceShot    = pPlayer->getTimeSinceShot();
-            pose._hitReactionCount = pPlayer->getHitReactionCount();
-            pose._bAlive           = pPlayer->isAlive() ? SW_TRUE : SW_FALSE;
-            pose._bOnGround        = pPlayer->isOnGround() ? SW_TRUE : SW_FALSE;
-            pose._bTwoHanded       = pPlayer->getWeapon( pPlayer->getWeaponIndex() ).getDef()._bTwoHanded;
-            pose._gunKick          = pPlayer->computeGunKick();
-        }
         const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), 0.1f ) }; // 긴 프레임을 자른 게임 시간
         const float32          step = stepTime.count();
         const optional<float3> gun  = findGunInBody();

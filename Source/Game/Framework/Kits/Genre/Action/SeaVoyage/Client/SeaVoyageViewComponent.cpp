@@ -61,6 +61,9 @@ namespace sw
     public:
         REFLECT_BODY();
 
+        /// 갑판 위의 몸은 배(물리 강체)가 이번 프레임 자리로 간 뒤에 얹는다 — 애니메이션 앞에서 얹으면 몸이 배보다 한 프레임 늦어 배 속도 × 프레임 시간만큼 갑판에서 밀린다.
+        /// 발 디딤 리그는 애니메이션 단계에서 지난 프레임의 몸 · 선체 짝으로 풀리지만, 둘이 같은 물리 걸음에 함께 옮겨지므로 푼 발 높이가 그대로 맞는다(남는 차는 한 프레임에 갑판이 기운 만큼이다).
+        /// 리그의 대상이 애니메이션 앞에 먼저 움직이는 몸(`ShooterViewComponent` 의 시점 총)은 반대로 몸도 애니메이션 앞에 옮긴다.
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
 
         explicit SeaVoyageViewComponent( GameObject& owner );
@@ -68,6 +71,9 @@ namespace sw
 
         FUNCTION( Watch = "SeaVoyage.GroundedFeet", Tooltip = "Feet of the player's deck body whose foot IK ray hits the deck" )
         optional<int32> findGroundedFeet() const;
+        /** @brief 플레이어의 갑판 몸이 지금 배의 갑판 자리에서 벗어난 거리(m)입니다 — 0 이어야 몸이 이번 프레임의 배에 얹혀 있다(`kTickGroup`). 몸이 없으면(잠수) 없다. */
+        FUNCTION( Watch = "SeaVoyage.DeckBodyDrift", Tooltip = "Distance (m) between the player's deck body and its place on the ship's deck now (0 = the body rides this frame's ship); absent while no deck body is shown" )
+        optional<float32> findDeckBodyDrift() const;
 
     protected:
         void destroyViews( GameObjectManager& manager ) override;
@@ -169,6 +175,22 @@ namespace sw
         float32                            hits      = 0.0f;
         const bool                         bRead     = pModifier != nullptr && pModifier->tryGetNodeOutputValue( _feetNode, _groundHitsOutput, hits );
         return bRead ? optional<int32>{ static_cast<int32>( hits ) } : nullopt;
+    }
+
+    optional<float32> SeaVoyageViewComponent::findDeckBodyDrift() const
+    {
+        const GameObjectManager* const          pManager  = getOwner().getManager();
+        const SeaVoyageGameModeComponent* const pDirector = getOwner().getComponent<SeaVoyageGameModeComponent>();
+        const GameObject* const                 pObject   = pManager != nullptr ? pManager->resolveGameObject( _playerObject ) : nullptr;
+        const SceneComponent* const             pRoot     = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        if ( pDirector == nullptr || pRoot == nullptr )
+            return nullopt;
+        const optional<SeaShipFrame> frame = pDirector->findShipFrame( *pManager, pDirector->getSimulation().getPlayerDeck() );
+        if ( frame.has_value() == false )
+            return nullopt;
+        const float3 deckPlace = frame->toWorld( pDirector->makeShownPlayer()._deck, kDeckHeight );
+        const float3 bodyPlace = pManager->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() );
+        return optional<float32>{ float3::getDistance( bodyPlace, deckPlace ) };
     }
 
     void SeaVoyageViewComponent::updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director )
