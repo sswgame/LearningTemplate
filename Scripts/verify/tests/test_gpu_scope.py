@@ -94,6 +94,7 @@ class GpuScopeTest(unittest.TestCase):
         self.assertEqual(list_run, ["Scenario.editor"], "단위 · 임포트는 늘 돌지 않는다")
         list_run, list_skip, list_gone = merge_pending(["Scenario.hub"], [B], ["Import.Assets", "Scenario.hub", "Gone.x"], ITEMS, NET_TESTS)
         self.assertEqual((list_run, list_skip, list_gone), (["Scenario.hub", "Import.Assets"], [], ["Gone.x"]), "진 체인의 단계 b 도 돈다")
+        self.assertEqual(merge_pending(["Scenario.hub"], [], ["Scenario.hub"], ITEMS, NET_TESTS, {B})[1], [B], "이 커밋의 changed 가 통과시킨 단계는 진 체인에서도 뺀다")
 
     def test_moved_golden_is_read_at_its_new_path_only(self) -> None:
         """옮긴 골든의 옛 경로는 메타가 없다 - 범위 입력에 들면 시나리오를 묻다가 단계가 진다."""

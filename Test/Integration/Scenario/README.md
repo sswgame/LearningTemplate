@@ -37,7 +37,7 @@
 | 무언가 끝나기(로드 · 정착 · 도크 · 애니메이션 끝 · 물리 잠듦 · 입력 반영) | `<WaitUntil watch=…>`. 시한은 넘으면 실패일 뿐 통과를 정하지 않는다. 필요한 감시 값이 없으면 엔진 · 게임에 더한다 |
 | 결정적 시뮬레이션의 사진 순간 | 가능하면 사건 조건(래그돌 잠듦 · N 번째 적중 · 파편 착지) |
 | 사진 앞 정착 | `<Screenshot stability>`: `render`(기본 — 에셋 · 화면 덮개 + 렌더 정착), `assets`(카메라가 움직이는 장면), `none`(화면 덮개만 걷히면 그 프레임 그대로). 사진이 아닌 단계 앞은 `<WaitRenderStable/>`(화면 덮개 + 렌더 정착, `render` 사진과 같은 대기) |
-| 시간 자체가 내용(누른 채인 구간 · 이동 거리 · "다음 프레임에" 단언 · 프레임 경계) | `<AdvanceSimulation frames="N"/>`. 루트에 `fixedDelta` 가 있어야 한다. 그리지 않고 진행한다. 뒤에 그린 결과를 읽는 단계(Render 감시 값 · 단계, 사진, 렌더 정착)나 `<Load>` 가 있을 때만 마지막 `_advanceDrawnFrames`(`Config/Dev/DevConfig.json:_goldenImage`) 프레임을 그린다 |
+| 시간 자체가 내용(누른 채인 구간 · 이동 거리 · "다음 프레임에" 단언 · 프레임 경계) | `<AdvanceSimulation frames="N"/>`. 루트에 `fixedDelta` 가 있어야 한다. 그리지 않고 진행한다. 뒤에 그린 결과를 읽는 단계(Render 감시 값 · 단계, 사진, 렌더 정착)가 있거나 부하를 재는 실행일 때만 마지막 `_advanceDrawnFrames`(`Config/Dev/DevConfig.json:_goldenImage`) 프레임을 그린다 |
 | 그린 프레임 자체가 내용(`<BeginFrameStats>` ~ `<EndFrameStats>` · `<Load>` 측정 창 · 에디터 UI 가 그려야 도는 입력) | `<AdvanceSimulation frames="N" render="true"/>`. 뒤에 읽는 단계도 `<Load>` 도 없으면 읽기 오류 |
 | 에디터가 멈출 때까지 | `<EditorWaitStable/>` (아래) |
 
@@ -47,7 +47,7 @@
 - 시한이 통과를 정하는 단계("일정 시간 동안 일어나지 않음")는 만들지 않는다. 그런 판정은 프레임 · 사건으로 센다. 단계의 벽시계 시한(`timeoutWall` · `ExpectExitWithin` · `CloseWindow within`)은 `gv_scenarioWallScale` 로 늘어난다.
 - `timeoutFrames` 는 시나리오에 적은 프레임만 센다. 시계를 붙잡는 대기(`<WaitUntil>` · `<LoadScene>` · 입력 대상 자리 잡기 · 스크린샷의 에셋 대기)는 저마다 시한이 있고, 전체는 벽시계 `wallTimeout` 이 묶는다. 마지막 단계가 시한 밖이면 읽기 오류. `<Pass/>` 가 끝 차단을 기다리는 프레임은 `kMaxFinishWaitFrames` 가 묶는다.
 - `<WaitUntil>` 이 기다리지 않고 지나가면 로그에 `was already true` 가 남는다. 고정 대기를 조건 대기로 바꿀 때 부정형 단언을 가려내는 표지다.
-- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 에디터 · 프레임 장벽 · `<Load>` 실행과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
+- 그리지 않는 프레임(`<AdvanceSimulation>` 구간 · 게임 상태만 읽는 `<WaitUntil>`)에는 실행기가 배속을 건다(`-gv_scenarioTimeScale`, 기본 8 · 1 이면 걸지 않는다). 걸음마다 프레임을 세고 판정하므로 단계는 1 배속과 같은 걸음에서 돈다. 시나리오의 입력이 모두 끝난 뒤에만 걸고(쥔 채 끝나면 걸지 않는다), 호스트 프레임마다 한 번 바뀌는 감시 값(`HostFrame` — `UI.*` · `Input.GlyphStyle` · `Camera.DrawnAspect`)의 대기, 부하를 재는 실행(라벨 `load`)과 시나리오가 `gv_timeScale` 을 1 이 아니게 둔 구간에는 걸지 않는다. 에디터 실행은 플레이하는 동안 걸린다(편집 상태는 게임 걸음이 없다). 재지 않는 부하 실행(`-scenario-load-check`)은 `render="true"` 진행도 묶되 호스트 프레임마다 그린다. 배속을 받은 시나리오는 끝에 `Automation.TimeScaleSteps` 줄을 남긴다 — 판정이 달라 보이면 `-gv_scenarioTimeScale=1` 실행과 견준다.
 - 그리며 기다리는 구간(Render 감시 값 — 메워짐 · 노출 적응)만 시나리오가 `<Variable name="gv_timeScale" value="4"/>` … `value="1"` 로 감싼다(그 안에서는 호스트 프레임 하나가 시나리오 프레임 하나다). 사진과 그 앞 프레임은 배율 1. 시간을 멈춘 시나리오는 진행 길이를 가장 긴 갱신 주기의 배수까지 줄인다.
 
 ### 에디터 시나리오
@@ -73,7 +73,7 @@
 - 값 안의 `{scale}` 은 이번 규모로, `{scale*K}` 는 K(양의 정수) 배로 바뀐다(`<Launch>` 값 · 개발 명령 · `<Expect>`). 규모는 `-scenario-scale=` 로 받고 없으면 `scales` 의 첫 값이다. 목록에 없는 규모와 틀린 모양은 읽기 오류다.
 - `<BeginLoadWindow/>` 가 하나 있어야 한다. 준비가 끝난 자리에 두면 그 프레임에 측정 창이 열린다.
 - 손으로 돌릴 때: `App -scenario=dev/game/automation/star_skirmish/load/<이름>.scenario.xml -scenario-scale=<규모> -memory-tracking -unattended`. 보고는 `Automation/<시나리오>/<프로세스>/profile.report.json` 이고 구간 기록(`<EndFrameStats file>`)이 옆에 남는다.
-- `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 돈다(체인용). `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
+- `-scenario-load-check` 는 측정 창과 보고를 열지 않고 같은 단계를 배속으로 돈다(체인용). 창의 남은 프레임을 채우지 않고 마지막 단계에서 끝난다. `-scenario-load-frames=N` 은 프레임 수를 바꾼다(긴 실행).
 - `-memory-tracking` 실행은 엔진을 다 내린 뒤 기동 기준선 뒤로 남은 바이트가 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_maxShutdownLeakBytes` 를 넘으면 진다(종료 코드 `Failed`). 어느 용도가 남았는지는 stderr 의 `[MemoryLeak]` 줄에 있고, 할당한 자리는 `-gv_leakWindowFullStacks=1` 로 본다.
 - 판정은 `py -3 -m Scripts load-budget check`(묶음 검증의 load 단계)가 예산 표 `Scripts/verify/LoadBudgets.json` 으로 한다. 문턱은 그 표의 머리 칸에 있다(가장 작은 규모의 사양 층 상한: 평균 fps · 끊김 · 프로세스 메모리 포함). 판정과 별개로 개체 하나가 늘 때 드는 시간과 가장 작은 규모에서 느린 스코프를 표로 찍는다.
 

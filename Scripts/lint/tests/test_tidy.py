@@ -18,7 +18,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.include_graph import IncludeClosure, read_database, split_unity_entry, validate_skipped  # noqa: E402
 from common.file_store import ResultCache  # noqa: E402
-from lint.tidy import SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_entries  # noqa: E402
+from lint.tidy import SYSTEM_INCLUDE_PATTERN, find_compiler, load_database, make_cache_key, select_check_args, select_entries  # noqa: E402
+
+
+class SelectCheckArgsTest(unittest.TestCase):
+    def test_analyzer_is_dropped_only_for_oversized_changed_runs(self) -> None:
+        self.assertEqual([], select_check_args(500, True, 500))
+        self.assertEqual(["--checks=-clang-analyzer-*"], select_check_args(501, True, 500))
+        self.assertEqual([], select_check_args(5889, False, 500))
 
 
 class SelectEntriesTest(unittest.TestCase):

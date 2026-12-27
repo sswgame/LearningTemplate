@@ -30,8 +30,10 @@
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
@@ -582,7 +584,7 @@ namespace sw
                 variant._shaderPath = material.getShaderPath();
                 variant._listOrigin = { originID };
                 // 불투명 머티리얼은 등장 디더 변형도 쿠킹한다 — 로드가 끝나 서서히 나타나는 메시가 그 변형으로 그려진다(`GPUMaterialRegistry::computePermutationHashFor`).
-                const bool bCooksAppearanceDither = material.getBlendMode() != BlendMode::Transparent;
+                const bool bCooksAppearanceDither = supportsFadeDither( material.getBlendMode() );
                 for ( vector<string>& listDefine : listRuntimeDefine )
                 {
                     variant._listDefine = std::move( listDefine );
@@ -696,11 +698,8 @@ namespace sw
                     for ( size_t variantIndex = 0; variantIndex < listUniqueVariant.size(); ++variantIndex )
                     {
                         const MaterialVariantInfo& variant = *listUniqueVariant[variantIndex];
-                        // 패스가 그리지 않는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼)은 런타임도 변형을 만들지 않는다.
+                        // 패스가 그리지 않는 머티리얼(외곽선 패스 · 외곽선을 켜지 않은 머티리얼, 풀스크린 변형만 쓰는 후처리 머티리얼)은 런타임도 변형을 만들지 않는다.
                         if ( passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
-                            continue;
-                        // 후처리 머티리얼은 메시에 붙지 않는다 — 풀스크린 VS · PS(define 없는 후처리 변형, 4 단계)만 쓴다(`FramePostProcessMaterials` 의 확장 프로그램 PSO).
-                        if ( VectorUtil::contains( variant._listDefine, kMaterialDomainPostProcessDefine ) )
                             continue;
                         // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
                         // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더로 그린다(createMaterialPSOVariant 와 같은 판정).
@@ -834,10 +833,73 @@ namespace sw
                 }
                 return bAllRead;
             }
+
+            /**
+             * @brief 5') 개발 실행의 조합입니다. 메시 패스 x 머티리얼은 5) 와 같고, 곱하는 축만 다르다 — 보기 모드는 엔진 기본 머티리얼 둘에만, 메시지 변형(`-gv_gpuMessages`)은 엔진 패스와 기본 셰이더의 머티리얼에 얹는다.
+             * @details 보기 모드 15 개를 모든 머티리얼에 곱하면 백엔드마다 9 만 7 천이고 FXC 는 무거운 픽셀 셰이더 하나에 30 초라 시나리오 앞에서 구울 수 없다. 보기 모드로 도는 무대는 기본 머티리얼로 그린다.
+             *          메시지 변형은 표가 패스마다 같은 define 하나를 더한 것이다(`RenderPassKindInfo::selectShader`). 켜는 값은 시나리오가 정하므로 둘 다 모은다. 메시지 무대의 바닥은 기본 셰이더의 격자 머티리얼이다.
+             * @param engineRequestCount 머티리얼과 무관한 앞 단계 1) ~ 3) 이 낸 요청 수(목록의 앞부분)
+             */
+            static void collectDevelopmentVariantRequests( const EngineDefaultAssets& engineDefaultAssets, const vector<MeshPassInfo>& listMeshPass, const vector<MaterialVariantInfo>& listMaterialVariant,
+                                                           size_t engineRequestCount, RequestList& outListRequest )
+            {
+                const string messagesDefine{ kGPUMessagesDefine };
+                for ( size_t index = 0; index < engineRequestCount; ++index )
+                {
+                    ShaderCookRequest request = outListRequest._list[index]; // 더하는 동안 목록이 자란다
+                    VectorUtil::addUnique( request._listPermutation, messagesDefine );
+                    outListRequest.addUniqueRequest( request._shaderPath, request._entryPoint, request._stage, request._listPermutation, {}, request._readableRoleMask,
+                                                     PipelineUse{ request._pipelineStages, request._bMaterialTessellation != SW_FALSE } );
+                }
+
+                // 출처는 정규화한 에셋 id 다(`makeOriginID`).
+                const string                defaultMaterialID = PathUtil::normalizePath( engineDefaultAssets._defaultMaterial.get() ).str();
+                const string                spriteMaterialID  = PathUtil::normalizePath( engineDefaultAssets._spriteMaterial.get() ).str();
+                vector<MaterialVariantInfo> listDefaultMaterialVariant; // 엔진 기본 머티리얼 둘
+                vector<MaterialVariantInfo> listDefaultShaderVariant;   // 그 셰이더를 쓰는 머티리얼 모두
+                for ( const MaterialVariantInfo& variant : listMaterialVariant )
+                {
+                    if ( VectorUtil::contains( variant._listOrigin, defaultMaterialID ) || VectorUtil::contains( variant._listOrigin, spriteMaterialID ) )
+                        listDefaultMaterialVariant.push_back( variant );
+                    if ( variant._shaderPath == engineDefaultAssets._shaderForwardLit.get() || variant._shaderPath == engineDefaultAssets._shaderSprite2D.get() )
+                        listDefaultShaderVariant.push_back( variant );
+                }
+                collectMeshPassVariantRequests( listMeshPass, listDefaultMaterialVariant, outListRequest );
+
+                vector<MeshPassInfo> listPlainPass; // 보기 모드를 얹지 않는 패스
+                vector<MeshPassInfo> listMessagePass;
+                for ( const MeshPassInfo& passInfo : listMeshPass )
+                {
+                    MeshPassInfo plainPass      = passInfo;
+                    plainPass._bAppliesViewMode = false;
+                    listPlainPass.push_back( plainPass );
+                    plainPass._listPermutation.push_back( messagesDefine );
+                    listMessagePass.push_back( std::move( plainPass ) );
+                }
+                collectMeshPassVariantRequests( listPlainPass, listMaterialVariant, outListRequest );
+                collectMeshPassVariantRequests( listMessagePass, listDefaultShaderVariant, outListRequest );
+            }
+
+            /**
+             * @brief 7) 코드만 경로를 아는 셰이더(편집기 UI · RHI 계약 검사)를 기본 VS · PS 로 더합니다. 배포가 쓰지 않아 데이터의 셰이더 칸이 없고, 루트 상수 크기 표(`shaderslot::GPUStructSize`)가 그 경로를 안다.
+             */
+            static void collectCodeOnlyShaderRequests( RequestList& outListRequest )
+            {
+                unordered_set<string> uniqueRequestedShader;
+                for ( const ShaderCookRequest& request : outListRequest._list )
+                {
+                    uniqueRequestedShader.insert( request._shaderPath );
+                }
+                for ( const shaderslot::GPUStructSize& row : shaderslot::kGPUStructSizes )
+                {
+                    if ( row._pShader != nullptr && ContainerUtil::contains( uniqueRequestedShader, string( row._pShader ) ) == false )
+                        outListRequest.appendDefaultGraphics( row._pShader, {}, {} );
+                }
+            }
         };
     } // namespace
 
-    bool ShaderCookRequestCollector::collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
+    bool ShaderCookRequestCollector::collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest, ShaderRequestUse use )
     {
         using Internal = ShaderCookRequestCollectorInternal;
         // 엔진 셰이더 경로는 데이터(*.defaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
@@ -852,12 +914,20 @@ namespace sw
             return false;
         Internal::collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );
         Internal::collectEngineShaderRequests( *loadedAssets, requests );
+        const size_t               engineRequestCount = outListRequest.size();
         vector<ShippedRenderLayer> listLayer;
         const bool                 bMaterialsCollected = ShippedRenderLayer::collect( listLayer ) && Internal::collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) &&
                                                          Internal::validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
         if ( bMaterialsCollected == false )
             return false;
-        Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
-        return Internal::collectReferencedShaderRequests( rootDir, requests ); // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
+        if ( use == ShaderRequestUse::Development )
+            Internal::collectDevelopmentVariantRequests( *loadedAssets, listMeshPass, listMaterialVariant, engineRequestCount, requests );
+        else
+            Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
+        if ( Internal::collectReferencedShaderRequests( rootDir, requests ) == false ) // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
+            return false;
+        if ( use == ShaderRequestUse::Development )
+            Internal::collectCodeOnlyShaderRequests( requests );
+        return true;
     }
 } // namespace sw

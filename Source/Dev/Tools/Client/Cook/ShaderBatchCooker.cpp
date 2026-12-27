@@ -68,8 +68,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief `cookAllShaders` 의 단계들과 단계 사이에 넘기는 쿠킹 상태입니다. */
-        struct ShaderBatchCookerInternal
+        /** @brief `cookAllShaders` 의 단계들과 단계 사이에 넘기는 쿠킹 상태입니다. 쿠킹은 명시한 굽기라 컴파일 증표(`ShaderCompileKey`)를 여기서 낸다. */
+        struct ShaderBatchCookerInternal : private PassKeyAccess<ShaderCompileKey>
         {
             /** @brief 쿠킹 한 번의 누적 상태입니다. 병렬 구간에서는 읽기만 하고(`_resolver`), 나머지는 직렬 단계가 씁니다. */
             struct CookState
@@ -459,7 +459,7 @@ namespace sw
                 }
                 BatchReceiver        receiver{ &listTask, &listChain, &listDesc };
                 vector<FormatResult> listChainResult =
-                    ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
+                    ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Source, SW_DELEGATE_METHOD( ShaderCompileTransform<FormatResult>, &BatchReceiver::finishChain, &receiver ) );
                 // 사슬의 첫 작업이 결과를 갖고, 같은 바이너리를 만드는 나머지 작업은 실패만 함께 센다(한 스레드 — 묶음 뒤).
                 for ( size_t chainIndex = 0; chainIndex < listChain.size(); ++chainIndex )
                 {
@@ -614,7 +614,7 @@ namespace sw
                 if ( listGroup.empty() )
                     return;
 
-                const vector<ShaderCompileResult> listFull = ShaderCompiler::compileBatch( listDesc, ShaderRecordScope::Request );
+                const vector<ShaderCompileResult> listFull = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request );
                 for ( size_t index = 0; index < listGroup.size(); ++index )
                 {
                     const VariantGroup&                  group     = listGroup[index];
@@ -786,8 +786,51 @@ namespace sw
                     binary._listOrigin.insert( binary._listOrigin.end(), request._listOrigin.begin(), request._listOrigin.end() );
                 }
             }
+
+            /** @brief 굽기 결과에서 졌는지만 남깁니다(워커에서 불린다 — `ShaderBatchCooker::bakeDevelopmentShaders`). */
+            static uint8 isBakeFailed( uint32 /*requestIndex*/, const ShaderCompileResult& result ) { return result._bSuccess ? SW_FALSE : SW_TRUE; }
+
+            /** @brief 요청들을 셰이더 DDC 에만 굽습니다(`ShaderBatchCooker::bakeDevelopmentShaders` 의 본체). */
+            [[nodiscard]] static bool bakeRequests( const vector<ShaderCookRequest>& listRequest )
+            {
+                const Stopwatch           watch;
+                const ShaderEnginePolicy  enginePolicy = ShaderEnginePolicy::capture();
+                vector<ShaderCompileDesc> listDesc;
+                for ( const ShaderCookRequest& request : listRequest )
+                {
+                    for ( const RHIBackend backend : RHIAvailability::getScenarioBackends() )
+                    {
+                        if ( findBinarySlot( request, backend ).has_value() )
+                            listDesc.push_back( ShaderCooker::makeCompileDesc( ShaderSourceID{ request._shaderPath }, request._entryPoint, request._stage, backend, enginePolicy, request._listPermutation ) );
+                    }
+                }
+                const vector<uint8> listFailed  = ShaderCompiler::compileBatch( makeKey(), listDesc, ShaderRecordScope::Request, SW_DELEGATE_FUNCTION( ShaderCompileTransform<uint8>, &isBakeFailed ) );
+                uint32              failedCount = 0;
+                for ( size_t index = 0; index < listDesc.size(); ++index )
+                {
+                    if ( listFailed[index] == SW_FALSE )
+                        continue;
+                    ++failedCount;
+                    SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentShaderFailed", "Shader does not compile: '%#' %# (%#)", listDesc[index]._source.str(), listDesc[index]._entryPoint,
+                                     ShaderCooker::getSubfolderForFormat( listDesc[index]._targetFormat ) );
+                }
+                SW_LOG_INFO_ID( "ShaderCooker.DevelopmentShadersBaked", "Development shaders baked for every scenario backend: %# request(s) from %# variant(s), %# failed, %# ms", listDesc.size(), listRequest.size(), failedCount,
+                                watch.getElapsed().toMilliseconds() );
+                return failedCount == 0;
+            }
         };
     } // namespace
+
+    bool ShaderBatchCooker::bakeDevelopmentShaders()
+    {
+        vector<ShaderCookRequest> listRequest;
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), listRequest, ShaderRequestUse::Development ) == false )
+        {
+            SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentRequestsUnavailable", "The development shader requests could not be collected (see the error above)" );
+            return false;
+        }
+        return ShaderBatchCookerInternal::bakeRequests( listRequest );
+    }
 
     ShaderCookSummary ShaderBatchCooker::cookAllShaders( const AbsolutePath&       cookedDir,
                                                          const AbsolutePath&       contentRoot,

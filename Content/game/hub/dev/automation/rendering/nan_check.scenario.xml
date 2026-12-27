@@ -15,7 +15,7 @@
 	<DevCommand line="camera.cut"/>
 	<WaitRenderStable/>
 	<Screenshot file="nan_check_clean.ppm"/>
-	<SkipUnless watch="GPU.NanCheckActive" reason="이 백엔드는 컴퓨트가 없어 GPU NaN 검사가 돌지 않는다"/>
+	<SkipUnless watch="GPU.NanCheckActive" reason="NaN 검사가 켜지지 않았다 — 컴퓨트가 없는 백엔드이거나, 컴퓨트가 있다면 gv_nanCheck 를 렌더러가 받지 않은 결함이다"/>
 	<Expect watch="GPU.NanPixelCount" equals="0"/>
 	<ExpectLog id="GPUNanCheck.NaNInfOutputFrames" count="0"/>
 
@@ -24,5 +24,10 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="GPU.NanPixelCount" atLeast="1" timeoutFrames="300"/>
 	<ExpectLog id="GPUNanCheck.NaNInfOutputFrames" atLeast="1"/>
+	<!-- 되읽기는 몇 프레임 늦다. NaN 무대에서 끝내면 남은 되읽기의 오류가 체인의 다음 시나리오에서 나온다 -->
+	<LoadScene path="guid:b3fdbd2e29297cae9d6c89508393807e" timeoutFrames="600"/>
+	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitRenderStable/>
 	<Pass/>
 </Scenario>

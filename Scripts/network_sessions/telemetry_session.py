@@ -32,7 +32,7 @@ from common.key_tables import CrashReportManifestKey, CrashReportsSentKey
 from network_sessions.process_session import DEFAULT_PRESET, SESSION_EVENT_SECONDS, MultiProcessSession, report
 from network_sessions.network_test_items import CtestItem
 
-_RUN_ITEM = CtestItem(("telemetry-session", "run"), 400)
+_RUN_ITEM = CtestItem(("telemetry-session", "run"), 400, processes=1)
 CTEST_ITEMS = (_RUN_ITEM,)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"
@@ -130,9 +130,12 @@ def _write_fake_crash_report(reports_folder: Path) -> Path:
     return bundle
 
 
-def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int) -> list[str | Path]:
+def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int, name: str) -> list[str | Path]:
+    # 크래시 파일은 로그 폴더에, 묶음은 그 옆 `Crashes` 에 선다(`CrashReportStartupSubsystem::start`). 기본 자리(`Bin/Logs`)는 겹쳐 도는 다른 App 과 함께 쓰는 폴더라
+    # 그쪽 기동이 이 크래시를 제 동의(local)로 먼저 묶거나 보낼 줄을 거둔다 — 이 세션의 실행끼리만 함께 쓰는 자리를 준다.
     return [
         app_exe,
+        app_run.option("log-file", group.out_dir / "Run" / "Logs" / f"{name}.log"),
         app_run.flag("unattended"),
         app_run.variable("gv_standardInputCommands", "1"),
         app_run.variable("gv_userSettingsFile", group.out_dir / "usersettings.json"),
@@ -143,7 +146,7 @@ def _make_app_command(group: MultiProcessSession, app_exe: Path, port: int) -> l
 
 def _run_until_crash(group: MultiProcessSession, app_exe: Path, port: int, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 띄워 일부러 죽인다. 죽지 않으면 @p problems 에 더한다."""
-    client = group.start("crash", [*_make_app_command(group, app_exe, port), app_run.variable("gv_crashTest", _CRASH_KIND_ACCESS_VIOLATION)], environment=environment)
+    client = group.start("crash", [*_make_app_command(group, app_exe, port, "crash"), app_run.variable("gv_crashTest", _CRASH_KIND_ACCESS_VIOLATION)], environment=environment)
     client.stop_requested = True  # 죽는 것이 이 실행의 할 일이다 — 뒤 실행의 기다림이 이 끝남을 잃은 상대로 보고 그치지 않게 한다
     if not client.wait(SESSION_EVENT_SECONDS):
         problems.append(f"the crash run did not end within {SESSION_EVENT_SECONDS}s (log: {client.log})")
@@ -173,7 +176,8 @@ def find_refused_report(before: dict[str, dict], after: dict[str, dict], problem
 
 def run_once(group: MultiProcessSession, app_exe: Path, port: int, index: int, consent: bool, environment: dict[str, str], problems: list[str]) -> Path:
     """게임을 한 번 띄워 끝낸다. 기다린 줄이 오지 않거나 명령을 받기 전에 끝났으면 @p problems 에 더한다(찍기만 하면 판정이 통과로 끝났다)."""
-    client = group.start(f"run{index}", _make_app_command(group, app_exe, port), environment=environment)
+    name = f"run{index}"
+    client = group.start(name, _make_app_command(group, app_exe, port, name), environment=environment)
     # 프레임 루프에 들면 게임 인스턴스 · 동의 설정 연결이 서 있고, 루프가 표준 입력 줄을 개발 콘솔로 넘긴다.
     for log_id in (_CRASH_SENT_ID, _MAIN_LOOP_ID):
         if not client.wait_for_log(log_id, SESSION_EVENT_SECONDS):
@@ -201,7 +205,7 @@ def _run(argument: argparse.Namespace) -> int:
         if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         app_exe = list_exe[0]
-        # 무인 실행(-unattended)의 사용자 데이터 뿌리 — 네 실행이 같은 크래시 묶음 폴더를 봐야 하므로 프로세스마다 새 폴더(기본)가 아니라 하나를 함께 쓴다.
+        # 무인 실행(-unattended)의 사용자 데이터 뿌리 — 네 실행이 한 사용자의 이어진 기동이므로 프로세스마다 새 폴더(기본)가 아니라 하나를 함께 쓴다.
         environment = {ENV_SW_USER_DATA_ROOT: str(group.make_shared_user_data())}
         sink = Sink()
         server = make_server(_make_handler(sink), "127.0.0.1", 0)

@@ -11864,6 +11864,7 @@
     "kGPUMessageTarget": "kGPUMessagesDefine — 셰이더 메시지는 패스를 가리지 않는다. 메시지 변형이면 모든 패스가 받는다",
     "kGPUMessageTargetDefine": "kGPUMessagesDefine — 셰이더 메시지는 패스를 가리지 않는다. 메시지 변형이면 모든 패스가 받는다",
     "isGPUMessageTarget": "GPUMessageChannel::isRequested — 셰이더 메시지는 패스를 가리지 않는다. 메시지 변형이면 모든 패스가 받는다",
+    "_simulationOnlyAdvanceFrames": "_packedAdvanceFrames — 그리며 묶는 진행(재지 않는 부하 실행)도 이 칸을 쓴다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

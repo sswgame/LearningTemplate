@@ -28,6 +28,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 // 캐시의 내부 상태(`MaterialCache::Impl`)다 — 이 파일만 쓴다(옛 핫 리로드 파일과 나눠 쓰던 헤더를 합쳤다).
@@ -166,7 +167,7 @@ namespace sw
                 entry._shaderPathHash      = material.getShaderPathHash();
                 entry._permutationHash     = permutationHash;
                 entry._renderStateOverride = material.getRenderStateOverride();
-                entry._bTransparent        = material.getBlendMode() == BlendMode::Transparent;
+                entry._blendMode           = material.getBlendMode();
                 return entry;
             }
         };
@@ -560,7 +561,8 @@ namespace sw
             material = it->second._material;
         }
         // 쥔 머티리얼의 GPU 자원을 놓기 전에 새 파일이 읽히는지 본다 — 저장 중 반쯤 쓰인 파일 · 깨진 XML 이면 이전 판을 그대로 그린다.
-        if ( Material::create()->loadFromAsset( AssetID{ key } ) == false )
+        const auto pParsed = Material::create();
+        if ( pParsed->loadFromAsset( AssetID{ key } ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialCache.HotReloadParseFailed", "Hot-Reload failed for Material %# - keeping the previous version", key.c_str() );
             return ReloadResult::Failed;
@@ -568,6 +570,12 @@ namespace sw
         IRHIDevice* const pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
         if ( pDevice == nullptr )
             return ReloadResult::NotTracked;
+
+        // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
+        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
+        if ( pKey != nullptr )
+            shaderCache.allowCompile( *pKey, ShaderSourceID{ pParsed->getShaderPath() } );
 
         const Impl::ScopedDeviceInit initScope{ *_impl };
         if ( material->getInitState() == AsyncLoadState::Ready )

@@ -4,7 +4,7 @@
   변수는 옵션 메뉴가 쓰는 gv_* 와 같다(UserSettingsVariables.h). 결정적: 애니메이션 없는 무대, 고정 프레임 시간, 카메라는 움직이지 않는다.
   견주는 영역은 큐브가 놓인 가운데 아래쪽이고, 설정마다 백엔드별 골든(Test/Integration/Scenario/Fixtures/golden/)과 비교한다.
   UI 는 그대로인지 · 렌더 텍스처 모니터가 색각 보정을 두 번 받지 않는지 · 이펙트 품질은 이 무대로 볼 수 없다(이펙트 품질은 weather_garden 이 값으로 본다).
-  텍스처 품질(gv_textureMipDrop)은 다시 시작해야 반영된다(스키마 NeedsRestart) — 여기서는 high 의 상주 바이트만 보고, low 는 그 값으로 시작하는 rendering/texture_quality 가 본다.
+  텍스처 품질(gv_textureMipDrop)은 다시 시작해야 반영된다(스키마 NeedsRestart) — 여기서는 high 의 상주 바이트만 보고, low 는 그 값으로 시작하는 testbed/desktop/texture_quality 가 본다.
   실행: ctest -R Scenario.game.testbed.useroptions
         (ctest 가 <Launch> 를 명령줄로 옮긴다)
 -->
@@ -49,7 +49,7 @@
 	<ExpectImage file="postlow.ppm" golden="postlow" region="0.05,0.15,0.95,0.75"/>
 	<ExpectImage file="colorvision.ppm" golden="colorvision" region="0.05,0.15,0.95,0.75"/>
 
-	<!-- 텍스처 품질 high — 격자 텍스처가 밉을 모두 든다(low 는 rendering/texture_quality) -->
+	<!-- 텍스처 품질 high — 격자 텍스처가 밉을 모두 든다(low 는 testbed/desktop/texture_quality) -->
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Texture.ResidentMegabytes" atLeast="1"/>
 	<Pass/>

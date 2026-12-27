@@ -24,7 +24,7 @@ from common.fixture_files import write_fixture_json  # noqa: E402
 from common.content_layout import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
-from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_batches_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
+from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_unit_tests import Reach  # noqa: E402
 from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
@@ -169,7 +169,7 @@ class VerifyHistoryTest(unittest.TestCase):
             list_negative_item, {key: map_scenario["dev/game/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/engine/automation/engine/negative/n.scenario.xml", "dev/engine/automation/engine/negative/w.scenario.xml")},
             Path("B"), Path("O"), lambda path: "w-x")
         assert not list_negative_batch and not list_negative_row, "출력 판정 항목은 묶지 않는다"
-        assert [run.command for run in list_negative_run] == [["ctest", "-R", "^Scenario\\.n$", "--output-on-failure"], ["ctest", "-R", "^Scenario\\.w$", "--output-on-failure"]], list_negative_run
+        assert [run.command for run in list_negative_run] == [["ctest", "-R", f"^Scenario\\.{name}$", "-FA", ".*", "--output-on-failure"] for name in "nw"], list_negative_run
         assert list_negative_run[0].timeout_seconds == 300 and list_negative_run[0].whole_test == "Scenario.n", "시한 · 통째로 돈 항목은 ctest 의 것"
         [new_batch] = list_batch
         command = new_batch.command
@@ -177,6 +177,10 @@ class VerifyHistoryTest(unittest.TestCase):
         assert read_value(command, "scenario-backend-split") is None and command.count("-scenario-keep-going") == 1, "새 시나리오는 모든 백엔드가 묶음 전부를, 앞 것이 져도 뒤 것까지 돈다"
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
+        pair_path = "dev/game/automation/g/sequence/pair.{}.scenario.xml"
+        list_pair_run, _, _ = make_scenario_runs(list_item, {pair_path.format(number): [ChangedFile("M", f"Content/{number}")] for number in (1, 2)}, Path("B"), Path("O"), lambda path: "w-x")
+        assert [(run.item, [changed.path for changed in run.files]) for run in list_pair_run] == [("Scenario.g.sequence.pair", ["Content/1", "Content/2"])], \
+            "시나리오 둘을 띄우는 항목은 한 번만 돈다 — 두 번 띄우면 겹쳐 돌 때 상태 폴더를 함께 쓴다"
         assert new_batch.timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
         assert [row.item for row in list_row] == ["dev/game/automation/engine/rhi_swap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
         chain_item = next(item for item in list_item if "dev/game/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
@@ -296,12 +300,12 @@ class VerifyHistoryTest(unittest.TestCase):
     def test_changed_scenario_batches(self) -> None:
         """같은 항목의 시나리오를 한 프로세스로 묶고, 표 · Crash 판정은 시나리오마다 나눈다. 중간에 죽은 자식의 남은 단계는 그 백엔드에서 다시 돈다."""
         item = CtestItem("Scenario.c", ("App.exe", "-scenario=p/a.scenario.xml,p/b.scenario.xml,p/c.scenario.xml", "-scenario-keep-going", "-scenario-backends=all",
-                                        "-scenario-backend-slots=1", "-unattended", "-log-file=L/c.log", "-shader-request-log=S/c.shaderrequests"), "B/Bin", 900)
+                                        "-scenario-backend-slots=1", "-unattended", "-log-file=L/c.log"), "B/Bin", 900)
         changed = [ChangedFile("A", "Content/p/x.scenario.xml")]
         map_scenario = {f"p/{name}.scenario.xml": changed for name in ("c", "a", "b")}
         _, list_pair, _ = make_scenario_runs([item], map_scenario, Path("B"), Path("O"), lambda path: "w", batch_size=2)
         assert [read_value(batch.command, "scenario") for batch in list_pair] == ["p/a.scenario.xml,p/b.scenario.xml", "p/c.scenario.xml"], "체인 순서로 묶는다"
-        assert read_value(list_pair[0].command, "scenario-backend-slots") == "1" and read_value(list_pair[0].command, "shader-request-log") is None, "슬롯은 항목 것 그대로"
+        assert read_value(list_pair[0].command, "scenario-backend-slots") == "1", "슬롯은 항목 것 그대로"
         assert list_pair[0].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS + 300 and list_pair[1].timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS
         assert make_stage_report_path(Path("F/report.vk.json"), 1, 3) == Path("F/report.vk.2.json") and make_stage_report_path(Path("F/report.vk.json"), 0, 1) == Path("F/report.vk.json")
 
@@ -432,36 +436,55 @@ class VerifyHistoryTest(unittest.TestCase):
             assert make_retry_batches(dead) == []
             assert [row.kind for row in read_batch_rows(dead, lambda path: "w")] == ["", "Crash", "", "Crash"]
 
-    def test_changed_batches_overlap_like_ctest(self) -> None:
-        """슬롯이 남으면 다른 항목의 묶음이 겹치고, 같은 항목 · 혼자 도는 항목 · 슬롯이 모자란 것은 겹치지 않는다. 모두 한 번씩 돈다."""
-        def make_batch(name: str, slots: int, is_serial: bool = False) -> ScenarioBatch:
-            return ScenarioBatch(CtestItem(name, (), "", slots=slots, is_serial=is_serial), [], [], Path(name), 1)
+    def test_changed_runs_overlap_like_ctest(self) -> None:
+        """CMake 선언대로 겹친다 — 슬롯이 남으면 다른 항목과, 백엔드마다 실행하는 체인은 저 자신과도. 혼자 돌기 · 잠금 · DEPENDS · 슬롯 부족은 겹치지 않는다. 모두 한 번씩 돈다."""
+        backends = ("App.exe", "-scenario-backends=all")
 
-        list_batch = [make_batch("chain", 4), make_batch("chain", 4), make_batch("editor", 4), make_batch("desktop", 1, True), make_batch("load_check", 1), make_batch("shooter", 1), make_batch("shooter", 1)]
-        lock, list_running, list_seen, set_pair = threading.Lock(), [], [], set()
+        def make_item(name: str, slots: int = 1, command: tuple[str, ...] = (), **options: object) -> CtestItem:
+            return CtestItem(name, command, "", slots=slots, **options)
 
-        def execute(batch: ScenarioBatch) -> None:
-            with lock:
-                list_running.append(batch)
-                list_seen.append(batch)
-                set_pair.update(frozenset((batch.item.name, other.item.name)) for other in list_running if other is not batch)
-                assert len({running.item.name for running in list_running}) == len(list_running), "같은 항목은 겹치지 않는다"
-                assert sum(running.item.slots for running in list_running) <= 6 and (len(list_running) == 1 or not any(running.item.is_serial for running in list_running))
-            time.sleep(0.05)
-            with lock:
-                list_running.remove(batch)
+        def run(list_item: list[CtestItem], slot_count: int) -> tuple[set[frozenset[str]], int]:
+            """(함께 돈 이름 쌍, 함께 돈 최대 슬롯)."""
+            lock, list_running, list_seen, set_pair, peak = threading.Lock(), [], [], set(), [0]
 
-        run_batches_in_slots(list_batch, 6, execute)
-        assert sorted(map(id, list_seen)) == sorted(map(id, list_batch)), "빠지거나 두 번 돈 묶음이 없다"
-        assert frozenset(("chain", "load_check")) in set_pair and frozenset(("load_check", "shooter")) in set_pair, set_pair
-        list_seen.clear()
-        run_batches_in_slots(list_batch[:3], 1, list_seen.append)
-        assert len(list_seen) == 3, "슬롯이 모자라도 하나씩은 돈다"
+            def execute(job: int) -> None:
+                with lock:
+                    item = list_item[job]
+                    list_seen.append(job)
+                    set_pair.update(frozenset((item.name, other.name)) for other in list_running)
+                    list_running.append(item)
+                    peak[0] = max(peak[0], sum(other.slots for other in list_running))
+                time.sleep(0.05)
+                with lock:
+                    list_running.remove(item)
 
-        def fail(batch: ScenarioBatch) -> None:
-            raise RuntimeError(batch.item.name)
-        with self.assertRaisesRegex(RuntimeError, "chain"):
-            run_batches_in_slots(list_batch[:1], 6, fail)
+            run_in_slots(range(len(list_item)), list_item.__getitem__, slot_count, execute)
+            assert sorted(list_seen) == list(range(len(list_item))), "빠지거나 두 번 돈 것이 없다"
+            return set_pair, peak[0]
+
+        def pair(first: str, second: str) -> frozenset[str]:
+            return frozenset((first, second))
+
+        hub = make_item("hub", 4, backends)
+        set_pair, peak = run([hub, hub, hub, make_item("desktop", is_serial=True), make_item("shooter")], 8)
+        assert pair("hub", "hub") in set_pair and peak == 8, (set_pair, peak)
+        assert not any("desktop" in names for names in set_pair), set_pair
+        sequential = make_item("shooter", command=(*backends, "-scenario-backend-slots=1"))
+        state = make_item("sequence", command=("cmake", "-P", "Run.cmake"))
+        set_pair, _ = run([sequential, sequential, state, state], 8)
+        assert set_pair == {pair("shooter", "sequence")}, ("차례 체인 · 상태 폴더를 쓰는 항목은 저 자신과 겹치지 않는다", set_pair)
+        set_pair, _ = run([make_item("a", locks=("port",)), make_item("b", locks=("port",)), make_item("cook"), make_item("c", depends=("cook",))], 8)
+        assert set_pair.isdisjoint({pair("a", "b"), pair("cook", "c")}) and pair("a", "cook") in set_pair, set_pair
+        _, peak = run([hub, make_item("editor", 4, backends), make_item("small")], 1)
+        assert peak == 4, "슬롯이 모자라도 하나씩은 돈다"
+
+        def fail(job: int) -> None:
+            raise RuntimeError(f"job {job}")
+        with self.assertRaisesRegex(RuntimeError, "job 0"):
+            run_in_slots([0], [hub].__getitem__, 6, fail)
+
+        shown = json.dumps({"tests": [{"name": "t", "command": ["App"], "properties": [{"name": "RESOURCE_LOCK", "value": ["port"]}, {"name": "DEPENDS", "value": ["cook"]}]}]})
+        assert [(item.locks, item.depends) for item in parse_ctest_items(shown)] == [(("port",), ("cook",))]
 
     def test_changed_batch_backend_split(self) -> None:
         """백엔드 나누기를 지킨 묶음: 단계는 자식 목록의 자리가 아니라 부모 보고가 적은 경로로 찾고, 다시 돌기는 그 자식이 맡은 것만 돈다."""

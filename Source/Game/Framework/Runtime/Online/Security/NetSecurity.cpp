@@ -113,13 +113,22 @@ namespace sw
                 string       certificatePEM;
                 SecretBuffer privateKeyPEM;
                 const bool   bMade = provider.tryMakeSelfSignedCertificate( "localhost", kDevCertificateValidDays, certificatePEM, privateKeyPEM );
-                SecretBuffer pemFileText; // 한 번의 원자적 쓰기라 늘 한 쌍이다. 키가 든 글은 지우는 그릇에만 둔다
+                SecretBuffer pemFileText; // 한 파일이라 늘 한 쌍이다. 키가 든 글은 지우는 그릇에만 둔다
                 pemFileText.reserve( certificatePEM.size() + privateKeyPEM.size() );
                 pemFileText.append( certificatePEM );
                 pemFileText.append( privateKeyPEM.view() );
-                const bool bCreated = bMade && FileUtil::writeFile( outCertificateFile, pemFileText.view() ).has_value();
-                if ( bCreated == false )
+                // 서버 여럿이 함께 처음 뜨면 먼저 놓은 쪽의 인증서를 모두 쓴다. 덮어쓰면 앞 서버는 제 인증서를 이미 읽었는데 클라이언트는 뒤 서버의 지문을 못 박아 붙지 못한다.
+                const AbsolutePath draftFile = FileUtil::reserveUniquePath( outCertificateFile, ".draft", FileEntryKind::File );
+                const bool         bWritten  = bMade && draftFile.empty() == false && FileUtil::writeFile( draftFile, pemFileText.view() ).has_value();
+                const bool         bPlaced   = bWritten && FileUtil::renamePath( draftFile, outCertificateFile ).has_value();
+                if ( bPlaced == false )
+                {
+                    if ( draftFile.empty() == false )
+                        (void)FileUtil::tryRemoveFile( draftFile );
+                    if ( bWritten && FileUtil::isRegularFile( outCertificateFile ) )
+                        return {}; // 다른 서버가 먼저 놓았다
                     return unexpected( Error{ ErrorKind::ExternalFailure, "cannot create the development certificate", folder.str() } );
+                }
                 SW_LOG_INFO_ID( "NetSecurity.CreatedDevelopmentTLSCertificate", "Created a development TLS certificate: %#", outCertificateFile.c_str() );
                 return {};
             }

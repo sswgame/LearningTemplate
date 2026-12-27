@@ -4,7 +4,7 @@
   캔버스(materialGraph.canvas)에 놓으면 텍스처 샘플 노드가 하나 생기고(Editor.GraphNodeCount 가 바뀐다) Undo 한 번에 사라진다. 표에 없는 에셋(머티리얼)은 놓아도 노드가 생기지 않는다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/material_graph_texture_drop.scenario.xml -unattended
 -->
-<Scenario name="editor.material_graph_texture_drop" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.material_graph_texture_drop" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive" compilesShaders="true">
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
 	<Variable name="gv_editorWatchPanel" value="materialgraph"/>

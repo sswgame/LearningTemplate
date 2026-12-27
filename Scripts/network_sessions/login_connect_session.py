@@ -255,17 +255,17 @@ _BOT_SCENARIO = Path("Source") / "Programs" / "OnlineLoadBot" / "Scenarios" / "g
 _DEV_CERTIFICATE = Path(DIR_CACHE) / "Certificates" / "devserver.pem"  # 개발 서버가 만드는 인증서(C++ `NetSecurity::kDevCertificateFolder` · `kDevCertificateBundleFile`)
 
 CTEST_ITEMS = (
-    CtestItem(("login-connect-session", "mmo"), 1500, (*_MMO_SCENARIOS, *(scenario for scenario, _ in _MMO_PAWN_CLIENTS))),
-    CtestItem(("login-connect-session", "match"), 900, (_MATCH_SCENARIO,)),
-    CtestItem(("login-connect-session", "overrun"), 1200, (_OVERRUN_SCENARIO,)),
-    CtestItem(("login-connect-session", "floor"), 1200, _FLOOR_SCENARIOS),
-    CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS),
-    CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS),
-    CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS),
+    CtestItem(("login-connect-session", "mmo"), 1500, (*_MMO_SCENARIOS, *(scenario for scenario, _ in _MMO_PAWN_CLIENTS)), processes=3),
+    CtestItem(("login-connect-session", "match"), 900, (_MATCH_SCENARIO,), processes=3),
+    CtestItem(("login-connect-session", "overrun"), 1200, (_OVERRUN_SCENARIO,), processes=3),
+    CtestItem(("login-connect-session", "floor"), 1200, _FLOOR_SCENARIOS, processes=4),
+    CtestItem(("login-connect-session", "respawn"), 1200, _RESPAWN_SCENARIOS, processes=4),
+    CtestItem(("login-connect-session", "kick"), 1200, _KICK_SCENARIOS, processes=6),
+    CtestItem(("login-connect-session", "room"), 1200, _ROOM_SCENARIOS, processes=4),
     CtestItem(("login-connect-session", "bots"), 600),
-    CtestItem(("login-connect-session", "cards"), 900, tuple(scenario for scenario, _ in _CARDS_CLIENTS)),
-    CtestItem(("login-connect-session", "cards_return"), 900, _CARDS_SCENARIOS),
-    CtestItem(("login-connect-session", "mod_refusal"), 600, ()),
+    CtestItem(("login-connect-session", "cards"), 900, tuple(scenario for scenario, _ in _CARDS_CLIENTS), processes=3),
+    CtestItem(("login-connect-session", "cards_return"), 900, _CARDS_SCENARIOS, processes=4),
+    CtestItem(("login-connect-session", "mod_refusal"), 600, processes=1),
 )
 _MAP_ITEM = {item.arguments[1]: item for item in CTEST_ITEMS}   # 하위 명령 → 항목(세션 마감은 그 항목의 시한에서 온다)
 

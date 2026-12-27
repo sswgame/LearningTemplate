@@ -237,6 +237,10 @@ SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
     SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 1 ) );
     SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 2 ) );
+    // 재지 않는 부하 실행이 걸음을 묶는 구간은 단계 프레임(0 · 3)을 빼고 따로 나온다.
+    SW_EXPECT_EQUAL( 0u, scenario.findAdvanceSimulationFramesStartingAt( 1 ) );
+    SW_EXPECT_EQUAL( 2u, scenario.findRenderedAdvanceFramesStartingAt( 1 ) );
+    SW_EXPECT_EQUAL( 0u, scenario.findRenderedAdvanceFramesStartingAt( 2 ) );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.advance\" fixedDelta=\"0.0166667\"><AdvanceSimulation frames=\"3\" render=\"maybe\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
     SW_EXPECT_FALSE( scenario.parse( "<Scenario name=\"test.wait\" fixedDelta=\"0.0166667\"><Wait frames=\"3\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
 }

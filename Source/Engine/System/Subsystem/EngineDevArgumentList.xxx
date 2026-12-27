@@ -22,9 +22,6 @@ SW_REGISTER_ARGUMENT( EnableEditor, false, "EnableEditor" )
 // DDC 폴더 — 층 설정(`Config/Dev/DevConfig.json:_derivedData`) 대신 이 폴더 하나(쓰기 가능, 정리 없음)를 쓴다. 빈 캐시에서 굽는 길의 테스트가 함께 쓰는 캐시를 건드리지 않게
 SW_REGISTER_ARGUMENT( DdcDir, CommandLineDiskPath::makeOutput( config::kDirCacheName ), "ddc-dir" )
 
-// 이 실행이 컴파일 · 캐시에서 얻은 셰이더 요청을 끝날 때 이 파일(`*.shaderrequests`)에 적는다 — 다음 묶음 검증이 시간을 재기 전에 그 목록만 컴파일한다(언리얼 Shader Pipeline Cache 기록). 백엔드별 부모는 자식마다 `.<백엔드>` 를 붙여 넘긴다
-SW_REGISTER_ARGUMENT( ShaderRequestLog, CommandLineDiskPath::makeOutput( "ShaderRequests" ), "shader-request-log" )
-
 // 개발 구성에서도 배포처럼 쿠킹한 팩만 읽는다(낱개 파일 · 씬 XML · 라이브 셰이더 컴파일 없이) — 배포 읽기 경로를 배포 빌드 없이 확인한다. 팩이 먼저 있어야 한다(`-cook-all`)
 SW_REGISTER_ARGUMENT( CookedContent, false, "cooked-content" )
 // `-cooked-content` 와 함께: 산 것으로 칠 DLC 의 AppID(팩 매니페스트의 `dlcAppID`, 쉼표로 여럿). 적지 않은 DLC 의 팩은 폴더에 있어도 붙지 않는다 — 스토어 없이 산 플레이어 · 사지 않은 플레이어를 확인한다

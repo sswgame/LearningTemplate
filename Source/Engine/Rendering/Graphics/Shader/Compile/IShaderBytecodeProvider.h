@@ -32,8 +32,10 @@ namespace sw
     public:
         virtual ~IShaderBytecodeProvider() = default;
 
-        /** @brief 메모리 캐시에 없는 요청 @p desc 의 바이트코드를 얻습니다. 실패해도 오류 글을 담은 결과를 돌려줍니다. */
+        /** @brief 메모리 캐시에 없는 요청 @p desc 의 구워 둔 바이트코드를 얻습니다. 컴파일하지 않습니다. 실패해도 오류 글을 담은 결과를 돌려줍니다. */
         [[nodiscard]] virtual ShaderCompileResult load( const ShaderCompileDesc& desc ) const = 0;
+        /** @brief 사용자가 고친 소스의 요청 @p desc 를 지금 소스로 얻습니다(없으면 컴파일한다). 컴파일러가 없는 공급자는 `load` 와 같습니다. */
+        [[nodiscard]] virtual ShaderCompileResult compile( const ShaderCompileKey& /*key*/, const ShaderCompileDesc& desc ) const { return load( desc ); }
         /**
          * @brief 메모리 캐시 항목 @p result 가 요청 @p desc 에 지금도 맞으면 true 입니다. 아니면 다시 얻습니다.
          * @details @p desc 는 지금 요청이다 — 그 엔진 설정 사본(`ShaderCompileDesc::_enginePolicy`)이 판정에 들어 설정이 바뀌면 옛 항목이 빗나간다. 로드 워커에서 불려 설정을 직접 읽지 않는다.
@@ -61,8 +63,8 @@ namespace sw
 
     /**
      * @class RuntimeShaderBytecodeProvider
-     * @brief 소스 정책(개발 실행)입니다. 바이트코드는 실행 중 컴파일(컴파일러가 셰이더 DDC 를 먼저 본다), 리플렉션은 그 바이트코드에서 만든다 — 쿠킹본을 읽지 않는다.
-     * @details 메모리 캐시 항목은 그 컴파일의 기록(`CookRecord`)이 새것일 때만 맞다(`ShaderCompiler::isResultCurrent`) — 파일을 고치면 다음 요청이 다시 컴파일한다.
+     * @brief 소스 정책(개발 실행)입니다. 바이트코드는 셰이더 DDC 에 구워 둔 것(`load`)이고 사용자가 고친 소스만 컴파일한다(`compile`). 리플렉션은 그 바이트코드에서 만든다 — 쿠킹본을 읽지 않는다.
+     * @details 메모리 캐시 항목은 그 컴파일의 기록(`CookRecord`)이 새것일 때만 맞다(`ShaderCompiler::isResultCurrent`) — 파일을 고치면 다음 요청이 DDC 를 다시 본다.
      *          새것인지 보려고 기록의 include 를 하나씩 찾고 도장을 보는 일(적중 한 번에 약 1 ms)과 DDC 적중 로드가 소스 · 헤더를 다시 읽는 일을 요청마다 하지 않도록,
      *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 시간 창(`kSessionSpan`)이 지나거나 이 프로세스가 파일을 쓰면(`ContentHash::getWriteSerial`)
      *          새로 짓는다 — 이 프로세스의 쓰기(재컴파일 · 저장)는 바로 보이고, 바깥 편집기가 고친 헤더는 한 창 안에 보인다(핫 리로드의 파일 감시는 이 길과 따로 재컴파일한다).
@@ -84,6 +86,7 @@ namespace sw
         RuntimeShaderBytecodeProvider( bool bDebugCodegen, Duration sessionSpan );
         ~RuntimeShaderBytecodeProvider() override;
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
+        [[nodiscard]] ShaderCompileResult                    compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem& cache, const ShaderCompileDesc& desc ) const override;
 

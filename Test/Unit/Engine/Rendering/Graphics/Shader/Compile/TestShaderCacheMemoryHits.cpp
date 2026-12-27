@@ -597,4 +597,70 @@ SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
     SW_EXPECT_EQUAL( uint64( 2 ), cache.getMemoryHitCount().get() );
 }
 
+namespace
+{
+    /** @brief 구워 둔 것이 하나도 없는 소스 정책 공급자입니다. 컴파일을 부른 수만 센다. */
+    class NothingBakedProvider final : public IShaderBytecodeProvider
+    {
+    public:
+        mutable uint32 _compileCount{ 0 };
+
+        [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
+        {
+            ShaderCompileResult result;
+            result._bNotBaked    = true;
+            result._errorMessage = "not baked";
+            return result;
+        }
+        [[nodiscard]] ShaderCompileResult compile( const ShaderCompileKey&, const ShaderCompileDesc& ) const override
+        {
+            ++_compileCount;
+            ShaderCompileResult result;
+            result._bytecode = { 1 };
+            result._bSuccess = true;
+            return result;
+        }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
+    };
+} // namespace
+
+/**
+ * @brief [ShaderCacheTest] 굽지 않은 셰이더는 컴파일하지 않고 오류다. 사용자가 고친 소스와 작업 도메인만 컴파일하고, 시나리오가 막으면 그것도 컴파일하지 않는다
+ * @details 사용자 결정(2026-12-27). 변이: `loadOrCompile` 이 증표를 고친 소스로 거르지 않으면 첫 단언이, `setEditCompileAllowed` 를 보지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderCacheTest, MissIsAnErrorUnlessTheSourceWasEdited )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<NothingBakedProvider> pOwnedProvider = make_unique<NothingBakedProvider>();
+    NothingBakedProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc desc = makeDesc( "PSMain" );
+    {
+        SW_EXPECT_LOG( "ShaderCacheSubsystem.ShaderNotBaked" );
+        const shared_ptr<const ShaderCompileResult> pMissed = cache.getOrCompile( desc );
+        SW_EXPECT_FALSE( pMissed->_bSuccess );
+        SW_EXPECT_TRUE( pMissed->_bNotBaked );
+    }
+    SW_EXPECT_EQUAL( 0u, pProvider->_compileCount );
+
+    const ShaderCompileKey* const pKey = cache.findEditCompileKey();
+    SW_REQUIRE_TRUE( pKey != nullptr );
+    cache.allowCompile( *pKey, desc._source );
+    SW_EXPECT_TRUE( cache.getOrCompile( desc )->_bSuccess );
+    SW_EXPECT_EQUAL( 1u, pProvider->_compileCount );
+
+    ShaderCompileDesc preview = makeDesc( "PSMain" );
+    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    SW_EXPECT_TRUE( cache.getOrCompile( preview )->_bSuccess );
+    SW_EXPECT_EQUAL( 2u, pProvider->_compileCount );
+
+    cache.setEditCompileAllowed( false );
+    SW_EXPECT_TRUE( cache.findEditCompileKey() == nullptr );
+    SW_EXPECT_LOG( "ShaderCacheSubsystem.ShaderNotBaked" );
+    SW_EXPECT_FALSE( cache.getOrCompile( makeDesc( "PSOther" ) )->_bSuccess ); // 고친 소스의 새 변형도 막힌다
+    SW_EXPECT_EQUAL( 2u, pProvider->_compileCount );
+}
+
 SW_TEST_FILE_END()

@@ -177,6 +177,22 @@ SW_TEST_CASE( RenderPassKindInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 }
 
 /**
+ * @brief [RenderPassKindInfoTest] 어느 메시 패스도 후처리 영역 머티리얼을 그리지 않고, 투명에는 디더 변형이 없다
+ * @details 고정한 머티리얼의 PSO 미리 만들기가 쿠커와 다르게 답해 아무도 그리지 않고 굽지도 않는 변형을 찾았다(배포에서는 셰이더 없음 오류).
+ *          변이: `MaterialPassFilter::shouldDraw` 의 후처리 줄을 빼면 패스 단언이, `supportsFadeDither` 가 늘 참이면 끝 단언이 진다.
+ */
+SW_TEST_CASE( RenderPassKindInfoTest, NoMeshPassDrawsPostProcessMaterials )
+{
+    const vector<string> listPostProcess{ string( kMaterialDomainPostProcessDefine ) };
+    for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+    {
+        SW_EXPECT_FALSE( RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).getDefaultMaterialFilter().shouldDraw( &listPostProcess ) );
+    }
+    SW_EXPECT_TRUE( supportsFadeDither( BlendMode::Opaque ) );
+    SW_EXPECT_FALSE( supportsFadeDither( BlendMode::Transparent ) );
+}
+
+/**
  * @brief [RenderPassKindInfoTest] 외곽선 깊이 패스는 늘 머티리얼 셰이더로 껍질을 그리고, 픽셀을 버리는 변형(컷오프 · 등장 디더)만 픽셀 스테이지가 있다
  * @details 변이: 모양을 바꾸는 머티리얼만 갈아타게 하면 평범한 툰 머티리얼의 첫 단언이 진다 — 껍질이 밀리지 않아 외곽선 자리에 깊이가 없다.
  */

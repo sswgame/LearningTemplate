@@ -270,6 +270,8 @@ namespace sw
         optional<bool> _bPresents{};
         PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
         optional<bool> _bKeepsPresentCapture{};
+        PROPERTY( Name = "compilesShaders", Tooltip = "The scenario edits shaders or materials and compiles them; without it a shader that is not baked is an error" )
+        optional<bool> _bAllowsShaderCompile{};
         PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
         optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
     };
@@ -300,6 +302,11 @@ namespace sw
          * @details false 면 사진을 찍는 프레임만 캡처를 켠다(사진 모드 · 실행 중 요청과 같은 길). 그 길이 스스로 캡처를 켜는지 보는 시나리오가 쓴다.
          */
         bool _bKeepsPresentCapture{ true };
+        /**
+         * @brief 셰이더 · 머티리얼을 고치고 컴파일하는 것을 보는 시나리오입니다(루트 `compilesShaders="true"` — `ShaderCacheSubsystem::setEditCompileAllowed`).
+         * @details 적지 않은 시나리오는 구워 둔 셰이더만 쓴다. 선언이 없는데 다시 읽기 · 재컴파일이 새 변형을 부르면 오류다.
+         */
+        bool _bAllowsShaderCompile{ false };
         /**
          * @brief 창이 전경이어야 도는 시나리오입니다(루트 `requireForeground="true"` — 실제 커서 클립 · 화면 복사를 본다. 데스크톱 전역 상태라 `input="mixed"` 시나리오에서만 쓸 수 있다).
          * @details 실행기가 시작 조건을 기다리는 프레임부터 창을 전경으로 가져온다. 시작하는 프레임까지 전경을 얻지 못하면 건너뜀(13)으로 끝낸다.
@@ -350,6 +357,8 @@ namespace sw
         bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
         uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;
+        /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 모두 그리는 진행(`<AdvanceSimulation render="true">`)의 프레임 수입니다. 없으면 0 입니다. 재지 않는 부하 실행이 걸음을 묶을 때만 읽는다(`AutomationRunner::advanceSimulation`). */
+        uint32 findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const;
         /**
          * @brief 시나리오 프레임 @p frameIndex 의 처음(입력 재생 · 게임 틱 전)에 할 일이 있으면 true 입니다 — 그 프레임에서 시작하는 `<AdvanceSimulation>` 구간,
          *        @p firstStepIndex 부터 그 프레임에 적힌 입력 단계 · 입력 전 단계(`_bBeforeInput`).
@@ -408,7 +417,8 @@ namespace sw
 
     private:
         vector<AutomationStep>   _listStep;
-        vector<AdvanceSpan>      _listAdvanceSpan; ///< `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
+        vector<AdvanceSpan>      _listAdvanceSpan;         ///< 그리지 않는 `<AdvanceSimulation>` 구간(적은 순서 — 프레임 순이다)
+        vector<AdvanceSpan>      _listRenderedAdvanceSpan; ///< 모두 그리는 `<AdvanceSimulation render="true">` 구간. 보통 실행에서는 보통 프레임이다
         AutomationTestParams     _testParams;
         string                   _name;
         string                   _sourcePath;

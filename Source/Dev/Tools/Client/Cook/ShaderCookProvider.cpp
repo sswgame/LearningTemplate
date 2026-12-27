@@ -26,6 +26,8 @@ namespace sw
                 return summary.isClean();
             }
 
+            bool bakeDevelopmentShaders() override { return ShaderBatchCooker::bakeDevelopmentShaders(); }
+
             bool validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& listFormat ) override
             {
                 vector<string> listProblem;

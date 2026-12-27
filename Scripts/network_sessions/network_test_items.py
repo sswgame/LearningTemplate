@@ -18,11 +18,12 @@ SESSION_STOP_MARGIN_SECONDS = 60
 
 @dataclass(frozen=True)
 class CtestItem:
-    """항목 하나 — `py -3 -m Scripts` 뒤의 인자(명령 · 하위 명령), 시한, 띄우는 시나리오(`Content/` 기준)."""
+    """항목 하나 — `py -3 -m Scripts` 뒤의 인자(명령 · 하위 명령), 시한, 띄우는 시나리오(`Content/` 기준), 한때 함께 떠 있는 게임 · 서버 프로세스 수(ctest 의 `PROCESSORS`)."""
 
     arguments: tuple[str, ...]
     timeout_seconds: int
     scenarios: tuple[str, ...] = ()
+    processes: int = 2   # 서버(또는 호스트) 하나와 클라이언트 하나
 
     @property
     def session_seconds(self) -> float:

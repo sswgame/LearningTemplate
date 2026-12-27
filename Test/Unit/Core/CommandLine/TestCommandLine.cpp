@@ -796,7 +796,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
 
 /**
  * @brief `@파일` 은 응답 파일이다 — 줄 하나가 인자 하나(공백 · 따옴표는 그대로), 빈 줄과 줄 끝 `\r` 은 버리고, 줄 전체를 감싼 따옴표만 뗀다.
- *        파일 끝의 키는 명령줄의 다음 인자를 값으로 가져가고, 원본 인자에는 `@파일` 이 그대로 남는다.
+ *        파일 끝의 키는 명령줄의 다음 인자를 값으로 가져가고, 원본 인자에는 `@파일` 대신 그 안의 줄이 남는다(자식 프로세스에 넘길 인자를 거르는 쪽이 놓치지 않는다).
  */
 SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
 {
@@ -843,8 +843,10 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
     sw::string moduleName;
     SW_EXPECT_TRUE( commandManager.getArgument( "module", moduleName ) );
     SW_EXPECT_TRUE( moduleName == "Game" );
-    SW_REQUIRE_TRUE( commandManager.getOriginalArguments().size() == 2 );
-    SW_EXPECT_TRUE( commandManager.getOriginalArguments()[0] == responseArgument );
+    // 원본 인자는 파일 안의 줄 7 개와 `Game` 이다.
+    SW_REQUIRE_TRUE( commandManager.getOriginalArguments().size() == 8 );
+    SW_EXPECT_TRUE( commandManager.getOriginalArguments().front() == "--include" );
+    SW_EXPECT_TRUE( commandManager.getOriginalArguments().back() == "Game" );
 
     // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
     sw::CommandLine withoutReader;
