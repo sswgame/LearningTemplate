@@ -18,6 +18,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -85,15 +86,13 @@ namespace sw
         void addStats( int32 rank, StatBlock& outStats ) const;
     };
 
-    /** @brief 태그 개수 효과 한 단계(`<Bonus count="2"><Stats melee="1"/></Bonus>`)입니다. */
+    /** @brief 태그 개수 효과 한 단계(`<Bonus count="2"><Stats melee="1"/></Bonus>`)입니다. 그 태그의 선택지를 `count` 개 고르면 걸린다. */
     REFLECT()
-    struct SW_GAME_API RunTagBonusDef
+    struct SW_GAME_API RunTagBonusDef : public CountTierDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, Min = 1 )
-        int32     _count{ 1 }; ///< 그 태그의 선택지를 이만큼 고르면 걸린다
-        StatBlock _stats{};    ///< `<Stats>`
+        StatBlock _stats{}; ///< `<Stats>`
     };
 
     /** @brief 태그 하나의 개수 효과(`<TagSet tag="bargain">`)입니다. 채운 단계가 모두 걸립니다(`CountTierUtil` — 장비 세트의 조각 수 효과와 같은 규칙). */
@@ -121,7 +120,7 @@ namespace sw
      * @class RunUpgradeCatalog
      * @brief `<RunUpgradeCatalog><Upgrade id="whip" kind="Weapon" behavior="nearest" maxRank="8"><Stats damage="10"/><PerRank damage="3"/></Upgrade><Line text="..."/>
      *        <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>` 를 읽습니다.
-     * @details 선택지의 태그에 `<TagSet>` 이 없거나, 태그를 단 선택지보다 많은 개수를 적은 단계는 읽기 오류다(영영 걸리지 않는 효과).
+     * @details 선택지의 태그에 `<TagSet>` 이 없거나, 단계의 개수가 `CountTierUtil::forEachProblem` 에 걸리면(태그를 단 선택지보다 많다 · 같은 개수 둘) 읽기 오류다.
      */
     class SW_GAME_API RunUpgradeCatalog : public GameCatalog<RunUpgradeDef, XMLCatalog<RunUpgradeCatalog>>
     {

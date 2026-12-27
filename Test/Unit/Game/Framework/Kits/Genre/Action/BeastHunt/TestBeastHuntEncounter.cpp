@@ -49,7 +49,7 @@ namespace
             <Skill id="health" effect="Health" perLevel="2" maxLevel="3" value="25"/>
             <Armor id="cap" set="mire"><Stats attack="1"/></Armor>
             <Armor id="coat" set="mire"><Stats attack="1"/></Armor>
-            <SetBonus set="mire" pieces="2"><Stats attack="2"/></SetBonus>
+            <Set id="mire"><Bonus count="2"><Stats attack="2"/></Bonus></Set>
             <Loadout id="bare"/>
             <Loadout id="mire"><Piece armor="cap"/><Piece armor="coat"/></Loadout>
             <Meal id="bread"/>
@@ -139,6 +139,14 @@ SW_TEST_CASE( BeastHuntEncounterTest, SkillEffectIsReadFromData )
     SW_EXPECT_FALSE( loadWith( R"(<Meal id="typo"><Stats atack="2"/></Meal>)" ) );
     SW_EXPECT_LOG( "BeastHunt.TimedMealHealth" );
     SW_EXPECT_FALSE( loadWith( R"(<Skill id="vigor" effect="Health"/><Meal id="snack" duration="1"><Stats vigor="2"/></Meal>)" ) );
+}
+
+// 어느 벌(<Loadout>)로도 채울 수 없는 세트 단계는 읽기 오류다 — 세트 heavy 의 방어구를 입는 벌이 없다.
+SW_TEST_CASE( BeastHuntEncounterTest, UnreachableSetBonusIsRejected )
+{
+    BeastHuntCatalog catalog;
+    SW_EXPECT_LOG( "BeastHunt.SetBonusTier" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeHuntXML( "", 2, 15.0f, "", R"(<Set id="heavy"><Bonus count="1"><Stats attack="1"/></Bonus></Set>)" ).c_str(), "BeastHuntTest" ) );
 }
 
 SW_TEST_CASE( BeastHuntEncounterTest, RearCutsSeverTheTailAndBothTailAndBodyAreCarved )

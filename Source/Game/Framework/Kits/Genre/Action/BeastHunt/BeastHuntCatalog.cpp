@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -50,7 +51,7 @@ namespace sw
         , _catalogElement{}
         , _catalogWater{}
         , _catalogMonster{}
-        , _listSetBonus{}
+        , _catalogSet{}
         , _listParty{}
         , _catalogSeason{}
         , _starterPantry{}
@@ -77,7 +78,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadWeapon>( "Weapon" ),
             Element::of<&BeastHuntCatalog::loadArmor>( "Armor" ),
             Element::of<&BeastHuntCatalog::loadSkill>( "Skill" ),
-            Element::of<&BeastHuntCatalog::loadSetBonus>( "SetBonus" ),
+            Element::of<&BeastHuntCatalog::loadSet>( "Set" ),
             Element::of<&BeastHuntCatalog::loadLoadout>( "Loadout" ),
             Element::of<&BeastHuntCatalog::loadMeal>( "Meal" ),
             Element::of<&BeastHuntCatalog::loadParty>( "Party" ),
@@ -97,7 +98,28 @@ namespace sw
                 return XMLElementReadResult::makeFailed();
             }
         }
-        return result;
+        // 세트 단계는 적힌 벌(`<Loadout>`) 가운데 하나로 채울 수 있어야 한다 — 벌은 데이터의 것뿐이다.
+        bool bSetsValid = true;
+        for ( const BeastHuntSetDef& set : _catalogSet.getAll() )
+        {
+            int32 maxPieces = 0;
+            for ( const BeastHuntLoadoutDef& loadout : _catalogLoadout.getAll() )
+            {
+                maxPieces = MathUtil::max( maxPieces, countSetPieces( loadout, set._id ) );
+            }
+            CountTierUtil::forEachProblem( set._listBonus, maxPieces, [&]( const BeastHuntSetBonusDef& bonus, const utf8* pReason )
+            {
+                context.addError( "BeastHunt.SetBonusTier", "<Set id=\"%#\"> 의 <Bonus count=\"%#\">(벌 하나에 많아야 %# 벌): %#", set._id.c_str(), bonus._count, maxPieces, pReason );
+                bSetsValid = false;
+            } );
+        }
+        return bSetsValid ? result : XMLElementReadResult::makeFailed();
+    }
+
+    int32 BeastHuntCatalog::countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const
+    {
+        return ContainerUtil::countIf( loadout._listArmor, [&]( const hashed_string& armorID )
+        { return _catalogArmor.find( armorID )->_set == setID; } ); // 벌의 방어구는 읽을 때 있는 것만 받는다(`loadLoadout`)
     }
 
     bool BeastHuntCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
@@ -133,13 +155,16 @@ namespace sw
         return bValid && GameDataXML::addUnique( def, context, _catalogSkill );
     }
 
-    bool BeastHuntCatalog::loadSetBonus( const XMLNode& node, ValidationContext& context )
+    bool BeastHuntCatalog::loadSet( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<BeastHuntSetBonusDef>( node, context );
-        bValid             = BeastHuntCatalogInternal::readPoints( node, _catalogSkill, def._points, context ) && bValid;
-        if ( bValid )
-            _listSetBonus.push_back( def );
-        return bValid;
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntSetDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Bonus", def._listBonus, [&]( const XMLNode& bonusNode )
+        {
+            PropertyReadResult<BeastHuntSetBonusDef> read = XMLFields::readProperties<BeastHuntSetBonusDef>( bonusNode, context );
+            read._bValid                                  = BeastHuntCatalogInternal::readPoints( bonusNode, _catalogSkill, read._value._points, context ) && read._bValid;
+            return read;
+        } ) && bValid;
+        return bValid && GameDataXML::addUnique( def, context, _catalogSet );
     }
 
     bool BeastHuntCatalog::loadLoadout( const XMLNode& node, ValidationContext& context )

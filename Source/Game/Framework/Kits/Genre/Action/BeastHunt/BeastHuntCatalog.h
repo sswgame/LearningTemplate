@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Kits/Genre/Action/BeastHunt/BeastHuntBoard.h"
+#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -239,18 +240,25 @@ namespace sw
         float32 _value{ 0.1f };
     };
 
-    /** @brief 같은 세트를 `pieces` 벌 입으면 더하는 스킬 포인트입니다. */
+    /** @brief 세트 효과 한 단계(`<Bonus count="3"><Stats attack="1"/></Bonus>`)입니다. 그 세트를 `count` 벌 입으면 스킬 포인트를 더합니다. */
     REFLECT()
-    struct BeastHuntSetBonusDef
+    struct BeastHuntSetBonusDef : public CountTierDef
+    {
+        REFLECT_BODY();
+
+        StatBlock _points{};
+    };
+
+    /** @brief 방어구 세트 하나(`<Set id="mire">`)입니다. `<Armor set>` 이 이 id 를 가리키고, 채운 단계가 모두 걸립니다(`CountTierUtil`). */
+    REFLECT()
+    struct BeastHuntSetDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _set{};
-        PROPERTY( Min = 1 )
-        int32 _pieces{ 3 };
+        hashed_string _id{};
 
-        StatBlock _points{};
+        vector<BeastHuntSetBonusDef> _listBonus{};
     };
 
     /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
@@ -545,12 +553,14 @@ namespace sw
         const vector<BeastHuntMealDef>&    getMeals() const { return _catalogMeal.getAll(); }
         const vector<BeastHuntElementDef>& getElements() const { return _catalogElement.getAll(); }
         /** @brief 캠프 말판입니다. `<Board>` 가 없으면 `_size` 가 0 입니다. */
-        const BeastHuntBoardDef&            getBoard() const { return _board; }
-        const vector<BeastHuntWaterDef>&    getWaterPools() const { return _catalogWater.getAll(); }
-        const BeastHuntWaterDef*            findWater( const hashed_string& id ) const { return _catalogWater.find( id ); }
-        const vector<BeastHuntSkillDef>&    getSkills() const { return _catalogSkill.getAll(); }
-        const vector<BeastHuntSetBonusDef>& getSetBonuses() const { return _listSetBonus; }
-        const vector<BeastHuntSeasonDef>&   getSeasons() const { return _catalogSeason.getAll(); }
+        const BeastHuntBoardDef&         getBoard() const { return _board; }
+        const vector<BeastHuntWaterDef>& getWaterPools() const { return _catalogWater.getAll(); }
+        const BeastHuntWaterDef*         findWater( const hashed_string& id ) const { return _catalogWater.find( id ); }
+        const vector<BeastHuntSkillDef>& getSkills() const { return _catalogSkill.getAll(); }
+        const vector<BeastHuntSetDef>&   getSets() const { return _catalogSet.getAll(); }
+        /** @brief 벌 @p loadout 이 입은 세트 @p setID 의 방어구 수입니다. */
+        int32                             countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const;
+        const vector<BeastHuntSeasonDef>& getSeasons() const { return _catalogSeason.getAll(); }
         /** @brief 저장이 없는 첫 야영지의 재료입니다(`<Pantry>`). */
         const ItemStackList&               getStarterPantry() const { return _starterPantry; }
         const vector<BeastHuntMonsterDef>& getMonsters() const { return _catalogMonster.getAll(); }
@@ -565,7 +575,7 @@ namespace sw
         [[nodiscard]] bool           loadWeapon( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadArmor( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSkill( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadSetBonus( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool           loadSet( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadLoadout( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMeal( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadParty( const XMLNode& node, ValidationContext& context );
@@ -587,7 +597,7 @@ namespace sw
         GameCatalog<BeastHuntElementDef> _catalogElement;
         GameCatalog<BeastHuntWaterDef>   _catalogWater;
         GameCatalog<BeastHuntMonsterDef> _catalogMonster;
-        vector<BeastHuntSetBonusDef>     _listSetBonus;
+        GameCatalog<BeastHuntSetDef>     _catalogSet;
         vector<BeastHuntPartyDef>        _listParty;
         GameCatalog<BeastHuntSeasonDef>  _catalogSeason;
         ItemStackList                    _starterPantry;

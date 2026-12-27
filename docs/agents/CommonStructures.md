@@ -240,7 +240,7 @@
 | 쓰는 이의 가방 | `InventoryComponent::findForUser`. 지갑은 조종자 먼저라 `WalletComponent::findForObject` | Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h | 손으로 뒤지기(차례가 갈린다) |
 | 이름으로 고른 버튼이 이번 프레임에 눌렸나 | `PawnComponent::wasNamedButtonTriggered` | Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h | 번호 찾아 `wasButtonTriggered` |
 | 카탈로그 루트 자식을 칸 · 목록에 읽기 | `XMLCatalogElement` 표 줄에 칸 포인터(`GameDataXML::readInto`) | Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h | 원소마다 읽기 함수(`readDef`) |
-| "N 개 이상 모으면" 효과 단계(세트 · 태그) | `CountTierUtil::forEachReached` · `forEachUnreachable`, 같은 개수는 `VectorUtil::containsBy` | Game/Framework/Runtime/Base/GameData/CountTierUtil.h | 손 `continue` 반복 |
+| "N 개 이상 모으면" 효과 단계(장비 세트 · 태그 · 각인 · 방어구 세트) | 단계 정의는 `CountTierDef` 를 물려받아 개수 칸 `count` 를 얻는다. 고르기 `CountTierUtil::forEachReached`, 읽기 검사(못 채우는 개수 · 같은 개수) `forEachProblem` | Game/Framework/Runtime/Base/GameData/CountTierUtil.h | 단계 정의에 개수 칸을 다시 선언, 손 `if ( pieces >= … )` 반복, 같은 개수를 따로 검사 |
 | 디렉터가 게임 기능 범위의 카탈로그 쥐기 | `GameModeComponent::acquireBoundCatalog( BoundAssetRef<T>& )` | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h | `findSubsystem<const T>()` + 널 로그 |
 | HUD 가 있을 때만 뷰모델 걸기 · 떼기 | `IHUDViewModelBinder::bindIfPresent` · `release` | Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h | 인터페이스 널 검사 사본 |
 | 명령을 걸음과 기록 · 다시 흘리기 | `ReplayUtil::record` · `run` | Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h | 손 `_step` 새김 · 재생 루프 |

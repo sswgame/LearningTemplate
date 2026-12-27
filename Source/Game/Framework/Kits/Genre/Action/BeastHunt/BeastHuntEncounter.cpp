@@ -194,15 +194,10 @@ namespace sw
         {
             points.merge( _pCatalog->findArmor( armorID )->_points );
         }
-        for ( const BeastHuntSetBonusDef& bonus : _pCatalog->getSetBonuses() )
+        for ( const BeastHuntSetDef& set : _pCatalog->getSets() )
         {
-            int32 pieces = 0;
-            for ( const hashed_string& armorID : loadout._listArmor )
-            {
-                pieces += _pCatalog->findArmor( armorID )->_set == bonus._set ? 1 : 0;
-            }
-            if ( pieces >= bonus._pieces )
-                points.merge( bonus._points );
+            CountTierUtil::forEachReached( set._listBonus, _pCatalog->countSetPieces( loadout, set._id ), [&points]( const BeastHuntSetBonusDef& bonus )
+            { points.merge( bonus._points ); } );
         }
         if ( _bMealActive )
             points.merge( _pCatalog->getMeals()[static_cast<size_t>( _meal )]._points );

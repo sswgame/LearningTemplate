@@ -11,6 +11,7 @@
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
+#include "Game/Framework/Runtime/Base/GameData/CountTierUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 
@@ -46,16 +47,14 @@ namespace sw
         hashed_string _bodyType{};
     };
 
-    /** @brief 세트 효과 한 줄(`<Bonus pieces effects/>`)입니다. 조각을 `pieces` 개 이상 끼면 `effects` 가 걸린다. 여러 줄이면 채운 것이 모두 걸린다. */
+    /** @brief 세트 효과 한 줄(`<Bonus count effects/>`)입니다. 조각을 `count` 개 이상 끼면 `effects` 가 걸린다(`CountTierUtil`). */
     REFLECT()
-    struct SW_GAME_API EquipmentSetBonusDef
+    struct SW_GAME_API EquipmentSetBonusDef : public CountTierDef
     {
         REFLECT_BODY();
 
         PROPERTY( Name = "effects" )
         vector<CatalogKey<AbilityEffectDef>> _listEffect{}; ///< 어빌리티 카탈로그의 지속 이펙트 id(`effects="a,b"`)
-        PROPERTY( Required, Min = 1 )
-        int32 _pieces{ 1 };
     };
 
     /** @brief 세트 하나입니다. */
@@ -88,7 +87,7 @@ namespace sw
     /**
      * @class EquipmentSetCatalog
      * @brief `<EquipmentSetCatalog><Set id="Recon"><Piece slot="Head" items="recon_helmet"/><Variant bodyType="Female"><Piece slot="Body" items="recon_vest_f"/></Variant>
-     *        <Complete visual="recon_full" slots="Head,Body"/><Bonus pieces="2" effects="GE_Recon"/></Set><Exclusive items="ring_a,ring_b"/></EquipmentSetCatalog>` 형식으로 읽습니다.
+     *        <Complete visual="recon_full" slots="Head,Body"/><Bonus count="2" effects="GE_Recon"/></Set><Exclusive items="ring_a,ring_b"/></EquipmentSetCatalog>` 형식으로 읽습니다.
      * @details 장착 조건(`Equipment`)에는 `IEquipmentSetLookup` 으로 세트 정보를 넘겨 준다. 소유권은 넘기지 않는다. 함께 끼면 생기는 시너지도 조각 몇 개짜리 세트의 `<Bonus>` 다.
      *          `<Exclusive>` 의 아이템은 둘 이상을 함께 낄 수 없다.
      */
