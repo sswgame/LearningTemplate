@@ -164,6 +164,7 @@ SW_TEST_CASE( PartyComponentTest, CommandsValidateAndTargetOneMember )
 
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Dismiss, false, hashed_string( "nobody" ), float3{} } ) );
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::Count, false, hashed_string( "a" ), float3{} } ) );
+    SW_EXPECT_FALSE( pParty->execute( PartyCommand{} ) ); // 종류를 정하지 않은 요청
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ PartyComponent::kMaxPointCoordinate * 2.0f, 0.0f, 0.0f } } ) );
     SW_EXPECT_FALSE( pParty->execute( PartyCommand{ PartyCommandKind::SendTo, false, hashed_string{}, float3{ std::numeric_limits<float32>::infinity(), 0.0f, 0.0f } } ) );
     SW_EXPECT_TRUE( pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, hashed_string( "a" ), float3{} } ) );

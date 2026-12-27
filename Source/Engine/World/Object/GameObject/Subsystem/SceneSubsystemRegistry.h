@@ -39,15 +39,15 @@ namespace sw
             return scope.emplaceSubsystem<TService>( manager ); // 만드는 동안 그 형식의 `kSubsystemMemoryTag` 가 걸린다
         }
 
-        const utf8*                  _pName{};                               ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
-        CreateSceneSubsystemFunction _pCreate{};                             ///< 서브시스템을 만드는 함수
-        SceneFrameStep               _frameStep{};                           ///< `update` 를 부를 프레임 단계
-        SceneFrameAccess             _updateAccess;                          ///< `update`(게임 스레드)가 읽고 쓰는 씬 데이터 — 다른 서브시스템의 넘긴 일과 겹치는지 매니저가 본다
-        SceneFrameStep               _completeStep{ SceneFrameStep::Count }; ///< `update` 가 넘긴 워커 일을 마치는(`completeFrameJob`) 단계 — 그 단계 본문 앞. `_frameStep` 이하면 다음 프레임의 그 단계, `Count` 면 넘기는 일이 없다
-        SceneFrameAccess             _jobAccess{};                           ///< 넘긴 일이 `_frameStep` 끝 ~ `_completeStep` 앞 사이에 읽고 쓰는 씬 데이터(일이 없거나 다음 프레임에 마치면 빈 선언)
+        const utf8*                  _pName{};        ///< 서브시스템 형식 이름(한 형식을 두 번 올리면 두 자리와 함께 거절한다)
+        CreateSceneSubsystemFunction _pCreate{};      ///< 서브시스템을 만드는 함수
+        SceneFrameStep               _frameStep{};    ///< `update` 를 부를 프레임 단계
+        SceneFrameAccess             _updateAccess;   ///< `update`(게임 스레드)가 읽고 쓰는 씬 데이터 — 다른 서브시스템의 넘긴 일과 겹치는지 매니저가 본다
+        optional<SceneFrameStep>     _completeStep{}; ///< `update` 가 넘긴 워커 일을 마치는(`completeFrameJob`) 단계 — 그 단계 본문 앞. `_frameStep` 이하면 다음 프레임의 그 단계, 비면 넘기는 일이 없다
+        SceneFrameAccess             _jobAccess{};    ///< 넘긴 일이 `_frameStep` 끝 ~ `_completeStep` 앞 사이에 읽고 쓰는 씬 데이터(일이 없거나 다음 프레임에 마치면 빈 선언)
 
         /** @brief 워커에 넘기는 프레임 일이 있으면 true 입니다. */
-        constexpr bool hasFrameJob() const { return _completeStep != SceneFrameStep::Count; }
+        bool hasFrameJob() const { return _completeStep.has_value(); }
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _pCreate != nullptr; }
@@ -83,17 +83,20 @@ namespace sw
  *        리플레이 키에 상태를 싣는지는 형식 상수 `static constexpr SubsystemSimulationState kSimulationState`(`carried( 판 )` · `derived()` · `presentation()`)로 선언한다. 엔진 · 모듈 ·
  *        게임 인스턴스 서브시스템과 같은 꼴이다. 빠뜨리면 컴파일 오류이고, `carried` 이면 형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 두어야 하며 아니면 두지 않아야 한다(컴파일 오류). 기반 가상 함수가 아니라 컬렉션이 넣을 때 함수 포인터로 찍는다(`SubsystemSimulationState::linkTo`).
  */
-#define SW_SCENE_SUBSYSTEM( Type, frameStep, updateAccess ) SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, Count, ::sw::SceneFrameAccess{} )
+#define SW_SCENE_SUBSYSTEM( Type, frameStep, updateAccess ) SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, ::sw::nullopt, ::sw::SceneFrameAccess{} )
 
 /**
  * @brief `SW_SCENE_SUBSYSTEM` 와 같되 `update` 가 워커에 일을 넘기고 @p completeStep 단계 본문 앞에서 `completeFrameJob` 으로 마칩니다(파일 머리말의 "프레임 일").
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
-#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                                 \
+#define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess ) SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess )
+
+/** @brief 위 두 매크로의 몸통입니다. @p completeStep 은 마치는 단계의 값(넘기는 일이 없으면 `nullopt`)이다. 직접 쓰지 않는다. */
+#define SW_SCENE_SUBSYSTEM_REGISTRATION( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                                   \
     static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                                               \
                    #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState members, derived and presentation need none" );                                                                 \
     SW_STATIC_REGISTRATION( sceneService, ::sw::SceneSubsystemRegistration, ::sw::SceneSubsystemAutoRegister, Type, #Type, &::sw::SceneSubsystemRegistration::createSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, \
-                            ::sw::SceneFrameStep::completeStep, jobAccess );                                                                                                                                                        \
+                            completeStep, jobAccess );                                                                                                                                                                              \
     const ::sw::SceneSubsystemRegistration& Type::getSceneSubsystemRegistration()                                                                                                                                                   \
     {                                                                                                                                                                                                                               \
         return sw_sceneService_##Type;                                                                                                                                                                                              \

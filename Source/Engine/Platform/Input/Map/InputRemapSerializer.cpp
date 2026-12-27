@@ -105,10 +105,12 @@ namespace sw
                     }
                     case InputBindSource::Gamepad:
                     {
-                        const GamepadButton button = findGamepadButtonByName( name );
-                        outSlot                    = InputKey::fromGamepadButton( button, static_cast<uint8>( pad ) );
-                        if ( button != GamepadButton::Count )
+                        const optional<GamepadButton> button = findGamepadButtonByName( name );
+                        if ( button.has_value() )
+                        {
+                            outSlot = InputKey::fromGamepadButton( *button, static_cast<uint8>( pad ) );
                             return true;
+                        }
                         // 방아쇠는 눌림 문턱을 넘으면 버튼으로 읽는다(`GamepadDevice::isControlDown`). 이름은 축 이름이다(`LeftTrigger` · `RightTrigger`)
                         const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
                         if ( axis.has_value() == false )
@@ -121,9 +123,11 @@ namespace sw
                     }
                     case InputBindSource::Mouse:
                     {
-                        const MouseButton button = findMouseButtonByName( name );
-                        outSlot                  = InputKey::fromMouseButton( button );
-                        return button != MouseButton::Count;
+                        const optional<MouseButton> button = findMouseButtonByName( name );
+                        if ( button.has_value() == false )
+                            return false;
+                        outSlot = InputKey::fromMouseButton( *button );
+                        return true;
                     }
                     case InputBindSource::Touch:
                     {

@@ -352,7 +352,7 @@ namespace sw::editor
         float2                                 _viewMin;              ///< 보이는 범위(캔버스 좌표)
         float2                                 _viewMax;
         float2                                 _viewBarSize;        ///< 앞 프레임 보기 막대 크기 — 오른쪽 끝에 붙인다
-        EditorGraphAlign                       _pendingAlign;       ///< 다음 프레임에 할 정렬(`Count` 면 없다)
+        optional<EditorGraphAlign>             _pendingAlign;       ///< 다음 프레임에 할 정렬(비면 없다)
         uint32                                 _currentNodeID;      ///< 지금 연 노드(beginNode ~ endNode)
         optional<uint32>                       _pendingFocusNodeID; ///< 다음 프레임에 화면 가운데로 옮길 노드(미니맵). 비어 있으면 없다
         uint32                                 _pinDragSource;      ///< 빈 곳에 놓은 끌기의 시작 핀. 노드 검색 팝업이 열려 있는 동안 남는다

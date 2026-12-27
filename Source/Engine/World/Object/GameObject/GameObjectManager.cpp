@@ -436,7 +436,8 @@ namespace sw
             if ( _pState->_listSceneSubsystem[serviceIndex]._pService->findFrameJob() == nullptr )
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobMissing", "Scene service '%#' is registered with a frame job but findFrameJob() returns none - the manager cannot wait for it", pName );
             // 마치는 단계가 넘기는 단계 뒤가 아니면 일은 다음 프레임의 그 단계 앞에서 마친다. 그 사이 씬이 통째로 바뀌므로 일은 씬 데이터를 읽지 않아야 한다(제 사본만).
-            if ( registration._completeStep <= registration._frameStep )
+            const SceneFrameStep completeStep = *registration._completeStep;
+            if ( completeStep <= registration._frameStep )
             {
                 const SceneFrameAccess& jobAccess     = registration._jobAccess;
                 const bool              bReadsNothing = jobAccess._reads.isEmpty() && jobAccess._readsPrevious.isEmpty();
@@ -444,7 +445,7 @@ namespace sw
                 if ( bNoAccess == false )
                 {
                     SW_LOG_ERROR_ID( "GameObjectManager.NextFrameJobAccess", "Scene service '%#' completes its frame job at step %# of the next frame but declares scene data access - a job that spans frames may only read its own copy",
-                                     pName, getEnumName( registration._completeStep ) );
+                                     pName, getEnumName( completeStep ) );
                 }
                 continue;
             }
@@ -452,7 +453,7 @@ namespace sw
             {
                 const SceneSubsystemRegistration& other = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 // 두 일의 사이(넘긴 단계 끝 ~ 마치는 단계 앞)가 겹치면 같이 돈다 — 겹치는 접근이면 워커끼리 경합한다.
-                const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < registration._completeStep && registration._frameStep < other._completeStep;
+                const bool bWindowsOverlap = other.hasFrameJob() && other._frameStep < completeStep && registration._frameStep < *other._completeStep;
                 if ( bWindowsOverlap == false || registration._jobAccess.hasConflictWith( other._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobAccessConflict", "Scene services '%#' and '%#' run frame jobs at the same time with conflicting scene data access - move one completion step or split the data",
@@ -463,7 +464,7 @@ namespace sw
             {
                 const SceneSubsystemRegistration& other         = *_pState->_listSceneSubsystem[otherIndex]._pRegistration;
                 const bool                        bAfterLaunch  = other._frameStep == registration._frameStep && otherIndex > serviceIndex;
-                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < registration._completeStep;
+                const bool                        bInsideWindow = registration._frameStep < other._frameStep && other._frameStep < completeStep;
                 const bool                        bDuringJob    = otherIndex != serviceIndex && ( bAfterLaunch || bInsideWindow );
                 if ( bDuringJob == false || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;

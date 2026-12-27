@@ -132,7 +132,7 @@ namespace sw
     {
         RHIPipelineStateHandle _boundNativeGraphicsPSO; ///< 이 버퍼에 건 그래픽스 파이프라인(0 이면 없음)
         RHIPipelineStateHandle _boundNativeComputePSO;  ///< 이 버퍼에 건 컴퓨트 파이프라인(0 이면 없음)
-        RHIBindPoint           _lastPushPoint;          ///< 푸시 상수를 마지막으로 쓴 바인드 포인트(Count 면 없음) — 두 바인드 포인트가 같은 자리를 나눠 쓴다
+        optional<RHIBindPoint> _lastPushPoint;          ///< 푸시 상수를 마지막으로 쓴 바인드 포인트(비면 없음) — 두 바인드 포인트가 같은 자리를 나눠 쓴다
         /// @brief 텍스처 배열 세트(set 1)를 이 버퍼의 두 바인드 포인트에 이미 바인딩했는지 여부입니다.
         uint8                  _bTextureSetBound : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
@@ -144,7 +144,7 @@ namespace sw
         VulkanRecordingState()
             : _boundNativeGraphicsPSO{ 0 }
             , _boundNativeComputePSO{ 0 }
-            , _lastPushPoint{ RHIBindPoint::Count }
+            , _lastPushPoint{}
             , _bTextureSetBound{ SW_FALSE }
             , _reserved{ 0 }
             , _arrSlotState{}

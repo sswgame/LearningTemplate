@@ -12,9 +12,9 @@
 
 namespace sw
 {
-    GamepadButton findGamepadButtonByName( string_view name )
+    optional<GamepadButton> findGamepadButtonByName( string_view name )
     {
-        return tryParseEnum<GamepadButton>( name ).value_or( GamepadButton::Count );
+        return tryParseEnum<GamepadButton>( name );
     }
 
     GamepadFeedbackOutput::GamepadFeedbackOutput( GamepadDevice& owner )

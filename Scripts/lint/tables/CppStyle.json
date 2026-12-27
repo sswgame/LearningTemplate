@@ -50,6 +50,8 @@
         "Source/Engine/Base/EngineThreadAccess.h|parallelFor": "`engine::` 서비스 창구다. 태스크 서브시스템 헤더를 끌어오지 않고 그 몫만 낸다",
         "Source/Engine/Base/Module/IDevToolsModule.h|createDevToolsModule": "모듈 DLL 의 진입점이다. 이 헤더의 인터페이스를 만드는 쪽은 DevTools 모듈이다",
         "Source/Engine/Data/Serialization/Serializer/StateIO.h|typeFqn": "TypeFqn.h 가 정의하는 언어 시설의 앞 선언이다",
+        "Source/Engine/Platform/Input/Core/GamepadButton.h|findGamepadButtonByName": "딸린 형식이 없는 열거만의 조회다(Helpers 예외 1). 모르는 이름을 optional<GamepadButton> 으로 돌려주어 판정이 반환 형식의 열거를 보지 못한다",
+        "Source/Engine/Platform/Input/Core/Key.h|findMouseButtonByName": "딸린 형식이 없는 열거만의 조회다(Helpers 예외 1). 모르는 이름을 optional<MouseButton> 으로 돌려주어 판정이 반환 형식의 열거를 보지 못한다",
         "Source/Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h|findDXGIPreferredAdapter": "고칠 수 없는 DXGI 형식을 받고 준다(CppStyle.md Helpers 예외 2)",
         "Source/Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h|fillDXGIInputElements": "D3D11 · D3D12 의 입력 요소 배열을 채운다. 고칠 수 없는 형식이다(CppStyle.md Helpers 예외 2)",
         "Source/Engine/Rendering/Graphics/RHI/DX/DXGISwapChain.h|applyDXGIColorSpace": "고칠 수 없는 IDXGISwapChain 을 다룬다(CppStyle.md Helpers 예외 2)",

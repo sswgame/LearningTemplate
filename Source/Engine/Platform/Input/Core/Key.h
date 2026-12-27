@@ -156,6 +156,6 @@ namespace sw
     /** @brief 이름(열거자 철자 그대로)의 Key 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `Key::Unknown` 입니다. */
     SW_API Key findKeyByName( string_view name );
 
-    /** @brief 이름의 MouseButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `MouseButton::Count` 입니다. */
-    SW_API MouseButton findMouseButtonByName( string_view name );
+    /** @brief 이름의 MouseButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 비어 있습니다. */
+    SW_API optional<MouseButton> findMouseButtonByName( string_view name );
 } // namespace sw

@@ -11,8 +11,8 @@ namespace sw
         return tryParseEnum<Key>( name ).value_or( Key::Unknown );
     }
 
-    MouseButton findMouseButtonByName( string_view name )
+    optional<MouseButton> findMouseButtonByName( string_view name )
     {
-        return tryParseEnum<MouseButton>( name ).value_or( MouseButton::Count );
+        return tryParseEnum<MouseButton>( name );
     }
 } // namespace sw

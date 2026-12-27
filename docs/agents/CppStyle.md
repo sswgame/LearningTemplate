@@ -39,7 +39,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
 - `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
-- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
+- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자마다의 반사 칸(`PROPERTY`)도 그 목록이 낸다(`SW_AUTOMATION_WATCH_RULE_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
 
 ### Constructors and fields
 
@@ -105,7 +105,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsoleReply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
-- 열거의 끝 표식(`Count`)은 칸 수라 "적지 않음" 값으로 쓰지 않는다. 글 · 바이너리 읽기가 거절해 그 칸은 쓴 값을 되읽지 못한다. "적지 않음" 이 뜻인 `PROPERTY` 는 `optional<E>` 이고 그 밖의 칸은 실제 열거자를 초기값으로 둔다(초기값이 끝 표식이면 파서 오류 `ERRORPROPERTYEndMarkerDefault`).
+- 열거의 끝 표식(`Count`)은 칸 수라 "적지 않음" 값으로 쓰지 않는다. 글 · 바이너리 읽기가 거절해 그 칸은 쓴 값을 되읽지 못한다. "적지 않음" 이 뜻인 `PROPERTY` 는 `optional<E>` 이고 그 밖의 칸은 실제 열거자를 초기값으로 둔다(초기값이 끝 표식이면 파서 오류 `ERRORPROPERTYEndMarkerDefault`). 리플렉션 칸이 아닌 멤버 · 조회 반환값도 같다: "없음" 은 `optional<E>`, 값 복사 · 상수식이어야 하는 자리(잠금 없는 큐의 원소)는 `None` 열거자다([CommonStructures](CommonStructures.md) "기본 · 컨테이너 · 수학").
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
 - `namespace sw` 안에서는 `unexpected( … )`, `using namespace sw;` 만 있으면 `sw::unexpected( … )`(MSVC `<eh.h>` 충돌).
 

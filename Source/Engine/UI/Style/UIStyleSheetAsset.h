@@ -64,7 +64,7 @@ namespace sw
         string         _text{};
         PropertyHandle _property{};       ///< `WidgetStyle` 의 필드입니다.
         PropertyHandle _nestedProperty{}; ///< 구조체 필드 안의 필드입니다(비었으면 필드 전체에 텍스트를 씁니다).
-        UIStyleField   _field{ UIStyleField::Count };
+        UIStyleField   _field{};
     };
 
     // 시트 원소의 속성 스키마다. 파일의 이름은 멤버 이름 그대로다(위젯 · 스타일 PROPERTY 와 같은 철자).
