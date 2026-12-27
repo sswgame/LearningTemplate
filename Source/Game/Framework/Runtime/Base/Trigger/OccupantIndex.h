@@ -24,6 +24,7 @@
 
 namespace sw
 {
+    class GameObject;
     class GameObjectManager;
 
     /** @brief 점유 관계의 종류입니다. 종류마다 색인 맵이 따로다. */
@@ -66,6 +67,14 @@ namespace sw
         void remove( OccupantRelation relation, GameObjectHandle occupant, GameObjectHandle source );
         /** @brief @p occupant 를 점유한 원천들(먼저 점유한 순서)입니다. 없으면 nullptr 입니다. */
         const vector<GameObjectHandle>* findSources( OccupantRelation relation, GameObjectHandle occupant ) const;
+
+        /**
+         * @brief 겹친 것을 읽는 장치(밟힘 · 실어 나르기 · 오르기 구역 · 회로의 구역 노드)가 시작할 때 부르는 필수 감지체 검사입니다. 빠진 것이 있으면 오류를 남깁니다.
+         * @details @p source 에 겹침 원천(`IOverlapOccupantSource`)과 겹침 사건을 내는 감지 트리거(트리거 강체 · 트리거 2D 콜라이더)가 모두 있어야 한다.
+         *          막는 몸은 그 위에 선 것과 겹치지 않고 접촉 사건으로 가므로 트리거가 없으면 목록이 영영 빈다(막는 몸만 있던 `crumble_platform` 프리팹은 한 번도 무너지지 않았다).
+         *          겹친 것을 읽는 새 장치는 `onBeginPlay` 에서 이것을 부른다. @p pReader 는 오류 글에 적는 읽는 쪽 이름이다.
+         */
+        static void requireOverlapSensor( const GameObject& source, const utf8* pReader );
 
     private:
         unordered_map<GameObjectHandle, vector<GameObjectHandle>> _arrMapSource[static_cast<size_t>( OccupantRelation::Count )];

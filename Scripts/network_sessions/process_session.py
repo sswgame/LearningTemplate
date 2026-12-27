@@ -325,7 +325,7 @@ class MultiProcessSession:
         self._list_process.append(child)
         return child
 
-    def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int) -> tuple[ChildProcess, ChildProcess] | None:
+    def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int, client_scenario: str = "") -> tuple[ChildProcess, ChildProcess] | None:
         """
         씬 @p scene 을 전용 서버(@p server_ticks 틱 뒤 스스로 끝난다)와 거기에 붙은 클라이언트로 띄워 끝까지 돈다. 두 로그를 맞대는 확인이 쓴다. 서지 않거나 끝나지 않으면 까닭을 찍고 None.
         클라이언트는 시나리오 없이 떠 숨은 창이라 배경 프레임 상한에 묶인다 — 프레임 장벽에서 서버까지 그 속도로 끌려가지 않게 전속을 준다.
@@ -333,13 +333,21 @@ class MultiProcessSession:
         """
         port = free_port(socket.SOCK_DGRAM)
         first_scene = app_run.variable("gv_firstScene", scene)
-        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=False)
+        server = self.start("server", [server_exe, first_scene, app_run.variable("gv_netListenPort", port), app_run.variable("gv_serverExitAfterTicks", server_ticks)], stdin=bool(client_scenario))
         if not server.wait_for_log(NET_LISTENING_ID, _PAIR_SECONDS):
             self.fail(f"the server never opened its port (log: {server.log})")
             return None
+        address = f"127.0.0.1:{port}"
+        if client_scenario:
+            # 클라이언트 쪽 값은 시나리오 @p client_scenario 가 판정하고 스스로 끝난다(`pair_problems` 가 그 보고를 읽는다). 장벽이 그 시각에 서버를 세우므로(`ChildProcess.wait`)
+            # 서버는 틱 상한까지 돌지 않고 `quit` 으로 닫는다. 틱 상한은 시나리오가 끝나지 않을 때의 마감으로 남는다(서버가 먼저 끝나면 클라이언트가 진다).
+            client = self.start_scenario("client", client_exe, client_scenario, {"gv_firstScene": scene, "gv_netConnectAddress": address})
+            client.wait(SESSION_SCENARIO_SECONDS)
+            server.stop()
+            return server, client
         # 정상 종료(`quit`)로 닫는다 - 프로세스를 끊으면 아직 파일에 내리지 않은 로그 끝(마지막 사건들)이 사라진다.
         client = self.start("client", [client_exe, app_run.flag("unattended"), first_scene, app_run.variable("gv_standardInputCommands", 1), app_run.variable("gv_framePacing", "FullSpeed"),
-                                       app_run.variable("gv_netConnectAddress", f"127.0.0.1:{port}")])
+                                       app_run.variable("gv_netConnectAddress", address)])
         if not server.wait(_PAIR_SECONDS):  # 서버는 틱 상한에 스스로 끝난다
             self.fail(f"the server did not finish within {_PAIR_SECONDS} s")
             return None
@@ -352,8 +360,11 @@ class MultiProcessSession:
 
 
 def pair_problems(server: ChildProcess, client: ChildProcess) -> list[str]:
-    """`run_server_client_pair` 로 돈 짝의 끝 — 로그를 맞댄 결과가 맞아도 어느 쪽이 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다."""
-    problems = [f"the {process.name} exited with code {process.return_code} (log: {process.log})" for process in (server, client) if process.return_code != 0]
+    """`run_server_client_pair` 로 돈 짝의 끝 — 로그를 맞댄 결과가 맞아도 어느 쪽이 0 으로 끝나지 않았거나(크래시 · 죽임) 서버가 경고를 남겼으면 진 실행이다.
+    시나리오로 띄운 클라이언트는 그 보고가 판정한다(통과가 아니면 까닭 줄)."""
+    problems = [f"the {process.name} exited with code {process.return_code} (log: {process.log})" for process in (server, client) if process.return_code != 0 and process.report_path is None]
+    if client.report_path is not None:
+        problems += client.scenario_problems()
     return problems + problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
 
 

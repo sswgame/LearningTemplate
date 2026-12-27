@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   2D 물리 묶음 — 캐릭터(의도 → CharacterPawnMovement2D → CharacterController2D)가 땅에 서고 걷고 뛰며, 힌지(Joint2D)로 매단 판이 축에 매달려 흔들리고,
-  시한 폭탄이 상자(Fracture2D)를 깨고, 다각형 2D 빛(FreeformLight2D)이 벽을 밝힌다. 그림은 두 사진의 차로만 본다(골든 없음).
+  시한 폭탄이 상자(Fracture2D)를 깨고, 무너지는 발판(2D 프리팹)이 올라선 추를 세어 꺼지고, 다각형 2D 빛(FreeformLight2D)이 벽을 밝힌다. 그림은 두 사진의 차로만 본다(골든 없음).
   판 무게 중심은 축에서 1.5 m 다 — 힌지가 없으면 판은 땅(Y 0.2)까지 떨어지고, 있으면 2.5 아래로 내려가지 않는다(4 − 1.5).
   실행: ctest -R Scenario.game.testbed.twodphysics
 -->
@@ -26,6 +26,13 @@
 	<!-- 폭탄: 시작 1.5 초에 터져 상자를 깬다 -->
 	<WaitUntil watch="Fracture.Fractured" target="Crate" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Fracture.DynamicBodies" target="Crate" atLeast="1" timeoutFrames="30"/>
+	<!-- 무너지는 발판(프리팹 crumble_platform): 추가 올라서면 윗면 위 감지 트리거가 세어 흔들리고, 0.5 초 뒤 몸이 꺼져 추가 땅(Y 0.25)으로 떨어진다 -->
+	<Expect watch="Object.Property" target="Crumble2D" key="CrumblePlatformComponent._state" is="Solid"/>
+	<DevCommand line="object.place CrumbleWeight -16 2.6 0"/>
+	<WaitUntil watch="Object.Property" target="Crumble2D" key="CrumblePlatformComponent._state" is="Shaking" timeoutFrames="30"/>
+	<Expect watch="Object.Y" target="CrumbleWeight" atLeast="2.4"/> <!-- 흔들리는 동안은 몸이 받친다 -->
+	<WaitUntil watch="Object.Property" target="Crumble2D" key="CrumblePlatformComponent._state" is="Fallen" timeoutFrames="60"/>
+	<WaitUntil watch="Object.Y" target="CrumbleWeight" atMost="0.5" timeoutFrames="120"/>
 	<!-- 다각형 빛: 밝힌 자리(오른쪽 위)의 벽이 빛을 치우면 달라진다 -->
 	<Screenshot file="freeform_on.ppm"/> <!-- 렌더 정착이 게임 시간을 멈춰 깨진 조각은 두 사진에서 같은 자리에 선다 -->
 	<DevCommand line="teleport WindowLight 100 100 0"/>

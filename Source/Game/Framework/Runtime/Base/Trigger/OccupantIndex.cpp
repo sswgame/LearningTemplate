@@ -4,11 +4,32 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
+
+#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief @p object 에 트리거인 @p TCollider 가 하나라도 있으면 true 입니다. */
+        template <typename TCollider>
+        bool hasTriggerCollider( const GameObject& object )
+        {
+            bool bFound = false;
+            object.forEachComponentOfType<TCollider>( [&bFound]( TCollider* pCollider )
+            {
+                bFound = bFound || pCollider->isTrigger();
+            } );
+            return bFound;
+        }
+    } // namespace
+
     OccupantIndex::OccupantIndex()
         : _arrMapSource{}
         , _userCount{ 0 }
@@ -72,5 +93,19 @@ namespace sw
         const unordered_map<GameObjectHandle, vector<GameObjectHandle>>& mapSource = _arrMapSource[static_cast<size_t>( relation )];
         const auto                                                       found     = mapSource.find( occupant );
         return found != mapSource.end() ? &found->second : nullptr;
+    }
+
+    void OccupantIndex::requireOverlapSensor( const GameObject& source, const utf8* pReader )
+    {
+        if ( source.findTickSafeInterface<IOverlapOccupantSource>() == nullptr )
+        {
+            SW_LOG_ERROR_ID( "OccupantIndex.OverlapSourceMissing", "'%#' 의 %# 는 겹친 것을 읽는데 같은 오브젝트에 겹침 원천(GimmickTriggerComponent)이 없다", source.getName().c_str(), pReader );
+            return;
+        }
+        const bool bSensor = hasTriggerCollider<RigidBodyComponent>( source ) || hasTriggerCollider<RigidBody2DComponent>( source ) || hasTriggerCollider<BoxCollider2DComponent>( source );
+        if ( bSensor )
+            return;
+        SW_LOG_ERROR_ID( "OccupantIndex.OverlapSensorMissing", "'%#' 의 %# 는 겹친 것을 읽는데 같은 오브젝트에 감지 트리거(트리거 강체 · 트리거 2D 콜라이더)가 없다 - 막는 몸은 올라선 것과 겹치지 않는다",
+                         source.getName().c_str(), pReader );
     }
 } // namespace sw

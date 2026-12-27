@@ -38,7 +38,7 @@ namespace sw
         }
         ~ClimbZoneComponent() override = default;
 
-        /** @brief 오르는 축이 있는지 봅니다(0 이면 오류). */
+        /** @brief 오르는 축(0 이면 오류)과 겹친 것을 세는 트리거 · 감지체(`OccupantIndex::requireOverlapSensor`)가 있는지 봅니다. */
         void onBeginPlay() override;
         /** @brief @p object 가 들어 있는 구역입니다. 겹침 색인(`OccupantIndex`)에서 찾으며, 없으면 nullptr 입니다. */
         static const ClimbZoneComponent* findClimbZone( const GameObjectManager& manager, GameObjectHandle object );

@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -478,6 +479,10 @@ namespace sw
                 SW_LOG_ERROR_ID( "GimmickComponent.TriggerMissing", "%#", error.view() );
                 GimmickComponentInternal::addNodeError( _issues, _circuit.getNodeID( node ), "GimmickComponent.TriggerMissing", error.view() );
             }
+            // 겹친 것을 읽는 노드는 대상에 감지 트리거도 있어야 한다(트리거 컴포넌트가 없는 것은 위에서 알렸다).
+            const bool bReadsOccupants = binding == Binding::Volume || binding == Binding::PressurePlate || binding == Binding::Hazard;
+            if ( bReadsOccupants && pTarget->getComponent<GimmickTriggerComponent>() != nullptr )
+                OccupantIndex::requireOverlapSensor( *pTarget, _circuit.getKind( node )._name.c_str() );
             if ( binding == Binding::Mover )
             {
                 const SplineComponent* pSpline = GimmickComponentInternal::findMoverSpline( *pTarget, *this );
