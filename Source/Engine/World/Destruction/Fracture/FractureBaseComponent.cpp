@@ -823,7 +823,12 @@ namespace sw
         DestructionChange                 change;
         // 흩기 시드는 상태의 사건 수다. 스냅샷을 받은 쪽은 기록이 짧아도 서버와 같은 번호가 된다.
         const uint32 eventIndex = _state.getEventCount();
-        const bool   bChanged   = _state.applyDamage( event, change );
+        bool         bChanged   = false;
+        {
+            // 바깥 `fractureApply`(fracture_warm 에서 깨지는 프레임 29.3 ms)를 가르는 안쪽 구간 넷 가운데 첫째: 구조 풀이. 나머지는 `activate` · `applyGroupChange` 에 있다.
+            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.solve" );
+            bChanged = _state.applyDamage( event, change );
+        }
         if ( _state.getEventCount() == eventIndex )
             return;        // 상태가 거절했다(유한하지 않은 사건) — 번호가 없으니 기록하지 않는다
         if ( _bAuthority ) // 기록은 보내는 쪽(서버)만 읽는다
@@ -908,7 +913,10 @@ namespace sw
 
         // 배율이 상태를 시작할 때와 같으면 미리 지은 잎 셰이프를 그대로 쓴다. 남은 잎은 바디를 만들며 짓는다.
         prepareLeafShapes( _objectScale );
-        _renderUnits.create( owner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
+        {
+            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.renderUnits" ); // 처음 깨질 때 한 번 — 조각 렌더 단위 만들기
+            _renderUnits.create( owner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
+        }
         _bFractured = SW_TRUE;
         _bPoseDirty = SW_TRUE;
         return true;
@@ -1025,15 +1033,20 @@ namespace sw
         }
 
         DestructionRandom random{ DestructionRandom::combineSeed( _seed, eventIndex ) };
-        for ( const uint32 groupID : listCreated )
         {
-            const DestructionGroup* pGroup = _state.findGroup( groupID );
-            if ( pGroup == nullptr )
-                continue;
-            createGroupRuntime( *pGroup, bFirst, listRemoved, pEvent, random );
+            // 떨어진 그룹마다 바디를 하나씩 만든다(`createGroupBody` → `createBody`. 붙은 잎의 정적 바디만 `createBodies` 로 묶어 넣는다) — 그룹 수에 비례하는지 이 구간이 보인다.
+            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.groupBodies" );
+            for ( const uint32 groupID : listCreated )
+            {
+                const DestructionGroup* pGroup = _state.findGroup( groupID );
+                if ( pGroup == nullptr )
+                    continue;
+                createGroupRuntime( *pGroup, bFirst, listRemoved, pEvent, random );
+            }
         }
         VectorUtil::sort( _listRuntime, []( const FractureGroupState& lhs, const FractureGroupState& rhs )
         { return lhs._groupID < rhs._groupID; } );
+        SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.staticBodies" ); // 아래 정적 바디 맞추기 · 바디 지우기 · 잎 표 · 붙은 형태 알림(내비메시)까지
         syncStaticBodies( listDestroy );
         if ( listDestroy.empty() == false )
             _physics->destroyBodies( listDestroy );
