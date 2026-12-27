@@ -729,12 +729,16 @@
 		       text="끌어서 옮깁니다. 가장자리 가까이 놓으면 거기에 붙습니다(왼쪽 · 오른쪽은 세로로 쌓입니다). 오른쪽 클릭으로 오버레이 메뉴를 엽니다." />
 		<entry source="Drag to scrub through the recorded history; the left end is the oldest frame. Scrubbing pauses Play In Editor."
 		       text="끌어서 기록을 훑습니다. 왼쪽 끝이 가장 오래된 프레임입니다. 훑으면 Play In Editor 가 일시정지됩니다." />
+		<entry source="Draw a line between the pieces that still hold together; a broken link disappears"
+		       text="아직 붙어 있는 조각 사이에 선을 그립니다. 끊긴 연결은 사라집니다" />
 		<entry source="Draw a live controller display over the game viewport. Useful for recording videos or checking input while playing."
 		       text="게임 뷰포트 위에 실시간 컨트롤러 표시를 그립니다. 영상을 녹화하거나 플레이 중 입력을 확인할 때 유용합니다." />
 		<entry source="Draw every recorded character's skeleton, not only the selected one."
 		       text="선택한 캐릭터뿐 아니라 기록된 모든 캐릭터의 스켈레톤을 그립니다." />
 		<entry source="Draw the bones written by the selected node in the viewport"
 		       text="고른 노드가 쓰는 본을 뷰포트에 표시합니다" />
+		<entry source="Draw the bounds of every piece over the preview, where the piece is now"
+		       text="조각마다 지금 있는 자리의 경계 상자를 미리보기 위에 그립니다" />
 		<entry source="Draw the recorded skeleton in the viewport at the time being viewed."
 		       text="보고 있는 시각의 기록된 스켈레톤을 뷰포트에 그립니다." />
 		<entry source="Draw {event} of {eventCount}: {pass} #{draw}"
@@ -926,6 +930,9 @@
 		       text="오브젝트가 아니라 데이터 파일의 문제입니다. 두 번 누르면 Content Browser 에서 보입니다" />
 		<entry source="Fraction of the screen trimmed from each edge, 0 to 0.1, as on TVs that cut off the border. The red frame shows the safe area."
 		       text="가장자리를 잘라 내는 TV 처럼 각 변에서 잘라 낼 화면 비율(0~0.1)입니다. 빨간 테두리가 안전 영역입니다." />
+		<entry source="Fracture again" text="다시 쪼개기" />
+		<entry source="Fracturing again - the subject takes the new pieces when the import finishes"
+		       text="다시 쪼개는 중입니다 — 임포트가 끝나면 대상이 새 조각을 받습니다" />
 		<entry source="Frame" text="맞춤" />
 		<entry source="Frame Debugger" text="프레임 디버거" />
 		<entry source="Frame Rounding" text="칸 둥글기" />
@@ -1833,6 +1840,8 @@
 		<entry source="Pick this choice and follow its link." text="이 선택지를 골라 그 링크를 따라갑니다." />
 		<entry source="Pickable in the viewport - click to lock"
 		       text="뷰포트에서 고를 수 있습니다 - 클릭하면 잠급니다" />
+		<entry source="Piece boxes" text="조각 상자" />
+		<entry source="Pieces" text="조각 수" />
 		<entry source="Pieces touching the lowest face hold the rest up (walls, pillars). Off: the whole object is loose (crates)"
 		       text="가장 낮은 면에 닿은 조각이 나머지를 받칩니다(벽 · 기둥). 끄면 전체가 풀려 있습니다(상자)" />
 		<entry source="Pin to favorites" text="즐겨찾기에 고정" />
@@ -2455,6 +2464,7 @@
 		<entry source="Sections" text="섹션" />
 		<entry source="See this target as it was at the end of one of its writing passes: later scene draws are skipped (frame debugger). Fullscreen and compute passes still run. A draw picked in the Render Debugger panel shows here too."
 		       text="이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다." />
+		<entry source="Seed" text="시드" />
 		<entry source="Sel" text="선택" />
 		<entry source="Select All" text="모두 고르기" />
 		<entry source="Select All With" text="같은 것 모두 선택" />
@@ -2880,6 +2890,8 @@
 		<entry source="The file is not valid XML: {error}" text="올바른 XML 파일이 아닙니다: {error}" />
 		<entry source="The file is not well-formed XML" text="파일이 올바른 XML 이 아닙니다" />
 		<entry source="The first rule that matches its neighbors wins." text="이웃이 맞는 첫 규칙이 이깁니다." />
+		<entry source="The fracture settings could not be written to the model's .meta"
+		       text="쪼개기 설정을 모델의 .meta 에 쓰지 못했습니다" />
 		<entry source="The game cannot load this file as it is. Fix it in the Catalog Editor - the Output Log has the reason."
 		       text="게임이 이 파일을 지금 그대로는 읽지 못합니다. 카탈로그 편집기에서 고치세요 — 이유는 출력 로그에 있습니다." />
 		<entry source="The game data table could not be read" text="게임 데이터 표를 읽지 못했습니다" />
@@ -2890,6 +2902,8 @@
 		       text="그래프에 없는 노드를 가리키는 연결이나 순환이 있어 처리하지 않습니다" />
 		<entry source="The groom could not be read - see the log"
 		       text="그룸을 읽지 못했습니다 — 로그를 보세요" />
+		<entry source="The import rules of this model cannot be read - see the log"
+		       text="이 모델의 임포트 규칙을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The last build finished successfully."
 		       text="마지막 빌드가 성공적으로 완료되었습니다" />
 		<entry source="The last editor session did not close normally. Restore opens the newest copy of a scene with unsaved changes; the original file changes only when you save."
@@ -2988,6 +3002,8 @@
 		       text="부모 라이브러리의 라벨입니다. 아틀라스 칸을 누르면 이 파일에서 프레임을 덮어씁니다." />
 		<entry source="This map has no actions yet. Create one in the section below."
 		       text="이 맵에는 아직 액션이 없습니다. 아래 절에서 만듭니다." />
+		<entry source="This mesh has no import source - only an imported model can be fractured again"
+		       text="이 메시에는 임포트 원본이 없습니다 — 임포트한 모델만 다시 쪼갤 수 있습니다" />
 		<entry source="This mesh has one level - set LOD ratios in the import rule and import again."
 		       text="이 메시는 단계가 하나입니다 — 가져오기 규칙에 LOD 비율을 정하고 다시 가져오세요." />
 		<entry source="This node has no fields in this rig file (a variant inherits it from its base rig)"
@@ -3278,6 +3294,8 @@
 		<entry source="Write the map to Path." text="맵을 Path 에 씁니다." />
 		<entry source="Write the material file and reload it in the running scene."
 		       text="머티리얼 파일을 쓰고 실행 중인 씬에서 다시 읽습니다." />
+		<entry source="Write the piece count and seed to the import settings of the source model and import it again; the .fracture beside the mesh is rebuilt"
+		       text="조각 수와 시드를 원본 모델의 임포트 설정에 쓰고 다시 임포트합니다. 메시 옆의 .fracture 가 다시 만들어집니다" />
 		<entry source="Write the profile. The subject is placed again and breaks with the saved values"
 		       text="프로필을 씁니다. 대상을 다시 놓고 저장한 값으로 부서집니다" />
 		<entry source="Write the recorded frames to the replay file."

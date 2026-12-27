@@ -8,11 +8,20 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Panels/Level/Inspector/Model/InspectorImportEditModel.h"
 
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -24,6 +33,7 @@
 #include "Engine/World/Destruction/DestructionState.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureComponent.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -84,6 +94,21 @@ namespace sw::editor
                 return outDocument.parseKeepingComments( text, kEditLabel ) ? outDocument.getRoot( DestructionProfile::kRootElement ) : XMLNode{};
             }
 
+            /// @brief 조각 상자의 꼭짓점 수와, 꼭짓점 번호에서 축마다의 끝(최소 · 최대)을 고르는 비트입니다.
+            static constexpr uint32 kBoxCornerCount = 8;
+            static constexpr uint32 kArrAxisBit[]   = { 1u, 2u, 4u };
+
+            /**
+             * @brief 조각 @p piece 의 메시 공간 점 @p point 가 지금 놓인 자리입니다 — 본 로컬 변환의 뜻 그대로다(`FractureRenderUnits::makeBoneTransform`: 회전( p − 무게 중심 ) × 배율 + 이동).
+             *        @p pPose 가 없으면(상태를 시작하기 전) 쪼개기 전 자리 그대로다.
+             */
+            static float3 placePoint( const FractureAsset& asset, const BoneTransform* pPose, uint32 piece, const float3& point )
+            {
+                if ( pPose == nullptr )
+                    return point;
+                return float3::transform( point - asset._graph._listNode[piece]._centroid, pPose->_rotation ) * pPose->_scale._x + pPose->_translation;
+            }
+
             /** @brief 임계값 목록을 파일의 꼴(빈칸으로 나눈 수)로 적습니다. */
             static string makeThresholdText( const vector<float32>& listThreshold )
             {
@@ -109,6 +134,10 @@ namespace sw::editor
         , _impactStrain{ kDefaultImpactStrain }
         , _impactRadius{ kDefaultImpactRadius }
         , _impactImpulse{ kDefaultImpactImpulse }
+        , _fracturePieceCount{ static_cast<int32>( FractureSettings{}._pieceCount ) }
+        , _fractureSeed{ static_cast<int32>( FractureSettings{}._seed ) }
+        , _bDrawPieces{ SW_FALSE }
+        , _bDrawLinks{ SW_FALSE }
         , _bAnchorBottom{ SW_FALSE }
         , _bRespawnPending{ SW_FALSE }
     {
@@ -410,5 +439,128 @@ namespace sw::editor
         const float3& boundsMax = pLoaded->getLocalBoundsMax();
         const float3  center{ ( boundsMin._x + boundsMax._x ) * 0.5f, ( boundsMin._y + boundsMax._y ) * 0.5f, ( boundsMin._z + boundsMax._z ) * 0.5f };
         pFracture->applyRadialDamageAtWorld( center, _impactRadius, _impactStrain, _impactImpulse );
+    }
+
+    void DestructionPreviewViewModel::collectOverlayLines( Scene* pScene, vector<DestructionPreviewLine>& outListLine ) const
+    {
+        outListLine.clear();
+        const FractureComponent* const pFracture = findSubject( pScene );
+        const FractureAsset* const     pAsset    = pFracture != nullptr ? pFracture->findAsset() : nullptr;
+        const bool                     bDraw     = _bDrawPieces != SW_FALSE || _bDrawLinks != SW_FALSE;
+        if ( pAsset == nullptr || bDraw == false )
+            return;
+        appendOverlayLines( *pAsset, pFracture->getPiecePoses(), &pFracture->getState(), _bDrawPieces != SW_FALSE, _bDrawLinks != SW_FALSE, outListLine );
+    }
+
+    void DestructionPreviewViewModel::appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks,
+                                                          vector<DestructionPreviewLine>& inoutListLine )
+    {
+        using Internal          = DestructionPreviewViewModelInternal;
+        const uint32 pieceCount = asset.getPieceCount();
+        const bool   bPosed     = listPose.size() == pieceCount; // 상태를 시작하기 전에는 자세가 없다 — 쪼개기 전 자리로 그린다
+        if ( bPieces )
+        {
+            for ( uint32 piece = 0; piece < pieceCount; ++piece )
+            {
+                const BoneTransform* const pPose = bPosed ? &listPose[piece] : nullptr;
+                if ( pPose != nullptr && pPose->_scale._x <= 0.0f )
+                    continue; // 사라진 파편
+                const FracturePiece& box = asset._listPiece[piece];
+                float3               arrCorner[Internal::kBoxCornerCount];
+                for ( uint32 corner = 0; corner < Internal::kBoxCornerCount; ++corner )
+                {
+                    const float3 local{ ( corner & Internal::kArrAxisBit[0] ) != 0 ? box._boundsMax._x : box._boundsMin._x, ( corner & Internal::kArrAxisBit[1] ) != 0 ? box._boundsMax._y : box._boundsMin._y,
+                                        ( corner & Internal::kArrAxisBit[2] ) != 0 ? box._boundsMax._z : box._boundsMin._z };
+                    arrCorner[corner] = Internal::placePoint( asset, pPose, piece, local );
+                }
+                // 모서리 열둘 — 축 하나의 끝만 다른 꼭짓점 쌍이다
+                for ( uint32 corner = 0; corner < Internal::kBoxCornerCount; ++corner )
+                {
+                    for ( const uint32 axisBit : Internal::kArrAxisBit )
+                    {
+                        if ( ( corner & axisBit ) == 0 )
+                            inoutListLine.push_back( DestructionPreviewLine{ arrCorner[corner], arrCorner[corner | axisBit], SW_FALSE } );
+                    }
+                }
+            }
+        }
+        if ( bLinks == false )
+            return;
+        const bool                  bStateReady = pState != nullptr && pState->isInitialized();
+        const vector<FractureLink>& listLink    = asset._graph._listLink;
+        for ( uint32 link = 0; link < static_cast<uint32>( listLink.size() ); ++link )
+        {
+            if ( bStateReady && pState->isLinkBroken( link ) )
+                continue;
+            const FractureLink&        item   = listLink[link];
+            const BoneTransform* const pPoseA = bPosed ? &listPose[item._leafA] : nullptr;
+            const BoneTransform* const pPoseB = bPosed ? &listPose[item._leafB] : nullptr;
+            const bool                 bGone  = bPosed && ( pPoseA->_scale._x <= 0.0f || pPoseB->_scale._x <= 0.0f );
+            if ( bGone )
+                continue;
+            const float3 from = Internal::placePoint( asset, pPoseA, item._leafA, asset._graph._listNode[item._leafA]._centroid );
+            const float3 to   = Internal::placePoint( asset, pPoseB, item._leafB, asset._graph._listNode[item._leafB]._centroid );
+            inoutListLine.push_back( DestructionPreviewLine{ from, to, SW_TRUE } );
+        }
+    }
+
+    expected<string> DestructionPreviewViewModel::makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed )
+    {
+        const bool bFromOne = pieceCount >= 1 && seed >= 1;
+        if ( bFromOne == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "The piece count and the seed start at 1" } );
+        FractureSettings edited = base;
+        edited._pieceCount      = static_cast<uint32>( pieceCount );
+        edited._seed            = static_cast<uint64>( seed );
+        if ( edited.isWithinLimits() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "The fracture settings exceed the piece limit" } );
+        JSONDocument document;
+        JSONFields::writeEveryField( document.makeObject(), edited );
+        return document.dump();
+    }
+
+    bool DestructionPreviewViewModel::rebuildFracture()
+    {
+        if ( _subjectMeshPath.empty() )
+        {
+            _status = SW_LOCTEXT( "EditorDestruction", "NoSubject", "No destructible yet - enter a mesh path and press Spawn" );
+            return false;
+        }
+        // `.fracture` 를 낸 원본(`raw/<x>/models/a.glb`)을 찾는다 — 손으로 둔 메시는 원본이 없어 다시 쪼갤 길이 없다.
+        const AssetPaths&        paths      = editor::getSubsystem<AssetPaths>();
+        const string             sourceID   = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().findImportedSource( paths.getRootFolderPath(), _subjectMeshPath );
+        const optional<DiskPath> sourceDisk = sourceID.empty() ? optional<DiskPath>{} : paths.toDiskPath( sourceID );
+        if ( sourceDisk.has_value() == false )
+        {
+            _status = SW_LOCTEXT( "EditorDestruction", "RefractureNoSource", "This mesh has no import source - only an imported model can be fractured again" );
+            return false;
+        }
+        // 지금 해석되는 설정(폴더 규칙 + 서술 예외)에서 조각 수 · 시드만 바꾼다. 쪼개기 규칙이 없던 모델은 형식의 기본값에서 시작한다.
+        ModelImportConfig config;
+        ModelImportRule   rule;
+        const bool        bResolved = config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) && AssetImportPathFilter::tryResolveSourceRule( config, FileUtil::toDiskPath( sourceDisk->str() ), sourceID, rule );
+        if ( bResolved == false )
+        {
+            _status = SW_LOCTEXT( "EditorDestruction", "RefractureRulesUnreadable", "The import rules of this model cannot be read - see the log" );
+            return false;
+        }
+        const expected<string> overrideText = makeFractureOverrideText( rule._fracture.has_value() ? *rule._fracture : FractureSettings{}, _fracturePieceCount, _fractureSeed );
+        if ( overrideText.has_value() == false )
+        {
+            _status = toString( overrideText.error() );
+            return false;
+        }
+        // 서술 쓰기 · 되돌리기 단계 · 다시 임포트는 인스펙터의 Import Settings 와 같은 길이다 — 임포터의 해석이 거절하는 값은 쓰지 않는다.
+        const ModelImportRule    ruleShape{};
+        InspectorImportEditModel importModel;
+        const bool               bWritten = importModel.refresh( sourceID ) && importModel.setOverride( XMLFields::getFieldAttributeName( ruleShape, ruleShape._fracture ), *overrideText );
+        if ( bWritten == false )
+        {
+            _status = importModel.getError().empty() ? string( SW_LOCTEXT( "EditorDestruction", "RefractureNotWritten", "The fracture settings could not be written to the model's .meta" ) ) : importModel.getError();
+            return false;
+        }
+        requestRespawn(); // 부서진 대상은 온전한 채로 다시 놓는다. 새 `.fracture` 가 오면 온전한 대상이 스스로 다시 받는다
+        _status = SW_LOCTEXT( "EditorDestruction", "Refractured", "Fracturing again - the subject takes the new pieces when the import finishes" );
+        return true;
     }
 } // namespace sw::editor

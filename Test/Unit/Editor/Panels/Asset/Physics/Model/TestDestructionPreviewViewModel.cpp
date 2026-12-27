@@ -7,7 +7,11 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Physics/Model/DestructionPreviewViewModel.h"
 
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/World/Destruction/DestructionProfile.h"
+#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -210,6 +214,106 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, NoSceneHasNoSubject )
     SW_EXPECT_FALSE( model.isBottomAnchored() );
     model.setBottomAnchored( true );
     SW_EXPECT_TRUE( model.isBottomAnchored() );
+
+    vector<DestructionPreviewLine> listLine;
+    model.editDrawPieces() = SW_TRUE;
+    model.collectOverlayLines( nullptr, listLine ); // 대상이 없으면 겹쳐 그릴 것도 없다
+    SW_EXPECT_TRUE( listLine.empty() );
+}
+
+/**
+ * @brief [DestructionPreviewViewModelTest] 겹쳐 그리기 선분 — 조각마다 상자 모서리 열둘, 연결마다 무게 중심을 잇는 선 하나다. 조각이 날아가면 선이 그 자리로 따라가고, 사라진 조각과 그 연결은 그리지 않는다
+ * @details 변이: 자세를 무시하고 메시 공간 자리 그대로 그리면 옮긴 조각의 연결 끝이 제자리라 높이 단언이 진다.
+ */
+SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
+{
+    // 한 변 1 m 상자 둘이 x 로 맞닿았다(잎 둘 + 루트, 연결 하나)
+    FractureAsset asset;
+    asset._graph._leafCount = 2;
+    asset._graph._listNode.resize( 3 );
+    asset._graph._listNode[0]._centroid = float3{ 0.5f, 0.5f, 0.5f };
+    asset._graph._listNode[1]._centroid = float3{ 1.5f, 0.5f, 0.5f };
+    asset._graph._listLink.push_back( FractureLink{ 0, 1, 1.0f } );
+    asset._listPiece.resize( 2 );
+    asset._listPiece[0]._boundsMax = float3{ 1.0f, 1.0f, 1.0f };
+    asset._listPiece[1]._boundsMin = float3{ 1.0f, 0.0f, 0.0f };
+    asset._listPiece[1]._boundsMax = float3{ 2.0f, 1.0f, 1.0f };
+
+    // 상태를 시작하기 전(자세 없음) — 쪼개기 전 자리다
+    const vector<BoneTransform>    listNoPose;
+    vector<DestructionPreviewLine> listLine;
+    DestructionPreviewViewModel::appendOverlayLines( asset, listNoPose, nullptr, true, true, listLine );
+    SW_REQUIRE_EQUAL( size_t{ 25 }, listLine.size() ); // 12 × 2 + 1
+    SW_EXPECT_TRUE( listLine[0]._bLink == SW_FALSE );
+    SW_EXPECT_TRUE( listLine.back()._bLink == SW_TRUE );
+    SW_EXPECT_NEAR( 0.5f, listLine.back()._from._x, 1e-5f );
+    SW_EXPECT_NEAR( 1.5f, listLine.back()._to._x, 1e-5f );
+
+    // 둘째 조각이 2 m 위로 날아갔다(회전 없음 — 본 이동은 무게 중심 + 옮긴 양이다)
+    vector<BoneTransform> listPose( 2 );
+    listPose[0]._translation = asset._graph._listNode[0]._centroid;
+    listPose[1]._translation = asset._graph._listNode[1]._centroid + float3{ 0.0f, 2.0f, 0.0f };
+    listLine.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, false, true, listLine );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listLine.size() );
+    SW_EXPECT_NEAR( 0.5f, listLine[0]._from._y, 1e-5f );
+    SW_EXPECT_NEAR( 2.5f, listLine[0]._to._y, 1e-5f );
+    listLine.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, true, false, listLine );
+    SW_REQUIRE_EQUAL( size_t{ 24 }, listLine.size() );
+    float32 highest = 0.0f;
+    for ( const DestructionPreviewLine& line : listLine )
+    {
+        highest = line._to._y > highest ? line._to._y : highest;
+    }
+    SW_EXPECT_NEAR( 3.0f, highest, 1e-5f ); // 옮긴 상자의 윗면
+
+    // 사라진 파편(배율 0)은 상자도 연결도 그리지 않는다
+    listPose[1]._scale = float3{ 0.0f, 0.0f, 0.0f };
+    listLine.clear();
+    DestructionPreviewViewModel::appendOverlayLines( asset, listPose, nullptr, true, true, listLine );
+    SW_EXPECT_EQUAL( size_t{ 12 }, listLine.size() );
+}
+
+/**
+ * @brief [DestructionPreviewViewModelTest] 다시 쪼개기의 임포트 예외 글 — 조각 수 · 시드만 바꾸고 나머지 설정은 그대로이며, 모든 칸을 적어 임포터의 읽기로 같은 값이 돌아온다. 1 보다 작은 값 · 상한 밖은 거절한다
+ * @details 변이: 기본값과 같은 칸을 빼면(`writeProperties`) 폴더 규칙의 조각 수 위에 겹쳐 읽을 때 기본값 16 으로 되돌릴 수 없다 — `pieces` 키 단언이 진다.
+ */
+SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryField )
+{
+    FractureSettings base;
+    base._pattern       = FracturePattern::Clustered;
+    base._volume        = FractureVolume::Hull;
+    base._clusterRadius = 0.8f;
+    base._listLevelCount.push_back( 4 );
+    const expected<string> text = DestructionPreviewViewModel::makeFractureOverrideText( base, 24, 7 );
+    SW_REQUIRE_TRUE( text.has_value() );
+    const PropertyReadResult<FractureSettings> read = JSONFields::readText<FractureSettings>( *text, "DestructionPreviewViewModelTest" );
+    SW_REQUIRE_TRUE( read._bValid );
+    SW_EXPECT_EQUAL( 24u, read._value._pieceCount );
+    SW_EXPECT_EQUAL( uint64{ 7 }, read._value._seed );
+    SW_EXPECT_TRUE( read._value._pattern == FracturePattern::Clustered );
+    SW_EXPECT_TRUE( read._value._volume == FractureVolume::Hull );
+    SW_EXPECT_NEAR( 0.8f, read._value._clusterRadius, 1e-5f );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._value._listLevelCount.size() );
+    SW_EXPECT_EQUAL( base._arrSliceCount[0], read._value._arrSliceCount[0] );
+
+    const FractureSettings defaults{};
+    const expected<string> defaultText = DestructionPreviewViewModel::makeFractureOverrideText( defaults, static_cast<int32>( defaults._pieceCount ), static_cast<int32>( defaults._seed ) );
+    SW_REQUIRE_TRUE( defaultText.has_value() );
+    SW_EXPECT_TRUE( defaultText->find( "\"pieces\"" ) != string::npos );
+
+    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, 0, 7 ).has_value() );
+    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, 24, 0 ).has_value() );
+    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, static_cast<int32>( FractureSettings::kMaxPieceCount ) + 1, 7 ).has_value() );
+}
+
+/** @brief [DestructionPreviewViewModelTest] 대상 메시를 정하기 전에는 다시 쪼갤 원본이 없다 — 서비스를 찾지 않고 상태 줄에 까닭을 두고 거절한다 */
+SW_TEST_CASE( DestructionPreviewViewModelTest, RebuildingTheFractureNeedsASubject )
+{
+    DestructionPreviewViewModel model;
+    SW_EXPECT_FALSE( model.rebuildFracture() );
+    SW_EXPECT_FALSE( model.getStatus().empty() );
 }
 
 SW_TEST_FILE_END()

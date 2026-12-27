@@ -2495,6 +2495,14 @@
 		<entry key="EditorDestruction.AnchorBottomTip"
 		       text="가장 낮은 면에 닿은 조각이 나머지를 받칩니다(벽 · 기둥). 끄면 전체가 풀려 있습니다(상자)"
 		       sourceHash="669bdbef5fb29f60" />
+		<entry key="EditorDestruction.DrawLinks" text="연결" sourceHash="7859e0b546108aae" />
+		<entry key="EditorDestruction.DrawLinksTip"
+		       text="아직 붙어 있는 조각 사이에 선을 그립니다. 끊긴 연결은 사라집니다"
+		       sourceHash="be5da9da1b1df2f7" />
+		<entry key="EditorDestruction.DrawPieces" text="조각 상자" sourceHash="e100e343c3d4bb04" />
+		<entry key="EditorDestruction.DrawPiecesTip"
+		       text="조각마다 지금 있는 자리의 경계 상자를 미리보기 위에 그립니다"
+		       sourceHash="9634372a443c4116" />
 		<entry key="EditorDestruction.EditRefused"
 		       text="값이 파괴 프로필 규칙에 맞지 않습니다 — 로그를 보세요"
 		       sourceHash="492c816f2f96837c" />
@@ -2526,6 +2534,24 @@
 		<entry key="EditorDestruction.ProfileUnreadable"
 		       text="파괴 프로필이 읽히지 않습니다 — 로그를 보세요"
 		       sourceHash="9ccf6a38d5670ec0" />
+		<entry key="EditorDestruction.Refracture" text="다시 쪼개기" sourceHash="762ac4f6ac119e33" />
+		<entry key="EditorDestruction.RefractureNoSource"
+		       text="이 메시에는 임포트 원본이 없습니다 — 임포트한 모델만 다시 쪼갤 수 있습니다"
+		       sourceHash="1b6b93da8ce1035f" />
+		<entry key="EditorDestruction.RefractureNotWritten"
+		       text="쪼개기 설정을 모델의 .meta 에 쓰지 못했습니다"
+		       sourceHash="c7965487fdf2330b" />
+		<entry key="EditorDestruction.RefracturePieces" text="조각 수" sourceHash="fb1e946118f9baa2" />
+		<entry key="EditorDestruction.RefractureRulesUnreadable"
+		       text="이 모델의 임포트 규칙을 읽지 못했습니다 — 로그를 보세요"
+		       sourceHash="9aab13458e0c2369" />
+		<entry key="EditorDestruction.RefractureSeed" text="시드" sourceHash="5788d224d55d340c" />
+		<entry key="EditorDestruction.RefractureTip"
+		       text="조각 수와 시드를 원본 모델의 임포트 설정에 쓰고 다시 임포트합니다. 메시 옆의 .fracture 가 다시 만들어집니다"
+		       sourceHash="2965cf1ee446cbfe" />
+		<entry key="EditorDestruction.Refractured"
+		       text="다시 쪼개는 중입니다 — 임포트가 끝나면 대상이 새 조각을 받습니다"
+		       sourceHash="95f58e7fdec092cf" />
 		<entry key="EditorDestruction.ReloadTip"
 		       text="프로필 파일을 다시 읽고 고친 것을 버립니다"
 		       sourceHash="04c341f1e75feeae" />

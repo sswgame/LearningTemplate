@@ -22,6 +22,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
+#include "Editor/Viewport/EditorProjectedLineRenderer.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -70,6 +71,8 @@ namespace sw::editor
         [[nodiscard]] bool tryGetDetachedPieceCount( uint32& outCount ) const;
         /** @brief 연 프로필의 깊이별 변형 임계값 수입니다(감시 값 `Editor.DestructionPreviewThresholds` — 편집 · 되돌리기를 시나리오가 본다). 읽은 문서가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetThresholdCount( uint32& outCount ) const;
+        /** @brief 켠 겹쳐 그리기가 내는 선분 수입니다(조각마다 모서리 12 + 끊기지 않은 연결마다 1). 대상이 파쇄 에셋을 읽기 전에는 false 입니다(감시 값 `Editor.DestructionPreviewOverlayLines`). */
+        [[nodiscard]] bool tryGetOverlayLineCount( uint32& outCount ) const;
 
     protected:
         /** @brief 틱 + 물리 + 플레이 — 파괴 컴포넌트의 `onBeginPlay` 와 물리 프레임이 돌아야 조각이 선다. */
@@ -98,12 +101,17 @@ namespace sw::editor
         void drawSection( DestructionProfileSection section, const utf8* pTitle, Delegate<void( const PropertyInfo& )> onEdited );
         /** @brief 깊이별 변형 임계값을 끌어 고치는 칸과 깊이 더하기 · 빼기 단추입니다. */
         void drawStrainThresholdList();
+        /** @brief 다시 쪼개기 줄(조각 수 · 시드 · Fracture again)입니다 — 파쇄 에셋이 아직 없는 메시도 여기서 처음 쪼갠다. */
+        void drawFractureControls();
+        /** @brief 모델이 모은 조각 상자 · 연결 선을 미리보기 이미지 위에 그립니다(래그돌 미리보기의 겹쳐 그리기와 같은 선 그리기). */
+        void drawOverlay();
 
     private:
-        DestructionPreviewViewModel _model;
-        DestructionPreviewState     _previewState;    ///< 프레임마다 다시 채운다(값만)
-        EditorPropertyGrid          _grid;            ///< 절마다 대상을 바꿔 그린다
-        vector<hashed_string>       _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
+        DestructionPreviewViewModel    _model;
+        DestructionPreviewState        _previewState;    ///< 프레임마다 다시 채운다(값만)
+        EditorPropertyGrid             _grid;            ///< 절마다 대상을 바꿔 그린다
+        vector<hashed_string>          _listNoDrawnName; ///< 격자에 넘기는 "이미 그린 이름" — 늘 비어 있다
+        vector<DestructionPreviewLine> _listOverlayLine; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
     };
 
     SW_EDITOR_PANEL( DestructionPreviewPanel, DestructionPreviewPanel::kPanelID, EditorPanelCategory::Tool, DestructionPreview );
@@ -116,6 +124,9 @@ namespace sw::editor
     SW_AUTOMATION_PANEL_WATCH( editorDestructionPreviewThresholds, "Editor.DestructionPreviewThresholds",
                                "Strain thresholds (one per depth) of the profile open in the Destruction Preview panel (fails while no profile is read)", DestructionPreviewPanel,
                                &DestructionPreviewPanel::tryGetThresholdCount, Simulation );
+    SW_AUTOMATION_PANEL_WATCH( editorDestructionPreviewOverlayLines, "Editor.DestructionPreviewOverlayLines",
+                               "Line segments the Destruction Preview draws over its subject: 12 per piece box and one per unbroken link, for the overlays that are on (fails while there is no fracture data)",
+                               DestructionPreviewPanel, &DestructionPreviewPanel::tryGetOverlayLineCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorDestructionPreviewSceneFrames, "Editor.DestructionPreviewSceneFrames", "Frames the Destruction Preview panel asked the renderer to draw its preview scene",
                                DestructionPreviewPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
@@ -125,6 +136,7 @@ namespace sw::editor
         , _previewState{}
         , _grid{}
         , _listNoDrawnName{}
+        , _listOverlayLine{}
     {
         _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
@@ -206,6 +218,7 @@ namespace sw::editor
             viewSize._y *= 0.5f;
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
         EditorAutomationTags::record( "destruction.previewScene" );
+        drawOverlay();
         if ( bSideBySide )
             ImGui::SameLine();
         {
@@ -258,6 +271,8 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( kThresholdColumns );
         (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##impactImpulse" ), &_model.editImpactImpulse(), 0.0f, kMaxImpactImpulse, "%.0f" );
 
+        drawFractureControls();
+
         if ( _previewState._bHasFractureData == SW_FALSE )
         {
             ImGui::TextDisabled( "%s", SW_LOCTEXT( "EditorDestruction", "NoFractureData", "No fracture data yet - the mesh needs a .fracture beside it (import the model with fracturing on)" ) );
@@ -270,6 +285,67 @@ namespace sw::editor
                                                   .addInteger( "dynamicCount", static_cast<int64>( _previewState._dynamicBodyCount ) )
                                                   .addInteger( "staticCount", static_cast<int64>( _previewState._staticBodyCount ) ) )
                                     .c_str() );
+        // 겹쳐 그리기는 보기 설정이라 문서 · 되돌리기에 남기지 않는다.
+        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCTEXT( "EditorDestruction", "DrawPieces", "Piece boxes" ) }, _model.editDrawPieces() );
+        EditorAutomationTags::record( "destruction.drawPieces" );
+        EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "DrawPiecesTip", "Draw the bounds of every piece over the preview, where the piece is now" ) );
+        ImGui::SameLine();
+        (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCTEXT( "EditorDestruction", "DrawLinks", "Links" ) }, _model.editDrawLinks() );
+        EditorAutomationTags::record( "destruction.drawLinks" );
+        EditorWidgets::drawTooltip( SW_LOCTEXT( "EditorDestruction", "DrawLinksTip", "Draw a line between the pieces that still hold together; a broken link disappears" ) );
+    }
+
+    void DestructionPreviewPanel::drawFractureControls()
+    {
+        // 조각 수 · 시드는 원본 모델의 임포트 예외로 간다(문서가 아니다) — 되돌리기는 인스펙터의 Import Settings 와 같은 작업 공간 단계다.
+        ImGui::AlignTextToFramePadding(); // 새 줄의 첫 이름표 — 뒤의 입력 칸과 글 높이를 맞춘다
+        ImGui::TextUnformatted( SW_LOCTEXT( "EditorDestruction", "RefracturePieces", "Pieces" ) );
+        ImGui::SameLine();
+        EditorChrome::setNextItemWidthColumns( kThresholdColumns );
+        (void)EditorWidgets::inputInt( SW_WIDGET_ID( "##refracturePieces" ), &_model.editFracturePieceCount() );
+        EditorAutomationTags::record( "destruction.refracturePieces" );
+        EditorWidgets::drawInlineLabel( SW_LOCTEXT( "EditorDestruction", "RefractureSeed", "Seed" ) );
+        EditorChrome::setNextItemWidthColumns( kThresholdColumns );
+        (void)EditorWidgets::inputInt( SW_WIDGET_ID( "##refractureSeed" ), &_model.editFractureSeed() );
+        EditorAutomationTags::record( "destruction.refractureSeed" );
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled(
+                 EditorButtonKind::Text, SW_LOCTEXT( "EditorDestruction", "Refracture", "Fracture again" ),
+                 SW_LOCTEXT( "EditorDestruction", "RefractureTip", "Write the piece count and seed to the import settings of the source model and import it again; the .fracture beside the mesh is rebuilt" ) ) ) )
+            (void)_model.rebuildFracture(); // 까닭은 상태 줄에 있다
+        EditorAutomationTags::record( "destruction.refracture" );
+    }
+
+    void DestructionPreviewPanel::drawOverlay()
+    {
+        _model.collectOverlayLines( getPreviewScene(), _listOverlayLine );
+        const float2 imagePosition = getPreviewViewport().getImagePosition();
+        const float2 imageSize     = getPreviewViewport().getImageSize();
+        const bool   bEmptyImage   = imageSize._x <= 0.0f || imageSize._y <= 0.0f;
+        if ( _listOverlayLine.empty() || bEmptyImage )
+            return;
+        float4x4 viewProjection{};
+        float3   eye{};
+        getPreviewViewport().computeViewProjection( imageSize._x / imageSize._y, viewProjection, eye );
+        ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+        pDrawList->PushClipRect( ImVec2( imagePosition._x, imagePosition._y ), ImVec2( imagePosition._x + imageSize._x, imagePosition._y + imageSize._y ), true );
+        EditorProjectedLineRenderer renderer( pDrawList, viewProjection, imagePosition, imageSize );
+        const float4                pieceColor = SW_THEME_COLOR( "Viewport", "Bone" ).toFloat4();
+        const float4                linkColor  = SW_THEME_COLOR( "Viewport", "Joint" ).toFloat4();
+        for ( const DestructionPreviewLine& line : _listOverlayLine )
+        {
+            renderer.drawLine( line._from, line._to, line._bLink != SW_FALSE ? linkColor : pieceColor );
+        }
+        pDrawList->PopClipRect();
+    }
+
+    bool DestructionPreviewPanel::tryGetOverlayLineCount( uint32& outCount ) const
+    {
+        if ( _previewState._bHasFractureData == SW_FALSE )
+            return false;
+        vector<DestructionPreviewLine> listLine;
+        _model.collectOverlayLines( getPreviewScene(), listLine );
+        outCount = static_cast<uint32>( listLine.size() );
+        return true;
     }
 
     void DestructionPreviewPanel::drawSection( DestructionProfileSection section, const utf8* pTitle, Delegate<void( const PropertyInfo& )> onEdited )
