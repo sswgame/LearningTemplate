@@ -12,7 +12,7 @@
 
 #include "Dev/Engine/Network/HTTP/PlainHTTPClient.h"
 
-#include "Engine/Network/HTTP/FileServe/FileServeContentSource.h"
+#include "Engine/Network/HTTP/FileServeContentSource.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/EngineConfig.h"
 

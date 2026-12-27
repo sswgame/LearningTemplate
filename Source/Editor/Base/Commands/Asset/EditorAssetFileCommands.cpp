@@ -18,7 +18,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 

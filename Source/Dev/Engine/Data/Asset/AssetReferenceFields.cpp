@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
@@ -17,7 +17,7 @@
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Data/Asset/Reference/Serialization/AssetConfigPatternText.h"
+#include "Dev/Engine/Data/Asset/Serialization/AssetConfigPatternText.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"

@@ -12,7 +12,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Data/Asset/Reference/Serialization/AssetConfigPatternText.h"
+#include "Dev/Engine/Data/Asset/Serialization/AssetConfigPatternText.h"
 
 #include "Core/String/StringUtil.h"
 

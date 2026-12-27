@@ -19,7 +19,7 @@
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
-#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
+#include "Programs/ReflectionParser/Emit/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 #include "Programs/ReflectionParser/Parse/CursorReader.h"

@@ -8,7 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -50,7 +50,7 @@ namespace
     /** @brief 파이썬 도구와 같이 읽는 공통 사례 파일을 엽니다. */
     bool loadSharedCases( JSONDocument& outDocument )
     {
-        return outDocument.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json" ) );
+        return outDocument.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Dev/Engine/Data/Asset/AssetReferenceCases.json" ) );
     }
 
     vector<string> extractPaths( const AssetReferenceFields& params, string_view text, AssetReferenceSyntax syntax )

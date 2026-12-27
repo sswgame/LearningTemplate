@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
+#include "Programs/ReflectionParser/Emit/LayoutSchemaGenerator.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"

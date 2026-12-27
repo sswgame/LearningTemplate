@@ -7,7 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 SW_TEST_FILE_BEGIN( TestFrameViewTarget )
 

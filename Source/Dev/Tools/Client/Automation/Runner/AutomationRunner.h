@@ -27,7 +27,7 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 

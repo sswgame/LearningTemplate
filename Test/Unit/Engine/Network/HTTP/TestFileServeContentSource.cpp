@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Concurrency/thread.h"
 
-#include "Engine/Network/HTTP/FileServe/FileServeContentSource.h"
+#include "Engine/Network/HTTP/FileServeContentSource.h"
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 #include "Engine/Network/HTTP/IHTTPClient.h"
 

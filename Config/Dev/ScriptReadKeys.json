@@ -258,8 +258,8 @@
                 ]
             }
         },
-        "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h": {
-            "source": "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.cpp",
+        "Dev/Engine/Data/Asset/AssetReferenceFields.h": {
+            "source": "Dev/Engine/Data/Asset/AssetReferenceFields.cpp",
             "types": {
                 "AssetReferenceFieldsConfig": [
                     "_listUncheckedDomain",
