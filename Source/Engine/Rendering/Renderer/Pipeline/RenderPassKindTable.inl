@@ -184,6 +184,11 @@ namespace sw
                 _info._cacheInputs = value;
                 return *this;
             }
+            constexpr Row& viewCondition( RenderPassViewCondition value )
+            {
+                _info._viewCondition = value;
+                return *this;
+            }
             constexpr Row& diagnosticRequest( uint8 RenderDiagnosticsPolicy::* pRequest )
             {
                 _info._pDiagnosticRequest = pRequest;
@@ -216,6 +221,7 @@ namespace sw
                 // 패스 define 은 머티리얼 셰이더로 그리는 배치(알파 컷오프 · 정점 변형)가 빛 행렬 퍼뮤테이션을 고르는 데 쓴다.
                 Row( RenderPassKind::Shadow )
                     .scope( Scope::RepeatableView )
+                    .viewCondition( RenderPassViewCondition::ShadowTiles )
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassShadowDefine )
                     .excludedMaterialDefine( kMaterialShadowCastOffDefine )
@@ -225,6 +231,7 @@ namespace sw
                 // 그림자와 같은 셰이더 파일을 카메라 행렬로 그린다(패스 define 이 행렬을 고른다).
                 Row( RenderPassKind::DepthPrepass )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::FilledSurfaces )
                     .shader( &EngineDefaultAssets::_shaderShadowDepth )
                     .passDefine( kPassDepthPrepassDefine )
                     .colorTargets( 0 )
@@ -262,6 +269,7 @@ namespace sw
                 // 무게의 거리 · 상한은 XML 퍼뮤테이션이 준다(kRequiresPassDesc — 이 패스가 없는 파이프라인은 PSO 도 쿠킹 요청도 없다).
                 Row( RenderPassKind::WeightedTransparent )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::OrderIndependentBatches )
                     .shader( &EngineDefaultAssets::_shaderForwardLit )
                     .passDefine( kPassWeightedTransparentDefine )
                     .requiredMaterialDefine( kMaterialOrderIndependentDefine )
@@ -277,6 +285,7 @@ namespace sw
                     .flags( Flag::kGenericFullscreen | Flag::kOmittedWhenOff ),
                 Row( RenderPassKind::ContactShadow )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::ContactShadows )
                     .shader( &EngineDefaultAssets::_shaderContactShadow )
                     .contract( makeContract( { Role::SceneDepth }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kOmittedWhenOff ),
@@ -316,6 +325,7 @@ namespace sw
                 // 기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameRecorder::bindOutputHistory)
                 Row( RenderPassKind::TAA )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::TemporalAntiAliasing )
                     .shader( &EngineDefaultAssets::_shaderTAA )
                     .contract( makeContract( { Role::SourceColor, Role::SceneDepth, Role::Velocity }, {} ) )
                     .historyRole( Role::GBufferAlbedo )
@@ -373,6 +383,7 @@ namespace sw
                     .flags( Flag::kDepthTest | Flag::kDepthWrite | Flag::kMaterialFixedState | Flag::kMaterialBlend | Flag::kWritesVelocity | kSceneColorPassFlags ),
                 Row( RenderPassKind::DepthOfField )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::DepthOfField )
                     .shader( &EngineDefaultAssets::_shaderDepthOfField )
                     .contract( makeContract( { Role::SourceColor, Role::SceneDepth }, {} ) )
                     .execution( Execution::GraphicsOrCompute )
@@ -425,6 +436,7 @@ namespace sw
                 // 가산 블렌드는 파이프라인 XML 이 적는다. 뷰 모드는 받지 않는다(값 보기에서는 왜곡이 없다).
                 Row( RenderPassKind::Distortion )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::DistortionBatches )
                     .shader( &EngineDefaultAssets::_shaderDistortion )
                     .passDefine( kPassDistortionDefine )
                     .requiredMaterialDefine( kMaterialDistortionDefine )
@@ -433,6 +445,7 @@ namespace sw
                     .flags( Flag::kDepthTest | Flag::kDrawsSceneMeshes | Flag::kUsesMaterialShader | Flag::kDrawsTransparentBatch | Flag::kDrawsDeclaredColor ),
                 Row( RenderPassKind::DistortionApply )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::DistortionBatches )
                     .shader( &EngineDefaultAssets::_shaderDistortionApply )
                     .contract( makeContract( { Role::SceneColorCopy, Role::Distortion, Role::SceneDepth }, {} ) )
                     .requiredVisibleBatches( RenderPassVisibility::Distortion )
@@ -440,6 +453,7 @@ namespace sw
                 // 알베도 알파 = 셰이딩 모델(그려짐 판정)
                 Row( RenderPassKind::ScreenSpaceReflection )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::ScreenSpaceReflection )
                     .shader( &EngineDefaultAssets::_shaderScreenSpaceReflection )
                     .contract( makeContract( { Role::SceneColorCopy, Role::SceneDepth, Role::GBufferNormal, Role::GBufferAlbedo }, { Role::GBufferMaterial } ) )
                     .blend( RenderPassBlend::Premultiplied )
@@ -447,6 +461,7 @@ namespace sw
                     .engineResources( { RenderPassEngineResource::DepthHistory, RenderPassEngineResource::HZB, RenderPassEngineResource::HZBTiles } ),
                 Row( RenderPassKind::MotionBlur )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::MotionBlur )
                     .shader( &EngineDefaultAssets::_shaderMotionBlur )
                     .contract( makeContract( { Role::SourceColor, Role::SceneDepth, Role::Velocity, Role::VelocityNeighborMax }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kBypassesToSource ),
@@ -454,12 +469,14 @@ namespace sw
                 // 모션 블러가 꺼진 뷰에서는 읽는 패스(모션 블러 · NeighborMax)가 원본을 가리켜 빠지므로 읽는 쪽이 없는 이 패스도 기록하지 않는다(kCullWhenUnconsumed — 데칼과 같다).
                 Row( RenderPassKind::MotionBlurTileMax )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::MotionBlur )
                     .shader( &EngineDefaultAssets::_shaderMotionBlurTileMax )
                     .contract( makeContract( { Role::SceneDepth, Role::Velocity }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
                 // 타일 최대 속도(원본 역할)를 읽어 같은 크기 첨부에 3x3 이웃 최대를 쓴다. 끄기는 TileMax 와 같다.
                 Row( RenderPassKind::MotionBlurNeighborMax )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::MotionBlur )
                     .shader( &EngineDefaultAssets::_shaderMotionBlurNeighborMax )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
@@ -479,6 +496,7 @@ namespace sw
                 // 깊이 붙임 없이 장면 깊이를 입력으로 읽는다(깊이 프리패스가 쓴 깊이). 블렌드는 XML 이 적는다(프리멀티플라이).
                 Row( RenderPassKind::Decal )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::Decals )
                     .shader( &EngineDefaultAssets::_shaderDecal )
                     .contract( makeContract( { Role::SceneDepth }, {} ) )
                     .blend( RenderPassBlend::Straight )
@@ -488,6 +506,7 @@ namespace sw
                 // 블렌더블 자리마다 패스 하나다(자리는 패스 서술의 `_blendableLocation` — 검증이 자리 하나에 패스 하나를 본다).
                 Row( RenderPassKind::PostProcessMaterial )
                     .scope( Scope::RepeatableView )
+                    .viewCondition( RenderPassViewCondition::PostProcessMaterials )
                     .contract( makeContract( { Role::SourceColor }, { Role::SceneDepth, Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData } ) )
                     .flags( Flag::kDrawsDeclaredColor | Flag::kBypassesToSource )
                     .engineResources( { RenderPassEngineResource::PostProcessChainBeforeTonemap, RenderPassEngineResource::PostProcessChainAfterTonemap } ),
@@ -495,6 +514,7 @@ namespace sw
                 // TAA 와 같은 기록 칸
                 Row( RenderPassKind::VolumetricClouds )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::VolumetricClouds )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     // 먼 구름 맵(CloudFarBake 출력)은 원본 역할로 읽는다. 구름 패스 둘만 읽어 엔진 칸을 따로 두지 않는다.
                     .contract( makeContract( { Role::SceneDepth }, { Role::SourceColor } ) )
@@ -503,6 +523,7 @@ namespace sw
                 // 입력 없이 구름 상수로 굽는다. 값(`CloudFarInputs`)이 그대로면 남은 맵을 읽힌다.
                 Row( RenderPassKind::CloudFarBake )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::CloudFarBake )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     .passDefine( kPassCloudFarBakeDefine )
                     .contract( makeContract( {}, {} ) )
@@ -513,6 +534,7 @@ namespace sw
                 // 읽는 값(`cacheInputs`)이 지난번과 같은 프레임은 굽지 않고 남은 출력을 읽힌다. 셰이더가 읽는 값이 종류마다 정해져 있어 XML 이 아니라 이 표에 둔다.
                 Row( RenderPassKind::SkyTransmittanceLUT )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::SkyAtmosphere )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyTransmittanceLUTDefine )
                     .contract( makeContract( {}, {} ) )
@@ -520,6 +542,7 @@ namespace sw
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 Row( RenderPassKind::SkyMultiScatteringLUT )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::SkyAtmosphere )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyMultiScatteringLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance }, {} ) )
@@ -528,6 +551,7 @@ namespace sw
                 // 다중 산란 LUT 는 원본(SourceColor) 역할로 읽는다. LUT 패스끼리만 읽어 엔진 칸을 따로 두지 않는다.
                 Row( RenderPassKind::SkyViewLUT )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::SkyAtmosphere )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyViewLUTDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
@@ -535,6 +559,7 @@ namespace sw
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed | Flag::kOverlapsAsyncCompute ),
                 Row( RenderPassKind::SkyAerialPerspective )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::SkyAtmosphere )
                     .shader( &EngineDefaultAssets::_shaderSky )
                     .passDefine( kPassSkyAerialPerspectiveDefine )
                     .contract( makeContract( { Role::SkyTransmittance, Role::SourceColor }, {} ) )
@@ -543,6 +568,7 @@ namespace sw
                 // 입력 없이 구름 상수(g_SkyCloud*)로 굽는다.
                 Row( RenderPassKind::CloudShadow )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::CloudShadows )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     .passDefine( kPassCloudShadowDefine )
                     .contract( makeContract( {}, {} ) )
@@ -550,6 +576,7 @@ namespace sw
                 // 가로 · 세로 두 번 둔다. 첫 패스는 깊이, 둘째는 첫 패스의 출력을 읽는다 — 어느 단계인지는 ShadowMoment 칸이 걸렸는지로 셰이더가 안다.
                 Row( RenderPassKind::ShadowMoment )
                     .scope( Scope::RepeatableView )
+                    .viewCondition( RenderPassViewCondition::ShadowMomentFilter )
                     .shader( &EngineDefaultAssets::_shaderShadowMoment )
                     .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
                     .flags( Flag::kGenericFullscreen | Flag::kCullWhenUnconsumed ),
@@ -558,6 +585,7 @@ namespace sw
                 // TAA · 볼륨 구름과 같은 기록 칸
                 Row( RenderPassKind::VolumetricFog )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::VolumetricFog )
                     .shader( &EngineDefaultAssets::_shaderVolumetricFog )
                     .contract( makeContract( {}, { Role::ShadowMap, Role::ShadowMoment } ) )
                     .historyRole( Role::GBufferAlbedo )
@@ -565,6 +593,7 @@ namespace sw
                 // 주입과 같은 조건으로 돈다(읽는 안개 패스가 없거나 주입이 빠지면 함께 빠진다).
                 Row( RenderPassKind::VolumetricFogIntegrate )
                     .scope( Scope::View )
+                    .viewCondition( RenderPassViewCondition::VolumetricFog )
                     .shader( &EngineDefaultAssets::_shaderVolumetricFog )
                     .passDefine( kPassVolumetricFogIntegrateDefine )
                     .contract( makeContract( { Role::SourceColor }, {} ) )
@@ -860,6 +889,9 @@ namespace sw
                     return false;
                 // 남은 출력을 다시 읽는 판정은 뷰 패스 고르기 하나가 한다 — 다른 범위의 패스에 적으면 아무도 보지 않는다.
                 if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
+                    return false;
+                // 뷰에서 켜지는 조건도 뷰 패스 고르기만 본다.
+                if ( row._viewCondition != RenderPassViewCondition::Always && row.isViewPass() == false )
                     return false;
             }
             return true;

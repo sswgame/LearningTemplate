@@ -9,7 +9,7 @@
 
 SW_TEST_FILE_BEGIN( TestPassKindExecutor )
 
-// 패스 종류 → 실행 함수 표(뷰 켜짐 규칙은 FrameViewResources 의 switch 라 빠진 종류를 컴파일이 잡는다). 칸을 가질 종류는 패스 종류 표의 범위(뷰 · 프레임)가 정한다.
+// 패스 종류 → 실행 함수 표(뷰 켜짐 조건은 패스 종류 표의 칸 `viewCondition` 이다). 칸을 가질 종류는 패스 종류 표의 범위(뷰 · 프레임)가 정한다.
 
 using namespace sw;
 

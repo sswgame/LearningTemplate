@@ -4,7 +4,8 @@
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 여기 있습니다.
  *          엔진 PSO 등록(`FrameRenderer::ensurePassResources`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
  *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 테이블을 enum 으로 읽습니다.
- *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰 패스면 실행기의 종류 → 함수 표 `FrameRecorder::findPassExecutor` · 뷰 켜짐 규칙 표에, 프레임 패스면 `FramePassRecorder::findPassExecutor` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
+ *          패스 종류를 하나 추가하려면 enum 에 한 줄을 더하고 표(`RenderPassKindTable::makeRows`)에 줄 하나를 더합니다(뷰에서 켜지는 조건도 그 줄의 `viewCondition` 이다. 전용 실행이 있는 뷰 패스는 `FrameRecorder::findPassExecutor` 에,
+ *          프레임 패스는 `FramePassRecorder::findPassExecutor` 에 줄을 더한다. 빠뜨리면 static_assert 가 멈춘다).
  *          실행 칸을 이 표에 두지 않는 까닭: 이 표는 파이프라인 층(쿠커도 읽는다)이라 프레임 층 실행기의 멤버를 알면 층이 뒤집힌다.
  */
 #pragma once
@@ -340,6 +341,35 @@ namespace sw
         CloudLayer,          ///< 차례 밖 — 구름 · 빛 값과 바람이 흘린 칸(`CloudFarInputs`)만 본다. 시선 · 카메라는 보지 않는다(먼 구름 맵)
     };
 
+    /**
+     * @enum RenderPassViewCondition
+     * @brief 뷰 패스가 이번 뷰에서 할 일이 있는 조건입니다(패스 종류 표의 칸 `_viewCondition`). 값을 읽어 판정하는 곳은 뷰 패스 고르기 하나다(`FrameViewResources::applyViewPassSelection`).
+     * @details 종류마다 `case` 를 두던 자리다 — 종류를 더할 때 고르기 코드를 고치지 않고 표의 줄이 조건을 고른다. 조건이 보는 값은 뷰 설정 · 프레임 설정 · 씬 상태(`ViewPassSceneState`)다.
+     *          "장면을 그리는 뷰" 는 값 보기 · 와이어프레임이 아닌 뷰다(`RenderViewModeInfo::usesSceneEffects`).
+     */
+    ENUM()
+    enum class RenderPassViewCondition : uint8
+    {
+        Always = 0,              ///< 늘 돈다
+        ShadowTiles,             ///< 점광 · 스폿 아틀라스 패스(깊이 역할 LocalShadowMap)는 그림자 칸을 받은 빛이 있을 때만, 방향광 패스는 늘
+        ShadowMomentFilter,      ///< 그림자 필터가 모멘트 맵을 읽는다(지수 · 분산)
+        FilledSurfaces,          ///< 면을 채워 그리는 뷰다(겹침이 아닌 와이어프레임은 선만 그려 깊이를 먼저 쓰지 않는다)
+        ContactShadows,          ///< 접촉 그림자를 켠 빛이 이 뷰에 닿는다
+        TemporalAntiAliasing,    ///< 안티에일리어싱이 TAA 다
+        DepthOfField,            ///< 설정이 켰고 조리개가 있고 원근 투영이다
+        MotionBlur,              ///< 설정이 켰고 카메라나 물체가 움직였다(컷은 끈다)
+        DistortionBatches,       ///< 장면을 그리는 뷰에 왜곡 배치가 있다
+        OrderIndependentBatches, ///< 순서 무관 반투명 배치가 있다(보기 모드와 무관하다)
+        ScreenSpaceReflection,   ///< 후처리를 켠 뷰의 반사 세기가 0 보다 크다
+        Decals,                  ///< 장면을 그리는 뷰에 데칼이 걸친다
+        PostProcessMaterials,    ///< 패스의 블렌더블 자리에 그릴 머티리얼이 있다
+        VolumetricClouds,        ///< 장면을 그리는 뷰의 하늘에 볼륨 구름이 있다
+        CloudShadows,            ///< 볼륨 구름이 있고 구름 그림자를 켰다
+        CloudFarBake,            ///< 볼륨 구름이 있고 먼 구름 맵을 켰다
+        SkyAtmosphere,           ///< 장면을 그리는 뷰의 하늘이 대기 모드다
+        VolumetricFog,           ///< 장면을 그리는 뷰가 볼륨 안개를 계산한다
+    };
+
     struct RenderPassKindTable;
     struct RenderPassShaderSelection;
     struct RenderPassShaderStages;
@@ -440,6 +470,8 @@ namespace sw
         constexpr bool hasSideEffects() const { return hasFlag( RenderPassTraitFlag::kHasSideEffects ); }
         /** @brief 지난 프레임 출력을 다시 읽어도 되는지 정하는 프레임 값입니다(None 이면 늘 굽는다). 뷰 패스 고르기가 본다. */
         constexpr RenderPassCacheInputs getCacheInputs() const { return _cacheInputs; }
+        /** @brief 이 패스가 이번 뷰에서 할 일이 있는 조건입니다(Always 면 늘 돈다). 뷰 패스 고르기가 본다. */
+        constexpr RenderPassViewCondition getViewCondition() const { return _viewCondition; }
 
         // 깃발(`RenderPassTraitFlag`)은 private 칸이고 아래 이름 있는 질의로만 읽는다 — 깃발을 직접 묻던 곳이 같은 질문을 서로 다른 깃발 조합으로 물어 갈라졌다.
         // 깃발 하나를 읽는 질의의 뜻은 그 깃발 상수의 설명이다. 깃발 둘 이상에서 나오는 질의만 따로 적는다.
@@ -663,6 +695,7 @@ namespace sw
         uint32                            _colorTargetCount{ 1 };
         RenderPassVisibility              _requiredVisibleBatches{ RenderPassVisibility::None };
         RenderPassCacheInputs             _cacheInputs{ RenderPassCacheInputs::None };
+        RenderPassViewCondition           _viewCondition{ RenderPassViewCondition::Always };
         uint8 RenderDiagnosticsPolicy::* _pDiagnosticRequest{ nullptr }; ///< nullptr 이면 진단 패스가 아니다
         uint8                            _highlightStyleMask{ 0 };
     };
