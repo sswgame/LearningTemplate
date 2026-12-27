@@ -10,7 +10,7 @@
 ## 00. 진행 중인 물결
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
-- 커밋 본문에 남긴 일을 전 기간에서 대조해 남은 것을 고친다(`w-left1` ~ `w-left4` 에서 도는 중). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
+- 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(결함 · 성능 몫은 `w-left5`, `w-left1` 의 남긴 것은 `w-left8` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
 
 ## 00-1. 병합 대기 갈래
 
@@ -19,44 +19,63 @@
 ## 2. 개명 · 구조 정리
 
 - 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`, GameFramework 층 재정리와 같은 차에 옮긴다). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 거기서 쓰지 않는 이름 규칙은 규칙부터 바꾼다.
+- TU 이름과 다른 `XxxInternal` 219 개를 맞춘다: Test 159 개는 `<대상>TestInternal` 꼴을 규칙 문서에 적고, Source 60 개는 한 TU 의 도우미 구조체를 합친다.
+- 고친 테스트 형식의 지역 변수 `rig` · `bench` · `probe`(ImGui 창 id `##EditorSelfTestProbe` · `kProbeWindowName` 포함)와 줄임말 `Fqn`(`typeFqn` · `findEnumByTypeFqn` · `_pTypeFqn`)을 고친다(`w-nfuncs` 병합 뒤).
+- `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
+- 테스트하는 형식과 다른 폴더에 있는 테스트 파일 46 개를 옮긴다(모듈이 바뀌는 13 · `Test/Unit/Game` 24 등 — `reports/consistency-folders.md` 남긴 것 2).
+- `Source/Game` 의 폴더를 규칙에 맞춘다: `Samples/Hub/Net` → `Network`, `Plugin/Editor/MeshModifiers/Model/Modifiers` → `Modifier`, `Runtime/Online` 의 파일 한두 개짜리 폴더, `Runtime/World/Water`, `Dev/Game` 에만 있는 폴더 셋.
+- 형식 하나짜리 폴더와 테스트 파일의 자리를 린트로 올린다(뒤는 위 46 개를 옮긴 뒤).
+- `cmake/Toolchain` 의 하위 폴더 넷(파일 1 ~ 4 개)을 FolderLayout 3 절의 기준에 맞춘다.
 - 함수 이름 + 인자 바이트를 제 손으로 적는 받는 쪽 2 곳(`CommerceDemoComponent` 의 `CommerceCommand` · `CaseViewComponent::receiveCommand`)을 `GameCommandCall` 로 합친다.
 - 가방 명령을 원격으로 열 때: 장비 컴포넌트를 원격 대상으로 등록하고, 함수별 호출률 상한(데이터)과 줍기의 거리 판정을 넣는다.
-- `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다.
+- `Engine/Data/Compression` 을 `Foundation/Compression` 으로 옮긴다. 먼저 `Foundation_objects` 가 zlib · LZ4 · Zstd · Opus 의 include · 정의를 받게 CMake 를 고치고 Windows · Linux 링크로 확인한다. (`w-tools` 에서 도는 중)
 - code-simplifier 의 범위: 폴더별로 `Source` 전체. 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 · 단일화 / 공통화를 보고 `new-api-names` 이름 검토 · 컨벤션 위반 · 헤더와 cpp 합치기 · 에셋 참조 guid · `module.json` · `clangd` 잔여 · 어긋난 주석을 함께 끝낸다. 새 헤더 · 파일 분리는 하지 않는다.
 - 코딩 컨벤션 위반을 고치고 린트로 올린다: 해시된 이름을 값으로 받기 · `ENUM()` 빠진 열거 · 목록 접두사 · 복수형 이름 · 생성자 괄호 초기화 · Internal 이름 · 포인터 접두사 · 지역 epsilon · 소유자 도우미 풀어 쓰기 · bool 접두사 · 셰이더 낱말과 약어 · `Tools/DCC` 파이썬.
-- `StreamMessageEndpoint::Connection` 의 `_bReceivePaused` · `_bLocalClosing` · `_bDetached` · `_pingBucket` 에 잠금 계약(`SW_GUARDED_BY`)을 붙인다.
-- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다: 열거와 표를 따로 적고 `EnumArray::makeKeyed` 로 맞추는 표 191 곳(104 파일) · CMake 명단 · 띠 구조 버퍼 · `XMLCatalog` 키트의 카탈로그 원소.
-- 끝 표식 `Count` 를 돌려주는 장치 배치 조회 5 개(`GamepadDevice.cpp` · `EvdevGamepadLayout.cpp` · `InputKeyTable.cpp` · `InputKeyTableWin32.cpp` · `InputSubsystemX11.cpp`)를 `optional` 반환으로 바꾼다(표를 버튼이 있는 줄만 든 꼴로).
+- 하나를 더할 때 고치는 곳이 2 이상인 확장 지점을 1 로 줄인다: 열거와 표를 따로 적고 `EnumArray::makeKeyed` 로 맞추는 표 191 곳(104 파일) · CMake 명단 · 띠 구조 버퍼 · `XMLCatalog` 키트의 카탈로그 원소. (`w-extpoints4` 에서 도는 중)
+- "없음" 을 `X::Count` 로 돌려주는 15 곳(`UIPreviewLogic.cpp:545` · `ActionBinding.cpp:67` · `VulkanRHIBarrier.h:121` · `ShaderCooker.cpp:163 · 169` · `GBufferLayout.cpp:36` · `RenderPipelineAsset.cpp:188 · 194` · `SceneFrameAccess.h:77` · `NetEndpoint.cpp:285 · 288` · `AdminProtocol.cpp:64` · `AdminStoreLogic.h:66 · 68` · `AnnotationLookup.cpp:38`)을 줄마다 읽어 `optional` 로 바꾼다(`w-tools` 에서 도는 중).
+- 주석만 있고 잠금 계약이 없는 칸 4 곳(`Connection::_bClosedQueued` · `PrimitiveRegistry` 의 `_liveSlotCount` · `WebGPURHIDevice` 의 `_resourceDestroySerial` · `CacheStats` 의 `_windowHitBase`)에 계약을 붙인다.
+- 진행 초기화 명령 여섯 자리가 `discardRefusedProgress` 를 손으로 부르는 것을 형식으로 막고, `discardRefusedStats` 를 부르는 배포 화면을 둔다.
 - 글로 `PROPERTY` 를 읽는 도구 넷(`cpp_statements.py` 의 기본값 자리 검사 · `asset_reference_scan.py` · `serialization_compat_check.py` · `hot_reload_debug_check.py`)이 목록 매크로가 낸 칸을 읽게 한다.
-- 진행 파일: 카탈로그 거절(`RunAccountProgress::isAllowed`)을 서브시스템이 받게 하고 디렉터 셋의 손 깃발(`_bKeepProgress` · `_bKeepRogueProgress` · `_bKeepStashFile`)을 지운다. 읽지 못했거나 틀린 `stats.bin` · `achievements.bin` 을 버리는 입구를 둔다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - 게임 프리셋의 `_packRoot` 칸을 지울지 통합 빌드에서 정한다.
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
-- 허브 현지화 키 101 개의 ja 번역 여부를 정한다(허브 프로젝트의 문화권이 ko 뿐이다). 수렵 · 레이드 · 시련 밖 키트 디렉터의 한글 화면 글을 현지화 표로 옮긴다.
+- 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
+- 에셋 캐시 껍데기 `SharedAssetCache` · `MeshCache` 를 `AssetCache<정책>` 으로 합치고 `PrefabCache` · `UITextAssetCache` 의 강한 참조 표를 같은 정책으로 올린다(`w-baseline` 에서 도는 중).
+- 린트 기준선의 남은 파일을 줄인다: `MagicLiteralsBaseline` 558 · `NamingContractsBaseline` 282 · `DevMacrosBaseline` 62 · `FolderLayoutBaseline` 51 · `HeaderIncludeLimitsBaseline` 41(`w-baseline` 에서 도는 중).
 
 ## 3. 게임
 
-- 1인칭 총 위치를 팔 길이에 맞춰 당기고 `ubc.bodyshape.xml` 의 `Arm.Length` 짧은 쪽을 0.97 에서 0.94 로 되돌린다(`shooter_3d_body_shape_hands` 의 `HandReachError` 한도 0.03 은 그대로).
+- `ubc.bodyshape.xml` 의 `Shoulder.Width` 넓은 쪽(3인칭 두 손 견착이 닿게 좁힌 2.5 cm)을 대상 `TwoHandHold` 를 체형 비로 당겨 되돌린다.
+- `ShooterViewComponent::computeLocomotionFootSpeed` 가 곱하는 다리 길이 비(`computeLegLengthRatio`)의 분모를 레퍼런스 스켈레톤이 아니라 클립의 뼈 길이로 맞춘다.
+- 1인칭 총의 팔 길이 비를 상태로 싣는다(3인칭에서 체형을 바꾸고 돌아온 첫 한두 프레임과 되살린 첫 프레임이 옛 비로 총을 둔다).
+- 체형 스케일이 겹쳐 `Arm.Length` 짧은 쪽이 8.8 % 줄어드는 것(`Leg.Length` 0.9 도 같은 꼴)이 데이터가 뜻한 값인지 정한다.
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 허브 월드 미니게임으로 게임 추가: 젤다 황혼의 공주 · GTA3 · RDR2 · 스타듀밸리 · 던그리드 · 스컬 · 멜티블러드 · 악튜러스 · Escape From Duckov · Hollow Knight · SD건담 G 제네레이션 이터널 식. 조사 → 키트 대조 → 설계 → 구현. 이름 · 그림 · 음악은 새로 만든다.
 - 게임 요소를 공용 시스템(욕구 · 관계 · 수배 · 체간 · 총기 · 로그라이트 · 렌더)별로 구현한다. 기능마다 단위 테스트 · 콘텐츠 · 시나리오를 만든다.
 - 미니게임 열하나에 전용 모델 · 그림 · 음악을 넣는다.
-- 승 · 패 값을 정해 시나리오 단언을 채운다: mecharena · klondike · kitdemo_hook · kitdemo_respawn · kitdemo_platformercombat · bombmission · cardrun · hiddenrole · monstercollector · kitdemo_tactics · kartreef · kartsplit · shooter3d_raid · world_boss · floormatch · survivalhorde.
-- 고철 원정: 시나리오 시간 · `LoadBudgets.json` 줄 · 자동 플레이 · `scrap_run_slice` 의 벽 단계 · HUD 메시지를 입력이 바뀔 때만 만들기.
+- 승 · 패 시나리오의 남은 판을 채운다: survivalhorde 의 이기는 판(이름 없이 산 감염체를 고르는 수단 먼저) · 넷 매치 셋(shooter3d_floormatch · shooter3d_raid · world_boss)의 지는 판 · kartsplit 의 이기는 판.
+- 고철 원정: 시나리오 시간을 재고 `LoadBudgets.json` 줄을 채운다.
+- `CaseViewComponent::updateHUD` 가 프레임마다 세 줄을 푸는 것을 입력이 바뀔 때만 하게 한다.
 - 새 미니게임마다: `hub.minigames.xml` · 맵 · 팩 카탈로그 · 입력 레이어 · 디렉터와 뷰 · `<묶음>_slice` 시나리오 · `hub_portals` 자리.
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
-- 판 · 방 플래그를 쓰는 게임이 판 끝 · 방 나감에서 `GameFlags::clearLifetime` 을 부르게 잇는다.
-- 가면 랭크를 보이는 HUD · 감시 값을 더하고 시나리오 `mask_relay_slice` 가 랭크를 보게 한다.
+- 유령 사냥 · 서바이벌 호러 · 메트로배니아의 플래그 선언을 `Run` 수명으로 맞춘다.
+- 가면 랭크 HUD 를 한 줄 메시지로 묶는다(엔진 현지화 표에 키 하나).
+- 벨모라의 그릇 바꾸기를 패드로도 하게 `<chord>` 가 패드 버튼을 받게 한다.
+- 협동 세션 시작의 `captureSceneObjects` 가 이름이 겹치는 오브젝트를 오류로 남기는지 확인한다.
+- 캐시 상점 창구의 지갑 · 목록 새로 고침이 거절되면 화면에 까닭을 보인다.
 - 임무가 만든 것의 치움 목록을 하나로 모은다(둘째 임무형 미니게임이 생길 때).
 - 무료 상용 리소스를 더 넣는다(모델 · 텍스처 · UI 그림은 메인 폴더에서 임포트).
 - DLC: 스토어 SDK 의 소유 조회를 붙인다.
 
 ## 5. 렌더 · 검증 · 도구
 
-- 실행 원형이 `usesSceneEffects` 를 직접 보는 4 곳(Highlight · Fog · Sky · LensFlare)을 표의 `_viewCondition` 으로 옮긴다.
+- 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
+- 뷰 계획에서 아직 못 빼는 빈 패스 3 곳(스프라이트가 0 인 렌즈 플레어 · 앞 단계가 차례를 적지 않은 프레임의 뒤 단계 가림 · 마지막 뷰가 아닌 뷰의 Canvas)을 뺀다.
+- 2 단계 가림을 쓰는데 뒤 단계 패스가 없는 파이프라인(`forward_pipeline.xml`)에서 `FramePassRecorder::registerViewGraphResources` 가 뒤 단계를 기록했다고 적는 것(`_bLatePhaseRan` · `Render.OcclusionLatePhase`)을 고친다(`occlusion_two_phase` 로 확인).
+- 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(창을 숨긴 전체 실행은 어림 40 ~ 49 분):
   - 백엔드 하나에서 도는 시나리오(약 430 개)를 슬롯 하나짜리 체인으로 뗀다(실행기 인자 · CMake).
   - `Log.Count` 만으로 백엔드 넷에 걸린 시나리오 10 개를 `Log.SimulationCount` 로 바꾼다(줄을 남기는 스레드를 먼저 본다).
@@ -69,18 +88,31 @@
 - 시험 틀 · 시나리오를 개편한다(시간 · 흔들림 · 중복, 층 나누기, 빠지는 단언 0).
 - 기능 목록과 대조해 모든 기능에 결과를 단언하는 시나리오(화면 없는 층은 단위 테스트)를 만들고, 없는 기능은 구현한다.
 - 부하 테스트: 누수 한도 실측, 애니메이션 LOD 끄고 다시 재기, 미루는 길 시나리오.
-- 빈 캐시 셰이더 굽기 시간을 줄인다(FXC 그림자 PCF 변형부터).
-- 셰이더가 읽지 않는 머티리얼 표지 define 여섯이 변형을 가르지 않게 한다.
-- 파이프라인에 없는 뷰 패스 종류의 PSO 생성 · 쿠킹을 줄인다.
+- 빈 캐시 셰이더 굽기 시간을 줄인다(다음 후보: 리플렉션용 레이아웃 변형을 조명 없이 컴파일 — appearance_lit DX11 픽셀 시간의 18 %. 리플렉션 결과가 같은지 실행으로 본다).
+- 표지만 다른 퍼뮤테이션이 같은 서술의 PSO 객체를 키마다 만드는 것을 하나로 나눠 쓴다.
+- 그림자 패스가 없는 파이프라인에서는 그림자의 엔진 슬롯을 만들지 않는다.
+- 깊이 프리패스 뒤의 불투명 슬롯(`ForwardOpaqueNoDepthWrite`)이 대신 그리는 패스의 `_listPermutation` 을 물려받게 한다.
+- 옛 표지 이름을 적은 `.material` 을 오류로 거절한다(지금은 표지 없는 머티리얼로 읽힌다).
 - 셰이더 편집 도우미(`shader-assist`): 변형을 켠 상태의 오진 수를 잰다(서버 확장에 변형을 켜는 명령이 없다 — `d83bed918d9` 본문의 남은 것).
-- clang-tidy 진단을 고친다.
-- CMake 를 단순화한다: `cmake/Modules/Build` 나누기 · 키트 DLL 배포 줄 서기 · 두 번 적는 표 2 곳 · 구성 시간.
-- 예산 50 ms 를 넘는 규칙(cpp-style · layers · feature-refs · comment-refs · naming-words)의 시간을 줄인다.
+- clang-tidy 진단을 고친다. (`w-tidy` 에서 도는 중)
+- CMake 를 단순화한다: `cmake/Modules/Build` 나누기 · 키트 DLL 배포 줄 서기 · 두 번 적는 표 2 곳 · 구성 시간. (`w-tools` 에서 도는 중)
+- 예산 50 ms 를 넘는 규칙(cpp-style · layers · feature-refs · comment-refs · naming-words)의 시간을 줄인다(`w-tools` 에서 도는 중).
+- `Scripts/verify/changed_tests.py`(1,237 줄) · `load_budget.py`(877 줄)를 하는 일별로 나눌지 정한다.
+- `.vscode/keybindings.json` 의 alt+g · shift+alt+g 를 `clangdAssist.goToCounterpart` · `goToRelated` 로 바꿀지 정한다.
+- 시나리오 `<WaitUntil>` 이 끝 상태(Failed)에서 시한까지 기다리지 않고 바로 지는 형식을 둔다(패키징 실패가 60 초 뒤에야 드러난다).
+- `ShaderCacheSubsystem.RebuildFromEmpty` 를 묶음 검증의 어느 단계가 돌릴지 정한다(지금은 Debug · 새니타이저 구성에만 등록).
+- 계측 정의(태그 귀속 · 세는 범위)가 바뀐 것을 `load-budget check` 가 줄마다 초과 대신 한 줄로 내게 한다(보고에 계측 판을 싣는다).
+- 새 워크트리의 첫 커밋에서 린트 모양 검사(`lint-shape`)가 assets 의 `assets-references` 읽기로 한 번 지고 다음 시도에 통과한 원인을 가린다.
 - codegraph 인덱스 반영 시간을 잰다.
 
 ## 0. 1 ms 측정(전후 값을 커밋에 적는다)
 
 - load 초과를 가려 고치거나 예산을 다시 채우고 `_loadBlocksPush` 를 1 로 되돌린다.
+- 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 8 개(net_simulation · panels_documents · panels_play · cloth · fracture_warm · kit_round · kit_round_action · instance_churn)를 고친다.
+- `content_browser` 1.31 ms 와 panels_documents 의 창 내내 이어지는 텍스처 읽기(프레임당 2.6 회), `Job.UI.Paint.TextLayout` 2.10 ms 의 원인을 가린다(후보: `HarfBuzzTextShaper.cpp` 의 조각마다 `hb_buffer` 만들기 · 스레드 칸마다의 `hb_face`).
+- 에디터 문서 패널의 첫 그리기 동기 준비 3 곳(materialgraph 167 ms · catalog_editor 57 ms · audioevents 37 ms)과 multiplayer 패널의 세션 띄우기 306 ms 를 줄인다.
+- `Scripts/verify/LoadBudgets.json` 의 `_listWaitScope` 에 `GT.Packet.submit` 을 더한다(같은 대기 사슬의 게임 스레드 쪽이 증가율 판정에 걸린다).
+- 렌더 텍스처 뷰(뷰 하나에 542 us)의 빈 패스를 뺀 뒤 뷰 패스 시간을 load 로 다시 잰다.
 - 4 백엔드 값으로 `load-budget fill` 을 다시 돌린다.
 - 메모리 태그 예산을 다시 잰다.
 - 태그 없는 메모리를 고치고 `Unknown` 비율 상한을 더한다.
@@ -88,10 +120,19 @@
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
 - 천 부하의 물리 비용을 줄이고 최소 fps 를 60 으로 올린다.
+- 천: 동적 메시의 탄젠트 계산이 갱신마다 정점을 정렬하는 것을 없앤다(`Mesh::setDynamicVertices` → `computeTangents`, 천 하나에 1.05 ~ 1.11 ms. `w-clothperf` 에서 도는 중).
+- 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
+- 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).
+- `AnimationSubsystem::rebuildComponents` 를 성분 단위 증분으로 바꾼다(`GT.Animation.rebuild` 0.54 ms · `collect` 0.71 ms, 유닛 1000).
+- 한 번짜리 끊김을 줄인다: 내비메시를 쿠킹한다(`GT.Navigation.createNavMesh` 268 ms · `Nav.bake.tiles` 151 ms), 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble` 235 ms, `GT.Water.rebuildSurface` 252 ms.
+- 게임 스레드 직렬 구간 `GT.Scene.fixedStep.FrameBegin` 0.22 ms(character_move x500) · `GT.Navigation.writeAgents` 0.32 ms(nav_crowd x1000)를 줄인다.
+- 캐릭터 쉬기의 한계 둘을 고친다: 쉬는 캐릭터 안에 새로 놓인 정적 바디는 다음에 움직일 때 밀어낸다, 시간이 멈춘 캐릭터의 옮김 깃발이 남아 이웃이 쉬지 못한다.
+- 웹 패드 폴링의 `mapStandardButton`(배열 짚기 → 14 줄 훑기) 비용을 잰다.
+- `ReflectionBenchTest.ReadXMLListCost` 에 자식 요소 목록(`PROPERTY( RepeatedElement )`) 줄을 더한다(그 칸을 가진 테스트용 반사 형식 먼저).
 - 성능 후보를 잰다: 인스펙터 다중 선택 비교 · 내비 직렬 훑기 · 비동기 컴퓨트 이득 · GPUScene 배치 값 · 메시 수집의 직렬 구간.
 - 에디터 계층 창 · 내비메시 시각화 · 메시 LOD · 먼 라이트 그림자를 주기 · 예산으로 나눈다.
-- LightGrid 의 DX12 비용 원인을 가려 고친다.
-- instance_churn · locomotion_2d · townsfolk 의 GPU 패스 비용을 줄인다.
+- LightGrid: cloth x16 의 그래픽스 패스와 겹치지 않은 55 us 의 원인을 가린다(instance_churn 몫은 `1f0d4b4b12d` 로 끝났다).
+- instance_churn · locomotion_2d · townsfolk 의 GPU 패스 비용을 줄인다. instance_churn x200000 은 보이는 수 = 후보 수 200010 · 삼각형 240 만이라 컬링이 빼는 것이 없다.
 - 깊이 · 그림자 패스의 정점 바이트와 프레임 시간을 dx12 에서 잰다.
 - 컴퓨트 후보를 옮기고 잰다: 먼 캐릭터 애니메이션 평가 · 인스턴스 LOD 고르기.
 - Vulkan `GPU.DepthPrepass` 가 DX12 보다 느린 원인을 가린다.
@@ -105,6 +146,19 @@
 
 - 전체 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 를 보고, `-scenario-backends=all -rhi-validation` 에서 장치 소실 · `RHI.AllocationLeak` 0 을 본다.
 - 골든을 `golden-review` 로 보고 `regen-goldens` 로 다시 뜬다.
+- push 뒤 `py -3 -m Scripts load-budget fill --all` 로 예산 95 건을 다시 채운다.
+- 형식 · 파일 · 폴더 이름을 본다: 옮긴 헤더 10 개(`ReflectTypeName.h` · `FormatString.h` 등)와 테스트 형식 101 개(`…Fixture` · `…TestState`)의 컴파일, configure 가 `Test/Integration/Network` 를 받는지, 에디터 Model 부분이 `TestEditorShortcutMap.cpp` · `TestEditorCurveView.cpp` 를 짓는지, Linux · Android · 웹만 짓는 폴더(`GL/Linux` · `Backend/Linux` · `Device/Web`), `App --gather-text` 로 현지화 출처 경로를 다시 모은다(병합에서 손으로 맞췄다).
+- 1인칭 총 위치를 본다: `FirstPersonCameraTest.ReachPullsTheViewModelAlongTheEyeLine` · `ShortArmsReachTheViewGunPulledByTheirRatio` · `RigIKTest.TwoBonePublishesTheShapeLengthRatio`, 시나리오 `shooter_3d_body_shape_hands` 네 백엔드(판정 프레임이 몇 프레임 밀릴 수 있다).
+- 협동 수집 · 가면 랭크 · 모험 도감을 본다: `ctest -R "ScavengerFacilityTest|ScavengerCatalogUnlockFlagsTest|ScavengerGameMode|FlagTableTest|AdventureTomeTest"`, 시나리오 `Scenario.game.coop_scavenger` · `Scenario.game.mask_relay` · `Scenario.game.hub`, `App --gather-text` 뒤 `--check-text`.
+- 빈 optional · 잠금 계약 · 진행 파일 거절을 본다: Linux · Android 전용 3 파일(`InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp` · `PlatformInputSubsystem.cpp` 의 Android 갈래) 구문, `ProgressFileRefusalTest`(새 케이스 둘) · `PlatformGamepadLayoutTest` · `PlatformInputTest` · `GamepadGyroTest.EvdevCodesMapByVendor` · `StreamEndpointTest`, 시나리오 `hub_adventure_tome`(`stats.discard_unreadable`) · `survivors*` · `extraction_raid*` · `action_platformer*` 로그의 새 경고.
+- 장부 고침을 본다: `ctest -R PhysicsSoftBody`(`DestroyingASheetWakesTheBodyBesideIt`), 화각 칸 둘(`ParkViewComponent` · `DialogueCameraComponent`)의 스키마 해시, `MeshFractureUtil.cpp` · `RecastNavMesh.cpp` · `GlobalVariableManager.cpp` 의 컴파일(`expected<bool, string>` 함수 포인터 표), 캐시 판 번호를 코드 해시로 바꾼 캐시 셋이 한 번 다시 지어지는지, `float3::fromHorizontal` 로 바꾼 25 곳, `TestEditorThemeKeys.cpp` 의 쓰지 않는 `StringUtil.h` include 를 지운다.
+- 리그 · 임포트를 다시 한다: `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다, 얼굴 클립 규칙에 허용 오차를 주고 다시 임포트한다, 계단 모프 가중치 원본을 다시 임포트한다, MToon 노멀 · 림 · 마스크 텍스처 임포트 뒤 골든을 본다.
+- `AnimationGraphParameterEditor.cpp` 의 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
+- 셰이더 굽기 변형을 본다: `ctest -R "FrameViewResourcesTest|RenderPassKindInfoTest|ShaderCookCoverageTest|FramePSOManagerTest|MaterialRenderStateTest|MaterialInstanceTest|RenderPipelineAssetTest"`, 개발 굽기 로그의 `ShaderCooker.DevelopmentShadersBaked` 와 실행의 `ShaderCacheSubsystem.ShaderNotBaked` 0, `shipping-check`, 골든(외곽선 · 풀 그림자 · 순서 무관 반투명 · meshlet 컬링 · `pso_fallback` · DX11 그림자 가장자리).
+- dx11 부하 시나리오 `panels` 의 `GPU.ForwardOpaque` 전 · 후를 재고 늘면 `2d653601ca7` 을 되돌린다.
+- 뷰 계획을 본다: `ctest -R "FrameViewResourcesTest|RenderPipelineAssetTest"`(새 케이스 `EmptyOverdrawPassesLeaveTheViewPlan` · `EmptyPassConditionsReadTheirOwnState` · `EmptyTransparentKeepsItsFirstWrite` · `EmptyPassIsDroppableOnlyOverAlwaysWrittenAttachments`), 4 백엔드 골든(하늘 · 안개 · 강조 · 와이어프레임과 값 보기), 뷰 패스 시간 load 측정(capture_views).
+- 시뮬레이션 비용 고침을 본다: `SkeletonBoneLODTest.*` · `AppearanceSocketPartTest.*` · `PhysicsCharacterTest.*` · `PhysicsScene3DTest.SimulationState*`, 리플레이 비트 대조(캐릭터 쉬기), load `testbed.load.(appearance_churn|character_move|character_parts)`.
+- 승 · 패 시나리오 17 편을 처음 돌린다: 클론다이크 두 값(59 수 패 · 94 수 승)이 어긋나면 `klondike.py` 로 씨앗을 다시 고른다, 카트 둘의 순위, 고철 원정 자동 플레이(`PlayerX` 여유 0.3 m).
 - 검증 시간을 본다: `AutomationPerBackendTest.*`(`isEvaluatedPerBackend`) · `ScenarioFilesTest.*`, `hub/minigame_theme` 시나리오, 창을 숨긴 전체 실행 한 번 뒤 `py -3 -m Scripts verify-history cost --commits 1` 로 어림(gpu-release 32 → 28 ~ 29.5 분)을 측정값으로 바꾼다.
 - 확장 지점을 목록 하나로 줄인 것을 본다: 리플렉션 생성(`AutomationExpectParams` 의 비교 칸 · 번호 칸이 사라진 컴포넌트 29 개 · `RenderPipelineFeature`), GCC · emcc · NDK 의 `RHIPlatformBackendTable`, `MaterialPackingTest.ShaderTypeFromReflection` · `CharacterPrediction` · `MountPrediction` · `MovementRewind` · `VehicleInput` · `AutomationStepArgsTest` · `PartyComponentTest` · `SubsystemSimulationStateTest` · `EditorUICommandQueueSubsystemTest`, 길들이기 · 탈것 · 상호작용 시나리오, Vulkan 골든, 부하 시나리오의 이동 스코프(걸음마다 버튼 이름을 찾는 비용).
 - 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
@@ -135,12 +189,14 @@
 ## 4. 리플레이
 
 - Windows 에서 기록한 `.swreplay` 를 WSL 에서 재생해 본다.
+- 같은 커밋의 다른 빌드가 쓴 `.swreplay` 를 받는 개발 전용 길을 정한다(지금은 `Replay.BuildMismatch` 로 거절돼 위 재생이 돌 수 없다).
 
 ## 7. Linux(사용자가 요청할 때)
 
 - `linux-verify` 를 돌려 진 것을 고친다(TestNetTransport · include 대소문자 · dzn · 시퀀서 · 에디터 입력 초점 · theme_park · lavapipe blend · screen_rect_view · 오디오 3 TU · Debug 긴 테스트 시한).
 - `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
 - Linux · Android clang 빌드에서 `-Wthread-safety` 경고가 없는지 본다(`SW_GUARDED_BY` 를 붙인 `LoopbackNetworkState` · `StreamMessageEndpoint::Connection`).
+- 스킬 `linux-verify` 의 "머리 상수" 자리가 지금 파일과 맞는지 본다.
 
 ## 8. 플랫폼 · 실기기
 
@@ -158,3 +214,6 @@
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 키, 인코더 라이선스, 공유 DDC, Git LFS · 이력 다시 쓰기, 원본 저장소, 외부 CI, 서버 호스팅.
 - 연령 정보를 서버에 모을지 정한다(확률 상품 검사).
 - 캐시 상점의 실제 결제 연동 여부.
+- 이미 탈퇴한 계정이 받기만 한 귓속말 채널 기록을 소급해 지울지 정한다(묘비가 생기기 전에 지운 계정은 지금 정리가 닿지 않는다).
+- GM `SetRole` 에서 Super 가 다른 Super 를 강등할 수 있게 둘지 정한다.
+- 영수증 검증의 2 선 방어(`IReceiptValidator::isDevelopmentOnly` 와 `EconomyService` 의 개발 여부 깃발)를 지울지 정한다.
