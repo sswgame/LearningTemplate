@@ -353,7 +353,7 @@ namespace sw::editor
         const SceneValidationIssuesSubsystem* pLog = MapCheckViewModelInternal::findActiveIssueLog();
         if ( pLog == nullptr )
             return false;
-        outCount = static_cast<uint32>( pLog->getIssueCount() );
+        outCount = pLog->getIssueCount();
         return true;
     }
 

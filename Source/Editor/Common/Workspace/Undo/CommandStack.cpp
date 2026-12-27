@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -632,8 +633,7 @@ namespace sw
         if ( _bIsExecuting || isEditOpen() )
             return;
 
-        if ( targetIndex > _history._listCommand.size() )
-            targetIndex = _history._listCommand.size();
+        targetIndex = MathUtil::min( targetIndex, _history._listCommand.size() );
 
         // 거절되면(단계가 편집을 열었다) 멈춘다 — `_history._index` 가 줄지 않으면 `while` 이 끝나지 않는다.
         while ( _history._index > targetIndex && undo() )

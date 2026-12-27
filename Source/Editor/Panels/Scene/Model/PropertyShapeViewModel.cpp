@@ -549,8 +549,8 @@ namespace sw::editor
         const void* pValue = _pSelectorProperty->getRawPointer( pInstance );
         if ( pValue == nullptr )
             return nullopt;
-        const hashed_string               name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
-        const optional<PropertyShapeKind> kind = tryParseEnum<PropertyShapeKind>( name.view() );
+        const hashed_string         name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
+        optional<PropertyShapeKind> kind = tryParseEnum<PropertyShapeKind>( name.view() );
         if ( kind.has_value() == false || ( _kindMask & PropertyShapeViewModelInternal::toKindBit( *kind ) ) == 0 )
             return nullopt;
         return kind;

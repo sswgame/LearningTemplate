@@ -13,6 +13,8 @@
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
+// ImGui 가 정의한 비범위 열거의 전방 선언이다 — 원본(`imgui.h`)과 같은 꼴이어야 한다.
+// NOLINTNEXTLINE(cppcoreguidelines-use-enum-class)
 enum ImGuiKey : int;
 
 namespace sw::editor

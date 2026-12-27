@@ -395,12 +395,9 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EditorAudioEvents", "PostEvent" ) ) } ) )
             AudioEventEditModel::postEvent( _selectedEvent );
         EditorAutomationTags::record( "audioevents.postEvent" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) )
-        {
-            // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
-            if ( AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
-                ImGui::SetClipboardText( _selectedLibrary.c_str() );
-        }
+        // 데이터 파일을 직접 연다(고치기 창 밖의 편집 — 예: 새 클립 경로를 여러 개 붙여 넣기). 여는 도구가 없으면 경로를 클립보드에 둔다.
+        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioEvents", "OpenDataFile" ) } ) && AudioEventEditModel::openDataFile( _selectedLibrary.view() ) == false )
+            ImGui::SetClipboardText( _selectedLibrary.c_str() );
         EditorAutomationTags::record( "audioevents.openDataFile" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "OpenDataFileTip" ) );
 

@@ -24,7 +24,7 @@ namespace sw::editor
     {
         if ( _listRequest.empty() )
             return false;
-        outRequest = std::move( _listRequest.front() );
+        outRequest = _listRequest.front();
         _listRequest.erase( _listRequest.begin() );
         return true;
     }

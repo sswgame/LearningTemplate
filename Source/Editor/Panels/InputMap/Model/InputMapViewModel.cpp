@@ -116,26 +116,29 @@ namespace sw::editor
     void InputMapViewModel::sampleInput( InputSubsystem& input )
     {
         // 실시간 시계열 샘플링
-        float32        lx = 0.0f, ly = 0.0f, lt = 0.0f, rt = 0.0f;
-        GamepadDevice* pGamepad = input.getGamepad( 0 );
+        float32        leftStickX   = 0.0f;
+        float32        leftStickY   = 0.0f;
+        float32        leftTrigger  = 0.0f;
+        float32        rightTrigger = 0.0f;
+        GamepadDevice* pGamepad     = input.getGamepad( 0 );
         if ( pGamepad != nullptr && pGamepad->isConnected() )
         {
             const float2 vectorLeftStick1 = pGamepad->getLeftStick();
-            lx                            = vectorLeftStick1._x;
-            ly                            = vectorLeftStick1._y;
-            lt                            = pGamepad->getLeftTrigger();
-            rt                            = pGamepad->getRightTrigger();
+            leftStickX                    = vectorLeftStick1._x;
+            leftStickY                    = vectorLeftStick1._y;
+            leftTrigger                   = pGamepad->getLeftTrigger();
+            rightTrigger                  = pGamepad->getRightTrigger();
         }
 
         const int2 vectorMouseDelta1 = input.getMouseDelta();
 
         InputMapPlotSample sample;
-        sample._leftStickX  = lx;
-        sample._leftStickY  = ly;
+        sample._leftStickX  = leftStickX;
+        sample._leftStickY  = leftStickY;
         sample._mouseDeltaX = static_cast<float32>( vectorMouseDelta1._x );
         sample._mouseDeltaY = static_cast<float32>( vectorMouseDelta1._y );
-        sample._triggerL    = lt;
-        sample._triggerR    = rt;
+        sample._triggerL    = leftTrigger;
+        sample._triggerR    = rightTrigger;
         _plot.push( sample );
     }
 

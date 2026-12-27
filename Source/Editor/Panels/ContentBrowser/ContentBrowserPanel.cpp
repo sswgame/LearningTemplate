@@ -590,8 +590,10 @@ namespace sw::editor
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "DeleteCollection" ) } ) )
         {
-            const bool   bShared = collection.isShared();
-            const string name    = collection.getName(); // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다
+            const bool bShared = collection.isShared();
+            // 지우는 원소를 가리키는 글로 비교하지 않게 먼저 복사한다(검사기는 `removeCollection` 이 그 원소를 지우는 것을 보지 못한다).
+            // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+            const string name = collection.getName();
             (void)_collections.removeCollection( name, bShared );
             _activeCollectionName.clear();
             saveCollections( bShared );
@@ -812,7 +814,7 @@ namespace sw::editor
         {
             // 항목 앞의 아이콘은 그 틀이 만드는 종류의 것이다(만들 파일 이름으로 종류를 찾는다 — 종류 등록의 아이콘 하나가 메뉴에도 보인다).
             StringBuilder<constant::buffer::kMax128> fileName;
-            fileName.appendFormat( "%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
+            fileName.appendFormat( "%#%#", pTemplate->_pStem, pTemplate->_suffix );
             if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( EditorThemeUtil::getAssetIconForPath( fileName.view() ), pTemplate->_pLabel, pTemplate->_pID ) } ) )
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
             EditorAutomationTags::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
@@ -1318,9 +1320,7 @@ namespace sw::editor
         const float32 paddingX   = ImGui::GetStyle().ItemSpacing.x;
         const float32 paddingY   = ImGui::GetStyle().ItemSpacing.y;
         const float32 panelWidth = ImGui::GetContentRegionAvail().x;
-        int32         columns    = static_cast<int32>( ( panelWidth + paddingX ) / ( cell + paddingX ) );
-        if ( columns < 1 )
-            columns = 1;
+        const int32   columns    = MathUtil::max( static_cast<int32>( ( panelWidth + paddingX ) / ( cell + paddingX ) ), 1 );
 
         const int32 itemCount = static_cast<int32>( listVisible.size() );
         const int32 rowCount  = ( itemCount + columns - 1 ) / columns;

@@ -17,8 +17,8 @@ namespace sw::editor
         struct CatalogXMLTextInternal
         {
             static constexpr string_view kCrLf                = "\r\n";
-            static constexpr uint32      kDecimalBase         = 10;
-            static constexpr uint32      kHexBase             = 16;
+            static constexpr int32       kDecimalBase         = 10; ///< `StringUtil::parseUint64` 의 밑 인자 형식
+            static constexpr int32       kHexBase             = 16;
             static constexpr uint64      kMaxUnicodeCodepoint = 0x10FFFF; ///< 문자 참조가 가리킬 수 있는 가장 큰 코드 포인트
 
             static bool isNameChar( utf8 ch ) { return CharUtil::isJSONSpace( ch ) == false && ch != '/' && ch != '>' && ch != '=' && ch != '<' && ch != '"' && ch != '\''; }
@@ -230,8 +230,8 @@ namespace sw::editor
                 continue;
             }
 
-            CatalogXMLElement    element;
-            const expected<void> started = Internal::readStartTag( text, lessThan, element );
+            CatalogXMLElement element;
+            expected<void>    started = Internal::readStartTag( text, lessThan, element );
             if ( started.has_value() == false )
                 return started;
 

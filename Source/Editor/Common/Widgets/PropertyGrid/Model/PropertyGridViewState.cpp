@@ -6,6 +6,8 @@
 
 namespace sw::editor
 {
+    // 깃발 비트는 `clear` 가 모두 쓴다. 검사기는 몸통이 부른 함수의 대입을 초기화로 보지 않는다 — 초기화 목록에 다시 적으면 처음 값이 두 곳에 생긴다.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
     PropertyValueRow::PropertyValueRow()
     {
         clear(); // 깃발 · 값 칸의 처음 값은 `clear` 한 곳에 둔다(행을 다시 쓸 때도 같은 값이다)

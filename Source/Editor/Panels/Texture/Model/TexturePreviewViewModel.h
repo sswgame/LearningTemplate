@@ -77,7 +77,7 @@ namespace sw::editor
      * @details 밉 풀기는 워커가 하고(큰 BC7 밉은 한 프레임을 넘긴다), 채널 고르기는 풀어 둔 텍셀을 다시 옮길 뿐이라 게임 스레드가 바로 한다.
      *          채널 · 밉 고름은 보기 상태라 되돌리기에 남기지 않는다.
      */
-    class TexturePreviewViewModel : public EditorDocumentModel<TexturePreviewDocument>
+    class TexturePreviewViewModel final : public EditorDocumentModel<TexturePreviewDocument>
     {
     public:
         TexturePreviewViewModel();

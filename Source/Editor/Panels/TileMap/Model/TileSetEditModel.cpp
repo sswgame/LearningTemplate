@@ -281,7 +281,7 @@ namespace sw::editor
         } );
     }
 
-    void TileSetEditModel::selectRule( optional<int32> ruleIndex )
+    void TileSetEditModel::selectRule( const optional<int32>& ruleIndex )
     {
         _ruleSelection.select( ruleIndex.value_or( ListSelection::kNone ) );
         clampSelection();

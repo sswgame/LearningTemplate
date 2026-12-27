@@ -131,7 +131,7 @@ namespace sw::editor
      * @class InputMapViewModel
      * @brief Input Map Editor 의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class InputMapViewModel : public EditorDocumentModel<unique_ptr<InputMap>>
+    class InputMapViewModel final : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
         /** @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */

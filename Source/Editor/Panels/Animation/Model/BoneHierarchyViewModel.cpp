@@ -99,7 +99,7 @@ namespace sw::editor
 
         BoneHierarchyRow row{};
         row._name       = pCompName;
-        row._id         = static_cast<uint64>( component.getComponentID() );
+        row._id         = component.getComponentID();
         row._depth      = depth;
         row._bComponent = SW_TRUE;
         outListRow.push_back( std::move( row ) );

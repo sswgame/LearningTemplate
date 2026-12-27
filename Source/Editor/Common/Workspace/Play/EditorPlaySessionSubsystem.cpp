@@ -619,16 +619,13 @@ namespace sw::editor
 
         // 씬을 여는 중이면 시작을 미룬다. 언리얼의 RequestPlaySession 처럼 요청을 등록해 두고 로드가 끝난 프레임에 update 가 시작한다. 지금 시작하면
         // 스냅샷은 곧 언로드될 씬을 찍고, 플레이 중에 로드가 끝나 씬이 바뀐다. 그러면 Stop 이 되돌릴 씬이 사용자가 막 연 씬이 아니게 된다.
-        if ( data._state == PlaySessionState::Stopped )
+        if ( data._state == PlaySessionState::Stopped && editor::getSubsystem<SceneSubsystem>().isTransitioning() )
         {
-            if ( editor::getSubsystem<SceneSubsystem>().isTransitioning() )
-            {
-                if ( data._bStartQueued == SW_FALSE )
-                    SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
-                data._bStartQueued = SW_TRUE;
-                data._queuedState  = state;
-                return;
-            }
+            if ( data._bStartQueued == SW_FALSE )
+                SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
+            data._bStartQueued = SW_TRUE;
+            data._queuedState  = state;
+            return;
         }
         data._bStartQueued = SW_FALSE;
 

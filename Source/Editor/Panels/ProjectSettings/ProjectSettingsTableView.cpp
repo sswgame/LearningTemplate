@@ -96,11 +96,14 @@ namespace sw::editor
                     const ProjectSettingsJSONNode& childValue = document.getNode( child );
                     if ( child != _activeNode && ProjectSettingsTableViewInternal::skipOffscreenRow( childValue ) )
                         continue;
+                    // 나무를 내려가는 호출이다 — 자식을 `node` 로, 그 부모를 `parentNode` 로 넘기는 차례가 맞다. 검사기는 인자 이름이 다른 인자 이름과 닮았다고 짚는다(아래 세 곳도 같다).
+                    // NOLINTNEXTLINE(readability-suspicious-call-argument)
                     drawNode( document, child, childValue._key.c_str(), childValue._key, ProjectSettingsJSONDocument::kRootNode, index );
                 }
             }
             else
             {
+                // NOLINTNEXTLINE(readability-suspicious-call-argument)
                 drawNode( document, ProjectSettingsJSONDocument::kRootNode, "(root)", {}, kNoNode, 0 );
             }
         }
@@ -177,10 +180,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> label;
                 formatstring( indexText, "%#", index );
                 formatstring( label, "[%#]", index );
+                // NOLINTNEXTLINE(readability-suspicious-call-argument)
                 drawNode( document, child, label.c_str(), indexText.c_str(), node, index );
             }
             else
             {
+                // NOLINTNEXTLINE(readability-suspicious-call-argument)
                 drawNode( document, child, childValue._key.c_str(), childValue._key, node, index );
             }
         }

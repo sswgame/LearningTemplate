@@ -208,7 +208,7 @@ namespace sw::editor
             return;
         outState._bMeshRead     = SW_TRUE;
         outState._lodCount      = pMesh->getLODCount();
-        outState._drawnLOD      = static_cast<uint32>( pSubject->getLODIndex() );
+        outState._drawnLOD      = pSubject->getLODIndex();
         outState._vertexCount   = pMesh->getVertexCount();
         outState._triangleCount = static_cast<uint32>( pMesh->getIndexCount() / 3u );
         for ( const MeshLOD& level : pMesh->getLODs() )

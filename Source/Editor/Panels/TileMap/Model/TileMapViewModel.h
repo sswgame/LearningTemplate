@@ -95,7 +95,7 @@ namespace sw::editor
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class TileMapViewModel : public EditorDocumentModel<TileMapData>
+    class TileMapViewModel final : public EditorDocumentModel<TileMapData>
     {
     public:
         /** @brief 작업 공간이 포커스한 에셋 경로입니다(비면 없음). 창이 작업 공간 헤더를 보지 않게 여기서 읽는다(MVVM 계약). 에디터가 서 있을 때만 부른다. */
@@ -262,7 +262,7 @@ namespace sw::editor
         /** @brief 새 맵(`kNewMapSide`, 이름 "Untitled")입니다. */
         static TileMapData makeNewMap();
         TileMapData        captureMapData() const;
-        void               applyMapData( const TileMapData& data );
+        void               applyMapData( TileMapData data );
         /** @brief 맵이 가리키는 타일셋을 읽습니다. 이미 그 경로를 읽었으면 다시 읽지 않습니다. 읽지 못하면 상태 줄에 알립니다. */
         void refreshTileSet();
         /** @brief 지정한 셀에 현재 레이어를 페인트합니다. 바꾼 것이 없으면 false 입니다. */

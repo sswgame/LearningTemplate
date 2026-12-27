@@ -68,8 +68,9 @@ namespace sw::editor
 
     expected<vector<EditorAssetMove>> ContentBrowserFileActions::collectMovesToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
     {
+        // 인자 차례가 맞다 — `folderAbs` 는 옮겨 갈 부모 폴더다. 검사기는 그 이름이 첫 인자 `sourceFolderAbs` 와 닮았다고 짚는다.
         if ( FileUtil::isFolder( sourceAbs ) )
-            return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs );
+            return EditorAssetFileCommands::collectFolderMoves( sourceAbs, folderAbs ); // NOLINT(readability-suspicious-call-argument)
         const AbsolutePath destinationAbs = folderAbs.join( PathUtil::getFileNamePart( sourceAbs.str() ) );
         if ( destinationAbs.isSamePath( sourceAbs ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "it is already in that folder", PathUtil::getFileNamePart( sourceAbs.str() ) } );
@@ -141,7 +142,7 @@ namespace sw::editor
         uint32 fixedFileCount{ 0 };
         if ( EditorAssetFileCommands::moveAsset( renamingAbs, destinationAbs, inoutIndex, fixedFileCount ) == false )
             return false;
-        outDestinationAbs = destinationAbs;
+        outDestinationAbs = std::move( destinationAbs );
         return true;
     }
 

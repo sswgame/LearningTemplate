@@ -45,8 +45,8 @@ namespace sw::editor
     {
     }
 
-    AssetReadBaseline::AssetReadBaseline( const DiskPath& path, const uint64 storedHash )
-        : _path{ path }
+    AssetReadBaseline::AssetReadBaseline( DiskPath path, const uint64 storedHash )
+        : _path{ std::move( path ) }
         , _hash{ storedHash }
     {
     }

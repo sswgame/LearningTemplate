@@ -64,6 +64,8 @@ namespace sw::editor
         /** @brief "라벨###고정 ID" 입니다. */
         EditorIconLabel( Plain, const utf8* pLabel, const utf8* pStableID );
 
+        // 암시 변환이 이 형식의 일이다 — 만든 값을 `const utf8*` 를 받는 위젯 인자에 그대로 넘긴다(호출 150 곳). explicit 이면 호출마다 변환을 적어야 하고 수명 규칙(위 @details)은 그대로다.
+        // NOLINTNEXTLINE(misc-explicit-constructor)
         operator const utf8*() const { return _arrText; }
 
     private:

@@ -50,6 +50,9 @@ namespace sw::editor
         void setDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
     protected:
+        // CRTP 가 아니다 — `TDocument` 는 읽기 단계가 채우는 값 형식이고, 자신을 문서로 쓰는 파생(`BehaviorTreeEditModel`)이 CRTP 꼴로 보일 뿐이다.
+        // 생성자는 파생만 부르게 protected 로 둔다(private + friend 는 파생마다 이 기반을 고쳐야 한다).
+        // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
         EditorDocumentModel()  = default;
         ~EditorDocumentModel() = default;
 

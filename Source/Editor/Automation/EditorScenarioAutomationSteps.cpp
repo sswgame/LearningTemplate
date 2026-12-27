@@ -495,7 +495,7 @@ namespace sw::editor
             /** @brief 키 단계의 준비 함수입니다 - 위젯 기록을 켜고, 키 이름이 ImGui 가 아는 이름인지 봅니다(속성과 낱말 모양은 `Validation::validateKey` 가 이미 봤다). */
             [[nodiscard]] static expected<void> prepareKey( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const expected<void> marks = prepareMarks( runner, step );
+                expected<void> marks = prepareMarks( runner, step );
                 if ( marks.has_value() == false )
                     return marks;
                 const expected<KeyArgs> args = parseKey( step );
@@ -537,7 +537,7 @@ namespace sw::editor
             /** @brief 개수 단계의 준비 함수입니다 - 위젯 기록을 켜고, `component` 가 아는 컴포넌트 타입인지 봅니다(속성과 수 형식은 단계 검사가 이미 봤다). */
             [[nodiscard]] static expected<void> prepareExpectObject( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const expected<void> marks = prepareMarks( runner, step );
+                expected<void> marks = prepareMarks( runner, step );
                 if ( marks.has_value() == false )
                     return marks;
                 const string component = step.readValidatedProperties<EditorExpectObjectParams>()._component;

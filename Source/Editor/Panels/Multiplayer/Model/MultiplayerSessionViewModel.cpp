@@ -173,7 +173,7 @@ namespace sw::editor
             else
                 return false;
         }
-        inOutParams  = params;
+        inOutParams  = std::move( params );
         outScenePath = std::move( scenePath );
         return true;
     }

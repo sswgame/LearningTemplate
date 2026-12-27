@@ -2,6 +2,8 @@
 
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
 namespace sw::editor
@@ -27,8 +29,7 @@ namespace sw::editor
     void EditorDrawReleaseQueue::markSnapshotPublished( uint64 snapshotSequence )
     {
         ScopedLock<mutex> lock{ _mutex };
-        if ( snapshotSequence > _lastPublishedSequence )
-            _lastPublishedSequence = snapshotSequence;
+        _lastPublishedSequence = MathUtil::max( _lastPublishedSequence, snapshotSequence );
     }
 
     uint32 EditorDrawReleaseQueue::handOverToDevice( IRHIDevice& device, uint64 renderedSnapshotSequence )

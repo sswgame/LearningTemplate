@@ -41,7 +41,7 @@ namespace sw::editor
         const optional<AbsolutePath> resolved = AbsolutePath::tryResolve( configuredPath, projectRoot );
         if ( resolved.has_value() == false )
             return false;
-        const AbsolutePath place = *resolved;
+        const AbsolutePath& place = *resolved;
         // 폴더를 가리키면 그 안의 실행 파일, 파일을 가리키면 그대로. 폴더를 먼저 본다 — `exists` 는 폴더에도 true 다.
         if ( FileUtil::isFolder( place ) )
         {

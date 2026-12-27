@@ -26,8 +26,8 @@ namespace sw::editor
     {
     }
 
-    BugReportViewModel::BugReportViewModel( const AbsolutePath& rootFolder )
-        : _rootFolder{ rootFolder }
+    BugReportViewModel::BugReportViewModel( AbsolutePath rootFolder )
+        : _rootFolder{ std::move( rootFolder ) }
         , _listRow{}
         , _requestedGeneration{ 1 }
         , _readGeneration{ 0 }
@@ -80,15 +80,15 @@ namespace sw::editor
         }
     }
 
-    void BugReportViewModel::showInFileExplorer( const string& directory )
+    void BugReportViewModel::showInFileExplorer( const string& folder )
     {
-        (void)EditorAssetFileCommands::showInFileExplorer( directory );
+        (void)EditorAssetFileCommands::showInFileExplorer( folder );
     }
 
-    void BugReportViewModel::goTo( const string& directory )
+    void BugReportViewModel::goTo( const string& folder )
     {
         SceneSubsystem* const  pSceneManager = editor::findSubsystem<SceneSubsystem>();
-        const DevCommandResult moved         = pSceneManager != nullptr ? BugReport::goTo( *pSceneManager, directory ) : DevCommandResult( DevCommandFailure::make( "no scene manager" ) );
+        const DevCommandResult moved         = pSceneManager != nullptr ? BugReport::goTo( *pSceneManager, folder ) : DevCommandResult( DevCommandFailure::make( "no scene manager" ) );
         if ( moved.has_value() == false )
             SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", moved.error()._reason );
         else

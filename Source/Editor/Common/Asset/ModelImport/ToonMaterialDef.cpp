@@ -172,11 +172,11 @@ namespace sw::editor
                 GltfEmissiveStrengthParams strengthParams;
                 strengthParams._emissiveStrength = inoutDesc._emissiveStrength;
                 // 노멀 맵(glTF normalTextureInfo) — 배율은 xy 에 곱한다(셰이더 applyNormalMap).
-                const JSONValue      pbr           = gltfMaterial.get( "pbrMetallicRoughness" );
-                const JSONValue      normalTexture = gltfMaterial.get( "normalTexture" );
-                const JSONValue      extensions    = gltfMaterial.get( "extensions" );
-                const JSONValue      strength      = extensions.isObject() ? extensions.get( "KHR_materials_emissive_strength" ) : JSONValue{};
-                const expected<void> read =
+                const JSONValue pbr           = gltfMaterial.get( "pbrMetallicRoughness" );
+                const JSONValue normalTexture = gltfMaterial.get( "normalTexture" );
+                const JSONValue extensions    = gltfMaterial.get( "extensions" );
+                const JSONValue strength      = extensions.isObject() ? extensions.get( "KHR_materials_emissive_strength" ) : JSONValue{};
+                expected<void>  read =
                     ModelImportJSON::overlayExternal( gltfMaterial, "material", "glTF material", materialParams, pOutListIgnored,
                                                       { "name", "pbrMetallicRoughness", "normalTexture", "occlusionTexture", "emissiveTexture" } )
                         .and_then( [&]
@@ -229,7 +229,7 @@ namespace sw::editor
                 static constexpr string_view kFloatSource   = "VRM.materialProperties.floatProperties";
                 static constexpr string_view kVectorSource  = "VRM.materialProperties.vectorProperties";
                 static constexpr string_view kTextureSource = "VRM.materialProperties.textureProperties";
-                const expected<void>         read =
+                expected<void>               read =
                     ModelImportJSON::overlayExternal( materialProperty.get( "floatProperties" ), kFloatSource, context, outProperties._float, pOutListIgnored,
                                                       // 늘 조용히 넘기는 키: 블렌드 상태는 `_BlendMode` 가 정하고 디버그 · 판 번호는 렌더링과 무관하다. 셰이딩 그레이드는 텍스처가 없으면, 간접광 세기는 환경광이 균일해 효과가 없다
                                                       { "_SrcBlend", "_DstBlend", "_ZWrite", "_AlphaToMask", "_DebugMode", "_MToonVersion", "_ShadingGradeRate", "_IndirectLightIntensity" } )
@@ -335,7 +335,7 @@ namespace sw::editor
                 inoutDesc._uvAnimationScrollYSpeed  = -floats._uvAnimScrollY;
                 inoutDesc._uvAnimationRotationSpeed = floats._uvAnimRotation * MathUtil::kTwoPi;
 
-                const expected<void> blend = applyVrm0BlendAndCull( floats, inoutDesc );
+                expected<void> blend = applyVrm0BlendAndCull( floats, inoutDesc );
                 if ( blend.has_value() == false )
                     return blend;
 

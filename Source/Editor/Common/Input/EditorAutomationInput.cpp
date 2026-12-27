@@ -430,8 +430,7 @@ namespace sw::editor
         // 레이블 글까지 한 위젯으로 잡힌 사각형에서 입력 칸만 남긴다. 레이블이 창 밖으로 길게 나가도 가운데가 칸 위에 있게 한다.
         EditorAutomationTag mark       = EditorAutomationInputInternal::makeLastItemMark();
         const float32       frameRight = mark._min._x + ImGui::CalcItemWidth();
-        if ( frameRight < mark._max._x )
-            mark._max._x = frameRight;
+        mark._max._x                   = MathUtil::min( mark._max._x, frameRight );
         EditorAutomationInputInternal::record( *pState, pKey, mark );
     }
 

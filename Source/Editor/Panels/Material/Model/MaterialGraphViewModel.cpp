@@ -255,7 +255,7 @@ namespace sw::editor
             return false;
         outNodeIndex          = *nodeIndex;
         outbInput             = slot < kOutputPinBase;
-        outSlot               = static_cast<uint32>( outbInput ? slot : slot - kOutputPinBase );
+        outSlot               = outbInput ? slot : slot - kOutputPinBase;
         const size_t pinCount = outbInput ? _listNodePin[outNodeIndex]._listInput.size() : _listNodePin[outNodeIndex]._listOutput.size();
         return outSlot < pinCount;
     }
@@ -405,7 +405,7 @@ namespace sw::editor
     {
         const MaterialGraphNodeDef& node   = _graph._listNode[nodeIndex];
         const MaterialGraphValue*   pValue = node.findValue( name );
-        const string                text   = pValue != nullptr ? pValue->_value : string{ defaultText };
+        string                      text   = pValue != nullptr ? pValue->_value : string{ defaultText };
         if ( MaterialGraphViewModelInternal::isAssetValue( node, name ) == false )
             return text;
         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text ); // 칸 값은 참조 하나다

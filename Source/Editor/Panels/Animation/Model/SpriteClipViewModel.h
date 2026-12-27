@@ -37,7 +37,7 @@ namespace sw::editor
      * @class SpriteClipViewModel
      * @brief 스프라이트 클립 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class SpriteClipViewModel : public EditorDocumentModel<SpriteClipAsset>
+    class SpriteClipViewModel final : public EditorDocumentModel<SpriteClipAsset>
     {
     public:
         /** @brief 아틀라스를 나눌 열 · 행 수의 범위입니다. */

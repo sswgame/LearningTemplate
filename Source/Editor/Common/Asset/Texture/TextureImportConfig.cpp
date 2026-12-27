@@ -51,7 +51,7 @@ namespace sw::editor
             uint32              _srgbDXGIFormat;
             TextureFormatUsage  _usage;
         };
-        static constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
+        constexpr TextureImportFormatEntry kArrTextureImportFormatEntry[] = {
             {              TextureImportFormat::BC1, 71, 72,  TextureFormatUsage::Color},
             {              TextureImportFormat::BC3, 77, 78,  TextureFormatUsage::Color},
             {              TextureImportFormat::BC4, 80, 80,   TextureFormatUsage::Mask},

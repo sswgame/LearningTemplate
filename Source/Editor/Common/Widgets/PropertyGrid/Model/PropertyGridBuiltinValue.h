@@ -100,6 +100,8 @@ namespace sw::editor
         static constexpr uint32 kMaxMethodArgumentCount = 8;
         /** @brief 테이블의 항목 수입니다. `ReflectBuiltins.xxx` 의 내장 타입 수와 같습니다. 테이블을 따라 만드는 다른 배열이 static_assert 로 맞춥니다. */
         static constexpr uint32 kBuiltinCount = 0
+// 줄마다 `+1` 을 이어 붙여 센다(`0 +1 +1 …`). 괄호로 감싸면 `0 (+1)` 이 되어 식이 깨진다.
+// NOLINTNEXTLINE(bugprone-macro-parentheses)
 #define SW_REFLECT_BUILTIN_TYPE( ... ) +1
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

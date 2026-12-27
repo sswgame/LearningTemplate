@@ -29,7 +29,7 @@ namespace sw::editor
      * @brief 타일셋 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 파일이 없으면 빈 타일셋(1 × 1 아틀라스)으로 시작하고, 읽지 못하면 열린 타일셋 · 고름 그대로다. 결과는 상태 줄에도 남는다.
      */
-    class TileSetEditModel : public EditorDocumentModel<TileSetContent>
+    class TileSetEditModel final : public EditorDocumentModel<TileSetContent>
     {
     public:
         TileSetEditModel();
@@ -88,7 +88,7 @@ namespace sw::editor
         /** @brief 고른 규칙 번호입니다. 비어 있으면 브러시의 기본 모습을 고친다. */
         optional<int32> getSelectedRule() const { return _ruleSelection.isSet() ? optional<int32>{ _ruleSelection.get() } : nullopt; }
         /** @brief 규칙을 고릅니다. 비어 있으면 브러시의 기본 모습입니다. */
-        void selectRule( optional<int32> ruleIndex );
+        void selectRule( const optional<int32>& ruleIndex );
         /** @brief 고른 브러시 끝에 규칙(모든 이웃 상관없음, 모습은 기본 모습)을 더하고 고릅니다. 브러시가 없으면 false 입니다. */
         [[nodiscard]] bool addRule();
         /** @brief 고른 규칙을 지웁니다. 규칙이 하나뿐이면 지우지 않고 false 입니다(규칙 없는 규칙 타일은 로드 오류다 — 그냥 타일로 바꾸려면 브러시를 다시 만든다). */

@@ -98,7 +98,7 @@ namespace sw::editor
                 // 막대 그래프 — 값이 끝(getGraphMax)을 넘으면 꽉 찬 막대다.
                 const vector<float32>& listValue = writer.getGraph();
                 const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
-                const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t( 1 ) ) );
+                const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t{ 1 } ) );
                 const float32          maxValue  = MathUtil::max( writer.getGraphMax(), 0.001f );
                 for ( size_t index = 0; index < listValue.size(); ++index )
                 {

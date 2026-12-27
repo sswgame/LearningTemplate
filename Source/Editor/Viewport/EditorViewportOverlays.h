@@ -55,7 +55,7 @@ namespace sw::editor
         /** @brief 이번 프레임에 놓인 바 하나(겹침 피하기)입니다. */
         struct PlacedBar
         {
-            EditorOverlayDock _dock;
+            EditorOverlayDock _dock{ EditorOverlayDock::Free };
             float2            _position;
             float2            _size;
         };

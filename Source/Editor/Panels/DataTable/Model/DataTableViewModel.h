@@ -68,7 +68,7 @@ namespace sw::editor
      * @details 두 문서(로컬라이즈 · 게임 데이터)를 한 창이 들기 때문에 dirty 비트가 둘이다. 어느 게임 데이터 파일을 여는지는 패널의 문서 기반(`EditorDocumentPanel`)이 정하고,
      *          모델은 받은 경로의 글만 든다(기반의 `loadDocument`). 콘텐츠 브라우저 · 시나리오가 표를 여는 길도 이 하나다.
      */
-    class DataTableViewModel : public EditorDocumentModel<DataTableGameDataFile>
+    class DataTableViewModel final : public EditorDocumentModel<DataTableGameDataFile>
     {
     public:
         /**

@@ -57,6 +57,12 @@ namespace sw::editor
     class SW_EDITOR_API EditorDocumentPanel : public EditorDocumentPanelBase
     {
     public:
+        /**
+         * @brief 쌓여 있는 되돌리기 항목이 사라진 패널을 부르지 않게 표지를 비우고, 포커스가 이 문서의 스택을 겨누고 있으면 풉니다.
+         * @details 기반(`EditorPanel` · `EditorDocumentPanelBase`)과 같이 공개 가상이다 — 패널은 `EditorPanel` 포인터로 지운다. 직접 만들기는 protected 생성자와 순수 가상이 막는다.
+         */
+        ~EditorDocumentPanel() override;
+
         const utf8*     getPanelTitle() const override;
         EditorDockSlot  getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         EditorAssetType getDocumentKind() const override { return _kind; }
@@ -130,8 +136,6 @@ namespace sw::editor
          * @param initialSize 떠 있는 창으로 처음 열 때의 크기입니다.
          */
         explicit EditorDocumentPanel( const EditorAssetType& kind, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
-        /** @brief 쌓여 있는 되돌리기 항목이 사라진 패널을 부르지 않게 표지를 비우고, 포커스가 이 문서의 스택을 겨누고 있으면 풉니다. */
-        ~EditorDocumentPanel() override;
 
         /** @brief 패널 본문을 그립니다. */
         virtual void drawDocumentContent() = 0;

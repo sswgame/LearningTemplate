@@ -245,7 +245,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, NewAssetTemplatesComeBackToTheirKind )
         SW_REQUIRE_NOT_NULL( pTemplate );
         SW_EXPECT_TRUE( ( pTemplate->_pText != nullptr ) != ( pTemplate->_pfnSourcePath != nullptr ) );
         StringBuilder<constant::buffer::kMax256> path;
-        path.appendFormat( "game/hub/new/%#%#", pTemplate->_pStem, pTemplate->_pSuffix );
+        path.appendFormat( "game/hub/new/%#%#", pTemplate->_pStem, pTemplate->_suffix );
         const EditorAssetTypeRegistration* pKind = EditorAssetTypeRegistry::findKindInfoForPath( path.view() );
         SW_REQUIRE_NOT_NULL( pKind );
         SW_EXPECT_TRUE( pKind->_pNewAssetTemplate == pTemplate );

@@ -33,7 +33,7 @@ namespace sw::editor
      * @class MaterialViewModel
      * @brief 머티리얼 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class MaterialViewModel : public EditorDocumentModel<shared_ptr<Material>>
+    class MaterialViewModel final : public EditorDocumentModel<shared_ptr<Material>>
     {
     public:
         /** @brief 텍스처 칸에 놓을 수 있는 확장자입니다 — 쿠킹본과 원본 이미지(쿠킹본으로 풀어 적는다, `TextureImporter::resolveTextureAsset`). 머티리얼 그래프 창과 같이 씁니다. */

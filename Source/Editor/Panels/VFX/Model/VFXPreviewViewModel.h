@@ -68,7 +68,7 @@ namespace sw::editor
      * @class VFXPreviewViewModel
      * @brief VFX 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class VFXPreviewViewModel : public EditorReflectedItemModel<VFXPreviewDocument>
+    class VFXPreviewViewModel final : public EditorReflectedItemModel<VFXPreviewDocument>
     {
     public:
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */

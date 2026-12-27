@@ -61,7 +61,7 @@ namespace sw::editor
      * @class PrefabEditorViewModel
      * @brief 프리팹 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class PrefabEditorViewModel : public EditorDocumentModel<shared_ptr<const PrefabAsset>>
+    class PrefabEditorViewModel final : public EditorDocumentModel<shared_ptr<const PrefabAsset>>
     {
     public:
         PrefabEditorViewModel();

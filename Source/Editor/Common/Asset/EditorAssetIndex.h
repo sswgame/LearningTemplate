@@ -158,7 +158,7 @@ namespace sw::editor
         /** @brief `applyChanges` 의 가운데(아무 스레드)입니다 — 요청마다 디스크를 읽어 바뀐 줄을 @p outListChange 에 더합니다. 도장이 같은 파일은 열지 않는다. */
         static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& listRequest, vector<EditorAssetIndexChange>& outListChange );
         /** @brief `applyChanges` 의 뒤 절반(UI 스레드)입니다 — 읽은 줄을 넣고 사라진 줄을 뺍니다. 디스크를 보지 않는다. */
-        void applyReadChanges( vector<EditorAssetIndexChange>&& listChange );
+        void applyReadChanges( vector<EditorAssetIndexChange> listChange );
         /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
         void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
 

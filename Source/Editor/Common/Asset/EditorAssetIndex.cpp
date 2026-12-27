@@ -632,7 +632,7 @@ namespace sw::editor
         }
     }
 
-    void EditorAssetIndex::applyReadChanges( vector<EditorAssetIndexChange>&& listChange )
+    void EditorAssetIndex::applyReadChanges( vector<EditorAssetIndexChange> listChange )
     {
         for ( EditorAssetIndexChange& change : listChange )
         {

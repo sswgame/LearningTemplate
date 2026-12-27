@@ -172,19 +172,30 @@ namespace sw::editor
         vector<ImDrawList*>                                                     _listCaptureOwned;
         EditorUICaptureJob                                                      _captureJob;
         vector<unique_ptr<EditorDrawDataSnapshotInternal::PlatformWindowClone>> _listPlatformWindow; ///< 칸 풀 — 앞 `_platformWindowCount` 개가 이번 스냅샷이다
-        uint32                                                                  _platformWindowCount{ 0 };
+        uint32                                                                  _platformWindowCount;
         uint8                                                                   _bValid   : 1;
         uint8                                                                   _bCapture : 1;
         [[maybe_unused]] uint8                                                  _reserved : 6;
+
+        Impl()
+            : _mainDrawData{}
+            , _listMainOwned{}
+            , _captureDrawData{}
+            , _listCaptureOwned{}
+            , _captureJob{}
+            , _listPlatformWindow{}
+            , _platformWindowCount{ 0 }
+            , _bValid{ SW_FALSE }
+            , _bCapture{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
     };
 
     EditorDrawDataSnapshot::EditorDrawDataSnapshot()
         : _pImpl{ make_unique<Impl>() }
         , _sequence{ 0 }
     {
-        _pImpl->_bValid   = SW_FALSE;
-        _pImpl->_bCapture = SW_FALSE;
-        _pImpl->_reserved = 0;
     }
 
     EditorDrawDataSnapshot::~EditorDrawDataSnapshot()
@@ -227,7 +238,7 @@ namespace sw::editor
 
         _sequence = sequence;
         EditorDrawDataSnapshotInternal::cloneDrawData( ImGui::GetDrawData(), _pImpl->_mainDrawData, _pImpl->_listMainOwned );
-        _pImpl->_bValid = ( _pImpl->_mainDrawData.Valid ) ? SW_TRUE : SW_FALSE;
+        _pImpl->_bValid = _pImpl->_mainDrawData.Valid ? SW_TRUE : SW_FALSE;
 
         // 보조 창 — 0 은 메인 창이다(위에서 복사했다). 스왑체인이 없거나(만들지 못한 창) 최소화한 창은 그리지 않는다.
         if ( ( ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable ) != 0 )

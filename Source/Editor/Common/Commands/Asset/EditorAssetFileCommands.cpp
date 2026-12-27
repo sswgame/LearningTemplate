@@ -604,7 +604,7 @@ namespace sw::editor
                 return false;
             }
         }
-        outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._pSuffix );
+        outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._suffix );
         if ( assetTemplate._pNameAttribute != nullptr )
         {
             string uniqueStem;
@@ -905,8 +905,8 @@ namespace sw::editor
 
     expected<vector<EditorAssetMove>> EditorAssetFileCommands::collectFolderMoves( const AbsolutePath& sourceFolderAbs, const AbsolutePath& destinationParentAbs )
     {
-        const AbsolutePath source      = sourceFolderAbs;
-        const AbsolutePath destination = destinationParentAbs.join( PathUtil::getFileNamePart( source.str() ) );
+        const AbsolutePath& source      = sourceFolderAbs;
+        const AbsolutePath  destination = destinationParentAbs.join( PathUtil::getFileNamePart( source.str() ) );
         if ( FileUtil::isFolder( source ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "not a folder", source.str() } );
         // 폴더를 자기 안으로 옮기면 끝없이 깊어진다
@@ -962,17 +962,16 @@ namespace sw::editor
             return false;
         }
 
-        const AbsolutePath abs{ absolutePath };
-        if ( FileUtil::removeFile( abs ).has_value() == false )
+        if ( FileUtil::removeFile( absolutePath ).has_value() == false )
         {
-            SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotDelete", "Could not delete '%#' - it is kept", abs.str() );
-            EditorAssetFileCommandsInternal::notifyDeleteFailed( abs, "could not be deleted, the file is kept" );
+            SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotDelete", "Could not delete '%#' - it is kept", absolutePath.str() );
+            EditorAssetFileCommandsInternal::notifyDeleteFailed( absolutePath, "could not be deleted, the file is kept" );
             return false;
         }
         // .meta 는 에셋이 실제로 지워진 뒤에만 지운다 — 남은 에셋에서 정체성을 떼면 다음에 새 GUID 를 받아 가리키던 참조가 끊긴다.
-        const AbsolutePath metaPath = AssetMeta::makePath( abs );
+        const AbsolutePath metaPath = AssetMeta::makePath( absolutePath );
         if ( FileUtil::isRegularFile( metaPath ) && FileUtil::removeFile( metaPath ).has_value() == false )
-            SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeletedButMetaKept", "Deleted '%#' but its .meta could not be removed - delete it too (asset-ids reports it)", abs.str() );
+            SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeletedButMetaKept", "Deleted '%#' but its .meta could not be removed - delete it too (asset-ids reports it)", absolutePath.str() );
         return true;
     }
 

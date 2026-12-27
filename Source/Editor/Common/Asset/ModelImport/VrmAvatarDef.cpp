@@ -205,19 +205,19 @@ namespace sw::editor
             [[nodiscard]] static expected<void> readVrm0Humanoid( const JSONValue& humanoid, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 // 유니티 Mecanim 근육 값(armStretch 등)은 엔진에 대응이 없어 옮기지 않는다.
-                VrmKeysOnlyParams    humanoidKeys;
-                const expected<void> humanoidRead = ModelImportJSON::overlayExternal( humanoid, "VRM.humanoid", "VRM 0.x humanoid", humanoidKeys, pOutListIgnored,
-                                                                                      { "humanBones", "armStretch", "legStretch", "upperArmTwist", "lowerArmTwist", "upperLegTwist", "lowerLegTwist",
-                                                                                        "feetSpacing", "hasTranslationDoF" } );
+                VrmKeysOnlyParams humanoidKeys;
+                expected<void>    humanoidRead = ModelImportJSON::overlayExternal( humanoid, "VRM.humanoid", "VRM 0.x humanoid", humanoidKeys, pOutListIgnored,
+                                                                                   { "humanBones", "armStretch", "legStretch", "upperArmTwist", "lowerArmTwist", "upperLegTwist", "lowerLegTwist",
+                                                                                     "feetSpacing", "hasTranslationDoF" } );
                 if ( humanoidRead.has_value() == false )
                     return humanoidRead;
                 const JSONValue listBone = humanoid.get( "humanBones" );
                 for ( size_t index = 0; index < listBone.size(); ++index )
                 {
-                    const JSONValue      entry = listBone.at( index );
-                    Vrm0HumanBoneParams  entryParams;
-                    const expected<void> entryRead = ModelImportJSON::overlayExternal( entry, "VRM.humanoid.humanBones", "VRM 0.x humanoid", entryParams, pOutListIgnored,
-                                                                                       { "node", "useDefaultValues", "min", "max", "center", "axisLength" } );
+                    const JSONValue     entry = listBone.at( index );
+                    Vrm0HumanBoneParams entryParams;
+                    expected<void>      entryRead = ModelImportJSON::overlayExternal( entry, "VRM.humanoid.humanBones", "VRM 0.x humanoid", entryParams, pOutListIgnored,
+                                                                                      { "node", "useDefaultValues", "min", "max", "center", "axisLength" } );
                     if ( entryRead.has_value() == false )
                         return entryRead;
                     string humanBone = entryParams._bone;
@@ -247,8 +247,8 @@ namespace sw::editor
             /** @brief 0.x 의 blendShapeMaster 를 읽습니다. */
             [[nodiscard]] static expected<void> readVrm0Expressions( const JSONValue& master, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
-                VrmKeysOnlyParams    masterKeys;
-                const expected<void> masterRead = ModelImportJSON::overlayExternal( master, "VRM.blendShapeMaster", "VRM 0.x blendShapeMaster", masterKeys, pOutListIgnored, { "blendShapeGroups" } );
+                VrmKeysOnlyParams masterKeys;
+                expected<void>    masterRead = ModelImportJSON::overlayExternal( master, "VRM.blendShapeMaster", "VRM 0.x blendShapeMaster", masterKeys, pOutListIgnored, { "blendShapeGroups" } );
                 if ( masterRead.has_value() == false )
                     return masterRead;
                 const JSONValue listGroup = master.get( "blendShapeGroups" );
@@ -256,7 +256,7 @@ namespace sw::editor
                 {
                     const JSONValue           group = listGroup.at( groupIndex );
                     Vrm0BlendShapeGroupParams groupParams;
-                    const expected<void>      groupRead = ModelImportJSON::overlayExternal( group, "VRM.blendShapeMaster.blendShapeGroups", "VRM 0.x blend shape group", groupParams, pOutListIgnored,
+                    expected<void>            groupRead = ModelImportJSON::overlayExternal( group, "VRM.blendShapeMaster.blendShapeGroups", "VRM 0.x blend shape group", groupParams, pOutListIgnored,
                                                                                             { "binds", "materialValues" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
@@ -291,9 +291,9 @@ namespace sw::editor
                     {
                         const JSONValue bindValue = listBind.at( bindIndex );
                         VrmBindParams   weightParams;
-                        weightParams._weight          = kVrm0FullWeight;
-                        const expected<void> bindRead = ModelImportJSON::overlayExternal( bindValue, "VRM.blendShapeMaster.blendShapeGroups.binds", groupContext.view(), weightParams, pOutListIgnored,
-                                                                                          { "mesh", "index" } );
+                        weightParams._weight    = kVrm0FullWeight;
+                        expected<void> bindRead = ModelImportJSON::overlayExternal( bindValue, "VRM.blendShapeMaster.blendShapeGroups.binds", groupContext.view(), weightParams, pOutListIgnored,
+                                                                                    { "mesh", "index" } );
                         if ( bindRead.has_value() == false )
                             return bindRead;
                         const expected<uint32> mesh = readIndex( bindValue.get( "mesh" ), names._listMeshMorphName.size(), groupContext, "mesh", "is not a mesh of the model" );
@@ -317,8 +317,8 @@ namespace sw::editor
             /** @brief 0.x 의 secondaryAnimation 을 읽습니다. 루트 본마다 사슬 하나입니다. */
             [[nodiscard]] static expected<void> readVrm0Springs( const JSONValue& secondary, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
-                VrmKeysOnlyParams    secondaryKeys;
-                const expected<void> secondaryRead =
+                VrmKeysOnlyParams secondaryKeys;
+                expected<void>    secondaryRead =
                     ModelImportJSON::overlayExternal( secondary, "VRM.secondaryAnimation", "VRM 0.x secondaryAnimation", secondaryKeys, pOutListIgnored, { "boneGroups", "colliderGroups" } );
                 if ( secondaryRead.has_value() == false )
                     return secondaryRead;
@@ -328,9 +328,9 @@ namespace sw::editor
                     const JSONValue                          group = listColliderGroup.at( groupIndex );
                     StringBuilder<constant::buffer::kMax256> contextBuilder;
                     contextBuilder.appendFormat( "VRM 0.x collider group %#", static_cast<uint64>( groupIndex ) );
-                    const string         colliderContext = contextBuilder.toString();
-                    VrmKeysOnlyParams    groupKeys;
-                    const expected<void> groupRead = ModelImportJSON::overlayExternal( group, "VRM.secondaryAnimation.colliderGroups", colliderContext, groupKeys, pOutListIgnored, { "node", "colliders" } );
+                    const string      colliderContext = contextBuilder.toString();
+                    VrmKeysOnlyParams groupKeys;
+                    expected<void>    groupRead = ModelImportJSON::overlayExternal( group, "VRM.secondaryAnimation.colliderGroups", colliderContext, groupKeys, pOutListIgnored, { "node", "colliders" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
                     const expected<string> bone = resolveNode( names, group.get( "node" ), colliderContext );
@@ -369,12 +369,12 @@ namespace sw::editor
                     // 키가 없으면 UniVRM 의 기본값이다. 끌림 · 충돌 반지름만 1.0 의 초기값(`VrmSpringJoint`)과 다르다. 중력 방향은 원본 공간에서 읽고 옮긴다.
                     VrmSpringJoint      jointValue;
                     Vrm0BoneGroupParams groupParams;
-                    groupParams._stiffness         = jointValue._stiffness;
-                    groupParams._gravityPower      = jointValue._gravityPower;
-                    groupParams._gravityDirection  = convertVrm0Vector( jointValue._gravityDirection );
-                    groupParams._dragForce         = kVrm0DragForce;
-                    groupParams._hitRadius         = kVrm0HitRadius;
-                    const expected<void> groupRead = ModelImportJSON::overlayExternal( group, "VRM.secondaryAnimation.boneGroups", context, groupParams, pOutListIgnored, { "center", "bones", "colliderGroups" } );
+                    groupParams._stiffness        = jointValue._stiffness;
+                    groupParams._gravityPower     = jointValue._gravityPower;
+                    groupParams._gravityDirection = convertVrm0Vector( jointValue._gravityDirection );
+                    groupParams._dragForce        = kVrm0DragForce;
+                    groupParams._hitRadius        = kVrm0HitRadius;
+                    expected<void> groupRead      = ModelImportJSON::overlayExternal( group, "VRM.secondaryAnimation.boneGroups", context, groupParams, pOutListIgnored, { "center", "bones", "colliderGroups" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
                     jointValue._stiffness        = groupParams._stiffness;
@@ -446,7 +446,7 @@ namespace sw::editor
             [[nodiscard]] static expected<void> readVrm0FirstPerson( const JSONValue& firstPerson, const VrmGltfNames& names, VrmAvatarDef& inoutDef, vector<string>* pOutListIgnored )
             {
                 Vrm0FirstPersonParams firstPersonParams;
-                const expected<void>  firstPersonRead =
+                expected<void>        firstPersonRead =
                     ModelImportJSON::overlayExternal( firstPerson, "VRM.firstPerson", "VRM 0.x firstPerson", firstPersonParams, pOutListIgnored,
                                                       { "firstPersonBone", "meshAnnotations", "lookAtTypeName", "lookAtHorizontalInner", "lookAtHorizontalOuter", "lookAtVerticalDown", "lookAtVerticalUp" } );
                 if ( firstPersonRead.has_value() == false )
@@ -473,7 +473,7 @@ namespace sw::editor
                 {
                     const JSONValue          annotation = listAnnotation.at( index );
                     Vrm0MeshAnnotationParams annotationParams;
-                    const expected<void>     annotationRead =
+                    expected<void>           annotationRead =
                         ModelImportJSON::overlayExternal( annotation, "VRM.firstPerson.meshAnnotations", "VRM 0.x meshAnnotations", annotationParams, pOutListIgnored, { "mesh" } );
                     if ( annotationRead.has_value() == false )
                         return annotationRead;
@@ -501,7 +501,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax256> context;
                 formatTruncated( context, "VRM 1.0 expression '%#'", name );
                 Vrm1ExpressionParams expressionParams;
-                const expected<void> expressionRead =
+                expected<void>       expressionRead =
                     ModelImportJSON::overlayExternal( value, expressionKey.view(), context.view(), expressionParams, pOutListIgnored,
                                                       { "morphTargetBinds", "materialColorBinds", "textureTransformBinds", "overrideBlink", "overrideLookAt", "overrideMouth" } );
                 if ( expressionRead.has_value() == false )
@@ -523,8 +523,8 @@ namespace sw::editor
                     bindContext.appendFormat( "VRMC_vrm.expressions.%#.morphTargetBinds", name );
                     // 적지 않은 가중치는 `VrmExpressionBind::_weight` 의 초기값(1.0 명세의 기본값)이다.
                     VrmBindParams weightParams;
-                    weightParams._weight          = VrmExpressionBind{}._weight;
-                    const expected<void> bindRead = ModelImportJSON::overlayExternal( bindValue, bindContext.view(), context.view(), weightParams, pOutListIgnored, { "node", "index" } );
+                    weightParams._weight    = VrmExpressionBind{}._weight;
+                    expected<void> bindRead = ModelImportJSON::overlayExternal( bindValue, bindContext.view(), context.view(), weightParams, pOutListIgnored, { "node", "index" } );
                     if ( bindRead.has_value() == false )
                         return bindRead;
                     const expected<uint32> node = readIndex( bindValue.get( "node" ), names._listNodeMesh.size(), context, "node", "is not a node of the model" );
@@ -560,11 +560,11 @@ namespace sw::editor
                     const JSONValue                          colliderValue = listCollider.at( index );
                     StringBuilder<constant::buffer::kMax256> colliderContextBuilder;
                     colliderContextBuilder.appendFormat( "VRM 1.0 collider %#", static_cast<uint64>( index ) );
-                    const string         colliderContext = colliderContextBuilder.toString();
-                    const JSONValue      shape           = colliderValue.get( "shape" );
-                    VrmKeysOnlyParams    colliderKeys;
-                    VrmKeysOnlyParams    shapeKeys;
-                    const expected<void> keysRead =
+                    const string      colliderContext = colliderContextBuilder.toString();
+                    const JSONValue   shape           = colliderValue.get( "shape" );
+                    VrmKeysOnlyParams colliderKeys;
+                    VrmKeysOnlyParams shapeKeys;
+                    expected<void>    keysRead =
                         ModelImportJSON::overlayExternal( colliderValue, "VRMC_springBone.colliders", colliderContext, colliderKeys, pOutListIgnored, { "node", "shape" } ).and_then( [&]
                     { return ModelImportJSON::overlayExternal( shape, "VRMC_springBone.colliders.shape", colliderContext, shapeKeys, pOutListIgnored, { "sphere", "capsule" } ); } );
                     if ( keysRead.has_value() == false )
@@ -612,9 +612,9 @@ namespace sw::editor
                 const JSONValue listGroup = springBone.get( "colliderGroups" );
                 for ( size_t index = 0; index < listGroup.size(); ++index )
                 {
-                    const JSONValue      groupValue = listGroup.at( index );
-                    VrmNamedParams       groupParams;
-                    const expected<void> groupRead =
+                    const JSONValue groupValue = listGroup.at( index );
+                    VrmNamedParams  groupParams;
+                    expected<void>  groupRead =
                         ModelImportJSON::overlayExternal( groupValue, "VRMC_springBone.colliderGroups", "VRM 1.0 collider group", groupParams, pOutListIgnored, { "colliders" } );
                     if ( groupRead.has_value() == false )
                         return groupRead;
@@ -642,9 +642,9 @@ namespace sw::editor
                 const JSONValue listSpring = springBone.get( "springs" );
                 for ( size_t index = 0; index < listSpring.size(); ++index )
                 {
-                    const JSONValue      springValue = listSpring.at( index );
-                    VrmNamedParams       springParams;
-                    const expected<void> springRead =
+                    const JSONValue springValue = listSpring.at( index );
+                    VrmNamedParams  springParams;
+                    expected<void>  springRead =
                         ModelImportJSON::overlayExternal( springValue, "VRMC_springBone.springs", "VRM 1.0 spring", springParams, pOutListIgnored, { "joints", "colliderGroups", "center" } );
                     if ( springRead.has_value() == false )
                         return springRead;
@@ -679,12 +679,12 @@ namespace sw::editor
                         // 적지 않은 칸은 `VrmSpringJoint` 의 초기값(1.0 명세의 기본값)이다. 중력 방향은 원본 공간에서 읽고 옮긴다.
                         VrmSpringJoint  joint;
                         Vrm1JointParams jointParams;
-                        jointParams._hitRadius         = joint._hitRadius;
-                        jointParams._stiffness         = joint._stiffness;
-                        jointParams._gravityPower      = joint._gravityPower;
-                        jointParams._gravityDirection  = convertVrm1Vector( joint._gravityDirection );
-                        jointParams._dragForce         = joint._dragForce;
-                        const expected<void> jointRead = ModelImportJSON::overlayExternal( jointValue, "VRMC_springBone.springs.joints", jointContext.view(), jointParams, pOutListIgnored, { "node" } );
+                        jointParams._hitRadius        = joint._hitRadius;
+                        jointParams._stiffness        = joint._stiffness;
+                        jointParams._gravityPower     = joint._gravityPower;
+                        jointParams._gravityDirection = convertVrm1Vector( joint._gravityDirection );
+                        jointParams._dragForce        = joint._dragForce;
+                        expected<void> jointRead      = ModelImportJSON::overlayExternal( jointValue, "VRMC_springBone.springs.joints", jointContext.view(), jointParams, pOutListIgnored, { "node" } );
                         if ( jointRead.has_value() == false )
                             return jointRead;
                         const expected<string> node = resolveNode( names, jointValue.get( "node" ), jointContext );

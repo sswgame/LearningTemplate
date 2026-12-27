@@ -213,7 +213,9 @@ namespace sw::editor
         template <class Post>
         void releaseKeys( const vector<Key>& listKey, Post& post )
         {
-            const vector<Key> listRelease = listKey; // 아래에서 원본 목록을 지운다
+            // 사본이 필요하다 — `listKey` 가 `_listHeldKey` · `_listRefusedUpKey` 자신일 수 있고 아래 반복이 그 목록에서 지운다(검사기는 이 겹침을 보지 못한다).
+            // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+            const vector<Key> listRelease = listKey;
             for ( const Key key : listRelease )
             {
                 if ( post( RawInputEvent::makeKeyUp( key ) ) == false )

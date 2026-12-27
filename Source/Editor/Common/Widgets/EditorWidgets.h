@@ -28,7 +28,9 @@
 struct ImFont;
 struct ImVec2;
 struct ImGuiInputTextCallbackData;
-enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식이 정해진 열거라 칸 형식으로 쓸 수 있다)
+// imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식이 정해진 열거라 칸 형식으로 쓸 수 있다). ImGui 의 비범위 열거라 `enum class` 로 바꿀 수 없다.
+// NOLINTNEXTLINE(cppcoreguidelines-use-enum-class)
+enum ImGuiDir : int;
 
 namespace sw
 {
@@ -97,6 +99,8 @@ namespace sw::editor
         uint32      _userID        = 0;                      ///< 정렬 명세가 돌려주는 열 id
 
         /** @brief 이름과 `ImGuiTableColumnFlags_` 값 @p flags 만 정한 열입니다. 폭은 표의 크기 정하기나 내용을 따른다. */
+        // 암시 변환을 열어 둔다 — 열 목록을 `{ { "Name" }, { "Size" } }` 로 적는다(`beginHeaderTable`). 복사 목록 초기화는 explicit 생성자를 쓰지 못한다.
+        // NOLINTNEXTLINE(misc-explicit-constructor)
         EditorTableColumn( const utf8* pLabel, int32 flags = 0 )
             : _pLabel( pLabel )
             , _flags( flags )
@@ -1046,7 +1050,7 @@ namespace sw::editor
     /** @brief `ScopedEditorStyle` 가 바꿀 색 하나입니다(`ImGuiCol_` 자리와 색). */
     struct EditorStyleColor
     {
-        int32 _index; ///< `ImGuiCol_` 값
+        int32 _index{ 0 }; ///< `ImGuiCol_` 값
         Color _color;
     };
 

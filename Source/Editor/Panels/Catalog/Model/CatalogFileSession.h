@@ -90,7 +90,7 @@ namespace sw::editor
      * @brief 파일 머리말을 참고하세요. 카탈로그 창 틀(`CatalogPanelBase`)이 여는 파일의 상태는 모두 이것 하나다 — 카탈로그 창은 직접, 도메인 창 · 어빌리티 창은 편집 모델
      *        (`CatalogDomainEditModel` · `AbilityCatalogEditModel`)이 든다. 확장 모듈이 쓰도록 내보낸다.
      */
-    class SW_EDITOR_API CatalogFileSession : public EditorDocumentModel<CatalogFileText>
+    class SW_EDITOR_API CatalogFileSession final : public EditorDocumentModel<CatalogFileText>
     {
     public:
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
@@ -103,8 +103,8 @@ namespace sw::editor
          */
         explicit CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. */
-        void open( string_view kindLabel, string_view text );
+        /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. 두 글은 세션이 가져간다(값으로 받아 옮긴다). */
+        void open( string kindLabel, string text );
 
         const string& getKindLabel() const { return _kindLabel; }
         /** @brief 열린 파일의 종류를 @p kindLabel(등록된 종류 이름)로 정합니다. 종류가 정해진 편집 모델(`CatalogDomainEditModel`)이 경로로 가린 값 대신 자기 종류를 적는다. */

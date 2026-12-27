@@ -142,7 +142,7 @@ namespace sw::editor
              * @param fillValue 원본이 없는 채널의 값입니다. 빈 optional 이면 아무도 읽지 않는 채널이라 원본 이미지에 든 값을 둬도 된다.
              * @return 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], optional<uint8> fillValue, string_view sourcePath, ModelImportTexture& outTexture )
+            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], const optional<uint8>& fillValue, string_view sourcePath, ModelImportTexture& outTexture )
             {
                 const ModelImportTexture* pFirst = nullptr;
                 bool                      bInPlace{ true };
@@ -456,13 +456,12 @@ namespace sw::editor
             }
             const cgltf_mesh* const  pSourceMesh = triangle < inoutBody._listTriangleSourceMesh.size() ? inoutBody._listTriangleSourceMesh[triangle] : nullptr;
             const VrmFirstPersonMode mode        = pSourceMesh != nullptr ? listMeshMode[static_cast<size_t>( pSourceMesh - data.meshes )] : VrmFirstPersonMode::Auto;
+            const bool               bAutoHead   = mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle );
             MeshViewVisibility       visibility  = MeshViewVisibility::Both;
-            if ( mode == VrmFirstPersonMode::ThirdPersonOnly )
+            if ( mode == VrmFirstPersonMode::ThirdPersonOnly || bAutoHead )
                 visibility = MeshViewVisibility::ThirdPersonOnly;
             else if ( mode == VrmFirstPersonMode::FirstPersonOnly )
                 visibility = MeshViewVisibility::FirstPersonOnly;
-            else if ( mode == VrmFirstPersonMode::Auto && triangleTouchesHead( inoutBody, listHeadBone, triangle ) )
-                visibility = MeshViewVisibility::ThirdPersonOnly;
             listKey[triangle] = static_cast<uint32>( pMaterial - data.materials ) * kVisibilityCount + static_cast<uint32>( visibility );
         }
         if ( noMaterialCount > 0 )

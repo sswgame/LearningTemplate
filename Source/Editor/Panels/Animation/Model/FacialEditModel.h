@@ -83,7 +83,7 @@ namespace sw::editor
      * @class FacialEditModel
      * @brief 얼굴 리그 편집 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class FacialEditModel : public EditorDocumentModel<FacialDocument>
+    class FacialEditModel final : public EditorDocumentModel<FacialDocument>
     {
     public:
         FacialEditModel();

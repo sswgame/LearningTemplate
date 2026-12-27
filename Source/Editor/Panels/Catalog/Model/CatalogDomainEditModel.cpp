@@ -72,7 +72,7 @@ namespace sw::editor
 
     bool CatalogDomainEditModel::load( string_view text )
     {
-        _session.open( _kind._name, text );
+        _session.open( string( _kind._name ), string( text ) );
         rebuild();
         return isRuntimeLoaded();
     }

@@ -175,7 +175,7 @@ namespace sw::editor
         bool isObjectLocked( uint64 objectID ) const;
         /** @brief 뷰포트 선택 잠금을 걸거나 풉니다. */
         void setObjectLocked( uint64 objectID, bool bLocked );
-        void setGizmoLocalSpace( bool bLocal ) { _bGizmoLocalSpace = ( bLocal ) ? SW_TRUE : SW_FALSE; }
+        void setGizmoLocalSpace( bool bLocal ) { _bGizmoLocalSpace = bLocal ? SW_TRUE : SW_FALSE; }
         /** @brief 조작 · 로컬 스페이스를 한 값으로 읽고 씁니다(툴바 위젯이 받고 돌려주는 값). */
         GizmoToolState getGizmoTool() const { return GizmoToolState{ _gizmoOperation, isGizmoLocalSpace() }; }
         void           setGizmoTool( const GizmoToolState& tool )
