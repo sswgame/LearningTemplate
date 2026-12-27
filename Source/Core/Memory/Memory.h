@@ -534,7 +534,7 @@ namespace sw
         unique_ptr<T> createWith( Construct&& construct ) const
         {
             static_assert( std::is_array_v<T> == false, "createWith builds one object - use make_unique<T[]>( count ) for arrays" );
-            void* pMem = Memory::allocateArrayStorage<T>( 1 );
+            void* pMem = static_cast<void*>( Memory::allocateArrayStorage<T>( 1 ) ); // T 가 포인터 형식이어도 변환이 드러나게 적는다
             try
             {
                 T* pValue = construct( pMem );
@@ -806,7 +806,8 @@ namespace sw
         // 대입은 임시와 맞바꾼다 — 옛 것은 새 값이 자리 잡은 뒤에 놓여, 소멸자가 이 칸을 다시 읽어도 안전하다.
         shared_ptr& operator=( const shared_ptr& other ) noexcept
         {
-            shared_ptr( other ).swap( *this );
+            shared_ptr copy( other );
+            swap( copy );
             return *this;
         }
         shared_ptr& operator=( shared_ptr&& other ) noexcept
@@ -976,6 +977,7 @@ namespace sw
         }
         shared_ptr<T> result;
         result.attach( pBlock->getValue(), pBlock );
+        // NOLINTNEXTLINE(bugprone-multi-level-implicit-pointer-conversion): T 가 포인터 형식이면 묶을 기반이 없어 빈 오버로드(`const volatile void*`)로 떨어진다 — 오버로드 고르기가 암시 변환에 기댄다
         result.bindSharedFromThis( pBlock->getValue(), pBlock->getValue() );
         return result;
     }

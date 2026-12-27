@@ -705,7 +705,7 @@ namespace sw
         for ( const RenderFeatureSource* pSource : RenderFeatureSource::getEntries().getItems() )
         {
             vector<CookSourceFile> listSource;
-            if ( AssetCookPath::collectFilesToCook( contentRoot, { string_view( pSource->_pExtension ) }, listSource ) == false )
+            if ( AssetCookPath::collectFilesToCook( contentRoot, { pSource->_extension }, listSource ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceNotListed", "Cook: render feature source '%#' could not list '%#'", pSource->_pName, contentRoot.str() );
                 return false;

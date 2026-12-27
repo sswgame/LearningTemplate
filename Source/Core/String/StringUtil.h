@@ -138,6 +138,7 @@ namespace sw
         {
             if ( cut >= text.size() )
                 return text.size();
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): `cut` 이 길이 안임을 위에서 봤다 — 받는 쪽은 그 앞 바이트만 읽는다
             return CharUtil::floorToUTF8Boundary( text.data(), cut );
         }
         /**

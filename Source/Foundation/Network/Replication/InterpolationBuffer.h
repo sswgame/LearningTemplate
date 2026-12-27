@@ -67,6 +67,7 @@ namespace sw
         template <typename T>
         const T& choose( const T& from, const T& to ) const
         {
+            // NOLINTNEXTLINE(bugprone-return-const-ref-from-parameter): 고른 표본 칸을 복사 없이 돌려준다 — 부르는 쪽이 그 문장 안에서 읽고(임시 인자도 문장 끝까지 산다) 참조로 쥐지 않는다
             return _ratio >= 1.0f ? to : from;
         }
         /** @brief 그 시각에 있는가입니다 — 생겨남 · 사라짐도 이산 칸이다. */

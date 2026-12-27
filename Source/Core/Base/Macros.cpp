@@ -101,6 +101,7 @@ namespace sw::internal
 #endif
     } // namespace
 
+    // NOLINTNEXTLINE(cert-dcl50-cpp): printf 서식을 `vfprintf` 에 그대로 넘긴다 — 선언의 `SW_PRINTF_FORMAT` 이 인자를 서식과 대조하려면 C 가변 인자여야 한다
     void LowLevelReportUtil::writeStandardError( const utf8* pFormat, ... ) noexcept
     {
         va_list arguments{};
@@ -110,6 +111,7 @@ namespace sw::internal
         (void)std::fflush( stderr );
     }
 
+    // NOLINTNEXTLINE(cert-dcl50-cpp): 위 `writeStandardError` 와 같다
     void LowLevelReportUtil::formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept
     {
         va_list arguments{};

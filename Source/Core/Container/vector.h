@@ -40,6 +40,7 @@ namespace sw
         InlineAllocator() noexcept {}
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, bugprone-copy-constructor-init) — 새 버퍼는 비어 있다(원소는 vector 가 옮긴다)
         InlineAllocator( const InlineAllocator& ) noexcept {}
+        // NOLINTNEXTLINE(bugprone-unhandled-self-assignment) — 버퍼를 건드리지 않아 자기 대입에도 할 일이 없다
         InlineAllocator& operator=( const InlineAllocator& ) noexcept { return *this; }
 
         // 인라인 버퍼는 vector 가 `get_inline_buffer` 로 직접 쓴다. 용량 N 으로 시작해 N 을 넘을 때만 allocate 를 부르고, 인라인 버퍼는

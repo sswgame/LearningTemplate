@@ -248,6 +248,7 @@ namespace sw
         {
             static_assert( std::is_same_v<T, utf8>, "assignTruncated: 잘림 표지는 UTF-8 만 쓴다" );
             const uint32 length = fitWithin( str.data(), str.length(), N );
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             assignKnownLength( str.data(), length );
             if ( length < str.length() )
                 fillZeroFrom( FormatString::writeEllipsis( _arrData, N + 1, length ) );
@@ -260,6 +261,7 @@ namespace sw
             static_assert( std::is_same_v<T, utf8>, "appendTruncated: 잘림 표지는 UTF-8 만 쓴다" );
             const uint32 currentSize = size();
             const uint32 length      = fitWithin( str.data(), str.length(), N - currentSize );
+            // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이(`length`)를 함께 넘긴다
             std::char_traits<T>::copy( _arrData + currentSize, str.data(), length );
             _arrData[currentSize + length] = T{ 0 };
             if ( length < str.length() )
@@ -567,6 +569,7 @@ namespace sw
     basic_fixed_string<T, N>& basic_fixed_string<T, N>::operator=( const std::basic_string_view<T>& str )
     {
         // 뷰가 자기 버퍼를 볼 수 있다(`s = s.view().substr( 1 )`).
+        // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): 길이를 함께 넘긴다
         assignKnownLength( str.data(), requireCapacity( str.length() ) );
         return *this;
     }

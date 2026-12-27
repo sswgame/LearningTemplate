@@ -51,4 +51,4 @@ namespace sw
  * @param pGameName    게임 이름(리터럴)
  * @param pDescription 무엇을 자동으로 하는가(리터럴)
  */
-#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( gameAutoplay, ::sw::GameAutoplayRegistration, ::sw::GameAutoplayAutoRegister, gvName, pGameName, pDescription, #gvName, &gvName )
+#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( gameAutoplay, ::sw::GameAutoplayRegistration, ::sw::GameAutoplayAutoRegister, gvName, pGameName, pDescription, #gvName, &( gvName ) )

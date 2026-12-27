@@ -219,8 +219,11 @@ namespace sw
 
     void ServerDebugControl::onTickFinished()
     {
-        const uint64 tickCount     = _tickCount();
-        const bool   bLastStepDone = _bPaused && _pendingStepCount > 0 && --_pendingStepCount == 0;
+        const uint64 tickCount = _tickCount();
+        const bool   bStepping = _bPaused && _pendingStepCount > 0;
+        if ( bStepping )
+            --_pendingStepCount;
+        const bool bLastStepDone = bStepping && _pendingStepCount == 0;
         if ( bLastStepDone )
             SW_LOG_INFO_ID( "Server.ServerSteppedTickPaused", "Server stepped to tick %# (paused)", tickCount );
         if ( gv_serverExitAfterTicks > 0 && tickCount >= static_cast<uint64>( gv_serverExitAfterTicks ) )

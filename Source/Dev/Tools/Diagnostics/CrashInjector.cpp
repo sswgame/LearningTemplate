@@ -27,6 +27,7 @@ namespace sw
                 PureVirtualCallerBase() { callThrough(); }
                 virtual ~PureVirtualCallerBase() = default;
                 /** @brief 생성자에서 바로 부르면 컴파일러가 막는다. 한 단계 건너 부른다. */
+                // NOLINTNEXTLINE(clang-analyzer-cplusplus.PureVirtualCall): 크래시 보고 경로를 테스트하려고 일부러 순수 가상 함수를 부른다
                 void         callThrough() { onCalled(); }
                 virtual void onCalled() = 0;
             };

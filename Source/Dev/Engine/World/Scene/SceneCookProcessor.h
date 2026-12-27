@@ -107,14 +107,14 @@ namespace sw
         /** @brief 에셋 @p assetID 를 읽어 켜는 기능을 @p outList 에 한 번씩 더합니다. 읽지 못하면 이유를 남기고 false 입니다. */
         using CollectFunction = bool ( * )( string_view assetID, vector<RenderPipelineFeature>& outList );
 
-        const utf8*     _pName{ nullptr };      ///< 출처 이름(로그 · 테스트)
-        const utf8*     _pExtension{ nullptr }; ///< 이 출처가 읽는 원본 확장자(`.cameras.xml`)
+        const utf8*     _pName{ nullptr }; ///< 출처 이름(로그 · 테스트)
+        string_view     _extension{};      ///< 이 출처가 읽는 원본 확장자(`.cameras.xml`)
         CollectFunction _pCollect{ nullptr };
 
         static constexpr const utf8* kEntryKind = "Render feature source";
 
         const utf8* getEntryName() const { return _pName; }
-        bool        isEntryValid() const { return _pExtension != nullptr && _pExtension[0] != '\0' && _pCollect != nullptr; }
+        bool        isEntryValid() const { return _extension.empty() == false && _pCollect != nullptr; }
         /** @brief 등록 목록입니다(이름 순 — 대조 차례가 모듈 로드 순서에 달리지 않게). */
         static RegistrationList<const RenderFeatureSource>& getEntries();
     };

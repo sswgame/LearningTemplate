@@ -109,6 +109,7 @@ namespace sw
  * @details 생성자가 템플릿이라(기본 인자 `TRegistry`) 구독 함수(`subscribeEntry`)의 주소는 등록자를 만드는 TU 에서만 잡힌다. 일반 생성자면 헤더를 읽는 TU 마다
  *          함수 몸통이 만들어져 모두 목록 본문(`RegistrationList.h`)을 읽어야 했다.
  */
+// NOLINTBEGIN(bugprone-macro-parentheses): `EntryType` 은 템플릿 인자 자리의 형식이라 괄호로 감쌀 수 없다
 #define SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutoRegisterType, EntryType )                                                           \
     struct AutoRegisterType final : ::sw::StaticAutoRegister<const EntryType*>                                                       \
     {                                                                                                                                \
@@ -118,3 +119,4 @@ namespace sw
         {                                                                                                                            \
         }                                                                                                                            \
     }
+// NOLINTEND(bugprone-macro-parentheses)

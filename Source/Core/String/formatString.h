@@ -1002,7 +1002,7 @@ namespace sw
                 {
                     if ( format.isSignShown() )
                         *pPointer++ = '+';
-                    absoluteValue = static_cast<uint64>( value );
+                    absoluteValue = static_cast<uint64>( static_cast<std::make_unsigned_t<IntType>>( value ) ); // 음수가 아닌 갈래다
                 }
             }
             else

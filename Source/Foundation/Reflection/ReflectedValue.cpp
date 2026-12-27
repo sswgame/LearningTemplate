@@ -648,6 +648,7 @@ namespace sw
             {
                 if constexpr ( std::is_integral_v<T> )
                 {
+                    // NOLINTNEXTLINE(bugprone-signed-char-misuse): int8 칸은 글자가 아니라 수다 — 부호 확장이 맞다
                     outValue = static_cast<int64>( *static_cast<const T*>( pValue ) );
                     return true;
                 }

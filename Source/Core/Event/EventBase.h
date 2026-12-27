@@ -91,6 +91,7 @@ private:                                                                        
         {
         }
         /** @brief 큐 링크는 복사하지 않고 자기 링크를 유지합니다. */
+        // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): 링크를 복사하지 않아 본문이 비었다 — 자기 대입에도 할 일이 없다
         EventBase& operator=( const EventBase& ) { return *this; }
         /**
          * @brief 큐 링크는 가져오지 않습니다.
