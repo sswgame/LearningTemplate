@@ -74,7 +74,7 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     } ) };
     BehaviorTreeEditModel      model;
     model.setDocumentEditRecorder( recorder );
-    const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeKind::Selector );
+    const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeType::Selector );
     SW_REQUIRE_TRUE( root.has_value() );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Add Behavior Node" );
@@ -86,10 +86,10 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     SW_EXPECT_TRUE( lastLabel == "Edit Behavior Node" );
 
     // 여럿을 지워도 알림은 한 번이다. 부모와 함께 지워진 자식 번호는 건너뛰고, 지운 것이 없으면 알리지 않는다
-    const expected<uint32> group = model.addNode( model.getRootID(), BehaviorNodeKind::Selector );
+    const expected<uint32> group = model.addNode( model.getRootID(), BehaviorNodeType::Selector );
     SW_REQUIRE_TRUE( group.has_value() );
-    const expected<uint32> leaf = model.addNode( *group, BehaviorNodeKind::Wait );
-    const expected<uint32> last = model.addNode( model.getRootID(), BehaviorNodeKind::Wait );
+    const expected<uint32> leaf = model.addNode( *group, BehaviorNodeType::Wait );
+    const expected<uint32> last = model.addNode( model.getRootID(), BehaviorNodeType::Wait );
     SW_REQUIRE_TRUE( leaf.has_value() && last.has_value() );
     SW_EXPECT_EQUAL( count, 5u );
     SW_EXPECT_TRUE( model.removeNodes( { *group, *leaf, *last } ) );

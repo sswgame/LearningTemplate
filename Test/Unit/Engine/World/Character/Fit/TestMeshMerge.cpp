@@ -254,7 +254,7 @@ SW_TEST_CASE( MeshMergeTest, SocketPartMovesToRestAndExtractsBackToPartSpace )
 
     const expected<shared_ptr<Mesh>> missing = result->extractPart( hashed_string( "Sheath" ) );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().kind() == ErrorKind::NotFound );
+    SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
 }
 
 /**

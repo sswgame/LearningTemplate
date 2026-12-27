@@ -171,7 +171,7 @@ namespace sw::editor
             return;
         // 훑기는 PIE 를 멈춘다 — 멈추지 않으면 다음 틱이 새 기록을 쌓아 막대가 밀린다. 멈춤은 이 UI 프레임 뒤 게임 틱 시작(씬 틱 앞)에 적용된다(UI 출력 계약).
         if ( EditorPlaySessionSubsystem::getUIState().isPlaying() )
-            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) );
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Pause ) );
         pRewind->setScrubTime( pRewind->getLatestTime() - static_cast<float64>( secondsAgo ) );
     }
 
@@ -182,7 +182,7 @@ namespace sw::editor
             return;
         pRewind->clearScrub();
         if ( EditorPlaySessionSubsystem::getUIState().isPaused() )
-            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Resume ) );
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Resume ) );
     }
 
     void AnimationRewindViewModel::submitSkeletonDraw( bool bAllTracks, const float4& selectedColor, const float4& otherColor )

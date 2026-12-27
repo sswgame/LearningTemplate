@@ -8,7 +8,7 @@
 	<Launch variable="gv_firstMinigame" value="abilityarena"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Arena.Wave" equals="1" timeoutFrames="120"/>
-	<WaitUntil watch="Arena.PlayerControllerKind" is="Player" timeoutFrames="60"/>
+	<WaitUntil watch="Arena.PlayerControllerType" is="Player" timeoutFrames="60"/>
 	<Expect watch="Arena.KillCount" equals="0"/>
 	<DevCommand line="cheat.attribute.object ArenaPlayer MaxHealth 100000"/>
 	<DevCommand line="cheat.attribute.object ArenaPlayer Health 100000"/>

@@ -42,7 +42,7 @@ namespace
     /** @brief 잠금 없는 정적 목록에 오르는 이름 표 줄입니다(`NamedEntryRegistry`). */
     struct SubscribedEntry
     {
-        static constexpr const utf8* kEntryKind = "Test subscribed entry";
+        static constexpr const utf8* kEntryType = "Test subscribed entry";
 
         const utf8* _pName{ nullptr };
 
@@ -53,7 +53,7 @@ namespace
     /** @brief 잠금 목록에 오르는 이름 표 줄입니다 — `subscribeEntry` 가 두 목록 꼴에서 같은 호출로 컴파일되는지 본다. */
     struct SubscribedLockedEntry
     {
-        static constexpr const utf8* kEntryKind = "Test subscribed locked entry";
+        static constexpr const utf8* kEntryType = "Test subscribed locked entry";
 
         const utf8* _pName{ nullptr };
 

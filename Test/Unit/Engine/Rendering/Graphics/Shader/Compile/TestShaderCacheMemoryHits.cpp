@@ -530,7 +530,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     const AbsolutePath inputPath = test::makeScratchPath( "LiveSessionInput.hlsli" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( inputPath, "aaaa" ).has_value() );
     CookInput input;
-    input._kind        = CookInputKind::DiskFile;
+    input._type        = CookInputType::DiskFile;
     input._source      = inputPath.str();
     input._contentHash = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( "aaaa" ), 4 );
     ShaderCompileResult result;

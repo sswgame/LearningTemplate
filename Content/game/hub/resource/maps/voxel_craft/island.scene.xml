@@ -168,11 +168,11 @@
 								<item>bed</item>
 						</_listStartItem>
 					</VoxelPlayerComponent>
-					<!-- 만든 섬의 온라인 공유: U 올리기 · I 다음 공유 섬 · O 받기 · P 신고 · Y 내리기. 종류는 서버 설정(usercontent 키트의 _listKind)과 같아야 한다 -->
+					<!-- 만든 섬의 온라인 공유: U 올리기 · I 다음 공유 섬 · O 받기 · P 신고 · Y 내리기. 종류는 서버 설정(usercontent 키트의 _listType)과 같아야 한다 -->
 					<HubIslandShareComponent _localID="9152046738215560417" _componentName="HubIslandShareComponent"
 					                         _bActive="true"
 					                         _gameMode="5"
-					                         _contentKind="voxel_island"
+					                         _contentType="voxel_island"
 					                         _shareButton="Voxel.ShareIsland"
 					                         _browseButton="Voxel.BrowseIslands"
 					                         _fetchButton="Voxel.FetchIsland"

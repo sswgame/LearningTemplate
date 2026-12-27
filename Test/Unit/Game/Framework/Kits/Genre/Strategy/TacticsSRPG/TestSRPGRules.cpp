@@ -76,7 +76,7 @@ namespace
   <Terrain id="lake" name="Lake" domain="Water"/>
   <Terrain id="void" name="Void" domain="Space"/>
   <Weapon id="rifle" name="Rifle" minRange="1" maxRange="3" power="2000" hit="10" crit="5" en="10" ammo="2"/>
-  <Weapon id="saber" name="Saber" kind="Melee" maxRange="1" power="3000"/>
+  <Weapon id="saber" name="Saber" type="Melee" maxRange="1" power="3000"/>
   <Weapon id="cannon" name="Cannon" minRange="2" maxRange="5" power="4000" en="10" morale="120" postMove="false" counter="false"/>
   <Weapon id="beam" name="Beam" map="Self" pattern="1,0 2,0" power="2000" hit="999" crit="-999" en="20"/>
   <Weapon id="bomb" name="Bomb" map="Target" pattern="0,0 1,0" minRange="2" maxRange="4" power="2000" hit="999" crit="-999" ammo="1"/>
@@ -148,13 +148,13 @@ namespace
 
         sw::expected<int32> place( const sw::hashed_string& unitID, int32 team, const sw::int2& cell ) { return _field->addUnit( unitID, "rookie", team, cell ); }
 
-        int32 countEvents( sw::SRPGEvent::Kind kind )
+        int32 countEvents( sw::SRPGEvent::Type type )
         {
             _field->makeEventPoller().takeAll( _consumerToken, _listEvent );
             int32 count = 0;
             for ( const sw::SRPGEvent& event : _listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -192,7 +192,7 @@ namespace
         static sw::RunMapRules makeMapSettings( int32 floors, int32 columns, int32 paths )
         {
             sw::RunNodeRule rule;
-            rule._kind = "Battle";
+            rule._type = "Battle";
             sw::RunMapRules settings;
             settings._floorCount  = floors;
             settings._columnCount = columns;
@@ -359,8 +359,8 @@ SW_TEST_CASE_F( SRPGRulesTest, ExecuteAttackAppliesEverything )
     SW_EXPECT_EQUAL( 102, unit( attacker )._morale );
     SW_EXPECT_EQUAL( 101, unit( target )._morale );
     SW_EXPECT_EQUAL( 2, unit( attacker )._unitLevel.getLevel() ); // 맞힌 경험치 10 — 기체 곡선 10
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::UnitLevelUp ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Hit ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::UnitLevelUp ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Hit ) );
 
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::CannotAct, _field->executeAttack( attacker, 0, target, result ) );
     SW_EXPECT_TRUE( result._listStrike.empty() );
@@ -391,13 +391,13 @@ SW_TEST_CASE_F( SRPGRulesTest, CritAndKill )
     SW_EXPECT_TRUE( unit( tough )._bAlive == SW_FALSE );
     SW_EXPECT_EQUAL( 0, unit( tough )._hp );
     SW_EXPECT_EQUAL( 107, unit( attacker )._morale ); // 2 + 5
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Destroyed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Destroyed ) );
     SW_EXPECT_EQUAL( int64( 40 ), unit( attacker )._pilotLevel.getTotalXP() ); // 10 + 30
     SW_EXPECT_FALSE( _field->findUnitAt( sw::int2{ 1, 0 } ).has_value() );
     SW_EXPECT_EQUAL( 0, _field->countAlive( sw::kSRPGEnemyTeam ) );
 
     SW_EXPECT_FALSE( _field->applyDamage( tough, 100, attacker ) ); // 이미 죽었다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Destroyed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Destroyed ) );
 }
 
 /**
@@ -750,7 +750,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
     SW_EXPECT_TRUE( _field->moveUnit( mover, sw::int2{ 2, 0 } ) );
     SW_EXPECT_TRUE( unit( mover )._cell == ( sw::int2{ 2, 0 } ) );
     SW_EXPECT_FALSE( _field->moveUnit( mover, sw::int2{ 3, 0 } ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Moved ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Moved ) );
 
     sw::SRPGBattlefield blocked = makeField( 8, 8, "plain", _settings, 7 );
     const int32 walker = blocked.addUnit( "gm", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
@@ -969,7 +969,7 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
     SW_EXPECT_EQUAL( 200, unit( gm )._en );
     SW_EXPECT_EQUAL( 1, unit( gm )._unitLevel.getLevel() );
     SW_EXPECT_EQUAL( size_t( 1 ), unit( gm )._listWeapon.size() );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Developed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Developed ) );
 }
 
 /**
@@ -1162,7 +1162,7 @@ SW_TEST_CASE( SRPGRunMapTest, ShapeHoldsForManySeeds )
         {
             boss += node._floor == 7 ? 1 : 0;
             SW_EXPECT_TRUE( node._floor == 7 || node._listNext.empty() == false ); // 막힌 길이 없다
-            SW_EXPECT_FALSE( node._kind.empty() );
+            SW_EXPECT_FALSE( node._type.empty() );
             for ( const int32 next : node._listNext )
             {
                 const sw::RunNode& target = listNode[static_cast<size_t>( next )];
@@ -1250,12 +1250,12 @@ SW_TEST_CASE( SRPGRunMapTest, SmallestMaps )
 /**
  * @brief [SRPGRunMapTest] 종류: 고정 층, 층 범위, 연속 금지를 지킨다(길 하나로 앞뒤가 분명한 지도)
  */
-SW_TEST_CASE( SRPGRunMapTest, NodeKinds )
+SW_TEST_CASE( SRPGRunMapTest, NodeTypes )
 {
     sw::RunNodeRule battle;
-    battle._kind = "Battle";
+    battle._type = "Battle";
     sw::RunNodeRule rest;
-    rest._kind               = "Rest";
+    rest._type               = "Rest";
     rest._weight             = 100.0f;
     rest._bNoRepeat          = true;
     rest._minFloor           = 2;
@@ -1267,19 +1267,19 @@ SW_TEST_CASE( SRPGRunMapTest, NodeKinds )
     sw::RunMap map;
     SW_REQUIRE_TRUE( map.generate( settings, 9 ) );
     SW_REQUIRE_EQUAL( size_t( 12 ), map.getNodes().size() );
-    sw::vector<sw::hashed_string> listKind( 12 );
+    sw::vector<sw::hashed_string> listType( 12 );
     for ( const sw::RunNode& node : map.getNodes() )
     {
-        listKind[static_cast<size_t>( node._floor )] = node._kind;
+        listType[static_cast<size_t>( node._floor )] = node._type;
     }
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), listKind[11] );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listKind[0] ); // 최소 층 전
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listKind[1] );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), listType[11] );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listType[0] ); // 최소 층 전
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), listType[1] );
     int32 restCount = 0;
-    for ( size_t floor = 0; floor + 1 < listKind.size(); ++floor )
+    for ( size_t floor = 0; floor + 1 < listType.size(); ++floor )
     {
-        restCount += listKind[floor] == sw::hashed_string( "Rest" ) ? 1 : 0;
-        SW_EXPECT_FALSE( listKind[floor] == sw::hashed_string( "Rest" ) && listKind[floor + 1] == sw::hashed_string( "Rest" ) );
+        restCount += listType[floor] == sw::hashed_string( "Rest" ) ? 1 : 0;
+        SW_EXPECT_FALSE( listType[floor] == sw::hashed_string( "Rest" ) && listType[floor + 1] == sw::hashed_string( "Rest" ) );
     }
     SW_EXPECT_TRUE( restCount >= 2 ); // 무게가 커서 많이 나온 판이다
 }
@@ -1289,7 +1289,7 @@ SW_TEST_CASE( SRPGRunMapTest, NodeKinds )
  */
 SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 {
-    constexpr const utf8* kGoodXML = R"(<RunMap floors="4" columns="3" paths="2"><Node kind="Battle" weight="5"/><Floor index="-1" kind="Boss"/></RunMap>)";
+    constexpr const utf8* kGoodXML = R"(<RunMap floors="4" columns="3" paths="2"><Node type="Battle" weight="5"/><Floor index="-1" type="Boss"/></RunMap>)";
     sw::RunMapRules       settings;
     SW_REQUIRE_TRUE( sw::RunMap::loadSettings( kGoodXML, "SRPGTest", settings ) );
     SW_EXPECT_EQUAL( 4, settings._floorCount );
@@ -1298,12 +1298,12 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
 
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    constexpr const utf8* kNegativeXML = R"(<RunMap floors="-5"><Node kind="Battle"/></RunMap>)";
+    constexpr const utf8* kNegativeXML = R"(<RunMap floors="-5"><Node type="Battle"/></RunMap>)";
     SW_EXPECT_FALSE( sw::RunMap::loadSettings( kNegativeXML, "SRPGTest", settings ) );
     SW_EXPECT_EQUAL( 4, settings._floorCount );
 
     SW_EXPECT_LOG( "RunMap.FloorIndexOutsideFloors" );
-    constexpr const utf8* kOutsideXML = R"(<RunMap floors="4"><Node kind="Battle"/><Floor index="9" kind="Boss"/></RunMap>)";
+    constexpr const utf8* kOutsideXML = R"(<RunMap floors="4"><Node type="Battle"/><Floor index="9" type="Boss"/></RunMap>)";
     SW_EXPECT_FALSE( sw::RunMap::loadSettings( kOutsideXML, "SRPGTest", settings ) );
 
     SW_EXPECT_LOG( "RunMap.RunMapNeedsLeastOne" );
@@ -1311,29 +1311,29 @@ SW_TEST_CASE( SRPGRunMapTest, LoadSettingsRefusesBrokenData )
     SW_EXPECT_FALSE( sw::RunMap::loadSettings( kNoRuleXML, "SRPGTest", settings ) );
 
     SW_EXPECT_LOG( "Xml.UnknownElement" );
-    constexpr const utf8* kUnknownXML = R"(<RunMap floors="4"><Node kind="Battle"/><Mystery/></RunMap>)";
+    constexpr const utf8* kUnknownXML = R"(<RunMap floors="4"><Node type="Battle"/><Mystery/></RunMap>)";
     SW_EXPECT_FALSE( sw::RunMap::loadSettings( kUnknownXML, "SRPGTest", settings ) );
 }
 
 /**
  * @brief [SRPGRunMapTest] 결함: 나올 종류가 없는 층은 목록 첫 종류를 층 범위와 상관없이 받았다. 덮이지 않은 층은 거절하고, 연속 금지 종류만 있는 층은 금지를 풀어 그 종류를 받는다
  */
-SW_TEST_CASE( SRPGRunMapTest, FloorWithoutKindIsRefused )
+SW_TEST_CASE( SRPGRunMapTest, FloorWithoutTypeIsRefused )
 {
     sw::RunMapRules uncovered        = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
     uncovered._listRule[0]._maxFloor = 1;
     sw::RunMap map;
-    SW_EXPECT_LOG( "RunMap.FloorWithoutKind" );
+    SW_EXPECT_LOG( "RunMap.FloorWithoutType" );
     SW_EXPECT_FALSE( map.generate( uncovered, 3 ) );
     SW_EXPECT_TRUE( map.getNodes().empty() );
 
     sw::RunMapRules onlyRest         = SRPGTestUtil::makeMapSettings( 4, 1, 1 );
-    onlyRest._listRule[0]._kind      = "Rest";
+    onlyRest._listRule[0]._type      = "Rest";
     onlyRest._listRule[0]._bNoRepeat = true;
     SW_REQUIRE_TRUE( map.generate( onlyRest, 3 ) );
     for ( const sw::RunNode& node : map.getNodes() )
     {
-        SW_EXPECT_EQUAL( sw::hashed_string( "Rest" ), node._kind );
+        SW_EXPECT_EQUAL( sw::hashed_string( "Rest" ), node._type );
     }
 }
 
@@ -1380,7 +1380,7 @@ SW_TEST_CASE( SRPGRunMapTest, ReadStateChecksCells )
     {
         // 상태는 전부 리플렉션 칸이라 지도 하나의 칸(노드 하나, 칸 하나, 1층 1열, 현재 위치)을 바꿔 writeState 로 쓴다
         sw::RunNode node;
-        node._kind   = "Battle";
+        node._type   = "Battle";
         node._floor  = floor;
         node._column = column;
         sw::RunMap                source;
@@ -1420,7 +1420,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     SW_EXPECT_FALSE( campaign.addRosterEntry( _catalog, "gm", "nobody" ).has_value() );
     SW_EXPECT_TRUE( campaign.addRosterEntry( _catalog, "gm", "rookie", 3 ) == 0 );
     SW_EXPECT_TRUE( campaign.addRosterEntry( _catalog, "dummy", "rookie" ) == 1 );
-    SW_EXPECT_TRUE( campaign.getMissionKind().empty() ); // 아직 어디에도 없다
+    SW_EXPECT_TRUE( campaign.getMissionType().empty() ); // 아직 어디에도 없다
 
     sw::vector<int32> listChoice;
     campaign.collectChoices( listChoice );
@@ -1429,7 +1429,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     SW_EXPECT_FALSE( isInMission( campaign ) );
     SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
     SW_EXPECT_TRUE( isInMission( campaign ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), campaign.getMissionKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), campaign.getMissionType() );
     campaign.collectChoices( listChoice );
     SW_EXPECT_FALSE( campaign.startMission( listChoice[0] ) ); // 작전 중
 
@@ -1458,7 +1458,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
 
     campaign.collectChoices( listChoice );
     SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), campaign.getMissionKind() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Boss" ), campaign.getMissionType() );
     open();
     SW_EXPECT_EQUAL( 1, campaign.deployRoster( *_field, {
                                                            sw::int2{0, 0},
@@ -1719,7 +1719,7 @@ SW_TEST_CASE_F( SRPGRulesTest, ExtraActionOnKill )
     SW_EXPECT_TRUE( unit( attacker )._bAttacked == SW_FALSE ); // 이동 · 공격이 다시 열렸다
     SW_EXPECT_TRUE( unit( attacker )._bMoved == SW_FALSE );
     SW_EXPECT_EQUAL( 1, unit( attacker )._extraActions );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::ExtraAction ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::ExtraAction ) );
 
     sw::Archive written;
     _field->writeState( written );
@@ -1839,7 +1839,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MoraleTiers )
     SW_EXPECT_EQUAL( 0, _field->getSettings().countMoraleTier( unit( attacker )._morale ) ); // 109 는 아직이다
     _field->addMorale( attacker, 1 );
     SW_EXPECT_EQUAL( 1, _field->getSettings().countMoraleTier( unit( attacker )._morale ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::MoraleTier ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::MoraleTier ) );
     SW_EXPECT_EQUAL( 75, strike()._hit );
     SW_EXPECT_EQUAL( 20, strike()._crit );
     SW_EXPECT_EQUAL( 1700, strike()._damage ); // 기력 110 %: 2200 - 500
@@ -1849,7 +1849,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MoraleTiers )
     SW_EXPECT_EQUAL( 35, strike()._crit );
     _field->addMorale( attacker, -1000 ); // 하한 50: 단계 없음
     SW_EXPECT_EQUAL( 70, strike()._hit );
-    SW_EXPECT_EQUAL( 3, countEvents( sw::SRPGEvent::Kind::MoraleTier ) ); // 첫 단계 · 둘째 단계 · 단계 없음
+    SW_EXPECT_EQUAL( 3, countEvents( sw::SRPGEvent::Type::MoraleTier ) ); // 첫 단계 · 둘째 단계 · 단계 없음
 
     sw::SRPGRules outOfOrder   = _settings;
     outOfOrder._listMoraleTier = { peak, high };
@@ -1876,7 +1876,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportUnitRepairsNeighbors )
     SW_EXPECT_EQUAL( 80, unit( hurt )._en );
     SW_EXPECT_EQUAL( 1000, unit( distant )._hp );
     SW_EXPECT_EQUAL( 1000, unit( foe )._hp ); // 이웃이어도 적은 고치지 않는다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Kind::Supported ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::SRPGEvent::Type::Supported ) );
 
     unit( hurt )._hp = 2900;
     unit( hurt )._en = 100;
@@ -1885,10 +1885,10 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportUnitRepairsNeighbors )
     _field->endPhase(); // 다음 아군 페이즈: 상한까지만 채운다
     SW_EXPECT_EQUAL( 3000, unit( hurt )._hp );
     SW_EXPECT_EQUAL( 100, unit( hurt )._en );
-    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Kind::Supported ) );
+    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Type::Supported ) );
     _field->endPhase();
     _field->endPhase();
-    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Kind::Supported ) ); // 가득 찬 아군은 알리지 않는다
+    SW_EXPECT_EQUAL( 2, countEvents( sw::SRPGEvent::Type::Supported ) ); // 가득 찬 아군은 알리지 않는다
 
     unit( hurt )._hp      = 1000;
     unit( helper )._bAlive = SW_FALSE;
@@ -1921,14 +1921,14 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRewardsCaptureAndDraw )
     unit( boss )._bAlive = SW_FALSE; // 지휘관만 격파했다
 
     sw::SRPGChallenge fast;
-    fast._kind   = sw::SRPGChallengeKind::WithinTurns;
+    fast._type   = sw::SRPGChallengeType::WithinTurns;
     fast._value  = 3;
     fast._reward = 150;
     sw::SRPGChallenge clean;
-    clean._kind   = sw::SRPGChallengeKind::NoUnitLost;
+    clean._type   = sw::SRPGChallengeType::NoUnitLost;
     clean._reward = 100;
     sw::SRPGChallenge sweep;
-    sweep._kind   = sw::SRPGChallengeKind::DefeatAll;
+    sweep._type   = sw::SRPGChallengeType::DefeatAll;
     sweep._reward = 500;
     sw::SRPGMissionRule rule;
     rule._objective     = sw::SRPGObjective::DefeatCommander;
@@ -2073,7 +2073,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
     const sw::test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "rules.elements.xml" ), R"(<ElementRules stepTime="0.25">
   <Flag id="Flammable"/>
-  <Status id="Burning" kind="Age"/>
+  <Status id="Burning" type="Age"/>
   <Material id="Empty"/>
   <Material id="Grass" flags="Flammable" burnSteps="4"/>
   <Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning"/></Stimulus>

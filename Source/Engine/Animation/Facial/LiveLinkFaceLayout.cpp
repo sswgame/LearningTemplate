@@ -153,7 +153,7 @@ namespace sw
     expected<LiveLinkFaceFrame> LiveLinkFaceFrame::parse( const uint8* pData, size_t size, const LiveLinkFaceLayout& layout )
     {
         if ( pData == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "empty packet" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "empty packet" } );
         LiveLinkFaceFrame                  frame{};
         LiveLinkFaceLayoutInternal::Reader reader( pData, size );
         const uint8                        version = reader.readUint8();
@@ -161,7 +161,7 @@ namespace sw
         if ( reader.hasFailed() == false && static_cast<int32>( version ) != layout._packetVersion )
         {
             formatTruncated( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( version ), layout._packetVersion );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "packet version differs from the layout", arrDetail } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "packet version differs from the layout", arrDetail } );
         }
         frame._deviceID    = reader.readString();
         frame._subjectName = reader.readString();
@@ -171,7 +171,7 @@ namespace sw
         if ( reader.hasFailed() == false && channelCount != layout._listChannel.size() )
         {
             formatTruncated( arrDetail, constant::buffer::kMax64, "packet %#, layout %#", static_cast<uint32>( channelCount ), static_cast<uint32>( layout._listChannel.size() ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "packet channel count differs from the layout", arrDetail } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "packet channel count differs from the layout", arrDetail } );
         }
         frame._listValue.resize( channelCount );
         bool bAllFinite = true;
@@ -183,13 +183,13 @@ namespace sw
             value = MathUtil::clamp( raw, LiveLinkFaceLayoutInternal::kMinChannelValue, LiveLinkFaceLayoutInternal::kMaxChannelValue );
         }
         if ( bAllFinite == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "packet has a non-finite channel value" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "packet has a non-finite channel value" } );
         if ( reader.hasFailed() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "packet is shorter than its fields" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "packet is shorter than its fields" } );
         if ( reader.getRemaining() != 0 )
         {
             formatTruncated( arrDetail, constant::buffer::kMax64, "%# bytes", static_cast<uint64>( reader.getRemaining() ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "packet has bytes past its last channel", arrDetail } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "packet has bytes past its last channel", arrDetail } );
         }
         return frame;
     }

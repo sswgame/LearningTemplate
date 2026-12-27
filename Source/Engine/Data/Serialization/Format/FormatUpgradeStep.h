@@ -80,15 +80,15 @@ namespace sw
     struct SW_API FormatUpgradeStep
     {
         FormatUpgradeDomain   _domain;      ///< 데이터의 자리
-        const utf8*           _pKind;       ///< 종류 이름
+        const utf8*           _pType;       ///< 종류 이름
         uint32                _fromVersion; ///< 이 판을 `_fromVersion + 1` 로 올린다
         FormatUpgradeFunction _pFunction;   ///< 올리는 함수
 
-        static constexpr const utf8* kEntryKind = "Format upgrade step";
+        static constexpr const utf8* kEntryType = "Format upgrade step";
 
         /** @brief 중복 검사 이름(`<자리>:<종류>:<판>`)입니다. 같은 (자리, 종류, 판) 두 번 등록은 이 이름이 겹쳐 거절된다. */
         string getEntryName() const;
-        bool   isEntryValid() const { return _pKind != nullptr && _pKind[0] != '\0' && _pFunction != nullptr; }
+        bool   isEntryValid() const { return _pType != nullptr && _pType[0] != '\0' && _pFunction != nullptr; }
         /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다. 올리기 · 내리기는 `NamedEntryRegistry` 다. */
         static RegistrationList<const FormatUpgradeStep>& getEntries();
 
@@ -96,7 +96,7 @@ namespace sw
          * @brief @p payload 를 @p fromVersion 에서 @p toVersion 까지 한 판씩 올립니다. 자리는 @p payload 의 것이고, 같은 판이면 아무것도 하지 않고 true 입니다.
          * @return 새 판에서 옛 판으로(내리기) · 빠진 단계 · 단계 실패면 종류와 판을 적은 오류를 남기고 false 입니다(데이터는 중간 판일 수 있으니 쓰지 않는다).
          */
-        [[nodiscard]] static bool upgrade( string_view kind, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload );
+        [[nodiscard]] static bool upgrade( string_view type, uint32 fromVersion, uint32 toVersion, FormatUpgradePayload& payload );
 
         /**
          * @brief 바이트 형식 @p format 의 판 @p fromVersion 본문 @p inoutBody(머리 뒤)를 지금 판까지 올립니다. 같은 판이면 그대로 true 입니다.
@@ -113,12 +113,12 @@ namespace sw
 } // namespace sw
 
 /**
- * @brief XML 에셋 종류 @p kindName(`AssetTypeDesc::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
+ * @brief XML 에셋 종류 @p typeName(`AssetTypeDesc::_name`)의 판 @p fromVersion → @p toVersion 단계를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안).
  *        @p toVersion 은 @p fromVersion + 1 이어야 한다(한 단계씩 — 건너뛰는 단계는 컴파일 오류). @p id 는 정적 이름을 만드는 식별자입니다.
  */
-#define SW_ASSET_FORMAT_UPGRADE( id, kindName, fromVersion, toVersion, pFunction )                             \
+#define SW_ASSET_FORMAT_UPGRADE( id, typeName, fromVersion, toVersion, pFunction )                             \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::AssetXML, kindName, fromVersion, pFunction )
+    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::AssetXML, typeName, fromVersion, pFunction )
 
 /**
  * @brief 리플렉션 타입 @p typeFqn(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.

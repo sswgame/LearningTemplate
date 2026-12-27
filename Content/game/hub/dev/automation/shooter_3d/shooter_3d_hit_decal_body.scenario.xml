@@ -13,7 +13,7 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
 	<Variable name="gv_hubAutoPlay" value="0"/>
-	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
+	<WaitUntil watch="Shooter.PlayerControllerType" is="Player" timeoutFrames="30"/>
 	<DevCommand line="cheat.shooter.god"/>
 	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="6" timeout="30"/>
 	<Expect watch="Shooter.EnemyHitCount" equals="0"/>

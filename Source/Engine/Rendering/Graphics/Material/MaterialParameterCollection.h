@@ -146,7 +146,7 @@ namespace sw
         using KeyType   = string;
         using ValueType = MaterialParameterCollection;
         /** @brief 레지스트리의 종류 이름입니다(에셋 종류 정의의 이름). */
-        static constexpr const utf8*      kAssetKindName = MaterialParameterCollectionDef::kAssetType.getNameText();
+        static constexpr const utf8*      kAssetTypeName = MaterialParameterCollectionDef::kAssetType.getNameText();
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File; ///< 읽기 · 다시 읽기는 `MaterialParameterCollection::loadFromAsset` · `reloadFromAsset`
         static constexpr MemoryTag        kMemoryTag     = MemoryTag::RenderCPU;   ///< 묶음과 그 정의(에셋 종류 로더)를 세는 용도
     };

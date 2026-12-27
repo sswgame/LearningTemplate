@@ -30,36 +30,36 @@ namespace
 
     constexpr const utf8* kVisualsXML = R"(<ItemVisualCatalog>
         <ItemVisual id="body">
-          <Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material" sockets="body.sockets.xml"><Variant name="Slim" mesh="slim.mesh" skeleton="slim.skeleton.xml"/></Part>
+          <Part name="Body" type="Skinned" mesh="body.mesh" material="body.material" sockets="body.sockets.xml"><Variant name="Slim" mesh="slim.mesh" skeleton="slim.skeleton.xml"/></Part>
         </ItemVisual>
-        <ItemVisual id="helmet" tags="Helmet.Full"><Part name="Shell" kind="SocketPrefab" prefab="helmet.prefab" socket="Head,Neck" offset="0 1 0"/></ItemVisual>
-        <ItemVisual id="hood"><Part name="Cloth" kind="SocketPrefab" prefab="hood.prefab" socket="Head"/><Part name="Tie" kind="SocketPrefab" prefab="tie.prefab" socket="Neck"/></ItemVisual>
+        <ItemVisual id="helmet" tags="Helmet.Full"><Part name="Shell" type="SocketPrefab" prefab="helmet.prefab" socket="Head,Neck" offset="0 1 0"/></ItemVisual>
+        <ItemVisual id="hood"><Part name="Cloth" type="SocketPrefab" prefab="hood.prefab" socket="Head"/><Part name="Tie" type="SocketPrefab" prefab="tie.prefab" socket="Neck"/></ItemVisual>
         <ItemVisual id="rifle" occupancy="TwoHanded" customization="Gun" tags="Weapon.Rifle">
-          <Part name="Gun" kind="SocketPrefab" prefab="rifle.prefab" socket="Grip" sockets="rifle.sockets.xml"><Variant name="Long" prefab="rifle_long.prefab"/><MaterialVariant name="Desert" material="desert.material"/></Part>
+          <Part name="Gun" type="SocketPrefab" prefab="rifle.prefab" socket="Grip" sockets="rifle.sockets.xml"><Variant name="Long" prefab="rifle_long.prefab"/><MaterialVariant name="Desert" material="desert.material"/></Part>
         </ItemVisual>
-        <ItemVisual id="scope"><Part name="Lens" kind="SocketPrefab" prefab="lens.prefab" socket="Rail"/></ItemVisual>
-        <ItemVisual id="shield" tags="Weapon.Shield"><Part name="Board" kind="SocketPrefab" prefab="shield.prefab" socket="Arm"/></ItemVisual>
+        <ItemVisual id="scope"><Part name="Lens" type="SocketPrefab" prefab="lens.prefab" socket="Rail"/></ItemVisual>
+        <ItemVisual id="shield" tags="Weapon.Shield"><Part name="Board" type="SocketPrefab" prefab="shield.prefab" socket="Arm"/></ItemVisual>
         <ItemVisual id="armor" defaultState="Worn">
-          <Part name="Plate" kind="Skinned" mesh="plate.mesh" material="plate.material">
+          <Part name="Plate" type="Skinned" mesh="plate.mesh" material="plate.material">
             <Variant name="Torn" mesh="plate_torn.mesh"/><Variant name="Clean" material="plate_clean.material"/>
           </Part>
-          <Part name="Strap" kind="SocketPrefab" prefab="strap.prefab" socket="Back" breakable="true" impulse="0 2 0"/>
-          <Part name="Pad" kind="SocketPrefab" prefab="pad.prefab" socket="Shoulder" breakStage="Ruined"/>
-          <Part name="Rivet" kind="SocketPrefab" prefab="rivet.prefab" socket="Chest"/>
+          <Part name="Strap" type="SocketPrefab" prefab="strap.prefab" socket="Back" breakable="true" impulse="0 2 0"/>
+          <Part name="Pad" type="SocketPrefab" prefab="pad.prefab" socket="Shoulder" breakStage="Ruined"/>
+          <Part name="Rivet" type="SocketPrefab" prefab="rivet.prefab" socket="Chest"/>
           <State name="Worn"/>
           <State name="Stowed"><Place part="Strap" socket="Hip" offset="1 0 0"/><HidePart part="Rivet"/></State>
           <DamageStage name="Scuffed" threshold="0.25"><Variant part="Plate" name="Torn"/><Material part="Plate" name="_dirt" value="0.5"/></DamageStage>
           <DamageStage name="Ruined" threshold="0.75"/>
         </ItemVisual>
         <ItemVisual id="tattoo">
-          <Part name="Ink" kind="BodyModification"><Morph name="Flat" weight="0.25"/><Material name="_ink" value="1 0 0 1"/><HideRegion name="Chest"/><HideRegion name="Arm"/></Part>
+          <Part name="Ink" type="BodyModification"><Morph name="Flat" weight="0.25"/><Material name="_ink" value="1 0 0 1"/><HideRegion name="Chest"/><HideRegion name="Arm"/></Part>
         </ItemVisual>
-        <ItemVisual id="shirt"><Part name="Cover" kind="BodyModification"><HideRegion name="Chest"/></Part></ItemVisual>
-        <ItemVisual id="cape_knight"><Part name="Crest" kind="SocketPrefab" prefab="crest.prefab" socket="Back"/><ForBody bodies="body_other" visual="cape_other"/></ItemVisual>
-        <ItemVisual id="cape_other"><Part name="OtherCrest" kind="SocketPrefab" prefab="crest_other.prefab" socket="Back"/></ItemVisual>
-        <ItemVisual id="body_other"><Part name="Body" kind="Skinned" mesh="other.mesh" material="body.material" sockets="body.sockets.xml"/></ItemVisual>
-        <ItemVisual id="sectioned_a"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="s0" material="red.material"/></Part></ItemVisual>
-        <ItemVisual id="sectioned_b"><Part name="Suit" kind="Skinned" mesh="suit.mesh"><Section name="s0" material="blue.material"/></Part></ItemVisual>
+        <ItemVisual id="shirt"><Part name="Cover" type="BodyModification"><HideRegion name="Chest"/></Part></ItemVisual>
+        <ItemVisual id="cape_knight"><Part name="Crest" type="SocketPrefab" prefab="crest.prefab" socket="Back"/><ForBody bodies="body_other" visual="cape_other"/></ItemVisual>
+        <ItemVisual id="cape_other"><Part name="OtherCrest" type="SocketPrefab" prefab="crest_other.prefab" socket="Back"/></ItemVisual>
+        <ItemVisual id="body_other"><Part name="Body" type="Skinned" mesh="other.mesh" material="body.material" sockets="body.sockets.xml"/></ItemVisual>
+        <ItemVisual id="sectioned_a"><Part name="Suit" type="Skinned" mesh="suit.mesh"><Section name="s0" material="red.material"/></Part></ItemVisual>
+        <ItemVisual id="sectioned_b"><Part name="Suit" type="Skinned" mesh="suit.mesh"><Section name="s0" material="blue.material"/></Part></ItemVisual>
     </ItemVisualCatalog>)";
 
     /** @brief 슬롯 · 외형을 읽은 데이터베이스와 요청 하나입니다. 장비는 형상 변경으로 입혀 아이템 표 없이 외형을 고릅니다. */
@@ -110,7 +110,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, BodyThenSlotsInOrder )
     SW_EXPECT_TRUE( _resolved._listPart[0]._partName == hashed_string( "Body" ) );
     SW_EXPECT_TRUE( _resolved._listPart[1]._owner == hashed_string( "Head" ) );
     SW_EXPECT_TRUE( _resolved._listPart[2]._asset == hashed_string( "rifle.prefab" ) );
-    SW_EXPECT_TRUE( _resolved._listPart[2]._kind == AppearancePartKind::SocketPrefab );
+    SW_EXPECT_TRUE( _resolved._listPart[2]._type == AppearancePartType::SocketPrefab );
     SW_EXPECT_TRUE( _resolved._listPart[1]._placement._listSocket.size() == 2 );
     SW_EXPECT_NEAR( _resolved._listPart[1]._placement._offset._y, 1.0f, 1.0e-6f );
 
@@ -455,12 +455,12 @@ SW_TEST_CASE_F( AppearanceResolverTest, CharacterCustomizationDrivesItsTargets )
 {
     load( R"(<CustomizationSchemaCatalog><Schema id="Human">
         <Slider name="Height" min="0" max="2" default="1">
-          <Drive kind="Morph" target="Tall" from="0" to="10"/><Drive kind="BoneProportion" target="Spine" from="1" to="2"/><Drive kind="MaterialScalar" target="_rough"/>
+          <Drive type="Morph" target="Tall" from="0" to="10"/><Drive type="BoneProportion" target="Spine" from="1" to="2"/><Drive type="MaterialScalar" target="_rough"/>
         </Slider>
-        <Color name="Dye" default="1 0 0 1"><Drive kind="MaterialColor" target="_color"/><Drive kind="DyeChannel" target="_dye" channel="2"/><Drive kind="PaletteSwap" target="_pal"/></Color>
+        <Color name="Dye" default="1 0 0 1"><Drive type="MaterialColor" target="_color"/><Drive type="DyeChannel" target="_dye" channel="2"/><Drive type="PaletteSwap" target="_pal"/></Color>
         <Choice name="Build" default="Normal"><Option name="Normal"/><Option name="Slim" variant="Slim"/></Choice>
         <Choice name="Hood" default="Bare"><Option name="Bare"/><Option name="Up" visual="hood"/></Choice>
-        <Slider name="Beard" min="0" max="1" default="0.5"><Condition parameter="Build" options="Slim"/><Drive kind="Morph" target="Beard"/></Slider>
+        <Slider name="Beard" min="0" max="1" default="0.5"><Condition parameter="Build" options="Slim"/><Drive type="Morph" target="Beard"/></Slider>
     </Schema></CustomizationSchemaCatalog>)" );
     _spec._schema = hashed_string( "Human" );
     _spec._customization.setNumber( hashed_string( "Height" ), 2.0f );
@@ -607,7 +607,7 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
     SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( otherPlace ), ResolvedAppearance::computeHash( base ) );
 
     ResolvedPart spritePart;
-    spritePart._kind          = AppearancePartKind::Sprite;
+    spritePart._type          = AppearancePartType::Sprite;
     ResolvedAppearance sprite = base;
     sprite._listPart.push_back( spritePart );
     SW_EXPECT_EQUAL( ResolvedAppearance::computeMeshHash( sprite ), ResolvedAppearance::computeMeshHash( base ) ); // 스킨드가 아니면 병합에 들지 않는다

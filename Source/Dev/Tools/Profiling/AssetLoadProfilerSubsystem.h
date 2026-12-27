@@ -22,9 +22,9 @@
 namespace sw
 {
     /** @brief 에셋 종류 하나의 누적입니다. */
-    struct AssetLoadKindSummary
+    struct AssetLoadTypeSummary
     {
-        hashed_string                     _kind{};
+        hashed_string                     _type{};
         EnumArray<AssetLoadPhase, uint64> _arrPhaseNanos{};
         uint64                            _maxTotalNanos{ 0 };
         uint64                            _bytes{ 0 };
@@ -80,7 +80,7 @@ namespace sw
          *        `kSyncLoadLogNanoseconds` 이상 걸린 것을 로그(`AssetLoad.SyncInSceneUpdate`)로 알립니다.
          * @details 언리얼이 게임 스레드의 동기 로드(`FlushAsyncLoading`)를 로그로 알리는 자리다(기억). 정보 로그인 까닭은 씬의 첫 프레임(BeginPlay)이 늘 얼마쯤 동기로 읽기 때문이다.
          */
-        void recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds );
+        void recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds );
         /** @brief 씬 갱신 안에서 일어난 동기 로드 수 · 시간 합입니다. */
         struct SyncLoadTotal
         {
@@ -89,7 +89,7 @@ namespace sw
         };
         SyncLoadTotal getSceneUpdateSyncLoads() const;
         /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
-        void collectSummaries( vector<AssetLoadKindSummary>& outListSummary ) const;
+        void collectSummaries( vector<AssetLoadTypeSummary>& outListSummary ) const;
         /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
         void collectSlowest( vector<AssetLoadRecord>& outListRecord ) const;
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
@@ -100,9 +100,9 @@ namespace sw
 
     private:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */
-        struct KindEntry
+        struct TypeEntry
         {
-            AssetLoadKindSummary              _summary{};
+            AssetLoadTypeSummary              _summary{};
             EnumArray<AssetLoadPhase, uint32> _arrProfilerSlot{};
         };
 
@@ -117,7 +117,7 @@ namespace sw
 
             bool isRecording() const override { return _owner.isEnabled(); }
             void submit( const AssetLoadRecord& record ) override { _owner.submit( record ); }
-            void recordSyncLoad( const utf8* pKind, string_view path, uint64 elapsedNanoseconds ) override { _owner.recordSyncLoad( pKind, path, elapsedNanoseconds ); }
+            void recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds ) override { _owner.recordSyncLoad( pType, path, elapsedNanoseconds ); }
             void setSceneUpdateActive( bool bActive ) override { _owner.setSceneUpdateActive( bActive ); }
 
         private:
@@ -126,7 +126,7 @@ namespace sw
 
     private:
         mutable mutex                             _mutex;
-        vector<KindEntry> _listKind               SW_GUARDED_BY( _mutex );
+        vector<TypeEntry> _listType               SW_GUARDED_BY( _mutex );
         vector<AssetLoadRecord> _listSlowest      SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
         SyncLoadTotal _syncLoadTotal              SW_GUARDED_BY( _mutex );
         unordered_set<string> _uniqueSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로

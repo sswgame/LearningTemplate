@@ -91,7 +91,7 @@ namespace sw
         {
             if ( _boundTickSource.isValid() )
                 (void)removeTickPrerequisite( kApplySubTickID, _boundTickSource ); // 앞 걸기가 졌으면 없다 — 빼기만 하면 된다
-            const bool bBindRejected = source.isValid() && addTickPrerequisite( kApplySubTickID, source, TickPrerequisiteKind::ReadsWrites ) == false;
+            const bool bBindRejected = source.isValid() && addTickPrerequisite( kApplySubTickID, source, TickPrerequisiteType::ReadsWrites ) == false;
             if ( bBindRejected ) // 같은 원천은 다시 걸지 않으니(아래 기록) 원천이 바뀔 때마다 한 번만 남는다
                 SW_LOG_ERROR_ID( "InterpToMovement.ServerTickPrerequisiteRejected", "'%#' 의 InterpToMovement 가 서버 틱 뒤에 걸리지 못했다 - 같은 프레임의 서버 시각을 못 볼 수 있다", getOwnerName().c_str() );
             _boundTickSource = source;

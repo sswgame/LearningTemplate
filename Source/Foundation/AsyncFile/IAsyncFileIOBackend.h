@@ -108,7 +108,7 @@ namespace sw
      * @brief OS 에 읽기를 거는 쪽의 계약입니다. 큐(`AsyncFileIOQueue`)에서 꺼내(`tryPop` · `waitPop`) 준비하고(`prepare`) 읽은 뒤 알립니다(`finish`).
      * @details 플랫폼 구현은 이미 컴파일 때 고른다(`createPlatform` 을 플랫폼 폴더 .cpp 하나가 정의). 가상 계약이 남는 까닭은 한 바이너리에 구현 둘이
      *          함께 링크되어 실행 중에 고르기 때문이다. 리눅스 io_uring 은 커널 설정이나 seccomp(Docker 기본 프로필)에 막히면 `start` 가 실패해
-     *          스레드 풀로 내려가고, 테스트는 한 프로세스에서 플랫폼 것과 스레드 풀(`AsyncIOBackendKind::ThreadPool`)을 함께 돌린다.
+     *          스레드 풀로 내려가고, 테스트는 한 프로세스에서 플랫폼 것과 스레드 풀(`AsyncIOBackendType::ThreadPool`)을 함께 돌린다.
      */
     class IAsyncFileIOBackend
     {
@@ -118,9 +118,9 @@ namespace sw
         static unique_ptr<IAsyncFileIOBackend> createThreadPool( AsyncFileIOQueue& queue, uint32 threadCount );
         /**
          * @brief 플랫폼 백엔드입니다(Windows IOCP · 리눅스 io_uring). 시작하지 않은 채 돌려줍니다.
-         * @param kind `Auto` 면 그 플랫폼 것, 그 플랫폼에 없는 종류면 nullptr
+         * @param type `Auto` 면 그 플랫폼 것, 그 플랫폼에 없는 종류면 nullptr
          */
-        static unique_ptr<IAsyncFileIOBackend> createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount );
+        static unique_ptr<IAsyncFileIOBackend> createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendType type, uint32 maxInFlightCount );
         /** @brief 읽은 바이트 수와 OS 결과로 요청 결과를 정합니다(짧게 끝났으면 파일 끝 — `OutOfRange`). */
         static AsyncIOStatus classifyReadResult( bool bReadSucceeded, uint64 bytesDone, uint64 bytesRequested );
         /** @brief 플랫폼 백엔드(IOCP · io_uring)가 실패한 뒤 OS 에 걸린 읽기가 놓이기를 기다리는 시한입니다. 지나면 남은 연산 · 버퍼를 새게 두고 실패로 끝낸다(종료가 무기한 멈추지 않게). */
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 큐에 새 요청이 들어왔거나 멈추라는 신호입니다. 아무 스레드에서나 불립니다. */
         virtual void wake() = 0;
         /** @brief 백엔드 종류입니다. */
-        virtual AsyncIOBackendKind getKind() const = 0;
+        virtual AsyncIOBackendType getType() const = 0;
 
     protected:
         /** @brief IO 스레드 하나를 쓰는 백엔드(IOCP · io_uring)의 `stop` 입니다. 스레드가 있으면 깨워(`wake`) 합류합니다. */

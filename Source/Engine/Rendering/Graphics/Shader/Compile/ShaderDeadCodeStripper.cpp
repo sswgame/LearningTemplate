@@ -16,7 +16,7 @@ namespace sw
         {
             static constexpr uint32 kNoName = 0xFFFFFFFFu;
 
-            enum class TokenKind : uint8
+            enum class TokenType : uint8
             {
                 Identifier,
                 Number,
@@ -28,7 +28,7 @@ namespace sw
             struct Token
             {
                 string_view _text;
-                TokenKind   _kind{ TokenKind::Punctuation };
+                TokenType   _type{ TokenType::Punctuation };
                 uint8       _bAttached{ SW_FALSE }; ///< 앞 토큰에 빈칸 없이 붙었다 — `a++b` 와 `a+ +b` 는 다른 글이다
             };
 
@@ -119,21 +119,21 @@ namespace sw
                             continue;
                         }
                         bLineStart           = false;
-                        const TokenKind kind = skipToken( cursor );
-                        _listToken.push_back( Token{ cursor.sliceFrom( begin ), kind, bAttached } );
+                        const TokenType type = skipToken( cursor );
+                        _listToken.push_back( Token{ cursor.sliceFrom( begin ), type, bAttached } );
                         bAttached = SW_TRUE;
                     }
                 }
 
                 /** @brief @p cursor 에서 시작하는 토큰을 지나고 그 종류를 돌려줍니다. */
-                static TokenKind skipToken( TextCursor& cursor )
+                static TokenType skipToken( TextCursor& cursor )
                 {
                     const utf8 character = cursor.peek();
                     if ( CharUtil::isIdentifierStart( character ) )
                     {
                         cursor.skipWhile( []( utf8 ch )
                         { return CharUtil::isIdentifierChar( ch ); } );
-                        return TokenKind::Identifier;
+                        return TokenType::Identifier;
                     }
                     const bool bLeadingDot = character == '.' && CharUtil::isDigit( cursor.peek( 1 ) );
                     if ( CharUtil::isDigit( character ) || bLeadingDot )
@@ -146,15 +146,15 @@ namespace sw
                             previous                 = ch;
                             return CharUtil::isIdentifierChar( ch ) || ch == '.' || bExponentSign;
                         } );
-                        return TokenKind::Number;
+                        return TokenType::Number;
                     }
                     cursor.advance();
                     if ( character != '"' )
-                        return TokenKind::Punctuation;
+                        return TokenType::Punctuation;
                     cursor.skipWhile( []( utf8 ch )
                     { return ch != '"' && ch != '\n'; } );
                     (void)cursor.consume( '"' );
-                    return TokenKind::String;
+                    return TokenType::String;
                 }
 
                 static bool isLineTail( utf8 character ) { return character == '\r' || CharUtil::isBlank( character ); }
@@ -171,14 +171,14 @@ namespace sw
                         ++name;
                     }
                     if ( line.substr( name, 4 ) != "line" )
-                        _listToken.push_back( Token{ line, TokenKind::Directive, SW_FALSE } );
+                        _listToken.push_back( Token{ line, TokenType::Directive, SW_FALSE } );
                 }
 
                 bool isPunctuation( uint32 tokenIndex, utf8 character ) const
                 {
-                    return _listToken[tokenIndex]._kind == TokenKind::Punctuation && _listToken[tokenIndex]._text[0] == character;
+                    return _listToken[tokenIndex]._type == TokenType::Punctuation && _listToken[tokenIndex]._text[0] == character;
                 }
-                bool        isIdentifier( uint32 tokenIndex ) const { return _listToken[tokenIndex]._kind == TokenKind::Identifier; }
+                bool        isIdentifier( uint32 tokenIndex ) const { return _listToken[tokenIndex]._type == TokenType::Identifier; }
                 string_view getText( uint32 tokenIndex ) const { return _listToken[tokenIndex]._text; }
 
                 /** @brief 이름의 번호입니다(처음이면 만든다). */
@@ -229,14 +229,14 @@ namespace sw
                     for ( uint32 index = begin; index < end; ++index )
                     {
                         const Token& token = _listToken[index];
-                        if ( token._kind == TokenKind::Punctuation )
+                        if ( token._type == TokenType::Punctuation )
                         {
                             const utf8 character = token._text[0];
                             depth += character == '(' || character == '[' || character == '{' ? 1 : 0;
                             depth -= character == ')' || character == ']' || character == '}' ? 1 : 0;
                             continue;
                         }
-                        const bool bName = token._kind == TokenKind::Identifier && depth == nameDepth && index + 1 < end && _listToken[index + 1]._kind == TokenKind::Punctuation;
+                        const bool bName = token._type == TokenType::Identifier && depth == nameDepth && index + 1 < end && _listToken[index + 1]._type == TokenType::Punctuation;
                         if ( bName && string_view( ";:[=," ).find( getText( index + 1 )[0] ) != string_view::npos )
                             outListName.push_back( internName( token._text ) );
                     }
@@ -257,7 +257,7 @@ namespace sw
                     const bool bAggregate   = hasAggregateHead( begin, end );
                     while ( index < end && statement._bClosed == SW_FALSE )
                     {
-                        const utf8 character = _listToken[index]._kind == TokenKind::Punctuation ? _listToken[index]._text[0] : utf8{ 0 };
+                        const utf8 character = _listToken[index]._type == TokenType::Punctuation ? _listToken[index]._text[0] : utf8{ 0 };
                         const bool bOuter    = parenDepth == 0 && bracketDepth == 0;
                         ++index;
                         switch ( character )
@@ -349,7 +349,7 @@ namespace sw
                 {
                     while ( index < end )
                     {
-                        if ( _listToken[index]._kind == TokenKind::Directive )
+                        if ( _listToken[index]._type == TokenType::Directive )
                         {
                             addPiece( index, index + 1, {}, kNoName );
                             ++index;
@@ -429,9 +429,9 @@ namespace sw
                     for ( uint32 tokenIndex = begin; tokenIndex < end; ++tokenIndex )
                     {
                         const Token& token = _listToken[tokenIndex];
-                        if ( token._kind == TokenKind::Identifier )
+                        if ( token._type == TokenType::Identifier )
                             useName( token._text );
-                        else if ( token._kind == TokenKind::String || token._kind == TokenKind::Directive )
+                        else if ( token._type == TokenType::String || token._type == TokenType::Directive )
                             useNamesInText( token._text );
                     }
                 }

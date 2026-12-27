@@ -6,7 +6,7 @@
  *          CPU 스택이 기준이다 — GPU 가 다시 계산하지 못하는 값(모디파이어마다의 입력 상자 · 공간 행렬 · 기준 오브젝트)은 CPU 가 구해 싣는다.
  *          입력 상자는 같은 평가로 CPU 스택을 한 번 건 결과(`MeshModifierEvaluation::_pListInputBounds`)를 받는다.
  *
- *          GPU 로 옮기는 조건: 켜진 모디파이어가 모두 `supportsGPU()` 이고 등록이 종류 번호(`MeshModifier::getGPUKind`)를 주었으며, 스택이 법선 재계산을 고르지 않았다.
+ *          GPU 로 옮기는 조건: 켜진 모디파이어가 모두 `supportsGPU()` 이고 등록이 종류 번호(`MeshModifier::getGPUType`)를 주었으며, 스택이 법선 재계산을 고르지 않았다.
  *          하나라도 어기면 `tryMake` 가 false 이고 미리보기는 CPU 경로만 쓴다. 정점 가중치(Paint 가 만든 것)는 기록마다 표로 싣는다(`pListInputWeight`).
  *          묶음 모디파이어(Deformable · World Warp)는 기록을 따로 싣지 않고 하위 스택의 기록을 같은 자리에 이어 붙인다(`MeshModifier::getGPUChildStack`) -
  *          입력 상자는 CPU 적용이 묶음 자신 다음 하위 순서로 모은 것을 그대로 소비한다.
@@ -33,8 +33,8 @@ namespace sw::editor
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
 
-        /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUKind`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
-        static uint32 getKindCount();
+        /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUType`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
+        static uint32 getTypeCount();
 
         /**
          * @brief 스택이 GPU 로 옮길 수 있으면 true 입니다(`tryMake` 의 조건 중 상자와 무관한 부분).

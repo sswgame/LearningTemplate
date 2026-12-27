@@ -20,7 +20,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
 
@@ -828,18 +828,18 @@ namespace sw
         constexpr uint32 kThreadsPerBlock = kGPUSortMaxElements / 2u; // 그룹 하나가 블록 하나(스레드 하나가 쌍 하나)
         const uint32     blockThreads     = MathUtil::divideAndRoundUp<uint32>( count, kGPUSortMaxElements ) * kThreadsPerBlock;
         outListStage.clear();
-        outListStage.push_back( GPUSortStep{ GPUSortStepKind::Block, 0, blockThreads } );
+        outListStage.push_back( GPUSortStep{ GPUSortStepType::Block, 0, blockThreads } );
         const uint32 sortLength = MathUtil::max( kGPUSortMaxElements, MathUtil::roundUpToPowerOfTwo( count ) );
         for ( uint32 blockSize = kGPUSortMaxElements << 1u; blockSize <= sortLength; blockSize <<= 1u )
         {
-            outListStage.push_back( GPUSortStep{ GPUSortStepKind::Flip, blockSize, sortLength >> 1u } );
+            outListStage.push_back( GPUSortStep{ GPUSortStepType::Flip, blockSize, sortLength >> 1u } );
             for ( uint32 distance = blockSize >> 2u; distance >= kGPUSortMaxElements; distance >>= 1u )
             {
-                outListStage.push_back( GPUSortStep{ GPUSortStepKind::Distance, distance, sortLength >> 1u } );
+                outListStage.push_back( GPUSortStep{ GPUSortStepType::Distance, distance, sortLength >> 1u } );
             }
-            outListStage.push_back( GPUSortStep{ GPUSortStepKind::Merge, 0, blockThreads } );
+            outListStage.push_back( GPUSortStep{ GPUSortStepType::Merge, 0, blockThreads } );
         }
-        outListStage.push_back( GPUSortStep{ GPUSortStepKind::Resolve, 0, count } );
+        outListStage.push_back( GPUSortStep{ GPUSortStepType::Resolve, 0, count } );
     }
 
     uint32 GPUScene::computeStartInstance( const GPUMeshBatch& batch ) const

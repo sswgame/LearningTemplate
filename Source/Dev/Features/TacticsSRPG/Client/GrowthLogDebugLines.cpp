@@ -20,7 +20,7 @@ namespace sw
         {
             const GrowthEvent&                       entry = log.getEntry( count - 1 - back );
             StringBuilder<constant::buffer::kMax256> value;
-            value.appendFormat( "%# %# %#", getEnumName( entry._kind ), entry._what.c_str(), entry._value );
+            value.appendFormat( "%# %# %#", getEnumName( entry._type ), entry._what.c_str(), entry._value );
             if ( entry._source.empty() )
                 value.append( " (no source)" );
             else

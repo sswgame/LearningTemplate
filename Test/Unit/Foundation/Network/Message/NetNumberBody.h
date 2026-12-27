@@ -31,14 +31,14 @@ namespace sw::test
     };
 
     /** @brief 본문이 `NetNumberBody` 인 메시지 서술자입니다(`NetMessageBodyDesc` 와 같은 모양). */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelKind Channel, NetChannelPolicy Policy = NetChannelPolicy::Descriptor>
+    template <uint8 Offset, NetMessageDirection Direction, NetChannelType Channel, NetChannelPolicy Policy = NetChannelPolicy::Descriptor>
     struct NetNumberMessageDesc
     {
         using Body = NetNumberBody;
 
         static constexpr uint8               kOffset        = Offset;
         static constexpr NetMessageDirection kDirection     = Direction;
-        static constexpr NetChannelKind      kChannel       = Channel;
+        static constexpr NetChannelType      kChannel       = Channel;
         static constexpr NetChannelPolicy    kChannelPolicy = Policy;
 
         static uint32             getBodyRevision() { return 1u; }

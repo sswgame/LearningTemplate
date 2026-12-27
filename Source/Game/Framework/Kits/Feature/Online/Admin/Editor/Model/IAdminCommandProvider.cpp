@@ -17,11 +17,11 @@ namespace sw::editor
         {
             static constexpr int64 kSeedPlayerGold = 100;
             /** @brief 메모리 제공자의 제재 등급 표입니다. 서버는 키트 설정에서 읽는다. */
-            static constexpr AdminSanctionRoleTable kSanctionRole = EnumArray<ServiceSanctionKind, AdminRole>::makeKeyed( {
-                {ServiceSanctionKind::ChatMute,  AdminRole::Support},
-                { ServiceSanctionKind::Suspend, AdminRole::Operator},
-                {     ServiceSanctionKind::Ban,    AdminRole::Super},
-                {ServiceSanctionKind::MatchBan, AdminRole::Operator},
+            static constexpr AdminSanctionRoleTable kSanctionRole = EnumArray<ServiceSanctionType, AdminRole>::makeKeyed( {
+                {ServiceSanctionType::ChatMute,  AdminRole::Support},
+                { ServiceSanctionType::Suspend, AdminRole::Operator},
+                {     ServiceSanctionType::Ban,    AdminRole::Super},
+                {ServiceSanctionType::MatchBan, AdminRole::Operator},
             } );
 
             static void deliver( const AdminClient::ReplyDelegate& onReply, uint16 method, const NetIdempotencyKey& key, uint16 errorCode, const AdminReply& reply )
@@ -136,7 +136,7 @@ namespace sw::editor
 
     AdminServiceResult FakeAdminProvider::execute( uint16 method, const AdminRequest& request, AdminReply& outReply )
     {
-        const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionKind, _sanctionRole );
+        const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionType, _sanctionRole );
         if ( AdminProtocol::isRoleAllowed( _actingRole, required ) == false )
             return AdminServiceResult::fail( OnlineError::kForbidden );
         if ( AdminProtocol::Table::needsIdempotencyKey( method ) && AdminProtocol::isMemoValid( request._memo ) == false )
@@ -214,14 +214,14 @@ namespace sw::editor
         if ( request._sanctionScope.empty() == false )
             return AdminServiceResult::fail( OnlineError::kUnavailable );
         // `==` 로는 Count 너머의 값이 지나 제재 칸 밖을 읽고 썼다.
-        if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
+        if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionType ) >= static_cast<uint8>( ServiceSanctionType::Count ) )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );
 
-        const UnixMilliseconds before = pAccount->_sanction._arrUntil[request._sanctionKind];
-        const bool             bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._until != UnixMilliseconds{};
+        const UnixMilliseconds before = pAccount->_sanction._arrUntil[request._sanctionType];
+        const bool             bBan   = request._sanctionType == ServiceSanctionType::Ban && request._until != UnixMilliseconds{};
         const UnixMilliseconds after  = bBan ? ServiceSanctionState::kPermanent : request._until;
 
-        pAccount->_sanction._arrUntil[request._sanctionKind] = after;
+        pAccount->_sanction._arrUntil[request._sanctionType] = after;
         if ( request._reasonCode.empty() == false )
             pAccount->_sanction._reasonCode = request._reasonCode; // 서버와 같다 - 사유 없는 해제가 앞의 사유를 지우지 않는다
         ++pAccount->_sanction._version;

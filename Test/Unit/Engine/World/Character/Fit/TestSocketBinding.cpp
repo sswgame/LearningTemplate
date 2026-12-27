@@ -325,10 +325,10 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     CharacterBoneArray bones2D;
     const int32        root = bones2D.addBone( hashed_string( "root" ), -1, float4x4::Identity ).value();
     (void)bones2D.addBone( hashed_string( "arm" ), root, float4x4::makeRotationZ( MathUtil::kHalfPi ) * float4x4::makeTranslation( 1.0f, 0.0f, 0.0f ) );
-    SocketKindTable kinds;
-    kinds.addKind( hashed_string( "Attach" ) );
+    SocketTypeTable types;
+    types.addType( hashed_string( "Attach" ) );
     SocketSet sockets;
-    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( "<SocketSet><Socket name='Tip' parent='arm' kind='Attach' translation='0.5 0 0'/></SocketSet>", "hero2d.sockets.xml", kinds,
+    SW_REQUIRE_TRUE( sockets.loadFromDetachedText( "<SocketSet><Socket name='Tip' parent='arm' type='Attach' translation='0.5 0 0'/></SocketSet>", "hero2d.sockets.xml", types,
                                                    &bones2D ) );
     ResolvedSocketTable table;
     table.beginResolve();

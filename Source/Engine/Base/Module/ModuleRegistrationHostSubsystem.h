@@ -137,7 +137,7 @@ namespace sw
     private:
         /** @brief 창구가 누구의 범위 부모인지입니다(무엇을 보는지가 갈린다). */
         ENUM()
-        enum class ModuleLocatorKind : uint8
+        enum class ModuleLocatorType : uint8
         {
             GameModules, ///< 매단 자식이 공개한 칸만
             HostModules, ///< 그것에 더해 `SubsystemModuleVisibility::HostModules` 로 선언한 서브시스템
@@ -150,28 +150,28 @@ namespace sw
         class MountedLocator final : public ISubsystemLocator
         {
         public:
-            MountedLocator( const ModuleRegistrationHostSubsystem& owner, ModuleLocatorKind kind )
+            MountedLocator( const ModuleRegistrationHostSubsystem& owner, ModuleLocatorType type )
                 : _owner{ owner }
-                , _kind{ kind }
+                , _type{ type }
             {
             }
 
-            void*                    findInScope( uint64 typeHash ) const override { return _owner.findForModule( typeHash, _kind ); }
+            void*                    findInScope( uint64 typeHash ) const override { return _owner.findForModule( typeHash, _type ); }
             const ISubsystemLocator* getParentScope() const override { return nullptr; }
 
         private:
             const ModuleRegistrationHostSubsystem& _owner;
-            ModuleLocatorKind                      _kind;
+            ModuleLocatorType                      _type;
         };
 
     private:
         /** @brief @p scope 의 범위입니다. */
         SubsystemCollection& resolveScope( ModuleSubsystemScope scope ) const;
         /**
-         * @brief @p kind 창구의 모듈이 보는 칸에서 @p typeHash 를 찾습니다 — 매단 자식이 공개한 칸(프로세스 범위의 자식이 먼저), 호스트 모듈이면 이어서
+         * @brief @p type 창구의 모듈이 보는 칸에서 @p typeHash 를 찾습니다 — 매단 자식이 공개한 칸(프로세스 범위의 자식이 먼저), 호스트 모듈이면 이어서
          *        엔진 범위부터 상위로 호스트 모듈에 보인다고 선언한 서브시스템. 없으면 nullptr 입니다.
          */
-        void* findForModule( uint64 typeHash, ModuleLocatorKind kind ) const;
+        void* findForModule( uint64 typeHash, ModuleLocatorType type ) const;
         /**
          * @brief 등록자를 올린 모듈 이미지마다의 빌드 열쇠(`ModuleBuildID::_id`)입니다. 새 주소만 OS 에 묻고, 떨어진 등록자의 주소는 캐시에서 버립니다.
          * @details 모듈이 오르내릴 때마다 모든 이미지를 다시 물으면 비용이 모듈 수의 제곱이다. 내린 이미지의 주소는 다른 이미지가 다시 쓸 수 있어 남기지 않는다.

@@ -57,7 +57,7 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
     const shared_ptr<const AbilityEffectDef> pSecond = catalog.findEffect( "GE_Once" );
     const expected<shared_ptr<const AbilityEffectDef>> added = catalog.addEffect( *pSecond );
     SW_REQUIRE_FALSE( added.has_value() );
-    SW_EXPECT_TRUE( added.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( added.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) == pSecond );
 
     AbilityDef ability;
@@ -170,7 +170,7 @@ SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
     codeSet._listAttributeSet.back()._listAttribute.push_back( inverted );
     const expected<int32> added = catalog.addAbilitySet( codeSet ); // 코드로 더하는 길도 같은 규칙이다
     SW_REQUIRE_FALSE( added.has_value() );
-    SW_EXPECT_TRUE( added.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( added.error().type() == ErrorType::InvalidArgument );
 }
 
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */

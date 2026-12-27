@@ -146,7 +146,7 @@ namespace sw
         PROPERTY()
         int32 _appealCount{ 0 };
         PROPERTY()
-        ServiceSanctionKind _kind{ ServiceSanctionKind::ChatMute };
+        ServiceSanctionType _type{ ServiceSanctionType::ChatMute };
     };
 
     /** @brief 세션 토큰입니다. 선택자(세션 id)와 검증자(비밀)로 이루어집니다. 비밀은 클라이언트만 가지고 있고, 저장소에는 비밀의 다이제스트만 남깁니다. */

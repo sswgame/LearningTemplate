@@ -32,9 +32,9 @@ namespace sw
         /** @brief `toRegistrationID` 의 역입니다. */
         static uint32 fromRegistrationID( uint64 registrationID ) { return static_cast<uint32>( registrationID - 1 ); }
 
-        /** @brief 인자 하나가 드는 본문 목록과 값의 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentKind`). */
+        /** @brief 인자 하나가 드는 본문 목록과 값의 꼴입니다. 함수의 인자 타입이 정합니다(`findArgumentType`). */
         ENUM()
-        enum class ArgumentKind : uint8
+        enum class ArgumentType : uint8
         {
             None,     ///< 실을 수 없다(구조체 · 벡터 · 핸들) — 등록이 거절한다
             Bool,     ///< 정수 목록의 0 · 1
@@ -56,55 +56,55 @@ namespace sw
         };
 
         /** @brief 인자 타입의 꼴입니다. 부를 때마다 인자마다 불리므로 컴파일 때 정해진 갈래(`ReflectTypeOps`)만 본다 — 열거형이 등록됐는지는 계약(`validateRemoteCallContract`)이 본다. */
-        static ArgumentKind findArgumentKind( const FunctionParameterInfo& parameter )
+        static ArgumentType findArgumentType( const FunctionParameterInfo& parameter )
         {
             if ( parameter._pType == nullptr )
-                return ArgumentKind::None;
+                return ArgumentType::None;
             const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
             if ( builtinIndex == ReflectBuiltinIndex::kNone )
-                return parameter._pType->_bEnum == SW_TRUE ? ArgumentKind::Enum : ArgumentKind::None;
-            switch ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) )
+                return parameter._pType->_bEnum == SW_TRUE ? ArgumentType::Enum : ArgumentType::None;
+            switch ( ReflectBuiltinInfo::getBuiltinType( builtinIndex ) )
             {
-                case ReflectBuiltinKind::Bool:
+                case ReflectBuiltinType::Bool:
                 {
-                    return ArgumentKind::Bool;
+                    return ArgumentType::Bool;
                 }
-                case ReflectBuiltinKind::Text:
+                case ReflectBuiltinType::Text:
                 {
-                    return ArgumentKind::Text;
+                    return ArgumentType::Text;
                 }
-                case ReflectBuiltinKind::Number:
+                case ReflectBuiltinType::Number:
                 {
                     if ( builtinIndex == ReflectBuiltinIndex::kuint64 )
-                        return ArgumentKind::Unsigned;
+                        return ArgumentType::Unsigned;
                     if ( ReflectBuiltinInfo::isBuiltinInteger( builtinIndex ) )
-                        return ArgumentKind::Integer;
-                    return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentKind::Float64 : ArgumentKind::Float32;
+                        return ArgumentType::Integer;
+                    return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentType::Float64 : ArgumentType::Float32;
                 }
                 default: // 그 밖의 갈래는 인자로 싣지 않는다
                 {
                     break;
                 }
             }
-            return ArgumentKind::None;
+            return ArgumentType::None;
         }
 
         /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
         [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
         {
-            const ArgumentKind kind = findArgumentKind( parameter );
+            const ArgumentType type = findArgumentType( parameter );
             TaskValue          value;
-            if ( kind == ArgumentKind::None || parameter._pType->_pConvert( argument, value ) == false )
+            if ( type == ArgumentType::None || parameter._pType->_pConvert( argument, value ) == false )
                 return false;
             const ReflectBuiltinIndex builtinIndex = parameter._pType->_builtinIndex;
-            switch ( kind )
+            switch ( type )
             {
-                case ArgumentKind::Bool:
+                case ArgumentType::Bool:
                 {
                     inoutBody._listInteger.push_back( *value.getPointer<bool>() ? 1 : 0 );
                     return true;
                 }
-                case ArgumentKind::Integer:
+                case ArgumentType::Integer:
                 {
                     int64 integer = 0;
                     if ( ReflectBuiltinInfo::readInteger( builtinIndex, value.getRawPointer(), integer ) == false )
@@ -112,12 +112,12 @@ namespace sw
                     inoutBody._listInteger.push_back( integer );
                     return true;
                 }
-                case ArgumentKind::Unsigned:
+                case ArgumentType::Unsigned:
                 {
                     inoutBody._listUnsigned.push_back( *value.getPointer<uint64>() );
                     return true;
                 }
-                case ArgumentKind::Float32:
+                case ArgumentType::Float32:
                 {
                     float64 number = 0.0;
                     if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
@@ -125,7 +125,7 @@ namespace sw
                     inoutBody._listNumber.push_back( number );
                     return true;
                 }
-                case ArgumentKind::Float64:
+                case ArgumentType::Float64:
                 {
                     const float64 number = *value.getPointer<float64>();
                     if ( MathUtil::isFinite( number ) == false )
@@ -133,7 +133,7 @@ namespace sw
                     inoutBody._listNumber.push_back( number );
                     return true;
                 }
-                case ArgumentKind::Text:
+                case ArgumentType::Text:
                 {
                     RemoteCallText text;
                     text._text       = ReflectBuiltinInfo::formatBuiltin( builtinIndex, value.getRawPointer() );
@@ -145,7 +145,7 @@ namespace sw
                     inoutBody._listText.push_back( std::move( text ) );
                     return true;
                 }
-                case ArgumentKind::Enum:
+                case ArgumentType::Enum:
                 {
                     const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
                     if ( pEnumInfo == nullptr )
@@ -153,7 +153,7 @@ namespace sw
                     inoutBody._listInteger.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 위의 변환이 이미 이 열거형의 값으로 담았다
                     return true;
                 }
-                case ArgumentKind::None:
+                case ArgumentType::None:
                 {
                     break;
                 }
@@ -173,9 +173,9 @@ namespace sw
         /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
         [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
         {
-            switch ( findArgumentKind( parameter ) )
+            switch ( findArgumentType( parameter ) )
             {
-                case ArgumentKind::Bool:
+                case ArgumentType::Bool:
                 {
                     if ( inoutCursor._integer >= body._listInteger.size() )
                         return false;
@@ -183,22 +183,22 @@ namespace sw
                     outValue         = ReflectedValue::make( flag != 0 );
                     return flag == 0 || flag == 1;
                 }
-                case ArgumentKind::Integer:
-                case ArgumentKind::Enum:
+                case ArgumentType::Integer:
+                case ArgumentType::Enum:
                 {
                     if ( inoutCursor._integer >= body._listInteger.size() )
                         return false;
                     outValue = ReflectedValue::make( body._listInteger[inoutCursor._integer++] );
                     return true;
                 }
-                case ArgumentKind::Unsigned:
+                case ArgumentType::Unsigned:
                 {
                     if ( inoutCursor._unsigned >= body._listUnsigned.size() )
                         return false;
                     outValue = ReflectedValue::make( body._listUnsigned[inoutCursor._unsigned++] );
                     return true;
                 }
-                case ArgumentKind::Float32:
+                case ArgumentType::Float32:
                 {
                     if ( inoutCursor._number >= body._listNumber.size() )
                         return false;
@@ -209,21 +209,21 @@ namespace sw
                     outValue = ReflectedValue::make( static_cast<float32>( number ) );
                     return true;
                 }
-                case ArgumentKind::Float64:
+                case ArgumentType::Float64:
                 {
                     if ( inoutCursor._number >= body._listNumber.size() )
                         return false;
                     outValue = ReflectedValue::make( body._listNumber[inoutCursor._number++] );
                     return true;
                 }
-                case ArgumentKind::Text:
+                case ArgumentType::Text:
                 {
                     if ( inoutCursor._text >= body._listText.size() )
                         return false;
                     outValue = ReflectedValue::makeText( body._listText[inoutCursor._text++]._text );
                     return true;
                 }
-                case ArgumentKind::None:
+                case ArgumentType::None:
                 {
                     break;
                 }
@@ -258,11 +258,11 @@ namespace sw
 
         /** @brief 호출 메시지 하나를 씁니다. 함수의 `Reliable` 로 채널을 고르고, 비신뢰가 한 조각(1 KB)을 넘으면 `TooLarge` 입니다. */
         [[nodiscard]] static WriteResult writeCall( NetMessageWriter& messageWriter, uint32 sequence, uint32 targetID, uint8 worldGeneration, const FunctionInfo& function, const vector<ReflectedValue>& listArgument,
-                                                    NetChannelKind& outChannel )
+                                                    NetChannelType& outChannel )
         {
             if ( listArgument.size() > function._listParameter.size() || listArgument.size() > static_cast<size_t>( NetRemoteCallMessage::kMaxArgumentCount ) )
                 return WriteResult::BadArgument;
-            outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelKind::ReliableOrdered : NetChannelKind::Unreliable;
+            outChannel = function._metadata->hasFlag( FunctionMetadataFlag::kReliable ) ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
             RemoteCallBody body;
             body._sequence        = sequence;
             body._targetID        = targetID;
@@ -275,7 +275,7 @@ namespace sw
             }
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>( body, outChannel ) == false )
                 return WriteResult::BadArgument;
-            const int32 maxBytes = outChannel == NetChannelKind::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
+            const int32 maxBytes = outChannel == NetChannelType::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
             return messageWriter.getByteCount() <= maxBytes ? WriteResult::Ok : WriteResult::TooLarge;
         }
 

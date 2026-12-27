@@ -47,7 +47,7 @@ namespace sw::editor
     {
         if ( _image == EditorThumbnailImage::None || index.isReady() == false )
             return {};
-        const string_view            textureKindID = Texture2D::kAssetType.getNameText();
+        const string_view            textureTypeID = Texture2D::kAssetType.getNameText();
         string                       current{ path };
         vector<EditorAssetReference> listDependency;
         for ( uint32 depth = 0; depth < IEditorAssetTypeActionsInternal::kMaxBaseDepth; ++depth )
@@ -65,8 +65,8 @@ namespace sw::editor
                 if ( _image == EditorThumbnailImage::MaterialBall && IEditorAssetTypeActionsInternal::isAlbedoSlot( dependency._slotName ) == false )
                     continue; // 노멀 · 마스크 · 램프는 알베도가 없어도 공에 그리지 않는다
                 // 텍스처 종류의 미리보기 규칙(원본이면 그 산출물)을 그대로 쓴다. 다른 종류는 따라가지 않는다(머티리얼이 머티리얼을 적어도 돌지 않는다).
-                const EditorAssetTypeRegistration* pInfo    = EditorAssetTypeRegistry::findKindInfoForPath( dependency._targetPath );
-                const bool                         bTexture = pInfo != nullptr && pInfo->_pActions != nullptr && string_view{ pInfo->_pID } == textureKindID;
+                const EditorAssetTypeRegistration* pInfo    = EditorAssetTypeRegistry::findTypeInfoForPath( dependency._targetPath );
+                const bool                         bTexture = pInfo != nullptr && pInfo->_pActions != nullptr && string_view{ pInfo->_pID } == textureTypeID;
                 if ( bTexture == false )
                     continue;
                 string preview = pInfo->_pActions->findImagePreviewPath( dependency._targetPath, index );

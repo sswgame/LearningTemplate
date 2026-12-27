@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 

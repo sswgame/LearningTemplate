@@ -18,9 +18,9 @@ namespace sw
                 continue;
             }
             const bool bHasTeam = index + 1 < text.size() && '0' <= text[index + 1] && text[index + 1] <= '9';
-            const bool bKind    = text[index] == 'b' || text[index] == 'p';
+            const bool bType    = text[index] == 'b' || text[index] == 'p';
             const bool bEnds    = index + 2 >= text.size() || text[index + 2] == ' ';
-            const bool bTurn    = bHasTeam && bKind;
+            const bool bTurn    = bHasTeam && bType;
             if ( bTurn == false || bEnds == false )
             {
                 _listTurn.clear();

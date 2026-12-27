@@ -23,14 +23,14 @@ namespace sw
     struct ShaderBindingSlot
     {
         hashed_string              _name;
-        ShaderBindingKind          _kind{ ShaderBindingKind::Unknown };
+        ShaderBindingType          _type{ ShaderBindingType::Unknown };
         uint32                     _space{ 0 };
         uint32                     _registerIndex{ 0 };
         uint32                     _arrayCount{ 1 };
-        vector<ShaderVariableInfo> _listCbMember; ///< kind==ConstantBuffer 일 때만 채웁니다
+        vector<ShaderVariableInfo> _listCbMember; ///< type==ConstantBuffer 일 때만 채웁니다
         uint32                     _cbTotalSize{ 0 };
         /**
-         * @brief StructuredBuffer<T> 원소 하나의 바이트 수입니다(kind==StructuredBuffer/RwStructuredBuffer 일 때만, 모르면 0).
+         * @brief StructuredBuffer<T> 원소 하나의 바이트 수입니다(type==StructuredBuffer/RwStructuredBuffer 일 때만, 모르면 0).
          * @details 셰이더가 선언한 stride 입니다. 이 슬롯에 설정하는 버퍼는 같은 stride 로 만들어야 합니다. DX11 은 SRV 의 구조
          *          stride 가 셰이더 선언과 다르면 디버그 레이어가 드로우마다 오류를 내고(값도 보장되지 않습니다), DX12 는
          *          디스크립터 테이블의 StructuredBuffer SRV 가 같은 제약을 갖습니다. 원래 값은 백엔드마다 다를 수 있습니다

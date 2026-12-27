@@ -49,7 +49,7 @@ namespace sw::editor
     {
         None ENUMERATOR( Hidden ) = 0, ///< 어긋나지 않았다(배지가 없다)
         /// 종류 표에 없는 종류다
-        UnknownKind ENUMERATOR( DisplayName = "Unknown track kind. The file will not load; delete the track." ),
+        UnknownType ENUMERATOR( DisplayName = "Unknown track kind. The file will not load; delete the track." ),
         /// 채널 수가 종류와 다르다(파일이 읽히지 않는다)
         ChannelCount ENUMERATOR( DisplayName = "Wrong channel count for the kind. The file will not load; delete and add the track again." ),
         /// 시퀀스에 없는 바인딩을 가리킨다(파일이 읽히지 않는다)
@@ -132,10 +132,10 @@ namespace sw::editor
 
         // 구간 항목
         /**
-         * @brief 항목을 타임라인 앞에 더하고 번호를 돌려줍니다(이름은 @p kindName 과 겹치지 않는 번호, 길이는 타임라인 안, 대상은 고른 바인딩). 열려 있던 초안은 닫습니다.
+         * @brief 항목을 타임라인 앞에 더하고 번호를 돌려줍니다(이름은 @p typeName 과 겹치지 않는 번호, 길이는 타임라인 안, 대상은 고른 바인딩). 열려 있던 초안은 닫습니다.
          * @details 필수 칸이 빈 종류(고른 바인딩이 없는 클립 · 스폰 · 외형 · 시나리오 ...)는 아직 만들지 않고 초안을 열어 비어 있습니다(`isDraftingItem` — 오류가 아니라 다음 단계다). 표에 없는 종류도 비어 있습니다.
          */
-        optional<int32> addItem( SequenceItemKind kind, string_view kindName );
+        optional<int32> addItem( SequenceItemType type, string_view typeName );
         /** @brief 초안이 열려 있으면 true 입니다. 칸(`_itemEdit`)은 고른 항목이 아니라 초안을 고칩니다. */
         [[nodiscard]] bool isDraftingItem() const;
         /** @brief 초안의 필수 칸이 찼고 바인딩이 시퀀스에 있으면 항목으로 더하고 고른 뒤 번호를 돌려줍니다. 모자라면 초안을 그대로 두고 비어 있습니다. */
@@ -182,7 +182,7 @@ namespace sw::editor
 
         // 키 트랙
         /** @brief 채널을 갖춘 트랙을 고른 바인딩에 더하고 고릅니다. 이름은 종류와 겹치지 않는 번호입니다. 고른 바인딩이 없으면 false 입니다. */
-        [[nodiscard]] bool addTrack( SequenceTrackKind kind );
+        [[nodiscard]] bool addTrack( SequenceTrackType type );
         /** @brief 고른 트랙을 지우고 선택과 커브 편집기를 닫습니다. 고른 트랙이 없으면 false 입니다. */
         [[nodiscard]] bool removeSelectedTrack();
         /**

@@ -30,7 +30,7 @@ namespace sw
             /** @brief 같은 자리에서 같은 값을 다시 바꾼 것이면 true 입니다. */
             static bool isSameSource( const MaterialChangeRecord& record, const MaterialChange& change, const CallStack& stack )
             {
-                const bool bSameTarget = record._pOwner == change._pOwner && record._kind == change._kind && record._name == change._name;
+                const bool bSameTarget = record._pOwner == change._pOwner && record._type == change._type && record._name == change._name;
                 return bSameTarget && record._stack == stack;
             }
         };
@@ -50,7 +50,7 @@ namespace sw
     {
         using Internal = MaterialChangeHistorySubsystemInternal;
         // 메시가 설 때 처음 받는 머티리얼은 교체가 아니다 — 씬 하나를 올리면 메시 수만큼 와서 기록을 밀어낸다.
-        if ( change._kind == MaterialChangeKind::Material && change._previous.empty() )
+        if ( change._type == MaterialChangeType::Material && change._previous.empty() )
             return;
         CallStack stack{};
         CallStackCapture::capture( stack );
@@ -78,7 +78,7 @@ namespace sw
             pRecord->_name      = change._name;
             pRecord->_stack     = stack;
             pRecord->_pOwner    = change._pOwner;
-            pRecord->_kind      = change._kind;
+            pRecord->_type      = change._type;
         }
         pRecord->_previous = string( change._previous );
         pRecord->_current  = string( change._current );

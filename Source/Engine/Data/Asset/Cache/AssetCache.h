@@ -6,7 +6,7 @@
  *          캐시가 레지스트리에 올린 이름이 어긋날 수 없습니다. 에셋 매니저가 내장 캐시로 만들어 소유합니다(`SW_BUILT_IN_ASSET_CACHE( id, AssetCache<정책> )`).
  *
  *          정책 계약입니다(`static_assert` 와 템플릿 인스턴스화가 빠진 칸을 컴파일 오류로 멈춘다).
- *          - `using KeyType` · `using ValueType`, `static constexpr const utf8* kAssetKindName`, `static constexpr AssetCacheSource kSource`. 키 해시는 `DefaultHash<KeyType>` 이다(여러 칸 키는 `computeHash` 를 둔다)
+ *          - `using KeyType` · `using ValueType`, `static constexpr const utf8* kAssetTypeName`, `static constexpr AssetCacheSource kSource`. 키 해시는 `DefaultHash<KeyType>` 이다(여러 칸 키는 `computeHash` 를 둔다)
  *          - `static constexpr MemoryTag kMemoryTag`: 값과 표를 세는 용도(`Unknown` 은 컴파일 오류). 캐시가 짓거나 읽는 동안 이 태그를 건다 — 처음 놓친 호출자의 용도로 잡히지 않는다
  *          - `kSource == AssetCacheSource::File` 이면 키는 에셋 경로(`string`)이고, 읽기 · 다시 읽기는 값 형식이 가진다(주인 우선):
  *            `static shared_ptr<ValueType> ValueType::loadFromAsset( const AssetID& )`(읽지 못하면 오류를 남기고 nullptr),
@@ -56,7 +56,7 @@ namespace sw
         using ValueType = typename TPolicy::ValueType;
 
         /** @brief 레지스트리의 종류 이름이자 계측 칸 이름입니다(`AssetManager::getAssetCache<T>()` 가 찾는다). */
-        static constexpr const utf8*      kAssetKindName = TPolicy::kAssetKindName;
+        static constexpr const utf8*      kAssetTypeName = TPolicy::kAssetTypeName;
         static constexpr AssetCacheSource kSource        = TPolicy::kSource;
         /** @brief 값과 표를 세는 용도입니다(정책의 필수 칸). 짓기 · 읽기 · 다시 읽기가 이 태그 구간에서 돈다. */
         static constexpr MemoryTag kMemoryTag = TPolicy::kMemoryTag;
@@ -67,7 +67,7 @@ namespace sw
 
         /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다. 엔진을 다시 세워 캐시가 새로 서도 같은 칸을 이어 센다. */
         AssetCache()
-            : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+            : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
             , _table{ kMemoryTag }
         {
         }
@@ -126,7 +126,7 @@ namespace sw
             return live->reloadFromAsset( assetID ) ? ReloadResult::Reloaded : ReloadResult::Failed;
         }
 
-        const utf8* getAssetKindName() const override { return kAssetKindName; }
+        const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 경로의 값을 누가 쥐고 있으면 true 입니다. 키가 경로가 아닌 캐시(`Built`)는 늘 false 입니다. */
         bool isCached( [[maybe_unused]] string_view relativePath ) const override
         {
@@ -149,7 +149,7 @@ namespace sw
                 }
                 else
                 {
-                    string path{ kAssetKindName };
+                    string path{ kAssetTypeName };
                     path += '#';
                     StringUtil::appendNumber( path, index++ );
                     outListEntry.push_back( AssetMemoryEntry{ std::move( path ), sizeof( ValueType ), 0, referenceCount } );

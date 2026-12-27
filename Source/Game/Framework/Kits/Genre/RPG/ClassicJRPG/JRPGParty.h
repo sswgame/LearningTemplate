@@ -105,7 +105,7 @@ namespace sw
     struct JRPGPartyEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             LevelUp = 0,       ///< `_value` 는 새 레벨
             LearnedSpell,      ///< `_id` 는 주문
@@ -118,7 +118,7 @@ namespace sw
         hashed_string   _id{};
         optional<int32> _memberIndex{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::LevelUp };
+        Type            _type{ Type::LevelUp };
     };
 
     /** @brief 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다. */
@@ -203,7 +203,7 @@ namespace sw
         void learnSpellsAtLevel( int32 memberIndex, const JRPGClassDef& classDef, int32 level );
         /** @brief 숙련이 ( @p before , @p after ] 로 지나간 단계의 초식이 열렸음을 알립니다. */
         void pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after );
-        void pushEvent( JRPGPartyEvent::Kind kind, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
+        void pushEvent( JRPGPartyEvent::Type type, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
 
     private:
         PROPERTY( RuntimeState )

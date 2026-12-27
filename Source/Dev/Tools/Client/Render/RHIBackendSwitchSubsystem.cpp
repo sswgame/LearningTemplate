@@ -69,7 +69,7 @@ namespace sw
                 {
                     // 받는 이름 목록은 쿠킹 표에서 만든다(글자 리터럴을 이어 붙인다) — 손으로 적은 목록이 `wgpu` 를 빠뜨렸다.
     #define SW_SWAP_BACKEND_HINT_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName "|"
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs backend=\"" SW_RHI_BACKEND_TABLE( SW_SWAP_BACKEND_HINT_ROW ) "other|start\"", params._backend } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "needs backend=\"" SW_RHI_BACKEND_TABLE( SW_SWAP_BACKEND_HINT_ROW ) "other|start\"", params._backend } );
     #undef SW_SWAP_BACKEND_HINT_ROW
                 }
                 return {};
@@ -80,7 +80,7 @@ namespace sw
             {
                 RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( pSwitcher == nullptr || pSwitcher->recordStartBackend() == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "backend switching is not available in this process (no RHI)" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "backend switching is not available in this process (no RHI)" } );
                 return {};
             }
 

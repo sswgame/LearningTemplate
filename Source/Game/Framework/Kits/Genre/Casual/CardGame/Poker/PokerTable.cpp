@@ -273,9 +273,9 @@ namespace sw
         const int32 smallBlindSeat = playerCount == 2 ? _button : findNextSeat( _button, PokerSeatFilter::InHand ).value();
         const int32 bigBlindSeat   = findNextSeat( smallBlindSeat, PokerSeatFilter::InHand ).value();
         commitChips( smallBlindSeat, _settings._smallBlind );
-        _eventBuffer.push( PokerEvent{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Kind::Blind } );
+        _eventBuffer.push( PokerEvent{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Type::Blind } );
         commitChips( bigBlindSeat, _settings._bigBlind );
-        _eventBuffer.push( PokerEvent{ bigBlindSeat, _listSeat[static_cast<size_t>( bigBlindSeat )]._committed, PokerEvent::Kind::Blind } );
+        _eventBuffer.push( PokerEvent{ bigBlindSeat, _listSeat[static_cast<size_t>( bigBlindSeat )]._committed, PokerEvent::Type::Blind } );
         _currentBet    = _settings._bigBlind; // 모자란 빅 블라인드도 들어오는 값을 낮추지 않는다
         _lastRaiseSize = _settings._bigBlind;
 
@@ -298,7 +298,7 @@ namespace sw
         return true;
     }
 
-    bool PokerTable::act( int32 seat, PokerActionKind kind, int32 amount )
+    bool PokerTable::act( int32 seat, PokerActionType type, int32 amount )
     {
         const bool bActionNotAllowed = _street == PokerStreet::HandOver || seat != _currentSeat || seat < 0 || canAct( seat ) == false;
         if ( bActionNotAllowed )
@@ -306,34 +306,34 @@ namespace sw
         PokerSeat&  pokerSeat = _listSeat[static_cast<size_t>( seat )];
         const int32 toCall    = _currentBet - pokerSeat._committed;
         int32       raiseTo   = constant::invalid_index::kInt32;
-        switch ( kind )
+        switch ( type )
         {
-            case PokerActionKind::Fold:
+            case PokerActionType::Fold:
             {
                 pokerSeat._bFolded = SW_TRUE;
-                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Kind::Fold } );
+                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Fold } );
                 break;
             }
-            case PokerActionKind::Check:
+            case PokerActionType::Check:
             {
                 if ( toCall > 0 )
                     return false;
-                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Kind::Check } );
+                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Check } );
                 break;
             }
-            case PokerActionKind::Call:
+            case PokerActionType::Call:
             {
                 if ( toCall <= 0 )
                 {
-                    _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Kind::Check } );
+                    _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Check } );
                     break;
                 }
                 const int32 paid = MathUtil::min( toCall, pokerSeat._stack );
                 commitChips( seat, paid );
-                _eventBuffer.push( PokerEvent{ seat, paid, PokerEvent::Kind::Call } );
+                _eventBuffer.push( PokerEvent{ seat, paid, PokerEvent::Type::Call } );
                 break;
             }
-            case PokerActionKind::Raise:
+            case PokerActionType::Raise:
             {
                 // amount 는 네트워크에서 온 아무 값이다. amount > _currentBet >= _committed 를 본 뒤에 빼야 넘치지 않는다.
                 if ( amount <= _currentBet || canRaise( seat ) == false )
@@ -347,7 +347,7 @@ namespace sw
                 raiseTo = amount;
                 break;
             }
-            case PokerActionKind::AllIn:
+            case PokerActionType::AllIn:
             {
                 if ( pokerSeat._stack <= 0 )
                     return false;
@@ -375,7 +375,7 @@ namespace sw
                     }
                 }
             }
-            _eventBuffer.push( PokerEvent{ seat, raiseTo, bAllIn ? PokerEvent::Kind::AllIn : PokerEvent::Kind::Raise } );
+            _eventBuffer.push( PokerEvent{ seat, raiseTo, bAllIn ? PokerEvent::Type::AllIn : PokerEvent::Type::Raise } );
         }
         pokerSeat._bActed = SW_TRUE;
         afterAction( seat );
@@ -384,9 +384,9 @@ namespace sw
 
     bool PokerTable::applyAction( int32 seat, const CardAction& action )
     {
-        if ( action._kind > static_cast<uint8>( PokerActionKind::AllIn ) )
+        if ( action._type > static_cast<uint8>( PokerActionType::AllIn ) )
             return false;
-        return act( seat, static_cast<PokerActionKind>( action._kind ), action._amount );
+        return act( seat, static_cast<PokerActionType>( action._type ), action._amount );
     }
 
     void PokerTable::afterAction( int32 seat )
@@ -445,7 +445,7 @@ namespace sw
         _currentBet    = 0;
         _lastRaiseSize = _settings._bigBlind;
         dealBoard( street == PokerStreet::Flop ? 3 : 1 );
-        _eventBuffer.push( PokerEvent{ nullopt, static_cast<int32>( street ), PokerEvent::Kind::Street } );
+        _eventBuffer.push( PokerEvent{ nullopt, static_cast<int32>( street ), PokerEvent::Type::Street } );
     }
 
     void PokerTable::dealBoard( int32 count )
@@ -503,7 +503,7 @@ namespace sw
             pokerSeat._won       = listWon[static_cast<size_t>( seat )];
             pokerSeat._stack += pokerSeat._won;
             if ( pokerSeat._won > 0 )
-                _eventBuffer.push( PokerEvent{ seat, pokerSeat._won, PokerEvent::Kind::Win } );
+                _eventBuffer.push( PokerEvent{ seat, pokerSeat._won, PokerEvent::Type::Win } );
         }
         _street      = PokerStreet::HandOver;
         _currentSeat = constant::invalid_index::kInt32;
@@ -522,7 +522,7 @@ namespace sw
         PokerSeat& winner = _listSeat[static_cast<size_t>( winnerSeat )];
         winner._won       = computePotTotal();
         winner._stack += winner._won;
-        _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Kind::Win } );
+        _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Type::Win } );
         _street      = PokerStreet::HandOver;
         _currentSeat = constant::invalid_index::kInt32;
     }

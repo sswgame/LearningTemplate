@@ -5,7 +5,7 @@
  *          (`BehaviorTreeEditModel`)이 가진다. 문서는 `EditorDocumentPanel` 의 Data 종류 가운데 접미 `.bt.xml` 만 받는다(같은 Data 종류의 VFX 미리보기가 `.vfx.xml` 만 받는 것과 같다).
  *          노드 위치는 파일에 없다 - 편집할 때마다 트리 모양대로 자동 배치한다(루트가 왼쪽, 자식이 오른쪽, 형제 순서가 위에서 아래 = 우선순위).
  *          플레이 중에는 선택한 오브젝트의 `AIControllerComponent` 가 쥔 실행기(`BehaviorTreeRunner`)의 활성 노드를 같은 깊이 우선 번호로 맞춰 "running" 으로 표시한다(언리얼 BT 디버거에서 깜빡이는 노드).
- *          이 종류는 경로 규칙(`AssetPathRule`)을 두지 않아 카탈로그 편집기(표)의 파일 목록에 없다 - 같은 파일을 두 편집기가 쥐지 않게 한다(`BehaviorTreeAsset::kDataKind`).
+ *          이 종류는 경로 규칙(`AssetPathRule`)을 두지 않아 카탈로그 편집기(표)의 파일 목록에 없다 - 같은 파일을 두 편집기가 쥐지 않게 한다(`BehaviorTreeAsset::kDataType`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -73,7 +73,7 @@ namespace sw::editor
         void onGridEdited( const PropertyInfo& prop );
         void handleCanvasInteractions();
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. */
-        static void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void collectAddTypes( vector<EditorGraphNodeType>& outListType );
         /**
          * @brief 캔버스 단축키 Ctrl+C · X · V · D 와 노드 오른쪽 클릭 메뉴(복제 · 지우기)를 받습니다. 단위는 하위 트리다(언리얼 BT 와 같다).
          * @details 복사 버퍼는 고른 첫 노드를 루트로 한 트리 글이고(`BehaviorTreeEditModel::writeSubtree`), 붙여 넣기는 고른 노드의 맨 뒤 자식(빈 트리면 루트)이다.
@@ -84,7 +84,7 @@ namespace sw::editor
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
 
         // 편집
-        void    addNodeFromSelection( BehaviorNodeKind type );
+        void    addNodeFromSelection( BehaviorNodeType type );
         void    markStructureChanged();
         void    layoutTree();
         float32 layoutNode( uint32 id, uint32 depth, float32& inoutNextRow );

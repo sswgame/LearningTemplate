@@ -47,7 +47,7 @@ namespace sw
     };
 
     /** @brief 자극 종류입니다. 감각은 자기 종류만 본다 — 소리는 시야각 안이어도 보이지 않는다. 씬 색인도 종류마다 층이 따로 있다. */
-    enum class AIStimulusKind : uint8
+    enum class AIStimulusType : uint8
     {
         Sight,   ///< 보이는 몸(반 크기 0 인 점)
         Hearing, ///< 낸 소리(반 크기 = 소리 반경)
@@ -63,9 +63,9 @@ namespace sw
     {
     public:
         /** @brief 보이는 몸입니다. */
-        static AIStimulus makeSight( const float3& position, uint64 id ) { return AIStimulus{ AIStimulusKind::Sight, position, id, 0.0f }; }
+        static AIStimulus makeSight( const float3& position, uint64 id ) { return AIStimulus{ AIStimulusType::Sight, position, id, 0.0f }; }
         /** @brief 반경 @p noiseRadius 의 소리입니다. */
-        static AIStimulus makeHearing( const float3& position, uint64 id, float32 noiseRadius ) { return AIStimulus{ AIStimulusKind::Hearing, position, id, noiseRadius }; }
+        static AIStimulus makeHearing( const float3& position, uint64 id, float32 noiseRadius ) { return AIStimulus{ AIStimulusType::Hearing, position, id, noiseRadius }; }
 
         /** @brief @p stimulus 를 링크 너머에서 보는 것으로 바꿉니다 — 문 너머의 겉보기 자리 @p apparent 에 있고, 가림은 입구 @p entry 까지만 본다. */
         static AIStimulus makeThroughLink( const AIStimulus& stimulus, const float3& apparent, const float3& entry )
@@ -80,15 +80,15 @@ namespace sw
         const float3&  getSightEnd() const { return _sightEnd; }
         uint64         getID() const { return _id; }
         float32        getNoiseRadius() const { return _noiseRadius; }
-        AIStimulusKind getKind() const { return _kind; }
+        AIStimulusType getType() const { return _type; }
 
     private:
-        AIStimulus( AIStimulusKind kind, const float3& position, uint64 id, float32 noiseRadius )
+        AIStimulus( AIStimulusType type, const float3& position, uint64 id, float32 noiseRadius )
             : _position{ position }
             , _sightEnd{ position }
             , _id{ id }
             , _noiseRadius{ noiseRadius }
-            , _kind{ kind }
+            , _type{ type }
         {
         }
 
@@ -97,7 +97,7 @@ namespace sw
         float3         _sightEnd; ///< 가림 선이 끝나는 자리(링크 너머면 입구)
         uint64         _id;
         float32        _noiseRadius; ///< 소리의 반경(Hearing 만)
-        AIStimulusKind _kind;
+        AIStimulusType _type;
     };
 
     /** @brief 기억하는 대상입니다. */

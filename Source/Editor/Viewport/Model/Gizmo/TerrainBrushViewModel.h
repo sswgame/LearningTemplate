@@ -49,7 +49,7 @@ namespace sw::editor
     };
 
     /** @brief 도구가 보내는 명령의 종류입니다. */
-    enum class TerrainBrushCommandKind : uint8
+    enum class TerrainBrushCommandType : uint8
     {
         Begin,  ///< `_hit` 아래 지형의 붓질을 시작한다(지형 값 전부를 사본으로 둔다)
         Apply,  ///< 붓질 중인 지형의 `_hit` 에 이번 프레임의 브러시를 적용한다(엔진 프레임 경과만큼)
@@ -61,7 +61,7 @@ namespace sw::editor
     /** @brief 도구 명령 하나입니다(값만 든다). */
     struct TerrainBrushCommand
     {
-        TerrainBrushCommandKind _kind{ TerrainBrushCommandKind::End };
+        TerrainBrushCommandType _type{ TerrainBrushCommandType::End };
         float3                  _hit{};
         uint32                  _resolution{ 0 };
     };

@@ -62,10 +62,10 @@
 						<!-- 전투 강도(음악의 hero.intensity): 타격 · 일격 처치는 한 번에 올렸다가 0.3 초 뒤부터 초당 6 씩 식고, 이벤트 · 쓰러진 영웅은 바닥을 올린다 -->
 						<_intensityRules _max="3" _decayPerSecond="6" _decayDelay="0.3" />
 						<_listIntensitySignal>
-							<AIDirectorSignalDef _id="hit" _scale="0.5" _kind="Impulse" _bCombat="true" />
-							<AIDirectorSignalDef _id="execution" _scale="3" _kind="Impulse" _bCombat="true" />
-							<AIDirectorSignalDef _id="event" _scale="1" _kind="Level" _bCombat="false" />
-							<AIDirectorSignalDef _id="downed" _scale="2" _kind="Level" _bCombat="false" />
+							<AIDirectorSignalDef _id="hit" _scale="0.5" _type="Impulse" _bCombat="true" />
+							<AIDirectorSignalDef _id="execution" _scale="3" _type="Impulse" _bCombat="true" />
+							<AIDirectorSignalDef _id="event" _scale="1" _type="Level" _bCombat="false" />
+							<AIDirectorSignalDef _id="downed" _scale="2" _type="Level" _bCombat="false" />
 						</_listIntensitySignal>
 					</HeroShooterDemoComponent>
 				</_listComponent>

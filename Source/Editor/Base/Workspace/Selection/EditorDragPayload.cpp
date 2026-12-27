@@ -18,12 +18,12 @@ namespace sw::editor
         };
     } // namespace
 
-    uint64 EditorDragPayload::registerName( EditorPayloadKind kind, string_view name )
+    uint64 EditorDragPayload::registerName( EditorPayloadType type, string_view name )
     {
         // id 는 이름의 해시다. 같은 이름은 어느 패널에서 끌어도 같은 id 이고, 표는 받는 쪽이 이름을 되찾는 데만 쓴다.
         // 끌 수 있는 줄(타일 · 행)을 그릴 때마다 부르므로, 이미 같은 이름이 있으면 글을 새로 짓지 않는다.
         const uint64                   id      = Hash::compute( name, TextCase::Exact );
-        unordered_map<uint64, string>& mapName = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( kind );
+        unordered_map<uint64, string>& mapName = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
         const auto                     itFound = mapName.find( id );
         if ( itFound != mapName.end() && string_view{ itFound->second } == name )
             return id;
@@ -34,9 +34,9 @@ namespace sw::editor
         return id;
     }
 
-    bool EditorDragPayload::findName( EditorPayloadKind kind, uint64 id, string& outName )
+    bool EditorDragPayload::findName( EditorPayloadType type, uint64 id, string& outName )
     {
-        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( kind );
+        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
         const auto                           found = map.find( id );
         if ( found == map.end() )
             return false;
@@ -48,17 +48,17 @@ namespace sw::editor
     {
         // 디스크 경로를 올리면 같은 에셋이 다른 id 가 된다.
         SW_ASSERT( PathUtil::isAbsolutePath( assetID ) == false );
-        return registerName( EditorPayloadKind::Asset, assetID );
+        return registerName( EditorPayloadType::Asset, assetID );
     }
 
     bool EditorDragPayload::findAssetID( uint64 id, string& outAssetID )
     {
-        return findName( EditorPayloadKind::Asset, id, outAssetID );
+        return findName( EditorPayloadType::Asset, id, outAssetID );
     }
 
     optional<string_view> EditorDragPayload::findAssetIDView( uint64 id )
     {
-        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( EditorPayloadKind::Asset );
+        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( EditorPayloadType::Asset );
         const auto                           found = map.find( id );
         if ( found == map.end() )
             return {};

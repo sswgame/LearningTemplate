@@ -88,14 +88,14 @@ namespace sw
     /** @brief 컷씬 재생 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나온다(`NetMessageTable`). 본문은 모두 스키마 결합형이다. */
     struct SW_KIT_API NetSequenceMessage
     {
-        using Start       = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SequenceNetStartBody>;
-        using End         = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, SequenceNetEndBody>; ///< 시작 뒤에 닿아야 한다(같은 순서 채널)
-        using SkipRequest = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, SequenceNetSkipRequestBody>, NetRequestLimit::kCommand>;
+        using Start       = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SequenceNetStartBody>;
+        using End         = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SequenceNetEndBody>; ///< 시작 뒤에 닿아야 한다(같은 순서 채널)
+        using SkipRequest = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SequenceNetSkipRequestBody>, NetRequestLimit::kCommand>;
         using Table       = NetWorldMessageTable<NetKitMessageRange::kSequence, Start, End, SkipRequest>;
 
-        static constexpr uint8 kStart       = Table::getKindOf<Start>();
-        static constexpr uint8 kEnd         = Table::getKindOf<End>();
-        static constexpr uint8 kSkipRequest = Table::getKindOf<SkipRequest>();
+        static constexpr uint8 kStart       = Table::getTypeOf<Start>();
+        static constexpr uint8 kEnd         = Table::getTypeOf<End>();
+        static constexpr uint8 kSkipRequest = Table::getTypeOf<SkipRequest>();
 
         /** @brief 메시지가 가리키는 감독 오브젝트 @p director 의 시퀀스 플레이어입니다. 오브젝트나 플레이어가 없으면 nullptr 입니다(서버 · 클라이언트가 같이 쓴다). */
         static SequencePlayerComponent* findDirectorPlayer( GameObjectManager& manager, const GameObjectHandle& director );

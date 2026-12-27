@@ -119,7 +119,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, RenderLayersAndLightingChannelsAreSeparateBi
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, InstanceBatchCarriesOwnerRenderFlags )
 {
-    MeshInstanceBatch batch{ nullptr, nullptr, nullptr, 2u, ProcessorKind::CPU };
+    MeshInstanceBatch batch{ nullptr, nullptr, nullptr, 2u, ProcessorType::CPU };
     SW_EXPECT_TRUE( batch.getRenderFlags() == PrimitiveRenderFlags{} );
     PrimitiveRenderFlags hidden{};
     hidden._bCastShadow     = false;

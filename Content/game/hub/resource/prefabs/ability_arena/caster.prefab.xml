@@ -80,7 +80,7 @@
 			<ArenaUnitComponent _localID="13572843437497516486" _componentName="ArenaUnitComponent"
 			                    _bActive="true"
 			                    _gameMode="0"
-			                    _kind="Caster"
+			                    _type="Caster"
 			                    _facingMode="ControlYaw">
 				<_listAbilityButton>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />

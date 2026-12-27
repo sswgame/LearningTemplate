@@ -247,11 +247,11 @@ namespace sw
         return optional<int32>{ _run.getFloor() };
     }
 
-    optional<hashed_string> SurvivorsGameModeComponent::findNodeKind() const
+    optional<hashed_string> SurvivorsGameModeComponent::findNodeType() const
     {
         if ( hasRun() == false )
             return nullopt;
-        return optional<hashed_string>{ _run.getNodeKind() };
+        return optional<hashed_string>{ _run.getNodeType() };
     }
 
     optional<int32> SurvivorsGameModeComponent::findRerollCount() const

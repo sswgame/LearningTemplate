@@ -96,8 +96,8 @@ namespace sw
     void Logger::setClockNumber( LogClock clock, uint64 number )
     {
         // 번호는 63 비트에 담는다 — 2^63 틱 · 프레임은 오지 않는다.
-        const uint64 kindBit = ( clock == LogClock::Frame ) ? kClockFrameBit : 0;
-        s_clockPacked.store( kindBit | ( ( number + 1 ) & kClockNumberMask ), std::memory_order_relaxed );
+        const uint64 typeBit = ( clock == LogClock::Frame ) ? kClockFrameBit : 0;
+        s_clockPacked.store( typeBit | ( ( number + 1 ) & kClockNumberMask ), std::memory_order_relaxed );
     }
 
     void Logger::clearClockNumber()

@@ -97,7 +97,7 @@ namespace sw
             static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
                 if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
-                    return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
+                    return make_shared<expected<DerivedDataCache>>( unexpected( Error{ ErrorType::Unsupported, "a package does not compile shaders", "DerivedDataCache" } ) );
                 return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
 
@@ -108,7 +108,7 @@ namespace sw
             static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
             {
                 if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
-                    return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorKind::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
+                    return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ ErrorType::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
                 return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
 
@@ -226,7 +226,7 @@ namespace sw
                 // 엔진 설정 값은 요청이 실어 온 사본만 쓴다 — 컴파일 워커에서 불려 설정을 직접 읽으면 제자리 덮기와 겹친다.
                 if ( requestDesc._enginePolicy.has_value() == false )
                 {
-                    const Error error{ ErrorKind::InvalidArgument, "The shader compile request carries no engine policy (ShaderCompileDesc::_enginePolicy) - the requester captures it",
+                    const Error error{ ErrorType::InvalidArgument, "The shader compile request carries no engine policy (ShaderCompileDesc::_enginePolicy) - the requester captures it",
                                        requestDesc._source.str() };
                     if ( bReport )
                         SW_LOG_ERROR_ID( "ShaderCompiler.EnginePolicyMissing", "%#", error );
@@ -235,7 +235,7 @@ namespace sw
                 // 소스는 에셋 경로 하나로 푼다(`ShaderSourceResolver`) - 절대 경로 · 작업 폴더로 추측하지 않는다.
                 const shared_ptr<const ShaderSourceResolver> pResolver = pSession != nullptr ? pSession->getResolver() : createResolver();
                 if ( pResolver == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
+                    return unexpected( Error{ ErrorType::NotFound, "Shader include domains cannot be found (see the _listAssetSearchPriority error above)" } );
                 ShaderCompileDesc desc = makeFullDesc( requestDesc );
                 // 묶음은 표가 든 답을 함께 쥔다(변형마다 복사하지 않는다). 묶음 밖 한 건은 한 번 읽은 답을 담는다.
                 const shared_ptr<const expected<ShaderCompileInput>> pInput = pSession != nullptr ? pSession->resolve( desc._source ) : shared_ptr<const expected<ShaderCompileInput>>{ sw::make_shared<expected<ShaderCompileInput>>( pResolver->resolve( desc._source ) ) };
@@ -251,7 +251,7 @@ namespace sw
                 {
                     if ( bReport )
                         SW_LOG_ERROR_ID( "ShaderCompiler.DerivedDataUnavailable", "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData): %#", cache.error() );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error() } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "The shader DDC could not be opened (Config/Dev/DevConfig.json:_derivedData)", cache.error() } );
                 }
                 const expected<uint64> sourceHash = ContentHash::computeFile( input->_source );
                 if ( sourceHash.has_value() == false )
@@ -448,9 +448,9 @@ namespace sw
                     if ( bSame )
                         continue;
                     if ( old.has_value() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "다른 셰이더 파일의 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message._format } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "다른 셰이더 파일의 메시지 글과 번호가 겹친다. 글을 조금 바꾼다", message._format } );
                     if ( cache.store( key, description, message.encode() ) == false )
-                        return unexpected( Error{ ErrorKind::ExternalFailure, "셰이더 메시지 글을 셰이더 DDC 에 적지 못했다", message._format } );
+                        return unexpected( Error{ ErrorType::ExternalFailure, "셰이더 메시지 글을 셰이더 DDC 에 적지 못했다", message._format } );
                 }
                 const uint8* const pResolved = reinterpret_cast<const uint8*>( resolved.data() );
                 inoutText.assign( pResolved, pResolved + resolved.size() );
@@ -1046,12 +1046,12 @@ namespace sw
         paddingDefine._name  = shaderslot::kMaterialPaddingMacro;
         paddingDefine._value = string( shaderslot::kMaterialPaddingFieldPrefix );
         inoutList.push_back( std::move( paddingDefine ) );
-        // 빛 종류마다의 처리(LightKindTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightKindMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
+        // 빛 종류마다의 처리(LightTypeTable) — 셰이더가 종류로 거르는 곳(light_data.hlsli LightTypeMask)이 C++ 와 같은 표를 읽는다. 표가 바뀌면 매크로 값이 바뀌어 다시 컴파일한다.
         for ( const LightFeatureFlags ability : EnumRange<LightFeatureFlags>{} )
         {
             ShaderMacroDefine                       maskDefine;
             StringBuilder<constant::buffer::kMax32> maskValueBuilder;
-            maskValueBuilder.appendFormat( "%#u", LightKindTable::computeTypeMask( ability ) );
+            maskValueBuilder.appendFormat( "%#u", LightTypeTable::computeTypeMask( ability ) );
             maskDefine._name  = getEnumText( ability ); // 매크로 이름은 열거자 옆 글이다(`LightFeatureFlags`)
             maskDefine._value = maskValueBuilder.toString();
             inoutList.push_back( std::move( maskDefine ) );

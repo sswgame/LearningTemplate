@@ -85,7 +85,7 @@ namespace sw::editor
             : MeshModifier()
             , _frameCache{
         }
-            , _pathParam{ addParam( MeshModifierParamDef{ "Path", MeshModifierParamKind::Reference, { 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 0.0f }, 1, "Spline object" }.withLayout( "Path", pPathTooltip ).withRequiredComponent( "SplineComponent" ) ) },
+            , _pathParam{ addParam( MeshModifierParamDef{ "Path", MeshModifierParamType::Reference, { 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 0.0f }, 1, "Spline object" }.withLayout( "Path", pPathTooltip ).withRequiredComponent( "SplineComponent" ) ) },
             _space{ space },
             _bApplying{ SW_FALSE }
         {
@@ -291,13 +291,13 @@ namespace sw::editor
             : PathFollowModifier( space, space == PathSpace::World ? "Spline object the mesh follows, read in world space"
                                                                    : "Spline object the mesh follows, read in its own local space" )
             , _stretchParam{
-                  addParam( MeshModifierParamDef{ "Stretch", MeshModifierParamKind::Float, kStretchRange, float3{ 1.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Stretch", MeshModifierParamType::Float, kStretchRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Path", "Scale of the mesh length along the path" ) )
         },
             _startParam{ addParam( makeStartParam( space ) ) },
-            _rotateParam{ addParam( MeshModifierParamDef{ "Rotate", MeshModifierParamKind::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Roll of the mesh around the path", "deg" ) ) },
-            _twistParam{ addParam( MeshModifierParamDef{ "Twist", MeshModifierParamKind::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Extra roll added along the path", "deg" ) ) },
-            _loopParam{ addParam( MeshModifierParamDef{ "Loop", MeshModifierParamKind::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Path", "Wrap around when the mesh runs past the path ends" ) ) }
+            _rotateParam{ addParam( MeshModifierParamDef{ "Rotate", MeshModifierParamType::Float, kAngleRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Roll of the mesh around the path", "deg" ) ) },
+            _twistParam{ addParam( MeshModifierParamDef{ "Twist", MeshModifierParamType::Float, kMultiTurnRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Orientation", "Extra roll added along the path", "deg" ) ) },
+            _loopParam{ addParam( MeshModifierParamDef{ "Loop", MeshModifierParamType::Bool, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Path", "Wrap around when the mesh runs past the path ends" ) ) }
         {
         }
 
@@ -326,13 +326,13 @@ namespace sw::editor
             if ( space == PathSpace::World )
             {
                 return MeshModifierParamDef{
-                    "Distance", MeshModifierParamKind::Float, kSignedDistanceRange, float3{ 0.0f, 0.0f, 0.0f }
+                    "Distance", MeshModifierParamType::Float, kSignedDistanceRange, float3{ 0.0f, 0.0f, 0.0f }
                 }
                     .withLayout( "Path", "Slide the mesh along the path by a distance", "m" );
             }
             return MeshModifierParamDef{
                 "Offset",
-                MeshModifierParamKind::Float,
+                MeshModifierParamType::Float,
                 { -1.0f, 1.0f },
                 float3{ 0.0f, 0.0f, 0.0f }
             }
@@ -354,13 +354,13 @@ namespace sw::editor
         RopeDeformModifier()
             : PathFollowModifier( PathSpace::World, "Spline object the rope follows" )
             , _radiusParam{
-                  addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
-                                .withRange( ModifierRangeKind::Radius )
+                  addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
+                                .withRange( ModifierRangeType::Radius )
                                 .withLayout( "Shape", "Cross-section scale of the rope" ) )
         },
-            _radiusCurveParam{ addParam( MeshModifierParamDef{ "Radius Curve", MeshModifierParamKind::Curve, kFactorRange, float3{ 1.0f, 1.0f, 0.0f } }.withLayout( "Shape", "Radius multiplier along the rope (0 = start, 1 = end)" ) ) },
-            _startParam{ addParam( MeshModifierParamDef{ "Start", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Start of the rope along the path (0 = path start)" ) ) },
-            _endParam{ addParam( MeshModifierParamDef{ "End", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Range", "End of the rope along the path (1 = path end)" ) ) }
+            _radiusCurveParam{ addParam( MeshModifierParamDef{ "Radius Curve", MeshModifierParamType::Curve, kFactorRange, float3{ 1.0f, 1.0f, 0.0f } }.withLayout( "Shape", "Radius multiplier along the rope (0 = start, 1 = end)" ) ) },
+            _startParam{ addParam( MeshModifierParamDef{ "Start", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Range", "Start of the rope along the path (0 = path start)" ) ) },
+            _endParam{ addParam( MeshModifierParamDef{ "End", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Range", "End of the rope along the path (1 = path end)" ) ) }
         {
         }
 

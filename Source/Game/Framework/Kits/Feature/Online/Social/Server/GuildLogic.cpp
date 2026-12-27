@@ -1014,7 +1014,7 @@ namespace sw
                     transfer._reason         = Internal::kRefundReason;
                     transfer._time           = _request._now;
                     transfer._instigatorID   = _request._accountID;
-                    transfer._instigatorKind = LedgerInstigatorKind::Player;
+                    transfer._instigatorType = LedgerInstigatorType::Player;
                     LedgerTransferResult transferResult;
                     const LedgerResult   staged = LedgerStore::stageTransfer( connection, transfer, inoutTransaction, transferResult );
                     if ( staged != LedgerResult::Ok )
@@ -1288,7 +1288,7 @@ namespace sw
                 transfer._reason         = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
                 transfer._time           = _request._now;
                 transfer._instigatorID   = _request._accountID;
-                transfer._instigatorKind = LedgerInstigatorKind::Player;
+                transfer._instigatorType = LedgerInstigatorType::Player;
 
                 if ( bDeposit ) // 길드 레코드 버전을 올려 해산의 "창고가 비었다" 확인과 겹치지 않게 한다. 맡기기끼리도 줄을 세워 몫의 자산 종류 상한을 지킨다
                     transaction.put( GuildLogic::getGuildTable(), GuildKey{ guildID }.view(), Internal::encodeGuild( info ), guildRecord._version );
@@ -1498,7 +1498,7 @@ namespace sw
                         transfer._reason          = GuildLogicInternal::kDonateReason;
                         transfer._time            = _request._now;
                         transfer._instigatorID    = _request._accountID;
-                        transfer._instigatorKind  = LedgerInstigatorKind::Player;
+                        transfer._instigatorType  = LedgerInstigatorType::Player;
                         const LedgerResult staged = LedgerStore::stageTransfer( connection, transfer, transaction, transferResult );
                         if ( staged != LedgerResult::Ok )
                             return failLedger( staged );
@@ -2048,11 +2048,11 @@ namespace sw
     expected<void> GuildActivitySettings::validate() const
     {
         const optional<LedgerAssetID> currency = LedgerAssetID::tryParse( _currency );
-        if ( currency.has_value() == false || currency->getKind() != LedgerAssetKind::Currency )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the guild donation currency is not a currency asset id", _currency } );
+        if ( currency.has_value() == false || currency->getType() != LedgerAssetType::Currency )
+            return unexpected( Error{ ErrorType::InvalidArgument, "the guild donation currency is not a currency asset id", _currency } );
         const bool bRoleInvalid = _minBuffRole >= GuildRole::Count || _minWarRole >= GuildRole::Count;
         if ( bRoleInvalid || _questPeriod.toMilliseconds() <= 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity roles or quest period are out of range" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the guild activity roles or quest period are out of range" } );
         vector<string_view> listID;
         for ( const GuildQuestDef& def : _listQuest )
         {
@@ -2069,11 +2069,11 @@ namespace sw
         for ( const string_view id : listID )
         {
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
         VectorUtil::sort( listID );
         if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the guild activity ids are not unique" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the guild activity ids are not unique" } );
         return {};
     }
 
@@ -2083,7 +2083,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# levels, at most %#", listLevelExperience.size(), static_cast<int32>( GuildLimit::kMaxLevelCount ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
         }
         int64 previous = 0;
         for ( const int64 experience : listLevelExperience )
@@ -2092,7 +2092,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> detailBuilder;
                 detailBuilder.appendFormat( "%# after %#", experience, previous );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "level experience must be positive and greater than the previous level", detailBuilder.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "level experience must be positive and greater than the previous level", detailBuilder.view() } );
             }
             previous = experience;
         }
@@ -2137,30 +2137,30 @@ namespace sw
         if ( serviceResult._result != SocialResult::Ok )
             return;
         if ( serviceResult._attachedID != kInvalidAccountID )
-            raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Kind::MemberAttached, request._now );
+            raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Type::MemberAttached, request._now );
         if ( serviceResult._joinedID != kInvalidAccountID )
-            raiseEvent( serviceResult._joinedID, serviceResult._guildID, GuildEvent::Kind::Joined, request._now );
+            raiseEvent( serviceResult._joinedID, serviceResult._guildID, GuildEvent::Type::Joined, request._now );
         if ( serviceResult._leftID != kInvalidAccountID )
         {
-            raiseEvent( serviceResult._leftID, serviceResult._guildID, GuildEvent::Kind::Left, request._now );
+            raiseEvent( serviceResult._leftID, serviceResult._guildID, GuildEvent::Type::Left, request._now );
             if ( serviceResult._leftID != request._accountID ) // 내보내진 사람이다. 이제 멤버 목록에 없다
-                _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._leftID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildChanged } );
+                _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._leftID, request._accountID, serviceResult._guildID, SocialNotificationType::GuildChanged } );
         }
         if ( serviceResult._invitedID != kInvalidAccountID )
-            _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._invitedID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildInvited } );
+            _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._invitedID, request._accountID, serviceResult._guildID, SocialNotificationType::GuildInvited } );
         if ( request._operation == GuildOperation::Get )
             return;
         for ( const AccountID memberID : serviceResult._listNotifyMember )
         {
             if ( memberID != request._accountID )
-                _notificationBuffer.push( SocialNotification{ SocialPresence{}, memberID, request._accountID, serviceResult._guildID, SocialNotificationKind::GuildChanged } );
+                _notificationBuffer.push( SocialNotification{ SocialPresence{}, memberID, request._accountID, serviceResult._guildID, SocialNotificationType::GuildChanged } );
         }
     }
 
-    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds now )
+    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now )
     {
         if ( _onEvent.isBound() )
-            _onEvent.get()( GuildEvent{ accountID, guildID, now, kind } );
+            _onEvent.get()( GuildEvent{ accountID, guildID, now, type } );
     }
 
     const ServiceRecordTable<GuildStoreRecord>& GuildLogic::getGuildTable()

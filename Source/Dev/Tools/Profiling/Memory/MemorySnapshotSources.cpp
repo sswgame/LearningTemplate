@@ -92,14 +92,14 @@ namespace sw
         MemorySnapshot snapshot{};
         snapshot._label  = string{ label };
         snapshot._source = string{ source };
-        collectTags( snapshot.getSheet( MemorySheetKind::Tags ) );
-        collectAllocationSites( snapshot.getSheet( MemorySheetKind::AllocationSites ) );
-        collectAssets( snapshot.getSheet( MemorySheetKind::Assets ) );
-        snapshot._gpuLiveBytes = collectGPUResources( snapshot.getSheet( MemorySheetKind::GPUResources ) );
-        collectTypes( snapshot.getSheet( MemorySheetKind::Types ) );
-        collectCaches( snapshot.getSheet( MemorySheetKind::Caches ) );
-        const uint32 liveColumn = MemorySheetSchema::find( MemorySheetKind::Tags )._sizeColumn;
-        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetKind::Tags )._listRow )
+        collectTags( snapshot.getSheet( MemorySheetType::Tags ) );
+        collectAllocationSites( snapshot.getSheet( MemorySheetType::AllocationSites ) );
+        collectAssets( snapshot.getSheet( MemorySheetType::Assets ) );
+        snapshot._gpuLiveBytes = collectGPUResources( snapshot.getSheet( MemorySheetType::GPUResources ) );
+        collectTypes( snapshot.getSheet( MemorySheetType::Types ) );
+        collectCaches( snapshot.getSheet( MemorySheetType::Caches ) );
+        const uint32 liveColumn = MemorySheetSchema::find( MemorySheetType::Tags )._sizeColumn;
+        for ( const MemoryRow& row : snapshot.getSheet( MemorySheetType::Tags )._listRow )
         {
             snapshot._cpuLiveBytes += row._listCell[liveColumn]._value;
         }
@@ -162,11 +162,11 @@ namespace sw
                 continue;
             listEntry.clear();
             pCache->collectMemoryEntries( listEntry );
-            const string_view kindName = pCache->getAssetKindName();
+            const string_view typeName = pCache->getAssetTypeName();
             for ( const AssetMemoryEntry& entry : listEntry )
             {
                 outSheet._listRow.push_back( MemoryRow{
-                    { Internal::makeTextCell( kindName ), Internal::makeTextCell( entry._path ), Internal::makeNumberCell( entry._cpuBytes + entry._gpuBytes ),
+                    { Internal::makeTextCell( typeName ), Internal::makeTextCell( entry._path ), Internal::makeNumberCell( entry._cpuBytes + entry._gpuBytes ),
                      Internal::makeNumberCell( entry._cpuBytes ), Internal::makeNumberCell( entry._gpuBytes ), Internal::makeNumberCell( entry._referenceCount ) }
                 } );
             }
@@ -195,7 +195,7 @@ namespace sw
             const bool        bTexture = entry._key._space == RHIMemoryKeySpace::Texture;
             const string_view format   = bTexture ? string_view{ getEnumName( entry._shape._format ) } : string_view{};
             outSheet._listRow.push_back( MemoryRow{
-                { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( getEnumName( entry._kind ) ),
+                { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( getEnumName( entry._type ) ),
                  Internal::makeTextCell( format ), Internal::makeNumberCell( entry._shape._width ), Internal::makeNumberCell( entry._shape._height ),
                  Internal::makeNumberCell( entry._shape._arraySize ), Internal::makeNumberCell( entry._shape._mipLevels ), Internal::makeNumberCell( entry._bytes ) }
             } );
@@ -239,7 +239,7 @@ namespace sw
             row._bCounted        = true;
             // 항목 수를 계수에 알리지 않는 캐시는 같은 이름의 에셋 캐시에게 묻는다(`CacheStatsSnapshot::_bItemCountKnown`).
             const AssetCacheBase* const* ppCache = row._bItemCountKnown ? nullptr : VectorUtil::findIf( _listAssetCache, [&row]( const AssetCacheBase* pCache )
-            { return pCache != nullptr && row._name == pCache->getAssetKindName(); } );
+            { return pCache != nullptr && row._name == pCache->getAssetTypeName(); } );
             if ( ppCache != nullptr )
             {
                 row._itemCount       = static_cast<int64>( ( *ppCache )->getCachedCount() );
@@ -250,12 +250,12 @@ namespace sw
         // 계수 칸이 없는 캐시도 줄을 낸다 — 세지 않는 캐시가 보고 · 시트에서 조용히 빠지지 않게.
         for ( const AssetCacheBase* pCache : _listAssetCache )
         {
-            const utf8* pKindName = pCache != nullptr ? pCache->getAssetKindName() : nullptr;
-            if ( pKindName == nullptr || ContainerUtil::containsIf( listRow, [pKindName]( const MemoryCacheRow& row )
-            { return string_view{ row._name } == pKindName; } ) )
+            const utf8* pTypeName = pCache != nullptr ? pCache->getAssetTypeName() : nullptr;
+            if ( pTypeName == nullptr || ContainerUtil::containsIf( listRow, [pTypeName]( const MemoryCacheRow& row )
+            { return string_view{ row._name } == pTypeName; } ) )
                 continue;
             MemoryCacheRow row{};
-            row._name            = pKindName;
+            row._name            = pTypeName;
             row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
             row._bItemCountKnown = true;
             if ( pCache->findUncountedReason() != nullptr )

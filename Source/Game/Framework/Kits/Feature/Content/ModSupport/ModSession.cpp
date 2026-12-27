@@ -15,7 +15,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Animation/AnimationClip.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -75,6 +76,20 @@ namespace sw
                     return nullopt;
                 }
                 return std::move( *index );
+            }
+
+            /**
+             * @brief 팩의 애니메이션 클립 @p entryPath 가 엔진이 블롭을 끝까지 검사하는 코덱(원본 코덱)의 것이면 true 입니다. 읽지 못하는 클립도 false 다.
+             * @details ACL 블롭은 클립 읽기가 머리 · 크기 · 해시까지만 본다(`ACLAnimationCodec::readTrackCount`). 그 뒤 ACL 디코더는 블롭 안의 오프셋 · 비트 수를 믿고 읽으므로,
+             *          해시를 다시 맞춘 꾸민 블롭은 버퍼 밖을 읽게 한다. 원본 코덱은 표본 수 × 트랙 수가 바이트 수와 맞는지 엔진이 검사한다(`RawAnimationCodec::readTrackCount`).
+             *          모드는 임포트 규칙의 `animationCodec="raw"` 로 클립을 만든다. 항목 크기 상한을 `validatePack` 의 훑기가 먼저 본 뒤에만 부른다.
+             */
+            [[nodiscard]] static bool isCheckedCodecClip( const PackReader& reader, const string& entryPath )
+            {
+                vector<uint8> bytes;
+                AnimationClip clip;
+                const bool    bRead = reader.readFile( entryPath, ByteRange::whole(), bytes ) && clip.readFromBytes( bytes.data(), bytes.size(), entryPath );
+                return bRead && clip.getCodecID() == AnimationCodecID::Raw;
             }
 
             /**
@@ -184,7 +199,7 @@ namespace sw
             [[nodiscard]] static bool loadSettings( string_view packRoot, ModSupportSettings& outSettings )
             {
                 string               settingsPath;
-                const expected<void> path = GamePackDataUtil::tryMakeKindPath( packRoot, ModSupportSettings::kDataKind, settingsPath );
+                const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, ModSupportSettings::kDataType, settingsPath );
                 if ( path.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModSession.NoSettingsPath", "The game has no mod support settings path: %#", path.error() );
@@ -219,7 +234,7 @@ namespace sw
         , _listOverridePath{}
         , _listLayerPath{}
         , _listPreviousLayerRoot{}
-        , _listKindPackRoot{}
+        , _listTypePackRoot{}
         , _declaredNames{}
         , _digest{}
         , _bApplied{ 0 }
@@ -382,11 +397,11 @@ namespace sw
             _listMountedPackPath.push_back( listPackPath[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
-        IAssetTypeSource& kinds = game::getSubsystem<IAssetTypeSource>();
+        IAssetTypeSource& types = game::getSubsystem<IAssetTypeSource>();
         for ( const size_t manifestIndex : listOrder )
         {
-            _listKindPackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
-            kinds.addPackRoot( _listKindPackRoot.back() );
+            _listTypePackRoot.push_back( ModManifest::makePackRoot( listManifest[manifestIndex]._id ) );
+            types.addPackRoot( _listTypePackRoot.back() );
         }
         // 모드 팩이 덮은 도메인 색인까지 GUID 참조가 보게 색인을 다시 짓는다 — 못 지으면 모드를 들이지 않는다.
         if ( _assets.rebuildAssetIndex() == false )
@@ -473,16 +488,16 @@ namespace sw
         const bool bHadMounts = _listMountedPackPath.empty() == false;
         _listMountedPackPath.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
-        if ( IAssetTypeSource* const pKinds = game::findSubsystem<IAssetTypeSource>() )
+        if ( IAssetTypeSource* const pTypes = game::findSubsystem<IAssetTypeSource>() )
         {
-            for ( const string& packRoot : _listKindPackRoot )
+            for ( const string& packRoot : _listTypePackRoot )
             {
-                pKinds->removePackRoot( packRoot );
+                pTypes->removePackRoot( packRoot );
             }
-            if ( bHadMounts == false && _listKindPackRoot.empty() == false )
-                pKinds->invalidate(); // 색인을 다시 짓지 않는 길이다
+            if ( bHadMounts == false && _listTypePackRoot.empty() == false )
+                pTypes->invalidate(); // 색인을 다시 짓지 않는 길이다
         }
-        _listKindPackRoot.clear();
+        _listTypePackRoot.clear();
         // 모드 팩이 덮었던 색인 줄을 걷는다 — 다음 세션의 GUID 참조가 내린 팩의 경로로 풀리지 않게.
         if ( bHadMounts && _assets.rebuildAssetIndex() == false )
             SW_LOG_ERROR_ID( "ModSession.AssetIndexNotRestored", "The asset index could not be rebuilt after the mod packs were unmounted - GUID references may resolve to unmounted mod paths" );
@@ -499,7 +514,7 @@ namespace sw
         _listOverridePath.clear();
         _listLayerPath.clear();
         vector<uint8> listBuiltRemoved;
-        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalKind::File, listBuiltRemoved );
+        (void)engine::PathRemovalUtil::removePaths( _listBuiltPackPath, engine::PathRemovalType::File, listBuiltRemoved );
         for ( size_t index = 0; index < _listBuiltPackPath.size(); ++index )
         {
             if ( listBuiltRemoved[index] == SW_FALSE )
@@ -682,6 +697,12 @@ namespace sw
             if ( bIndexFile == false && bDeclared == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.UndeclaredEntry", "Mod pack '%#': '%#' is neither under '%#/' nor a declared <Override>", packPath.str(), entryPath, packRoot );
+                return false;
+            }
+            // 모드 팩은 바깥 사람이 쓴 입력이다 — 디코더가 블롭을 믿고 읽는 코덱(ACL)의 클립은 받지 않는다(`isCheckedCodecClip`).
+            if ( StringUtil::endsWith( entryPath, AnimationClip::kExtension ) && ModSessionInternal::isCheckedCodecClip( reader, entryPath ) == false )
+            {
+                SW_LOG_ERROR_ID( "ModSession.ClipCodecRefused", "모드 팩 '%#': 애니메이션 클립 '%#' 을 읽지 못했거나 원본 코덱이 아니다 - 모드의 클립은 animationCodec=\"raw\" 로 임포트한다", packPath.str(), entryPath );
                 return false;
             }
         }

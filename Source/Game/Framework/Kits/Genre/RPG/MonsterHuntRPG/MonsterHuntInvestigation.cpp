@@ -68,11 +68,11 @@ namespace sw
 
         (void)_clueBoard.addClue( clueID ); // 위에서 없는 단서임을 확인했다
         MonsterHuntInvestigationEvent found;
-        found._kind   = MonsterHuntInvestigationEvent::Kind::ClueFound;
+        found._type   = MonsterHuntInvestigationEvent::Type::ClueFound;
         found._stepID = step._id;
         found._clueID = clueID;
         _eventBuffer.push( found );
-        (void)_pQuestLog->notify( hashed_string( kClueNotifyKind ), clueID ); // 세는 퀘스트가 없으면 0 이다
+        (void)_pQuestLog->notify( hashed_string( kClueNotifyType ), clueID ); // 세는 퀘스트가 없으면 0 이다
         advanceFinishedSteps();
         return MonsterHuntClueResult::Found;
     }
@@ -84,17 +84,17 @@ namespace sw
         {
             const hashed_string           stepID = _pContract->_listStep[static_cast<size_t>( _stepIndex )]._id;
             MonsterHuntInvestigationEvent completed;
-            completed._kind   = MonsterHuntInvestigationEvent::Kind::StepCompleted;
+            completed._type   = MonsterHuntInvestigationEvent::Type::StepCompleted;
             completed._stepID = stepID;
             _eventBuffer.push( completed );
-            (void)_pQuestLog->notify( hashed_string( kStepNotifyKind ), stepID );
+            (void)_pQuestLog->notify( hashed_string( kStepNotifyType ), stepID );
             ++_stepIndex;
             _clueBoard.clear();
         }
         if ( isSolved() )
         {
             MonsterHuntInvestigationEvent solved;
-            solved._kind = MonsterHuntInvestigationEvent::Kind::Solved;
+            solved._type = MonsterHuntInvestigationEvent::Type::Solved;
             _eventBuffer.push( solved );
         }
     }

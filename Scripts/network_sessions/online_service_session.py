@@ -62,7 +62,7 @@ _ROOM_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_room.scenario.xml"
 _CHANNEL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/channels.scenario.xml"
 _RAID_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_{role}.scenario.xml" for role in ("first", "second"))
 _RAID_COOP_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/raid_coop_{role}.scenario.xml" for role in ("first", "second"))
-_RAID_BOSS, _RAID_BOSS_HIT = "Trilobite", 1000  # boss_arena.scene.xml 의 `_bossKind` 프리셋과 실행기가 깎는 체력(남는 200 은 시나리오가 본다)
+_RAID_BOSS, _RAID_BOSS_HIT = "Trilobite", 1000  # boss_arena.scene.xml 의 `_bossType` 프리셋과 실행기가 깎는 체력(남는 200 은 시나리오가 본다)
 _RAID_ADD = "QuadShell"
 _RAID_MINIGAME = "shooter3d_raid"
 _RAID_SERVER_KIND = "raid"
@@ -132,7 +132,7 @@ def write_server_config(out_dir: Path, server_config: Path, extra_accounts: tupl
     online = server_config.with_suffix(".online.json")
     kits = require_config_copy(online)
     if server_kind:
-        kits[online_field._serverKind] = server_kind
+        kits[online_field._serverType] = server_kind
     if extra_accounts:
         kits[online_field._mapKit]["account"][account_field._listSeedTestAccount].extend({seed_field._loginName: name, seed_field._password: f"{name}_pw_1"} for name in extra_accounts)
     if request_burst:

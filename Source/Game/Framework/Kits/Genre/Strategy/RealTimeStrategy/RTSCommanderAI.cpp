@@ -64,7 +64,7 @@ namespace sw
 
     void RTSCommanderAI::notify( const RTSEvent& event )
     {
-        if ( event._kind != RTSEvent::Kind::UnderAttack || event._player != _player )
+        if ( event._type != RTSEvent::Type::UnderAttack || event._player != _player )
             return;
         const RTSUnit* pDepot = _pWorld->findUnit( findDepot() );
         if ( pDepot != nullptr && float3::getHorizontalDistance( pDepot->_position, event._position ) > _settings._defendRadius )
@@ -120,7 +120,7 @@ namespace sw
                 return;
             const RTSOrder* pOrder                   = unit.findOrder();
             int32           score                    = 3;
-            const bool      bGatheringWithEmptyCargo = pOrder != nullptr && pOrder->_type == RTSOrderKind::Gather && unit._cargoAmount == 0;
+            const bool      bGatheringWithEmptyCargo = pOrder != nullptr && pOrder->_type == RTSOrderType::Gather && unit._cargoAmount == 0;
             if ( pOrder == nullptr )
                 score = 0;
             else if ( bGatheringWithEmptyCargo && unit._gatherPhase != RTSGatherPhase::Harvesting )

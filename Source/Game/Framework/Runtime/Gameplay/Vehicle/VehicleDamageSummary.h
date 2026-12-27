@@ -15,7 +15,7 @@ namespace sw
 
     /** @brief 부위 종류입니다. 엔진 · 조향 · 바퀴만 주행에 영향을 줍니다. */
     ENUM()
-    enum class VehiclePartKind : uint8
+    enum class VehiclePartType : uint8
     {
         Body = 0, ///< 범퍼 · 문 · 유리 같은 겉 부위
         Lamp,

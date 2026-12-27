@@ -202,7 +202,7 @@ namespace sw
         , _vibrationHigh{ 0.0f }
         , _attempts{ 0 }
         , _step{ Step::Handshake }
-        , _kind{ SwitchPadKind::Pro }
+        , _type{ SwitchPadType::Pro }
         , _packetNumber{ 0 }
         , _bSideways{ SW_FALSE }
         , _bVibrationDirty{ SW_FALSE }
@@ -210,29 +210,29 @@ namespace sw
         reset();
     }
 
-    optional<SwitchPadKind> SwitchPadProtocol::findKind( uint16 productID )
+    optional<SwitchPadType> SwitchPadProtocol::findType( uint16 productID )
     {
         if ( productID == kProductID )
-            return SwitchPadKind::Pro;
+            return SwitchPadType::Pro;
         if ( productID == kJoyConLeftID )
-            return SwitchPadKind::JoyConLeft;
+            return SwitchPadType::JoyConLeft;
         if ( productID == kJoyConRightID )
-            return SwitchPadKind::JoyConRight;
+            return SwitchPadType::JoyConRight;
         if ( productID == kChargingGripID )
-            return SwitchPadKind::ChargingGrip;
+            return SwitchPadType::ChargingGrip;
         return nullopt;
     }
 
-    bool SwitchPadProtocol::canPair( SwitchPadKind first, SwitchPadKind second )
+    bool SwitchPadProtocol::canPair( SwitchPadType first, SwitchPadType second )
     {
-        const bool bGrip = first == SwitchPadKind::ChargingGrip || second == SwitchPadKind::ChargingGrip;
+        const bool bGrip = first == SwitchPadType::ChargingGrip || second == SwitchPadType::ChargingGrip;
         if ( bGrip )
             return first == second;
-        const bool bBothJoyCon = first != SwitchPadKind::Pro && second != SwitchPadKind::Pro;
+        const bool bBothJoyCon = first != SwitchPadType::Pro && second != SwitchPadType::Pro;
         return bBothJoyCon && first != second;
     }
 
-    void SwitchPadProtocol::reset( SwitchPadKind kind )
+    void SwitchPadProtocol::reset( SwitchPadType type )
     {
         using Internal      = SwitchPadProtocolInternal;
         _gyroOffset         = float3{};
@@ -243,10 +243,10 @@ namespace sw
             axis = StickAxis{ Internal::kDefaultStickCenter, Internal::kDefaultStickRange, Internal::kDefaultStickRange };
         }
         // 블루투스뿐인 Joy-Con 한 짝만 USB 핸드셰이크를 건너뛰고 가로로 읽는다. Pro 와 충전 그립은 USB 부터 묻는다
-        const bool bBluetoothJoyCon = kind == SwitchPadKind::JoyConLeft || kind == SwitchPadKind::JoyConRight;
+        const bool bBluetoothJoyCon = type == SwitchPadType::JoyConLeft || type == SwitchPadType::JoyConRight;
         _waited                     = Duration::zero();
         _attempts                   = 0;
-        _kind                       = kind;
+        _type                       = type;
         _step                       = bBluetoothJoyCon ? Step::ReadGyroCalibration : Step::Handshake;
         _packetNumber               = 0;
         _bSideways                  = bBluetoothJoyCon ? SW_TRUE : SW_FALSE;
@@ -267,7 +267,7 @@ namespace sw
     {
         _step = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
         // 장치 정보는 좌우를 모르는 충전 그립만 읽는다
-        if ( _step == Step::ReadDeviceInfo && _kind != SwitchPadKind::ChargingGrip )
+        if ( _step == Step::ReadDeviceInfo && _type != SwitchPadType::ChargingGrip )
             _step = Step::ReadGyroCalibration;
         _attempts = 0;
         _waited   = Duration::zero();
@@ -293,7 +293,7 @@ namespace sw
             // USB 핸드셰이크에 답이 없으면 블루투스 패드다(hid-nintendo). 속도 올리기와 두 번째 핸드셰이크는 실패해도 된다(SDL `BTrySetupUSB`).
             // 충전 그립은 USB 뿐이라 답이 없으면 Joy-Con 이 빠진 칸이다(hid-nintendo "Failed charging grip handshake").
             if ( _step == Step::Handshake )
-                _step = _kind == SwitchPadKind::ChargingGrip ? Step::Failed : Step::ReadGyroCalibration;
+                _step = _type == SwitchPadType::ChargingGrip ? Step::Failed : Step::ReadGyroCalibration;
             // 사용자 보정은 없어도 되는 값이라 답이 없으면 공장 보정으로 넘어간다
             else if ( isOptionalStep( _step ) )
                 _step = static_cast<Step>( static_cast<uint8>( _step ) + 1 );
@@ -563,7 +563,7 @@ namespace sw
                     _step = Step::Failed; // 그립에 꽂히는 것은 Joy-Con 뿐이다
                     return;
                 }
-                _kind = deviceType == Internal::kDeviceJoyConLeft ? SwitchPadKind::JoyConLeft : SwitchPadKind::JoyConRight;
+                _type = deviceType == Internal::kDeviceJoyConLeft ? SwitchPadType::JoyConLeft : SwitchPadType::JoyConRight;
                 advance();
                 return;
             }
@@ -674,7 +674,7 @@ namespace sw
             arrAxis[stickIndex * 2 + 1] = _arrStick[stickIndex * 2 + 1].normalize( rawY ); // 원시 Y 는 위가 +
         }
 
-        const bool bLeft = _kind == SwitchPadKind::JoyConLeft;
+        const bool bLeft = _type == SwitchPadType::JoyConLeft;
         if ( _bSideways == SW_TRUE )
         {
             // 한 짝을 가로로 쥐면 제 스틱 하나가 왼 스틱이 된다. 왼쪽은 반시계, 오른쪽은 시계 방향으로 90 도 돌아 있다
@@ -704,7 +704,7 @@ namespace sw
         }
         const float32 inverse = 1.0f / static_cast<float32>( Internal::kMotionSampleCount );
         float3        rate    = toSensorGyro( float3{ sum._x * inverse, sum._y * inverse, sum._z * inverse } );
-        if ( _kind == SwitchPadKind::JoyConRight )
+        if ( _type == SwitchPadType::JoyConRight )
             rate = float3{ -rate._x, -rate._y, rate._z }; // 오른쪽 Joy-Con 은 IMU 가 반대로 달려 있다
         if ( _bSideways == SW_TRUE )
             rate = bLeft ? float3{ rate._z, rate._y, -rate._x } : float3{ -rate._z, rate._y, rate._x };

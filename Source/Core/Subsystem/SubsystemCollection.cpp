@@ -32,7 +32,7 @@ namespace sw
                 return VectorUtil::findIndexBy<&SubsystemNode::_pName, uint32>( listNode, name );
             }
 
-            /** @brief 의존 이름을 노드 자리로 풉니다. 모르는 이름이면 `ErrorKind::NotFound`(대상 `A -> B`)입니다. */
+            /** @brief 의존 이름을 노드 자리로 풉니다. 모르는 이름이면 `ErrorType::NotFound`(대상 `A -> B`)입니다. */
             [[nodiscard]] static expected<void> resolveDependencies( const vector<SubsystemNode>& listNode, uint32 nodeIndex, vector<uint32>& outListDependency )
             {
                 for ( const utf8* const pDependencyName : listNode[nodeIndex]._listDependency )
@@ -40,7 +40,7 @@ namespace sw
                     const optional<uint32> dependencyIndex = findNodeIndex( listNode, pDependencyName );
                     if ( dependencyIndex.has_value() == false )
                     {
-                        Error error{ ErrorKind::NotFound, "Subsystem depends on an unknown subsystem", listNode[nodeIndex]._pName };
+                        Error error{ ErrorType::NotFound, "Subsystem depends on an unknown subsystem", listNode[nodeIndex]._pName };
                         error.appendDetail( " -> " ).appendDetail( pDependencyName );
                         return unexpected( error );
                     }
@@ -425,7 +425,7 @@ namespace sw
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             if ( SubsystemCollectionInternal::findNodeIndex( listNode, listNode[nodeIndex]._pName ) != nodeIndex )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "Subsystem is declared twice", listNode[nodeIndex]._pName } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "Subsystem is declared twice", listNode[nodeIndex]._pName } );
             expected<void> resolved = SubsystemCollectionInternal::resolveDependencies( listNode, nodeIndex, subsystemGraph._listDependency[nodeIndex] );
             if ( resolved.has_value() == false )
                 return unexpected( std::move( resolved ).error() );
@@ -460,7 +460,7 @@ namespace sw
         if ( order.isSorted() == false )
         {
             // 남은 노드는 모두 서로를 기다린다 — 순환(이나 순환에 매달린 노드)이다.
-            Error error{ ErrorKind::Cycle, "Subsystems in or behind a dependency cycle" };
+            Error error{ ErrorType::Cycle, "Subsystems in or behind a dependency cycle" };
             for ( const uint32 nodeIndex : order._listUnsorted )
             {
                 error.appendDetail( error.detail().empty() ? "" : " " ).appendDetail( listNode[nodeIndex]._pName );

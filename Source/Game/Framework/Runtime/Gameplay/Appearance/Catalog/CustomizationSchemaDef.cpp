@@ -92,7 +92,7 @@ namespace sw
 
     bool CustomizationDriveDef::isDrivenSection( const AppearanceSectionDef& section ) const
     {
-        if ( _kind == CustomizationDriveKind::DyeChannel && section._bDyeable == false )
+        if ( _type == CustomizationDriveType::DyeChannel && section._bDyeable == false )
             return false;
         const auto matches = [&section]( const hashed_string& tag )
         { return section.matchesTag( tag ); };
@@ -104,13 +104,13 @@ namespace sw
     {
         struct CustomizationSchemaDefInternal
         {
-            static bool isSliderDrive( CustomizationDriveKind kind )
+            static bool isSliderDrive( CustomizationDriveType type )
             {
-                return kind == CustomizationDriveKind::Morph || kind == CustomizationDriveKind::BoneProportion || kind == CustomizationDriveKind::MaterialScalar;
+                return type == CustomizationDriveType::Morph || type == CustomizationDriveType::BoneProportion || type == CustomizationDriveType::MaterialScalar;
             }
 
-            /** @brief 매개변수 원소의 칸을 종류 @p kind 의 칸 구조체로 읽어 @p outParam 에 옮깁니다. 그 종류가 받지 않는 칸은 칸 읽기가 오류로 낸다. */
-            static void readParameterParams( const XMLNode& node, CustomizationKind kind, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
+            /** @brief 매개변수 원소의 칸을 종류 @p type 의 칸 구조체로 읽어 @p outParam 에 옮깁니다. 그 종류가 받지 않는 칸은 칸 읽기가 오류로 낸다. */
+            static void readParameterParams( const XMLNode& node, CustomizationType type, CustomizationParamDef& outParam, ValidationContext& context, const XMLSourceText& source )
             {
                 const auto read = [&]( auto& params )
                 {
@@ -125,9 +125,9 @@ namespace sw
                     if ( params._default.has_value() && params._default->empty() )
                         (void)source.addErrorFormat( context, "Appearance.DefaultNotAnOption", node, "<%#> '%#' default names no option", node.getName(), params._name.c_str() );
                 };
-                switch ( kind )
+                switch ( type )
                 {
-                    case CustomizationKind::Slider:
+                    case CustomizationType::Slider:
                     {
                         CustomizationSliderParams params;
                         read( params );
@@ -140,7 +140,7 @@ namespace sw
                             (void)source.addErrorFormat( context, "Appearance.SliderRange", node, "<Slider> '%#' default %# is outside [%#, %#]", params._name.c_str(), outParam._default, params._min, params._max );
                         return;
                     }
-                    case CustomizationKind::Color:
+                    case CustomizationType::Color:
                     {
                         CustomizationColorParams params;
                         read( params );
@@ -148,14 +148,14 @@ namespace sw
                         outParam._defaultColor = params._default;
                         return;
                     }
-                    case CustomizationKind::Choice:
+                    case CustomizationType::Choice:
                     {
                         CustomizationChoiceParams params;
                         read( params );
                         takeDefaultOption( params );
                         return;
                     }
-                    case CustomizationKind::Attachment:
+                    case CustomizationType::Attachment:
                     {
                         CustomizationAttachmentParams params;
                         read( params );
@@ -177,20 +177,20 @@ namespace sw
                 if ( drive.isSectionTargeted() && drive.isMaterialDrive() == false )
                 {
                     context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", source._path, schemaID.c_str(),
-                                      inoutParam._name.c_str(), getEnumName( drive._kind ) );
+                                      inoutParam._name.c_str(), getEnumName( drive._type ) );
                     return;
                 }
                 if ( drive._owner.empty() == false && drive.isMaterialDrive() == false )
                 {
                     context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name an owner (owner is for material drives)", source._path, schemaID.c_str(),
-                                      inoutParam._name.c_str(), getEnumName( drive._kind ) );
+                                      inoutParam._name.c_str(), getEnumName( drive._type ) );
                     return;
                 }
-                const bool bSliderDrive = isSliderDrive( drive._kind );
-                const bool bFits        = ( inoutParam._kind == CustomizationKind::Slider && bSliderDrive ) || ( inoutParam._kind == CustomizationKind::Color && bSliderDrive == false );
+                const bool bSliderDrive = isSliderDrive( drive._type );
+                const bool bFits        = ( inoutParam._type == CustomizationType::Slider && bSliderDrive ) || ( inoutParam._type == CustomizationType::Color && bSliderDrive == false );
                 if ( bFits == false || drive._target.empty() )
                 {
-                    context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._kind ), drive._target.c_str() );
+                    context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._type ), drive._target.c_str() );
                     return;
                 }
                 inoutParam._listDrive.push_back( drive );
@@ -213,12 +213,12 @@ namespace sw
                 const bool bChoiceOnly     = option._visual.empty() == false || option._variant.empty() == false || option._materialVariant.empty() == false || option._voiceSound.empty() == false;
                 if ( option._name.empty() || inoutParam.findOption( option._name ) != nullptr )
                     context.addError( "Appearance.OptionNameInvalid", "%#: schema '%#' parameter '%#' has an option without a name ('None' reads as no name) or a duplicate option '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
-                else if ( inoutParam._kind == CustomizationKind::Attachment && bChoiceOnly )
-                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' attachment '%#' option '%#' may only name a prefab or sprite", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
-                else if ( inoutParam._kind == CustomizationKind::Choice && option._asset.empty() == false )
-                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' choice '%#' option '%#' cannot name a prefab or sprite", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
+                else if ( inoutParam._type == CustomizationType::Attachment && bChoiceOnly )
+                    context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' attachment '%#' option '%#' may only name a prefab or sprite", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
+                else if ( inoutParam._type == CustomizationType::Choice && option._asset.empty() == false )
+                    context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' choice '%#' option '%#' cannot name a prefab or sprite", source._path, schemaID.c_str(), inoutParam._name.c_str(), option._name.c_str() );
                 else if ( prefab.empty() == false && sprite.empty() == false )
-                    context.addError( "Appearance.OptionAssetKindInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", source._path, schemaID.c_str(), option._name.c_str() );
+                    context.addError( "Appearance.OptionAssetTypeInvalid", "%#: schema '%#' option '%#' names both a prefab and a sprite", source._path, schemaID.c_str(), option._name.c_str() );
                 else
                     inoutParam._listOption.push_back( option );
             }
@@ -238,7 +238,7 @@ namespace sw
                     return;
                 }
                 const bool bRangeGiven = params._min.has_value() || params._max.has_value();
-                if ( pTarget->_kind == CustomizationKind::Slider )
+                if ( pTarget->_type == CustomizationType::Slider )
                 {
                     // 적지 않은 구간 끝은 대상 슬라이더의 범위다. 뒤집힌 구간은 늘 꺼진 매개변수가 되므로 오류다.
                     condition._min = params._min.value_or( pTarget->_min );
@@ -255,7 +255,7 @@ namespace sw
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on non-slider '%#' cannot have min/max", source._path, schema._id.c_str(), inoutParam._name.c_str(), condition._parameter.c_str() );
                     return;
                 }
-                else if ( pTarget->_kind == CustomizationKind::Color || condition._listOption.empty() )
+                else if ( pTarget->_type == CustomizationType::Color || condition._listOption.empty() )
                 {
                     context.addError( "Appearance.ConditionShape", "%#: schema '%#' parameter '%#' condition on '%#' needs options (choice) or min/max (slider)", source._path, schema._id.c_str(), inoutParam._name.c_str(),
                                       condition._parameter.c_str() );
@@ -296,19 +296,19 @@ namespace sw
                 }
             };
 
-            static void readParameter( const XMLNode& node, CustomizationKind kind, CustomizationSchemaDef& inoutSchema, ValidationContext& context, const XMLSourceText& source )
+            static void readParameter( const XMLNode& node, CustomizationType type, CustomizationSchemaDef& inoutSchema, ValidationContext& context, const XMLSourceText& source )
             {
                 CustomizationParamDef param;
-                param._kind = kind;
-                readParameterParams( node, kind, param, context, source );
+                param._type = type;
+                readParameterParams( node, type, param, context, source );
                 if ( param._name.empty() || inoutSchema.findParameter( param._name ) != nullptr )
                 {
                     context.addError( "Appearance.ParameterNameInvalid", "%#: schema '%#' has a parameter without a name or a duplicate '%#'", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                     return;
                 }
-                if ( kind == CustomizationKind::Slider && ( param._max > param._min ) == false )
+                if ( type == CustomizationType::Slider && ( param._max > param._min ) == false )
                     context.addError( "Appearance.SliderRange", "%#: schema '%#' slider '%#' needs min < max", source._path, inoutSchema._id.c_str(), param._name.c_str() );
-                if ( kind == CustomizationKind::Attachment && param._socket.empty() )
+                if ( type == CustomizationType::Attachment && param._socket.empty() )
                     context.addError( "Appearance.AttachmentNeedsSocket", "%#: schema '%#' attachment '%#' needs a socket", source._path, inoutSchema._id.c_str(), param._name.c_str() );
                 // 고르기 · 부착은 선택지를, 슬라이더 · 색은 드라이브를 받는다.
                 using Element                                = XMLCatalogElement<ParameterReader>;
@@ -321,12 +321,12 @@ namespace sw
                     Element::of<&ParameterReader::readCondition>( "Condition" ),
                 };
                 ParameterReader reader{ inoutSchema, param, source };
-                const bool      bOptionKind = CustomizationParamDef::isOptionKind( kind );
-                if ( bOptionKind )
+                const bool      bOptionType = CustomizationParamDef::isOptionType( type );
+                if ( bOptionType )
                     XMLElementReadResult::readChildren( reader, node, context, kArrOptionElement, source ).relayTo( context );
                 else
                     XMLElementReadResult::readChildren( reader, node, context, kArrDriveElement, source ).relayTo( context );
-                if ( bOptionKind )
+                if ( bOptionType )
                 {
                     if ( param._listOption.empty() )
                     {
@@ -391,20 +391,20 @@ namespace sw
                 CustomizationMigrationDef&    _migration;
                 const XMLSourceText&          _source;
 
-                bool readRename( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationKind::Rename, context ); }
-                bool readSplit( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationKind::Split, context ); }
-                bool readMove( const XMLNode& node, CustomizationMigrationKind kind, ValidationContext& context )
+                bool readRename( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationType::Rename, context ); }
+                bool readSplit( const XMLNode& node, ValidationContext& context ) { return readMove( node, CustomizationMigrationType::Split, context ); }
+                bool readMove( const XMLNode& node, CustomizationMigrationType type, ValidationContext& context )
                 {
                     const CustomizationMigrationMoveParams params = GameDataXML::readDef<CustomizationMigrationMoveParams>( node, _source, context )._value;
                     CustomizationMigrationOp               op;
-                    op._kind              = kind;
+                    op._type              = type;
                     op._from              = params._from;
                     op._listTo            = params._listTo;
-                    const bool bCountFits = kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
+                    const bool bCountFits = type == CustomizationMigrationType::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
                     if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
                     {
                         context.addError( "Appearance.MigrationTargets", "%#: schema '%#' <%#> from '%#' needs %# new name(s) other than itself in 'to'", _source._path, _schema._id.c_str(), node.getName(),
-                                          op._from.c_str(), kind == CustomizationMigrationKind::Rename ? "one" : "two or more" );
+                                          op._from.c_str(), type == CustomizationMigrationType::Rename ? "one" : "two or more" );
                         return true;
                     }
                     return add( op );
@@ -413,7 +413,7 @@ namespace sw
                 {
                     const CustomizationMigrationPaletteParams params = GameDataXML::readDef<CustomizationMigrationPaletteParams>( node, _source, context )._value;
                     CustomizationMigrationOp                  op;
-                    op._kind    = CustomizationMigrationKind::PaletteIndexToColor;
+                    op._type    = CustomizationMigrationType::PaletteIndexToColor;
                     op._from    = params._parameter;
                     op._palette = params._palette;
                     return add( op );
@@ -421,7 +421,7 @@ namespace sw
                 bool readRemove( const XMLNode& node, ValidationContext& context )
                 {
                     CustomizationMigrationOp op;
-                    op._kind = CustomizationMigrationKind::Remove;
+                    op._type = CustomizationMigrationType::Remove;
                     op._from = GameDataXML::readDef<CustomizationMigrationRemoveParams>( node, _source, context )._value._parameter;
                     return add( op );
                 }
@@ -466,15 +466,15 @@ namespace sw
             {
                 const auto isFrom = [&op]( const CustomizationValue& value )
                 { return CustomizationSchemaDef::matchesStoredName( value._parameter, op._from ); };
-                switch ( op._kind )
+                switch ( op._type )
                 {
-                    case CustomizationMigrationKind::Remove:
+                    case CustomizationMigrationType::Remove:
                     {
                         (void)VectorUtil::removeIf( inoutListValue, isFrom );
                         return;
                     }
-                    case CustomizationMigrationKind::Rename:
-                    case CustomizationMigrationKind::Split:
+                    case CustomizationMigrationType::Rename:
+                    case CustomizationMigrationType::Split:
                     {
                         vector<CustomizationValue> listMoved;
                         for ( const CustomizationValue& value : inoutListValue )
@@ -497,7 +497,7 @@ namespace sw
                         }
                         return;
                     }
-                    case CustomizationMigrationKind::PaletteIndexToColor:
+                    case CustomizationMigrationType::PaletteIndexToColor:
                     {
                         // 묶음 밖 번호 · NaN 은 어느 색인지 모른다 — 가까운 색으로 맞추지 않고 그 값만 뺀다(나머지 값은 읽는다)
                         const auto isOutside = [&op, &isFrom]( const CustomizationValue& value )
@@ -537,20 +537,20 @@ namespace sw
     {
         CustomizationValue value;
         value._parameter = _name;
-        switch ( _kind )
+        switch ( _type )
         {
-            case CustomizationKind::Slider:
+            case CustomizationType::Slider:
             {
                 value._number = float4( _default, 0.0f, 0.0f, 0.0f );
                 break;
             }
-            case CustomizationKind::Color:
+            case CustomizationType::Color:
             {
                 value._number = _defaultColor;
                 break;
             }
-            case CustomizationKind::Choice:
-            case CustomizationKind::Attachment:
+            case CustomizationType::Choice:
+            case CustomizationType::Attachment:
             {
                 value._option = _defaultOption;
                 break;
@@ -593,9 +593,9 @@ namespace sw
                     {
                         CustomizationSchemaDefInternal::readMigration( paramNode, schema, context, _source );
                     }
-                    else if ( const optional<CustomizationKind> kind = tryParseEnum<CustomizationKind>( paramNode.getName() ) )
+                    else if ( const optional<CustomizationType> type = tryParseEnum<CustomizationType>( paramNode.getName() ) )
                     {
-                        CustomizationSchemaDefInternal::readParameter( paramNode, *kind, schema, context, _source );
+                        CustomizationSchemaDefInternal::readParameter( paramNode, *type, schema, context, _source );
                     }
                     else
                     {
@@ -648,7 +648,7 @@ namespace sw
             {
                 for ( CustomizationMigrationOp& op : migration._listOp )
                 {
-                    const bool bUnknownPalette = op._kind == CustomizationMigrationKind::PaletteIndexToColor && linkPalette( op._palette, op._listSwatch ) == false;
+                    const bool bUnknownPalette = op._type == CustomizationMigrationType::PaletteIndexToColor && linkPalette( op._palette, op._listSwatch ) == false;
                     if ( bUnknownPalette )
                     {
                         context.addError( "Appearance.PaletteUnknown", "%#: schema '%#' migration to version %# names unknown palette '%#'", source._path, schema._id.c_str(), migration._toVersion,
@@ -664,7 +664,7 @@ namespace sw
                     if ( drive._owner.empty() )
                         continue;
                     const CustomizationParamDef* pOwner = schema.findParameter( drive._owner );
-                    if ( pOwner == nullptr || pOwner->_kind != CustomizationKind::Choice )
+                    if ( pOwner == nullptr || pOwner->_type != CustomizationType::Choice )
                     {
                         context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive owner '%#' is not a <Choice> of the schema", source._path, schema._id.c_str(),
                                           param._name.c_str(), drive._owner.c_str() );
@@ -731,19 +731,19 @@ namespace sw
         {
             CustomizationValue        value       = param.makeDefaultValue();
             const CustomizationValue* pGiven      = upgraded.findValue( param._name );
-            const bool                bOptionKind = CustomizationParamDef::isOptionKind( param._kind );
-            if ( pGiven != nullptr && bOptionKind == false )
+            const bool                bOptionType = CustomizationParamDef::isOptionType( param._type );
+            if ( pGiven != nullptr && bOptionType == false )
                 value._number = pGiven->_number;
             else if ( pGiven != nullptr && param.findOption( pGiven->_option ) != nullptr )
                 value._option = pGiven->_option;
             else if ( pGiven != nullptr && pOutListDropped != nullptr )
                 pOutListDropped->push_back( pGiven->_option );
             // 기본값도 같은 격자로 맞춘다. 정규화를 두 번 해도 결과가 같아야 하고, 전송한 값과 기본값이 비트까지 같아야 하기 때문이다.
-            if ( param._kind == CustomizationKind::Slider )
+            if ( param._type == CustomizationType::Slider )
             {
                 value._number = float4( param.dequantizeSlider( param.quantizeSlider( value._number._x ) ), 0.0f, 0.0f, 0.0f );
             }
-            else if ( param._kind == CustomizationKind::Color )
+            else if ( param._type == CustomizationType::Color )
             {
                 value._number = CustomizationParamDef::snapToSwatch( param._listSwatch, value._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
                 value._number = unorm8x4::fromFloat4( value._number ).toFloat4();                        // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
@@ -759,14 +759,14 @@ namespace sw
         const uint32 current = getVersion();
         const uint32 stored  = values.getSchemaVersion().value_or( current ); // 판을 찍지 않은 값은 지금 판의 값이다
         if ( stored > current )
-            return unexpected( Error{ ErrorKind::Unsupported, "customization values are from a newer schema version than this content", _id.view() } );
+            return unexpected( Error{ ErrorType::Unsupported, "customization values are from a newer schema version than this content", _id.view() } );
         vector<CustomizationValue> listValue = values.getValues();
         vector<hashed_string>      listDropped;
         for ( uint32 version = stored + 1; version <= current; ++version )
         {
             const size_t stepIndex = static_cast<size_t>( version - CustomizationMigrationDef::kFirstVersion );
             if ( stepIndex >= _listMigration.size() )
-                return unexpected( Error{ ErrorKind::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
+                return unexpected( Error{ ErrorType::NotFound, "the schema has no migration step to this version", _id.view() } ); // 읽기가 이미 오류로 알린 스키마
             for ( const CustomizationMigrationOp& op : _listMigration[stepIndex]._listOp )
             {
                 CustomizationSchemaDefInternal::applyMigrationOp( op, listValue, listDropped );
@@ -826,7 +826,7 @@ namespace sw
             // 조건 대상이 꺼져 있으면 그 값도 없는 것으로 본다. 앞 매개변수부터 차례로 판정하므로 연쇄 조건도 한 번에 끝난다.
             if ( pTarget->isActive( schema, normalizedValues ) == false )
                 return false;
-            if ( pTarget->_kind == CustomizationKind::Slider )
+            if ( pTarget->_type == CustomizationType::Slider )
             {
                 const bool bInRange = condition._min <= pValue->_number._x && pValue->_number._x <= condition._max;
                 if ( bInRange == false )
@@ -855,7 +855,7 @@ namespace sw
             return true;
         for ( const CustomizationParamDef& partner : _listParameter )
         {
-            const bool bNotMirrorPartner = partner._symmetry != pParam->_symmetry || partner._name == pParam->_name || partner._kind != pParam->_kind;
+            const bool bNotMirrorPartner = partner._symmetry != pParam->_symmetry || partner._name == pParam->_name || partner._type != pParam->_type;
             if ( bNotMirrorPartner )
                 continue;
             CustomizationValue mirrored = value;

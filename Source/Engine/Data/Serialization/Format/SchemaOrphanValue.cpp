@@ -165,12 +165,12 @@ namespace sw
 
             /**
              * @brief 글 하나로 읽는 숫자(불리언 · 정수 · 실수 · 성분이 하나인 압축 타입)인지 확인합니다.
-             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinKind`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
+             * @details 이름 목록이 아니라 내장 타입 표의 갈래(`ReflectBuiltinType`)로 가른다 — 표에 타입이 늘어도 숫자로 잘못 분류되지 않는다.
              */
             static bool isNumericTypeName( hashed_string typeName )
             {
-                const ReflectBuiltinKind builtinClass = ReflectBuiltinInfo::getBuiltinKind( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
-                return builtinClass == ReflectBuiltinKind::Bool || builtinClass == ReflectBuiltinKind::Number;
+                const ReflectBuiltinType builtinClass = ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
+                return builtinClass == ReflectBuiltinType::Bool || builtinClass == ReflectBuiltinType::Number;
             }
 
             template <typename T>

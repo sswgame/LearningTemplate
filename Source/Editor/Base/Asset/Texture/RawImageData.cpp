@@ -344,11 +344,11 @@ namespace sw::editor
         return resized;
     }
 
-    ImageContentKind RawImageData::classifyContent() const
+    ImageContentType RawImageData::classifyContent() const
     {
         const size_t pixelCount = static_cast<size_t>( _width ) * static_cast<size_t>( _height );
         if ( isValid() == false || _bytes.size() < pixelCount * kChannelCount )
-            return ImageContentKind::Unknown;
+            return ImageContentType::Unknown;
 
         const int32   gridWidth        = MathUtil::min( _width, RawImageDataInternal::kNormalGridSide );
         const int32   gridHeight       = MathUtil::min( _height, RawImageDataInternal::kNormalGridSide );
@@ -387,10 +387,10 @@ namespace sw::editor
 
         const uint32 sampleCount = static_cast<uint32>( gridWidth ) * static_cast<uint32>( gridHeight );
         if ( ( acceptedCount + rejectedCount ) * RawImageDataInternal::kNormalMinUsedDivisor < sampleCount )
-            return ImageContentKind::Unknown;
+            return ImageContentType::Unknown;
         // 받은 표본이 없으면 버린 표본이 하나 이상이라 여기서 끝난다 — 아래 평균은 0 으로 나누지 않는다.
         if ( static_cast<float32>( rejectedCount ) > static_cast<float32>( acceptedCount ) * RawImageDataInternal::kNormalMaxRejectedRatio )
-            return ImageContentKind::Other;
+            return ImageContentType::Other;
 
         const float32 averageScale     = 1.0f / static_cast<float32>( acceptedCount );
         const float32 x                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[0] ) * averageScale );
@@ -401,7 +401,7 @@ namespace sw::editor
         const bool    bUnitLength      = minLengthSquared <= lengthSquared && lengthSquared <= maxLengthSquared;
         // 정규화한 Z 가 문턱 이상인지를 제곱으로 본다(z ≥ 0 이라 부호가 남는다).
         const bool bFacesOut = z >= 0.0f && z * z >= RawImageDataInternal::kNormalMinAverageZ * RawImageDataInternal::kNormalMinAverageZ * lengthSquared;
-        return bUnitLength && bFacesOut ? ImageContentKind::NormalMap : ImageContentKind::Other;
+        return bUnitLength && bFacesOut ? ImageContentType::NormalMap : ImageContentType::Other;
     }
 } // namespace sw::editor
 

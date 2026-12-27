@@ -287,7 +287,7 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
     SW_EXPECT_EQUAL( overridden->_bandwidthBytesPerSecond, 256 * 1024 );
     const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latency=10 pingMs=5", *overridden );
     SW_REQUIRE_FALSE( unknownKey.has_value() );
-    SW_EXPECT_TRUE( unknownKey.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( unknownKey.error().type() == ErrorType::InvalidArgument );
     SW_EXPECT_TRUE( StringUtil::startsWith( unknownKey.error().detail(), "pingMs (" ) );        // 대상은 그 키
     SW_EXPECT_TRUE( unknownKey.error().detail().find( "bandwidthKBps" ) != string_view::npos ); // 받는 키는 칸 표에서 적는다
     SW_EXPECT_FALSE( NetEmulationConditions::parseOverrides( "lossPercent=-1", *overridden ).has_value() );

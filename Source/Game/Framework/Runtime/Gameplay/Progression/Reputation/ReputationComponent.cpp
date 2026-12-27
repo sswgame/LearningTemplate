@@ -87,7 +87,7 @@ namespace sw
             return; // 월드 시계가 없는 씬은 날이 넘어가지 않는다
         for ( const WorldClockEvent& clockEvent : pWorld->getClockEvents() )
         {
-            if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
+            if ( clockEvent._type == WorldClockEvent::Type::DayChanged )
                 _reputation->advanceDay(); // 열린 뒤에만 틱이 돈다(위의 `isOpen` 검사)
         }
     }

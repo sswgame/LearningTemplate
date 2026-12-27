@@ -314,7 +314,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, RowsSummariseTheWindow )
     SW_EXPECT_NEAR( 3.0, listRow[0]._last, 1e-3 );
 }
 
-SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
+SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersTypeNameAndSorts )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     const uint32                       slotAlpha = pProfiler->registerScope( "Alpha" );
@@ -353,12 +353,12 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, QueryFiltersKindNameAndSorts )
     SW_EXPECT_TRUE( listRow[0]._name == "Alpha" );
 
     query._filterText.clear();
-    query._kind = ProfilerScopeKind::GPU;
+    query._type = ProfilerScopeType::GPU;
     history.makeRows( query, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._name == "Pass" );
 
-    query._kind = ProfilerScopeKind::Counter;
+    query._type = ProfilerScopeType::Counter;
     history.makeRows( query, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() );
     SW_EXPECT_TRUE( listRow[0]._name == "Draws" );
@@ -430,7 +430,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
     }
     ProfilerRowQuery         query;
     vector<ProfilerScopeRow> listRow;
-    query._kind = ProfilerScopeKind::GPU;
+    query._type = ProfilerScopeType::GPU;
     loaded.makeRows( query, listRow );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRow.size() ); // 종류도 파일에 있다
     SW_EXPECT_TRUE( listRow[0]._name == "GPU.Pass" );
@@ -608,7 +608,7 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, RowsRefreshAtAnIntervalWhileRecordin
     };
     const auto lastValue = [&]( string_view filterText )
     {
-        const vector<ProfilerScopeRow>& listRow = model.syncRows( ProfilerScopeKind::CPU, filterText );
+        const vector<ProfilerScopeRow>& listRow = model.syncRows( ProfilerScopeType::CPU, filterText );
         return listRow.empty() ? -1.0 : listRow[0]._last;
     };
 

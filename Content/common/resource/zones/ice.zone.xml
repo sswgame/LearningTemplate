@@ -4,7 +4,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="slip" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="slip" _type="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="friction" _value="0.05" />
 			</_listParam>

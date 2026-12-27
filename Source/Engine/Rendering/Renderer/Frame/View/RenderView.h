@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 추가 뷰의 렌더링 결과가 가는 곳입니다. */
     ENUM()
-    enum class RenderViewOutputKind : uint8
+    enum class RenderViewOutputType : uint8
     {
         ScreenRect     = 0, ///< 주 출력(백버퍼, 게임 뷰)의 사각형이며 주 시점 위에 겹친다(분할 화면, PiP).
         RenderTexture  = 1, ///< 렌더 텍스처(`rendertarget/<이름>`)이며 머티리얼이 읽는다(CCTV 모니터, 백미러).
@@ -56,7 +56,7 @@ namespace sw
         uint64               _captureSerial{ 0 };  ///< 찍는 뷰면 그림 번호(1 부터 커진다)다. 렌더러가 번호마다 한 번 그려 HDR 장면 색을 되읽는다(`FrameViewCapture`). 0 이면 보통 뷰다.
         uint32               _outputWidth{ 0 };    ///< 출력 크기(렌더 텍스처 크기이며, 화면 사각형이면 그 픽셀 크기)
         uint32               _outputHeight{ 0 };
-        RenderViewOutputKind _outputKind{ RenderViewOutputKind::RenderTexture };
+        RenderViewOutputType _outputType{ RenderViewOutputType::RenderTexture };
         uint8                _bRender{ SW_TRUE }; ///< 이번 프레임에 그린다(갱신 주기, 가시 여부, 예산이 정한다).
         /// @brief 이 뷰의 카메라에 맞춘 방향광 그림자입니다(그리는 뷰만 채운다). 비어 있으면 주 시점의 것을 쓴다.
         ViewShadowData _shadow{};

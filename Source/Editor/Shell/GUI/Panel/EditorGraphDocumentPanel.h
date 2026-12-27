@@ -57,13 +57,13 @@ namespace sw::editor
         using NodeEditorBindFunction = EditorNodeGraph::ModuleBindFunction;
 
         /**
-         * @param kind 이 패널이 다루는 애셋 종류입니다.
+         * @param type 이 패널이 다루는 애셋 종류입니다.
          * @param pNodeMoveEditLabel 노드를 옮겼을 때 Undo 에 남길 이름입니다("Move Dialogue Nodes" 등).
          * @param bindModuleCopy 패널 모듈의 사본에 편집기를 거는 함수입니다(`EditorNodeGraph` 생성자로 간다). nullptr 이면 안 된다.
          * @param loadPolicy · initialSize 는 `EditorDocumentPanel` 과 같습니다. 애셋 틀(`EditorGraphDocumentPanel`)을 쓰지 않고 ViewModel 이 그래프를 쥐는 패널(`AudioGraphPanel`)이 고른다.
          * @details 패널마다 다른 것은 이 이름과 사본뿐이고, 절차는 같다. 끌기 한 번은 상호작용 구간 하나라 되돌리기 한 단계다(`recordGraphEdit`).
          */
-        EditorGraphDocumentPanelBase( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
+        EditorGraphDocumentPanelBase( const EditorAssetType& type, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
                                       EditorDocumentLoadPolicy loadPolicy = EditorDocumentLoadPolicy::OnOpen, EditorPanelSize initialSize = EditorPanelSize{} );
 
         /** @brief 노드를 그린 직후(`endNode` 뒤)에 호출합니다. 놓을 위치가 예약된 노드이면 그 위치에 두고 고른 노드로 삼습니다. */
@@ -71,7 +71,7 @@ namespace sw::editor
         /** @brief 캔버스에 노드 @p nodeID 를 지우라고 요청합니다. 지우기는 다음 `processCanvasDeletions` 가 목록에 반영합니다(잘라내기). */
         void requestNodeDeletion( uint32 nodeID ) { _nodeGraph.requestNodeDeletion( nodeID ); }
         /** @brief 이 패널 애셋 종류의 id 입니다(그래프 복사 버퍼의 열쇠 — 다른 종류의 그래프에는 붙지 않는다). */
-        string getGraphClipboardKind() const { return string{ getDocumentKind().getID() }; }
+        string getGraphClipboardType() const { return string{ getDocumentType().getID() }; }
 
     private:
         /**
@@ -114,8 +114,8 @@ namespace sw::editor
         using RemapLinkFunction = void ( * )( LinkType& link, uint32 fromNode, uint32 toNode );
 
         /** @brief 인자는 `EditorGraphDocumentPanelBase` 와 같습니다. 패널 .cpp 가 `&ax::NodeEditor::SetCurrentEditor` 를 넘깁니다. */
-        EditorGraphDocumentPanel( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy )
-            : EditorGraphDocumentPanelBase{ kind, pNodeMoveEditLabel, bindModuleCopy }
+        EditorGraphDocumentPanel( const EditorAssetType& type, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy )
+            : EditorGraphDocumentPanelBase{ type, pNodeMoveEditLabel, bindModuleCopy }
             , _graph{}
             , _documentLoader{ *this }
         {
@@ -236,7 +236,7 @@ namespace sw::editor
         void processCanvasEditCommands( LinkNodesFunction linkNodes, RemapLinkFunction remapLink, const utf8* pPasteLabel )
         {
             GraphClipboardPolicy policy{ *this, linkNodes, remapLink, pPasteLabel };
-            _nodeGraph.processEditCommands( getGraphClipboardKind(), policy );
+            _nodeGraph.processEditCommands( getGraphClipboardType(), policy );
         }
 
         /**

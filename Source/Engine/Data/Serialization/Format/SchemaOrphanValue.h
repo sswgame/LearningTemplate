@@ -18,7 +18,7 @@
 namespace sw
 {
     enum class FieldReadResult : uint8;
-    enum class CompressionCodecKind : uint8; // 정의는 Foundation/Compression/CompressionCodecKind.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
+    enum class CompressionCodecType : uint8; // 정의는 Foundation/Compression/CompressionCodecType.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
 
     struct PropertyInfo;
     struct TypeInfo;
@@ -123,7 +123,7 @@ namespace sw
          * @brief 아카이브 객체 섹션(`Archive::serializeObject`)의 바이너리 본문을 @p codec 으로 압축합니다. 바이너리만 받고, 텍스트 형식에 주면 쓰지 않고 오류다.
          * @details 직렬화기(`BinarySerializer`)는 이 칸을 보지 않는다 — 압축은 본문을 다 쓴 뒤 섹션 단위로 한다(언리얼 `FArchive::SerializeCompressed` 자리).
          */
-        [[nodiscard]] constexpr SerializeWriteParams withCompression( const CompressionCodecKind codec ) const
+        [[nodiscard]] constexpr SerializeWriteParams withCompression( const CompressionCodecType codec ) const
         {
             SerializeWriteParams params = *this;
             params._compression         = codec;
@@ -134,13 +134,13 @@ namespace sw
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
         [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pListUnknown; }
         [[nodiscard]] constexpr uint8                            getIndentSpaces() const { return _indentSpaces; }
-        [[nodiscard]] constexpr CompressionCodecKind             getCompression() const { return _compression; }
+        [[nodiscard]] constexpr CompressionCodecType             getCompression() const { return _compression; }
 
     private:
         const vector<SchemaOrphanValue>* _pListUnknown{ nullptr };
         uint32                           _version{ 0 };
         uint8                            _indentSpaces{ 0 };
-        CompressionCodecKind             _compression{}; ///< 0 = `CompressionCodecKind::None`(앞선언이라 열거자 이름을 쓸 수 없다)
+        CompressionCodecType             _compression{}; ///< 0 = `CompressionCodecType::None`(앞선언이라 열거자 이름을 쓸 수 없다)
         uint8                            _bVersionHeader : 1;
     };
 

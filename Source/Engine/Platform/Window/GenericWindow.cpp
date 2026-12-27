@@ -173,15 +173,15 @@ namespace sw
         applyTextInputArea( area );
     }
 
-    void GenericWindow::dispatchTextInput( WindowTextInputKind kind, string_view text )
+    void GenericWindow::dispatchTextInput( WindowTextInputType type, string_view text )
     {
         if ( _customHandler.isBound() == false )
             return;
         WindowTextInputEvent input;
-        input._kind = kind;
+        input._type = type;
         input._text = text;
         NativeWindowEvent event{};
-        event.setNativeWindow( getSurfaceKind(), getNativeHandle() );
+        event.setNativeWindow( getSurfaceType(), getNativeHandle() );
         event._message = NativeWindowEvent::kMessageTextInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
         (void)_customHandler.get()( event ); // 글은 소비되어도 창이 달리 할 일이 없다
@@ -192,7 +192,7 @@ namespace sw
         if ( _customHandler.isBound() == false )
             return;
         NativeWindowEvent event{};
-        event.setNativeWindow( getSurfaceKind(), getNativeHandle() );
+        event.setNativeWindow( getSurfaceType(), getNativeHandle() );
         event._message = NativeWindowEvent::kMessagePlatformInput;
         event._lParam  = reinterpret_cast<intptr_t>( &input );
         (void)_customHandler.get()( event ); // 받은 쪽이 먹었는지는 창이 할 일을 바꾸지 않는다
@@ -347,13 +347,13 @@ namespace sw
 
     void* GenericWindow::tryGetWin32Handle() const
     {
-        return getSurfaceKind() == NativeSurfaceKind::Win32 ? getNativeHandle() : nullptr;
+        return getSurfaceType() == NativeSurfaceType::Win32 ? getNativeHandle() : nullptr;
     }
 
     bool GenericWindow::tryGetX11Surface( X11SurfaceHandles& outHandles ) const
     {
         outHandles = X11SurfaceHandles{};
-        if ( getSurfaceKind() != NativeSurfaceKind::X11 )
+        if ( getSurfaceType() != NativeSurfaceType::X11 )
             return false;
         X11SurfaceHandles handles;
         handles._pDisplay = findNativeDisplay();

@@ -117,8 +117,8 @@ namespace sw
         int32 getCraftCount() const { return _craftCount; }
         FUNCTION( Watch = "VelmoraHero.Mods", Tooltip = "Weapon modifications" )
         int32 getModCount() const { return _modCount; }
-        FUNCTION( Watch = "VelmoraHero.Gadget", Tooltip = "GadgetKind name of the gadget" )
-        GadgetKind getGadgetKind() const { return _gadgetKind; }
+        FUNCTION( Watch = "VelmoraHero.Gadget", Tooltip = "GadgetType name of the gadget" )
+        GadgetType getGadgetType() const { return _gadgetType; }
         FUNCTION( Watch = "VelmoraHero.Height", Tooltip = "Height of the jet hover (m)" )
         float32 getHeightValue() const { return _height; }
         FUNCTION( Watch = "VelmoraHero.Punches", Tooltip = "Hits of the extending arm" )
@@ -218,7 +218,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _height{ 0.0f };
         PROPERTY( RuntimeState )
-        GadgetKind _gadgetKind{ GadgetKind::None };
+        GadgetType _gadgetType{ GadgetType::None };
         PROPERTY( RuntimeState )
         int32 _weaponHitCount{ 0 };
         PROPERTY( RuntimeState )

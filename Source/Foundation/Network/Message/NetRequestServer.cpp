@@ -143,14 +143,14 @@ namespace sw
         _writer.alignToByte();
         if ( bodySize > 0 )
             _writer.writeBytes( pBody, bodySize );
-        const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
+        const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameType::Response, _writer.getBytes().data(), _writer.getByteCount() );
         if ( result != StreamSendResult::TooLarge )
             return; // 닫혔으면 클라이언트도 닫힘으로 끝낸다
         // 응답이 프레임 상한을 넘었다 — 버리면 클라이언트는 시한까지 기다린다. 상태부터 다시 써 본문 없는 TooLarge 로 바로 끝낸다(gRPC RESOURCE_EXHAUSTED 자리).
         _writer.truncate( statusBit );
         _writer.writeBits( static_cast<uint32>( NetRequestStatus::TooLarge ), NetRequestWire::kStatusBits );
         _writer.alignToByte();
-        (void)_pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
+        (void)_pEndpoint->sendFrame( handle, StreamFrameType::Response, _writer.getBytes().data(), _writer.getByteCount() );
     }
 
     void NetRequestServer::handleCancelFrame( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize )
@@ -280,14 +280,14 @@ namespace sw
         return admission;
     }
 
-    bool NetRequestServer::handleFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
+    bool NetRequestServer::handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize )
     {
-        if ( kind == StreamFrameKind::Cancel )
+        if ( type == StreamFrameType::Cancel )
         {
             handleCancelFrame( handle, pBody, bodySize );
             return true;
         }
-        if ( kind != StreamFrameKind::Request )
+        if ( type != StreamFrameType::Request )
             return false;
         RequestHeader header;
         if ( readRequestHeader( pBody, bodySize, header ) == false )

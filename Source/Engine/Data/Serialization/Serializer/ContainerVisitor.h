@@ -22,7 +22,7 @@ namespace sw
 
     /** @brief 컨테이너 원소(시퀀스 원소 · 맵 값)가 실리는 모양입니다. 컨테이너 하나에 한 번 정합니다(`ContainerElementPlan`). */
     ENUM()
-    enum class ContainerElementKind : uint8
+    enum class ContainerElementCategory : uint8
     {
         NestedContainer, ///< 원소가 또 컨테이너입니다(`NestedContainerInfo::_pElementNested`).
         OwnedPointer,    ///< 다형 소유 포인터(`T*`) — 런타임 타입 + 본문. 시퀀스 원소만입니다.
@@ -65,8 +65,8 @@ namespace sw
     /** @brief 컨테이너 하나의 원소 계획입니다. 원소마다 타입 표를 다시 찾지 않게 순회 전에 한 번 만듭니다. */
     struct ContainerElementPlan
     {
-        const TypeInfo*      _pElementType{ nullptr }; ///< `ValueObject` 일 때 원소 타입입니다.
-        ContainerElementKind _kind{ ContainerElementKind::Scalar };
+        const TypeInfo*          _pElementType{ nullptr }; ///< `ValueObject` 일 때 원소 타입입니다.
+        ContainerElementCategory _category{ ContainerElementCategory::Scalar };
 
         /**
          * @brief @p nested 의 원소를 @p slot 자리에 둘 때의 계획을 만듭니다. 판정 순서는 중첩 → 소유 포인터 → 값 구조체 → 스칼라입니다.

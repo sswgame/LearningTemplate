@@ -67,8 +67,8 @@ bool isSphereInFrustum( float3 center, float radius )
  */
 bool isBackfacing( InstanceData instance, GPUMeshlet meshlet, float3 worldCenter, float worldRadius )
 {
-    const float viewKind = g_MeshletCull._coneView.w;
-    if ( viewKind == 0.0f )
+    const float viewType = g_MeshletCull._coneView.w;
+    if ( viewType == 0.0f )
         return false;
     const float3 axisX      = instance._world[0].xyz;
     const float3 axisY      = instance._world[1].xyz;
@@ -81,7 +81,7 @@ bool isBackfacing( InstanceData instance, GPUMeshlet meshlet, float3 worldCenter
     if ( bKeepsCone == false )
         return false;
     const float3 worldAxis = mul( float4( meshlet._coneAxis, 0.0f ), instance._world ).xyz / sqrt( lengthX );
-    if ( viewKind == 2.0f )
+    if ( viewType == 2.0f )
         return dot( g_MeshletCull._coneView.xyz, worldAxis ) >= meshlet._coneCutoff;
     const float3 toCenter = worldCenter - g_MeshletCull._coneView.xyz;
     return dot( toCenter, worldAxis ) >= meshlet._coneCutoff * length( toCenter ) + worldRadius;

@@ -207,7 +207,7 @@ namespace sw
         if ( pBuffer == nullptr || bufferSize < sizeof( uint32 ) + sizeof( DDSFileHeader ) )
         {
             SW_LOG_ERROR_ID( "DDS.Truncated", "DDS buffer is null or smaller than minimum header size." );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
         const uint32 magic = *reinterpret_cast<const uint32*>( pBuffer );
@@ -217,19 +217,19 @@ namespace sw
                 "DDS.InvalidMagic", "Invalid DDS magic: 0x%# (expected 0x%#).",
                 Fmt( magic, Format( 8, Format::Padding::Zero ).hex() ),
                 Fmt( static_cast<uint32>( DDSFormat::kMagic ), Format( 8, Format::Padding::Zero ).hex() ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
         const DDSFileHeader* pHeader = reinterpret_cast<const DDSFileHeader*>( pBuffer + sizeof( uint32 ) );
         if ( pHeader->_size != DDSFormat::kHeaderSize || pHeader->_pixelFormat._size != sizeof( DDSPixelFormatHeader ) )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "Corrupted DDS header size (%#, expected %#).", pHeader->_size, DDSFormat::kHeaderSize );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
         if ( pHeader->_width == 0 || pHeader->_height == 0 )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header has an empty size (%# x %#).", pHeader->_width, pHeader->_height );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
         image._width       = pHeader->_width;
@@ -243,7 +243,7 @@ namespace sw
         if ( bTooLarge )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header size %# x %# x %# exceeds the texture limit (%# per side).", image._width, image._height, image._depth, maxExtent );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
         size_t dataOffset = sizeof( uint32 ) + sizeof( DDSFileHeader );
@@ -253,21 +253,21 @@ namespace sw
             if ( bufferSize < dataOffset + sizeof( DDSHeaderDxt10 ) )
             {
                 SW_LOG_ERROR_ID( "DDS.Truncated", "DDS buffer truncated before DX10 header." );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
             }
 
             const DDSHeaderDxt10* pDxt10 = reinterpret_cast<const DDSHeaderDxt10*>( pBuffer + dataOffset );
             if ( pDxt10->_arraySize == 0 )
             {
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header has an array size of 0." );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
             }
             // 큐브 면을 곱한 층 수는 64 비트로 셈한다. 32 비트로 곱하면 배열 크기 0x2AAAAAAB 가 층 둘로 감긴다.
             const uint64 layerCount = uint64{ pDxt10->_arraySize } * ( ( pDxt10->_miscFlag & DDSFormat::kDx10MiscTextureCubeFlag ) != 0 ? 6u : 1u );
             if ( layerCount > constant::texture::kMaxArrayLayers2D )
             {
                 SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS DX10 header lists %# layers (at most %#).", layerCount, constant::texture::kMaxArrayLayers2D );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
             }
             image._dxgiFormat = pDxt10->_dxgiFormat;
             image._layerCount = static_cast<uint32>( layerCount );
@@ -302,14 +302,14 @@ namespace sw
                 Fmt( pHeader->_pixelFormat._flags, Format( 8, Format::Padding::Zero ).hex() ),
                 Fmt( pHeader->_pixelFormat._fourCC, Format( 8, Format::Padding::Zero ).hex() ),
                 pHeader->_pixelFormat._rgbBitCount );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
         // 형식은 알지만 크기 표에 없으면(DX10 머리가 적은 아무 번호) 바이트 수를 셀 수 없다 — 읽지 않는다.
         const DDSFormatRow* const pFormatRow = DDSFormat::findRow( image._dxgiFormat );
         if ( pFormatRow == nullptr )
         {
             SW_LOG_ERROR_ID( "DDS.UnsupportedFormat", "Unsupported DXGI format %# in the DDS header — the loader has no block size for it.", image._dxgiFormat );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
         image._bCompressed = pFormatRow->_blockWidth > 1 ? 1 : 0;
         image._formatRow   = *pFormatRow;
@@ -320,7 +320,7 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header lists %# mips but a %# x %# x %# image has at most %#.", image._mipCount, image._width, image._height, image._depth,
                              fullMipCount );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "not a readable DDS header" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "not a readable DDS header" } );
         }
 
         image._dataOffset = static_cast<uint32>( dataOffset );

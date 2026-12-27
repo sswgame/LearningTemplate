@@ -46,11 +46,11 @@ namespace sw
 
     /**
      * @brief 시퀀서 트랙 항목의 종류입니다. 파일에는 열거자 이름(`"CameraCut"`)으로 적힙니다. 이름을 바꾸면 데이터를 다시 씁니다.
-     * @details 종류를 추가하면 값 하나와 종류 표(`SequenceAsset.cpp` 의 `kArrSequenceItemKindInfo`)의 줄 하나를 추가한다(static_assert 가 알려 준다).
+     * @details 종류를 추가하면 값 하나와 종류 표(`SequenceAsset.cpp` 의 `kArrSequenceItemTypeInfo`)의 줄 하나를 추가한다(static_assert 가 알려 준다).
      *          줄 하나가 그 종류의 칸(필수 · 허용) · 재생 동작(역할 깃발 또는 구간 처리기 `SequenceSpanHandler`) · 에디터 색을 모두 정한다 — 에디터 칸 · 파일 검사 · 재생이 같은 줄을 본다.
      */
     ENUM()
-    enum class SequenceItemKind : int32
+    enum class SequenceItemType : int32
     {
         Clip = 0,    /**< 구간 동안 대상을 켭니다(유니티 Timeline 의 Activation 트랙). 움직임은 키 트랙(`SequenceKeyTrack`)이 정합니다. */
         Event,       /**< 시작 프레임을 지날 때 한 번 알립니다(`SequencePlayerComponent::registerSequenceEvent`). */
@@ -64,7 +64,7 @@ namespace sw
         Count,       /**< 표식입니다. 종류가 아닙니다. */
     };
 
-    /** @brief 항목의 칸 하나입니다(`SequenceItemKindInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
+    /** @brief 항목의 칸 하나입니다(`SequenceItemTypeInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
     ENUM()
     enum class SequenceItemField : uint8
     {
@@ -83,10 +83,10 @@ namespace sw
         return EnumUtil::bit<uint16>( field );
     }
 
-    /** @brief 항목 종류 하나가 타임라인에 무엇을 하는지입니다. 표의 한 줄입니다(`SequenceAsset::findItemKindInfo`). */
-    struct SequenceItemKindInfo
+    /** @brief 항목 종류 하나가 타임라인에 무엇을 하는지입니다. 표의 한 줄입니다(`SequenceAsset::findItemTypeInfo`). */
+    struct SequenceItemTypeInfo
     {
-        SequenceItemKind           _kind;               /**< 종류입니다. 표의 순번과 같아야 합니다. */
+        SequenceItemType           _type;               /**< 종류입니다. 표의 순번과 같아야 합니다. */
         uint32                     _defaultColor;       /**< 에디터에서 새 항목에 칠하는 색(0xAABBGGRR)입니다. */
         uint16                     _requiredProperties; /**< 비어 있으면 읽기 오류인 칸(`makeSequenceFieldBit`)입니다. */
         uint16                     _allowedProperties;  /**< 적을 수 있는 칸입니다(필수 칸 포함). 그 밖의 칸이 차 있으면 읽기 오류입니다. */
@@ -109,7 +109,7 @@ namespace sw
      * @details 종류마다 채널 수가 정해져 있습니다(`SequenceKeyTrack::getChannelCount`).
      */
     ENUM()
-    enum class SequenceTrackKind : int32
+    enum class SequenceTrackType : int32
     {
         Transform = 0, /**< 대상의 로컬 이동, 회전(라디안), 크기 아홉 채널입니다(언리얼의 3D Transform 트랙). */
         Property,      /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
@@ -119,14 +119,14 @@ namespace sw
     };
 
     /**
-     * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackKindInfo`, 표는 `SequenceAsset.cpp` 의 `kArrSequenceTrackKindInfo`).
+     * @brief 키 트랙 종류 하나의 특성입니다. 표의 한 줄입니다(`SequenceAsset::findTrackTypeInfo`, 표는 `SequenceAsset.cpp` 의 `kArrSequenceTrackTypeInfo`).
      * @details 새 종류는 값 하나와 이 표의 한 줄이다(static_assert 가 알려 준다) — 채널 수 · 새 이름 · 대상 경로 규칙을 에디터와 파일 검사가 같은 줄에서 읽는다.
      *          값을 읽고 쓰는 일(`SequenceTimelineUtil::readTrackValues` · `writeTrackValues`)은 종류마다 다른 코드라 그 switch 가 `Count` 를 빠뜨리면 컴파일러가 알린다.
      *          데이터만으로 새 로직을 저작해야 한다는 요구가 확인되기 전에는 범용 스크립트 트랙 · Lua 트랙을 두지 않는다 — 새 동작은 종류 한 줄과 그 값 코드다.
      */
-    struct SequenceTrackKindInfo
+    struct SequenceTrackTypeInfo
     {
-        SequenceTrackKind  _kind;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
+        SequenceTrackType  _type;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
         uint32             _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
         const utf8*        _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
         bool               _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
@@ -202,7 +202,7 @@ namespace sw
     enum class SequenceItemFieldIssue : uint8
     {
         None = 0,        /**< 어긋나지 않았습니다. */
-        UnknownKind,     /**< 종류 표에 없는 종류입니다. */
+        UnknownType,     /**< 종류 표에 없는 종류입니다. */
         MissingField,    /**< 종류가 요구하는 칸이 비었습니다. */
         FieldNotAllowed, /**< 종류가 쓰지 않는 칸이 차 있습니다. */
     };
@@ -277,7 +277,7 @@ namespace sw
         PROPERTY( Tooltip = "Editor colour (0xAABBGGRR)" )
         uint32 _color{ 0xFFAA8080 };
         PROPERTY( Tooltip = "Item kind" )
-        SequenceItemKind _kind{ SequenceItemKind::Clip };
+        SequenceItemType _type{ SequenceItemType::Clip };
 
         /**
          * @brief 칸이 종류의 규칙과 어긋난 첫 모양입니다. 어긋난 칸을 @p pOutField 에 적습니다(nullptr 이면 적지 않는다).
@@ -336,18 +336,18 @@ namespace sw
         PROPERTY( Min = 1, Tooltip = "Binding id of the object the track drives" )
         uint32 _binding{ kSequenceNoBinding };
         PROPERTY( Tooltip = "Track kind" )
-        SequenceTrackKind _kind{ SequenceTrackKind::Transform };
+        SequenceTrackType _type{ SequenceTrackType::Transform };
 
         /** @brief 종류의 채널 수입니다. 모르는 종류면 0 입니다. */
-        static uint32 getChannelCount( SequenceTrackKind kind );
+        static uint32 getChannelCount( SequenceTrackType type );
         /** @brief 그 종류의 트랙이 채널 @p channelCount 개를 가질 수 있는지입니다. 프로퍼티 트랙은 대상 값의 성분 수라 1 ~ `kSequencePropertyChannelLimit` 입니다. */
-        [[nodiscard]] static bool supportsChannelCount( SequenceTrackKind kind, size_t channelCount );
+        [[nodiscard]] static bool supportsChannelCount( SequenceTrackType type, size_t channelCount );
         /** @brief 두 키 시각이 같은 키 프레임인지입니다(`kSequenceKeyFrameTolerance` 안). */
         [[nodiscard]] static bool isSameKeyFrame( float32 left, float32 right );
         /** @brief 채널 이름입니다(트랜스폼 · 렌즈는 채널 이름, 프로퍼티는 프로퍼티 경로). 범위 밖이면 "?" 입니다. */
         const utf8* getChannelName( uint32 channelIndex ) const;
         /** @brief 채널 수를 종류에 맞춥니다(모르는 종류는 그대로). 새로 생긴 채널은 키가 없습니다. */
-        void fitChannelsToKind();
+        void fitChannelsToType();
         /** @brief @p frame 에 모든 채널의 키를 찍습니다. 그 프레임에 키가 있으면 값만 바꿉니다. @p values 의 수가 채널 수와 다르면 아무것도 찍지 않고 false 입니다(일부 채널만 찍힌 키를 남기지 않는다). */
         [[nodiscard]] bool setKey( float32 frame, span<const float32> values );
         /** @brief 채널 하나의 @p frame 키를 찍습니다(있으면 값만 바꿉니다). 범위 밖 채널이면 false 입니다. */
@@ -446,11 +446,11 @@ namespace sw
         /** @brief 읽고 검사한 에셋의 커브를 시각 순으로 맞춥니다. 로더(`ReflectedXMLFile::finishAsset`)가 검사 뒤에 부르므로 읽기 입구가 따로 잇지 않습니다. 늘 true 입니다. */
         [[nodiscard]] bool postLoad( string_view sourceLabel );
         /** @brief 종류의 특성 항목을 반환합니다. 표에 없는 값이면 nullptr 입니다. */
-        static const SequenceItemKindInfo* findItemKindInfo( SequenceItemKind kind );
-        /** @brief 종류 표의 줄 수입니다(`SequenceItemKind::Count` 와 같다). 표를 도는 쪽(에디터 메뉴 · 테스트)이 `findItemKindInfo` 와 함께 쓴다. */
-        static constexpr uint32 getItemKindCount() { return static_cast<uint32>( SequenceItemKind::Count ); }
-        /** @brief 키 트랙 종류의 특성 줄입니다. 표에 없는 값이면 nullptr 입니다. 표를 도는 쪽(에디터의 트랙 더하기 단추)은 0 부터 `SequenceTrackKind::Count` 까지 묻는다. */
-        static const SequenceTrackKindInfo* findTrackKindInfo( SequenceTrackKind kind );
+        static const SequenceItemTypeInfo* findItemTypeInfo( SequenceItemType type );
+        /** @brief 종류 표의 줄 수입니다(`SequenceItemType::Count` 와 같다). 표를 도는 쪽(에디터 메뉴 · 테스트)이 `findItemTypeInfo` 와 함께 쓴다. */
+        static constexpr uint32 getItemTypeCount() { return static_cast<uint32>( SequenceItemType::Count ); }
+        /** @brief 키 트랙 종류의 특성 줄입니다. 표에 없는 값이면 nullptr 입니다. 표를 도는 쪽(에디터의 트랙 더하기 단추)은 0 부터 `SequenceTrackType::Count` 까지 묻는다. */
+        static const SequenceTrackTypeInfo* findTrackTypeInfo( SequenceTrackType type );
         /** @brief 그 프레임에 걸쳐 있는 트랙 항목을 채웁니다. */
         void collectActiveItems( int32 frame, vector<const SequenceTrackItem*>& outListItem ) const;
 

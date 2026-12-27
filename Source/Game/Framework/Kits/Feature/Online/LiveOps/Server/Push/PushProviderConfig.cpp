@@ -52,7 +52,7 @@ namespace sw
             {
                 SecretText privateKeyPEM;
                 if ( ServerSecret::read( entry._keyEnvironment, Requirement::Required, privateKeyPEM ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the APNs authentication key environment variable is not set", entry._keyEnvironment } );
+                    return unexpected( Error{ ErrorType::NotFound, "the APNs authentication key environment variable is not set", entry._keyEnvironment } );
                 APNSPushSettings settings;
                 settings._privateKeyPEM   = privateKeyPEM;
                 settings._keyID           = entry._keyID;
@@ -70,7 +70,7 @@ namespace sw
                 const uint8          probe      = 0;
                 const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPEM.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, PushProviderConfig::kTrustOption ) // 실패 이유는 등록이 채운다
-                                                             : expected<void>{ unexpected( Error{ ErrorKind::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
+                                                             : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                                   entry._keyEnvironment } ) };
                 if ( ready.has_value() == false )
                     return unexpected( ready.error() ); // 키는 settings 의 소멸자가 지운다
@@ -81,24 +81,24 @@ namespace sw
 
     expected<void> PushProviderConfig::readEntry( const OnlineProviderEntry& entry, PushProviderConfig& outConfig )
     {
-        outConfig._kind = entry._kind;
-        if ( DevOnlineExtension<LiveOpsDevExtension>::findFakeKind( outConfig._kind ) != nullptr )
-            return OnlineProviderFile::validateKindOnly( entry ); // 가짜 제공자는 키가 없다
+        outConfig._type = entry._type;
+        if ( DevOnlineExtension<LiveOpsDevExtension>::findFakeType( outConfig._type ) != nullptr )
+            return OnlineProviderFile::validateTypeOnly( entry ); // 가짜 제공자는 키가 없다
         // 키 이름 · 오류 칸은 JSONFields 가 로그로 남긴다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다.
-        if ( outConfig._kind == FCMPushProvider::kProviderID )
+        if ( outConfig._type == FCMPushProvider::kProviderID )
         {
             auto [fcm, bRead] = entry.readSettings<FCMPushEntry>( "push provider fcm" );
             if ( bRead == false || fcm._serviceAccountEnvironment.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "push provider 'fcm' has an unknown, missing or invalid setting (the log names the key)" } );
             outConfig._entry = std::move( fcm );
             return {};
         }
-        if ( outConfig._kind != APNSPushProvider::kProviderID )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._kind } );
+        if ( outConfig._type != APNSPushProvider::kProviderID )
+            return unexpected( Error{ ErrorType::InvalidArgument, "the push provider kind is unknown (fcm, apns)", outConfig._type } );
         auto [apns, bRead] = entry.readSettings<APNSPushEntry>( "push provider apns" );
         const bool bEmpty  = apns._keyEnvironment.empty() || apns._keyID.empty() || apns._teamID.empty() || apns._topic.empty();
         if ( bRead == false || bEmpty )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "push provider 'apns' has an unknown, missing or invalid setting (the log names the key)" } );
         outConfig._entry = std::move( apns );
         return {};
     }
@@ -106,7 +106,7 @@ namespace sw
     expected<unique_ptr<IPushNotificationProvider>> PushProviderConfig::createProvider( const PushProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )
     {
         using Internal                                                    = PushProviderConfigInternal;
-        const DevFakeProviderKind<IPushNotificationProvider>* const pFake = DevOnlineExtension<LiveOpsDevExtension>::findFakeKind( config._kind ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
+        const DevFakeProviderType<IPushNotificationProvider>* const pFake = DevOnlineExtension<LiveOpsDevExtension>::findFakeType( config._type ); // 먼저 본다: 가짜 종류의 항목은 기본 항목(FCM)을 든다
         if ( pFake != nullptr )
             return expected<unique_ptr<IPushNotificationProvider>>( pFake->_pCreate() );
         const FCMPushEntry* const pFCM = std::get_if<FCMPushEntry>( &config._entry );

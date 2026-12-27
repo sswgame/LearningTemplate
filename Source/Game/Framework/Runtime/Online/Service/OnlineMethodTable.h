@@ -84,7 +84,7 @@ namespace sw
     }
 
     /** @brief 호출 종류 깃발의 묶음입니다. 메서드는 이 가운데 꼭 하나를 적는다(`OnlineMethodTable::Method`). */
-    inline constexpr uint8 kOnlineMethodCallKindMask = static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) | static_cast<uint8>( OnlineMethodFlag::ReadOnly ) |
+    inline constexpr uint8 kOnlineMethodCallTypeMask = static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) | static_cast<uint8>( OnlineMethodFlag::ReadOnly ) |
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentSet ) | static_cast<uint8>( OnlineMethodFlag::IdempotentRemove ) |
                                                        static_cast<uint8>( OnlineMethodFlag::IdempotentIssue );
 
@@ -128,9 +128,9 @@ namespace sw
             static constexpr uint8  kFlagBits               = static_cast<uint8>( Flags );
             static constexpr bool   kRequiresIdempotencyKey = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::RequiresIdempotencyKey ) ) != 0;
             static constexpr bool   kAnonymous              = ( kFlagBits & static_cast<uint8>( OnlineMethodFlag::Anonymous ) ) != 0;
-            static constexpr uint8  kCallKindBits           = static_cast<uint8>( kFlagBits & kOnlineMethodCallKindMask );
+            static constexpr uint8  kCallTypeBits           = static_cast<uint8>( kFlagBits & kOnlineMethodCallTypeMask );
 
-            static_assert( kCallKindBits != 0 && ( kCallKindBits & ( kCallKindBits - 1 ) ) == 0,
+            static_assert( kCallTypeBits != 0 && ( kCallTypeBits & ( kCallTypeBits - 1 ) ) == 0,
                            "an online method states exactly one call kind: ReadOnly, RequiresIdempotencyKey, IdempotentSet, IdempotentRemove or IdempotentIssue" );
         };
 
@@ -142,7 +142,7 @@ namespace sw
             using Body     = TBody;
 
             static constexpr TPushName kName  = Name;
-            static constexpr uint16    kKind  = static_cast<uint16>( RangeBase + OnlineMethodRange::kMethodCount + static_cast<uint16>( Name ) );
+            static constexpr uint16    kType  = static_cast<uint16>( RangeBase + OnlineMethodRange::kMethodCount + static_cast<uint16>( Name ) );
             static constexpr int32     kIndex = static_cast<int32>( Name );
         };
         /** @brief 0부터 시작하는 번호입니다(열거자 순서). 지표와 테이블의 인덱스로 씁니다. 모르는 메서드이면 -1 입니다. */

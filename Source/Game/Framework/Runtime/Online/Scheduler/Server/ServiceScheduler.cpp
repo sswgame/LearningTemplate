@@ -175,7 +175,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ServiceScheduler.IgnoredScheduledJobInvalid", "Ignored scheduled job '%#' — invalid schedule or no handler", definition._jobID );
             return false;
         }
-        const bool bWindowOutlivesRecord = definition._kind == ScheduleKind::Window && _runTTL > Duration::zero() && definition._windowEnd - definition._windowStart >= _runTTL;
+        const bool bWindowOutlivesRecord = definition._type == ScheduleType::Window && _runTTL > Duration::zero() && definition._windowEnd - definition._windowStart >= _runTTL;
         if ( bWindowOutlivesRecord )
         {
             // 구간이 열린 채 차지 레코드가 TTL 로 지워지면 같은 구간을 다시 돈다 - 구간은 레코드 수명보다 짧아야 한다
@@ -235,16 +235,16 @@ namespace sw
         const int64            dayIndex     = MathUtil::floorDivide( now.count(), ServiceSchedulerInternal::kDay.toMilliseconds() ); // 날짜 칸은 정수 나눗셈이다
         const UnixMilliseconds dayStart     = kEpoch + ServiceSchedulerInternal::kDay * dayIndex;
         UnixMilliseconds       occurrence   = kEpoch;
-        switch ( definition._kind )
+        switch ( definition._type )
         {
-            case ScheduleKind::Daily:
+            case ScheduleType::Daily:
             {
                 occurrence = dayStart + minuteOffset;
                 if ( occurrence > now )
                     occurrence = occurrence - ServiceSchedulerInternal::kDay;
                 break;
             }
-            case ScheduleKind::Weekly:
+            case ScheduleType::Weekly:
             {
                 const int64 weekday   = ( dayIndex + ServiceSchedulerInternal::kEpochWeekday ) % ServiceSchedulerInternal::kDaysPerWeek;
                 const int64 daysSince = ( weekday - definition._dayOfWeek + ServiceSchedulerInternal::kDaysPerWeek ) % ServiceSchedulerInternal::kDaysPerWeek;
@@ -253,14 +253,14 @@ namespace sw
                     occurrence = occurrence - ServiceSchedulerInternal::kDay * ServiceSchedulerInternal::kDaysPerWeek;
                 break;
             }
-            case ScheduleKind::Window:
+            case ScheduleType::Window:
             {
                 if ( now < definition._windowStart || definition._windowEnd <= now )
                     return nullopt;
                 occurrence = definition._windowStart;
                 break;
             }
-            case ScheduleKind::Interval:
+            case ScheduleType::Interval:
             {
                 const int64 intervalMs = definition._interval.toMilliseconds(); // 회차 시각이 정수 밀리초라 그 단위로 나눈다
                 occurrence             = UnixMilliseconds{ MathUtil::floorDivide( now.count(), intervalMs ) * intervalMs };
@@ -277,15 +277,15 @@ namespace sw
         const bool bInvalidJobDefinition = StringUtil::isTokenText( definition._jobID, ServiceSchedulerInternal::kMaxJobIDSize, "_." ) == false || definition._lease <= Duration::zero();
         if ( bInvalidJobDefinition )
             return false;
-        switch ( definition._kind )
+        switch ( definition._type )
         {
-            case ScheduleKind::Daily:
+            case ScheduleType::Daily:
                 return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay;
-            case ScheduleKind::Weekly:
+            case ScheduleType::Weekly:
                 return 0 <= definition._minuteOfDay && definition._minuteOfDay < constant::time::kMinutesPerDay && 0 <= definition._dayOfWeek && definition._dayOfWeek < ServiceSchedulerInternal::kDaysPerWeek;
-            case ScheduleKind::Window:
+            case ScheduleType::Window:
                 return 0 <= definition._windowStart.count() && definition._windowStart < definition._windowEnd;
-            case ScheduleKind::Interval:
+            case ScheduleType::Interval:
                 return definition._interval >= ServiceSchedulerInternal::kMinute;
         }
         return false;

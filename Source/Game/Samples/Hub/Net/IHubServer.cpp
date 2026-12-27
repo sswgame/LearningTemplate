@@ -20,7 +20,7 @@ namespace sw
 
     bool HubPlayerController::validateAttackCreature( uint32 creatureID ) const
     {
-        return _pWorld != nullptr && _pWorld->isPlacementOfKind( creatureID, HubPlacementKind::Creature );
+        return _pWorld != nullptr && _pWorld->isPlacementOfType( creatureID, HubPlacementType::Creature );
     }
 
     void HubPlayerController::gatherHerb( uint32 herbID )
@@ -31,7 +31,7 @@ namespace sw
 
     bool HubPlayerController::validateGatherHerb( uint32 herbID ) const
     {
-        return _pWorld != nullptr && _pWorld->isPlacementOfKind( herbID, HubPlacementKind::Herb );
+        return _pWorld != nullptr && _pWorld->isPlacementOfType( herbID, HubPlacementType::Herb );
     }
 
     void HubPlayerController::inviteToParty( uint32 avatarID )
@@ -89,7 +89,7 @@ namespace sw
     HubClientLink::HubClientLink()
         : _agent{}
         , _remoteCalls{}
-        , _view{ HubNetObjectType::kMMOTypes }
+        , _view{ HubNetObjectTypeID::kMMOTypes }
         , _listRejectScratch{}
         , _listEventScratch{}
         , _listSubscription{}

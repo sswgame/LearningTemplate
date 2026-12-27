@@ -32,9 +32,9 @@ namespace sw
     class ReplayRecorder;
     struct GameObjectHash;
 
-    /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerKind` 가 이름을 읽는다. */
+    /** @brief 폰을 쥔 조종자의 종류입니다(언리얼 `APawn::IsPlayerControlled` · `IsBotControlled`). 감시 값 `*.ControllerType` 가 이름을 읽는다. */
     ENUM()
-    enum class PawnControllerKind : uint8
+    enum class PawnControllerType : uint8
     {
         None = 0, ///< 아무도 쥐지 않았다
         Player,   ///< 플레이어 조종자(`PlayerControllerComponent`)
@@ -81,9 +81,9 @@ namespace sw
         /** @brief @p pawn 을 지금 @p controllerObject 위의 조종자가 쥐고 있으면 true 입니다. 디렉터가 자동 플레이 AI 가 폰을 가졌는지 묻는다. */
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
         /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
-        [[nodiscard]] static PawnControllerKind findControllerKind( const GameObjectManager& manager, const PawnComponent& pawn );
-        /** @brief 감시 값(`*.ControllerKind`)이 읽는 판입니다. 매니저는 폰의 오브젝트에서 얻고, 폰 · 오브젝트 · 매니저가 없으면 값이 없습니다. */
-        [[nodiscard]] static optional<PawnControllerKind> findControllerKind( const PawnComponent* pPawn );
+        [[nodiscard]] static PawnControllerType findControllerType( const GameObjectManager& manager, const PawnComponent& pawn );
+        /** @brief 감시 값(`*.ControllerType`)이 읽는 판입니다. 매니저는 폰의 오브젝트에서 얻고, 폰 · 오브젝트 · 매니저가 없으면 값이 없습니다. */
+        [[nodiscard]] static optional<PawnControllerType> findControllerType( const PawnComponent* pPawn );
         /**
          * @brief @p pawn 을 이 월드의 로컬 플레이어가 조종하면 true 입니다 — 쥔 조종자가 플레이어 조종자이고 입력 피어가 로컬(0)이다.
          * @details 언리얼 `APawn::IsLocallyControlled`(`APlayerController::IsLocalController`), Godot `is_multiplayer_authority` 자리의 정본 창구다. 클라이언트 월드의 복제 폰 ·
@@ -207,7 +207,7 @@ namespace sw
         void cancelQueuedPossess( const TComponentHandle<ControllerComponent>& releasingController, const TComponentHandle<PawnComponent>& pawn );
 
         /**
-         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 디렉터 입력 트랙(`ControlIntentTrackKind::GameModeInput`) @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
+         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 디렉터 입력 트랙(`ControlIntentTrackType::GameModeInput`) @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
          * @details 폰 의도와 같은 기록 · 같은 `Intent` 덩이에 실려(`ReplayRecorder::recordIntents`) 재생이 같은 틱에 같은 답을 낸다. 락스텝 게임이 명령 큐를 틱에 묶어 싣는 자리다.
          */
         void recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent );
@@ -220,7 +220,7 @@ namespace sw
         /**
          * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 허락하면 @p apply 를 증표(`AcceptedGameCommand`)와 함께 부르고 true 입니다.
          * @details 리플레이를 트는 중이면 false 이고 @p apply 를 부르지 않는다(재생 중 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
-         *          명령 트랙(`ControlIntentTrackKind::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `ICommandable` 로 같은 바이트를 넘긴다(`replayCommands`).
+         *          명령 트랙(`ControlIntentTrackType::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `ICommandable` 로 같은 바이트를 넘긴다(`replayCommands`).
          *          가방의 쓰기 API 는 증표를 받으므로 새 화면이 이 입구를 빠뜨리면 컴파일되지 않는다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
          */
         template <typename TApply>

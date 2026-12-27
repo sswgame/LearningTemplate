@@ -16,9 +16,9 @@ namespace sw
     namespace
     {
         /** @brief 놓인 것이 처음 나거나 다시 날 때의 체력입니다(버섯은 한 번에 캔다). */
-        int32 computeSpawnHealth( const HubRules& rules, HubPlacementKind kind )
+        int32 computeSpawnHealth( const HubRules& rules, HubPlacementType type )
         {
-            return kind == HubPlacementKind::Creature ? rules._creatureHealth : 1;
+            return type == HubPlacementType::Creature ? rules._creatureHealth : 1;
         }
     } // namespace
 
@@ -108,7 +108,7 @@ namespace sw
             HubPlacementState   state;
             state._def         = spawn;
             state._placementID = kPlacementIDBase + static_cast<uint32>( index );
-            state._health      = computeSpawnHealth( rules, spawn._kind );
+            state._health      = computeSpawnHealth( rules, spawn._type );
             _listPlacement.push_back( state );
         }
         return true;
@@ -185,7 +185,7 @@ namespace sw
     {
         HubAvatar*   pAvatar = findAvatarMutable( avatarID );
         const uint32 index   = placementID - kPlacementIDBase;
-        if ( pAvatar == nullptr || isPlacementOfKind( placementID, HubPlacementKind::Creature ) == false )
+        if ( pAvatar == nullptr || isPlacementOfType( placementID, HubPlacementType::Creature ) == false )
             return HubActionResult::UnknownTarget;
         HubPlacementState& creature = _listPlacement[index];
         if ( creature._bPresent == SW_FALSE )
@@ -206,7 +206,7 @@ namespace sw
     HubActionResult HubSimulation::gatherHerb( uint32 avatarID, uint32 placementID )
     {
         HubAvatar* pAvatar = findAvatarMutable( avatarID );
-        if ( pAvatar == nullptr || isPlacementOfKind( placementID, HubPlacementKind::Herb ) == false )
+        if ( pAvatar == nullptr || isPlacementOfType( placementID, HubPlacementType::Herb ) == false )
             return HubActionResult::UnknownTarget;
         HubPlacementState& herb = _listPlacement[placementID - kPlacementIDBase];
         if ( herb._bPresent == SW_FALSE )
@@ -313,14 +313,14 @@ namespace sw
             if ( spawn._respawn.isActive() )
                 continue;
             spawn._bPresent = SW_TRUE;
-            spawn._health   = computeSpawnHealth( _rules, spawn._def._kind );
+            spawn._health   = computeSpawnHealth( _rules, spawn._def._type );
         }
     }
 
-    bool HubSimulation::isPlacementOfKind( uint32 placementID, HubPlacementKind kind ) const
+    bool HubSimulation::isPlacementOfType( uint32 placementID, HubPlacementType type ) const
     {
         const HubPlacementState* pPlacement = findPlacement( placementID );
-        return pPlacement != nullptr && pPlacement->_def._kind == kind;
+        return pPlacement != nullptr && pPlacement->_def._type == type;
     }
 
     const HubAvatar* HubSimulation::findAvatar( uint32 avatarID ) const

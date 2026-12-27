@@ -277,7 +277,7 @@ namespace sw
                 };
                 for ( const ShaderBindingSlot& slot : layout.getSlots() )
                 {
-                    if ( slot._kind != ShaderBindingKind::ConstantBuffer )
+                    if ( slot._type != ShaderBindingType::ConstantBuffer )
                         continue;
                     if ( slot._name == s_materialCbName )
                     {

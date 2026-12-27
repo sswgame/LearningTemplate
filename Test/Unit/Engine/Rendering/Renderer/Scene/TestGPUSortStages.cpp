@@ -49,9 +49,9 @@ namespace
     void runStage( vector<uint32>& listValue, const GPUSortStep& stage )
     {
         constexpr uint32 kBlock = kGPUSortMaxElements;
-        switch ( stage._kind )
+        switch ( stage._type )
         {
-            case GPUSortStepKind::Block:
+            case GPUSortStepType::Block:
             {
                 for ( uint32 span = 2; span <= kBlock; span <<= 1u )
                 {
@@ -63,17 +63,17 @@ namespace
                 }
                 break;
             }
-            case GPUSortStepKind::Flip:
+            case GPUSortStepType::Flip:
             {
                 flip( listValue, stage._span, stage._threadCount );
                 break;
             }
-            case GPUSortStepKind::Distance:
+            case GPUSortStepType::Distance:
             {
                 exchangeDistance( listValue, stage._span, stage._threadCount );
                 break;
             }
-            case GPUSortStepKind::Merge:
+            case GPUSortStepType::Merge:
             {
                 for ( uint32 distance = kBlock >> 1u; distance > 0; distance >>= 1u )
                 {
@@ -81,7 +81,7 @@ namespace
                 }
                 break;
             }
-            case GPUSortStepKind::Resolve:
+            case GPUSortStepType::Resolve:
             {
                 SW_EXPECT_TRUE( stage._threadCount >= static_cast<uint32>( listValue.size() ) );
                 break;

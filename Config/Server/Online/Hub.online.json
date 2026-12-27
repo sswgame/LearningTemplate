@@ -3,7 +3,7 @@
     "_serverID": 1,
     "_storeName": "local",
     "_cacheName": "local",
-    "_serverKind": "game",
+    "_serverType": "game",
     "_region": "local",
     "_capacity": 100,
     "_maxConnections": 4096,
@@ -179,13 +179,13 @@
         "trade": {
             "_maxLegsPerSide": 8,
             "_listTradableDefinitionID": [ "cur.gold" ],
-            "_listTradableKind": [ "ItemInstance" ],
+            "_listTradableType": [ "ItemInstance" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
             "_inviteTimeout": 30000,
             "_idleTimeout": 120000
         },
         "usercontent": {
-            "_listKind": [ "voxel_island" ],
+            "_listType": [ "voxel_island" ],
             "_maxContentBytes": 49152,
             "_maxContentPerAccount": 20,
             "_uploadLimit": 10,

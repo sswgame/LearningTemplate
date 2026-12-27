@@ -27,7 +27,7 @@ namespace sw
         (void)getOrCreateEntry( path );
     }
 
-    const Texture2D* PathTextureSet::requestReady( const DataPath& path, const utf8* pKind )
+    const Texture2D* PathTextureSet::requestReady( const DataPath& path, const utf8* pType )
     {
         if ( path.isSet() == false || engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
@@ -46,7 +46,7 @@ namespace sw
         Entry& entry = *pEntry;
         if ( entry._load.hasFailed() && entry._bFailureReported == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "PathTextureSet.LoadFailed", "%# '%#' could not be loaded (%#) - it is left out", pKind, entry._path.c_str(), entry._load.getError().c_str() );
+            SW_LOG_ERROR_ID( "PathTextureSet.LoadFailed", "%# '%#' could not be loaded (%#) - it is left out", pType, entry._path.c_str(), entry._load.getError().c_str() );
             entry._bFailureReported = SW_TRUE;
         }
         return entry._load.isReady() ? entry._load.getOperation()->getTexture() : nullptr;

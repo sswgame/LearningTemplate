@@ -24,9 +24,9 @@ namespace sw::editor
             AbsolutePath folder;
             const bool   bCaptured = BugReport::capture( BugReport::makeInputs( "editor" ), folder );
             if ( bCaptured )
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), folder.str(), NotificationKind::Success } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), folder.str(), NotificationType::Success } );
             else
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationKind::Error } );
+                editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationType::Error } );
         }
     } // namespace
 

@@ -14,7 +14,7 @@ namespace sw
     /** @brief 루트 이름 하나의 등록 줄입니다. 스키마 함수와 합치기 함수 가운데 하나만 있다(한 루트에 두 규칙은 없다 — 이름이 겹치면 거절한다). */
     struct DataInheritanceSchemaEntry
     {
-        static constexpr const utf8* kEntryKind = "Data inheritance schema";
+        static constexpr const utf8* kEntryType = "Data inheritance schema";
 
         const utf8*                         _pRootName;
         DataInheritance::MakeSchemaFunction _pfnMakeSchema;

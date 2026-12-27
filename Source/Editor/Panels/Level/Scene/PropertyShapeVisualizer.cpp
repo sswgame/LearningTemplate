@@ -53,7 +53,7 @@ namespace sw::editor
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#.%#.%#%#", handle._listProperty.c_str(), handle._listIndex, handle._property.c_str(), arrAxisName[handle._axis],
                                              ( handle._sign > 0.0f ? "+" : "-" ) );
                 }
-                else if ( handle._kind == PropertyShapeHandleKind::Point )
+                else if ( handle._type == PropertyShapeHandleType::Point )
                 {
                     keyBuilder.appendFormat( "propertyshape.handle.%#.%#", handle._property.c_str(), handle._elementIndex );
                 }

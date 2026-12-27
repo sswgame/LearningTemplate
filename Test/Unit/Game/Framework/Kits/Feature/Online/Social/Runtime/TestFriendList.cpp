@@ -57,7 +57,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     SW_EXPECT_EQUAL( AccountID( 30 ), listEntry[2]._accountID ); // 접속하지 않은 친구는 뒤
 
     SocialNotification offlineNotification;
-    offlineNotification._kind     = SocialNotificationKind::PresenceChanged;
+    offlineNotification._type     = SocialNotificationType::PresenceChanged;
     offlineNotification._presence = Util::makePresence( 10, SocialPresenceStatus::Offline );
     model.applyNotification( offlineNotification );
     SW_EXPECT_EQUAL( AccountID( 40 ), model.getEntries()[0]._accountID );

@@ -41,7 +41,7 @@ namespace sw
     {
         TradeSnapshot         _snapshot{};
         vector<LedgerBalance> _listBalance{};
-        uint16                _kind{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kKind`) 중 하나이다
+        uint16                _type{ 0 }; ///< `TradeMethod` 의 `Invited`, `Update`, `Closed` 번호(`kType`) 중 하나이다
     };
 
     /**
@@ -100,7 +100,7 @@ namespace sw
         /** @brief 보내지 않고 `kForbidden` 응답을 남깁니다(요청 id 0). */
         uint64 refuse( uint16 method );
         void   onReply( const OnlineResult<TradeReply>& result );
-        void   recordUpdate( uint16 kind, const TradeNotification& body );
+        void   recordUpdate( uint16 type, const TradeNotification& body );
         void   observe( const TradeSnapshot& snapshot );
 
     private:

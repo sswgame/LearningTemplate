@@ -75,7 +75,7 @@ namespace sw
     } // namespace
 
     MeshLoadOperation::MeshLoadOperation( string_view path, MeshCPUAccess cpuAccess )
-        : AssetLoadOperation{ MeshCache::kAssetKindName, path, MeshCache::kMemoryTag }
+        : AssetLoadOperation{ MeshCache::kAssetTypeName, path, MeshCache::kMemoryTag }
         , _pAsset{}
         , _cpuAccess{ cpuAccess }
     {
@@ -103,7 +103,7 @@ namespace sw
         {
             // 읽기는 잠금 밖에서 한다(파일 IO).
             MeshAssetData   data{};
-            ScopedAssetLoad loadScope( MeshCache::kAssetKindName, path );
+            ScopedAssetLoad loadScope( MeshCache::kAssetTypeName, path );
             if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
         }
@@ -113,19 +113,19 @@ namespace sw
         if ( _pAsset == nullptr )
         {
             MeshCacheInternal::warnLoadFailureOnce( path );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh asset could not be read", path } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh asset could not be read", path } );
         }
         // 표에서 뺀 뒤의 값이 이 로드가 받은 모든 요청의 합이다(요청은 잠금 안에서 올린다). 놓은 정점은 여기서 파일을 다시 읽어 되돌린다.
         if ( _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::Keep && _pAsset->retainCPUVertices() == false )
         {
             _pAsset.reset();
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh CPU vertices could not be read again", path } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh CPU vertices could not be read again", path } );
         }
         return {};
     }
 
     MeshCache::MeshCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
         , _pState{ make_unique<State>() }
     {
     }

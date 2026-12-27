@@ -316,12 +316,12 @@ SW_TEST_CASE( UIPreviewLogicTest, GridCellFollowsMirroredLayout )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackKind::Fixed, 30.0f},
-        UIGridTrack{UIGridTrackKind::Fixed, 70.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 30.0f},
+        UIGridTrack{UIGridTrackType::Fixed, 70.0f}
     } );
     grid.setRows( {
-        UIGridTrack{UIGridTrackKind::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackKind::Fixed, 90.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackType::Fixed, 90.0f}
     } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
     uint32 row    = 99;
@@ -372,12 +372,12 @@ SW_TEST_CASE( UIPreviewLogicTest, GridDropWritesTheCellOnlyWhenItChanges )
     WidgetTree tree;
     GridPanel& grid = UITestUtil::setRoot<GridPanel>( tree );
     grid.setColumns( {
-        UIGridTrack{UIGridTrackKind::Fixed, 30.0f},
-        UIGridTrack{UIGridTrackKind::Fixed, 70.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 30.0f},
+        UIGridTrack{UIGridTrackType::Fixed, 70.0f}
     } );
     grid.setRows( {
-        UIGridTrack{UIGridTrackKind::Fixed, 10.0f},
-        UIGridTrack{UIGridTrackKind::Fixed, 90.0f}
+        UIGridTrack{UIGridTrackType::Fixed, 10.0f},
+        UIGridTrack{UIGridTrackType::Fixed, 90.0f}
     } );
     (void)UITestUtil::layout( tree, float2{ 100.0f, 100.0f } );
 
@@ -533,7 +533,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EnteringSendsAMoveEvenWithoutMotionAn
 
     const UIPreviewPointerPlan entered = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, entered._listEvent.size() );
-    SW_EXPECT_TRUE( entered._listEvent[0]._kind == UIPointerEventKind::Move );
+    SW_EXPECT_TRUE( entered._listEvent[0]._type == UIPointerEventType::Move );
     SW_EXPECT_TRUE( entered._bMoved );
     SW_EXPECT_FALSE( entered._bMutates ); // 호버만으로는 저장을 막지 않는다
 
@@ -593,7 +593,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     input._arrPressed[0]            = true;
     const UIPreviewPointerPlan down = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, down._listEvent.size() );
-    SW_EXPECT_TRUE( down._listEvent[0]._kind == UIPointerEventKind::Down );
+    SW_EXPECT_TRUE( down._listEvent[0]._type == UIPointerEventType::Down );
     SW_EXPECT_TRUE( down._bMutates );
 
     input._arrPressed[0]            = false;
@@ -601,13 +601,13 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     input._position                 = float2{ 500.0f, 0.0f };
     const UIPreviewPointerPlan drag = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, drag._listEvent.size() );
-    SW_EXPECT_TRUE( drag._listEvent[0]._kind == UIPointerEventKind::Move );
+    SW_EXPECT_TRUE( drag._listEvent[0]._type == UIPointerEventType::Move );
     SW_EXPECT_FALSE( drag._bClearHover ); // 잡은 동안은 호버를 둔다
 
     input._arrReleased[0]              = true;
     const UIPreviewPointerPlan release = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, release._listEvent.size() );
-    SW_EXPECT_TRUE( release._listEvent[0]._kind == UIPointerEventKind::Up );
+    SW_EXPECT_TRUE( release._listEvent[0]._type == UIPointerEventType::Up );
     SW_EXPECT_TRUE( release._bClearHover );
     SW_EXPECT_TRUE( release._bMutates );
 }
@@ -632,7 +632,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EachButtonIsTrackedOnItsOwn )
     const UIPreviewPointerPlan outside = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, outside._listEvent.size() );
     SW_EXPECT_TRUE( outside._listEvent[0]._button == MouseButton::Right );
-    SW_EXPECT_TRUE( outside._listEvent[0]._kind == UIPointerEventKind::Up );
+    SW_EXPECT_TRUE( outside._listEvent[0]._type == UIPointerEventType::Up );
 }
 
 SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
@@ -644,7 +644,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
     input._wheel                     = 1.0f;
     const UIPreviewPointerPlan wheel = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, wheel._listEvent.size() );
-    SW_EXPECT_TRUE( wheel._listEvent[0]._kind == UIPointerEventKind::Wheel );
+    SW_EXPECT_TRUE( wheel._listEvent[0]._type == UIPointerEventType::Wheel );
     SW_EXPECT_TRUE( wheel._bMutates );
 
     input                = UIPreviewPointerInput{};

@@ -220,7 +220,7 @@ namespace sw::test
         /** @brief 큐 사건 하나입니다 — 'G'(그래픽스 리스트 제출) · 'F'(값 번째 비동기 제출 = 포크) · 'J'(그 값의 조인). */
         struct QueueEvent
         {
-            utf8   _kind;
+            utf8   _type;
             uint64 _value;
         };
         /** @brief 큐 사건의 순서입니다. 큐 계획의 실행 테스트가 본다. */
@@ -438,15 +438,15 @@ namespace sw::test
         /** @brief 새 텍스처 뷰 번호를 냅니다(@p bUAV 이고 실패로 두었으면 무효). */
         RHIDescriptorIndex makeTextureView( bool bUAV ) { return bUAV && _bFailTextureUAV != SW_FALSE ? kInvalidDescriptorIndex : RHIDescriptorIndex{ _nextTextureView++ }; }
 
-        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. 종류 @p kind 도 적는다(생성 입구를 거치면 입구가 제 종류로 다시 적는다). */
-        RHIBufferHandle makeBuffer( RHIBufferKind kind = RHIBufferKind::Structured )
+        /** @brief 새 버퍼 핸들을 내고 산 목록에 올립니다. 종류 @p type 도 적는다(생성 입구를 거치면 입구가 제 종류로 다시 적는다). */
+        RHIBufferHandle makeBuffer( RHIBufferType type = RHIBufferType::Structured )
         {
             const RHIBufferHandle buffer{ _nextBuffer++ };
             _uniqueLiveBuffer.insert( buffer );
-            recordBufferKind( buffer, kind );
+            recordBufferType( buffer, type );
             return buffer;
         }
-        using IRHIDevice::recordBufferKind; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
+        using IRHIDevice::recordBufferType; // 입구를 거치지 않고 지은 핸들(테스트의 고정 번호)에 종류를 적는다
 
         /** @brief 산 상수 버퍼 @p buffer 의 CPU 메모리입니다. 이 장치가 만든 상수 버퍼가 아니거나 놓았으면 nullptr 입니다. */
         const FakeConstantBuffer* findConstantBuffer( RHIBufferHandle buffer ) const
@@ -470,17 +470,17 @@ namespace sw::test
         /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
-            switch ( desc._kind )
+            switch ( desc._type )
             {
-                case RHIBufferKind::Constant:
-                case RHIBufferKind::ConstantPage:
+                case RHIBufferType::Constant:
+                case RHIBufferType::ConstantPage:
                 {
                     FakeConstantBuffer& constant = _listLiveConstantBuffer.emplace_back();
-                    constant._handle             = makeBuffer( RHIBufferKind::Constant );
+                    constant._handle             = makeBuffer( RHIBufferType::Constant );
                     constant._listByte.assign( desc._sizeBytes, uint8{ 0 } );
                     return constant._handle;
                 }
-                case RHIBufferKind::Structured:
+                case RHIBufferType::Structured:
                 {
                     ++_structuredCreateCount;
                     _lastStructuredElementCount = desc._elementCount;
@@ -491,22 +491,22 @@ namespace sw::test
                     }
                     return uploadInitialContent( makeBuffer(), desc );
                 }
-                case RHIBufferKind::GPUVertex:
+                case RHIBufferType::GPUVertex:
                 {
                     ++_gpuVertexBufferCount;
                     return makeBuffer();
                 }
-                case RHIBufferKind::Index:
+                case RHIBufferType::Index:
                 {
                     const uint8* const pBytes = static_cast<const uint8*>( desc._pInitialData );
                     _lastIndexContent.assign( pBytes, pBytes + desc._sizeBytes );
                     return makeBuffer();
                 }
-                case RHIBufferKind::Vertex:
+                case RHIBufferType::Vertex:
                 {
                     return makeBuffer();
                 }
-                case RHIBufferKind::Readback:
+                case RHIBufferType::Readback:
                 {
                     _lastReadbackBytes = desc._sizeBytes;
                     return makeBuffer();

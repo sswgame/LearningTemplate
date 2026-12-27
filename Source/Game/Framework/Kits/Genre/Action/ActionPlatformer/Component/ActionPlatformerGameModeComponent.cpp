@@ -235,7 +235,7 @@ namespace sw
     {
         if ( isRogue() == false || _rogue.isInDungeon() == false )
             return nullopt;
-        return _pCatalog->makeRoom( _rogue.getRoomKind(), _rogue.getRoomVariant(), _rogue.getRoomSeed() );
+        return _pCatalog->makeRoom( _rogue.getRoomType(), _rogue.getRoomVariant(), _rogue.getRoomSeed() );
     }
 
     bool ActionPlatformerGameModeComponent::populateAreaTerrain()
@@ -360,7 +360,7 @@ namespace sw
                 finishMatch( MatchResult::Lose ); // 까닭은 여는 쪽이 남겼다
                 return;
             }
-            SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomEntered", "[ActionPlatformer] entered a '%#' room", _rogue.getRoomKind().c_str() );
+            SW_LOG_INFO_ID( "ActionPlatformer.RogueRoomEntered", "[ActionPlatformer] entered a '%#' room", _rogue.getRoomType().c_str() );
         }
     }
 
@@ -1034,37 +1034,37 @@ namespace sw
         {
             switch ( event._type )
             {
-                case ActionPlatformerCombatEventKind::MoveStarted:
+                case ActionPlatformerCombatEventType::MoveStarted:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.MoveStarted", "[ActionPlatformer] move '%#' (combo index %#)", event._id.c_str(), event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::ComboEnded:
+                case ActionPlatformerCombatEventType::ComboEnded:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.ComboEnded", "[ActionPlatformer] combo ended after %# moves", event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::GunFired:
+                case ActionPlatformerCombatEventType::GunFired:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.GunFired", "[ActionPlatformer] gun '%#' fired %# shots", event._id.c_str(), event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::ParryStarted:
+                case ActionPlatformerCombatEventType::ParryStarted:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.ParryStarted", "[ActionPlatformer] parry window %# frames", event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::ProjectileReflected:
+                case ActionPlatformerCombatEventType::ProjectileReflected:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.ProjectileReflected", "[ActionPlatformer] shot %# reflected", event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::ComboSwitched:
+                case ActionPlatformerCombatEventType::ComboSwitched:
                 {
                     SW_LOG_INFO_ID( "ActionPlatformer.ComboSwitched", "[ActionPlatformer] switched to combo '%#' after %# moves", event._id.c_str(), event._value );
                     break;
                 }
-                case ActionPlatformerCombatEventKind::HitstopStarted:
+                case ActionPlatformerCombatEventType::HitstopStarted:
                 {
                     break; // 멈춤은 화면의 몫이라 로그를 남기지 않는다
                 }

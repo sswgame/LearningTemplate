@@ -13,11 +13,11 @@
 namespace sw::editor
 {
     /** @brief 노드 검색 목록의 노드 종류 하나입니다. */
-    struct EditorGraphNodeKind
+    struct EditorGraphNodeType
     {
         const utf8* _pName{ nullptr };     ///< 보이는 이름
         const utf8* _pCategory{ nullptr }; ///< 그룹이다. 비어 있으면 "General" 이다
-        uint32      _kindID{ 0 };          ///< 패널이 정한 값이다. 선택하면 그대로 반환한다
+        uint32      _typeID{ 0 };          ///< 패널이 정한 값이다. 선택하면 그대로 반환한다
     };
 
     /**
@@ -27,7 +27,7 @@ namespace sw::editor
     struct EditorGraphAssetNodeRule
     {
         const utf8* _pExtension{ nullptr }; ///< 받는 에셋 확장자(`.png` — 대소문자 무시, `PathUtil::hasExtension`)
-        uint32      _kindID{ 0 };           ///< 만들 노드 종류(노드 메뉴의 `EditorGraphNodeKind::_kindID` 와 같은 번호)
+        uint32      _typeID{ 0 };           ///< 만들 노드 종류(노드 메뉴의 `EditorGraphNodeType::_typeID` 와 같은 번호)
     };
 
     /** @brief 핀 하나의 연결 정보입니다. 패널이 핀 번호로 알려 줍니다. */
@@ -182,9 +182,9 @@ namespace sw::editor
 
         /**
          * @brief 검색어 @p filter 에 맞는 종류를 그룹 순서(처음 나온 그룹 순서)로, 그룹 안에서는 목록 순서로 고릅니다. 먼저 출력 목록을 비웁니다.
-         * @details 이름이나 그룹이 대소문자를 무시하고 부분 일치하면 맞는다. 빈 검색어는 전부 맞는다. 결과는 @p listKind 에 담는다.
+         * @details 이름이나 그룹이 대소문자를 무시하고 부분 일치하면 맞는다. 빈 검색어는 전부 맞는다. 결과는 @p listType 에 담는다.
          */
-        static void filterNodeKinds( const vector<EditorGraphNodeKind>& listKind, string_view filter, vector<uint32>& outListIndex );
+        static void filterNodeTypes( const vector<EditorGraphNodeType>& listType, string_view filter, vector<uint32>& outListIndex );
         /**
          * @brief 두 핀을 연결해도 되는지 확인합니다. 되면 true 이고 @p outFromPin 과 @p outToPin 에 나가는 쪽과 들어오는 쪽을 순서대로 담습니다.
          * @param outReason 안 되면 그 이유입니다. 지금 언어의 한 줄이며(`SW_LOCKEY`) 캔버스 툴팁에 그대로 보입니다.
@@ -216,6 +216,6 @@ namespace sw::editor
         /** @brief 캔버스 점 @p canvasPoint 에 가운데가 가장 가까운 노드의 id 입니다. 노드가 없으면 비어 있습니다. */
         static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
-        static optional<uint32> findAssetNodeKind( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
+        static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
     };
 } // namespace sw::editor

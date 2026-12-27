@@ -20,14 +20,14 @@
 		<item>engine/ui</item>
 	</assetRoots>
 	<assetRules>
-		<rule files=".settings.xml" attribute="text" kind="Key">
+		<rule files=".settings.xml" attribute="text" type="Key">
 			<elements>
 				<item>Category</item>
 				<item>Setting</item>
 				<item>Option</item>
 			</elements>
 		</rule>
-		<rule files=".settings.xml" attribute="description" kind="Key">
+		<rule files=".settings.xml" attribute="description" type="Key">
 			<elements>
 				<item>Setting</item>
 			</elements>

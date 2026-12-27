@@ -400,9 +400,9 @@ namespace sw
             return; // 다른 서버의 멤버는 그 서버가 맞춘다
         const bool bMember = VectorUtil::contains( party._listMemberID, recipientID );
         if ( bMember )
-            _pGroupChannels->addGroupMember( GroupChannelKind::Party, party._partyID, recipientID, _now );
+            _pGroupChannels->addGroupMember( GroupChannelType::Party, party._partyID, recipientID, _now );
         else
-            _pGroupChannels->removeGroupMember( GroupChannelKind::Party, party._partyID, recipientID );
+            _pGroupChannels->removeGroupMember( GroupChannelType::Party, party._partyID, recipientID );
     }
 
     void MatchmakingService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
@@ -431,10 +431,10 @@ namespace sw
         BitWriter body;
         if ( MatchmakingProtocol::MessageTypes::write( body, message ) == false )
             return; // write 가 범위 밖 값을 로그에 남겼다
-        const uint16 kind = MatchmakingMethod::toPush( pushName );
+        const uint16 type = MatchmakingMethod::toPush( pushName );
         for ( const AccountID accountID : listRecipientID )
         {
-            if ( host.sendPushFrom( senderID, accountID, kind, body ) )
+            if ( host.sendPushFrom( senderID, accountID, type, body ) )
                 continue;
             if ( _presenceFinds.hasPresence() ) // 다른 서버에 접속한 멤버이다. 받는 서버가 자기 빌드의 번호와 B 로 다시 쓰고 차단을 거른다
                 (void)_presenceFinds.getPresence()->sendRemotePushFrom( senderID, accountID, pushName, message );

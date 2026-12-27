@@ -12,11 +12,11 @@
 	<Defense guardArc="180" guardCost="4" guardChip="0.25" guardPoise="0.5" guardBreakTime="0.8" justGuardChip="0" riposteMultiplier="2" riposteTime="1" parryStagger="1.6">
 		<Parry><Window grade="Perfect" early="0.2" late="0.05"/></Parry>
 		<JustGuard><Window grade="Just" early="0.35" late="0.05"/></JustGuard>
-		<Cue kind="Hit" sound="MetroidvaniaPlayerHit"/>
-		<Cue kind="Blocked" sound="MetroidvaniaBlocked"/>
-		<Cue kind="JustBlocked" sound="MetroidvaniaBlocked" hitstop="0.05"/>
-		<Cue kind="GuardBroken" sound="MetroidvaniaPlayerHit" hitstop="0.15" shake="0.2" shakeDuration="0.2"/>
-		<Cue kind="Parried" sound="MetroidvaniaParried" hitstop="0.1" shake="0.1" shakeDuration="0.15"/>
+		<Cue type="Hit" sound="MetroidvaniaPlayerHit"/>
+		<Cue type="Blocked" sound="MetroidvaniaBlocked"/>
+		<Cue type="JustBlocked" sound="MetroidvaniaBlocked" hitstop="0.05"/>
+		<Cue type="GuardBroken" sound="MetroidvaniaPlayerHit" hitstop="0.15" shake="0.2" shakeDuration="0.2"/>
+		<Cue type="Parried" sound="MetroidvaniaParried" hitstop="0.1" shake="0.1" shakeDuration="0.15"/>
 	</Defense>
 	<Ability id="leap" name="Lamp Leap" flag="ability_lantern_leap"><Motor extraJumpCount="1"/></Ability>
 	<Ability id="dash" name="Lamp Dash" flag="ability_lantern_dash"><Motor dash="1" airDashCount="1"/></Ability>

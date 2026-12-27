@@ -103,7 +103,7 @@ namespace sw
         }
 
         /**
-         * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataKind`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`game::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
+         * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`game::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
          * @details 종류는 선언되어 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
          *          (`GameInstance::loadRequiredCatalog` · `followScopedSubsystem`)와 같은 길이다. 스냅숏 사본은 두지 않는다(찾는 쪽이 옛 판을 계속 보지 않게).
@@ -113,14 +113,15 @@ namespace sw
         [[nodiscard]] bool registerCatalog()
         {
             string path;
-            if ( resolveCatalogPath( TCatalog::kDataKind, path ) == false )
+            if ( resolveCatalogPath( TCatalog::kDataType, path ) == false )
                 return false;
             // 참조는 범위가 쥔 블록에 둔다 — 따라가기 일이 그 주소를 쥐고, 블록은 `deactivate` 가 따라가기를 지운 뒤에 놓는다.
-            shared_ptr<SharedAssetRef<TCatalog>> pRef     = make_shared<SharedAssetRef<TCatalog>>( SharedAssetCache<TCatalog>::acquire( path ) );
+            // 값은 공유 캐시가 쥐어 둔다 — 게임 인스턴스가 다시 서거나 미니게임에 다시 들어갈 때 파일이 그대로면 다시 읽지 않는다.
+            shared_ptr<SharedAssetRef<TCatalog>> pRef     = make_shared<SharedAssetRef<TCatalog>>( SharedAssetCache<TCatalog>::acquireRetained( path ) );
             const TCatalog* const                pCatalog = pRef->get();
             if ( pCatalog == nullptr )
             {
-                reportCatalogFailure( TCatalog::kDataKind, path );
+                reportCatalogFailure( TCatalog::kDataType, path );
                 return false;
             }
             if ( registerService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()`
@@ -134,7 +135,7 @@ namespace sw
                     _listHeldObject.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
             } ) );
             _listHeldObject.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
-            _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataKind ) );
+            _listLoadedCatalog.push_back( hashed_string( TCatalog::kDataType ) );
             return true;
         }
 
@@ -215,11 +216,11 @@ namespace sw
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 선언되지 않았거나 경로를 못 만들면 알리고 false 입니다. */
-        [[nodiscard]] bool resolveCatalogPath( const utf8* pKind, string& outPath ) const;
+        [[nodiscard]] bool resolveCatalogPath( const utf8* pType, string& outPath ) const;
         /** @brief 같은 타입이 이미 걸려 있음을 알립니다. */
         void reportServiceConflict( uint64 typeHash ) const;
         /** @brief 카탈로그를 읽지 못했음을 알립니다. */
-        void reportCatalogFailure( const utf8* pKind, const string& path ) const;
+        void reportCatalogFailure( const utf8* pType, const string& path ) const;
 
         /** @brief 범위 밖 상태의 한 시점 사본입니다 — 게임 범위의 칸 · 입력 레이어 스택 · 켜진 입력 레이어 · 전역 변수 이름 → 값(글). */
         struct StateSnapshot

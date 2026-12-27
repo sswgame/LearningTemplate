@@ -698,7 +698,7 @@ namespace sw
         for ( uint32 variantIndex = 0; variantIndex < meshVariantCount; ++variantIndex )
         {
             const uint32 entryCount = ( meshCount - variantIndex + meshVariantCount - 1 ) / meshVariantCount;
-            _listInstanceBatch.push_back( sw::make_shared<MeshInstanceBatch>( _listMeshVariant[variantIndex]._mesh, pSceneMaterial, nullptr, entryCount, ProcessorKind::CPU ) );
+            _listInstanceBatch.push_back( sw::make_shared<MeshInstanceBatch>( _listMeshVariant[variantIndex]._mesh, pSceneMaterial, nullptr, entryCount, ProcessorType::CPU ) );
         }
         for ( uint32 index = 0; index < meshCount; ++index )
         {
@@ -2060,11 +2060,11 @@ namespace sw
         spawnRigSlope( pScene, objects, halfWidth );
         spawnRigLookTarget( pScene, objects );
 
-        SocketKindTable       kinds;
+        SocketTypeTable       types;
         shared_ptr<SocketSet> weaponSockets = make_shared<SocketSet>();
-        if ( kinds.loadDefault() == false )
+        if ( types.loadDefault() == false )
             SW_LOG_ERROR_ID( "StressTestScene.FailedReadDefaultSocket", "[Bench] Failed to read the default socket kind table the crossbow sockets need." );
-        else if ( weaponSockets->loadFromAsset( _settings._rigWeaponSockets.getAssetID(), kinds ) == false )
+        else if ( weaponSockets->loadFromAsset( _settings._rigWeaponSockets.getAssetID(), types ) == false )
             SW_LOG_ERROR_ID( "StressTestScene.FailedReadCrossbowSockets", "[Bench] Failed to read the crossbow sockets '%#'.", _settings._rigWeaponSockets.c_str() );
 
         const float32 origin = -0.5f * static_cast<float32>( characterCount - 1 ) * _settings._rigSpacing;
@@ -2216,7 +2216,7 @@ namespace sw
         if ( sceneLoadPath.empty() == false )
         {
             SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
-            const bool      bRequested    = pSceneManager != nullptr && pSceneManager->loadSceneAsync( sceneLoadPath, SceneLoadKind::Travel ).isValid();
+            const bool      bRequested    = pSceneManager != nullptr && pSceneManager->loadSceneAsync( sceneLoadPath, SceneLoadType::Travel ).isValid();
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, sceneLoadPath.c_str(), bRequested ? "requested" : "failed" );
         }
     }
@@ -2225,7 +2225,7 @@ namespace sw
     {
         outSettings = StressTestSceneSettings{};
         string               path;
-        const expected<void> found = GamePackDataUtil::tryMakeKindPath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataKind, path );
+        const expected<void> found = GamePackDataUtil::tryMakeTypePath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataType, path );
         if ( found.has_value() == false )
         {
             SW_LOG_ERROR_ID( "StressTestScene.NoSettingsPath", "[Bench] the game has no bench settings path: %#", found.error() );
@@ -2238,5 +2238,5 @@ namespace sw
     }
 
     /** @brief 벤치 장면 설정(`StressTestSceneSettings`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDesc::makePackData( StressTestSceneSettings::kDataKind, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
+    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDesc::makePackData( StressTestSceneSettings::kDataType, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
 } // namespace sw

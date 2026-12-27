@@ -15,10 +15,10 @@ namespace
     struct ModuleCatalogTestUtil
     {
         /** @brief 모듈 표의 `module` 줄 하나입니다(`resolve_modules.py` 머리말의 칸 순서). 까닭이 비면 그 실행에서 켜져 있습니다. */
-        static string makeLine( const utf8* pName, const utf8* pKind = "Kit", const utf8* pDependencies = "", const utf8* pClientReason = "", const utf8* pServerReason = "" )
+        static string makeLine( const utf8* pName, const utf8* pType = "Kit", const utf8* pDependencies = "", const utf8* pClientReason = "", const utf8* pServerReason = "" )
         {
             StringBuilder<constant::buffer::kMax512> line;
-            line.appendFormat( "module\t%#\t%#\t1.2.3\t1\t-\t%#\t%#\t%#\tdesc\n", pName, pKind, pDependencies, pClientReason, pServerReason );
+            line.appendFormat( "module\t%#\t%#\t1.2.3\t1\t-\t%#\t%#\t%#\tdesc\n", pName, pType, pDependencies, pClientReason, pServerReason );
             return string( line.view() );
         }
 
@@ -90,7 +90,7 @@ SW_TEST_CASE( ModuleCatalogTest, ParsesATable )
     SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.getManifestCount() );
     const ModuleManifest* const pManifest = catalog.findManifest( "Game_Kit" );
     SW_REQUIRE_TRUE( pManifest != nullptr );
-    SW_EXPECT_TRUE( pManifest->_kind == ModuleKind::Kit );
+    SW_EXPECT_TRUE( pManifest->_type == ModuleType::Kit );
     SW_EXPECT_EQUAL( 2u, pManifest->_version._minor );
     SW_EXPECT_FALSE( pManifest->_bEnabledByDefault );
     SW_EXPECT_TRUE( pManifest->_bHasOverride && pManifest->_bOverrideEnabled );

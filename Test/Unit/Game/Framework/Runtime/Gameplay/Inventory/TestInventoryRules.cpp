@@ -110,8 +110,8 @@ SW_TEST_CASE( InventoryRulesTest, QuickSlotBarPagesAndSwaps )
 {
     sw::QuickSlotBar bar;
     SW_EXPECT_TRUE( bar.isEmpty() );
-    SW_EXPECT_TRUE( bar.assign( 0, sw::QuickSlotEntry{ sw::QuickSlotKind::Item, kStone } ) );
-    SW_EXPECT_FALSE( bar.assign( sw::QuickSlotBar::kSlotCount, sw::QuickSlotEntry{ sw::QuickSlotKind::Item, kStone } ) );
+    SW_EXPECT_TRUE( bar.assign( 0, sw::QuickSlotEntry{ sw::QuickSlotType::Item, kStone } ) );
+    SW_EXPECT_FALSE( bar.assign( sw::QuickSlotBar::kSlotCount, sw::QuickSlotEntry{ sw::QuickSlotType::Item, kStone } ) );
     SW_EXPECT_TRUE( bar.swapSlots( 0, 9 ) );
     SW_EXPECT_TRUE( bar.getEntry( 0 ).isEmpty() );
 

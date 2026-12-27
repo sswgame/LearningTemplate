@@ -17,7 +17,7 @@ namespace sw
 {
     /** @brief 젤의 종류입니다. */
     ENUM()
-    enum class GelKind : uint8
+    enum class GelType : uint8
     {
         Speed = 0, ///< 면을 따라 가는 속도를 `_speed` 까지 올린다
         Repulsion, ///< 법선 방향으로 튕긴다
@@ -44,7 +44,7 @@ namespace sw
          * @details 가속은 면에 나란한 성분만 @p speed 까지 늘린다(이미 빠르면 그대로, 멈춰 있으면 방향이 없어 그대로). 반발은 법선 성분을 바깥으로 뒤집고
          *          크기를 @p speed 이상으로 둔다 — 높이 떨어진 것은 그만큼 높이 튄다.
          */
-        static float3 computeVelocity( GelKind kind, const float3& velocity, const float3& normal, float32 speed );
+        static float3 computeVelocity( GelType type, const float3& velocity, const float3& normal, float32 speed );
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
@@ -58,7 +58,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Gel", DisplayName = "Kind" )
-        GelKind _kind{ GelKind::Speed };
+        GelType _type{ GelType::Speed };
         PROPERTY( Category = "Gel", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _speed{ 10.0f };
         PROPERTY( Category = "Gel", DisplayName = "Normal", Tooltip = "World direction out of the painted face" )

@@ -45,8 +45,8 @@
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="call" _kind="Interaction" _params="" />
-					<GimmickNodeDesc _id="lift" _kind="Elevator" _params="floors=0 6; speed=2" />
+					<GimmickNodeDesc _id="call" _type="Interaction" _params="" />
+					<GimmickNodeDesc _id="lift" _type="Elevator" _params="floors=0 6; speed=2" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

@@ -19,7 +19,7 @@ namespace sw
      * @details 예전에는 리플렉터가 글자("Texture", "StorageBuffer", "UAV")로 내고 읽는 쪽이 글자를 비교해 다시 분류했다 — 철자 하나가 틀리면 조용히 `Unknown` 이었다.
      */
     ENUM()
-    enum class ShaderBindingKind : uint8
+    enum class ShaderBindingType : uint8
     {
         ConstantBuffer,
         Texture,
@@ -48,7 +48,7 @@ namespace sw
      * @details 4 바이트 칸 하나로 읽을 수 없는 성분(64 · 16 비트, 구조체)은 `Unknown` 이다. 형식 글(`ShaderVariableInfo::describeType`)은 열거자 이름을 반사로 읽는다.
      */
     ENUM()
-    enum class ShaderScalarKind : uint8
+    enum class ShaderScalarType : uint8
     {
         Unknown = 0,
         Float,
@@ -69,7 +69,7 @@ namespace sw
         uint32              _offset{ 0 };
         uint32              _size{ 0 };
         ShaderVariableUsage _usage{ ShaderVariableUsage::Unknown }; ///< 여러 스테이지를 합친 레이아웃에서는 한 스테이지라도 읽으면 `Used`
-        ShaderScalarKind    _scalar{ ShaderScalarKind::Unknown };   ///< 성분의 수 종류
+        ShaderScalarType    _scalar{ ShaderScalarType::Unknown };   ///< 성분의 수 종류
         uint8               _rows{ 1 };                             ///< 행 수(벡터 · 스칼라는 1)
         uint8               _columns{ 1 };                          ///< 열 수(벡터의 성분 수)
 
@@ -93,7 +93,7 @@ namespace sw
     struct ShaderReflectedBinding
     {
         string            _name;
-        ShaderBindingKind _kind{ ShaderBindingKind::Unknown };
+        ShaderBindingType _type{ ShaderBindingType::Unknown };
         uint32            _registerSpace{ 0 }; ///< DX12 register space / Vulkan descriptor set
         uint32            _bindPoint{ 0 };
         uint32            _bindCount{ 0 };

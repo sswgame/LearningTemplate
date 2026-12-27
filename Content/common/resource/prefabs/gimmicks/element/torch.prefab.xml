@@ -50,8 +50,8 @@
 			                     _radius="6" />
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="flame" _kind="Signal" _params="" />
-					<GimmickNodeDesc _id="light" _kind="Light" _params="intensity=1" />
+					<GimmickNodeDesc _id="flame" _type="Signal" _params="" />
+					<GimmickNodeDesc _id="light" _type="Light" _params="intensity=1" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

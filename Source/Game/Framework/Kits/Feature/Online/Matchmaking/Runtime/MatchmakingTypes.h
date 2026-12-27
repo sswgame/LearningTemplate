@@ -42,7 +42,7 @@ namespace sw
         InviteMissing,
         RatingUnavailable, ///< 실력 모드인데 이 서버가 아직 멤버의 통계를 읽지 않았다. 잠시 뒤 다시 줄을 선다
         BannedFromLobby,   ///< 그 로비에서 내보내져 다시 들어갈 수 없다
-        MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionKind::MatchBan`)이 걸려 있다
+        MatchBanned,       ///< 나나 파티원에게 매칭 제한(`ServiceSanctionType::MatchBan`)이 걸려 있다
         ModeClosed,        ///< 일정 모드(`MatchModeDef::_liveEvent`)인데 그 이벤트가 지금 닫혀 있다
         Count,
     };
@@ -93,7 +93,7 @@ namespace sw
         PROPERTY()
         string _liveEvent{}; ///< 라이브 이벤트 id. 적으면 그 이벤트가 열린 동안에만 줄을 받는다(월드 보스 · 기간 한정 던전). 로비 경기는 받지 않는다
         PROPERTY( DefaultName )
-        string _serverKind{ "game" }; ///< 전용 서버 종류이다. 기반 계층의 서버 선택에 쓴다
+        string _serverType{ "game" }; ///< 전용 서버 종류이다. 기반 계층의 서버 선택에 쓴다
         PROPERTY( Min = 0, Max = 3600000, Units = ms )
         Duration _regionRelax{ Duration::fromMilliseconds( 30000 ) }; ///< 앵커나 후보가 이만큼 기다렸으면 지역을 따지지 않는다
         PROPERTY( Min = 1000, Max = 3600000, Units = ms )

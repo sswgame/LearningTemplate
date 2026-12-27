@@ -60,7 +60,7 @@ namespace
             bool bLoaded = _items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="helm" slot="Head" wornEffects="GE_Vigor" sockets="Gem"><Stats armor="3"/></Item>
   <Item id="oathhelm" slot="Head" wornEffects="GE_Oath"><Stats armor="3"/></Item>
-  <Item id="gem" socketKind="Gem" wornEffects="GE_Gem"/>
+  <Item id="gem" socketType="Gem" wornEffects="GE_Gem"/>
   <StatAttribute id="armor" attribute="Armor"/>
 </ItemCatalog>)",
                                                         "EquipmentEffectsTest" );

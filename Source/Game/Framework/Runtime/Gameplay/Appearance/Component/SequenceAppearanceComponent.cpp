@@ -74,7 +74,7 @@ namespace sw
     {
         const SequenceTrackItem& item     = event._item;
         GameObjectManager*       pManager = findMutableManager();
-        if ( item._kind != SequenceItemKind::Appearance || pManager == nullptr )
+        if ( item._type != SequenceItemType::Appearance || pManager == nullptr )
             return;
         GameObject*                   pTarget     = pManager->resolveGameObject( event._target );
         CharacterAppearanceComponent* pAppearance = pTarget != nullptr ? pTarget->getComponent<CharacterAppearanceComponent>() : nullptr;

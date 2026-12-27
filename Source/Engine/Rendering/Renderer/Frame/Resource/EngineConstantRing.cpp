@@ -26,7 +26,7 @@ namespace sw
     bool EngineConstantRing::appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots )
     {
         RHIBufferDesc chunkDesc{};
-        chunkDesc._kind             = RHIBufferKind::ConstantPage;
+        chunkDesc._type             = RHIBufferType::ConstantPage;
         chunkDesc._sizeBytes        = kChunkBytes;
         const RHIBufferHandle chunk = pDevice->createBuffer( RHIResourceCreateKey{}, chunkDesc );
         if ( chunk == nullptr )

@@ -103,7 +103,7 @@ namespace sw
         RespawnRules respawnRules;
         respawnRules._delay = rules._commanderRespawn;
         RespawnPolicyEntry teamBase;
-        teamBase._kind = RespawnPolicyKind::TeamBase;
+        teamBase._type = RespawnPolicyType::TeamBase;
         respawnRules._listPolicy.push_back( teamBase );
         return _commander._respawn.initialize( respawnRules ) && bComplete; // 거절한 까닭은 부활 흐름이 남긴다
     }
@@ -580,7 +580,7 @@ namespace sw
             _commander._health = rules._commanderHealth;
             _commander._x      = respawn->_position._x;
             _commander._attackCooldown.clear();
-            pushEvent( ConquestEvent::Kind::CommanderRespawned, hashed_string(), 0, kConquestPlayerTeam );
+            pushEvent( ConquestEvent::Type::CommanderRespawned, hashed_string(), 0, kConquestPlayerTeam );
             return;
         }
         if ( _commander._moveAxis != 0.0f )
@@ -743,7 +743,7 @@ namespace sw
                 }
                 releaseExcessWorkers();
             }
-            pushEvent( ConquestEvent::Kind::SiteCaptured, site._pDef->_id, 0, contender );
+            pushEvent( ConquestEvent::Type::SiteCaptured, site._pDef->_id, 0, contender );
         }
     }
 
@@ -764,7 +764,7 @@ namespace sw
                 {
                     const int32 amount = def._amountPerWorker * building._workers;
                     _resource.addValue( def._produces, static_cast<float32>( amount ) );
-                    pushEvent( ConquestEvent::Kind::ResourceProduced, def._produces, amount, kConquestPlayerTeam );
+                    pushEvent( ConquestEvent::Type::ResourceProduced, def._produces, amount, kConquestPlayerTeam );
                 }
             }
             if ( building._listQueue.empty() == false )
@@ -778,7 +778,7 @@ namespace sw
                     building._listQueue.erase( building._listQueue.begin() );
                     const optional<uint32> spawnedID = spawnUnit( unitID, kConquestPlayerTeam, site._pDef->_x, ConquestOrder::Follow );
                     if ( spawnedID.has_value() )
-                        pushEvent( ConquestEvent::Kind::UnitTrained, unitID, 0, kConquestPlayerTeam, spawnedID );
+                        pushEvent( ConquestEvent::Type::UnitTrained, unitID, 0, kConquestPlayerTeam, spawnedID );
                 }
             }
         }
@@ -794,7 +794,7 @@ namespace sw
             ++payingSites;
         }
         if ( payingSites > 0 )
-            pushEvent( ConquestEvent::Kind::IncomePaid, hashed_string(), payingSites, kConquestPlayerTeam );
+            pushEvent( ConquestEvent::Type::IncomePaid, hashed_string(), payingSites, kConquestPlayerTeam );
     }
 
     void ConquestSimulation::stepWaves( float32 deltaTime )
@@ -827,7 +827,7 @@ namespace sw
             // 모르는 waveUnit 이면 빈 값이다. 카탈로그 로드가 이미 경고했다
             (void)spawnUnit( rules._waveUnit, kConquestEnemyTeam, pSpawnSite->_pDef->_x + static_cast<float32>( index ) * rules._formationSpacing, ConquestOrder::Charge );
         }
-        pushEvent( ConquestEvent::Kind::WaveSpawned, pSpawnSite->_pDef->_id, waveSize, kConquestEnemyTeam );
+        pushEvent( ConquestEvent::Type::WaveSpawned, pSpawnSite->_pDef->_id, waveSize, kConquestEnemyTeam );
         return true;
     }
 
@@ -863,12 +863,12 @@ namespace sw
         if ( bEnemyHolds == false )
         {
             _result = MatchResult::Win;
-            pushEvent( ConquestEvent::Kind::Victory, hashed_string(), 0, kConquestPlayerTeam );
+            pushEvent( ConquestEvent::Type::Victory, hashed_string(), 0, kConquestPlayerTeam );
         }
         else if ( bPlayerHolds == false )
         {
             _result = MatchResult::Lose;
-            pushEvent( ConquestEvent::Kind::Defeat, hashed_string(), 0, kConquestEnemyTeam );
+            pushEvent( ConquestEvent::Type::Defeat, hashed_string(), 0, kConquestEnemyTeam );
         }
     }
 
@@ -1141,7 +1141,7 @@ namespace sw
             if ( bDepleted && victim._bAlive == SW_TRUE )
             {
                 victim._bAlive = SW_FALSE;
-                pushEvent( ConquestEvent::Kind::UnitDied, victim._pDef->_id, 0, victim._team, victim._unitID );
+                pushEvent( ConquestEvent::Type::UnitDied, victim._pDef->_id, 0, victim._team, victim._unitID );
             }
             return;
         }
@@ -1153,7 +1153,7 @@ namespace sw
             {
                 _commander._bAlive = SW_FALSE;
                 (void)_commander._respawn.notifyDied( float3{ _commander._x, 0.0f, 0.0f }, 0.0f );
-                pushEvent( ConquestEvent::Kind::CommanderDied, hashed_string(), 0, kConquestPlayerTeam );
+                pushEvent( ConquestEvent::Type::CommanderDied, hashed_string(), 0, kConquestPlayerTeam );
             }
             return;
         }
@@ -1165,13 +1165,13 @@ namespace sw
         if ( site._gateHealth > 0.0f )
         {
             if ( DepletionUtil::take( site._gateHealth, damage )._bDepleted == SW_TRUE )
-                pushEvent( ConquestEvent::Kind::GateBroken, site._pDef->_id, 0, attacker );
+                pushEvent( ConquestEvent::Type::GateBroken, site._pDef->_id, 0, attacker );
             return;
         }
         if ( site._wallHealth > 0.0f )
         {
             if ( DepletionUtil::take( site._wallHealth, damage )._bDepleted == SW_TRUE )
-                pushEvent( ConquestEvent::Kind::WallBroken, site._pDef->_id, 0, attacker );
+                pushEvent( ConquestEvent::Type::WallBroken, site._pDef->_id, 0, attacker );
         }
     }
 
@@ -1188,10 +1188,10 @@ namespace sw
         return home;
     }
 
-    void ConquestSimulation::pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value, int32 team, const optional<uint32>& unitID )
+    void ConquestSimulation::pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value, int32 team, const optional<uint32>& unitID )
     {
         ConquestEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._id     = id;
         event._value  = value;
         event._team   = team;

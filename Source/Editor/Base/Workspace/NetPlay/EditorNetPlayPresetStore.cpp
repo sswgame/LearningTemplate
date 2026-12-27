@@ -32,7 +32,7 @@ namespace sw::editor
         string                  jsonText;
         EditorNetPlayPresetFile loaded{};
         const bool              bRead      = FileUtil::readTextFile( filePath, jsonText ).has_value() && ConfigSubsystem::readConfigJSON( loaded, jsonText, _filePath.c_str() );
-        const expected<void>    consistent = bRead ? validateConsistent( loaded ) : expected<void>( unexpected( Error{ ErrorKind::InvalidArgument, "not a preset file - see the errors above" } ) );
+        const expected<void>    consistent = bRead ? validateConsistent( loaded ) : expected<void>( unexpected( Error{ ErrorType::InvalidArgument, "not a preset file - see the errors above" } ) );
         if ( consistent.has_value() )
         {
             _file = std::move( loaded );
@@ -108,14 +108,14 @@ namespace sw::editor
         for ( size_t presetIndex = 0; presetIndex < file._listPreset.size(); ++presetIndex )
         {
             if ( file._listPreset[presetIndex]._name.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a preset has no name", to_string( presetIndex ) } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a preset has no name", to_string( presetIndex ) } );
         }
         const EditorNetPlayPreset* pDuplicate = VectorUtil::findDuplicateBy<&EditorNetPlayPreset::_name>( file._listPreset );
         if ( pDuplicate != nullptr )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "a preset name appears twice", pDuplicate->_name } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "a preset name appears twice", pDuplicate->_name } );
         const bool bSelectedFound = file._selectedPresetName.empty() || VectorUtil::containsBy<&EditorNetPlayPreset::_name>( file._listPreset, file._selectedPresetName );
         if ( bSelectedFound == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the selected preset is not in the list", file._selectedPresetName } );
+            return unexpected( Error{ ErrorType::NotFound, "the selected preset is not in the list", file._selectedPresetName } );
         return {};
     }
 

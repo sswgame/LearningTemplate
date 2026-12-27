@@ -123,9 +123,9 @@ namespace sw
         float2 local{};
         if ( getGeometry().inverseTransformPoint( event._position, local ) == false )
             return UIReply::makeUnhandled();
-        switch ( event._kind )
+        switch ( event._type )
         {
-            case UIPointerEventKind::Wheel:
+            case UIPointerEventType::Wheel:
             {
                 // 버블: 안쪽 위젯(콤보 목록, 안쪽 스크롤)이 먼저 처리한다. 휠 위(+)는 내용을 내린다(오프셋이 줄어든다). 세로가 없으면 가로로 처리한다.
                 if ( phase != UIRoutePhase::Bubble )
@@ -134,7 +134,7 @@ namespace sw
                 const float2  delta    = _bScrollVertical ? float2{ 0.0f, distance } : float2{ distance, 0.0f }; // 휠 아래는 끝 쪽이라 방향과 상관없이 오프셋이 늘어난다
                 return scrollBy( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
             }
-            case UIPointerEventKind::Down:
+            case UIPointerEventType::Down:
             {
                 // 터널: 막대는 내용 위에 겹쳐 그리므로 막대 위 누름은 내용(버튼)보다 먼저 받는다.
                 const bool bIgnoreBarPress = phase != UIRoutePhase::Tunnel || event._button != MouseButton::Left || hasPointerCapture();
@@ -142,7 +142,7 @@ namespace sw
                     return UIReply::makeUnhandled();
                 return beginScrollBarDrag( local );
             }
-            case UIPointerEventKind::Move:
+            case UIPointerEventType::Move:
             {
                 // 막대 끌기는 잡기다(`hasPointerCapture`) — 잡기를 잃으면 끌기도 끝난다.
                 if ( hasPointerCapture() == false || phase != UIRoutePhase::Tunnel )
@@ -159,7 +159,7 @@ namespace sw
                 setScrollOffset( bVertical ? float2{ _scrollOffset._x, offset } : float2{ offset, _scrollOffset._y } );
                 return UIReply::makeHandled();
             }
-            case UIPointerEventKind::Up:
+            case UIPointerEventType::Up:
             {
                 if ( hasPointerCapture() == false || event._button != MouseButton::Left )
                     return UIReply::makeUnhandled();

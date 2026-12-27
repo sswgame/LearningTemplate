@@ -42,7 +42,7 @@ namespace sw::editor
     class ReflectedXMLDocument;
 
     /** @brief 포즈가 든 리그의 목록입니다. */
-    enum class FacialPoseKind : uint8
+    enum class FacialPoseType : uint8
     {
         Expression, ///< 표정(`FacialRig::_listExpression` — 같은 이름의 커브가 움직인다)
         Viseme,     ///< 비즘(`FacialRig::_listViseme` — 립싱크가 이름으로 움직인다)
@@ -62,7 +62,7 @@ namespace sw::editor
         string         _name{};
         uint32         _targetCount{ 0 };
         uint32         _listIndex{ 0 }; ///< 자기 목록 안의 번호
-        FacialPoseKind _kind{ FacialPoseKind::Expression };
+        FacialPoseType _type{ FacialPoseType::Expression };
     };
 
     /** @brief 고른 포즈의 타깃 한 줄입니다(슬라이더가 그린다). */

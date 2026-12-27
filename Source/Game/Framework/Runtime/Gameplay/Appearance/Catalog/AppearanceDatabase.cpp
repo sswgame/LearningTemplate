@@ -333,7 +333,7 @@ namespace sw
                 _content._loadIssues.addError( "Appearance.VisualUnknown", "item '%#' names unknown visual '%#'", item._id.c_str(), item._visualID.c_str() );
             for ( const EquipmentCondition& condition : item._listEquipCondition )
             {
-                const bool bSetCondition = condition._kind == EquipmentConditionKind::SetComplete || condition._kind == EquipmentConditionKind::SetPieces;
+                const bool bSetCondition = condition._type == EquipmentConditionType::SetComplete || condition._type == EquipmentConditionType::SetPieces;
                 if ( bSetCondition && _content._sets.hasSet( condition._uniqueID ) == false )
                     _content._loadIssues.addError( "Appearance.SetUnknown", "item '%#' requires unknown set '%#'", item._id.c_str(), condition._uniqueID.c_str() );
             }
@@ -348,14 +348,14 @@ namespace sw
         }
     }
 
-    void AppearanceDatabase::reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName )
+    void AppearanceDatabase::reportHashClashes( const utf8* pType, const vector<hashed_string>& listName )
     {
         unordered_map<uint32, hashed_string> mapName;
         for ( const hashed_string& name : listName )
         {
             const auto [it, bInserted] = mapName.emplace( CustomizationSchemaDef::toSavedHash( name ), name );
             if ( bInserted == false && it->second != name )
-                _content._loadIssues.addError( "Appearance.IDHashClash", "%# '%#' and '%#' share a 32-bit id hash - rename one", pKind, it->second.c_str(), name.c_str() );
+                _content._loadIssues.addError( "Appearance.IDHashClash", "%# '%#' and '%#' share a 32-bit id hash - rename one", pType, it->second.c_str(), name.c_str() );
         }
     }
 
@@ -531,21 +531,21 @@ namespace sw
         {
             for ( const AppearanceRuleCondition& condition : rule._listCondition )
             {
-                const bool bNamesOwner = condition._kind == AppearanceRuleConditionKind::TargetTag || condition._kind == AppearanceRuleConditionKind::Occupied;
+                const bool bNamesOwner = condition._type == AppearanceRuleConditionType::TargetTag || condition._type == AppearanceRuleConditionType::Occupied;
                 if ( bNamesOwner && isOwnerName( condition._target ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "rule '%#' condition names unknown slot '%#'", rule._id.c_str(), condition._target.c_str() );
             }
             for ( const AppearanceRuleAction& action : rule._listAction )
             {
                 if ( action._target.empty() == false && isOwnerName( action._target ) == false )
-                    _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), getEnumName( action._kind ), action._target.c_str() );
-                if ( action._kind == AppearanceRuleActionKind::ChooseVariant && isVariantDeclared( action._name ) == false )
+                    _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), getEnumName( action._type ), action._target.c_str() );
+                if ( action._type == AppearanceRuleActionType::ChooseVariant && isVariantDeclared( action._name ) == false )
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' chooses variant '%#' no visual declares", rule._id.c_str(), action._name.c_str() );
                 if ( action._part.empty() == false && isPartDeclared( action._part ) == false )
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' names part '%#' no visual declares", rule._id.c_str(), action._part.c_str() );
                 if ( action._section.empty() == false && isSectionDeclared( action._section ) == false )
                     _content._loadIssues.addError( "Appearance.VisualUndeclared", "rule '%#' names section '%#' no visual part lists", rule._id.c_str(), action._section.c_str() );
-                const bool bUnknownBodyRegion = action._kind == AppearanceRuleActionKind::HideRegion && pListKnownBodyRegion != nullptr && VectorUtil::contains( *pListKnownBodyRegion, action._name ) == false;
+                const bool bUnknownBodyRegion = action._type == AppearanceRuleActionType::HideRegion && pListKnownBodyRegion != nullptr && VectorUtil::contains( *pListKnownBodyRegion, action._name ) == false;
                 if ( bUnknownBodyRegion )
                     _content._loadIssues.addError( "Appearance.BodyRegionUnknown", "rule '%#' hides unknown body region '%#'", rule._id.c_str(), action._name.c_str() );
             }
@@ -662,13 +662,13 @@ namespace sw
                     _content._loadIssues.addError( "Appearance.ParameterUnknown", "%# sets unknown parameter '%#'", where, value._parameter.c_str() );
                     continue;
                 }
-                const bool bOptionKind = CustomizationParamDef::isOptionKind( pParam->_kind );
-                const bool bFits       = ( pParam->_kind == CustomizationKind::Slider && value._bHasNumber == SW_TRUE ) || ( pParam->_kind == CustomizationKind::Color && value._listColor.empty() == false ) || ( bOptionKind && value._listOption.empty() == false );
+                const bool bOptionType = CustomizationParamDef::isOptionType( pParam->_type );
+                const bool bFits       = ( pParam->_type == CustomizationType::Slider && value._bHasNumber == SW_TRUE ) || ( pParam->_type == CustomizationType::Color && value._listColor.empty() == false ) || ( bOptionType && value._listOption.empty() == false );
                 if ( bFits == false )
-                    _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_kind ) );
+                    _content._loadIssues.addError( "Appearance.ValueDoesNotFit", "%# value '%#' does not fit its %# parameter", where, value._parameter.c_str(), getEnumName( pParam->_type ) );
                 for ( const hashed_string& option : value._listOption )
                 {
-                    if ( bOptionKind && pParam->findOption( option ) == nullptr )
+                    if ( bOptionType && pParam->findOption( option ) == nullptr )
                         _content._loadIssues.addError( "Appearance.OptionUnknown", "%# value '%#' names unknown option '%#'", where, value._parameter.c_str(), option.c_str() );
                 }
             }

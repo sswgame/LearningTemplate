@@ -47,11 +47,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) is empty" );
                     return false;
                 }
-                for ( const utf8* pKind : constant::path::kArrSharedPack )
+                for ( const utf8* pType : constant::path::kArrSharedPack )
                 {
-                    if ( VectorUtil::contains( listPriority, string( pKind ) ) == false )
+                    if ( VectorUtil::contains( listPriority, string( pType ) ) == false )
                     {
-                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) has no '%#' (the shader include root kind)", pKind );
+                        SW_LOG_ERROR_ID( "ShaderSource.ShaderDomainsCannotFound2", "Shader domains cannot be found: _listAssetSearchPriority (EngineConfig.json) has no '%#' (the shader include root kind)", pType );
                         return false;
                     }
                 }
@@ -292,22 +292,22 @@ namespace sw
     {
         const optional<string_view> shadersFolderID = source.getShadersFolder();
         if ( shadersFolderID.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source id has no domain 'shaders' folder", source.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source id has no domain 'shaders' folder", source.str() } );
         const optional<DiskPath> sourceFile = _pAssetPaths->findLooseFile( source.str() );
         if ( sourceFile.has_value() == false || FileUtil::isRegularFile( *sourceFile ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Shader source file not found", source.str() } );
+            return unexpected( Error{ ErrorType::NotFound, "Shader source file not found", source.str() } );
         const optional<DiskPath> shadersFolder = _pAssetPaths->toDiskPath( *shadersFolderID );
         const bool               bInsideFolder = shadersFolder.has_value() &&
                                                  PathUtil::isPathUnderRoot( shadersFolder->str(), sourceFile->str(), RootInclusion::IncludeRoot );
         if ( bInsideFolder == false )
         {
             // 스탬프 키와 가림 검사는 소스가 자기 `shaders` 폴더 아래라는 데 기댄다 - 다른 자리로 풀린 소스(덮어쓴 도메인)를 고르지 않고 멈춘다.
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source resolves outside its 'shaders' folder", sourceFile->str() } );
         }
 
         const optional<AbsolutePath> sourceDir = AbsolutePath::tryMake( PathUtil::getFolderPart( sourceFile->str() ) );
         if ( sourceDir.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Shader source folder cannot be resolved", sourceFile->str() } );
         vector<DiskPath> listIncludeRoot{ *sourceDir };
         for ( const ShaderIncludeRootDomain& rootDomain : _includeResolver.getRootDomains() )
         {

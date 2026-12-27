@@ -518,7 +518,7 @@ SW_TEST_CASE( BitStreamTest, BitStreamKeepsWireLayoutAndRoundTripsRandomProperti
 namespace
 {
     /** @brief `readEnum` 테스트용 열거형 — 등록 열거자는 셋이다. */
-    enum class BitStreamTestKind : uint8
+    enum class BitStreamTestType : uint8
     {
         First = 0,
         Second,
@@ -536,12 +536,12 @@ SW_TEST_CASE( BitStreamTest, HandBodyReadHelpersRejectOutOfRangeAndTrailingBits 
     writer.writeBits( 2, 2 ); // Third
     writer.writeBits( 3, 2 ); // Count — 등록 밖
     BitReader         enumReader( writer.getBytes().data(), writer.getByteCount() );
-    BitStreamTestKind kind = BitStreamTestKind::First;
-    kind                   = enumReader.readEnum<BitStreamTestKind>( 2 );
+    BitStreamTestType type = BitStreamTestType::First;
+    type                   = enumReader.readEnum<BitStreamTestType>( 2 );
     SW_EXPECT_FALSE( enumReader.hasFailed() );
-    SW_EXPECT_TRUE( kind == BitStreamTestKind::Third );
-    kind = enumReader.readEnum<BitStreamTestKind>( 2 );
-    SW_EXPECT_TRUE( kind == BitStreamTestKind::First ); // 실패하면 0 번 열거자다 — 등록 밖 값이 새지 않는다
+    SW_EXPECT_TRUE( type == BitStreamTestType::Third );
+    type = enumReader.readEnum<BitStreamTestType>( 2 );
+    SW_EXPECT_TRUE( type == BitStreamTestType::First ); // 실패하면 0 번 열거자다 — 등록 밖 값이 새지 않는다
     SW_EXPECT_TRUE( enumReader.hasFailed() );
 
     writer.clear();

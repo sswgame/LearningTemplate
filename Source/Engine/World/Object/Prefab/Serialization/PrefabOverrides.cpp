@@ -187,9 +187,9 @@ namespace sw
             {
                 GameObject* pObject = scratch.createGameObject( hashed_string( kBaseName ) );
                 if ( pObject == nullptr )
-                    return unexpected( Error{ ErrorKind::Unsupported, "the default sample object could not be made" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the component type could not be made", componentType.c_str() } );
+                    return unexpected( Error{ ErrorType::NotFound, "the component type could not be made", componentType.c_str() } );
                 ObjectSaveParams params = ObjectSaveParams::makePrefabAuthoring();
                 params._bSkipValidation = SW_TRUE;
                 return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
@@ -457,15 +457,15 @@ namespace sw
         XMLDocument instanceDoc;
         XMLDocument baseDoc;
         if ( instanceDoc.parse( instanceStateXML ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the instance state is not XML", instanceDoc.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the instance state is not XML", instanceDoc.getLastError() } );
         if ( baseDoc.parse( baseStateXML ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab base state is not XML", baseDoc.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab base state is not XML", baseDoc.getLastError() } );
         const XMLNode instanceRoot = instanceDoc.getRoot();
         const XMLNode baseRoot     = baseDoc.getRoot();
         if ( instanceRoot.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the instance state has no root element" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the instance state has no root element" } );
         if ( baseRoot.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the prefab base state has no root element" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the prefab base state has no root element" } );
 
         XMLDocument outDoc;
         XMLNode     outRoot = outDoc.appendRoot( kRootName );

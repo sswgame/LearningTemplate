@@ -63,7 +63,7 @@ namespace sw
 
     /**
      * @struct RequiredDataParams
-     * @brief 팩 `*.gamesettings.xml` 의 필수 데이터 한 줄(`<RequiredData kind pack/>`)입니다 — 종류 하나를 게임 팩 밖의 팩에서 읽는다. 종류 하나에 팩 하나다.
+     * @brief 팩 `*.gamesettings.xml` 의 필수 데이터 한 줄(`<RequiredData type pack/>`)입니다 — 종류 하나를 게임 팩 밖의 팩에서 읽는다. 종류 하나에 팩 하나다.
      * @details 런타임(`GameSettings::readRequiredData`)과 팩 쿠커(`PackDependencySet`)가 이 형식 하나로 읽는다(GameFramework 를 볼 수 없는 쿠커가 요소 · 속성 이름을 따로 적지 않게 여기 둔다).
      */
     REFLECT()
@@ -74,7 +74,7 @@ namespace sw
         static constexpr const utf8* kElementName = "RequiredData"; ///< 이 구조체가 읽는 요소
 
         PROPERTY( Required )
-        string _kind{};
+        string _type{};
         PROPERTY( Required )
         string _pack{};
     };
@@ -144,7 +144,7 @@ namespace sw
         map<string, string> _mapUserSettingDefault{};
 
         /**
-         * @brief 팩 루트 @p packRoot 의 매니페스트가 적은 설정 파일(`constant::path::kGameSettingsKind`)에서 `<Engine>` 요소를 읽습니다.
+         * @brief 팩 루트 @p packRoot 의 매니페스트가 적은 설정 파일(`constant::path::kGameSettingsType`)에서 `<Engine>` 요소를 읽습니다.
          * @return 매니페스트 줄 · 파일 · 요소가 없거나, 필수 칸이 빠졌거나, 모르는 칸이 있거나, (개발 빌드에서) 경로 칸이 가리키는 파일이 없으면 false 입니다(이유는 오류 로그). 대신 쓸 값은 없습니다.
          */
         [[nodiscard]] bool loadFromPack( const DataPath& packRoot );

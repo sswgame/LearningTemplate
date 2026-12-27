@@ -96,8 +96,8 @@ namespace sw
         float32 getPlayerHeight() const;
         FUNCTION( Watch = "PartyArena.Invulnerable", Tooltip = "1 while the local player cannot be hit after a respawn" )
         int32 getPlayerInvulnerable() const;
-        FUNCTION( Watch = "PartyArena.PlayerEventCount", Tooltip = "Arena events of the local player so far; key: TrampolineEventKind name (Hit counts being hit)" )
-        optional<int32> findPlayerEventCount( const hashed_string& kindName ) const;
+        FUNCTION( Watch = "PartyArena.PlayerEventCount", Tooltip = "Arena events of the local player so far; key: TrampolineEventType name (Hit counts being hit)" )
+        optional<int32> findPlayerEventCount( const hashed_string& typeName ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -135,8 +135,8 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Arena", DisplayName = "Arena Settings" )
         TrampolineRules _arenaSettings{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventKind Sounds", Tooltip = "Sound event per TrampolineEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<TrampolineEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "TrampolineEventType Sounds", Tooltip = "Sound event per TrampolineEventType; an empty value is silent (every key must be written)" )
+        EnumArray<TrampolineEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Round Sound" )
         hashed_string _roundSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Item Spawned Sound" )
@@ -168,7 +168,7 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "PartyArena.PlayerHits", Tooltip = "Rivals the local player knocked back with a dash" )
         int32 _playerHitCount{ 0 };
         PROPERTY( Transient )
-        EnumArray<TrampolineEventKind, int32> _arrPlayerEventCount{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
+        EnumArray<TrampolineEventType, int32> _arrPlayerEventCount{}; ///< 사람의 알림을 종류마다 센 수(모든 라운드)
         PROPERTY( Transient )
         uint8                  _bBotsFrozen : 1; ///< 개발 명령 `party.freezebots`
         [[maybe_unused]] uint8 _reserved    : 7;

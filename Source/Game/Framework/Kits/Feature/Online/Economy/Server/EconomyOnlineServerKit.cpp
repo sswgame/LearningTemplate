@@ -58,26 +58,26 @@ namespace sw
                     return readSettingsResult;
                 _pCurrencyCatalog = kitConfig._currencyCatalog.acquire().snapshot();
                 if ( _pCurrencyCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the currency catalog could not be read", kitConfig._currencyCatalog.path() } );
+                    return unexpected( Error{ ErrorType::NotFound, "the currency catalog could not be read", kitConfig._currencyCatalog.path() } );
                 _pOfferCatalog = kitConfig._offerCatalog.acquire();
                 if ( _pOfferCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the offer catalog could not be read", kitConfig._offerCatalog.path() } );
+                    return unexpected( Error{ ErrorType::NotFound, "the offer catalog could not be read", kitConfig._offerCatalog.path() } );
                 _pItemCatalog = kitConfig._itemCatalog.acquire().snapshot();
                 if ( kitConfig._itemCatalog.empty() == false && _pItemCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the item catalog could not be read", kitConfig._itemCatalog.path() } );
+                    return unexpected( Error{ ErrorType::NotFound, "the item catalog could not be read", kitConfig._itemCatalog.path() } );
                 const optional<string> undefinedAsset = _pOfferCatalog.snapshot()->findUndefinedAsset( *_pCurrencyCatalog, _pItemCatalog.get() );
                 if ( undefinedAsset.has_value() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "an offer uses an asset the currency or item catalog does not define (item grants need _itemCatalog)", *undefinedAsset } );
                 const bool bStashPriceDefined = _pCurrencyCatalog->findCurrency( kitConfig._stash._expansionCurrency ) != nullptr;
                 if ( bStashPriceDefined == false || kitConfig._stash.isValidTotalSlotCount() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "_stash needs an _expansionCurrency of the currency catalog and a total slot count within the reply list limit", kitConfig._stash._expansionCurrency } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "_stash needs an _expansionCurrency of the currency catalog and a total slot count within the reply list limit", kitConfig._stash._expansionCurrency } );
                 const EconomyMarketSettings& market = kitConfig._market;
                 if ( market.isEnabled() )
                 {
                     const CurrencyDef* pPrice = _pCurrencyCatalog->findCurrency( market._priceCurrency );
                     const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false; // 유료 재화는 계정 사이로 옮길 수 없다
                     if ( bPrice == false || market.makeScopeKey().has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, an expiry sweep interval and count, and the names its _scope uses", market._priceCurrency } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "_market needs an unpaid _priceCurrency of the currency catalog, 1 <= _minPrice <= _maxPrice, a listing count and duration, an expiry sweep interval and count, and the names its _scope uses", market._priceCurrency } );
                 }
                 const EconomyWorkshopSettings& workshop = kitConfig._workshop;
                 if ( workshop.isEnabled() )
@@ -86,7 +86,7 @@ namespace sw
                     const bool         bPrice = pPrice != nullptr && pPrice->_bPaid == false && pPrice->isVirtual() == false;
                     const bool         bRule  = _pItemCatalog != nullptr && workshop._maxWearPerReport > 0.0f;
                     if ( bPrice == false || bRule == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "_workshop needs an unpaid, non-virtual _currency of the currency catalog, a positive _maxWearPerReport and the _itemCatalog", workshop._currency } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "_workshop needs an unpaid, non-virtual _currency of the currency catalog, a positive _maxWearPerReport and the _itemCatalog", workshop._currency } );
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
                 expected<void> providers = createReceiptProviders( entry, context, kitConfig ).and_then( [&]
@@ -118,7 +118,7 @@ namespace sw
                 {
                     _receiptRegistry.shutdown();
                     shutdown();
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the economy service refused its settings (see the error above)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the economy service refused its settings (see the error above)" } );
                 }
                 // 원장 정책은 우편함 · GM · 거래가, 잔액 변경 알림은 GM 키트가 지급 · 회수 뒤에 쓴다.
                 EconomyLedgerPolicy& ledgerPolicy = _ledgerPolicy.emplace( _pCurrencyCatalog->getLedgerPolicy(), _pItemCatalog.get() );
@@ -140,7 +140,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the economy kit needs a cache (per-account receipt redeem window across servers)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the economy kit needs a cache (per-account receipt redeem window across servers)" } );
                 _service->attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다. 서비스는 `initialize` 에서 섰다
                 return {};
             }
@@ -176,7 +176,7 @@ namespace sw
                 for ( int32 index = 0; index < _receiptProviders.getProviderCount(); ++index )
                 {
                     if ( _receiptRegistry.registerValidator( _receiptProviders.getProvider( index ) ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "receipt provider store names must be unique" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "receipt provider store names must be unique" } );
                 }
                 return {};
             }
@@ -186,7 +186,7 @@ namespace sw
             {
                 if ( bAcceptsReceipts == false || EconomyStoreLogic::isValidRefundRetention( config._ledgerRetention._expireAfterDays ) )
                     return {};
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_ledgerRetention is shorter than the store refund window - a late refund could not revoke its grant (raise _expireAfterDays or set 0)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "_ledgerRetention is shorter than the store refund window - a late refund could not revoke its grant (raise _expireAfterDays or set 0)" } );
             }
 
         private:

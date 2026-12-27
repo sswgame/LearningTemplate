@@ -706,29 +706,29 @@
 					                          _matchDownLimit="3"
 					                          _enemyDownSound="ShooterEnemyDown"
 					                          _bAutoPlay="false">
-						<_listEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+						<_listEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:53ab17d5a6c435e2c34fc93965d562fe" _preset="QuadShell" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-							<ShooterEnemyKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion" _spawnEntryID="skeleton">
+							</ShooterEnemyType>
+							<ShooterEnemyType _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion" _spawnEntryID="skeleton">
 								<_pool _maxIdleCount="8" />
-							</ShooterEnemyKind>
-						</_listEnemyKind>
-						<_eliteEnemyKind _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
+							</ShooterEnemyType>
+						</_listEnemyType>
+						<_eliteEnemyType _prefab="guid:487e9f4458a7d6ecf66c371db3a72749" _preset="Trilobite">
 							<_pool _maxIdleCount="8" />
-						</_eliteEnemyKind>
-						<_invaderKind _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion">
+						</_eliteEnemyType>
+						<_invaderType _prefab="guid:d09c50d9428157b3c1ac9ebde784336d" _preset="SkeletonMinion">
 							<_pool _maxIdleCount="1" />
-						</_invaderKind>
+						</_invaderType>
 						<_enemyGrowth _baseHealth="30" _healthPerWave="10" _minHealthScale="0.1" _baseSpeed="2.2" _speedPerWave="0.3" _maxSpeed="5.5" />
 						<_listSpawnPoint>
 							<item>42</item>
@@ -1743,7 +1743,7 @@
 					                          _attachComponent="None"
 					                          _snapshot="Cave"
 					                          _blendRadius="1">
-						<_volume _kind="Box" _halfExtents="4,3,4" _radius="4" />
+						<_volume _type="Box" _halfExtents="4,3,4" _radius="4" />
 					</AudioReverbZoneComponent>
 				</_listComponent>
 			</GameObject>
@@ -1763,7 +1763,7 @@
 					                              _bPlayOnBeginPlay="true"
 					                              _bStopOnEndPlay="true"
 					                              _bOcclusion="false">
-						<_volume _kind="Box" _halfExtents="5,4,5" _radius="5" />
+						<_volume _type="Box" _halfExtents="5,4,5" _radius="5" />
 					</AudioAmbientEmitterComponent>
 				</_listComponent>
 			</GameObject>

@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 약점의 종류입니다. */
     ENUM()
-    enum class MonsterHuntWeaknessKind : uint8
+    enum class MonsterHuntWeaknessType : uint8
     {
         Oil = 0,
         Bomb,
@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _knowledge{ 1 }; ///< 이 지식 단계부터 보인다
         PROPERTY()
-        MonsterHuntWeaknessKind _kind{ MonsterHuntWeaknessKind::Oil };
+        MonsterHuntWeaknessType _type{ MonsterHuntWeaknessType::Oil };
     };
 
     /** @brief 괴물 한 종입니다. */
@@ -77,7 +77,7 @@ namespace sw
 
     /** @brief 연금술 물건의 종류입니다. */
     ENUM()
-    enum class MonsterHuntAlchemyKind : uint8
+    enum class MonsterHuntAlchemyType : uint8
     {
         Potion = 0,
         Decoction, ///< 변이 혼합물이다. 오래 가고 독성이 효과 동안 묶인다
@@ -86,7 +86,7 @@ namespace sw
     };
 
     /**
-     * @brief 연금술 물건 하나의 수치입니다. 아이템 조각(`<Item id="swallow"><MonsterHuntAlchemy kind="Potion" .../></Item>`)이라 아이템 id 가 물건 id 다.
+     * @brief 연금술 물건 하나의 수치입니다. 아이템 조각(`<Item id="swallow"><MonsterHuntAlchemy type="Potion" .../></Item>`)이라 아이템 id 가 물건 id 다.
      * @details Lyra 처럼 인벤토리에 드는 물건은 모두 공통 `ItemCatalog` 의 아이템이고, 위쳐 키트는 쓰임만 조각으로 붙인다(레시피 결과 칸이 아이템 키 하나로 된다).
      */
     REFLECT()
@@ -107,7 +107,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _hits{ 0 }; ///< 오일이 칼에 바른 뒤 적중할 수 있는 횟수
         PROPERTY()
-        MonsterHuntAlchemyKind _kind{ MonsterHuntAlchemyKind::Potion };
+        MonsterHuntAlchemyType _type{ MonsterHuntAlchemyType::Potion };
 
         /** @brief 스키마로 읽고, 오일이면 적중 횟수(`hits`)가 1 이상인지 봅니다. 틀리면 오류를 남기고 false 입니다(아이템을 넣지 않는다). */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
@@ -329,7 +329,7 @@ namespace sw
      *       <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1"
      *               adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
      *       <Monster id="drowner" category="Necrophage" elements="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1">
-     *         <Weakness kind="Oil" id="necrophage_oil" knowledge="1"/><Weakness kind="Sign" id="igni" knowledge="2"/>
+     *         <Weakness type="Oil" id="necrophage_oil" knowledge="1"/><Weakness type="Sign" id="igni" knowledge="2"/>
      *       </Monster>
      *       <Sign id="igni" element="Fire" cost="30" altCost="80" power="20" altPowerScale="1.5" altSkill="firestream"/>
      *       <Status id="burning" duration="4" tick="1" damage="3" speed="0.8"/>
@@ -341,8 +341,8 @@ namespace sw
      *       </Contract>
      *     </MonsterHuntCatalog>
      * @endcode
-     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy kind="Potion" toxicity="20" duration="20" charges="3"/></Item>`,
-     *       `<Item id="necrophage_oil"><MonsterHuntAlchemy kind="Oil" element="NecrophageOil" hits="20"/></Item>`(오일은 hits 를 1 이상 적어야 한다).
+     *       연금술 물건은 아이템 카탈로그에 적는다: `<Item id="swallow"><MonsterHuntAlchemy type="Potion" toxicity="20" duration="20" charges="3"/></Item>`,
+     *       `<Item id="necrophage_oil"><MonsterHuntAlchemy type="Oil" element="NecrophageOil" hits="20"/></Item>`(오일은 hits 를 1 이상 적어야 한다).
      *       오일 · 폭탄 약점이 그 조각을 든 아이템인지는 다른 파일이라 판을 열 때 `validateItems` 가 본다.
      */
     class SW_KIT_API MonsterHuntCatalog : public XMLCatalog<MonsterHuntCatalog>
@@ -351,14 +351,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.monsterhunt.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "monsterhunt";
+        static constexpr const utf8* kDataType = "monsterhunt";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterHuntCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsterhunt.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `MonsterHuntCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monsterhunt.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         MonsterHuntCatalog();
 

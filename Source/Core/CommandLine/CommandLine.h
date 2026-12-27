@@ -41,7 +41,7 @@ namespace sw
     using CommandLineValue = std::variant<int32, bool, float32, string, CommandLineDiskPath, vector<string>, vector<CommandLineDiskPath>>;
 
     /** @brief 인자를 적으면 따라오는 실행 성격입니다(`CommandLineOption`). */
-    enum class CommandLineRunKind : uint8
+    enum class CommandLineRunMode : uint8
     {
         None,       /**< 없음 */
         Unattended, /**< `-unattended` 와 같은 자동화 실행이다(`CommandLine::isAutomatedRun`) — `-scenario` 가 그렇다 */
@@ -65,7 +65,7 @@ namespace sw
         const utf8*         _pSpelling; ///< 앞의 `-` 없는 명령줄 철자
         int32               _minValue;  ///< int32 인자가 받는 가장 작은 값(정수가 아닌 인자는 읽지 않는다)
         int32               _maxValue;  ///< int32 인자가 받는 가장 큰 값
-        CommandLineRunKind  _runKind;
+        CommandLineRunMode  _runMode;
         CommandLineTextRule _textRule; ///< 글 인자가 빈 값을 받는지(글이 아닌 인자는 읽지 않는다)
 
         /** @brief 범위 없는 인자입니다. */
@@ -79,17 +79,17 @@ namespace sw
             : _pSpelling{ pSpelling }
             , _minValue{ minValue }
             , _maxValue{ maxValue }
-            , _runKind{ CommandLineRunKind::None }
+            , _runMode{ CommandLineRunMode::None }
             , _textRule{ CommandLineTextRule::MayBeEmpty }
         {
         }
 
-        /** @brief 적으면 @p runKind 의 실행 성격이 되는 인자입니다. */
-        constexpr CommandLineOption( const utf8* pSpelling, CommandLineRunKind runKind )
+        /** @brief 적으면 @p runMode 의 실행 성격이 되는 인자입니다. */
+        constexpr CommandLineOption( const utf8* pSpelling, CommandLineRunMode runMode )
             : _pSpelling{ pSpelling }
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
-            , _runKind{ runKind }
+            , _runMode{ runMode }
             , _textRule{ CommandLineTextRule::MayBeEmpty }
         {
         }
@@ -99,7 +99,7 @@ namespace sw
             : _pSpelling{ pSpelling }
             , _minValue{ std::numeric_limits<int32>::min() }
             , _maxValue{ std::numeric_limits<int32>::max() }
-            , _runKind{ CommandLineRunKind::None }
+            , _runMode{ CommandLineRunMode::None }
             , _textRule{ textRule }
         {
         }
@@ -230,7 +230,7 @@ namespace sw
             int32                  _maxValue;    ///< int32 인자가 받는 가장 큰 값
             uint8                  _bParsed        : 1;
             uint8                  _bSeparateValue : 1; ///< `CommandLineValueForm::JoinedOrSeparate` 로 등록했다
-            uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineRunKind::Unattended`)
+            uint8                  _bUnattendedRun : 1; ///< 적으면 자동화 실행이다(`CommandLineRunMode::Unattended`)
             uint8                  _bNonEmptyText  : 1; ///< 빈 글을 거절한다(`CommandLineTextRule::NonEmpty`)
             [[maybe_unused]] uint8 _reserved       : 4;
 
@@ -439,7 +439,7 @@ namespace sw
         /**
          * @brief 자동화 실행(`-unattended` 또는 `-scenario`)이면 true 입니다 — 사람이 지켜보지 않고 사람의 사용자 설정 · 세이브 · 상태 폴더를 읽지도 쓰지도 않는 실행의 판정 하나입니다.
          * @details 사용자 설정의 무인 자리(`UserSettingsSubsystem`) · 사용자 데이터 뿌리 격리(`AutomationUserDataSubsystem`) · 어서트 대화상자 · 스플래시가 같은 판정을 쓴다(언리얼 `FApp::IsUnattended`).
-         *          `-unattended` 말고는 인자가 `CommandLineRunKind::Unattended` 로 스스로 밝힌다(`-scenario`) — 핵심 표가 위 층의 인자를 모른다.
+         *          `-unattended` 말고는 인자가 `CommandLineRunMode::Unattended` 로 스스로 밝힌다(`-scenario`) — 핵심 표가 위 층의 인자를 모른다.
          *          전역 변수로 켜는 실행(`-gv_profileFrames`)을 사람 없이 돌리는 쪽은 `-unattended` 를 함께 준다(에디터 Test Runner 의 자식 실행처럼).
          *          변수 이름으로 따로 가르지 않는다 — 이름을 바꾸면 판정이 조용히 빠졌다. 창을 화면 밖에 그리는 판정(`MainWindowSubsystem::shouldRenderOffScreen`)은 `-unattended` 만 본다.
          */
@@ -525,7 +525,7 @@ namespace sw
         /** @brief 열거값을 `_listArgument` 인덱스로 바로 씁니다(initialize 가 그 일치를 보장합니다). */
         const ArgumentRecord* findArgument( CommandLineArgument argument ) const;
 
-        /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorKind::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
+        /** @brief 인자 값을 등록된 기본값의 타입에 맞춰 변환해 넣습니다. 변환하지 못하면 `ErrorType::InvalidArgument`(대상은 받은 값)이고 값을 바꾸지 않는다. */
         [[nodiscard]] static expected<void> trySetValue( ArgumentRecord& argument, string_view newValue, const AbsolutePath& baseFolder, const AbsolutePath& outputFolder );
 
         /** @brief 도움말 한 줄(철자들과 값 모양)을 @p inoutText 에 붙입니다. */

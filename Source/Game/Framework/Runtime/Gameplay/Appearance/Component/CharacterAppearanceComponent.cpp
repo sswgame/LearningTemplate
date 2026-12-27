@@ -618,7 +618,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._number._x = value;
-        return applyCustomization( changed, CustomizationKind::Slider );
+        return applyCustomization( changed, CustomizationType::Slider );
     }
 
     bool CharacterAppearanceComponent::applyColorValue( const hashed_string& parameter, const float4& color )
@@ -626,7 +626,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._number    = color;
-        return applyCustomization( changed, CustomizationKind::Color );
+        return applyCustomization( changed, CustomizationType::Color );
     }
 
     bool CharacterAppearanceComponent::applyOptionValue( const hashed_string& parameter, const hashed_string& option )
@@ -634,7 +634,7 @@ namespace sw
         CustomizationValue changed;
         changed._parameter = parameter;
         changed._option    = option;
-        return applyCustomization( changed, CustomizationKind::Choice );
+        return applyCustomization( changed, CustomizationType::Choice );
     }
 
     bool CharacterAppearanceComponent::placeSkinLayer( const hashed_string& layer, float32 u, float32 v, float32 scale, float32 degrees )
@@ -682,7 +682,7 @@ namespace sw
         return true;
     }
 
-    bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationKind kind )
+    bool CharacterAppearanceComponent::applyCustomization( const CustomizationValue& value, CustomizationType type )
     {
         const utf8* const   pOwnerName = getOwnerName().c_str();
         AppearanceSelection selection;
@@ -696,9 +696,9 @@ namespace sw
         const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->getSchemas().findSchema( selection._schema ) : nullptr;
         const CustomizationParamDef*  pParam    = pSchema != nullptr ? pSchema->findParameter( value._parameter ) : nullptr;
         // 고르기 · 부착은 값이 같은 모양(항목 이름)이다 — 항목이 스키마에 있어야 한다.
-        const bool bOption  = kind == CustomizationKind::Choice;
-        const bool bKind    = pParam != nullptr && ( pParam->_kind == kind || ( bOption && pParam->_kind == CustomizationKind::Attachment ) );
-        const bool bApplied = bKind && ( bOption == false || pParam->findOption( value._option ) != nullptr ) && pSchema->applyValue( value, true, selection._customization );
+        const bool bOption  = type == CustomizationType::Choice;
+        const bool bType    = pParam != nullptr && ( pParam->_type == type || ( bOption && pParam->_type == CustomizationType::Attachment ) );
+        const bool bApplied = bType && ( bOption == false || pParam->findOption( value._option ) != nullptr ) && pSchema->applyValue( value, true, selection._customization );
         if ( bApplied == false )
         {
             SW_LOG_WARNING_ID( "CharacterAppearance.ValueRejected", "Appearance of '%#': schema '%#' takes no such value for '%#' (unknown parameter, another kind or an unknown option)", pOwnerName,
@@ -1614,12 +1614,12 @@ namespace sw
         MeshComponent* pMain = nullptr;
         if ( part.isSkinnedFollower() )
             pMain = pObject->getComponent<SkeletalMeshComponent>();
-        else if ( part._kind == AppearancePartKind::Skinned )
+        else if ( part._type == AppearancePartType::Skinned )
             pMain = pObject->getComponent<MeshComponent>(); // 단단한 조각은 주 메시를 먼저 붙였다(`spawnRigidPart`)
         if ( pMain != nullptr )
             CharacterAppearanceComponentInternal::applyPartSections( manager, *pObject, *pMain, part, inoutKept._listSection, _presetID );
         // 그리기 순서만 바뀐 스프라이트도 같은 부품이다.
-        SpriteComponent* pSprite = part._kind == AppearancePartKind::Sprite ? pObject->getComponent<SpriteComponent>() : nullptr;
+        SpriteComponent* pSprite = part._type == AppearancePartType::Sprite ? pObject->getComponent<SpriteComponent>() : nullptr;
         if ( pSprite != nullptr && pSprite->getOrderInLayer() != part._layer )
             pSprite->setOrderInLayer( part._layer );
     }
@@ -1709,7 +1709,7 @@ namespace sw
                 _listSpawnedPart.push_back( spawned );
                 continue;
             }
-            if ( part._kind == AppearancePartKind::SocketPrefab )
+            if ( part._type == AppearancePartType::SocketPrefab )
             {
                 // 풀에서 꺼낸 부품은 열쇠가 머티리얼을 담아 이미 입었다.
                 pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
@@ -1724,11 +1724,11 @@ namespace sw
                 pObject              = spawnSkinnedPart( manager, body, pBodyScene, part, spawned._listSection );
                 spawned._bSocketPart = SW_FALSE;
             }
-            else if ( part._kind == AppearancePartKind::Skinned )
+            else if ( part._type == AppearancePartType::Skinned )
             {
                 pObject = spawnRigidPart( manager, part, spawned._listSection ); // 휘지 않는 스킨드 — 소켓 하나를 따르는 단단한 메시
             }
-            else if ( part._kind == AppearancePartKind::Sprite )
+            else if ( part._type == AppearancePartType::Sprite )
             {
                 pObject = spawnSpritePart( manager, part );
             }

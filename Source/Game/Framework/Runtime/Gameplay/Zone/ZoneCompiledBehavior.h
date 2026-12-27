@@ -53,7 +53,7 @@ namespace sw
     };
 
     /** @brief 매개변수 값의 형식입니다. */
-    enum class ZoneParamKind : uint8
+    enum class ZoneParamType : uint8
     {
         Number = 0, ///< 수나 식 — 대상마다 평가한다
         Text,       ///< 이름(블랙보드 키 · 채널 · 영역) — 처리기가 그 이름 그대로 넘긴다
@@ -66,7 +66,7 @@ namespace sw
     struct ZoneParamInfo
     {
         const utf8*   _pName{ nullptr };
-        ZoneParamKind _kind{ ZoneParamKind::Number };
+        ZoneParamType _type{ ZoneParamType::Number };
         const utf8*   _pDefault{ nullptr };
         const EnumInfo* ( *_pFindEnum )(){ nullptr }; ///< Enum — 그 열거형의 `EnumNameCache::findEnumInfo<E>`
 
@@ -74,7 +74,7 @@ namespace sw
         template <typename E>
         static ZoneParamInfo makeEnum( const utf8* pName, E defaultValue )
         {
-            return ZoneParamInfo{ pName, ZoneParamKind::Enum, getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
+            return ZoneParamInfo{ pName, ZoneParamType::Enum, getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
         }
     };
 
@@ -82,7 +82,7 @@ namespace sw
     struct ZoneCompiledParam
     {
         hashed_string          _name{};
-        ZoneParamKind          _kind{ ZoneParamKind::Number };
+        ZoneParamType          _type{ ZoneParamType::Number };
         ConditionExpr          _expr{};                  ///< Number
         string                 _text{};                  ///< Text(원문은 모든 형식이 든다 — 인스펙터 · 진단)
         hashed_string          _textName{};              ///< Text — 원문의 이름. 처리기가 사건마다 이름을 다시 찾지 않게 읽을 때 한 번 짓는다
@@ -110,7 +110,7 @@ namespace sw
     {
     public:
         hashed_string             _name{};
-        hashed_string             _kind{};
+        hashed_string             _type{};
         const IZoneBehavior*      _pProcessor{ nullptr };
         ConditionExpr             _condition{};
         ZoneTargetRole            _target{ ZoneTargetRole::Occupant };
@@ -145,7 +145,7 @@ namespace sw
         E getEnum( uint32 slot ) const
         {
             const ZoneCompiledParam& param = getParam( slot );
-            SW_ASSERT( param._kind == ZoneParamKind::Enum && param._pEnum == EnumNameCache::findEnumInfo<E>() );
+            SW_ASSERT( param._type == ZoneParamType::Enum && param._pEnum == EnumNameCache::findEnumInfo<E>() );
             return static_cast<E>( param._enumValue );
         }
         /** @brief 벡터 칸 @p slot 입니다. */

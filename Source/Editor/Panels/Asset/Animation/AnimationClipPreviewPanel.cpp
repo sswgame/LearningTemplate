@@ -406,7 +406,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalAnimatorOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##clipPreview.body", _model.editBodyPrefabPath(), EditorWidth::fill() );
         EditorAutomationTags::record( "clip.bodyField" );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.commitBodyPrefabPath();
         EditorAutomationTags::record( "clip.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewScene" ) );
@@ -414,12 +414,12 @@ namespace sw::editor
         if ( _model.hasBody( getPreviewScene() ) )
         {
             // 재생 · 멈춤 · 속도 · 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(EditorPreviewPanel).
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Restart" ) } ) )
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorAutomationTags::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Loop" ) ) );
             bool bLoop = _model.getLoopMode() == LoopMode::Loop;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
                 _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
 
@@ -500,14 +500,14 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ClipNewNotify" ), _newNotifyName );
         EditorAutomationTags::record( "clip.notifyName" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "AddNotify", "Add Notify" ),
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddNotify", "Add Notify" ),
                                                                    SW_LOCTEXT( "EdClipTrack", "AddNotifyTip", "Add a notify of this name at the playhead" ) ) ) )
             reportTrackEdit( _tracks.addNotify( hashed_string( _newNotifyName ), _trackTime ) );
         EditorAutomationTags::record( "clip.addNotify" );
         {
             const int32              selectedNotify = _tracks.getSelectedNotify();
             const ScopedEditorChrome disabledScope  = EditorChrome::beginDisabled( selectedNotify == ClipTrackEditModel::kNoSelection );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "RemoveNotify", "Remove Notify" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "RemoveNotify", "Remove Notify" ) } ) )
                 reportTrackEdit( _tracks.removeNotify( static_cast<uint32>( selectedNotify ) ) );
         }
         EditorAutomationTags::record( "clip.removeNotify" );
@@ -541,7 +541,7 @@ namespace sw::editor
         EditorWidgets::inputText( SW_WIDGET_ID( "##ClipNewCurve" ), _newCurveName );
         EditorAutomationTags::record( "clip.curveName" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "AddCurve", "Add Curve" ),
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddCurve", "Add Curve" ),
                                                                    SW_LOCTEXT( "EdClipTrack", "AddCurveTip", "Add an empty float curve of this name (the runtime reads it by name)" ) ) ) )
             reportTrackEdit( _tracks.addCurve( hashed_string( _newCurveName ) ) );
         EditorAutomationTags::record( "clip.addCurve" );
@@ -549,7 +549,7 @@ namespace sw::editor
         {
             const int32              selectedCurve = _tracks.getSelectedCurve();
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( selectedCurve == ClipTrackEditModel::kNoSelection );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "AddKey", "Add Key" ),
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "AddKey", "Add Key" ),
                                                                              SW_LOCTEXT( "EdClipTrack", "AddKeyTip", "Add a key to the selected curve at the playhead, with the value the curve has there" ) ) ) )
             {
                 const float32 value = _tracks.getContent()._listCurve[static_cast<size_t>( selectedCurve )].evaluate( _trackTime );
@@ -560,14 +560,14 @@ namespace sw::editor
         {
             const int32              selectedKey   = _tracks.getSelectedKey();
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( selectedKey == ClipTrackEditModel::kNoSelection );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "RemoveKey", "Remove Key" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "RemoveKey", "Remove Key" ) } ) )
                 reportTrackEdit( _tracks.removeCurveKey( static_cast<uint32>( _tracks.getSelectedCurve() ), static_cast<uint32>( selectedKey ) ) );
         }
         EditorAutomationTags::record( "clip.removeCurveKey" );
         {
             const int32              selectedCurve = _tracks.getSelectedCurve();
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( selectedCurve == ClipTrackEditModel::kNoSelection );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCTEXT( "EdClipTrack", "RemoveCurve", "Remove Curve" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCTEXT( "EdClipTrack", "RemoveCurve", "Remove Curve" ) } ) )
                 reportTrackEdit( _tracks.removeCurve( static_cast<uint32>( selectedCurve ) ) );
         }
         EditorAutomationTags::record( "clip.removeCurve" );

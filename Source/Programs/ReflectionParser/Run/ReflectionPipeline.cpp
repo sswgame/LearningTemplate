@@ -201,7 +201,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief 스탬프의 `type` 줄(`FQN\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Kind`). */
+            /** @brief 스탬프의 `type` 줄(`FQN\t등록 이름`)입니다. 등록 이름은 런타임 레지스트리가 짧은 이름으로 올리는 값이다(클래스 안 열거는 `바깥::Type`). */
             static string makeTypeLine( const string& fqn, const string& registeredName )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

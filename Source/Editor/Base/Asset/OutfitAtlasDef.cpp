@@ -324,7 +324,7 @@ namespace sw::editor
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     const OutfitAtlasMapDef& map  = def._listMap[mapIndex];
-                    const TextureImportRule& rule = textureConfig.getKindRule( map._kind ); // 쓰임 값에는 곁 파일 칸이 없다(설정 로드가 거절한다) — 아틀라스에는 곁 파일이 없다
+                    const TextureImportRule& rule = textureConfig.getTypeRule( map._type ); // 쓰임 값에는 곁 파일 칸이 없다(설정 로드가 거절한다) — 아틀라스에는 곁 파일이 없다
                     RawImageData             image;
                     if ( composeAtlas( def, atlasSize, padding, listMapImage[mapIndex], listRect, image._bytes ) == false )
                         return false;
@@ -441,7 +441,7 @@ namespace sw::editor
                     for ( const OutfitAtlasMapDef& map : def._listMap )
                     {
                         // 규칙은 쓰임 이름이 아니라 내용으로 섞는다 — 설정에서 그 쓰임의 형식만 바꿔도 다시 굽는다.
-                        hasher.add( TextureImporter::makeRuleText( _textureConfig.getKindRule( map._kind ) ), TextCase::Exact );
+                        hasher.add( TextureImporter::makeRuleText( _textureConfig.getTypeRule( map._type ) ), TextCase::Exact );
                         for ( const OutfitAtlasSourceDef& source : map._listSource )
                         {
                             const optional<DiskPath>     textureFile = source._texture.isSet() ? _assetPaths.toDiskPath( source._texture.get() ) : nullopt;

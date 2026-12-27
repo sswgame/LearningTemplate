@@ -206,10 +206,10 @@ namespace sw::editor
 
     void QuestFlowPanel::drawNodeDetail( uint32 entry, uint32 node )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdQuestFlow", "SetNext" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdQuestFlow", "SetNext" ) } ) )
             beginPick( kNextOutput );
         EditorAutomationTags::record( "questFlow.setNext" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdQuestFlow", "AddChoice" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdQuestFlow", "AddChoice" ) } ) )
             beginPick( kNextOutput + 1 + static_cast<uint32>( _model.findStage( entry, node )->_listBranch.size() ) );
         EditorAutomationTags::record( "questFlow.addChoice" );
         if ( drawStageValues( entry, node ) )
@@ -239,21 +239,21 @@ namespace sw::editor
         }
         bool bComplete = row._bComplete;
         EditorWidgets::drawPropertyRowLabel( "complete" );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##stageComplete", &bComplete } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageComplete", &bComplete } ) )
         {
             reportEdit( _model.setStageComplete( quest, stage, bComplete ) );
             return false;
         }
         bool bFail = row._bFail;
         EditorWidgets::drawPropertyRowLabel( "fail" );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##stageFail", &bFail } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageFail", &bFail } ) )
         {
             reportEdit( _model.setStageFail( quest, stage, bFail ) );
             return false;
         }
         bool bCheckpoint = row._bCheckpoint;
         EditorWidgets::drawPropertyRowLabel( "checkpoint" );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##stageCheckpoint", &bCheckpoint } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##stageCheckpoint", &bCheckpoint } ) )
         {
             reportEdit( _model.setStageCheckpoint( quest, stage, bCheckpoint ) );
             return false;
@@ -275,7 +275,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( branch._next.has_value() ? getNodeID( quest, *branch._next ).c_str() : "?" );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             const bool bEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##branchChoice" ), choice, ImGuiInputTextFlags_EnterReturnsTrue );
-            const bool bRemove  = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+            const bool bRemove  = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
             EditorAutomationTags::recordFormat( "questFlow.removeChoice.%#", index );
             if ( bRemove )
             {

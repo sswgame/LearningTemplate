@@ -519,7 +519,7 @@ namespace sw
 
     void MeshComponent::setMaterial( Material* pMaterial )
     {
-        const ScopedMaterialChange change( MaterialChangeKind::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
         { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
         _pMaterial = pMaterial;
         markRenderStateDirty();
@@ -529,7 +529,7 @@ namespace sw
     {
         if ( _materialInstance == instance )
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
-        const ScopedMaterialChange change( MaterialChangeKind::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
         { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
         _materialInstance = std::move( instance );
         markRenderStateDirty();

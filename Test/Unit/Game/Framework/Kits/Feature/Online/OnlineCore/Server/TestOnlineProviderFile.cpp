@@ -36,7 +36,7 @@ namespace
 {
     struct FakeProviderConfig
     {
-        sw::string                   _kind;
+        sw::string                   _type;
         sw::ProviderFileTestSettings _settings;
     };
 
@@ -44,8 +44,8 @@ namespace
     {
         const sw::PropertyReadResult<sw::ProviderFileTestSettings> read = entry.readSettings<sw::ProviderFileTestSettings>( "fake provider" );
         if ( read._bValid == false )
-            return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "entry needs a 'name' string" } );
-        outConfig._kind     = entry._kind;
+            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "entry needs a 'name' string" } );
+        outConfig._type     = entry._type;
         outConfig._settings = read._value;
         return {};
     }
@@ -105,19 +105,19 @@ SW_TEST_CASE( OnlineProviderFileTest, TrustWithoutProvidersIsRejected )
  */
 SW_TEST_CASE( OnlineProviderFileTest, ReadsEveryEntryInOrder )
 {
-    const sw::optional<sw::AbsolutePath> providersFile = writeScratch( "providers.json", R"({ "providers": [ { "kind": "k", "name": "apns", "retry": 3, "scopes": [ "a", "b" ] }, { "name": "fcm" } ] })" );
+    const sw::optional<sw::AbsolutePath> providersFile = writeScratch( "providers.json", R"({ "providers": [ { "type": "k", "name": "apns", "retry": 3, "scopes": [ "a", "b" ] }, { "name": "fcm" } ] })" );
     const sw::optional<sw::AbsolutePath> trustFile     = writeScratch( "trust.pem", "pem" );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     SW_REQUIRE_TRUE( trustFile.has_value() );
     sw::vector<FakeProviderConfig> listConfig;
     SW_REQUIRE_TRUE( readProviders( providersFile, trustFile, listConfig ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listConfig.size() );
-    SW_EXPECT_EQUAL( sw::string( "k" ), listConfig[0]._kind );
+    SW_EXPECT_EQUAL( sw::string( "k" ), listConfig[0]._type );
     SW_EXPECT_EQUAL( sw::string( "apns" ), listConfig[0]._settings._name );
     SW_EXPECT_EQUAL( 3, listConfig[0]._settings._retry );
     SW_REQUIRE_EQUAL( size_t( 2 ), listConfig[0]._settings._listScope.size() );
     SW_EXPECT_EQUAL( sw::string( "b" ), listConfig[0]._settings._listScope[1] );
-    SW_EXPECT_TRUE( listConfig[1]._kind.empty() );
+    SW_EXPECT_TRUE( listConfig[1]._type.empty() );
     SW_EXPECT_EQUAL( sw::string( "fcm" ), listConfig[1]._settings._name );
     SW_EXPECT_EQUAL( trustFile->str(), sw::string( sw::OnlineProviderFile::getTrustText( trustFile ) ) );
 
@@ -149,7 +149,7 @@ SW_TEST_CASE( OnlineProviderFileTest, RejectsMalformedFiles )
         {   "noarray.json",                     R"({ "providers": {} })", "'providers' array of objects"},
         { "notobject.json", R"({ "providers": [ { "name": "a" }, 3 ] })", "'providers' array of objects"},
         {"unknownkey.json",          R"({ "providers": [], "typo": 1 })", "'providers' array of objects"},
-        {    "noname.json",    R"({ "providers": [ { "kind": "x" } ] })", "entry needs a 'name' string"},
+        {    "noname.json",    R"({ "providers": [ { "type": "x" } ] })", "entry needs a 'name' string"},
         { "textretry.json", R"({ "providers": [ { "name": "a", "retry": "x" } ] })", "entry needs a 'name' string"},
     };
     for ( const Case& testCase : arrCase )
@@ -178,17 +178,17 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
 }
 
 /**
- * @brief [OnlineProviderFileTest] 개발 제공자 종류(`validateKindOnly`)는 `kind` 하나뿐인 항목만 받는다. 다른 키(설정으로 흘려 넣는 값)가 있으면 종류 이름을 적은 오류다
+ * @brief [OnlineProviderFileTest] 개발 제공자 종류(`validateTypeOnly`)는 `type` 하나뿐인 항목만 받는다. 다른 키(설정으로 흘려 넣는 값)가 있으면 종류 이름을 적은 오류다
  */
-SW_TEST_CASE( OnlineProviderFileTest, KindOnlyEntryRejectsExtraKeys )
+SW_TEST_CASE( OnlineProviderFileTest, TypeOnlyEntryRejectsExtraKeys )
 {
-    const auto [kindOnly, bKindOnlyRead] = sw::JSONFields::readText<sw::OnlineProviderEntry>( R"({ "kind": "fake" })", "entry" );
-    SW_REQUIRE_TRUE( bKindOnlyRead );
-    SW_EXPECT_TRUE( sw::OnlineProviderFile::validateKindOnly( kindOnly ).has_value() );
+    const auto [typeOnly, bTypeOnlyRead] = sw::JSONFields::readText<sw::OnlineProviderEntry>( R"({ "type": "fake" })", "entry" );
+    SW_REQUIRE_TRUE( bTypeOnlyRead );
+    SW_EXPECT_TRUE( sw::OnlineProviderFile::validateTypeOnly( typeOnly ).has_value() );
 
-    const auto [withExtra, bWithExtraRead] = sw::JSONFields::readText<sw::OnlineProviderEntry>( R"({ "kind": "fake", "secret": null })", "entry" );
+    const auto [withExtra, bWithExtraRead] = sw::JSONFields::readText<sw::OnlineProviderEntry>( R"({ "type": "fake", "secret": null })", "entry" );
     SW_REQUIRE_TRUE( bWithExtraRead );
-    const sw::string error = describe( sw::OnlineProviderFile::validateKindOnly( withExtra ) );
+    const sw::string error = describe( sw::OnlineProviderFile::validateTypeOnly( withExtra ) );
     SW_EXPECT_TRUE( error.find( "takes no keys besides 'kind'" ) != sw::string::npos );
     SW_EXPECT_TRUE( error.find( "fake" ) != sw::string::npos );
 }
@@ -196,7 +196,7 @@ SW_TEST_CASE( OnlineProviderFileTest, KindOnlyEntryRejectsExtraKeys )
 /** @brief [OnlineProviderFileTest] 제공자 파일의 종류별 키(글 · 수 · 배열 · 객체 · null)는 원문을 거쳐 읽고 쓰고 다시 읽어도 같다 */
 SW_TEST_CASE( OnlineProviderFileTest, ProvidersSurviveRewrite )
 {
-    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::OnlineProviderFileContent", R"({ "providers": [ { "kind": "k", "name": "apns", "retry": 3, "scopes": [ "a", "b" ], "options": { "sandbox": true }, "none": null } ] })" );
+    sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::OnlineProviderFileContent", R"({ "providers": [ { "type": "k", "name": "apns", "retry": 3, "scopes": [ "a", "b" ], "options": { "sandbox": true }, "none": null } ] })" );
 }
 
 SW_TEST_FILE_END()

@@ -101,7 +101,7 @@ namespace sw
     private:
         /** @brief 소리 하나를 내는 방식입니다. */
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Clip,
             Event,
@@ -112,7 +112,7 @@ namespace sw
         {
             optional<float3> _position{}; ///< 이벤트의 월드 위치(비면 2D)
             hashed_string    _name;
-            Kind             _kind{ Kind::Clip };
+            Type             _type{ Type::Clip };
         };
 
         vector<Entry> _listEntry;

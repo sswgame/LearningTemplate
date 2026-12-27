@@ -34,7 +34,7 @@ namespace sw
     {
         Exact = 0,      ///< 회로의 모든 노드가 저장 상태에 있고 남는 저장 노드도 없다
         NodeSetChanged, ///< 노드가 늘거나 줄었다. 짝이 맞는 노드만 옮기고, 새 노드는 처음 상태, 저장에만 있는 노드는 버린다
-        Mismatch,       ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeKind::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
+        Mismatch,       ///< 같은 id 인데 종류, 상태 버전, 슬롯 수가 다르거나 슬롯 값이 범위 밖(`GimmickNodeType::_pIsStateInRange`)인 노드가 있거나, 저장 상태에 같은 id 가 둘이다. 아무것도 옮기지 않는다
     };
 
     /** @brief `Gimmick::loadState` 의 결과입니다. */
@@ -88,7 +88,7 @@ namespace sw
          * @brief 정의를 검증하고 회로를 만듭니다. 문제는 하나에서 멈추지 않고 모두 @p context 에 적습니다. 노드의 문제는 출처 id(`_sourceID`)가 그 노드 id 의 해시이고, 회로 전체의 문제는 0 입니다. 문제가 하나라도 있으면 false 를 반환하고 회로는 비어 있습니다.
          * @details 검증 항목은 다음과 같다. 비어 있거나 겹치는 노드 id, 알 수 없는 종류, 알 수 없는 매개변수, 숫자가 아닌 숫자 매개변수, 풀 수 없거나 종류가 다른 에셋 매개변수, 배선의 알 수 없는 노드와 포트(출력에서 입력 방향),
          *          종류의 초기화가 거절한 매개변수, 지연(Delay)을 지나지 않는 고리, 상태가 담을 수 있는 노드 수(`GimmickState::kMaxNodeCount`)를 넘는 회로이다.
-         *          슬롯 수 상한은 종류를 등록할 때 이미 막았다(`GimmickNodeRegistry::registerKind`). 레지스트리는 소유하지 않고 참조만 하므로 회로보다 오래 살아 있어야 한다.
+         *          슬롯 수 상한은 종류를 등록할 때 이미 막았다(`GimmickNodeRegistry::registerType`). 레지스트리는 소유하지 않고 참조만 하므로 회로보다 오래 살아 있어야 한다.
          */
         [[nodiscard]] bool populate( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context );
         /** @brief 회로를 만들지 않고 검증만 합니다. 로드할 때와 에디터에서 저장할 때 씁니다. */
@@ -114,7 +114,7 @@ namespace sw
         /** @brief id 의 노드 번호입니다. 없으면 비어 있습니다. */
         optional<int32>        findNode( const hashed_string& id ) const;
         int32                  getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
-        const GimmickNodeKind& getKind( int32 node ) const { return *_listNode[static_cast<size_t>( node )]._pKind; }
+        const GimmickNodeType& getType( int32 node ) const { return *_listNode[static_cast<size_t>( node )]._pType; }
         const hashed_string&   getNodeID( int32 node ) const { return _listNode[static_cast<size_t>( node )]._id; }
         uint32                 getOutputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._outputBits; }
         bool                   getOutput( int32 node, int32 port ) const { return port >= 0 && ( getOutputBits( node ) & ( 1u << static_cast<uint32>( port ) ) ) != 0; }
@@ -148,9 +148,9 @@ namespace sw
         float32                                  getParamNumber( GimmickParamSlot slot ) const;
         float3                                   getParamVector( GimmickParamSlot slot ) const;
         const string&                            getParamText( GimmickParamSlot slot ) const;
-        /** @brief 플래그 매개변수(`GimmickParamKind::Flag`)의 선언된 플래그입니다. 다른 형식의 칸이면 빈 플래그입니다. */
+        /** @brief 플래그 매개변수(`GimmickParamType::Flag`)의 선언된 플래그입니다. 다른 형식의 칸이면 빈 플래그입니다. */
         const FlagName& getParamFlag( GimmickParamSlot slot ) const;
-        /** @brief 에셋 매개변수(`GimmickParamKind::Asset`)가 가리키는 에셋입니다. 적지 않았거나 다른 형식의 칸이면 빈 id 입니다. */
+        /** @brief 에셋 매개변수(`GimmickParamType::Asset`)가 가리키는 에셋입니다. 적지 않았거나 다른 형식의 칸이면 빈 id 입니다. */
         const AssetID& getParamAsset( GimmickParamSlot slot ) const;
 
         /**
@@ -194,7 +194,7 @@ namespace sw
         struct NodeInstance
         {
             hashed_string          _id{};
-            const GimmickNodeKind* _pKind{ nullptr };
+            const GimmickNodeType* _pType{ nullptr };
             uint32                 _paramStart{ 0 };
             uint32                 _floatStart{ 0 };
             uint32                 _intStart{ 0 };

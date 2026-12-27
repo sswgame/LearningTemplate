@@ -194,7 +194,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Mine" _spotID="mine" _requiredFlag="valleyBridgeMended" />
+					                   _bActive="true" _type="Mine" _spotID="mine" _requiredFlag="valleyBridgeMended" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -216,7 +216,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000060" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Orchard" _spotID="orchard_north" />
+					                   _bActive="true" _type="Orchard" _spotID="orchard_north" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -237,7 +237,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000061" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Orchard" _spotID="orchard_south" />
+					                   _bActive="true" _type="Orchard" _spotID="orchard_south" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -259,7 +259,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000062" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Mailbox" _spotID="mailbox" />
+					                   _bActive="true" _type="Mailbox" _spotID="mailbox" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -281,7 +281,7 @@
 					               _gpuSpinSeed="0"
 					               _bVisible="true" />
 					<FarmInteractionPointComponent _localID="7400000000000000063" _componentName="FarmInteractionPointComponent"
-					                   _bActive="true" _kind="Fair" _spotID="sprout_fair" />
+					                   _bActive="true" _type="Fair" _spotID="sprout_fair" />
 				</_listComponent>
 			</GameObject>
 		</node>

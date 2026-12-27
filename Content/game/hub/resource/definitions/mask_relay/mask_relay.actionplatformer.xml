@@ -15,7 +15,7 @@
 	</Grading>
 	<Stage id="playhouse" name="Shuttered Playhouse" parTime="480" lives="1" hitTolerance="12">
 		<Respawn>
-			<Policy kind="NearestSpawnPoint"/>
+			<Policy type="NearestSpawnPoint"/>
 		</Respawn>
 	</Stage>
 	<!-- 적 패턴. moveX 는 플레이어 쪽이 양수, 60 프레임이 1 초다. 때리기 전에 멈칫하는 상태(brace · wind)가 피하거나 가면을 바꿀 틈이다 -->
@@ -73,16 +73,16 @@
 		<Phase below="0.3" start="rant"/>
 	</Pattern>
 	<!-- 가면의 주문과 교대 기술. 교대 기술은 바꿔 쓰는 순간 마나 없이 나가므로 mana 를 0 으로 적는다 -->
-	<Spell id="paper_dart" name="Paper Dart" kind="Bolt" damage="2" mana="2" range="10"/>
-	<Spell id="confetti_burst" name="Confetti Burst" kind="Nova" damage="1" mana="0" range="3.5"/>
-	<Spell id="stomp" name="Stomp" kind="Nova" damage="2" mana="3" range="4"/>
-	<Spell id="bellow" name="Bellow" kind="Nova" damage="2" mana="0" range="5"/>
-	<Spell id="long_beak" name="Long Beak" kind="Bolt" damage="3" mana="3" range="14"/>
-	<Spell id="wing_gust" name="Wing Gust" kind="Bolt" damage="3" mana="0" range="8"/>
-	<Spell id="veil" name="Veil" kind="Nova" damage="1" mana="1" range="3"/>
-	<Spell id="last_word" name="Last Word" kind="Bolt" damage="4" mana="0" range="6"/>
+	<Spell id="paper_dart" name="Paper Dart" type="Bolt" damage="2" mana="2" range="10"/>
+	<Spell id="confetti_burst" name="Confetti Burst" type="Nova" damage="1" mana="0" range="3.5"/>
+	<Spell id="stomp" name="Stomp" type="Nova" damage="2" mana="3" range="4"/>
+	<Spell id="bellow" name="Bellow" type="Nova" damage="2" mana="0" range="5"/>
+	<Spell id="long_beak" name="Long Beak" type="Bolt" damage="3" mana="3" range="14"/>
+	<Spell id="wing_gust" name="Wing Gust" type="Bolt" damage="3" mana="0" range="8"/>
+	<Spell id="veil" name="Veil" type="Nova" damage="1" mana="1" range="3"/>
+	<Spell id="last_word" name="Last Word" type="Bolt" damage="4" mana="0" range="6"/>
 	<!-- 첫 방: 눈앞의 모래주머니를 쳐 보고 안쪽의 무대 일꾼과 싸운다 -->
-	<Room id="foyer" kind="Foyer" startX="1.5" startY="1.6">
+	<Room id="foyer" type="Foyer" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -97,7 +97,7 @@
 		<Enemy pattern="stagehand" x="22" y="1.45" health="3"/>
 	</Room>
 	<!-- 의상실: 지나면 가면 하나를 고른다(<Rogue> 의 maskRooms). 들머리의 모래주머니는 교대 기술 넷이 모두 닿는 거리(2.5 m)라 가면을 바꿔 써 보는 자리다 -->
-	<Room id="wardrobe_racks" kind="Wardrobe" startX="1.5" startY="1.6">
+	<Room id="wardrobe_racks" type="Wardrobe" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -112,7 +112,7 @@
 		<Enemy pattern="stagehand" x="11" y="1.45" health="2"/>
 		<Enemy pattern="usher" x="20.5" y="4.45" health="2"/>
 	</Room>
-	<Room id="wardrobe_trunks" kind="Wardrobe" startX="1.5" startY="1.6">
+	<Room id="wardrobe_trunks" type="Wardrobe" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -127,7 +127,7 @@
 		<Enemy pattern="dust_moth" x="16.5" y="2.4" health="2"/>
 		<Enemy pattern="marionette" x="26.5" y="1.45" health="4"/>
 	</Room>
-	<Room id="gallery_boxes" kind="Gallery" startX="1.5" startY="1.6">
+	<Room id="gallery_boxes" type="Gallery" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -142,7 +142,7 @@
 		<Enemy pattern="stagehand" x="13" y="1.45" health="3"/>
 		<Enemy pattern="dust_moth" x="23" y="5.2" health="2"/>
 	</Room>
-	<Room id="gallery_aisle" kind="Gallery" startX="1.5" startY="1.6">
+	<Room id="gallery_aisle" type="Gallery" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -157,7 +157,7 @@
 		<Enemy pattern="usher" x="23.5" y="2.45" health="2"/>
 		<Enemy pattern="stagehand" x="26" y="1.45" health="3"/>
 	</Room>
-	<Room id="understage" kind="Trapdoor" startX="1.5" startY="1.6">
+	<Room id="understage" type="Trapdoor" startX="1.5" startY="1.6">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -172,7 +172,7 @@
 		<Enemy pattern="dust_moth" x="22" y="6.2" health="2"/>
 		<Enemy pattern="marionette" x="24" y="1.45" health="5"/>
 	</Room>
-	<Room id="main_stage" kind="Stage" startX="1.5" startY="1.6" cutscene="prompter_speaks">
+	<Room id="main_stage" type="Stage" startX="1.5" startY="1.6" cutscene="prompter_speaks">
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
 		<Row tiles="#.............................#"/>
@@ -210,12 +210,12 @@
 	<!-- 가면을 쓰고 시작하므로 콤보 · 주문을 뽑지 않는다. 쓰러지면 판을 지고(endsOnDeath) 금화와 산 강화만 남는다. 들고 돌아가는 금화는 120 까지다(returnGoldMax — 예비 끈 세 랭크의 값) -->
 	<Rogue id="playhouse" startMask="motley" maskRooms="Wardrobe" health="8" mana="6" manaPerKill="1" gold="12" returnGoldMax="120" endsOnDeath="true">
 		<Chapter floors="6" columns="2" paths="2">
-			<Node kind="Gallery" weight="2"/>
-			<Node kind="Trapdoor" weight="1"/>
-			<Floor index="0" kind="Foyer"/>
-			<Floor index="1" kind="Wardrobe"/>
-			<Floor index="4" kind="Wardrobe"/>
-			<Floor index="-1" kind="Stage"/>
+			<Node type="Gallery" weight="2"/>
+			<Node type="Trapdoor" weight="1"/>
+			<Floor index="0" type="Foyer"/>
+			<Floor index="1" type="Wardrobe"/>
+			<Floor index="4" type="Wardrobe"/>
+			<Floor index="-1" type="Stage"/>
 		</Chapter>
 		<!-- 어릿광대: 빠른 세 번. 떡대: 느린 두 번과 체력. 왜가리: 긴 찌르기와 주문. 미망인: 센 두 번, 대신 더 아프게 맞는다 -->
 		<!-- 가면을 버리면 남은 든 가면의 랭크가 maxRank 까지 하나 오르고, 쓴 동안 <PerRank> 가 랭크마다 더 걸린다 -->

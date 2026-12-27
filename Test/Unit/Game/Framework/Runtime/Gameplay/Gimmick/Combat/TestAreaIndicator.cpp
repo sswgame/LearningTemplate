@@ -19,11 +19,11 @@ SW_TEST_CASE( AreaIndicatorTest, ShapeContains )
     shape._innerRadius = 1.0f;
     SW_EXPECT_TRUE( shape.contains( 0.0f, -2.0f ) );
     SW_EXPECT_FALSE( shape.contains( 0.0f, 0.5f ) ); // 고리 안쪽
-    shape._kind      = AreaShapeKind::Sector;
+    shape._type      = AreaShapeType::Sector;
     shape._halfAngle = Radians::fromDegrees( 45.0f );
     SW_EXPECT_TRUE( shape.contains( 1.0f, 2.0f ) );
     SW_EXPECT_FALSE( shape.contains( 0.0f, -2.0f ) );
-    shape._kind  = AreaShapeKind::Line;
+    shape._type  = AreaShapeType::Line;
     shape._width = 1.0f;
     SW_EXPECT_TRUE( shape.contains( 0.4f, 3.9f ) );
     SW_EXPECT_FALSE( shape.contains( 0.6f, 2.0f ) );
@@ -32,7 +32,7 @@ SW_TEST_CASE( AreaIndicatorTest, ShapeContains )
 SW_TEST_CASE( AreaIndicatorTest, DrawnPointsAreInsideTheShape )
 {
     AreaShape shape{};
-    shape._kind      = AreaShapeKind::Sector;
+    shape._type      = AreaShapeType::Sector;
     shape._radius    = 2.0f;
     shape._halfAngle = Radians::fromDegrees( 60.0f );
     const float2 point = shape.computePoint( 0.25f, 0.5f );

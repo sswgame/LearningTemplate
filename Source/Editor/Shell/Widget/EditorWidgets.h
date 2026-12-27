@@ -126,7 +126,7 @@ namespace sw::editor
      * @brief 단추 모양입니다(`EditorButtonDesc::_shape`). 모양마다 ImGui id 를 만드는 길이 달라 시나리오 · 자체 테스트 표지가 그 id 에 묶여 있다.
      * @details 언리얼 SButton 의 ButtonStyle, Godot Button 의 `flat` · `toggle_mode` 자리다. 켜짐은 강조색 대신 중립 단계 바탕(`ToggleActive`)이다.
      */
-    enum class EditorButtonKind : uint8
+    enum class EditorButtonType : uint8
     {
         Chip,         ///< 글자 칩(`ImGui::Button`). `_pID` 가 보이는 이름표이자 id 다(`###` 뒤가 id). 켜짐 · 꺼짐 바탕이 `ToggleActive` · `ToggleInactive`
         Text,         ///< 글 단추(`ImGui::Button`). `Chip` 처럼 `_pID` 가 이름표이자 id 이고, 토글이 아니라 바탕은 테마의 단추 색이다. 크기는 `_width` · `_height`
@@ -202,7 +202,7 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorButtonDesc
     {
-        EditorButtonKind     _shape           = EditorButtonKind::Icon;
+        EditorButtonType     _shape           = EditorButtonType::Icon;
         const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
         bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
         const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
@@ -217,7 +217,7 @@ namespace sw::editor
         ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
 
         /** @brief 툴팁이 있는 글 단추(`Text` · `SmallText` · `Chip`)입니다. 툴팁 칸이 아이콘 칸 뒤라 중괄호 초기화로는 쓰지 않는 칸을 채워야 한다. */
-        static EditorButtonDesc labeled( EditorButtonKind shape, const utf8* pLabel, const utf8* pTooltip )
+        static EditorButtonDesc labeled( EditorButtonType shape, const utf8* pLabel, const utf8* pTooltip )
         {
             EditorButtonDesc desc{ shape, pLabel };
             desc._pTooltip = pTooltip;
@@ -226,14 +226,14 @@ namespace sw::editor
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
         static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
         {
-            EditorButtonDesc desc{ EditorButtonKind::Text, pLabel };
+            EditorButtonDesc desc{ EditorButtonType::Text, pLabel };
             desc._size = size;
             return desc;
         }
         /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
         static EditorButtonDesc arrow( const utf8* pID, ImGuiDir dir, const utf8* pTooltip = nullptr )
         {
-            EditorButtonDesc desc{ EditorButtonKind::Arrow, pID };
+            EditorButtonDesc desc{ EditorButtonType::Arrow, pID };
             desc._pTooltip = pTooltip;
             desc._arrowDir = dir;
             return desc;
@@ -245,7 +245,7 @@ namespace sw::editor
      * @details 단추(`drawButton`)는 눌림만 알리고 상태는 부르는 쪽이 바꾸지만, 체크 상자는 값을 직접 뒤집는다. 언리얼 SCheckBox(라디오는 그 `ESlateCheckBoxType`)와
      *          유니티 Toggle 처럼 단추와 입구를 나눈다.
      */
-    enum class EditorToggleKind : uint8
+    enum class EditorToggleType : uint8
     {
         Checkbox, ///< `ImGui::Checkbox`. 누르면 `*_pValue` 를 뒤집는다
         Radio,    ///< `ImGui::RadioButton`. 골라졌는지는 `_bOn`, 눌리면 부르는 쪽이 고른 값을 쓴다
@@ -254,7 +254,7 @@ namespace sw::editor
     /** @brief `EditorWidgets::drawToggle` 이 그릴 토글입니다. 툴팁 · 막힘 까닭 규칙은 `EditorButtonDesc` 와 같다. */
     struct EditorToggleDesc
     {
-        EditorToggleKind _shape           = EditorToggleKind::Checkbox;
+        EditorToggleType _shape           = EditorToggleType::Checkbox;
         const utf8*      _pLabel          = nullptr; ///< 보이는 이름표이자 id. ImGui 에 그대로 넘겨 시나리오가 누르는 id 가 옛 호출과 같다
         bool*            _pValue          = nullptr; ///< `Checkbox` 가 뒤집는 값. `Radio` 는 쓰지 않는다
         bool             _bOn             = false;   ///< `Radio` 가 골라졌는지
@@ -266,7 +266,7 @@ namespace sw::editor
      * @brief 트리 노드 모양입니다(`EditorTreeNodeDesc::_shape`). 접는 머리도 같은 입구로 그린다. ImGui `CollapsingHeader` 는 띠를 두르고 깊이를 넣지 않는 트리 노드다.
      * @details 언리얼은 STreeView 행과 SExpandableArea 를 다른 위젯으로 두지만, 여기서는 둘이 같은 ImGui 동작이라 입구를 나누면 툴팁 · 막힘 규칙만 두 벌이 된다.
      */
-    enum class EditorTreeNodeKind : uint8
+    enum class EditorTreeNodeType : uint8
     {
         Node,   ///< `ImGui::TreeNodeEx`. 열리면 깊이를 넣고 범위가 끝날 때 뺀다
         Header, ///< `ImGui::CollapsingHeader`. 띠 머리이고 깊이를 넣지 않는다
@@ -290,7 +290,7 @@ namespace sw::editor
      */
     struct EditorTreeNodeDesc
     {
-        EditorTreeNodeKind  _shape     = EditorTreeNodeKind::Node;
+        EditorTreeNodeType  _shape     = EditorTreeNodeType::Node;
         const utf8*         _pLabel    = nullptr;
         EditorTreeNodeFlags _flags     = EditorTreeNodeFlags::None;
         const utf8*         _pID       = nullptr; ///< 이름표와 따로 둘 id(`ImGui::TreeNodeEx( str_id, fmt )`). nullptr 면 이름표가 id
@@ -358,21 +358,21 @@ namespace sw::editor
     private:
         friend class EditorWidgets;
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Menu = 0,    ///< `EndMenu`
             MainMenuBar, ///< `EndMainMenuBar`
             Combo,       ///< `EndCombo`
             ListBox,     ///< `EndListBox`
         };
-        ScopedEditorMenu( bool bOpen, Kind kind )
-            : _kind( kind )
+        ScopedEditorMenu( bool bOpen, Type type )
+            : _type( type )
             , _bOpen( bOpen ? SW_TRUE : SW_FALSE )
         {
         }
 
     private:
-        Kind  _kind;
+        Type  _type;
         uint8 _bOpen : 1;
     };
 
@@ -494,7 +494,7 @@ namespace sw::editor
 
         /**
          * @brief 에디터 단추 · 토글의 한 입구입니다. 눌렸으면 true 이고, 막힌 단추(`_pDisabledReason`)는 늘 false 입니다. 토글 상태는 부르는 쪽이 바꿉니다.
-         * @details 모양(`EditorButtonKind`)이 글자 칩 · 아이콘 · 행 아이콘 · 작은 단추를 가른다. 언리얼 SButton, 유니티 GUILayout.Button 처럼 입구는 하나이고 모양은 인자다.
+         * @details 모양(`EditorButtonType`)이 글자 칩 · 아이콘 · 행 아이콘 · 작은 단추를 가른다. 언리얼 SButton, 유니티 GUILayout.Button 처럼 입구는 하나이고 모양은 인자다.
          *          아이콘 한 변은 `GetFrameHeight()` 라 글꼴 · DPI 배율을 따른다. 막힌 단추도 까닭 툴팁은 뜬다(막혔을 때 가장 필요한 글이다).
          *          행 아이콘이 기본 상태에서 흐린 것은 행 이름이 먼저 읽히게 하려는 것이다(언리얼 Outliner · 유니티 Hierarchy 도 바뀐 행에서만 보인다).
          */
@@ -807,7 +807,7 @@ namespace sw::editor
         /**
          * @brief 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어 놓는 경로 칸입니다(`drawHintField` + 끌어 놓기). @p pExpectedExt 에 맞는 애셋만 받습니다(`drawAssetSlot` 과 같은 거르개).
          * @details 끌어 놓기만 받는 `drawAssetSlot` 과 달리 글로 칠 수 있다 — 시나리오가 경로를 치는 칸(골격 · 미리보기 프리팹 · 클립)이 쓴다.
-         *          칸 앞에 그 에셋의 종류 아이콘을 둔다(`drawAssetKindIcon`). 아이콘과 칸을 합친 폭이 부르는 쪽이 건 다음 항목 폭이다.
+         *          칸 앞에 그 에셋의 종류 아이콘을 둔다(`drawAssetTypeIcon`). 아이콘과 칸을 합친 폭이 부르는 쪽이 건 다음 항목 폭이다.
          *          @p text 자체를 버퍼로 써서 길이 상한이 없다. 고정 버퍼 판은 두지 않는다(긴 경로 · 끌어 놓은 경로가 잘리거나 버려졌다).
          *          @p bSubmitOnEnter 면 Enter 와 끌어 놓기가 `_bSubmitted` 를 켠다. 칸을 떠나도 적용하지 않는 임시 칸(소켓 미리보기 메시)이 쓴다.
          */
@@ -824,9 +824,9 @@ namespace sw::editor
          * @details 경로를 읽지 않아도 무슨 에셋인지 보이게 한다(언리얼 에셋 칸의 썸네일 자리). 부르는 쪽이 건 다음 항목 폭(없으면 기본 폭)을 아이콘과 입력 칸이 나눠 쓰므로 그 줄의 다른 항목 자리는 그대로다.
          *          입력 칸 폭은 이것을 부르기 전에 건다. `drawAssetPathField` 가 부르므로 그 칸을 쓰는 창은 부르지 않는다 — 입력 칸을 직접 그리는 쪽(속성 칸)만 부른다.
          */
-        static void drawAssetKindIcon( string_view assetPath );
-        /** @brief 아는 종류의 아이콘(`drawAssetKindIcon` — 빈 경로 · 모르는 종류의 파일 아이콘은 세지 않는다)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetKindIconShown` 이 씁니다. */
-        static bool wasAssetKindIconDrawnRecently();
+        static void drawAssetTypeIcon( string_view assetPath );
+        /** @brief 아는 종류의 아이콘(`drawAssetTypeIcon` — 빈 경로 · 모르는 종류의 파일 아이콘은 세지 않는다)을 이번 프레임이나 지난 프레임에 그렸으면 true 입니다. 자동화 시나리오의 감시 값 `Editor.AssetTypeIconShown` 이 씁니다. */
+        static bool wasAssetTypeIconDrawnRecently();
 
         /**
          * @brief 애셋 경로 표시, 드래그앤드롭 수신(Payload), 클리어/찾아보기 버튼을 지원하는 애셋 슬롯을 그립니다.
@@ -992,9 +992,9 @@ namespace sw::editor
         /** @brief 큰 그림을 곁들인 빈 상태 안내를 창 @p windowID 안에 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
         static uint32 getEmptyStateIconFrame( uint32 windowID );
         /** @brief 아는 에셋 종류의 아이콘을 그린 ImGui 프레임 @p frame 을 적습니다. */
-        static void recordAssetKindIcon( uint32 frame );
+        static void recordAssetTypeIcon( uint32 frame );
         /** @brief 아는 에셋 종류의 아이콘을 마지막으로 그린 ImGui 프레임입니다(0 = 그린 적 없음). */
-        static uint32 getAssetKindIconFrame();
+        static uint32 getAssetTypeIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );
     };

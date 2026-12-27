@@ -39,7 +39,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
 - `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
-- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 종류가 표의 줄을 고르는 데만 쓰이면 열거 대신 줄 구조체(`StructRows`)를 먼저 본다(CommonStructures). 외부 API(RHI 백엔드 · 플랫폼 OS)의 값에 대응시키는 표는 예외다 — 그 백엔드 · 플랫폼 쪽에 표를 두고 빠진 줄은 컴파일이 잡게 둔다(사용자 결정 2026-12-28). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자마다의 반사 칸(`PROPERTY`)도 그 목록이 낸다(`SW_AUTOMATION_WATCH_RULE_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
+- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 종류가 표의 줄을 고르는 데만 쓰이면 열거 대신 줄 구조체(`StructRows`)를 먼저 본다(CommonStructures). 외부 API(RHI 백엔드 · 플랫폼 OS)의 값에 대응시키는 표는 예외다 — 그 백엔드 · 플랫폼 쪽에 표를 두고 빠진 줄은 컴파일이 잡게 둔다(사용자 결정 2026-12-28). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_TYPE_LIST` · `SW_MATERIAL_PROPERTY_TYPE_LIST`). 열거자마다의 반사 칸(`PROPERTY`)도 그 목록이 낸다(`SW_AUTOMATION_WATCH_RULE_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
 
 ### Constructors and fields
 
@@ -97,11 +97,11 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 실패 까닭 | 돌려주는 것 |
 | --- | --- |
 | 없다(이유 하나) | `sw::optional<T>` |
-| 이유가 여럿이거나 호출자가 이유를 보고한다 | `sw::expected<T>`(`unexpected( Error{ ErrorKind::…, "message", detail } )`) |
+| 이유가 여럿이거나 호출자가 이유를 보고한다 | `sw::expected<T>`(`unexpected( Error{ ErrorType::…, "message", detail } )`) |
 | 이유가 여럿이고 값이 없다 | `sw::expected<void>` |
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
-- 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
+- 분기는 `type()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
 - 오류를 글로 쓰기 · 감싸기는 [CommonStructures](CommonStructures.md) "글" 절의 `Error` 줄을 따른다(`code-patterns` `_errorText` 강제).
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevConsoleReply` · `DebugChannelReply`). 시나리오가 성공 여부로 판정하는 개발 명령은 성공을 `DevCommandReply::ok` 로만 만든다(`DevCommandResult`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
 - "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
@@ -236,10 +236,10 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않는다. 넷 메시지 본문은 `REFLECT` 구조체 하나(`NetMessageBodyDesc`)로 선언하고 `BitWriter` 로 손으로 쓰지 않는다(판이 스키마 해시라 배치를 바꾸면 저절로 갈린다). 개수 · 글 · 바이트 칸은 `MaxCount` 가 없으면 등록되지 않고, 테스트는 `test::NetBodyTestUtil` 로 왕복 · 잘림 · 남는 바이트 · 상한 초과를 본다.
 - 열거자 이름과 철자가 다른 고정 글(와이어 · 데이터 · 표준 철자)은 손 이름 표 대신 `ENUMERATOR( Text = "…" )` 에 적고 `getEnumText` · `tryParseEnumText` 로 읽는다(배포에도 실린다, 쓰지 못하는 자리는 [CommonStructures](CommonStructures.md) "기본 · 컨테이너 · 수학").
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `EnumNameCache::getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
-- 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다. 클래스 안(private · protected 포함) 열거에도 붙인다: 등록 이름과 형식 글이 `바깥::Kind` 라 잎 이름이 겹쳐도 되고, 생성 코드가 friend 없이 받으므로 `ENUM` 때문에 public 으로 옮기거나 `REFLECT` 를 달지 않는다(클래스 템플릿 안은 파서 오류, 사용자 결정).
+- 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다. 클래스 안(private · protected 포함) 열거에도 붙인다: 등록 이름과 형식 글이 `바깥::Type` 라 잎 이름이 겹쳐도 되고, 생성 코드가 friend 없이 받으므로 `ENUM` 때문에 public 으로 옮기거나 `REFLECT` 를 달지 않는다(클래스 템플릿 안은 파서 오류, 사용자 결정).
   - 붙이지 않는 것: 파일 전체를 플랫폼 `#if` 로 가른 파일의 열거(파서가 `#if` 안 매크로를 거절한다), 이름 붙은 값 집합이 아닌 불투명 id(`NavPolyRef` · `DebrisOwnerID`), `Foundation/Reflection` 몸통 헤더의 열거.
   - Core 는 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. 생성기와 반사 몸통이 함께 지키는 스키마 값(열거 · 상수 · 이름 규칙)은 `Core/ReflectionSchema` 의 헤더 전용 값으로 두고, 생성기는 Foundation 헤더를 include 하지 않는다(가드 `reflectionparser`). Core 열거의 로그 · 진단 이름은 `default:` 없는 손 switch(`-Werror=switch`). magic_enum 은 들이지 않는다.
-- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `TextChoiceKind`, `RichTextParser::TagKind`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
+- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `TextChoiceType`, `RichTextParser::TagType`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async
 

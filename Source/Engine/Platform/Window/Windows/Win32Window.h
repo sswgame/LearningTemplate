@@ -49,7 +49,7 @@ namespace sw
         /** @brief `MsgWaitForMultipleObjects` 로 메시지가 올 때까지 잡니다. */
         void waitForMessages( uint32 timeoutMilliseconds ) override;
         /** @brief 핸들은 HWND 입니다. */
-        NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::Win32; }
+        NativeSurfaceType getSurfaceType() const override { return NativeSurfaceType::Win32; }
 
         /** @brief 창이 지금 보이는지 반환합니다. */
         bool isVisible() const override;

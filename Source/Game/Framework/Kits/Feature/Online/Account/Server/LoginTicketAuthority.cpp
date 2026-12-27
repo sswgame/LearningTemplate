@@ -151,9 +151,9 @@ namespace sw
         }
         SecretText secret;
         if ( ServerSecret::read( environment, Requirement::Required, secret ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the game ticket master key environment variable is not set", environment } );
+            return unexpected( Error{ ErrorType::NotFound, "the game ticket master key environment variable is not set", environment } );
         if ( parseMasterKeyHex( secret.reveal(), outArrKey ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
         return {};
     }
 } // namespace sw

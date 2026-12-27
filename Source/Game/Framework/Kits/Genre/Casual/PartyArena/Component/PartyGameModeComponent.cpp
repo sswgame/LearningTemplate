@@ -77,7 +77,7 @@ namespace sw
         _arena.start();
         _phaseTimer.clear();
         _playerHitCount      = 0;
-        _arrPlayerEventCount = EnumArray<TrampolineEventKind, int32>{};
+        _arrPlayerEventCount = EnumArray<TrampolineEventType, int32>{};
         return true;
     }
 
@@ -149,10 +149,10 @@ namespace sw
         return pPlayer != nullptr && pPlayer->_invulnerableTimer.isActive() ? 1 : 0;
     }
 
-    optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
+    optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
     {
-        const optional<TrampolineEventKind> kind = tryParseEnum<TrampolineEventKind>( kindName.c_str() );
-        return kind.has_value() && *kind != TrampolineEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+        const optional<TrampolineEventType> type = tryParseEnum<TrampolineEventType>( typeName.c_str() );
+        return type.has_value() && *type != TrampolineEventType::Count ? optional<int32>{ _arrPlayerEventCount[*type] } : nullopt;
     }
 
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
@@ -175,12 +175,12 @@ namespace sw
         for ( const TrampolineEvent& event : _listArenaEvent )
         {
             if ( pManager != nullptr )
-                getSoundQueue().queueEvent( _arrEventSound[event._kind], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
+                getSoundQueue().queueEvent( _arrEventSound[event._type], pManager->getWorldOrigin().toLocal( getPlayerPosition( event._player ) ) );
             if ( event._player == kLocalPlayer )
-                ++_arrPlayerEventCount[event._kind];
-            if ( event._kind == TrampolineEvent::Kind::Hit && event._other == kLocalPlayer )
+                ++_arrPlayerEventCount[event._type];
+            if ( event._type == TrampolineEvent::Type::Hit && event._other == kLocalPlayer )
                 ++_playerHitCount;
-            if ( event._kind != TrampolineEvent::Kind::RingOut )
+            if ( event._type != TrampolineEvent::Type::RingOut )
                 continue;
             _playerRingOutCount += event._player == kLocalPlayer ? 1 : 0;
             SW_LOG_INFO_ID( "PartyArena.RingOut", "[PartyArena] player %# fell, point to %#", event._player, event._other.has_value() ? *event._other : kNoWinner );
@@ -191,7 +191,7 @@ namespace sw
             pItemSpawner->pollEvents( _listItemEvent );
         for ( const PartyItemEvent& event : _listItemEvent )
         {
-            const hashed_string& itemSound = event._kind == PartyItemEvent::Kind::Spawned ? _itemSpawnedSound : _itemExpiredSound;
+            const hashed_string& itemSound = event._type == PartyItemEvent::Type::Spawned ? _itemSpawnedSound : _itemExpiredSound;
             if ( pManager != nullptr )
                 getSoundQueue().queueEvent( itemSound, pManager->getWorldOrigin().toLocal( AbsolutePosition{ event._position } ) );
         }
@@ -199,12 +199,12 @@ namespace sw
         requireSeries().pollEvents( _listSeriesEvent );
         for ( const PartySeriesEvent& event : _listSeriesEvent )
         {
-            if ( event._kind == PartySeriesEvent::Kind::RoundStarted )
+            if ( event._type == PartySeriesEvent::Type::RoundStarted )
             {
                 getSoundQueue().queueEvent( _roundSound );
                 SW_LOG_INFO_ID( "PartyArena.Round", "[PartyArena] round %#", event._value );
             }
-            else if ( event._kind == PartySeriesEvent::Kind::RoundRanked && event._player.has_value() )
+            else if ( event._type == PartySeriesEvent::Type::RoundRanked && event._player.has_value() )
             {
                 SW_LOG_INFO_ID( "PartyArena.Ranked", "[PartyArena] player %# took place %# for %# points", *event._player, event._value, event._points );
             }

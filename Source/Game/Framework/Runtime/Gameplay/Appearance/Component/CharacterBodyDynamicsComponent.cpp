@@ -384,7 +384,7 @@ namespace sw
     {
         float32      luminance = 0.0f;
         const uint64 ownerID   = getOwner().getObjectID();
-        for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
+        for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Directional ) ) )
         {
             const DirectionalLightComponent* pSun = static_cast<const DirectionalLightComponent*>( pLight );
             if ( pSun == nullptr || pSun->isActiveInHierarchy() == false )
@@ -396,7 +396,7 @@ namespace sw
             const float32      ambient = pSun->getAmbient() * pSun->getIntensity();
             luminance += ( bShaded ? 0.0f : pSun->getIntensity() ) + ambient;
         }
-        for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
+        for ( LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Point ) ) )
         {
             if ( pLight == nullptr || pLight->isActiveInHierarchy() == false )
                 continue;

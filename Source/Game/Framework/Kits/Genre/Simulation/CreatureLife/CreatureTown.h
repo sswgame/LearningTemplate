@@ -129,9 +129,9 @@ namespace sw
         int32 _capacity{ 1 };
     };
 
-    /** @brief `CreatureTownEvent` 의 종류입니다(`CreatureTownEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `CreatureTownEvent` 의 종류입니다(`CreatureTownEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class CreatureTownEventKind : uint8
+    enum class CreatureTownEventType : uint8
     {
         HabitatFormed = 0, ///< `_id` 는 서식지 id, `_habitat` 은 서식지 번호이다
         HabitatLost,
@@ -146,11 +146,11 @@ namespace sw
     /** @brief 마을에서 일어난 일을 알리는 이벤트입니다. */
     struct CreatureTownEvent
     {
-        using Kind = CreatureTownEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `CreatureTownEventKind` 이다
+        using Type = CreatureTownEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `CreatureTownEventType` 이다
         hashed_string    _id{};
         hashed_string    _detail{};
         int32            _value{ 0 }; ///< 호감도 · 셀 · 단계 번호(서식지 번호는 `_habitat`)
-        Kind             _kind{ Kind::HabitatFormed };
+        Type             _type{ Type::HabitatFormed };
         optional<uint32> _habitat{}; ///< 서식지 번호(`HabitatInstance::_id`). 서식지와 상관없는 일은 없음
     };
 

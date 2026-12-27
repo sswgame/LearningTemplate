@@ -122,7 +122,7 @@ namespace sw
                         appendFlag( text, "Asset=%#", meta._assetType );
                 }
                 if ( prop._bIsContainer == SW_TRUE )
-                    appendFlag( text, toString( prop._container._kind ) );
+                    appendFlag( text, toString( prop._container._category ) );
                 const PropertyEditorMetadata& editor = meta.getEditor(); // 에디터 메타데이터가 붙지 않은 구성(배포)은 기본값이라 빈 칸이다
                 if ( editor._editCondition.empty() == false )
                     appendFlag( text, "EditCondition=`%#`", editor._editCondition );

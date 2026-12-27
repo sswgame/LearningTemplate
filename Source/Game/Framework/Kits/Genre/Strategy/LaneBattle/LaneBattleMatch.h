@@ -24,7 +24,7 @@
 namespace sw
 {
     /** @brief 유닛의 종류입니다. */
-    enum class LaneUnitKind : uint8
+    enum class LaneUnitType : uint8
     {
         Champion = 0,
         Minion,
@@ -36,7 +36,7 @@ namespace sw
 
     /** @brief 명령의 종류입니다. */
     ENUM()
-    enum class LaneCommandKind : uint8
+    enum class LaneCommandType : uint8
     {
         Draft = 0, ///< `_id` 를 금지하거나 고른다
         DraftSwap, ///< 같은 팀 자리 `_slot` 과 `_value` 를 바꾼다
@@ -54,7 +54,7 @@ namespace sw
     /** @brief 챔피언 하나가 내는 명령입니다. */
     struct LaneCommand
     {
-        LaneCommandKind _kind{ LaneCommandKind::Move };
+        LaneCommandType _type{ LaneCommandType::Move };
         int32           _champion{ 0 }; ///< 챔피언 번호(팀 0 이 앞)
         int32           _slot{ 0 };
         int32           _value{ 0 };
@@ -81,7 +81,7 @@ namespace sw
         int32        _lane{ kNoLaneIndex };   ///< 미니언의 공격로
         int32        _pathIndex{ 0 };         ///< 미니언이 가는 공격로 점
         int32        _champion{ kNoLaneIndex };
-        LaneUnitKind _kind{ LaneUnitKind::Minion };
+        LaneUnitType _type{ LaneUnitType::Minion };
 
         const LaneUnitDef* _pDef{ nullptr }; ///< 챔피언이 아닌 유닛의 수치(카탈로그가 갖는다)
 
@@ -205,7 +205,7 @@ namespace sw
         void               startBattle();
         int32              addUnit( const LaneUnit& unit );
         /** @brief 유닛을 세웁니다. @p def 는 카탈로그에 있는 이름입니다(카탈로그 읽기가 캠프의 모르는 이름을 거른다). */
-        int32   spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
+        int32   spawnUnit( LaneUnitType type, const hashed_string& def, int32 team, const float2& position );
         float2  findSpawn( int32 team ) const;
         float32 computeAttack( const LaneUnit& unit ) const;
         float32 computeMaxHealth( const LaneChampion& champion ) const;

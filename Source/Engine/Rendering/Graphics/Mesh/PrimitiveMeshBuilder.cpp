@@ -225,7 +225,7 @@ namespace sw
         {
             using KeyType                                    = hashed_string;
             using ValueType                                  = Mesh;
-            static constexpr const utf8*      kAssetKindName = "PrimitiveMesh";
+            static constexpr const utf8*      kAssetTypeName = "PrimitiveMesh";
             static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
             static constexpr MemoryTag        kMemoryTag     = PrimitiveMeshBuilder::kMemoryTag;
         };

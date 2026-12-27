@@ -101,7 +101,7 @@ namespace sw
         vector<uint8> bytes;
         write( bytes );
         if ( bytes.size() > kMaxFileBytes )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the replay is over the file size limit and could not be read back", path.c_str() } );
         return FileUtil::writeFile( path, bytes );
     }
 

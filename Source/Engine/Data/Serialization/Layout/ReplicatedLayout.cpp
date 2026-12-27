@@ -17,7 +17,7 @@ namespace sw
         const LayoutSchema* pCodec  = static_cast<const LayoutSchema*>( type._pLayoutSchema );
         const LayoutSchema* pSchema = pCodec != nullptr ? pCodec->_pReplicatedSchema : nullptr;
         if ( pSchema == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "type has no Replicated fields (or no generated layout schema)", type._fullyQualifiedName.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "type has no Replicated fields (or no generated layout schema)", type._fullyQualifiedName.c_str() } );
 
         // 스키마는 이 타입이 선언한 칸만이다. 상속분까지 센 `Replicated` 칸이 더 많으면 기반의 칸이 빠진다 — 조용히 복제하지 않는 대신 거절한다.
         uint32 ownCount = 0;
@@ -29,7 +29,7 @@ namespace sw
         vector<const PropertyInfo*> listWithBase;
         PropertyRoleUtil::collectReplicatedProperties( type, listWithBase );
         if ( listWithBase.size() != ownCount )
-            return unexpected( Error{ ErrorKind::Unsupported, "a base type has Replicated fields - a replicated schema covers the fields its type declares", type._fullyQualifiedName.c_str() } );
+            return unexpected( Error{ ErrorType::Unsupported, "a base type has Replicated fields - a replicated schema covers the fields its type declares", type._fullyQualifiedName.c_str() } );
 
         expected<void> valid = LayoutSerializer::validateSchema( *pSchema );
         if ( valid.has_value() == false )

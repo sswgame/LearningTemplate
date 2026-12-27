@@ -48,7 +48,7 @@ namespace sw
         , _bWarnedPoolFull{ SW_FALSE }
     {
         SW_ASSERT( getDef()._maxParticles >= 1 );
-        SW_ASSERT( getDef().computeSupportedTargets().has( ProcessorKind::CPU ) ); // 깊이 충돌 같은 GPU 전용 모듈은 여기 오지 않는다
+        SW_ASSERT( getDef().computeSupportedTargets().has( ProcessorType::CPU ) ); // 깊이 충돌 같은 GPU 전용 모듈은 여기 오지 않는다
         _listParticle.reserve( getDef()._maxParticles );
         resetFreeSlots();
     }

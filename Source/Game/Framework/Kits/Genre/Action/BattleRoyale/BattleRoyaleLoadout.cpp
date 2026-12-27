@@ -31,7 +31,7 @@ namespace sw
         const bool bBroken = durability == 0.0f || MathUtil::isNan( durability );
         if ( pDef == nullptr || bBroken )
             return false;
-        BattleRoyaleArmorSlot& slot = pDef->_kind == BattleRoyaleArmorKind::Helmet ? _helmet : _vest;
+        BattleRoyaleArmorSlot& slot = pDef->_type == BattleRoyaleArmorType::Helmet ? _helmet : _vest;
         slot._pDef                  = pDef;
         slot._itemID                = itemID;
         slot._durability            = durability < 0.0f ? pDef->_durability : MathUtil::min( durability, pDef->_durability );
@@ -124,7 +124,7 @@ namespace sw
             slot._pDef               = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( armorID );
             slot._itemID             = armorID;
             const bool bHelmetSlot   = slotIndex == 0;
-            const bool bSlotMatches  = slot._pDef != nullptr && ( slot._pDef->_kind == BattleRoyaleArmorKind::Helmet ) == bHelmetSlot;
+            const bool bSlotMatches  = slot._pDef != nullptr && ( slot._pDef->_type == BattleRoyaleArmorType::Helmet ) == bHelmetSlot;
             const bool bDurableValid = 0.0f < slot._durability && slot._durability <= ( slot._pDef != nullptr ? slot._pDef->_durability : 0.0f );
             if ( io.validate( bSlotMatches && bDurableValid ) == false )
                 return;

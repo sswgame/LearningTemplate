@@ -25,7 +25,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -83,18 +83,18 @@ namespace sw
     {
         _lookup = PassLookup{};
         // 종류마다 칸 하나다 — 칸 수는 기동이 읽어 둔 종류 표의 줄 수다(표가 데이터라 컴파일 때 정해지지 않는다).
-        const size_t kindCount = RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind.size();
-        _lookup._listKindSlot.assign( kindCount, PassSlot{} );
-        _lookup._listFrameKindSlot.assign( kindCount, PassSlot{} );
+        const size_t typeCount = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType.size();
+        _lookup._listTypeSlot.assign( typeCount, PassSlot{} );
+        _lookup._listFrameTypeSlot.assign( typeCount, PassSlot{} );
         for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
         {
             const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
-            // 표에 없는 종류 이름은 칸이 없다 — 검증(`validatePassKindsKnown`)이 로드 오류로 보고한다.
-            const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( pass._type );
-            if ( pKind != nullptr )
-                _lookup._listKindSlot[pKind->getIndex()].add( passIndex );
-            const bool   bShadowDepthRole   = pKind != nullptr && pKind->hasRule( RenderPassRule::ShadowDepthRole );
-            const bool   bBlendableLocation = pKind != nullptr && pKind->hasRule( RenderPassRule::BlendableLocation );
+            // 표에 없는 종류 이름은 칸이 없다 — 검증(`validatePassTypesKnown`)이 로드 오류로 보고한다.
+            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( pass._type );
+            if ( pType != nullptr )
+                _lookup._listTypeSlot[pType->getIndex()].add( passIndex );
+            const bool   bShadowDepthRole   = pType != nullptr && pType->hasRule( RenderPassRule::ShadowDepthRole );
+            const bool   bBlendableLocation = pType != nullptr && pType->hasRule( RenderPassRule::BlendableLocation );
             const size_t depthRoleIndex     = static_cast<size_t>( pass._resolvedDepthRole );
             if ( bShadowDepthRole && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
                 _lookup._arrShadowDepthRoleSlot[depthRoleIndex].add( passIndex );
@@ -105,7 +105,7 @@ namespace sw
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
                 _lookup._temporalJitterSlot.add( passIndex );
-            if ( pKind != nullptr && pKind->usesDeferredTiles() )
+            if ( pType != nullptr && pType->usesDeferredTiles() )
                 _lookup._deferredTileSlot.add( passIndex );
         }
         for ( const RenderPassAttachment& attachment : _desc._listAttachment )
@@ -114,9 +114,9 @@ namespace sw
         }
         for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
         {
-            const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( _desc._listFramePass[passIndex]._type );
-            if ( pKind != nullptr )
-                _lookup._listFrameKindSlot[pKind->getIndex()].add( passIndex );
+            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._listFramePass[passIndex]._type );
+            if ( pType != nullptr )
+                _lookup._listFrameTypeSlot[pType->getIndex()].add( passIndex );
         }
     }
 
@@ -136,14 +136,14 @@ namespace sw
         return true;
     }
 
-    bool RenderPipelineAsset::hasFramePass( RenderPassKindKey type ) const
+    bool RenderPipelineAsset::hasFramePass( RenderPassTypeKey type ) const
     {
-        return PassLookup::getKindSlot( _lookup._listFrameKindSlot, RenderPassKindInfo::find( type ) )._count > 0;
+        return PassLookup::getTypeSlot( _lookup._listFrameTypeSlot, RenderPassTypeInfo::find( type ) )._count > 0;
     }
 
-    bool RenderPipelineAsset::hasPass( RenderPassKindKey type ) const
+    bool RenderPipelineAsset::hasPass( RenderPassTypeKey type ) const
     {
-        return PassLookup::getKindSlot( _lookup._listKindSlot, RenderPassKindInfo::find( type ) )._count > 0;
+        return PassLookup::getTypeSlot( _lookup._listTypeSlot, RenderPassTypeInfo::find( type ) )._count > 0;
     }
 
     namespace
@@ -165,9 +165,9 @@ namespace sw
 
     bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
     {
-        for ( const utf8* const pKind : kFeaturePassTable[feature]._arrPass )
+        for ( const utf8* const pType : kFeaturePassTable[feature]._arrPass )
         {
-            if ( pKind != nullptr && hasPass( hashed_string{ pKind } ) == false )
+            if ( pType != nullptr && hasPass( hashed_string{ pType } ) == false )
                 return false;
         }
         return true;
@@ -194,13 +194,13 @@ namespace sw
     {
         const bool bSceneColor = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
         {
-            const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
+            const RenderPassTypeInfo& info = RenderPassTypeInfo::find( pass._type );
             return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &listMaterialDefine ) &&
                    pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
         } );
         if ( bSceneColor == false )
             return kMissingSceneColorPass;
-        for ( const RenderPassKindInfo& info : RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind )
+        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
         {
             // 줄의 글은 표가 사는 동안(엔진이 내릴 때까지) 산다 — 돌려주는 포인터가 그 글을 가리킨다.
             const string& featureDefine = info.getDefaultMaterialFilter()._requiredDefine;
@@ -253,15 +253,15 @@ namespace sw
         return slot._count == 1 ? &_desc._listPass[slot._firstIndex] : nullptr;
     }
 
-    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassKindKey type ) const
+    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassTypeKey type ) const
     {
-        const RenderPassKindInfo& info = RenderPassKindInfo::find( type );
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
         if ( info.isRepeatableViewPass() )
         {
             SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassRepeatableType", "Pass type %# repeats in a pipeline - there is no single pass of it (pick the pass by its description)", info.getName() );
             return nullptr;
         }
-        return findSlotPass( PassLookup::getKindSlot( _lookup._listKindSlot, info ), "pass of one type" );
+        return findSlotPass( PassLookup::getTypeSlot( _lookup._listTypeSlot, info ), "pass of one type" );
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findShadowPassByDepthRole( EngineTextureRole depthRole ) const
@@ -297,7 +297,7 @@ namespace sw
         size_t       startIndex = passCount;
         for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            const RenderPassKindInfo& info         = RenderPassKindInfo::find( _desc._listPass[passIndex]._type );
+            const RenderPassTypeInfo& info         = RenderPassTypeInfo::find( _desc._listPass[passIndex]._type );
             const bool                bPostProcess = info.shouldSkipWithoutPostProcess() || info.isOutputPass();
             if ( info.shouldDrawSceneMeshes() )
                 startIndex = passCount; // 장면이 아직 그려지는 중이다 — 앞에서 찾은 효과(SSAO)는 조명의 입력이었다
@@ -316,8 +316,8 @@ namespace sw
         {
             // 로드 검증이 선언한 자원만 받고 같은 이름 자원을 거절한다 — 여기 닿는 이름은 늘 하나를 찾는다
             const RenderGraphResourceDesc* const pResource = VectorUtil::findBy<&RenderGraphResourceDesc::_name>( _desc._listResource, name );
-            const RenderGraphViewableKind        viewable  = pResource != nullptr ? pResource->_viewable : RenderGraphViewableKind::Buffer;
-            const RenderGraphAccess              access    = viewable == RenderGraphViewableKind::Texture ? textureAccess : bufferAccess;
+            const RenderGraphViewableType        viewable  = pResource != nullptr ? pResource->_viewable : RenderGraphViewableType::Buffer;
+            const RenderGraphAccess              access    = viewable == RenderGraphViewableType::Texture ? textureAccess : bufferAccess;
             listAccess.push_back( RenderGraphResourceAccess{ name, access, viewable } );
         };
         const auto appendNames = [&appendOne]( const vector<hashed_string>& listName, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
@@ -328,7 +328,7 @@ namespace sw
             }
         };
         // 컴퓨트 종류의 텍스처 입력은 RW 텍스처로 읽는다(에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못한다. 깊이 히스토리를 읽는 HZB 짓기 · GPU 입자). UAV 읽기다.
-        const RenderGraphAccess textureInputAccess = RenderPassKindInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
+        const RenderGraphAccess textureInputAccess = RenderPassTypeInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
         appendNames( pass._listInput, RenderGraphAccess::ShaderRead, textureInputAccess );
         appendNames( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
         appendNames( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
@@ -392,31 +392,31 @@ namespace sw
 
             /** @brief @p isListed 가 받는 패스 종류의 이름 목록입니다. */
             template <typename TPredicate>
-            static string joinPassKindNames( TPredicate isListed )
+            static string joinPassTypeNames( TPredicate isListed )
             {
-                const vector<RenderPassKindInfo>& listKind = RenderPassKindTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listKind;
-                return joinNames<uint32>( static_cast<uint32>( listKind.size() ), [&isListed, &listKind]( uint32 kindIndex )
-                { return isListed( listKind[kindIndex] ); },
-                                          [&listKind]( uint32 kindIndex )
-                { return listKind[kindIndex].getName(); } );
+                const vector<RenderPassTypeInfo>& listType = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType;
+                return joinNames<uint32>( static_cast<uint32>( listType.size() ), [&isListed, &listType]( uint32 typeIndex )
+                { return isListed( listType[typeIndex] ); },
+                                          [&listType]( uint32 typeIndex )
+                { return listType[typeIndex].getName(); } );
             }
 
             /**
-             * @brief 0) 패스가 적은 종류 이름이 종류 표에 있는가. 없는 이름이 하나라도 있으면 `validate` 가 뒤 규칙을 돌리지 않는다 — 뒤 규칙은 종류의 줄을 읽고 `RenderPassKindInfo::find` 는 모르는 이름에서 멈춘다.
+             * @brief 0) 패스가 적은 종류 이름이 종류 표에 있는가. 없는 이름이 하나라도 있으면 `validate` 가 뒤 규칙을 돌리지 않는다 — 뒤 규칙은 종류의 줄을 읽고 `RenderPassTypeInfo::find` 는 모르는 이름에서 멈춘다.
              * @details 종류가 열거였을 때는 XML 읽기가 모르는 철자를 거절했다. 이름이 된 뒤로는 이 규칙이 그 자리다. 빈 이름은 Invalid 줄이라 여기서 지나가고 범위 규칙(2-1)이 거절한다.
              */
-            static uint32 validatePassKindsKnown( const RenderPipelineDesc& desc, string_view sourcePath )
+            static uint32 validatePassTypesKnown( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
                 for ( const vector<RenderGraphPassDesc>* pListPass : { &desc._listPass, &desc._listFramePass } )
                 {
                     for ( const RenderGraphPassDesc& pass : *pListPass )
                     {
-                        if ( RenderPassKindInfo::tryGet( pass._type ) != nullptr )
+                        if ( RenderPassTypeInfo::tryGet( pass._type ) != nullptr )
                             continue;
-                        const string listKind = joinPassKindNames( []( const RenderPassKindInfo& info )
+                        const string listType = joinPassTypeNames( []( const RenderPassTypeInfo& info )
                         { return info.isPipelinePass(); } );
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassKindUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, listKind );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeUnknown", "[%#] 패스 '%#': 종류 '%#' 은 패스 종류 표에 없는 이름이다 - 받는 이름: %#", sourcePath, pass._name, pass._type, listType );
                         ++issueCount;
                     }
                 }
@@ -618,7 +618,7 @@ namespace sw
             /** @brief 래스터 렌더 패스를 여는 뷰 패스면 true 입니다. 컴퓨트 구현 · 복사만 하는 패스 · 기록 출력(끝에 복사한다)이 있는 패스는 렌더 패스를 이어 줄 수 없다. */
             static bool canShareRenderPass( const RenderGraphPassDesc& pass )
             {
-                const RenderPassKindInfo& info          = RenderPassKindInfo::find( pass._type );
+                const RenderPassTypeInfo& info          = RenderPassTypeInfo::find( pass._type );
                 const bool                bComputePass  = info.isComputePass() || pass._implementation == RenderPassExecutionMode::Compute;
                 const bool                bDrawsNothing = bComputePass || info.isSourceCopy();
                 if ( info.isViewPass() == false || bDrawsNothing )
@@ -655,7 +655,7 @@ namespace sw
                 { return listWrittenByAlwaysPass[attachmentIndex] == SW_TRUE; };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
+                    const RenderPassTypeInfo& info                = RenderPassTypeInfo::find( pass._type );
                     const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
                     const bool                bWritesHistory      = ContainerUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                     { return output._historyResource.empty() == false; } );
@@ -783,7 +783,7 @@ namespace sw
                     {
                         const RenderGraphPassDesc& opener = desc._listPass[listOpener[openerIndex]];
                         const bool                 bLast  = openerIndex + 1 == listOpener.size();
-                        bChained                          = canShareRenderPass( opener ) && RenderPassKindInfo::find( opener._type ).hasRule( RenderPassRule::BlendableLocation ) == false && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
+                        bChained                          = canShareRenderPass( opener ) && RenderPassTypeInfo::find( opener._type ).hasRule( RenderPassRule::BlendableLocation ) == false && ( bLast || opener._bSuspendRenderPass != SW_FALSE );
                     }
                     attachment._bRenderPassLocal = bChained ? SW_TRUE : SW_FALSE;
                 }
@@ -826,7 +826,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const RenderPassKindInfo& info   = RenderPassKindInfo::find( pass._type );
+                    const RenderPassTypeInfo& info   = RenderPassTypeInfo::find( pass._type );
                     const bool                bDepth = pass._depthAttachment.empty() == false;
                     issueCount += resolvePassRenderState( pass, sourcePath );
                     if ( info.usesBoxVolume() && pass._cullMode != CullMode::Front )
@@ -866,7 +866,7 @@ namespace sw
                     // 앞면 컬링 종류(인버티드 헐 외곽선 · 강조)는 None 으로만 바꿀 수 있다 — Back 이면 부풀린 껍질의 앞면이 물체를 덮는다.
                     if ( info.usesFrontCulling() && pass._cullMode == CullMode::Back )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCullFrontKind", "[%#] pass '%#': a %# pass culls front faces (inverted hull) - _cullMode must be Front or None, not Back", sourcePath, pass._name,
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCullFrontType", "[%#] pass '%#': a %# pass culls front faces (inverted hull) - _cullMode must be Front or None, not Back", sourcePath, pass._name,
                                          pass._type );
                         ++issueCount;
                     }
@@ -887,7 +887,7 @@ namespace sw
              * @brief 프레임 그래프(`_listResource` · `_listFramePass`)가 실행과 맞는가.
              * @details 자원: 이름이 겹치지 않고 첨부와도 겹치지 않으며 종류가 Persistent · External 이다(Transient 는 첨부다).
              *          패스: 타입이 프레임 패스이고 한 번만 나오며(실행이 종류마다 한 번 모든 뷰를 돈다), 입출력이 선언한 자원이고, 이름이 뷰 패스와 겹치지 않는다.
-             *          셰이더 · 진입점 · 퍼뮤테이션 · 깊이 첨부 칸은 비어 있어야 한다 — 셰이더는 표(`RenderPassKindInfo`)의 것이고 쿠커 · 엔진 PSO 가 같은 표를 본다. 적어도 실행이 읽지 않으면 XML 이 거짓말을 한다.
+             *          셰이더 · 진입점 · 퍼뮤테이션 · 깊이 첨부 칸은 비어 있어야 한다 — 셰이더는 표(`RenderPassTypeInfo`)의 것이고 쿠커 · 엔진 PSO 가 같은 표를 본다. 적어도 실행이 읽지 않으면 XML 이 거짓말을 한다.
              */
             static uint32 validateFrameGraph( const RenderPipelineDesc& desc, string_view sourcePath )
             {
@@ -900,9 +900,9 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceNoName", "[%#] frame graph: a resource needs a _name", sourcePath );
                         ++issueCount;
                     }
-                    if ( resource._kind == RenderGraphResourceKind::Transient )
+                    if ( resource._type == RenderGraphResourceType::Transient )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceTransient", "[%#] frame graph '%#': _kind must be Persistent or External - transient images are attachments", sourcePath, resource._name );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FrameResourceTransient", "[%#] frame graph '%#': _type must be Persistent or External - transient images are attachments", sourcePath, resource._name );
                         ++issueCount;
                     }
                     if ( desc.findAttachment( resource._name ) != nullptr )
@@ -920,12 +920,12 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listFramePass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listFramePass[passIndex];
-                    const RenderPassKindInfo&  info = RenderPassKindInfo::find( pass._type );
+                    const RenderPassTypeInfo&  info = RenderPassTypeInfo::find( pass._type );
                     if ( info.isFramePass() == false )
                     {
-                        const string listFrameKind = joinPassKindNames( []( const RenderPassKindInfo& kindInfo )
-                        { return kindInfo.isFramePass(); } );
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassType", "[%#] frame graph '%#': _type must be a frame pass type (%#)", sourcePath, pass._name, listFrameKind );
+                        const string listFrameType = joinPassTypeNames( []( const RenderPassTypeInfo& typeInfo )
+                        { return typeInfo.isFramePass(); } );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassType", "[%#] frame graph '%#': _type must be a frame pass type (%#)", sourcePath, pass._name, listFrameType );
                         ++issueCount;
                     }
                     const bool bTableOwnsShader = pass._shaderPath.empty() && pass._vertexEntryPoint.empty() && pass._pixelEntryPoint.empty() && pass._computeEntryPoint.empty() &&
@@ -943,7 +943,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 컴퓨트 큐는 드로우 · 렌더 타깃 상태를 모른다 — 표의 컴퓨트 종류만 비동기 큐에 둘 수 있다(깊이 히스토리는 풀스크린 드로우다).
-                    if ( pass._queue == RHIQueueKind::AsyncCompute && info.isComputePass() == false )
+                    if ( pass._queue == RHIQueueType::AsyncCompute && info.isComputePass() == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAsyncNotCompute", "[%#] frame graph '%#': _queue AsyncCompute needs a compute pass type - this type draws on the graphics queue", sourcePath, pass._name );
                         ++issueCount;
@@ -975,7 +975,7 @@ namespace sw
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassAccessNotResource", "[%#] frame graph '%#': indirect-args or copy name '%#' is not in _listResource", sourcePath, pass._name, name );
                                 ++issueCount;
                             }
-                            else if ( pListName == &pass._listIndirectArgs && pResource->_viewable != RenderGraphViewableKind::Buffer )
+                            else if ( pListName == &pass._listIndirectArgs && pResource->_viewable != RenderGraphViewableType::Buffer )
                             {
                                 SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassIndirectArgsNotBuffer", "[%#] frame graph '%#': _listIndirectArgs names a texture - indirect arguments are a buffer", sourcePath, pass._name );
                                 ++issueCount;
@@ -1000,7 +1000,7 @@ namespace sw
                             }
                         }
                     }
-                    // 같은 종류를 두 번 선언하는 검사는 조회 표가 첫 패스를 쥐므로 `validatePassKindsUnique` 가 한다.
+                    // 같은 종류를 두 번 선언하는 검사는 조회 표가 첫 패스를 쥐므로 `validatePassTypesUnique` 가 한다.
                     if ( isRepeatedBy<&RenderGraphPassDesc::_name>( desc._listFramePass, passIndex ) )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassNameDuplicated", "[%#] frame graph '%#': the frame pass is declared twice", sourcePath, pass._name );
@@ -1023,7 +1023,7 @@ namespace sw
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     // 이름 바인딩 · 값은 컴퓨트 패스의 루트 상수, 풀스크린 패스의 PassCB 끝 칸이다 — 다른 패스는 읽는 쪽이 없다.
-                    const RenderPassKindInfo& info             = RenderPassKindInfo::find( pass._type );
+                    const RenderPassTypeInfo& info             = RenderPassTypeInfo::find( pass._type );
                     const bool                bNamed           = pass._inputBinding == RenderPassInputBinding::Name;
                     const bool                bFullscreen      = info.usesNamedInputs();
                     const bool                bPipelineCompute = info.isPipelineComputePass();
@@ -1232,7 +1232,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 컴퓨트 종류(XML 이 셰이더를 고르는 Compute 포함)는 기록 역할 칸을 읽지 않는다 — RW 칸 셋이나 이름(`g_<출력>HistoryIndex`)으로 읽는다.
-                    const bool bRegistryBinding = RenderPassKindInfo::find( pass._type ).isComputePass() == false && pass._inputBinding == RenderPassInputBinding::Role;
+                    const bool bRegistryBinding = RenderPassTypeInfo::find( pass._type ).isComputePass() == false && pass._inputBinding == RenderPassInputBinding::Role;
                     if ( pass._historyRole.empty() == false && bRegistryBinding == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleNotBound", "[%#] pass '%#': _historyRole needs a graphics pass with _inputBinding=\"Role\" - a name-bound pass reads g_<output>HistoryIndex",
@@ -1245,7 +1245,7 @@ namespace sw
                                          sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
                         ++issueCount;
                     }
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter ) && pass._bTemporalJitter == SW_FALSE )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter ) && pass._bTemporalJitter == SW_FALSE )
                     {
                         // 지터 없는 TAA 는 픽셀 안의 다른 자리를 모으지 못하고 흐리게만 한다(언리얼 · 유니티 · Godot 의 TAA 는 모두 투영을 지터한다)
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterMissing", "[%#] TAA pass '%#': declare _bTemporalJitter=\"true\" - TAA accumulates jittered frames", sourcePath, pass._name );
@@ -1310,7 +1310,7 @@ namespace sw
                 {
                     const EngineTextureRole role        = pass._resolvedDepthRole;
                     const bool              bShadowRole = role == EngineTextureRole::ShadowMap || role == EngineTextureRole::LocalShadowMap;
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::ShadowDepthRole ) == false || bShadowRole )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::ShadowDepthRole ) == false || bShadowRole )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowDepthRole", "[%#] shadow pass '%#': depth attachment '%#' declares no shadow role - write _role=\"ShadowMap\" (directional cascades) or \"LocalShadowMap\" (point · spot tiles)",
                                      sourcePath, pass._name, pass._depthAttachment );
@@ -1330,7 +1330,7 @@ namespace sw
                 {
                     const bool bReadsDepth  = pass.findInputByRole( EngineTextureRole::ShadowMap ) != nullptr;
                     const bool bReadsMoment = pass.findInputByRole( EngineTextureRole::ShadowMoment ) != nullptr;
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::ShadowMomentInput ) == false || bReadsDepth != bReadsMoment )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::ShadowMomentInput ) == false || bReadsDepth != bReadsMoment )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassShadowMomentInput", "[%#] 패스 '%#': ShadowMoment 패스는 입력으로 그림자 깊이(역할 ShadowMap)나 앞 패스의 모멘트(역할 ShadowMoment) 하나만 읽는다 - %#",
                                      sourcePath, pass._name, bReadsDepth ? "둘 다 적었다" : "둘 다 없다" );
@@ -1349,7 +1349,7 @@ namespace sw
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const bool bWritten = pass._requiredMaterialDefine.empty() == false || pass._excludedMaterialDefine.empty() == false;
-                    if ( bWritten && RenderPassKindInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
+                    if ( bWritten && RenderPassTypeInfo::find( pass._type ).shouldDrawSceneMeshes() == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMaterialFilterNotMeshPass", "[%#] pass '%#': _requiredMaterialDefine / _excludedMaterialDefine filter scene mesh batches - a %# pass draws none",
                                          sourcePath, pass._name, pass._type );
@@ -1362,9 +1362,9 @@ namespace sw
                                          filter._requiredDefine );
                         ++issueCount;
                     }
-                    const bool bSorted     = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::SortedTransparency );
+                    const bool bSorted     = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::SortedTransparency );
                     const bool bDrawsTwice = bSorted && filter._excludedDefine != kMaterialOrderIndependentDefine && ContainerUtil::containsIf( desc._listPass, []( const RenderGraphPassDesc& other )
-                    { return RenderPassKindInfo::find( other._type ).hasRule( RenderPassRule::WeightedTransparency ); } );
+                    { return RenderPassTypeInfo::find( other._type ).hasRule( RenderPassRule::WeightedTransparency ); } );
                     if ( bDrawsTwice )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOrderIndependentDrawnTwice", "[%#] 패스 '%#': WeightedTransparent 패스가 있는 파이프라인은 _excludedMaterialDefine=\"%#\" 를 적어야 한다 - 없으면 같은 배치를 두 번 섞는다",
@@ -1411,7 +1411,7 @@ namespace sw
             static void resolvePass( const RenderPipelineDesc& desc, RenderGraphPassDesc& pass )
             {
                 // 머티리얼 거르기 — 서술이 적은 칸이 표의 기본값을 덮는다(유니티 LightMode 태그를 렌더러 쪽에서 고르는 자리)
-                pass._resolvedMaterialFilter = RenderPassKindInfo::find( pass._type ).getDefaultMaterialFilter();
+                pass._resolvedMaterialFilter = RenderPassTypeInfo::find( pass._type ).getDefaultMaterialFilter();
                 if ( pass._requiredMaterialDefine.empty() == false )
                     pass._resolvedMaterialFilter._requiredDefine = pass._requiredMaterialDefine;
                 if ( pass._excludedMaterialDefine.empty() == false )
@@ -1454,7 +1454,7 @@ namespace sw
                     if ( isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
-                if ( RenderPassKindInfo::find( pass._type ).usesNamedInputs() )
+                if ( RenderPassTypeInfo::find( pass._type ).usesNamedInputs() )
                 {
                     // PassCB 칸 이름 `g_<첨부>Index` · `g_<첨부>HistoryIndex` — 실행이 프레임마다 그 칸에 번호를 적는다
                     for ( RenderGraphPassDesc::ResolvedAttachment& resolvedInput : pass._listResolvedInput )
@@ -1473,7 +1473,7 @@ namespace sw
                     value._resolvedValue    = value._space == RenderPassValueSpace::SRGB ? Color::decodeSRGB( value._value ) : value._value;
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
-                EngineTextureRole historyRole = RenderPassKindInfo::find( pass._type ).getDefaultHistoryRole();
+                EngineTextureRole historyRole = RenderPassTypeInfo::find( pass._type ).getDefaultHistoryRole();
                 if ( pass._historyRole.empty() == false && tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
                     historyRole = EngineTextureRole::Invalid;
                 pass._resolvedHistoryRole = historyRole;
@@ -1486,7 +1486,7 @@ namespace sw
             static uint32 validatePassInputRoles( const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32     issueCount{ 0 };
-                const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || RenderPassKindInfo::find( pass._type ).isPipelineComputePass();
+                const bool bNotRoleBound = pass._inputBinding == RenderPassInputBinding::Name || RenderPassTypeInfo::find( pass._type ).isPipelineComputePass();
                 if ( pass._listInputRole.empty() == false && bNotRoleBound )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNeedsRoleBinding", "[%#] pass '%#' (%#): _listInputRole needs a role-bound pass - name-bound and Compute passes bind inputs by name or RW slot",
@@ -1524,21 +1524,21 @@ namespace sw
             static uint32 validatePassTypeAndAttachments( const RenderPipelineDesc& desc, const RenderGraphPassDesc& pass, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                if ( RenderPassKindInfo::find( pass._type ).isViewPass() == false )
+                if ( RenderPassTypeInfo::find( pass._type ).isViewPass() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassUnknownTypeNot", "[%#] pass '%#': type '%#' cannot be a view pass - write a view pass kind name (frame pass types go in _listFramePass, internal slots nowhere)",
                                      sourcePath, pass._name, pass._type );
                     ++issueCount;
                 }
                 // 컴퓨트 구현은 표가 가진 종류만 고를 수 있다 — 없는 구현을 적으면 실행이 읽지 않는 칸이다.
-                if ( pass._implementation == RenderPassExecutionMode::Compute && RenderPassKindInfo::find( pass._type ).hasComputeImplementation() == false )
+                if ( pass._implementation == RenderPassExecutionMode::Compute && RenderPassTypeInfo::find( pass._type ).hasComputeImplementation() == false )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassNoComputeImplementation", "[%#] pass '%#': type '%#' has no compute implementation - _implementation must be Pixel", sourcePath, pass._name,
                                      pass._type );
                     ++issueCount;
                 }
                 // 후처리 머티리얼의 자리는 그 패스의 칸이다 — 다른 패스가 적으면 실행이 읽지 않고, 그 패스가 비우면 그릴 블렌더블을 고를 수 없다. 셰이더는 머티리얼이 준다.
-                const bool bPostMaterialPass = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation );
+                const bool bPostMaterialPass = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation );
                 if ( bPostMaterialPass != ( pass._blendableLocation != PostProcessBlendableLocation::None ) )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendableLocation", "[%#] pass '%#' (%#): _blendableLocation %# - PostProcessMaterial passes name one location, other passes leave it None", sourcePath,
@@ -1559,7 +1559,7 @@ namespace sw
                     ++issueCount;
                 }
                 // 뷰 그래프는 뷰마다 다시 돌고 병렬로 기록한다 — 비동기 큐는 프레임 패스만 받는다(포크 · 조인을 뷰마다 되풀이할 자리가 없다).
-                if ( pass._queue != RHIQueueKind::Graphics )
+                if ( pass._queue != RHIQueueType::Graphics )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAsyncNotFramePass", "[%#] pass '%#': _queue AsyncCompute is only for frame passes (_listFramePass)", sourcePath, pass._name );
                     ++issueCount;
@@ -1579,11 +1579,11 @@ namespace sw
                     // 출력 패스(OutputPass)만 쓸 수 있다 — 다른 패스가 쓰면 PSO 의 렌더 타깃 포맷을 정할 근거가 없다(짐작하지 않는다).
                     if ( outputName == RenderGraphPassDesc::getSwapchainOutputName() )
                     {
-                        if ( RenderPassKindInfo::find( pass._type ).isOutputPass() == false )
+                        if ( RenderPassTypeInfo::find( pass._type ).isOutputPass() == false )
                         {
-                            const string listOutputKind = joinPassKindNames( []( const RenderPassKindInfo& info )
+                            const string listOutputType = joinPassTypeNames( []( const RenderPassTypeInfo& info )
                             { return info.isOutputPass(); } );
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (%#) can write the Swapchain (type '%#')", sourcePath, pass._name, listOutputKind,
+                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOnlyOutputPasses", "[%#] pass '%#': only output passes (%#) can write the Swapchain (type '%#')", sourcePath, pass._name, listOutputType,
                                              pass._type );
                             ++issueCount;
                         }
@@ -1725,7 +1725,7 @@ namespace sw
                         }
                     } );
                     // 지터를 빠뜨린 TAA 는 PassTemporalJitterMissing 이 이미 냈다 — 같은 결함을 두 번 세지 않는다.
-                    const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter );
+                    const bool bJitterPass = pass._bTemporalJitter != SW_FALSE || RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter );
                     if ( pFirst == nullptr || bJitterPass )
                         continue;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
@@ -1761,7 +1761,7 @@ namespace sw
                 }
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool                  bCopiesSource  = RenderPassKindInfo::find( pass._type ).isSourceCopy();
+                    const bool                  bCopiesSource  = RenderPassTypeInfo::find( pass._type ).isSourceCopy();
                     const RenderPassAttachment* pResolveSource = nullptr;
                     for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                     {
@@ -1805,8 +1805,8 @@ namespace sw
                 {
                     // 컬러를 그리는 패스(표의 DrawsDeclaredColor — 지오메트리 · 하늘 · 외곽선 껍질 · TAA · 일반 풀스크린)는 선언한 컬러 출력에 그린다.
                     // 실행은 이름으로 타깃을 짐작하지 않으므로 선언이 없으면 그릴 곳이 없다(짐작하면 없는 첨부의 핸들 0, 곧 백버퍼를 연다).
-                    const bool bDrawsColor = RenderPassKindInfo::find( pass._type ).isViewPass() &&
-                                             RenderPassKindInfo::find( pass._type ).usesDeclaredColor();
+                    const bool bDrawsColor = RenderPassTypeInfo::find( pass._type ).isViewPass() &&
+                                             RenderPassTypeInfo::find( pass._type ).usesDeclaredColor();
                     if ( bDrawsColor && pass._listResolvedColorOutput.empty() )
                     {
                         SW_LOG_ERROR_ID( "Renderer.PassNoColorOutput", "[%#] pass '%#' (%#): no color output - this pass draws to the color attachments declared in _listOutput",
@@ -1814,7 +1814,7 @@ namespace sw
                         ++issueCount;
                     }
                     // 표가 MRT 수를 정한 종류(G버퍼 · 가중 누적)는 셰이더가 그 수만큼 타깃을 쓴다.
-                    const uint32 expectedColorCount = RenderPassKindInfo::find( pass._type ).getColorTargetCount();
+                    const uint32 expectedColorCount = RenderPassTypeInfo::find( pass._type ).getColorTargetCount();
                     const bool   bFixedColorCount   = expectedColorCount > 1;
                     const bool   bCountMatches      = pass._listResolvedColorOutput.empty() || pass._listResolvedColorOutput.size() == expectedColorCount;
                     if ( bFixedColorCount == false || bCountMatches )
@@ -1837,7 +1837,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).usesGBufferLayout() == false || pass._listResolvedColorOutput.size() != GBufferLayout::kAttachmentCount )
+                    if ( RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() == false || pass._listResolvedColorOutput.size() != GBufferLayout::kAttachmentCount )
                         continue;
                     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
                     {
@@ -1877,7 +1877,7 @@ namespace sw
                         if ( listColor[outputIndex]._role != EngineTextureRole::Velocity )
                             continue;
                         const hashed_string& outputName = listColor[outputIndex]._attachment;
-                        if ( RenderPassKindInfo::find( pass._type ).writesVelocity() == false )
+                        if ( RenderPassTypeInfo::find( pass._type ).writesVelocity() == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityWriterType", "[%#] pass '%#' (%#) writes velocity '%#' - only opaque geometry passes that write depth (GBuffer, ForwardOpaque, ForwardOnlyOpaque) do",
                                              sourcePath, pass._name, pass._type, outputName.c_str() );
@@ -1892,7 +1892,7 @@ namespace sw
                                              outputName.c_str(), getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
-                        const bool bForwardShape = RenderPassKindInfo::find( pass._type ).usesGBufferLayout() || ( listColor.size() == 2 && outputIndex == 1 );
+                        const bool bForwardShape = RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() || ( listColor.size() == 2 && outputIndex == 1 );
                         if ( bForwardShape == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityOutputSlot", "[%#] pass '%#' (%#): velocity must be the second of exactly two color outputs (color, velocity) - the shader writes SV_TARGET1",
@@ -1960,7 +1960,7 @@ namespace sw
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const bool bWritesSwapchain = VectorUtil::contains( pass._listOutput, RenderGraphPassDesc::getSwapchainOutputName() );
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::SwapchainLast ) )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::SwapchainLast ) )
                     {
                         if ( bWritesSwapchain == false )
                         {
@@ -1979,7 +1979,7 @@ namespace sw
                 }
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::DepthAttachment ) == false || pass._depthAttachment.empty() == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::DepthAttachment ) == false || pass._depthAttachment.empty() == false )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassSkyDepthAttachmentEmpty", "[%#] pass '%#' (Sky): _depthAttachment is empty - the sky paints only where nothing was drawn, using the depth test", sourcePath, pass._name );
                     ++issueCount;
@@ -2007,7 +2007,7 @@ namespace sw
                 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::FogVolumeOutput ) )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::FogVolumeOutput ) )
                     {
                         for ( const hashed_string& outputName : pass._listOutput )
                         {
@@ -2030,7 +2030,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::FixedSizeLoadOutput ) == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::FixedSizeLoadOutput ) == false )
                         continue;
                     for ( const hashed_string& outputName : pass._listOutput )
                     {
@@ -2057,7 +2057,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    const bool bSkippable = RenderPassKindInfo::find( pass._type ).shouldSkipWithoutPostProcess();
+                    const bool bSkippable = RenderPassTypeInfo::find( pass._type ).shouldSkipWithoutPostProcess();
                     if ( pass._minPostQuality < 0 )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityMustGreater", "[%#] pass '%#': _minPostQuality %# - must be 0 or greater", sourcePath, pass._name, pass._minPostQuality );
@@ -2065,10 +2065,10 @@ namespace sw
                     }
                     else if ( pass._minPostQuality > 0 && bSkippable == false )
                     {
-                        const string listSkippableKind = joinPassKindNames( []( const RenderPassKindInfo& info )
+                        const string listSkippableType = joinPassTypeNames( []( const RenderPassTypeInfo& info )
                         { return info.shouldSkipWithoutPostProcess(); } );
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassMinPostQualityAcceptedOnly", "[%#] pass '%#' (%#): _minPostQuality is accepted only for types whose post-processing can be skipped (%#)", sourcePath,
-                                         pass._name, pass._type, listSkippableKind );
+                                         pass._name, pass._type, listSkippableType );
                         ++issueCount;
                     }
                 }
@@ -2114,7 +2114,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( RenderPassKindInfo::find( pass._type ).shouldBypassToSource() == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).shouldBypassToSource() == false )
                         continue;
                     // 톤맵 대신 자리는 원본을 가리키는 끄기가 없다 — 톤맵 출력 위에 그리므로 꺼지면 아무것도 하지 않는다(validatePostProcessMaterialPasses 가 본다).
                     if ( pass._blendableLocation == PostProcessBlendableLocation::ReplacingTonemap )
@@ -2171,7 +2171,7 @@ namespace sw
                 const EngineTextureRole arrExpected[] = { EngineTextureRole::DBufferA, EngineTextureRole::DBufferB, EngineTextureRole::DBufferC };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::DBufferOutputs ) == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::DBufferOutputs ) == false )
                         continue;
                     bool bShape = pass._listResolvedColorOutput.size() == SW_COUNT_OF( arrExpected );
                     for ( size_t index = 0; bShape && index < SW_COUNT_OF( arrExpected ); ++index )
@@ -2197,7 +2197,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) == false || pass._blendableLocation == PostProcessBlendableLocation::None )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) == false || pass._blendableLocation == PostProcessBlendableLocation::None )
                         continue;
                     if ( pass._blendableLocation != PostProcessBlendableLocation::ReplacingTonemap )
                         continue;
@@ -2234,7 +2234,7 @@ namespace sw
                 for ( size_t passIndex = 0; passIndex < desc._listPass.size(); ++passIndex )
                 {
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
-                    if ( RenderPassKindInfo::find( pass._type ).isOmittedWhenOff() == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).isOmittedWhenOff() == false )
                         continue;
                     const hashed_string* const pOutputName = validateSwitchedOutput( desc, passIndex, "that output is absent", sourcePath, issueCount );
                     if ( pOutputName == nullptr )
@@ -2272,7 +2272,7 @@ namespace sw
                 uint32 issueCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
-                    if ( RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::AmbientOcclusionNormalSource ) == false )
+                    if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::AmbientOcclusionNormalSource ) == false )
                         continue;
                     const bool bGBufferNormal = pass.findInputByRole( EngineTextureRole::GBufferNormal ) != nullptr;
                     const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
@@ -2347,7 +2347,7 @@ namespace sw
                     RenderGraph frameGraph;
                     for ( const RenderGraphResourceDesc& resource : desc._listResource )
                     {
-                        frameGraph.declareResource( resource._name, resource._kind );
+                        frameGraph.declareResource( resource._name, resource._type );
                     }
                     for ( uint32 index = 0; index < static_cast<uint32>( desc._listFramePass.size() ); ++index )
                     {
@@ -2366,11 +2366,11 @@ namespace sw
     } // namespace
 
     /**
-     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스 · 지터 패스 · 후처리 머티리얼 자리도 하나다(조회 표의 첫 번호를 쓴다). 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
+     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassTypeInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스 · 지터 패스 · 후처리 머티리얼 자리도 하나다(조회 표의 첫 번호를 쓴다). 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
      * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
      *          같은 것의 첫 패스 번호는 조회 표(`rebuildPassSlots`)가 이미 쥐고 있어 다시 찾지 않는다. 이 패스가 첫 패스가 아니면 앞에 있고, 오류는 둘째 패스에서 첫 패스를 가리킨다.
      */
-    uint32 RenderPipelineAsset::validatePassKindsUnique( string_view sourcePath ) const
+    uint32 RenderPipelineAsset::validatePassTypesUnique( string_view sourcePath ) const
     {
         uint32 issueCount{ 0 };
         for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
@@ -2389,18 +2389,18 @@ namespace sw
                 ++issueCount;
             }
             const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
-            const bool   bTrackedLocation = RenderPassKindInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && locationIndex < kPostProcessBlendableLocationCount;
+            const bool   bTrackedLocation = RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::BlendableLocation ) && locationIndex < kPostProcessBlendableLocationCount;
             if ( bTrackedLocation && passIndex != _lookup._arrBlendableSlot[locationIndex]._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
                                  _desc._listPass[_lookup._arrBlendableSlot[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
-            const RenderPassKindInfo* const pKind      = RenderPassKindInfo::tryGet( pass._type );
-            const bool                      bUntracked = pass._type.empty() || pKind == nullptr;
-            if ( bUntracked || pKind->isRepeatableViewPass() )
+            const RenderPassTypeInfo* const pType      = RenderPassTypeInfo::tryGet( pass._type );
+            const bool                      bUntracked = pass._type.empty() || pType == nullptr;
+            if ( bUntracked || pType->isRepeatableViewPass() )
                 continue;
-            const size_t firstIndex = PassLookup::getKindSlot( _lookup._listKindSlot, *pKind )._firstIndex;
+            const size_t firstIndex = PassLookup::getTypeSlot( _lookup._listTypeSlot, *pType )._firstIndex;
             if ( firstIndex != passIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTypeDuplicated", "[%#] pass '%#': type %# is already declared by pass '%#' - one view pass per type (only RepeatableView kinds of the pass kind table repeat)",
@@ -2411,8 +2411,8 @@ namespace sw
         // 프레임 패스는 종류마다 한 번이다(실행이 종류마다 한 번 모든 뷰를 돈다).
         for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
         {
-            const RenderPassKindInfo* const pKind = RenderPassKindInfo::tryGet( _desc._listFramePass[passIndex]._type );
-            if ( pKind == nullptr || PassLookup::getKindSlot( _lookup._listFrameKindSlot, *pKind )._firstIndex == passIndex )
+            const RenderPassTypeInfo* const pType = RenderPassTypeInfo::tryGet( _desc._listFramePass[passIndex]._type );
+            if ( pType == nullptr || PassLookup::getTypeSlot( _lookup._listFrameTypeSlot, *pType )._firstIndex == passIndex )
                 continue;
             SW_LOG_ERROR_ID( "RenderPipelineAsset.FramePassTypeDuplicated", "[%#] frame graph '%#': the pass type is declared twice - a frame pass already covers every view", sourcePath, _desc._listFramePass[passIndex]._name );
             ++issueCount;
@@ -2424,16 +2424,16 @@ namespace sw
     {
         using Internal = RenderPipelineAssetInternal;
         // 모르는 종류 이름이 있으면 여기서 끝낸다 — 아래 규칙은 종류의 줄을 읽는다.
-        const uint32 unknownKindCount = Internal::validatePassKindsKnown( _desc, sourcePath );
-        if ( unknownKindCount > 0 )
-            return unknownKindCount;
+        const uint32 unknownTypeCount = Internal::validatePassTypesKnown( _desc, sourcePath );
+        if ( unknownTypeCount > 0 )
+            return unknownTypeCount;
         // 종류 조회 표를 먼저 짓는다 — 검증 규칙(`validateUnsupportedFeatures`)이 `supportsFeature` 로 묻는다. 패스 목록 · 종류 · 퍼뮤테이션은 아래 해석이 바꾸지 않는다.
         rebuildPassSlots();
         // 순서가 있다 — 패스 해석(2)이 채운 `_resolved*` 를 뒤 규칙들이 읽는다.
         uint32 issueCount = Internal::validateAttachments( _desc, sourcePath );
         issueCount += Internal::validateShadingModel( *this, sourcePath );
         issueCount += Internal::validatePassNamesUnique( _desc, sourcePath );
-        issueCount += validatePassKindsUnique( sourcePath );
+        issueCount += validatePassTypesUnique( sourcePath );
         issueCount += Internal::validatePassPermutations( _desc, sourcePath );
         issueCount += Internal::resolveAndValidatePassAttachments( _desc, sourcePath );
         rebuildPassSlots(); // 깊이 역할 칸이 해석 값(`_resolvedDepthRole`)을 본다 — 해석 뒤에 다시 짓는다

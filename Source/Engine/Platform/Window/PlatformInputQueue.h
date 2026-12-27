@@ -21,17 +21,17 @@ namespace sw
     public:
         void pushInput( const PlatformInputEvent& event ) { _listInput.push_back( event ); }
 
-        void pushText( WindowTextInputKind kind, string_view text )
+        void pushText( WindowTextInputType type, string_view text )
         {
             PendingText pending;
             pending._inputPosition = _listInput.size();
-            pending._kind          = kind;
+            pending._type          = type;
             pending._text.assign( text.data(), text.size() );
             _listText.push_back( std::move( pending ) );
         }
 
         /**
-         * @brief 모은 것을 받은 차례대로 @p onInput(`void( const PlatformInputEvent& )`) · @p onText(`void( WindowTextInputKind, const string& )`)에 넘기고 비웁니다.
+         * @brief 모은 것을 받은 차례대로 @p onInput(`void( const PlatformInputEvent& )`) · @p onText(`void( WindowTextInputType, const string& )`)에 넘기고 비웁니다.
          * @details 넘기는 동안 처리기가 창을 다시 불러 새로 모을 수 있어 사본을 돈다. 다 돈 버퍼는 큐에 돌려줘 프레임마다 새로 할당하지 않는다(그 사이 새로 모았으면 그 큐를 둔다).
          */
         template <typename OnInput, typename OnText>
@@ -47,7 +47,7 @@ namespace sw
                 // 이 입력 앞에 온 글을 먼저 넘긴다.
                 for ( ; textIndex < listText.size() && listText[textIndex]._inputPosition <= inputIndex; ++textIndex )
                 {
-                    onText( listText[textIndex]._kind, listText[textIndex]._text );
+                    onText( listText[textIndex]._type, listText[textIndex]._text );
                 }
                 if ( inputIndex < listInput.size() )
                     onInput( listInput[inputIndex] );
@@ -65,7 +65,7 @@ namespace sw
         struct PendingText
         {
             size_t              _inputPosition{ 0 };
-            WindowTextInputKind _kind{ WindowTextInputKind::Commit };
+            WindowTextInputType _type{ WindowTextInputType::Commit };
             string              _text;
         };
 

@@ -34,16 +34,16 @@ namespace sw
             /** @brief 누르는 길이 · 축 값을 내는 길이를 적지 않았을 때의 프레임 수입니다. */
             static constexpr uint32 kDefaultHoldFrames = 1;
             /** @brief `device` 속성이 고른 입력 장치입니다. `Any` 면 비어 아무 장치나 받습니다. */
-            static optional<InputDeviceKind> toDeviceKind( AutomationActionDevice device )
+            static optional<InputDeviceType> toDeviceType( AutomationActionDevice device )
             {
                 switch ( device )
                 {
                     case AutomationActionDevice::Keyboard:
-                        return InputDeviceKind::Keyboard;
+                        return InputDeviceType::Keyboard;
                     case AutomationActionDevice::Mouse:
-                        return InputDeviceKind::Mouse;
+                        return InputDeviceType::Mouse;
                     case AutomationActionDevice::Gamepad:
-                        return InputDeviceKind::Gamepad;
+                        return InputDeviceType::Gamepad;
                     case AutomationActionDevice::Any:
                         return nullopt;
                 }
@@ -55,7 +55,7 @@ namespace sw
             {
                 if ( frames.has_value() == false || gameTime.has_value() == false )
                     return {};
-                return unexpected( Error{ ErrorKind::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
+                return unexpected( Error{ ErrorType::InvalidArgument, "give the frames or the seconds, not both", pFramesName }.appendDetail( " / " ).appendDetail( pSecondsName ) );
             }
 
             /** @brief 길이를 프레임으로 냅니다 — 적은 쪽(초는 시나리오 고정 프레임 시간으로 바꾼다), 둘 다 없으면 @p defaultFrames 입니다. */
@@ -88,15 +88,15 @@ namespace sw
             {
                 const InputSubsystem* pInput = runner.findInputManager();
                 if ( pInput == nullptr )
-                    return unexpected( Error{ ErrorKind::Unsupported, "there is no input manager" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "there is no input manager" } );
                 const InputMap&     inputMap = pInput->getInputMap();
                 const hashed_string action( name );
                 if ( inputMap.hasAction( action ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the input map has no such action", name } );
-                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, toDeviceKind( deviceChoice ) );
+                    return unexpected( Error{ ErrorType::NotFound, "the input map has no such action", name } );
+                const ActionBinding* const pBinding = inputMap.findFirstBinding( action, pAccept, toDeviceType( deviceChoice ) );
                 if ( pBinding != nullptr )
                     return pBinding;
-                Error error{ ErrorKind::NotFound, "the action has no binding of that kind", name };
+                Error error{ ErrorType::NotFound, "the action has no binding of that kind", name };
                 error.appendDetail( ": " ).appendDetail( pWhat );
                 if ( deviceChoice != AutomationActionDevice::Any )
                     error.appendDetail( " on " ).appendDetail( getEnumName( deviceChoice ) );
@@ -116,11 +116,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax64> framesBuilder;
                     framesBuilder.appendFormat( "interval %# frames, hold %# frames", intervalFrames, holdFrames );
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "interval must be longer than hold to press again", framesBuilder.view() } );
                 }
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addRepeatedTap( step._frameIndex, pBinding->_arrSlot[0], holdFrames, params._count, intervalFrames ) == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                    return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
                 return {};
             }
 
@@ -136,13 +136,13 @@ namespace sw
                 connectGamepad( runner.getInputScript(), step._frameIndex, pBinding->_arrSlot[0] );
                 if ( runner.getInputScript().addSlot( step._frameIndex, pBinding->_arrSlot[0], bPressed ) )
                     return {};
-                return unexpected( Error{ ErrorKind::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
+                return unexpected( Error{ ErrorType::Unsupported, "the slot cannot be pressed", InputKey::toText( pBinding->_arrSlot[0] ) } );
             }
 
             /** @brief 슬롯이 패드 단추면 그 패드를 먼저 연결합니다(`VirtualInputScript::addGamepadConnection`). */
             static void connectGamepad( VirtualInputScript& script, uint32 frameIndex, const InputKey& slot )
             {
-                if ( slot._deviceKind == InputDeviceKind::Gamepad )
+                if ( slot._deviceType == InputDeviceType::Gamepad )
                     script.addGamepadConnection( frameIndex, slot._deviceIndex );
             }
 
@@ -163,9 +163,9 @@ namespace sw
                 VirtualInputScript&  script     = runner.getInputScript();
                 const uint32         first      = step._frameIndex;
                 bool                 bOk        = true;
-                switch ( pBinding->_kind )
+                switch ( pBinding->_type )
                 {
-                    case BindingKind::GamepadStick2D:
+                    case BindingType::GamepadStick2D:
                     {
                         const uint16 axisX = pBinding->_stick == GamepadStick::Left ? RawInputEvent::kLeftStickAxisX : RawInputEvent::kRightStickAxisX;
                         // 한 성분 바인딩(`axis="Y"`, 1D 액션)은 x 값이 그 성분이다 — 액션 값과 같은 규칙(InputMapEvaluate).
@@ -178,7 +178,7 @@ namespace sw
                         script.addGamepadAxisHold( first, holdFrames, static_cast<uint16>( axisX + 1 ), stickY, pBinding->_deviceIndex );
                         break;
                     }
-                    case BindingKind::Vector2DComposite:
+                    case BindingType::Vector2DComposite:
                     {
                         // 슬롯: 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽. 떼기는 구간의 끝이다(조건 대기가 시계를 멈춰도 제 프레임에 뗀다).
                         if ( valueY > 0.0f )
@@ -191,14 +191,14 @@ namespace sw
                             bOk = bOk && script.addTap( first, pBinding->_arrSlot[3], holdFrames );
                         break;
                     }
-                    case BindingKind::Axis1DComposite:
+                    case BindingType::Axis1DComposite:
                     {
                         // 슬롯: 0 음 · 1 양
                         if ( valueX != 0.0f )
                             bOk = script.addTap( first, pBinding->_arrSlot[valueX < 0.0f ? 0 : 1], holdFrames );
                         break;
                     }
-                    case BindingKind::GamepadGyro2D:
+                    case BindingType::GamepadGyro2D:
                     {
                         // 값은 도/초이고 방향은 마우스와 같다(x 오른쪽, y 아래). 조준 액션이 걸린 바인딩은 그 액션의 패드 버튼을 함께 누른다.
                         const uint8 pad = pBinding->_deviceIndex;
@@ -209,7 +209,7 @@ namespace sw
                         {
                             // 바인딩을 찾은 맵이라 입력 관리자는 있다
                             const InputMap&            inputMap = runner.findInputManager()->getInputMap();
-                            const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceKind::Gamepad );
+                            const ActionBinding* const pHold    = inputMap.findFirstBinding( pBinding->_holdAction, &ActionBinding::isButton, InputDeviceType::Gamepad );
                             bOk                                 = pHold != nullptr && script.addTap( first, pHold->_arrSlot[0], holdFrames );
                         }
                         break;
@@ -224,7 +224,7 @@ namespace sw
                     }
                 }
                 if ( bOk == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "a key of the composite binding cannot be pressed" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "a key of the composite binding cannot be pressed" } );
                 return {};
             }
         };

@@ -161,13 +161,13 @@ namespace sw
 
     CXChildVisitResult AstVisitor::visitCursor( CXCursor cursor, CXCursor parent, CXClientData clientData )
     {
-        AstVisitor*        pSelf = static_cast<AstVisitor*>( clientData );
-        const CXCursorKind kind  = clang_getCursorKind( cursor );
+        AstVisitor*        pSelf      = static_cast<AstVisitor*>( clientData );
+        const CXCursorKind cursorKind = clang_getCursorKind( cursor );
 
         // 표식(`REFLECT(…)` 의 static_assert) 다음에 방문하는 커서는 그 바로 다음 형제다 — 표식의 자식으로는 내려가지 않는다.
         const PendingMarker marker = pSelf->takePendingMarker( parent );
 
-        if ( kind == CXCursor_Namespace )
+        if ( cursorKind == CXCursor_Namespace )
         {
             pSelf->reportUnpairedMarker( marker, cursor );
             return CXChildVisit_Recurse;
@@ -183,14 +183,14 @@ namespace sw
 
         ParsedHeader& header = pSelf->_listHeader[static_cast<size_t>( targetIndex )];
 
-        if ( kind == CXCursor_StaticAssert )
+        if ( cursorKind == CXCursor_StaticAssert )
         {
             pSelf->reportUnpairedMarker( marker, cursor );
             pSelf->beginMarker( cursor, parent, targetIndex );
             return CXChildVisit_Continue;
         }
 
-        if ( kind == CXCursor_FieldDecl )
+        if ( cursorKind == CXCursor_FieldDecl )
         {
             pSelf->reportUnpairedMarker( marker, cursor );
             const bool bOrphanProperty = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix ).empty() == false &&
@@ -200,7 +200,7 @@ namespace sw
             return CXChildVisit_Continue;
         }
 
-        if ( kind == CXCursor_CXXMethod )
+        if ( cursorKind == CXCursor_CXXMethod )
         {
             pSelf->reportUnpairedMarker( marker, cursor );
             // REFLECT_BODY 표식 함수는 형식 쪽에서 본다 — REFLECT 와 서로 필수다(`onStructDeclaration`).
@@ -219,7 +219,7 @@ namespace sw
 
         // 클래스 템플릿은 FQN 에 인자가 없어 offsetof / DescProvider<T> 가 성립하지 않는다. 경고로 건너뛰면 적은 REFLECT 가 조용히 사라진다 — 생성 오류다.
         // REFLECT_CONTAINER 는 클래스 템플릿에 적는다(칸 형식에서 `PropertyResolver` 가 읽는다).
-        if ( kind == CXCursor_ClassTemplate || kind == CXCursor_ClassTemplatePartialSpecialization )
+        if ( cursorKind == CXCursor_ClassTemplate || cursorKind == CXCursor_ClassTemplatePartialSpecialization )
         {
             if ( bReflectMarker )
             {
@@ -238,7 +238,7 @@ namespace sw
             return CXChildVisit_Continue;
         }
 
-        if ( kind == CXCursor_StructDecl || kind == CXCursor_ClassDecl )
+        if ( cursorKind == CXCursor_StructDecl || cursorKind == CXCursor_ClassDecl )
         {
             if ( bEnumMarker )
                 pSelf->reportUnpairedMarker( marker, cursor );
@@ -248,7 +248,7 @@ namespace sw
             return CXChildVisit_Recurse;
         }
 
-        if ( kind == CXCursor_EnumDecl && bEnumMarker )
+        if ( cursorKind == CXCursor_EnumDecl && bEnumMarker )
         {
             pSelf->onEnumDeclaration( cursor, marker._spelling, header );
             return CXChildVisit_Continue;
@@ -300,9 +300,9 @@ namespace sw
     void AstVisitor::validateContainerMarker( const PendingMarker& marker, const CXCursor declaration )
     {
         // 종류가 틀린 REFLECT_CONTAINER 는 칸에서 읽을 때 "컨테이너가 아님" 으로 조용히 바뀐다 — 선언한 헤더에서 한 번 멈춘다.
-        ContainerKind kind = ContainerKind::None;
-        string        wrapperStem;
-        if ( AnnotationLookup::parseReflectContainer( marker._spelling, kind, wrapperStem ) )
+        ContainerCategory category = ContainerCategory::None;
+        string            wrapperStem;
+        if ( AnnotationLookup::parseReflectContainer( marker._spelling, category, wrapperStem ) )
             return;
         StringBuilder<constant::buffer::kMax256> reason;
         reason.appendFormat( "on '%#' needs a container kind (Sequence or Map) and at most a wrapper name - got '%#'", CursorReader::makeFullyQualifiedName( declaration ),
@@ -317,8 +317,8 @@ namespace sw
         for ( CXCursor current = cursor;; )
         {
             const CXCursor     parent     = clang_getCursorSemanticParent( current );
-            const CXCursorKind parentKind = clang_getCursorKind( parent );
-            const bool         bInType    = parentKind == CXCursor_ClassDecl || parentKind == CXCursor_StructDecl || parentKind == CXCursor_UnionDecl || parentKind == CXCursor_ClassTemplate;
+            const CXCursorKind parentType = clang_getCursorKind( parent );
+            const bool         bInType    = parentType == CXCursor_ClassDecl || parentType == CXCursor_StructDecl || parentType == CXCursor_UnionDecl || parentType == CXCursor_ClassTemplate;
             if ( bInType == false )
                 break;
             if ( clang_getCXXAccessSpecifier( current ) != CX_CXXPublic )
@@ -327,7 +327,7 @@ namespace sw
                 // 숨은 구조체의 등록기는 private 멤버를 만지므로 바깥 형식의 `REFLECT_BODY()` friend 가 있어야 한다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다).
                 // 열거는 형식 이름만 받으면 되어 friend 가 없어도 된다. 클래스 템플릿 안은 등록 이름이 `typeFqn<E>()` 와 어긋나 둘 다 막는다.
                 const bool bEnum      = clang_getCursorKind( cursor ) == CXCursor_EnumDecl;
-                const bool bReachable = parentKind != CXCursor_ClassTemplate && ( bEnum || CursorReader::isReflectedRecord( parent ) );
+                const bool bReachable = parentType != CXCursor_ClassTemplate && ( bEnum || CursorReader::isReflectedRecord( parent ) );
                 if ( bReachable == false )
                 {
                     SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORHiddenNestedOwnerNotReflected", CursorReader::makeSourceSite( cursor ),
@@ -498,7 +498,7 @@ namespace sw
     void AstVisitor::onEnumDeclaration( const CXCursor cursor, const string& spelling, ParsedHeader& outHeader )
     {
         ParsedEnumInfo enumInfo;
-        // 등록부의 짧은 이름 자리. 클래스 안 열거는 바깥 형식까지(`Outer::Kind`) — 잎(`Kind`)은 형식마다 겹친다. 형식 글(`CursorReader::getTypeSpelling`)과 같은 이름이다.
+        // 등록부의 짧은 이름 자리. 클래스 안 열거는 바깥 형식까지(`Outer::Type`) — 잎(`Type`)은 형식마다 겹친다. 형식 글(`CursorReader::getTypeSpelling`)과 같은 이름이다.
         enumInfo._name               = CursorReader::makeNestedTypeName( cursor );
         enumInfo._fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
         enumInfo._site               = CursorReader::makeSourceSite( cursor );
@@ -513,9 +513,9 @@ namespace sw
 
             // 클래스 안에 든 열거형은 밖에서 전방 선언할 수 없다. 코드젠이 그 사실을 알아야
             // 조용히 깨진 헤더를 내보내지 않고 그 자리에서 알린다.
-            const CXCursorKind parentKind = clang_getCursorKind( clang_getCursorSemanticParent( cursor ) );
-            const bool         bNested    = parentKind == CXCursor_ClassDecl || parentKind == CXCursor_StructDecl ||
-                                            parentKind == CXCursor_ClassTemplate || parentKind == CXCursor_UnionDecl;
+            const CXCursorKind parentType = clang_getCursorKind( clang_getCursorSemanticParent( cursor ) );
+            const bool         bNested    = parentType == CXCursor_ClassDecl || parentType == CXCursor_StructDecl ||
+                                            parentType == CXCursor_ClassTemplate || parentType == CXCursor_UnionDecl;
             enumInfo._bNestedInType       = bNested ? SW_TRUE : SW_FALSE;
         }
 

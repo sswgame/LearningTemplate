@@ -50,7 +50,7 @@ namespace sw
         /** @brief 프런트를 만듭니다. 봉인 인터페이스(@p sealContext)는 빌려 쓰므로 프런트보다 오래 살아야 합니다. */
         [[nodiscard]] static expected<unique_ptr<ILocalStore>> createLocalStore( string_view gameName, const LocalStoreDesc& settings, const LocalSealContext& sealContext );
 
-        static constexpr const utf8* kEntryKind = "Local store backend";
+        static constexpr const utf8* kEntryType = "Local store backend";
 
         const utf8* getEntryName() const { return _pName; }
         /**

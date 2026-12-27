@@ -264,7 +264,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, ReleasesOnlyOwnerIndices )
 /**
  * @brief [RHIBindlessRegistryTest] 점유는 주인 종류별로 산 칸과 최고 수를 센다. 다시 묶기는 수를 늘리지 않고, 해제 대기 칸은 산 칸이 아니며, 비우면 0 이다
  */
-SW_TEST_CASE( RHIBindlessRegistryTest, OccupancyCountsLiveAndPeakPerOwnerKind )
+SW_TEST_CASE( RHIBindlessRegistryTest, OccupancyCountsLiveAndPeakPerOwnerType )
 {
     RHIBindlessRegistry<TestBindlessRecord> registry;
     const RHIDescriptorIndex                buffer   = registry.allocate( TestBindlessRecord{ RHIBufferHandle{ 1 }, RHITextureHandle{ 0 } } );

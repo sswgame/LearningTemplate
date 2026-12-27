@@ -234,7 +234,7 @@ namespace sw
 
     private:
         ENUM()
-        enum class StepKind : uint8
+        enum class StepType : uint8
         {
             IndexReserve = 0, ///< 계정 인덱스를 IfAbsent 로 쓴다. 파티 만들기와 초대 수락에서 쓴다
             IndexRead,        ///< 계정 인덱스를 읽는다. 초대, 떠나기, 내보내기, 찾기에서 쓴다
@@ -249,7 +249,7 @@ namespace sw
             Request  _request{};
             uint64   _listID{ 0 };
             int32    _slot{ 0 };
-            StepKind _kind{ StepKind::IndexRead };
+            StepType _type{ StepType::IndexRead };
         };
 
         struct PendingList
@@ -265,7 +265,7 @@ namespace sw
 
         static constexpr int32 kMaxRecordAttempt = 4;
 
-        void submitStep( const CacheRequest& cacheRequest, StepKind kind, const Request& request, uint64 listID = 0, int32 slot = 0 );
+        void submitStep( const CacheRequest& cacheRequest, StepType type, const Request& request, uint64 listID = 0, int32 slot = 0 );
         void submitFireAndForget( const CacheRequest& cacheRequest );
         void onStepReply( const PendingStep& step, const CacheReply& reply );
         void handleIndexRead( const Request& request, const CacheReply& reply );

@@ -25,18 +25,18 @@ namespace sw
             {
                 if ( listField.size() != kModuleFieldCount || listField[1].empty() )
                     return false;
-                const optional<ModuleKind> kind     = tryParseEnum<ModuleKind>( listField[2] );
+                const optional<ModuleType> type     = tryParseEnum<ModuleType>( listField[2] );
                 const bool                 bDefault = listField[4] == "1";
                 const bool                 bNoEntry = listField[5] == "-";
                 const bool                 bEntryOn = listField[5] == "1";
                 const bool                 bEntry   = bEntryOn || listField[5] == "0";
                 const bool                 bFlags   = ( bDefault || listField[4] == "0" ) && ( bNoEntry || bEntry );
-                if ( kind.has_value() == false || bFlags == false )
+                if ( type.has_value() == false || bFlags == false )
                     return false;
                 if ( ModuleVersion::parse( listField[3], outManifest._version ) == false )
                     return false;
                 outManifest._name              = string( listField[1] );
-                outManifest._kind              = *kind;
+                outManifest._type              = *type;
                 outManifest._bEnabledByDefault = bDefault;
                 outManifest._bHasOverride      = bEntry;
                 outManifest._bOverrideEnabled  = bEntryOn;
@@ -119,13 +119,13 @@ namespace sw
         _listLoadOrder = std::move( listKept );
     }
 
-    void ModuleResolution::collectLoadOrderOfKind( const ModuleCatalog& catalog, ModuleKind kind, vector<const ModuleManifest*>& outListManifest ) const
+    void ModuleResolution::collectLoadOrderOfType( const ModuleCatalog& catalog, ModuleType type, vector<const ModuleManifest*>& outListManifest ) const
     {
         outListManifest.clear();
         for ( const string& moduleName : _listLoadOrder )
         {
             const ModuleManifest* const pManifest = catalog.findManifest( moduleName );
-            if ( pManifest != nullptr && pManifest->_kind == kind )
+            if ( pManifest != nullptr && pManifest->_type == type )
                 outListManifest.push_back( pManifest );
         }
     }
@@ -163,7 +163,7 @@ namespace sw
             }
             ModuleManifest manifest;
             if ( tag != "module" || ModuleCatalogInternal::readModule( listField, manifest ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
             expected<void> added = addManifest( std::move( manifest ) );
             if ( added.has_value() == false )
                 return added;
@@ -190,7 +190,7 @@ namespace sw
     expected<void> ModuleCatalog::addManifest( ModuleManifest manifest )
     {
         if ( findManifest( manifest._name ) != nullptr )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "a module is declared twice", manifest._name } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "a module is declared twice", manifest._name } );
         _listManifest.push_back( std::move( manifest ) );
         return {};
     }
@@ -204,13 +204,13 @@ namespace sw
     {
         ModuleManifest manifest;
         manifest._name = program._pName;
-        manifest._kind = ModuleKind::Kit; // 게임 호스트 루프가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
+        manifest._type = ModuleType::Kit; // 게임 호스트 루프가 키트와 같은 길(타입 등록 · 의존 import 대조)로 올린다
         for ( const utf8* pDependency : program._listDependency )
         {
             if ( inoutResolution.isActive( pDependency ) == false )
             {
                 const ModuleInactiveEntry* const pInactive = VectorUtil::findBy<&ModuleInactiveEntry::_name>( inoutResolution._listInactive, string_view{ pDependency } );
-                return unexpected( Error{ ErrorKind::NotFound, "a program module depends on a module that is off", pDependency }
+                return unexpected( Error{ ErrorType::NotFound, "a program module depends on a module that is off", pDependency }
                                        .appendDetail( " (" )
                                        .appendDetail( pInactive != nullptr ? string_view{ pInactive->_reason } : string_view{ "not in the module catalog" } )
                                        .appendDetail( ")" ) );

@@ -34,7 +34,7 @@ using namespace sw;
 namespace
 {
     /** @brief 회로 규칙만 보는 작은 종류들입니다. 게임 쪽 종류와 섞이지 않게 테스트 등록표에만 둡니다. */
-    struct GimmickTestKinds
+    struct GimmickTestTypes
     {
         // Trigger: 트리거 값이 문턱 이상이면 켠다. 충격은 상태 0 에 쌓는다.
         static void stepTrigger( GimmickNodeContext& context )
@@ -66,7 +66,7 @@ namespace
 
         static void registerAll( GimmickNodeRegistry& registry )
         {
-            GimmickNodeKind trigger;
+            GimmickNodeType trigger;
             trigger._name       = hashed_string( "Trigger" );
             trigger._category   = GimmickNodeCategory::Trigger;
             trigger._listOutput = { hashed_string( "Out" ) };
@@ -76,33 +76,33 @@ namespace
             trigger._listParam       = { threshold };
             trigger._floatStateCount = 1;
             trigger._pStep           = &stepTrigger;
-            SW_REQUIRE_TRUE( registry.registerKind( trigger ) );
+            SW_REQUIRE_TRUE( registry.registerType( trigger ) );
 
-            GimmickNodeKind gate;
+            GimmickNodeType gate;
             gate._name       = hashed_string( "And" );
             gate._listInput  = { hashed_string( "A" ), hashed_string( "B" ) };
             gate._listOutput = { hashed_string( "Out" ) };
             gate._pStep      = &stepAnd;
-            SW_REQUIRE_TRUE( registry.registerKind( gate ) );
+            SW_REQUIRE_TRUE( registry.registerType( gate ) );
 
-            GimmickNodeKind count;
+            GimmickNodeType count;
             count._name            = hashed_string( "Count" );
             count._category        = GimmickNodeCategory::Actuator;
             count._listInput       = { hashed_string( "In" ) };
             count._floatStateCount = 1;
             count._intStateCount   = 1;
             count._pStep           = &stepCount;
-            SW_REQUIRE_TRUE( registry.registerKind( count ) );
+            SW_REQUIRE_TRUE( registry.registerType( count ) );
 
-            GimmickNodeKind delay;
+            GimmickNodeType delay;
             delay._name       = hashed_string( "Delay" );
             delay._listInput  = { hashed_string( "In" ) };
             delay._listOutput = { hashed_string( "Out" ) };
             delay._pStep      = &stepDelay;
             delay._pCommit    = &commitDelay;
-            SW_REQUIRE_TRUE( registry.registerKind( delay ) );
+            SW_REQUIRE_TRUE( registry.registerType( delay ) );
 
-            GimmickNodeKind ranged;
+            GimmickNodeType ranged;
             ranged._name = hashed_string( "Ranged" );
             GimmickParamInfo amount;
             amount._name        = hashed_string( "Amount" );
@@ -110,15 +110,15 @@ namespace
             GimmickParamInfo move;
             move._name        = hashed_string( "Move" );
             move._defaultText = "0 3 0";
-            move._type        = GimmickParamKind::Vector;
+            move._type        = GimmickParamType::Vector;
             GimmickParamInfo label;
             label._name         = hashed_string( "Label" );
             label._defaultText  = "door";
-            label._type         = GimmickParamKind::Text;
+            label._type         = GimmickParamType::Text;
             ranged._listParam   = { amount, move, label };
             ranged._pInitialize = &initRanged;
             ranged._pStep       = &stepNothing;
-            SW_REQUIRE_TRUE( registry.registerKind( ranged ) );
+            SW_REQUIRE_TRUE( registry.registerType( ranged ) );
         }
     };
 
@@ -134,7 +134,7 @@ namespace
 
         GimmickFixture()
         {
-            GimmickTestKinds::registerAll( _registry );
+            GimmickTestTypes::registerAll( _registry );
             (void)_def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
             (void)_def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
             (void)_def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
@@ -221,7 +221,7 @@ SW_TEST_CASE( GimmickTest, RecentTransitionsAreRecordedAndCapped )
 SW_TEST_CASE( GimmickTest, DefinitionOrderDoesNotMatter )
 {
     GimmickNodeRegistry registry;
-    GimmickTestKinds::registerAll( registry );
+    GimmickTestTypes::registerAll( registry );
     GimmickDef def;
     (void)def.addNode( hashed_string( "c" ), hashed_string( "Count" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
@@ -240,7 +240,7 @@ SW_TEST_CASE( GimmickTest, DefinitionOrderDoesNotMatter )
 SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
 {
     GimmickNodeRegistry registry;
-    GimmickTestKinds::registerAll( registry );
+    GimmickTestTypes::registerAll( registry );
     GimmickDef def;
     (void)def.addNode( hashed_string( "a" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "b" ), hashed_string( "Trigger" ) );
@@ -271,7 +271,7 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
 SW_TEST_CASE( GimmickTest, InvertedWireFlipsTheSignal )
 {
     GimmickNodeRegistry registry;
-    GimmickTestKinds::registerAll( registry );
+    GimmickTestTypes::registerAll( registry );
     GimmickDef def;
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) );
@@ -289,24 +289,24 @@ SW_TEST_CASE( GimmickTest, InvertedWireFlipsTheSignal )
 /**
  * @brief [GimmickTest] 32 비트 이름 해시가 같은 두 노드 종류는 등록이 오류를 남기고 뒤의 것을 거절한다 — 회로 상태가 종류를 그 해시로 적는다
  */
-SW_TEST_CASE( GimmickTest, NodeKindNamesSharingAHashAreRefused )
+SW_TEST_CASE( GimmickTest, NodeTypeNamesSharingAHashAreRefused )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeKind     kind;
-    kind._name  = hashed_string( "ui.key1022789" );
-    kind._pStep = &GimmickTestKinds::stepNothing;
-    SW_REQUIRE_TRUE( registry.registerKind( kind ) );
-    kind._name = hashed_string( "ui.key1239192" );
-    SW_EXPECT_LOG( "Gimmick.NodeKindHashClash" );
-    SW_EXPECT_FALSE( registry.registerKind( kind ) );
-    SW_EXPECT_NULL( registry.findKind( hashed_string( "ui.key1239192" ) ) );
+    GimmickNodeType     type;
+    type._name  = hashed_string( "ui.key1022789" );
+    type._pStep = &GimmickTestTypes::stepNothing;
+    SW_REQUIRE_TRUE( registry.registerType( type ) );
+    type._name = hashed_string( "ui.key1239192" );
+    SW_EXPECT_LOG( "Gimmick.NodeTypeHashClash" );
+    SW_EXPECT_FALSE( registry.registerType( type ) );
+    SW_EXPECT_NULL( registry.findType( hashed_string( "ui.key1239192" ) ) );
 }
 
 SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
 {
     {
         GimmickFixture rig;
-        (void)rig._def.addNode( hashed_string( "x" ), hashed_string( "NoSuchKind" ) );
+        (void)rig._def.addNode( hashed_string( "x" ), hashed_string( "NoSuchType" ) );
         rig.expectRefused( "unknown node kind" );
     }
     {
@@ -343,7 +343,7 @@ SW_TEST_CASE( GimmickTest, BrokenDefinitionsNameTheProblem )
     }
 }
 
-SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheKind )
+SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheType )
 {
     {
         GimmickFixture  rig;
@@ -391,12 +391,12 @@ SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
     } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
     GimmickNodeRegistry          registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     // 노드 하나짜리 회로를 만들어 매개변수 @p pParam 이 가리키는 에셋을 돌려준다. 거절되면 비어 있다.
-    const auto readAsset = [&registry]( const utf8* pKind, const utf8* pParam, const utf8* pText ) -> sw::optional<string>
+    const auto readAsset = [&registry]( const utf8* pType, const utf8* pParam, const utf8* pText ) -> sw::optional<string>
     {
         GimmickDef def;
-        def.addNode( hashed_string( "n" ), hashed_string( pKind ) ).setParam( hashed_string( pParam ), pText );
+        def.addNode( hashed_string( "n" ), hashed_string( pType ) ).setParam( hashed_string( pParam ), pText );
         Gimmick           circuit;
         ValidationContext issues;
         if ( circuit.populate( def, registry, issues ) == false )
@@ -421,23 +421,23 @@ SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
 SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeKind     kind;
-    kind._name  = hashed_string( "Untyped" );
-    kind._pStep = &GimmickTestKinds::stepNothing;
+    GimmickNodeType     type;
+    type._name  = hashed_string( "Untyped" );
+    type._pStep = &GimmickTestTypes::stepNothing;
     GimmickParamInfo paramInfo;
     paramInfo._name = hashed_string( "model" );
-    paramInfo._type = GimmickParamKind::Asset;
-    kind._listParam = { paramInfo };
-    SW_EXPECT_FALSE( registry.registerKind( kind ) );
+    paramInfo._type = GimmickParamType::Asset;
+    type._listParam = { paramInfo };
+    SW_EXPECT_FALSE( registry.registerType( type ) );
 
-    paramInfo._type       = GimmickParamKind::Text;
+    paramInfo._type       = GimmickParamType::Text;
     paramInfo._pAssetType = &PrefabAssetType::kAssetType;
-    kind._listParam       = { paramInfo };
-    SW_EXPECT_FALSE( registry.registerKind( kind ) );
+    type._listParam       = { paramInfo };
+    SW_EXPECT_FALSE( registry.registerType( type ) );
 
-    paramInfo._type = GimmickParamKind::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
-    kind._listParam = { paramInfo };
-    SW_EXPECT_TRUE( registry.registerKind( kind ) );
+    paramInfo._type = GimmickParamType::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
+    type._listParam = { paramInfo };
+    SW_EXPECT_TRUE( registry.registerType( type ) );
 }
 
 // 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.
@@ -584,7 +584,7 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
 SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     for ( const utf8* pMaxCount : { "0", "257" } )
     {
         GimmickDef def;
@@ -604,7 +604,7 @@ SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
 SW_TEST_CASE( GimmickTest, StateBytesContinueWaitingNodes )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickDef def;
     def.addNode( hashed_string( "t" ), hashed_string( "Timer" ) ).setParam( hashed_string( "interval" ), "0.1" );
     def.addNode( hashed_string( "p" ), hashed_string( "Pulse" ) ).setParam( hashed_string( "seconds" ), "0.2" );
@@ -669,7 +669,7 @@ SW_TEST_CASE( GimmickTest, AddedNodeNeedsPermissionToLoad )
 }
 
 // 같은 id 인데 종류가 다르면 어떤 허락으로도 옮기지 않고 그 노드를 알려 준다.
-SW_TEST_CASE( GimmickTest, ChangedNodeKindIsAMismatch )
+SW_TEST_CASE( GimmickTest, ChangedNodeTypeIsAMismatch )
 {
     GimmickFixture older;
     older.build();
@@ -677,7 +677,7 @@ SW_TEST_CASE( GimmickTest, ChangedNodeKindIsAMismatch )
     older._circuit.saveState( saved );
 
     GimmickNodeRegistry registry;
-    GimmickTestKinds::registerAll( registry );
+    GimmickTestTypes::registerAll( registry );
     GimmickDef def;
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "g" ), hashed_string( "Trigger" ) ); // 종류를 바꿨다
@@ -740,7 +740,7 @@ SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
 SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     for ( const utf8* pMode : { "Once", "Loop", "PingPong" } )
     {
         GimmickDef def;
@@ -770,7 +770,7 @@ namespace
 
         explicit GimmickSequenceFixture( string_view xmlText )
         {
-            GimmickNodeRegistry::registerBuiltinKinds( _registry );
+            GimmickNodeRegistry::registerBuiltinTypes( _registry );
             GimmickDef def;
             SW_REQUIRE_TRUE( def.loadFromDetachedText( xmlText, "GimmickSequenceFixture" ) );
             ValidationContext issues;
@@ -795,7 +795,7 @@ namespace
 /** @brief [GimmickTest] 결함: 한 스텝에 오른 입력을 번호 순으로 모두 셌다. 두 걸음에 배선한 버튼 하나를 누르면 두 칸을 갔다 — 한 스텝은 한 걸음만 본다 */
 SW_TEST_CASE( GimmickTest, BuiltinSequenceTakesOneStepPerPress )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="low" kind="Interaction"/><Node id="high" kind="Interaction"/><Node id="order" kind="Sequence" count="3"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="low" type="Interaction"/><Node id="high" type="Interaction"/><Node id="order" type="Sequence" count="3"/>
   <Wire from="low.OnUsed" to="order.In0"/><Wire from="low.OnUsed" to="order.In1"/><Wire from="high.OnUsed" to="order.In2"/></Gimmick>)" );
     SW_EXPECT_FALSE( rig.press( "low" ) );
     SW_EXPECT_EQUAL( 1, rig.getProgress() );
@@ -810,9 +810,9 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 {
     for ( const bool bCountsAsFirst : { true, false } )
     {
-        GimmickSequenceFixture rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/>
+        GimmickSequenceFixture rig( bCountsAsFirst ? R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)"
-                                               : R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="b" kind="Interaction"/><Node id="order" kind="Sequence" count="2" wrongCountsAsFirst="0"/>
+                                               : R"(<Gimmick><Node id="a" type="Interaction"/><Node id="b" type="Interaction"/><Node id="order" type="Sequence" count="2" wrongCountsAsFirst="0"/>
   <Wire from="a.OnUsed" to="order.In0"/><Wire from="b.OnUsed" to="order.In1"/></Gimmick>)" );
         SW_EXPECT_FALSE( rig.press( "a" ) );
         SW_EXPECT_TRUE( rig.press( "a" ) ); // b 를 기다리는데 a 다
@@ -823,7 +823,7 @@ SW_TEST_CASE( GimmickTest, BuiltinSequenceWrongInputRestart )
 /** @brief [GimmickTest] 결함: 저장 상태의 진행 단계를 그대로 `1u << progress` 의 포트 번호로 썼다. 세이브 · 스냅숏의 범위 밖 값은 옮기지 않고 그 노드를 알린다 */
 SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
@@ -841,7 +841,7 @@ SW_TEST_CASE( GimmickTest, OutOfRangeSlotValueIsAMismatch )
 /** @brief [GimmickTest] 결함: 사건 트리거(Interaction · Damage)가 저장 상태의 쌓인 사건 수에 그대로 더해 int32 가 넘쳤다. 상한 밖 값은 옮기지 않는다 */
 SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" kind="Interaction"/><Node id="order" kind="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="a" type="Interaction"/><Node id="order" type="Sequence" count="2"/><Wire from="a.OnUsed" to="order.In0"/></Gimmick>)" );
     GimmickState       saved;
     rig._circuit.saveState( saved );
     for ( GimmickNodeState& node : saved._listNode )
@@ -858,7 +858,7 @@ SW_TEST_CASE( GimmickTest, PendingEventCountOutOfRangeIsAMismatch )
 SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 {
     const FlagName                             opened = sw::test::declareTestFlag( "opened" ); // 회로를 읽을 때 대조하므로 먼저 선언한다
-    GimmickSequenceFixture                         rig( R"(<Gimmick><Node id="go" kind="Interaction"/><Node id="order" kind="Sequence" count="1"/><Node id="done" kind="Flag" flag="opened"/>
+    GimmickSequenceFixture                         rig( R"(<Gimmick><Node id="go" type="Interaction"/><Node id="order" type="Sequence" count="1"/><Node id="done" type="Flag" flag="opened"/>
   <Wire from="go.OnUsed" to="order.In0"/><Wire from="order.Done" to="done.In"/></Gimmick>)" );
     ValidationContext                          context( "collect" );
     const optional<vector<GimmickFlagBinding>> collected = GimmickFlagBinding::collect( rig._circuit, context );
@@ -882,7 +882,7 @@ SW_TEST_CASE( GimmickTest, FlagBindingFollowsTheOutput )
 SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickDef def;
     def.addNode( hashed_string( "done" ), hashed_string( "Flag" ) ).setParam( hashed_string( "flag" ), "gimmickTest.undeclaredOpened" );
     ValidationContext issues;
@@ -899,7 +899,7 @@ SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 Interaction 을 쓰면 OnUsed 가 켜진 채라 오름이 하나였다. 사용마다 오름 하나를 내고, 남은 사용은 내림 스텝 뒤에 낸다 */
 SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="use" kind="Interaction"/><Node id="order" kind="Counter" target="9"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="use" type="Interaction"/><Node id="order" type="Counter" target="9"/>
   <Wire from="use.OnUsed" to="order.Count"/></Gimmick>)" );
     const int32        use = rig._circuit.findNode( hashed_string( "use" ) ).value();
     rig._circuit.addTriggerImpulse( use, 1.0f );
@@ -921,7 +921,7 @@ SW_TEST_CASE( GimmickTest, InteractionRisesOncePerUse )
 /** @brief [GimmickTest] 결함: 연속 두 스텝에 맞으면 OnDamaged 가 켜진 채라 오름이 하나였다. 한 스텝의 여러 피해는 오름 하나, 연속 스텝의 피해는 내림 스텝을 끼워 오름 하나씩이다 */
 SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
 {
-    GimmickSequenceFixture rig( R"(<Gimmick><Node id="hit" kind="Damage" health="30"/><Node id="order" kind="Counter" target="9"/>
+    GimmickSequenceFixture rig( R"(<Gimmick><Node id="hit" type="Damage" health="30"/><Node id="order" type="Counter" target="9"/>
   <Wire from="hit.OnDamaged" to="order.Count"/></Gimmick>)" );
     const int32        hit = rig._circuit.findNode( hashed_string( "hit" ) ).value();
     rig._circuit.addTriggerImpulse( hit, 5.0f ); // 한 스텝에 세 번
@@ -1112,6 +1112,96 @@ SW_TEST_CASE( GimmickTest, TriggerCarriesUnreadDamageAndUses )
 
     SW_EXPECT_NEAR( 3.0f, pRestored->peekDamage()._amount, 1.0e-4f );
     SW_EXPECT_NEAR( 2.0f, pRestored->peekUses()._amount, 1.0e-4f );
+}
+
+/**
+ * @brief [GimmickTest] 결함: Spawner 는 Reset 사이의 누계만 세어, Reset 을 타이머에 이은 회로가 오브젝트를 끝없이 늘렸다.
+ *        살아 있는 수(바깥이 넣는 트리거 값)가 maxAlive 에 닿은 동안은 내지 않고 누계에도 세지 않으며, 자리가 나면 다시 낸다
+ * @details 변이: 스텝이 살아 있는 수를 보지 않으면 둘째 누름에서 낸다. 막힌 누름을 누계에 세면 둘째 누름 뒤에 Exhausted 가 켜진다. maxAlive 범위 검사를 빼면 0 · 257 이 만들어진다.
+ */
+SW_TEST_CASE( GimmickTest, SpawnerHoldsWhileItsLiveCountIsFull )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinTypes( registry );
+    for ( const utf8* pRefusedXML : { R"(<Gimmick><Node id="s" type="Spawner" maxAlive="0"/></Gimmick>)", R"(<Gimmick><Node id="s" type="Spawner" maxAlive="257"/></Gimmick>)" } )
+    {
+        GimmickDef refused;
+        SW_REQUIRE_TRUE( refused.loadFromDetachedText( pRefusedXML, "SpawnerMaxAlive" ) );
+        Gimmick           refusedCircuit;
+        ValidationContext refusedIssues;
+        SW_EXPECT_FALSE( refusedCircuit.populate( refused, registry, refusedIssues ) );
+    }
+    GimmickDef def;
+    SW_REQUIRE_TRUE( def.loadFromDetachedText( R"(<Gimmick><Node id="sig" type="Signal"/><Node id="s" type="Spawner" maxCount="2" maxAlive="1"/>
+  <Wire from="sig.Active" to="s.Spawn"/></Gimmick>)",
+                                               "SpawnerMaxAlive" ) );
+    Gimmick           circuit;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
+    const int32 signal  = circuit.findNode( hashed_string( "sig" ) ).value();
+    const int32 spawner = circuit.findNode( hashed_string( "s" ) ).value();
+    // 살아 있는 수가 @p aliveCount 일 때 신호를 켰다 끄고, 켠 스텝에 냈는지를 돌려준다.
+    const auto press = [&circuit, signal, spawner]( float32 aliveCount )
+    {
+        circuit.setTriggerValue( spawner, aliveCount );
+        circuit.setTriggerValue( signal, 1.0f );
+        circuit.step();
+        const bool bSpawned = circuit.getOutput( spawner, hashed_string( "OnSpawn" ) );
+        circuit.setTriggerValue( signal, 0.0f );
+        circuit.step();
+        return bSpawned;
+    };
+    SW_EXPECT_TRUE( press( 0.0f ) );
+    SW_EXPECT_FALSE( press( 1.0f ) );                                              // 하나가 살아 있다
+    SW_EXPECT_FALSE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) ); // 막힌 누름은 누계에 세지 않았다
+    SW_EXPECT_TRUE( press( 0.0f ) );                                               // 그것이 사라지면 다시 낸다
+    SW_EXPECT_TRUE( circuit.getOutput( spawner, hashed_string( "Exhausted" ) ) );  // 누계 2 = maxCount
+}
+
+/**
+ * @brief [GimmickTest] 기믹은 제 Spawner 가 세워 살아 있는 오브젝트를 표지(`GimmickSpawnedComponent`)로 센다 — 다른 노드의 것은 세지 않고, 사라지면 빠지며,
+ *        뜬 오브젝트 상태(리플레이 키 · 되감기가 싣는 스냅샷)로 되살아난 오브젝트는 다시 센다
+ * @details 연결을 기믹의 상태 칸(핸들 목록)에 두면 상태 바이트가 싣지 못해 저장하는 순간 멈췄다(6bf3acc413 을 되돌린 까닭) — 그래서 세운 오브젝트 쪽에 둔다.
+ *          프리팹을 비워 실제로 세우지는 않고, 세운 오브젝트는 표지를 단 오브젝트로 대신한다. 변이: 표지 칸을 Transient 로 두면 되살린 오브젝트를 세지 못해 마지막 누름에서 낸다.
+ */
+SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
+{
+    GameObjectManager        manager;
+    GameObject*              pOwner   = manager.createGameObject( hashed_string( "Dispenser" ) );
+    GimmickTriggerComponent* pTrigger = pOwner->addComponent<GimmickTriggerComponent>();
+    GimmickComponent*        pGimmick = pOwner->addComponent<GimmickComponent>();
+    pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+    pGimmick->addNode( hashed_string( "spawn" ), hashed_string( "Spawner" ), "maxCount=9; maxAlive=1" );
+    pGimmick->addWire( "signal.Active", "spawn.Spawn" );
+    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    manager.beginPlay();
+    const int32 spawner = pGimmick->findNode( hashed_string( "spawn" ) ).value();
+    // 신호를 켰다 끄고, 켠 스텝에 Spawner 가 냈는지를 돌려준다.
+    const auto press = [pGimmick, pTrigger, spawner]()
+    {
+        pTrigger->setSignal( 1.0f );
+        pGimmick->stepOnce();
+        const bool bSpawned = pGimmick->getCircuit().getOutput( spawner, hashed_string( "OnSpawn" ) );
+        pTrigger->setSignal( 0.0f );
+        pGimmick->stepOnce();
+        return bSpawned;
+    };
+    SW_EXPECT_TRUE( press() ); // 살아 있는 것이 없다
+    GameObject* pOtherSpawn = manager.createGameObject( hashed_string( "OtherSpawn" ) );
+    GimmickSpawnedComponent::mark( *pOtherSpawn, pOwner->getHandle(), hashed_string( "elsewhere" ) );
+    SW_EXPECT_TRUE( press() ); // 다른 노드가 세운 것은 세지 않는다
+    GameObject* pSpawned = manager.createGameObject( hashed_string( "Spawned" ) );
+    GimmickSpawnedComponent::mark( *pSpawned, pOwner->getHandle(), hashed_string( "spawn" ) );
+    SW_EXPECT_FALSE( press() ); // 제 노드가 세운 하나가 살아 있다
+
+    const expected<string> state = ObjectStateSerializer::save( pSpawned, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+    pSpawned->destroy();
+    SW_EXPECT_TRUE( press() ); // 사라졌다 — 다시 낸다
+    GameObject* pRevived = manager.createGameObject( hashed_string( "Revived" ) );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRevived, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    SW_REQUIRE_NOT_NULL( pRevived->getComponent<GimmickSpawnedComponent>() );
+    SW_EXPECT_FALSE( press() ); // 되살아난 오브젝트의 표지가 같은 기믹 · 노드를 가리킨다
 }
 
 SW_TEST_FILE_END()

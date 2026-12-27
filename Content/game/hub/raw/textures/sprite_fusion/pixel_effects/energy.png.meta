@@ -1,6 +1,6 @@
 <AssetMeta _guid="30c6ad5347e04d2b96c6ad6fc1750d3e" _source="energy.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;PixelArt&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;PixelArt&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="7f0d141273954c0d8ba2203ea75b1e1d" />

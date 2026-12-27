@@ -92,7 +92,7 @@ namespace sw::editor
             }
             // 카운터 표시는 처음 쌓일 때 선다 — 종류는 매번 다시 본다.
             const bool bCounter = profiler.isCounterScope( slot );
-            track._kind         = classifyScope( profiler.getScopeDevice( slot ), bCounter );
+            track._type         = classifyScope( profiler.getScopeDevice( slot ), bCounter );
 
             const uint64 count = profiler.getLastFrameCount( slot );
             float32      value = ProfilerScopeHistoryInternal::kNoSample;
@@ -130,7 +130,7 @@ namespace sw::editor
         size_t rowCount = 0;
         for ( const ScopeTrack& track : _listTrack )
         {
-            const bool bSkipTrack = track._listValue.empty() || track._kind != query._kind || filter.matches( track._name ) == false;
+            const bool bSkipTrack = track._listValue.empty() || track._type != query._type || filter.matches( track._name ) == false;
             if ( bSkipTrack )
                 continue;
             if ( rowCount == outListRow.size() )
@@ -203,7 +203,7 @@ namespace sw::editor
         {
             if ( track._listValue.empty() )
                 continue;
-            text += to_string( static_cast<uint64>( track._kind ) );
+            text += to_string( static_cast<uint64>( track._type ) );
             text += "\t";
             text += track._name;
             text += "\t";
@@ -241,13 +241,13 @@ namespace sw::editor
             if ( line.empty() )
                 continue;
             const vector<string_view> listColumn = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
-            uint64                    kind{ 0 };
-            const bool                bMalformedTrackLine = listColumn.size() != 3 || StringUtil::parseUint64( listColumn[0], kind ) == false || kind > static_cast<uint64>( ProfilerScopeKind::Counter );
+            uint64                    type{ 0 };
+            const bool                bMalformedTrackLine = listColumn.size() != 3 || StringUtil::parseUint64( listColumn[0], type ) == false || type > static_cast<uint64>( ProfilerScopeType::Counter );
             if ( bMalformedTrackLine )
                 return false;
             ScopeTrack track;
             track._name = string{ listColumn[1] };
-            track._kind = static_cast<ProfilerScopeKind>( kind );
+            track._type = static_cast<ProfilerScopeType>( type );
             track._listValue.reserve( windowFrame );
             const vector<string_view> listValue = StringUtil::split( listColumn[2], ",", StringUtil::kSplitDropEmpty );
             if ( listValue.size() != windowFrame )
@@ -271,17 +271,17 @@ namespace sw::editor
         return true;
     }
 
-    ProfilerScopeKind ProfilerScopeHistory::classifyScope( ProfileDevice device, bool bCounter )
+    ProfilerScopeType ProfilerScopeHistory::classifyScope( ProfileDevice device, bool bCounter )
     {
         if ( bCounter )
-            return ProfilerScopeKind::Counter;
-        return device == ProfileDevice::GPU ? ProfilerScopeKind::GPU : ProfilerScopeKind::CPU;
+            return ProfilerScopeType::Counter;
+        return device == ProfileDevice::GPU ? ProfilerScopeType::GPU : ProfilerScopeType::CPU;
     }
 
     void ProfilerScopeHistory::fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const
     {
         outRow._name                = track._name;
-        outRow._kind                = track._kind;
+        outRow._type                = track._type;
         constexpr float64 kNoSample = static_cast<float64>( ProfilerScopeHistoryInternal::kNoSample );
         outRow._last                = kNoSample;
         outRow._average             = kNoSample;

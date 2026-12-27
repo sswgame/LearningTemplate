@@ -28,7 +28,7 @@ struct TrafficVehicleTestUtil
     static GameObject* addLane( GameObjectManager& manager, const utf8* pName, const float3& from, const float3& to, const GameObject* pNext )
     {
         GameObject* pLane = manager.createGameObject( hashed_string( pName ) );
-        pLane->addComponent<SplineComponent>()->setControlPoints( vector<float3>{ from, to }, SplineKind::Linear, false );
+        pLane->addComponent<SplineComponent>()->setControlPoints( vector<float3>{ from, to }, SplineType::Linear, false );
         TrafficLaneComponent* pRule = pLane->addComponent<TrafficLaneComponent>();
         if ( pNext != nullptr )
             test::ReflectedFieldRead::edit<vector<GameObjectHandle>>( *pRule, "_listNext" ).push_back( pNext->getHandle() );

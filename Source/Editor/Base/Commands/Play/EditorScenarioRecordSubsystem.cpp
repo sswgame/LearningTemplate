@@ -126,9 +126,9 @@ namespace sw::editor
     expected<void> EditorScenarioRecordSubsystem::start( string_view outputPath )
     {
         if ( _pRecorder->isRecording() )
-            return sw::unexpected( Error{ ErrorKind::AlreadyExists, "already recording - stop it first", _outputPath } );
+            return sw::unexpected( Error{ ErrorType::AlreadyExists, "already recording - stop it first", _outputPath } );
         if ( ScenarioRecorder::isAllowedOutputPath( outputPath ) == false )
-            return sw::unexpected( Error{ ErrorKind::InvalidArgument, "output must be a relative path under Automation/ ending in .scenario.xml", outputPath } );
+            return sw::unexpected( Error{ ErrorType::InvalidArgument, "output must be a relative path under Automation/ ending in .scenario.xml", outputPath } );
         _pRecorder->start();
         _outputPath = string( outputPath );
         return {};
@@ -137,7 +137,7 @@ namespace sw::editor
     expected<DevCommandReply, DevCommandFailure> EditorScenarioRecordSubsystem::stop()
     {
         if ( _pRecorder->isRecording() == false )
-            return DevCommandFailure::make( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
+            return DevCommandFailure::make( Error{ ErrorType::NotFound, "not recording", string_view{} } );
         ScenarioRecordParams params;
         params._name                        = AutomationScenario::getScenarioStem( _outputPath );
         const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
@@ -150,7 +150,7 @@ namespace sw::editor
         const ScenarioRecordOutput output          = _pRecorder->stop( params );
         AssetWriter                writer{ AssetWriteBaseline::None };
         if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
-            return DevCommandFailure::make( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
+            return DevCommandFailure::make( Error{ ErrorType::ExternalFailure, "could not write the recording", _outputPath } );
         return DevCommandReply::okFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
     }
 

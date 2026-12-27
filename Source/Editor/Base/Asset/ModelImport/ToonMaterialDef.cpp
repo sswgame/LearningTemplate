@@ -98,15 +98,15 @@ namespace sw::editor
 
             /** @brief 텍스처 칸을 툰 견본에 담는 표입니다(`ToonTextureSlotInfo::get`). 마스크는 압축하지 않는 선형 데이터다 — 서로 무관한 채널 셋을 BC1 로 묶으면 번진다. */
             static constexpr EnumArray<ToonTextureSlot, ToonTextureSlotInfo> kArrSlotInfo = EnumArray<ToonTextureSlot, ToonTextureSlotInfo>::makeKeyed( {
-                {      ToonTextureSlot::BaseColor, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap ), TextureKind::Color, {}, 0 }},
-                {          ToonTextureSlot::Shade,                                                                     { "_shadeMap", TextureKind::Color, {}, 0 }},
-                {       ToonTextureSlot::Emissive,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureKind::Color, {}, 0 }},
-                {         ToonTextureSlot::Matcap,                                                                    { "_matcapMap", TextureKind::Color, {}, 0 }},
-                {         ToonTextureSlot::Normal,   { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureKind::Normal, {}, 0 }},
-                {    ToonTextureSlot::RimMultiply,                                                               { "_rimMultiplyMap", TextureKind::Color, {}, 0 }},
-                {   ToonTextureSlot::ShadingShift,                                              { "_maskMap", TextureKind::Data, "_shadingShiftTextureScale", 0 }},
-                {   ToonTextureSlot::OutlineWidth,                                              { "_maskMap", TextureKind::Data, "_outlineWidthMaskStrength", 1 }},
-                {ToonTextureSlot::UVAnimationMask,                                               { "_maskMap", TextureKind::Data, "_uvAnimationMaskStrength", 2 }},
+                {      ToonTextureSlot::BaseColor, { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::BaseColorMap ), TextureType::Color, {}, 0 }},
+                {          ToonTextureSlot::Shade,                                                                     { "_shadeMap", TextureType::Color, {}, 0 }},
+                {       ToonTextureSlot::Emissive,  { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::EmissiveMap ), TextureType::Color, {}, 0 }},
+                {         ToonTextureSlot::Matcap,                                                                    { "_matcapMap", TextureType::Color, {}, 0 }},
+                {         ToonTextureSlot::Normal,   { MaterialStandardPropertyInfo::getName( MaterialStandardProperty::NormalMap ), TextureType::Normal, {}, 0 }},
+                {    ToonTextureSlot::RimMultiply,                                                               { "_rimMultiplyMap", TextureType::Color, {}, 0 }},
+                {   ToonTextureSlot::ShadingShift,                                              { "_maskMap", TextureType::Data, "_shadingShiftTextureScale", 0 }},
+                {   ToonTextureSlot::OutlineWidth,                                              { "_maskMap", TextureType::Data, "_outlineWidthMaskStrength", 1 }},
+                {ToonTextureSlot::UVAnimationMask,                                               { "_maskMap", TextureType::Data, "_uvAnimationMaskStrength", 2 }},
             } );
 
             /** @brief 칸 @p pField(@p params 안)의 키를 `<source>.<키><suffix>` 로 무시 목록에 올립니다. 읽었지만 옮기지 않는 값이 효과를 낼 때 부른다. */
@@ -129,7 +129,7 @@ namespace sw::editor
                     return {};
                 const optional<int32> index = textureInfo.get( "index" ).read<int32>();
                 if ( index.has_value() == false || *index < 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the texture index is not a texture number", what }.appendDetail( ".index " ).appendDetail( textureInfo.get( "index" ).describe() ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the texture index is not a texture number", what }.appendDetail( ".index " ).appendDetail( textureInfo.get( "index" ).describe() ) );
                 const JSONValue extensions = textureInfo.get( "extensions" );
                 if ( extensions.isObject() )
                 {
@@ -143,7 +143,7 @@ namespace sw::editor
                 {
                     const optional<int32> textureCoordIndex = textureCoord.read<int32>();
                     if ( textureCoordIndex.has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( textureCoord.describe() ) );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "the texCoord is not a number", what }.appendDetail( ".texCoord " ).appendDetail( textureCoord.describe() ) );
                     if ( *textureCoordIndex != 0 )
                         ModelImportJSON::addIgnored( pOutListIgnored, "texCoord" );
                 }
@@ -203,7 +203,7 @@ namespace sw::editor
                 else if ( alphaMode == "BLEND" )
                     inoutDesc._alphaMode = ToonAlphaMode::Transparent;
                 else
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "unknown alphaMode", alphaMode } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown alphaMode", alphaMode } );
                 return readTextureIndex( pbr.get( "baseColorTexture" ), "baseColorTexture", inoutDesc._arrTexture[ToonTextureSlot::BaseColor], pOutListIgnored )
                     .and_then( [&]
                 { return readTextureIndex( gltfMaterial.get( "emissiveTexture" ), "emissiveTexture", inoutDesc._arrTexture[ToonTextureSlot::Emissive], pOutListIgnored ); } )
@@ -279,11 +279,11 @@ namespace sw::editor
                 else if ( blendMode == 2 || blendMode == 3 ) // 3 은 깊이를 쓰는 반투명이다. 엔진의 반투명 패스는 깊이를 쓰지 않는다
                     inoutDesc._alphaMode = ToonAlphaMode::Transparent;
                 else
-                    return unexpected( Error{ ErrorKind::Unsupported, "unknown _BlendMode", to_string( blendMode ) } );
+                    return unexpected( Error{ ErrorType::Unsupported, "unknown _BlendMode", to_string( blendMode ) } );
                 inoutDesc._alphaCutoff = floats._cutoff;
                 const int32 cullMode   = MathUtil::roundToInt<int32>( floats._cullMode );
                 if ( cullMode != 0 && cullMode != 2 )
-                    return unexpected( Error{ ErrorKind::Unsupported, "unsupported _CullMode (only Off = 0 and Back = 2)", to_string( cullMode ) } );
+                    return unexpected( Error{ ErrorType::Unsupported, "unsupported _CullMode (only Off = 0 and Back = 2)", to_string( cullMode ) } );
                 inoutDesc._bTwoSided = ( cullMode == 0 ) ? SW_TRUE : SW_FALSE;
                 return {};
             }
@@ -300,7 +300,7 @@ namespace sw::editor
                 else if ( outlineMode == 2 )
                     inoutDesc._outlineMode = ToonOutlineMode::Screen;
                 else
-                    return unexpected( Error{ ErrorKind::Unsupported, "unknown _OutlineWidthMode", to_string( outlineMode ) } );
+                    return unexpected( Error{ ErrorType::Unsupported, "unknown _OutlineWidthMode", to_string( outlineMode ) } );
                 inoutDesc._outlineWidth         = floats._outlineWidth * ( inoutDesc._outlineMode == ToonOutlineMode::Screen ? 0.005f : 0.01f );
                 const float32 scaledMaxDistance = floats._outlineScaledMaxDistance;
                 inoutDesc._outlineMaxDistance   = scaledMaxDistance > 0.0f && inoutDesc._outlineMode == ToonOutlineMode::Screen ? scaledMaxDistance : kUnlimitedOutlineDistance;
@@ -368,7 +368,7 @@ namespace sw::editor
     {
         using Internal = ToonMaterialDefInternal;
         if ( materialProperty.isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "materialProperties element is not an object" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "materialProperties element is not an object" } );
         Vrm0MaterialPropertyParams propertyParams;
         const expected<void>       keys = ModelImportJSON::overlayExternal( materialProperty, "VRM.materialProperties", "VRM 0.x material", propertyParams, pOutListIgnored,
                                                                             { "renderQueue", "floatProperties", "vectorProperties", "textureProperties", "keywordMap", "tagMap" } );
@@ -391,7 +391,7 @@ namespace sw::editor
             return desc;
         }
         if ( shader != "VRM/MToon" )
-            return unexpected( Internal::withContext( Error{ ErrorKind::Unsupported, "unsupported shader", shader }, context ) );
+            return unexpected( Internal::withContext( Error{ ErrorType::Unsupported, "unsupported shader", shader }, context ) );
 
         Internal::Vrm0MtoonProperties properties;
         const expected<void>          read = Internal::readVrm0Properties( materialProperty, context, pOutListIgnored, properties );
@@ -474,7 +474,7 @@ namespace sw::editor
         else if ( outlineMode == "screenCoordinates" )
             desc._outlineMode = ToonOutlineMode::Screen;
         else
-            return unexpected( Internal::withContext( Error{ ErrorKind::InvalidArgument, "unknown outlineWidthMode", outlineMode }, context ) );
+            return unexpected( Internal::withContext( Error{ ErrorType::InvalidArgument, "unknown outlineWidthMode", outlineMode }, context ) );
         return desc;
     }
 

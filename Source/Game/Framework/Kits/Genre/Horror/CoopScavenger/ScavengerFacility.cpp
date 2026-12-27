@@ -50,11 +50,11 @@ namespace sw
             }
 
             /** @brief @p pUnlockFlag 가 있으면 그 플래그가 서야 지나는 잠긴 문입니다. 조건을 컴파일하지 못하면 false 입니다(잠긴 채 영영 열리지 않는 문을 남기지 않는다). */
-            [[nodiscard]] static bool addLink( AreaGraph& graph, const hashed_string& from, const hashed_string& to, const utf8* pKind, const FlagName* pUnlockFlag )
+            [[nodiscard]] static bool addLink( AreaGraph& graph, const hashed_string& from, const hashed_string& to, const utf8* pType, const FlagName* pUnlockFlag )
             {
                 // 지역 그래프의 그냥 이름은 선언된 플래그다(`GameFlags::makeNameResolver`).
                 const string_view condition = pUnlockFlag != nullptr ? string_view( pUnlockFlag->getString() ) : string_view{};
-                return graph.addLink( from, to, hashed_string( pKind ), condition, false ).has_value();
+                return graph.addLink( from, to, hashed_string( pType ), condition, false ).has_value();
             }
 
             static const ScavengerScrapDef* pickScrap( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, DeterministicRandom32& random )

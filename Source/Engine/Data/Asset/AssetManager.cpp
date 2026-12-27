@@ -48,16 +48,16 @@ namespace sw
     namespace
     {
         /** @brief 내장 캐시 정렬 — 종류 이름 순(비우기 순서를 링크 순서와 떼어 고정한다). */
-        bool isKindNameLess( const AssetCacheBase* pLeft, const AssetCacheBase* pRight )
+        bool isTypeNameLess( const AssetCacheBase* pLeft, const AssetCacheBase* pRight )
         {
-            return string_view{ pLeft->getAssetKindName() } < string_view{ pRight->getAssetKindName() };
+            return string_view{ pLeft->getAssetTypeName() } < string_view{ pRight->getAssetTypeName() };
         }
 
         /** @brief 캐시를 올릴 때 복사할 종류 이름입니다(`RegistrationList` 가 지금 복사한다 — 모듈이 내리지 않고 사라지면 나중에는 물어볼 수 없다). nullptr 이면 빈 글입니다. */
-        string_view findKindName( const AssetCacheBase* pCache )
+        string_view findTypeName( const AssetCacheBase* pCache )
         {
-            const utf8* const pKindName = pCache != nullptr ? pCache->getAssetKindName() : nullptr;
-            return pKindName != nullptr ? string_view{ pKindName } : string_view{};
+            const utf8* const pTypeName = pCache != nullptr ? pCache->getAssetTypeName() : nullptr;
+            return pTypeName != nullptr ? string_view{ pTypeName } : string_view{};
         }
 
         /** @brief 팩 색인 @p index 를 색인 층 하나로 옮깁니다. @p domain 이 있으면 줄의 경로를 그 도메인의 에셋 id 로, 없으면 그대로 씁니다(이미 전체 에셋 id). */
@@ -179,7 +179,7 @@ namespace sw
             if ( pRegistration->_pReload != nullptr )
                 _listReloadEntry.push_back( ReloadEntry{ _listBuiltInAssetCache.back(), pRegistration->_pReload } );
         }
-        VectorUtil::sort( _listBuiltInAssetCache, isKindNameLess );
+        VectorUtil::sort( _listBuiltInAssetCache, isTypeNameLess );
         for ( AssetCacheBase* pCache : _listBuiltInAssetCache )
         {
             (void)addAssetCache( pCache ); // 거절은 목록이 로그로 남겼다
@@ -262,7 +262,7 @@ namespace sw
                 const string manifestID = ContentPackManifest::makeAssetID( packRoot );
                 string       text;
                 if ( _pPackManager->readTextFile( manifestID, text ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the pack is not mounted (its manifest is unreadable)", manifestID } );
+                    return unexpected( Error{ ErrorType::NotFound, "the pack is not mounted (its manifest is unreadable)", manifestID } );
                 return ContentPackManifest::parseText( text, manifestID );
             } );
             if ( packs.has_value() == false )
@@ -402,7 +402,7 @@ namespace sw
     Subscription AssetManager::registerAssetCache( AssetCacheBase* pCache, AssetCacheReloadFunction pReload )
     {
         // nullptr · 같은 종류 이름은 목록이 거절하고 로그로 남긴다(빈 구독).
-        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findKindName( pCache ) );
+        Subscription subscription = _registeredAssetCache.subscribe( pCache, "Asset cache kind", findTypeName( pCache ) );
         if ( subscription.isActive() && pReload != nullptr )
             _listReloadEntry.push_back( ReloadEntry{ pCache, pReload } );
         if ( subscription.isActive() )
@@ -424,7 +424,7 @@ namespace sw
     {
         if ( pCache == nullptr )
             return false;
-        return _registeredAssetCache.addOrLogError( pCache, "Asset cache kind", findKindName( pCache ) ) == RegistrationResult::Added;
+        return _registeredAssetCache.addOrLogError( pCache, "Asset cache kind", findTypeName( pCache ) ) == RegistrationResult::Added;
     }
 
     bool AssetManager::isBuiltInAssetCache( const AssetCacheBase* pCache ) const
@@ -449,10 +449,10 @@ namespace sw
         return _registeredAssetCache.getItems();
     }
 
-    AssetCacheBase* AssetManager::findAssetCache( string_view assetKindName ) const
+    AssetCacheBase* AssetManager::findAssetCache( string_view assetTypeName ) const
     {
         // 이름은 등록 시점 사본으로 맞춘다. 죽은 모듈의 가상 함수를 부르지 않는다.
-        return _registeredAssetCache.findByName( assetKindName );
+        return _registeredAssetCache.findByName( assetTypeName );
     }
 
     AssetPin AssetManager::pinAsset( string_view relativePath )
@@ -489,11 +489,11 @@ namespace sw
         }
     }
 
-    AssetCacheBase& AssetManager::getBuiltInAssetCache( string_view assetKindName ) const
+    AssetCacheBase& AssetManager::getBuiltInAssetCache( string_view assetTypeName ) const
     {
-        AssetCacheBase* pCache = _registeredAssetCache.findByName( assetKindName );
+        AssetCacheBase* pCache = _registeredAssetCache.findByName( assetTypeName );
         if ( pCache == nullptr || isBuiltInAssetCache( pCache ) == false )
-            SW_LOG_ERROR_ID( "AssetManager.BuiltAssetCacheNot", "Built-in asset cache '%#' is not registered - its .cpp needs SW_BUILT_IN_ASSET_CACHE", assetKindName );
+            SW_LOG_ERROR_ID( "AssetManager.BuiltAssetCacheNot", "Built-in asset cache '%#' is not registered - its .cpp needs SW_BUILT_IN_ASSET_CACHE", assetTypeName );
         return ::sw::internal::LowLevelReportUtil::requireNonNull( pCache, SW_FUNCTION_SIGNATURE ); // 위 오류가 어느 종류인지 남겼다 — Release 에서도 멈춘다
     }
 
@@ -671,8 +671,8 @@ namespace sw
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", registry->getCount(), listLayer.size() );
         (void)AssetIndex::installRebuilt( std::move( *registry ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
-        if ( IAssetTypeSource* const pKinds = engine::findSubsystem<IAssetTypeSource>() )
-            pKinds->invalidate();
+        if ( IAssetTypeSource* const pTypes = engine::findSubsystem<IAssetTypeSource>() )
+            pTypes->invalidate();
         return true;
     }
 

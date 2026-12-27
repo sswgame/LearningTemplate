@@ -232,19 +232,19 @@ namespace sw::editor
         {
             ParkRidePreview& ride = _listRide[rideIndex];
             if ( ride.isEntranceInsideFootprint() )
-                ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueKind::EntranceInsideFootprint, rideIndex } );
+                ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::EntranceInsideFootprint, rideIndex } );
             for ( uint32 otherIndex = rideIndex + 1; otherIndex < rideCount; ++otherIndex )
             {
                 ParkRidePreview& other = _listRide[otherIndex];
                 if ( ride.overlapsFootprint( other ) )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueKind::Overlap, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueKind::Overlap, rideIndex } );
+                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, otherIndex } );
+                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, rideIndex } );
                 }
                 if ( ride._id == other._id )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueKind::DuplicateID, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueKind::DuplicateID, rideIndex } );
+                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, otherIndex } );
+                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, rideIndex } );
                 }
             }
         }

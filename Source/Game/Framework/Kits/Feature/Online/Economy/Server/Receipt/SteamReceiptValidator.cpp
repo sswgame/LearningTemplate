@@ -215,14 +215,14 @@ namespace sw
     expected<void> SteamReceiptValidator::readPayload( string_view payload, ReceiptQuery& outQuery ) const
     {
         if ( isNumericID( payload ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "steam receipt must be the numeric order id" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "steam receipt must be the numeric order id" } );
         outQuery._transactionID = string( payload );
         return {};
     }
 
     expected<HTTPClientRequest> SteamReceiptValidator::makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds /*now*/ )
     {
-        string              url        = call._kind == ReceiptCall::Kind::RefundPage ? makeReportURL( getRefundPollSpan().getQueryStartTime() ) : makeQueryURL( call._query._transactionID );
+        string              url        = call._type == ReceiptCall::Type::RefundPage ? makeReportURL( getRefundPollSpan().getQueryStartTime() ) : makeQueryURL( call._query._transactionID );
         expected<SecureURL> sameOrigin = _settings._baseURL.parseSameOrigin( url );
         StringUtil::wipeSecret( url ); // 출판사 키를 실은 글이다
         if ( sameOrigin.has_value() == false )

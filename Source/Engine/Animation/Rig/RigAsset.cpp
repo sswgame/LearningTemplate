@@ -258,13 +258,13 @@ namespace sw
         if ( target._bHostPoint )
             target._trace._blendSpeed = params._blendSpeed;
         if ( bTrace )
-            target._kind = RigTargetKind::Trace;
+            target._type = RigTargetType::Trace;
         else if ( target._bHostPoint )
-            target._kind = RigTargetKind::Point;
+            target._type = RigTargetType::Point;
         else if ( target._bone.empty() == false )
-            target._kind = RigTargetKind::Bone;
+            target._type = RigTargetType::Bone;
         else
-            target._kind = target._socket.empty() == false ? RigTargetKind::Socket : RigTargetKind::Object;
+            target._type = target._socket.empty() == false ? RigTargetType::Socket : RigTargetType::Object;
         if ( findTargetIndex( target._name ).has_value() )
         {
             issues.addError( "RigAsset.RigDuplicateTargetName", "duplicate target name '%#'", target._name.c_str() );

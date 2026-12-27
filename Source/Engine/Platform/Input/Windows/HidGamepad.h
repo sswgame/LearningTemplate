@@ -125,7 +125,7 @@ namespace sw
     private:
         static constexpr uint32 kMaxChannelCount = 2;
 
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Sony = 0,
             Switch,
@@ -170,7 +170,7 @@ namespace sw
         SonyPadProtocol             _sony;
         uint32                      _slotIndex;
         uint32                      _channelCount;
-        Kind                        _kind;
+        Type                        _type;
         uint8                       _bSonyState         : 1; ///< Sony 입력 보고를 하나 받았다
         uint8                       _bOpenFailureLogged : 1; ///< 1 초마다 다시 열어 보므로 실패 로그는 한 번만 남긴다
         uint8                       _bLost              : 1; ///< 읽기 · 쓰기가 실패했다(뽑힘). 닫을 때 끄는 보고를 쓰지 않는다

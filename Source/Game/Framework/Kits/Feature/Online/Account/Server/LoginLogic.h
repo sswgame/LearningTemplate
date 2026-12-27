@@ -198,7 +198,7 @@ namespace sw
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 이의 신청을 냅니다. @p accountID 는 서버가 연결에서 정한 값이며 @p clientKey 는 로그인과 같은 시도 제한의 단위입니다. */
-        void submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
+        void submitAppeal( uint64 accountID, ServiceSanctionType type, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /** @brief 걸린 제재를 조회합니다. 제한은 `submitAppeal` 과 같습니다. */
         void readSanctions( uint64 accountID, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         /**

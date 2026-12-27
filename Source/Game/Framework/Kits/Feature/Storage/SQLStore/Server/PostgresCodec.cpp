@@ -79,7 +79,7 @@ namespace sw
     expected<void> PostgresCodec::encodeParameters( const SQLValue* pParam, int32 paramCount, int32 placeholderCount, PostgresParameters& outParameters )
     {
         if ( paramCount != placeholderCount ) // 예전에는 모자란 칸을 NULL 로 채우고 남는 값을 버렸다
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the statement and the parameter list differ in length" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the statement and the parameter list differ in length" } );
         const size_t count = static_cast<size_t>( placeholderCount );
         StringUtil::wipeSecret( outParameters._listText ); // 앞 호출의 글(비밀 칸 사본)을 지우고 놓는다
         outParameters._listText.resize( count );           // 크기를 먼저 정한다 — `_listValue` 가 원소를 가리킨다
@@ -106,7 +106,7 @@ namespace sw
                 case SQLValueType::Text:
                 {
                     if ( value.getText().find( '\0' ) != string_view::npos )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a text parameter holds a NUL byte" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a text parameter holds a NUL byte" } );
                     outParameters._listText[index].assign( value.getText() ); // 임시 string 을 거치면 짧은 글이 그 작은 글 버퍼에 남는다
                     outParameters._listValue[index] = outParameters._listText[index].c_str();
                     break;
@@ -114,7 +114,7 @@ namespace sw
                 case SQLValueType::Blob:
                 {
                     if ( value._bytes.size() > static_cast<size_t>( std::numeric_limits<int32>::max() ) ) // libpq 의 길이 칸은 int 다
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a byte parameter is longer than libpq takes (int32 length)" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a byte parameter is longer than libpq takes (int32 length)" } );
                     outParameters._listValue[index]  = value._bytes.empty() ? "" : value._bytes.revealText().data(); // 빈 바이트도 NULL 이 아니다
                     outParameters._listLength[index] = static_cast<int32>( value._bytes.size() );
                     outParameters._listFormat[index] = kFormatBinary;
@@ -142,7 +142,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> errorBuilder;
                 errorBuilder.appendFormat( "%#, %#", typeOid, size );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "an integer column holds a byte count its type does not have (type oid, bytes)", errorBuilder.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "an integer column holds a byte count its type does not have (type oid, bytes)", errorBuilder.view() } );
             }
             uint64 raw = 0;
             for ( int32 byteIndex = 0; byteIndex < size; ++byteIndex )
@@ -159,7 +159,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> errorBuilder;
             errorBuilder.appendFormat( "%#", typeOid );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the column type (oid) has no SQLValue form", errorBuilder.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the column type (oid) has no SQLValue form", errorBuilder.view() } );
         }
         outValue._type = bText ? SQLValueType::Text : SQLValueType::Blob;
         if ( size > 0 )
@@ -188,12 +188,12 @@ namespace sw
         // hostaddr 가 있으면 그것이 망 주소이고 host 는 인증서 이름에만 쓰인다(libpq 문서).
         const string_view targets = hostAddress.empty() ? host : hostAddress;
         if ( targets.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string needs an explicit host - without it PGHOST picks one" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the postgres connection string needs an explicit host - without it PGHOST picks one" } );
         const TransportProtection protection = sslMode == "verify-full" ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         for ( const string_view target : StringUtil::split( targets, "," ) ) // 빈 항목도 남겨 거절한다
         {
             if ( target.empty() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the postgres connection string has an empty host item - libpq would fill it from the environment" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the postgres connection string has an empty host item - libpq would fill it from the environment" } );
             expected<void> allowed = TransportSecurity::validate( target, protection, "a postgres host off this machine needs sslmode=verify-full in the connection string" );
             if ( allowed.has_value() == false )
                 return allowed;

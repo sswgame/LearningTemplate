@@ -46,7 +46,7 @@ SW_TEST_CASE( RigAssetTest, ReadsNodePropertiesAndItems )
                                                  "good.rig.xml" ) );
     SW_EXPECT_TRUE( asset.isPlanar() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( asset.getTargets().size() ) );
-    SW_EXPECT_TRUE( asset.getTargets()[0]._kind == RigTargetKind::Socket );
+    SW_EXPECT_TRUE( asset.getTargets()[0]._type == RigTargetType::Socket );
     SW_EXPECT_TRUE( asset.getTargets()[0]._space == hashed_string( "hand.r" ) );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( asset.getNodes().size() ) );
     const RigNode& arm = *asset.getNodes()[0];

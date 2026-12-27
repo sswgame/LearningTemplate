@@ -295,7 +295,7 @@ namespace sw
                     writer.addLineFormat( "scenario", "%# (%#/%#)", status._scenarioName.c_str(), status._stageIndex + 1, status._stageCount );
                 else
                     writer.addLine( "scenario", status._scenarioName );
-                writer.addLineFormat( "step", "%# %#", status._stepNumber, status._stepKind.empty() ? "-" : status._stepKind.c_str() );
+                writer.addLineFormat( "step", "%# %#", status._stepNumber, status._stepType.empty() ? "-" : status._stepType.c_str() );
                 const bool bRunning = status._result == AutomationResult::Running;
                 const bool bGood    = isPassedOrSkipped( status._result );
                 // 진행 중의 실패는 이미 적혀 끝에서 Failed 가 된다 — 진행 중이어도 경고색이다.

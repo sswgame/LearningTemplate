@@ -79,7 +79,7 @@
 			                     _attachOwner="None"
 			                     _attachComponent="#63e709ac676dd304"
 			                     _channels="WaterSurface|Underwater">
-				<_volume _kind="Box" _halfExtents="0.97,0.6,2.97" _radius="1" />
+				<_volume _type="Box" _halfExtents="0.97,0.6,2.97" _radius="1" />
 			</MaskVolumeComponent>
 			<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="120">
 				<_listPontoon>

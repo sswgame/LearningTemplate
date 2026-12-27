@@ -14,7 +14,7 @@
 namespace sw::editor
 {
     /** @brief 플레이를 시작하는 단추의 종류입니다. 미저장 확인 모달이 어느 쪽을 이어 갈지 기억합니다. */
-    enum class EditorPlaySessionKind : uint8
+    enum class EditorPlaySessionMode : uint8
     {
         Play = 0,
         Simulate,
@@ -33,7 +33,7 @@ namespace sw::editor
     {
         EditorNetPlayParams                          _netParamsEdit{};      ///< Net Mode 위젯이 제자리에서 고치는 편집 버퍼(프레임마다 ViewState 값을 대입한다 — 칸을 다시 써 할당하지 않는다)
         int32                                        _stepFrameCount{ 10 }; ///< "Step N" 이 진행할 프레임 수
-        EditorPlaySessionKind                        _pendingSession{ EditorPlaySessionKind::Play };
+        EditorPlaySessionMode                        _pendingSession{ EditorPlaySessionMode::Play };
         uint8                                        _bConfirmUnsavedPlay{ SW_FALSE }; ///< 다음 그리기에서 미저장 확인 모달을 연다
         uint8                                        _bStartAtCamera{ SW_FALSE };      ///< Play 를 에디터 카메라 위치에서 시작한다
         uint8                                        _bAutoplayOffered{ SW_FALSE };    ///< 마지막 프레임에 자동 플레이 단추를 내놓았다(줄에 그렸거나 ">>" 펼침 안에 있다)
@@ -69,10 +69,10 @@ namespace sw::editor
         [[nodiscard]] const EditorPlayToolbarViewState& gather();
 
         /** @brief 미저장 씬이고 멈춰 있으면 확인 모달을 열게 하고, 아니면 바로 시작합니다. */
-        void requestSession( EditorPlaySessionKind session );
+        void requestSession( EditorPlaySessionMode session );
         // 재생 명령(시작 · 멈춤 · Step · 정지)은 플레이 세션을 바로 바꾸지 않고 UI 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 결과는 다음 `gather` 가 본다(`EditorUICommandQueueSubsystem`).
         /** @brief 세션 시작을 보냅니다. 카메라에서 시작이 켜져 있으면 에디터 카메라 위치를 시작 위치로 넘깁니다(멈춤에서 시작할 때만). */
-        void startSession( EditorPlaySessionKind session ) const;
+        void startSession( EditorPlaySessionMode session ) const;
         void pause();
         void stepOnce();
         /** @brief Step N 칸의 프레임 수만큼 진행을 보냅니다. */

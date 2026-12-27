@@ -322,7 +322,7 @@ namespace sw
              *          비우지 않는다 — 값이 조용히 사라지는 폴백이다.
              */
             template <typename TRemapVisitor>
-            static bool visitAllProperties( const TypeRegistry& registry, TRemapVisitor& remapVisitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafKind )
+            static bool visitAllProperties( const TypeRegistry& registry, TRemapVisitor& remapVisitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafType )
             {
                 // 칸 차례(기반부터)와 구조체 값 · 컨테이너 안으로 내려가기는 걷기 한 곳(`ReflectPropertyVisitor`)이 정하고, 잎(핸들)을 바꾸는 일은 방문자가 맡는다.
                 const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitParams() };
@@ -349,7 +349,7 @@ namespace sw
                         {
                             SW_LOG_ERROR_ID( "Object.PropertyCannotRemap", "Property '%#::%#' of '%#' holds %# a load batch cannot remap (inside a set element or a map key that is a struct or "
                                                                            "container, or a copy failed) - the load fails",
-                                             pTypeInfo->_fullyQualifiedName.c_str(), pTopProperty->_name.c_str(), pObject->getName().c_str(), pLeafKind );
+                                             pTypeInfo->_fullyQualifiedName.c_str(), pTopProperty->_name.c_str(), pObject->getName().c_str(), pLeafType );
                             bAllVisited  = false;
                             bTopReported = true;
                         }
@@ -633,13 +633,13 @@ namespace sw
     expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no game object to save" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no game object to save" } );
 
         pGameObject->prepareSerialize( params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "game object has no reflected type", pGameObject->getName().c_str() } );
+            return unexpected( Error{ ErrorType::Unsupported, "game object has no reflected type", pGameObject->getName().c_str() } );
 
         // 텍스트로 저장하는 경로(씬과 프리팹 저작)는 쓰기 전에 검증한다. 결과만 남기고 저장은 그대로 한다. 바이너리(플레이, 되돌리기 스냅샷)는 검증하지 않는다.
         // 빈 필수 이름 칸도 여기서 경고로 남는다(다음 로드는 그 글을 RequiredMissing 으로 거절한다). 기본값 견본은 검증하지 않는다(`_bSkipValidation`).
@@ -650,7 +650,7 @@ namespace sw
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
         expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
         if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
-            text = unexpected( Error{ ErrorKind::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
+            text = unexpected( Error{ ErrorType::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
         if ( text.has_value() == false )
             text.error().prependDetail( ": " ).prependDetail( pGameObject->getName().c_str() );
         return text;
@@ -772,7 +772,7 @@ namespace sw
             return saveToText<TSerializer>( pGameObject, params );
         }, []() -> expected<string>
         {
-            return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
         } );
     }
 

@@ -61,7 +61,7 @@ namespace sw
             [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
             {
                 if ( linkDelay > Duration::zero() && isMemoryDriver( driver ) )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelay needs a network cache driver (resp) - the memory cache has no link to delay", target } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "_linkDelay needs a network cache driver (resp) - the memory cache has no link to delay", target } );
                 return {};
             }
 
@@ -73,23 +73,23 @@ namespace sw
             [[nodiscard]] static expected<const TEntry*> findEntry( const map<string, TEntry>& mapEntry, const string& name, const utf8* pNameField, const utf8* pMapField, SecretText& outSecret )
             {
                 if ( name.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config must name its entry (use a 'memory' driver entry for an in-process one)", pNameField } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the online service config must name its entry (use a 'memory' driver entry for an in-process one)", pNameField } );
                 const auto iter = mapEntry.find( name );
                 if ( iter == mapEntry.end() )
                 {
-                    Error error{ ErrorKind::NotFound, "the named entry is not in the server config table", name };
+                    Error error{ ErrorType::NotFound, "the named entry is not in the server config table", name };
                     error.appendDetail( " (" ).appendDetail( pNameField ).appendDetail( " in " ).appendDetail( pMapField ).appendDetail( ")" );
                     return unexpected( error );
                 }
                 if ( ServerSecret::read( iter->second._secretEnvironment, Requirement::Optional, outSecret ) == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the entry is not set", name } );
+                    return unexpected( Error{ ErrorType::NotFound, "the secret environment variable of the entry is not set", name } );
                 return &iter->second;
             }
 
             /** @brief 키트 @p kitName 의 @p pPhase 단계 오류에 키트 이름을 붙입니다(종류 · 문장은 키트가 준 그대로, 대상 앞에 "kit '<이름>' <단계>: "). */
             static Error makeKitError( const Error& inner, const string& kitName, const utf8* pPhase )
             {
-                Error error{ inner.kind(), inner.messageText(), "kit '" };
+                Error error{ inner.type(), inner.messageText(), "kit '" };
                 error.appendDetail( kitName ).appendDetail( "' " ).appendDetail( pPhase ).appendDetail( ": " ).appendDetail( inner.detail() );
                 return error;
             }
@@ -359,7 +359,7 @@ namespace sw
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._pMetricRegistry == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the online runtime needs a metric registry (_pMetricRegistry)" } );
         _parts        = make_unique<Parts>( now, *settings._pMetricRegistry );
         _bInitialized = SW_TRUE; // 실패해도 `shutdown` 이 만든 것까지 정리한다
         Parts& parts  = *_parts;
@@ -378,7 +378,7 @@ namespace sw
         {
             if ( parts._startupError.has_value() )
                 return unexpected( *parts._startupError );
-            return unexpected( Error{ ErrorKind::Cycle, "the online kits could not be ordered", collection.getError() } ); // 정렬 오류(순환)는 컬렉션 글이다
+            return unexpected( Error{ ErrorType::Cycle, "the online kits could not be ordered", collection.getError() } ); // 정렬 오류(순환)는 컬렉션 글이다
         }
         for ( const uint32 index : collection.getInitializedIndices() )
         {
@@ -400,7 +400,7 @@ namespace sw
             }
             parts._context._listTTLRule.clear();
             if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( listRule ), parts._config._ttlSweepMinuteOfDay ) == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "the TTL sweep job could not be scheduled" } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "the TTL sweep job could not be scheduled" } );
         }
         expected<void> host = startHost( settings );
         if ( host.has_value() == false )
@@ -432,11 +432,11 @@ namespace sw
         // 드라이버는 필수다 - 항목을 빠뜨린 설정이 재시작에 데이터를 잃는 저장소로 정상 기동하지 않게 한다.
         // 비밀(`SecretText`)은 실패로 돌아가도 `initialize` 의 설정 사본이 사라질 때 지워진다. 드라이버에 넘긴 뒤에는 바로 지운다.
         if ( settings._store._driver.empty() || settings._cache._driver.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online runtime needs a store and a cache driver (use 'memory' for an in-process one)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the online runtime needs a store and a cache driver (use 'memory' for an in-process one)" } );
         // 프로세스 안 저장소 · 캐시는 다른 서버가 보지 못한다 — 버스 · 접속 상태 · 로그인 시도 제한 · 일회용 nonce · 세션 끊기가 서버마다 따로 돈다.
         const bool bProcessLocal = Internal::isMemoryDriver( settings._store._driver ) || Internal::isMemoryDriver( settings._cache._driver );
         if ( parts._config._topology == OnlineServerTopology::MultiServer && bProcessLocal )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the multi-server topology needs a store and a cache every server shares ('memory' is in-process)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the multi-server topology needs a store and a cache every server shares ('memory' is in-process)" } );
         if ( Internal::isMemoryDriver( settings._store._driver ) )
         {
             parts._store = make_unique<MemoryServiceStore>( &parts._memoryDatabase );
@@ -445,7 +445,7 @@ namespace sw
         {
             IServiceStoreDriver* const pDriver = game::findSubsystem<IServiceStoreDriver>();
             if ( pDriver == nullptr )
-                return unexpected( Error{ ErrorKind::Unsupported, "the store driver needs a storage kit (Game_Server_SQLStore) that is not loaded", settings._store._driver } );
+                return unexpected( Error{ ErrorType::Unsupported, "the store driver needs a storage kit (Game_Server_SQLStore) that is not loaded", settings._store._driver } );
             expected<unique_ptr<ServiceStore>> store =
                 pDriver->createServiceStore( settings._store._driver, settings._store._connection, settings._store._secret.reveal(), parts._config._storeWorkerCount, now );
             settings._store._secret.secureZero();
@@ -467,7 +467,7 @@ namespace sw
         {
             ICacheStoreDriver* const pDriver = game::findSubsystem<ICacheStoreDriver>();
             if ( pDriver == nullptr )
-                return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (Game_Server_CacheStore) that is not loaded", settings._cache._driver } );
+                return unexpected( Error{ ErrorType::Unsupported, "the cache driver needs a storage kit (Game_Server_CacheStore) that is not loaded", settings._cache._driver } );
             expected<unique_ptr<ICacheStore>> cache =
                 pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret.reveal(), settings._cacheLinkDelay );
             settings._cache._secret.secureZero();
@@ -490,7 +490,7 @@ namespace sw
         context._pStore                 = parts._store.get();
         // 전용 서버의 게임 모듈도 같은 저장소를 쓴다 — 키트 범위에 걸어 호스트 칸(`IServerKitLocator` · `ServerKitDependencies<ServerKitRequired<ServiceStore>, …>`)으로 찾게 한다(키트 인터페이스와 같은 길).
         if ( parts._kitScope.registerBorrowed<ServiceStore>( parts._store.get() ) == false )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "the service store is already in the kit scope" } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "the service store is already in the kit scope" } );
         context._pCache              = parts._cache.get();
         context._pBus                = parts._busFront.get();
         context._pScheduler          = &parts._scheduler;
@@ -501,7 +501,7 @@ namespace sw
         context._now                 = now;
         ServerDescriptor& descriptor = context._serverDescriptor;
         descriptor._serverID         = serverID;
-        descriptor._kind             = parts._config._serverKind;
+        descriptor._type             = parts._config._serverType;
         descriptor._region           = parts._config._region;
         descriptor._address          = parts._config._publicAddress;
         descriptor._port             = settings._gamePort;
@@ -518,7 +518,7 @@ namespace sw
         if ( parts._config._mapKit.empty() )
         {
             // 띄울 키트는 운영자가 고른다. 빌드에 포함된 키트를 모두 띄우면 데이터가 필요한 키트(경제의 카탈로그)가 기동을 막고, 띄울 생각이 없던 포트가 열린다.
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config lists no kits (_mapKit)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the online service config lists no kits (_mapKit)" } );
         }
         for ( const auto& [name, settings] : parts._config._mapKit )
         {
@@ -530,7 +530,7 @@ namespace sw
                 string known;
                 StringUtil::appendJoined( known, listFactory, ", ", []( const OnlineServerKitFactory* pFactory )
                 { return string_view( pFactory->_pName ); } );
-                Error error{ ErrorKind::NotFound, "the online kit is not in this build", name };
+                Error error{ ErrorType::NotFound, "the online kit is not in this build", name };
                 error.appendDetail( " (registered: " ).appendDetail( known.empty() ? string_view( "none" ) : string_view( known ) ).appendDetail( ")" );
                 return unexpected( error );
             }
@@ -546,7 +546,7 @@ namespace sw
                 continue;
             unique_ptr<IOnlineServerKit> kit = listFactory[factoryIndex]->_pCreate();
             if ( kit == nullptr )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "the online kit could not be created", pEntry->_name } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "the online kit could not be created", pEntry->_name } );
             // 이름은 키트의 형식 목록에서 나온다(`OnlineServerKit`) — 한 키트가 인터페이스 여럿을 내면 같은 이름이 거듭되므로 한 번만 넣는다.
             vector<const utf8*> listDependency{ OnlineServerKitName::kBase };
             const auto          addDependency = [&listDependency]( const utf8* pName )
@@ -561,7 +561,7 @@ namespace sw
             {
                 if ( isKitListed( pRequired ) == false )
                 {
-                    Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_mapKit)", pEntry->_name };
+                    Error error{ ErrorType::NotFound, "the online kit needs a kit the online service config does not list (_mapKit)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pRequired );
                     return unexpected( error );
                 }
@@ -573,7 +573,7 @@ namespace sw
                 const bool bMissing = parts._config._topology == OnlineServerTopology::MultiServer && isKitListed( pShared ) == false;
                 if ( bMissing )
                 {
-                    Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _mapKit)", pEntry->_name };
+                    Error error{ ErrorType::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _mapKit)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pShared );
                     return unexpected( error );
                 }
@@ -662,7 +662,7 @@ namespace sw
         }
         const bool bAdminTransportMissing = settings._bAdminListener == SW_TRUE && hostSettings._pAdminTransport == nullptr;
         if ( pTransport == nullptr || bAdminTransportMissing )
-            return unexpected( Error{ ErrorKind::Unsupported, "online services need a stream transport and this platform has none" } );
+            return unexpected( Error{ ErrorType::Unsupported, "online services need a stream transport and this platform has none" } );
         expected<void> host = parts._host.initialize( pTransport, hostSettings );
         if ( host.has_value() == false )
             return host;
@@ -680,8 +680,8 @@ namespace sw
         const ServerDescriptor& descriptor = parts._context._serverDescriptor;
         if ( parts._registration.initialize( parts._context._pRouter, descriptor ) == false )
         {
-            Error error{ ErrorKind::ExternalFailure, "this server could not be registered in the server directory", "kind '" };
-            error.appendDetail( descriptor._kind ).appendDetail( "', region '" ).appendDetail( descriptor._region ).appendDetail( "'" );
+            Error error{ ErrorType::ExternalFailure, "this server could not be registered in the server directory", "kind '" };
+            error.appendDetail( descriptor._type ).appendDetail( "', region '" ).appendDetail( descriptor._region ).appendDetail( "'" );
             return unexpected( error );
         }
         parts._registration.setState( ServerState::Open );

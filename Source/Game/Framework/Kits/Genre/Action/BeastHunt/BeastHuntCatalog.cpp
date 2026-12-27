@@ -130,7 +130,7 @@ namespace sw
         bool bCombo        = false;
         for ( const BeastHuntMoveDef& move : def._listMove )
         {
-            bCombo = bCombo || move._kind == BeastHuntMoveKind::Combo;
+            bCombo = bCombo || move._type == BeastHuntMoveType::Combo;
         }
         // 근접은 예리도, 원거리는 탄창이 있어야 한다
         const bool bAmmoValid = def.isRanged() || def._listSharpness.empty() == false;

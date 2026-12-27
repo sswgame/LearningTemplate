@@ -20,7 +20,7 @@ namespace
     protected:
         sw::RHIBufferHandle createBufferNative( const sw::RHIBufferDesc& desc ) override
         {
-            return desc._kind == sw::RHIBufferKind::Index ? sw::RHIBufferHandle{ 0 } : sw::test::FakeRHIDevice::createBufferNative( desc );
+            return desc._type == sw::RHIBufferType::Index ? sw::RHIBufferHandle{ 0 } : sw::test::FakeRHIDevice::createBufferNative( desc );
         }
     };
 } // namespace

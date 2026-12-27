@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 매개변수 하나의 종류입니다 — 거는 명령과 리플렉션 종류가 갈린다. */
     ENUM()
-    enum class ComputeShaderParameterKind : uint8
+    enum class ComputeShaderParameterType : uint8
     {
         ConstantBuffer, ///< `cbuffer` (b#)
         Buffer,         ///< `StructuredBuffer` · `ByteAddressBuffer` (t#)
@@ -41,16 +41,16 @@ namespace sw
     struct ComputeShaderParameter
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
-        ComputeShaderParameterKind _kind;
+        ComputeShaderParameterType _type;
         uint32                     _value; ///< 걸 디스크립터 번호(무효 번호는 걸지 않는다)
     };
 
-    /** @brief 종류 @p Kind 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
-    template <ComputeShaderParameterKind Kind, typename TIndex>
+    /** @brief 종류 @p Type 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
+    template <ComputeShaderParameterType Type, typename TIndex>
     struct ComputeShaderParameterOf : ComputeShaderParameter
     {
         constexpr explicit ComputeShaderParameterOf( const utf8* pName ) noexcept
-            : ComputeShaderParameter{ pName, Kind, static_cast<uint32>( kInvalidDescriptorIndex ) }
+            : ComputeShaderParameter{ pName, Type, static_cast<uint32>( kInvalidDescriptorIndex ) }
         {
         }
 
@@ -61,9 +61,9 @@ namespace sw
         }
     };
 
-    using ComputeShaderConstantBuffer = ComputeShaderParameterOf<ComputeShaderParameterKind::ConstantBuffer, RHIBufferSRVIndex>;
-    using ComputeShaderBuffer         = ComputeShaderParameterOf<ComputeShaderParameterKind::Buffer, RHIBufferSRVIndex>;
-    using ComputeShaderUAV            = ComputeShaderParameterOf<ComputeShaderParameterKind::UAV, RHIUnorderedAccessIndex>;
+    using ComputeShaderConstantBuffer = ComputeShaderParameterOf<ComputeShaderParameterType::ConstantBuffer, RHIBufferSRVIndex>;
+    using ComputeShaderBuffer         = ComputeShaderParameterOf<ComputeShaderParameterType::Buffer, RHIBufferSRVIndex>;
+    using ComputeShaderUAV            = ComputeShaderParameterOf<ComputeShaderParameterType::UAV, RHIUnorderedAccessIndex>;
 
     /** @brief 셰이더 형식 하나의 매개변수 칸들을 줄로 본 것입니다(소유하지 않는다). 칸이 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
     struct ComputeShaderParameterTable
@@ -103,7 +103,7 @@ namespace sw
      */
     struct SW_API ComputeShaderRegistration
     {
-        static constexpr const utf8* kEntryKind = "Compute shader";
+        static constexpr const utf8* kEntryType = "Compute shader";
 
         const utf8*                 _pName{ nullptr };
         ComputeShaderParameterTable _parameters;

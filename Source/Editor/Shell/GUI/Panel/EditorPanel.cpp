@@ -90,7 +90,7 @@ namespace sw::editor
         closeNow();
     }
 
-    EditorAssetType EditorPanel::getDocumentKind() const
+    EditorAssetType EditorPanel::getDocumentType() const
     {
         return EditorAssetType{};
     }

@@ -104,7 +104,7 @@ namespace sw
         settings._slotCount = _openSlotCount;
         if ( pItemCatalog == nullptr )
         {
-            SW_LOG_ERROR_ID( "InventoryComponent.NoItemCatalog", "InventoryComponent: cannot open %# slot(s) at begin play - gamesettings must declare <RequiredData kind=\"items\">", _openSlotCount );
+            SW_LOG_ERROR_ID( "InventoryComponent.NoItemCatalog", "InventoryComponent: cannot open %# slot(s) at begin play - gamesettings must declare <RequiredData type=\"items\">", _openSlotCount );
             return;
         }
         (void)initialize( *pItemCatalog, settings ); // 거절되면 initialize 가 까닭을 남긴다

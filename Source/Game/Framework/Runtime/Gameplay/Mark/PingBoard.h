@@ -20,7 +20,7 @@ namespace sw
 {
     /** @brief 표식의 종류입니다. 핑 휠의 칸 차례와 같습니다. */
     ENUM()
-    enum class PingKind : uint8
+    enum class PingType : uint8
     {
         Enemy = 0,
         Danger,
@@ -56,7 +56,7 @@ namespace sw
         float3           _position{};
         Countdown        _remaining{};
         GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
-        PingKind         _kind{ PingKind::Enemy };
+        PingType         _type{ PingType::Enemy };
     };
 
     /** @brief `PingBoard::place` 의 결과입니다. */
@@ -74,7 +74,7 @@ namespace sw
         PingBoard();
 
         /** @brief 표식을 세웁니다. @p target 이 있으면 대상을 따라가며, 같은 대상의 같은 종류를 다시 세우면 거둡니다. */
-        MarkResult place( PingKind kind, const float3& position, const MarkRules& rules, const GameObjectHandle& target = GameObjectHandle{} );
+        MarkResult place( PingType type, const float3& position, const MarkRules& rules, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief @p index 번째 표식의 대상 자리를 옮깁니다. 값이 없으면 대상이 사라진 것이라 표식을 거둡니다. 거뒀으면 true 입니다. */
         [[nodiscard]] bool updateTargetPosition( size_t index, const optional<float3>& position );
         /** @brief 시간을 흘립니다. 만료된 표식이 있어 목록이 바뀌었으면 true 입니다. */

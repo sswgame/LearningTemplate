@@ -41,7 +41,7 @@ namespace sw
                 { sizeof( RawInputEvent ), 56 },
                 { sizeof( RawInputEvent::_payload ), 32 },
                 { offsetof( RawInputEvent, _type ), 0 },
-                { offsetof( RawInputEvent, _deviceKind ), 1 },
+                { offsetof( RawInputEvent, _deviceType ), 1 },
                 { offsetof( RawInputEvent, _deviceIndex ), 2 },
                 { offsetof( RawInputEvent, _frameFraction ), 8 },
                 { offsetof( RawInputEvent, _timeMicroseconds ), 16 },
@@ -65,7 +65,7 @@ namespace sw
                 return true;
             }
 
-            // 종류가 싣는 실수 · 글 칸(목록 `SW_RAW_INPUT_EVENT_KIND_LIST` 의 둘째 칸)마다의 검사다. 이름은 `isPlayable<둘째 칸>` 이고 목록이 새 칸 이름을 적으면 여기서 컴파일이 멈춘다.
+            // 종류가 싣는 실수 · 글 칸(목록 `SW_RAW_INPUT_EVENT_TYPE_LIST` 의 둘째 칸)마다의 검사다. 이름은 `isPlayable<둘째 칸>` 이고 목록이 새 칸 이름을 적으면 여기서 컴파일이 멈춘다.
             /** @brief 실수 · 글 칸이 없는 종류입니다. 정수 칸(키 · 버튼 · 패드 · 손가락 번호)은 장치가 범위를 본다. */
             static bool isPlayableIntegerOnly( const RawInputEvent& ) { return true; }
             static bool isPlayableWheel( const RawInputEvent& event ) { return MathUtil::isFinite( event._payload._mouseData._wheelDelta ); }
@@ -88,9 +88,9 @@ namespace sw
                 switch ( event._type )
                 {
 #define SW_RAW_INPUT_EVENT_PLAYABLE( id, checkedPayload ) \
-    case RawInputEventKind::id:                           \
+    case RawInputEventType::id:                           \
         return isPlayable##checkedPayload( event );
-                    SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_PLAYABLE )
+                    SW_RAW_INPUT_EVENT_TYPE_LIST( SW_RAW_INPUT_EVENT_PLAYABLE )
 #undef SW_RAW_INPUT_EVENT_PLAYABLE
                 }
                 return false; // 파일의 종류 바이트가 열거 밖이다

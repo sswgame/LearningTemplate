@@ -45,14 +45,14 @@ namespace sw
             /** @brief 구간 동안 대상의 활성 상태를 정하는 종류인지 반환합니다. 표에 없는 종류는 아무것도 하지 않습니다. */
             static bool affectsTarget( const SequenceTrackItem& item )
             {
-                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
                 return pInfo != nullptr && pInfo->_bDrivesTarget;
             }
 
             /** @brief 시작 프레임을 지날 때 알리는 종류인지 반환합니다. */
             static bool shouldFireOnCross( const SequenceTrackItem& item )
             {
-                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
                 return pInfo != nullptr && pInfo->_bFiresOnCross;
             }
 
@@ -293,7 +293,7 @@ namespace sw
             }
             for ( const SequenceTrackItem& item : _pAsset->_listItem )
             {
-                const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+                const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
                 if ( pInfo != nullptr && pInfo->_bSpawns )
                     outMapHandle.emplace( item._binding, GameObjectHandle{} );
             }
@@ -322,7 +322,7 @@ namespace sw
         for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._listItem.size() ); ++itemIndex )
         {
             const SequenceTrackItem&    item  = asset._listItem[itemIndex];
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr || pInfo->_bSpawns == false )
                 continue;
             const int32 windowStart = item._start - asset.getPrerollFrames( item );
@@ -421,29 +421,29 @@ namespace sw
             GameObject* pTarget = findTarget( pManager, bindings, track._binding );
             if ( pTarget == nullptr )
                 continue;
-            switch ( track._kind )
+            switch ( track._type )
             {
-                case SequenceTrackKind::Transform:
+                case SequenceTrackType::Transform:
                 {
                     SequenceTimelineUtilInternal::applyTransformTrack( pTarget, track, keyFrame );
                     break;
                 }
-                case SequenceTrackKind::Property:
+                case SequenceTrackType::Property:
                 {
                     SequenceTimelineUtilInternal::applyPropertyTrack( pTarget, track, keyFrame );
                     break;
                 }
-                case SequenceTrackKind::RigSlot:
+                case SequenceTrackType::RigSlot:
                 {
                     SequenceTimelineUtilInternal::applyRigSlotTrack( pTarget, track, keyFrame );
                     break;
                 }
-                case SequenceTrackKind::CameraLens:
+                case SequenceTrackType::CameraLens:
                 {
                     SequenceTimelineUtilInternal::applyLensTrack( pTarget, track, keyFrame );
                     break;
                 }
-                case SequenceTrackKind::Count:
+                case SequenceTrackType::Count:
                 {
                     break;
                 }
@@ -519,13 +519,13 @@ namespace sw
     bool SequenceTimelineUtil::readTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, float64* pOutArrValue, uint32 valueCapacity )
     {
         // 트랜스폼 · 렌즈는 채널 목록이 아니라 종류가 정한 수를 쓴다(프로퍼티는 목록 수).
-        const size_t requiredCount         = MathUtil::max( track._listChannel.size(), static_cast<size_t>( SequenceKeyTrack::getChannelCount( track._kind ) ) );
+        const size_t requiredCount         = MathUtil::max( track._listChannel.size(), static_cast<size_t>( SequenceKeyTrack::getChannelCount( track._type ) ) );
         const bool   bInvalidSampleRequest = pTarget == nullptr || pOutArrValue == nullptr || valueCapacity < requiredCount;
         if ( bInvalidSampleRequest )
             return false;
-        switch ( track._kind )
+        switch ( track._type )
         {
-            case SequenceTrackKind::Transform:
+            case SequenceTrackType::Transform:
             {
                 const SceneComponent* pScene = pTarget->getPrimarySceneComponent();
                 if ( pScene == nullptr )
@@ -539,7 +539,7 @@ namespace sw
                 }
                 return true;
             }
-            case SequenceTrackKind::RigSlot:
+            case SequenceTrackType::RigSlot:
             {
                 const PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
                 if ( pModifier == nullptr )
@@ -547,7 +547,7 @@ namespace sw
                 pOutArrValue[0] = pModifier->getSlotWeight( hashed_string( track._propertyPath.c_str() ) );
                 return true;
             }
-            case SequenceTrackKind::CameraLens:
+            case SequenceTrackType::CameraLens:
             {
                 const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
                 if ( pCamera == nullptr )
@@ -559,7 +559,7 @@ namespace sw
                 pOutArrValue[kSequenceLensShiftY]        = pCamera->getLensShift()._y;
                 return true;
             }
-            case SequenceTrackKind::Property:
+            case SequenceTrackType::Property:
             {
                 Component*    pComponent{ nullptr };
                 string_view   path;
@@ -572,7 +572,7 @@ namespace sw
                 }
                 return true;
             }
-            case SequenceTrackKind::Count:
+            case SequenceTrackType::Count:
             {
                 return false;
             }
@@ -586,9 +586,9 @@ namespace sw
             return;
         const auto toFloat3 = [pArrValue]( uint32 firstIndex )
         { return float3{ static_cast<float32>( pArrValue[firstIndex] ), static_cast<float32>( pArrValue[firstIndex + 1] ), static_cast<float32>( pArrValue[firstIndex + 2] ) }; };
-        switch ( track._kind )
+        switch ( track._type )
         {
-            case SequenceTrackKind::Transform:
+            case SequenceTrackType::Transform:
             {
                 SceneComponent* pScene = pTarget->getPrimarySceneComponent();
                 if ( pScene == nullptr )
@@ -598,21 +598,21 @@ namespace sw
                 pScene->setLocalScale( toFloat3( 6 ) );
                 return;
             }
-            case SequenceTrackKind::RigSlot:
+            case SequenceTrackType::RigSlot:
             {
                 PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
                 if ( pModifier != nullptr )
                     pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), static_cast<float32>( pArrValue[0] ) );
                 return;
             }
-            case SequenceTrackKind::CameraLens:
+            case SequenceTrackType::CameraLens:
             {
                 CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
                 if ( pCamera != nullptr )
                     SequenceTimelineUtilInternal::writeLens( *pCamera, pArrValue, nullptr );
                 return;
             }
-            case SequenceTrackKind::Property:
+            case SequenceTrackType::Property:
             {
                 Component*    pComponent{ nullptr };
                 string_view   path;
@@ -628,7 +628,7 @@ namespace sw
                 (void)pComponent->writeAnimatedValue( path, value );
                 return;
             }
-            case SequenceTrackKind::Count:
+            case SequenceTrackType::Count:
             {
                 return;
             }
@@ -659,7 +659,7 @@ namespace sw
         for ( uint32 itemIndex = 0; itemIndex < static_cast<uint32>( asset._listItem.size() ); ++itemIndex )
         {
             const SequenceTrackItem&    item  = asset._listItem[itemIndex];
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr || pInfo->_pSpanHandler == nullptr )
                 continue;
             const SequenceSpanHandler& handler = *pInfo->_pSpanHandler;
@@ -709,7 +709,7 @@ namespace sw
             if ( bLive == false )
                 continue;
             const SequenceTrackItem&    item      = asset._listItem[state._itemIndex];
-            const SequenceItemKindInfo* pInfo     = SequenceAsset::findItemKindInfo( item._kind );
+            const SequenceItemTypeInfo* pInfo     = SequenceAsset::findItemTypeInfo( item._type );
             const bool                  bHasLeave = pInfo != nullptr && pInfo->_pSpanHandler != nullptr && pInfo->_pSpanHandler->_pExit != nullptr;
             if ( bHasLeave == false )
                 continue;
@@ -751,7 +751,7 @@ namespace sw
             Component*    pComponent{ nullptr };
             string_view   path;
             AnimatedValue value{};
-            if ( track._kind == SequenceTrackKind::Property && readProperty( pTarget, track, pComponent, path, value ) )
+            if ( track._type == SequenceTrackType::Property && readProperty( pTarget, track, pComponent, path, value ) )
                 entry._bUnset = value._bUnset ? SW_TRUE : SW_FALSE;
             if ( readTrackValues( pTarget, track, entry._arrValue, kSequenceMaxChannelCount ) )
                 outListRestore.push_back( entry );
@@ -788,7 +788,7 @@ namespace sw
 
     void SequenceTimelineUtil::collectPlaybackCameraSignals( const SequenceAsset& asset, const SequencePlaybackStep& step, vector<SequenceCameraSignal>& outListSignal )
     {
-        const SequenceTrackItem* pPreviousCut = step._kind == SequencePlaybackStepKind::Start ? nullptr : asset.findCameraCut( step._previousFrame );
+        const SequenceTrackItem* pPreviousCut = step._type == SequencePlaybackStepType::Start ? nullptr : asset.findCameraCut( step._previousFrame );
         for ( uint32 segmentIndex = 0; segmentIndex < step._segmentCount; ++segmentIndex )
         {
             // 구간이 둘이면 첫 구간 끝(되감거나 꺾인 끝)의 컷을 지나 이어진다.
@@ -815,7 +815,7 @@ namespace sw
             // 앞 컷에서 섞어 들어온다 — 정방향이면 구간 머리(Ease In), 역방향이면 꼬리(Ease Out)로 들어온다. 첫 컷은 시네마틱 시작이 게임 화면에서 섞는다.
             signal._blendFrames = pPreviousCut != nullptr ? ( bForward ? pCut->_easeInFrames : pCut->_easeOutFrames ) : 0;
             signal._blendCurve  = bForward ? pCut->_easeInCurve : pCut->_easeOutCurve;
-            signal._kind        = SequenceCameraSignalKind::CutBegin;
+            signal._type        = SequenceCameraSignalType::CutBegin;
             outListSignal.push_back( signal );
         }
         if ( pCut != nullptr && pPreviousCut == nullptr )
@@ -823,7 +823,7 @@ namespace sw
             SequenceCameraSignal signal;
             signal._item  = *pCut;
             signal._blend = asset._cameraBlendIn;
-            signal._kind  = SequenceCameraSignalKind::CinematicBegin;
+            signal._type  = SequenceCameraSignalType::CinematicBegin;
             outListSignal.push_back( signal );
         }
         if ( pCut == nullptr && pPreviousCut != nullptr )
@@ -831,7 +831,7 @@ namespace sw
             SequenceCameraSignal signal;
             signal._item  = *pPreviousCut;
             signal._blend = asset._cameraBlendOut;
-            signal._kind  = SequenceCameraSignalKind::CinematicEnd;
+            signal._type  = SequenceCameraSignalType::CinematicEnd;
             outListSignal.push_back( signal );
         }
     }
@@ -840,7 +840,7 @@ namespace sw
     {
         for ( const SequenceTrackItem& item : asset._listItem )
         {
-            const SequenceItemKindInfo* pInfo = SequenceAsset::findItemKindInfo( item._kind );
+            const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( item._type );
             if ( pInfo == nullptr )
                 continue;
             // 대기 뷰 — 정방향 구간에서 컷 시작 프리롤 프레임 전을 지났고 컷은 아직 시작하지 않았다.
@@ -852,7 +852,7 @@ namespace sw
                 SequenceCameraSignal signal;
                 signal._item        = item;
                 signal._framesUntil = item._start - segment._to;
-                signal._kind        = SequenceCameraSignalKind::CutPrewarm;
+                signal._type        = SequenceCameraSignalType::CutPrewarm;
                 outListSignal.push_back( signal );
             }
             // 흔들림 — 시작 문턱을 이번 구간에 지났다(어느 방향이든).
@@ -860,7 +860,7 @@ namespace sw
             {
                 SequenceCameraSignal signal;
                 signal._item = item;
-                signal._kind = SequenceCameraSignalKind::Shake;
+                signal._type = SequenceCameraSignalType::Shake;
                 outListSignal.push_back( signal );
             }
         }

@@ -37,7 +37,7 @@ namespace sw
             {
                 vector_reference<const uint8> spirv;
                 if ( WebGPUShaderContainer::findSPIRV( bytecode, spirv ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the WebGPU bytecode is not a WebGPU shader container" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the WebGPU bytecode is not a WebGPU shader container" } );
                 expected<ShaderReflectionData> reflected = ShaderReflectionUtil::reflectSPIRV( vector<uint8>( spirv.begin(), spirv.end() ) );
                 if ( reflected.has_value() == false )
                     return reflected;
@@ -58,8 +58,8 @@ namespace sw
             for ( ShaderReflectedBinding& resource : _listResource )
             {
                 // SPIR-V 는 읽기 · 쓰기 구조버퍼를 모두 StorageBuffer 로 보고한다. 번호를 되돌리면 띠가 사라져 읽기 t2 와 쓰기 u2 가 같은 2 가 되므로 종류를 먼저 정한다.
-                if ( resource._kind == ShaderBindingKind::StructuredBuffer )
-                    resource._kind = resource._bindPoint >= shaderslot::wgpu::kUShift ? ShaderBindingKind::RwStructuredBuffer : ShaderBindingKind::StructuredBuffer;
+                if ( resource._type == ShaderBindingType::StructuredBuffer )
+                    resource._type = resource._bindPoint >= shaderslot::wgpu::kUShift ? ShaderBindingType::RwStructuredBuffer : ShaderBindingType::StructuredBuffer;
                 resource._bindPoint = ShaderReflectionDataInternal::toRegister( resource._bindPoint );
             }
             return;
@@ -74,16 +74,16 @@ namespace sw
         for ( ShaderReflectedBinding& resource : _listResource )
         {
             // GL 의 컴퓨트 RW 텍스처 칸은 이미지 유닛 번호다(common.hlsli 의 명시 binding). 컴퓨트 매개변수 표가 거는 레지스터 u4..u6 으로 되돌린다.
-            const bool bImageUnitTexture = resource._kind == ShaderBindingKind::RwTexture && resource._registerSpace == 0 && resource._bindPoint >= shaderslot::gl::kImageUnit0;
+            const bool bImageUnitTexture = resource._type == ShaderBindingType::RwTexture && resource._registerSpace == 0 && resource._bindPoint >= shaderslot::gl::kImageUnit0;
             if ( bOpenGL && bImageUnitTexture )
             {
                 resource._bindPoint = shaderslot::kComputeTextureUAV0 + ( resource._bindPoint - shaderslot::gl::kImageUnit0 );
                 continue;
             }
-            if ( resource._kind != ShaderBindingKind::StructuredBuffer || resource._registerSpace != 0 )
+            if ( resource._type != ShaderBindingType::StructuredBuffer || resource._registerSpace != 0 )
                 continue;
             const bool bWritable = resource._bindPoint >= uShift;
-            resource._kind       = bWritable ? ShaderBindingKind::RwStructuredBuffer : ShaderBindingKind::StructuredBuffer;
+            resource._type       = bWritable ? ShaderBindingType::RwStructuredBuffer : ShaderBindingType::StructuredBuffer;
             resource._bindPoint -= bWritable ? uShift : MathUtil::min( tShift, resource._bindPoint );
         }
     }
@@ -91,7 +91,7 @@ namespace sw
     expected<ShaderReflectionData> ShaderReflectionData::reflect( const vector<uint8>& bytecode, RHIBackend targetFormat )
     {
         if ( bytecode.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with empty bytecode" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "reflect called with empty bytecode" } );
 
         switch ( targetFormat )
         {
@@ -101,7 +101,7 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
                 return ShaderReflectionUtil::reflectDx( bytecode, targetFormat );
 #elif defined( SW_PLATFORM_POSIX )
-                return unexpected( Error{ ErrorKind::Unsupported, "DX bytecode reflection needs Windows (D3DReflect · DXC reflection)" } );
+                return unexpected( Error{ ErrorType::Unsupported, "DX bytecode reflection needs Windows (D3DReflect · DXC reflection)" } );
 #else
     #error "Unsupported platform"
 #endif
@@ -120,7 +120,7 @@ namespace sw
                 break;
             }
         }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "reflect called with an unknown shader target format" } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "reflect called with an unknown shader target format" } );
     }
 
     string ShaderVariableInfo::describeType() const

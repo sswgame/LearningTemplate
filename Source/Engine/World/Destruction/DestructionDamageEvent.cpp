@@ -70,7 +70,7 @@ namespace sw
     DestructionDamageEvent DestructionDamageEvent::makeImpactEvent( const DestructionProfile& profile, const float3& position, const float3& normal, float32 impulse )
     {
         DestructionDamageEvent event;
-        event._kind      = DestructionDamageKind::Impact;
+        event._type      = DestructionDamageType::Impact;
         event._position  = position;
         event._direction = normal;
         event._radius    = profile._impact._radius;

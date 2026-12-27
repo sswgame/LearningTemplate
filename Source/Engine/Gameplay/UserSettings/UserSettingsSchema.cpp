@@ -41,10 +41,10 @@ namespace sw
             static constexpr uint32 kEnumVariable    = EnumUtil::bit<uint32>( GlobalVariableType::Enum );
 
             /** @brief 설정 종류의 성질 표입니다. 열거자와 같은 목록에서 나와 줄 순서가 열거자 순서다(`getTypeTraits` 가 열거자 값으로 줄을 고른다). */
-            static constexpr UserSettingKindTraits kArrTypeTraits[] = {
-#define SW_USER_SETTING_KIND_TRAITS( id, variableMask, storageKind, bNumeric ) { variableMask, UserSettingKind::id, UserSettingStorageKind::storageKind, bNumeric },
-                SW_USER_SETTING_KIND_LIST( SW_USER_SETTING_KIND_TRAITS )
-#undef SW_USER_SETTING_KIND_TRAITS
+            static constexpr UserSettingTypeTraits kArrTypeTraits[] = {
+#define SW_USER_SETTING_TYPE_TRAITS( id, variableMask, storageType, bNumeric ) { variableMask, UserSettingType::id, UserSettingStorageType::storageType, bNumeric },
+                SW_USER_SETTING_TYPE_LIST( SW_USER_SETTING_TYPE_TRAITS )
+#undef SW_USER_SETTING_TYPE_TRAITS
             };
 
             /** @brief 숫자를 범위와 눈금에 맞춥니다. 바뀌었으면 true 입니다. */
@@ -101,15 +101,15 @@ namespace sw
                 outDef          = std::move( def );
                 outDef._order   = order;
                 // 대상은 종류와 이름을 함께 적는다 — 하나만 적으면 값이 갈 곳이 정해지지 않는다.
-                const bool bTargetKind = outDef._targetKind != UserSettingTargetKind::None;
-                if ( bTargetKind != ( outDef._targetName.empty() == false ) )
+                const bool bTargetType = outDef._targetType != UserSettingTargetType::None;
+                if ( bTargetType != ( outDef._targetName.empty() == false ) )
                 {
-                    context.addError( "UserSettingsSchema.SettingTargetHalf", "setting '%#' needs targetKind (GlobalVariable | Handler) and target together", outDef._id.c_str() );
+                    context.addError( "UserSettingsSchema.SettingTargetHalf", "setting '%#' needs targetType (GlobalVariable | Handler) and target together", outDef._id.c_str() );
                     bOk = false;
                 }
-                if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
+                if ( outDef._type == UserSettingType::KeyBinding && outDef._targetType == UserSettingTargetType::None )
                 {
-                    outDef._targetKind = UserSettingTargetKind::Handler;
+                    outDef._targetType = UserSettingTargetType::Handler;
                     outDef._targetName = hashed_string( UserSettingsSchema::kKeyBindingHandler );
                 }
                 // 숫자 설정의 범위는 필수다. 빠지면 칸 기본값 [0, 0] 이 되어 어떤 값이든 0 으로 접히고, `min <= max` 검사는 그것을 걸러 내지 못한다.
@@ -179,7 +179,7 @@ namespace sw
                     return false;
                 }
                 bool bOk = true;
-                if ( def._type == UserSettingKind::Enum && pVariable->_type == GlobalVariableType::Float )
+                if ( def._type == UserSettingType::Enum && pVariable->_type == GlobalVariableType::Float )
                 {
                     // 실수 변수는 선택지 순번으로 채울 수 없다 — 모든 선택지가 수인 targetValue 를 가져야 한다(순번으로 떨어지는 길이 없다).
                     for ( const UserSettingOption& option : def._listOption )
@@ -264,9 +264,9 @@ namespace sw
                         bOk = false;
                     }
                 }
-                if ( def._type == UserSettingKind::Enum )
+                if ( def._type == UserSettingType::Enum )
                     bOk = validateEnumSetting( def, registry ) && bOk;
-                if ( def._type == UserSettingKind::KeyBinding && def._action.empty() )
+                if ( def._type == UserSettingType::KeyBinding && def._action.empty() )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.KeyBindingSettingNo", "key binding setting '%#' has no action", pID );
                     bOk = false;
@@ -279,18 +279,18 @@ namespace sw
                     bOk = false;
                 }
 
-                switch ( def._targetKind )
+                switch ( def._targetType )
                 {
-                    case UserSettingTargetKind::None:
+                    case UserSettingTargetType::None:
                     {
                         break;
                     }
-                    case UserSettingTargetKind::GlobalVariable:
+                    case UserSettingTargetType::GlobalVariable:
                     {
                         bOk = validateGlobalVariableTarget( def, pGlobalVariableManager ) && bOk;
                         break;
                     }
-                    case UserSettingTargetKind::Handler:
+                    case UserSettingTargetType::Handler:
                     {
                         bOk = validateHandlerTarget( def, registry ) && bOk;
                         break;
@@ -303,7 +303,7 @@ namespace sw
             [[nodiscard]] static bool validateScalabilityGroup( const UserSettingsSchema& schema, const ScalabilityGroupDef& group )
             {
                 const UserSettingDef* pGroupSetting = schema.findSetting( group._settingID );
-                if ( pGroupSetting == nullptr || pGroupSetting->_type != UserSettingKind::Enum )
+                if ( pGroupSetting == nullptr || pGroupSetting->_type != UserSettingType::Enum )
                 {
                     SW_LOG_ERROR_ID( "UserSettingsSchema.ScalabilitySettingNotEnum", "<Scalability> setting '%#' is not an enum setting", group._settingID.c_str() );
                     return false;
@@ -605,7 +605,7 @@ namespace sw
         return nullptr;
     }
 
-    const UserSettingKindTraits& UserSettingsSchema::getTypeTraits( UserSettingKind type )
+    const UserSettingTypeTraits& UserSettingsSchema::getTypeTraits( UserSettingType type )
     {
         // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound): 끝 표식 `Count` 는 여기까지 오지 않는다. 데이터에 적힌 `Count` 는 칸 읽기(`EnumInfo::tryParseText`)가 거절한다
         return UserSettingsSchemaInternal::kArrTypeTraits[static_cast<size_t>( type )];
@@ -617,7 +617,7 @@ namespace sw
         const string_view value = StringUtil::trim( text );
         switch ( def._type )
         {
-            case UserSettingKind::Bool:
+            case UserSettingType::Bool:
             {
                 bool bValue{ false };
                 if ( StringUtil::tryParseBool( value, bValue ) == false )
@@ -625,7 +625,7 @@ namespace sw
                 outValue = bValue ? "true" : "false";
                 return UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::Int:
+            case UserSettingType::Int:
             {
                 float64 number{ 0.0 };
                 if ( StringUtil::parseDouble( value, number ) == false )
@@ -636,7 +636,7 @@ namespace sw
                 outValue               = to_string( MathUtil::roundToInt<int64>( fitted ) );
                 return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::Float:
+            case UserSettingType::Float:
             {
                 float64 number{ 0.0 };
                 if ( StringUtil::parseDouble( value, number ) == false )
@@ -645,7 +645,7 @@ namespace sw
                 outValue            = to_string( static_cast<float32>( number ) ); // float32 를 거쳐 `0.15000000000000002` 같은 꼬리를 없앤다(최단 왕복 표기)
                 return bClamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::Enum:
+            case UserSettingType::Enum:
             {
                 if ( def._listOption.empty() || def._optionProvider.empty() == false )
                 {
@@ -660,7 +660,7 @@ namespace sw
                 outValue = pOption->_value;
                 return UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::KeyBinding:
+            case UserSettingType::KeyBinding:
             {
                 if ( value.empty() )
                 {
@@ -673,12 +673,12 @@ namespace sw
                 outValue = InputKey::toText( slot );
                 return UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::String:
+            case UserSettingType::String:
             {
                 outValue = string( value );
                 return UserSettingSetResult::Accepted;
             }
-            case UserSettingKind::Count:
+            case UserSettingType::Count:
             {
                 break;
             }

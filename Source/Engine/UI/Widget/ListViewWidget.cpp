@@ -102,7 +102,7 @@ namespace sw
 
     UIReply ListViewWidget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
     {
-        if ( event._kind != UIPointerEventKind::Wheel || phase != UIRoutePhase::Bubble )
+        if ( event._type != UIPointerEventType::Wheel || phase != UIRoutePhase::Bubble )
             return UIReply::makeUnhandled();
         const float32 before = _scrollOffset;
         setScrollOffset( _scrollOffset - event._wheel * _wheelStep );

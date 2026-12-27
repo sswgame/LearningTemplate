@@ -59,12 +59,12 @@ namespace sw
                 {
                     for ( const ContentPackEntry& entry : pManifest->getEntries() )
                     {
-                        if ( entry._kind != file._pKind )
+                        if ( entry._type != file._pType )
                             continue;
                         const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
                         if ( path.has_value() == false )
                         {
-                            SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pKind, path.error() );
+                            SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pType, path.error() );
                             return false;
                         }
                         TTable     table;
@@ -77,7 +77,7 @@ namespace sw
                 const bool bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
                 if ( bDeclared || bRequired == false )
                     return true;
-                SW_LOG_ERROR_ID( "DeclarationTable.RequiredTableNotDeclared", "the engine pack manifest does not list its '%#' table", file._pKind );
+                SW_LOG_ERROR_ID( "DeclarationTable.RequiredTableNotDeclared", "the engine pack manifest does not list its '%#' table", file._pType );
                 return false;
             }
 
@@ -85,7 +85,7 @@ namespace sw
             static bool declarePack( string_view pack, DeclaredNameSet* pOutAdded )
             {
                 const expected<ContentPackManifest> manifest = ContentPackManifest::load( pack );
-                if ( manifest.has_value() == false && manifest.error().kind() != ErrorKind::NotFound )
+                if ( manifest.has_value() == false && manifest.error().type() != ErrorType::NotFound )
                 {
                     SW_LOG_ERROR_ID( "DeclarationTable.ManifestInvalid", "pack '%#': %#", pack, manifest.error() );
                     return false;
@@ -93,7 +93,7 @@ namespace sw
                 const ContentPackManifest* const pManifest = manifest.findValue();
                 // 표마다 한 번, 목록 차례로 읽는다. 하나가 틀리면 뒤의 표는 읽지 않는다.
                 bool bDeclared = true;
-#define SW_DECLARATION_TABLE_READ( id, kind, bRequiredInEnginePack ) \
+#define SW_DECLARATION_TABLE_READ( id, type, bRequiredInEnginePack ) \
     bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_list##id : nullptr );
                 SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_READ )
 #undef SW_DECLARATION_TABLE_READ

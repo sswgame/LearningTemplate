@@ -232,15 +232,15 @@ namespace sw::editor
     void TileSetPanel::drawBrushList()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EditorTileSet", "Brushes" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorTileSet", "AddTile" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorTileSet", "AddTile" ) } ) )
             _model.addBrush( false ); // 모델이 "Add Tile Brush" 로 알린다(감사 E-16)
         EditorAutomationTags::record( "tileSet.addTile" );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorTileSet", "AddRuleTile" ) } ) )
             _model.addBrush( true ); // 모델이 "Add Rule Tile Brush" 로 알린다
         EditorAutomationTags::record( "tileSet.addRuleTile" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _model.findSelectedBrush() == nullptr );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##brush" ) } ) )
                 (void)_model.removeSelectedBrush(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorAutomationTags::record( "tileSet.removeBrush" );
@@ -263,7 +263,7 @@ namespace sw::editor
                     const bool                              bIssue = _model.hasBrushIssue( brushIndex );
                     fixed_string<constant::buffer::kMax128> label;
                     formatTruncated( label, "%#  (%#)", brush._name.c_str(),
-                                     brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
+                                     brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "TypeRule" ) : SW_LOCKEY( "EditorTileSet", "TypeTile" ) );
                     const ScopedEditorID idScope( brushIndex );
                     // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
                     {
@@ -296,7 +296,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "BrushNameTip" ) );
         bool bSolid = brush._bSolid == SW_TRUE;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "Solid" ), SW_LOCKEY( "EditorTileSet", "SolidTip" ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##TileSetSolid", &bSolid } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##TileSetSolid", &bSolid } ) )
             (void)_model.setSelectedSolid( bSolid ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorAutomationTags::record( "tileSet.solid" );
         int32 navCost = static_cast<int32>( brush._navCost );
@@ -308,7 +308,7 @@ namespace sw::editor
         {
             bool bOutsideSame = brush._bOutsideIsSame == SW_TRUE;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorTileSet", "OutsideSame" ), SW_LOCKEY( "EditorTileSet", "OutsideSameTip" ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##TileSetOutside", &bOutsideSame } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##TileSetOutside", &bOutsideSame } ) )
                 (void)_model.setSelectedOutsideSame( bOutsideSame ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
     }
@@ -337,13 +337,13 @@ namespace sw::editor
                 }
                 drawIssues( _model.getSelectedBrush(), ruleIndex );
             }
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorTileSet", "AddRule" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorTileSet", "AddRule" ) } ) )
                 (void)_model.addRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             EditorAutomationTags::record( "tileSet.addRule" );
             const bool bRuleSelected = _model.getSelectedRule().has_value();
             {
                 const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bRuleSelected == false );
-                if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##rule" ) } ) )
                     (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
                 EditorAutomationTags::record( "tileSet.removeRule" );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
@@ -402,7 +402,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( visual._listFrameCell.size() <= 1 );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorTileSet", "RemoveLastFrame" ) } ) )
                 (void)_model.removeLastFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorAutomationTags::record( "tileSet.removeLastFrame" );

@@ -58,16 +58,16 @@ namespace sw
             {
                 string jsonText;
                 if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
-                    return unexpected( Error{ ErrorKind::NotFound, "cannot read the seed account config", kSeedConfigPath } );
+                    return unexpected( Error{ ErrorType::NotFound, "cannot read the seed account config", kSeedConfigPath } );
                 const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
                 if ( listText.has_value() == false )
                     return unexpected( listText.error() );
                 vector<HubSeedAccountParams> listAccount;
                 if ( JSONFields::readListText( *listText, kSeedAccountPath, listAccount ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
                 const size_t accountIndex = static_cast<size_t>( number - 1 );
                 if ( accountIndex >= listAccount.size() )
-                    return unexpected( Error{ ErrorKind::NotFound, "the config has no such seed account", kSeedAccountPath } );
+                    return unexpected( Error{ ErrorType::NotFound, "the config has no such seed account", kSeedAccountPath } );
                 outLoginName = std::move( listAccount[accountIndex]._loginName );
                 outPassword  = std::move( listAccount[accountIndex]._password );
                 return {};
@@ -184,8 +184,8 @@ namespace sw
                 int64 total = 0;
                 for ( const LedgerBalance& balance : economy.getBalances() )
                 {
-                    const LedgerAssetKind kind  = balance._assetID.getKind();
-                    const bool            bItem = kind == LedgerAssetKind::Item || kind == LedgerAssetKind::ItemInstance;
+                    const LedgerAssetType type  = balance._assetID.getType();
+                    const bool            bItem = type == LedgerAssetType::Item || type == LedgerAssetType::ItemInstance;
                     if ( bItem )
                         total += balance._amount;
                 }
@@ -212,7 +212,7 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: logout sent" );
             }
 
-            /** @brief `hub.online.appeal read | submit <kind> <text>` — 걸린 제재를 조회하거나 이의를 냅니다. */
+            /** @brief `hub.online.appeal read | submit <type> <text>` — 걸린 제재를 조회하거나 이의를 냅니다. */
             static DevCommandResult runAppeal( const vector<string>& listArgument )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
@@ -227,10 +227,10 @@ namespace sw
                 const bool bSubmit = listArgument.size() == 3 && listArgument[0] == "submit";
                 if ( bSubmit == false )
                     return DevCommandFailure::invalidArguments();
-                const optional<ServiceSanctionKind> kind = tryParseEnum<ServiceSanctionKind>( listArgument[1] );
-                if ( kind.has_value() == false )
+                const optional<ServiceSanctionType> type = tryParseEnum<ServiceSanctionType>( listArgument[1] );
+                if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
-                pFlow->requestSubmitAppeal( *pSession, *kind, listArgument[2] );
+                pFlow->requestSubmitAppeal( *pSession, *type, listArgument[2] );
                 return DevCommandReply::ok( "hub.online.appeal: submit sent" );
             }
 
@@ -420,7 +420,7 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2 | <name> <password>]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json, or with the given account", &HubOnlineDevCommandsInternal::runLogin );
-    SW_DEV_COMMAND( HubOnlineAppeal, "hub.online.appeal", "hub.online.appeal read | submit <kind> <text>", "Read this account's sanctions or appeal one (also while suspended)",
+    SW_DEV_COMMAND( HubOnlineAppeal, "hub.online.appeal", "hub.online.appeal read | submit <type> <text>", "Read this account's sanctions or appeal one (also while suspended)",
                     &HubOnlineDevCommandsInternal::runAppeal );
     SW_DEV_COMMAND( HubSessionKick, "hub.session.kick", "hub.session.kick <member> <KickReason>", "Vote to remove a member of this game server session (the match owner removes at once)",
                     &HubOnlineDevCommandsInternal::runSessionKick );

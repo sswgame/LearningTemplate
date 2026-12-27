@@ -157,7 +157,7 @@ def record_unit_failures(run: LinuxRun, title: str, log: str, rerun_case: str) -
         report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportKind.UnitTest)
     except FileNotFoundError:
         report = {}
-    list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureKind) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
+    list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureType) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
                                 _make_wsl_command(f'{rerun_case} --test-filter={case.get(ReportKey.name, "")}'))
                     for case in report.get(ReportKey.items, []) if case.get(ReportKey.result) == 'Failed']
     if not list_failure:

@@ -71,7 +71,7 @@ namespace sw
 
     /** @brief 주문과 특기가 하는 일입니다. */
     ENUM()
-    enum class JRPGSpellKind : uint8
+    enum class JRPGSpellType : uint8
     {
         Damage = 0,
         Heal,
@@ -80,7 +80,7 @@ namespace sw
 
     /** @brief 대상 범위입니다. */
     ENUM()
-    enum class JRPGTargetKind : uint8
+    enum class JRPGTargetType : uint8
     {
         One = 0,
         All,
@@ -168,9 +168,9 @@ namespace sw
         PROPERTY( Name = "resourceBonus", Min = 0.0 )
         float32 _resourceBonus{ 0.0f }; ///< 쓴 자원 하나마다 위력이 느는 비율
         PROPERTY()
-        JRPGSpellKind _kind{ JRPGSpellKind::Damage };
+        JRPGSpellType _type{ JRPGSpellType::Damage };
         PROPERTY()
-        JRPGTargetKind _target{ JRPGTargetKind::One };
+        JRPGTargetType _target{ JRPGTargetType::One };
     };
 
     /** @brief 합동기 하나(씨 오브 스타즈)입니다. 적힌 멤버가 모두 살아 있고 콤보 포인트가 있으면 쓸 수 있습니다. */
@@ -192,7 +192,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _power{ 0 };
         PROPERTY()
-        JRPGTargetKind _target{ JRPGTargetKind::One };
+        JRPGTargetType _target{ JRPGTargetType::One };
     };
 
     /** @brief 패시브가 전투에서 하는 일입니다. */
@@ -257,7 +257,7 @@ namespace sw
 
     /** @brief 적 연속 공격의 한 타가 어떤 공격인지입니다. 받는 방법이 다르다(33 원정대). */
     ENUM()
-    enum class JRPGHitKind : uint8
+    enum class JRPGHitType : uint8
     {
         Strike = 0, ///< 패리(피해 없음 · 반격 조건)나 회피(넉넉한 창)로 받는다
         Sweep,      ///< 바닥을 쓰는 공격이라 점프로만 받는다
@@ -270,7 +270,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        JRPGHitKind _kind{ JRPGHitKind::Strike };
+        JRPGHitType _type{ JRPGHitType::Strike };
         PROPERTY( Min = 0.0, Max = 1.0, Units = ratio )
         float32 _scale{ 1.0f };
     };
@@ -358,7 +358,7 @@ namespace sw
      * @details 칸은 각 Def 의 `PROPERTY` 가 스키마다(기본값 = 초기값, 범위 = Min · Max, 이름 `name` 은 필수). 능력치(`JRPGStats`, `hp` ~ `luck`)는
      *          0 이상의 정수이고 적지 않으면 Def 의 초기값이다. 직업의 성장치는 같은 이름으로 `<Growth>` 자식에 적는다. 예시는 다음과 같다.
      *          `<Class id="mage" name="Mage" hp="18" mp="12" str="4" intellect="14" attackType="Blunt" requires=""><Growth mp="4"/><Learn level="1" spell="frizz"/></Class>`
-     *          `<Spell id="frizz" kind="Damage" mp="2" power="12" type="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" type="Sword" proficiency="10"/>`
+     *          `<Spell id="frizz" type="Damage" mp="2" power="12" type="Fire" target="One"/>`, `<Spell id="pine_cut" manual="pine_sword" inner="20" power="20" type="Sword" proficiency="10"/>`
      *          `<Combo id="eclipse" members="zale,valere" points="3" power="40" types="Sun,Moon" target="All"/>`
      *          `<Manual id="pine_sword"><Stage proficiency="0" technique="pine_cut"/><Stage proficiency="30" technique="pine_storm"/></Manual>`
      *          `<Enemy id="wyrd" hp="120" str="14" agi="6" vit="8" exp="30" gold="20" attackType="Blunt" element="Moon" cast="flame" castTurns="2" castEvery="2" locks="Sword,Moon" boss="false"/>`
@@ -371,14 +371,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.jrpg.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "jrpg";
+        static constexpr const utf8* kDataType = "jrpg";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<JRPGCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".jrpg.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `JRPGCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.jrpg.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         JRPGCatalog();
 

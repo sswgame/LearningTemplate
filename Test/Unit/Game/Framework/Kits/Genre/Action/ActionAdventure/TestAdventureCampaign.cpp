@@ -30,9 +30,9 @@ namespace
 
     constexpr const utf8* kBaseQuestXML = R"(<QuestCatalog>
   <Quest id="oath">
-    <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
-    <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
+    <Stage id="reach" next="light"><Objective type="Enter" target="ridge"/></Stage>
+    <Stage id="light" next="defeat"><Objective type="Light" target="ridge_beacon"/></Stage>
+    <Stage id="defeat" next="done"><Objective type="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
 </QuestCatalog>)";
@@ -40,13 +40,13 @@ namespace
     /** @brief 확장 팩이 층으로 더한 뒤의 표(기본 퀘스트 + 확장 퀘스트)와 같은 내용입니다. */
     constexpr const utf8* kExpandedQuestXML = R"(<QuestCatalog>
   <Quest id="oath">
-    <Stage id="reach" next="light"><Objective kind="Enter" target="ridge"/></Stage>
-    <Stage id="light" next="defeat"><Objective kind="Light" target="ridge_beacon"/></Stage>
-    <Stage id="defeat" next="done"><Objective kind="DefeatSpecies" target="warden"/></Stage>
+    <Stage id="reach" next="light"><Objective type="Enter" target="ridge"/></Stage>
+    <Stage id="light" next="defeat"><Objective type="Light" target="ridge_beacon"/></Stage>
+    <Stage id="defeat" next="done"><Objective type="DefeatSpecies" target="warden"/></Stage>
     <Stage id="done" complete="true"><Reward gold="50" heart="1"/></Stage>
   </Quest>
   <Quest id="tide" requires="oath">
-    <Stage id="dive" next="done"><Objective kind="DefeatSpecies" target="lurker"/></Stage>
+    <Stage id="dive" next="done"><Objective type="DefeatSpecies" target="lurker"/></Stage>
     <Stage id="done" complete="true"><Reward gold="80"/></Stage>
   </Quest>
 </QuestCatalog>)";

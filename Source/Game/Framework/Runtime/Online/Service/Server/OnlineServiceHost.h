@@ -247,17 +247,17 @@ namespace sw
         void               unlinkAccount( AccountID accountID );
         [[nodiscard]] bool tryGetConnection( AccountID accountID, StreamConnectionHandle& outConnection ) const;
         /** @brief 알림을 보냅니다. Message 프레임은 `[종류 u16][몸]` 이며, 종류는 영역에 0x80..0xFF 를 더한 값입니다. 그 계정이 이 프로세스에 없으면 false 입니다. */
-        bool sendPush( AccountID accountID, uint16 kind, const BitWriter& body );
+        bool sendPush( AccountID accountID, uint16 type, const BitWriter& body );
         /**
          * @brief 계정 @p senderID 가 한 일(초대 같은)의 알림을 보냅니다. 받는 계정이 @p senderID 를 막았거나 그 관계를 아직 읽지 않았으면 보내지 않고 true 입니다(보낸 쪽에 막음을 드러내지 않는다).
          * @details 차단은 받는 계정이 붙은 이 서버가 메모리에서 판단한다(`setBlockList`). 그 계정이 이 프로세스에 없으면 `sendPush` 처럼 false 이고, 부르는 쪽은 보낸 계정을 실은 중계로 넘긴다.
          *          @p senderID 가 `kInvalidAccountID` 이거나 차단 목록이 없으면 `sendPush` 와 같다.
          */
-        bool sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body );
+        bool sendPushFrom( AccountID senderID, AccountID accountID, uint16 type, const BitWriter& body );
         /** @brief `sendPushFrom` 이 지키는 차단 목록입니다. 친구 키트가 `start` 에서 걸고 `stop` 에서 떼며, 호스트는 빌려 씁니다. nullptr 이면 차단을 보지 않습니다. */
         void setBlockList( const IAccountBlockList* pBlockList ) { _pBlockList = pBlockList; }
         /** @brief 이 프로세스에 붙은(로그인한) 모든 계정에 알림을 보내고 보낸 수를 반환합니다. 다른 서버는 각자 보내며, 서비스가 버스로 알립니다. */
-        int32 sendPushToAll( uint16 kind, const BitWriter& body );
+        int32 sendPushToAll( uint16 type, const BitWriter& body );
 
         /** @brief 캐시 답과 채널 메시지를 나눠 주는 라우터입니다(캐시는 `initialize` 가 요구한다). 호스트 `update` 가 비웁니다. */
         CacheStoreRouter& getCacheRouter() { return _cacheRouter; }
@@ -285,7 +285,7 @@ namespace sw
 
         // IStreamEndpointListener 구현과 요청 처리 함수(`NetRequestFunction`)다. 호스트 `update` 안에서 불린다.
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
-        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
+        void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
         void onNetRequest( NetRequestServer& server, const NetRequestContext& context );
 
@@ -355,7 +355,7 @@ namespace sw
         IOnlineServerService* findService( uint16 method ) const;
         /** @brief 영역 @p range 의 메서드를 모두 요청 서버에 올립니다. 하나라도 겹치면 올린 것을 되돌리고 false 입니다. */
         [[nodiscard]] bool registerMethodRange( uint16 range );
-        bool               sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
+        bool               sendPushToConnection( StreamConnectionHandle connection, uint16 type, const BitWriter& body );
         void               dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message );
         void               notifyAccountLeft( AccountID accountID );
         /** @brief 스트림 지표의 시리즈를 @p registry 에 올립니다. 닫힘 사유는 열거에서 만든다 — 사유를 더하면 손대지 않아도 시리즈가 는다. */

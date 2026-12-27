@@ -16,26 +16,26 @@ namespace sw
     /** @brief 머티리얼 프로퍼티 타입 · 크기 · 정렬, 셰이더 리플렉션 타입 대응, 불리언 글 읽기, 프로퍼티 값을 상수 버퍼 바이트로 묶기를 담당합니다. */
     struct SW_API MaterialPacking
     {
-        static MaterialPropertyKind stringToType( string_view str, uint32& outSize );
+        static MaterialPropertyType stringToType( string_view str, uint32& outSize );
 
-        static const utf8* typeToString( MaterialPropertyKind type );
+        static const utf8* typeToString( MaterialPropertyType type );
 
-        static uint32 computePackedSizeOf( MaterialPropertyKind type );
+        static uint32 computePackedSizeOf( MaterialPropertyType type );
 
-        static bool isTextureType( MaterialPropertyKind type );
+        static bool isTextureType( MaterialPropertyType type );
 
         /** @brief 실수 벡터 한 줄로 쓰는 종류(`Float` ~ `Float4` · `Range` · `Color`)의 성분 수(1 ~ 4)입니다. 그 밖(정수 · 행렬 · 텍스처 …)은 0 입니다. 종류 목록의 크기 · 성분 칸에서 나온다. */
-        static uint32 getFloatComponentCount( MaterialPropertyKind type );
+        static uint32 getFloatComponentCount( MaterialPropertyType type );
 
-        static bool isNonBufferType( MaterialPropertyKind type );
+        static bool isNonBufferType( MaterialPropertyType type );
 
-        static MaterialPropertyKind getDefaultShaderTypeFor( MaterialPropertyKind cpuType );
+        static MaterialPropertyType getDefaultShaderTypeFor( MaterialPropertyType cpuType );
 
         /**
          * @brief 리플렉션 멤버의 셰이더 타입입니다. 행 하나짜리 32 비트 성분은 종류 · 열 수로, float 4 × 4 는 `Float4x4` 로 고릅니다(불리언은 uint 칸).
          *        성분을 모르거나 다른 꼴의 행렬이면 크기(4 · 8 · 12 · 16 · 64)로 고르고, 맞는 크기가 없으면 `Unknown` 입니다.
          */
-        static MaterialPropertyKind shaderTypeFromReflection( const ShaderVariableInfo& variable );
+        static MaterialPropertyType shaderTypeFromReflection( const ShaderVariableInfo& variable );
 
         static uint32 alignOffset( uint32 offset, uint32 typeSize );
 

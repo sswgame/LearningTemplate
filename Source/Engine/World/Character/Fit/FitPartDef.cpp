@@ -17,9 +17,9 @@ namespace sw
         struct FitPartDefInternal
         {
             /** @brief "names unknown <종류> '<이름>'" 문제를 더합니다(피팅 표에 없는 이름). */
-            static void addNameIssue( ValidationContext& outIssues, const utf8* pKind, const hashed_string& name )
+            static void addNameIssue( ValidationContext& outIssues, const utf8* pType, const hashed_string& name )
             {
-                outIssues.addError( "FitPart.NameUnknown", "names unknown %# '%#'", pKind, name.c_str() );
+                outIssues.addError( "FitPart.NameUnknown", "names unknown %# '%#'", pType, name.c_str() );
             }
         };
     } // namespace

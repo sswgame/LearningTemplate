@@ -19,26 +19,26 @@ namespace
         {
             if ( text.empty() == false )
                 text += " ";
-            switch ( action._kind )
+            switch ( action._type )
             {
-                case AndroidTextActionKind::Composition:
+                case AndroidTextActionType::Composition:
                 {
                     text += "C:";
                     text += action._text;
                     break;
                 }
-                case AndroidTextActionKind::Commit:
+                case AndroidTextActionType::Commit:
                 {
                     text += "T:";
                     text += action._text;
                     break;
                 }
-                case AndroidTextActionKind::BackspaceKey:
+                case AndroidTextActionType::BackspaceKey:
                 {
                     text += "B";
                     break;
                 }
-                case AndroidTextActionKind::DeleteKey:
+                case AndroidTextActionType::DeleteKey:
                 {
                     text += "D";
                     break;

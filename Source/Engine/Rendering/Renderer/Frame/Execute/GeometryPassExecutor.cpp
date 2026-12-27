@@ -16,7 +16,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 
 namespace sw
@@ -55,14 +55,14 @@ namespace sw
         {
             FrameRecorder&            recorder = input._recorder;
             FramePassContext&         context  = input._context;
-            const RenderPassKindInfo& passKind = RenderPassKindInfo::find( input._passType );
-            if ( passKind.isDepthOnly() )
+            const RenderPassTypeInfo& passType = RenderPassTypeInfo::find( input._passType );
+            if ( passType.isDepthOnly() )
                 recorder.beginDepthOnlyPass( context, input._passDepth, recorder.getColorLoadFor( input._passDepth ) );
             else if ( recorder.beginDeclaredColorPass( input ) == false )
                 return;
             recorder.drawSceneMeshes( context, recorder._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
             // 색 패스가 가닥을 그리는 주 시점만 깊이를 미리 적는다.
-            if ( passKind.shouldDrawStrandHairDepth() && recorder._pActiveView == recorder._pMainView )
+            if ( passType.shouldDrawStrandHairDepth() && recorder._pActiveView == recorder._pMainView )
                 (void)recorder.drawStrandHairDepth( context, 0.0f );
             context.endRenderPass();
         }
@@ -88,13 +88,13 @@ namespace sw
             const bool                       bNoLateInstances  = recorder._pActiveView != recorder._pMainView || recorder._framePassRecorder.hasLatePhaseRun() == false;
             const bool                       bPrepassRan       = recorder.isPassEnabledInView( pPrepass ) && bSameDepth;
             const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
-            // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassKindInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.
-            const RenderPassKindInfo&    passKind        = RenderPassKindInfo::find( input._passType );
-            const bool                   bUsePrimedSlot  = passKind.getDepthPrimedSlot().empty() == false && bPrepassCoversAll;
-            const RHIPipelineStateHandle psoNoDepthWrite = bUsePrimedSlot ? recorder._psoManager.getEnginePSO( passKind.getDepthPrimedSlot() ) : nullptr;
+            // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassTypeInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.
+            const RenderPassTypeInfo&    passType        = RenderPassTypeInfo::find( input._passType );
+            const bool                   bUsePrimedSlot  = passType.getDepthPrimedSlot().empty() == false && bPrepassCoversAll;
+            const RHIPipelineStateHandle psoNoDepthWrite = bUsePrimedSlot ? recorder._psoManager.getEnginePSO( passType.getDepthPrimedSlot() ) : nullptr;
             const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : recorder._psoManager.getPassPSO( input._passDesc );
             recorder.drawSceneMeshes( context, psoForward, input._bTransparentBatch );
-            if ( passKind.shouldDrawStrandHairColor() && recorder._pActiveView == recorder._pMainView )
+            if ( passType.shouldDrawStrandHairColor() && recorder._pActiveView == recorder._pMainView )
                 drawStrandHair( recorder, context );
             context.endRenderPass();
         }

@@ -17,7 +17,7 @@ from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
-from lint.source_facts import (CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, FunctionDeclaration, PYTHON_SHAPES, collect_declarations, collect_functions,
+from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, collect_declarations, collect_functions,
                                collect_path_names, collect_script_declarations, declares_names, is_cmake_path, is_external_name, list_file_names, list_path_names,
                                split_lower_words, split_words)
 
@@ -26,7 +26,7 @@ from lint.source_facts import (CMAKE_FUNCTION_SHAPE, ENUM_CLASS_DECLARATION, Fun
 # naming-words 의 낱말 표(`Scripts/lint/tables/NamingWords.json`)를 읽어 이름 하나 · 파일 하나를 판정하는 `NameTable` 과 그 행(`Row`). 규칙 설명은 `naming_rules.py` 머리에 있다.
 # ------------------------------------------------------------------------------
 CONFIG_PATH = get_table_path("naming-words")   # 안내 글이 가리키는 낱말 표
-NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "kind", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
+NAME_RULES = ("verb", "term", "phrase", "predicate", "lookup", "word", "component", "suffix", "interface", "exception", "cmake-verb", "timing")   # 이름마다 한 줄씩 모으는 판정(같은 이름은 처음 자리 하나만)
 KEEP_SECTIONS = ("_keep", "_acronymKeep", "_timingAccessorKeep")   # 이름 하나씩의 예외. 판정을 막은 줄은 inspect 가 "kept" 줄로 돌려준다(낡은 줄 판정)
 #: 약어 표기 판정의 낱말: 약어 복수(`PSOs` · `IDs`)를 먼저, 그다음 대문자 덩어리 · 첫 대문자 낱말 · 소문자 낱말
 ACRONYM_WORD = re.compile(r"[A-Z]{2,}s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+")
@@ -309,10 +309,6 @@ class NameTable:
             words = split_words(name, function=True)
             if len(words) > 1 and words[-1] in ("For", "Of") and words[0] not in self.lookup_words:
                 record("lookup", name, f"'{name}' 는 동사 없는 For · Of 게터다 — get · find · findOrAdd · compute 로 시작한다(_lookupWords)")
-        for match in ENUM_CLASS_DECLARATION.finditer(code):
-            name = match.group(1)
-            if name.endswith("Type"):
-                record("kind", name, f"열거형 '{name}' 의 끝이 Type 이다 — 값의 갈래는 …Kind(NamingCpp, 언리얼 E…Kind · 유니티 …Kind). 프로토콜 · 외부 API 의 자기 용어면 _keep 에 이유와 함께")
         list_type = [(match.group(1), _find_first_base(match.group(2)), match.end()) for match in TYPE_DEFINITION.finditer(code)]
         for name, first_base, _ in list_type:
             problem = _find_component_problem(name, first_base)
@@ -484,8 +480,6 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 # - phrase — 여러 낱말 금지(`_bannedPhrases`, `LiveReload` · `FixedLayout`)는 낱말이 이어 나오는 이름을 term 과 같은 자리에서 막는다. 낱말 하나로는 `live` · `fixed` 가 옳은 뜻도 있다. keep-old-name
 # - predicate — `bool` 을 돌려주는 함수의 첫 단어가 3인칭 동사(끝이 s)면 `_predicateWords`(언리얼 `Is · Has · Can · Should · Uses · Needs · Requires · Supports …`)여야 한다.
 # - lookup: 끝 단어가 `For` · `Of` 인 함수는 조회 동사(`_lookupWords`: get · find · compute …)로 시작해야 한다(`materialGroupFor` 는 "찾거나 만든다" 를 숨겼다).
-# - kind: 값의 갈래를 고르는 열거형(`enum class`)은 끝이 `Kind` 다. `…Type` 은 C++ · 리플렉션 형식을 뜻한다(NamingCpp). 프로토콜 · 외부 API 의 자기 용어(`HTTP2FrameType`)는 `_keep`.
-#   낱말 표는 낱말 하나씩만 봐서 열거형 끝말 모양을 막지 못했다 — 2026-11-19 24 개를 전수 개명한 뒤 새로 들어오지 않게 둔다.
 # - component — `…Component` 를 이어받은 형식(정의의 첫 기반 이름이 `Component` 로 끝난다)은 이름도 `Component` 로 끝나고, 컴포넌트가 아닌 형식은 `Component` 로
 #   끝나지 않는다(언리얼 `U…Component` · 유니티 `Component` 파생 관례 — docs/agents/NamingCpp.md "컴포넌트 이름"). 둘을 함께 보면 "끝이 Component 인 기반 = 컴포넌트" 가
 #   귀납으로 성립해 파일 하나만 보고 판정한다. 접미가 빠진 컴포넌트(옛 말 따라가기 AI 조종자)가 있었다(TypeNamingAudit 2026-11-21). `Component` 로 시작하는 이름(`ComponentHandle`)은 해당 없음.
@@ -677,7 +671,6 @@ class NamingWordsRule(LintRule):
         assert found["term"] == {"FooVerdict", "hasPendingWork", "_verdictCount"}, found
         assert found["predicate"] == {"drawsBatch"}, found
         assert found["lookup"] == {"materialGroupFor"}, found
-        assert find_code_problems("enum class PacketType : uint8 { A }; enum class PacketKind { A }; enum OldType { B }; struct ValueType {};", table)["kind"] == {"PacketType"}   # enum class 만 본다 — 구조체 · 옛 enum 은 다른 규칙 몫  # keep-old-name
         shape_code = ("class SW_API FooComponent : public SceneComponent {}; struct BarMover final : public sw::Component {}; struct BazComponent : public Widget<Component> {};"
                                 "class ComponentHandle {}; class SW_API Component {}; struct QuxComponent; REFLECT( Interface ) struct IGood { }; REFLECT( Interface ) struct Bad { };")
         shape_found = find_code_problems(shape_code, table)

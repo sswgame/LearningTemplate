@@ -79,7 +79,7 @@ namespace sw
 
         /** @brief 서브시스템 칸 바인딩의 결과 갈래입니다(`EngineRegistrationList::linkSubsystemSlots`). */
         ENUM()
-        enum class EngineSubsystemLinkKind : uint8
+        enum class EngineSubsystemLinkType : uint8
         {
             Linked,          ///< 모든 필수 칸을 찾았다
             MissingRequired, ///< 필수 칸이 비었다(`_pTypeName` 이 그 타입) — 칸은 찾은 만큼 묶였고 호스트는 서지 않고 끊는다
@@ -88,14 +88,14 @@ namespace sw
 
         /**
          * @struct EngineSubsystemLinkResult
-         * @brief 서브시스템 칸 바인딩의 결과입니다. `_kind` 가 `Linked` 가 아니면 호스트는 서지 않는다.
+         * @brief 서브시스템 칸 바인딩의 결과입니다. `_type` 가 `Linked` 가 아니면 호스트는 서지 않는다.
          */
         struct EngineSubsystemLinkResult
         {
-            EngineSubsystemLinkKind _kind;      ///< 결과 갈래
+            EngineSubsystemLinkType _type;      ///< 결과 갈래
             const utf8*             _pTypeName; ///< `MissingRequired` 면 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것), 그 밖에는 nullptr
 
-            [[nodiscard]] bool isLinked() const { return _kind == EngineSubsystemLinkKind::Linked; }
+            [[nodiscard]] bool isLinked() const { return _type == EngineSubsystemLinkType::Linked; }
         };
 
         class EngineRegistrationList;

@@ -76,7 +76,7 @@ namespace sw::editor
                 if ( item._source == EditorSearchSource::GameObject )
                     return SW_THEME_COLOR( "Base", "Highlight" );
                 if ( item._source == EditorSearchSource::Asset )
-                    return EditorThemeUtil::getAssetTypeColor( item._kind );
+                    return EditorThemeUtil::getAssetTypeColor( item._type );
                 return SW_THEME_COLOR( "Base", "TextMuted" ); // 명령 · 창은 중립 회색(강조색은 데이터에만)
             }
 
@@ -101,11 +101,11 @@ namespace sw::editor
             }
 
             /** @brief 에셋 종류 전부의 배지를 잽니다 — 파일 색인은 일 스레드에서 늦게 와서, 온 것만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. */
-            static void measureAssetKindBadges( float32& inoutWidest )
+            static void measureAssetTypeBadges( float32& inoutWidest )
             {
-                for ( uint32 kindIndex = 0; kindIndex < EditorAssetTypeRegistry::getKindCount(); ++kindIndex )
+                for ( uint32 typeIndex = 0; typeIndex < EditorAssetTypeRegistry::getTypeCount(); ++typeIndex )
                 {
-                    measureBadge( EditorAssetTypeRegistry::getKindAt( kindIndex )._pDisplayName, inoutWidest );
+                    measureBadge( EditorAssetTypeRegistry::getTypeAt( typeIndex )._pDisplayName, inoutWidest );
                 }
             }
 
@@ -310,7 +310,7 @@ namespace sw::editor
         float32 widest = 0.0f;
         QuickSearchPopupInternal::measureWidestBadge( listItem, widest );
         QuickSearchPopupInternal::measureWidestBadge( listTailItem, widest );
-        QuickSearchPopupInternal::measureAssetKindBadges( widest );
+        QuickSearchPopupInternal::measureAssetTypeBadges( widest );
         return widest;
     }
 

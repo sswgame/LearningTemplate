@@ -416,7 +416,6 @@ NOT_NAME = {"return", "else", "new", "delete", "throw", "case", "goto", "co_retu
             "public", "private", "protected", "const", "constexpr", "override", "final", "noexcept", "volatile", "default", "mutable", "static", "inline", "virtual",
             "explicit", "friend", "template", "typedef", "extern", "auto", "void", "defined", "this", "nullptr", "true", "false", "requires", "export", "import"}
 TYPE_DECLARATION = re.compile(r"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)")
-ENUM_CLASS_DECLARATION = re.compile(r"\benum\s+(?:class|struct)\s+(?:(?:SW_\w+|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)")
 ENUM_BODY = re.compile(r"\benum\b[^;{()]*\{([^}]*)\}")
 ALIAS_DECLARATION = re.compile(r"\busing\s+([A-Za-z_]\w*)\s*=|\btypedef\b[^;{}]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*;")
 MACRO_DECLARATION = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)", re.M)

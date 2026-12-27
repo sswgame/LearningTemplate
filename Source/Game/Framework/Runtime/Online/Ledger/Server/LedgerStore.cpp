@@ -97,7 +97,7 @@ namespace sw
             {
                 LedgerJournalRecord record;
                 record._time           = request._time;
-                record._instigatorKind = request._instigatorKind;
+                record._instigatorType = request._instigatorType;
                 record._instigatorID   = request._instigatorID;
                 record._contentHash    = contentHash;
                 record._reason         = request._reason;
@@ -114,7 +114,7 @@ namespace sw
             [[nodiscard]] static bool decodeJournal( const ServiceRecord& raw, LedgerJournalEntry& outEntry, vector<LedgerTransferResult::HolderBalance>* pOutListHolderBalance )
             {
                 LedgerJournalRecord record;
-                if ( LedgerStore::getJournalTable().decode( raw, record ) == false || record._instigatorKind == LedgerInstigatorKind::Count )
+                if ( LedgerStore::getJournalTable().decode( raw, record ) == false || record._instigatorType == LedgerInstigatorType::Count )
                     return false;
                 for ( const LedgerPosting& posting : record._listPosting )
                 {
@@ -127,7 +127,7 @@ namespace sw
                         return false;
                 }
                 outEntry._time           = record._time;
-                outEntry._instigatorKind = record._instigatorKind;
+                outEntry._instigatorType = record._instigatorType;
                 outEntry._instigatorID   = record._instigatorID;
                 outEntry._contentHash    = record._contentHash;
                 outEntry._reason         = std::move( record._reason );
@@ -242,10 +242,10 @@ namespace sw
                     const bool           bSystemOnly = posting._from.isSystem() && posting._to.isSystem();
                     const bool           bAmountOk   = posting._assetID.isValidAmount( posting._amount );
                     // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
-                    const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
-                                                posting._assetID.getKind() != LedgerAssetKind::ItemInstance;
+                    const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._type == LedgerHolderType::Account &&
+                                                posting._assetID.getType() != LedgerAssetType::ItemInstance;
                     // 장비를 수량으로 발행하면 상태 · 이전 횟수가 없는 잔액이 거래를 돈다 — 우편 · GM · 길드 보상 어느 길이든 여기서 막는다
-                    const bool bStackedIssue   = posting._from._kind == LedgerHolderKind::Mint && posting._assetID.getKind() == LedgerAssetKind::Item &&
+                    const bool bStackedIssue   = posting._from._type == LedgerHolderType::Mint && posting._assetID.getType() == LedgerAssetType::Item &&
                                                  request.findPolicy() != nullptr && request.findPolicy()->needsInstance( posting._assetID.getText() );
                     const bool bRefusedCredit  = bPolicyMissing || bStackedIssue;
                     const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bRefusedCredit || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
@@ -323,9 +323,9 @@ namespace sw
 
             static int64 computeCap( const LedgerTransferRequest& request, const LedgerHolder& holder, const LedgerAssetID& assetID )
             {
-                if ( assetID.getKind() == LedgerAssetKind::ItemInstance )
+                if ( assetID.getType() == LedgerAssetType::ItemInstance )
                     return 1; // 인스턴스 아이템은 세상에 하나다. 어느 보유자도 둘을 가질 수 없다(같은 id 로 두 번 만들 수 없다)
-                if ( holder._kind != LedgerHolderKind::Account )
+                if ( holder._type != LedgerHolderType::Account )
                     return LedgerConstant::kMaxBalance;
                 // 계정 잔액이 느는 것은 그 계정으로 들어오는 다리가 있을 때뿐이고, 그런 이동은 `validate` 가 정책 없이 거절했다
                 const ILedgerPolicy* pPolicy = request.findPolicy();
@@ -339,7 +339,7 @@ namespace sw
             {
                 if ( nextAmount >= 0 || delta._delta > 0 )
                     return true;
-                const bool bDebtAllowed = request._bAllowDebt == SW_TRUE && delta._holder._kind == LedgerHolderKind::Account && delta._delta < 0;
+                const bool bDebtAllowed = request._bAllowDebt == SW_TRUE && delta._holder._type == LedgerHolderType::Account && delta._delta < 0;
                 return bDebtAllowed && -LedgerConstant::kMaxBalance <= nextAmount;
             }
 
@@ -375,7 +375,7 @@ namespace sw
             {
                 for ( const Delta* pDelta : collectHolderDeltas( listDelta ) )
                 {
-                    if ( pDelta->_holder._kind != LedgerHolderKind::Account )
+                    if ( pDelta->_holder._type != LedgerHolderType::Account )
                         continue;
                     bool bDeleted = false;
                     if ( LedgerStore::readIsAccountDeleted( connection, pDelta->_holder._accountID, bDeleted ) != ServiceStoreResult::Ok )
@@ -397,7 +397,7 @@ namespace sw
                 int32 ownedCount = 0;
                 for ( const LedgerBalance& balance : listBalance )
                 {
-                    ownedCount += balance._assetID.getKind() == LedgerAssetKind::ItemInstance ? 1 : 0;
+                    ownedCount += balance._assetID.getType() == LedgerAssetType::ItemInstance ? 1 : 0;
                 }
                 return ownedCount + arrivalCount <= LedgerConstant::kMaxItemInstancesPerAccount ? LedgerResult::Ok : LedgerResult::CapExceeded;
             }
@@ -410,7 +410,7 @@ namespace sw
                                                                ServiceTransaction& inoutTransaction )
             {
                 const bool bBurned = ContainerUtil::containsIf( request._listPosting, [&request]( const LedgerPosting& posting )
-                { return posting._assetID == request._previousFormID && posting._to._kind == LedgerHolderKind::Sink; } );
+                { return posting._assetID == request._previousFormID && posting._to._type == LedgerHolderType::Sink; } );
                 if ( bBurned == false || request._listMintItem.size() != 1 )
                     return LedgerResult::Invalid; // 앞 형태가 남으면 하나를 사서 둘을 가진다
                 LedgerItemRecord         origin;
@@ -448,17 +448,17 @@ namespace sw
                 size_t                issuedCount = 0;
                 for ( const LedgerPosting& posting : request._listPosting )
                 {
-                    if ( posting._assetID.getKind() != LedgerAssetKind::ItemInstance )
+                    if ( posting._assetID.getType() != LedgerAssetType::ItemInstance )
                         continue;
                     if ( VectorUtil::contains( listSeen, posting._assetID ) )
                         return LedgerResult::Invalid;
                     listSeen.push_back( posting._assetID );
 
-                    const bool bMint      = posting._from._kind == LedgerHolderKind::Mint;
-                    const bool bDepart    = posting._from._kind == LedgerHolderKind::Account && posting._to._kind != LedgerHolderKind::Sink;
-                    const bool bArrive    = posting._to._kind == LedgerHolderKind::Account;
+                    const bool bMint      = posting._from._type == LedgerHolderType::Mint;
+                    const bool bDepart    = posting._from._type == LedgerHolderType::Account && posting._to._type != LedgerHolderType::Sink;
+                    const bool bArrive    = posting._to._type == LedgerHolderType::Account;
                     const bool bUnrelated = bMint == false && bDepart == false && bArrive == false;
-                    if ( posting._from._kind == LedgerHolderKind::Account )
+                    if ( posting._from._type == LedgerHolderType::Account )
                         --mapArrival[posting._from._accountID];
                     if ( bArrive )
                         ++mapArrival[posting._to._accountID];
@@ -490,7 +490,7 @@ namespace sw
                     }
                     if ( read == ServiceStoreResult::NotFound )
                         return LedgerResult::Invalid;
-                    const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._kind == LedgerHolderKind::Escrow;
+                    const bool bOwnStorage = request._bOwnerStorage == SW_TRUE && posting._to._type == LedgerHolderType::Escrow;
                     const bool bLeaving    = bDepart && bOwnStorage == false;
                     if ( bLeaving && record._state.isTransferable() == false )
                         return LedgerResult::Invalid;
@@ -626,7 +626,7 @@ namespace sw
                 request._journalKey     = journalKey.toString();
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
-                request._instigatorKind = LedgerInstigatorKind::System;
+                request._instigatorType = LedgerInstigatorType::System;
                 const size_t burnCount  = MathUtil::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
@@ -801,7 +801,7 @@ namespace sw
         for ( const ServiceRecord& tombstone : listTombstone )
         {
             const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( tombstone._key );
-            if ( holder.has_value() && holder->_kind == LedgerHolderKind::Account )
+            if ( holder.has_value() && holder->_type == LedgerHolderType::Account )
                 outListAccountID.push_back( holder->_accountID );
             else
                 SW_LOG_WARNING_ID( "Ledger.TombstoneKeyMalformed", "A ledger tombstone key is malformed - it is skipped" ); // 키에 계정 id 가 들 수 있어 남기지 않는다
@@ -818,7 +818,7 @@ namespace sw
         const ServiceStoreResult visited    = ServiceRecordReader::visitAll( connection, getDeletionQueueTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
         {
             const optional<LedgerHolder> holder = LedgerHolder::tryParseKey( queued._key );
-            if ( holder.has_value() == false || holder->_kind != LedgerHolderKind::Account )
+            if ( holder.has_value() == false || holder->_type != LedgerHolderType::Account )
             {
                 SW_LOG_WARNING_ID( "Ledger.DeletionQueueKeyMalformed", "Ledger deletion queue key '%#' is malformed", queued._key.c_str() );
                 return true;
@@ -852,8 +852,8 @@ namespace sw
     {
         for ( const LedgerPosting& posting : entry._listPosting )
         {
-            const bool bIssued = posting._from._kind == LedgerHolderKind::Mint;
-            const bool bBurned = posting._to._kind == LedgerHolderKind::Sink;
+            const bool bIssued = posting._from._type == LedgerHolderType::Mint;
+            const bool bBurned = posting._to._type == LedgerHolderType::Sink;
             if ( bIssued == false && bBurned == false )
                 continue;
             LedgerSupplyStats& supply = inoutMapSupply[posting._assetID];
@@ -972,9 +972,9 @@ namespace sw
         }
     }
 
-    bool LedgerStore::hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxKindCount )
+    bool LedgerStore::hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxTypeCount )
     {
-        return listBalance.size() < static_cast<size_t>( maxKindCount ) || VectorUtil::containsBy<&LedgerBalance::_assetID>( listBalance, assetID );
+        return listBalance.size() < static_cast<size_t>( maxTypeCount ) || VectorUtil::containsBy<&LedgerBalance::_assetID>( listBalance, assetID );
     }
 
     ServiceStoreResult LedgerStore::burnEscrow( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view journalPrefix, UnixMilliseconds now )
@@ -994,7 +994,7 @@ namespace sw
             request._journalKey     = journalKey.toString();
             request._reason         = "account.delete";
             request._time           = now;
-            request._instigatorKind = LedgerInstigatorKind::System;
+            request._instigatorType = LedgerInstigatorType::System;
             const size_t count      = listBalance.size() < static_cast<size_t>( LedgerConstant::kMaxPostingCount ) ? listBalance.size()
                                                                                                                    : static_cast<size_t>( LedgerConstant::kMaxPostingCount );
             for ( size_t index = 0; index < count; ++index )
@@ -1158,9 +1158,9 @@ namespace sw
             return LedgerRevertBlockReason::ItemInstance;
         for ( const LedgerPosting& posting : entry._listPosting )
         {
-            if ( posting._from._kind == LedgerHolderKind::Escrow || posting._to._kind == LedgerHolderKind::Escrow )
+            if ( posting._from._type == LedgerHolderType::Escrow || posting._to._type == LedgerHolderType::Escrow )
                 return LedgerRevertBlockReason::Escrow;
-            if ( posting._assetID.getKind() == LedgerAssetKind::ItemInstance )
+            if ( posting._assetID.getType() == LedgerAssetType::ItemInstance )
                 return LedgerRevertBlockReason::ItemInstance;
         }
         return LedgerRevertBlockReason::None;
@@ -1177,8 +1177,8 @@ namespace sw
     {
         for ( const LedgerPosting& posting : entry._listPosting )
         {
-            const LedgerHolder from = posting._to._kind == LedgerHolderKind::Sink ? LedgerHolder::makeMint() : posting._to;
-            const LedgerHolder to   = posting._from._kind == LedgerHolderKind::Mint ? LedgerHolder::makeSink() : posting._from;
+            const LedgerHolder from = posting._to._type == LedgerHolderType::Sink ? LedgerHolder::makeMint() : posting._to;
+            const LedgerHolder to   = posting._from._type == LedgerHolderType::Mint ? LedgerHolder::makeSink() : posting._from;
             outRequest.addPosting( from, to, posting._assetID, posting._amount );
         }
     }

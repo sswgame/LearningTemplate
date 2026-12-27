@@ -66,6 +66,40 @@ namespace sw
     };
 
     /**
+     * @class GimmickSpawnedComponent
+     * @brief Spawner 노드가 세운 오브젝트의 표지입니다. 세운 기믹의 오브젝트와 노드 id 를 들고, 기믹이 제 Spawner 의 살아 있는 수를 이 표지로 셉니다(`GimmickComponent::countLiveSpawns`).
+     * @details 연결을 세운 오브젝트 쪽에 둔다. 기믹은 상태 바이트 뿌리라 상태 칸에 핸들을 싣지 못하고(`Component::kStateBytesRoot`), 이 표지의 칸은 오브젝트 상태가 날라
+     *          세이브 · 리플레이 키 · 되감기로 오브젝트가 되살아나면 연결도 함께 돌아온다(핸들은 `ObjectStateBatch` 가 다시 잇는다).
+     *          소스 엔진 `npc_maker` 가 낳은 NPC 에 주인을 적어 `MaxLiveChildren` 을 세는 자리다.
+     */
+    REFLECT( HideInMenu, Category = "Gimmick", DisplayName = "Gimmick Spawned", Tooltip = "Marks an object a gimmick Spawner node spawned; the spawner counts its live spawns by this" )
+    class SW_GAME_API GimmickSpawnedComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( GimmickSpawnedComponent );
+
+        /** @brief 칸은 세울 때 한 번 적고 틱 중에 바뀌지 않습니다 — 기믹이 병렬 틱에서 읽는다. */
+        static constexpr bool kTickReadSafe = true;
+
+        explicit GimmickSpawnedComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+
+        /** @brief @p spawned 에 표지를 달아 기믹 오브젝트 @p spawner 의 노드 @p node 가 세운 것으로 적습니다(틱 밖). */
+        static void mark( GameObject& spawned, GameObjectHandle spawner, const hashed_string& node );
+        /** @brief 기믹 오브젝트 @p spawner 의 노드 @p node 가 세운 오브젝트이면 true 입니다. */
+        bool isSpawnedBy( GameObjectHandle spawner, const hashed_string& node ) const { return _spawner == spawner && _node == node; }
+
+    private:
+        PROPERTY( RuntimeState, HideInInspector )
+        GameObjectHandle _spawner{}; ///< 세운 기믹의 오브젝트
+        PROPERTY( RuntimeState, HideInInspector )
+        hashed_string _node{}; ///< 세운 Spawner 노드의 id. 번호가 아니라 id 라 회로를 고쳐 노드 순서가 바뀌어도 제 노드의 수로 남는다
+    };
+
+    /**
      * @class GimmickComponent
      * @brief 기믹 하나를 씬에 둡니다. 레벨 하나에 여러 개를 둘 수 있고(퍼즐마다), 프리팹 안에 넣으면 그 프리팹의 장치가 됩니다(점프대, 문).
      */
@@ -99,7 +133,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 노드를 추가합니다. 코드로 만드는 회로와 테스트에 씁니다. @p target 이 비어 있으면 소유자입니다. 다음 `rebuild` 부터 반영됩니다. */
-        void addNode( const hashed_string& id, const hashed_string& kind, string_view params, GameObjectHandle target = GameObjectHandle{} );
+        void addNode( const hashed_string& id, const hashed_string& type, string_view params, GameObjectHandle target = GameObjectHandle{} );
         /** @brief 배선을 추가합니다("node.Output", "node.Input"). */
         void addWire( string_view from, string_view to, bool bInvert = false );
         void clearCircuit();
@@ -173,7 +207,7 @@ namespace sw
         /** @brief 종류 이름 하나의 바인딩과 그 바인딩이 읽는 매개변수 이름(빈 칸은 nullptr), 작동기가 읽는 출력 이름(없으면 nullptr)입니다. */
         struct BindingInfo
         {
-            const utf8* _pKind;
+            const utf8* _pType;
             Binding     _binding;
             const utf8* _arrParamName[kMaxBoundParam];
             const utf8* _pOutput;
@@ -204,6 +238,11 @@ namespace sw
          */
         void    refreshPlateWeights( const GameObjectManager& manager );
         float32 readTriggerImpulse( const GimmickTriggerComponent& trigger, Binding binding, bool bFirstStep );
+        /**
+         * @brief Spawner 노드 @p node 가 세워 지금 살아 있는 오브젝트 수입니다(`GimmickSpawnedComponent`). 노드의 maxAlive 가 이 수를 본다.
+         * @details 이번 틱의 앞 스텝이 켠 스폰(`_listPendingPulse`)도 센다 — 틱 뒤에야 서므로 빼면 한 틱의 여러 스텝이 상한을 넘겨 낸다.
+         */
+        int32 countLiveSpawns( const GameObjectManager& manager, int32 node ) const;
         /** @brief 지금 스텝에 켜진 펄스 작동기를 `_listPendingPulse` 에 붙입니다. */
         void recordPulse();
         /** @brief 지금 상태로 작동기를 바로 적용합니다(틱 밖 — 시작 · 복원 · `stepOnce`). */
@@ -230,7 +269,7 @@ namespace sw
         float32           computeProximity( const GameObjectManager& manager, int32 node, const GameObject& target );
         float32           computeLaserBlocked( const GameObjectManager& manager, int32 node, const GameObject& target ) const;
         /** @brief 종류 이름의 바인딩 줄입니다. 게임이 추가한 종류는 nullptr(바인딩 None)입니다. */
-        static const BindingInfo* findBinding( const hashed_string& kind );
+        static const BindingInfo* findBinding( const hashed_string& type );
         /**
          * @brief 노드마다 바인딩이 읽는 매개변수를 칸으로, 출력을 포트 번호로 바꿔 `_listBoundParam` 에 둡니다. 종류가 선언하지 않은 이름이 있으면 `_issues` 에 오류를 적고 false 입니다.
          * @details `rebuild` 가 회로를 만든 직후 부른다(핫 리로드 · 속성 변경도 `rebuild` 를 거친다). 이름은 여기서 한 번만 대조하고, 그 뒤에는 칸 · 번호로만 읽으므로 오타가 기본값으로 바뀌지 않는다.

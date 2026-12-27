@@ -49,11 +49,11 @@ namespace
                 const bool            bFirst = index == 0;
                 const bool            bLast  = index + 1 == nodeCount;
                 node._name                   = makeNodeName( index );
-                node._kind                   = "Add";
+                node._type                   = "Add";
                 if ( bFirst )
-                    node._kind = "Constant";
+                    node._type = "Constant";
                 if ( bLast )
-                    node._kind = "Output";
+                    node._type = "Output";
                 if ( bFirst == false )
                 {
                     MaterialGraphLink link;

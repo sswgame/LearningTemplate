@@ -147,7 +147,7 @@ namespace sw
             ServerKitDependencies dependencies;
             const utf8* const     pMissingKit = dependencies.fill( *pScope );
             if ( pMissingKit != nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "the game module needs a server kit interface its provider kit did not expose", pMissingKit } );
+                return unexpected( Error{ ErrorType::NotFound, "the game module needs a server kit interface its provider kit did not expose", pMissingKit } );
             return {};
         }
 

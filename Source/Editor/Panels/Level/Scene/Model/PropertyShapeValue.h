@@ -26,7 +26,7 @@ namespace sw::editor
 
     /** @brief 프로퍼티 메타 `Shape=` 가 고르는 모양입니다. */
     ENUM()
-    enum class PropertyShapeKind : uint8
+    enum class PropertyShapeType : uint8
     {
         Sphere,   ///< float32 반지름 — 세 원. 숫자 모양(구 · 원 · 캡슐)은 float2 · float3 칸에 달면 그 x 를 쓴다(지역 볼륨 `_halfExtents.x`)
         Box,      ///< float3 반 크기 — 상자 12 모서리. float2 면 로컬 XY 사각형이다(2D 셰이프)
@@ -39,10 +39,10 @@ namespace sw::editor
         Rect,     ///< float32 너비(로컬 X) + `ShapeRange=` 가 가리키는 float32 높이(로컬 Y) — 가운데가 원점인 사각형과 빛이 나가는 쪽(+Z)의 짧은 선(면광원)
     };
 
-    /** @brief @p kind 의 값이 벡터 하나이면(상자 · 화살표 · 원기둥 — float3 또는 float2) true, 숫자 하나 · 각 · 점 목록이면 false 입니다. */
-    constexpr bool isVectorShapeKind( PropertyShapeKind kind )
+    /** @brief @p type 의 값이 벡터 하나이면(상자 · 화살표 · 원기둥 — float3 또는 float2) true, 숫자 하나 · 각 · 점 목록이면 false 입니다. */
+    constexpr bool isVectorShapeType( PropertyShapeType type )
     {
-        return kind == PropertyShapeKind::Box || kind == PropertyShapeKind::Arrow || kind == PropertyShapeKind::Cylinder;
+        return type == PropertyShapeType::Box || type == PropertyShapeType::Arrow || type == PropertyShapeType::Cylinder;
     }
 
     /**
@@ -68,7 +68,7 @@ namespace sw::editor
     };
 
     /** @brief 손잡이가 바꾸는 값입니다. */
-    enum class PropertyShapeHandleKind : uint8
+    enum class PropertyShapeHandleType : uint8
     {
         Radius,         ///< 구(±X · ±Y · ±Z) · 원(±X · ±Y) · 캡슐(±X · ±Z) 반지름
         BoxExtent,      ///< 상자 반 크기의 한 축
@@ -107,12 +107,12 @@ namespace sw::editor
         uint32                  _elementIndex{ 0 };               ///< `Point` — 점 목록에서의 자리
         uint32                  _axis{ 0 };                       ///< 로컬 축(0 X, 1 Y, 2 Z)
         float32                 _sign{ 1.0f };                    ///< 로컬 축의 양(+1)과 음(-1)
-        PropertyShapeHandleKind _kind{ PropertyShapeHandleKind::Radius };
+        PropertyShapeHandleType _type{ PropertyShapeHandleType::Radius };
 
         /** @brief 값이 float3 하나이면(상자 반 크기 · 화살표 · 원기둥) true, float32 · 점 목록의 원소이면 false 입니다. */
         bool isVectorValue() const
         {
-            return _kind == PropertyShapeHandleKind::BoxExtent || _kind == PropertyShapeHandleKind::ArrowTip || _kind == PropertyShapeHandleKind::CylinderRadius;
+            return _type == PropertyShapeHandleType::BoxExtent || _type == PropertyShapeHandleType::ArrowTip || _type == PropertyShapeHandleType::CylinderRadius;
         }
         /** @brief 되돌리기 · 알림(`onPropertyChanged`)의 단위인 깊이 0 프로퍼티입니다. 원소 필드면 그 시퀀스다. */
         const hashed_string& getRootProperty() const { return _listProperty.empty() ? _property : _listProperty; }
@@ -160,7 +160,7 @@ namespace sw::editor
         float3             _axisScale{ 1.0f, 1.0f, 1.0f }; ///< 구 · 원기둥의 로컬 축마다 배율(`ShapeScale=Transform`). 축마다 다르면 타원체 · 타원 기둥으로 그리고 손잡이는 각 축 끝이다
         float32            _numberScale{ 1.0f };
         float32            _rangeScale{ 1.0f };
-        PropertyShapeKind  _kind{ PropertyShapeKind::Sphere };
+        PropertyShapeType  _type{ PropertyShapeType::Sphere };
         uint8              _bBaseOrigin{ 0 }; ///< 캡슐 바닥이 틀 원점이다(`ShapeOrigin=Base`). 아니면 가운데가 원점이다
         uint8              _bPlanar{ 0 };     ///< 벡터 값이 float2 다(2D 셰이프 반 크기). 상자는 로컬 XY 사각형으로 그리고 Z 쪽 손잡이가 없다
 

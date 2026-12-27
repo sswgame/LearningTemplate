@@ -80,7 +80,7 @@ namespace sw::editor
         if ( bHasCredentials == false || _connection.getLogin().setCredentials( loginName, password ) == false )
         {
             _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the account name and the password are required" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the account name and the password are required" } );
         }
         return connectServer( address, gameBuild );
     }
@@ -146,11 +146,11 @@ namespace sw::editor
         send( { AdminMethod::AdjustAsset::kID, std::move( request ) } );
     }
 
-    void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
+    void AdminToolSubsystem::requestSanction( AccountID accountID, ServiceSanctionType type, int64 durationSeconds, string_view reasonCode, string_view memo )
     {
         AdminRequest request;
         request._accountID    = accountID;
-        request._sanctionKind = kind;
+        request._sanctionType = type;
         request._reasonCode   = string( reasonCode );
         request._memo         = string( memo );
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
@@ -162,12 +162,12 @@ namespace sw::editor
         send( { AdminMethod::SetSanction::kID, std::move( request ) } );
     }
 
-    void AdminToolSubsystem::requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionKind kind, int64 durationSeconds, string_view reasonCode, string_view memo )
+    void AdminToolSubsystem::requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionType type, int64 durationSeconds, string_view reasonCode, string_view memo )
     {
         AdminRequest request;
         request._accountID     = accountID;
         request._sanctionScope = string( scope );
-        request._scopedKind    = kind;
+        request._scopedType    = type;
         request._reasonCode    = string( reasonCode );
         request._memo          = string( memo );
         if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )

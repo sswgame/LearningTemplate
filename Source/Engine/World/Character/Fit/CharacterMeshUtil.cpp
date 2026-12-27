@@ -31,9 +31,9 @@ namespace sw
             [[nodiscard]] static expected<void> validateMergePart( const MeshMergePart& part )
             {
                 if ( part._pMesh == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a merge part has no mesh", part._name.c_str() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a merge part has no mesh", part._name.c_str() } );
                 if ( part._pMesh->findVertexAnimation() != nullptr )
-                    return unexpected( Error{ ErrorKind::Unsupported, "a merge part has a vertex animation table - merge needs skinned or static meshes", part._name.c_str() } );
+                    return unexpected( Error{ ErrorType::Unsupported, "a merge part has a vertex animation table - merge needs skinned or static meshes", part._name.c_str() } );
                 return {};
             }
 
@@ -193,12 +193,12 @@ namespace sw
                         // 강체 부품은 첫 부품이 준 뼈대의 본 하나를 따른다. 제 스킨이 있으면 그 가중치를 말없이 버리게 되므로 받지 않는다.
                         const bool bRigid = bSkinned && part._pMesh->hasSkin() == false;
                         if ( bRigid == false || *part._socketBone >= first.getSkinBoneCount() )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "a socket part needs a skinned first part, no skin of its own and a socket bone of the first part's skeleton", part._name.c_str() } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "a socket part needs a skinned first part, no skin of its own and a socket bone of the first part's skeleton", part._name.c_str() } );
                         continue;
                     }
                     const bool bMixedSkin = part._pMesh->hasSkin() != bSkinned || ( bSkinned && part._pMesh->getSkinBinding().hasSameLayout( first.getSkinBinding() ) == false );
                     if ( bMixedSkin )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a merge part differs from the first part in skin or bone layout - parts merge within one skeleton only", part._name.c_str() } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge part differs from the first part in skin or bone layout - parts merge within one skeleton only", part._name.c_str() } );
                 }
                 return {};
             }
@@ -259,7 +259,7 @@ namespace sw
                     {
                         const optional<uint32> sectionIndex = part._pMesh->findSectionIndex( pick._source );
                         if ( sectionIndex.has_value() == false )
-                            return unexpected( Error{ ErrorKind::NotFound, "a merge part has no section of that name", part._name.c_str() }.appendDetail( "." ).appendDetail( pick._source.c_str() ) );
+                            return unexpected( Error{ ErrorType::NotFound, "a merge part has no section of that name", part._name.c_str() }.appendDetail( "." ).appendDetail( pick._source.c_str() ) );
                         const MeshSection& section = part._pMesh->getSections()[*sectionIndex];
                         piece._source._name        = pick._name;
                         piece._source._material    = pick._material;
@@ -273,7 +273,7 @@ namespace sw
                 {
                     piece._group = pHooks != nullptr ? pHooks->getMaterialGroup( piece._source ) : piece._source._name;
                     if ( piece._group.empty() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge piece got an empty material group", piece._source._name.c_str() } );
                     const MergePiece* pKnown = VectorUtil::findBy<&MergePiece::_group>( outListGroup, piece._group );
                     if ( pKnown == nullptr )
                     {
@@ -282,12 +282,12 @@ namespace sw
                     else if ( pHooks == nullptr )
                     {
                         // 훅이 없으면 조각 이름이 구간 이름이다 — 겹치면 다른 머티리얼의 조각이 한 구간에 섞인다.
-                        return unexpected( Error{ ErrorKind::AlreadyExists, "a merge piece name is used twice", piece._group.c_str() } );
+                        return unexpected( Error{ ErrorType::AlreadyExists, "a merge piece name is used twice", piece._group.c_str() } );
                     }
                     else if ( pKnown->_visibility != piece._visibility )
                     {
                         // 구간 하나는 가시성 하나다 — 1 인칭에서 숨는 조각과 아닌 조각을 한 구간에 넣으면 어느 쪽인지 모른다.
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a merge group mixes person visibility", piece._group.c_str() } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a merge group mixes person visibility", piece._group.c_str() } );
                     }
                 }
                 return {};
@@ -547,7 +547,7 @@ namespace sw
     {
         using Internal = CharacterMeshUtilInternal;
         if ( listPart.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "nothing to merge" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "nothing to merge" } );
 
         // 부품을 검사하고 스킨 유무 · 본 배치 · 역 바인드가 같은지 본다 — 섞이면 한 메시로 스키닝할 수 없다.
         const expected<void> valid = Internal::validateMergeParts( listPart );
@@ -630,7 +630,7 @@ namespace sw
             listSection.push_back( section );
         }
         if ( listIndex.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "every merge part is empty - there is nothing to draw" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "every merge part is empty - there is nothing to draw" } );
 
         shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
         // 조각마다 검사된 번호를 합친 정점 번호로 옮겼다 — 합친 정점 안이다.
@@ -639,11 +639,11 @@ namespace sw
         else
             (void)merged->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
         if ( bSkinned && merged->setSkin( std::move( listSkin ), first.getSkinBinding() ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the merged skin was refused (see the log above)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the merged skin was refused (see the log above)" } );
         if ( merged->setMorphTargets( std::move( listTarget ) ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the merged morph targets were refused (see the log above)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the merged morph targets were refused (see the log above)" } );
         if ( merged->setSections( std::move( listSection ) ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the merged sections were refused (see the log above)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the merged sections were refused (see the log above)" } );
         merged->setGPUMorphEnabled( bAnyGPUMorph );
 
         result._mesh = std::move( merged );
@@ -655,7 +655,7 @@ namespace sw
         using Internal                  = CharacterMeshUtilInternal;
         const MeshMergePartRange* pPart = VectorUtil::findBy<&MeshMergePartRange::_name>( _listPart, partName );
         if ( _mesh == nullptr || pPart == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the merged mesh has no part of that name", partName.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "the merged mesh has no part of that name", partName.c_str() } );
 
         const bool                bRigid      = pPart->_socketBone.has_value();
         const bool                bKeepSkin   = bRigid == false && _mesh->hasSkin();
@@ -682,7 +682,7 @@ namespace sw
             }
         }
         if ( listIndex.empty() )
-            return unexpected( Error{ ErrorKind::NotFound, "the part has no triangles in the merged mesh", partName.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "the part has no triangles in the merged mesh", partName.c_str() } );
 
         vector<MeshMorphTarget> listTarget = Internal::remapKeptMorphTargets( *_mesh, vector_reference<const BodyMorphWeight>{}, listNewIndex );
         for ( MeshMorphTarget& target : listTarget )
@@ -698,7 +698,7 @@ namespace sw
         (void)part->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ); // 번호는 방금 옮긴 정점 안이다
         const bool bSkin = bKeepSkin == false || part->setSkin( std::move( listSkin ), _mesh->getSkinBinding() );
         if ( bSkin == false || part->setMorphTargets( std::move( listTarget ) ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the extracted part was refused (see the log above)", partName.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the extracted part was refused (see the log above)", partName.c_str() } );
         part->setGPUMorphEnabled( _mesh->isGPUMorphEnabled() );
         return part;
     }

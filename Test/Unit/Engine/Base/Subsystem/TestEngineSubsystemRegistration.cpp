@@ -300,7 +300,7 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     const TestSubsystemSlotRegistration<OptionalValue> optionalRecord{ chains };
     SubsystemCollection                                emptyScope;
     const engine::EngineSubsystemLinkResult            missing = list.linkSubsystemSlots( emptyScope );
-    SW_REQUIRE_TRUE( missing._kind == engine::EngineSubsystemLinkKind::MissingRequired );
+    SW_REQUIRE_TRUE( missing._type == engine::EngineSubsystemLinkType::MissingRequired );
     SW_REQUIRE_NOT_NULL( missing._pTypeName );
     SW_EXPECT_EQUAL( string( "RequiredValue" ), string( missing._pTypeName ) );
     SW_EXPECT_NULL( engine::findSubsystem<RequiredValue>() );
@@ -455,7 +455,7 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
 
     SW_REQUIRE_TRUE( list.linkSubsystemSlots( firstScope ).isLinked() );
     const engine::EngineSubsystemLinkResult again = list.linkSubsystemSlots( secondScope );
-    SW_EXPECT_TRUE( again._kind == engine::EngineSubsystemLinkKind::AlreadyLinked );
+    SW_EXPECT_TRUE( again._type == engine::EngineSubsystemLinkType::AlreadyLinked );
     SW_EXPECT_NULL( again._pTypeName );
     SW_EXPECT_TRUE( &engine::getSubsystem<RequiredValue>() == &first ); // 앞 엔진의 조회가 그대로다
     SW_EXPECT_TRUE( list.findLinkedScope() == &firstScope );
@@ -479,7 +479,7 @@ SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
     TestRegistrationChains                  otherChains;
     engine::EngineRegistrationList          otherList{ otherChains._slot, otherChains._subsystem };
     const engine::EngineSubsystemLinkResult result = engine::linkEngineSubsystems( otherList, otherScope );
-    SW_EXPECT_TRUE( result._kind == engine::EngineSubsystemLinkKind::AlreadyLinked );
+    SW_EXPECT_TRUE( result._type == engine::EngineSubsystemLinkType::AlreadyLinked );
     engine::unlinkEngineSubsystems( otherList, otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
     SW_EXPECT_TRUE( engine::isEveryEngineSubsystemBound() );
     SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );

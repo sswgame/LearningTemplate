@@ -281,10 +281,10 @@ namespace sw
         /** @brief 이 노드의 자식 @p child 를 서브트리째 지웁니다. 이 노드의 자식이 아니면 false 이고 아무것도 바꾸지 않습니다(판 올림이 옛 래퍼 원소를 걷어 낼 때). */
         bool removeChild( XMLNode child ) const;
         /**
-         * @brief 없는 값(@p pKind 는 `"attribute"` · `"child"`)의 판정입니다. 선택이면 true, 필수면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남기고 false 입니다.
+         * @brief 없는 값(@p pType 는 `"attribute"` · `"child"`)의 판정입니다. 선택이면 true, 필수면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남기고 false 입니다.
          * @details 이 오류 글은 여기 하나다. 손 읽기(`XMLReadUtil` · 키트의 XML 도우미)도 빠진 값은 이것으로 알린다.
          */
-        [[nodiscard]] bool acceptMissing( const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
+        [[nodiscard]] bool acceptMissing( const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
 
     private:
         friend class XMLDocument;
@@ -313,7 +313,7 @@ namespace sw
         template <typename T>
         ReadResult parseChildValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
         /** @brief 읽기 결과 @p read 의 성공 여부입니다. 필수인데 없으면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남깁니다(깨짐은 읽을 때 이미 적었다). */
-        [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
+        [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
         /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */
         void reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const;
         /** @brief pugixml 노드 포인터로 핸들을 만듭니다. */

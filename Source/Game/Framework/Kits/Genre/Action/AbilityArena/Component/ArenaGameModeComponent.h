@@ -72,7 +72,7 @@ namespace sw
         GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
         optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
         uint32              _unitID{ IDAllocator<uint32>::kInvalid }; ///< 스폰할 때 `_unitIDs` 에서 받는다(판 안에서 늘기만 한다)
-        ArenaUnitKind       _kind{ ArenaUnitKind::Grunt };
+        ArenaUnitType       _type{ ArenaUnitType::Grunt };
         hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
     };
 
@@ -146,9 +146,9 @@ namespace sw
         GameObjectHandle getPlayerObject() const { return _playerObject; }
         /** @brief 쓰러진 뒤 정리하기까지의 시간입니다. 그동안 모습이 납작해집니다(`ArenaSquashOnDeathComponent`). */
         Duration getDeathLifeSpan() const { return _deathLifeSpan; }
-        /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
-        FUNCTION( Watch = "Arena.PlayerControllerKind", Tooltip = "PawnControllerKind name of who holds the player (AI is the auto battle AI)" )
-        optional<PawnControllerKind> findPlayerControllerKind() const;
+        /** @brief 플레이어 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerType`). 폰이 없으면 값이 없다. */
+        FUNCTION( Watch = "Arena.PlayerControllerType", Tooltip = "PawnControllerType name of who holds the player (AI is the auto battle AI)" )
+        optional<PawnControllerType> findPlayerControllerType() const;
         /** @brief 플레이어 몸의 월드 X · Z 입니다(`tryGetUnitPosition`). 몸이 없으면 값이 없다. */
         FUNCTION( Watch = "Arena.PlayerX", Tooltip = "World X of the arena player" )
         optional<float32> findPlayerX() const;
@@ -196,7 +196,7 @@ namespace sw
             PROPERTY()
             uint32 _unitID{ IDAllocator<uint32>::kInvalid }; ///< 복원한 유닛의 번호(짝 열쇠). 없으면 스폰할 때 새로 받는다
             PROPERTY()
-            ArenaUnitKind _kind{ ArenaUnitKind::Grunt }; ///< 표식 `Count` 는 손 본문이 거절한다
+            ArenaUnitType _type{ ArenaUnitType::Grunt }; ///< 표식 `Count` 는 손 본문이 거절한다
             PROPERTY()
             hashed_string _memberID{}; ///< 동료 · 펫의 편성 일원 id
         };
@@ -212,7 +212,7 @@ namespace sw
             optional<ArenaUnitSnapshot> _view{};     ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
             float3                      _position{}; ///< 몸의 절대 자리
             uint32                      _unitID{ IDAllocator<uint32>::kInvalid };
-            ArenaUnitKind               _kind{ ArenaUnitKind::Grunt };
+            ArenaUnitType               _type{ ArenaUnitType::Grunt };
             hashed_string               _memberID{};
         };
 
@@ -239,16 +239,16 @@ namespace sw
 
     private:
         void               requestWave( bool bAdvance );
-        void               requestUnit( ArenaUnitKind kind, const float3& position, int32 level );
+        void               requestUnit( ArenaUnitType type, const float3& position, int32 level );
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
         /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 보기를 잇습니다(플러시, 기록 차례). 저장할 때 몸이 없었으면 세우지 않고, 세우지 못하면 오류를 남기고 건너뜁니다. */
         void spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored );
         /** @brief @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류 · 일원의 프리팹으로 스폰해 조종하게 합니다. 일원이면 편성에 잇습니다. 반환값은 조종자의 오브젝트입니다(없으면 빈 핸들). */
-        GameObjectHandle spawnUnitController( GameObjectManager& manager, ArenaUnitKind kind, const hashed_string& memberID, uint32 unitID, PawnComponent& pawn );
+        GameObjectHandle spawnUnitController( GameObjectManager& manager, ArenaUnitType type, const hashed_string& memberID, uint32 unitID, PawnComponent& pawn );
         /** @brief 종류(동료 · 펫은 일원 @p memberID 의 정의)의 몸 프리팹 경로입니다. */
-        const string& findUnitPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const;
+        const string& findUnitPrefabPath( ArenaUnitType type, const hashed_string& memberID ) const;
         /** @brief AI 조종자 프리팹 경로입니다. 플레이어는 이 길을 쓰지 않는다(자동 전투 AI 는 따로 든다). */
-        const string&         findAIPrefabPath( ArenaUnitKind kind, const hashed_string& memberID ) const;
+        const string&         findAIPrefabPath( ArenaUnitType type, const hashed_string& memberID ) const;
         const PartyComponent* findParty() const;
         const PartyMemberDef* findMemberDef( const hashed_string& memberID ) const;
         /** @brief 편성에 든 일원 @p memberID 가 지금 나와 있어야 하는지 여부입니다. */
@@ -276,11 +276,11 @@ namespace sw
         void stepProjectiles( float32 deltaTime );
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
         void removePayload( uint32 projectileID );
-        bool hasPendingUnit( ArenaUnitKind kind ) const;
+        bool hasPendingUnit( ArenaUnitType type ) const;
 
     private:
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit kind (every key must be written)" )
-        EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
+        EnumArray<ArenaUnitType, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
         PROPERTY( Required, Category = "Abilities", DisplayName = "Grunt Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the grunt its health, attack power and move speed" )
         CatalogKey<MonsterDef> _gruntMonster{};
         PROPERTY( Required, Category = "Abilities", DisplayName = "Caster Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the caster its health, attack power and move speed" )

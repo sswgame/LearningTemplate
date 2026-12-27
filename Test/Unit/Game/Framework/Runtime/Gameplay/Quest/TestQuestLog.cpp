@@ -20,31 +20,31 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kQuestXML = R"(<QuestCatalog>
-  <Quest id="intro"><Stage id="talk" next="end"><Objective kind="Talk" target="elder"/></Stage><Stage id="end" complete="true"><Reward xp="10"/></Stage></Quest>
+  <Quest id="intro"><Stage id="talk" next="end"><Objective type="Talk" target="elder"/></Stage><Stage id="end" complete="true"><Reward xp="10"/></Stage></Quest>
   <Quest id="wolves" level="2" requires="intro">
     <Stage id="hunt" next="report">
-      <Objective kind="Kill" target="wolf" count="2"/>
-      <Objective kind="Collect" target="pelt" count="3" optional="true"/>
+      <Objective type="Kill" target="wolf" count="2"/>
+      <Objective type="Collect" target="pelt" count="3" optional="true"/>
     </Stage>
-    <Stage id="report"><Objective kind="Talk" target="elder"/><Branch choice="spare" next="mercy"/><Branch choice="kill" next="blood"/></Stage>
+    <Stage id="report"><Objective type="Talk" target="elder"/><Branch choice="spare" next="mercy"/><Branch choice="kill" next="blood"/></Stage>
     <Stage id="mercy" complete="true"><Reward xp="100"><Item item="ring" count="1"/></Reward></Stage>
     <Stage id="blood" fail="true"/>
   </Quest>
-  <Quest id="daily" repeatable="true"><Stage id="work" next="end"><Objective kind="Work" target="field"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="timed"><Stage id="run" time="5" next="end"><Objective kind="Reach" target="gate"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="daily" repeatable="true"><Stage id="work" next="end"><Objective type="Work" target="field"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="timed"><Stage id="run" time="5" next="end"><Objective type="Reach" target="gate"/></Stage><Stage id="end" complete="true"/></Quest>
   <Quest id="chain"><Stage id="a" next="b"/><Stage id="b" next="c"/><Stage id="c" complete="true"/></Quest>
   <Quest id="loop"><Stage id="a" next="b"/><Stage id="b" next="a"/></Quest>
-  <Quest id="gather"><Stage id="get" next="end"><Objective kind="Have" target="herb" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="gather"><Stage id="get" next="end"><Objective type="Have" target="herb" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)";
 
     /** @brief 같은 id 의 단계 구성을 바꾼 데이터입니다. 저장 뒤 콘텐츠가 바뀐 경우를 봅니다. */
     constexpr const utf8* kChangedQuestXML = R"(<QuestCatalog>
   <Quest id="wolves">
     <Stage id="hunt" next="done">
-      <Objective kind="Kill" target="wolf" count="1"/>
-      <Objective kind="Kill" target="bear" count="1"/>
-      <Objective kind="Kill" target="boar" count="1"/>
-      <Objective kind="Kill" target="fox" count="1"/>
+      <Objective type="Kill" target="wolf" count="1"/>
+      <Objective type="Kill" target="bear" count="1"/>
+      <Objective type="Kill" target="boar" count="1"/>
+      <Objective type="Kill" target="fox" count="1"/>
     </Stage>
     <Stage id="done" complete="true"/>
   </Quest>
@@ -63,14 +63,14 @@ namespace
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kQuestXML, "QuestLogTest" ) );
         }
 
-        int32 countEvents( QuestEvent::Kind kind )
+        int32 countEvents( QuestEvent::Type type )
         {
             vector<QuestEvent> listEvent;
             _log.pollEvents( listEvent );
             int32 count = 0;
             for ( const QuestEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -85,23 +85,23 @@ namespace
 
     /** @brief 보상 동작이 다른 퀘스트를 시작하는 데이터입니다. 앞의 셋으로 진행 목록의 첫 용량(4)을 채워 giver 의 보상이 목록을 다시 할당하게 한다. */
     constexpr const utf8* kRewardStartsQuestXML = R"(<QuestCatalog>
-  <Quest id="first"><Stage id="wait" next="done"><Objective kind="Talk" target="a"/></Stage><Stage id="done" complete="true"/></Quest>
-  <Quest id="second"><Stage id="wait" next="done"><Objective kind="Talk" target="b"/></Stage><Stage id="done" complete="true"/></Quest>
-  <Quest id="third"><Stage id="wait" next="done"><Objective kind="Talk" target="c"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="first"><Stage id="wait" next="done"><Objective type="Talk" target="a"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="second"><Stage id="wait" next="done"><Objective type="Talk" target="b"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="third"><Stage id="wait" next="done"><Objective type="Talk" target="c"/></Stage><Stage id="done" complete="true"/></Quest>
   <Quest id="giver"><Stage id="give" next="done"/><Stage id="done" complete="true"><Reward><Action call="test.questlog.startreceiver"/></Reward></Stage></Quest>
   <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
 </QuestCatalog>)";
 
     /** @brief 재도전 정책마다 하나씩입니다. `once` 의 실패 동작은 `receiver` 를 시작합니다. */
     constexpr const utf8* kRetryQuestXML = R"(<QuestCatalog>
-  <Quest id="once" retry="Never"><Stage id="a" next="b"><Objective kind="Talk" target="x"/></Stage><Stage id="b" complete="true"/>
+  <Quest id="once" retry="Never"><Stage id="a" next="b"><Objective type="Talk" target="x"/></Stage><Stage id="b" complete="true"/>
     <Failure><Action call="test.questlog.startreceiver"/></Failure></Quest>
   <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
-  <Quest id="sorry" requiresFailed="once"><Stage id="a" next="b"><Objective kind="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
-  <Quest id="later" retry="Delayed" retryDelay="3"><Stage id="a" next="b" time="2"><Objective kind="Talk" target="z"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="sorry" requiresFailed="once"><Stage id="a" next="b"><Objective type="Talk" target="y"/></Stage><Stage id="b" complete="true"/></Quest>
+  <Quest id="later" retry="Delayed" retryDelay="3"><Stage id="a" next="b" time="2"><Objective type="Talk" target="z"/></Stage><Stage id="b" complete="true"/></Quest>
   <Quest id="steps" retry="Checkpoint">
-    <Stage id="first" next="second"><Objective kind="Talk" target="elder"/></Stage>
-    <Stage id="second" next="done" checkpoint="true"><Objective kind="Talk" target="w"/></Stage>
+    <Stage id="first" next="second"><Objective type="Talk" target="elder"/></Stage>
+    <Stage id="second" next="done" checkpoint="true"><Objective type="Talk" target="w"/></Stage>
     <Stage id="done" complete="true"/>
   </Quest>
 </QuestCatalog>)";
@@ -153,7 +153,7 @@ SW_TEST_CASE_F( QuestLogTest, ObjectivesCountAndAdvance )
 {
     finishIntro();
     SW_REQUIRE_TRUE( _log.start( "wolves", 2 ) == QuestStartResult::Ok );
-    (void)countEvents( QuestEvent::Kind::Started );
+    (void)countEvents( QuestEvent::Type::Started );
 
     SW_EXPECT_EQUAL( 0, _log.notify( "Kill", "bear" ) );
     SW_EXPECT_EQUAL( 0, _log.notify( "Kill", "wolf", 0 ) );
@@ -213,7 +213,7 @@ SW_TEST_CASE_F( QuestLogTest, BranchesWaitForChoice )
     bool bSawReward = false;
     for ( const QuestEvent& event : listEvent )
     {
-        bSawReward = bSawReward || ( event._kind == QuestEvent::Kind::StageEntered && event._pReward != nullptr && event._pReward->_items.hasItem( "ring" ) );
+        bSawReward = bSawReward || ( event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr && event._pReward->_items.hasItem( "ring" ) );
     }
     SW_EXPECT_TRUE( bSawReward );
 }

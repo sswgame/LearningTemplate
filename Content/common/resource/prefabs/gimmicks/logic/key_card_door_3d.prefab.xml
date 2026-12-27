@@ -6,9 +6,9 @@
 		<Override key="#afcc91cc53412045">
 			<GimmickComponent>
 				<_listNode>
-					<GimmickNodeDesc _id="swipe" _kind="Interaction" _params="" />
-					<GimmickNodeDesc _id="hold" _kind="Pulse" _params="seconds=4" />
-					<GimmickNodeDesc _id="door" _kind="Door" _params="openTime=0.4; closeTime=0.8; openOffset=0 3 0" />
+					<GimmickNodeDesc _id="swipe" _type="Interaction" _params="" />
+					<GimmickNodeDesc _id="hold" _type="Pulse" _params="seconds=4" />
+					<GimmickNodeDesc _id="door" _type="Door" _params="openTime=0.4; closeTime=0.8; openOffset=0 3 0" />
 				</_listNode>
 				<_listWire>
 					<GimmickWireDesc _from="swipe.OnUsed" _to="hold.In" _bInvert="false" />

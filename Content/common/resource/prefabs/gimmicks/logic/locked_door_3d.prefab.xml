@@ -64,9 +64,9 @@
 			</GimmickTriggerComponent>
 			<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
 				<_listNode>
-					<GimmickNodeDesc _id="use" _kind="Interaction" _params="" />
-					<GimmickNodeDesc _id="unlocked" _kind="Latch" _params="" />
-					<GimmickNodeDesc _id="door" _kind="Door" _params="openTime=1; openOffset=0 3 0" />
+					<GimmickNodeDesc _id="use" _type="Interaction" _params="" />
+					<GimmickNodeDesc _id="unlocked" _type="Latch" _params="" />
+					<GimmickNodeDesc _id="door" _type="Door" _params="openTime=1; openOffset=0 3 0" />
 				</_listNode>
 				<_listNodeTarget>
 					<item>0</item>

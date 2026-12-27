@@ -39,7 +39,7 @@ namespace sw::editor
      */
     struct EditorFrameStepRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "frameStep" );
+        SW_EDITOR_EXTENSION_TYPE( "frameStep" );
 
         void ( *_pfnRun )();
     };
@@ -52,7 +52,7 @@ namespace sw::editor
      */
     struct EditorGameStepRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "gameStep" );
+        SW_EDITOR_EXTENSION_TYPE( "gameStep" );
 
         void ( *_pfnRun )( const EditorPlaySessionWriteKey& key );
     };

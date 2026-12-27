@@ -106,7 +106,7 @@ namespace
         int32                           _activeIndex{ 0 };
         int32                           _weatherTurns{ 0 };
         int32                           _escapeAttempts{ 0 };
-        uint8                           _actionKind{ 0 };
+        uint8                           _actionType{ 0 };
         uint8                           _needsSwitch{ 0 };
         sw::MatchResult                 _result{ sw::MatchResult::Ongoing };
         uint8                           _wild{ 1 };
@@ -119,7 +119,7 @@ namespace
             sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_arrPosition" );
             pTeam[0]._listMonster                     = _listPlayer;
             pPosition[0]._arrStage[0]                 = _stage;
-            pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionKind>( _actionKind ), 0 };
+            pPosition[0]._action                      = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionType>( _actionType ), 0 };
             pPosition[0]._activeIndex                 = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
             pPosition[1]._activeIndex = 0;
@@ -199,17 +199,17 @@ namespace
             _battle.start( listPlayer, listFoe, bWild );
         }
 
-        int32 countEvents( sw::MonsterBattleEvent::Kind kind )
+        int32 countEvents( sw::MonsterBattleEvent::Type type )
         {
             _battle.pollEvents( _listEvent );
-            return sw::VectorUtil::countBy<&sw::MonsterBattleEvent::_kind>( _listEvent, kind );
+            return sw::VectorUtil::countBy<&sw::MonsterBattleEvent::_type>( _listEvent, type );
         }
 
-        /** @brief 지금까지의 이벤트에서 @p kind 가 처음 나온 값입니다. 없으면 비어 있습니다. */
-        sw::optional<int32> findFirstValue( sw::MonsterBattleEvent::Kind kind )
+        /** @brief 지금까지의 이벤트에서 @p type 가 처음 나온 값입니다. 없으면 비어 있습니다. */
+        sw::optional<int32> findFirstValue( sw::MonsterBattleEvent::Type type )
         {
             _battle.pollEvents( _listEvent );
-            const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, kind );
+            const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_type>( _listEvent, type );
             return pEvent != nullptr ? sw::optional<int32>{ pEvent->_value } : sw::nullopt;
         }
 
@@ -217,13 +217,13 @@ namespace
         int32 takeFirstCombatant()
         {
             _battle.pollEvents( _listEvent );
-            const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, sw::MonsterBattleEvent::Kind::MoveUsed );
+            const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_type>( _listEvent, sw::MonsterBattleEvent::Type::MoveUsed );
             const int32                   team   = pEvent != nullptr ? pEvent->_position : -1;
             _listEvent.clear();
             return team;
         }
 
-        int32 countGrowth( sw::MonsterGrowthEvent::Kind kind ) const { return sw::VectorUtil::countBy<&sw::MonsterGrowthEvent::_kind>( _listGrowth, kind ); }
+        int32 countGrowth( sw::MonsterGrowthEvent::Type type ) const { return sw::VectorUtil::countBy<&sw::MonsterGrowthEvent::_type>( _listGrowth, type ); }
 
         /** @brief 맞는 전투 상태(플레이어 하나가 strike, 상대 하나, 야생)입니다. */
         MonsterFixtureBattle makeFixture()
@@ -369,9 +369,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     SW_EXPECT_EQUAL( 16, monster._hp );
     SW_EXPECT_EQUAL( 75, monster._friendship._value );
     SW_EXPECT_TRUE( monster.findMoveSlot( "growl" ).has_value() );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LevelUp ) );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::LearnedMove ) );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::CanEvolve ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::LevelUp ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::LearnedMove ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::CanEvolve ) );
 
     // 쓰러진 개체는 HP 가 그대로이고, 슬롯이 차면 막힘 알림만 낸다.
     _listGrowth.clear();
@@ -381,7 +381,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, GainExp )
     full._hp = 0;
     SW_EXPECT_EQUAL( 1, sw::MonsterInstance::addXP( _catalog, full, 19, _listGrowth ) );
     SW_EXPECT_EQUAL( 0, full._hp );
-    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Kind::MoveLearnBlocked ) );
+    SW_EXPECT_EQUAL( 1, countGrowth( sw::MonsterGrowthEvent::Type::MoveLearnBlocked ) );
     SW_EXPECT_FALSE( full.findMoveSlot( "growl" ).has_value() );
 
     _listGrowth.clear();
@@ -1025,13 +1025,13 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, SleepAndStatusFaint )
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Asleep ) );
-    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Kind::MoveUsed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::Asleep ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Type::MoveUsed ) );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Woke ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::MoveUsed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::Woke ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::MoveUsed ) );
     SW_EXPECT_EQUAL( sw::MonsterStatus::None, _battle.getActive( player )._status );
 
     sw::MonsterInstance dying = make( "normie", 50 );
@@ -1055,7 +1055,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ApplyStatus )
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
     SW_EXPECT_EQUAL( sw::MonsterStatus::None, _battle.getActive( foe )._status );
-    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Kind::StatusApplied ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Type::StatusApplied ) );
 
     open( make( "normie", 50, "toxin", "burnup" ), make( "normie", 50 ) );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
@@ -1094,7 +1094,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatStages )
     int32 lastChange = -1;
     for ( const sw::MonsterBattleEvent& event : _listEvent )
     {
-        if ( event._kind == sw::MonsterBattleEvent::Kind::StatChanged )
+        if ( event._type == sw::MonsterBattleEvent::Type::StatChanged )
             lastChange = event._value;
     }
     SW_EXPECT_EQUAL( 0, lastChange ); // 넷째는 더 오르지 않았다
@@ -1123,13 +1123,13 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
         _battle.resolveRound();
     }
     SW_EXPECT_EQUAL( 0, _battle.getActive( player )._arrMove[0]._pp );
-    SW_EXPECT_EQUAL( 2, countEvents( sw::MonsterBattleEvent::Kind::MoveUsed ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::NoPp ) );
+    SW_EXPECT_EQUAL( 2, countEvents( sw::MonsterBattleEvent::Type::MoveUsed ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::NoPp ) );
 
     open( make( "rocky", 50, "haunt" ), make( "normie", 50 ) );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Immune ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::Immune ) );
     SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );
     SW_EXPECT_EQUAL( 9, _battle.getActive( player )._arrMove[0]._pp );
 }
@@ -1149,7 +1149,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 110 - 27, _battle.getActive( player )._hp ); // 110 / 4
     SW_EXPECT_TRUE( _battle.getActive( foe )._hp < 110 );
-    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Kind::NoPp ) );
+    SW_EXPECT_EQUAL( 0, countEvents( sw::MonsterBattleEvent::Type::NoPp ) );
 
     for ( int32 round = 0; round < 8 && _battle.getResult() == sw::MatchResult::Ongoing; ++round )
     {
@@ -1178,7 +1178,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, SelfStatChangeAppliesOnKnockOut )
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Fainted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::Fainted ) );
     SW_EXPECT_EQUAL( -1, _battle.getStage( player, sw::MonsterStat::Defense ) );
 }
 
@@ -1201,8 +1201,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, FaintWaitsForSwitch )
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::Fainted ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::MoveUsed ) ); // 쓰러진 쪽의 행동은 버린다
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::Fainted ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::MoveUsed ) ); // 쓰러진 쪽의 행동은 버린다
     SW_EXPECT_EQUAL( expBefore + 750, _battle.getActive( player )._exp );
     SW_EXPECT_EQUAL( 2, _battle.getActive( player )._arrEv[static_cast<size_t>( sw::MonsterStat::Attack )] );
     SW_EXPECT_TRUE( _battle.needsSwitch( foe ) );
@@ -1259,7 +1259,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BallAndRun )
     _battle.resolveRound();
     SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
     SW_EXPECT_TRUE( _battle.getCaptured()._speciesID == sw::hashed_string( "flamo" ) );
-    SW_EXPECT_EQUAL( 3, countEvents( sw::MonsterBattleEvent::Kind::CaptureShake ) );
+    SW_EXPECT_EQUAL( 3, countEvents( sw::MonsterBattleEvent::Type::CaptureShake ) );
 
     open( make( "swift", 50 ), make( "normie", 50 ), true );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeRun() ) );
@@ -1289,11 +1289,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
     _battle.resolveRound();
     SW_EXPECT_TRUE( getWeather( _battle ) == sw::hashed_string( "Rain" ) );
     SW_EXPECT_EQUAL( 1, getWeatherTurns( _battle ) ); // 데이터의 2 턴에서 라운드 끝에 하나
-    SW_EXPECT_TRUE( findFirstValue( sw::MonsterBattleEvent::Kind::WeatherStarted ) == 2 );
+    SW_EXPECT_TRUE( findFirstValue( sw::MonsterBattleEvent::Type::WeatherStarted ) == 2 );
     _battle.resolveRound();
     SW_EXPECT_TRUE( getWeather( _battle ).empty() );
     SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::WeatherEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::WeatherEnded ) );
 
     _battle.setWeather( "Sand", 0 );
     SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
@@ -1312,7 +1312,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
     _battle.setWeather( sw::hashed_string{}, 3 );
     SW_EXPECT_TRUE( getWeather( _battle ).empty() );
     SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::WeatherEnded ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::WeatherEnded ) );
 }
 
 /**
@@ -1380,42 +1380,42 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
         mutate( fixture );
         return readFixture( fixture ) == false && sw::StateBytesTestUtil::hasSameState( snapshot, _battle );
     };
-    const uint8 moveKind   = static_cast<uint8>( sw::MonsterActionKind::Move );
-    const uint8 switchKind = static_cast<uint8>( sw::MonsterActionKind::Switch );
-    const uint8 ballKind   = static_cast<uint8>( sw::MonsterActionKind::Ball );
+    const uint8 moveType   = static_cast<uint8>( sw::MonsterActionType::Move );
+    const uint8 switchType = static_cast<uint8>( sw::MonsterActionType::Switch );
+    const uint8 ballType   = static_cast<uint8>( sw::MonsterActionType::Ball );
 
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind  = moveKind;
+        fixture._actionType  = moveType;
         fixture._actionIndex = 9; // 배열을 넘는다
     } ) );
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind  = moveKind;
+        fixture._actionType  = moveType;
         fixture._actionIndex = -1;
     } ) );
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind  = moveKind;
+        fixture._actionType  = moveType;
         fixture._actionIndex = 3; // 빈 슬롯
     } ) );
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind  = switchKind;
+        fixture._actionType  = switchType;
         fixture._actionIndex = 0; // 나선 개체
     } ) );
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind = ballKind;
+        fixture._actionType = ballType;
         fixture._wild       = 0;
     } ) );
     SW_EXPECT_TRUE( refuses( [&]( MonsterFixtureBattle& fixture )
     {
-        fixture._actionKind     = ballKind;
+        fixture._actionType     = ballType;
         fixture._ballMultiplier = 0.0f;
     } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
-    { fixture._actionKind = 9; } ) );
+    { fixture._actionType = 9; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._stage = sw::MonsterBattle::kMaxStage + 1; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
@@ -1470,12 +1470,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     {
         fixture._listPlayer.clear();
-        fixture._actionKind = 1;
+        fixture._actionType = 1;
     } ) );
 
     // 맞는 상태는 읽히고, 그대로 쓸 수 있다.
     MonsterFixtureBattle valid = makeFixture();
-    valid._actionKind          = moveKind;
+    valid._actionType          = moveType;
     valid._weatherID           = "Rain";
     valid._weatherTurns        = -1;
     SW_REQUIRE_TRUE( readFixture( valid ) );
@@ -1716,7 +1716,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, TraitsAndHeldItemsTakeEffect )
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
     SW_EXPECT_TRUE( _battle.getActive( player )._heldItemID.empty() ); // 한 번 먹고 사라진다
-    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::TraitTriggered ) );
+    SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::TraitTriggered ) );
 
     sw::MonsterInstance healHolder = make( "normie", 50 );
     healHolder._heldItemID         = "snack";
@@ -1745,7 +1745,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DoubleBattleTakesOneCommandPerSlot )
     SW_EXPECT_FALSE( _battle.findCommandPosition( player ).has_value() );
     _battle.resolveRound();
     SW_EXPECT_EQUAL( sw::MatchResult::Win, _battle.getResult() );
-    SW_EXPECT_EQUAL( 4, countEvents( sw::MonsterBattleEvent::Kind::ExpGained ) );
+    SW_EXPECT_EQUAL( 4, countEvents( sw::MonsterBattleEvent::Type::ExpGained ) );
 }
 
 /**

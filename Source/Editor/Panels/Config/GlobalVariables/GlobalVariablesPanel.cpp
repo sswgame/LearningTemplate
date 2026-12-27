@@ -66,7 +66,7 @@ namespace sw::editor
             static bool drawBooleanWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
                 bool bValue = info.getValue<bool>();
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##val", &bValue } ) == false )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##val", &bValue } ) == false )
                     return false;
                 model.beginEdit( info._name );
                 info.setValue<bool>( bValue );
@@ -228,19 +228,19 @@ namespace sw::editor
             EditorWidgets::drawSearchField( "##GvSearch", _searchFilter, SW_LOCKEY( "EditorSettings", "FilterVariablesHint" ), EditorWidth::columns( kSearchColumns ), true, "globalVariables.search" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "GroupByModule" ) ) );
-            (void)EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
+            (void)EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "GroupByModule" ) }, _bGroupByModule );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "GroupByModule" ) );
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "ResetAll" ), SW_LOCKEY( "EditorSettings", "ResetAllVariables" ) ) ) )
             {
                 _model.resetAllToDefault();
                 markDocumentDirty();
             }
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "SaveSession" ), SW_LOCKEY( "EditorSettings", "SaveSession" ) ) ) )
                 (void)trySaveDirtyDocument(); // 실패는 저장이 알리고 dirty 가 남는다
 
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Presets" ), SW_LOCKEY( "EditorSettings", "Presets" ) ) ) )
                 EditorInputGUI::openPopup( "##GvPresetsPopup" );
 
             drawPresetsPopup();
@@ -288,7 +288,7 @@ namespace sw::editor
         // 3) 핀으로 고정한 즐겨찾기 변수 섹션
         if ( _model.getPinnedVariables().empty() == false )
         {
-            if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
+            if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "PinnedFavorites" ), EditorTreeNodeFlags::DefaultOpen } ) )
             {
                 // 고정 섹션은 스크롤하지 않는다. 본문 테이블 위에 통째로 보인다.
                 if ( const ScopedEditorTable table = GlobalVariablesPanelInternal::beginVariableTable(
@@ -318,7 +318,7 @@ namespace sw::editor
         {
             for ( const GlobalVariableModuleRange& range : _model.getModuleRanges() ) // 구간은 목록을 지은 때 함께 지었다
             {
-                const ScopedEditorTreeNode moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
+                const ScopedEditorTreeNode moduleHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, range._name.c_str(), EditorTreeNodeFlags::DefaultOpen } );
                 if ( moduleHeader.isOpen() == false )
                     continue;
                 StringBuilder<constant::buffer::kMax256> tableID;
@@ -369,7 +369,7 @@ namespace sw::editor
                 ScopedEditorStyle textColor;
                 if ( bPinned )
                     textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Highlight" ) } );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, bPinned ? "*" : "-" } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, bPinned ? "*" : "-" } ) )
                     _model.requestTogglePin( info._name ); // 핀 섹션이 핀 집합을 도는 중일 수 있어 다음 프레임에 적용한다
             }
 
@@ -415,7 +415,7 @@ namespace sw::editor
         ImGui::TableNextColumn();
         if ( bAtDefault == false )
         {
-            const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
+            const bool bResetPressed = EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Reset" ) } );
             if ( bResetPressed || bResetByWheel )
             {
                 _model.beginEdit( info._name );

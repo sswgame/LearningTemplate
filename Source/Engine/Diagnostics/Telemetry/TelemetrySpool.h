@@ -34,7 +34,7 @@ namespace sw
 
     /** @brief 스풀 워커가 할 일의 종류입니다. */
     ENUM()
-    enum class TelemetrySpoolJobKind : uint8
+    enum class TelemetrySpoolJobType : uint8
     {
         Write = 0, ///< 줄을 덧붙이고 상한을 지키고 닫힌 파일을 올린다
         Close,     ///< Write 뒤 지금 파일을 닫아 올린다(종료 · 업로더 떼기)
@@ -49,7 +49,7 @@ namespace sw
         float64                   _nowSeconds{ 0.0 }; ///< 세션 시계 — 올리기 물러서기의 기준
         uint64                    _jobID{ 0 };
         int32                     _schemaVersion{ 0 };
-        TelemetrySpoolJobKind     _kind{ TelemetrySpoolJobKind::Write };
+        TelemetrySpoolJobType     _type{ TelemetrySpoolJobType::Write };
     };
 
     /** @brief 스풀(`TelemetrySpool`)이 세는 계수입니다. */

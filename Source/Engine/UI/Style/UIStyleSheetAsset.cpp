@@ -240,7 +240,7 @@ namespace sw
                     const string_view identifier   = readIdentifier( cursor );
                     const bool        bKnownMarker = marker == '.' || marker == '#' || marker == ':';
                     if ( identifier.empty() || bKnownMarker == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a selector has unsupported syntax", text } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a selector has unsupported syntax", text } );
                     if ( marker == '.' )
                     {
                         outPart._listClass.push_back( hashed_string( identifier ) );
@@ -249,7 +249,7 @@ namespace sw
                     else if ( marker == '#' )
                     {
                         if ( outPart._name.empty() == false )
-                            return unexpected( Error{ ErrorKind::InvalidArgument, "a selector has two names", text } );
+                            return unexpected( Error{ ErrorType::InvalidArgument, "a selector has two names", text } );
                         outPart._name = hashed_string( identifier );
                         inoutSpecificity += 1u << kNameShift;
                     }
@@ -262,7 +262,7 @@ namespace sw
                                 bit = BitUtil::bit( index );
                         }
                         if ( bit == 0 )
-                            return unexpected( Error{ ErrorKind::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );
+                            return unexpected( Error{ ErrorType::NotFound, "a selector has an unknown state", text }.appendDetail( " :" ).appendDetail( identifier ) );
                         outPart._stateMask |= bit;
                         inoutSpecificity += 1u << kClassShift;
                     }
@@ -298,7 +298,7 @@ namespace sw
             outSelector._listPart.push_back( std::move( part ) );
         }
         if ( outSelector._listPart.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "selector is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "selector is empty" } );
         return {};
     }
 
@@ -352,7 +352,7 @@ namespace sw
         XMLDocument document;
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
         if ( document.parseComposed( text, path, composeContext ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, document.getSourceText() }, Internal::kLogID }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다
             {},
@@ -360,7 +360,7 @@ namespace sw
         };
         const XMLNode root = document.getRoot();
         if ( root.isValid() == false || root.isNamed( UIStyleSheetAsset::kRootElementName ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is invalid", XMLDocument::makeSourceError( path, 1, "the root element must be <UIStyleSheet>" ) } );
         ValidationContext issues;
         (void)context.validateSchemaVersion( issues, root, UIStyleSheetAsset::kVersion );
 
@@ -373,7 +373,7 @@ namespace sw
         };
         XMLElementReadResult::readChildrenInTableOrder( context, root, issues, kArrElement, context._source ).relayTo( issues );
         if ( issues.hasError() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the UI style sheet is invalid", issues.joinMessages() } );
         outSheet = std::move( sheet );
         return {};
     }

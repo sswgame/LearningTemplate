@@ -1,8 +1,8 @@
 /**
  * @file RespawnRules.h
  * @brief 부활 규칙(데이터)입니다. 차례로 시도할 부활 정책 목록, 부활 대기, 부활 뒤 무적, 벌칙(통화 · 경험치 · 내구도)을 담습니다.
- * @details 장르 카탈로그가 `<Respawn delay="3" invulnerableTime="2" penaltyCurrency="gold" penaltyCurrencyRatio="0.1"><Policy kind="InPlace" maxUses="1" safeRadius="6"/>
- *          <Policy kind="LastCheckpoint"/></Respawn>` 을 품고 `readXML` 로 읽는다. 언리얼 `AGameModeBase::RestartPlayer` 의 자리 고르기(`ChoosePlayerStart`)를
+ * @details 장르 카탈로그가 `<Respawn delay="3" invulnerableTime="2" penaltyCurrency="gold" penaltyCurrencyRatio="0.1"><Policy type="InPlace" maxUses="1" safeRadius="6"/>
+ *          <Policy type="LastCheckpoint"/></Respawn>` 을 품고 `readXML` 로 읽는다. 언리얼 `AGameModeBase::RestartPlayer` 의 자리 고르기(`ChoosePlayerStart`)를
  *          코드가 아니라 데이터 목록으로 둔 것이다 — 소울류(마지막 화톳불), 플랫포머(체크포인트), 슈터(팀 거점 · 스폰 고르기), MMO(제자리 · 마을)가 목록만 바꾼다.
  *          동료 부활은 정책이 아니다 — 기절 · 부활 진행은 `HealthStateMachine` 이 갖고, 부활 흐름은 죽음에서만 시작한다.
  */
@@ -26,7 +26,7 @@ namespace sw
 
     /** @brief 부활 자리를 고르는 정책입니다. 값은 원격 호출 인자(`RespawnRemoteTarget::requestRespawn`)이기도 합니다. */
     ENUM( Count = Count )
-    enum class RespawnPolicyKind : uint8
+    enum class RespawnPolicyType : uint8
     {
         LastCheckpoint = 0, ///< 지금 부활 지점인 체크포인트(`CheckpointState::getCurrent`)
         InPlace,            ///< 죽은 자리 — 위험 · 막힘 · 낭떠러지면 `safeRadius` 안의 가까운 안전 지점(`IRespawnWorld::findSafeLocation`)
@@ -36,14 +36,14 @@ namespace sw
         Count,
     };
 
-    /** @brief 정책 하나와 그 정책의 횟수 · 비용 · 범위입니다. `<Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6"/>`. */
+    /** @brief 정책 하나와 그 정책의 횟수 · 비용 · 범위입니다. `<Policy type="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6"/>`. */
     REFLECT()
     struct SW_GAME_API RespawnPolicyEntry
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        RespawnPolicyKind _kind{ RespawnPolicyKind::LastCheckpoint };
+        RespawnPolicyType _type{ RespawnPolicyType::LastCheckpoint };
         PROPERTY()
         hashed_string _costCurrency{}; ///< 이 정책으로 부활할 때 내는 통화(제자리 부활 비용). 비면 비용이 없다
         PROPERTY( Min = 0 )
@@ -84,7 +84,7 @@ namespace sw
         float32 _penaltyDurabilityRatio{ 0.0f }; ///< 잃는 장비 내구도 비율 — 게임이 적용한다
 
         /** @brief 정책 종류의 첫 항목 자리입니다. 없으면 빈 값입니다. */
-        [[nodiscard]] optional<int32> findPolicyIndex( RespawnPolicyKind kind ) const;
+        [[nodiscard]] optional<int32> findPolicyIndex( RespawnPolicyType type ) const;
         /**
          * @brief 규칙이 틀린 까닭을 "; " 로 이어 반환합니다. 맞으면 빈 글입니다.
          * @details 범위 밖 칸, 빈 정책 목록, 같은 정책 두 번(요청이 종류로 항목을 찾는다), 통화 없는 비용 · 벌칙, 저절로 시도할 정책이 없는 목록을 본다.

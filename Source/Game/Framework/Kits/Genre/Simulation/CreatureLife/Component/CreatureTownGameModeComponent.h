@@ -141,8 +141,8 @@ namespace sw
         int32 _upgradePrice{ 0 };
         PROPERTY( Category = "Economy", DisplayName = "Upgrade Objects", Tooltip = "Objects that form the upgrade habitat" )
         vector<CreatureTownPlacement> _listUpgradeObject{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventKind Sounds", Tooltip = "Sound event per CreatureTownEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<CreatureTownEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "CreatureTownEventType Sounds", Tooltip = "Sound event per CreatureTownEventType; an empty value is silent (every key must be written)" )
+        EnumArray<CreatureTownEventType, hashed_string> _arrEventSound;
 
         BoundAssetRef<ItemCatalog>          _pItemCatalog;       ///< 플레이어 가방이 묶는 게임의 아이템 카탈로그(허브 데이터 `items`)
         BoundAssetRef<CreatureLifeCatalog>  _pCatalog;           ///< 마을이 빌린다 — 다시 읽히면 베이스가 상태를 왕복시켜 새 판에 다시 묶는다(`acquireRequired`)

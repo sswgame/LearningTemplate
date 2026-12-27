@@ -57,7 +57,7 @@ namespace sw
      */
     struct SW_API LocalizationModuleProject
     {
-        static constexpr const utf8* kEntryKind = "Localization module project";
+        static constexpr const utf8* kEntryType = "Localization module project";
 
         const utf8* _pProjectPath; ///< 프로젝트 에셋 id(`common/localization/kits/chat/chat.locproject.xml`)
 

@@ -35,7 +35,7 @@ namespace sw::editor
 
     SocketEditModel::SocketEditModel( CommandStack& stack, InteractionDelegate readInteraction )
         : _sockets{}
-        , _kinds{}
+        , _types{}
         , _mirrorRules{}
         , _listBoneName{}
         , _state{ stack, _sockets.saveToString() }
@@ -61,7 +61,7 @@ namespace sw::editor
     bool SocketEditModel::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         SocketSet loaded;
-        if ( loaded.loadFromDetachedText( xmlText, sourceName, _kinds ) == false )
+        if ( loaded.loadFromDetachedText( xmlText, sourceName, _types ) == false )
             return false;
         applyLoaded( std::move( loaded ) );
         return true;
@@ -75,7 +75,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "SocketEditModel.SocketFileCouldNot", "Socket file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return outSockets.loadFromDetachedText( text, absolutePath.str(), _kinds );
+        return outSockets.loadFromDetachedText( text, absolutePath.str(), _types );
     }
 
     void SocketEditModel::applyLoaded( SocketSet&& sockets )
@@ -96,7 +96,7 @@ namespace sw::editor
     {
         // 부모(`_base`)를 가리키던 파일은 부모와의 차이로 쓴다 — 실패 이유는 `SocketSet::saveToFile` 이 알린다.
         const bool bSaved = writer.save( path, [this]( const AbsolutePath& writable )
-        { return _sockets.saveToFile( writable, _kinds ); } ) == AssetWriteResult::Written;
+        { return _sockets.saveToFile( writable, _types ); } ) == AssetWriteResult::Written;
         if ( bSaved == false )
             return false;
         _state.markSaved( _sockets.saveToString() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
@@ -114,8 +114,8 @@ namespace sw::editor
             return _listIssue;
         // 검사는 엔진의 두 함수가 정한다(`SocketSet::validateReferences` · `validateBones`) — 게임이 읽을 때와 같은 규칙이다. 종류 표 · 스켈레톤을 아직 못 받았으면 그 검사는 하지 않는다.
         ValidationContext issues;
-        if ( _kinds.getKinds().empty() == false )
-            (void)_sockets.validateReferences( _kinds, &issues );
+        if ( _types.getTypes().empty() == false )
+            (void)_sockets.validateReferences( _types, &issues );
         if ( _listBoneName.empty() == false )
             (void)_sockets.validateBones( _listBoneName, &issues );
         _listIssue.clear();
@@ -128,21 +128,21 @@ namespace sw::editor
         return _listIssue;
     }
 
-    expected<void> SocketEditModel::addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind )
+    expected<void> SocketEditModel::addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& type )
     {
         if ( name.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Socket name is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Socket name is empty" } );
         if ( _sockets.findSocket( name ) != nullptr )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "Socket already exists", name.view() } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "Socket already exists", name.view() } );
         if ( isParentAllowed( parent ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
-        if ( isKindAllowed( kind ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Kind is not in the kind table", kind.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
+        if ( isTypeAllowed( type ) == false )
+            return unexpected( Error{ ErrorType::NotFound, "Kind is not in the kind table", type.view() } );
 
         SocketDef socket;
         socket._name      = name;
         socket._parent    = parent;
-        socket._kind      = kind;
+        socket._type      = type;
         socket._fieldMask = SocketFieldBit::kAll;
         commitSocket( "Add Socket", socket );
         return {};
@@ -151,7 +151,7 @@ namespace sw::editor
     expected<void> SocketEditModel::removeSocket( const hashed_string& name )
     {
         if ( _sockets.findSocket( name ) == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Socket does not exist", name.view() } );
         vector<SocketDef> listKept;
         for ( const SocketDef& socket : _sockets.getSockets() )
         {
@@ -165,13 +165,13 @@ namespace sw::editor
     expected<void> SocketEditModel::renameSocket( const hashed_string& oldName, const hashed_string& newName )
     {
         if ( _sockets.findSocket( oldName ) == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", oldName.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Socket does not exist", oldName.view() } );
         if ( newName.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Socket name is empty" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Socket name is empty" } );
         // 대소문자만 바꾸는 이름 바꾸기는 해시가 같아 자기 자신으로 겹쳐 보이므로 자기 자신은 제외한다.
         const bool bSameSocket = oldName == newName;
         if ( bSameSocket == false && _sockets.findSocket( newName ) != nullptr )
-            return unexpected( Error{ ErrorKind::AlreadyExists, "Socket already exists", newName.view() } );
+            return unexpected( Error{ ErrorType::AlreadyExists, "Socket already exists", newName.view() } );
 
         vector<SocketDef> listRenamed = _sockets.getSockets();
         for ( SocketDef& socket : listRenamed )
@@ -202,17 +202,17 @@ namespace sw::editor
     expected<void> SocketEditModel::setParent( const hashed_string& name, const hashed_string& parent )
     {
         if ( isParentAllowed( parent ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Parent is not a bone of this skeleton", parent.view() } );
         return editField( name, "Set Socket Parent", SocketFieldBit::kParent, [&]( SocketDef& socket )
         { socket._parent = parent; } );
     }
 
-    expected<void> SocketEditModel::setKind( const hashed_string& name, const hashed_string& kind )
+    expected<void> SocketEditModel::setType( const hashed_string& name, const hashed_string& type )
     {
-        if ( isKindAllowed( kind ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Kind is not in the kind table", kind.view() } );
-        return editField( name, "Set Socket Kind", SocketFieldBit::kKind, [&]( SocketDef& socket )
-        { socket._kind = kind; } );
+        if ( isTypeAllowed( type ) == false )
+            return unexpected( Error{ ErrorType::NotFound, "Kind is not in the kind table", type.view() } );
+        return editField( name, "Set Socket Kind", SocketFieldBit::kType, [&]( SocketDef& socket )
+        { socket._type = type; } );
     }
 
     expected<void> SocketEditModel::setTranslation( const hashed_string& name, const float3& translation )
@@ -240,10 +240,10 @@ namespace sw::editor
         quaternion rotation;
         float3     scale;
         if ( ( unitTransform * parentUnitTransform.inverse() ).decomposeLossy( scale, rotation, translation ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Socket got a transform with no scale to take apart", name.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Socket got a transform with no scale to take apart", name.view() } );
         const SocketDef* pSocket = _sockets.findSocket( name );
         if ( pSocket == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Socket does not exist", name.view() } );
         const float3 scaleDelta    = scale - pSocket->_scale;
         const bool   bScaleChanged = MathUtil::abs( scaleDelta._x ) > MathUtil::kLooseEpsilon || MathUtil::abs( scaleDelta._y ) > MathUtil::kLooseEpsilon ||
                                      MathUtil::abs( scaleDelta._z ) > MathUtil::kLooseEpsilon;
@@ -274,7 +274,7 @@ namespace sw::editor
         for ( const hashed_string& fallback : listFallback )
         {
             if ( fallback == name )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
         }
         return editField( name, "Set Socket Fallback", SocketFieldBit::kFallback, [&]( SocketDef& socket )
         { socket._listFallback = listFallback; } );
@@ -289,13 +289,13 @@ namespace sw::editor
 
         string mirrorText;
         if ( _mirrorRules.tryGetMirrorName( name.view(), mirrorText ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Socket has no left or right token in its name", name.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Socket has no left or right token in its name", name.view() } );
 
         SocketDef mirrored = source;
         mirrored._name     = SocketEditModelInternal::makeName( mirrorText );
         mirrored._parent   = SocketEditModelInternal::mirrorNameOrSame( _mirrorRules, source._parent );
         if ( isParentAllowed( mirrored._parent ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Mirrored parent is not a bone of this skeleton", mirrored._parent.view() } );
         mirrored._translation = MirrorPoseUtil::mirrorTranslation( source._translation, _mirrorAxis );
         mirrored._rotation    = MirrorPoseUtil::mirrorRotation( source._rotation, _mirrorAxis );
         for ( hashed_string& fallback : mirrored._listFallback )
@@ -337,7 +337,7 @@ namespace sw::editor
     {
         const SocketDef* pSocket = _sockets.findSocket( name );
         if ( pSocket == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "Socket does not exist", name.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "Socket does not exist", name.view() } );
         return *pSocket;
     }
 
@@ -363,10 +363,10 @@ namespace sw::editor
         return VectorUtil::contains( _listBoneName, parent ) || _sockets.findVirtualBone( parent ) != nullptr;
     }
 
-    bool SocketEditModel::isKindAllowed( const hashed_string& kind ) const
+    bool SocketEditModel::isTypeAllowed( const hashed_string& type ) const
     {
-        if ( kind.empty() || _kinds.getKinds().empty() )
+        if ( type.empty() || _types.getTypes().empty() )
             return true;
-        return _kinds.hasKind( kind );
+        return _types.hasType( type );
     }
 } // namespace sw::editor

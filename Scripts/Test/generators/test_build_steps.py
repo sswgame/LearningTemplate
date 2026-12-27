@@ -587,7 +587,7 @@ class ManifestDefaultTest(unittest.TestCase):
             source_dir = Path(folder)
             path = source_dir / "Game/Framework/Kits/Genre/Casual/Rhythm/Game_Rhythm.module.json"
             path.parent.mkdir(parents=True)
-            data = {"_name": "Game_Rhythm", "_kind": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
+            data = {"_name": "Game_Rhythm", "_type": "Kit", "_listConfiguration": ["Dev"], "_listTarget": ["Client"]}
             path.write_text(json.dumps(data), encoding="utf-8")
             manifest = read_module_manifest(path, source_dir, words)
             self.assertEqual((manifest.version, manifest.enabled_by_default), (DEFAULT_VERSION, True))

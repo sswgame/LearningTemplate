@@ -646,8 +646,8 @@ SW_TEST_CASE( SceneSubLevelTest, HoldKeepsStateAndCatchesUpScaledTime )
 SW_TEST_CASE( SceneSubLevelTest, UpdateAccessDeclaresTransformWrite )
 {
     const SceneFrameAccess& access = SceneSubLevelSubsystem::getSceneSubsystemRegistration()._updateAccess;
-    SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Structure ) );
-    SW_EXPECT_TRUE( access._writes.contains( SceneDataKind::Transform ) );
+    SW_EXPECT_TRUE( access._writes.contains( SceneDataType::Structure ) );
+    SW_EXPECT_TRUE( access._writes.contains( SceneDataType::Transform ) );
 }
 
 /** @brief [SceneSubLevelTest] 셀을 나눈 하위 레벨은 제 격자로 올리고(원점은 놓은 자리만큼 옮겨 잰다), 호스트의 같은 좌표 셀과 섞이지 않으며, 빼면 셀 오브젝트도 내려간다 */

@@ -667,7 +667,7 @@ namespace sw
         entry._state          = ClientNetObjectState::Visible;
         entry._staticObjectID = staticObjectID;
         _heldCount -= 1;
-        _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Kind::Bound : MMOClientEvent::Kind::Entered, staticObjectID } );
+        _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Type::Bound : MMOClientEvent::Type::Entered, staticObjectID } );
     }
 
     NetHandleResult MMOClientView::receive( NetMMOMessage::Enter, const NetMessageContext& /*context*/, const MMOEnterBody& body )
@@ -699,7 +699,7 @@ namespace sw
                 known._netObject._position  = netObject._position;
                 known._netObject._listState = std::move( netObject._listState );
                 if ( known._state == ClientNetObjectState::Visible )
-                    _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, known._staticObjectID } );
+                    _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Type::Updated, known._staticObjectID } );
                 continue;
             }
             if ( _pWorld == nullptr && netObject._staticID != 0 )
@@ -735,7 +735,7 @@ namespace sw
                 const uint64 staticObjectID = entry._staticObjectID;
                 if ( staticObjectID != 0 )
                     _mapBoundObject.erase( staticObjectID );
-                _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Kind::Unbound : MMOClientEvent::Kind::Left, staticObjectID } );
+                _eventBuffer.push( MMOClientEvent{ netObjectID, staticObjectID != 0 ? MMOClientEvent::Type::Unbound : MMOClientEvent::Type::Left, staticObjectID } );
             }
             _mapNetObject.erase( netObjectIter );
         }
@@ -761,7 +761,7 @@ namespace sw
             entry._netObject._position  = AbsolutePosition{ update._position };
             entry._netObject._listState = update._listState;     // 복사 대입은 항목의 용량을 재사용한다
             if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
-                _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
+                _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Type::Updated, entry._staticObjectID } );
         }
         return NetHandleResult::Handled;
     }

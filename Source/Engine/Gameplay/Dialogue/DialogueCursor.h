@@ -34,6 +34,6 @@ namespace sw
          */
         static optional<uint32> step( const DialogueGraphAsset& asset, const DialogueAssetNode& node, const DialogueStepInput& input );
         /** @brief 특성 테이블의 기본값(화자, 본문, 선택지)으로 채운 새 노드를 만듭니다. */
-        static DialogueAssetNode makeNode( DialogueAssetNodeKind type, uint32 nodeID );
+        static DialogueAssetNode makeNode( DialogueAssetNodeType type, uint32 nodeID );
     };
 } // namespace sw

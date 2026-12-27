@@ -109,7 +109,7 @@ namespace sw
     class Wallet;
 
     /** @brief 명령 종류입니다. */
-    enum class RTSOrderKind : uint8
+    enum class RTSOrderType : uint8
     {
         Move = 0,
         AttackMove, ///< 이동 중 적을 만나면 싸운다
@@ -121,7 +121,7 @@ namespace sw
         Enter,      ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
     };
 
-    /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderKind::Hold` 다. */
+    /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderType::Hold` 다. */
     ENUM()
     enum class RTSStance : uint8
     {
@@ -139,7 +139,7 @@ namespace sw
         RTSUnitID        _targetUnit{};
         const FlowField* _pFlowField{ nullptr }; ///< 무리 이동에 쓴다. 월드가 빌려 준 흐름장이며 명령이 끝나면 돌려준다
         float32          _arriveRadius{ 0.0f };  ///< 무리 이동에 쓴다. 목표에서 이 거리 안이면 도착한 것으로 본다(모두가 한 점에 설 수는 없다)
-        RTSOrderKind     _type{ RTSOrderKind::Move };
+        RTSOrderType     _type{ RTSOrderType::Move };
         float3           _origin{}; ///< 순찰의 반대쪽 끝(도착할 때마다 `_target` 과 바꾼다)
     };
 
@@ -221,8 +221,8 @@ namespace sw
 
         bool isContained() const { return _container.isValid(); }
         bool isConstructed() const { return _buildProgress >= 1.0f; }
-        bool isBuilding() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Building; }
-        bool isResource() const { return _pDef != nullptr && _pDef->_kind == RTSUnitKind::Resource; }
+        bool isBuilding() const { return _pDef != nullptr && _pDef->_type == RTSUnitType::Building; }
+        bool isResource() const { return _pDef != nullptr && _pDef->_type == RTSUnitType::Resource; }
         bool isMobile() const { return _pDef != nullptr && _pDef->isMobile(); }
         bool isGroundUnit() const { return _pDef != nullptr && _pDef->_bAir == SW_FALSE && _pDef->_bNaval == SW_FALSE; }
         /** @brief 일꾼이 아니고 공격할 수 있는 움직이는 유닛(군대)이면 true 입니다. */
@@ -259,7 +259,7 @@ namespace sw
     struct RTSEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             UnitCreated = 0, ///< 생산, 소환, 건설 시작
             UnitDied,
@@ -283,7 +283,7 @@ namespace sw
         RTSUnitID       _other{};  ///< 죽음 이벤트에서 죽인 유닛
         optional<int32> _player{}; ///< 주인 없는 유닛(자원)의 일이면 없음
         int32           _value{ 0 };
-        Kind            _kind{ Kind::UnitCreated };
+        Type            _type{ Type::UnitCreated };
     };
 
     /**
@@ -608,7 +608,7 @@ namespace sw
         RTSCommandResult evaluateCost( int32 player, const RTSUnitDef& def ) const;
         void             payCost( RTSPlayer& player, const RTSUnitDef& def ) const;
         void             refundCost( RTSPlayer& player, const RTSUnitDef& def ) const;
-        void             pushEvent( RTSEvent::Kind kind, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
+        void             pushEvent( RTSEvent::Type type, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value = 0, RTSUnitID otherID = RTSUnitID{} );
 
     private:
         NavGrid                                 _grid;

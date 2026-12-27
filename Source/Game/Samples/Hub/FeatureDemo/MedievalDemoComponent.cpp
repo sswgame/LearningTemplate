@@ -53,7 +53,7 @@ namespace sw
         const ItemCatalog* const pCatalog = game::findSubsystem<const ItemCatalog>();
         if ( pCatalog == nullptr )
         {
-            SW_LOG_ERROR_ID( "MedievalDemo.NoItemCatalog", "gamesettings must declare <RequiredData kind=\"items\">" );
+            SW_LOG_ERROR_ID( "MedievalDemo.NoItemCatalog", "gamesettings must declare <RequiredData type=\"items\">" );
             return false;
         }
         InventoryDesc settings;
@@ -284,10 +284,10 @@ namespace sw
         attack._direction = direction;
 
         const DefenseResult result     = _defense.resolve( _defenseRules, attack, &_stamina );
-        const float32       armorScale = ArmorLayerFragment::computeDamageScale( makeEquipment( bag.getCatalog() ), part, _foeKind );
+        const float32       armorScale = ArmorLayerFragment::computeDamageScale( makeEquipment( bag.getCatalog() ), part, _foeType );
 
         _damageTaken = MathUtil::roundToInt<int32>( _foeDamage * result._damageScale * armorScale );
-        _lastDefense = static_cast<int32>( result._kind );
+        _lastDefense = static_cast<int32>( result._type );
         if ( _damageTaken > 0 )
             addSurface( _strikeChannel, 1.0f );
     }

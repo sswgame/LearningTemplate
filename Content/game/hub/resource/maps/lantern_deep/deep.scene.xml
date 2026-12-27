@@ -284,7 +284,7 @@
 			<GameObject _schemaVersion="0" _name="LanternSight" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="9120528315743371094" _localPosition="0,0,0" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:687697890a73a8887945e9b12a909b48" _weight="1" _location="BeforeTonemap" />

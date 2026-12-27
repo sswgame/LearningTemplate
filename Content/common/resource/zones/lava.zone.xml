@@ -7,7 +7,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="burn" _kind="Action">
+		<ZoneBehaviorDef _name="burn" _type="Action">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Stay" />
 				<ZoneParamDef _name="interval" _value="1" />
@@ -19,26 +19,26 @@
 				<ZoneCaseDef _name="burn" _condition="" _do="ability.applyEffect(effect=GE_LavaBurn, setByCaller=Data.Damage, value=damage); ability.applyEffect(effect=GE_Burning)" />
 			</_listCase>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="scorch" _kind="SurfaceChannel" _condition="tag(State.Fireproof) == 0">
+		<ZoneBehaviorDef _name="scorch" _type="SurfaceChannel" _condition="tag(State.Fireproof) == 0">
 			<_listParam>
 				<ZoneParamDef _name="channel" _value="Dirt" />
 				<ZoneParamDef _name="rate" _value="0.5" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="molten" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="molten" _type="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="fluidDensity" _value="3" />
 				<ZoneParamDef _name="drag" _value="3" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="humansAvoid" _kind="NavArea">
+		<ZoneBehaviorDef _name="humansAvoid" _type="NavArea">
 			<_listParam>
 				<ZoneParamDef _name="area" _value="Lava" />
 				<ZoneParamDef _name="agents" _value="Humanoid" />
 				<ZoneParamDef _name="blocked" _value="1" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="spiritsPass" _kind="NavArea">
+		<ZoneBehaviorDef _name="spiritsPass" _type="NavArea">
 			<_listParam>
 				<ZoneParamDef _name="area" _value="Lava" />
 				<ZoneParamDef _name="agents" _value="Spirit" />

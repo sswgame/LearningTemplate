@@ -27,7 +27,7 @@ namespace
         CustomizationParamDef param;
         param._name     = hashed_string( pName );
         param._symmetry = hashed_string( pSymmetry );
-        param._kind     = CustomizationKind::Slider;
+        param._type     = CustomizationType::Slider;
         param._min      = 0.0f;
         param._max      = maxValue;
         return param;

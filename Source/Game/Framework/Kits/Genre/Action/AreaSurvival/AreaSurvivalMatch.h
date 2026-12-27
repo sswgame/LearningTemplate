@@ -22,7 +22,7 @@ namespace sw
 {
     /** @brief 명령의 종류입니다. */
     ENUM()
-    enum class SurvivalCommandKind : uint8
+    enum class SurvivalCommandType : uint8
     {
         Move = 0, ///< `_point` 로 걷는다
         Attack,   ///< 생존자 `_value` 를 친다
@@ -38,7 +38,7 @@ namespace sw
     /** @brief 생존자 하나가 내는 명령입니다. */
     struct SurvivalCommand
     {
-        SurvivalCommandKind _kind{ SurvivalCommandKind::Move };
+        SurvivalCommandType _type{ SurvivalCommandType::Move };
         int32               _survivor{ 0 };
         int32               _value{ 0 };
         float2              _point{};
@@ -52,7 +52,7 @@ namespace sw
     /** @brief 생존자 하나입니다. 같은 팀은 번호가 이어집니다. */
     struct Survivor
     {
-        static constexpr int32 kWeaponKinds = 4;
+        static constexpr int32 kWeaponTypes = 4;
 
         ItemStackList _bag{};
         float2        _position{};
@@ -64,7 +64,7 @@ namespace sw
         Duration      _attackCooldown{};
         Duration      _gatherCooldown{};
         Duration      _restrictedLeft{};
-        int32         _experience[kWeaponKinds]{};
+        int32         _experience[kWeaponTypes]{};
         int32         _team{ 0 };
         int32         _target{ kNoSurvivalIndex };
         int32         _wildTarget{ kNoSurvivalIndex };
@@ -160,7 +160,7 @@ namespace sw
         void               eliminate( int32 survivor );
         void               moveToward( float2& inoutPosition, const float2& goal ) const;
         float32            computeRange( const Survivor& survivor ) const;
-        SurvivalWeaponKind findWeaponKind( const Survivor& survivor ) const;
+        SurvivalWeaponType findWeaponType( const Survivor& survivor ) const;
         Duration           computeTime() const;
 
     private:

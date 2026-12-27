@@ -25,7 +25,7 @@ namespace sw::editor
     };
 
     /** @brief 상태줄이 진행을 보이는 프로브 베이크 종류입니다(`EditorBakeSubsystem` 파생 하나씩). */
-    enum class EditorProbeBakeKind : uint8
+    enum class EditorProbeBakeType : uint8
     {
         Light,
         Reflection,
@@ -60,10 +60,10 @@ namespace sw::editor
         [[nodiscard]] static const vector<EditorAssetOverwriteRow>& gatherAssetOverwrite();
         /** @brief 덮어쓰기 질문에 답합니다. @p bOverwrite 면 그 파일을 지우고 원본을 다시 임포트하고, 아니면 그대로 둔다(`AssetHotReloadSubsystem::answerOverwrite`). */
         static void answerAssetOverwrite( bool bOverwrite );
-        /** @brief @p kind 베이크가 돌고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
-        [[nodiscard]] static bool gatherProbeBake( EditorProbeBakeKind kind, EditorProbeBakeStatus& outStatus );
-        /** @brief @p kind 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
-        static void cancelProbeBake( EditorProbeBakeKind kind );
+        /** @brief @p type 베이크가 돌고 있으면 진행을 @p outStatus 에 담고 true 입니다. */
+        [[nodiscard]] static bool gatherProbeBake( EditorProbeBakeType type, EditorProbeBakeStatus& outStatus );
+        /** @brief @p type 베이크를 취소합니다. 돌고 있지 않으면 아무것도 하지 않습니다. */
+        static void cancelProbeBake( EditorProbeBakeType type );
         /** @brief 절대 경로 @p absolutePath 를 파일 탐색기에서 고릅니다(토스트의 Show in Explorer). 실패는 명령이 알린다. */
         static void showInFileExplorer( string_view absolutePath );
         /** @brief 셰이더 재컴파일 묶음을 다시 돌립니다(토스트의 Compile — Ctrl+F8 과 같은 길). 재컴파일기가 없으면 아무것도 하지 않습니다. */

@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief `Texture2D` 가 완전하지 않은 곳에서도 칸의 종류를 안다. */
     template <>
-    struct AssetKindOf<Texture2D>
+    struct AssetTypeOf<Texture2D>
     {
         static constexpr const AssetTypeDesc& get() { return Texture2DAssetType::kAssetType; }
     };

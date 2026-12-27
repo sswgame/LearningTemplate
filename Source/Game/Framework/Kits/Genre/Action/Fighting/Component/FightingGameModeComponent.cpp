@@ -36,21 +36,21 @@ namespace sw
             static uint8 getForwardDirection( int32 side ) { return side > 0 ? kRight : kLeft; }
             static uint8 getBackwardDirection( int32 side ) { return side > 0 ? kLeft : kRight; }
 
-            /** @brief 알림 @p kind 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
-            static hashed_string findMoveSound( FightingEvent::Kind kind, const MoveFrameData& move )
+            /** @brief 알림 @p type 에 기술 @p move 가 내는 소리입니다(기술 표). 없으면 빈 이름입니다. */
+            static hashed_string findMoveSound( FightingEvent::Type type, const MoveFrameData& move )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case FightingEvent::Kind::MoveStarted:
+                    case FightingEvent::Type::MoveStarted:
                     {
                         return move._startSound;
                     }
-                    case FightingEvent::Kind::Hit:
-                    case FightingEvent::Kind::ThrowLanded:
+                    case FightingEvent::Type::Hit:
+                    case FightingEvent::Type::ThrowLanded:
                     {
                         return move._hitSound;
                     }
-                    case FightingEvent::Kind::Blocked:
+                    case FightingEvent::Type::Blocked:
                     {
                         return move._blockSound;
                     }
@@ -285,14 +285,14 @@ namespace sw
     void FightingGameModeComponent::queueEventSound( const FightingEvent& event )
     {
         using Internal = FightingGameModeComponentInternal;
-        getSoundQueue().queueEvent( _arrEventSound[event._kind] );
+        getSoundQueue().queueEvent( _arrEventSound[event._type] );
         // 기술 id 는 알림의 사람(공격한 쪽)이 쓴 것이라 그 캐릭터의 기술이다.
         const bool              bFromFighter = event._moveID.empty() == false && event._player.has_value() && 0 <= *event._player && *event._player < FightingMatch::kPlayerCount;
         const FighterDef* const pDef         = bFromFighter ? requireMatch().getFighter( *event._player )._pDef : nullptr;
         const optional<int32>   moveIndex    = pDef != nullptr ? pDef->findMoveIndex( event._moveID ) : nullopt;
         if ( moveIndex.has_value() == false )
             return;
-        const hashed_string sound = Internal::findMoveSound( event._kind, pDef->_listMove[static_cast<size_t>( *moveIndex )]._frame );
+        const hashed_string sound = Internal::findMoveSound( event._type, pDef->_listMove[static_cast<size_t>( *moveIndex )]._frame );
         getSoundQueue().queueEvent( sound );
     }
 
@@ -315,11 +315,11 @@ namespace sw
         for ( const FightingEvent& event : _listEvent )
         {
             queueEventSound( event );
-            if ( event._kind != FightingEvent::Kind::MoveStarted )
-                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", getEnumName( event._kind ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
-            if ( event._kind == FightingEvent::Kind::RoundEnd )
+            if ( event._type != FightingEvent::Type::MoveStarted )
+                SW_LOG_INFO_ID( "Fighting.Event", "[Fighting] %# - fighter %#, move '%#', value %#", getEnumName( event._type ), event._player.value_or( constant::invalid_index::kInt32 ), event._moveID.c_str(), event._value );
+            if ( event._type == FightingEvent::Type::RoundEnd )
                 SW_LOG_INFO_ID( "Fighting.RoundEnd", "[Fighting] round %# ends - winner %# (2 = draw)", requireMatch().getRound(), event._value );
-            if ( event._kind != FightingEvent::Kind::MatchEnd )
+            if ( event._type != FightingEvent::Type::MatchEnd )
                 continue;
             MatchResult result = MatchResult::Draw;
             if ( event._value == localPlayer )

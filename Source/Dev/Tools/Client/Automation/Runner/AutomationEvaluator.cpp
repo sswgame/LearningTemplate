@@ -103,7 +103,7 @@ namespace sw
         , _listReferencedGolden{}
         , _listNearLimitGolden{}
         , _listGoldenSample{}
-        , _goldenPolicy{ unexpected( Error{ ErrorKind::NotFound, "the golden policy is read when a scenario starts" } ) }
+        , _goldenPolicy{ unexpected( Error{ ErrorType::NotFound, "the golden policy is read when a scenario starts" } ) }
         , _goldenFolderID{}
         , _goldenPrefix{}
         , _goldenScenarioID{}
@@ -358,7 +358,7 @@ namespace sw
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             // 앞 프레임의 값 이력을 읽는 단계(`_bReadsFrameHistory`)의 감시 값을 프레임마다 모은다.
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             const bool                        bHistory      = pRegistration != nullptr && pRegistration->_bReadsFrameHistory;
             if ( bHistory == false )
                 continue;
@@ -683,9 +683,9 @@ namespace sw
         vector<uint8>                   listBytes;
         const bool                      bGoldenExists = AssetIO::hasAsset( AssetID{ goldenID } );
         const expected<AutomationImage> golden =
-            bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ ErrorKind::NotFound, "no golden yet", goldenID } ) )
+            bGoldenExists == false                                                           ? expected<AutomationImage>( unexpected( Error{ ErrorType::NotFound, "no golden yet", goldenID } ) )
             : AssetIO::readBinaryAsset( AssetID{ goldenID }, ByteRange::whole(), listBytes ) ? AutomationImage::parsePpm( listBytes.data(), listBytes.size() )
-                                                                                             : expected<AutomationImage>( unexpected( Error{ ErrorKind::ExternalFailure, "could not read the golden", goldenID } ) );
+                                                                                             : expected<AutomationImage>( unexpected( Error{ ErrorType::ExternalFailure, "could not read the golden", goldenID } ) );
         const expected<AutomationImageDifference> compared =
             golden.and_then( [&]( const AutomationImage& goldenImage )
         { return AutomationImage::compare( reduced, goldenImage, policy._measure ); } );
@@ -728,11 +728,11 @@ namespace sw
             if ( *_goldenWriteMode != test::BaselineWriteMode::All )
                 _listGoldenSample.push_back( AutomationGoldenSample{ goldenID, difference, limits } );
         }
-        const auto addGoldenFailure = [&]( AutomationFailureKind kind, const utf8* pFormat, const auto&... args )
+        const auto addGoldenFailure = [&]( AutomationFailureType type, const utf8* pFormat, const auto&... args )
         {
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( pFormat, args... );
-            addFailure( step, text.view(), kind );
+            addFailure( step, text.view(), type );
         };
         switch ( AutomationGoldenUtil::decide( goldenRead, evaluation, recording ) )
         {
@@ -757,12 +757,12 @@ namespace sw
             {
                 // 처음 쓴 골든은 아직 사람이 보지 않았다 — 지고 보고의 `updatedGoldens` 에 남아, 그림을 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다.
                 writeGolden( context, step, reduced, goldenID, backendTag, AutomationGoldenUtil::describeWriteReason( goldenRead, evaluation ), nullptr, limits );
-                addGoldenFailure( AutomationFailureKind::MissingBaseline, "no golden %# yet - recorded it now; review the image, commit it and run again without recording", goldenID );
+                addGoldenFailure( AutomationFailureType::MissingBaseline, "no golden %# yet - recorded it now; review the image, commit it and run again without recording", goldenID );
                 return;
             }
             case GoldenAction::FailMissing:
             {
-                addGoldenFailure( AutomationFailureKind::MissingBaseline, "no golden %# yet - run with -scenario-record-missing-golden and review the image", goldenID );
+                addGoldenFailure( AutomationFailureType::MissingBaseline, "no golden %# yet - run with -scenario-record-missing-golden and review the image", goldenID );
                 return;
             }
             case GoldenAction::FailUnreadable:
@@ -772,7 +772,7 @@ namespace sw
             }
             case GoldenAction::Fail:
             {
-                addGoldenFailure( AutomationFailureKind::GoldenMismatch, "differs from its golden: %#", line );
+                addGoldenFailure( AutomationFailureType::GoldenMismatch, "differs from its golden: %#", line );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
                 if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
                     pRenderDebug->getMeshVertexCheckRequest().request();
@@ -866,10 +866,10 @@ namespace sw
         return summary.toString();
     }
 
-    void AutomationEvaluator::addFailure( const AutomationStep& step, string_view message, AutomationFailureKind kind )
+    void AutomationEvaluator::addFailure( const AutomationStep& step, string_view message, AutomationFailureType type )
     {
         if ( _listFailure.empty() )
-            _firstFailureKind = kind;
+            _firstFailureType = type;
         StringBuilder<constant::buffer::kMax256> lineBuilder;
         lineBuilder.appendFormat( "%#: %#", step.describe(), message );
         string line = lineBuilder.toString();

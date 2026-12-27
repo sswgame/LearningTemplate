@@ -34,7 +34,7 @@
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
-#include "Engine/Base/PathRemovalKind.h"
+#include "Engine/Base/PathRemovalType.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
@@ -82,14 +82,14 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
                 const int32 processID = child.getProcessID();
                 if ( child.getNativeHandle() == nullptr || processID <= 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the child process is not running - nothing to dump" } );
                 string path{ dumpPath };
                 // 파일 층(`PlatformFileUtil`)을 거치지 않고 OS 에 바로 연다(구분자는 실행 파일 이름과 같은 규칙으로 바꾼다).
                 string nativePath{ path };
                 StringUtil::replaceChar( nativePath, '/', '\\' );
                 ScopedWindowsHandle file{ CreateFileW( StringUtil::utf8ToUTF16( nativePath.c_str() ).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) };
                 if ( file.isValid() == false )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the dump file", path } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "could not create the dump file", path } );
                 // 남의 프로세스라 스냅샷이 필요 없다(자기 덤프의 로더 교착은 덤프하는 스레드가 덤프되는 프로세스 안에 있을 때의 일이다 — `WindowsCrashHandler`).
                 constexpr MINIDUMP_TYPE kDumpType = static_cast<MINIDUMP_TYPE>( MiniDumpWithThreadInfo | MiniDumpWithIndirectlyReferencedMemory );
                 const BOOL              bWritten  = MiniDumpWriteDump( static_cast<HANDLE>( child.getNativeHandle() ), static_cast<DWORD>( processID ), file.get(), kDumpType, nullptr, nullptr, nullptr );
@@ -99,21 +99,21 @@ namespace sw
                 {
                     fixed_string<constant::buffer::kMax1024> detail;
                     formatTruncated( detail, "%# (error %#)", path, static_cast<uint32>( dumpError ) );
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
                 }
                 return path;
 #elif defined( SW_PLATFORM_WEB )
-                return unexpected( Error{ ErrorKind::Unsupported, "the browser has no child processes to dump" } );
+                return unexpected( Error{ ErrorType::Unsupported, "the browser has no child processes to dump" } );
 #elif defined( SW_PLATFORM_POSIX )
                 // 남의 프로세스를 할당 없이 덤프할 길이 없다 — 자식의 크래시 처리기가 제 보고를 쓴다
                 // 크래시 처리기가 스택을 따라가고 보고를 쓰는 시간 — 넘으면 부른 쪽이 죽인다(보고는 반쯤일 수 있다).
                 constexpr Duration kCrashReportWait = Duration::fromSeconds( 15 );
                 const pid_t        childPid         = static_cast<pid_t>( child.getProcessID() );
                 if ( childPid <= 0 )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the child process is not running - nothing to dump" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the child process is not running - nothing to dump" } );
                 // 그룹이 아니라 자식 하나에만 보낸다 — 손자의 크래시 보고는 이 멈춤과 무관하다.
                 if ( kill( childPid, SIGABRT ) != 0 )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "kill(SIGABRT) failed on the child process" } );
                 (void)Process::waitForAnyExit( { &child }, kCrashReportWait ); // 보고를 쓰고 끝나면 바로 깬다. 시한을 넘긴 자식은 부른 쪽이 죽인다
                 return string( "the child's crash report (SIGABRT - see its CrashReports folder and log)" );
 #else
@@ -124,7 +124,7 @@ namespace sw
             /** @brief `-scenario-backends` 를 거절하는 오류입니다. 받는 이름은 백엔드 기술자 표의 명령줄 이름이라 대상 끝에 그 목록을 붙인다(손으로 적은 목록이 `wgpu` 를 빠뜨렸다). */
             static Error makeBackendListError( const utf8* pMessage, string_view name )
             {
-                Error error{ ErrorKind::InvalidArgument, pMessage, name };
+                Error error{ ErrorType::InvalidArgument, pMessage, name };
                 error.appendDetail( name.empty() ? "takes all | " : " - takes all | " );
                 const utf8* pSeparator = "";
                 for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
@@ -165,7 +165,7 @@ namespace sw
                 const expected<AutomationEveryBackendParams> every = step.readPart<AutomationEveryBackendParams>();
                 if ( every.has_value() == false || every->_bEveryBackend.value_or( false ) ) // 읽지 못한 값은 모든 백엔드로 본다
                     return true;
-                const AutomationStepRegistration* const pStep = AutomationStepRegistry::find( step._kind );
+                const AutomationStepRegistration* const pStep = AutomationStepRegistry::find( step._type );
                 if ( pStep != nullptr && pStep->_bBackendEvaluation )
                     return true;
                 const expected<AutomationRecordParams> watched = step.readPart<AutomationRecordParams>();
@@ -296,7 +296,7 @@ namespace sw
                         ++summary._failedCount;
                         bReportedFailure = true;
                         summary._listStageFailure.push_back( AutomationStageFailure{ runResult->_name.empty() ? listPath[stage] : runResult->_name, child._backend,
-                                                                                     runResult->_kind.empty() ? string( describeExitCode( runResult->_exitCode ) ) : runResult->_kind, runResult->_reason } );
+                                                                                     runResult->_type.empty() ? string( describeExitCode( runResult->_exitCode ) ) : runResult->_type, runResult->_reason } );
                     }
                     const bool bFailedWithoutReport = bReportedFailure == false && child._exitCode.has_value() && *child._exitCode != 0 && isSkip( *child._exitCode ) == false;
                     if ( bFailedWithoutReport )
@@ -365,7 +365,7 @@ namespace sw
             {
                 string           json;
                 JSONWriter       writer{ json, 2 };
-                TestReportWriter report{ writer, &TestReportKinds::_pScenarioParent };
+                TestReportWriter report{ writer, &TestReportTypes::_pScenarioParent };
                 writer.key( AutomationReportKey::kScenario );
                 writer.valueString( params._scenarioPath );
                 writer.key( AutomationReportKey::kExitCode );
@@ -463,7 +463,7 @@ namespace sw
             return AutomationBackendSplit::EveryBackendPart;
         if ( text == "one-backend" )
             return AutomationBackendSplit::OneBackendPart;
-        return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backend-split takes independent | all | every-backend | one-backend", text } );
+        return unexpected( Error{ ErrorType::InvalidArgument, "-scenario-backend-split takes independent | all | every-backend | one-backend", text } );
     }
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
@@ -577,7 +577,7 @@ namespace sw
         for ( const AutomationStageFailure& runResult : listStageFailure )
         {
             FoldedFailure* const pFolded = VectorUtil::findIf( listFolded, [&runResult]( const FoldedFailure& folded )
-            { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_kind == runResult._kind && folded._pFirst->_reason == runResult._reason; } );
+            { return folded._pFirst->_stage == runResult._stage && folded._pFirst->_type == runResult._type && folded._pFirst->_reason == runResult._reason; } );
             if ( pFolded == nullptr )
             {
                 listFolded.push_back( FoldedFailure{ &runResult, runResult._backend } );
@@ -591,7 +591,7 @@ namespace sw
         vector<string> listLine;
         for ( const FoldedFailure& folded : listFolded )
         {
-            StringBuilder<>::emplaceFormatTo( listLine, "%#: %# %# - %#", folded._pFirst->_stage, folded._pFirst->_kind, folded._backends, folded._pFirst->_reason );
+            StringBuilder<>::emplaceFormatTo( listLine, "%#: %# %# - %#", folded._pFirst->_stage, folded._pFirst->_type, folded._backends, folded._pFirst->_reason );
         }
         return listLine;
     }
@@ -606,7 +606,7 @@ namespace sw
                                                                                                                    : "FAILED";
 
         utf8 arrBuffer[constant::buffer::kMax256];
-        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultKind::Scenario, pName, {
+        test::TestResultLine::format( arrBuffer, constant::buffer::kMax256, test::TestResultType::Scenario, pName, {
                                                                                                                        {"stages",  stageCount},
                                                                                                                        {"failed", failedCount},
                                                                                                                        {"notRun", notRunCount}
@@ -688,7 +688,7 @@ namespace sw
         // 실행마다 새 폴더다(`reserveUniquePath`) - 프로세스 id 는 Windows 가 다시 쓴다.
         StringBuilder<constant::buffer::kMax64> folderName;
         folderName.appendFormat( "per-backend-%#", Process::getCurrentProcessID() );
-        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryKind::Folder );
+        const AbsolutePath defaultFolder = FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioStem ).join( folderName.view() ), {}, FileEntryType::Folder );
 
         // 넘겨받은 인자가 창 위치를 정했으면(손으로 돌린 실행) 그것을 따른다. 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 스스로 정한다(`GenericWindow::createMainWindow`).
         const bool bPlacesWindow = ContainerUtil::containsIf( params._listPassThroughArgument, []( const string& argument )
@@ -738,7 +738,7 @@ namespace sw
                 listStaleReport.push_back( AutomationScenarioChain::makeStageReportPath( pChild->_reportPath, stage, stageCountOfChild ) );
             }
             vector<uint8> listReportRemoved;
-            (void)engine::PathRemovalUtil::removePaths( listStaleReport, engine::PathRemovalKind::File, listReportRemoved );
+            (void)engine::PathRemovalUtil::removePaths( listStaleReport, engine::PathRemovalType::File, listReportRemoved );
 
             // 목록은 응답 파일로 준다. 명령줄에 두면 시나리오 수백 개의 목록이 Windows 한도(32,767 글자)를 넘어 자식이 뜨지 않는다. 못 쓰면 자식이 "읽지 못한 응답 파일" 로 끝난다.
             const AbsolutePath scenarioListPath = Internal::makeChildPath( {}, defaultFolder, backend, ".args" );

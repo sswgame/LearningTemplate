@@ -42,11 +42,11 @@ namespace sw
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
     /**
-     * @brief 도메인 폴더 아래 종류 폴더입니다. 종류 셋(폴더 · id 앞 마디)의 표는 `Config/Build/ContentFolders.json` 의 `_kindFolders` 하나다.
+     * @brief 도메인 폴더 아래 종류 폴더입니다. 종류 셋(폴더 · id 앞 마디)의 표는 `Config/Build/ContentFolders.json` 의 `_typeFolders` 하나다.
      * @details 임포트 산출물은 따로 두지 않고 원본과 같은 상대 경로의 `resource`(원본이 `raw/dev` 면 `dev`)에 둔다(언리얼 .uasset 처럼 커밋한다). 산출물인지는 원본 `.meta` 의 산출물 표가 말한다(`AssetIdentityRules`).
      */
     ENUM()
-    enum class ContentRootKind : uint8
+    enum class ContentRootType : uint8
     {
         Authored,    ///< 배포 콘텐츠 — 사람이 적는 에셋과 임포트 산출물(`<도메인>/resource/`, 앞 마디 없는 맨 id)
         Source,      ///< 임포트 원본(`<도메인>/raw/`, id 는 `raw/<도메인>/…` — `AssetDomainRole::ImportSource`)
@@ -55,7 +55,7 @@ namespace sw
     };
 
     /**
-     * @brief 코드가 이름 대신 역할로 묻는 id 도메인입니다. 이름은 `ContentFolders.json` 의 `_domainRoles`(ImportSource 는 `_kindFolders` 의 source 줄) 하나가 정하고 `AssetPaths::getDomainName` 으로 얻는다.
+     * @brief 코드가 이름 대신 역할로 묻는 id 도메인입니다. 이름은 `ContentFolders.json` 의 `_domainRoles`(ImportSource 는 `_typeFolders` 의 source 줄) 하나가 정하고 `AssetPaths::getDomainName` 으로 얻는다.
      * @details 콘텐츠 레이어(`engine` · `common` · `game` · `editor`)는 팩으로 굽는 콘텐츠 자리이고, 이 도메인들은 실행 · 도구가 붙이는 자리다(언리얼 `FPackageName::RegisterMountPoint` 의
      *          마운트 이름, 유니티 · Godot 의 설정에 적는 경로 이름). 표는 생성 헤더로 모든 구성에 구워 실행 때 빠질 수 없고, 줄이 빠지면 configure 가 멈춘다.
      *          배포 엔진도 푸는 역할은 Scratch · ImportSource 이고(작업 도메인 해석, 원본 id 를 로컬 전용으로 거르기), 나머지는 개발 · 에디터 코드만 묻는다.
@@ -64,7 +64,7 @@ namespace sw
     enum class AssetDomainRole : uint8
     {
         Scratch,         ///< 실행이 쓰고 버리는 작업 도메인. 디스크 자리는 실행 뿌리 아래(`AssetPaths::getScratchFolderPath`)
-        ImportSource,    ///< 임포트 원본(`ContentRootKind::Source`) id 의 앞 마디
+        ImportSource,    ///< 임포트 원본(`ContentRootType::Source`) id 의 앞 마디
         ImportScratch,   ///< 에디터 가져오기 사본의 그릇(작업 도메인 아래). `asset.import` 가 받는 폴더는 이 아래뿐이다
         Automation,      ///< 시나리오 기록이 자동화 산출물 폴더를 붙이는 디스크 도메인
         Autosave,        ///< 에디터 자동 저장 사본 폴더를 붙이는 디스크 도메인
@@ -105,7 +105,7 @@ namespace sw
          * @brief 에셋 id @p assetID 의 종류입니다. 첫 마디가 종류 표의 앞 마디(원본 · 개발 전용)면 그 종류, 아니면 `Authored` 입니다(대소문자 무시).
          * @details 작업 도메인 사본은 그 안에 같은 앞 마디를 둔다(`<작업 도메인>/<원본 도메인>/…`). 표 조회이고 폴더 이름은 보지 않는다.
          */
-        [[nodiscard]] static ContentRootKind findRootKind( string_view assetID );
+        [[nodiscard]] static ContentRootType findRootType( string_view assetID );
 
         /** @brief 배포 · 개발 전용 에셋 id 의 첫 마디 전부입니다(표의 도메인 · `dlc` · `dev`). 글이 에셋 경로 모양인지 첫 마디로 가른다 — 도메인이 빠진 `dev/x` 도 끊긴 참조로 걸리게 둘째 마디는 보지 않는다. */
         [[nodiscard]] static vector<string> collectReferenceDomains();
@@ -121,10 +121,10 @@ namespace sw
          */
         [[nodiscard]] static bool isDLCPack( string_view packRoot );
         /**
-         * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listKind 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listKind 차례다.
+         * @brief 콘텐츠 뿌리 @p contentRoot 에 폴더가 있는 @p listType 종류의 도메인(`engine` · `raw/engine` · `dev/game` · `dlc/<이름>` …)입니다. 도메인 차례이고 도메인 안은 @p listType 차례다.
          * @details 콘텐츠를 종류로 훑는 곳(에셋 DB · 임포트 · 에디터 색인)이 쓴다. 폴더는 `joinContentPath( contentRoot, 도메인 )` 이다.
          */
-        [[nodiscard]] static vector<string> collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootKind>& listKind );
+        [[nodiscard]] static vector<string> collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootType>& listType );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot 의 배포 · 개발 전용 폴더 아래 확장자 @p extension(비면 모두)의 파일을 하위까지 모읍니다. 임포트 원본(`raw`)은 뺀다.
          * @details 콘텐츠 전체를 훑는 쿠커 · 임포터는 `FileUtil::collectFiles` 대신 이것을 쓴다. 뿌리가 폴더가 아니거나 목록을 끝까지 못 읽으면 false 입니다.
@@ -323,10 +323,10 @@ namespace sw
         /** @brief @p assetID 가 `mountDiskDomain` 으로 붙인 도메인 아래면 true 입니다. 그 id 는 팩을 보지 않고 디스크에서만 읽습니다. */
         bool isMountedDiskDomainID( string_view assetID ) const;
         /**
-         * @brief @p assetID 가 서버와 나누지 않는 id 면 true 입니다. 붙인 디스크 도메인이거나 원본(`raw/…`, `findRootKind` 가 `Source`)입니다.
+         * @brief @p assetID 가 서버와 나누지 않는 id 면 true 입니다. 붙인 디스크 도메인이거나 원본(`raw/…`, `findRootType` 가 `Source`)입니다.
          * @details 원본은 개발 머신의 임포트 원본이라 서버가 갖지 않고, 그 id 를 바깥으로 내보내면 내부 폴더 구조가 드러난다.
          */
-        [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootKind( assetID ) == ContentRootKind::Source; }
+        [[nodiscard]] bool isLocalOnlyID( string_view assetID ) const { return isMountedDiskDomainID( assetID ) || findRootType( assetID ) == ContentRootType::Source; }
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */
         void collectMountedDiskDomains( vector<string>& outListDomain ) const;
         /** @brief 붙인 디스크 도메인 목록의 세대입니다. 붙이고 뗄 때마다 오른다 — 목록으로 지은 표가 판정마다 목록을 복사해 견주지 않고 이 수만 견준다. */
@@ -362,6 +362,15 @@ namespace sw
 
         /** @brief 쿠킹 세션(`CookSession`)이 열려 있으면 true 입니다. 어느 스레드에서도 된다. */
         bool isCookSessionOpen() const;
+
+        /**
+         * @brief 파일이 그대로여도 같은 에셋 id 가 다른 결과로 읽힐 수 있게 바뀐 횟수입니다(합성 문맥 — 로드 축 태그 · 덮어쓰기 층 · 경로 교체). 어느 스레드에서도 된다.
+         * @details 읽어 둔 결과를 다시 써도 되는지 보는 쪽(`AssetReadDigest`)이 견준다. 문맥의 주인은 직렬화 층(`AssetComposition`)인데 에셋 입구는 그 층을 include 하지 못해
+         *          (층 안 순환) 주인이 바뀔 때마다 여기에 올린다(`advanceReadContextRevision`). 값이 그대로면 그 사이 문맥이 바뀌지 않았다.
+         */
+        [[nodiscard]] uint64 getReadContextRevision() const;
+        /** @brief 읽기 문맥이 바뀌었습니다(`AssetComposition` 의 변경 알림이 부른다). */
+        void advanceReadContextRevision();
 
         /**
          * @brief 상태 전부(불변 경로 표 · 붙인 디스크 도메인 · 해석 캐시)입니다. 정의는 .cpp 에 둔다 — 잠금 · 해시 맵이 헤더로 새지 않게.

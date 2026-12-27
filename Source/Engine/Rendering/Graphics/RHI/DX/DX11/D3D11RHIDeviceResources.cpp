@@ -51,17 +51,17 @@ namespace sw
 
     RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
+            case RHIBufferType::Constant:
             {
                 return createConstantBufferResource( desc._sizeBytes );
             }
-            case RHIBufferKind::ConstantPage:
+            case RHIBufferType::ConstantPage:
             {
                 return createConstantBufferPageResource( desc._sizeBytes );
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 // 원시 버퍼는 따로 만든다. 구조 버퍼는 BUFFER_STRUCTURED 인데 ALLOW_RAW_VIEWS 는 그것과 함께 줄 수 없다(learn.microsoft.com "Raw Views of Buffers").
                 // 갈래 기준은 DX12 와 같은 Raw 이고, 간접 인자 버퍼는 입구가 Raw 로만 받는다. 간접 인자 버퍼가 구조 경로로 가면 DrawInstancedIndirect 가
@@ -70,23 +70,23 @@ namespace sw
                     return createRawBufferResource( desc );
                 return uploadInitialContent( createStructuredBufferResource( desc ), desc );
             }
-            case RHIBufferKind::Vertex:
+            case RHIBufferType::Vertex:
             {
                 return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 // DX11 의 정점 버퍼는 원래 DEFAULT 사용이라 복사(`CopySubresourceRegion`)의 도착이 된다. 채움 함수가 내용을 요구해 0 으로 채워 만든다.
                 const vector<uint8> listZero( desc._sizeBytes, uint8{ 0 } );
                 return createFilledBuffer( listZero.data(), desc._sizeBytes, D3D11_BIND_VERTEX_BUFFER );
             }
-            case RHIBufferKind::Index:
+            case RHIBufferType::Index:
             {
                 // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. D3D11 규칙상 인덱스 버퍼는 BIND_INDEX_BUFFER 로 만들어야 하고
                 // 구조버퍼(BUFFER_STRUCTURED)에는 그 플래그를 붙일 수 없다. 주의: 구조버퍼로 만들어도 드라이버가 받아 줘 그려지므로 틀려도 티가 안 난다.
                 return createFilledBuffer( desc._pInitialData, desc._sizeBytes, D3D11_BIND_INDEX_BUFFER );
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
                 return createReadbackBufferResource( desc );
             }

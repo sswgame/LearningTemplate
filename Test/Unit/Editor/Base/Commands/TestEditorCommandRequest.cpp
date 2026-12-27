@@ -102,7 +102,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc single;
     single._id               = "test.renameOne";
     single._edit             = EditorCommandEdit::NoScene;
-    single._contextMenu      = EditorCommandTargetKind::GameObject;
+    single._contextMenu      = EditorCommandTargetType::GameObject;
     single._contextMenuOrder = 20;
     single._action           = []( const EditorCommandTarget& /*target*/ ) {};
     single._enabledPredicate = []( const EditorCommandTarget& target )
@@ -112,20 +112,20 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc always;
     always._id               = "test.copy";
     always._edit             = EditorCommandEdit::NoScene;
-    always._contextMenu      = EditorCommandTargetKind::GameObject;
+    always._contextMenu      = EditorCommandTargetType::GameObject;
     always._contextMenuOrder = 10;
     always._action           = []( const EditorCommandTarget& /*target*/ ) {};
     registry.registerCommands( { always } );
 
-    EditorCommandDesc otherKind;
-    otherKind._id          = "test.assetOnly";
-    otherKind._edit        = EditorCommandEdit::NoScene;
-    otherKind._contextMenu = EditorCommandTargetKind::Asset;
-    otherKind._action      = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommands( { otherKind } );
+    EditorCommandDesc otherType;
+    otherType._id          = "test.assetOnly";
+    otherType._edit        = EditorCommandEdit::NoScene;
+    otherType._contextMenu = EditorCommandTargetType::Asset;
+    otherType._action      = []( const EditorCommandTarget& /*target*/ ) {};
+    registry.registerCommands( { otherType } );
 
     EditorCommandTarget target{};
-    target._kind           = EditorCommandTargetKind::GameObject;
+    target._type           = EditorCommandTargetType::GameObject;
     target._listSelectedID = { 7, 8 };
 
     EditorContextMenuState state;
@@ -153,13 +153,13 @@ SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
     const ScopedEditorScope scopedEditor( scope );
 
     const EditorCommandTarget asset = EditorCommandSubsystem::makeAssetTarget( "Game/Test/Crate.png" );
-    SW_EXPECT_TRUE( asset._kind == EditorCommandTargetKind::Asset );
+    SW_EXPECT_TRUE( asset._type == EditorCommandTargetType::Asset );
     SW_EXPECT_EQUAL( EditorDragPayload::registerAssetID( "game/test/crate.png" ), asset._hoveredID );
     SW_REQUIRE_EQUAL( size_t{ 1 }, asset._listSelectedID.size() );
     SW_EXPECT_EQUAL( asset._hoveredID, asset._listSelectedID[0] );
 
     const EditorCommandTarget disk = EditorCommandSubsystem::makeAssetTarget( test::makeScratchPath( "crate.png" ).str() );
-    SW_EXPECT_TRUE( disk._kind == EditorCommandTargetKind::Asset );
+    SW_EXPECT_TRUE( disk._type == EditorCommandTargetType::Asset );
     SW_EXPECT_EQUAL( uint64{ 0 }, disk._hoveredID );
     SW_EXPECT_TRUE( disk._listSelectedID.empty() );
 

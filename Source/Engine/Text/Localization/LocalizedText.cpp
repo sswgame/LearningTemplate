@@ -23,9 +23,9 @@ namespace sw
             static constexpr utf8 kBegin           = 0x02;
             static constexpr utf8 kEnd             = 0x03;
             static constexpr utf8 kSeparator       = 0x1F;
-            static constexpr utf8 kKindMessage     = 'M';
-            static constexpr utf8 kKindList        = 'L';
-            static constexpr utf8 kKindLiteral     = 'T';
+            static constexpr utf8 kTypeMessage     = 'M';
+            static constexpr utf8 kTypeList        = 'L';
+            static constexpr utf8 kTypeLiteral     = 'T';
             static constexpr utf8 kArgumentText    = 't';
             static constexpr utf8 kArgumentKey     = 'k';
             static constexpr utf8 kArgumentInteger = 'i';
@@ -96,16 +96,16 @@ namespace sw
             {
                 if ( value.empty() )
                     return;
-                const utf8        kind = value.front();
+                const utf8        type = value.front();
                 const string_view body = value.substr( 1 );
-                if ( kind == kArgumentInteger )
+                if ( type == kArgumentInteger )
                 {
                     int64 number = 0;
                     if ( StringUtil::parseInt64( body, number ) )
                         inoutArguments.addInteger( name, number );
                     return;
                 }
-                if ( kind == kArgumentDecimal )
+                if ( type == kArgumentDecimal )
                 {
                     const size_t colon  = body.find( ':' );
                     int32        digits = 0;
@@ -118,17 +118,17 @@ namespace sw
                         inoutArguments.addDecimal( name, number );
                     return;
                 }
-                inoutArguments.addText( name, kind == kArgumentKey ? resolveText( pLocalization, body, depth + 1 ) : string( body ) );
+                inoutArguments.addText( name, type == kArgumentKey ? resolveText( pLocalization, body, depth + 1 ) : string( body ) );
             }
 
             static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
             {
-                const utf8          kind = text[1];
+                const utf8          type = text[1];
                 vector<string_view> listField;
                 split( text.substr( 2, text.size() - 3 ), listField );
-                if ( kind == kKindLiteral )
+                if ( type == kTypeLiteral )
                     return string( listField[0] );
-                if ( kind == kKindList )
+                if ( type == kTypeList )
                 {
                     string joined;
                     StringUtil::appendJoined( joined, span<const string_view>( listField ).subspan( 1 ), listField[0], [pLocalization, depth]( string_view field )
@@ -231,7 +231,7 @@ namespace sw
         : _body{}
     {
         _body.push_back( LocalizedTextInternal::kBegin );
-        _body.push_back( LocalizedTextInternal::kKindMessage );
+        _body.push_back( LocalizedTextInternal::kTypeMessage );
         LocalizedTextInternal::appendPlain( _body, fullKey );
     }
 
@@ -266,12 +266,12 @@ namespace sw
         return addValue( name, LocalizedTextInternal::kArgumentDecimal, number.view() );
     }
 
-    LocalizedMessage& LocalizedMessage::addValue( string_view name, utf8 kind, string_view value )
+    LocalizedMessage& LocalizedMessage::addValue( string_view name, utf8 type, string_view value )
     {
         _body.push_back( LocalizedTextInternal::kSeparator );
         LocalizedTextInternal::appendPlain( _body, name );
         _body.push_back( LocalizedTextInternal::kSeparator );
-        _body.push_back( kind );
+        _body.push_back( type );
         _body.append( value.data(), value.size() );
         return *this;
     }
@@ -287,7 +287,7 @@ namespace sw
     {
         string text;
         text.push_back( LocalizedTextInternal::kBegin );
-        text.push_back( LocalizedTextInternal::kKindList );
+        text.push_back( LocalizedTextInternal::kTypeList );
         LocalizedTextInternal::appendPlain( text, separator );
         size_t        partCount = 0;
         const string* pLast     = nullptr;
@@ -310,7 +310,7 @@ namespace sw
     {
         string result;
         result.push_back( LocalizedTextInternal::kBegin );
-        result.push_back( LocalizedTextInternal::kKindLiteral );
+        result.push_back( LocalizedTextInternal::kTypeLiteral );
         LocalizedTextInternal::appendPlain( result, text );
         result.push_back( LocalizedTextInternal::kEnd );
         return result;

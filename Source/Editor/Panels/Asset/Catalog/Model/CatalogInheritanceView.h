@@ -47,10 +47,10 @@ namespace sw::editor
         /** @brief 펼치지 못했으면 이유입니다(자세한 오류는 로그). 고치는 중에 잠시 깨질 수 있어 편집을 막지 않습니다. */
         const string& getError() const { return _error; }
         /**
-         * @brief 규칙 표가 항목 종류 @p kind 에 선언한 id 칸입니다. 규칙에 없는 루트 · 종류이면 nullptr 입니다.
+         * @brief 규칙 표가 항목 종류 @p type 에 선언한 id 칸입니다. 규칙에 없는 루트 · 종류이면 nullptr 입니다.
          * @details 부모를 읽는 곳이 없어도 답한다. 새 행 · 복사한 행의 겹치지 않는 id 와 겹친 id 경고가 이 선언만 본다(언리얼 DataTable 의 RowName 처럼 열쇠는 선언이고 칸 이름으로 짐작하지 않는다).
          */
-        const string* findKeyAttribute( string_view kind ) const;
+        const string* findKeyAttribute( string_view type ) const;
         /** @brief 행 @p row 가 칸 @p column 을 적지 않으면 물려받을 값입니다. 없으면 nullptr 이고, 포인터는 다음 `rebuild` 까지 유효합니다. */
         const utf8* findInherited( const CatalogXMLElement& row, string_view column ) const;
         /** @brief 행이 물려받는 칸 이름을 목록 끝에 더합니다(겹침은 거르지 않는다 — 부르는 쪽이 다 모은 뒤 한 번 거른다). 표의 열이 됩니다. */
@@ -75,15 +75,15 @@ namespace sw::editor
 
     private:
         /** @brief 한 문서의 한 종류 항목을 열쇠 값으로 찾는 색인입니다. 같은 열쇠가 둘이면 앞의 항목이 남습니다(옛 선형 탐색과 같다). 글은 문서가 쥔다. */
-        struct KindIndex
+        struct TypeIndex
         {
-            string                              _kind;
+            string                              _type;
             unordered_map<string_view, XMLNode> _mapEntry;
         };
         /** @brief 문서마다 종류별 색인을 처음 찾을 때 짓습니다. 문서는 `rebuild` 에서만 바뀌므로 거기서 함께 비웁니다. */
         struct EntryTable
         {
-            vector<KindIndex> _listKind;
+            vector<TypeIndex> _listType;
         };
         struct ParentFile
         {
@@ -93,8 +93,8 @@ namespace sw::editor
         };
 
         void addParentFile( string_view assetID );
-        /** @brief @p root 아래 @p kind 항목 가운데 열쇠 칸 @p keyAttribute 가 @p id 인 첫 항목입니다. 없으면 무효입니다. 한 행마다 항목 수만큼 훑지 않는다. */
-        static XMLNode findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view kind, const string& keyAttribute, string_view id );
+        /** @brief @p root 아래 @p type 항목 가운데 열쇠 칸 @p keyAttribute 가 @p id 인 첫 항목입니다. 없으면 무효입니다. 한 행마다 항목 수만큼 훑지 않는다. */
+        static XMLNode findIndexedEntry( const XMLNode& root, EntryTable& inoutTable, string_view type, const string& keyAttribute, string_view id );
 
     private:
         DataInheritanceSchema  _schema;

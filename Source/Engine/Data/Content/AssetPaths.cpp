@@ -127,6 +127,9 @@ namespace sw
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
 
+        // --- 읽기 문맥 ---
+        atomic<uint64> _readContextRevision{ 0 }; ///< 같은 id 가 다른 결과로 읽히게 바뀐 횟수(`advanceReadContextRevision`)
+
         // --- 쓰기 정책 ---
         FileWritePolicy::RuleSubscription         _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
         FileWritePolicy::CheckoutRuleSubscription _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
@@ -137,9 +140,9 @@ namespace sw
         /** @brief 콘텐츠 배치 표(생성 헤더 `ContentRoots.gen.h` — `ContentFolders.json`)와, 에셋 id ↔ 콘텐츠 뿌리 기준 경로를 바꾸는 규칙입니다. 파이썬 짝은 `Scripts/common/content_layout.py` 의 `ContentLayout` 이다. */
         struct AssetPathsLayoutInternal
         {
-            struct KindRow
+            struct TypeRow
             {
-                ContentRootKind _kind;
+                ContentRootType _type;
                 string_view     _folder; ///< 도메인 폴더 아래 폴더 한 마디
                 string_view     _prefix; ///< id 앞에 붙는 마디(사람이 적는 종류는 빈 글)
             };
@@ -159,7 +162,7 @@ namespace sw
             /** @brief 에셋 id 하나를 가른 것입니다. 글은 모두 받은 id 의 조각이다. */
             struct IDParts
             {
-                ContentRootKind  _kind{ ContentRootKind::Authored };
+                ContentRootType  _type{ ContentRootType::Authored };
                 bool             _bDevelopment{ SW_FALSE }; ///< `dev/…` 이거나 그 원본(`raw/dev/…`)인지
                 const DomainRow* _pDomainRow{ nullptr };    ///< 표의 도메인. DLC 면 nullptr
                 string_view      _dlcName{};                ///< DLC 이름. 표의 도메인이면 빈 글
@@ -167,9 +170,9 @@ namespace sw
                 string_view      _relative{};               ///< 도메인 아래(도메인 자신이면 빈 글)
             };
 
-#define SW_CONTENT_KIND_ROW( kind, folder, prefix ) KindRow{ ContentRootKind::kind, folder, prefix },
-            static constexpr KindRow kArrKindRow[] = { SW_CONTENT_KIND_TABLE( SW_CONTENT_KIND_ROW ) };
-#undef SW_CONTENT_KIND_ROW
+#define SW_CONTENT_TYPE_ROW( type, folder, prefix ) TypeRow{ ContentRootType::type, folder, prefix },
+            static constexpr TypeRow kArrTypeRow[] = { SW_CONTENT_TYPE_TABLE( SW_CONTENT_TYPE_ROW ) };
+#undef SW_CONTENT_TYPE_ROW
 
 #define SW_CONTENT_DOMAIN_ROW( name, folder ) DomainRow{ name, folder },
             static constexpr DomainRow kArrDomainRow[] = { SW_CONTENT_DOMAIN_TABLE( SW_CONTENT_DOMAIN_ROW ) };
@@ -179,11 +182,11 @@ namespace sw
             static constexpr RoleRow kArrRoleRow[] = { SW_ASSET_DOMAIN_ROLE_TABLE( SW_ASSET_DOMAIN_ROLE_ROW ) };
 #undef SW_ASSET_DOMAIN_ROLE_ROW
 
-            static constexpr const KindRow& getKindRow( ContentRootKind kind )
-            { return kArrKindRow[static_cast<size_t>( kind )]; }
+            static constexpr const TypeRow& getTypeRow( ContentRootType type )
+            { return kArrTypeRow[static_cast<size_t>( type )]; }
 
-            static constexpr bool isOrderedByKind()
-            { return SW_COUNT_OF( kArrKindRow ) == kEnumCount<ContentRootKind> && EnumTableUtil::isEnumKeyedTableOrdered( kArrKindRow, &KindRow::_kind ); }
+            static constexpr bool isOrderedByType()
+            { return SW_COUNT_OF( kArrTypeRow ) == kEnumCount<ContentRootType> && EnumTableUtil::isEnumKeyedTableOrdered( kArrTypeRow, &TypeRow::_type ); }
             static constexpr bool isOrderedByRole()
             { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
 
@@ -223,7 +226,7 @@ namespace sw
             /** @brief @p domain 앞의 개발 전용 마디(`dev/`)를 뗀 이름입니다. 없으면 그대로입니다. */
             static string_view stripDevelopmentPrefix( string_view domain )
             {
-                const string_view under = AssetPaths::findUnderDomain( domain, getKindRow( ContentRootKind::Development )._prefix );
+                const string_view under = AssetPaths::findUnderDomain( domain, getTypeRow( ContentRootType::Development )._prefix );
                 return under.empty() ? domain : under;
             }
 
@@ -233,14 +236,14 @@ namespace sw
                 IDParts     parts;
                 string_view rest = assetID;
                 string_view last = popComponent( rest );
-                if ( isMark( last, getKindRow( ContentRootKind::Source )._prefix ) )
+                if ( isMark( last, getTypeRow( ContentRootType::Source )._prefix ) )
                 {
-                    parts._kind = ContentRootKind::Source;
+                    parts._type = ContentRootType::Source;
                     last        = popComponent( rest );
                 }
-                if ( isMark( last, getKindRow( ContentRootKind::Development )._prefix ) )
+                if ( isMark( last, getTypeRow( ContentRootType::Development )._prefix ) )
                 {
-                    parts._kind         = parts._kind == ContentRootKind::Source ? ContentRootKind::Source : ContentRootKind::Development;
+                    parts._type         = parts._type == ContentRootType::Source ? ContentRootType::Source : ContentRootType::Development;
                     parts._bDevelopment = SW_TRUE;
                     last                = popComponent( rest );
                 }
@@ -261,15 +264,15 @@ namespace sw
             }
 
             /** @brief 가른 id 의 종류 폴더입니다(콘텐츠 뿌리 기준 — `engine/resource` · `game/hub/dlc/<이름>/raw/dev`). */
-            static string makeKindFolder( const IDParts& parts )
+            static string makeTypeFolder( const IDParts& parts )
             {
                 const string domainFolder = parts._pDomainRow != nullptr ? string( parts._pDomainRow->_folder ) : PathUtil::joinPath( SW_CONTENT_DLC_FOLDER, StringUtil::toLower( parts._dlcName ) );
-                const string kindFolder   = PathUtil::joinPath( domainFolder, getKindRow( parts._kind )._folder );
-                const bool   bSourceOfDev = parts._kind == ContentRootKind::Source && parts._bDevelopment;
-                return bSourceOfDev ? PathUtil::joinPath( kindFolder, getKindRow( ContentRootKind::Development )._prefix ) : kindFolder;
+                const string typeFolder   = PathUtil::joinPath( domainFolder, getTypeRow( parts._type )._folder );
+                const bool   bSourceOfDev = parts._type == ContentRootType::Source && parts._bDevelopment;
+                return bSourceOfDev ? PathUtil::joinPath( typeFolder, getTypeRow( ContentRootType::Development )._prefix ) : typeFolder;
             }
 
-            /** @brief 콘텐츠 뿌리 기준 경로 @p relative 의 에셋 id 입니다(`splitAssetID` · `makeKindFolder` 의 짝). 종류 폴더 밖이면 빈 글입니다. */
+            /** @brief 콘텐츠 뿌리 기준 경로 @p relative 의 에셋 id 입니다(`splitAssetID` · `makeTypeFolder` 의 짝). 종류 폴더 밖이면 빈 글입니다. */
             static string makeAssetID( string_view relative )
             {
                 string_view rest = relative;
@@ -289,15 +292,15 @@ namespace sw
                         return {};
                     domain = pRow->_name;
                 }
-                const string_view    kindFolder = popComponent( rest );
-                const KindRow* const pKind      = VectorUtil::findIf( kArrKindRow, [kindFolder]( const KindRow& row )
-                { return PathRules::isSameFoldedDiskText( kindFolder, row._folder ); } );
-                if ( pKind == nullptr )
+                const string_view    typeFolder = popComponent( rest );
+                const TypeRow* const pType      = VectorUtil::findIf( kArrTypeRow, [typeFolder]( const TypeRow& row )
+                { return PathRules::isSameFoldedDiskText( typeFolder, row._folder ); } );
+                if ( pType == nullptr )
                     return {};
-                const string_view developmentPrefix = getKindRow( ContentRootKind::Development )._prefix;
-                if ( pKind->_kind == ContentRootKind::Source && tryStripFolder( rest, developmentPrefix ) )
+                const string_view developmentPrefix = getTypeRow( ContentRootType::Development )._prefix;
+                if ( pType->_type == ContentRootType::Source && tryStripFolder( rest, developmentPrefix ) )
                     domain = PathUtil::joinPath( developmentPrefix, domain );
-                const string id = pKind->_prefix.empty() ? domain : PathUtil::joinPath( pKind->_prefix, domain );
+                const string id = pType->_prefix.empty() ? domain : PathUtil::joinPath( pType->_prefix, domain );
                 return rest.empty() ? id : PathUtil::normalizeSeparators( PathUtil::joinPath( id, rest ) );
             }
 
@@ -316,10 +319,10 @@ namespace sw
                 return listName;
             }
         };
-        static_assert( AssetPathsLayoutInternal::isOrderedByKind(), "SW_CONTENT_KIND_TABLE needs one row per ContentRootKind in enum order (ContentFolders.json _kindFolders)" );
+        static_assert( AssetPathsLayoutInternal::isOrderedByType(), "SW_CONTENT_TYPE_TABLE needs one row per ContentRootType in enum order (ContentFolders.json _typeFolders)" );
         static_assert( AssetPathsLayoutInternal::isOrderedByRole(), "SW_ASSET_DOMAIN_ROLE_TABLE needs one row per AssetDomainRole in enum order (ContentFolders.json _domainRoles)" );
-        static_assert( AssetPathsLayoutInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsLayoutInternal::getKindRow( ContentRootKind::Source )._prefix,
-                       "the ImportSource role must name the source kind of ContentFolders.json _kindFolders" );
+        static_assert( AssetPathsLayoutInternal::kArrRoleRow[static_cast<size_t>( AssetDomainRole::ImportSource )]._name == AssetPathsLayoutInternal::getTypeRow( ContentRootType::Source )._prefix,
+                       "the ImportSource role must name the source kind of ContentFolders.json _typeFolders" );
         // Core 는 엔진 표를 읽기 전에 이 폴더로 빌드에 적힌 소스 트리 루트를 확인하고 콘텐츠 뿌리를 정한다(`ProcessRoots::findSourceTreeRoot` · `ProcessRoots::_content`).
         static_assert( string_view{ SW_CONTENT_FOLDER } == string_view{ constant::path::kContentFolder }, "Core's kContentFolder must match _contentFolder of ContentFolders.json" );
 
@@ -585,7 +588,7 @@ namespace sw
                 if ( contentRoot.empty() || parts.has_value() == false )
                     return nullopt;
                 // 도메인 이름만이면(`engine`) 그 도메인 루트다(빈 키).
-                DomainLocation location{ contentRoot.join( AssetPathsLayoutInternal::makeKindFolder( *parts ) ), string( parts->_relative ) };
+                DomainLocation location{ contentRoot.join( AssetPathsLayoutInternal::makeTypeFolder( *parts ) ), string( parts->_relative ) };
                 return FileUtil::isFolder( location._root ) ? optional<DomainLocation>{ std::move( location ) } : nullopt;
             }
 
@@ -754,6 +757,16 @@ namespace sw
         return _pState->_cookSessionDepth.load( std::memory_order_acquire ) > 0;
     }
 
+    uint64 AssetPaths::getReadContextRevision() const
+    {
+        return _pState->_readContextRevision.load( std::memory_order_acquire );
+    }
+
+    void AssetPaths::advanceReadContextRevision()
+    {
+        _pState->_readContextRevision.fetch_add( 1, std::memory_order_release );
+    }
+
     bool AssetPaths::isAssetIDChar( utf8 ch )
     {
         return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, "./-" );
@@ -825,15 +838,15 @@ namespace sw
         return bUnder ? assetID.substr( domain.size() + 1 ) : string_view{};
     }
 
-    ContentRootKind AssetPaths::findRootKind( string_view assetID )
+    ContentRootType AssetPaths::findRootType( string_view assetID )
     {
         using Layout                             = AssetPathsLayoutInternal;
         const string_view            scratchRest = findUnderDomain( assetID, getDomainName( AssetDomainRole::Scratch ) );
         string_view                  rest        = scratchRest.empty() ? assetID : scratchRest;
         const string_view            head        = Layout::popComponent( rest );
-        const Layout::KindRow* const pKind       = VectorUtil::findIf( Layout::kArrKindRow, [head]( const Layout::KindRow& row )
+        const Layout::TypeRow* const pType       = VectorUtil::findIf( Layout::kArrTypeRow, [head]( const Layout::TypeRow& row )
         { return Layout::isMark( head, row._prefix ); } );
-        return pKind == nullptr ? ContentRootKind::Authored : pKind->_kind;
+        return pType == nullptr ? ContentRootType::Authored : pType->_type;
     }
 
     vector<string> AssetPaths::collectReferenceDomains()
@@ -844,7 +857,7 @@ namespace sw
             listDomain.emplace_back( row._name );
         }
         listDomain.emplace_back( SW_CONTENT_DLC_DOMAIN );
-        listDomain.emplace_back( AssetPathsLayoutInternal::getKindRow( ContentRootKind::Development )._prefix );
+        listDomain.emplace_back( AssetPathsLayoutInternal::getTypeRow( ContentRootType::Development )._prefix );
         return listDomain;
     }
 
@@ -875,7 +888,7 @@ namespace sw
         const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
         if ( contentRoot.empty() || parts.has_value() == false )
             return {};
-        return contentRoot.join( AssetPathsLayoutInternal::makeKindFolder( *parts ) ).join( parts->_relative );
+        return contentRoot.join( AssetPathsLayoutInternal::makeTypeFolder( *parts ) ).join( parts->_relative );
     }
 
     optional<AbsolutePath> AssetPaths::findContentRoot( const DiskPath& diskPath, string_view assetID )
@@ -890,7 +903,7 @@ namespace sw
             const optional<AssetPathsLayoutInternal::IDParts> parts = AssetPathsLayoutInternal::splitAssetID( assetID );
             if ( parts.has_value() == false )
                 return nullopt;
-            tail = PathUtil::joinPath( AssetPathsLayoutInternal::makeKindFolder( *parts ), parts->_relative );
+            tail = PathUtil::joinPath( AssetPathsLayoutInternal::makeTypeFolder( *parts ), parts->_relative );
         }
         const string_view path = diskPath.str();
         if ( path.size() <= tail.size() + 1 )
@@ -908,7 +921,7 @@ namespace sw
         const bool bUppercase = ContainerUtil::containsIf( relative, []( utf8 ch )
         { return CharUtil::isUpper( ch ); } );
         if ( bUppercase )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
         return {};
     }
 
@@ -1341,7 +1354,7 @@ namespace sw
         return false;
     }
 
-    vector<string> AssetPaths::collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootKind>& listKind )
+    vector<string> AssetPaths::collectContentDomains( const AbsolutePath& contentRoot, const vector<ContentRootType>& listType )
     {
         using Layout = AssetPathsLayoutInternal;
         vector<string> listLayer;
@@ -1356,9 +1369,9 @@ namespace sw
         vector<string> listDomain;
         for ( const string& layer : listLayer )
         {
-            for ( const ContentRootKind kind : listKind )
+            for ( const ContentRootType type : listType )
             {
-                const string_view prefix = Layout::getKindRow( kind )._prefix;
+                const string_view prefix = Layout::getTypeRow( type )._prefix;
                 string            domain = prefix.empty() ? layer : PathUtil::joinPath( prefix, layer );
                 if ( FileUtil::isFolder( joinContentPath( contentRoot, domain ) ) ) // 개발 전용 · 원본 폴더는 배포 체크아웃에 없을 수 있다
                     listDomain.push_back( std::move( domain ) );
@@ -1369,10 +1382,10 @@ namespace sw
 
     vector<string> AssetPaths::collectProjectDomains( const AbsolutePath& contentRoot )
     {
-        vector<string> listDomain = collectContentDomains( contentRoot, { ContentRootKind::Authored, ContentRootKind::Development } );
+        vector<string> listDomain = collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Development } );
         VectorUtil::removeIf( listDomain, []( const string& domain )
         {
-            const bool bProject = domain == constant::path::kGamePack || isUnderDomain( domain, SW_CONTENT_DLC_DOMAIN ) || findRootKind( domain ) == ContentRootKind::Development;
+            const bool bProject = domain == constant::path::kGamePack || isUnderDomain( domain, SW_CONTENT_DLC_DOMAIN ) || findRootType( domain ) == ContentRootType::Development;
             return bProject == false;
         } );
         return listDomain;
@@ -1382,7 +1395,7 @@ namespace sw
     {
         if ( FileUtil::isFolder( contentRoot ) == false )
             return false;
-        for ( const string& domain : collectContentDomains( contentRoot, { ContentRootKind::Authored, ContentRootKind::Development } ) )
+        for ( const string& domain : collectContentDomains( contentRoot, { ContentRootType::Authored, ContentRootType::Development } ) )
         {
             vector<AbsolutePath> listDomainFile;
             if ( FileUtil::collectFiles( joinContentPath( contentRoot, domain ), extension, listDomainFile, ScanDepth::Recursive ) == false )

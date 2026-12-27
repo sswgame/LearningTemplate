@@ -202,7 +202,7 @@ namespace sw::editor
                 _pRun.reset();
                 (void)EditorAutomationTags::setEnabled( _bMarksWereEnabled == SW_TRUE );
                 utf8 arrLine[constant::buffer::kMax256];
-                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultKind::EditorTest, bPassed ? "PASSED" : "FAILED",
+                test::TestResultLine::format( arrLine, constant::buffer::kMax256, test::TestResultType::EditorTest, bPassed ? "PASSED" : "FAILED",
                                               {
                                                   {    "run", _passedCount + _failedCount + _skippedCount},
                                                   { "failed",                                _failedCount},

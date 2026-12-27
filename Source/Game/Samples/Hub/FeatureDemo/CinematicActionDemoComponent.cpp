@@ -233,7 +233,7 @@ namespace sw
             {
                 if ( pBarrel != nullptr )
                 {
-                    static const hashed_string kDamageSource{ ReturningWeapon::kDamageKind };
+                    static const hashed_string kDamageSource{ ReturningWeapon::kDamageType };
                     GimmickUtil::applyDamage( *pBarrel, &getOwner(), kDamageSource, CinematicActionDemoComponentInternal::kBarrelDamage );
                 }
                 touch( "metal" );
@@ -410,9 +410,9 @@ namespace sw
     bool CinematicActionDemoComponent::equip( const hashed_string& gadgetName )
     {
         if ( gadgetName == hashed_string{ "jet" } )
-            _gadget.equip( GadgetKind::Jet, _gadgetRules );
+            _gadget.equip( GadgetType::Jet, _gadgetRules );
         else if ( gadgetName == hashed_string{ "arm" } )
-            _gadget.equip( GadgetKind::ExtendArm, _gadgetRules );
+            _gadget.equip( GadgetType::ExtendArm, _gadgetRules );
         else
             return false;
         touch( "metal" );

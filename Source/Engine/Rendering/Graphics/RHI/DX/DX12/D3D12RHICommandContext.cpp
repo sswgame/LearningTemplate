@@ -275,9 +275,9 @@ namespace sw
         const RHIDrawDiagnostics& diagnostics = _pDevice->getDrawDiagnostics();
 
         // 상수버퍼는 디스크립터 테이블이 아니라 루트 CBV(GPU 주소)다. 힙에 쓸 일이 없고 슬롯 b# 이 곧 루트 파라미터다. 뗀 칸은 0 으로 채운 버퍼다(루트 CBV 는 null 을 읽을 수 없다).
-        if ( slots.isDirty( RHIShaderSlotKind::ConstantBuffer ) )
+        if ( slots.isDirty( RHIShaderSlotType::ConstantBuffer ) )
         {
-            slots.flush( RHIShaderSlotKind::ConstantBuffer, [&]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::ConstantBuffer, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 D3D12_GPU_VIRTUAL_ADDRESS address = index != kInvalidDescriptorIndex ? resolveBufferAddress( index, false, true ) : 0;
                 if ( address == 0 )
@@ -295,18 +295,18 @@ namespace sw
 
         // t# · u# → 오프라인 뷰 표. 뷰가 실제로 달라질 때만 테이블을 더럽힌다 — 바인더는 드로우마다 같은 버퍼를 다시 걸므로(PSO 가 바뀌어도 인스턴스 버퍼 · 머티리얼 버퍼는
         // 대개 그대로다) 무조건 표시하면 드로우마다 디스크립터를 온라인 힙에 복사한다. 언리얼 FD3D12DescriptorCache 도 테이블 내용이 그대로면 이미 건 테이블을 그대로 쓴다.
-        const auto resolveView = [&]( const utf8* pKind, uint32 slot, RHIDescriptorIndex index, bool bUAV )
+        const auto resolveView = [&]( const utf8* pType, uint32 slot, RHIDescriptorIndex index, bool bUAV )
         {
             if ( index == kInvalidDescriptorIndex )
                 return D3D12_CPU_DESCRIPTOR_HANDLE{};
             const D3D12_CPU_DESCRIPTOR_HANDLE view = resolveOfflineView( index, bUAV );
             if ( view.ptr == 0 )
-                diagnostics.reportDescriptorNotRegistered( pKind, slot, index );
+                diagnostics.reportDescriptorNotRegistered( pType, slot, index );
             return view;
         };
-        if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) )
+        if ( slots.isDirty( RHIShaderSlotType::ShaderResource ) )
         {
-            slots.flush( RHIShaderSlotKind::ShaderResource, [&]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::ShaderResource, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 // 텍스처 칸(t16..)은 에뮬 백엔드의 것이다 — 여기서는 셰이더가 힙을 번호로 읽는다.
                 if ( slot >= shaderslot::kSRVSlotCount )
@@ -318,9 +318,9 @@ namespace sw
                 state._bSRVDirty    = SW_TRUE;
             } );
         }
-        if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
+        if ( slots.isDirty( RHIShaderSlotType::UnorderedAccess ) )
         {
-            slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 // RW 텍스처 칸(u4..u6)도 에뮬 백엔드의 것이다.
                 if ( shaderslot::UAVSlotUtil::isBufferSlot( slot ) == false )

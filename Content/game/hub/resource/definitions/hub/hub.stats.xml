@@ -3,15 +3,15 @@
      ShooterGameModeComponent 가 올린다: 적이 쓰러질 때 enemies_killed, 새 웨이브에 들어설 때 best_wave(기록). 업적은 조건 통계가 모두 문턱에 닿으면 풀리고,
      previous 가 있으면 앞 단계가 풀린 뒤에 풀린다. 그림은 shooter_3d 의 조준점 · 명중 표시 텍스처다. -->
 <StatCatalog>
-	<Stat id="enemies_killed" kind="Counter" name="Enemies Killed" max="1000000"/>
-	<Stat id="best_wave" kind="Max" name="Best Wave"/>
+	<Stat id="enemies_killed" type="Counter" name="Enemies Killed" max="1000000"/>
+	<Stat id="best_wave" type="Max" name="Best Wave"/>
 	<!-- 캐릭터 성장의 연계 기술이 읽는 계정 기록(CharacterGrowthComponent._linkRecord) -->
-	<Stat id="link_walker" kind="Max" name="Walker Level"/>
+	<Stat id="link_walker" type="Max" name="Walker Level"/>
 	<!-- 모험 도감 — 수집품(CollectibleComponent)마다 카운터 하나, 지역의 모은 수는 최대 통계 하나. 지역 업적의 문턱은 그 지역에 놓은 수집품 수다. -->
-	<Stat id="tome_seed_well" kind="Counter" name="Seed by the Well" max="1"/>
-	<Stat id="tome_seed_fence" kind="Counter" name="Seed under the Fence" max="1"/>
-	<Stat id="tome_seed_hill" kind="Counter" name="Seed on the Hill" max="1"/>
-	<Stat id="tome_village" kind="Max" name="Village Seeds"/>
+	<Stat id="tome_seed_well" type="Counter" name="Seed by the Well" max="1"/>
+	<Stat id="tome_seed_fence" type="Counter" name="Seed under the Fence" max="1"/>
+	<Stat id="tome_seed_hill" type="Counter" name="Seed on the Hill" max="1"/>
+	<Stat id="tome_village" type="Max" name="Village Seeds"/>
 	<Achievement id="village_seeds" name="Village Explorer">
 		<Condition statID="tome_village" threshold="3"/>
 	</Achievement>
@@ -29,12 +29,12 @@
 		<Condition statID="best_wave" threshold="3"/>
 	</Achievement>
 	<!-- 배틀로얄 전적 · 시즌(배틀 패스) 경험치 — 판이 끝날 때 BattleRoyaleGameModeComponent 가 올린다(단계는 판을 열 때도 맞춘다). -->
-	<Stat id="br_matches" kind="Counter" name="Royale Matches"/>
-	<Stat id="br_wins" kind="Counter" name="Royale Wins"/>
-	<Stat id="br_kills" kind="Counter" name="Royale Kills"/>
-	<Stat id="br_season_xp" kind="Counter" name="Season XP"/>
+	<Stat id="br_matches" type="Counter" name="Royale Matches"/>
+	<Stat id="br_wins" type="Counter" name="Royale Wins"/>
+	<Stat id="br_kills" type="Counter" name="Royale Kills"/>
+	<Stat id="br_season_xp" type="Counter" name="Season XP"/>
 	<!-- 단계는 디렉터가 셈해 올린다 — 단계당 경험치는 *.battleroyale.xml 의 <Season> 한 곳에만 있다 -->
-	<Stat id="br_season_tier" kind="Max" name="Season Tier"/>
+	<Stat id="br_season_tier" type="Max" name="Season Tier"/>
 	<Achievement id="royale_winner" name="Winner Winner">
 		<Condition statID="br_wins" threshold="1"/>
 	</Achievement>

@@ -93,7 +93,7 @@ namespace sw::editor
         // 잠그면 선택이 바뀌어도 현재 오브젝트를 계속 보여 준다. 유니티 Inspector 의 자물쇠에 해당하며, 언리얼에서는 Details 창을 여러 개 여는 것과 같은 용도다.
         ImGui::SameLine( ImGui::GetContentRegionAvail().x - ImGui::GetFrameHeight() );
         const bool bLocked = _state._lockedObjectID != 0;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::StateIcon, "##inspectorLock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorInspector", "LockedToObject" ),
+        if ( EditorWidgets::drawButton( { EditorButtonType::StateIcon, "##inspectorLock", bLocked, SW_EDITOR_ICON( "Lock" ), SW_LOCKEY( "EditorInspector", "LockedToObject" ),
                                           SW_EDITOR_ICON( "Unlock" ), SW_LOCKEY( "EditorInspector", "FollowingSelection" ) } ) )
             _viewModel.toggleLock();
         EditorAutomationTags::record( "inspector.lock" );
@@ -190,7 +190,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Active" ) ) );
         }
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setMultiActive( bActive );
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
@@ -277,7 +277,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( row._bOverride != SW_FALSE )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
                     {
                         pendingKey     = row._key;
                         bPendingRevert = true;
@@ -311,12 +311,12 @@ namespace sw::editor
         bool   bPendingExtract = false;
         bool   bPendingClear   = false;
         string pendingSlot; // 비면 모든 슬롯
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorInspector", "ExtractMaterials" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorInspector", "ExtractMaterials" ) } ) )
             bPendingExtract = true;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ExtractMaterialsTooltip" ) );
         EditorAutomationTags::record( "inspector.materials.extract" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorInspector", "ClearMaterialRemaps" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorInspector", "ClearMaterialRemaps" ) } ) )
             bPendingClear = true;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearMaterialRemapTooltip" ) );
         EditorAutomationTags::record( "inspector.materials.clearAll" );
@@ -350,7 +350,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( slot._material.empty() == false )
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorInspector", "RevertImportOverride" ) } ) )
                     {
                         pendingSlot   = slot._slot;
                         bPendingClear = true;
@@ -395,7 +395,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "SceneInstance" ) );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", _state._instanceLabel.c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplyInstanceOverrides" ) } ) )
                 _viewModel.applyInstanceOverrides();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ApplyInstanceOverrides" ) );
         }
@@ -408,7 +408,7 @@ namespace sw::editor
             {
                 const ScopedEditorID idScope( layer._name.c_str() );
                 bool                 bOnLayer = layer._bOn == SW_TRUE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, layer._name.c_str(), &bOnLayer } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, layer._name.c_str(), &bOnLayer } ) )
                     _viewModel.setDataLayer( _state._objectID, layer._name, bOnLayer );
             }
         }
@@ -427,22 +427,22 @@ namespace sw::editor
             const utf8* const pKey = InspectorViewModel::getPrefabActionTooltipKey( action );
             EditorWidgets::drawTooltip( LocalizedText::find( pKey, pKey ) );
         };
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplyToPrefab" ) } ) )
             _viewModel.applyToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Apply );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RevertToPrefab" ) } ) )
             _viewModel.revertToPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Revert );
 
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "Unlink" ) } ) )
             _viewModel.unlinkPrefab( _state._objectID );
         drawPrefabTooltip( InspectorPrefabAction::Unlink );
 
         // 중첩 부품이면 바깥 인스턴스의 프리팹에도 적용할 수 있다 — 부품의 수정이 바깥 프리팹의 노드 오버라이드(`<Part>` 포함)가 된다.
         if ( _state._bHasOuter == SW_TRUE )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ApplyToOuterPrefab" ) } ) )
                 _viewModel.applyToOuterPrefab( _state._objectID );
             drawPrefabTooltip( InspectorPrefabAction::ApplyToOuter );
             ImGui::SameLine();
@@ -550,7 +550,7 @@ namespace sw::editor
         // 계층 창의 컴포넌트 행 · 미리보기 카드와 같은 메뉴다(`scene.component.*` 와 프리셋 하위 메뉴). 선택은 오브젝트 단위라 컴포넌트 선택을 바꾸지 않는다.
         EditorContextMenuSubject subject{};
         subject._pPopupID  = "CompCardCtx";
-        subject._kind      = EditorCommandTargetKind::Component;
+        subject._type      = EditorCommandTargetType::Component;
         subject._hoveredID = componentID;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
@@ -594,14 +594,14 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectName" ) );
 
         bool bActive = _state._bActive == SW_TRUE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setObjectActive( _state._objectID, bActive );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ObjectActive" ) );
 
         if ( _state._bHasParent == SW_TRUE )
         {
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Parent", TextArgumentList().addText( "parent", _state._parentName.c_str() ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unparent" ), SW_LOCKEY( "EditorInspector", "Unparent" ) ) ) )
                 _viewModel.detachObjectFromParent( _state._objectID );
         }
         else

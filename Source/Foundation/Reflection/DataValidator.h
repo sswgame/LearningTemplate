@@ -22,7 +22,7 @@ namespace sw
         /** @brief 검증할 형식을 찾는 함수입니다. `&findStaticType<T>` 를 넣어 철자가 아니라 C++ 형식으로 묶는다. */
         using FindTypeFunction = const TypeInfo* ( * )();
 
-        static constexpr const utf8* kEntryKind = "Data validator";
+        static constexpr const utf8* kEntryType = "Data validator";
 
         const utf8*             _pName{ nullptr };         ///< 겹침 판정 · 거절 로그의 이름(`"PointLightComponent._radius"`)
         FindTypeFunction        _pFindType{ nullptr };     ///< 검증할 형식(파생 형식의 인스턴스에도 돈다)

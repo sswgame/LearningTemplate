@@ -137,7 +137,7 @@ namespace sw
                 {
                     for ( const AssetTypeDesc* pType : types.getItems() )
                     {
-                        if ( pType->_bPackDeclared && StringUtil::equals( pType->_name, declaration._kind, TextCase::IgnoreCase ) )
+                        if ( pType->_bPackDeclared && StringUtil::equals( pType->_name, declaration._type, TextCase::IgnoreCase ) )
                             visit( pType );
                     }
                 } );
@@ -198,7 +198,7 @@ namespace sw
     {
         AssetTypeDeclaration declaration;
         return def._bPackDeclared && engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) &&
-               StringUtil::equals( def._name, declaration._kind, TextCase::IgnoreCase );
+               StringUtil::equals( def._name, declaration._type, TextCase::IgnoreCase );
     }
 
     bool AssetTypeRegistry::validateLoad( const AssetTypeDesc& def, const AssetID& assetID )

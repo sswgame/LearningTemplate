@@ -72,7 +72,7 @@ namespace sw
             getTable<TMethod>().emplace( callID, PendingCall<TMethod>{ onReply, request, usedKey } );
             OnlineRequestParams params;
             params._idempotencyKey = usedKey;
-            params._kind           = TMethod::kAnonymous ? OnlineRequestKind::Anonymous : OnlineRequestKind::Session; // 세션 요청은 재접속 보류에 걸린다
+            params._type           = TMethod::kAnonymous ? OnlineRequestType::Anonymous : OnlineRequestType::Session; // 세션 요청은 재접속 보류에 걸린다
             (void)_pClient->sendRequest( TMethod::kID, body, params,
                                          SW_DELEGATE_LAMBDA( OnlineResponseDelegate, [this, callID]( const OnlineResponse& response )
             { onResponse<TMethod>( callID, response ); } ) );
@@ -88,10 +88,10 @@ namespace sw
 
         // OnlineClientService
         const OnlineProtocolEntry& getProtocol() const final { return TProtocol::kOnlineEntry; }
-        void                       onServicePush( uint16 kind, BitReader& body ) final
+        void                       onServicePush( uint16 type, BitReader& body ) final
         {
             PushVisitor visitor{ *static_cast<TClient*>( this ), body };
-            (void)TProtocol::Table::visitPush( kind, visitor );
+            (void)TProtocol::Table::visitPush( type, visitor );
         }
 
     protected:

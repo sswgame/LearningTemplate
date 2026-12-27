@@ -23,10 +23,10 @@ namespace sw::editor
         CurveSculptModifier()
             : MeshModifier()
             , _curveParam{
-                  addParam( MeshModifierParamDef{ "Curve", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Curve", MeshModifierParamType::Curve, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Push height by distance from the main axis (0 = axis, 1 = bounds edge)" ) )
         },
-            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Sculpt", "Multiplier applied to the curve height" ) ) }
+            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamType::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Sculpt", "Multiplier applied to the curve height" ) ) }
         {
         }
 
@@ -61,21 +61,21 @@ namespace sw::editor
 
         /** @brief Layers 표의 열 — u · v · 반경 · 높이(원소 4 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
-            {     "U", MeshModifierListColumnKind::Float},
-            {     "V", MeshModifierListColumnKind::Float},
-            {"Radius", MeshModifierListColumnKind::Float},
-            {"Height", MeshModifierListColumnKind::Float},
+            {     "U", MeshModifierListColumnType::Float},
+            {     "V", MeshModifierListColumnType::Float},
+            {"Radius", MeshModifierListColumnType::Float},
+            {"Height", MeshModifierListColumnType::Float},
         };
         static constexpr size_t kLayerStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         CurveSculptLayeredModifier()
             : MeshModifier()
             , _shapeParam{
-                  addParam( MeshModifierParamDef{ "Shape", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Shape", MeshModifierParamType::Curve, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Falloff profile shared by every layer" ) )
         },
-            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamKind::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
-            _layerCurveParam{ addParam( MeshModifierParamDef{ "Layer Curves", MeshModifierParamKind::CurveList, { 0.0f, kMaxLayerCount }, float3{ 0.0f, 0.0f, 0.0f }, 1, "one falloff curve per layer" }.withLayout( "Layers", "Optional falloff curve for layer N (same order as the rows); layers without one use the Shape curve" ) ) }
+            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamType::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
+            _layerCurveParam{ addParam( MeshModifierParamDef{ "Layer Curves", MeshModifierParamType::CurveList, { 0.0f, kMaxLayerCount }, float3{ 0.0f, 0.0f, 0.0f }, 1, "one falloff curve per layer" }.withLayout( "Layers", "Optional falloff curve for layer N (same order as the rows); layers without one use the Shape curve" ) ) }
         {
         }
 
@@ -151,12 +151,12 @@ namespace sw::editor
         CurveDeformModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Deform", "Overall strength of the curve displacement" ) )
         },
-            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamKind::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Direction ).withLayout( "Deform", "Direction of the displacement, around the main axis", "deg" ) ) },
-            _displaceCurveParam{ addParam( MeshModifierParamDef{ "Displace Curve", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Curves", "Sideways displacement along the main axis (0 = bottom, 1 = top)" ) ) },
-            _scaleCurveParam{ addParam( MeshModifierParamDef{ "Scale Curve", MeshModifierParamKind::Curve, kFactorRange, float3{ 1.0f, 1.0f, 0.0f } }.withLayout( "Curves", "Cross-section scale along the main axis (0 = bottom, 1 = top)" ) ) }
+            _directionParam{ addParam( MeshModifierParamDef{ "Direction", MeshModifierParamType::Float, kDirectionRange, float3{ 0.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Direction ).withLayout( "Deform", "Direction of the displacement, around the main axis", "deg" ) ) },
+            _displaceCurveParam{ addParam( MeshModifierParamDef{ "Displace Curve", MeshModifierParamType::Curve, kSignedFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Curves", "Sideways displacement along the main axis (0 = bottom, 1 = top)" ) ) },
+            _scaleCurveParam{ addParam( MeshModifierParamDef{ "Scale Curve", MeshModifierParamType::Curve, kFactorRange, float3{ 1.0f, 1.0f, 0.0f } }.withLayout( "Curves", "Cross-section scale along the main axis (0 = bottom, 1 = top)" ) ) }
         {
         }
 
@@ -189,15 +189,15 @@ namespace sw::editor
         BezierAttractorModifier()
             : MeshModifier()
             , _point0Param{
-                  addParam( MeshModifierParamDef{ "Point 0", MeshModifierParamKind::Vector3, kPositionRange, float3{ 0.0f, -1.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Point 0", MeshModifierParamType::Vector3, kPositionRange, float3{ 0.0f, -1.0f, 0.0f } }
                                 .withLayout( "Curve", "Start point of the Bezier curve" ) )
         },
-            _point1Param{ addParam( MeshModifierParamDef{ "Point 1", MeshModifierParamKind::Vector3, kPositionRange, float3{ 1.0f, -kDefaultHandleOffset, 0.0f } }.withLayout( "Curve", "First control point of the Bezier curve" ) ) },
-            _point2Param{ addParam( MeshModifierParamDef{ "Point 2", MeshModifierParamKind::Vector3, kPositionRange, float3{ -1.0f, kDefaultHandleOffset, 0.0f } }.withLayout( "Curve", "Second control point of the Bezier curve" ) ) },
-            _point3Param{ addParam( MeshModifierParamDef{ "Point 3", MeshModifierParamKind::Vector3, kPositionRange, float3{ 0.0f, 1.0f, 0.0f } }.withLayout( "Curve", "End point of the Bezier curve" ) ) },
-            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "How far points are pulled toward the curve (1 = onto it)" ) ) },
-            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamKind::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeKind::Radius ).withLayout( "Attraction", "Distance from the curve within which points are attracted", "m" ) ) },
-            _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamKind::Float, kFalloffExponentRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "Exponent shaping how the pull fades with distance" ) ) }
+            _point1Param{ addParam( MeshModifierParamDef{ "Point 1", MeshModifierParamType::Vector3, kPositionRange, float3{ 1.0f, -kDefaultHandleOffset, 0.0f } }.withLayout( "Curve", "First control point of the Bezier curve" ) ) },
+            _point2Param{ addParam( MeshModifierParamDef{ "Point 2", MeshModifierParamType::Vector3, kPositionRange, float3{ -1.0f, kDefaultHandleOffset, 0.0f } }.withLayout( "Curve", "Second control point of the Bezier curve" ) ) },
+            _point3Param{ addParam( MeshModifierParamDef{ "Point 3", MeshModifierParamType::Vector3, kPositionRange, float3{ 0.0f, 1.0f, 0.0f } }.withLayout( "Curve", "End point of the Bezier curve" ) ) },
+            _strengthParam{ addParam( MeshModifierParamDef{ "Strength", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "How far points are pulled toward the curve (1 = onto it)" ) ) },
+            _radiusParam{ addParam( MeshModifierParamDef{ "Radius", MeshModifierParamType::Float, kWavelengthRange, float3{ 1.0f, 0.0f, 0.0f } }.withRange( ModifierRangeType::Radius ).withLayout( "Attraction", "Distance from the curve within which points are attracted", "m" ) ) },
+            _falloffParam{ addParam( MeshModifierParamDef{ "Falloff", MeshModifierParamType::Float, kFalloffExponentRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Attraction", "Exponent shaping how the pull fades with distance" ) ) }
         {
         }
 

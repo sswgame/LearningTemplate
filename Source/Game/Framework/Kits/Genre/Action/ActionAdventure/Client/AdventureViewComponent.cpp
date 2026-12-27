@@ -312,7 +312,7 @@ namespace sw
         const AdventureRelicState& relicState = director.getRelicState();
         for ( const AdventurePropState& prop : relicState.getProps() )
         {
-            const bool    bCeiling = prop._kind == AdventurePropKind::Ceiling;
+            const bool    bCeiling = prop._type == AdventurePropType::Ceiling;
             const float32 height   = bCeiling ? director.getRelicRules()._ascendHeight : kPropHeight;
             const float3  size     = bCeiling ? float3{ kCeilingWidth, kCeilingThickness, kCeilingWidth } : float3{ kPropSize };
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( prop._position, height ), size, 0.0f, _propColor );
@@ -333,7 +333,7 @@ namespace sw
                     continue;
                 const float3 size{ plate._radius, kPlateThickness, plate._radius };
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._position, kPlateHeight ), size, 0.0f, _plateColor );
-                if ( plate._kind == AdventurePuzzleKind::Race )
+                if ( plate._type == AdventurePuzzleType::Race )
                     (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition::fromGround( plate._end, kPlateHeight ), size, 0.0f, _plateColor );
             }
         }

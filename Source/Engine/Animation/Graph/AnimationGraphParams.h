@@ -29,7 +29,7 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required )
-        AnimationParameterKind _kind{ AnimationParameterKind::Float };
+        AnimationParameterType _type{ AnimationParameterType::Float };
         PROPERTY()
         float32 _value{ 0.0f };
     };

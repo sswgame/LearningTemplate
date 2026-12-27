@@ -353,10 +353,10 @@ namespace sw
         return pPlayer != nullptr ? pPlayer->_bestLapTime : nullopt;
     }
 
-    optional<int32> KartGameModeComponent::findPlayerEventCount( const hashed_string& kindName ) const
+    optional<int32> KartGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
     {
-        const optional<KartRaceEventKind> kind = tryParseEnum<KartRaceEventKind>( kindName.c_str() );
-        return kind.has_value() && *kind != KartRaceEventKind::Count ? optional<int32>{ _arrPlayerEventCount[*kind] } : nullopt;
+        const optional<KartRaceEventType> type = tryParseEnum<KartRaceEventType>( typeName.c_str() );
+        return type.has_value() && *type != KartRaceEventType::Count ? optional<int32>{ _arrPlayerEventCount[*type] } : nullopt;
     }
 
     bool KartGameModeComponent::giveRacerItem( int32 racer, const hashed_string& itemID )
@@ -390,10 +390,10 @@ namespace sw
         return lost;
     }
 
-    int32 KartGameModeComponent::countByZone( KartZoneKind kind ) const
+    int32 KartGameModeComponent::countByZone( KartZoneType type ) const
     {
-        return KartGameModeComponentInternal::countRacerIf( _race, [this, kind]( const KartRacer& racer )
-        { return _track.findZoneAt( racer._motor.getPosition(), kind ) != nullptr; } );
+        return KartGameModeComponentInternal::countRacerIf( _race, [this, type]( const KartRacer& racer )
+        { return _track.findZoneAt( racer._motor.getPosition(), type ) != nullptr; } );
     }
 
     bool KartGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -404,10 +404,10 @@ namespace sw
     void KartGameModeComponent::queuePlayerSound( const KartRaceEvent& event )
     {
         using Internal              = KartGameModeComponentInternal;
-        const hashed_string* pSound = &_arrEventSound[event._kind];
-        if ( event._kind == KartRaceEvent::Kind::Finished )
+        const hashed_string* pSound = &_arrEventSound[event._type];
+        if ( event._type == KartRaceEvent::Type::Finished )
             pSound = event._value == Internal::kFirstPlace ? &_finishFirstSound : &_finishBehindSound;
-        else if ( event._kind == KartRaceEvent::Kind::WrongWay && event._value != 0 )
+        else if ( event._type == KartRaceEvent::Type::WrongWay && event._value != 0 )
             pSound = &_wrongWaySound;
         getSoundQueue().queueEvent( *pSound );
     }
@@ -421,26 +421,26 @@ namespace sw
             if ( event._racer == optional<int32>{ kPlayerRacer } )
             {
                 queuePlayerSound( event );
-                ++_arrPlayerEventCount[event._kind];
+                ++_arrPlayerEventCount[event._type];
             }
-            if ( event._kind == KartRaceEvent::Kind::RaceStarted )
+            if ( event._type == KartRaceEvent::Type::RaceStarted )
             {
                 getSoundQueue().queueEvent( _goSound );
                 SW_LOG_INFO_ID( "KartRacing.Go", "[KartRacing] go" );
             }
-            else if ( event._kind == KartRaceEvent::Kind::LapCompleted && event._racer.has_value() )
+            else if ( event._type == KartRaceEvent::Type::LapCompleted && event._racer.has_value() )
             {
                 SW_LOG_INFO_ID( "KartRacing.Lap", "[KartRacing] kart %# finished lap %# in %# s", *event._racer, event._value, event._time );
             }
-            else if ( event._kind == KartRaceEvent::Kind::Finished && event._racer.has_value() )
+            else if ( event._type == KartRaceEvent::Type::Finished && event._racer.has_value() )
             {
                 SW_LOG_INFO_ID( "KartRacing.Finished", "[KartRacing] kart %# took place %# in %# s", *event._racer, event._value, event._time );
             }
-            else if ( event._kind == KartRaceEvent::Kind::Hit && event._racer.has_value() )
+            else if ( event._type == KartRaceEvent::Type::Hit && event._racer.has_value() )
             {
                 SW_LOG_INFO_ID( "KartRacing.Hit", "[KartRacing] kart %# was hit by kart %# with '%#'", *event._racer, event._other.value_or( constant::invalid_index::kInt32 ), event._itemID.c_str() );
             }
-            else if ( event._kind == KartRaceEvent::Kind::RaceEnded )
+            else if ( event._type == KartRaceEvent::Type::RaceEnded )
             {
                 SW_LOG_INFO_ID( "KartRacing.Ended", "[KartRacing] race over - the player took place %#", getPlayerFinishPlace() );
             }

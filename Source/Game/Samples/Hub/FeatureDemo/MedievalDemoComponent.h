@@ -101,7 +101,7 @@ namespace sw
         PROPERTY( Category = "Fight", DisplayName = "Foe Damage", Min = 0.0 )
         float32 _foeDamage{ 20.0f };
         PROPERTY( Category = "Fight", DisplayName = "Foe Strike Kind" )
-        StrikeKind _foeKind{ StrikeKind::Slash };
+        StrikeType _foeType{ StrikeType::Slash };
         PROPERTY( Category = "Fight", DisplayName = "Foe Guard", Tooltip = "Side the foe always guards" )
         AttackDirection _foeGuard{ AttackDirection::Right };
 
@@ -155,7 +155,7 @@ namespace sw
         int32 _readingLevel{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.DamageTaken", Tooltip = "Damage of the last strike received" )
         int32 _damageTaken{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "Med.Defense", Tooltip = "DefenseKind number of the last strike received" )
+        PROPERTY( RuntimeState, Min = 0, Watch = "Med.Defense", Tooltip = "DefenseType number of the last strike received" )
         int32 _lastDefense{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.DamageDealt", Tooltip = "Damage of the last strike landed" )
         int32 _damageDealt{ 0 };

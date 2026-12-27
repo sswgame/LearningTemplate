@@ -267,7 +267,7 @@ def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_kind
         config[_OnlineField._topology] = "MultiServer"
         del config[_OnlineField._mapKit]["directory"][ScriptMember.ServerDirectoryKitConfig._channel]  # 채널을 쓰지 않는다
         config[_OnlineField._mapKit]["matchmaking"][ScriptMember.MatchmakingKitConfig._bGameServer] = is_game_server
-    match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverKind: server_kind})
+    match.update({_OnlineField._serverID: _MATCH_SERVER_ID, _OnlineField._publicAddress: "127.0.0.1", _OnlineField._serverType: server_kind})
     return hub, match
 
 

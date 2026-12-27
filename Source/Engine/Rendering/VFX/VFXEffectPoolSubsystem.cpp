@@ -22,7 +22,7 @@ namespace sw
         };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     VFXEffectPoolSubsystem::VFXEffectPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

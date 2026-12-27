@@ -317,7 +317,7 @@ void appendOccluded( uint orderIndex )
     InterlockedAdd( g_OccludedOrders[kOccludedCountWord], 1u, listIndex );
 #else
     // 웨이브당 원자 연산 한 번이다. 주소가 하나라 스레드마다 하면 경합이 가려진 차례 수만큼 쌓인다.
-    // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU)과 웨이브 능력을 알리지 않는 장치는 SW_NO_WAVE_OPS 변형이다(RenderPassKindInfo::appendWaveOperationDefine).
+    // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU)과 웨이브 능력을 알리지 않는 장치는 SW_NO_WAVE_OPS 변형이다(RenderPassTypeInfo::appendWaveOperationDefine).
     const uint laneCount = WaveActiveCountBits( true );
     const uint laneRank  = WavePrefixCountBits( true );
     uint       waveBase  = 0u;

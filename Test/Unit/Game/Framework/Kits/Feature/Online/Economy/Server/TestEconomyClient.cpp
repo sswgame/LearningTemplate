@@ -388,12 +388,12 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
     SW_REQUIRE_TRUE( EconomyProtocol::MessageTypes::write( writer, changed ) );
     {
         BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-        client.onServicePush( static_cast<uint16>( EconomyMethod::BalanceChanged::kKind + 1 ), reader );
+        client.onServicePush( static_cast<uint16>( EconomyMethod::BalanceChanged::kType + 1 ), reader );
     }
     SW_EXPECT_EQUAL( int64( 10 ), client.getBalance( "cur.gold" ) );
     {
         BitReader reader( writer.getBytes().data(), writer.getByteCount() );
-        client.onServicePush( EconomyMethod::BalanceChanged::kKind, reader );
+        client.onServicePush( EconomyMethod::BalanceChanged::kType, reader );
     }
     SW_EXPECT_EQUAL( int64( -5 ), client.getBalance( "cur.gold" ) );
 

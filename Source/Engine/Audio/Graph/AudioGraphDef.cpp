@@ -36,12 +36,12 @@ namespace sw
                 return;
             }
             // 리플렉션 읽기는 표식 열거자(`Count`)도 받는다. 종류 표에 없는 칸이라 표를 보기 전에 거른다.
-            if ( node._type >= AudioGraphNodeKind::Count )
+            if ( node._type >= AudioGraphNodeType::Count )
             {
                 context.addError( "AudioGraphDef.NodeUnknownType", "node '%#' has no node type (_type)", pName );
                 return;
             }
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
+            const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
             if ( VectorUtil::hasLaterDuplicateBy<&AudioGraphNodeDef::_name>( def._listNode, nodeIndex ) )
                 context.addError( "AudioGraphDef.NodeDeclaredTwice", "node '%#' is declared twice", pName );
             // 소스(오실레이터 · 노이즈 · 그래뉼러)는 입력을 받지 않고, 처리 노드는 입력이 하나 이상이어야 한다.

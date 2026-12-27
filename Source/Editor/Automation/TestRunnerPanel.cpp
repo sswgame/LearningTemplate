@@ -69,7 +69,7 @@ namespace sw::editor
         {
             for ( const EditorTestGroup& group : selection.getGroups() )
             {
-                const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, group._name.c_str(), groupFlags } );
+                const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, group._name.c_str(), groupFlags } );
                 if ( groupNode.isOpen() == false )
                     continue;
                 for ( const uint32 index : group._listCaseIndex )
@@ -78,7 +78,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
                     label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
                     bool bSelected = selection.isSelected( id );
-                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, label.c_str(), &bSelected } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, label.c_str(), &bSelected } ) )
                         selection.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
                     EditorAutomationTags::recordFormat( "testRunner.select.%#", id );
@@ -135,7 +135,7 @@ namespace sw::editor
     private:
         /** @brief 외부 실행이 무엇을 하는 중인지입니다. */
         ENUM()
-        enum class ExternalRunKind : uint8
+        enum class ExternalRunType : uint8
         {
             None = 0,
             Scenario,
@@ -155,7 +155,7 @@ namespace sw::editor
         optional<int32>                    _externalExitCode;       ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
         uint32                             _externalErrorCount;     ///< 출력의 `[Error]` 줄 수
         uint32                             _selfTestResultRevision; ///< `_mapSelfTestResult` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
-        ExternalRunKind                    _externalRunKind;
+        ExternalRunType                    _externalRunType;
         uint8                              _bScenarioListDirty : 1;
         uint8                              _bUnitTestListDirty : 1;
         uint8                              _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
@@ -180,7 +180,7 @@ namespace sw::editor
         , _externalExitCode{}
         , _externalErrorCount{ 0 }
         , _selfTestResultRevision{ 0 }
-        , _externalRunKind{ ExternalRunKind::None }
+        , _externalRunType{ ExternalRunType::None }
         , _bScenarioListDirty{ SW_TRUE }
         , _bUnitTestListDirty{ SW_TRUE }
         , _bSelfTestListDirty{ SW_TRUE }
@@ -226,14 +226,14 @@ namespace sw::editor
         ImGui::SameLine();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern() ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
             EditorAutomationTags::record( "testRunner.runSelected" );
         }
         ImGui::SameLine();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _selfTests.getVisiblePattern().empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunAll" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getVisiblePattern() ); // 위와 같다
         }
         ImGui::SameLine();
@@ -284,7 +284,7 @@ namespace sw::editor
         const bool bScenarioChosen = _scenarios.getSelectedScenario().empty() == false;
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || bScenarioChosen == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunScenario" ) } ) && bScenarioChosen )
             {
                 const string& scenarioPath = _scenarios.getSelectedScenario();
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
@@ -293,13 +293,13 @@ namespace sw::editor
                     editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
                 if ( _pJob->request( command, getBinFolder() ) )
                 {
-                    _externalRunKind = ExternalRunKind::Scenario;
+                    _externalRunType = ExternalRunType::Scenario;
                     _externalTitle   = scenarioPath;
                 }
             }
         }
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bScenarioListDirty = SW_TRUE;
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", bBusy ? "Running in a new process..." : "Runs App with -scenario in a new process (-unattended)" );
@@ -312,7 +312,7 @@ namespace sw::editor
                     _scenarios.choose( path );
             }
         }
-        if ( _externalRunKind == ExternalRunKind::Scenario )
+        if ( _externalRunType == ExternalRunType::Scenario )
             drawExternalOutput();
     }
 
@@ -321,14 +321,14 @@ namespace sw::editor
         const string& filter = _unitTests.getSelectedPattern();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bBusy || filter.empty() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RunSelectedCases" ) } ) )
             {
                 // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
                 // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
                 const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
                 if ( _pJob->request( command, getBinFolder() ) )
                 {
-                    _externalRunKind = ExternalRunKind::UnitTestRun;
+                    _externalRunType = ExternalRunType::UnitTestRun;
                     StringBuilder<constant::buffer::kMax256> titleBuilder;
                     titleBuilder.appendFormat( "App -test -test-filter=%#", filter );
                     _externalTitle = titleBuilder.toString();
@@ -367,11 +367,11 @@ namespace sw::editor
 
         drawRunSelectedCasesButton( _pJob->isPending() );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
             _bUnitTestListDirty = SW_TRUE;
 
         drawUnitTestList();
-        if ( _externalRunKind == ExternalRunKind::UnitTestRun )
+        if ( _externalRunType == ExternalRunType::UnitTestRun )
             drawExternalOutput();
     }
 
@@ -384,7 +384,7 @@ namespace sw::editor
         _externalExitCode   = result._exitCode;
         _bExternalLaunched  = result._bLaunched ? SW_TRUE : SW_FALSE;
         _externalErrorCount = TestRunOutputParser::countUndeclaredErrorLines( _listExternalLine );
-        if ( _externalRunKind != ExternalRunKind::UnitTestRun )
+        if ( _externalRunType != ExternalRunType::UnitTestRun )
             return;
         TestRunOutputParser::collectResults( _listExternalLine, _listUnitTestResult );
         _mapUnitTestResult.clear();

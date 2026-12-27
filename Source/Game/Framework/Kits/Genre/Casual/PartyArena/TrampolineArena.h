@@ -186,9 +186,9 @@ namespace sw
         bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
     };
 
-    /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class TrampolineEventKind : uint8
+    enum class TrampolineEventType : uint8
     {
         Bounced = 0, ///< `_value` 는 콤보, `_grade` 는 판정이다(비어 있으면 창 밖)
         ComboBroken, ///< `_value` 는 끊긴 콤보이다
@@ -205,13 +205,13 @@ namespace sw
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */
     struct TrampolineEvent
     {
-        using Kind = TrampolineEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `TrampolineEventKind` 이다
+        using Type = TrampolineEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `TrampolineEventType` 이다
         hashed_string   _grade{};
         hashed_string   _itemID{};
         int32           _player{ constant::invalid_index::kInt32 };
         optional<int32> _other{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::Bounced };
+        Type            _type{ Type::Bounced };
     };
 
     /**
@@ -295,7 +295,7 @@ namespace sw
         /** @brief 주운 아이템의 효과를 내고 `ItemPicked` 를 알립니다. `PartyItem` 조각이 없으면 false 입니다. */
         [[nodiscard]] bool takeItem( int32 player, const hashed_string& itemID );
         void               applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party );
-        void               pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value );
+        void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
 
     private:
         PROPERTY( CustomState )

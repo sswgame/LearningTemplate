@@ -169,7 +169,7 @@ namespace sw
         /** @brief 데스캠 동안 나를 죽인 사람입니다. 데스캠이 아니면 없음입니다. */
         optional<int32> findDeathcamTarget() const;
         /** @brief 지금 핑을 찍을 것 — 보이는 적, 곁의 아이템, 폭격 구역, 아니면 앞쪽 이동 지점입니다. */
-        void describePing( PingKind& outKind, float3& outPosition ) const;
+        void describePing( PingType& outType, float3& outPosition ) const;
 
         FUNCTION( Watch = "BattleRoyale.FirstPerson", Tooltip = "1 while the player looks in first person" )
         int32 getFirstPersonWatch() const { return isFirstPerson() ? 1 : 0; }
@@ -417,11 +417,11 @@ namespace sw
         PROPERTY( Category = "Loot", DisplayName = "Loot Data", Tooltip = "Loot catalog of the loot spots and supply drops (required when any is placed)" )
         AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Loot", DisplayName = "Loot Spot Kind", Tooltip = "LootSpot id (catalog) of every loot position" )
-        hashed_string _lootSpotKind{};
+        hashed_string _lootSpotType{};
         PROPERTY( Category = "Loot", DisplayName = "Loot Positions", Tooltip = "Map positions of the loot spots", Units = m )
         vector<float2> _listLootPosition{};
-        PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventKind Sounds", Tooltip = "Sound event per BattleRoyaleEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<BattleRoyaleEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "BattleRoyaleEventType Sounds", Tooltip = "Sound event per BattleRoyaleEventType; an empty value is silent (every key must be written)" )
+        EnumArray<BattleRoyaleEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Jump Sound" )
         hashed_string _jumpSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Parachute Sound" )

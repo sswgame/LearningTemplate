@@ -34,11 +34,11 @@ namespace sw
         return MathUtil::max( bounds.getSize().getLength() * kJacobianStepRatio, kMinJacobianStep );
     }
 
-    size_t MeshDeformProgram::appendRecord( vector<float4>& listProgram, uint32 kind, uint32 axisIndex, const AABB& bounds, const float4x4& localToModifier )
+    size_t MeshDeformProgram::appendRecord( vector<float4>& listProgram, uint32 type, uint32 axisIndex, const AABB& bounds, const float4x4& localToModifier )
     {
         const float4x4 modifierToLocal = localToModifier.inverse();
         const size_t   recordStart     = listProgram.size();
-        listProgram.push_back( float4{ static_cast<float32>( kind ), 0.0f, static_cast<float32>( axisIndex ), computeJacobianStep( bounds ) } );
+        listProgram.push_back( float4{ static_cast<float32>( type ), 0.0f, static_cast<float32>( axisIndex ), computeJacobianStep( bounds ) } );
         listProgram.push_back( float4{ bounds._min._x, bounds._min._y, bounds._min._z, bounds.isValid() ? 1.0f : 0.0f } );
         listProgram.push_back( float4{ bounds._max._x, bounds._max._y, bounds._max._z, 0.0f } );
         MeshDeformProgramInternal::appendRows( localToModifier, 4, listProgram );

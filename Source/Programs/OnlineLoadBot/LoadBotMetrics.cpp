@@ -78,7 +78,7 @@ namespace sw
         , _listErrorCountByAction{}
         , _listMatchID{}
         , _mapErrorKeyToCount{}
-        , _mapPushKindToCount{}
+        , _mapPushTypeToCount{}
         , _openedCount{ 0 }
         , _failedCount{ 0 }
         , _disconnectCount{ 0 }
@@ -104,9 +104,9 @@ namespace sw
             _mapErrorKeyToCount.try_emplace( string( errorKey ), 1 );
     }
 
-    void LoadBotMetrics::recordPush( uint16 pushKind )
+    void LoadBotMetrics::recordPush( uint16 pushType )
     {
-        ++_mapPushKindToCount[pushKind];
+        ++_mapPushTypeToCount[pushType];
     }
 
     void LoadBotMetrics::recordConnection( bool bOpened )
@@ -201,9 +201,9 @@ namespace sw
             formatTruncated( arrLine, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
             text += arrLine;
         }
-        for ( const auto& [pushKind, count] : _mapPushKindToCount )
+        for ( const auto& [pushType, count] : _mapPushTypeToCount )
         {
-            formatTruncated( arrLine, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushKind ), count );
+            formatTruncated( arrLine, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushType ), count );
             text += arrLine;
         }
         return text;
@@ -219,9 +219,9 @@ namespace sw
         report._elapsedMs = elapsed.toMilliseconds();
         summarize( report._listAction );
         report._mapError = _mapErrorKeyToCount;
-        for ( const auto& [pushKind, count] : _mapPushKindToCount )
+        for ( const auto& [pushType, count] : _mapPushTypeToCount )
         {
-            report._mapPush[to_string( pushKind )] = count;
+            report._mapPush[to_string( pushType )] = count;
         }
         report._connection._opened       = _openedCount;
         report._connection._failed       = _failedCount;

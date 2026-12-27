@@ -33,7 +33,7 @@ namespace sw::editor
     {
         int32            _start{ 0 };
         int32            _end{ 0 };
-        SequenceItemKind _kind{ SequenceItemKind::Clip };
+        SequenceItemType _type{ SequenceItemType::Clip };
 
         // 항목 띠(더하기 · 지우기 · 사본 · 구간 끌기)를 그리기 전후의 배치를 비교합니다.
         /** @brief 항목들의 배치를 @p outListTiming 에 뜹니다(앞 내용은 버린다 — 멤버 버퍼를 다시 쓰면 프레임마다 할당하지 않는다). */

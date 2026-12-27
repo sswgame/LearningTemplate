@@ -627,7 +627,7 @@ namespace sw
 
         void wake() override {} // 워커는 큐의 조건 변수에서 깬다
 
-        AsyncIOBackendKind getKind() const override { return AsyncIOBackendKind::ThreadPool; }
+        AsyncIOBackendType getType() const override { return AsyncIOBackendType::ThreadPool; }
 
     private:
         /** @brief 큐가 멈출 때까지 꺼내 읽습니다. */
@@ -705,9 +705,9 @@ namespace sw
         unique_ptr<IAsyncFileIOBackend> backend;
         // 깨우기 콜백은 백엔드 스레드를 띄우기 전에 건다. 그 스레드가 실패하면 `stopForBackendFailure` 가 콜백을 읽는다 — 띄운 뒤에 걸면 그 읽기와 겹친다.
         // 큐는 이 함수가 끝나야 `_queue` 로 드러나므로 띄우는 사이에 들어오는 요청은 없다.
-        if ( settings._backendKind != AsyncIOBackendKind::ThreadPool )
+        if ( settings._backendType != AsyncIOBackendType::ThreadPool )
         {
-            backend = IAsyncFileIOBackend::createPlatform( *queue, settings._backendKind, settings._maxInFlightCount );
+            backend = IAsyncFileIOBackend::createPlatform( *queue, settings._backendType, settings._maxInFlightCount );
             if ( backend != nullptr )
                 AsyncFileIOSubsystemInternal::bindWake( *queue, *backend );
             if ( backend != nullptr && backend->start() == false )
@@ -715,9 +715,9 @@ namespace sw
                 queue->resetWakeDelegate(); // 버리는 백엔드를 가리키지 않게
                 backend.reset();
             }
-            if ( backend == nullptr && settings._backendKind != AsyncIOBackendKind::Auto )
+            if ( backend == nullptr && settings._backendType != AsyncIOBackendType::Auto )
             {
-                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendKind ) );
+                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendType ) );
                 return false;
             }
         }
@@ -730,7 +730,7 @@ namespace sw
         }
         _backend = std::move( backend );
         _queue   = std::move( queue );
-        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getKind() ) );
+        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getType() ) );
         return true;
     }
 
@@ -753,9 +753,9 @@ namespace sw
         return _queue != nullptr && _queue->isStopping() == false;
     }
 
-    AsyncIOBackendKind AsyncFileIOSubsystem::getBackendKind() const
+    AsyncIOBackendType AsyncFileIOSubsystem::getBackendType() const
     {
-        return _backend != nullptr ? _backend->getKind() : AsyncIOBackendKind::Auto;
+        return _backend != nullptr ? _backend->getType() : AsyncIOBackendType::Auto;
     }
 
     AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete )

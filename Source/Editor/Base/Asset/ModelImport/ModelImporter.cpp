@@ -1525,11 +1525,11 @@ namespace sw::editor
         ModelImportHashInput                  input;
         const unique_ptr<EngineDefaultAssets> pDefaultAssets = EngineDefaultAssets::load();
         if ( pDefaultAssets == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
+            return unexpected( Error{ ErrorType::NotFound, "the engine default assets (material templates) could not be read", "EngineDefaultAssets" } );
         if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_toonMaterialTemplate.get() }, input._toonTemplateText ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the toon material template could not be read", pDefaultAssets->_toonMaterialTemplate.get() } );
+            return unexpected( Error{ ErrorType::NotFound, "the toon material template could not be read", pDefaultAssets->_toonMaterialTemplate.get() } );
         if ( AssetIO::readTextAsset( AssetID{ pDefaultAssets->_pbrMaterialTemplate.get() }, input._pbrTemplateText ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the PBR material template could not be read", pDefaultAssets->_pbrMaterialTemplate.get() } );
+            return unexpected( Error{ ErrorType::NotFound, "the PBR material template could not be read", pDefaultAssets->_pbrMaterialTemplate.get() } );
         return input;
     }
 

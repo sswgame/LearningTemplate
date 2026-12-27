@@ -206,7 +206,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
  * @brief [LedgerTest] 감사는 잔액 키의 보유자 종류로 센다 — 모르는 접두의 잔액 레코드는 음수 맡김이 아니라 읽지 못한 레코드이고 균형이 깨진다
  * @details 변이: 계정 접두만 보고 나머지를 맡김으로 세면 `_negativeEscrowCount` 가 1 이 되고 `_unreadableRecordCount` 단언이 진다.
  */
-SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderKind )
+SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderType )
 {
     sw::MemoryServiceDatabase database;
     sw::LedgerTransferResult  result;

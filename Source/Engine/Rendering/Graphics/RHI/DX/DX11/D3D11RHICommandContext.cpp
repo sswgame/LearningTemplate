@@ -370,7 +370,7 @@ namespace sw
             _pContext->CSSetUnorderedAccessViews( slot, 1, &pNull, nullptr );
             _pState->_arrComputeUAVBuffer[slot] = nullptr;
             if ( slot < RHIShaderSlots::kUnorderedAccessCount )
-                _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot ); // 걸린 채면 다음 디스패치가 다시 건다
+                _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotType::UnorderedAccess, slot ); // 걸린 채면 다음 디스패치가 다시 건다
         }
     }
 
@@ -417,7 +417,7 @@ namespace sw
         releaseComputeUAV( buffer ); // CS 에 걸린 채면 런타임이 오류(RHI.ValidationHazard)와 함께 뗀다
         // 렌더 타깃 · 깊이는 그대로 두고(KEEP) UAV 하나만 건다.
         _pContext->OMSetRenderTargetsAndUnorderedAccessViews( D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL, nullptr, nullptr, registerIndex, 1, &pUAV, nullptr );
-        _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotKind::UnorderedAccess, slot ); // 텍스처 UAV 는 CS 기록이 없다. 런타임이 뗐을 수 있어 다음 디스패치가 다시 건다
+        _bindings.getSlots( RHIBindPoint::Compute ).markDirty( RHIShaderSlotType::UnorderedAccess, slot ); // 텍스처 UAV 는 CS 기록이 없다. 런타임이 뗐을 수 있어 다음 디스패치가 다시 건다
     }
 
     void D3D11RHICommandContext::setComputeUnorderedAccess( uint32 slot, ID3D11UnorderedAccessView* pUAV, RHIBufferHandle buffer, const RHIShaderSlots::Mask& pendingMask )
@@ -436,7 +436,7 @@ namespace sw
             _pState->_arrComputeUAVBuffer[other] = nullptr;
             if ( other >= RHIShaderSlots::kUnorderedAccessCount )
                 continue;
-            const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotKind::UnorderedAccess, other );
+            const RHIDescriptorIndex otherIndex  = slots.get( RHIShaderSlotType::UnorderedAccess, other );
             const bool               bSameBuffer = otherIndex != kInvalidDescriptorIndex && _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ otherIndex } )._source._buffer == buffer;
             if ( bSameBuffer == false )
                 continue; // 이번 디스패치가 그 칸에 다른 것을 건다(아직 내지 않은 칸)
@@ -447,7 +447,7 @@ namespace sw
                                       other, slot );
                 continue;
             }
-            slots.bind( RHIShaderSlotKind::UnorderedAccess, other, kInvalidDescriptorIndex ); // 앞 디스패치가 남긴 칸이다. 뗀 것을 그림자에도 적는다
+            slots.bind( RHIShaderSlotType::UnorderedAccess, other, kInvalidDescriptorIndex ); // 앞 디스패치가 남긴 칸이다. 뗀 것을 그림자에도 적는다
         }
         _pContext->CSSetUnorderedAccessViews( slot, 1, &pUAV, nullptr );
         // transitionBuffer 가 이 기록을 보고 읽기 상태로 갈 때 뗀다.
@@ -459,13 +459,13 @@ namespace sw
         RHIShaderSlots&           slots       = _bindings.getSlots( point );
         const bool                bCompute    = point == RHIBindPoint::Compute;
         const RHIDrawDiagnostics& diagnostics = _pDevice->getDrawDiagnostics();
-        if ( slots.isDirty( RHIShaderSlotKind::ConstantBuffer ) )
+        if ( slots.isDirty( RHIShaderSlotType::ConstantBuffer ) )
         {
-            slots.flush( RHIShaderSlotKind::ConstantBuffer, [this, point]( uint32 slot, RHIDescriptorIndex index )
+            slots.flush( RHIShaderSlotType::ConstantBuffer, [this, point]( uint32 slot, RHIDescriptorIndex index )
             { bindConstantBufferAt( index, slot, point ); } );
         }
         // u 를 t 보다 먼저 낸다 — 앞 PSO 의 u 로 남은 버퍼를 이번 PSO 가 t 로 읽으면 런타임이 SRV 를 비운다.
-        if ( slots.isDirty( RHIShaderSlotKind::UnorderedAccess ) )
+        if ( slots.isDirty( RHIShaderSlotType::UnorderedAccess ) )
         {
             // 컴퓨트는 렌더 패스 밖에서 돈다. 앞 패스의 렌더 타깃이나 픽셀 UAV 가 이 UAV 의 자원이면(깊이 히스토리) 런타임이 그쪽을 강제로 떼며 오류를 낸다.
             // RTV · DSV · UAV 를 한 호출로 모두 뗀다(OMSetRenderTargets 는 픽셀 UAV 를 남긴다). 그래픽스 슬롯은 다음 렌더 패스가 비우고 다시 건다(`resetGraphics`).
@@ -474,8 +474,8 @@ namespace sw
                 _pContext->OMSetRenderTargetsAndUnorderedAccessViews( 0, nullptr, nullptr, 0, 0, nullptr, nullptr );
                 _pState->_boundRenderTargetCount = 0;
             }
-            const RHIShaderSlots::Mask pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotKind::UnorderedAccess )];
-            slots.flush( RHIShaderSlotKind::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
+            const RHIShaderSlots::Mask pendingUAVMask = slots._arrDirtyMask[static_cast<uint32>( RHIShaderSlotType::UnorderedAccess )];
+            slots.flush( RHIShaderSlotType::UnorderedAccess, [&]( uint32 slot, RHIDescriptorIndex index )
             {
                 // 빈 번호 · 놓인 번호는 빈 칸이 온다. 뷰와 원본 버퍼를 한 번의 잠금으로 함께 읽는다.
                 const D3D11RHIDevice::UAVEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
@@ -489,9 +489,9 @@ namespace sw
                     setGraphicsUnorderedAccess( slot, pUAV, buffer );
             } );
         }
-        if ( slots.isDirty( RHIShaderSlotKind::ShaderResource ) == false )
+        if ( slots.isDirty( RHIShaderSlotType::ShaderResource ) == false )
             return;
-        slots.flush( RHIShaderSlotKind::ShaderResource, [&]( uint32 slot, RHIDescriptorIndex index )
+        slots.flush( RHIShaderSlotType::ShaderResource, [&]( uint32 slot, RHIDescriptorIndex index )
         {
             ID3D11ShaderResourceView* pSRV{ nullptr };
             RHITextureHandle          texture{ 0 };
@@ -864,7 +864,7 @@ namespace sw
         RHIShaderSlots& computeSlots = _bindings.getSlots( RHIBindPoint::Compute );
         for ( uint32 slot = shaderslot::kComputeTextureUAV0; slot < shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount; ++slot )
         {
-            computeSlots.markDirty( RHIShaderSlotKind::UnorderedAccess, slot );
+            computeSlots.markDirty( RHIShaderSlotType::UnorderedAccess, slot );
         }
         ID3D11UnorderedAccessView* arrNullUAV[shaderslot::kComputeTextureUAVSlotCount] = {};
         _pContext->CSSetUnorderedAccessViews( shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAVSlotCount, arrNullUAV, nullptr );
@@ -896,7 +896,7 @@ namespace sw
                 continue;
             setGraphicsShaderResource( slot, nullptr );
             _pState->_arrPixelSRVTexture[slot] = nullptr;
-            _bindings.getSlots( RHIBindPoint::Graphics ).markDirty( RHIShaderSlotKind::ShaderResource, slot );
+            _bindings.getSlots( RHIBindPoint::Graphics ).markDirty( RHIShaderSlotType::ShaderResource, slot );
         }
     }
 

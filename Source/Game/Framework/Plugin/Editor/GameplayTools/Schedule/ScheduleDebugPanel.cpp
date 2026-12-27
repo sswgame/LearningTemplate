@@ -170,7 +170,7 @@ namespace sw::editor
     void ScheduleDebugPanel::drawTimeline()
     {
         bool bFollowClock = _state._bFollowClock != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
             _model.setFollowClock( bFollowClock );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s %s (day %d)", SW_LOCKEY( "EdSchedule", "GameTime" ), ScheduleTimelineRows::formatClock( _state._nowMinute ).c_str(), _state._day );
@@ -234,11 +234,11 @@ namespace sw::editor
     void ScheduleDebugPanel::drawExplanation()
     {
         // 글은 지금 시각 기준이다 — 슬라이더 미리 보기와 상관없이 그대로 보인다. 머리의 열림을 모델에 알려 닫힌 글은 짓지 않는다.
-        const ScopedEditorTreeNode explanationShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSchedule", "WhyNow" ), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode explanationShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSchedule", "WhyNow" ), EditorTreeNodeFlags::DefaultOpen } );
         const bool                 bExplanationShown      = explanationShownHeader.isOpen();
         if ( bExplanationShown )
             ImGui::TextUnformatted( _state._explanation.c_str(), _state._explanation.c_str() + _state._explanation.size() );
-        const ScopedEditorTreeNode rawTimelineShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSchedule", "RawTimeline" ) } );
+        const ScopedEditorTreeNode rawTimelineShownHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSchedule", "RawTimeline" ) } );
         const bool                 bRawTimelineShown      = rawTimelineShownHeader.isOpen();
         if ( bRawTimelineShown )
             ImGui::TextUnformatted( _state._rawTimeline.c_str(), _state._rawTimeline.c_str() + _state._rawTimeline.size() );

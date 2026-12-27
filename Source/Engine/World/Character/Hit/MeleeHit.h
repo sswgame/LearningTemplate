@@ -37,7 +37,7 @@ namespace sw
     /** @brief 스윕 한 번의 인자입니다. 칼날 모양(반지름)과 맞음의 값(피해, 충격량, 이름)을 담습니다. */
     struct MeleeHitParams
     {
-        hashed_string _kind{};                                      ///< 맞음의 이름이다(`HitInfo::_kind`, 알림 이름 등)
+        hashed_string _type{};                                      ///< 맞음의 이름이다(`HitInfo::_type`, 알림 이름 등)
         float32       _radius{ 0.0f };                              ///< 칼날 두께다. 0 이면 광선이다
         float32       _damage{ 0.0f };                              ///< 기본 피해다
         float32       _impulse{ 0.0f };                             ///< 맞은 바디에 줄 충격량이다

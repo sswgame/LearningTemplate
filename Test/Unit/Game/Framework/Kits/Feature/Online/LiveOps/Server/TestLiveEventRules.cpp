@@ -20,7 +20,7 @@ namespace
     {
         LiveEventDef definition;
         definition._eventID = "spring.sale";
-        definition._kind    = "shop_sale";
+        definition._type    = "shop_sale";
         definition._start   = start;
         definition._end     = end;
         return definition;

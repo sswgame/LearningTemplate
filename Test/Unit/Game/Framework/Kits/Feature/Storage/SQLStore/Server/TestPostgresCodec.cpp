@@ -193,7 +193,7 @@ SW_TEST_CASE( PostgresCodecTest, IntegerLengthIsNotTrusted )
     SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidBool, arrByte, 2, value ) );
 }
 
-SW_TEST_CASE( PostgresCodecTest, TextAndBytesKeepTheirKinds )
+SW_TEST_CASE( PostgresCodecTest, TextAndBytesKeepTheirTypes )
 {
     string      error;
     const uint8 arrByte[] = { 'a', 0x00, 'b' };

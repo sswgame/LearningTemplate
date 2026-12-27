@@ -151,7 +151,7 @@ namespace sw
         outRequest._viewProj                   = face._viewProj;
         outRequest._position                   = _faceSet._capturePosition;
         outRequest._renderTexture              = hashed_string( pathBuilder.view() );
-        outRequest._outputKind                 = RenderViewOutputKind::RenderTexture;
+        outRequest._outputType                 = RenderViewOutputType::RenderTexture;
         outRequest._outputWidth                = _faceSet._arrFace[0]._size;
         outRequest._outputHeight               = _faceSet._arrFace[0]._size;
         outRequest._viewID                     = kViewID;

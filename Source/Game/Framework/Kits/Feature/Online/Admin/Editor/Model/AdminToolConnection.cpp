@@ -35,13 +35,13 @@ namespace sw::editor
         if ( NetAddress::parse( address, 0, serverAddress ) == false || serverAddress.isValid() == false )
         {
             _state = AdminToolConnectionState::Failed;
-            return unexpected( Error{ ErrorKind::InvalidArgument, "GM address needs host:port (for example 127.0.0.1:7778)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "GM address needs host:port (for example 127.0.0.1:7778)" } );
         }
         _pTransport = StreamTransportFactory::createPlatformTransport();
         if ( _pTransport == nullptr )
         {
             _state = AdminToolConnectionState::Failed;
-            return unexpected( Error{ ErrorKind::InvalidArgument, "this platform has no stream transport" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "this platform has no stream transport" } );
         }
         if ( _bServiceRegistered == false )
         {
@@ -49,7 +49,7 @@ namespace sw::editor
             if ( _client.registerClientService( &_admin ) == false )
             {
                 _state = AdminToolConnectionState::Failed;
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the GM client could not be registered (method range already taken)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the GM client could not be registered (method range already taken)" } );
             }
             AccountClientInfo info;
             info._build    = kGMToolBuild;
@@ -57,7 +57,7 @@ namespace sw::editor
             if ( _login.attach( _client, info ) == false ) // 로그인 없는 반쪽 연결은 열지 않는다
             {
                 _state = AdminToolConnectionState::Failed;
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the GM account client could not be registered (method range already taken)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the GM account client could not be registered (method range already taken)" } );
             }
             _bServiceRegistered = SW_TRUE;
         }

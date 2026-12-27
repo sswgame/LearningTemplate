@@ -35,7 +35,7 @@ namespace sw
             }
 
             /** @brief 레지스트리의 종류 이름("AudioData")입니다. */
-            const utf8* getAssetKindName() const override { return "AudioData"; }
+            const utf8* getAssetTypeName() const override { return "AudioData"; }
 
             /** @brief 그 경로가 지금 쓰는 믹서 그래프나 이벤트 라이브러리의 파일이면 true 입니다. */
             bool isCached( string_view relativePath ) const override

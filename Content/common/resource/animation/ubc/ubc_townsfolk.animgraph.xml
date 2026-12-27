@@ -2,7 +2,7 @@
      표본 자리는 농장 배율(몸 0.6 배 — 1.1 m 키)에서 클립의 발 속도에 맞춘 값이다: 걷기 1.4 m/s · 달리기 3.5 m/s 의 0.6 배. 클립은 프리팹의 _animationSetPath(UAL1)에서 찾는다. -->
 <AnimationGraphAsset entry="Locomotion">
 	<parameters>
-		<parameter name="Speed" kind="Float" />
+		<parameter name="Speed" type="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">

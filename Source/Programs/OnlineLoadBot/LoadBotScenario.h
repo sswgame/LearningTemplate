@@ -164,11 +164,11 @@ namespace sw
 
     /** @brief `directory_assign` 의 칸입니다. */
     REFLECT()
-    struct LoadBotKindParams
+    struct LoadBotTypeParams
     {
         REFLECT_BODY();
-        PROPERTY( ExternalKey = "_kind" )
-        string _kind{};
+        PROPERTY( ExternalKey = "_type" )
+        string _type{};
     };
 
     /** @brief `chat_join` 의 칸입니다. */
@@ -287,7 +287,7 @@ namespace sw
     };
 
     /** @brief 단계의 칸입니다. 칸 없는 동작과 `pick` 은 monostate 이고, 동작 → 구조체는 읽기 표(`LoadBotScenario.cpp` 의 `kArrAction`)가 정한다. */
-    using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotKindParams, LoadBotChannelParams,
+    using LoadBotStepParams = std::variant<std::monostate, LoadBotModeParams, LoadBotWaitParams, LoadBotRepeatParams, LoadBotTypeParams, LoadBotChannelParams,
                                            LoadBotChatSendParams, LoadBotChatHistoryParams, LoadBotPresenceParams, LoadBotBoardRangeParams, LoadBotTimeoutParams,
                                            LoadBotOfferParams, LoadBotProductParams, LoadBotTradeParams, LoadBotAssetParams, LoadBotBoardSubmitParams>;
 

@@ -148,9 +148,9 @@ namespace sw
         OverCost, ///< 그 기체의 코스트가 팀의 남은 게이지보다 크다
     };
 
-    /** @brief `MechArenaEvent` 의 종류입니다(`MechArenaEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `MechArenaEvent` 의 종류입니다(`MechArenaEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class MechArenaEventKind : uint8
+    enum class MechArenaEventType : uint8
     {
         Fired = 0,     ///< _pilot 이 쏘았다. _other 는 록온 대상(없으면 비어 있다), _id 는 무기 슬롯
         Hit,           ///< _pilot 이 맞은 쪽, _other 가 때린 쪽, _value 는 체력 피해. _id 는 근접이면 기술(탄이면 빈 이름)
@@ -171,12 +171,12 @@ namespace sw
     /** @brief 판에서 생긴 일입니다. */
     struct MechArenaEvent
     {
-        using Kind = MechArenaEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MechArenaEventKind` 이다
+        using Type = MechArenaEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MechArenaEventType` 이다
         hashed_string   _id{};
         float32         _value{ 0.0f };
         optional<int32> _pilot{};
         optional<int32> _other{};
-        Kind            _kind{ Kind::Fired };
+        Type            _type{ Type::Fired };
     };
 
     /** @brief 조종사 하나의 상태입니다. 월드가 가지고 있고, 읽기 전용으로 내줍니다. */
@@ -309,7 +309,7 @@ namespace sw
         float32 computeModifier( int32 pilot, const hashed_string& name ) const;
         bool    isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_listWeaponState` 의 자리)입니다. 없으면 비어 있습니다. */
-        optional<int32> findSlot( const MechPilot& pilot, MechWeaponKind kind ) const;
+        optional<int32> findSlot( const MechPilot& pilot, MechWeaponType type ) const;
         /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보, 게임 모드의 봇이 같은 판정을 씁니다). */
         bool isEnemyTarget( int32 team, int32 other ) const;
 
@@ -338,7 +338,7 @@ namespace sw
         /** @brief 탄의 반응 번호가 가리키는 슬롯입니다. 번호가 틀리면 nullptr 입니다. */
         const MechWeaponSlotDef* findProjectileSlot( uint32 payload ) const;
         void                     resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, Duration staggerTime, bool bKnockdown,
-                                             MechWeaponKind kind, const hashed_string& moveID );
+                                             MechWeaponType type, const hashed_string& moveID );
         void                     activateSkill( int32 pilot, int32 skillIndex );
         void                     triggerSkills( int32 pilot, MechSkillTrigger trigger );
         /** @brief 지금 장착한 기체로 체력, 부스트, 록온, 무기를 다시 짭니다. 기체의 체력 설정이 범위 밖이라 거절되면 false 입니다. */
@@ -357,7 +357,7 @@ namespace sw
         optional<int32> acquireLockOnTarget( int32 pilot );
         int32           countActiveSkills( const MechPilot& pilot ) const;
         bool            isTargetable( int32 pilot ) const;
-        void            pushEvent( MechArenaEvent::Kind kind, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
+        void            pushEvent( MechArenaEvent::Type type, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
 
     private:
         PROPERTY( CustomState )

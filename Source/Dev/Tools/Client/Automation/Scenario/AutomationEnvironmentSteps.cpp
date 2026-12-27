@@ -46,14 +46,14 @@ namespace sw
                 StringUtil::wipeSecret( listToken );
                 StringUtil::wipeSecret( read->_line );
                 if ( bEmpty )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
                 const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName );
                 if ( pCommand == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "unknown dev command", commandName } );
+                    return unexpected( Error{ ErrorType::NotFound, "unknown dev command", commandName } );
                 // 컴포넌트 명령에서 오브젝트 이름을 빼먹은 줄이 실행에서야 졌다 - 사용법 글의 개수는 실행과 같은 판정이다.
                 if ( bCountChecked && pCommand->_argumentCounts.hasCount( argumentCount ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "dev command argument count does not match its usage", pCommand->_pUsage } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "dev command argument count does not match its usage", pCommand->_pUsage } );
                 return {};
             }
 
@@ -135,11 +135,11 @@ namespace sw
         {
             const size_t close = line.find( '}', open );
             if ( close == string_view::npos )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the {gv_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
+                return unexpected( Error{ ErrorType::InvalidArgument, "the {gv_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
             const string_view         name  = line.substr( open + 1, close - open - 1 );
             const GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
             if ( pInfo == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "unknown global variable", name } );
+                return unexpected( Error{ ErrorType::NotFound, "unknown global variable", name } );
             listValue.push_back( pInfo->getValueAsString() );
             expandedSize += listValue.back().size();
             position = close + 1;

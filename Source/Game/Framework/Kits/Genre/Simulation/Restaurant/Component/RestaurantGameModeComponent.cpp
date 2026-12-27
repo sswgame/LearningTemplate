@@ -332,10 +332,10 @@ namespace sw
         requireSimulation().pollEvents( _listEvent );
         for ( const RestaurantEvent& event : _listEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-            if ( event._kind == RestaurantEvent::Kind::StaffLevelUp )
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            if ( event._type == RestaurantEvent::Type::StaffLevelUp )
                 SW_LOG_INFO_ID( "Restaurant.StaffLevelUp", "[Restaurant] a '%#' reached level %#", event._id.c_str(), event._value );
-            else if ( event._kind == RestaurantEvent::Kind::IngredientSpoiled )
+            else if ( event._type == RestaurantEvent::Type::IngredientSpoiled )
                 SW_LOG_INFO_ID( "Restaurant.IngredientSpoiled", "[Restaurant] %# '%#' spoiled", event._value, event._id.c_str() );
         }
     }

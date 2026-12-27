@@ -1,6 +1,6 @@
 <AssetMeta _guid="c11bce4becfa45648f4c7d0e839a35a3" _source="brown_mud_leaves_01_diff_2k.jpg">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Color&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="20cc95e626b349e0b9b4351086746987" />

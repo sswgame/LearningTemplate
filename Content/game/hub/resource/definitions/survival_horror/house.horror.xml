@@ -13,11 +13,11 @@
 	<Lock id="gateDial" code="3 1 4" flag="gateOpen"/>
 	<Sequence id="bells" mistakeSanity="5">
 		<Gimmick>
-			<Node id="low" kind="Interaction"/>
-			<Node id="middle" kind="Interaction"/>
-			<Node id="high" kind="Interaction"/>
-			<Node id="order" kind="Sequence" count="3" wrongCountsAsFirst="0"/>
-			<Node id="done" kind="Flag" flag="bellsDone"/>
+			<Node id="low" type="Interaction"/>
+			<Node id="middle" type="Interaction"/>
+			<Node id="high" type="Interaction"/>
+			<Node id="order" type="Sequence" count="3" wrongCountsAsFirst="0"/>
+			<Node id="done" type="Flag" flag="bellsDone"/>
 			<Wire from="low.OnUsed" to="order.In0"/>
 			<Wire from="middle.OnUsed" to="order.In1"/>
 			<Wire from="high.OnUsed" to="order.In2"/>

@@ -84,17 +84,17 @@ namespace sw
 
         using BiquadFormula = BiquadRaw ( * )( const BiquadTerm& );
 
-        constexpr auto kArrBiquadFormula = EnumArray<AudioBiquadKind, BiquadFormula>::makeKeyed( {
-            {  AudioBiquadKind::LowPass,   &makeLowPass},
-            { AudioBiquadKind::HighPass,  &makeHighPass},
-            { AudioBiquadKind::BandPass,  &makeBandPass},
-            {  AudioBiquadKind::Peaking,   &makePeaking},
-            { AudioBiquadKind::LowShelf,  &makeLowShelf},
-            {AudioBiquadKind::HighShelf, &makeHighShelf},
+        constexpr auto kArrBiquadFormula = EnumArray<AudioBiquadType, BiquadFormula>::makeKeyed( {
+            {  AudioBiquadType::LowPass,   &makeLowPass},
+            { AudioBiquadType::HighPass,  &makeHighPass},
+            { AudioBiquadType::BandPass,  &makeBandPass},
+            {  AudioBiquadType::Peaking,   &makePeaking},
+            { AudioBiquadType::LowShelf,  &makeLowShelf},
+            {AudioBiquadType::HighShelf, &makeHighShelf},
         } );
     } // namespace
 
-    AudioBiquadCoefficients AudioBiquadCoefficients::make( AudioBiquadKind type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate )
+    AudioBiquadCoefficients AudioBiquadCoefficients::make( AudioBiquadType type, float32 frequencyHz, float32 q, float32 gainDb, float32 sampleRate )
     {
         const float64 nyquist   = static_cast<float64>( sampleRate ) * 0.5;
         const float64 frequency = MathUtil::clamp( static_cast<float64>( frequencyHz ), 1.0, nyquist * 0.999 );

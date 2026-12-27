@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -17,8 +17,8 @@ using namespace sw;
  */
 SW_TEST_CASE( ScreenSpaceReflectionTest, PassTypeRowDeclaresBlendedDrawOverSceneColor )
 {
-    const RenderPassKindInfo& info = RenderPassKindInfo::find( "ScreenSpaceReflection" );
-    SW_EXPECT_TRUE( RenderPassKindInfo::find( "ScreenSpaceReflection" ).isPipelinePass() );
+    const RenderPassTypeInfo& info = RenderPassTypeInfo::find( "ScreenSpaceReflection" );
+    SW_EXPECT_TRUE( RenderPassTypeInfo::find( "ScreenSpaceReflection" ).isPipelinePass() );
     SW_EXPECT_TRUE( info.getBlend() == RenderPassBlend::Premultiplied );
     SW_EXPECT_FALSE( info.isGenericFullscreen() );
     SW_EXPECT_FALSE( info.shouldBypassToSource() );

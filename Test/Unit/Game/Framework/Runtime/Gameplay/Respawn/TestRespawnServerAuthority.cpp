@@ -36,17 +36,17 @@ namespace
         RespawnAuthorityServer()
         {
             sw::RespawnPolicyEntry choice;
-            choice._kind          = sw::RespawnPolicyKind::PlayerChoice;
+            choice._type          = sw::RespawnPolicyType::PlayerChoice;
             choice._choiceTimeout = sw::Duration::fromSeconds( 30 );
             sw::RespawnPolicyEntry inPlace;
-            inPlace._kind         = sw::RespawnPolicyKind::InPlace;
+            inPlace._type         = sw::RespawnPolicyType::InPlace;
             inPlace._costCurrency = kGold;
             inPlace._costAmount   = 50;
             inPlace._maxUses      = 1;
             inPlace._safeRadius   = 4.0f;
             inPlace._bRequestOnly = true;
             sw::RespawnPolicyEntry town;
-            town._kind = sw::RespawnPolicyKind::NearestSpawnPoint;
+            town._type = sw::RespawnPolicyType::NearestSpawnPoint;
             _rules._listPolicy.push_back( choice );
             _rules._listPolicy.push_back( inPlace );
             _rules._listPolicy.push_back( town );
@@ -103,13 +103,13 @@ SW_TEST_CASE( RespawnServerAuthorityTest, InPlaceIsDecidedFromServerState )
     SW_REQUIRE_TRUE( server._flow.getPhase() == sw::RespawnPhase::Selection );
 
     // 원격 호출 층이 몸 앞에 부르는 검증 짝 — 정책 값은 열거 안이다.
-    SW_REQUIRE_TRUE( server._target.validateRequestRespawn( sw::RespawnPolicyKind::InPlace, 0 ) );
-    server._target.requestRespawn( sw::RespawnPolicyKind::InPlace, 0 );
+    SW_REQUIRE_TRUE( server._target.validateRequestRespawn( sw::RespawnPolicyType::InPlace, 0 ) );
+    server._target.requestRespawn( sw::RespawnPolicyType::InPlace, 0 );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::Accepted );
     SW_EXPECT_EQUAL( 1, server._notifiedCount );
     const sw::optional<sw::RespawnResult> spawned = server._flow.update( sw::GameSeconds{ 0.016f }, server._target._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
-    SW_EXPECT_TRUE( spawned->_policy == sw::RespawnPolicyKind::InPlace );
+    SW_EXPECT_TRUE( spawned->_policy == sw::RespawnPolicyType::InPlace );
     SW_EXPECT_NEAR( 10.0f, spawned->_position._x, kAuthorityTolerance ); // 서버 세계의 땅 끝 — 클라이언트가 자리를 보낼 칸은 없다
     SW_EXPECT_NEAR( 1.0f, spawned->_position._y, kAuthorityTolerance );
     SW_EXPECT_EQUAL( int64( 50 ), spawned->_costCharged );
@@ -117,7 +117,7 @@ SW_TEST_CASE( RespawnServerAuthorityTest, InPlaceIsDecidedFromServerState )
 
     server._wallet.add( kGold, 100 );
     server.dieAt( sw::float3{ 5.0f, 1.0f, 0.0f } );
-    server._target.requestRespawn( sw::RespawnPolicyKind::InPlace, 0 );
+    server._target.requestRespawn( sw::RespawnPolicyType::InPlace, 0 );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::UsesExhausted );
     SW_EXPECT_TRUE( server._flow.getPhase() == sw::RespawnPhase::Selection );
     SW_EXPECT_EQUAL( int64( 130 ), server._wallet.getBalance( kGold ) );
@@ -132,41 +132,41 @@ SW_TEST_CASE( RespawnServerAuthorityTest, InvalidClientRequestsAreRejected )
     SW_REQUIRE_TRUE( server.start() );
 
     // 열거 밖 — 정상 클라이언트가 보낼 수 없다(호출 층이 연결을 끊는다).
-    SW_EXPECT_FALSE( server._target.validateRequestRespawn( sw::RespawnPolicyKind::Count, 0 ) );
-    SW_EXPECT_FALSE( server._target.validateRequestRespawn( static_cast<sw::RespawnPolicyKind>( 200 ), 0 ) );
+    SW_EXPECT_FALSE( server._target.validateRequestRespawn( sw::RespawnPolicyType::Count, 0 ) );
+    SW_EXPECT_FALSE( server._target.validateRequestRespawn( static_cast<sw::RespawnPolicyType>( 200 ), 0 ) );
 
     // 살아 있을 때 · 대기 중에는 고르기 단계가 아니다.
-    server._target.requestRespawn( sw::RespawnPolicyKind::PlayerChoice, sw::hashed_string( "town" ).getHash() );
+    server._target.requestRespawn( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "town" ).getHash() );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::NotInSelection );
     SW_EXPECT_FALSE( server._flow.isDead() );
 
     server._wallet.setBalance( kGold, 10 );
     server.dieAt( sw::float3{ 5.0f, 1.0f, 0.0f } );
-    const auto expectRejected = [&server]( sw::RespawnPolicyKind kind, uint32 pointHash, sw::RespawnRequestResult expected )
+    const auto expectRejected = [&server]( sw::RespawnPolicyType type, uint32 pointHash, sw::RespawnRequestResult expected )
     {
-        server._target.requestRespawn( kind, pointHash );
+        server._target.requestRespawn( type, pointHash );
         SW_EXPECT_TRUE( server._target._lastResult == expected );
         SW_EXPECT_TRUE( server._flow.getPhase() == sw::RespawnPhase::Selection );
         SW_EXPECT_EQUAL( int64( 10 ), server._wallet.getBalance( kGold ) );
     };
-    expectRejected( sw::RespawnPolicyKind::TeamBase, 0, sw::RespawnRequestResult::PolicyNotAllowed );
-    expectRejected( sw::RespawnPolicyKind::PlayerChoice, sw::hashed_string( "nowhere" ).getHash(), sw::RespawnRequestResult::UnknownPoint );
-    expectRejected( sw::RespawnPolicyKind::PlayerChoice, sw::hashed_string( "blueBase" ).getHash(), sw::RespawnRequestResult::UnknownPoint ); // 남의 팀 거점
-    expectRejected( sw::RespawnPolicyKind::InPlace, 0, sw::RespawnRequestResult::CannotAfford );
+    expectRejected( sw::RespawnPolicyType::TeamBase, 0, sw::RespawnRequestResult::PolicyNotAllowed );
+    expectRejected( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "nowhere" ).getHash(), sw::RespawnRequestResult::UnknownPoint );
+    expectRejected( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "blueBase" ).getHash(), sw::RespawnRequestResult::UnknownPoint ); // 남의 팀 거점
+    expectRejected( sw::RespawnPolicyType::InPlace, 0, sw::RespawnRequestResult::CannotAfford );
     // 규칙에 없는 정책은 허용하지 않는다.
-    expectRejected( sw::RespawnPolicyKind::LastCheckpoint, 0, sw::RespawnRequestResult::PolicyNotAllowed );
+    expectRejected( sw::RespawnPolicyType::LastCheckpoint, 0, sw::RespawnRequestResult::PolicyNotAllowed );
 
     // 안전 지점이 반경(4 m) 밖이면 돈이 있어도 제자리는 없다.
     RespawnAuthorityServer deep;
     SW_REQUIRE_TRUE( deep.start() );
     deep.dieAt( sw::float3{ 30.0f, -40.0f, 0.0f } );
-    deep._target.requestRespawn( sw::RespawnPolicyKind::InPlace, 0 );
+    deep._target.requestRespawn( sw::RespawnPolicyType::InPlace, 0 );
     SW_EXPECT_TRUE( deep._target._lastResult == sw::RespawnRequestResult::NoLocation );
     SW_EXPECT_EQUAL( int64( 80 ), deep._wallet.getBalance( kGold ) );
 
     // 흐름이 없는 대상(클라이언트 쪽)은 판정하지 않는다.
     sw::RespawnRemoteTarget clientSide;
-    clientSide.requestRespawn( sw::RespawnPolicyKind::InPlace, 0 );
+    clientSide.requestRespawn( sw::RespawnPolicyType::InPlace, 0 );
     SW_EXPECT_TRUE( clientSide._lastResult == sw::RespawnRequestResult::NotInSelection );
 }
 
@@ -188,16 +188,16 @@ SW_TEST_CASE( RespawnServerAuthorityTest, PointChoiceAcceptsOnlyServerKnownPoint
     SW_REQUIRE_EQUAL( size_t( 3 ), listChoice.size() ); // shrine · town · redBase(내 팀) — blueBase 는 남의 팀
     SW_EXPECT_EQUAL( sw::hashed_string( "shrine" ), listChoice[0] );
 
-    server._target.requestRespawn( sw::RespawnPolicyKind::PlayerChoice, sw::hashed_string( "redBase" ).getHash() );
+    server._target.requestRespawn( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "redBase" ).getHash() );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::Accepted );
     // 받은 뒤에는 고르기 단계가 아니다 — 두 번째 요청이 고른 자리를 바꾸지 못한다.
-    server._target.requestRespawn( sw::RespawnPolicyKind::PlayerChoice, sw::hashed_string( "shrine" ).getHash() );
+    server._target.requestRespawn( sw::RespawnPolicyType::PlayerChoice, sw::hashed_string( "shrine" ).getHash() );
     SW_EXPECT_TRUE( server._target._lastResult == sw::RespawnRequestResult::NotInSelection );
     const sw::optional<sw::RespawnResult> spawned = server._flow.update( sw::GameSeconds{ 0.016f }, server._target._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
     SW_EXPECT_EQUAL( sw::hashed_string( "redBase" ), spawned->_pointID );
     SW_EXPECT_NEAR( 50.0f, spawned->_position._x, kAuthorityTolerance );
-    SW_EXPECT_TRUE( spawned->_policy == sw::RespawnPolicyKind::PlayerChoice );
+    SW_EXPECT_TRUE( spawned->_policy == sw::RespawnPolicyType::PlayerChoice );
     SW_EXPECT_EQUAL( 2, server._notifiedCount );
 
     sw::RespawnRemoteTarget client;

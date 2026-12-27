@@ -83,11 +83,11 @@ namespace sw::editor
 
     void DebugStatsPanel::drawExportButtons()
     {
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "Export" ), SW_LOCKEY( "EditorDebugStats", "ExportTooltip" ) ) ) )
             _viewModel.exportCSV();
         EditorAutomationTags::record( "debugStats.export" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
+        if ( EditorWidgets::drawButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorDebugStats", "ExportHistory" ), SW_LOCKEY( "EditorDebugStats", "ExportHistoryTooltip" ) ) ) )
             _viewModel.exportHistoryCSV();
         EditorAutomationTags::record( "debugStats.exportHistory" );
         if ( _viewState._exportStatus.empty() == false )

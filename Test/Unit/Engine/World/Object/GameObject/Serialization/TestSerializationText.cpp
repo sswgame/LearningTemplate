@@ -107,7 +107,7 @@ SW_TEST_CASE( SerializationTextTest, TextSaveReturnsExpected )
     const sw::ObjectSaveParams     params{ sw::SerializePurpose::Authoring };
     const sw::expected<sw::string> missing = sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::XML, params );
     SW_REQUIRE_FALSE( missing.has_value() );
-    SW_EXPECT_TRUE( missing.error().kind() == sw::ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( missing.error().type() == sw::ErrorType::InvalidArgument );
     SW_EXPECT_FALSE( sw::ObjectStateSerializer::save( nullptr, sw::SerializeFormat::JSON, params ).has_value() );
 
     sw::GameObjectManager manager;

@@ -73,26 +73,26 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &probe ) );
 
     // 저장한 쪽의 부름: 감시 사건 없이도 실패가 집계에 낡음으로 남는다.
-    const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadKind::Config );
+    const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadType::Config );
     probe._result               = ReloadResult::Failed;
     SW_EXPECT_LOG( "ConfigReload.ConfigReloadKeptPrevious" );
     SW_EXPECT_TRUE( configReload.reloadChangedFile( probe._path ) == ReloadResult::Failed );
     SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
-    SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadKind::Config ) );
-    SW_EXPECT_TRUE( pTracker->isStale( HotReloadKind::Config, probe._path.str() ) );
+    SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadType::Config ) );
+    SW_EXPECT_TRUE( pTracker->isStale( HotReloadType::Config, probe._path.str() ) );
 
     // 그 저장의 감시 사건: 내용이 그대로라 다시 읽지 않고 다시 적지 않는다.
     configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
     SW_EXPECT_EQUAL( uint32( 1 ), probe._callCount );
-    SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadKind::Config ) );
+    SW_EXPECT_EQUAL( attemptsBefore + 1, pTracker->getAttemptCount( HotReloadType::Config ) );
 
     // 바깥에서 고쳐 저장하면 감시 길이 다시 읽고 낡음이 풀린다.
     probe._result = ReloadResult::Reloaded;
     SW_REQUIRE_TRUE( FileUtil::writeFile( probe._path, "{ \"_value\": 2 }" ).has_value() );
     configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
     SW_EXPECT_EQUAL( uint32( 2 ), probe._callCount );
-    SW_EXPECT_EQUAL( attemptsBefore + 2, pTracker->getAttemptCount( HotReloadKind::Config ) );
-    SW_EXPECT_FALSE( pTracker->isStale( HotReloadKind::Config, probe._path.str() ) );
+    SW_EXPECT_EQUAL( attemptsBefore + 2, pTracker->getAttemptCount( HotReloadType::Config ) );
+    SW_EXPECT_FALSE( pTracker->isStale( HotReloadType::Config, probe._path.str() ) );
 
     // 바깥 저장은 기억하지 않는다 — 내용이 같은 바깥 저장도 다시 읽는다. 지운 사건은 읽지 않는다.
     configReload.onConfigFileChanged( makeBatch( FileWatcherAction::Modified, probe._path ) );
@@ -159,9 +159,9 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, UnhandledFileIsNotRecorded )
     const AbsolutePath       path = test::makeScratchPath( "unhandled.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "{}" ).has_value() );
 
-    const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadKind::Config );
+    const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadType::Config );
     SW_EXPECT_TRUE( configReload.reloadChangedFile( path ) == ReloadResult::NotTracked );
-    SW_EXPECT_EQUAL( attemptsBefore, pTracker->getAttemptCount( HotReloadKind::Config ) );
+    SW_EXPECT_EQUAL( attemptsBefore, pTracker->getAttemptCount( HotReloadType::Config ) );
 }
 
 SW_TEST_FILE_END()

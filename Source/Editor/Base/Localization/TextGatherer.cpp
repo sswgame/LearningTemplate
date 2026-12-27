@@ -628,7 +628,7 @@ namespace sw
             static bool isStringProperty( const PropertyInfo& property )
             {
                 // 글 타입 판정은 내장 타입 표의 자리로 한다(별칭도 같은 자리) — 이름 리터럴을 두지 않는다. 키를 드는 칸은 hashed_string 이기도 하다(오디오 자막 키).
-                if ( property._container._kind != ContainerKind::None )
+                if ( property._container._category != ContainerCategory::None )
                     return false;
                 const ReflectBuiltinIndex builtinIndex = property.resolveValueTypes( editor::getSubsystem<TypeRegistry>() )._builtinIndex;
                 return builtinIndex == ReflectBuiltinOf<string>::kIndex || builtinIndex == ReflectBuiltinOf<hashed_string>::kIndex;
@@ -822,7 +822,7 @@ namespace sw
         return wordCount >= 2;
     }
 
-    GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outbAdded )
+    GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded )
     {
         const auto it = _mapTextIndex.find( key );
         outbAdded     = it == _mapTextIndex.end();
@@ -831,14 +831,14 @@ namespace sw
             GatheredText& existing = _listText[it->second];
             TextGathererInternal::appendOrigin( existing._listOrigin, origin );
             // 키가 있는 글(코드)이 참조보다 강하다.
-            if ( kind == GatheredTextKind::Keyed )
-                existing._kind = kind;
+            if ( type == GatheredTextType::Keyed )
+                existing._type = type;
             return existing;
         }
         _mapTextIndex[string( key )] = _listText.size();
         GatheredText& added          = _listText.emplace_back();
         added._key                   = string( key );
-        added._kind                  = kind;
+        added._type                  = type;
         TextGathererInternal::appendOrigin( added._listOrigin, origin );
         return added;
     }
@@ -846,7 +846,7 @@ namespace sw
     void TextGatherer::addKeyedText( string_view key, string_view source, string_view context, string_view origin, uint32 maxLength )
     {
         bool          bAdded{ false };
-        GatheredText& text               = getOrAddText( key, GatheredTextKind::Keyed, origin, bAdded );
+        GatheredText& text               = getOrAddText( key, GatheredTextType::Keyed, origin, bAdded );
         const bool    bConflictingSource = bAdded == false && text._source.empty() == false && text._source != source;
         if ( bConflictingSource )
         {
@@ -865,7 +865,7 @@ namespace sw
     void TextGatherer::addTextOrKey( string_view textOrKey, string_view context, string_view origin, uint32 maxLength )
     {
         bool          bAdded{ false };
-        GatheredText& text = getOrAddText( textOrKey, GatheredTextKind::TextOrKey, origin, bAdded );
+        GatheredText& text = getOrAddText( textOrKey, GatheredTextType::TextOrKey, origin, bAdded );
         if ( bAdded )
         {
             text._source  = string( textOrKey );
@@ -888,7 +888,7 @@ namespace sw
     void TextGatherer::addKeyReference( string_view key, string_view origin )
     {
         bool bAdded{ false };
-        (void)getOrAddText( key, GatheredTextKind::KeyReference, origin, bAdded );
+        (void)getOrAddText( key, GatheredTextType::KeyReference, origin, bAdded );
     }
 
     void TextGatherer::addIssue( string_view location, string_view message, LogLevel severity )
@@ -924,7 +924,7 @@ namespace sw
                 for ( const SourceStringTable* pTable : listOtherTable )
                 {
                     const SourceTextEntry* pEntry   = pTable != nullptr ? pTable->findEntry( text._key ) : nullptr;
-                    const bool             bDiffers = pEntry != nullptr && text._kind == GatheredTextKind::Keyed && pEntry->_source != text._source;
+                    const bool             bDiffers = pEntry != nullptr && text._type == GatheredTextType::Keyed && pEntry->_source != text._source;
                     if ( bDiffers )
                     {
                         StringBuilder<constant::buffer::kMax256> issueBuilder;
@@ -937,7 +937,7 @@ namespace sw
 
             const auto       entryIt = inoutGatherTable.getMutableEntries().find( text._key );
             SourceTextEntry* pEntry  = entryIt != inoutGatherTable.getMutableEntries().end() ? &entryIt->second : nullptr;
-            if ( pEntry == nullptr && text._kind == GatheredTextKind::KeyReference )
+            if ( pEntry == nullptr && text._type == GatheredTextType::KeyReference )
             {
                 StringBuilder<constant::buffer::kMax256> issueBuilder;
                 issueBuilder.appendFormat( "key '%#' is referenced but no string table defines it", text._key );
@@ -956,7 +956,7 @@ namespace sw
                 report._listAdded.push_back( text._key );
                 continue;
             }
-            if ( text._kind == GatheredTextKind::Keyed && pEntry->_source != text._source )
+            if ( text._type == GatheredTextType::Keyed && pEntry->_source != text._source )
             {
                 pEntry->_source = text._source;
                 report._listChanged.push_back( text._key );

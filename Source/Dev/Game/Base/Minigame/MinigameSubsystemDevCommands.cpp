@@ -35,7 +35,7 @@ namespace sw
                     return unexpected( anchor.error() );
                 const optional<SubLevelPlacement> placement = MinigameSubsystem::makeAnchorPlacement( **anchor );
                 if ( placement.has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the anchor object has no scene component", objectName } );
+                    return unexpected( Error{ ErrorType::NotFound, "the anchor object has no scene component", objectName } );
                 return *placement;
             }
 

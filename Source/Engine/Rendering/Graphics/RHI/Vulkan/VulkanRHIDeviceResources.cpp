@@ -115,10 +115,10 @@ namespace sw
 
     RHIBufferHandle VulkanRHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
-        switch ( desc._kind )
+        switch ( desc._type )
         {
-            case RHIBufferKind::Constant:
-            case RHIBufferKind::ConstantPage: // 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
+            case RHIBufferType::Constant:
+            case RHIBufferType::ConstantPage: // 버퍼 하나(프레임 칸 × 페이지 크기)를 구간이 나눠 쓴다. 상수 버퍼마다 버퍼 하나이던 것을 페이지당 하나로 줄인다(감사 R-4).
             {
                 // 링 전체가 32 비트에 담기는 것은 입구(`IRHIDevice::createBuffer` 의 isValidConstantRing)가 봤다. 곱은 64 비트로 한다.
                 const uint64 aligned = MathUtil::align( static_cast<uint64>( desc._sizeBytes ), uint64{ constant::render::kConstantBufferAlignment } );
@@ -126,7 +126,7 @@ namespace sw
                 // 칸 크기는 레코드가 표에 오르기 전에 적힌다 — 렌더 스레드가 드로우마다 락 없이 읽는다.
                 return createVulkanBuffer( total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, static_cast<uint32>( aligned ), VulkanBufferMemory::HostWrite, "ConstantBuffer" ); // 링 칸을 CPU 가 매핑해 쓴다
             }
-            case RHIBufferKind::Structured:
+            case RHIBufferType::Structured:
             {
                 // TRANSFER_SRC: 어느 구조 버퍼든 비동기 되읽기(`copyBufferToReadback`)의 원본이 될 수 있다 — IRHICommandList 계약이 원본을 가리지 않는다(다른 백엔드는 복사 원본 제한이 없다).
                 constexpr uint32 usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
@@ -134,20 +134,20 @@ namespace sw
                 // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`).
                 return uploadInitialContent( createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
             }
-            case RHIBufferKind::Vertex:
+            case RHIBufferType::Vertex:
             {
                 // TRANSFER_SRC: 렌더 프록시 정점 버퍼가 정점 풀 복사의 원본이 된다(R-15 — copyBufferRegion). 정적 정점은 기기 로컬 + 스테이징 복사다.
                 constexpr uint32      usage  = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
                 const RHIBufferHandle handle = createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "VertexBuffer" );
                 return uploadDeviceLocal( handle, desc._pInitialData, desc._sizeBytes );
             }
-            case RHIBufferKind::GPUVertex:
+            case RHIBufferType::GPUVertex:
             {
                 // 복사의 도착 · 원본(풀을 다시 꾸릴 때 옛 풀이 원본이다). 기기 로컬이다.
                 constexpr uint32 usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
                 return createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "GPUVertexBuffer" );
             }
-            case RHIBufferKind::Index:
+            case RHIBufferType::Index:
             {
                 // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. 구조버퍼에는 VK_BUFFER_USAGE_INDEX_BUFFER_BIT 가 없어
                 // vkCmdBindIndexBuffer 에 거는 것이 용도 위반이므로 인덱스 용도로 따로 만든다. 정적 인덱스는 기기 로컬 + 스테이징 복사다(호스트 메모리에서 그리지 않는다).
@@ -155,7 +155,7 @@ namespace sw
                     createVulkanBuffer( desc._sizeBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::DeviceLocal, "IndexBuffer" );
                 return uploadDeviceLocal( handle, desc._pInitialData, desc._sizeBytes );
             }
-            case RHIBufferKind::Readback:
+            case RHIBufferType::Readback:
             {
                 // 읽기 버퍼는 CPU 가 맵해 읽는다 — 호스트 보임이다.
                 return createVulkanBuffer( desc._sizeBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
@@ -234,7 +234,7 @@ namespace sw
                 return false;
             }
             slot._capacity = newCapacity;
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( slot._memory._allocation ), RHIMemoryKind::Staging, slot._memory._sizeBytes );
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( slot._memory._allocation ), RHIMemoryType::Staging, slot._memory._sizeBytes );
         }
 
         slot._uploadOffset = offset + sizeBytes;

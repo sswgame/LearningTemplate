@@ -59,7 +59,7 @@ namespace sw::editor
             /** @brief 노드 하나를 읽지 못한 이유입니다. 대상은 노드의 요소 이름입니다. */
             static Error makeNodeError( const XMLNode& node, const utf8* pReason )
             {
-                return Error{ ErrorKind::InvalidArgument, pReason, node.getName() };
+                return Error{ ErrorType::InvalidArgument, pReason, node.getName() };
             }
         };
     } // namespace
@@ -120,20 +120,20 @@ namespace sw::editor
         return height;
     }
 
-    expected<uint32> BehaviorTreeEditModel::addNodeWithoutNotify( uint32 parentID, BehaviorNodeKind type )
+    expected<uint32> BehaviorTreeEditModel::addNodeWithoutNotify( uint32 parentID, BehaviorNodeType type )
     {
         if ( parentID == kNoNode )
         {
             if ( _rootID != kNoNode )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "the tree already has a root" } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "the tree already has a root" } );
         }
         else
         {
             const BehaviorTreeEditNode* pParent = find( parentID );
             if ( pParent == nullptr || canHoldChild( *pParent ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the parent does not exist or cannot take a child" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the parent does not exist or cannot take a child" } );
             if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( parentID ) + 1 ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the node would be nested too deep" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the node would be nested too deep" } );
         }
 
         BehaviorTreeEditNode node{};
@@ -335,7 +335,7 @@ namespace sw::editor
     expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;
-        BehaviorNodeKind type{};
+        BehaviorNodeType type{};
         if ( BehaviorTreeNames::parse( node.getName(), type ) == false )
         {
             Error error = Internal::makeNodeError( node, "Not a behavior tree node" );
@@ -381,23 +381,23 @@ namespace sw::editor
         string flatText;
         bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
         if ( AssetComposer::compose( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ), flatText, bComposed ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Its _base chain could not be flattened - see the log" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Its _base chain could not be flattened - see the log" } );
         XMLDocument document;
         if ( document.parse( bComposed ? string_view{ flatText } : xmlText, "BehaviorTreeEditModel" ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The XML could not be read", document.getLastError() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The XML could not be read", document.getLastError() } );
         const XMLNode root = document.getRoot( "BehaviorTree" );
         if ( root.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The file has no <BehaviorTree> root element" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The file has no <BehaviorTree> root element" } );
         vector<const utf8*> listUnknown;
         if ( root.collectUnknownAttributes( nullptr, 0, listUnknown ) > 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<BehaviorTree> has an unknown attribute", listUnknown[0] } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "<BehaviorTree> has an unknown attribute", listUnknown[0] } );
 
         BehaviorTreeEditModel next;
         const XMLNode         first = root.findChild();
         if ( first.isValid() )
         {
             if ( first.findNextSibling().isValid() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
             const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 );
             if ( loaded.has_value() == false )
                 return unexpected( loaded.error() );
@@ -448,7 +448,7 @@ namespace sw::editor
         string                parentText;
         BehaviorTreeEditModel parent;
         if ( AssetIO::readTextAsset( AssetID{ _baseID }, parentText ) == false || parent.parse( parentText ).has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "The base tree could not be read - not saved", _baseID } );
+            return unexpected( Error{ ErrorType::NotFound, "The base tree could not be read - not saved", _baseID } );
         string               deltaText;
         const expected<void> delta = AssetComposer::makeCheckedDelta( fullText, parent.write(), DataInheritanceSchema::makeBehaviorTree(), _baseID, []( const string& text )
         {
@@ -456,7 +456,7 @@ namespace sw::editor
             return reread.parse( text ).has_value() ? reread.write() : string{};
         }, deltaText );
         if ( delta.has_value() == false )
-            return unexpected( Error{ ErrorKind::Unsupported, "Not saved: the edit cannot be written as a difference from the base (or a node without an id changed)", delta.error() } );
+            return unexpected( Error{ ErrorType::Unsupported, "Not saved: the edit cannot be written as a difference from the base (or a node without an id changed)", delta.error() } );
         return deltaText;
     }
 
@@ -507,19 +507,19 @@ namespace sw::editor
         if ( parsed.has_value() == false )
             return unexpected( parsed.error() );
         if ( pasted._rootID == kNoNode )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "There is no node to paste" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "There is no node to paste" } );
         if ( parentID == kNoNode )
         {
             if ( _rootID != kNoNode )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "The tree already has a root - select the parent node to paste under" } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "The tree already has a root - select the parent node to paste under" } );
             _rootID = graftSubtree( pasted, pasted._rootID, kNoNode );
             return _rootID;
         }
         const BehaviorTreeEditNode* pParent = find( parentID );
         if ( pParent == nullptr || canHoldChild( *pParent ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "That node cannot take a child here (a leaf, or a decorator that already has one)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "That node cannot take a child here (a leaf, or a decorator that already has one)" } );
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( parentID ) + 1 + pasted.getSubtreeHeight( pasted._rootID ) ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "Pasting there would pass the depth limit" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "Pasting there would pass the depth limit" } );
         const uint32    newID     = graftSubtree( pasted, pasted._rootID, parentID );
         vector<uint32>& listChild = findMutable( parentID )->_listChild;
         const bool      bAppend   = insertIndex < 0 || static_cast<size_t>( insertIndex ) >= listChild.size();
@@ -532,10 +532,10 @@ namespace sw::editor
         const BehaviorTreeEditNode* pNode   = find( id );
         const BehaviorTreeEditNode* pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The root cannot be duplicated - a tree has one root" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The root cannot be duplicated - a tree has one root" } );
         const optional<int32> index = VectorUtil::findIndex<int32>( pParent->_listChild, id );
         if ( index.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "The node is missing from its parent's child list" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "The node is missing from its parent's child list" } );
         return graftText( pParent->_id, writeSubtree( id ), *index + 1 );
     }
 
@@ -549,7 +549,7 @@ namespace sw::editor
     }
 
     // 편집 연산 — 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
-    expected<uint32> BehaviorTreeEditModel::addNode( uint32 parentID, BehaviorNodeKind type )
+    expected<uint32> BehaviorTreeEditModel::addNode( uint32 parentID, BehaviorNodeType type )
     {
         return getEditRecorder().edit( "Add Behavior Node", [&]
         { return addNodeWithoutNotify( parentID, type ); } );

@@ -200,7 +200,7 @@ namespace sw
             return false;
         for ( const WesternInteractionComponent* pDeed : pManager->getComponentRegistry().getAll<WesternInteractionComponent>() )
         {
-            if ( pDeed->getKind() != WesternInteractionKind::Hunt || pDeed->findCarcassBody( *pManager ) != nullptr )
+            if ( pDeed->getType() != WesternInteractionType::Hunt || pDeed->findCarcassBody( *pManager ) != nullptr )
                 continue;
             SW_LOG_ERROR_ID( "WesternGameMode.HuntNoCarcassBody", "[Western] 사체를 들어 옮기는 카탈로그(<Haul>)인데 사냥 자리 '%#' 에 사체 몸(_carcassBody 의 WesternCarcassComponent)이 없다 - 판을 열 수 없다", pDeed->getOwner().getName().c_str() );
             return false;
@@ -336,7 +336,7 @@ namespace sw
     {
         if ( _store->getBasketItems().isEmpty() )
             return;
-        const WesternInteractionComponent* pCounter = WesternInteractionComponent::findFirst( manager, WesternInteractionKind::Checkout );
+        const WesternInteractionComponent* pCounter = WesternInteractionComponent::findFirst( manager, WesternInteractionType::Checkout );
         const SceneComponent*              pScene   = pCounter != nullptr ? pCounter->findOwnerScene() : nullptr;
         if ( pScene == nullptr || float3::getDistance( pScene->getWorldPosition(), position ) <= _storeLeaveRange )
             return;
@@ -344,7 +344,7 @@ namespace sw
         if ( _store->takeUnpaid() == false )
             return;
         WesternInteraction deed;
-        deed._kind     = WesternInteractionKind::Crime;
+        deed._type     = WesternInteractionType::Crime;
         deed._id       = _unpaidCrime.key();
         deed._position = position;
         LawWitnessComponent::collect( manager, _listWitness );
@@ -369,9 +369,9 @@ namespace sw
                 pDisplay->setItems( worn );
             else if ( owner.getComponent<WesternHorseComponent>() != nullptr )
                 pDisplay->setItems( _store->getLoadedItems() );
-            else if ( pDeed != nullptr && pDeed->getKind() == WesternInteractionKind::PickGoods )
+            else if ( pDeed != nullptr && pDeed->getType() == WesternInteractionType::PickGoods )
                 pDisplay->setItems( shelf );
-            else if ( pDeed != nullptr && pDeed->getKind() == WesternInteractionKind::Checkout )
+            else if ( pDeed != nullptr && pDeed->getType() == WesternInteractionType::Checkout )
                 pDisplay->setItems( _store->getBasketItems() );
         }
     }
@@ -637,7 +637,7 @@ namespace sw
         if ( pManager == nullptr )
             return;
         WesternSurvival& survival = requireOutlaw().getMutableSurvival();
-        const int32      level    = _pWesternCatalog->findSlowAimLevelForHuntCount( WesternInteractionComponent::countUses( *pManager, WesternInteractionKind::Hunt ) );
+        const int32      level    = _pWesternCatalog->findSlowAimLevelForHuntCount( WesternInteractionComponent::countUses( *pManager, WesternInteractionType::Hunt ) );
         if ( level <= survival.getSlowAimLevel() )
             return;
         survival.setSlowAimLevel( level );
@@ -839,7 +839,7 @@ namespace sw
         requireOutlaw().pollLawEvents( _listLawEvent );
         for ( const LawEvent& event : _listLawEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
         }
         ReputationComponent* const pReputation = findOnPlayerState<ReputationComponent>();
         if ( pReputation == nullptr )

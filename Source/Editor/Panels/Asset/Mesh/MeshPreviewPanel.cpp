@@ -156,7 +156,7 @@ namespace sw::editor
         }
 
         int32& lodChoice = _model.editLODChoice();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Auto" ), "Auto" ), nullptr, lodChoice == MeshPreviewViewModel::kAutoLOD } ) )
             lodChoice = MeshPreviewViewModel::kAutoLOD;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PickTheLevelByTheScreenSize" ) );
         const uint32 lodCount = _lodState._lodCount;
@@ -165,7 +165,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "LOD %#", lod );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, label.c_str(), nullptr, lodChoice == static_cast<int32>( lod ) } ) )
                 lodChoice = static_cast<int32>( lod );
         }
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DrawingLOD", TextArgumentList().addInteger( "lod", static_cast<int64>( _lodState._drawnLOD ) ).addInteger( "count", lodCount ) ).c_str() );

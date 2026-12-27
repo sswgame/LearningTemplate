@@ -23,7 +23,7 @@ namespace sw
     class IEquipmentSetLookup;
 
     /** @brief 장착 조건의 종류입니다. */
-    enum class EquipmentConditionKind : uint8
+    enum class EquipmentConditionType : uint8
     {
         SetComplete = 0, ///< 세트의 모든 조각을 끼고 있다
         SetPieces,       ///< 세트 조각을 `pieces` 개 이상 끼고 있다(`setPieces`)
@@ -63,7 +63,7 @@ namespace sw
         ConditionExpr          _expr{};
         hashed_string          _uniqueID{}; ///< SetComplete, SetPieces 에서 쓴다
         TagID                  _tag{};      ///< EquippedTag 에서 쓴다
-        EquipmentConditionKind _kind{ EquipmentConditionKind::SetComplete };
+        EquipmentConditionType _type{ EquipmentConditionType::SetComplete };
 
         /**
          * @brief 슬롯 @p selfSlotIndex 의 아이템 조건 @p condition 이 @p listSlot 에서 맞는지 판정합니다.

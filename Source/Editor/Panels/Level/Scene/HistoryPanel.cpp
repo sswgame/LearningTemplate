@@ -42,19 +42,19 @@ namespace sw::editor
                 // 막힌 단추는 왜 막혔는지 툴팁에 쓴다.
                 if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
                 {
-                    EditorButtonDesc undoButton{ EditorButtonKind::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
+                    EditorButtonDesc undoButton{ EditorButtonType::Icon, "##historyUndo", false, SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EditorScene", "HistoryUndo" ) };
                     undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( undoButton ) )
                         viewModel.undo();
                     EditorAutomationTags::record( "history.undo" );
                     ImGui::SameLine();
-                    EditorButtonDesc redoButton{ EditorButtonKind::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
+                    EditorButtonDesc redoButton{ EditorButtonType::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
                     redoButton._pDisabledReason = bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" );
                     if ( EditorWidgets::drawButton( redoButton ) )
                         viewModel.redo();
                     EditorAutomationTags::record( "history.redo" );
                     ImGui::SameLine();
-                    EditorButtonDesc clearButton{ EditorButtonKind::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
+                    EditorButtonDesc clearButton{ EditorButtonType::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
                     clearButton._pDisabledReason = commandCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( clearButton ) )
                         viewModel.clear();

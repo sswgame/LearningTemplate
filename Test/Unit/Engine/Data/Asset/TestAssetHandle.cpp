@@ -87,7 +87,7 @@ namespace
                 ThreadUtil::yield();
             }
             if ( _loadError.empty() == false )
-                return sw::unexpected( Error{ ErrorKind::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed: <이유>"
+                return sw::unexpected( Error{ ErrorType::ExternalFailure, "fake load failed", _loadError } ); // 글은 "fake load failed: <이유>"
             return {};
         }
         bool                          hasCompletion() const override { return _bHasCompletion != SW_FALSE; }
@@ -172,7 +172,7 @@ SW_TEST_CASE( AssetHandleTest, FreshRequestIsLoading )
     SW_EXPECT_NULL( handle.get() ); // 준비되기 전에는 값이 있어도 내주지 않는다
     SW_EXPECT_TRUE( handle.getError().empty() );
     SW_EXPECT_TRUE( handle.getPath() == "game/mesh.mesh" );
-    SW_EXPECT_TRUE( string_view( pOperation->getKindName() ) == "Fake" );
+    SW_EXPECT_TRUE( string_view( pOperation->getTypeName() ) == "Fake" );
 }
 
 /** @brief [AssetHandleTest] 기다리면 이 스레드가 로드를 집어 실행하고 에셋을 준다. 로드는 한 번뿐이다 */
@@ -304,7 +304,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheCompletionBlocking )
 SW_TEST_CASE( AssetHandleTest, CompletionFailureCarriesTheReason )
 {
     shared_ptr<FakeAssetLoadOperation> pOperation = Util::makeLoadedWithCompletion();
-    pOperation->_listBeginStep.push_back( sw::unexpected( Error{ ErrorKind::ExternalFailure, "upload failed" } ) );
+    pOperation->_listBeginStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "upload failed" } ) );
     SW_EXPECT_TRUE( pOperation->runCompletionIfPending() );
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->getError() == "upload failed" );
@@ -375,7 +375,7 @@ SW_TEST_CASE( AssetHandleTest, WaitPicksUpAnUploadInProgress )
 
     shared_ptr<FakeAssetLoadOperation> pFailed = Util::makeLoadedWithCompletion();
     pFailed->_listBeginStep.push_back( AssetCompletionStep::Submitted );
-    pFailed->_listPollStep.push_back( sw::unexpected( Error{ ErrorKind::ExternalFailure, "device lost" } ) );
+    pFailed->_listPollStep.push_back( sw::unexpected( Error{ ErrorType::ExternalFailure, "device lost" } ) );
     SW_REQUIRE_TRUE( pFailed->runCompletionIfPending() );
     pFailed->wait();
     SW_EXPECT_EQUAL( AsyncLoadState::Failed, pFailed->getState() );

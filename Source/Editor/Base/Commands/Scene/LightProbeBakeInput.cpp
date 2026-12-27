@@ -63,7 +63,7 @@ namespace sw
         // 플레이 씬이 아니라 정적 콜라이더만의 새 씬에 쏜다 — 편집 중에는 바디가 없고, 플레이 중이어도 움직이는 바디는 베이크에 들지 않는다.
         outOccluders = ( pObjects != nullptr ) ? pObjects->getSubsystem<ScenePhysicsSubsystem>().createStaticScene3D() : nullptr;
         if ( pObjects == nullptr || outOccluders == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "the physics service is not running - light probes are not baked without occlusion" } );
+            return unexpected( Error{ ErrorType::Unsupported, "the physics service is not running - light probes are not baked without occlusion" } );
         outInput._pPhysics = outOccluders.get();
         // 하늘이 없으면 findSky 가 세기 0 으로 비운다 — 빈 방향은 0 이다(폴백 없음).
         (void)SkyComponent::findSky( *pObjects, outInput._sky );
@@ -80,7 +80,7 @@ namespace sw
         *this                    = LightProbeBakeJob{};
         const bool bMissingInput = input._pPhysics == nullptr || input._sampleCount == 0 || layout.getProbeCount() == 0;
         if ( bMissingInput )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "light probe bake needs a physics scene, at least one sample and at least one probe" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "light probe bake needs a physics scene, at least one sample and at least one probe" } );
         _input = input;
         // 방향은 한 번만 만든다 — 모든 프로브가 같은 수열을 쓴다.
         _listDirection.reserve( input._sampleCount );
@@ -168,7 +168,7 @@ namespace sw
         outAttenuation         = 1.0f;
         outDistance            = -1.0f;
         // 받는 종류는 처리 표 하나가 정한다 — 면광원처럼 아래 식(점 근사)이 없는 종류는 표에 비트가 없다.
-        if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::ProbeBake ) == false )
+        if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::ProbeBake ) == false )
             return false;
         if ( lightType == shaderslot::kLightTypeDirectional )
             return true;

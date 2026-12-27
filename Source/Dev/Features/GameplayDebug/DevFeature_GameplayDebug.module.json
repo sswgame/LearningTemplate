@@ -1,6 +1,6 @@
 {
     "_name": "DevFeature_GameplayDebug",
-    "_kind": "DevFeature",
+    "_type": "DevFeature",
     "_description": "GameFramework 게임플레이의 런타임 디버그 표시 — 종류별 수, 대상 AI 의 목적지 · 감각, 트리거 발동 수. GameFramework 를 보아야 해 DevTools 밖에 두고 배포는 짓지 않는다",
     "_listDependency": [
         {

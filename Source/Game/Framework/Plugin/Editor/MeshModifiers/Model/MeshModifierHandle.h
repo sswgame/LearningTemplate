@@ -4,7 +4,7 @@
  *        도구(View `MeshModifiersVisualizer.cpp`)가 보낸 명령(잡기 · 끌기 · 놓기)을 적용합니다(`MeshModifierHandleCommand::apply`). 끌기 하나가 되돌리기 하나다.
  * @details 선언형 모양 손잡이(`PropertyShapeHandleViewModel`)와 같은 모양이다 — 언리얼 컴포넌트 비주얼라이저가 손잡이 끌기를 트랜잭션으로 감싸는 자리. ImGui 를 모릅니다.
  *          - 기즈모: 중심의 기준 축 화살표 셋(이동)과 기준 축 둘레 고리 셋(회전 — 고리 k 는 오일러 성분 k 를 바꾼다).
- *          - 범위: 매개변수 정의가 적은 범위 종류(`MeshModifierParamDef::_rangeKind`)로 반경(구) · 하한/상한(주축 단면 사각형) · 중심(점) · 방향(화살표)을 월드 도형 값으로 낸다.
+ *          - 범위: 매개변수 정의가 적은 범위 종류(`MeshModifierParamDef::_rangeType`)로 반경(구) · 하한/상한(주축 단면 사각형) · 중심(점) · 방향(화살표)을 월드 도형 값으로 낸다.
  *          - 제어점: 격자(lattice · ffd2 · ffd3 · ffd4)와 ffd2d 의 점. 점을 누르면 고르고(세션의 `setSelectedControlPoint`) 그대로 끌면 카메라를 마주 보는 평면에서,
  *            축 화살표를 끌면 그 축으로 옮긴다. 세션의 대칭 설정이 켜져 있으면 짝 점도 함께 옮긴다.
  *          마우스 양보(`EditorViewportMouseCapture`)는 적용이 한다: 잡을 때 가져가고 끄는 동안 끌기 명령마다 다시 잡으며 놓을 때 돌려준다.
@@ -24,7 +24,7 @@ namespace sw::editor
     struct EditorVisualizerDrawList;
 
     /** @brief 손잡이의 종류입니다. */
-    enum class MeshModifierHandleKind : uint8
+    enum class MeshModifierHandleType : uint8
     {
         None,
         GizmoMove,   ///< 기즈모 중심을 기준 축 하나로
@@ -36,7 +36,7 @@ namespace sw::editor
     /** @brief 이번 프레임에 집을 수 있는 손잡이 하나입니다(월드 값). */
     struct MeshModifierHandle
     {
-        MeshModifierHandleKind _kind{ MeshModifierHandleKind::None };
+        MeshModifierHandleType _type{ MeshModifierHandleType::None };
         uint32                 _axis{ 0 };
         float3                 _origin{ 0.0f, 0.0f, 0.0f };
         float3                 _direction{ 0.0f, 0.0f, 0.0f }; ///< 이동은 끝점까지의 벡터, 회전은 고리 법선(단위)
@@ -54,11 +54,11 @@ namespace sw::editor
         /** @brief 손잡이와 레이의 거리입니다. 집을 수 없으면 아주 큰 값입니다. */
         float32 computeDistance( const Ray& ray ) const;
         /** @brief 같은 손잡이(종류 · 축)인지입니다 — 끄는 손잡이 강조에 쓴다. */
-        bool isSameAs( const MeshModifierHandle& other ) const { return _kind == other._kind && _axis == other._axis; }
+        bool isSameAs( const MeshModifierHandle& other ) const { return _type == other._type && _axis == other._axis; }
     };
 
     /** @brief 범위 도형의 종류입니다. 색은 모두 테마 `Viewport.ModifierRange` 다. */
-    enum class MeshModifierRangeShapeKind : uint8
+    enum class MeshModifierRangeShapeType : uint8
     {
         Segment, ///< 월드 선분
         Arrow,   ///< 월드 선분 + 화면 공간 머리
@@ -68,7 +68,7 @@ namespace sw::editor
     /** @brief 범위 매개변수(반경 · 한계 · 중심 · 방향)를 그리는 도형 하나입니다(월드 값). */
     struct MeshModifierRangeShape
     {
-        MeshModifierRangeShapeKind _kind{ MeshModifierRangeShapeKind::Segment };
+        MeshModifierRangeShapeType _type{ MeshModifierRangeShapeType::Segment };
         float3                     _from{ 0.0f, 0.0f, 0.0f };
         float3                     _to{ 0.0f, 0.0f, 0.0f };
         float32                    _thickness{ 1.0f };
@@ -108,7 +108,7 @@ namespace sw::editor
     };
 
     /** @brief 화면 도구가 보내는 명령의 종류입니다. */
-    enum class MeshModifierHandleCommandKind : uint8
+    enum class MeshModifierHandleCommandType : uint8
     {
         Begin, ///< 손잡이를 잡았다 — 시작 값을 찍고 뷰포트 마우스를 가져간다(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다)
         Drag,  ///< 끄는 중이다 — 마우스를 다시 잡고, 레이가 있으면(`_bHasRay`) 손잡이를 옮긴다. 끌기 한 번이 세션의 끄는 구간 하나다
@@ -118,7 +118,7 @@ namespace sw::editor
     /** @brief 화면 도구 명령 하나입니다(값만 든다). */
     struct MeshModifierHandleCommand
     {
-        MeshModifierHandleCommandKind _kind{ MeshModifierHandleCommandKind::End };
+        MeshModifierHandleCommandType _type{ MeshModifierHandleCommandType::End };
         MeshModifierHandle            _handle{};
         Ray                           _ray{};
         int32                         _modifierIndex{ constant::invalid_index::kInt32 };

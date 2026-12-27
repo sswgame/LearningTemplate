@@ -49,35 +49,35 @@ SW_TEST_CASE( RHIMemoryTrackerTest, FreeSubtractsWhatTheSameKeyAdded )
     SW_EXPECT_LOG( "RHI.MemoryKeyRecordedTwice" );
     RHIMemoryTracker tracker;
     constexpr uint64 kSharedHandle = 0x100000001ull;
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ), RHIMemoryKind::Buffer, 1000 );
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ kSharedHandle } ), RHIMemoryKind::RenderTarget, 4096 );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ), RHIMemoryType::Buffer, 1000 );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ kSharedHandle } ), RHIMemoryType::RenderTarget, 4096 );
     int32 poolStandIn{ 0 };
-    tracker.recordAllocation( RHIMemoryKey::makeDeviceObject( &poolStandIn ), RHIMemoryKind::Descriptor, kRHIMemoryUnknownBytes );
+    tracker.recordAllocation( RHIMemoryKey::makeDeviceObject( &poolStandIn ), RHIMemoryType::Descriptor, kRHIMemoryUnknownBytes );
 
-    SW_EXPECT_EQUAL( 1000ull, tracker.getStats( RHIMemoryKind::Buffer )._liveBytes );
-    SW_EXPECT_EQUAL( 4096ull, tracker.getStats( RHIMemoryKind::RenderTarget )._liveBytes );
-    SW_EXPECT_EQUAL( 0ull, tracker.getStats( RHIMemoryKind::Descriptor )._liveBytes );
-    SW_EXPECT_EQUAL( 0u, tracker.getStats( RHIMemoryKind::Descriptor )._liveCount );
-    SW_EXPECT_EQUAL( 1u, tracker.getStats( RHIMemoryKind::Descriptor )._unknownSizeCount );
+    SW_EXPECT_EQUAL( 1000ull, tracker.getStats( RHIMemoryType::Buffer )._liveBytes );
+    SW_EXPECT_EQUAL( 4096ull, tracker.getStats( RHIMemoryType::RenderTarget )._liveBytes );
+    SW_EXPECT_EQUAL( 0ull, tracker.getStats( RHIMemoryType::Descriptor )._liveBytes );
+    SW_EXPECT_EQUAL( 0u, tracker.getStats( RHIMemoryType::Descriptor )._liveCount );
+    SW_EXPECT_EQUAL( 1u, tracker.getStats( RHIMemoryType::Descriptor )._unknownSizeCount );
     SW_EXPECT_EQUAL( 5096ull, tracker.getTrackedBytes() );
 
     tracker.recordFree( RHIMemoryKey::makeTexture( RHITextureHandle{ kSharedHandle } ) );
-    SW_EXPECT_EQUAL( 0ull, tracker.getStats( RHIMemoryKind::RenderTarget )._liveBytes );
-    SW_EXPECT_EQUAL( 1000ull, tracker.getStats( RHIMemoryKind::Buffer )._liveBytes );
+    SW_EXPECT_EQUAL( 0ull, tracker.getStats( RHIMemoryType::RenderTarget )._liveBytes );
+    SW_EXPECT_EQUAL( 1000ull, tracker.getStats( RHIMemoryType::Buffer )._liveBytes );
 
     tracker.recordFree( RHIMemoryKey::makeTexture( RHITextureHandle{ kSharedHandle } ) );
     tracker.recordFree( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 0x7777ull } ) );
     SW_EXPECT_EQUAL( 1000ull, tracker.getTrackedBytes() );
 
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ), RHIMemoryKind::Buffer, 300 ); // 같은 키를 다시 올린다 — 경고와 함께 바꾼다
-    SW_EXPECT_EQUAL( 300ull, tracker.getStats( RHIMemoryKind::Buffer )._liveBytes );
-    SW_EXPECT_EQUAL( 1u, tracker.getStats( RHIMemoryKind::Buffer )._liveCount );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ), RHIMemoryType::Buffer, 300 ); // 같은 키를 다시 올린다 — 경고와 함께 바꾼다
+    SW_EXPECT_EQUAL( 300ull, tracker.getStats( RHIMemoryType::Buffer )._liveBytes );
+    SW_EXPECT_EQUAL( 1u, tracker.getStats( RHIMemoryType::Buffer )._liveCount );
 
     tracker.recordFree( RHIMemoryKey::makeDeviceObject( &poolStandIn ) );
     tracker.recordFree( RHIMemoryKey::makeBuffer( RHIBufferHandle{ kSharedHandle } ) );
-    for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
+    for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
     {
-        const RHIMemoryKindStats stats = tracker.getStats( static_cast<RHIMemoryKind>( kindIndex ) );
+        const RHIMemoryTypeStats stats = tracker.getStats( static_cast<RHIMemoryType>( typeIndex ) );
         SW_EXPECT_EQUAL( 0ull, stats._liveBytes );
         SW_EXPECT_EQUAL( 0u, stats._liveCount );
         SW_EXPECT_EQUAL( 0u, stats._unknownSizeCount );
@@ -88,13 +88,13 @@ SW_TEST_CASE( RHIMemoryTrackerTest, FreeSubtractsWhatTheSameKeyAdded )
  * @brief [RHIMemoryTrackerTest] 텍스처 서술의 줄과 논리 크기 — 네 백엔드가 같은 판정을 쓴다
  * @details 트랜지언트 풀 표시가 렌더 타깃보다 먼저다. 논리 크기는 밉 전부 × 면 수이고, BC 는 4x4 블록, 깊이는 D24S8 한 칸(4 바이트)이다.
  */
-SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
+SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheTypeAndLogicalSize )
 {
     RHITextureDesc sampled{};
     sampled._width  = 256;
     sampled._height = 256;
     sampled._format = RHIFormat::R8G8B8A8_UNORM;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( sampled ) == RHIMemoryKind::Texture );
+    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( sampled ) == RHIMemoryType::Texture );
     SW_EXPECT_EQUAL( 256ull * 256ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( sampled ) );
 
     RHITextureDesc mipped = sampled;
@@ -125,7 +125,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
     depth._height          = 32;
     depth._format          = RHIFormat::D24_UNORM_S8_UINT;
     depth._bIsDepthStencil = SW_TRUE;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( depth ) == RHIMemoryKind::RenderTarget );
+    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( depth ) == RHIMemoryType::RenderTarget );
     SW_EXPECT_EQUAL( 64ull * 32ull * 4ull, RHIMemoryTracker::computeTextureLogicalBytes( depth ) );
 
     RHITextureDesc multisample = depth;
@@ -134,7 +134,7 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
 
     RHITextureDesc transient = depth;
     transient._bIsTransient  = SW_TRUE;
-    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( transient ) == RHIMemoryKind::TransientPool );
+    SW_EXPECT_TRUE( RHIMemoryTracker::classifyTexture( transient ) == RHIMemoryType::TransientPool );
 
     RHITextureDesc unknownFormat = sampled;
     unknownFormat._format        = RHIFormat::Unknown;
@@ -144,23 +144,23 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TextureDescPicksTheKindAndLogicalSize )
 /**
  * @brief [RHIMemoryTrackerTest] 줄 이름은 enum 값마다 열거자 이름이고, 정렬은 바이트가 큰 줄부터다(같으면 enum 순서)
  */
-SW_TEST_CASE( RHIMemoryTrackerTest, KindNamesAndOrderByLiveBytes )
+SW_TEST_CASE( RHIMemoryTrackerTest, TypeNamesAndOrderByLiveBytes )
 {
-    for ( uint32 kindIndex = 0; kindIndex < kEnumCount<RHIMemoryKind>; ++kindIndex )
+    for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
     {
-        SW_EXPECT_TRUE( string_view( getEnumName( static_cast<RHIMemoryKind>( kindIndex ) ) ) != EnumNameCache::kUnknownName );
+        SW_EXPECT_TRUE( string_view( getEnumName( static_cast<RHIMemoryType>( typeIndex ) ) ) != EnumNameCache::kUnknownName );
     }
-    SW_EXPECT_EQUAL( string( "RenderTarget" ), string( getEnumName( RHIMemoryKind::RenderTarget ) ) );
+    SW_EXPECT_EQUAL( string( "RenderTarget" ), string( getEnumName( RHIMemoryType::RenderTarget ) ) );
 
     RHIMemoryTracker tracker;
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryKind::Buffer, 10 );
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryKind::TransientPool, 30 );
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryKind::Texture, 20 );
-    const array<RHIMemoryKind, kEnumCount<RHIMemoryKind>> arrOrder = tracker.makeKindOrderByLiveBytes();
-    SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryKind::TransientPool );
-    SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryKind::Texture );
-    SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryKind::Buffer );
-    SW_EXPECT_TRUE( arrOrder[3] == RHIMemoryKind::RenderTarget );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, 10 );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::TransientPool, 30 );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 2 } ), RHIMemoryType::Texture, 20 );
+    const array<RHIMemoryType, kEnumCount<RHIMemoryType>> arrOrder = tracker.makeTypeOrderByLiveBytes();
+    SW_EXPECT_TRUE( arrOrder[0] == RHIMemoryType::TransientPool );
+    SW_EXPECT_TRUE( arrOrder[1] == RHIMemoryType::Texture );
+    SW_EXPECT_TRUE( arrOrder[2] == RHIMemoryType::Buffer );
+    SW_EXPECT_TRUE( arrOrder[3] == RHIMemoryType::RenderTarget );
 }
 
 /**
@@ -171,8 +171,8 @@ SW_TEST_CASE( RHIMemoryTrackerTest, KindNamesAndOrderByLiveBytes )
 SW_TEST_CASE( RHIMemoryTrackerTest, SummaryComputesOutsideOnlyForProcessUsage )
 {
     RHIMemoryTracker tracker;
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryKind::Texture, 300 );
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryKind::Buffer, kRHIMemoryUnknownBytes );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::Texture, 300 );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, kRHIMemoryUnknownBytes );
 
     const RHIMemorySummary unknown = tracker.makeSummary();
     SW_EXPECT_TRUE( unknown._budget._bUsageKnown == SW_FALSE && unknown._budget._bBudgetKnown == SW_FALSE );
@@ -223,12 +223,12 @@ SW_TEST_CASE( RHIMemoryTrackerTest, RefreshWithoutDriverQueryLeavesEveryFieldUnk
  * @details 추적기에 값이 있는 줄(크기 모름만 있는 줄 포함)만 내고 빈 줄은 내지 않는다. 드라이버 사용량이 디바이스 전체 값이면 엔진 밖은 계산하지 않는다.
  *          Info 로그가 컴파일되는 구성에서만 짓는다.
  */
-SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedKindsAndUnknownDriverValues )
+SW_TEST_CASE( RHIMemoryTrackerTest, ReportPrintsUsedTypesAndUnknownDriverValues )
 {
     RHIMemoryTracker tracker;
-    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryKind::TransientPool, 3ull * 1024ull * 1024ull );
+    tracker.recordAllocation( RHIMemoryKey::makeTexture( RHITextureHandle{ 1 } ), RHIMemoryType::TransientPool, 3ull * 1024ull * 1024ull );
     int32 poolStandIn{ 0 };
-    tracker.recordAllocation( RHIMemoryKey::makeDeviceObject( &poolStandIn ), RHIMemoryKind::Descriptor, kRHIMemoryUnknownBytes );
+    tracker.recordAllocation( RHIMemoryKey::makeDeviceObject( &poolStandIn ), RHIMemoryType::Descriptor, kRHIMemoryUnknownBytes );
     RHIMemoryBudget deviceBudget{};
     deviceBudget._availableBytes  = 8ull * 1024ull * 1024ull;
     deviceBudget._bAvailableKnown = SW_TRUE;
@@ -274,14 +274,14 @@ SW_TEST_CASE( RHIMemoryTrackerTest, CollectResourcesListsShapeAndLabel )
     constexpr uint64     kHandle = 7;
     tracker.recordTexture( RHITextureHandle{ kHandle }, target, 65536 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ kHandle } ), "SceneColor" );
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryKind::Buffer, 256 );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 3 } ), RHIMemoryType::Buffer, 256 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ 99 } ), "NotRecorded" ); // 올리지 않은 키는 무시한다
 
     vector<RHIMemoryResourceEntry> listEntry;
     tracker.collectResources( listEntry );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
     const RHIMemoryResourceEntry* pTexture = listEntry[0]._key._space == RHIMemoryKeySpace::Texture ? &listEntry[0] : &listEntry[1];
-    SW_EXPECT_TRUE( pTexture->_kind == RHIMemoryKind::RenderTarget );
+    SW_EXPECT_TRUE( pTexture->_type == RHIMemoryType::RenderTarget );
     SW_EXPECT_EQUAL( 65536ull, pTexture->_bytes );
     SW_EXPECT_EQUAL( 128u, pTexture->_shape._width );
     SW_EXPECT_EQUAL( 64u, pTexture->_shape._height );

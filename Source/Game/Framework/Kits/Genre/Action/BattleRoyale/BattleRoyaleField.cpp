@@ -23,7 +23,7 @@ namespace sw
     BattleRoyaleHazard BattleRoyaleField::makeThrown( const BattleRoyaleThrowableDef& def, const float2& target, int32 owner )
     {
         BattleRoyaleHazard hazard;
-        hazard._kind     = def._kind;
+        hazard._type     = def._type;
         hazard._position = target;
         hazard._radius   = def._radius;
         hazard._damage   = def._damage;
@@ -36,7 +36,7 @@ namespace sw
     BattleRoyaleHazard BattleRoyaleField::makeBombing( const BattleRoyaleBombingDef& def, const float2& center )
     {
         BattleRoyaleHazard hazard;
-        hazard._kind        = BattleRoyaleHazardKind::Bombing;
+        hazard._type        = BattleRoyaleHazardType::Bombing;
         hazard._position    = center;
         hazard._radius      = def._radius;
         hazard._damage      = def._damage;
@@ -55,20 +55,20 @@ namespace sw
             if ( hazard.isWaiting() )
             {
                 hazard._delay -= elapsed;
-                const bool bSingleBurst = hazard._kind == BattleRoyaleHazardKind::Frag || hazard._kind == BattleRoyaleHazardKind::Flash;
+                const bool bSingleBurst = hazard._type == BattleRoyaleHazardType::Frag || hazard._type == BattleRoyaleHazardType::Flash;
                 if ( hazard.isWaiting() || bSingleBurst == false )
                     continue;
-                const Duration duration = hazard._kind == BattleRoyaleHazardKind::Flash ? hazard._lifetime : Duration::zero();
-                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage, duration, hazard._owner, hazard._kind } );
+                const Duration duration = hazard._type == BattleRoyaleHazardType::Flash ? hazard._lifetime : Duration::zero();
+                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage, duration, hazard._owner, hazard._type } );
                 hazard._lifetime = Duration::zero(); // 한 번 터지고 끝난다
                 continue;
             }
             hazard._lifetime -= elapsed;
-            if ( hazard._kind == BattleRoyaleHazardKind::Fire )
+            if ( hazard._type == BattleRoyaleHazardType::Fire )
             {
-                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage * deltaTime, Duration::zero(), hazard._owner, hazard._kind } );
+                outListBlast.push_back( BattleRoyaleBlast{ hazard._position, hazard._radius, hazard._damage * deltaTime, Duration::zero(), hazard._owner, hazard._type } );
             }
-            else if ( hazard._kind == BattleRoyaleHazardKind::Bombing )
+            else if ( hazard._type == BattleRoyaleHazardType::Bombing )
             {
                 hazard._sinceBlast += elapsed;
                 if ( hazard._sinceBlast < hazard._interval )
@@ -77,7 +77,7 @@ namespace sw
                 const float32 angle    = random.nextRange( 0.0f, MathUtil::kTwoPi );
                 const float32 distance = hazard._radius * MathUtil::sqrt( random.nextRange( 0.0f, 1.0f ) ); // 원 안에 고르게
                 const float2  point    = hazard._position + computeForward( angle ) * distance;
-                outListBlast.push_back( BattleRoyaleBlast{ point, hazard._blastRadius, hazard._damage, Duration::zero(), hazard._owner, hazard._kind } );
+                outListBlast.push_back( BattleRoyaleBlast{ point, hazard._blastRadius, hazard._damage, Duration::zero(), hazard._owner, hazard._type } );
             }
         }
         (void)VectorUtil::removeIf( inoutListHazard, []( const BattleRoyaleHazard& hazard )
@@ -88,7 +88,7 @@ namespace sw
     {
         for ( const BattleRoyaleHazard& hazard : listHazard )
         {
-            if ( hazard._kind != BattleRoyaleHazardKind::Smoke || hazard.isWaiting() )
+            if ( hazard._type != BattleRoyaleHazardType::Smoke || hazard.isWaiting() )
                 continue;
             if ( float2::getDistance( float2::getClosestPointOnSegment( hazard._position, from, to ), hazard._position ) <= hazard._radius )
                 return true;

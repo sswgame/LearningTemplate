@@ -17,13 +17,13 @@ SW_TEST_CASE( LifeSkillTest, ExperienceLevelsAndEnergy )
     LifeSkillComponent* const pLife = manager.createGameObject( hashed_string( "Player" ) )->addComponent<LifeSkillComponent>();
     SW_REQUIRE_TRUE( pLife != nullptr );
 
-    SW_EXPECT_EQUAL( 0, pLife->gain( LifeSkillKind::Gathering, 20 ) );
-    SW_EXPECT_EQUAL( 1, pLife->gain( LifeSkillKind::Gathering, 10 ) );
-    SW_EXPECT_EQUAL( 2, pLife->getLevel( LifeSkillKind::Gathering ) );
-    SW_EXPECT_EQUAL( 0, pLife->getYieldBonus( LifeSkillKind::Gathering ) );
-    SW_EXPECT_TRUE( pLife->gain( LifeSkillKind::Hunting, 100000 ) >= 10 );
-    SW_EXPECT_TRUE( pLife->getYieldBonus( LifeSkillKind::Hunting ) >= 1 );
-    SW_EXPECT_EQUAL( 1, pLife->getLevel( LifeSkillKind::Fishing ) );
+    SW_EXPECT_EQUAL( 0, pLife->gain( LifeSkillType::Gathering, 20 ) );
+    SW_EXPECT_EQUAL( 1, pLife->gain( LifeSkillType::Gathering, 10 ) );
+    SW_EXPECT_EQUAL( 2, pLife->getLevel( LifeSkillType::Gathering ) );
+    SW_EXPECT_EQUAL( 0, pLife->getYieldBonus( LifeSkillType::Gathering ) );
+    SW_EXPECT_TRUE( pLife->gain( LifeSkillType::Hunting, 100000 ) >= 10 );
+    SW_EXPECT_TRUE( pLife->getYieldBonus( LifeSkillType::Hunting ) >= 1 );
+    SW_EXPECT_EQUAL( 1, pLife->getLevel( LifeSkillType::Fishing ) );
     SW_EXPECT_TRUE( pLife->findLevel( hashed_string( "Gathering" ) ) == optional<int32>{ 2 } );
     SW_EXPECT_FALSE( pLife->findLevel( hashed_string( "Sailing" ) ).has_value() );
 
@@ -45,13 +45,13 @@ SW_TEST_CASE( LifeSkillTest, StateRoundTrip )
     LifeSkillComponent* const pFrom   = pSource->addComponent<LifeSkillComponent>();
     LifeSkillComponent* const pTo     = pTarget->addComponent<LifeSkillComponent>();
     SW_REQUIRE_TRUE( pFrom != nullptr && pTo != nullptr );
-    (void)pFrom->gain( LifeSkillKind::Trading, 45 );
+    (void)pFrom->gain( LifeSkillType::Trading, 45 );
     SW_REQUIRE_TRUE( pFrom->trySpendEnergy( 25 ) );
 
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pSource, bytes ) );
     ComponentStateCodec::restoreObject( *pTarget, bytes );
-    SW_EXPECT_EQUAL( 45, pTo->getTotalXP( LifeSkillKind::Trading ) );
+    SW_EXPECT_EQUAL( 45, pTo->getTotalXP( LifeSkillType::Trading ) );
     SW_EXPECT_EQUAL( 75, pTo->getEnergy() );
 }
 

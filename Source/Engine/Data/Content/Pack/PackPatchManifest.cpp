@@ -181,7 +181,7 @@ namespace sw
         kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
         writer.writeUint8( static_cast<uint8>( _patching ) );
-        if ( _patching == PackPatchKind::None )
+        if ( _patching == PackPatchMode::None )
             return; // 패치를 쓰지 않는 빌드는 번호도 내용 목록도 갖지 않는다
         vector<const PackContentEntry*> listSorted;
         listSorted.reserve( _listEntry.size() );
@@ -208,14 +208,14 @@ namespace sw
             return false;
         PackBuildRecord record;
         const uint8     patchingByte = reader.readUint8();
-        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatchKind::None );
+        const bool      bKnown       = patchingByte <= static_cast<uint8>( PackPatchMode::None );
         if ( reader.hasFailed() == false && bKnown == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordPatching", "빌드 기록 %# 의 패치 방식 %# 를 모릅니다 — 다시 쿠킹하세요", sourceLabel, patchingByte );
             return false;
         }
-        record._patching = static_cast<PackPatchKind>( patchingByte );
-        if ( record._patching == PackPatchKind::Chain )
+        record._patching = static_cast<PackPatchMode>( patchingByte );
+        if ( record._patching == PackPatchMode::Chain )
         {
             record._build = reader.readString();
             (void)reader.readCountedList( record._listEntry, PackPatchManifestInternal::kEntryMinBytes, [&reader]( PackContentEntry& entry )
@@ -226,7 +226,7 @@ namespace sw
         }
         if ( FormatDesc::report( reader.finish(), sourceLabel ) == false )
             return false;
-        if ( record._patching == PackPatchKind::Chain && record._build.empty() )
+        if ( record._patching == PackPatchMode::Chain && record._build.empty() )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNoBuild", "Pack build record %#: patching chain needs a build number", sourceLabel );
             return false;

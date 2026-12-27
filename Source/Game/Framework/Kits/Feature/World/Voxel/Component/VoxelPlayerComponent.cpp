@@ -278,9 +278,9 @@ namespace sw
         return true;
     }
 
-    optional<PawnControllerKind> VoxelPlayerComponent::findControllerKind() const
+    optional<PawnControllerType> VoxelPlayerComponent::findControllerType() const
     {
-        return ControlSystem::findControllerKind( getOwner().getComponent<PawnComponent>() );
+        return ControlSystem::findControllerType( getOwner().getComponent<PawnComponent>() );
     }
 
     // ------------------------------------------------------------------------------

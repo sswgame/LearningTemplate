@@ -82,12 +82,12 @@ namespace sw::editor
                 return text;
             }
 
-            /** @brief 칸이 가리키는 것 @p kind 를 고치는 위젯입니다. */
-            static RigDebugAttributeEditor findAttributeEditor( RigNodeAttributeKind kind )
+            /** @brief 칸이 가리키는 것 @p type 를 고치는 위젯입니다. */
+            static RigDebugAttributeEditor findAttributeEditor( RigNodeAttributeType type )
             {
-                if ( kind == RigNodeAttributeKind::Bone )
+                if ( type == RigNodeAttributeType::Bone )
                     return RigDebugAttributeEditor::BoneCombo;
-                return kind == RigNodeAttributeKind::Target ? RigDebugAttributeEditor::TargetCombo : RigDebugAttributeEditor::Text;
+                return type == RigNodeAttributeType::Target ? RigDebugAttributeEditor::TargetCombo : RigDebugAttributeEditor::Text;
             }
 
             /** @brief 본 @p boneName 과 그 조상의 이름을 고른 본부터 뿌리까지 차례로 모읍니다(노드 틀의 `{bone}` · `{bone1}` …). 없는 본이면 빈 목록입니다. */
@@ -262,7 +262,7 @@ namespace sw::editor
             RigSaveParams::readNodeAttributes( modifier, instance.getNode( *_selectedNode ).getName(), listAttribute );
         for ( RigNodeAttribute& attribute : listAttribute )
         {
-            _listAttribute.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._kind ) } );
+            _listAttribute.push_back( RigDebugAttributeRow{ std::move( attribute._key ), std::move( attribute._value ), Internal::findAttributeEditor( attribute._type ) } );
         }
         _listRigContentID  = rigID;
         _listSkeletonID    = boneID;

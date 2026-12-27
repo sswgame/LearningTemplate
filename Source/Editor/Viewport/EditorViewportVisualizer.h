@@ -114,7 +114,7 @@ namespace sw::editor
         /** @brief 컴포넌트를 읽어 그릴 도형 값을 모읍니다(Model — ImGui 를 모른다). 그리기는 `EditorViewportVisualizer::drawAll` 이 값만 보고 한다. */
         using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
 
-        SW_EDITOR_EXTENSION_KIND( "visualizer" );
+        SW_EDITOR_EXTENSION_TYPE( "visualizer" );
 
         EditorIconName _pIconName;      ///< 툴바 토글 버튼의 아이콘 이름(`SW_EDITOR_ICON_NAME`). 비었으면 라벨 문자로 된 버튼이다
         const utf8*    _pToggleLabel{}; ///< 짧은 이름. 툴팁의 제목이며, 아이콘이 없으면 버튼 문자로 쓴다

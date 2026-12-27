@@ -375,10 +375,10 @@ namespace sw
         friend class XMLCatalog<AbilityCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다(캐시 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "abilities";
+        /** @brief 데이터 종류 이름입니다(캐시 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "abilities";
         /** @brief 이 데이터 종류입니다(등록은 `AbilityCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         AbilityCatalog();
         ~AbilityCatalog();

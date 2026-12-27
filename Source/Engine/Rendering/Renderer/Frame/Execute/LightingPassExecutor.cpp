@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 namespace sw
 {

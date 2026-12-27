@@ -2,7 +2,7 @@
 <!--
   카트 아이템과 운전 — 개발 명령으로 차 둘을 직선처럼 가까이 세우고 아이템을 쥐여 주므로 AI 의 주행과 상관없이 같은 자리에서 맞는다.
   초록 껍질 → 방어막이 상대의 빨간 껍질을 막는다 → 바나나 → 빨간 껍질 → 상자에서 뽑기 → 부스터 → 역주행과 바퀴 취소 → 체크포인트 누락 → 부스트 판 → 드리프트 미니터보.
-  감시 값: KartRacing.PlayerItem · .PlayerSpinning · .PlayerLap · .PlayerEventCount(키는 KartRaceEventKind 이름). 명령: kart.place(차 · 중심선 비율 · 오른쪽 m · 방향) · kart.giveitem.
+  감시 값: KartRacing.PlayerItem · .PlayerSpinning · .PlayerLap · .PlayerEventCount(키는 KartRaceEventType 이름). 명령: kart.place(차 · 중심선 비율 · 오른쪽 m · 방향) · kart.giveitem.
   실행: App -scenario=dev/game/automation/kart_racing/kart_items.scenario.xml -unattended
 -->
 <Scenario name="game.kart_racing.kart_items" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

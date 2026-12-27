@@ -757,7 +757,7 @@ SW_TEST_CASE( LocalizationKeyIndexTest, SameHashDifferentKeyIsAnError )
 
     const sw::expected<uint64> collided = crafted.add( "Menu.Quit" );
     SW_REQUIRE_FALSE( collided );
-    SW_EXPECT_TRUE( collided.error().kind() == sw::ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( collided.error().type() == sw::ErrorType::AlreadyExists );
     SW_EXPECT_TRUE( collided.error().detail().find( "Menu.Start" ) != sw::string_view::npos );
     SW_EXPECT_TRUE( collided.error().detail().find( "Menu.Quit" ) != sw::string_view::npos );
     // 진 뒤에도 먼저 든 키가 그대로라 같은 해시의 다른 키는 계속 진다.

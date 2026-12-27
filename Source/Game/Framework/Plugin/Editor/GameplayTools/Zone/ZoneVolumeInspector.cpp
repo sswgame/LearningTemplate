@@ -73,14 +73,14 @@ namespace sw::editor
                         // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
                         const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
                         fixed_string<constant::buffer::kMax128> label;
-                        formatTruncated( label, "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
-                        const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, label.c_str(), flags, "##module" } );
+                        formatTruncated( label, "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_type.c_str() : "" );
+                        const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, label.c_str(), flags, "##module" } );
                         ImGui::SameLine();
                         ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );
                         if ( pOverride != nullptr )
                         {
                             ImGui::SameLine();
-                            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
+                            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
                                 revertName = name;
                             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
                         }
@@ -206,7 +206,7 @@ namespace sw::editor
                     if ( bRevertable )
                     {
                         ImGui::SameLine();
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, pRevertLabel } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, pRevertLabel } ) )
                         {
                             outEdit    = PendingParamEdit{ merged._name, param._name, {}, true };
                             outbEdited = true;

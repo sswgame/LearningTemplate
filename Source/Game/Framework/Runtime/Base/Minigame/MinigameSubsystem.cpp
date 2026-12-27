@@ -110,7 +110,7 @@ namespace sw
                 const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( packRoot ); // 부를 때마다 목록을 다시 읽지 않는다
                 if ( packs.has_value() == false )
                     return unexpected( packs.error() );
-                const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataKind );
+                const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );
                 if ( listAssetID.has_value() == false )
                     return unexpected( listAssetID.error() );
                 vector<SharedAssetRef<MinigameCatalog>> listCatalog;
@@ -118,7 +118,7 @@ namespace sw
                 {
                     SharedAssetRef<MinigameCatalog> pCatalog = SharedAssetCache<MinigameCatalog>::acquire( assetID );
                     if ( pCatalog == nullptr )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "a minigame file could not be read (see the messages above)", assetID } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "a minigame file could not be read (see the messages above)", assetID } );
                     for ( const SharedAssetRef<MinigameCatalog>& pEarlier : listCatalog )
                     {
                         const expected<void> distinct = pCatalog->validateDistinctFrom( *pEarlier );
@@ -967,9 +967,9 @@ namespace sw
         }
     }
 
-    void MinigameSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& /*future*/ )
+    void MinigameSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& /*future*/ )
     {
-        if ( kind != SceneLoadKind::Travel || _bRequestingScene == SW_TRUE )
+        if ( type != SceneLoadType::Travel || _bRequestingScene == SW_TRUE )
             return; // 도구가 연 씬이거나 이 흐름의 요청이다
         const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();
         if ( bInMinigame )

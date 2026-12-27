@@ -65,9 +65,9 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     selection.selectObjects( { pKept, pRemoved }, sw::SelectionMode::Replace );
 
     sw::editor::EditorSelectionUpdateQueue updates;
-    updates.push( sw::CommandStack::ObjectEditEvent{ pKept->getObjectID(), sw::ObjectEditKind::Modified } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pKept->getObjectID(), sw::ObjectEditType::Modified } );
     SW_EXPECT_TRUE( updates.isEmpty() );
-    updates.push( sw::CommandStack::ObjectEditEvent{ pRemoved->getObjectID(), sw::ObjectEditKind::Destroyed } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pRemoved->getObjectID(), sw::ObjectEditType::Destroyed } );
     SW_EXPECT_FALSE( updates.isEmpty() );
     SW_EXPECT_TRUE( selection.hasObject( pRemoved ) ); // 아직 UI 가 입히지 않았다
     SW_EXPECT_EQUAL( size_t{ 2 }, selection.getSelectedObjectCount() );
@@ -77,7 +77,7 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
     SW_EXPECT_FALSE( selection.hasObject( pRemoved ) );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == pKept );
 
-    updates.push( sw::CommandStack::ObjectEditEvent{ pRestored->getObjectID(), sw::ObjectEditKind::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pRestored->getObjectID(), sw::ObjectEditType::Recreated } );
     SW_EXPECT_FALSE( selection.hasObject( pRestored ) );
     updates.applyTo( selection );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == pRestored );
@@ -110,10 +110,10 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, BatchedRecreateSelectsAllOnce )
     selection.selectObject( pKept, sw::SelectionMode::Replace );
 
     sw::editor::EditorSelectionUpdateQueue updates;
-    updates.push( sw::CommandStack::ObjectEditEvent{ pFirst->getObjectID(), sw::ObjectEditKind::Recreated } );
-    updates.push( sw::CommandStack::ObjectEditEvent{ pSecond->getObjectID(), sw::ObjectEditKind::Recreated } );
-    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditKind::Destroyed } );
-    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditKind::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pFirst->getObjectID(), sw::ObjectEditType::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pSecond->getObjectID(), sw::ObjectEditType::Recreated } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditType::Destroyed } );
+    updates.push( sw::CommandStack::ObjectEditEvent{ pThird->getObjectID(), sw::ObjectEditType::Recreated } );
     const uint64 revisionBefore = selection.getRevision();
     updates.applyTo( selection );
     SW_EXPECT_EQUAL( size_t{ 3 }, selection.getSelectedObjectCount() );

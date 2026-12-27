@@ -28,10 +28,10 @@ namespace
     /** @brief 팩토리 사건 하나입니다 — 'P'(페이지 · 전용 버퍼 만들기, 값 = 크기) · 'R'(구간 등록, 값 = 번호) · 'U'(번호 해제) · 'D'(버퍼 부수기, 값 = 핸들). */
     struct FactoryEvent
     {
-        utf8   _kind;
+        utf8   _type;
         uint64 _value;
 
-        bool operator==( const FactoryEvent& other ) const { return _kind == other._kind && _value == other._value; }
+        bool operator==( const FactoryEvent& other ) const { return _type == other._type && _value == other._value; }
     };
 
     /** @brief 버퍼 핸들 · 번호를 차례로 내고 사건을 적는 팩토리입니다. 쓰지 않는 가상 함수는 0 · false 다. */
@@ -56,7 +56,7 @@ namespace
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
             const uint32 size = desc._sizeBytes;
-            if ( desc._kind != RHIBufferKind::ConstantPage || _bFailPage )
+            if ( desc._type != RHIBufferType::ConstantPage || _bFailPage )
                 return nullptr;
             _listEvent.push_back( FactoryEvent{ 'P', size } );
             _pageBytes = _pageBytes > size ? _pageBytes : size;

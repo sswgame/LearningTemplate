@@ -69,13 +69,13 @@ namespace
     }
 
     /** @brief 테스트마다 도는 두 백엔드입니다. */
-    const sw::AsyncIOBackendKind kArrBackendKind[] = { sw::AsyncIOBackendKind::Auto, sw::AsyncIOBackendKind::ThreadPool };
+    const sw::AsyncIOBackendType kArrBackendType[] = { sw::AsyncIOBackendType::Auto, sw::AsyncIOBackendType::ThreadPool };
 
     /** @brief 동시 진행 1 개 · 스레드 하나인 매니저를 시작합니다(순서 테스트용). */
-    bool startSerialIO( sw::AsyncFileIOSubsystem& io, sw::AsyncIOBackendKind kind )
+    bool startSerialIO( sw::AsyncFileIOSubsystem& io, sw::AsyncIOBackendType type )
     {
         sw::AsyncFileIODesc settings{};
-        settings._backendKind           = kind;
+        settings._backendType           = type;
         settings._maxInFlightCount      = 1;
         settings._threadPoolThreadCount = 1;
         return io.initialize( settings );
@@ -126,11 +126,11 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
     const sw::string path = writeTestFile( "whole.bin" );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         sw::AsyncReadResult wholeResult{};
@@ -152,7 +152,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         SW_REQUIRE_TRUE( tail.waitFor( kReadWaitLimit ) );
         SW_REQUIRE_TRUE( empty.waitFor( kReadWaitLimit ) );
 
-        const utf8* pBackend = getEnumName( io.getBackendKind() );
+        const utf8* pBackend = getEnumName( io.getBackendType() );
         SW_EXPECT_TRUE_MSG( whole.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
         SW_EXPECT_EQUAL( wholeResult._bytes.size(), static_cast<size_t>( kFileBytes ) );
         SW_EXPECT_TRUE_MSG( matchesFileRange( wholeResult._bytes, 0 ), pBackend );
@@ -188,11 +188,11 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
     const sw::AbsolutePath missing = sw::test::makeScratchPath( "does_not_exist.bin" );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         sw::atomic<uint32>  callbackCount{ 0 };
@@ -235,10 +235,10 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
     const sw::string path = writeTestFile( "order.bin", 4096 );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
-        SW_REQUIRE_TRUE( startSerialIO( io, kind ) );
+        SW_REQUIRE_TRUE( startSerialIO( io, type ) );
 
         IOLatch       filter;
         CompletionLog log;
@@ -268,7 +268,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         SW_REQUIRE_EQUAL( log._listTag.size(), size_t{ 5 } );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            SW_EXPECT_TRUE_MSG( log._listTag[index] == arrExpected[index], getEnumName( io.getBackendKind() ) );
+            SW_EXPECT_TRUE_MSG( log._listTag[index] == arrExpected[index], getEnumName( io.getBackendType() ) );
         }
         for ( const sw::AsyncReadHandle& handle : listHandle )
         {
@@ -286,10 +286,10 @@ SW_TEST_CASE( AsyncFileIOTest, CancelingAQueuedRequestCompletesItAsCanceled )
     const sw::string path = writeTestFile( "cancel.bin", 4096 );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
-        SW_REQUIRE_TRUE( startSerialIO( io, kind ) );
+        SW_REQUIRE_TRUE( startSerialIO( io, type ) );
 
         IOLatch filter;
         // 핸들은 버린다 — 완료는 콜백이 게이트로 알린다
@@ -336,10 +336,10 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
         SW_EXPECT_TRUE( early.getStatus() == sw::AsyncIOStatus::ShutDown );
     }
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
-        SW_REQUIRE_TRUE( startSerialIO( io, kind ) );
+        SW_REQUIRE_TRUE( startSerialIO( io, type ) );
 
         IOLatch filter;
         // 핸들은 버린다 — 완료는 콜백이 게이트로 알린다
@@ -424,11 +424,11 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
     const sw::string path = writeTestFile( "open.bin", 8192 );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         sw::thread::id     openThreadID{};
@@ -475,11 +475,11 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
 
     constexpr uint32 kRangeCount = 64;
     constexpr uint32 kRangeBytes = kFileBytes / kRangeCount;
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind      = kind;
+        settings._backendType      = type;
         settings._maxInFlightCount = 8;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
@@ -496,7 +496,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
             } ) );
         }
         io.waitIdle();
-        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( io.getBackendKind() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( io.getBackendType() ) );
         io.shutdown();
     }
 
@@ -535,10 +535,10 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
     const sw::string path = writeTestFile( "waitfor.bin", 4096 );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
-        SW_REQUIRE_TRUE( startSerialIO( io, kind ) );
+        SW_REQUIRE_TRUE( startSerialIO( io, type ) );
 
         IOLatch             filter;
         sw::AsyncReadHandle held = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ 0, 16 }, sw::Priority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&filter]( sw::AsyncReadResult& )
@@ -575,7 +575,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
             waiter.join();
         }
 
-        const utf8* pBackend = getEnumName( io.getBackendKind() );
+        const utf8* pBackend = getEnumName( io.getBackendType() );
         SW_EXPECT_TRUE_MSG( heldWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE_MSG( queuedWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE( held.getStatus() == sw::AsyncIOStatus::Succeeded );
@@ -602,11 +602,11 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
     constexpr uint32 kThreadCount      = 4;
     constexpr uint32 kRequestPerThread = 100;
     constexpr uint32 kRangeBytes       = 512;
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind           = kind;
+        settings._backendType           = type;
         settings._maxInFlightCount      = 4;
         settings._threadPoolThreadCount = 2;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
@@ -638,7 +638,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
         }
         io.waitIdle();
 
-        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( io.getBackendKind() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( io.getBackendType() ) );
         SW_EXPECT_EQUAL( io.getOutstandingCount(), 0u );
         io.shutdown();
     }
@@ -728,11 +728,11 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
     const sw::string path = writeTestFile( "shutdownrace.bin", 4096 );
     SW_REQUIRE_FALSE( path.empty() );
 
-    for ( const sw::AsyncIOBackendKind kind : kArrBackendKind )
+    for ( const sw::AsyncIOBackendType type : kArrBackendType )
     {
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         sw::atomic<bool>                 bStop{ false };
@@ -775,7 +775,7 @@ SW_TEST_CASE( AsyncFileIOTest, SecondInitializeRejectsOtherSettingsAndRestart )
     SW_EXPECT_LOG( "AsyncFileIOSubsystem.InitializeAgain" );
     sw::AsyncFileIOSubsystem io;
     sw::AsyncFileIODesc      settings{};
-    settings._backendKind = sw::AsyncIOBackendKind::ThreadPool;
+    settings._backendType = sw::AsyncIOBackendType::ThreadPool;
     SW_REQUIRE_TRUE( io.initialize( settings ) );
     SW_EXPECT_FALSE( io.initialize( settings ) );
 

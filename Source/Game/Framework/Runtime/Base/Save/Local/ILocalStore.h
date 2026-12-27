@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Compression/CompressionCodecType.h"
 
 namespace sw
 {
@@ -53,7 +53,7 @@ namespace sw
     struct LocalStoreWriteParams
     {
         uint32               _formatVersion{ 0 };                             ///< 쓰는 쪽의 형식 버전. 읽을 때 그대로 돌려준다. 옛 버전 리더를 두지 않으므로 다르면 부르는 쪽이 거절한다
-        CompressionCodecKind _compressionCodec{ CompressionCodecKind::None }; ///< 줄지 않으면 원문으로 둔다
+        CompressionCodecType _compressionCodec{ CompressionCodecType::None }; ///< 줄지 않으면 원문으로 둔다
         LocalStoreSeal       _seal{ LocalStoreSeal::None };
     };
 

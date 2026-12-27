@@ -29,7 +29,7 @@ namespace sw
 
     /** @brief 한 라운드의 행동 종류입니다. */
     ENUM()
-    enum class MonsterActionKind : uint8
+    enum class MonsterActionType : uint8
     {
         None = 0,
         Move,   ///< `_index` 는 기술 슬롯
@@ -49,14 +49,14 @@ namespace sw
         PROPERTY()
         int32 _index{ 0 };
         PROPERTY()
-        MonsterActionKind _kind{ MonsterActionKind::None };
+        MonsterActionType _type{ MonsterActionType::None };
         PROPERTY()
         int32 _targetSlot{ 0 }; ///< 기술이 노리는 상대 편의 자리(2:2 에서만 1 이 있다)
 
-        static MonsterAction makeMove( int32 slot, int32 targetSlot = 0 ) { return MonsterAction{ 1.0f, slot, MonsterActionKind::Move, targetSlot }; }
-        static MonsterAction makeSwitch( int32 partyIndex ) { return MonsterAction{ 1.0f, partyIndex, MonsterActionKind::Switch, 0 }; }
-        static MonsterAction makeBall( float32 ballMultiplier ) { return MonsterAction{ ballMultiplier, 0, MonsterActionKind::Ball, 0 }; }
-        static MonsterAction makeRun() { return MonsterAction{ 1.0f, 0, MonsterActionKind::Run, 0 }; }
+        static MonsterAction makeMove( int32 slot, int32 targetSlot = 0 ) { return MonsterAction{ 1.0f, slot, MonsterActionType::Move, targetSlot }; }
+        static MonsterAction makeSwitch( int32 partyIndex ) { return MonsterAction{ 1.0f, partyIndex, MonsterActionType::Switch, 0 }; }
+        static MonsterAction makeBall( float32 ballMultiplier ) { return MonsterAction{ ballMultiplier, 0, MonsterActionType::Ball, 0 }; }
+        static MonsterAction makeRun() { return MonsterAction{ 1.0f, 0, MonsterActionType::Run, 0 }; }
     };
 
     /** @brief 피해 공식의 입력 하나입니다(능력 변화와 성격은 이미 반영한 실수치입니다). */
@@ -83,9 +83,9 @@ namespace sw
         bool  _bCaught{ false };
     };
 
-    /** @brief `MonsterBattleEvent` 의 종류입니다(`MonsterBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `MonsterBattleEvent` 의 종류입니다(`MonsterBattleEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class MonsterBattleEventKind : uint8
+    enum class MonsterBattleEventType : uint8
     {
         MoveUsed = 0,
         NoPp,
@@ -122,13 +122,13 @@ namespace sw
     /** @brief 전투에서 일어난 일입니다. */
     struct MonsterBattleEvent
     {
-        using Kind = MonsterBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterBattleEventKind` 이다
+        using Type = MonsterBattleEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterBattleEventType` 이다
         hashed_string _id{};                 ///< 기술, 종, 날씨의 id
         float32       _multiplier{ 1.0f };
         int32         _position{ 0 }; ///< 전투 자리(`MonsterBattle::computePosition`). 편은 `computeTeam` 다
         int32         _value{ 0 };
         int32         _partyIndex{ 0 }; ///< 성장 사건(`LevelUp` · `LearnedMove` · `MoveLearnBlocked`)의 개체. 자리는 같은 라운드에 빌 수 있다
-        Kind          _kind{ Kind::MoveUsed };
+        Type          _type{ Type::MoveUsed };
     };
 
     /**
@@ -257,7 +257,7 @@ namespace sw
         [[nodiscard]] bool isPositionStateValid( int32 position ) const;
         bool               isPositionUsed( int32 position ) const { return 0 <= position && position < kTeamCount * _slotCount; }
         MonsterInstance&   getActiveMutable( int32 position ) { return _arrTeam[computeTeam( position )]._listMonster[static_cast<size_t>( _arrPosition[position]._activeIndex )]; }
-        void               pushEvent( MonsterBattleEvent::Kind kind, int32 position, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
+        void               pushEvent( MonsterBattleEvent::Type type, int32 position, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
         void               executeAction( int32 position );
         void               executeMove( int32 position, const MonsterAction& action );
         void               executeBall( float32 ballMultiplier );
@@ -267,7 +267,7 @@ namespace sw
         [[nodiscard]] bool resolveStatusBeforeAct( int32 position );
         void               applyStatus( int32 targetPosition, MonsterStatus status );
         void               applyStatChange( int32 targetPosition, MonsterStat stat, int32 stages );
-        void               applyDamage( int32 position, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id, float32 multiplier = 1.0f );
+        void               applyDamage( int32 position, int32 amount, MonsterBattleEvent::Type type, const hashed_string& id, float32 multiplier = 1.0f );
         /** @brief 개체의 특성 · 지닌 물건 가운데 @p effect 이고 타입이 @p type 에 맞는(타입이 빈 것은 모두) 첫 정의입니다. 없으면 nullptr 입니다. */
         const MonsterTraitDef* findActiveTrait( const MonsterInstance& monster, MonsterTraitEffect effect, const hashed_string& type ) const;
         /** @brief 특성을 반영한 기술 위력입니다. 실제 피해와 AI 의 기대 피해가 함께 씁니다. */

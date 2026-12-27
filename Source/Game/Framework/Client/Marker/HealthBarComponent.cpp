@@ -127,21 +127,21 @@ namespace sw
 
     void HealthBarComponent::onHealthChanged( const HealthChangedEvent& event )
     {
-        switch ( event._kind )
+        switch ( event._type )
         {
-            case HealthChangeKind::Reset:
+            case HealthChangeType::Reset:
             {
                 resetRatio( event._ratio );
                 break;
             }
-            case HealthChangeKind::Changed:
+            case HealthChangeType::Changed:
             {
                 if ( _bShowWhenHurt && event._ratio < _targetRatio )
                     setVisible( true );
                 setTargetRatio( event._ratio );
                 break;
             }
-            case HealthChangeKind::Died:
+            case HealthChangeType::Died:
             {
                 // 쓰러짐도 줄어든 것이다 — 숨기지 않는 바는 한 방에 쓰러진 적에서도 보인다.
                 setTargetRatio( event._ratio );

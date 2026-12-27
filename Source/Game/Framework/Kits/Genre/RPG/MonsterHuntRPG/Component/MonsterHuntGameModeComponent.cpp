@@ -768,25 +768,25 @@ namespace sw
         run._investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
         {
-            getSoundQueue().queueEvent( _arrInvestigationSound[event._kind] );
-            switch ( event._kind )
+            getSoundQueue().queueEvent( _arrInvestigationSound[event._type] );
+            switch ( event._type )
             {
-                case MonsterHuntInvestigationEvent::Kind::ClueFound:
+                case MonsterHuntInvestigationEvent::Type::ClueFound:
                 {
                     SW_LOG_INFO_ID( "MonsterHunt.ClueFound", "[MonsterHunt] clue '%#' of step '%#'", event._clueID.c_str(), event._stepID.c_str() );
                     break;
                 }
-                case MonsterHuntInvestigationEvent::Kind::StepCompleted:
+                case MonsterHuntInvestigationEvent::Type::StepCompleted:
                 {
                     SW_LOG_INFO_ID( "MonsterHunt.StepCompleted", "[MonsterHunt] step '%#' is done", event._stepID.c_str() );
                     break;
                 }
-                case MonsterHuntInvestigationEvent::Kind::Solved:
+                case MonsterHuntInvestigationEvent::Type::Solved:
                 {
                     SW_LOG_INFO_ID( "MonsterHunt.Solved", "[MonsterHunt] the investigation is solved" );
                     break;
                 }
-                case MonsterHuntInvestigationEvent::Kind::Count:
+                case MonsterHuntInvestigationEvent::Type::Count:
                 {
                     break;
                 }
@@ -796,7 +796,7 @@ namespace sw
         _questLog->pollEvents( _listQuestEvent );
         for ( const QuestEvent& event : _listQuestEvent )
         {
-            if ( event._kind != QuestEvent::Kind::Completed )
+            if ( event._type != QuestEvent::Type::Completed )
                 continue;
             getSoundQueue().queueEvent( _questSound );
             SW_LOG_INFO_ID( "MonsterHunt.QuestCompleted", "[MonsterHunt] quest '%#' is done", event._questID.c_str() );
@@ -808,7 +808,7 @@ namespace sw
         for ( const MonsterHuntBestiaryEvent& event : _listBestiaryEvent )
         {
             getSoundQueue().queueEvent( _knowledgeSound );
-            if ( event._kind == MonsterHuntBestiaryEvent::Kind::KnowledgeRaised )
+            if ( event._type == MonsterHuntBestiaryEvent::Type::KnowledgeRaised )
                 SW_LOG_INFO_ID( "MonsterHunt.KnowledgeRaised", "[MonsterHunt] knowledge of '%#' is %# now", event._monsterID.c_str(), event._value );
             else
                 SW_LOG_INFO_ID( "MonsterHunt.WeaknessRevealed", "[MonsterHunt] '%#' is weak to '%#'", event._monsterID.c_str(), event._weaknessID.c_str() );

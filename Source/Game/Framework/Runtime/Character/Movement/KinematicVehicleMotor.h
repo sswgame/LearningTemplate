@@ -249,7 +249,7 @@ namespace sw
     struct KinematicVehicleEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             DriftStarted = 0, ///< _value: 방향(-1 또는 1)
             DriftTierReached, ///< _value: 단계(1..3). 불꽃 색을 정한다
@@ -264,7 +264,7 @@ namespace sw
             RailEnded, ///< 열린 레일 끝에 닿았다
         };
         int32 _value{ 0 };
-        Kind  _kind{ Kind::DriftStarted };
+        Type  _type{ Type::DriftStarted };
     };
 
     /**
@@ -362,7 +362,7 @@ namespace sw
         void           updateVertical( const KinematicVehicleInput& input, float32 deltaTime );
         void           updateHover( float32 deltaTime );
         void           updateRail( const KinematicVehicleInput& input, StepSeconds step );
-        void           pushEvent( KinematicVehicleEvent::Kind kind, int32 value );
+        void           pushEvent( KinematicVehicleEvent::Type type, int32 value );
 
     private:
         PROPERTY( Transient )

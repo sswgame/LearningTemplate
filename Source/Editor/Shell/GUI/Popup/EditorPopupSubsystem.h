@@ -31,7 +31,7 @@ namespace sw::editor
      */
     struct EditorPopupRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "popup" );
+        SW_EDITOR_EXTENSION_TYPE( "popup" );
 
         unique_ptr<EditorPopup> ( *_pCreate )();
     };

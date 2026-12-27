@@ -123,11 +123,11 @@ namespace sw
             return ( ( methodID == TMethod::kID ? ( visitor.template visit<TMethod>(), true ) : false ) || ... );
         }
 
-        /** @brief 번호가 @p kind 인 알림의 `visitor.visit<TPush>()` 를 부릅니다. 표에 없으면 false 입니다. */
+        /** @brief 번호가 @p type 인 알림의 `visitor.visit<TPush>()` 를 부릅니다. 표에 없으면 false 입니다. */
         template <typename TVisitor>
-        static bool visitPush( uint16 kind, [[maybe_unused]] TVisitor& visitor )
+        static bool visitPush( uint16 type, [[maybe_unused]] TVisitor& visitor )
         {
-            return ( ( kind == TPush::kKind ? ( visitor.template visit<TPush>(), true ) : false ) || ... );
+            return ( ( type == TPush::kType ? ( visitor.template visit<TPush>(), true ) : false ) || ... );
         }
 
         /** @brief 로그인 없이 부를 수 있는 메서드인지입니다. */
@@ -181,7 +181,7 @@ namespace sw
         /** @brief 등록 표의 형식입니다. 겹친 이름은 멈춘다: 빠진 항목은 스키마 해시에서 빠져 이 빌드가 다른 서버와 어긋난다. */
         using EntryList = RegistrationList<const OnlineProtocolEntry, DuplicateNamePolicy::Fatal>;
 
-        static constexpr const utf8* kEntryKind = "Online protocol";
+        static constexpr const utf8* kEntryType = "Online protocol";
 
         /**
          * @param pName 로그에 쓰는 이름(문자열 리터럴). 빌드 안에서 하나뿐이어야 하며, 없거나 겹치면 해시가 키트 목록과 어긋나므로 모든 구성에서 프로세스를 멈춥니다.

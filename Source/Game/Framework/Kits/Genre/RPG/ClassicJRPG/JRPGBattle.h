@@ -69,7 +69,7 @@ namespace sw
 
     /** @brief 멤버 명령 종류입니다. */
     ENUM()
-    enum class JRPGCommandKind : uint8
+    enum class JRPGCommandType : uint8
     {
         None = 0,
         Attack, ///< `_target` 은 적 인덱스
@@ -90,19 +90,19 @@ namespace sw
         PROPERTY()
         int32 _target{ 0 };
         PROPERTY()
-        JRPGCommandKind _kind{ JRPGCommandKind::None };
+        JRPGCommandType _type{ JRPGCommandType::None };
         PROPERTY( Min = 0 )
         int32 _boost{ 0 }; ///< 이번 행동에 쓰는 부스트 점수(기본 공격은 타수, 피해 주문은 위력이 는다)
 
-        static JRPGCommand makeAttack( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Attack }; }
-        static JRPGCommand makeSpell( const hashed_string& spellID, int32 target ) { return JRPGCommand{ spellID, target, JRPGCommandKind::Spell }; }
-        static JRPGCommand makeCombo( const hashed_string& comboID, int32 enemyIndex ) { return JRPGCommand{ comboID, enemyIndex, JRPGCommandKind::Combo }; }
-        static JRPGCommand makeDefend() { return JRPGCommand{ hashed_string{}, 0, JRPGCommandKind::Defend }; }
-        static JRPGCommand makeShot( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandKind::Shot }; }
+        static JRPGCommand makeAttack( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandType::Attack }; }
+        static JRPGCommand makeSpell( const hashed_string& spellID, int32 target ) { return JRPGCommand{ spellID, target, JRPGCommandType::Spell }; }
+        static JRPGCommand makeCombo( const hashed_string& comboID, int32 enemyIndex ) { return JRPGCommand{ comboID, enemyIndex, JRPGCommandType::Combo }; }
+        static JRPGCommand makeDefend() { return JRPGCommand{ hashed_string{}, 0, JRPGCommandType::Defend }; }
+        static JRPGCommand makeShot( int32 enemyIndex ) { return JRPGCommand{ hashed_string{}, enemyIndex, JRPGCommandType::Shot }; }
     };
 
     /** @brief 타이밍 입력을 묻는 때입니다. */
-    enum class JRPGTimingKind : uint8
+    enum class JRPGTimingType : uint8
     {
         Attack = 0, ///< 멤버가 기본 공격을 휘두를 때이며, 맞으면 추가 타격이 들어간다
         Block,      ///< 멤버가 맞을 때이며, 맞으면 피해가 줄어든다
@@ -131,7 +131,7 @@ namespace sw
         IJRPGTimingInput& operator=( const IJRPGTimingInput& ) = default;
 
         /** @brief 눌렀으면 어긋난 시간(초, 음수면 일찍 누른 것)을 @p outOffset 에 두고 true 를 반환하며, 누르지 않았으면 false 를 반환합니다. */
-        [[nodiscard]] virtual bool tryGetPressOffset( JRPGTimingKind kind, int32 memberIndex, float32& outOffset ) const = 0;
+        [[nodiscard]] virtual bool tryGetPressOffset( JRPGTimingType type, int32 memberIndex, float32& outOffset ) const = 0;
         /** @brief 연속 공격의 @p hitIndex 번째 타를 무엇으로 언제 받았는지입니다. 받지 않았으면 false(기본). */
         [[nodiscard]] virtual bool tryGetHitResponse( int32 /*hitIndex*/, JRPGDefenseResponse& /*outResponse*/, float32& /*outOffset*/ ) const { return false; }
     };
@@ -231,9 +231,9 @@ namespace sw
         bool isCasting() const { return _castTurnsLeft > 0; }
     };
 
-    /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `JRPGBattleEvent` 의 종류입니다(`JRPGBattleEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class JRPGBattleEventKind : uint8
+    enum class JRPGBattleEventType : uint8
     {
         Attack = 0,
         TimedHit, ///< 타이밍 공격에 성공했다(다음 Damage 가 추가 타격이 된다)
@@ -275,12 +275,12 @@ namespace sw
     /** @brief 전투에서 일어난 일입니다. `_combatantTeam` 이 `kJRPGEnemyTeam` 이면 `_combatant` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상은 반대편입니다). */
     struct JRPGBattleEvent
     {
-        using Kind = JRPGBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `JRPGBattleEventKind` 이다
+        using Type = JRPGBattleEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `JRPGBattleEventType` 이다
         hashed_string   _id{};
         optional<int32> _combatant{}; ///< 없으면 전투 전체의 일(도주 · 승패 · 콤보 포인트)
         optional<int32> _target{};    ///< 없으면 대상이 없는 일
         int32           _value{ 0 };
-        Kind            _kind{ Kind::Attack };
+        Type            _type{ Type::Attack };
         int32           _combatantTeam{ kJRPGPartyTeam };
     };
 
@@ -349,7 +349,7 @@ namespace sw
         int64                      getRewardGold() const { return _rewardGold; }
 
     private:
-        void pushEvent( JRPGBattleEvent::Kind kind, int32 combatantTeam, optional<int32> combatant, optional<int32> target, int32 value = 0, const hashed_string& id = hashed_string{} );
+        void pushEvent( JRPGBattleEvent::Type type, int32 combatantTeam, optional<int32> combatant, optional<int32> target, int32 value = 0, const hashed_string& id = hashed_string{} );
         /** @brief 시작한 전투가 끝나지 않았고 표들이 파티와 맞는지입니다. 실패한 `start`, `start` 없는 전투, 시작 뒤 달라진 파티를 진행하지 않습니다(빈 적 목록이 승리가 되고, 멤버 인덱스가 표를 넘는다). */
         [[nodiscard]] bool isInProgress() const;
         /** @brief 읽은 적 하나가 카탈로그의 정의 안에 있는지입니다. */
@@ -375,7 +375,7 @@ namespace sw
         /** @brief 적에게 피해를 주고 잠금을 깹니다. 유형이 약점이면 배율을 곱합니다. */
         void hitEnemy( int32 memberIndex, int32 enemyIndex, int32 damage, const vector<hashed_string>& listDamageType );
         /** @brief 전체면 산 적 모두, 아니면 @p preferred(쓰러졌으면 산 첫 적)에게 편차를 굴린 피해를 줍니다. */
-        void hitTargets( int32 memberIndex, JRPGTargetKind targetKind, int32 preferred, int32 base, const vector<hashed_string>& listDamageType );
+        void hitTargets( int32 memberIndex, JRPGTargetType targetType, int32 preferred, int32 base, const vector<hashed_string>& listDamageType );
         /** @brief 합동기 참여자의 멤버 번호를 모읍니다. 없거나 쓰러진 참여자가 있으면 false 입니다. */
         [[nodiscard]] bool collectLivingParticipants( const JRPGComboDef& combo, vector<int32>& outListParticipant ) const;
         /** @brief @p bAllowTimedBlock 이 false 면 막기 타이밍 누름을 보지 않습니다(연속 공격은 타마다 따로 받는다). */
@@ -383,12 +383,12 @@ namespace sw
         /** @brief 연속 공격을 타마다 받고, 모두 패리 · 점프했으면 반격합니다. */
         void executeEnemyCombo( int32 enemyIndex, int32 memberIndex, const JRPGEnemyDef& enemy );
         /** @brief @p hit 를 이번 누름이 받아냈으면 그 알림 종류입니다. */
-        [[nodiscard]] optional<JRPGBattleEventKind> findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const;
+        [[nodiscard]] optional<JRPGBattleEventType> findHitDefense( int32 memberIndex, const JRPGEnemyHit& hit, int32 hitIndex ) const;
         /** @brief 멤버의 기본 공격 피해 유형을 @p outListType 에 담고 @p enemyIndex 번 적에게 줄 피해를 굴립니다. */
         int32 rollAttackDamage( int32 memberIndex, int32 enemyIndex, vector<hashed_string>& outListType );
         void  addComboPoints( int32 amount );
         void  addInnerEnergy( int32 memberIndex, int32 amount );
-        bool  isTimed( JRPGTimingKind kind, int32 memberIndex ) const;
+        bool  isTimed( JRPGTimingType type, int32 memberIndex ) const;
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;
         void            finishIfDecided();

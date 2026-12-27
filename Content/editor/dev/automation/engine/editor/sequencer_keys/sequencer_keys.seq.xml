@@ -11,7 +11,7 @@
 	</_listBinding>
 	<_listItem />
 	<_listTrack>
-		<SequenceKeyTrack _name="Move" _propertyPath="" _binding="1" _kind="Transform">
+		<SequenceKeyTrack _name="Move" _propertyPath="" _binding="1" _type="Transform">
 			<_listChannel>
 				<FloatCurve>
 					<_listKey />

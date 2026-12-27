@@ -292,7 +292,7 @@ namespace sw
         {
             const GPULight& light     = lights[lightIndex];
             const uint32    lightType = light.getLightType();
-            if ( LightKindTable::hasFeature( lightType, LightFeatureFlags::RealtimeProbe ) == false )
+            if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::RealtimeProbe ) == false )
                 continue; // 광선이 닿은 면을 비추지 않는다(처리 표 — probe_update.hlsl computeIncidence 가 같은 마스크를 본다)
             outListRow.push_back( light._positionRadius );
             outListRow.push_back( light._colorIntensity );

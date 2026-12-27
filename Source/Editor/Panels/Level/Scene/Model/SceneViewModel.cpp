@@ -30,14 +30,14 @@ namespace sw::editor
         {
             static DevCommandResult runCameraReset( const vector<string>& /*listArgument*/ )
             {
-                SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestKind::CameraReset } );
+                SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestType::CameraReset } );
                 return DevCommandReply::ok( "scene view camera reset" );
             }
 
             /** @brief `camera.set <x> <y> <z> <pitch> <yaw>` — 씬 뷰 카메라를 그 위치 · 방향(도)에 둡니다(언리얼 `BugReportGoto x y z pitch yaw` 와 같은 쓰임). */
             static DevCommandResult runCameraSet( const vector<string>& listArgument )
             {
-                SceneViewRequest request{ SceneViewRequestKind::CameraSet };
+                SceneViewRequest request{ SceneViewRequestType::CameraSet };
                 for ( uint32 index = 0; index < 5; ++index )
                 {
                     if ( StringUtil::parseFloat( listArgument[index], request._arrPose[index] ) == false )
@@ -74,7 +74,7 @@ namespace sw::editor
     {
         if ( getInEditorScope<EditorPanelCollectionSubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
             return false;
-        SceneViewRequest request{ SceneViewRequestKind::CameraFocus };
+        SceneViewRequest request{ SceneViewRequestType::CameraFocus };
         request._arrPose[0] = target._x;
         request._arrPose[1] = target._y;
         request._arrPose[2] = target._z;
@@ -97,7 +97,7 @@ namespace sw::editor
         return true;
     }
 
-    bool SceneViewModel::findViewMode( EditorViewKind kind, RenderViewMode& outMode )
+    bool SceneViewModel::findViewMode( EditorViewType type, RenderViewMode& outMode )
     {
         const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
         if ( pRenderer == nullptr ) // 필수 서비스: 없으면 버그
@@ -105,7 +105,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "SceneViewModel.ViewModeFrameRenderer", "[Scenario] view mode watch: FrameRenderer is missing" );
             return false;
         }
-        outMode = kind == EditorViewKind::Scene ? pRenderer->getSceneViewMode() : pRenderer->getViewMode();
+        outMode = type == EditorViewType::Scene ? pRenderer->getSceneViewMode() : pRenderer->getViewMode();
         return true;
     }
 

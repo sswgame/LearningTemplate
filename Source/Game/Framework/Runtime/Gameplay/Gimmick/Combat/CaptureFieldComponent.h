@@ -26,7 +26,7 @@
 namespace sw
 {
     class Material;
-    struct SurfaceKindCatalog;
+    struct SurfaceTypeCatalog;
 
     /**
      * @class CaptureFieldComponent
@@ -160,7 +160,7 @@ namespace sw
         PROPERTY( CustomState )
         BodyCaptureSource _bodySource{};
         PROPERTY( Transient )
-        SharedAssetRef<SurfaceKindCatalog> _surfaceTableRef{};
+        SharedAssetRef<SurfaceTypeCatalog> _surfaceTableRef{};
         PROPERTY( Transient )
         vector<CapturedObject> _listTakenScratch{};
         PROPERTY( Transient )

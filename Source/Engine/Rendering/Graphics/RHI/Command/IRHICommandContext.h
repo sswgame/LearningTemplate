@@ -13,7 +13,7 @@
 namespace sw
 {
     class IRHIDevice;
-    class RHIBufferKindSet;
+    class RHIBufferTypeSet;
     struct RHIBufferSlice;
     struct RHIBufferTransition;
     class RHICheckedBufferCopy;
@@ -268,7 +268,7 @@ namespace sw
         void bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot ) final;
 
         /** @brief 종류의 칸([@p firstSlot, @p endSlot) 안)에 겁니다. 칸이 범위 밖이면 @p pOperation 이름으로 알리고 버립니다. */
-        void bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
+        void bindSlot( RHIBindPoint point, RHIShaderSlotType type, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation );
         /** @brief 새 PSO 를 건 @p point 에 셰이더 메시지 링을 겁니다(`IRHIDevice::getGPUMessageUAV`). PSO 가 바뀌면 슬롯이 비므로 그때마다 건다. 링이 없으면 아무것도 하지 않습니다. */
         void bindGPUMessageRing( RHIBindPoint point );
         /** @brief 루트 상수를 씁니다. 블록을 넘으면 @p pOperation 이름으로 알리고 버립니다. */
@@ -311,8 +311,8 @@ namespace sw
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
         /** @brief `prepareTextureFor*` 셋의 몸통입니다. 핸들을 보고 패스를 닫은 뒤 원소 하나짜리 `transitionTexturesNative` 로 낸다. */
         void prepareTexture( RHITextureHandle texture, RHITextureState state, const utf8* pOperation );
-        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIDevice::validateBufferKind`, 아니면 알리고 false). */
-        [[nodiscard]] bool validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
+        /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIDevice::validateBufferType`, 아니면 알리고 false). */
+        [[nodiscard]] bool validateBufferType( RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pOperation ) const;
         /** @brief 두 버퍼의 바이트 수(`findBufferBytes`)로 간접 인자의 범위 · 정렬을 봅니다(`RHICheckedIndirectArgs::check`). 개수 버퍼가 0 이면 그 칸은 보지 않는다. */
         [[nodiscard]] RHICheckedIndirectArgs validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
                                                                    uint32 countOffset, const utf8* pOperation ) const;

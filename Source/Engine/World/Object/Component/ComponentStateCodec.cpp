@@ -196,7 +196,7 @@ namespace sw
     Subscription ComponentStateCodec::subscribe( const ComponentStateCodec* pCodec )
     {
         SW_ASSERT( pCodec == nullptr || pCodec->isEntryValid() );
-        return getEntries().subscribe( pCodec, kEntryKind );
+        return getEntries().subscribe( pCodec, kEntryType );
     }
 
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )

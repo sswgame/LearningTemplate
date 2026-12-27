@@ -23,22 +23,22 @@ namespace sw::editor
     public:
         /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(원소 7 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
-            { "Type", MeshModifierListColumnKind::Combo, "Sphere\0Box\0Plane\0" },
-            { "Center", MeshModifierListColumnKind::Vector3 },
-            { "Size", MeshModifierListColumnKind::Vector3 },
+            { "Type", MeshModifierListColumnType::Combo, "Sphere\0Box\0Plane\0" },
+            { "Center", MeshModifierListColumnType::Vector3 },
+            { "Size", MeshModifierListColumnType::Vector3 },
         };
 
         CollisionDeformModifier()
             : MeshModifier()
             , _collidersParam{
-                  addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamKind::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
+                  addParam( MeshModifierParamDef{ "Colliders", MeshModifierParamType::NumberList, kPositionRange, float3{ 0.0f, 0.0f, 0.0f },
                                                  kStride,
                                                  "type(0 sphere 1 box 2 plane) cx cy cz sx sy sz" }
                                 .withColumns( kArrColumn )
                                 .withLayout( "Colliders", "Static collider shapes in modifier space (sphere uses size x as radius)" ) )
         },
-            _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamKind::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
-            _softnessParam{ addParam( MeshModifierParamDef{ "Softness", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Reduces the push-out (0 = to the surface, 1 = almost none)" ) ) }
+            _marginParam{ addParam( MeshModifierParamDef{ "Margin", MeshModifierParamType::Float, kFactorRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Extra distance kept outside each collider surface", "m" ) ) },
+            _softnessParam{ addParam( MeshModifierParamDef{ "Softness", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Response", "Reduces the push-out (0 = to the surface, 1 = almost none)" ) ) }
         {
         }
 
@@ -56,20 +56,20 @@ namespace sw::editor
             for ( size_t index = 0; index < count; ++index )
             {
                 const float32*          pItem = listNumber.data() + index * kStride;
-                const int32             kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
+                const int32             type  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3            center{ pItem[1], pItem[2], pItem[3] };
                 const float3            size{ pItem[4], pItem[5], pItem[6] };
                 const float3            current    = fromFreePoint( position );
                 const ModifierAxisPoint centerAxis = toFreePoint( center );
                 ModifierAxisPoint       target     = position;
-                if ( kind == 0 )
+                if ( type == 0 )
                 {
                     // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 밀어내는 식만 공유한다
                     const float3 offset = current - center;
                     target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toFreePoint( offset.normalizedOr( float3::UnitY, MathUtil::kEpsilon ) ),
                                                                              offset.getLength(), MathUtil::abs( size._x ) + margin );
                 }
-                else if ( kind == 1 )
+                else if ( type == 1 )
                 {
                     const float3 halfSize{ MathUtil::abs( size._x ) + margin, MathUtil::abs( size._y ) + margin, MathUtil::abs( size._z ) + margin };
                     target = MeshModifierMath::pushOutOfBox( position, centerAxis, toFreePoint( halfSize ) );

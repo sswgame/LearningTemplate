@@ -17,7 +17,7 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
     JSONWriter           writer{ text };
     const vector<string> listFailure{ "a.cpp(3): error: broke" };
     {
-        TestReportWriter report{ writer, &TestReportKinds::_pUnitTest };
+        TestReportWriter report{ writer, &TestReportTypes::_pUnitTest };
         writer.key( "seed" );
         writer.valueUint( 7 );
         report.beginItems();
@@ -28,7 +28,7 @@ SW_TEST_CASE( TestReportWriterTest, WritesHeadRunAndItemsWithCommonKeysFirst )
         report.finish();
     }
     SW_REQUIRE_TRUE( writer.isComplete() );
-    SW_EXPECT_EQUAL( string( "{\"schemaVersion\":0,\"kind\":\"UnitTest\",\"run\":{\"seed\":7},\"items\":[{\"name\":\"Suite.Case\",\"result\":\"Failed\",\"failureKind\":\"Assertion\","
+    SW_EXPECT_EQUAL( string( "{\"schemaVersion\":0,\"type\":\"UnitTest\",\"run\":{\"seed\":7},\"items\":[{\"name\":\"Suite.Case\",\"result\":\"Failed\",\"failureType\":\"Assertion\","
                              "\"reason\":\"\",\"milliseconds\":12,\"failures\":[\"a.cpp(3): error: broke\"],\"line\":3}]}" ),
                      text );
 }
@@ -38,14 +38,14 @@ SW_TEST_CASE( TestReportWriterTest, FixedBufferReportHasTheSameShape )
     utf8       arrBuffer[512]{};
     JSONWriter writer{ arrBuffer, static_cast<uint32>( sizeof( arrBuffer ) ) };
     {
-        TestReportWriter report{ writer, &TestReportKinds::_pScenario };
+        TestReportWriter report{ writer, &TestReportTypes::_pScenario };
         report.beginItems();
         report.beginItem( TestReportItem{ "hang", "TimedOut", "Hang", "stopped", 0, nullptr } );
         report.endItem();
         report.finish();
     }
     SW_REQUIRE_TRUE( writer.isComplete() );
-    SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"kind\":\"Scenario\",\"run\":{},\"items\":[{\"name\":\"hang\"" ) );
+    SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"type\":\"Scenario\",\"run\":{},\"items\":[{\"name\":\"hang\"" ) );
     SW_EXPECT_TRUE( StringUtil::contains( arrBuffer, "\"failures\":[]" ) );
 }
 

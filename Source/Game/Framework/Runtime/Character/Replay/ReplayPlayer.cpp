@@ -340,7 +340,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> detail;
             detail.appendFormat( "tick %#", badTick );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a state hash chunk is not 8 bytes", detail.c_str() } );
         }
         if ( listLeft.empty() || listRight.empty() )
             return optional<uint32>{};

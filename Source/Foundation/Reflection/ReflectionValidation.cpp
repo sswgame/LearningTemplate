@@ -304,7 +304,7 @@ namespace sw
     {
         if ( hasError() == false )
             return {};
-        Error error{ ErrorKind::InvalidArgument, "the data does not pass validation" };
+        Error error{ ErrorType::InvalidArgument, "the data does not pass validation" };
         if ( _sourceLabel.empty() == false )
             error.appendDetail( _sourceLabel ).appendDetail( ": " );
         error.appendDetail( joinMessages() );

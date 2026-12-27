@@ -59,10 +59,10 @@ namespace
         int32           getConnectedCount() const override { return _inner.getConnectedCount(); }
         void            collectConnected( vector<int32>& outListConnection ) const override { _inner.collectConnected( outListConnection ); }
         bool            isConnectionSaturated( int32 connectionID ) const override { return _inner.isConnectionSaturated( connectionID ); }
-        void            addSentKindStats( NetMessageKindStatsTable& outTable ) const override { _inner.addSentKindStats( outTable ); }
+        void            addSentTypeStats( NetMessageTypeStatsTable& outTable ) const override { _inner.addSentTypeStats( outTable ); }
 
     protected:
-        int32 sendTo( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.send( target, channel, pData, size, mode ); }
+        int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) override { return _inner.send( target, channel, pData, size, mode ); }
 
     private:
         NetEndpoint&                 _inner;
@@ -79,12 +79,12 @@ namespace
         rules._remoteCallBurstCount = 20; // 씬과 같다
         rules._remoteCallRefill     = Duration::fromMilliseconds( 50 );
         HubPlacement spawn;
-        spawn._kind     = HubPlacementKind::Creature;
+        spawn._type     = HubPlacementType::Creature;
         spawn._position = float3{ 2.0f, 0.0f, 0.0f };
         rules._listPlacement.push_back( spawn );
         spawn._position = float3{ -2.0f, 0.0f, 1.0f };
         rules._listPlacement.push_back( spawn );
-        spawn._kind     = HubPlacementKind::Herb;
+        spawn._type     = HubPlacementType::Herb;
         spawn._position = float3{ 0.0f, 0.0f, 1.5f };
         rules._listPlacement.push_back( spawn );
         return rules;

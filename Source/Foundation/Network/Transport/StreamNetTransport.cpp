@@ -138,7 +138,7 @@ namespace sw
         }
         // 패킷마다 힙을 잡지 않는다 — 가장 큰 패킷과 프레임 머리가 스택의 인라인 버퍼에 든다(전송 계층은 받은 바이트를 제 큐로 베낀다).
         small_vector<uint8, kNetMaxPacketSize + StreamFrameView::kHeaderSize> frame;
-        if ( StreamFrameView::appendFrame( frame, StreamFrameKind::Message, 0, pData, size, kNetMaxPacketSize ) == false )
+        if ( StreamFrameView::appendFrame( frame, StreamFrameType::Message, 0, pData, size, kNetMaxPacketSize ) == false )
             return false;
         return isQueued( _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) ) );
     }
@@ -239,7 +239,7 @@ namespace sw
             const FrameDecodeResult result = peer->_decoder.next( frame );
             if ( result == FrameDecodeResult::NeedMore )
                 break;
-            const bool bDatagram = result == FrameDecodeResult::Frame && frame._kind == StreamFrameKind::Message && frame._flags == 0 && frame._bodySize > 0;
+            const bool bDatagram = result == FrameDecodeResult::Frame && frame._type == StreamFrameType::Message && frame._flags == 0 && frame._bodySize > 0;
             if ( bDatagram == false )
             {
                 peer->_bRejected = SW_TRUE;

@@ -4,12 +4,12 @@
 <HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3" socketSnapRadius="0.6" restAffinity="5" idlePerHour="20" idleCapHours="8">
 	<Part id="floor" name="Floor" prefab="guid:f5cbb6bbba27405d9d256415bba2e1d7" layer="Floor" height="0.1" cost="5" refundRatio="0.5" decor="1"/>
 	<Part id="wall" name="Wall" prefab="guid:f8adfc981c7d4f1685787330ecaaf965" layer="Structure" height="2.8" cost="10" refundRatio="0.5" decor="1" snapTo="wallEnd">
-		<Socket kind="wallEnd" position="-0.5,0,0"/>
-		<Socket kind="wallEnd" position="0.5,0,0"/>
+		<Socket type="wallEnd" position="-0.5,0,0"/>
+		<Socket type="wallEnd" position="0.5,0,0"/>
 	</Part>
 	<Part id="door" name="Door" prefab="guid:7a24372c0ca94d03b1b77ccd95df6ef6" layer="Structure" height="2.8" cost="20" refundRatio="0.5" decor="2" snapTo="wallEnd">
-		<Socket kind="wallEnd" position="-0.5,0,0"/>
-		<Socket kind="wallEnd" position="0.5,0,0"/>
+		<Socket type="wallEnd" position="-0.5,0,0"/>
+		<Socket type="wallEnd" position="0.5,0,0"/>
 	</Part>
 	<Part id="table" name="Table" prefab="guid:8e28bb64368e4904a63afce77fa34214" sizeX="2" sizeZ="1" height="0.8" cost="30" refundRatio="0.5" decor="10"/>
 	<Part id="bed" name="Bed" prefab="guid:5b1c0a7d9e2f4c36a8d41f7e62b90a13" sizeX="2" sizeZ="2" height="0.7" cost="60" refundRatio="0.5" decor="8" function="Bed">

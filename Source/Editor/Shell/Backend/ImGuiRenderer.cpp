@@ -198,13 +198,13 @@ namespace sw::editor
         struct TextureOp
         {
             ENUM()
-            enum class Kind : uint8
+            enum class Type : uint8
             {
                 Create,  ///< 칸 `_slot` 에 `_width` × `_height` 텍스처를 만들어 `_listByte` 를 올린다
                 Update,  ///< 칸 `_slot` 텍스처의 (`_x`, `_y`) 구간에 `_listByte` 를 올린다
                 Destroy, ///< 칸 `_slot` 을 비운다(텍스처 · 번호는 GPU 사용 뒤 놓인다)
             };
-            Kind          _kind{ Kind::Create };
+            Type          _type{ Type::Create };
             uint32        _slot{ 0 };
             uint32        _x{ 0 };
             uint32        _y{ 0 };
@@ -675,7 +675,7 @@ namespace sw::editor
                     continue;
                 if ( Internal::tryGetSlotIndex( static_cast<uint64>( texture.TexID ), slotIndex ) )
                 {
-                    op._kind = Impl::TextureOp::Kind::Destroy;
+                    op._type = Impl::TextureOp::Type::Destroy;
                     op._slot = slotIndex;
                     ScopedLock<mutex> lock{ impl._textureMutex };
                     impl._listTextureOp.push_back( std::move( op ) );
@@ -687,7 +687,7 @@ namespace sw::editor
             const bool bUpdateHasArea = texture.UpdateRect.w > 0 && texture.UpdateRect.h > 0;
             if ( texture.Status == ImTextureStatus_WantCreate )
             {
-                op._kind   = Impl::TextureOp::Kind::Create;
+                op._type   = Impl::TextureOp::Type::Create;
                 op._width  = static_cast<uint32>( texture.Width );
                 op._height = static_cast<uint32>( texture.Height );
                 Internal::copyRegion( texture, 0, 0, op._width, op._height, op._listByte );
@@ -700,7 +700,7 @@ namespace sw::editor
             {
                 // ImTextureStatus_WantUpdates — 바뀐 구간을 감싼 사각형(UpdateRect) 하나를 올린다. 구간마다 올리면 구간마다 GPU 를 기다린다(새 글리프가 한 프레임에 여럿 붙는다).
                 const ImTextureRect& rect = texture.UpdateRect;
-                op._kind                  = Impl::TextureOp::Kind::Update;
+                op._type                  = Impl::TextureOp::Type::Update;
                 op._slot                  = slotIndex;
                 op._x                     = rect.x;
                 op._y                     = rect.y;
@@ -716,12 +716,12 @@ namespace sw::editor
 
     bool ImGuiRenderer::Impl::applyTextureOp( IRHIDevice& device, TextureOp& op )
     {
-        if ( op._kind == TextureOp::Kind::Destroy )
+        if ( op._type == TextureOp::Type::Destroy )
         {
             releaseSlot( device, op._slot ); // 렌더 스레드 · 패스 기록 밖 — 백엔드가 GPU 사용 뒤로 미룬다
             return true;
         }
-        if ( op._kind == TextureOp::Kind::Create )
+        if ( op._type == TextureOp::Type::Create )
         {
             RHITextureDesc desc{};
             desc._width             = op._width;
@@ -789,13 +789,13 @@ namespace sw::editor
         RHISwapChainDesc desc{};
         desc._extent = RHILogicalExtent{ Internal::toPixels( pViewport->Size.x, pViewport->FramebufferScale.x ), Internal::toPixels( pViewport->Size.y, pViewport->FramebufferScale.y ) };
 #if defined( SW_PLATFORM_WINDOWS )
-        desc._surfaceKind   = NativeSurfaceKind::Win32;
+        desc._surfaceType   = NativeSurfaceType::Win32;
         desc._pWindowHandle = IImGuiPlatformBackend::tryGetViewportWin32Handle( pViewport );
 #else
         X11SurfaceHandles x11Surface;
         if ( IImGuiPlatformBackend::tryGetViewportX11Surface( pViewport, x11Surface ) )
         {
-            desc._surfaceKind    = NativeSurfaceKind::X11;
+            desc._surfaceType    = NativeSurfaceType::X11;
             desc._pWindowHandle  = reinterpret_cast<void*>( static_cast<uintptr_t>( x11Surface._window ) );
             desc._pWindowDisplay = x11Surface._pDisplay;
         }

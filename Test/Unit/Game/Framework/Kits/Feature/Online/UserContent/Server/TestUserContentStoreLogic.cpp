@@ -22,7 +22,7 @@ namespace
     constexpr AccountID        kAuthor   = 22;
     constexpr AccountID        kStranger = 33;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr const utf8*      kKind     = "voxel_island";
+    constexpr const utf8*      kType     = "voxel_island";
     constexpr int32            kMaxOwned = 3;
 
     /** @brief 서버가 채우는 값입니다. @p uploadNumber 가 멱등 키와 고유 칸을 정해 같은 수는 같은 요청의 재전송입니다. */
@@ -36,14 +36,14 @@ namespace
         input._keyLow               = uploadNumber;
         input._uniqueID             = accountID * 1000 + uploadNumber;
         input._maxContentPerAccount = maxOwned;
-        input._listHiddenAuthor.push_back( ServiceSanctionKind::Ban );
+        input._listHiddenAuthor.push_back( ServiceSanctionType::Ban );
         return input;
     }
 
-    UserContentUploadRequest makeUpload( size_t byteCount = 64, string_view kind = kKind )
+    UserContentUploadRequest makeUpload( size_t byteCount = 64, string_view type = kType )
     {
         UserContentUploadRequest request;
-        request._kind = string( kind );
+        request._type = string( type );
         request._bytes.assign( byteCount, uint8( 0x5A ) );
         return request;
     }
@@ -59,7 +59,7 @@ namespace
     UserContentListReply listPage( MemoryServiceDatabase& database, AccountID accountID, string_view cursor = {}, int32 maxCount = 20 )
     {
         UserContentListRequest request;
-        request._kind     = kKind;
+        request._type     = kType;
         request._cursor   = string( cursor );
         request._maxCount = maxCount;
         UserContentListReply reply;
@@ -85,7 +85,7 @@ namespace
     {
         ServiceSanctionState state;
         SW_EXPECT_TRUE( ServiceSanctionStore::readState( database, accountID, state ) == ServiceStoreResult::Ok );
-        state._arrUntil[ServiceSanctionKind::Ban] = until;
+        state._arrUntil[ServiceSanctionType::Ban] = until;
         ServiceTransaction transaction;
         ServiceSanctionStore::stageWrite( transaction, accountID, state );
         SW_EXPECT_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
@@ -197,13 +197,13 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
     }
 
     UserContentListRequest foreignCursor;
-    foreignCursor._kind   = "other_kind";
+    foreignCursor._type   = "other_kind";
     foreignCursor._cursor = contentKey;
     UserContentListReply listed;
     SW_EXPECT_TRUE( UserContentStoreLogic::list( database, foreignCursor, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
-    UserContentListRequest badKind;
-    badKind._kind = "Voxel/Island";
-    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, badKind, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
+    UserContentListRequest badType;
+    badType._type = "Voxel/Island";
+    SW_EXPECT_TRUE( UserContentStoreLogic::list( database, badType, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
 
     SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
     SW_EXPECT_EQUAL( commits, database.getCommitCount() );
@@ -257,7 +257,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportOpensOneQueueEntry )
     SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, listReport, nextCursor ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( listReport.size() == 1 );
     SW_EXPECT_EQUAL( string( ServiceReportConstant::kUserContentCategory ), listReport[0]._category );
-    SW_EXPECT_EQUAL( string( kKind ), listReport[0]._context );
+    SW_EXPECT_EQUAL( string( kType ), listReport[0]._context );
     SW_EXPECT_EQUAL( string( "inappropriate" ), listReport[0]._reason );
     SW_EXPECT_EQUAL( kStranger, listReport[0]._reporterID );
     SW_EXPECT_EQUAL( kAuthor, listReport[0]._targetID );

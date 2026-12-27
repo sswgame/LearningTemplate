@@ -83,7 +83,7 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
         int32 endedCount = 0;
         for ( const sw::MatchEvent& event : state.takeEvents() )
         {
-            if ( event._kind != sw::MatchEvent::Kind::MatchEnded )
+            if ( event._type != sw::MatchEvent::Type::MatchEnded )
                 continue;
             ++endedCount;
             SW_EXPECT_FALSE( event._team.has_value() );

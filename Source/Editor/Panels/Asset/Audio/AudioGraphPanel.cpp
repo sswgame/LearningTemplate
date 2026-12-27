@@ -54,7 +54,7 @@ namespace sw::editor
     private:
         static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
         /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
-        static constexpr string_view kClipboardKind = "AudioGraph";
+        static constexpr string_view kClipboardType = "AudioGraph";
         /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
         static constexpr uint32 kSignalPinType = 0;
 
@@ -90,7 +90,7 @@ namespace sw::editor
         /** @brief 그래프 설정(출력 · 길이)과 고른 노드의 그리드, 처리 순서입니다. */
         void drawInspector();
         /** @brief 노드 검색 팝업의 종류 표(소스 · 처리기)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
-        static void collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
+        static void collectAddTypes( vector<EditorGraphNodeType>& outListType );
         /** @brief 캔버스 프레임워크가 묻는 핀 정보입니다. 모르는 핀이면 false 입니다. */
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo );
         /** @brief 속성 그리드가 사본을 고쳤다는 알림입니다. */
@@ -164,13 +164,13 @@ namespace sw::editor
         return true;
     }
 
-    void AudioGraphPanel::collectAddKinds( vector<EditorGraphNodeKind>& outListKind )
+    void AudioGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
-        outListKind.clear();
-        for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
+        outListType.clear();
+        for ( const AudioGraphNodeType type : EnumRange<AudioGraphNodeType>{} )
         {
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
-            outListKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
+            const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( type );
+            outListType.push_back( EditorGraphNodeType{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( type ) } );
         }
     }
 
@@ -185,12 +185,12 @@ namespace sw::editor
         _model.refreshPreview();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAudioReady == false || isDocumentDirty() );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EditorAudioGraph", "Preview" ), SW_LOCKEY( "EditorAudioGraph", "PreviewTip" ) ) ) )
                 _model.playPreview( hashed_string( getLoadedAssetPath() ) );
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bAudioReady == false || _model.isPreviewPlaying() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioGraph", "StopPreview" ) } ) )
                 _model.stopPreview();
         }
         if ( isDocumentDirty() )
@@ -204,19 +204,19 @@ namespace sw::editor
     {
         const AudioGraphDef&          graph    = _model.getGraph();
         const AudioGraphNodeDef&      node     = graph._listNode[nodeIndex];
-        const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
+        const AudioGraphNodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
         const uint32                  nodeID   = _model.makeNodeID( nodeIndex );
         _nodeGraph.beginNode( nodeID );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
         if ( typeInfo._bSource == false )
         {
-            _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex ), EditorPinKind::Input );
+            _nodeGraph.beginPin( _model.makeInputPinID( nodeIndex ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( kSignalPinType, node._listInput.empty() == false );
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex ), EditorPinKind::Output );
+        _nodeGraph.beginPin( _model.makeOutputPinID( nodeIndex ), EditorPinType::Output );
         _nodeGraph.drawPinIcon( kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();
@@ -262,7 +262,7 @@ namespace sw::editor
             }
         };
         ClipboardPolicy policy{ _model };
-        _nodeGraph.processEditCommands( kClipboardKind, policy );
+        _nodeGraph.processEditCommands( kClipboardType, policy );
     }
 
     void AudioGraphPanel::applyCanvasDeletions()
@@ -313,10 +313,10 @@ namespace sw::editor
             (void)_model.connectPins( fromPin, toPin ); // 규칙이 거절한 링크는 그리지 않는다
 
         // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다. 종류 표는 팝업이 열린 프레임에만 짓는다.
-        uint32 kindID{ 0 };
+        uint32 typeID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeKindsDelegate, &AudioGraphPanel::collectAddKinds ), kindID, canvasPosition ) )
-            (void)_model.addNode( static_cast<AudioGraphNodeKind>( kindID ), canvasPosition ); // 노드 수 한도면 넣지 않는다
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeTypesDelegate, &AudioGraphPanel::collectAddTypes ), typeID, canvasPosition ) )
+            (void)_model.addNode( static_cast<AudioGraphNodeType>( typeID ), canvasPosition ); // 노드 수 한도면 넣지 않는다
 
         handleEditCommands();
         applyCanvasDeletions();
@@ -343,7 +343,7 @@ namespace sw::editor
         if ( pNode != nullptr )
         {
             ImGui::SeparatorText( pNode->_name.c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioGraph", "SetOutput" ) } ) )
                 _model.setSelectedAsOutput();
             // 이름을 고치면 다른 노드의 입력 · 그래프 출력도 같은 이름을 따라간다(이름이 연결의 기준이다).
             const hashed_string      previousName = pNode->_name;
@@ -362,7 +362,7 @@ namespace sw::editor
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorAudioGraph", "SelectNodeHint" ) );
         }
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EditorAudioGraph", "ProcessingOrder" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorAudioGraph", "ProcessingOrder" ) } ) )
         {
             if ( _model.refreshProcessingOrder() == false )
             {

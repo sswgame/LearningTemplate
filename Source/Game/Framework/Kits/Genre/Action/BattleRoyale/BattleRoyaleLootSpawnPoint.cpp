@@ -21,7 +21,7 @@ namespace sw
         for ( size_t spotIndex = 0; spotIndex < listSpot.size(); ++spotIndex )
         {
             const BattleRoyaleLootSpawnPoint&    spot = listSpot[spotIndex];
-            const BattleRoyaleLootSpawnPointDef* pDef = catalog.findLootSpot( spot._kind );
+            const BattleRoyaleLootSpawnPointDef* pDef = catalog.findLootSpot( spot._type );
             if ( pDef == nullptr )
                 continue;
             DeterministicRandom32 random{ RandomMix::hashCoord( static_cast<int32>( spotIndex ), 0x4252, seed ) };

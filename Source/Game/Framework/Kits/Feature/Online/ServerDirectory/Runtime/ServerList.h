@@ -31,9 +31,9 @@ namespace sw
         /** @brief 클라이언트를 빌려 씁니다(`ServerDirectoryClient` 가 서비스 클라이언트에 등록·초기화된 것). */
         void initialize( ServerDirectoryClient* pClient ) { _pClient = pClient; }
         /**
-         * @brief @p kind 종류의 서버 목록을 묻습니다. 이미 묻는 중이면 보내지 않고 false 입니다(응답이 겹쳐 낡은 것이 새것을 덮지 않게 한다). 클라이언트가 없거나 종류가 상한을 넘으면 `Failed` 로 끝나고 false 입니다.
+         * @brief @p type 종류의 서버 목록을 묻습니다. 이미 묻는 중이면 보내지 않고 false 입니다(응답이 겹쳐 낡은 것이 새것을 덮지 않게 한다). 클라이언트가 없거나 종류가 상한을 넘으면 `Failed` 로 끝나고 false 입니다.
          */
-        [[nodiscard]] bool refresh( string_view kind );
+        [[nodiscard]] bool refresh( string_view type );
 
         AsyncLoadState getState() const { return _status._state; }
         uint16         getErrorCode() const { return _status._errorCode; }

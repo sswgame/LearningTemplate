@@ -229,7 +229,7 @@ namespace sw
         PROPERTY( Name = "bone", Required )
         hashed_string _bone{};
         PROPERTY( Name = "type", Required )
-        RigJointLimitKind _type{ RigJointLimitKind::None };
+        RigJointLimitType _type{ RigJointLimitType::None };
         PROPERTY( Name = "swing_degrees" )
         Radians _swingLimit{ Radians::fromDegrees( 180.0f ) };
         PROPERTY( Name = "twist_degrees" )

@@ -156,9 +156,9 @@ namespace sw::editor
 
     void HapticEffectPanel::drawPlayback()
     {
-        const bool bPlay = EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdHaptic", "Play" ) } );
+        const bool bPlay = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdHaptic", "Play" ) } );
         EditorAutomationTags::record( "haptic.play" );
-        const bool bStop = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdHaptic", "Stop" ) } );
+        const bool bStop = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdHaptic", "Stop" ) } );
         EditorAutomationTags::record( "haptic.stop" );
         ImGui::SameLine();
         ImGui::Text( "%.3f s", _model.getEffect().getDuration().toSeconds() );

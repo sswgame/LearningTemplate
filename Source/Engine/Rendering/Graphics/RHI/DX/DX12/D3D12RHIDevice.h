@@ -648,7 +648,7 @@ namespace sw
          * @brief 리소스에 `SW <종류> <핸들> (<폭>x<높이> fmt <포맷>)` 이름을 붙입니다. DRED 페이지 폴트 출력이 폴트 주소의 할당을 이 이름으로 보여 줍니다.
          * @details 배포가 아닌 구성에서 늘 붙인다(언리얼 Development 빌드도 자원 이름을 늘 붙인다) — 생성마다 서식 한 번 · `SetName` 한 번이라 값싸다.
          */
-        static void nameResourceForDiagnostics( ID3D12Resource* pResource, const utf16* pKind, uint64 handle );
+        static void nameResourceForDiagnostics( ID3D12Resource* pResource, const utf16* pType, uint64 handle );
     #endif
         /** @brief 자원 하나가 차지하는 실제 할당 크기입니다(`GetResourceAllocationInfo`이며 정렬과 패딩을 포함합니다). */
         uint64 computeAllocationBytes( ID3D12Resource* pResource ) const;

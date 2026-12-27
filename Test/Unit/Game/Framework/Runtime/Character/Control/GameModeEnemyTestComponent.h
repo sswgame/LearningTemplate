@@ -100,9 +100,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kEnemySpawnKind      = 0;
-        static constexpr uint32 kEffectSpawnKind     = 1;
-        static constexpr uint32 kControllerSpawnKind = 2;
+        static constexpr uint32 kEnemySpawnType      = 0;
+        static constexpr uint32 kEffectSpawnType     = 1;
+        static constexpr uint32 kControllerSpawnType = 2;
 
         PROPERTY( RuntimeState )
         vector<uint32> _listEnemyNumber{}; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
@@ -179,7 +179,7 @@ namespace sw
             {
                 const uint32      number = _listEnemyNumber[_listEnemy.size()];
                 const float32     height = static_cast<float32>( number );
-                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, SpawnedChildKey::make( kEnemySpawnKind, number ), "Enemy", _pool );
+                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, SpawnedChildKey::make( kEnemySpawnType, number ), "Enemy", _pool );
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
                     pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
@@ -188,11 +188,11 @@ namespace sw
                 _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
                 if ( _controllerPrefab.empty() )
                     continue;
-                GameObject* const pController = spawnPrefab( manager, _controllerPrefab, SpawnedChildKey::make( kControllerSpawnKind, number ), "Controller", _pool );
+                GameObject* const pController = spawnPrefab( manager, _controllerPrefab, SpawnedChildKey::make( kControllerSpawnType, number ), "Controller", _pool );
                 _listController.push_back( pController != nullptr ? pController->getHandle() : GameObjectHandle{} );
             }
             if ( _bEffectPending == SW_TRUE )
-                (void)spawnPrefab( manager, _effectPrefab, SpawnedChildKey::make( kEffectSpawnKind, 0 ), "Effect" );
+                (void)spawnPrefab( manager, _effectPrefab, SpawnedChildKey::make( kEffectSpawnType, 0 ), "Effect" );
             _bEffectPending = SW_FALSE;
         }
         void onViewsDespawned() override

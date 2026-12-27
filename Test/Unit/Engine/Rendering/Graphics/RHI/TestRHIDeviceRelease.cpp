@@ -19,9 +19,9 @@ namespace
     constexpr RHITextureHandle kTexture{ 5 };
     constexpr uint64           kBufferBytes = 64;
 
-    uint32 getLiveCount( const IRHIDevice& device, RHIMemoryKind kind )
+    uint32 getLiveCount( const IRHIDevice& device, RHIMemoryType type )
     {
-        return device.getMemoryTracker().getStats( kind )._liveCount;
+        return device.getMemoryTracker().getStats( type )._liveCount;
     }
 } // namespace
 
@@ -39,14 +39,14 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
     const uint32      value{ 1 };
     RHIGeometryBuffer buffer;
     SW_REQUIRE_TRUE( buffer.createVertex( device, &value, sizeof( value ) ) );
-    SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryKind::Buffer ) );
+    SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryType::Buffer ) );
     SW_EXPECT_EQUAL( kBufferBytes, device.getMemoryTracker().getTrackedBytes() );
 
     buffer.release( &device );
-    SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryKind::Buffer ) );
+    SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryType::Buffer ) );
     SW_EXPECT_EQUAL( 1u, device.getPendingReleaseCount() );
     device.completeGPUFrames();
-    SW_EXPECT_EQUAL( 0u, getLiveCount( device, RHIMemoryKind::Buffer ) );
+    SW_EXPECT_EQUAL( 0u, getLiveCount( device, RHIMemoryType::Buffer ) );
     SW_EXPECT_EQUAL( uint64( 0 ), device.getMemoryTracker().getTrackedBytes() );
 }
 

@@ -86,12 +86,12 @@ namespace sw
         const vector<string_view> listField  = StringUtil::split( line, string_view( &Internal::kFieldSeparator, 1 ) );
         const bool                bWellSized = listField.size() >= Internal::kFixedFieldCount;
         if ( bWellSized == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line needs <format>\\t<stage>\\t<source>\\t<entry>[\\t<define>...]", line } );
         const optional<RHIBackend>  format       = ShaderCooker::findFormatForSubfolder( listField[0] );
         const optional<ShaderStage> stage        = Internal::findStage( listField[1] );
         const bool                  bKnownTarget = format.has_value() && stage.has_value();
         if ( bKnownTarget == false || listField[2].empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a shader request line has an unknown format, an unknown stage or no source", line } );
         ShaderCompileDesc desc{};
         desc._targetFormat = *format;
         desc._stage        = *stage;
@@ -151,7 +151,7 @@ namespace sw
             if ( bHeaderSeen == false )
             {
                 bHeaderSeen = true;
-                parsed      = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log starts with its header line", line } );
+                parsed      = unexpected( Error{ ErrorType::InvalidArgument, "a shader request log starts with its header line", line } );
                 return false;
             }
             if ( line.empty() )
@@ -161,7 +161,7 @@ namespace sw
             const string_view keyHex        = mark == string_view::npos ? string_view{} : line.substr( mark + Internal::kDependencyMark.size() );
             if ( Hash::tryParseText( keyHex, dependencyKey ) == false )
             {
-                parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
+                parsed = unexpected( Error{ ErrorType::InvalidArgument, "a shader request line ends with \\t#<dependency key hex16>", line } );
                 return false;
             }
             const expected<ShaderCompileDesc> desc = parseLine( line.substr( 0, mark ) );
@@ -175,7 +175,7 @@ namespace sw
             return true;
         } );
         if ( parsed.has_value() && bHeaderSeen == false )
-            parsed = unexpected( Error{ ErrorKind::InvalidArgument, "a shader request log is empty (no header line)" } );
+            parsed = unexpected( Error{ ErrorType::InvalidArgument, "a shader request log is empty (no header line)" } );
         if ( parsed.has_value() == false )
             return parsed;
         for ( size_t index = 0; index < listLine.size(); ++index )
@@ -209,12 +209,12 @@ namespace sw
         vector<AbsolutePath>  listLocalFile;
         vector<AbsolutePath>& listFile = pOutListFile != nullptr ? *pOutListFile : listLocalFile;
         if ( FileUtil::collectFiles( folder, kFileExtension, listFile, ScanDepth::TopOnly ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "could not list the shader request logs", folder.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "could not list the shader request logs", folder.str() } );
         for ( const AbsolutePath& path : listFile )
         {
             string text;
             if ( FileUtil::readTextFile( path, text ).has_value() == false )
-                return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a shader request log", path.str() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "could not read a shader request log", path.str() } );
             expected<void> merged = requestLog.mergeText( text );
             if ( merged.has_value() == false )
                 return unexpected( merged.error().prependDetail( ": " ).prependDetail( path.str() ) );

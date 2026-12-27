@@ -32,7 +32,7 @@ namespace sw
         const void*        _pOwner{ nullptr }; ///< 가르는 데만 쓴다 — 따라가지 않는다
         uint64             _serial{ 0 };       ///< 마지막 변경의 번호(클수록 최근)
         uint32             _count{ 0 };        ///< 이 줄에 겹친 변경 수
-        MaterialChangeKind _kind{ MaterialChangeKind::Parameter };
+        MaterialChangeType _type{ MaterialChangeType::Parameter };
     };
 
     /**

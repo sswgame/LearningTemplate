@@ -85,23 +85,23 @@ namespace sw
          */
         static PushDeliveryStatus mapDeliveryStatus( const HTTPClientResponse& response, bool bTokenGone )
         {
-            const HTTPResponseKind kind = response.getKind();
-            if ( kind == HTTPResponseKind::Success )
+            const HTTPResponseType type = response.getType();
+            if ( type == HTTPResponseType::Success )
                 return PushDeliveryStatus::Delivered;
             if ( bTokenGone )
                 return PushDeliveryStatus::InvalidToken;
-            if ( kind == HTTPResponseKind::RateLimited )
+            if ( type == HTTPResponseType::RateLimited )
                 return PushDeliveryStatus::RateLimited;
             return response.isTransientFailure() ? PushDeliveryStatus::Transient : PushDeliveryStatus::Rejected;
         }
 
-        /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After` 를 따르고, 없는데 응답이 @p fallbackKind 면 @p fallbackWait, 그 밖에는 0(발송기의 백오프)입니다. */
-        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now, HTTPResponseKind fallbackKind, Duration fallbackWait )
+        /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After` 를 따르고, 없는데 응답이 @p fallbackType 면 @p fallbackWait, 그 밖에는 0(발송기의 백오프)입니다. */
+        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now, HTTPResponseType fallbackType, Duration fallbackWait )
         {
             const Duration retryAfter = response.getRetryAfter( now );
             if ( retryAfter > Duration::zero() )
                 return retryAfter;
-            return response.getKind() == fallbackKind ? fallbackWait : Duration::zero();
+            return response.getType() == fallbackType ? fallbackWait : Duration::zero();
         }
     };
 } // namespace sw

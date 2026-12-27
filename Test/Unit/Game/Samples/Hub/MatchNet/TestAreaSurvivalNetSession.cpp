@@ -30,7 +30,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     SW_EXPECT_TRUE( loadNetCatalog( catalog ) );
 
     sw::SurvivalCommand craft;
-    craft._kind     = sw::SurvivalCommandKind::Craft;
+    craft._type     = sw::SurvivalCommandType::Craft;
     craft._survivor = 1;
     craft._value    = -1;
     craft._point    = sw::float2{ 12.5f, 40.0f };
@@ -46,7 +46,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
 
     sw::SurvivalCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
-    SW_EXPECT_TRUE( read._kind == sw::SurvivalCommandKind::Craft && read._id == craft._id );
+    SW_EXPECT_TRUE( read._type == sw::SurvivalCommandType::Craft && read._id == craft._id );
     SW_EXPECT_EQUAL( 1, read._survivor );
     SW_EXPECT_EQUAL( -1, read._value );
     SW_EXPECT_EQUAL( 77u, read._step );
@@ -54,7 +54,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
 
     // 모르는 종류(목록의 끝 다음 값)
     sw::BitWriter unknown;
-    unknown.writeBits( static_cast<uint32>( sw::SurvivalCommandKind::SetBot ) + 1u, 4 );
+    unknown.writeBits( static_cast<uint32>( sw::SurvivalCommandType::SetBot ) + 1u, 4 );
     for ( int32 word = 0; word < 8; ++word )
     {
         unknown.writeUint32( 0 );

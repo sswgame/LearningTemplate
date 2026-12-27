@@ -26,7 +26,7 @@ namespace sw
     struct XMLSourceText;
 
     /** @brief 규칙 조건의 종류입니다. */
-    enum class AppearanceRuleConditionKind : uint8
+    enum class AppearanceRuleConditionType : uint8
     {
         TargetTag = 0, ///< `target` 슬롯(주인)의 보이는 외형이 태그(하위 태그 포함)를 가지고 있다
         AnyTag,        ///< 보이는 외형 중 하나가 태그를 가지고 있다
@@ -38,7 +38,7 @@ namespace sw
 
     /** @brief 규칙 동작의 종류입니다. */
     ENUM()
-    enum class AppearanceRuleActionKind : uint8
+    enum class AppearanceRuleActionType : uint8
     {
         HideTarget = 0, ///< 슬롯(주인)의 부품을 모두 숨긴다. `_part` 가 있으면 그 부품 하나만(두건이 머리카락만 감추고 눈썹은 남긴다)
         HideItemTag,    ///< 태그를 가진 외형을 숨긴다
@@ -74,7 +74,7 @@ namespace sw
         vector<hashed_string>       _listName{}; ///< BodyShape, BodyType 에서 쓴다
         hashed_string               _target{};   ///< TargetTag, Occupied 에서 쓴다
         TagID                       _tag{};
-        AppearanceRuleConditionKind _kind{ AppearanceRuleConditionKind::AnyTag };
+        AppearanceRuleConditionType _type{ AppearanceRuleConditionType::AnyTag };
         uint8                       _bNegate{ SW_FALSE };
 
         /** @brief 같은 질문이면 true 입니다. 부정 여부는 비교하지 않으며, 서로 배타적인 규칙 짝을 찾는 데 씁니다. */
@@ -93,7 +93,7 @@ namespace sw
         hashed_string            _value{};         ///< 메시나 머티리얼 경로
         TagID                    _tag{};           ///< HideItemTag
         float32                  _weight{ 1.0f };  ///< ApplyMorph — `weight` 를 적지 않으면 모프를 다 건다
-        AppearanceRuleActionKind _kind{ AppearanceRuleActionKind::HideTarget };
+        AppearanceRuleActionType _type{ AppearanceRuleActionType::HideTarget };
 
         /** @brief 숨기기는 여러 번 겹쳐도 결과가 같으므로 충돌하지 않습니다. */
         bool isHide() const;

@@ -116,7 +116,7 @@ namespace sw
     MaintenanceConnectAdmission::MaintenanceConnectAdmission()
         : _mutex{}
         , _listWindow{}
-        , _kind{}
+        , _type{}
         , _now{}
         , _bLoaded{ SW_FALSE }
     {
@@ -127,7 +127,7 @@ namespace sw
         vector<MaintenanceSpan> listApplicable;
         for ( const MaintenanceSpan& window : listSpan )
         {
-            if ( window.isApplicableTo( _kind ) )
+            if ( window.isApplicableTo( _type ) )
                 listApplicable.push_back( window );
         }
         ScopedLock<mutex> lock{ _mutex };
@@ -142,7 +142,7 @@ namespace sw
         if ( _bLoaded == SW_FALSE )
             return false;
         return ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceSpan& window )
-        { return window.isBlocking( _kind, accountID, now ); } ) == false;
+        { return window.isBlocking( _type, accountID, now ); } ) == false;
     }
 
     bool MaintenanceConnectAdmission::isLoaded() const
@@ -177,11 +177,11 @@ namespace sw
         SW_ASSERT( dependencies._pStore != nullptr && dependencies._pRouter != nullptr );
         _dependencies = dependencies;
         _settings     = settings;
-        _connectAdmission.setServerKind( settings._connectKind );
-        for ( const string& kind : settings._listServerKind )
+        _connectAdmission.setServerType( settings._connectType );
+        for ( const string& type : settings._listServerType )
         {
             unique_ptr<ServerDirectoryReader>& reader = _listReader.emplace_back( make_unique<ServerDirectoryReader>() );
-            reader->initialize( dependencies._pRouter, kind, settings._registryRefreshPeriod, settings._seatReservationTTL );
+            reader->initialize( dependencies._pRouter, type, settings._registryRefreshPeriod, settings._seatReservationTTL );
         }
         _store.linkStore( dependencies._pStore );
         _reloadJob.setPeriod( settings._reloadPeriod );                 // 첫 틱에 한 번 읽는다
@@ -310,10 +310,10 @@ namespace sw
         return status;
     }
 
-    bool ServerDirectoryLogic::isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceSpan* pOutSpan ) const
+    bool ServerDirectoryLogic::isBlockedByMaintenance( string_view type, AccountID accountID, UnixMilliseconds now, MaintenanceSpan* pOutSpan ) const
     {
-        const MaintenanceSpan* pWindow = VectorUtil::findIf( _listMaintenance, [kind, accountID, now]( const MaintenanceSpan& window )
-        { return window.isBlocking( kind, accountID, now ); } );
+        const MaintenanceSpan* pWindow = VectorUtil::findIf( _listMaintenance, [type, accountID, now]( const MaintenanceSpan& window )
+        { return window.isBlocking( type, accountID, now ); } );
         if ( pWindow != nullptr && pOutSpan != nullptr )
             *pOutSpan = *pWindow;
         return pWindow != nullptr;
@@ -322,8 +322,8 @@ namespace sw
     ServerDirectoryServiceResult ServerDirectoryLogic::assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment )
     {
         outAssignment = ServerAssignment{};
-        if ( findReader( request._kind ) == nullptr || ServerRecord::isValidName( request._region ) == false )
-            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
+        if ( findReader( request._type ) == nullptr || ServerRecord::isValidName( request._region ) == false )
+            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
         outAssignment = pickAssignment( accountID, request, now );
         return outAssignment._result;
     }
@@ -331,9 +331,9 @@ namespace sw
     ServerAssignment ServerDirectoryLogic::pickAssignment( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now )
     {
         ServerAssignment       assignment;
-        ServerDirectoryReader* pReader = findReader( request._kind );
+        ServerDirectoryReader* pReader = findReader( request._type );
         MaintenanceSpan        window;
-        if ( isBlockedByMaintenance( request._kind, accountID, now, &window ) )
+        if ( isBlockedByMaintenance( request._type, accountID, now, &window ) )
         {
             assignment._result         = ServerDirectoryResult::Maintenance;
             assignment._maintenanceEnd = window._end;
@@ -342,10 +342,10 @@ namespace sw
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
         const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceSpan& active )
-        { return active.isActive( now ) && active.isApplicableTo( request._kind ); } );
+        { return active.isActive( now ) && active.isApplicableTo( request._type ); } );
 
         ServerSelectionQuery query;
-        query._kind                = request._kind;
+        query._type                = request._type;
         query._region              = request._region;
         query._buildVersion        = request._buildVersion;
         query._seatCount           = request._seatCount;
@@ -364,11 +364,11 @@ namespace sw
         return assignment;
     }
 
-    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view kind, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const
+    ServerDirectoryServiceResult ServerDirectoryLogic::listServers( string_view type, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const
     {
-        const ServerDirectoryReader* pReader = findReader( kind );
+        const ServerDirectoryReader* pReader = findReader( type );
         if ( pReader == nullptr )
-            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownKind );
+            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
             const bool bStale      = now - status._heartbeat > _settings._stale;
@@ -388,9 +388,9 @@ namespace sw
         return ServerDirectoryResult::Ok;
     }
 
-    ServerDirectoryReader* ServerDirectoryLogic::findReader( string_view kind ) const
+    ServerDirectoryReader* ServerDirectoryLogic::findReader( string_view type ) const
     {
-        return VectorUtil::findBy<&ServerDirectoryReader::getKind>( _listReader, kind );
+        return VectorUtil::findBy<&ServerDirectoryReader::getType>( _listReader, type );
     }
 
     void ServerDirectoryLogic::setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )

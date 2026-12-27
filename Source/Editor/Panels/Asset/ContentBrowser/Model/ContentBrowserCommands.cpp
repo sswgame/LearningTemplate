@@ -98,27 +98,27 @@ namespace sw::editor
 
             static void copyAbsolutePath( const EditorCommandTarget& target ) { copyText( findTargetPath( target ).str() ); }
 
-            /** @brief 창 요청 @p kind 를 대상 에셋으로 넣습니다. 대상이 없으면 아무것도 하지 않습니다. */
-            static void postForTarget( ContentBrowserRequestKind kind, const EditorCommandTarget& target )
+            /** @brief 창 요청 @p type 를 대상 에셋으로 넣습니다. 대상이 없으면 아무것도 하지 않습니다. */
+            static void postForTarget( ContentBrowserRequestType type, const EditorCommandTarget& target )
             {
                 const AbsolutePath path = findTargetPath( target );
                 if ( path.empty() == false )
-                    ContentBrowserViewModel::postRequest( kind, path );
+                    ContentBrowserViewModel::postRequest( type, path );
             }
 
             /** @brief 대상 에셋의 폴더를 열고 그 에셋을 고릅니다(언리얼 Browse to Asset — 인스펙터 에셋 칸의 행 메뉴가 부른다). */
-            static void revealAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::Reveal, target ); }
+            static void revealAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::Reveal, target ); }
 
-            static void findReferences( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::ShowReferences, target ); }
+            static void findReferences( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::ShowReferences, target ); }
 
-            static void showDependencies( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::ShowDependencies, target ); }
+            static void showDependencies( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::ShowDependencies, target ); }
 
-            static void renameAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::Rename, target ); }
+            static void renameAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::Rename, target ); }
 
-            static void duplicateAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::Duplicate, target ); }
+            static void duplicateAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::Duplicate, target ); }
 
             /** @brief 지우기 전에 확인한다(파일은 휴지통으로). 모달은 창이 메뉴 밖의 창 단위에서 연다. */
-            static void deleteAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestKind::Delete, target ); }
+            static void deleteAsset( const EditorCommandTarget& target ) { postForTarget( ContentBrowserRequestType::Delete, target ); }
 
             /** @brief `content.open <에셋 폴더>` 명령입니다. 콘텐츠 브라우저를 열고 그 폴더로 이동합니다. 언리얼의 Sync to Content Browser 와 같습니다. */
             static DevCommandResult runContentOpen( const vector<string>& listArgument )
@@ -126,7 +126,7 @@ namespace sw::editor
                 const AbsolutePath folderAbs = ContentBrowserViewModel::findAssetFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
-                ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
+                ContentBrowserViewModel::postRequest( ContentBrowserRequestType::OpenFolder, folderAbs );
                 return DevCommandReply::okFormat( "content browser at %#", listArgument[0] );
             }
         };

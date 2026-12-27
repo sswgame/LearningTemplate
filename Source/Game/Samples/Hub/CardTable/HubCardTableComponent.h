@@ -3,7 +3,7 @@
  * @brief 접속한 허브의 카드 탁자입니다 — 두 사람이 셰딩 카드 게임 · 맞고 · 포커 한 판을 턴 중계(`Game_NetTurnRelay`)로 둡니다.
  * @details 서버는 행동의 순서와 규칙만 본다: 방마다 받은 행동을 처음부터 다시 돌려(`HubCardTurnPolicy::replay` — 판은 비밀 키와 방의 세대가 정해 결정적이다) 다음 행동이 규칙에 맞는지 정하고, 맞는 것에만
  *          번호를 붙여 두 자리에 보낸다. 방이 찼으면 다음 방으로 간다. 판이 끝나고 두 자리가 떠나면 중계가 방을 되돌려 다음 판이 쓴다 — 섞기는 방의 세대로 갈라 같은 방의 다음 판도 다른 판이다.
- *          게임 종류는 방 번호 구간이 정한다(`HubCardTurnPolicy::getKindOfRoom` — 종류마다 `kRoomsPerKind` 개). 중계 서버는 세션에 하나뿐이라(라우터가 같은 메시지 구간의 두 번째 등록을 거절한다) 종류마다 중계를 세우지 않고 정책이 방으로 갈라 받는다.
+ *          게임 종류는 방 번호 구간이 정한다(`HubCardTurnPolicy::getTypeOfRoom` — 종류마다 `kRoomsPerType` 개). 중계 서버는 세션에 하나뿐이라(라우터가 같은 메시지 구간의 두 번째 등록을 거절한다) 종류마다 중계를 세우지 않고 정책이 방으로 갈라 받는다.
  *          서버는 접속 티켓(계정)을 요구하는 세션에서만 선다(`SceneNetContext::_bTicketRequired`) — 허브 서버와 같은 문턱이다.
  *          패는 서버만 안다. 서버가 운영체제 난수에서 만든 비밀 키로 섞고, 자리마다 자기 손패(포커는 홀 카드) · 낼 수 있는 행동 · 상대 장수만 담은 모습(`HubCardSeatView`)을 보낸다. 클라이언트에는 키도
  *          씨앗도 남의 패도 없어 판을 다시 돌릴 수 없다. 낼 수 있는 행동도 서버가 골라 보낸다(하스스톤의 선택지 — 규칙을 클라이언트에 두 벌 두지 않는다).
@@ -35,9 +35,9 @@ namespace sw
     class GameObjectManager;
     class HubCardHUDViewModel;
 
-    /** @brief 카드 탁자의 게임 종류입니다. 방 번호 구간이 정한다(`HubCardTurnPolicy::getKindOfRoom`). */
+    /** @brief 카드 탁자의 게임 종류입니다. 방 번호 구간이 정한다(`HubCardTurnPolicy::getTypeOfRoom`). */
     ENUM()
-    enum class HubCardGameKind : uint8
+    enum class HubCardGameType : uint8
     {
         Shedding = 0,
         Matgo,
@@ -55,7 +55,7 @@ namespace sw
 
         // 칸 수의 상한은 세 덱(셰딩 108 · 맞고 48 · 포커 52) 가운데 가장 큰 셰딩 카드 게임 덱이다.
         PROPERTY()
-        HubCardGameKind _gameKind{ HubCardGameKind::Shedding };
+        HubCardGameType _gameType{ HubCardGameType::Shedding };
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
         vector<uint16> _listHandCardID{};
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
@@ -83,7 +83,7 @@ namespace sw
         PROPERTY()
         uint8 _choiceMask{ 0 }; ///< 카드를 내지 않는 행동 가운데 지금 할 수 있는 것(`1 << 행동 종류` — 맞고의 고 · 스톱, 포커의 폴드 · 체크 · 콜 · 레이즈 · 올인)
 
-        bool hasChoice( uint8 actionKind ) const { return ( ( _choiceMask >> actionKind ) & 1u ) != 0; }
+        bool hasChoice( uint8 actionType ) const { return ( ( _choiceMask >> actionType ) & 1u ) != 0; }
     };
 
     /** @class HubCardTurnPolicy @brief 카드 탁자의 차례 규칙입니다(서버) — 방의 행동을 다시 돌려 판정하므로 비밀 키 말고는 상태가 없습니다. */
@@ -92,14 +92,14 @@ namespace sw
     public:
         static constexpr int32  kSeatCount    = 2;
         static constexpr int32  kDrawSeat     = kSeatCount; ///< `HubCardSeatView::_winner` 가 승자 없이 끝난 판을 가리키는 값
-        static constexpr uint32 kRoomsPerKind = 16;
+        static constexpr uint32 kRoomsPerType = 16;
         static constexpr uint32 kFirstRoomID  = 1;
-        static constexpr uint32 kMaxRoomID    = kFirstRoomID + kRoomsPerKind * 3 - 1; ///< 세 종류의 방이 모두 들어가는 끝 번호
+        static constexpr uint32 kMaxRoomID    = kFirstRoomID + kRoomsPerType * 3 - 1; ///< 세 종류의 방이 모두 들어가는 끝 번호
 
-        static constexpr uint32 getFirstRoomID( HubCardGameKind kind ) { return kFirstRoomID + static_cast<uint32>( kind ) * kRoomsPerKind; }
-        static constexpr uint32 getLastRoomID( HubCardGameKind kind ) { return getFirstRoomID( kind ) + kRoomsPerKind - 1; }
+        static constexpr uint32 getFirstRoomID( HubCardGameType type ) { return kFirstRoomID + static_cast<uint32>( type ) * kRoomsPerType; }
+        static constexpr uint32 getLastRoomID( HubCardGameType type ) { return getFirstRoomID( type ) + kRoomsPerType - 1; }
         /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
-        static constexpr HubCardGameKind getKindOfRoom( uint32 roomID ) { return static_cast<HubCardGameKind>( ( roomID - kFirstRoomID ) / kRoomsPerKind ); }
+        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
         HubCardTurnPolicy();
 
@@ -157,8 +157,8 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief @p kind 의 빈 방에 앉습니다(클라이언트). 끝난 판에 앉아 있으면 떠나고 새 판에 앉습니다. 접속하지 않았거나 두는 판에 앉아 있으면 false 입니다. */
-        [[nodiscard]] bool requestSeat( HubCardGameKind kind );
+        /** @brief @p type 의 빈 방에 앉습니다(클라이언트). 끝난 판에 앉아 있으면 떠나고 새 판에 앉습니다. 접속하지 않았거나 두는 판에 앉아 있으면 false 입니다. */
+        [[nodiscard]] bool requestSeat( HubCardGameType type );
         /** @brief 앉은 탁자를 떠납니다. 앉지 않았으면 false 입니다. */
         [[nodiscard]] bool requestLeave();
         /** @brief 서버가 보낸 모습에서 행동을 골라 보냅니다(`HubCardTurnPolicy::chooseAction`). 내 차례가 아니어도 보낸다 — 거절은 서버가 한다. 판이 없으면 false 입니다. */
@@ -226,7 +226,7 @@ namespace sw
         PROPERTY( Transient )
         uint32 _roomID;
         PROPERTY( Transient )
-        HubCardGameKind _gameKind; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
+        HubCardGameType _gameType; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
         PROPERTY( Transient, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
         int32 _rejectedCount{ 0 };
         PROPERTY( Transient )

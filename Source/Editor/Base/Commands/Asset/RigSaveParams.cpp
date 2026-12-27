@@ -74,14 +74,14 @@ namespace sw::editor
                 if ( value == kTargetPlaceholder )
                 {
                     if ( params._target.empty() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "this node type needs a target and none is picked", params._type.view() } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "this node type needs a target and none is picked", params._type.view() } );
                     return string{ params._target.view() };
                 }
                 const optional<size_t> depth = findBoneDepth( value );
                 if ( depth.has_value() == false )
                     return string{ value };
                 if ( *depth >= params._listBone.size() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the picked bone has too few ancestors for this node type", params._type.view() } );
                 return string{ params._listBone[*depth].view() };
             }
 
@@ -116,12 +116,12 @@ namespace sw::editor
             }
 
             /** @brief 틀 원소 @p templateRoot 의 속성 @p pKey 가 가리키는 것입니다. 틀이 없거나 틀에 없는 칸은 글입니다. */
-            static RigNodeAttributeKind findAttributeKind( const XMLNode& templateRoot, const utf8* pKey )
+            static RigNodeAttributeType findAttributeType( const XMLNode& templateRoot, const utf8* pKey )
             {
                 const string_view value = templateRoot.isValid() ? templateRoot.getAttributeText( pKey ) : string_view{};
                 if ( value == kTargetPlaceholder )
-                    return RigNodeAttributeKind::Target;
-                return findBoneDepth( value ).has_value() ? RigNodeAttributeKind::Bone : RigNodeAttributeKind::Text;
+                    return RigNodeAttributeType::Target;
+                return findBoneDepth( value ).has_value() ? RigNodeAttributeType::Bone : RigNodeAttributeType::Text;
             }
 
             /** @brief 디스크의 글을 쓰는 되돌리기 절차 하나입니다(되돌리기 · 다시 하기가 그 글을 다시 쓰고 리그를 바로 다시 읽힌다 — `applyWrittenRig`). */
@@ -360,10 +360,10 @@ namespace sw::editor
         using Internal                 = RigSaveParamsInternal;
         const string_view templateText = Internal::findNodeTemplate( registry, params._type );
         if ( templateText.empty() )
-            return unexpected( Error{ ErrorKind::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
+            return unexpected( Error{ ErrorType::NotFound, "this node type has no template - write the node in the rig file", params._type.view() } );
         XMLDocument templateDocument;
         if ( templateDocument.parse( templateText, params._type.view() ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the node template is malformed XML", params._type.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the node template is malformed XML", params._type.view() } );
         // 종류 · 이름을 앞에 둔 새 원소에 틀의 속성과 자식을 옮긴 뒤 자리 표시를 푼다.
         XMLDocument   itemDocument;
         const XMLNode item         = itemDocument.appendRoot( kXMLItemTag );
@@ -426,7 +426,7 @@ namespace sw::editor
                 RigNodeAttribute& row = outListAttribute.emplace_back();
                 row._key              = attribute.getName();
                 row._value            = attribute.getValue();
-                row._kind             = Internal::findAttributeKind( templateRoot, attribute.getName() );
+                row._type             = Internal::findAttributeType( templateRoot, attribute.getName() );
             }
             return;
         }

@@ -3,8 +3,8 @@
      측정: dev/game/automation/testbed/load/locomotion_2d.scenario.xml(-gv_stressTestCharacterBlend=1 이 두 파라미터를 캐릭터마다 흩는다). -->
 <AnimationGraphAsset entry="Locomotion">
 	<parameters>
-		<parameter name="Speed" kind="Float" />
-		<parameter name="Posture" kind="Float" />
+		<parameter name="Speed" type="Float" />
+		<parameter name="Posture" type="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">

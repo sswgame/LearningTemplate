@@ -18,12 +18,12 @@ SW_TEST_FILE_BEGIN( TestNetFlowLog )
 SW_TEST_CASE( NetFlowLogTest, FlowIDMatchesOnBothEndsAndSeparatesDirections )
 {
     constexpr uint64 kToken = 0x1234567890ABCDEFull;
-    const uint64     sent   = sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelKind::ReliableOrdered, 7 );
-    SW_EXPECT_EQUAL( sent, sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelKind::ReliableOrdered, 7 ) );
-    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Server, sw::NetChannelKind::ReliableOrdered, 7 ) );     // 반대 방향의 7 번째
-    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelKind::ReliableOrdered, 8 ) );     // 다음 메시지
-    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken ^ 1, sw::NetPeerRole::Client, sw::NetChannelKind::ReliableOrdered, 7 ) ); // 다른 연결
-    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelKind::Unreliable, 7 ) );          // 다른 채널의 같은 번호
+    const uint64     sent   = sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelType::ReliableOrdered, 7 );
+    SW_EXPECT_EQUAL( sent, sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelType::ReliableOrdered, 7 ) );
+    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Server, sw::NetChannelType::ReliableOrdered, 7 ) );     // 반대 방향의 7 번째
+    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelType::ReliableOrdered, 8 ) );     // 다음 메시지
+    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken ^ 1, sw::NetPeerRole::Client, sw::NetChannelType::ReliableOrdered, 7 ) ); // 다른 연결
+    SW_EXPECT_TRUE( sent != sw::NetFlowLog::makeFlowID( kToken, sw::NetPeerRole::Client, sw::NetChannelType::Unreliable, 7 ) );          // 다른 채널의 같은 번호
     SW_EXPECT_EQUAL( 0ull, sent >> 53 );
 }
 
@@ -63,7 +63,7 @@ SW_TEST_CASE( NetFlowLogTest, FlowsAreKeptOnlyWhileATimelineRecords )
             SW_EXPECT_TRUE( listFlow[index - 1]._nanos <= flow._nanos );
         if ( flow._id != 0xBBBBull )
             continue;
-        SW_EXPECT_EQUAL( static_cast<uint8>( 0x81 ), flow._kind );
+        SW_EXPECT_EQUAL( static_cast<uint8>( 0x81 ), flow._type );
         ++( flow._direction == sw::NetFlowDirection::Receive ? receivedCount : sentCount );
     }
     SW_EXPECT_EQUAL( 1u, sentCount );

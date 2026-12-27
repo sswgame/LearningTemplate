@@ -26,7 +26,7 @@ namespace
 SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
 {
     GimmickNodeRegistry registry;
-    GimmickNodeKind     trigger;
+    GimmickNodeType     trigger;
     trigger._name       = hashed_string( "Trigger" );
     trigger._category   = GimmickNodeCategory::Trigger;
     trigger._listOutput = { hashed_string( "Out" ) };
@@ -35,7 +35,7 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
     threshold._defaultText = "1";
     trigger._listParam     = { threshold };
     trigger._pStep         = &stepTrigger;
-    SW_REQUIRE_TRUE( registry.registerKind( trigger ) );
+    SW_REQUIRE_TRUE( registry.registerType( trigger ) );
 
     GimmickDef def;
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );

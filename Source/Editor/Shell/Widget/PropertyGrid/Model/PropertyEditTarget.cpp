@@ -288,7 +288,7 @@ namespace sw::editor
             const bool   bApplied  = pObject != nullptr && textIndex < listText.size() && listTarget[index].applyTo( *pObject, propertyPath, listText[textIndex] );
             if ( bApplied == false )
                 continue;
-            context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditKind::Modified } );
+            context._stack.notifyObjectEdit( CommandStack::ObjectEditEvent{ pObject->getObjectID(), ObjectEditType::Modified } );
         }
     }
 

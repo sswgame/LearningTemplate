@@ -28,7 +28,7 @@ namespace sw::editor
     struct EditorSearchItem
     {
         EditorSearchSource _source{ EditorSearchSource::Command };
-        EditorAssetType    _kind{};   ///< 에셋 항목의 종류(배지 색). 나머지는 빈 값
+        EditorAssetType    _type{};   ///< 에셋 항목의 종류(배지 색). 나머지는 빈 값
         string             _category; ///< 배지 글 — 명령 분류 · "Panel" · "GameObject" · 에셋 종류 이름
         string             _title;
         string             _detail;

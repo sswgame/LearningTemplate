@@ -17,9 +17,9 @@ using namespace sw;
 SW_TEST_CASE( GrowthLogDebugLinesTest, LinesShowNewestFirstWithTheirSource )
 {
     GrowthLog log;
-    log.record( GrowthEventKind::Experience, "Geralt", "xp", 40, "contract griffin" );
-    log.record( GrowthEventKind::LevelUp, "Geralt", "level", 3, "contract griffin" );
-    log.record( GrowthEventKind::SkillRank, "Geralt", "power", 2, "" );
+    log.record( GrowthEventType::Experience, "Geralt", "xp", 40, "contract griffin" );
+    log.record( GrowthEventType::LevelUp, "Geralt", "level", 3, "contract griffin" );
+    log.record( GrowthEventType::SkillRank, "Geralt", "power", 2, "" );
 
     DebugHUDSectionWriter writer{ SceneIterationTestAccess::getKey() };
     GrowthLogDebugLines::write( writer, log, 8 );

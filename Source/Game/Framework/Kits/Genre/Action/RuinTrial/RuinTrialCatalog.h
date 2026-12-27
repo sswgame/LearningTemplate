@@ -102,7 +102,7 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Min = 1.0 )
         float32 _health{ 60.0f };
         PROPERTY( Min = 0.0 )
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY()
         string _name{};
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Min = 0.0 )
         float32 _damage{ 30.0f };
         PROPERTY( Min = 0.1 )
@@ -302,12 +302,12 @@ namespace sw
         friend class XMLCatalog<RuinTrialCatalog>;
 
     public:
-        static constexpr const utf8* kDataKind         = "ruintrial";
+        static constexpr const utf8* kDataType         = "ruintrial";
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".ruintrial.xml", AssetSuffixRole::Plain },
         };
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         RuinTrialCatalog();
 

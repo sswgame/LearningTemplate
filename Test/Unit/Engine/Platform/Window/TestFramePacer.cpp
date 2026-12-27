@@ -39,7 +39,7 @@ namespace
         MonotonicNanoseconds _deadline{};
 
         PacingRecordWindow()
-            : FakeWindow{ NativeSurfaceKind::WebCanvas }
+            : FakeWindow{ NativeSurfaceType::WebCanvas }
         {
         }
 

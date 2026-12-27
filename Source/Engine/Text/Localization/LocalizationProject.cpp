@@ -43,8 +43,8 @@ namespace sw
                 if ( XMLReadUtil::parseRoot( document, xmlText, sourceName, pRootName, outRoot ) == XMLRootStatus::Found )
                     return {};
                 if ( document.getLastError().empty() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the document is not well-formed XML", document.getLastError() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the root element is wrong", sourceName }.appendDetail( ": needs <" ).appendDetail( pRootName ).appendDetail( ">" ) );
             }
 
             /** @brief 목록 원소(`<item>`) 하나를 @p inoutList 에 더합니다. */
@@ -184,7 +184,7 @@ namespace sw
             {
                 if ( FileUtil::readTextFile( absolutePath, outText ).has_value() )
                     return {};
-                return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
+                return unexpected( Error{ ErrorType::NotFound, "cannot read the file", absolutePath.str() } );
             }
         };
     } // namespace

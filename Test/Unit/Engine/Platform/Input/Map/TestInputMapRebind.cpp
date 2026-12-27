@@ -71,7 +71,7 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
     SW_EXPECT_TRUE( Util::hasChord( map, "B", 0, Key::B, ctrl ) );
     const ActionBinding* pPad = map.getBinding( hashed_string( "Pad" ), 0 );
     SW_REQUIRE_NOT_NULL( pPad );
-    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad );
+    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceType == InputDeviceType::Gamepad );
 }
 
 // 지우기는 세 목록(현재 · 기본 · 상태)에서 함께 지운다. 기본 목록이 어긋나면 되돌리기가 다른 바인딩을 살린다.
@@ -216,10 +216,10 @@ SW_TEST_CASE( InputMapRebindTest, FindFirstBindingFollowsOrderAndDevice )
     const ActionBinding* pAny = map.findFirstBinding( action, &ActionBinding::isButton, nullopt );
     SW_REQUIRE_NOT_NULL( pAny );
     SW_EXPECT_TRUE( pAny->_arrSlot[0] == InputKey::fromKey( Key::A ) );
-    const ActionBinding* pPad = map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceKind::Gamepad );
+    const ActionBinding* pPad = map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceType::Gamepad );
     SW_REQUIRE_NOT_NULL( pPad );
-    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceKind == InputDeviceKind::Gamepad );
-    SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceKind::Mouse ) );
+    SW_EXPECT_TRUE( pPad->_arrSlot[0]._deviceType == InputDeviceType::Gamepad );
+    SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isButton, InputDeviceType::Mouse ) );
     SW_EXPECT_NULL( map.findFirstBinding( action, &ActionBinding::isAxis, nullopt ) );
     SW_EXPECT_NULL( map.findFirstBinding( hashed_string( "Nobody" ), &ActionBinding::isButton, nullopt ) );
 }

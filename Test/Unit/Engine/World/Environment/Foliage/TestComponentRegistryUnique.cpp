@@ -55,10 +55,10 @@ SW_TEST_CASE( ComponentRegistryUniqueTest, MarkedTypeListsDerivedComponentsWitho
     GameObject* const          pObject  = manager.createGameObject( hashed_string( "Lamp" ) );
     PointLightComponent* const pLight   = pObject->addComponent<PointLightComponent>();
     SW_REQUIRE_NOT_NULL( pLight );
-    const uint32 pointChannel = LightComponent::getRegistryIndex( LightKind::Point );
+    const uint32 pointChannel = LightComponent::getRegistryIndex( LightType::Point );
     SW_REQUIRE_EQUAL( size_t{ 1 }, registry.getAll<LightComponent>( pointChannel ).size() );
     SW_EXPECT_TRUE( registry.getAll<LightComponent>( pointChannel )[0] == pLight );
-    SW_EXPECT_TRUE( registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ).empty() );
+    SW_EXPECT_TRUE( registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Directional ) ).empty() );
     SW_EXPECT_TRUE( registry.isRegistered<LightComponent>( pLight->getHandle(), pointChannel ) );
     SW_REQUIRE_TRUE( pObject->removeComponent( pLight ) );
     SW_EXPECT_TRUE( registry.getAll<LightComponent>( pointChannel ).empty() );

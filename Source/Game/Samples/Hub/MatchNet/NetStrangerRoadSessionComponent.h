@@ -38,8 +38,8 @@ namespace sw
     struct NetStrangerRoadMessage
     {
         static constexpr uint8 kRangeBase = HubNetMessageRange::kStrangerRoad;
-        using Ping                        = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>;
-        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, StrangerPartnerView>;
+        using Ping                        = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, StrangerPingBody>, NetRequestLimit::kCommand>;
+        using State                       = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>;
         using Table                       = NetWorldMessageTable<kRangeBase, Ping, State>;
     };
 

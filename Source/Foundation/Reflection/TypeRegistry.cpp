@@ -327,7 +327,7 @@ namespace sw
             _mapFqnToClassType.emplace( canonicalKey, make_unique<TypeInfo>( std::move( stored ) ) );
         }
         string wireNameClash;
-        assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeKind::Class, wireNameClash );
+        assignWireTypeNameLocked( canonicalKey, canonicalName, WireTypeCategory::Class, wireNameClash );
         const TypeInfo* const pRegistered = _mapFqnToClassType.find( canonicalKey )->second.get();
         hashed_string         shadowedFqn;
         if ( shortName.empty() == false && shortName != canonicalKey )
@@ -345,7 +345,7 @@ namespace sw
             if ( shadowedFqn.empty() )
             {
                 _mapAliasToFqn.insert_or_assign( shortName, canonicalKey );
-                assignWireTypeNameLocked( shortName, canonicalName, WireTypeKind::Class, wireNameClash );
+                assignWireTypeNameLocked( shortName, canonicalName, WireTypeCategory::Class, wireNameClash );
             }
         }
         // 테이블이 바뀌었으니 세대를 올린다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를 다음 조회가 다시 찾는다.
@@ -378,32 +378,32 @@ namespace sw
         }
     }
 
-    void TypeRegistry::assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, const WireTypeKind kind, string& inoutClash )
+    void TypeRegistry::assignWireTypeNameLocked( const hashed_string& key, const hashed_string& wireName, const WireTypeCategory category, string& inoutClash )
     {
         if ( key.empty() )
             return;
         // 같은 해시의 항목이 종류가 다르면(클래스 ↔ enum, 지운 이름) 이름이 같아도 충돌이다 — 예전에는 나중 등록이 조용히 이겼다.
         const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( key.getHash() );
-        if ( pExisting != nullptr && pExisting->_kind != kind )
+        if ( pExisting != nullptr && pExisting->_category != category )
         {
             if ( inoutClash.empty() )
             {
                 StringBuilder<constant::buffer::kMax256> clash;
-                clash.appendFormat( "%# (already names %#)", key.c_str(), pExisting->_kind == WireTypeKind::Retired ? "a removed type" : pExisting->_name.c_str() );
+                clash.appendFormat( "%# (already names %#)", key.c_str(), pExisting->_category == WireTypeCategory::Retired ? "a removed type" : pExisting->_name.c_str() );
                 inoutClash = clash.toString();
             }
             return;
         }
-        const expected<void> assigned = _wireTypeNameIndex.assign( key.view(), key.getHash(), WireTypeEntry{ wireName, kind } );
+        const expected<void> assigned = _wireTypeNameIndex.assign( key.view(), key.getHash(), WireTypeEntry{ wireName, category } );
         if ( assigned.has_value() == false && inoutClash.empty() )
             inoutClash = string( assigned.error().detail() );
     }
 
-    bool TypeRegistry::removeWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
+    bool TypeRegistry::removeWireTypeNameLocked( const hashed_string& name, const WireTypeCategory category )
     {
         const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
-        const bool                 bSameKind = pExisting != nullptr && pExisting->_kind == kind;
-        return bSameKind && _wireTypeNameIndex.erase( name.view(), name.getHash() );
+        const bool                 bSameType = pExisting != nullptr && pExisting->_category == category;
+        return bSameType && _wireTypeNameIndex.erase( name.view(), name.getHash() );
     }
 
     void TypeRegistry::registerRetiredTypeName( const utf8* pRetiredName )
@@ -414,7 +414,7 @@ namespace sw
         string                   wireNameClash;
         UniqueLock<shared_mutex> lock{ _mutex };
         // 지운 이름은 모듈을 내려도 빼지 않는다(`removeWireTypeNameLocked` 는 종류가 다른 항목을 두므로 늘 남는다).
-        assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeKind::Retired, wireNameClash );
+        assignWireTypeNameLocked( retiredName, hashed_string{}, WireTypeCategory::Retired, wireNameClash );
         lock.unlock();
         TypeRegistryInternal::reportWireTypeNameClash( wireNameClash );
     }
@@ -451,7 +451,7 @@ namespace sw
         }
         _mapNameToEnum.insert_or_assign( pEnumInfo->_fullyQualifiedName, pEnumInfo );
         string wireNameClash;
-        assignWireTypeNameLocked( pEnumInfo->_fullyQualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+        assignWireTypeNameLocked( pEnumInfo->_fullyQualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
         hashed_string shadowedFqn;
         if ( pEnumInfo->_name.empty() == false && pEnumInfo->_name != pEnumInfo->_fullyQualifiedName )
         {
@@ -462,7 +462,7 @@ namespace sw
             if ( shadowedFqn.empty() )
             {
                 _mapNameToEnum.insert_or_assign( pEnumInfo->_name, pEnumInfo );
-                assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+                assignWireTypeNameLocked( pEnumInfo->_name, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
             }
         }
         // 이름의 답이 없음에서 이 열거형으로 바뀔 수 있다. 미등록을 기록해 둔 열거형 캐시(`EnumNameCache`)가 다시 찾게 한다.
@@ -768,7 +768,7 @@ namespace sw
                     out.appendFormat( "  @offset %#", static_cast<uint64>( prop.getOffset() ) );
                 if ( prop._bIsContainer == SW_TRUE )
                 {
-                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._container._kind ), prop._container._elementTypeName.c_str(),
+                    out.appendFormat( "  [%# element=%#%#%#]", toString( prop._container._category ), prop._container._elementTypeName.c_str(),
                                       prop._container._keyTypeName.empty() ? "" : " key=", prop._container._keyTypeName.c_str() );
                 }
                 if ( prop._metadata->hasFlag( PropertyMetadataFlag::kHasMinRange ) )
@@ -870,7 +870,7 @@ namespace sw
             // 상속 목록의 발행을 거뒀다가 다시 내는 사이, 묘비 포인터를 든 읽기가 "짓지 않았다" 를 본다.
             if ( ContainerUtil::contains( uniqueUnloading, pInfo.get() ) == false )
                 continue;
-            (void)removeWireTypeNameLocked( fqn, WireTypeKind::Class );
+            (void)removeWireTypeNameLocked( fqn, WireTypeCategory::Class );
             // 내용은 지금 비운다. 모듈 코드를 가리키는 델리게이트를 모듈이 언로드된 뒤에 파괴하면 안 된다.
             pInfo->clearContent();
             pInfo->_castHeader._bAlive.store( SW_FALSE, std::memory_order_release );
@@ -890,7 +890,7 @@ namespace sw
             const auto typeIt = _mapFqnToClassType.find( it->second );
             if ( typeIt == _mapFqnToClassType.end() || typeIt->second->isAlive() == false )
             {
-                (void)removeWireTypeNameLocked( it->first, WireTypeKind::Class );
+                (void)removeWireTypeNameLocked( it->first, WireTypeCategory::Class );
                 it = _mapAliasToFqn.erase( it );
             }
             else
@@ -905,7 +905,7 @@ namespace sw
         {
             if ( it->second->_moduleName == hashModule )
             {
-                (void)removeWireTypeNameLocked( it->first, WireTypeKind::Enum );
+                (void)removeWireTypeNameLocked( it->first, WireTypeCategory::Enum );
                 it = _mapNameToEnum.erase( it );
             }
             else
@@ -969,7 +969,7 @@ namespace sw
 
         _mapAliasToFqn.insert_or_assign( aliasHash, canonicalKey );
         string wireNameClash;
-        assignWireTypeNameLocked( aliasHash, canonicalName, WireTypeKind::Class, wireNameClash );
+        assignWireTypeNameLocked( aliasHash, canonicalName, WireTypeCategory::Class, wireNameClash );
         // 별칭이 생기면 같은 이름의 답이 nullptr 에서 타입으로 바뀔 수 있다.
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );
 
@@ -978,7 +978,7 @@ namespace sw
         {
             const hashed_string qualifiedHash{ qualified.c_str() };
             _mapAliasToFqn.insert_or_assign( qualifiedHash, canonicalKey );
-            assignWireTypeNameLocked( qualifiedHash, canonicalName, WireTypeKind::Class, wireNameClash );
+            assignWireTypeNameLocked( qualifiedHash, canonicalName, WireTypeCategory::Class, wireNameClash );
         }
 
         // 옛 이름을 부모로 적은 타입이 이제 이 타입에 이어진다 — 그 자손을 다시 짓는다(배치 안이면 배치 끝이).
@@ -1027,14 +1027,14 @@ namespace sw
 
         string wireNameClash;
         _mapNameToEnum.insert_or_assign( aliasName, pEnumInfo );
-        assignWireTypeNameLocked( aliasName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+        assignWireTypeNameLocked( aliasName, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
 
         const string qualified = ReflectionInternal::qualifyAliasWithNamespace( pAliasName, pCanonicalName );
         if ( qualified.empty() == false )
         {
             const hashed_string qualifiedName{ qualified.c_str() };
             _mapNameToEnum.insert_or_assign( qualifiedName, pEnumInfo );
-            assignWireTypeNameLocked( qualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeKind::Enum, wireNameClash );
+            assignWireTypeNameLocked( qualifiedName, pEnumInfo->_fullyQualifiedName, WireTypeCategory::Enum, wireNameClash );
         }
         // 별칭이 생기면 같은 이름의 답이 nullptr 에서 열거형으로 바뀔 수 있다(타입 별칭과 같은 규칙).
         s_typeTableGeneration.fetch_add( 1, std::memory_order_acq_rel );

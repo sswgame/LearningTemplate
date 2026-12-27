@@ -78,7 +78,7 @@ SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonReadsTheExpectedValueAsDou
     const auto matches = []( const utf8* pRule, float64 value )
     {
         AutomationStep step{};
-        step._kind = "Expect";
+        step._type = "Expect";
         step.setAttribute( "watch", "Test.Value" );
         step.setAttribute( pRule, "0.1" );
         const AutomationExpectParams                             params     = step.readValidatedProperties<AutomationExpectParams>();
@@ -105,7 +105,7 @@ SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute 
     const auto find = []( std::initializer_list<NamedText> listRule )
     {
         AutomationStep step{};
-        step._kind = "Expect";
+        step._type = "Expect";
         step.setAttribute( "watch", "Test.Value" );
         for ( const NamedText& attribute : listRule )
         {
@@ -139,12 +139,12 @@ SW_TEST_CASE( AutomationStepArgsTest, WatchComparisonIsExactlyOneTableAttribute 
  * @brief [AutomationStepArgsTest] 수 비교인지와 실패 글 머리는 비교 목록의 칸이다 — `atLeast` 의 글 머리는 `>=` 이고, `is` · `oppositeOf` 는 수 비교가 아니다
  * @details 변이: 목록의 실패 글 머리 칸이 한 줄 밀리면 `atLeast` 의 실패 글이 `near 5` 로 나오고, 수 비교가 아닌 종류를 받으면 기억한 이름을 수로 읽다 "must be a number" 로 진다.
  */
-SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonKindsComeFromTheRuleList )
+SW_TEST_CASE( AutomationStepArgsTest, NumberComparisonTypesComeFromTheRuleList )
 {
     const auto parse = []( const utf8* pRule )
     {
         AutomationStep step{};
-        step._kind = "Expect";
+        step._type = "Expect";
         step.setAttribute( "watch", "Test.Value" );
         step.setAttribute( pRule, "5" );
         const AutomationExpectParams params = step.readValidatedProperties<AutomationExpectParams>();

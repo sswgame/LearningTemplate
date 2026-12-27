@@ -51,13 +51,14 @@ namespace sw
         return true;
     }
 
-    uint32 ScheduleReservationList::add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot )
+    uint32 ScheduleReservationList::add( const ScheduleReserveRequest& request, const ScheduleSlotKey& slot, const float3& position )
     {
         ScheduleReservation reservation;
         reservation._npc         = request._npc;
-        reservation._kind        = request._objectKind;
+        reservation._type        = request._objectType;
         reservation._id          = _reservationIDAllocator.allocate();
         reservation._slot        = slot;
+        reservation._position    = position;
         reservation._day         = request._day;
         reservation._startMinute = request._startMinute;
         reservation._endMinute   = request._endMinute;
@@ -75,16 +76,17 @@ namespace sw
         VectorUtil::removeSingleBy<&ScheduleReservation::_id>( _listReservation, reservationID );
     }
 
-    bool ScheduleReservationList::restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot )
+    bool ScheduleReservationList::restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot, const float3& position )
     {
         const bool bBadID = state._id == 0 || state._id == std::numeric_limits<uint32>::max() || VectorUtil::containsBy<&ScheduleReservation::_id>( _listReservation, state._id );
         if ( bBadID )
             return false;
         ScheduleReservation reservation;
         reservation._npc         = state._npc;
-        reservation._kind        = state._kind;
+        reservation._type        = state._type;
         reservation._id          = state._id;
         reservation._slot        = slot;
+        reservation._position    = position;
         reservation._day         = state._day;
         reservation._startMinute = state._startMinute;
         reservation._endMinute   = state._endMinute;
@@ -135,7 +137,7 @@ namespace sw
         for ( int32 spotIndex = 0; spotIndex < static_cast<int32>( listSpot.size() ); ++spotIndex )
         {
             const ScheduleSpotDef& spot = listSpot[static_cast<size_t>( spotIndex )];
-            if ( spot._kind != request._objectKind )
+            if ( spot._type != request._objectType )
                 continue;
             if ( _reservationList.countOthersOverlapping( request._npc, ScheduleSlotKey{ 0, spotIndex }, request._day, request._startMinute, request._endMinute ) >= spot._capacity )
                 continue;
@@ -152,8 +154,9 @@ namespace sw
         if ( bestIndex < 0 )
             return false;
 
-        outReservationID = _reservationList.add( request, ScheduleSlotKey{ 0, bestIndex } );
-        outLocation      = listSpot[static_cast<size_t>( bestIndex )].getLocation();
+        const ScheduleSpotDef& chosen = listSpot[static_cast<size_t>( bestIndex )];
+        outReservationID              = _reservationList.add( request, ScheduleSlotKey{ 0, bestIndex }, chosen._position );
+        outLocation                   = chosen.getLocation();
         return true;
     }
 
@@ -172,7 +175,7 @@ namespace sw
             ScheduleReservationSaveState state;
             state._spot        = _pCatalog->getSpots()[static_cast<size_t>( reservation._slot._index )]._id;
             state._npc         = reservation._npc;
-            state._kind        = reservation._kind;
+            state._type        = reservation._type;
             state._id          = reservation._id;
             state._day         = reservation._day;
             state._startMinute = reservation._startMinute;
@@ -192,7 +195,7 @@ namespace sw
             const optional<int32> spotIndex = VectorUtil::findIndexBy<&ScheduleSpotDef::_id, int32>( listSpot, state._spot );
             if ( spotIndex.has_value() == false )
                 continue; // 데이터에서 지운 자리 — 다시 세운 계획이 새 자리를 고른다
-            _reservationList.restore( state, ScheduleSlotKey{ 0, *spotIndex } );
+            _reservationList.restore( state, ScheduleSlotKey{ 0, *spotIndex }, listSpot[static_cast<size_t>( *spotIndex )]._position );
         }
     }
 } // namespace sw

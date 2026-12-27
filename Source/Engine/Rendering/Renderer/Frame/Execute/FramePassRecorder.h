@@ -45,11 +45,11 @@ namespace sw
     struct FrameViewTarget;
     struct RenderView;
     struct RHITextureSlot;
-    enum class RenderCullViewKind : uint8;
+    enum class RenderCullViewType : uint8;
 
     /**
      * @class FramePassRecorder
-     * @brief 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
+     * @brief 프레임 패스 종류(`RenderPassTypeInfo::isFramePass`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
      */
     REFLECT( DevOnly )
     class FramePassRecorder
@@ -78,7 +78,7 @@ namespace sw
         /** @brief 이번 프레임의 셰이더 메시지 선택(`GPUMessageSelection`)과 로그 예산을 링의 머리 칸에 올립니다. 렌더러의 준비 단계가 `beginFrame` 앞에 부릅니다. */
         void prepareGPUMessageControl( const RHIUploadPhase& phase );
         /**
-         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassKindInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
+         * @brief 프레임 패스 하나를 그래프 문맥 @p graphContext 의 리스트에 기록합니다(리스트는 부르는 쪽이 열고 닫는다. 없으면 기록하지 않는다). @p type 은 `RenderPassTypeInfo::isFramePass` 이어야 합니다(로드 검증이 막는다).
          * @details 같은 종류를 두 번 선언할 수 없다(검증) — 컬링 · 그리드는 프레임에 한 번 모든 뷰를 돈다. 등록한 자원은 문맥의 접근 핸들로 받는다(`RenderGraphPassContext::getBuffer`).
          */
         void executePass( hashed_string type, const RenderGraphPassContext& graphContext );
@@ -188,8 +188,8 @@ namespace sw
             uint32                 _cullViewIndex{ 0 };
             const RenderView*      _pRenderView{ nullptr };
             const FrameViewTarget* _pView{ nullptr };
-            RenderCullViewKind     _kind{}; ///< 무엇을 위한 시점인지와 그 번호(시점마다의 컬링 수에 적는다)
-            uint32                 _kindIndex{ 0 };
+            RenderCullViewType     _type{}; ///< 무엇을 위한 시점인지와 그 번호(시점마다의 컬링 수에 적는다)
+            uint32                 _typeIndex{ 0 };
         };
         /**
          * @brief 슬롯마다 컬링을 돌리고, 압축된 투명 목록을 CPU 정렬 순서로 되돌립니다(gpu_cull/instance_sort.hlsl).

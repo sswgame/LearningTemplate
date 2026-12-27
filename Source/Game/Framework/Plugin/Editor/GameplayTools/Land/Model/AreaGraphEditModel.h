@@ -34,7 +34,7 @@ namespace sw::editor
     /** @brief 방 사이 연결 하나입니다. */
     struct AreaLinkRow
     {
-        string _kind{};
+        string _type{};
         string _requires{}; ///< 원문의 조건 글. 비면 늘 열려 있다
         uint32 _from{ 0 };  ///< `getAreaRows()` 의 번호
         uint32 _to{ 0 };
@@ -76,7 +76,7 @@ namespace sw::editor
         [[nodiscard]] bool addLink( uint32 from, uint32 to );
         [[nodiscard]] bool removeLink( uint32 link );
         /** @brief 연결의 종류 이름(문 · 통로 — 게임이 정한다)을 적습니다. 빈 글이면 칸을 뺀다. */
-        [[nodiscard]] bool setLinkKind( uint32 link, string_view kind );
+        [[nodiscard]] bool setLinkType( uint32 link, string_view type );
         /** @brief 연결의 조건(플래그 조건식)을 적습니다. 빈 글이면 늘 열린 연결이다. 틀린 식 · 선언하지 않은 플래그는 로더가 거절한다. */
         [[nodiscard]] bool setLinkCondition( uint32 link, string_view condition );
         [[nodiscard]] bool setLinkOneWay( uint32 link, bool bOneWay );

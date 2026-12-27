@@ -236,7 +236,7 @@ SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
         const expected<EditorThemeConfig> config = EditorThemeTokens::loadTheme( name );
         SW_EXPECT_FALSE( config.has_value() );
         if ( config.has_value() == false )
-            SW_EXPECT_TRUE( config.error().kind() == ErrorKind::InvalidArgument );
+            SW_EXPECT_TRUE( config.error().type() == ErrorType::InvalidArgument );
     }
     SW_EXPECT_TRUE( EditorThemeTokens::loadTheme( listName.front() ).has_value() );
 }

@@ -123,7 +123,7 @@ namespace sw
 
     bool KillcamShot::addProjectileEvent( const ProjectileEvent& event, GameObjectHandle target, bool bKilled )
     {
-        if ( event._kind != ProjectileEvent::Kind::Hit )
+        if ( event._type != ProjectileEvent::Type::Hit )
             return false;
         KillcamHit hit;
         hit._position = event._hit._position;

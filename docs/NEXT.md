@@ -17,7 +17,11 @@
 
 - 이 세션 한정: 작업자는 모두 fable, 상한 16. 끝나면 이 줄과 `HookRules.json` `_agentPrompt.kinds` 의 fable 등급을 지운다.
 - 커밋 남긴 일 장부(`reports/w-left*.md`)의 남은 것을 고친다(`w-left8` 이 남긴 31 건은 `w-left10` 에서 도는 중. 구조 몫은 다음 작업자). 앞으로 병합할 때 갈래 커밋 본문의 남긴 것은 고치거나 NEXT 줄로 옮긴다.
-- `w-left5` 가 실행 없이 결함 아님으로 판정한 6 건(10 · 25 · 30 · 32 · 33 · 43 — `reports/w-left5.md`)을 실행으로 확인한다.
+- `NavMeshAsset` 읽기에 쿠킹 내비메시 타일 검증기를 둔다(개수 × 원소 크기 합 = 바이트 수, 폴리곤 · 디테일 · BV 색인 범위. Detour `addTile` 이 머리의 매직 · 판만 보고 개수 칸으로 주소를 계산한다 — `RecastNavMesh.cpp:589` · `RecastTileCache.cpp:370`, 모드가 쿠킹 내비메시를 실으면 닿는다. `w-left12` 에서 도는 중).
+- 모드 바이트를 읽는 다른 서드파티 디코더(오디오 · 이미지 · 글꼴)가 어디까지 검사하는지 보고 블롭을 믿는 것은 막는다(`w-left12` 에서 도는 중).
+- 데이터 레이어 묶음을 짓고 내릴 때 내비를 다시 굽게 한다(표면은 늘 켜져 있고 기하만 끈 레이어에 있는 씬은 레이어를 켜고 꺼도 내비가 바뀌지 않는다 — `invalidateArea` 를 부르는 곳이 없다. `w-left12` 에서 도는 중).
+- 기믹 Spawner 의 살아 있는 수 상한을 `ControlSceneRewindTarget::captureKey` · `restoreKey` 로 도는 판의 되감기 테스트로 본다(프리팹 에셋과 게임 인스턴스가 필요하다. `w-left12` 에서 도는 중).
+- 기준 없는 스냅샷이 다 싣지 못한 경우를 넷 에뮬레이션으로 확인을 64 틱 넘게 끊는 두 프로세스 시나리오로 본다(`w-left12` 에서 도는 중).
 - 커밋 남긴 일 가운데 `w-left6` 이 하지 못한 17 건(4 · 27 · 28 · 33 · 39 · 40 · 45 · 47 · 54 · 55 · 58 · 61 · 73 · 74 · 76 · 79 · 88)과 장비 · 실행이 필요한 4 건(49 · 50 · 59 · 80)을 고친다(`reports/w-left6.md`, push 뒤 새 작업자).
 
 ## 00-1. 병합 대기 갈래
@@ -43,7 +47,6 @@
 - 우리 열거에 값을 더할 때 고쳐야 하는 switch · `== 열거자` 분기를 표 한 줄로 모은다(GimmickComponent 의 바인딩 분기부터, Source 전체 전수. `w-switch` 에서 도는 중).
 - `CompressionCodecInfo::registerAll` 과 `EngineCoreSubsystemSlots.cpp` 의 구독 짝을 지우고 코덱 레지스트리의 생성자가 외부 라이브러리 코덱을 넣게 한다(호출처 4 곳과 "외부 코덱 없는 레지스트리" 를 전제한 테스트를 함께 본다).
 - 주석만 있고 잠금 계약이 없는 칸 4 곳(`Connection::_bClosedQueued` · `PrimitiveRegistry` 의 `_liveSlotCount` · `WebGPURHIDevice` 의 `_resourceDestroySerial` · `CacheStats` 의 `_windowHitBase`)에 계약을 붙인다.
-- 쿠킹본 셀 색인에 파일 id 목록을 싣고 스마트 오브젝트 예약이 그 참조를 지니게 한다(쿠커 · 런타임 색인 · 예약 세이브 세 형식을 함께 바꾼다. 지금은 안 올라온 셀의 지운 오브젝트가 `ObjectNotLoaded` 로 답하고 그 셀의 예약이 복원 때 빠진다).
 - 진행 초기화 명령 여섯 자리가 `discardRefusedProgress` 를 손으로 부르는 것을 형식으로 막고, `discardRefusedStats` 를 부르는 배포 화면을 둔다.
 - 글로 `PROPERTY` 를 읽는 도구 넷(`cpp_statements.py` 의 기본값 자리 검사 · `asset_reference_scan.py` · `serialization_compat_check.py` · `hot_reload_debug_check.py`)이 목록 매크로가 낸 칸을 읽게 한다.
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
@@ -51,7 +54,10 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - `REFLECT_CONTAINER` 삭제 여부(보류).
 - 허브 현지화 키 101 개의 ja 번역 여부와 데이터의 한글 원문 157 줄(`Content/game/hub/resource`)의 원문 언어를 함께 정한다(영어 원문 + ko 번역으로 바꿀지. 허브 프로젝트의 문화권이 ko 뿐이다).
-- 에셋 캐시 껍데기 `SharedAssetCache` · `MeshCache` 를 `AssetCache<정책>` 으로 합치고 `PrefabCache` · `UITextAssetCache` 의 강한 참조 표를 같은 정책으로 올린다(`w-baseline` 에서 도는 중).
+- 에셋 캐시 껍데기 `SharedAssetCache` · `MeshCache` 를 `AssetCache<정책>` 으로 합치고 `PrefabCache` · `UITextAssetCache` 의 강한 참조 표를 같은 정책으로 올린다(`w-baseline` 에서 도는 중. 병합할 때 `SharedAssetCacheSubsystem.h` 의 `acquireRetained` · `RetainedTable` 을 함께 옮긴다).
+- 현지화의 손 해시(`LocalizationSubsystem::isGameProjectUnchanged` · `_listFilePath` · `_contentHash`)를 `AssetReadTrace` 로 옮긴다(읽은 파일이 그대로인지 답하는 구현이 둘이다).
+- 쥐어 둔 카탈로그(`SharedAssetCache::acquireRetained`)에 상한이나 유예를 두거나 `dropRetention` 을 부를 자리를 정한다(들어갔던 미니게임의 카탈로그가 프로세스 끝까지 남는다).
+- `AudioSoundPlayer::loadEvents` 의 적중 갈래에 단위 케이스를 둔다(선 오디오 서비스를 세우는 테스트 바탕 먼저).
 - 린트 기준선의 남은 파일을 줄인다: `MagicLiteralsBaseline` 558 · `NamingContractsBaseline` 282 · `DevMacrosBaseline` 62 · `FolderLayoutBaseline` 51 · `HeaderIncludeLimitsBaseline` 41(`w-baseline` 에서 도는 중).
 
 ## 3. 게임
@@ -77,7 +83,6 @@
 - 거점 창고: `EstateStock` · `EstateShipment` 키에 품질을 더한다(수확 작물을 `<Good>` 으로 두는 콘텐츠가 생길 때).
 - 세력 영역 · 여러 지점 순찰을 런타임에 둔다(항구 심부름꾼이 쓸 때).
 - 유령 사냥 · 서바이벌 호러 · 메트로배니아의 플래그 선언을 `Run` 수명으로 맞춘다.
-- 기믹 Spawner 에 살아 있는 수 상한을 다시 둔다(스폰된 오브젝트 쪽 표지 컴포넌트로 세고 리플레이 되감기 테스트를 만든다. 지금은 Reset 사이 총수 상한이 막는다).
 - 가면 랭크 HUD 를 한 줄 메시지로 묶는다(엔진 현지화 표에 키 하나).
 - 벨모라의 그릇 바꾸기를 패드로도 하게 `<chord>` 가 패드 버튼을 받게 한다.
 - 협동 세션 시작의 `captureSceneObjects` 가 이름이 겹치는 오브젝트를 오류로 남기는지 확인한다.
@@ -93,7 +98,7 @@
 - 2 단계 가림을 쓰는데 뒤 단계 패스가 없는 파이프라인(`forward_pipeline.xml`)에서 `FramePassRecorder::registerViewGraphResources` 가 뒤 단계를 기록했다고 적는 것(`_bLatePhaseRan` · `Render.OcclusionLatePhase`)을 고친다(`occlusion_two_phase` 로 확인).
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 20 분 안으로 줄인다(어림은 `reports/testspeed2.md` 1 절):
-  - 시나리오 단계마다 게임 인스턴스를 다시 세우며 같은 파일을 다시 읽는 318 ms 를 없앤다(`GameInstance::startInstance` 의 `applyPackConfig` · `loadAudioEvents` · `loadDeclaredCharacterData`. `w-stepreload` 에서 도는 중).
+  - 게임 인스턴스가 설 때마다 다시 읽는 남은 3 곳을 없앤다: 외형 데이터(`AppearanceDatabase::loadFromFolder`, 8 파일 64 KB — 읽은 내용을 인스턴스 밖에 두고 베끼는 구조로 바꾼다) · 자동 저장 규칙 · gamesettings 를 입력 맵 목록용으로 한 번 더 읽기(`InputMapSourceList::collectAssets`). 오디오는 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`)이 단계마다 남는다.
   - 씬을 켤 때마다 도는 내비메시 굽기 146 ~ 235 ms 를 줄인다.
   - 혼자 도는 항목(`RUN_SERIAL`)의 남은 8 곳과 load 단계(5 ~ 10 분, `_preflightLoadFirstPassSeconds`)를 줄인다.
   - `Render` 등록으로 남은 감시 값 115 곳 가운데 CPU 가 세는 값을 `DrawnFrame` 으로 옮긴다(`VFX.ParticlesInBox` 는 묶음 표가 `VFX` 를 이름으로 세는 것과 함께 본다).
@@ -179,7 +184,7 @@
 - 장부 고침을 본다: `ctest -R PhysicsSoftBody`(`DestroyingASheetWakesTheBodyBesideIt`), 화각 칸 둘(`ParkViewComponent` · `DialogueCameraComponent`)의 스키마 해시, `MeshFractureUtil.cpp` · `RecastNavMesh.cpp` · `GlobalVariableManager.cpp` 의 컴파일(`expected<bool, string>` 함수 포인터 표), 캐시 판 번호를 코드 해시로 바꾼 캐시 셋이 한 번 다시 지어지는지, `float3::fromHorizontal` 로 바꾼 25 곳, `TestEditorThemeKeys.cpp` 의 쓰지 않는 `StringUtil.h` include 를 지운다.
 - 리그 · 임포트를 다시 한다: `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다, 얼굴 클립 규칙에 허용 오차를 주고 다시 임포트한다, 계단 모프 가중치 원본을 다시 임포트한다, MToon 노멀 · 림 · 마스크 텍스처 임포트 뒤 골든을 본다.
 - `AnimationGraphParameterEditor.cpp` 의 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
-- 셰이더 굽기 변형을 본다: `ctest -R "FrameViewResourcesTest|RenderPassKindInfoTest|ShaderCookCoverageTest|FramePSOManagerTest|MaterialRenderStateTest|MaterialInstanceTest|RenderPipelineAssetTest"`, 개발 굽기 로그의 `ShaderCooker.DevelopmentShadersBaked` 와 실행의 `ShaderCacheSubsystem.ShaderNotBaked` 0, `shipping-check`, 골든(외곽선 · 풀 그림자 · 순서 무관 반투명 · meshlet 컬링 · `pso_fallback` · DX11 그림자 가장자리).
+- 셰이더 굽기 변형을 본다: `ctest -R "FrameViewResourcesTest|RenderPassTypeInfoTest|ShaderCookCoverageTest|FramePSOManagerTest|MaterialRenderStateTest|MaterialInstanceTest|RenderPipelineAssetTest"`, 개발 굽기 로그의 `ShaderCooker.DevelopmentShadersBaked` 와 실행의 `ShaderCacheSubsystem.ShaderNotBaked` 0, `shipping-check`, 골든(외곽선 · 풀 그림자 · 순서 무관 반투명 · meshlet 컬링 · `pso_fallback` · DX11 그림자 가장자리).
 - dx11 부하 시나리오 `panels` 의 `GPU.ForwardOpaque` 전 · 후를 재고 늘면 `2d653601ca7` 을 되돌린다.
 - 뷰 계획을 본다: `ctest -R "FrameViewResourcesTest|RenderPipelineAssetTest"`(새 케이스 `EmptyOverdrawPassesLeaveTheViewPlan` · `EmptyPassConditionsReadTheirOwnState` · `EmptyTransparentKeepsItsFirstWrite` · `EmptyPassIsDroppableOnlyOverAlwaysWrittenAttachments`), 4 백엔드 골든(하늘 · 안개 · 강조 · 와이어프레임과 값 보기), 뷰 패스 시간 load 측정(capture_views).
 - 시뮬레이션 비용 고침을 본다: `SkeletonBoneLODTest.*` · `AppearanceSocketPartTest.*` · `PhysicsCharacterTest.*` · `PhysicsScene3DTest.SimulationState*`, 리플레이 비트 대조(캐릭터 쉬기), load `testbed.load.(appearance_churn|character_move|character_parts)`.
@@ -191,6 +196,8 @@
 - 장부 고침(`w-left5`)을 본다: 리플렉션 파서가 `REFLECT( DevOnly )`(`TextLayoutEngine`)를 받는지, 셰이핑 언어가 바뀐 ja · zh 골든, 새 로그 id(`Text.FontFallbackOverflow` · `Wallet.NoCurrency`), 이벤트 채널 사이의 차례.
 - 장부 고침(`w-left9`)을 본다: `3079a94bcc5` 가 shooter_3d HUD 골든을 바꾼다 - 다시 기록(조준하지 않는 동안 오른쪽 아래 둘째 줄을 숨긴다), `Inventory.h` 의 `ScopedRollback` 앞 선언이 `class [[nodiscard]] … final` 정의와 속성이 어긋난다는 경고를 내면 `Core/Base/ScopedRollback.h` 를 include 하게 바꾼다, `JSONFields.cpp:173` 의 `IMapContainerWrapper::forEach` 람다 · `VulkanRHIDeviceResources.cpp:292` 의 `small_vector<VkBufferCopy, 16>` 컴파일, `ReflectionContainersTest.JSONWriteRoundTripsThroughTheKeyRules` · `InventoryTest.AddStacksUnderAnOuterRollbackIsUndoneByIt` · `ShooterHUDViewModelTest.AimDistanceShowsOnlyWhileMeasured` · `VisualLoggerFileTest` · `ClipTrackEditModelTest.SavedClipDataIsWhatTheImporterReads`.
 - 층 재정리 1 차(`w-layer1`)의 동작 변화를 본다: 재정의가 없던 판 디렉터 여덟(MonsterCollector · MonsterHuntRPG · Restaurant · RealTimeStrategy · BombMission · MatchGoal · HarborRunner · Shooter3D)이 끝난 판에서 뷰의 입력 함수를 부르지 않는다(끝난 뒤 다시 하기 · 나가기 입력이 살아 있는지), 봇 세워 두기가 `gamemode.holdbots` 하나가 되고 판을 다시 열어도 남는다(시나리오 beast_hunt 13 · ruin_trial 3 · scrap_run 1 · mech_arena 2 가 풀리는 데 기대는지), 뷰 판 번호가 `resetAndStartGame` 성공 때 한 번 오른다(CityBuilder 는 2 부터), 자동 플레이 타이머를 `serializeState` 가 손으로 싣는다(리플레이 · 세이브 왕복), 내린 부품 여덟의 내보내기 매크로와 링크(`SW_KIT_API` · `SW_KIT_CLIENT_API`, 전용 서버가 읽는 `RuleHealthViewComponent`). 테스트: `GameModeTest.*`(새 4 건 — 자동 플레이 간격은 0.1 초 · 1/60 초 걸음 30 번에 4 ~ 5 번) · `GameModeViewTest.RebuildsOnlyWhenTheViewRevisionChanges` · `MathTest.Float2PerpendicularRight` · `DeterministicRandom32Test.NextInDiskIsUniformAndOrdered` · `LinkAttackTrackerTest.*` · `KlondikeGameModeTest.*` · `CardBattleGameModeTest.*` · `CityGameModeTest.*`.
+- 다시 읽기 없애기(`w-stepreload`)를 본다: 바꾼 19 파일의 컴파일(특히 `SharedAssetCacheSubsystem.h` 의 템플릿 · `InputMap::MapDef::cloneWithoutCallbacks` · `AudioSoundPlayer` 의 불완전 형식 `unique_ptr`), `AssetReadTraceTest.*` · `InputMapSourceListTest.*` · `SharedAssetCacheTest.*` · `SharedAssetRefTest.*` · `AssetConditionsTest` 류, 창을 숨긴 체인 한 번 뒤 로그의 `GameInstance.StartPhases` 줄에서 `localizationAndInputMap` · `audioAndCharacterData` · `gameFeatures` 를 앞 값(150 · 123 · 27.5 ms)과 견준다(집계 `scratchpad/ts2/phases.py`), `[CacheStats]` 의 `InputMapSourceList` · `AudioEventLibraryFile` · 카탈로그 종류 줄에서 적중 수가 단계 수만큼 오르는지(실패만 오르면 읽는 함수가 워커 · 비동기 · `acquire` 로 읽어 지문이 늘 낡는 것이다), 입력 맵 적중 때 파싱 경고(`Input.ContinuousTriggerIgnored` 류)가 다시 찍히지 않는 것에 기대는 시나리오가 있는지, 개발 핫 리로드가 쥔 카탈로그 경로에 `Reloaded` 로 답하는 것.
+- 장부 고침(`w-left11`)을 본다: `w-switch` 를 합칠 때 `GimmickComponent::pullTriggers` 의 새 갈래 `case Binding::Spawner`(살아 있는 수를 `_triggerValue` 로 넣는다)를 그 갈래의 표 줄로 옮긴다, 쿠킹 단계의 새 오류 `SceneNavigationCooker.SurfaceOnlyInInactiveLayer`(처음 꺼진 레이어를 선언한 씬 13 개의 프리팹 안 표면 — 나면 표면 자리를 옮긴다), 새 로그 id `ModSession.ClipCodecRefused`, 스냅샷 메시지가 1 비트 늘어 바이트 수를 견주는 테스트(`AckedBaselineCarriesOnlyChangedChunks` 의 `idleBytes + 16` 류), 스마트 오브젝트 후보 순서가 파일 id 순이 되어 거리가 같은 후보의 선택이 바뀌는 시나리오와 예약 세이브의 새 칸 `_position`, 컴파일(`sw::make_shared<const SpawnRequest>` · 컴포넌트의 `REFLECT( HideInMenu, … )` · `Ascending<&ScheduleSlotKey::_objectID, &ScheduleSlotKey::_fileID, &ScheduleSlotKey::_index>` · `VectorUtil::containsBy<&SceneDataLayerDef::_bInitiallyActive>` · `optional<GameObjectReference>` 반환 · `ScheduleSlotKey{ 0, slot, fileID }` · Game 테스트가 include 하는 `Unit/Engine/Animation/TestPlayable.h` 의 유니티 묶음), `GimmickTest.SpawnerHoldsWhileItsLiveCountIsFull` · `SpawnerCountsLiveSpawnsByTheirMark` · `SmartObjectTest.ReservationOutlivesAnUnloadedObject` · `NetSnapshotRevisionTest.PartialBaselinelessSnapshotKeepsWhatTheClientHas` · `ModSessionTest.RefusesClipsOfACodecThatTrustsItsBlob` · `SceneNavigationCookerTest.SurfaceOnlyInAnInactiveLayerFailsTheCook` · `GameModeTest.EveryRuntimeStateFieldIsCarried`.
 - 압축 폴더 이동 · CMake(`w-tools`)를 본다: `cmake --preset Ninja-Release` · `Ninja-Debug` · `Ninja-Shipping` · `Ninja-Release-Server` 구성(Foundation 의 `[SW-ThirdParty]` 줄 · Opus 찾기 · `Intermediate/Generated/Reflection/<Engine · Game · Kits · EditorPlugin>/` 폴더가 전과 같은가), Engine.dll · Shipping App 의 링크(zlib · lz4 · zstd · opus · ws2_32), `Foundation_objects` 유니티 묶음에 zlib · opus 헤더가 든 TU, 빌드 뒤 `Bin/ThirdParty` 의 DLL(빈 폴더에서 한 번 · 다시 링크로 한 번)과 다시 링크의 배포 시간, clang-cl 밖의 빌드(Linux 의 libEngine.so `undefined reference to inflate` 류 · `ZLIB_LIBRARIES` 의 `optimized` · `debug` 낱말이 INTERFACE 타깃을 지나는 길 · Vulkan 백엔드의 `VulkanRHIBarrier.h`), `ctest -R "CompressionCodecTest|VoiceChatCodecTest|UIPreviewLogicTest|InputMapXMLTest|VulkanRHIBarrierTest|ShaderBinaryLocationTest|GBufferLayoutTest|RenderPipelineAssetTest|NetEndpointTest|ReflectionParser.ReflectionStep"`. 메인 폴더의 첫 린트는 cpp-style 이 저장소 전체를 한 번 다시 본다(약 5 분).
 - 끊김 판정(`w-hitch`)을 본다: Release 빌드 뒤 `py -3 -m Scripts load-budget fill` 로 panels_documents · panels_play 를 다시 잰다(구간 31 개가 생겨 예산 줄이 빈 줄로 읽힌다. 두 시나리오의 끊김 판정은 이 측정이 처음 보인다 — `panel_materialgraph.json` 으로 167 ms 가 여는 프레임인지 가린다), `Scenario.load_check` 체인에서 새 구간 단계가 도는지.
 - load 가 `WINDOWS_OK` 뒤에 도는지 본다: `bash Scripts/verify/preflight.sh --no-linux --dry-run` 의 차례(flaky → 통과 기록 줄 → load → tidy → periodic)와 실제 실행에서 `WINDOWS_OK` 줄 뒤의 `[load]` 줄.
@@ -201,7 +208,7 @@
 - 허브 복귀를 본다: `GameFlowTest.ReplacedSceneContentStartsOnce`, `ctest -R Scenario.hub`(복귀 한 번에 `WesternGameMode.Opened` 와 내비메시 굽기가 한 줄씩인지).
 - 가방 명령이 반사 함수로 바뀐 것을 본다: `InventoryCommandTest` · `RemoteCallTest` · `AppearanceReplayKeyTest` · `EquipmentEffectsTest` · `ItemWorkshopTest` · `ShopPurchaseTest` · `InventoryEquipSlotWidgetTest` · `CraftingTest`, 시나리오 `inventory*`(특히 `inventory_replay_read_only`) · `shop_offline` · `crafting` 의 기록 → 재생 구간, 명령 함수의 반사 호출기(`optional<열거>` 반환 · `string_view` 인자), 염색 · 줍기 뒤의 외형 · 넘친 아이템 처리.
 - 로그라이트 · 플래그 선언을 본다: `RunUpgradeCatalogTest` · `ActionRogueRunTest` · `FlagTableTest` · `GameFlagsTest`, `Scenario.game.mask_relay`, `FlagName.h` 의 `ENUM()` 반사 생성.
-- 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
+- 지오메트리 원형을 본다: `PassTypeExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
 - 화면의 `onCommand` 사슬이 반사 함수로 바뀐 것을 본다: `ConfirmDialogTest` · `MainMenuTest.CommandsOutsideTheStackAreRefused`, 새 `REFLECT( Abstract )` 화면 8 곳의 반사 호출기, 옵션 메뉴의 닫기(`RequestClose`).
 - 줄 명령이 함수 이름으로 바뀐 것을 본다: `DialogueScreensTest` · `ContentRulesScreenTest` · `GameMacroEditorTest`, 시나리오 `cash_shop` · `online_guild` · `online_guild_roles` · `growth` · `inventory_rules` · `court_case`.

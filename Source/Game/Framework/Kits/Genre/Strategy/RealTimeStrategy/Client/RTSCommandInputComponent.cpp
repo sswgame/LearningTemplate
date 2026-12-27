@@ -76,7 +76,7 @@ namespace sw
         {
             const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
             const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
-            if ( pOrder != nullptr && pOrder->_type == RTSOrderKind::Move )
+            if ( pOrder != nullptr && pOrder->_type == RTSOrderType::Move )
                 ++count;
         }
         return count;
@@ -288,7 +288,7 @@ namespace sw
                 if ( pPrimary != nullptr )
                 {
                     RTSCommand command;
-                    command._kind      = RTSCommandKind::Stance;
+                    command._type      = RTSCommandType::Stance;
                     command._listUnit  = _selection.getSelected();
                     command._stance    = pPrimary->_stance == RTSStance::Passive ? RTSStance::Aggressive : static_cast<RTSStance>( static_cast<uint8>( pPrimary->_stance ) + 1 );
                     const uint8 stance = static_cast<uint8>( command._stance );
@@ -305,7 +305,7 @@ namespace sw
             if ( bUnload || inputMap.wasActionTriggered( _gateAction ) )
             {
                 RTSCommand command;
-                command._kind     = bUnload ? RTSCommandKind::Unload : RTSCommandKind::Gate;
+                command._type     = bUnload ? RTSCommandType::Unload : RTSCommandType::Gate;
                 command._listUnit = _selection.getSelected();
                 const int32 count = director.submitCommand( std::move( command ) );
                 if ( bUnload )
@@ -316,7 +316,7 @@ namespace sw
             if ( inputMap.wasActionTriggered( _tradeAction ) )
             {
                 RTSCommand command;
-                command._kind     = RTSCommandKind::Trade;
+                command._type     = RTSCommandType::Trade;
                 command._listUnit = _selection.getSelected();
                 if ( director.getWorld().tryGetTradeOffer( director.getLocalPlayer(), command._defID, command._boughtResource ) )
                 {
@@ -331,7 +331,7 @@ namespace sw
             {
                 _bAttackMovePending = SW_FALSE;
                 RTSCommand command;
-                command._kind     = bHold ? RTSCommandKind::Hold : RTSCommandKind::Stop;
+                command._type     = bHold ? RTSCommandType::Hold : RTSCommandType::Stop;
                 command._listUnit = _selection.getSelected();
                 (void)director.submitCommand( std::move( command ) ); // 받은 수는 쓰지 않는다
             }
@@ -389,7 +389,7 @@ namespace sw
                 const bool           bLaunch = pAiming != nullptr && pAiming->_pDef->isSuperweapon();
                 RTSCommand           command;
                 const bool           bPatrol = _bPatrolPending == SW_TRUE;
-                command._kind                = bLaunch ? RTSCommandKind::Launch : ( bPatrol ? RTSCommandKind::Patrol : RTSCommandKind::GroupMove );
+                command._type                = bLaunch ? RTSCommandType::Launch : ( bPatrol ? RTSCommandType::Patrol : RTSCommandType::GroupMove );
                 command._listUnit            = _selection.getSelected();
                 command._target              = point;
                 command._bAttackMove         = SW_TRUE;
@@ -458,9 +458,9 @@ namespace sw
         RTSCommand      rally;
         RTSCommand      smart;
         RTSCommand      groupMove;
-        rally._kind     = RTSCommandKind::Rally;
-        smart._kind     = RTSCommandKind::Smart;
-        groupMove._kind = RTSCommandKind::GroupMove;
+        rally._type     = RTSCommandType::Rally;
+        smart._type     = RTSCommandType::Smart;
+        groupMove._type = RTSCommandType::GroupMove;
         for ( RTSCommand* pCommand : { &rally, &smart, &groupMove } )
         {
             pCommand->_target     = point;
@@ -514,7 +514,7 @@ namespace sw
             return;
         }
         RTSCommand command;
-        command._kind     = RTSCommandKind::Build;
+        command._type     = RTSCommandType::Build;
         command._listUnit = { workerID };
         command._defID    = pDef->_id;
         command._cell     = cell;
@@ -533,7 +533,7 @@ namespace sw
             return;
         const RTSUnitDef& product = *listProduct[static_cast<size_t>( productIndex )];
         RTSCommand        command;
-        command._kind     = RTSCommandKind::Train;
+        command._type     = RTSCommandType::Train;
         command._listUnit = { pPrimary->_id };
         command._defID    = product._id;
         const int32 count = director.submitCommand( std::move( command ) );
@@ -546,7 +546,7 @@ namespace sw
         if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
             return;
         RTSCommand command;
-        command._kind     = RTSCommandKind::CancelTrain;
+        command._type     = RTSCommandType::CancelTrain;
         command._listUnit = { pPrimary->_id };
         const int32 count = director.submitCommand( std::move( command ) );
         SW_LOG_INFO_ID( "RTSCommandInput.CancelTrain", "[Skirmish] cancel the last training at %#: %#", pPrimary->_pDef->_name.c_str(), RTSCommandInputComponentInternal::describeSubmit( count ) );
@@ -573,7 +573,7 @@ namespace sw
         // 유닛이 부서지면 누구 것이든 그 위치에서 쇳소리를 낸다. 한 프레임에 여럿이어도 한 번만 낸다(구경하는 AI 대 AI 판에서도 들린다). 동시 재생 상한은 이벤트 데이터가 정한다.
         for ( const RTSEvent& event : director.getStepEvents() )
         {
-            if ( event._kind == RTSEvent::Kind::UnitDied )
+            if ( event._type == RTSEvent::Type::UnitDied )
             {
                 (void)GameSound::postEvent( _unitDiedSound, manager.getWorldOrigin().toLocal( event._position ) ); // 소리가 없는 구성이면 내지 않는다
                 break;
@@ -587,71 +587,71 @@ namespace sw
             const RTSUnitDef* pDef  = director.findCatalog()->find( event._defID );
             const utf8*       pName = pDef != nullptr ? pDef->_name.c_str() : "?";
             // 초무기는 전장의 모두에게 알린다(적의 것도).
-            const bool bSuperweaponEvent = event._kind == RTSEvent::Kind::SuperweaponReady || event._kind == RTSEvent::Kind::SuperweaponLaunched;
-            const bool bSuperweaponBuilt = event._kind == RTSEvent::Kind::ConstructionComplete && pDef != nullptr && pDef->isSuperweapon();
+            const bool bSuperweaponEvent = event._type == RTSEvent::Type::SuperweaponReady || event._type == RTSEvent::Type::SuperweaponLaunched;
+            const bool bSuperweaponBuilt = event._type == RTSEvent::Type::ConstructionComplete && pDef != nullptr && pDef->isSuperweapon();
             if ( bSuperweaponEvent || bSuperweaponBuilt )
             {
-                const utf8* pState = event._kind == RTSEvent::Kind::SuperweaponReady ? "ready" : ( event._kind == RTSEvent::Kind::SuperweaponLaunched ? "launched" : "built" );
+                const utf8* pState = event._type == RTSEvent::Type::SuperweaponReady ? "ready" : ( event._type == RTSEvent::Type::SuperweaponLaunched ? "launched" : "built" );
                 SW_LOG_INFO_ID( "RTSCommandInput.Superweapon", "[Skirmish] %# %# by player %# (charge %#s)", pName, pState, event._player.value_or( RTSSimulation::kNoOwner ),
                                 static_cast<int32>( pDef != nullptr ? pDef->_chargeTime.toSecondsFloat32() : 0.0f ) );
                 (void)GameSound::postEvent( _blockedSound ); // 경보. 소리가 없는 구성이면 내지 않는다
             }
             if ( event._player != director.getLocalPlayer() )
                 continue;
-            switch ( event._kind )
+            switch ( event._type )
             {
-                case RTSEvent::Kind::ConstructionComplete:
+                case RTSEvent::Type::ConstructionComplete:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Complete", "[Skirmish] %# complete", pName );
                     (void)GameSound::postEvent( _builtSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }
-                case RTSEvent::Kind::ProductionComplete:
+                case RTSEvent::Type::ProductionComplete:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Ready", "[Skirmish] %# ready", pName );
                     break;
                 }
-                case RTSEvent::Kind::SupplyBlocked:
+                case RTSEvent::Type::SupplyBlocked:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.NotEnoughSupplyBuild", "[Skirmish] not enough supply - build a Supply Depot" );
                     (void)GameSound::postEvent( _blockedSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }
-                case RTSEvent::Kind::UnderAttack:
+                case RTSEvent::Type::UnderAttack:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.WeUnderAttack", "[Skirmish] we are under attack at (%#, %#)", static_cast<int32>( event._position._x ), static_cast<int32>( event._position._z ) );
                     break;
                 }
-                case RTSEvent::Kind::ResearchComplete:
+                case RTSEvent::Type::ResearchComplete:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.ResearchComplete", "[Skirmish] research %# complete (age %#)", pName, event._value );
                     (void)GameSound::postEvent( _builtSound ); // 소리가 없는 구성이면 내지 않는다
                     break;
                 }
-                case RTSEvent::Kind::Promoted:
+                case RTSEvent::Type::Promoted:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Promoted", "[Skirmish] %# promoted to rank %#", pName, event._value );
                     break;
                 }
-                case RTSEvent::Kind::Captured:
+                case RTSEvent::Type::Captured:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Captured", "[Skirmish] our %# was captured", pName );
                     (void)GameSound::postEvent( _blockedSound );
                     break;
                 }
-                case RTSEvent::Kind::Infiltrated:
+                case RTSEvent::Type::Infiltrated:
                 {
                     SW_LOG_INFO_ID( "RTSCommandInput.Infiltrated", "[Skirmish] a spy got into our %# (stole %# minerals)", pName, event._value );
                     (void)GameSound::postEvent( _blockedSound );
                     break;
                 }
-                case RTSEvent::Kind::SuperweaponReady:
-                case RTSEvent::Kind::SuperweaponLaunched:
-                case RTSEvent::Kind::UnitCreated:
-                case RTSEvent::Kind::UnitDied:
-                case RTSEvent::Kind::ResourceDepleted:
-                case RTSEvent::Kind::ResourcesDeposited:
-                case RTSEvent::Kind::PlayerDefeated:
+                case RTSEvent::Type::SuperweaponReady:
+                case RTSEvent::Type::SuperweaponLaunched:
+                case RTSEvent::Type::UnitCreated:
+                case RTSEvent::Type::UnitDied:
+                case RTSEvent::Type::ResourceDepleted:
+                case RTSEvent::Type::ResourcesDeposited:
+                case RTSEvent::Type::PlayerDefeated:
                 {
                     break;
                 }

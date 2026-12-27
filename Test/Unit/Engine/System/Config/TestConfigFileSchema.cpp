@@ -25,7 +25,7 @@ namespace
     struct ConfigFileSchemaInternal
     {
         /** @brief 설정 파일 한 종류 — 경로 앞부분(또는 전체)과 실제 로더입니다. 로더가 nullptr 이면 다른 검사가 맡거나 설정이 아닌 파일입니다(까닭을 적는다). */
-        struct ConfigKind
+        struct ConfigType
         {
             const utf8* _pPathPrefix;
             const utf8* _pCheckedBy;
@@ -157,7 +157,7 @@ namespace
         }
 
         /** @brief 앞의 줄이 먼저 맞습니다. */
-        static constexpr ConfigKind kArrKind[] = {
+        static constexpr ConfigType kArrType[] = {
             {              "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
             {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
             {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
@@ -179,12 +179,12 @@ namespace
             {                               "Config/Verify/",                                    "Scripts/verify and the test CMake read them, not the engine",                          nullptr},
         };
 
-        static const ConfigKind* findKind( sw::string_view relativePath )
+        static const ConfigType* findType( sw::string_view relativePath )
         {
-            for ( const ConfigKind& kind : kArrKind )
+            for ( const ConfigType& type : kArrType )
             {
-                if ( sw::StringUtil::startsWith( relativePath, sw::string_view( kind._pPathPrefix ) ) )
-                    return &kind;
+                if ( sw::StringUtil::startsWith( relativePath, sw::string_view( type._pPathPrefix ) ) )
+                    return &type;
             }
             return nullptr;
         }
@@ -214,16 +214,16 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         {
             relative.erase( 0, 1 );
         }
-        const ConfigFileSchemaInternal::ConfigKind*     pKind = ConfigFileSchemaInternal::findKind( relative );
-        sw::fixed_string<sw::constant::buffer::kMax512> kindMessage;
-        formatTruncated( kindMessage, "the config file is not in the kind table: %#", relative );
-        SW_EXPECT_TRUE_MSG( pKind != nullptr, kindMessage );
-        if ( pKind == nullptr || pKind->_pLoad == nullptr )
+        const ConfigFileSchemaInternal::ConfigType*     pType = ConfigFileSchemaInternal::findType( relative );
+        sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
+        formatTruncated( typeMessage, "the config file is not in the kind table: %#", relative );
+        SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );
+        if ( pType == nullptr || pType->_pLoad == nullptr )
             continue;
 
         sw::fixed_string<sw::constant::buffer::kMax512> loadMessage;
         formatTruncated( loadMessage, "%# could not be read strictly (the reason is in the log above)", relative );
-        SW_EXPECT_TRUE_MSG( pKind->_pLoad( filePath ), loadMessage );
+        SW_EXPECT_TRUE_MSG( pType->_pLoad( filePath ), loadMessage );
         ++loadedCount;
     }
     // 엔진 설정 + 팩 설정 + 품질 단계 + 플랫폼 층 + 게임 프리셋 + 서버 설정 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.

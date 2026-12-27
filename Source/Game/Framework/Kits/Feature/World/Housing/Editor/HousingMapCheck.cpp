@@ -32,8 +32,8 @@ namespace sw::editor
                 const AssetPaths& paths = editor::getSubsystem<AssetPaths>();
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
-                    const AssetTypeDesc* pKind = AssetTypeRegistry::findSingleMatch( assetID );
-                    if ( pKind == nullptr || string_view{ pKind->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
+                    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
+                    if ( pType == nullptr || string_view{ pType->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
                         continue;
                     const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::acquire( assetID ).snapshot();
                     if ( pCatalog == nullptr )

@@ -75,16 +75,16 @@ namespace sw
         return false;
     }
 
-    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const hashed_string& target ) const
+    bool QuestLog::isObjectiveOpen( const hashed_string& questID, const hashed_string& type, const hashed_string& target ) const
     {
         return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
-        { return objective.matches( kind, target ); } );
+        { return objective.matches( type, target ); } );
     }
 
-    bool QuestLog::isTagObjectiveOpen( const hashed_string& questID, const hashed_string& kind, const TagID tag ) const
+    bool QuestLog::isTagObjectiveOpen( const hashed_string& questID, const hashed_string& type, const TagID tag ) const
     {
         return isObjectiveOpenWhere( questID, [&]( const QuestObjective& objective )
-        { return objective.matchesTag( kind, tag ); } );
+        { return objective.matchesTag( type, tag ); } );
     }
 
     QuestStartResult QuestLog::evaluateStart( const hashed_string& questID, int32 level ) const
@@ -140,7 +140,7 @@ namespace sw
         if ( bResume == false )
             pProgress->_checkpointStageID = hashed_string{};
         pProgress->_status = QuestStatus::Active;
-        pushEvent( QuestEvent::Kind::Started, *pProgress );
+        pushEvent( QuestEvent::Type::Started, *pProgress );
         enterStage( questID, *pQuest, firstStage, 0 );
         return QuestStartResult::Ok;
     }
@@ -162,7 +162,7 @@ namespace sw
         pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
         if ( pStage->_bCheckpoint )
             pEntered->_checkpointStageID = stageID;
-        pushEvent( QuestEvent::Kind::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
+        pushEvent( QuestEvent::Type::StageEntered, *pEntered, nullopt, 0, pStage->_reward.isEmpty() ? nullptr : &pStage->_reward );
         invokeActions( pStage->_reward, questID, stageID );
         // 보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 앞서 찾은 진행이 놓아 준 버퍼를 가리킬 수 있다. 다시 찾는다
         QuestProgress* pProgress = findProgressMutable( questID );
@@ -178,7 +178,7 @@ namespace sw
         {
             progress._status = QuestStatus::Completed;
             ++progress._completedCount;
-            pushEvent( QuestEvent::Kind::Completed, progress );
+            pushEvent( QuestEvent::Type::Completed, progress );
             return;
         }
         tryAdvance( progress, depth + 1 ); // 필수 목표가 없는 단계는 들어서자마자 넘어간다(목표 수는 1 이상이라 새 단계의 필수 목표는 아직 끝나지 않았다)
@@ -205,7 +205,7 @@ namespace sw
         ++pProgress->_failedCount;
         pProgress->_retryWait       = pQuest != nullptr ? static_cast<float32>( pQuest->_retryDelay.toSeconds() ) : 0.0f;
         const hashed_string stageID = pProgress->_stageID;
-        pushEvent( QuestEvent::Kind::Failed, *pProgress );
+        pushEvent( QuestEvent::Type::Failed, *pProgress );
         if ( pQuest != nullptr )
             invokeActions( pQuest->_failure, questID, stageID ); // 여기서 진행 목록이 커질 수 있다 — pProgress 를 더 쓰지 않는다
     }
@@ -249,14 +249,14 @@ namespace sw
         if ( pStage->_listBranch.empty() == false )
         {
             progress._bAwaitingChoice = SW_TRUE;
-            pushEvent( QuestEvent::Kind::AwaitingChoice, progress );
+            pushEvent( QuestEvent::Type::AwaitingChoice, progress );
             return;
         }
         if ( pStage->_nextStage.empty() == false )
             enterStage( progress._questID, *pQuest, pStage->_nextStage, depth );
     }
 
-    int32 QuestLog::applyNotify( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
+    int32 QuestLog::applyNotify( const hashed_string& questID, const hashed_string& type, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
     {
         int32 advancedCount = 0;
         // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
@@ -275,7 +275,7 @@ namespace sw
             for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
             {
                 const QuestObjective& objective = pStage->_listObjective[index];
-                const bool            bMatches  = tag.isValid() ? objective.matchesTag( kind, tag ) : objective.matches( kind, target );
+                const bool            bMatches  = tag.isValid() ? objective.matchesTag( type, tag ) : objective.matches( type, target );
                 if ( bMatches == false )
                     continue;
                 const int32 before = progress._listCount[index];
@@ -286,9 +286,9 @@ namespace sw
                 progress._listCount[index] = after;
                 bChanged                   = true;
                 ++advancedCount;
-                pushEvent( QuestEvent::Kind::ObjectiveProgress, progress, static_cast<int32>( index ), after );
+                pushEvent( QuestEvent::Type::ObjectiveProgress, progress, static_cast<int32>( index ), after );
                 if ( after >= objective._count )
-                    pushEvent( QuestEvent::Kind::ObjectiveDone, progress, static_cast<int32>( index ), after );
+                    pushEvent( QuestEvent::Type::ObjectiveDone, progress, static_cast<int32>( index ), after );
             }
             if ( bChanged )
                 tryAdvance( progress, 0 );
@@ -296,24 +296,24 @@ namespace sw
         return advancedCount;
     }
 
-    int32 QuestLog::notify( const hashed_string& kind, const hashed_string& target, int32 amount )
+    int32 QuestLog::notify( const hashed_string& type, const hashed_string& target, int32 amount )
     {
-        return amount > 0 ? applyNotify( hashed_string{}, kind, target, TagID{}, amount, false ) : 0;
+        return amount > 0 ? applyNotify( hashed_string{}, type, target, TagID{}, amount, false ) : 0;
     }
 
-    int32 QuestLog::notifyQuest( const hashed_string& questID, const hashed_string& kind, const hashed_string& target, int32 amount )
+    int32 QuestLog::notifyQuest( const hashed_string& questID, const hashed_string& type, const hashed_string& target, int32 amount )
     {
-        return amount > 0 && questID.empty() == false ? applyNotify( questID, kind, target, TagID{}, amount, false ) : 0;
+        return amount > 0 && questID.empty() == false ? applyNotify( questID, type, target, TagID{}, amount, false ) : 0;
     }
 
-    int32 QuestLog::notifyTag( const hashed_string& kind, const TagID tag, int32 amount )
+    int32 QuestLog::notifyTag( const hashed_string& type, const TagID tag, int32 amount )
     {
-        return amount > 0 && tag.isValid() ? applyNotify( hashed_string{}, kind, hashed_string{}, tag, amount, false ) : 0;
+        return amount > 0 && tag.isValid() ? applyNotify( hashed_string{}, type, hashed_string{}, tag, amount, false ) : 0;
     }
 
-    int32 QuestLog::notifyCount( const hashed_string& kind, const hashed_string& target, int32 count )
+    int32 QuestLog::notifyCount( const hashed_string& type, const hashed_string& target, int32 count )
     {
-        return applyNotify( hashed_string{}, kind, target, TagID{}, count, true );
+        return applyNotify( hashed_string{}, type, target, TagID{}, count, true );
     }
 
     bool QuestLog::choose( const hashed_string& questID, const hashed_string& choice )
@@ -348,7 +348,7 @@ namespace sw
         if ( pProgress == nullptr || pProgress->_status != QuestStatus::Active )
             return false;
         pProgress->_status = QuestStatus::NotStarted; // 다시 받을 수 있다
-        pushEvent( QuestEvent::Kind::Abandoned, *pProgress );
+        pushEvent( QuestEvent::Type::Abandoned, *pProgress );
         return true;
     }
 
@@ -402,10 +402,10 @@ namespace sw
         }
     }
 
-    void QuestLog::pushEvent( QuestEvent::Kind kind, const QuestProgress& progress, optional<int32> objective, int32 value, const QuestReward* pReward )
+    void QuestLog::pushEvent( QuestEvent::Type type, const QuestProgress& progress, optional<int32> objective, int32 value, const QuestReward* pReward )
     {
         QuestEvent event;
-        event._kind      = kind;
+        event._type      = type;
         event._questID   = progress._questID;
         event._stageID   = progress._stageID;
         event._objective = std::move( objective );

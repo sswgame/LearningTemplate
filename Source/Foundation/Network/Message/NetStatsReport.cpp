@@ -26,22 +26,22 @@ namespace sw
 
             /** @brief `<종류>:<수>:<바이트>,…` 를 붙입니다. */
             template <auto TMember>
-            static void appendKinds( string& inoutText, const NetStatsReport& report )
+            static void appendTypes( string& inoutText, const NetStatsReport& report )
             {
-                const vector<NetStatsKindEntry>& listEntry = report.*TMember;
+                const vector<NetStatsTypeEntry>& listEntry = report.*TMember;
                 for ( size_t index = 0; index < listEntry.size(); ++index )
                 {
-                    const NetStatsKindEntry& entry = listEntry[index];
+                    const NetStatsTypeEntry& entry = listEntry[index];
                     if ( index > 0 )
                         inoutText += ',';
-                    StringBuilder<>::appendFormatTo( inoutText, "%#:%#:%#", static_cast<int32>( entry._kind ), entry._messageCount, entry._byteCount );
+                    StringBuilder<>::appendFormatTo( inoutText, "%#:%#:%#", static_cast<int32>( entry._type ), entry._messageCount, entry._byteCount );
                 }
             }
 
             template <auto TMember>
-            [[nodiscard]] static bool parseKinds( string_view text, NetStatsReport& outReport )
+            [[nodiscard]] static bool parseTypes( string_view text, NetStatsReport& outReport )
             {
-                return tryParseKinds( text, outReport.*TMember );
+                return tryParseTypes( text, outReport.*TMember );
             }
 
             [[nodiscard]] static bool parseReplicas( string_view text, NetStatsReport& outReport ) { return tryParseReplicas( text, outReport._listReplicaEntry ); }
@@ -58,46 +58,46 @@ namespace sw
             }
 
             /** @brief `<종류>:<수>:<바이트>` 하나를 읽습니다. */
-            [[nodiscard]] static bool tryParseKindEntry( string_view text, NetStatsKindEntry& outEntry )
+            [[nodiscard]] static bool tryParseTypeEntry( string_view text, NetStatsTypeEntry& outEntry )
             {
-                string_view kindText;
-                int32       kind          = 0;
-                const bool  bValid        = tryParseCountedItem( text, kindText, outEntry._messageCount, outEntry._byteCount ) && StringUtil::parseInt( kindText, kind );
-                const bool  bInvalidEntry = bValid == false || kind < 0 || NetMessageKindStatsTable::kKindCount <= kind;
+                string_view typeText;
+                int32       type          = 0;
+                const bool  bValid        = tryParseCountedItem( text, typeText, outEntry._messageCount, outEntry._byteCount ) && StringUtil::parseInt( typeText, type );
+                const bool  bInvalidEntry = bValid == false || type < 0 || NetMessageTypeStatsTable::kTypeCount <= type;
                 if ( bInvalidEntry )
                     return false;
-                outEntry._kind = static_cast<uint8>( kind );
+                outEntry._type = static_cast<uint8>( type );
                 return true;
             }
 
-            [[nodiscard]] static bool tryParseKinds( string_view value, vector<NetStatsKindEntry>& outListKindEntry )
+            [[nodiscard]] static bool tryParseTypes( string_view value, vector<NetStatsTypeEntry>& outListTypeEntry )
             {
                 bool bValid = true;
-                StringUtil::forEachToken( value, ",", [&outListKindEntry, &bValid]( string_view token ) -> bool
+                StringUtil::forEachToken( value, ",", [&outListTypeEntry, &bValid]( string_view token ) -> bool
                 {
-                    NetStatsKindEntry entry;
-                    bValid = tryParseKindEntry( token, entry );
+                    NetStatsTypeEntry entry;
+                    bValid = tryParseTypeEntry( token, entry );
                     if ( bValid )
-                        outListKindEntry.push_back( entry );
+                        outListTypeEntry.push_back( entry );
                     return bValid;
                 } );
                 return bValid;
             }
 
-            /** @brief 셈 표에서 바이트가 큰 종류 `kMaxKindEntry` 개로 목록을 채웁니다. 한 번도 세지 않은 종류는 뺍니다. */
-            static void populateEntries( const NetMessageKindStatsTable& stats, vector<NetStatsKindEntry>& outListEntry )
+            /** @brief 셈 표에서 바이트가 큰 종류 `kMaxTypeEntry` 개로 목록을 채웁니다. 한 번도 세지 않은 종류는 뺍니다. */
+            static void populateEntries( const NetMessageTypeStatsTable& stats, vector<NetStatsTypeEntry>& outListEntry )
             {
                 outListEntry.clear();
-                for ( int32 kind = 0; kind < NetMessageKindStatsTable::kKindCount; ++kind )
+                for ( int32 type = 0; type < NetMessageTypeStatsTable::kTypeCount; ++type )
                 {
-                    const NetMessageKindStats& entry = stats.get( static_cast<uint8>( kind ) );
+                    const NetMessageTypeStats& entry = stats.get( static_cast<uint8>( type ) );
                     if ( entry._messageCount == 0 )
                         continue;
-                    outListEntry.push_back( NetStatsKindEntry{ entry, static_cast<uint8>( kind ) } );
+                    outListEntry.push_back( NetStatsTypeEntry{ entry, static_cast<uint8>( type ) } );
                 }
-                VectorUtil::sort( outListEntry, Lexicographic<Descending<&NetStatsKindEntry::_byteCount>, Ascending<&NetStatsKindEntry::_kind>>{} ); // 큰 것부터, 같으면 종류 번호 순
-                if ( outListEntry.size() > static_cast<size_t>( NetStatsReport::kMaxKindEntry ) )
-                    outListEntry.resize( static_cast<size_t>( NetStatsReport::kMaxKindEntry ) );
+                VectorUtil::sort( outListEntry, Lexicographic<Descending<&NetStatsTypeEntry::_byteCount>, Ascending<&NetStatsTypeEntry::_type>>{} ); // 큰 것부터, 같으면 종류 번호 순
+                if ( outListEntry.size() > static_cast<size_t>( NetStatsReport::kMaxTypeEntry ) )
+                    outListEntry.resize( static_cast<size_t>( NetStatsReport::kMaxTypeEntry ) );
             }
 
             /**
@@ -160,8 +160,8 @@ namespace sw
             {                        "receivedBps", &DebugReplyLine::appendNumberField<&NetStatsReport::_receivedBytesPerSecond>, &DebugReplyLine::parseNumberField<&NetStatsReport::_receivedBytesPerSecond>},
             {                              "rttMs",        &DebugReplyLine::appendNumberField<&NetStatsReport::_rttMilliseconds>,        &DebugReplyLine::parseNumberField<&NetStatsReport::_rttMilliseconds>},
             {                        "lossPercent",            &DebugReplyLine::appendNumberField<&NetStatsReport::_lossPercent>,            &DebugReplyLine::parseNumberField<&NetStatsReport::_lossPercent>},
-            {                              "kinds",        &NetStatsReportInternal::appendKinds<&NetStatsReport::_listKindEntry>,        &NetStatsReportInternal::parseKinds<&NetStatsReport::_listKindEntry>},
-            {                          "sentKinds",    &NetStatsReportInternal::appendKinds<&NetStatsReport::_listSentKindEntry>,    &NetStatsReportInternal::parseKinds<&NetStatsReport::_listSentKindEntry>},
+            {                              "kinds",        &NetStatsReportInternal::appendTypes<&NetStatsReport::_listTypeEntry>,        &NetStatsReportInternal::parseTypes<&NetStatsReport::_listTypeEntry>},
+            {                          "sentTypes",    &NetStatsReportInternal::appendTypes<&NetStatsReport::_listSentTypeEntry>,    &NetStatsReportInternal::parseTypes<&NetStatsReport::_listSentTypeEntry>},
             { NetStatsReportInternal::kReplicasKey,                                                                      nullptr,                                      &NetStatsReportInternal::parseReplicas},
             {NetStatsReportInternal::kTruncatedKey,                                                                      nullptr,     &DebugReplyLine::parseNumberField<&NetStatsReport::_truncatedLineBytes>},
         };
@@ -172,17 +172,17 @@ namespace sw
         return StringUtil::isTokenText( name, std::numeric_limits<int32>::max(), "_.-" ); // 이름 길이 상한은 없다(줄 길이가 막는다)
     }
 
-    void NetStatsReport::populateKinds( const NetMessageKindStatsTable& receivedStats, const NetMessageKindStatsTable& sentStats )
+    void NetStatsReport::populateTypes( const NetMessageTypeStatsTable& receivedStats, const NetMessageTypeStatsTable& sentStats )
     {
-        NetStatsReportInternal::populateEntries( receivedStats, _listKindEntry );
-        NetStatsReportInternal::populateEntries( sentStats, _listSentKindEntry );
+        NetStatsReportInternal::populateEntries( receivedStats, _listTypeEntry );
+        NetStatsReportInternal::populateEntries( sentStats, _listSentTypeEntry );
     }
 
     string NetStatsReport::makeLine() const
     {
         string text{ kLinePrefix };
         DebugReplyLine::appendKeyValues( text, kArrStatsField, *this );
-        // 종류 칸은 각 `kMaxKindEntry` 개라 머리는 상한에 한참 못 미친다. 길이가 열린 칸은 복제 셈(이름 길이 제한 없음)뿐이라 거기서만 줄인다.
+        // 종류 칸은 각 `kMaxTypeEntry` 개라 머리는 상한에 한참 못 미친다. 길이가 열린 칸은 복제 셈(이름 길이 제한 없음)뿐이라 거기서만 줄인다.
         return DebugReplyLine::makeCapped( std::move( text ), [this]( string& inoutText, size_t maxBytes )
         {
             (void)NetStatsReportInternal::appendReplicas( inoutText, _listReplicaEntry, maxBytes );

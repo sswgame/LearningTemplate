@@ -199,28 +199,28 @@ namespace sw
     /** @brief 턴 중계 키트의 메시지 표입니다. 종류 · 마스크 · 와이어 버전은 표에서 나오고, 본문은 스키마 결합형이라 판이 스키마 해시다(`NetMessageBodyDesc`). */
     struct NetTurnRelayMessage
     {
-        using Join     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnJoinBody>, NetRequestLimit::kCommand>;
-        using Joined   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnJoinedBody>;
-        using Action   = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnActionBody>, NetRequestLimit::kCommand>;
-        using Applied  = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnAppliedBody>;
-        using Rejected = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnActionRejectedBody>;
-        using Started  = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnStartedBody>;
-        using Denied   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnJoinRejectedBody>;
-        using View     = NetMessageBodyDesc<7, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnViewBody>;
-        using Leave    = NetLimitedMessageDesc<NetMessageBodyDesc<8, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnRoomBody>, NetRequestLimit::kCommand>;
-        using Closed   = NetMessageBodyDesc<9, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, TurnRoomBody>;
+        using Join     = NetLimitedMessageDesc<NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>, NetRequestLimit::kCommand>;
+        using Joined   = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinedBody>;
+        using Action   = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnActionBody>, NetRequestLimit::kCommand>;
+        using Applied  = NetMessageBodyDesc<3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnAppliedBody>;
+        using Rejected = NetMessageBodyDesc<4, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnActionRejectedBody>;
+        using Started  = NetMessageBodyDesc<5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnStartedBody>;
+        using Denied   = NetMessageBodyDesc<6, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnJoinRejectedBody>;
+        using View     = NetMessageBodyDesc<7, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnViewBody>;
+        using Leave    = NetLimitedMessageDesc<NetMessageBodyDesc<8, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnRoomBody>, NetRequestLimit::kCommand>;
+        using Closed   = NetMessageBodyDesc<9, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TurnRoomBody>;
         using Table    = NetMessageTable<NetKitMessageRange::kTurnRelay, Join, Joined, Action, Applied, Rejected, Started, Denied, View, Leave, Closed>;
 
-        static constexpr uint8 kJoin     = Table::getKindOf<Join>();
-        static constexpr uint8 kJoined   = Table::getKindOf<Joined>();
-        static constexpr uint8 kAction   = Table::getKindOf<Action>();
-        static constexpr uint8 kApplied  = Table::getKindOf<Applied>();
-        static constexpr uint8 kRejected = Table::getKindOf<Rejected>();
-        static constexpr uint8 kStarted  = Table::getKindOf<Started>();
-        static constexpr uint8 kDenied   = Table::getKindOf<Denied>();
-        static constexpr uint8 kView     = Table::getKindOf<View>();
-        static constexpr uint8 kLeave    = Table::getKindOf<Leave>();
-        static constexpr uint8 kClosed   = Table::getKindOf<Closed>();
+        static constexpr uint8 kJoin     = Table::getTypeOf<Join>();
+        static constexpr uint8 kJoined   = Table::getTypeOf<Joined>();
+        static constexpr uint8 kAction   = Table::getTypeOf<Action>();
+        static constexpr uint8 kApplied  = Table::getTypeOf<Applied>();
+        static constexpr uint8 kRejected = Table::getTypeOf<Rejected>();
+        static constexpr uint8 kStarted  = Table::getTypeOf<Started>();
+        static constexpr uint8 kDenied   = Table::getTypeOf<Denied>();
+        static constexpr uint8 kView     = Table::getTypeOf<View>();
+        static constexpr uint8 kLeave    = Table::getTypeOf<Leave>();
+        static constexpr uint8 kClosed   = Table::getTypeOf<Closed>();
         /**
          * @brief 행동 하나의 바이트 상한입니다. 클라이언트는 넘는 행동을 보내지 않고, 서버와 클라이언트는 넘는 길이를 손상된 메시지로 봅니다.
          * @details 큰 행동은 신뢰 순서 채널이 1 KB 조각으로 나눠 전송한다. 조각마다 신뢰 창 슬롯을 하나씩 쓰므로, 창이 차면 대기 큐와 `flushSeat` 가 기다린다.
@@ -315,7 +315,7 @@ namespace sw
     struct TurnRelayEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Joined = 0,     ///< _seat 에 내 자리가 들어간다(클라이언트)
             Started,        ///< _seat = 첫 차례
@@ -337,7 +337,7 @@ namespace sw
         int32            _index{ kNoIndex };
         uint32           _submitID{ 0 }; ///< 거절된 행동 번호(`TurnRelayClient::submitAction` 이 돌려준 값). 거절이 아니면 0
         TurnRejectReason _reason{ TurnRejectReason::NotYourTurn };
-        Kind             _kind{ Kind::Joined };
+        Type             _type{ Type::Joined };
     };
 
     /** @brief 서버 쪽 중계기 설정입니다. 범위는 칸의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `TurnRelayServer::initialize` 가 오류로 거절합니다(`ConfigRangeUtil`). */

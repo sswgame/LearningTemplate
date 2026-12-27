@@ -409,11 +409,11 @@ namespace sw
                 listLamp.push_back( Candidate{ position, light.getOwner().getObjectID(), distance, static_cast<int32>( listLamp.size() ) } );
         };
         const ComponentRegistry& registry = manager.getComponentRegistry();
-        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Point ) ) )
         {
             consider( *pLight, static_cast<const PointLightComponent*>( pLight )->getRadius() );
         }
-        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Spot ) ) )
+        for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightType::Spot ) ) )
         {
             consider( *pLight, static_cast<const SpotLightComponent*>( pLight )->getRadius() );
         }

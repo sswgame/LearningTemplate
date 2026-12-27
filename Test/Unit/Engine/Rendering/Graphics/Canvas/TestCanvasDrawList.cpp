@@ -41,7 +41,7 @@ SW_TEST_CASE( CanvasDrawListTest, QuadLayoutMatchesShader )
     SW_EXPECT_EQUAL( size_t{ 80 }, offsetof( sw::CanvasQuad, _clipRect ) );
     SW_EXPECT_EQUAL( size_t{ 96 }, offsetof( sw::CanvasQuad, _axis ) );
     SW_EXPECT_EQUAL( size_t{ 112 }, offsetof( sw::CanvasQuad, _params ) );
-    SW_EXPECT_EQUAL( size_t{ 128 }, offsetof( sw::CanvasQuad, _kind ) );
+    SW_EXPECT_EQUAL( size_t{ 128 }, offsetof( sw::CanvasQuad, _type ) );
     SW_EXPECT_EQUAL( size_t{ 132 }, offsetof( sw::CanvasQuad, _textureSlot ) );
     SW_EXPECT_EQUAL( size_t{ 136 }, offsetof( sw::CanvasQuad, _flags ) );
 }
@@ -82,7 +82,7 @@ SW_TEST_CASE( CanvasDrawListTest, SameTextureContinuesBatch )
     SW_EXPECT_EQUAL( 7u, list._listBatch[0]._quadCount );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( list._listBatch[0]._textureCount ) );
     SW_EXPECT_EQUAL( sw::CanvasQuad::kNoTextureSlot, list._listQuad[6]._textureSlot );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadKind::Rect ), list._listQuad[6]._kind );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Rect ), list._listQuad[6]._type );
 }
 
 /**
@@ -109,7 +109,7 @@ SW_TEST_CASE( CanvasDrawListTest, PathImagesShareSlotsByPath )
     SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[0]._texture == nullptr );
     SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[1]._texturePath == hitMarker._imagePath );
     SW_EXPECT_TRUE( list._listBatch[0]._arrTexture[2]._texturePath.empty() );
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadKind::Image ), list._listQuad[0]._kind );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Image ), list._listQuad[0]._type );
     SW_EXPECT_EQUAL( 0u, list._listQuad[0]._textureSlot );
     SW_EXPECT_EQUAL( 1u, list._listQuad[1]._textureSlot );
     SW_EXPECT_EQUAL( 0u, list._listQuad[2]._textureSlot );
@@ -274,7 +274,7 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
 {
     sw::test::FakeFontRasterizer rasterizer;
     const sw::FontFaceID         face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
-    sw::GlyphCache               cache( rasterizer, sw::GlyphFieldKind::Sdf, sw::test::kTestGlyphAtlasLayout );
+    sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     const float32                rasterPixelSize = static_cast<float32>( cache.getRasterParams()._pixelSize );
 
     sw::CanvasDrawList   list{};
@@ -287,7 +287,7 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
     SW_REQUIRE_EQUAL( size_t{ 1 }, list._listQuad.size() );
     const sw::CanvasQuad& quad = list._listQuad[0];
     const float32         size = static_cast<float32>( sw::test::FakeFontRasterizer::kSDFSize ) * 2.0f;
-    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadKind::Glyph ), quad._kind );
+    SW_EXPECT_EQUAL( static_cast<uint32>( sw::CanvasQuadType::Glyph ), quad._type );
     SW_EXPECT_NEAR( 100.0f, quad._rect._x, 1e-4f );
     SW_EXPECT_NEAR( 200.0f - size, quad._rect._y, 1e-4f ); // 베어링 y = 비트맵 높이(가짜) — 비트맵 바닥이 기준선
     SW_EXPECT_NEAR( size, quad._rect._z, 1e-4f );
@@ -309,7 +309,7 @@ SW_TEST_CASE( CanvasDrawListTest, DeferredGlyphIsCountedNotDrawn )
 {
     sw::test::FakeFontRasterizer rasterizer;
     const sw::FontFaceID         face = rasterizer.loadFace( sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ), 0, "fake" );
-    sw::GlyphCache               cache( rasterizer, sw::GlyphFieldKind::Sdf, sw::test::kTestGlyphAtlasLayout );
+    sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     cache.setRasterBudgetNanoseconds( 1 ); // 프레임의 첫 새 글리프가 예산을 채운다
 
     sw::CanvasDrawList   list{};

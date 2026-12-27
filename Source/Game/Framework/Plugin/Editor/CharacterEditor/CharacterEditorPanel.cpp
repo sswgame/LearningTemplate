@@ -180,7 +180,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( _document.getPackDataMessage().c_str() );
             return;
         }
-        _document.ensureKindTable();
+        _document.ensureTypeTable();
         _document.pollExternalChange( getLoadedAssetPath() );
         drawFileRow();
         drawHistoryRow();
@@ -189,7 +189,7 @@ namespace sw::editor
         if ( _document.hasExternalChange() )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.reloadSocketFile( getLoadedAssetPath() ) == false )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.reloadSocketFile( getLoadedAssetPath() ) == false )
                 SW_LOG_WARNING_ID( "CharacterEditorPanel.CharacterEditorSocketFile", "Character Editor: the socket file '%#' could not be reloaded - the edits stay", getLoadedAssetPath().c_str() ); // 까닭은 상태 줄에 남았다
         }
         ImGui::Separator();
@@ -241,7 +241,7 @@ namespace sw::editor
         if ( _document.getPaths()._rigPath.empty() == false )
         {
             bool bRigPreview = _preview.isRigPreviewEnabled();
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &bRigPreview } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &bRigPreview } ) )
                 _preview.setRigPreviewEnabled( bRigPreview );
             EditorAutomationTags::record( "charactereditor.rigPreview" );
         }
@@ -274,7 +274,7 @@ namespace sw::editor
             _published._penetrationMarkCount = EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, preview._listPenetrationLine ) / 3u;
         }
         // 슬라이더는 뷰포트 아래에 둔다 — 모습이 바뀌는 것을 보며 끈다.
-        const ScopedEditorTreeNode customizationHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "CustomizeReleaseASliderToRefit" ), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode customizationHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "CustomizeReleaseASliderToRefit" ), EditorTreeNodeFlags::DefaultOpen } );
         _bCustomizationOpen                            = customizationHeader.isOpen();
         if ( _bCustomizationOpen )
             drawCustomizationSliders( selection );
@@ -326,11 +326,11 @@ namespace sw::editor
         }
         EditorAutomationTags::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ) }, _bClipLoop );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ) }, _bClipLoop );
         const hashed_string& clip = _document.getSelectedClip();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( clip.empty() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Play" ), "Play##PreviewClip" ) } ) )
             {
                 if ( _preview.playPreviewClip( getPreviewScene(), _bClipLoop == SW_TRUE ) )
                     _document.clearStatus();
@@ -339,7 +339,7 @@ namespace sw::editor
             }
             EditorAutomationTags::record( "charactereditor.playClip" );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
             _preview.stopPreviewClip( getPreviewScene() );
     }
 
@@ -348,7 +348,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.getMutablePaths();
         (void)EditorWidgets::drawAssetPathField( "##SocketPath", paths._socketPath, "sockets file", SocketSet::kExtension, nullptr ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
         {
             // 연 문서면 다시 읽고, 다른 파일이면 포커스로 넘겨 문서 바꾸기 길(미저장 확인 · 열린 경로는 기반)로 연다.
             const string_view fieldPath( paths._socketPath.c_str() );
@@ -364,7 +364,7 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( canSaveDocument() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
         }
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "New" ) } ) )
             _document.clearSockets();
         if ( canSaveDocument() )
         {
@@ -418,7 +418,7 @@ namespace sw::editor
         EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pAdd ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, pAdd } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, pAdd } ) )
             _document.addSocket( CharacterEditorPanelInternal::makeName( _newName.c_str() ) );
 
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##SocketList", EditorSize::inherit(), ImGuiChildFlags_Borders ) )
@@ -448,11 +448,11 @@ namespace sw::editor
 
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
             _document.renameSocket( name, CharacterEditorPanelInternal::makeName( _renameBuffer.c_str() ) );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Mirror" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Mirror" ) } ) )
             _document.mirrorSocket( name );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
         {
             _document.removeSocket( name );
             return;
@@ -463,10 +463,10 @@ namespace sw::editor
         if ( EditorWidgets::inputText( SW_WIDGET_ID( "##Parent" ), parent, ImGuiInputTextFlags_EnterReturnsTrue ) )
             _document.reportEdit( sockets.setParent( name, CharacterEditorPanelInternal::makeName( parent.c_str() ) ) );
 
-        hashed_string pickedKind;
-        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._kind, [&sockets]( vector<hashed_string>& outListName )
-        { outListName = sockets.getKindTable().getKinds(); }, pickedKind ) )
-            _document.reportEdit( sockets.setKind( name, pickedKind ) );
+        hashed_string pickedType;
+        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._type, [&sockets]( vector<hashed_string>& outListName )
+        { outListName = sockets.getTypeTable().getTypes(); }, pickedType ) )
+            _document.reportEdit( sockets.setType( name, pickedType ) );
 
         float3 translation = socket._translation;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "Translation" ) );
@@ -499,7 +499,7 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.getMutablePaths();
         (void)EditorWidgets::drawAssetPathField( "##SkeletonPath", paths._skeletonPath, "skeleton", nullptr, nullptr );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
         EditorAutomationTags::record( "charactereditor.loadSkeleton" );
 
@@ -538,7 +538,7 @@ namespace sw::editor
         const hashed_string bone       = _document.getSkeleton().getBone( boneIndex )._name;
         const int32         firstChild = _listBoneFirstChild[boneIndex];
 
-        EditorTreeNodeDesc desc{ EditorTreeNodeKind::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
+        EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
         desc._bLeaf = firstChild < 0;
         const ScopedEditorID       idScope( static_cast<int32>( boneIndex ) );
         const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( desc );
@@ -596,7 +596,7 @@ namespace sw::editor
         {
             bool                 bHidden = row._bHidden == SW_TRUE;
             const ScopedEditorID idScope( row._slot.c_str() );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##hidden", &bHidden } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##hidden", &bHidden } ) )
                 (void)appearance.setSlotHidden( row._slot, bHidden );
             if ( row._item.empty() == false )
                 EditorAutomationTags::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
@@ -626,7 +626,7 @@ namespace sw::editor
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isBodyDataUnsaved() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
                 (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         }
         EditorAutomationTags::record( "charactereditor.body.dataSave" );
@@ -676,10 +676,10 @@ namespace sw::editor
                     };
                     if ( row._mapping == BodyChannelMapping::Missing )
                     {
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "ChannelMap" ) } ) )
                             (void)BodyCustomizationViewModel::addAxis( shapes, row._channel );
                         ImGui::SameLine();
-                        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "ChannelUnsupported" ) } ) )
                             (void)BodyCustomizationViewModel::declareUnsupported( shapes, row._channel );
                     }
                     else if ( shapes.hasElement( arrAxis ) )
@@ -709,7 +709,7 @@ namespace sw::editor
             return;
         }
         bool bPickingSections = _preview.isPicking() && _preview.isPlacingLayer() == false;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections } ) )
         {
             if ( bPickingSections )
                 _preview.startSectionPicking();
@@ -767,7 +767,7 @@ namespace sw::editor
                     (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
                 ImGui::TableNextColumn();
                 bool bDyeable = row._bDyeable == SW_TRUE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##dyeable", &bDyeable } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##dyeable", &bDyeable } ) )
                     (void)BodyCustomizationViewModel::setSectionDyeable( visuals, row, bDyeable );
             }
             ImGui::TableNextColumn();
@@ -869,7 +869,7 @@ namespace sw::editor
                 }
                 if ( bChanged )
                     (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
-                if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
+                if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "FluidAddPoint" ) } ) && listPoint.empty() == false )
                 {
                     listPoint.push_back( listPoint.back() );
                     (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
@@ -877,7 +877,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 {
                     const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( listPoint.size() <= 2 );
-                    if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
+                    if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "FluidRemovePoint" ) } ) )
                     {
                         listPoint.pop_back();
                         (void)BodyCustomizationViewModel::setFluidPath( profiles, state._bodyProfile, row._name, listPoint );
@@ -930,7 +930,7 @@ namespace sw::editor
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "PickActiveHint" ) );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "PickCancel" ) } ) || EditorInputGUI::wasCancelPressed() )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "PickCancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
             _preview.stopPicking();
             return;
@@ -994,7 +994,7 @@ namespace sw::editor
             SkinLayerValue                              value = row._value;
             const ScopedEditorID                        idScope( static_cast<int32>( index ) );
             bool                                        bVisible = value._bHidden == SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##visible", &bVisible } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##visible", &bVisible } ) )
             {
                 value._bHidden = bVisible ? SW_FALSE : SW_TRUE;
                 (void)appearance.setSkinLayer( index, value );
@@ -1004,13 +1004,13 @@ namespace sw::editor
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", row._category.c_str() );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "MoveUp" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "MoveUp" ) } ) )
                 (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerUp );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "MoveDown" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "MoveDown" ) } ) )
                 (void)appearance.moveSkinLayer( index, CharacterEditorPanelInternal::kLayerDown );
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "RemoveSkinLayer" ) } ) )
                 (void)appearance.removeSkinLayer( index );
 
             // 색 — 견본 묶음이 있으면 견본 단추만(염색과 같은 팔레트), 없으면 자유 색.
@@ -1058,7 +1058,7 @@ namespace sw::editor
                     bChanged        = true;
                 }
                 bool bMirror = value._bMirror == SW_TRUE;
-                if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdPlugin", "LayerMirror" ), &bMirror } ) )
+                if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "LayerMirror" ), &bMirror } ) )
                 {
                     value._bMirror = bMirror ? SW_TRUE : SW_FALSE;
                     bChanged       = true;
@@ -1079,17 +1079,17 @@ namespace sw::editor
             return;
         }
         // 미리보기 단추는 몸만 바꾼다(기록 없음) — 맞음은 지글, 울기 · 침은 체액 방아쇠, 지우기는 화장 번짐.
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
             _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Hit, {}, SW_FALSE } );
         EditorAutomationTags::record( "charactereditor.body.hit" );
         for ( const hashed_string& trigger : state._listFluidTrigger )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, trigger.c_str() } ) ) // 단추 이름은 데이터의 방아쇠 이름(Cry · Drool)이다
                 _preview.postBodyPreview( getPreviewScene(), { PreviewAction::Fluid, trigger, SW_FALSE } );
         }
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ClearSmears" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "ClearSmears" ) } ) )
             _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ClearSmears, {}, SW_FALSE } );
         // 동작 태그 시험(달리기 · 공격) — 몸에 태그를 켜 지글 동작 배율을 걸고, 켠 동안 걸음 간격마다 착지 충격을 준다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ActionTagTest" ) );
@@ -1102,7 +1102,7 @@ namespace sw::editor
             {
                 const ScopedEditorID idScope( action._tag.c_str() );
                 EditorWidgets::drawInlineLabel( action._tag.c_str() ); // 태그 이름은 데이터 이름이다
-                bToggled = EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##tag", &bActive } );
+                bToggled = EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##tag", &bActive } );
             }
             if ( bToggled )
                 _preview.postBodyPreview( getPreviewScene(), { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
@@ -1138,7 +1138,7 @@ namespace sw::editor
         (void)EditorWidgets::drawAssetPathField( "##ItemsPath", paths._itemsPath, "appearance items", nullptr, nullptr );
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##AppearanceFolder" ), paths._appearanceFolder );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
             _document.loadAppearanceData();
         EditorAutomationTags::record( "charactereditor.loadData" );
         if ( _document.isDatabaseLoaded() )
@@ -1206,7 +1206,7 @@ namespace sw::editor
                     (void)appearance.setSlotItem( request._slot, CharacterEditorPanelInternal::makeName( text.c_str() ) ); // 같은 값이면 false 이고 그대로 둔다
             }
             EditorWidgets::inputText( SW_WIDGET_ID( "##NewSlot" ), _newName );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "AddSlot" ) } ) )
                 (void)appearance.setSlotItem( CharacterEditorPanelInternal::makeName( _newName.c_str() ), hashed_string{} ); // 이미 있으면 false 이고 그대로 둔다
             return;
         }
@@ -1243,7 +1243,7 @@ namespace sw::editor
             }
             // 비움(빈 아이템)과 달리 요청 자체를 빼서 기본 프리셋의 것이 다시 보이게 한다. 요청이 있는 칸에만 버튼을 둔다.
             if ( VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, def._name ) != nullptr &&
-                 EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+                 EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
                 (void)appearance.removeSlot( def._name );
         }
     }
@@ -1292,9 +1292,9 @@ namespace sw::editor
             }
             const CustomizationValue* pValue = normalized.findValue( param._name );
             const ScopedEditorID      idScope( param._name.c_str() );
-            switch ( param._kind )
+            switch ( param._type )
             {
-                case CustomizationKind::Slider:
+                case CustomizationType::Slider:
                 {
                     float32 number = pValue != nullptr ? pValue->_number._x : param._default;
                     EditorWidgets::drawPropertyRowLabel( param._name.c_str() ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
@@ -1306,7 +1306,7 @@ namespace sw::editor
                     bFirstSlider = false;
                     break;
                 }
-                case CustomizationKind::Color:
+                case CustomizationType::Color:
                 {
                     const float4 current     = pValue != nullptr ? pValue->_number : param._defaultColor;
                     float32      arrColor[4] = { current._x, current._y, current._z, current._w };
@@ -1319,8 +1319,8 @@ namespace sw::editor
                     bAnyActive = bAnyActive || ImGui::IsItemActive();
                     break;
                 }
-                case CustomizationKind::Choice:
-                case CustomizationKind::Attachment:
+                case CustomizationType::Choice:
+                case CustomizationType::Attachment:
                 {
                     const hashed_string current = pValue != nullptr ? pValue->_option : param._defaultOption;
                     if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( param._name.c_str(), current.empty() ? "(none)" : current.c_str() ) )
@@ -1340,7 +1340,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawExplanation()
     {
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "WhyDoesItLookLikeThisRules" ), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "WhyDoesItLookLikeThisRules" ), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
         if ( _document.isDatabaseLoaded() == false )
@@ -1385,7 +1385,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawFitCheck()
     {
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "FitCheckViewOnly" ) } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "FitCheckViewOnly" ) } );
         if ( section.isOpen() == false )
             return;
         if ( _document.hasFit() == false )
@@ -1412,17 +1412,17 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawPresetRow()
     {
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "PresetsUserData" ), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "PresetsUserData" ), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
         CharacterEditorPaths& paths = _document.getMutablePaths();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
             _document.loadPresets();
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
                 _document.savePreset();
             EditorAutomationTags::record( "charactereditor.savePreset" );
         }
@@ -1433,7 +1433,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
                 _preview.saveThumbnail( getPreviewViewport() );
         }
         EditorAutomationTags::record( "charactereditor.saveThumbnail" );
@@ -1451,7 +1451,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawDataPresetRow()
     {
-        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdPlugin", "DataPresetSceneUse" ), EditorTreeNodeFlags::DefaultOpen } );
+        const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdPlugin", "DataPresetSceneUse" ), EditorTreeNodeFlags::DefaultOpen } );
         if ( section.isOpen() == false )
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "ASceneSCharacterAppearanceComponentNamesThis" ) );
@@ -1464,7 +1464,7 @@ namespace sw::editor
         EditorAutomationTags::record( "charactereditor.exportID" );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
                 ++_published._exportCount;
             EditorAutomationTags::record( "charactereditor.exportPreset" );
         }
@@ -1576,7 +1576,7 @@ namespace sw::editor
 
     ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
     {
-        _document.ensureKindTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        _document.ensureTypeTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 type 가 모르는 종류다
         return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다
     }
 

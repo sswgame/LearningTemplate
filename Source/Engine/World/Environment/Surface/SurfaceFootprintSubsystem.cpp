@@ -8,8 +8,8 @@
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -17,29 +17,29 @@
 
 namespace sw
 {
-    uint32 SurfaceFootstepRecord::getCount( const hashed_string& kind ) const
+    uint32 SurfaceFootstepRecord::getCount( const hashed_string& type ) const
     {
-        const SurfaceFootstepKindStats* pNote = findKind( kind );
+        const SurfaceFootstepTypeStats* pNote = findType( type );
         return pNote != nullptr ? pNote->_count : 0;
     }
 
-    const SurfaceFootstepKindStats* SurfaceFootstepRecord::findKind( const hashed_string& kind ) const
+    const SurfaceFootstepTypeStats* SurfaceFootstepRecord::findType( const hashed_string& type ) const
     {
-        const auto found = _mapKind.find( kind );
-        return found != _mapKind.end() ? &found->second : nullptr;
+        const auto found = _mapType.find( type );
+        return found != _mapType.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootstepRecord::record( const hashed_string& kind, const SurfaceReactionDef& step, bool bWet )
+    void SurfaceFootstepRecord::record( const hashed_string& type, const SurfaceReactionDef& step, bool bWet )
     {
-        SurfaceFootstepKindStats& note = _mapKind[kind];
+        SurfaceFootstepTypeStats& note = _mapType[type];
         ++note._count;
         note._lastSound  = step._sound;
         note._lastEffect = step._effect.isSet() ? step._effect.get() : string{};
         note._bLastWet   = bWet ? SW_TRUE : SW_FALSE;
-        _lastKind        = kind;
+        _lastType        = type;
     }
 
-    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
 
     SurfaceFootprintSubsystem::SurfaceFootprintSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
@@ -69,19 +69,19 @@ namespace sw
         }
     }
 
-    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceKindCatalog& table, float32 yaw, uint64 ownerObjectID )
+    const SurfaceReactionDef& SurfaceFootprintSubsystem::addFootstep( const SurfaceSample& sample, const SurfaceTypeCatalog& table, float32 yaw, uint64 ownerObjectID )
     {
-        SW_ASSERT( sample._pKind != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
-        const SurfaceKindDef&           kind = *sample._pKind;
+        SW_ASSERT( sample._pType != nullptr ); // 질의가 성공한 표본만 온다(`SurfaceSample::resolveHit`)
+        const SurfaceTypeDef&           type = *sample._pType;
         static const SurfaceReactionDef kNoReaction{}; // 맞는 줄이 없는 발걸음 — 세기만 오르고 아무것도 내지 않는다
         static const TagContainer       kNoTags{};
         const bool                      bGroundWet = sample._wetness >= table._wetThreshold;
-        const SurfaceReactionDef*       pFound     = kind.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
+        const SurfaceReactionDef*       pFound     = type.findReaction( SurfaceEvent::Footstep, bGroundWet, kNoTags, SurfaceContact{} );
         const SurfaceReactionDef&       step       = pFound != nullptr ? *pFound : kNoReaction;
         const bool                      bWet       = step._bWet;
-        _sceneRecord.record( kind._name, step, bWet );
+        _sceneRecord.record( type._name, step, bWet );
         if ( ownerObjectID != 0 )
-            _mapObjectRecord[ownerObjectID].record( kind._name, step, bWet );
+            _mapObjectRecord[ownerObjectID].record( type._name, step, bWet );
 
         SurfaceDeformSubsystem& deform    = _pManager->getSubsystem<SurfaceDeformSubsystem>();
         const uint32            stampedBy = deform.getStampCount();
@@ -104,7 +104,7 @@ namespace sw
         return found != _mapObjectRecord.end() ? &found->second : nullptr;
     }
 
-    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceKindCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
+    void SurfaceFootprintSubsystem::updateWetFeet( const SurfaceTypeCatalog& table, const SurfaceReactionDef& step, bool bGroundWet, const float3& point, float32 yaw, uint64 ownerObjectID )
     {
         if ( ownerObjectID == 0 )
             return;

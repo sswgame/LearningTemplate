@@ -212,8 +212,8 @@ namespace sw
         int32 _dayCount{ 2 };
         PROPERTY( Category = "Business", DisplayName = "Target Profit", Min = 0 )
         int32 _targetProfit{ 100 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventKind Sounds", Tooltip = "Sound event per RestaurantEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<RestaurantEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "RestaurantEventType Sounds", Tooltip = "Sound event per RestaurantEventType; an empty value is silent (every key must be written)" )
+        EnumArray<RestaurantEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Buy Sound" )
         hashed_string _buySound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Station Sound" )

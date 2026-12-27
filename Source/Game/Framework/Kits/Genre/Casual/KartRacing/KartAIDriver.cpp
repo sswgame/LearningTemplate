@@ -66,17 +66,17 @@ namespace sw
             return false;
         if ( context._itemHeldTime >= _settings._itemMaxHold.toSecondsFloat32() )
             return true;
-        switch ( context._itemKind )
+        switch ( context._itemType )
         {
-            case KartItemKind::Banana:
+            case KartItemType::Banana:
                 return 0.0f <= context._gapBehind && context._gapBehind <= _settings._bananaRange;
-            case KartItemKind::GreenShell:
-            case KartItemKind::RedShell:
+            case KartItemType::GreenShell:
+            case KartItemType::RedShell:
                 return 0.0f <= context._gapAhead && context._gapAhead <= _settings._shellRange;
-            case KartItemKind::Shield:
+            case KartItemType::Shield:
                 return context._bShielded == SW_FALSE;
-            case KartItemKind::Booster:
-            case KartItemKind::LeaderShell:
+            case KartItemType::Booster:
+            case KartItemType::LeaderShell:
                 return true;
         }
         return false;

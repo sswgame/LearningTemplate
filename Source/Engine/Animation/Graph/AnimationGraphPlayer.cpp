@@ -76,11 +76,11 @@ namespace sw
         {
             for ( const AnimationStateTransition& link : _pGraph->_listLink )
             {
-                if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionKind::None )
+                if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionType::None )
                     continue;
                 if ( link.isConditionMet( pParameter->getValueByName( link._parameter ) ) == false )
                     continue;
-                if ( link._condition == AnimationConditionKind::Trigger )
+                if ( link._condition == AnimationConditionType::Trigger )
                     pParameter->consumeTriggerByName( link._parameter );
                 const AnimationGraphNode* pTarget = _pGraph->findNode( link._toNode );
                 if ( pTarget != nullptr )

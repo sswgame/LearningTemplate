@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SmokeHoleQueueSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{} ) )
+    SW_SCENE_SUBSYSTEM( SmokeHoleQueueSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{} ) )
 
     SmokeHoleQueueSubsystem::SmokeHoleQueueSubsystem( GameObjectManager& /*manager*/ )
         : _mutex{}

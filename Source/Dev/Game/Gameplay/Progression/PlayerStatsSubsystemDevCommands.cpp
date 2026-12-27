@@ -45,9 +45,9 @@ namespace sw
                     return DevCommandFailure::makeFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
                 PlayerStats& stats    = pSubsystem->requireStats();
                 bool         bChanged = false;
-                switch ( pDef->_kind )
+                switch ( pDef->_type )
                 {
-                    case StatKind::Counter:
+                    case StatType::Counter:
                     {
                         // 카운터는 정수로 읽는다. 실수를 int64 로 바꾸면 범위 밖(1e30)은 미정의이고 소수는 말없이 잘린다.
                         int64 count = 0;
@@ -56,13 +56,13 @@ namespace sw
                         bChanged = stats.increment( statID, count );
                         break;
                     }
-                    case StatKind::Max:
-                    case StatKind::Min:
+                    case StatType::Max:
+                    case StatType::Min:
                     {
                         bChanged = stats.submit( statID, amount );
                         break;
                     }
-                    case StatKind::Time:
+                    case StatType::Time:
                     {
                         bChanged = stats.addTime( statID, amount );
                         break;

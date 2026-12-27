@@ -225,7 +225,7 @@ SW_TEST_CASE( PackCookerTest, ShaderSourcesAndOtherBackendsAreExcluded )
  * @brief [PackCookerTest] 빌드 타깃이 빼는 종류(전용 서버의 `Texture`)는 원본 · 스테이징 모두 빼고, 다른 타깃은 담는다
  * @details 타깃 이름은 작업 키 · 스테이징 폴더(`Client-dx12`)에 든다. 철자가 바뀌면 모든 팩을 다시 구우므로 여기서 고정한다.
  */
-SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetKinds )
+SW_TEST_CASE( PackCookerTest, BuildTargetExcludesItsAssetTypes )
 {
     const PackConfig config = makeConfig();
     SW_EXPECT_FALSE( includes( config, "textures/rock.dds", BuildTarget::Server ) );

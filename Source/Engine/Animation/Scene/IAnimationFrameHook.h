@@ -42,7 +42,7 @@ namespace sw
     /** @struct AnimationFrameHookRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AnimationFrameHookRegistration
     {
-        static constexpr const utf8* kEntryKind = "animation frame observer";
+        static constexpr const utf8* kEntryType = "animation frame observer";
 
         const utf8*                      _pName; ///< 관찰자 이름(예: `AnimationRewind`)
         AnimationFrameHookCreateFunction _pCreate;

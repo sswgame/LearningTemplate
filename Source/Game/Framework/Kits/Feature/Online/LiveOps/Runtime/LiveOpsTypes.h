@@ -71,8 +71,8 @@ namespace sw
         vector<string> _listRegion{}; ///< 비면 모든 지역에 열린다. 16개 이하이며 이름은 `ServerRecord::kMaxNameSize` 바이트 이하이다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxKindSize )
-        string _kind{}; ///< 게임이 해석하는 종류 코드이다(예: "xp_boost", "shop_sale")
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
+        string _type{}; ///< 게임이 해석하는 종류 코드이다(예: "xp_boost", "shop_sale")
         PROPERTY( Name = "_startMs" )
         UnixMilliseconds _start{};
         PROPERTY( Name = "_endMs" )
@@ -104,8 +104,8 @@ namespace sw
         vector<LiveEventParameter> _listParameter{}; ///< 상한은 `LiveOpsLimit::kMaxParameterCount` 와 같다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< 상한은 `LiveOpsLimit::kMaxIDSize` 와 같다
-        PROPERTY( MaxCount = LiveOpsLimit::kMaxKindSize )
-        string _kind{}; ///< 상한은 `LiveOpsLimit::kMaxKindSize` 와 같다
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
+        string _type{}; ///< 상한은 `LiveOpsLimit::kMaxTypeSize` 와 같다
         PROPERTY( Name = "_windowEndMs" )
         UnixMilliseconds _windowEnd{}; ///< 이번 회차(또는 기간)의 끝이다. 화면의 "남은 시간" 에 쓴다
     };
@@ -146,7 +146,7 @@ namespace sw
     struct LiveOpsLimit
     {
         static constexpr int32 kMaxIDSize         = 48;
-        static constexpr int32 kMaxKindSize       = 32;
+        static constexpr int32 kMaxTypeSize       = 32;
         static constexpr int32 kMaxParameterCount = 16;
         static constexpr int32 kMaxParameterKey   = 32;
         static constexpr int32 kMaxParameterValue = 128;

@@ -81,12 +81,12 @@ namespace sw
     expected<int32> BattleRoyaleMatch::addPlayer( int32 team )
     {
         if ( _matchState.findTeam( team ) == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the team does not exist" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the team does not exist" } );
         // 사람을 먼저 만들어 보고, 설정이 거절되면 판에 참가자를 더하지 않는다.
         BattleRoyalePlayer player{ *_pCatalog, *_pItemCatalog };
         const int32        participant = _matchState.getParticipantCount();
         if ( initializePlayer( player, team, participant ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the catalog player health settings are out of range" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the catalog player health settings are out of range" } );
         const int32 added = _matchState.addParticipant( team, hashed_string{} ).value(); // 팀은 위에서 확인했다
         SW_ASSERT( added == participant );
         _listPlayer.push_back( std::move( player ) );
@@ -158,7 +158,7 @@ namespace sw
             const BattleRoyaleArmorResult armor = target._loadout.absorbDamage( damage, hitZone );
             bodyDamage                          = armor._damage;
             if ( armor._bBroken == SW_TRUE )
-                pushEvent( BattleRoyaleEvent::Kind::ArmorBroken, victim, instigator, target._team, static_cast<int32>( hitZone ) );
+                pushEvent( BattleRoyaleEvent::Type::ArmorBroken, victim, instigator, target._team, static_cast<int32>( hitZone ) );
         }
         else if ( target._revive.getParticipantCount() > 0 && VectorUtil::isValidIndex( _listPlayer, attacker ) )
         {
@@ -187,7 +187,7 @@ namespace sw
         {
             // 살리는 동안 출혈을 멈춘다. 진행은 InteractionProgress 가 가지고 있고, HealthStateMachine 의 부활 시계는 배율 0으로 멈춰 둔다.
             (void)downed._healthStateMachine.startRevive( reviver, 0.0f );
-            pushEvent( BattleRoyaleEvent::Kind::ReviveStarted, target, reviver, downed._team, 0 );
+            pushEvent( BattleRoyaleEvent::Type::ReviveStarted, target, reviver, downed._team, 0 );
         }
         return true;
     }
@@ -324,9 +324,9 @@ namespace sw
         target._healthStateMachine.pollEvents( listEvent );
         for ( const HealthEvent& event : listEvent )
         {
-            if ( event._type == HealthEventKind::Downed )
+            if ( event._type == HealthEventType::Downed )
                 handleDowned( player, event._instigatorID );
-            else if ( event._type == HealthEventKind::Died )
+            else if ( event._type == HealthEventType::Died )
                 handleDeath( player, event._instigatorID );
         }
     }
@@ -339,7 +339,7 @@ namespace sw
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
         BattleRoyaleMatchInternal::creditHostile( *this, instigator, target._team, &BattleRoyalePlayer::_knocks );
-        pushEvent( BattleRoyaleEvent::Kind::PlayerDowned, player, instigator, target._team, 0 );
+        pushEvent( BattleRoyaleEvent::Type::PlayerDowned, player, instigator, target._team, 0 );
         resolveTeamWipe( target._team );
     }
 
@@ -353,7 +353,7 @@ namespace sw
         target._revive.reset();
         BattleRoyaleMatchInternal::creditHostile( *this, killer, target._team, &BattleRoyalePlayer::_kills );
         _matchState.reportKill( player, killer );
-        pushEvent( BattleRoyaleEvent::Kind::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
+        pushEvent( BattleRoyaleEvent::Type::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
         collectMatchEvents();
         resolveTeamWipe( target._team );
     }
@@ -365,7 +365,7 @@ namespace sw
         downed._revive.reset();
         downed._healthStateMachine.stopRevive();
         if ( bNotify )
-            pushEvent( BattleRoyaleEvent::Kind::ReviveInterrupted, target, nullopt, downed._team, 0 );
+            pushEvent( BattleRoyaleEvent::Type::ReviveInterrupted, target, nullopt, downed._team, 0 );
     }
 
     void BattleRoyaleMatch::finishRevive( int32 target )
@@ -378,7 +378,7 @@ namespace sw
         downed._healthStateMachine.discardEvents();
         downed._revive.reset();
         downed._downedBy = constant::invalid_index::kInt32;
-        pushEvent( BattleRoyaleEvent::Kind::PlayerRevived, target, reviver, downed._team, 0 );
+        pushEvent( BattleRoyaleEvent::Type::PlayerRevived, target, reviver, downed._team, 0 );
     }
 
     optional<int32> BattleRoyaleMatch::releaseRevivers( int32 target )
@@ -435,7 +435,7 @@ namespace sw
         (void)BattleRoyaleGroundItem::rollTableAt( *_pLootCatalog, _pCatalog->getSupplyDropSettings()._tableID.key(), drop._position, constant::invalid_index::kInt32, 1, _random, drop._listItem );
         _listSupplyDrop.push_back( drop );
         BattleRoyaleEvent event;
-        event._kind     = BattleRoyaleEvent::Kind::SupplyDropLanded;
+        event._type     = BattleRoyaleEvent::Type::SupplyDropLanded;
         event._value    = static_cast<int32>( _listSupplyDrop.size() ) - 1;
         event._position = drop._position;
         _eventBuffer.push( event );
@@ -446,17 +446,17 @@ namespace sw
     {
         for ( const MatchEvent& event : _matchState.takeEvents() )
         {
-            if ( event._kind == MatchEvent::Kind::TeamEliminated )
-                pushEvent( BattleRoyaleEvent::Kind::TeamEliminated, nullopt, nullopt, event._team, event._value );
-            else if ( event._kind == MatchEvent::Kind::MatchEnded )
-                pushEvent( BattleRoyaleEvent::Kind::MatchEnded, nullopt, nullopt, event._team, 0 );
+            if ( event._type == MatchEvent::Type::TeamEliminated )
+                pushEvent( BattleRoyaleEvent::Type::TeamEliminated, nullopt, nullopt, event._team, event._value );
+            else if ( event._type == MatchEvent::Type::MatchEnded )
+                pushEvent( BattleRoyaleEvent::Type::MatchEnded, nullopt, nullopt, event._team, 0 );
         }
     }
 
-    void BattleRoyaleMatch::pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value )
+    void BattleRoyaleMatch::pushEvent( BattleRoyaleEvent::Type type, optional<int32> player, optional<int32> other, optional<int32> team, int32 value )
     {
         BattleRoyaleEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._player = player;
         event._other  = std::move( other );
         event._team   = std::move( team );

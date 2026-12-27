@@ -223,7 +223,7 @@ namespace sw
         int32 getRerollLeft() const { return _rerollLeft; }
         int32 getBanishLeft() const { return _banishLeft; }
         /** @brief 지금 구간의 갈림길 종류입니다. 판을 시작하기 전이면 빈 값입니다. */
-        hashed_string getNodeKind() const;
+        hashed_string getNodeType() const;
         int32         getDeathCount() const { return _deathCount; }
         float32       getElapsed() const { return _runElapsed; }
         /** @brief 건 난이도 조건의 열기 합입니다. 조건은 준비에서만 바뀌고 판은 그 사본으로 돌므로, 준비에서는 고르는 대로 · 판에서는 그 판의 값이다. */

@@ -29,7 +29,7 @@ namespace sw::editor
     struct MultiplayerProfilerViewState
     {
         EnumArray<EditorNetProfilerChannel, MultiplayerProfilerGraph> _arrGraph{};           ///< 채널 순서
-        vector<EditorNetKindShare>                                    _listKindShare{};      ///< 바이트가 큰 순서
+        vector<EditorNetTypeShare>                                    _listTypeShare{};      ///< 바이트가 큰 순서
         vector<EditorNetReplicaRate>                                  _listReplicaRate{};    ///< 초당 바이트가 큰 순서
         int32                                                         _connectionCount{ 0 }; ///< 대상의 마지막 보고의 연결 수
         int32                                                         _sampleCount{ 0 };     ///< 대상 시계열의 표본 수
@@ -48,13 +48,13 @@ namespace sw::editor
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 새로 온 보고를 표본으로 넣습니다. 탭이 보이는 프레임(또는 숨김 기록)마다 부릅니다. */
         void update();
         /**
-         * @brief 대상 @p targetIndex 의 값을 채웁니다. 비중은 @p bAllProcessKinds 면 모든 프로세스의 합, @p bSentKinds 면 보낸 메시지(아니면 받은 메시지)입니다.
+         * @brief 대상 @p targetIndex 의 값을 채웁니다. 비중은 @p bAllProcessTypes 면 모든 프로세스의 합, @p bSentTypes 면 보낸 메시지(아니면 받은 메시지)입니다.
          */
-        void gather( optional<int32> targetIndex, bool bAllProcessKinds, bool bSentKinds, MultiplayerProfilerViewState& outState );
+        void gather( optional<int32> targetIndex, bool bAllProcessTypes, bool bSentTypes, MultiplayerProfilerViewState& outState );
         /** @brief 모든 프로세스의 시계열을 지웁니다. */
         void clear();
 
     private:
-        vector<NetStatsKindEntry> _listKindEntryScratch;
+        vector<NetStatsTypeEntry> _listTypeEntryScratch;
     };
 } // namespace sw::editor

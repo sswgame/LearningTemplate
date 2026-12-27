@@ -25,14 +25,14 @@ namespace sw
     {
         struct IRHICommandContextInternal
         {
-            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferKind`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
+            // 다섯 백엔드의 생성 용도가 모두 허락하는 종류만 받는다(`RHIBufferType`). 상수 · 인덱스 · 읽기 버퍼는 Vulkan TRANSFER_SRC · WebGPU CopySrc 가 없고,
             // 정점 버퍼는 내용을 담아 만든 정적 버퍼라 복사 도착으로 받지 않는다(복사로 채우는 버퍼는 `createBuffer(GPUVertex)`). 간접 인자 용도는 구조 버퍼에만 있다(VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT · WGPUBufferUsage_Indirect).
-            static constexpr RHIBufferKindSet kCopySourceKinds{ RHIBufferKind::Structured, RHIBufferKind::Vertex, RHIBufferKind::GPUVertex };
-            static constexpr RHIBufferKindSet kCopyDestinationKinds{ RHIBufferKind::Structured, RHIBufferKind::GPUVertex };
-            static constexpr RHIBufferKindSet kIndirectArgumentKinds{ RHIBufferKind::Structured };
-            static constexpr RHIBufferKindSet kReadbackKinds{ RHIBufferKind::Readback };
+            static constexpr RHIBufferTypeSet kCopySourceTypes{ RHIBufferType::Structured, RHIBufferType::Vertex, RHIBufferType::GPUVertex };
+            static constexpr RHIBufferTypeSet kCopyDestinationTypes{ RHIBufferType::Structured, RHIBufferType::GPUVertex };
+            static constexpr RHIBufferTypeSet kIndirectArgumentTypes{ RHIBufferType::Structured };
+            static constexpr RHIBufferTypeSet kReadbackTypes{ RHIBufferType::Readback };
             // UAV 등록(`registerBindlessBufferUAV`)이 받는 종류만 컴퓨트가 쓴다.
-            static constexpr RHIBufferKindSet kUnorderedAccessKinds{ RHIBufferKind::Structured };
+            static constexpr RHIBufferTypeSet kUnorderedAccessTypes{ RHIBufferType::Structured };
         };
     } // namespace
 
@@ -87,12 +87,12 @@ namespace sw
             if ( log.isEnabled() == false || _bindings._computePSO == nullptr )
                 return;
             const RHIShaderSlots& slots = _bindings.getSlots( RHIBindPoint::Compute );
-            for ( const RHIShaderSlotKind kind : { RHIShaderSlotKind::ShaderResource, RHIShaderSlotKind::UnorderedAccess } )
+            for ( const RHIShaderSlotType type : { RHIShaderSlotType::ShaderResource, RHIShaderSlotType::UnorderedAccess } )
             {
                 for ( uint32 slot = 0; slot < RHIShaderSlots::kShaderResourceCount; ++slot ) // 걸린 칸만 있다 — u 는 t 보다 좁다
                 {
-                    if ( slots.isBound( kind, slot ) )
-                        log.record( slots.get( kind, slot ), kind == RHIShaderSlotKind::UnorderedAccess, _bindings._computePSO, slot );
+                    if ( slots.isBound( type, slot ) )
+                        log.record( slots.get( type, slot ), type == RHIShaderSlotType::UnorderedAccess, _bindings._computePSO, slot );
                 }
             }
         }
@@ -101,24 +101,24 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 바인딩 상태
     // ------------------------------------------------------------------------------
-    void IRHICommandContext::bindSlot( RHIBindPoint point, RHIShaderSlotKind kind, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation )
+    void IRHICommandContext::bindSlot( RHIBindPoint point, RHIShaderSlotType type, uint32 firstSlot, uint32 endSlot, RHIDescriptorIndex index, uint32 slot, const utf8* pOperation )
     {
         if ( slot < firstSlot || slot >= endSlot )
         {
             getContextDevice().getDrawDiagnostics().reportShaderSlotOutOfRange( pOperation, slot, firstSlot, endSlot );
             return;
         }
-        _bindings.getSlots( point ).bind( kind, slot, index );
+        _bindings.getSlots( point ).bind( type, slot, index );
     }
 
     void IRHICommandContext::bindConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ConstantBuffer, 0, RHIShaderSlots::kConstantBufferCount, constantBufferIndex, slot, "bindConstantBuffer" );
+        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotType::ConstantBuffer, 0, RHIShaderSlots::kConstantBufferCount, constantBufferIndex, slot, "bindConstantBuffer" );
     }
 
     void IRHICommandContext::bindStructuredBuffer( RHIBufferSRVIndex index, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindStructuredBuffer" );
+        bindSlot( RHIBindPoint::Graphics, RHIShaderSlotType::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindStructuredBuffer" );
     }
 
     bool IRHICommandContext::isNativeBindless()
@@ -135,7 +135,7 @@ namespace sw
     {
         const bool bNativeBindless = isNativeBindless();
         if ( bNativeBindless == false )
-            bindSlot( point, RHIShaderSlotKind::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, srv, parameter.getEmulatedRegister(), pOperation );
+            bindSlot( point, RHIShaderSlotType::ShaderResource, RHIShaderSlots::kBufferResourceCount, RHIShaderSlots::kShaderResourceCount, srv, parameter.getEmulatedRegister(), pOperation );
         return RHIShaderTextureRef{ parameter.getShaderIndex( bNativeBindless, srv ) };
     }
 
@@ -154,7 +154,7 @@ namespace sw
         const uint32 slotIndex = static_cast<uint32>( rwSlot );
         if ( isNativeBindless() )
             return RHIShaderTextureRef{ static_cast<uint32>( uav ) };
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount, uav,
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotType::UnorderedAccess, shaderslot::kComputeTextureUAV0, shaderslot::kComputeTextureUAV0 + shaderslot::kComputeTextureUAVSlotCount, uav,
                   shaderslot::kComputeTextureUAV0 + slotIndex, "bindComputeRWTexture" );
         return RHIShaderTextureRef{ slotIndex };
     }
@@ -164,22 +164,22 @@ namespace sw
         // 링이 없으면(-gv_gpuMessages 꺼짐, 배포본은 늘) 칸을 건드리지 않는다 — 앞서 비운 칸 그대로다.
         const RHIUnorderedAccessIndex ring = getContextDevice().getGPUMessageUAV();
         if ( ring != kInvalidDescriptorIndex )
-            _bindings.getSlots( point ).bind( RHIShaderSlotKind::UnorderedAccess, shaderslot::kGPUMessageUAV, ring );
+            _bindings.getSlots( point ).bind( RHIShaderSlotType::UnorderedAccess, shaderslot::kGPUMessageUAV, ring );
     }
 
     void IRHICommandContext::bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::ConstantBuffer, 0, RHIShaderSlots::kConstantBufferCount, constantBufferIndex, slot, "bindComputeConstantBuffer" );
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotType::ConstantBuffer, 0, RHIShaderSlots::kConstantBufferCount, constantBufferIndex, slot, "bindComputeConstantBuffer" );
     }
 
     void IRHICommandContext::bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindComputeStructuredBuffer" );
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotType::ShaderResource, 0, RHIShaderSlots::kBufferResourceCount, index, slot, "bindComputeStructuredBuffer" );
     }
 
     void IRHICommandContext::bindComputeUAV( RHIUnorderedAccessIndex index, uint32 slot )
     {
-        bindSlot( RHIBindPoint::Compute, RHIShaderSlotKind::UnorderedAccess, 0, RHIShaderSlots::kUnorderedAccessCount, index, slot, "bindComputeUAV" );
+        bindSlot( RHIBindPoint::Compute, RHIShaderSlotType::UnorderedAccess, 0, RHIShaderSlots::kUnorderedAccessCount, index, slot, "bindComputeUAV" );
     }
 
     void IRHICommandContext::writeRootConstants( RHIBindPoint point, uint32 count, const void* pData, uint32 firstDword, const utf8* pOperation )
@@ -453,7 +453,7 @@ namespace sw
         IRHIDevice& device = getContextDevice();
         device.getContractValidator().recordConstantBufferWrite( buffer, 0, device.getDrawDiagnostics() );
         // 쓰기 칸(프레임 칸 하나)을 넘는 쓰기를 다섯 백엔드가 같이 거절한다. 백엔드마다 보면 DX12 · Vulkan 은 잘리고 DX11 은 매핑 뒤 메모리를 덮었다.
-        if ( device.validateBufferKind( buffer, { RHIBufferKind::Constant }, "updateConstantBuffer" ) == false )
+        if ( device.validateBufferType( buffer, { RHIBufferType::Constant }, "updateConstantBuffer" ) == false )
             return;
         const RHICheckedBufferWrite write = RHICheckedBufferWrite::check( buffer, device.findBufferAccessBytes( buffer ), 0, pData, size, "updateConstantBuffer" );
         if ( write.isEmpty() == false )
@@ -629,9 +629,9 @@ namespace sw
                                                  const utf8* pOperation )
     {
         using Internal = IRHICommandContextInternal;
-        if ( isDrawAllowed( pOperation ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
+        if ( isDrawAllowed( pOperation ) == false || validateBufferType( argumentBuffer, Internal::kIndirectArgumentTypes, pOperation ) == false )
             return;
-        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
+        if ( countBuffer != nullptr && validateBufferType( countBuffer, Internal::kIndirectArgumentTypes, pOperation ) == false )
             return;
         // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
         // 부르는 곳은 FrameRecorder::drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
@@ -693,7 +693,7 @@ namespace sw
     void IRHICommandContext::dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset )
     {
         // 거절할 호출이 열린 패스를 닫지 않게 검사를 먼저 한다.
-        if ( isRecordable( "dispatchIndirect" ) == false || validateBufferKind( argumentBuffer, IRHICommandContextInternal::kIndirectArgumentKinds, "dispatchIndirect" ) == false )
+        if ( isRecordable( "dispatchIndirect" ) == false || validateBufferType( argumentBuffer, IRHICommandContextInternal::kIndirectArgumentTypes, "dispatchIndirect" ) == false )
             return;
         const RHICheckedIndirectArgs args = validateIndirectArgs( argumentBuffer, argumentBufferOffset, 1, static_cast<uint32>( sizeof( RHIDispatchIndirectCommand ) ), nullptr, 0, "dispatchIndirect" );
         if ( args.isEmpty() )
@@ -713,9 +713,9 @@ namespace sw
         recordBufferUse( args.getCountBuffer() ); // 개수 버퍼가 없으면 0 이고 recordUse 가 거른다
     }
 
-    bool IRHICommandContext::validateBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const
+    bool IRHICommandContext::validateBufferType( RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pOperation ) const
     {
-        return getContextDevice().validateBufferKind( buffer, allowed, pOperation );
+        return getContextDevice().validateBufferType( buffer, allowed, pOperation );
     }
 
     RHICheckedIndirectArgs IRHICommandContext::validateIndirectArgs( RHIBufferHandle argumentBuffer, uint32 argumentOffset, uint32 commandCount, uint32 commandBytes, RHIBufferHandle countBuffer,
@@ -857,9 +857,9 @@ namespace sw
         const RHICheckedBufferReadback copy =
             RHICheckedBufferReadback::check( source, findBufferBytes( source ), readback, findBufferBytes( readback ), sizeBytes, "copyBufferToReadback" );
         using Internal    = IRHICommandContextInternal;
-        const bool bKinds = copy.isEmpty() == false && validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferToReadback" ) &&
-                            validateBufferKind( readback, Internal::kReadbackKinds, "copyBufferToReadback" );
-        if ( bKinds == false )
+        const bool bTypes = copy.isEmpty() == false && validateBufferType( source, Internal::kCopySourceTypes, "copyBufferToReadback" ) &&
+                            validateBufferType( readback, Internal::kReadbackTypes, "copyBufferToReadback" );
+        if ( bTypes == false )
             return;
         endRenderPassBefore( "copyBufferToReadback", RHIOutOfPassCommand::Copy );
         recordBufferUse( source );
@@ -878,8 +878,8 @@ namespace sw
         const RHICheckedBufferCopy copy =
             RHICheckedBufferCopy::check( destination, findBufferBytes( destination ), destinationOffset, source, findBufferBytes( source ), sourceOffset, sizeBytes, "copyBufferRegion" );
         using Internal             = IRHICommandContextInternal;
-        const bool bSourceRejected = copy.isEmpty() || validateBufferKind( source, Internal::kCopySourceKinds, "copyBufferRegion" ) == false;
-        if ( bSourceRejected || validateBufferKind( destination, Internal::kCopyDestinationKinds, "copyBufferRegion" ) == false )
+        const bool bSourceRejected = copy.isEmpty() || validateBufferType( source, Internal::kCopySourceTypes, "copyBufferRegion" ) == false;
+        if ( bSourceRejected || validateBufferType( destination, Internal::kCopyDestinationTypes, "copyBufferRegion" ) == false )
             return;
         endRenderPassBefore( "copyBufferRegion", RHIOutOfPassCommand::Copy );
         recordBufferUse( destination );
@@ -892,7 +892,7 @@ namespace sw
         // 핸들 0 · 놓은 핸들 · UAV 가 없는 종류는 알리고 버린다(`uavBarrierTexture` 의 짝).
         if ( isRecordable( "uavBarrier" ) == false )
             return;
-        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, IRHICommandContextInternal::kUnorderedAccessKinds, "uavBarrier" );
+        const RHICheckedUAVBarrier barrier = RHICheckedUAVBarrier::check( &getContextDevice(), buffer, IRHICommandContextInternal::kUnorderedAccessTypes, "uavBarrier" );
         if ( barrier.isEmpty() )
             return;
         endRenderPassBefore( "uavBarrier", RHIOutOfPassCommand::Transition );

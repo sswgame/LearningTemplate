@@ -54,7 +54,7 @@ namespace sw
             {
                 // "한 번만"의 상태는 범위(테스트 케이스 · 프로세스)에 속한다(`LogOnce`). 함수 안 정적 집합이면 테스트 순서가 로그 판정을 바꾼다.
                 const uint64 key = ( static_cast<uint64>( typeInfo._name.getHash() ) << 32 ) | nameHash;
-                if ( LogOnce::tryClaim( LogOnceKind::SkippedField, key ) == false )
+                if ( LogOnce::tryClaim( LogOnceType::SkippedField, key ) == false )
                     return;
                 SW_LOG_WARNING_ID( "BinarySerializer.SavedFieldNameHash", "%#: a saved field (name hash %#) is not in the type any more - skipped (once per field)", typeInfo._name.c_str(), nameHash );
             }
@@ -67,7 +67,7 @@ namespace sw
             static void warnUnreadableFieldOnce( const TypeInfo& typeInfo, const PropertyInfo& prop )
             {
                 const uint64 key = ( static_cast<uint64>( typeInfo._name.getHash() ) << 32 ) | prop.getNameHash();
-                if ( LogOnce::tryClaim( LogOnceKind::UnreadableField, key ) == false )
+                if ( LogOnce::tryClaim( LogOnceType::UnreadableField, key ) == false )
                     return;
                 SW_LOG_WARNING_ID( "BinarySerializer.SavedFieldCouldNot", "%#: saved field '%#' (%#) could not be read - it is skipped and the rest is read (once per field)", typeInfo._name.c_str(),
                                    prop._name.c_str(), prop._typeName.c_str() );

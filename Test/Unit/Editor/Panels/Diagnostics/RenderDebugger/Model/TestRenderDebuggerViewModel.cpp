@@ -82,8 +82,8 @@ SW_TEST_CASE( BufferViewLayoutTest, RowsFollowStrideAndScalar )
 SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 {
     const vector<RenderBufferEntry::Member> listMember{
-        RenderBufferEntry::Member{"_center", ShaderScalarKind::Float,  0, 12},
-        RenderBufferEntry::Member{ "_count",  ShaderScalarKind::Uint, 12,  4},
+        RenderBufferEntry::Member{"_center", ShaderScalarType::Float,  0, 12},
+        RenderBufferEntry::Member{ "_count",  ShaderScalarType::Uint, 12,  4},
     };
     const BufferViewLayout layout = BufferViewLayout::make( 20, BufferViewScalar::Shader, listMember );
     SW_REQUIRE_EQUAL( size_t{ 5 }, layout._listColumnName.size() );
@@ -104,12 +104,12 @@ SW_TEST_CASE( BufferViewLayoutTest, ShaderMembersNameAndTypeTheColumns )
 }
 
 // 칸 해석은 리플렉션의 수 종류에서 온다. 4 바이트로 못 읽는 성분(double · 16 비트)은 16 진수, bool 은 부호 없는 정수다.
-SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarKindPicksTheColumnScalar )
+SW_TEST_CASE( BufferViewLayoutTest, ShaderScalarTypePicksTheColumnScalar )
 {
     const vector<RenderBufferEntry::Member> listMember{
-        RenderBufferEntry::Member{   "_offset",     ShaderScalarKind::Int, 0, 4},
-        RenderBufferEntry::Member{  "_visible",    ShaderScalarKind::Bool, 4, 4},
-        RenderBufferEntry::Member{   "_weight", ShaderScalarKind::Unknown, 8, 8},
+        RenderBufferEntry::Member{   "_offset",     ShaderScalarType::Int, 0, 4},
+        RenderBufferEntry::Member{  "_visible",    ShaderScalarType::Bool, 4, 4},
+        RenderBufferEntry::Member{   "_weight", ShaderScalarType::Unknown, 8, 8},
     };
     const BufferViewLayout layout = BufferViewLayout::make( 16, BufferViewScalar::Shader, listMember );
     SW_REQUIRE_EQUAL( size_t{ 4 }, layout._listColumnScalar.size() );
@@ -234,7 +234,7 @@ SW_TEST_CASE( RenderDebuggerViewModelTest, VisibleTabRequestsStatsOnlyWhileShown
     RenderDebuggerViewModel      viewModel;
     RenderDebuggerSources        sources{};
     sources._pRegistry = &registry;
-    sources._listCullView.push_back( RenderViewCullStats{ RenderCullViewKind::SunCascade, 2, 7, 4, 0 } );
+    sources._listCullView.push_back( RenderViewCullStats{ RenderCullViewType::SunCascade, 2, 7, 4, 0 } );
     const RenderDebuggerState& state = viewModel.gather( sources );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listCullView.size() );
     SW_EXPECT_EQUAL( 7u, state._listCullView[0]._visibleInstances );

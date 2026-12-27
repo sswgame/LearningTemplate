@@ -97,7 +97,7 @@ namespace sw
         string _field; ///< 칸 이름(`visual`)
 
         PROPERTY( Required )
-        string _kind; ///< 가리키는 카탈로그의 이름 공간(`visual`)
+        string _type; ///< 가리키는 카탈로그의 이름 공간(`visual`)
 
         PackRuleScope _scope{}; ///< 합친 뒤 이 칸이 닿는 팩(설정 파일의 칸이 아니다 — `mergeGameRules` 가 채운다)
     };

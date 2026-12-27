@@ -265,10 +265,10 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     EventDispatcherSubsystem& dispatcher = engine::getSubsystem<EventDispatcherSubsystem>();
     dispatcher.push( SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
     bool               bEndedBeforeRequest = false;
-    const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )
+    const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )
            {
         (void)scenePath;
-        (void)kind;
+        (void)type;
         (void)future;
         bEndedBeforeRequest = dispatcher.findGameInstanceStateName() == nullptr;
         dispatcher.push( SceneLoadCompletedEvent{} ); // 타이틀이 시작한 것

@@ -62,7 +62,7 @@ namespace
             source.write( bytes );
             ReplayFile file;
             if ( file.read( bytes.data(), bytes.size(), kBuildID, "test" ) == false )
-                return sw::unexpected( Error{ ErrorKind::InvalidArgument, "the recorded bytes are not a replay file" } );
+                return sw::unexpected( Error{ ErrorType::InvalidArgument, "the recorded bytes are not a replay file" } );
             return outHistory.readChunks( file, "test" );
         }
     };
@@ -285,7 +285,7 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
     hugeCount.writeVarUint( 1u );
     const uint8 arrName[] = { 'H' };
     hugeCount.writeBlob( arrName, 1 );
-    hugeCount.writeVarUint( static_cast<uint64>( ControlIntentTrackKind::Pawn ) );
+    hugeCount.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Pawn ) );
     hugeCount.writeVarUint( uint64{ 1 } << 40 );
     const expected<void> hugeRead = history.readChunks( makeFile( hugeCount ), "test" );
     SW_REQUIRE_FALSE( hugeRead.has_value() );
@@ -294,20 +294,20 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
     BitWriter cut;
     cut.writeVarUint( 1u );
     cut.writeBlob( arrName, 1 );
-    cut.writeVarUint( static_cast<uint64>( ControlIntentTrackKind::Pawn ) );
+    cut.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Pawn ) );
     cut.writeVarUint( 1u );
     cut.writeVarUint( 0u ); // 폰 번호 뒤 의도 바이트가 없다
     const expected<void> cutRead = history.readChunks( makeFile( cut ), "test" );
     SW_REQUIRE_FALSE( cutRead.has_value() );
 
-    BitWriter unknownKind;
-    unknownKind.writeVarUint( 1u );
-    unknownKind.writeBlob( arrName, 1 );
-    unknownKind.writeVarUint( static_cast<uint64>( ControlIntentTrackKind::Count ) );
-    unknownKind.writeVarUint( 0u );
-    const expected<void> kindRead = history.readChunks( makeFile( unknownKind ), "test" );
-    SW_REQUIRE_FALSE( kindRead.has_value() );
-    SW_EXPECT_TRUE( kindRead.error().message().find( "track kind" ) != string_view::npos );
+    BitWriter unknownType;
+    unknownType.writeVarUint( 1u );
+    unknownType.writeBlob( arrName, 1 );
+    unknownType.writeVarUint( static_cast<uint64>( ControlIntentTrackType::Count ) );
+    unknownType.writeVarUint( 0u );
+    const expected<void> typeRead = history.readChunks( makeFile( unknownType ), "test" );
+    SW_REQUIRE_FALSE( typeRead.has_value() );
+    SW_EXPECT_TRUE( typeRead.error().message().find( "track kind" ) != string_view::npos );
     SW_EXPECT_EQUAL( 0, history.getTrackCount() );
 }
 
@@ -316,7 +316,7 @@ SW_TEST_CASE( ReplayRecorderTest, BrokenIntentChunksAreRefusedWithAReason )
  *        같은 이름의 명령 트랙과 섞이지 않는다.
  * @details 음성 대조: 종류 없이 이름 모양으로 가르면 두 폰이 재생에서 빠지고, 파일 트랙을 이름만으로 맞추면 폰과 명령 트랙이 한 트랙이 된다(트랙 수 2).
  */
-SW_TEST_CASE( ReplayRecorderTest, TrackKindsSurviveRoundTripWhateverTheNames )
+SW_TEST_CASE( ReplayRecorderTest, TrackTypesSurviveRoundTripWhateverTheNames )
 {
     using Util = ReplayRecorderTestUtil;
     GameObjectManager                     manager;
@@ -326,24 +326,24 @@ SW_TEST_CASE( ReplayRecorderTest, TrackKindsSurviveRoundTripWhateverTheNames )
     ControlIntentHistory                  history;
     history.record( 0, commands, commandName, Util::makeMove( 1.0f ) );
     history.record( 0, director, hashed_string( "GameModeInput.Board" ), Util::makeMove( 0.5f ) );
-    history.record( 0, ControlIntentTrackKind::Command, commandName, ControlIntent{} );
+    history.record( 0, ControlIntentTrackType::Command, commandName, ControlIntent{} );
     SW_REQUIRE_EQUAL( 3, history.getTrackCount() );
-    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackKind::Pawn, commandName ) == 0 );
-    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackKind::Command, commandName ) == 2 );
+    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackType::Pawn, commandName ) == 0 );
+    SW_EXPECT_TRUE( history.findTrack( ControlIntentTrackType::Command, commandName ) == 2 );
 
     ReplayFile file{ kBuildID };
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
     ControlIntentHistory loaded;
     SW_REQUIRE_TRUE( Util::reload( file, loaded ).has_value() );
     SW_REQUIRE_EQUAL( 3, loaded.getTrackCount() );
-    const ControlIntentTrackKind arrExpectedKind[] = { ControlIntentTrackKind::Pawn, ControlIntentTrackKind::Pawn, ControlIntentTrackKind::Command };
+    const ControlIntentTrackType arrExpectedType[] = { ControlIntentTrackType::Pawn, ControlIntentTrackType::Pawn, ControlIntentTrackType::Command };
     for ( int32 trackIndex = 0; trackIndex < 3; ++trackIndex )
     {
-        SW_EXPECT_TRUE( loaded.getTrack( trackIndex )._kind == arrExpectedKind[trackIndex] );
+        SW_EXPECT_TRUE( loaded.getTrack( trackIndex )._type == arrExpectedType[trackIndex] );
     }
-    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackKind::Pawn, commandName ) == 0 );
-    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackKind::Pawn, hashed_string( "GameModeInput.Board" ) ) == 1 );
-    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackKind::Command, commandName ) == 2 );
+    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackType::Pawn, commandName ) == 0 );
+    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackType::Pawn, hashed_string( "GameModeInput.Board" ) ) == 1 );
+    SW_EXPECT_TRUE( loaded.findTrack( ControlIntentTrackType::Command, commandName ) == 2 );
 }
 
 /** @brief [ReplayRecorderTest] 다른 빌드가 쓴 파일도 의도 트랙으로는 읽는다(기록 조종자 에셋 · intent.play), 의도 트랙이 아닌 바이트는 거절한다 */
@@ -376,14 +376,14 @@ SW_TEST_CASE( ReplayRecorderTest, TrackNameOverReadLimitIsNotWritten )
 {
     ControlIntentHistory history;
     const string         longName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ) + 1, 'n' );
-    history.record( 0, ControlIntentTrackKind::GameModeInput, hashed_string( longName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
+    history.record( 0, ControlIntentTrackType::GameModeInput, hashed_string( longName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
     ReplayFile file{ kBuildID };
     SW_EXPECT_FALSE( ReplayRecorder::appendIntentHistory( history, file ) );
     SW_EXPECT_TRUE( file.getChunks().empty() );
 
     ControlIntentHistory fits; // 상한 그대로는 쓰고 다시 읽는다
     const string         limitName( static_cast<size_t>( ControlIntentHistory::kMaxNameBytes ), 'n' );
-    fits.record( 0, ControlIntentTrackKind::GameModeInput, hashed_string( limitName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
+    fits.record( 0, ControlIntentTrackType::GameModeInput, hashed_string( limitName ), ReplayRecorderTestUtil::makeMove( 1.0f ) );
     ReplayFile fitsFile{ kBuildID };
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( fits, fitsFile ) );
     ControlIntentHistory loaded;

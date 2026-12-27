@@ -95,11 +95,11 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryHandleReadsExactRanges )
 /** @brief [ContentFileSourceTest] 메모리 파일도 비동기 읽기가 같은 큐 · 같은 결과로 끝납니다(구간 · 끝을 넘는 구간). */
 SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
 {
-    for ( const AsyncIOBackendKind kind : { AsyncIOBackendKind::Auto, AsyncIOBackendKind::ThreadPool } )
+    for ( const AsyncIOBackendType type : { AsyncIOBackendType::Auto, AsyncIOBackendType::ThreadPool } )
     {
         AsyncFileIOSubsystem io;
         AsyncFileIODesc      settings;
-        settings._backendKind = kind;
+        settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
         const MemoryContentFileSource source = Util::makeSource();

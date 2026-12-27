@@ -16,9 +16,9 @@ namespace sw
             explicit ShaderBindingSlotCollector( vector<ShaderBindingSlot>& listSlot )
                 : _listSlot{ listSlot } {}
 
-            ShaderBindingSlot& touch( ShaderBindingKind kind, const hashed_string& name, uint32 space, uint32 reg, uint32 arrayCount )
+            ShaderBindingSlot& touch( ShaderBindingType type, const hashed_string& name, uint32 space, uint32 reg, uint32 arrayCount )
             {
-                const uint64 key = ( static_cast<uint64>( kind ) << 48 ) ^ ( static_cast<uint64>( space ) << 24 ) ^ static_cast<uint64>( reg );
+                const uint64 key = ( static_cast<uint64>( type ) << 48 ) ^ ( static_cast<uint64>( space ) << 24 ) ^ static_cast<uint64>( reg );
                 const auto   it  = _mapKeyToIndex.find( key );
                 if ( it != _mapKeyToIndex.end() )
                 {
@@ -30,7 +30,7 @@ namespace sw
 
                 ShaderBindingSlot slot{};
                 slot._name          = name;
-                slot._kind          = kind;
+                slot._type          = type;
                 slot._space         = space;
                 slot._registerIndex = reg;
                 slot._arrayCount    = arrayCount;
@@ -46,7 +46,7 @@ namespace sw
             {
                 for ( const ShaderBufferInfo& cb : reflection._listConstantBuffer )
                 {
-                    ShaderBindingSlot& slot = touch( ShaderBindingKind::ConstantBuffer, hashed_string( static_cast<string_view>( cb._name ) ), cb._registerSpace, cb._bindPoint, 1 );
+                    ShaderBindingSlot& slot = touch( ShaderBindingType::ConstantBuffer, hashed_string( static_cast<string_view>( cb._name ) ), cb._registerSpace, cb._bindPoint, 1 );
                     if ( slot._listCbMember.empty() )
                     {
                         slot._listCbMember = cb._listVariable;
@@ -76,12 +76,12 @@ namespace sw
             {
                 for ( const ShaderReflectedBinding& res : reflection._listResource )
                 {
-                    const ShaderBindingKind kind = res._kind;
-                    if ( kind == ShaderBindingKind::Unknown )
+                    const ShaderBindingType type = res._type;
+                    if ( type == ShaderBindingType::Unknown )
                         continue;
                     // CB 는 위에서 이미 멤버 정보까지 등록했으므로 같은 슬롯에 합쳐진다.
-                    const uint32 arrayCount = kind == ShaderBindingKind::ConstantBuffer ? 1u : res._bindCount;
-                    touch( kind, hashed_string( static_cast<string_view>( res._name ) ), res._registerSpace, res._bindPoint, arrayCount );
+                    const uint32 arrayCount = type == ShaderBindingType::ConstantBuffer ? 1u : res._bindCount;
+                    touch( type, hashed_string( static_cast<string_view>( res._name ) ), res._registerSpace, res._bindPoint, arrayCount );
                 }
             }
 
@@ -101,7 +101,7 @@ namespace sw
                 const hashed_string name{ static_cast<string_view>( element._name ) };
                 for ( ShaderBindingSlot& slot : listSlot )
                 {
-                    const bool bStructured         = ( slot._kind == ShaderBindingKind::StructuredBuffer || slot._kind == ShaderBindingKind::RwStructuredBuffer );
+                    const bool bStructured         = ( slot._type == ShaderBindingType::StructuredBuffer || slot._type == ShaderBindingType::RwStructuredBuffer );
                     const bool bNeedsElementStride = bStructured && slot._name == name && slot._elementStride == 0;
                     if ( bNeedsElementStride )
                     {
@@ -218,7 +218,7 @@ namespace sw
 
         for ( const ShaderBindingSlot& slot : _listSlot )
         {
-            if ( slot._kind == ShaderBindingKind::ConstantBuffer )
+            if ( slot._type == ShaderBindingType::ConstantBuffer )
             {
                 if ( slot._name == materialCbName )
                 {
@@ -233,13 +233,13 @@ namespace sw
             }
 
             // 텍스처는 무엇이든 머티리얼로 본다. 번호가 머티리얼 데이터에서 오는지 리플렉션으로 가를 수 없고, 에뮬 백엔드는 칸 순번으로 읽는다(틀려도 덜 묶일 뿐이다).
-            if ( slot._kind == ShaderBindingKind::Texture )
+            if ( slot._type == ShaderBindingType::Texture )
             {
                 _bUsesMaterialData = SW_TRUE;
                 continue;
             }
             EngineStructuredBuffer engineBuffer{};
-            if ( slot._kind != ShaderBindingKind::StructuredBuffer || shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
+            if ( slot._type != ShaderBindingType::StructuredBuffer || shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
                 continue;
             if ( engineBuffer == EngineStructuredBuffer::Materials )
                 _bUsesMaterialData = SW_TRUE;

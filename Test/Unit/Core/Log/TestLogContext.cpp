@@ -172,14 +172,14 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
  * @brief [LogContextTest] "한 번만" 경고의 상태는 범위에 속한다 — 범위 안에서는 종류와 키마다 한 번, 새 범위에서는 다시 처음이다
  * @details 예전에는 함수 안 정적 집합이라 앞 테스트가 낸 경고 때문에 뒤 테스트의 경고가 사라져 로그 판정이 테스트 순서에 따라 바뀌었다.
  */
-SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndKind )
+SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndType )
 {
     LogOnce::clearClaims();
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
-    SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
+    SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
     LogOnce::clearClaims();
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceKind::SkippedField, 7 ) );
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
 }
 
 SW_TEST_FILE_END()

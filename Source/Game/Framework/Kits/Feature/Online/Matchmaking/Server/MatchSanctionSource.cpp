@@ -26,7 +26,7 @@ namespace sw
                 ServiceSanctionState state;
                 if ( ServiceSanctionStore::readState( connection, accountID, state ) != ServiceStoreResult::Ok )
                     return MatchmakingServiceResult::fail( OnlineError::kUnavailable );
-                if ( ServiceSanctionStore::isActive( state, ServiceSanctionKind::MatchBan, now ) )
+                if ( ServiceSanctionStore::isActive( state, ServiceSanctionType::MatchBan, now ) )
                     return MatchmakingResult::MatchBanned;
             }
             return MatchmakingResult::Ok;

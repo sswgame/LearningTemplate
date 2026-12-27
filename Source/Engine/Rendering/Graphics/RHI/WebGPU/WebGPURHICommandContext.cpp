@@ -356,7 +356,7 @@ namespace sw
             if ( binding >= wgpu::kUShift )
             {
                 const uint32                   slot  = binding - wgpu::kUShift;
-                const RHIDescriptorIndex       index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotKind::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
+                const RHIDescriptorIndex       index = slot < RHIShaderSlots::kUnorderedAccessCount ? slots.get( RHIShaderSlotType::UnorderedAccess, slot ) : kInvalidDescriptorIndex;
                 const RHIBindlessResourceEntry entry = _pDevice->_bindless.findUAV( RHIUnorderedAccessIndex{ index } );
                 if ( entry._texture != nullptr )
                 {
@@ -386,7 +386,7 @@ namespace sw
             {
                 const uint32             slot       = binding - wgpu::kTShift;
                 const bool               bTextureAt = slot >= shaderslot::kMaterialTexture0; // 머티리얼(t16..) · 엔진 텍스처 칸(t32..)은 텍스처, 그 앞 띠는 구조 버퍼다(binding_slots.hlsli 2)
-                const RHIDescriptorIndex index      = slot < RHIShaderSlots::kShaderResourceCount ? slots.get( RHIShaderSlotKind::ShaderResource, slot ) : kInvalidDescriptorIndex;
+                const RHIDescriptorIndex index      = slot < RHIShaderSlots::kShaderResourceCount ? slots.get( RHIShaderSlotType::ShaderResource, slot ) : kInvalidDescriptorIndex;
                 if ( bTextureAt )
                 {
                     listEntry.push_back( Internal::makeTextureEntry( binding, resolveSampledView( slot, index ) ) );
@@ -423,7 +423,7 @@ namespace sw
             }
             else
             {
-                const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotKind::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
+                const RHIDescriptorIndex       index   = slot < RHIShaderSlots::kConstantBufferCount ? slots.get( RHIShaderSlotType::ConstantBuffer, slot ) : kInvalidDescriptorIndex;
                 const RHIBindlessResourceEntry entry   = _pDevice->_bindless.findBuffer( RHIBufferSRVIndex{ index } );
                 const WebGPUBufferRecord*      pBuffer = entry._buffer != nullptr ? _pDevice->_buffers.find( entry._buffer ) : nullptr;
                 if ( pBuffer == nullptr )

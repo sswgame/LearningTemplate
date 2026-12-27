@@ -25,7 +25,7 @@ namespace sw::editor
 
     bool ConquestMapEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void ConquestMapEditModel::rebuildRows()

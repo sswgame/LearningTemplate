@@ -90,8 +90,8 @@ namespace sw
             template <typename TInfo>
             static void fillStatus( const TInfo& info, PlatformFileSystem::FileStatus& outStatus )
             {
-                using FileKind        = PlatformFileSystem::FileKind;
-                outStatus._kind       = ( info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileKind::Folder : FileKind::File;
+                using FileType        = PlatformFileSystem::FileType;
+                outStatus._type       = ( info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY ) != 0 ? FileType::Folder : FileType::File;
                 outStatus._size       = ( static_cast<uint64>( info.nFileSizeHigh ) << 32 ) | info.nFileSizeLow;
                 outStatus._writeTicks = toTicks( info.ftLastWriteTime );
                 outStatus._bReadOnly  = ( info.dwFileAttributes & FILE_ATTRIBUTE_READONLY ) != 0;
@@ -197,9 +197,9 @@ namespace sw
              *          출처: https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntcreatefile ("If this value is non-NULL, the ObjectName member specifies a file name relative to this directory")
              *          `NtCreateFile` · `RtlNtStatusToDosError` 는 winternl.h 가 선언하고 ntdll.lib 로 잇는다(Core 의 CMake 링크 목록).
              * @param createMode `FILE_OPEN` · `FILE_CREATE` · `FILE_OPEN_IF`
-             * @param kindFlags `FILE_DIRECTORY_FILE` · `FILE_NON_DIRECTORY_FILE`, 종류를 가리지 않으면 0
+             * @param typeFlags `FILE_DIRECTORY_FILE` · `FILE_NON_DIRECTORY_FILE`, 종류를 가리지 않으면 0
              */
-            [[nodiscard]] static ScopedWindowsHandle openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG kindFlags,
+            [[nodiscard]] static ScopedWindowsHandle openChild( const HeldFolder& parent, string_view name, const ACCESS_MASK access, const ULONG createMode, const ULONG typeFlags,
                                                                 const LinkHandling linkHandling = LinkHandling::OpenLinkItself )
             {
                 wstring    wideName    = PathUtil::isPlainFileName( name ) ? StringUtil::utf8ToUTF16( string( name ).c_str() ) : wstring{};
@@ -220,7 +220,7 @@ namespace sw
                 // 동기 IO 로 연다. `CreateFileW` 가 겹침 IO 없이 연 핸들과 같아 `_open_osfhandle` 스트림이 그대로 쓴다(FILE_SYNCHRONOUS_IO_NONALERT 는 SYNCHRONIZE 가 함께 있어야 한다).
                 const ULONG    linkOption = linkHandling == LinkHandling::OpenLinkItself ? FILE_OPEN_REPARSE_POINT : 0;
                 const NTSTATUS status     = NtCreateFile( &handle, access | SYNCHRONIZE, &attributes, &ioStatus, nullptr, FILE_ATTRIBUTE_NORMAL, kShareAll, createMode,
-                                                          kindFlags | linkOption | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0 );
+                                                          typeFlags | linkOption | FILE_SYNCHRONOUS_IO_NONALERT, nullptr, 0 );
                 if ( status < 0 )
                 {
                     SetLastError( RtlNtStatusToDosError( status ) );
@@ -615,9 +615,9 @@ namespace sw
             const string name = StringUtil::utf16ToUTF8( pName );
             FileStatus   status{};
             WindowsPlatformFileSystemInternal::fillStatus( data, status );
-            status._bReadOnly = status._bReadOnly && status._kind == FileKind::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
+            status._bReadOnly = status._bReadOnly && status._type == FileType::File; // 나열은 폴더의 읽기 전용을 채우지 않는다(`forEachChild` 계약)
             status._bLink     = ( data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT ) != 0 && WindowsPlatformFileSystemInternal::isLinkTag( data.dwReserved0 );
-            if ( status._bLink && status._kind == FileKind::File )
+            if ( status._bLink && status._type == FileType::File )
             {
                 string linkPath{ folder }; // 나열이 준 크기 · 시각 · 속성은 링크 자체의 것이다 — 가리키는 파일에 묻는다
                 linkPath.push_back( '/' );

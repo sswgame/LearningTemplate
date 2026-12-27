@@ -95,7 +95,7 @@ namespace sw
         /** @brief 세트를 하나 받아 @p state 의 디스크립터를 쓰고 `VulkanSlotState::_set` 에 둡니다. 세트를 받지 못하면 false 입니다. */
         [[nodiscard]] bool writeSlotSet( VulkanSlotState& state, bool bCompute );
         /** @brief 공용 표의 슬롯 하나를 버퍼 구간으로 풀어 세트 원소(@p bindingIndex = 종류별 시프트 + 레지스터)에 적습니다. 뗀 칸 · 등록되지 않은 번호는 비운다(뒤는 알린다). */
-        void resolveSlot( VulkanSlotState& state, RHIShaderSlotKind kind, uint32 slot, RHIDescriptorIndex index ) const;
+        void resolveSlot( VulkanSlotState& state, RHIShaderSlotType type, uint32 slot, RHIDescriptorIndex index ) const;
         /**
          * @brief 드로우 하나의 준비입니다 — 파이프라인 · 슬롯 세트 · 루트 상수 · 정점(@p bIndexed 면 인덱스도). 모든 드로우 진입점이 부릅니다.
          * @return 걸 수 없으면(커맨드 버퍼 없음 · 빈 정점 슬롯 · 부서진 버퍼) false 이고 드로우를 내지 않습니다. 등록된 PSO 가 없으면 오류로 멈춥니다.

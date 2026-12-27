@@ -95,7 +95,7 @@ namespace sw
         PROPERTY()
         uint64 _contentHash{ 0 };
         PROPERTY()
-        LedgerInstigatorKind _instigatorKind{ LedgerInstigatorKind::System };
+        LedgerInstigatorType _instigatorType{ LedgerInstigatorType::System };
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -293,8 +293,8 @@ namespace sw
 
         /** @brief 계정이나 맡김의 모든 잔액을 자산 id 순으로 @p outListBalance 뒤에 붙입니다. 시스템 보유자와 무효 보유자는 `Invalid` 입니다. */
         [[nodiscard]] static ServiceStoreResult listBalances( IServiceStoreConnection& connection, const LedgerHolder& holder, vector<LedgerBalance>& outListBalance );
-        /** @brief 보유자가 이미 든 자산이거나 자산 종류가 @p maxKindCount 보다 적으면 true 입니다(@p listBalance 는 그 보유자의 잔액 전부). 창고의 칸 판정입니다. */
-        [[nodiscard]] static bool hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxKindCount );
+        /** @brief 보유자가 이미 든 자산이거나 자산 종류가 @p maxTypeCount 보다 적으면 true 입니다(@p listBalance 는 그 보유자의 잔액 전부). 창고의 칸 판정입니다. */
+        [[nodiscard]] static bool hasRoomForAsset( const vector<LedgerBalance>& listBalance, const LedgerAssetID& assetID, int32 maxTypeCount );
         /**
          * @brief 맡김 @p holder 의 잔액을 모두 소각합니다(탈퇴 정리 · 해산). 분개는 자산 `kMaxPostingCount` 개씩, 키는 @p journalPrefix + 첫 자산, 사유는 "account.delete" 입니다.
          * @details 단계마다 커밋하고 멱등입니다. 충돌이면 `Conflict`, 저장소 장애면 `Unavailable` 입니다.

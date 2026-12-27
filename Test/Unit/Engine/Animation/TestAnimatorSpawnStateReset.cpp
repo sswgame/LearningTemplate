@@ -29,9 +29,9 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     // 그래프 파일이 하는 선언을 바로 준다(시작 전이라 그래프를 읽지 않는다).
     vector<AnimationParameterEntry> listDeclared( 3 );
     listDeclared[0]._name = hashed_string( "Dead" );
-    listDeclared[0]._kind = AnimationParameterKind::Bool;
+    listDeclared[0]._type = AnimationParameterType::Bool;
     listDeclared[1]._name = hashed_string( "Hit" );
-    listDeclared[1]._kind = AnimationParameterKind::Trigger;
+    listDeclared[1]._type = AnimationParameterType::Trigger;
     listDeclared[2]._name  = hashed_string( "Move" );
     listDeclared[2]._value = 1.0f;
     SW_REQUIRE_TRUE( pFresh->getParameters().declare( listDeclared ) );

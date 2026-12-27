@@ -140,13 +140,13 @@ namespace sw
                 for ( const NavGeometryContribution* pContribution : NavGeometryContributorRegistry::getAll() )
                 {
                     // `castTo<Component>( Component*, 타입 )` 은 To 와 From 이 같아 검사 없이 항상 성공한다 — 등록 종류인지 타입으로 직접 거른다.
-                    const TypeInfo* pKindType = pContribution->_pGetType();
-                    if ( pKindType == nullptr )
+                    const TypeInfo* pContributorType = pContribution->_pGetType();
+                    if ( pContributorType == nullptr )
                         continue;
                     object.forEachComponent( [&]( Component* pComponent )
                     {
                         const TypeInfo* pComponentType       = pComponent->getTypeInfo();
-                        const bool      bMatchingContributor = pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType );
+                        const bool      bMatchingContributor = pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pContributorType );
                         if ( bMatchingContributor )
                             visitor( *pContribution, *pComponent );
                     } );

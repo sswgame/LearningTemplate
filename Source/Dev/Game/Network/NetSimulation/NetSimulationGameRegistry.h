@@ -36,7 +36,7 @@ namespace sw
     /** @brief 등록된 게임 하나입니다(이름과 게임 객체를 만드는 함수). 올린 모듈이 소유합니다. */
     struct NetSimulationGameEntry
     {
-        static constexpr const utf8* kEntryKind = "Net simulation game";
+        static constexpr const utf8* kEntryType = "Net simulation game";
 
         string _name;
         unique_ptr<INetSimulationGame> ( *_pfnCreate )(){ nullptr };

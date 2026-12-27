@@ -79,7 +79,7 @@ namespace sw
     // ------------------------------------------------------------------------------
 
     /** @brief 실패의 종류입니다. 부르는 쪽이 갈래를 나눌 때 문장 대신 이것을 봅니다. */
-    enum class ErrorKind : uint8
+    enum class ErrorType : uint8
     {
         InvalidArgument, ///< 입력이 형식 · 범위에 맞지 않는다
         NotFound,        ///< 가리킨 대상(이름 · 파일 · 키)이 없다
@@ -107,13 +107,13 @@ namespace sw
         static constexpr size_t kDetailCapacity = 383;
 
         /**
-         * @param kind 실패의 종류
+         * @param type 실패의 종류
          * @param pMessage 고정 문장(문자열 리터럴 — 정적 수명이어야 한다)
          * @param detail 무엇이 틀렸는지(복사한다)
          */
-        Error( ErrorKind kind, const utf8* pMessage, string_view detail = {} ) noexcept
+        Error( ErrorType type, const utf8* pMessage, string_view detail = {} ) noexcept
             : _pMessage{ pMessage }
-            , _kind{ kind }
+            , _type{ type }
             , _detailSize{ 0 }
             , _arrDetail{}
         {
@@ -125,8 +125,8 @@ namespace sw
          * @brief 안쪽 오류 @p cause 를 대상으로 싣는 바깥 오류입니다. 대상은 `안쪽 문장: 안쪽 대상`(로그 `%#` 의 Error 꼴과 같다, 대상이 비면 문장만)이고 넘치면 자릅니다.
          * @details 부르는 쪽이 `Error{ …, cause.message() }.appendDetail( cause.detail() )` 로 이으면 사이 글 없이 붙고, 한쪽만 넘기면 나머지를 잃는다.
          */
-        Error( ErrorKind kind, const utf8* pMessage, const Error& cause ) noexcept
-            : Error{ kind, pMessage, cause.message() }
+        Error( ErrorType type, const utf8* pMessage, const Error& cause ) noexcept
+            : Error{ type, pMessage, cause.message() }
         {
             if ( cause.detail().empty() == false )
                 appendDetail( ": " ).appendDetail( cause.detail() );
@@ -159,7 +159,7 @@ namespace sw
             return *this;
         }
 
-        [[nodiscard]] ErrorKind   kind() const noexcept { return _kind; }
+        [[nodiscard]] ErrorType   type() const noexcept { return _type; }
         [[nodiscard]] string_view message() const noexcept { return _pMessage; }
         /** @brief 문장을 널로 끝나는 글로 줍니다. 문장을 새 `Error` 로 옮기거나 C 문자열을 받는 함수에 넘길 때 쓴다(`message().data()` 는 널 끝을 형식이 보장하지 않는다). */
         [[nodiscard]] const utf8* messageText() const noexcept { return _pMessage; }
@@ -169,7 +169,7 @@ namespace sw
         static_assert( kDetailCapacity <= std::numeric_limits<uint16>::max(), "the detail size is stored in a uint16" );
 
         const utf8* _pMessage;                       ///< 고정 문장(리터럴)
-        ErrorKind   _kind;                           ///< 실패의 종류
+        ErrorType   _type;                           ///< 실패의 종류
         uint16      _detailSize;                     ///< `_arrDetail` 에 쓴 바이트 수
         utf8        _arrDetail[kDetailCapacity + 1]; ///< 대상 사본(널 종료하지 않는다 — `detail()` 로 읽는다)
     };

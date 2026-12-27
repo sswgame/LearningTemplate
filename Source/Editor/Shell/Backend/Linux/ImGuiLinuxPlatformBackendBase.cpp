@@ -53,7 +53,7 @@ namespace sw::editor
         if ( event._message != NativeWindowEvent::kMessageTextInput || event._lParam == 0 )
             return processPlatformEvent( event );
         const WindowTextInputEvent& input = *reinterpret_cast<const WindowTextInputEvent*>( event._lParam );
-        if ( input._kind == WindowTextInputKind::Composition )
+        if ( input._type == WindowTextInputType::Composition )
         {
             _composition.assign( input._text.data(), input._text.size() );
         }

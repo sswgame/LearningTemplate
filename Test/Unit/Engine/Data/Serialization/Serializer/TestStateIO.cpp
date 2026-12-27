@@ -363,10 +363,10 @@ namespace
         sw::vector<uint32> _listID{};
         int32              _level{ 1 };
         uint8              _bActive{ SW_FALSE };
-        uint8              _kind{ 0 };
+        uint8              _type{ 0 };
     };
 
-    enum class StateIOTestKind : uint8
+    enum class StateIOTestType : uint8
     {
         First,
         Last,
@@ -378,9 +378,9 @@ namespace
         io.list( _listID );
         io.value( _level );
         io.flag( _bActive );
-        StateIOTestKind kind = static_cast<StateIOTestKind>( _kind );
-        io.enumValue( kind, StateIOTestKind::Last );
-        _kind = static_cast<uint8>( kind );
+        StateIOTestType type = static_cast<StateIOTestType>( _type );
+        io.enumValue( type, StateIOTestType::Last );
+        _type = static_cast<uint8>( type );
         io.validate( 1 <= _level );
     }
 } // namespace
@@ -448,7 +448,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
     state._listID  = { 7u, 9u };
     state._level   = 3;
     state._bActive = SW_TRUE;
-    state._kind    = 1;
+    state._type    = 1;
     sw::Archive written;
     state.writeState( written );
 
@@ -469,7 +469,7 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
     SW_EXPECT_TRUE( restored._name == state._name );
     SW_EXPECT_EQUAL( size_t{ 2 }, restored._listID.size() );
     SW_EXPECT_EQUAL( 3, restored._level );
-    SW_EXPECT_EQUAL( 1, static_cast<int32>( restored._kind ) );
+    SW_EXPECT_EQUAL( 1, static_cast<int32>( restored._type ) );
 }
 
 /**
@@ -477,14 +477,14 @@ SW_TEST_CASE( StateIOTest, WritesPropertiesInOrderAndRoundTrips )
  */
 SW_TEST_CASE( StateIOTest, RejectedReadLeavesStateUntouched )
 {
-    const auto readCrafted = []( int32 level, uint8 bActive, uint8 kind, StateIOTestState& inoutState )
+    const auto readCrafted = []( int32 level, uint8 bActive, uint8 type, StateIOTestState& inoutState )
     {
         sw::Archive crafted;
         sw::StateIO::writeName( crafted, sw::hashed_string( "forged" ) );
         crafted << static_cast<uint32>( 0 );
         crafted << level;
         crafted << bActive;
-        crafted << kind;
+        crafted << type;
         return sw::StateBytesTestUtil::readFrom( crafted, inoutState );
     };
     StateIOTestState state;

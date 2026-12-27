@@ -28,7 +28,7 @@ namespace sw
 
     /** @brief 인자 값의 종류입니다. */
     ENUM()
-    enum class TextArgumentKind : uint8
+    enum class TextArgumentType : uint8
     {
         Text = 0,
         Integer,
@@ -46,7 +46,7 @@ namespace sw
         int64            _integer{ 0 };
         uint8            _minFraction{ 0 }; ///< 소수 인자가 보일 소수 자리 수의 아래 · 위(언리얼 `FNumberFormattingOptions` 의 Minimum/MaximumFractionalDigits). 기본은 0 ~ 3
         uint8            _maxFraction{ 3 };
-        TextArgumentKind _kind{ TextArgumentKind::Text };
+        TextArgumentType _type{ TextArgumentType::Text };
     };
 
     /**

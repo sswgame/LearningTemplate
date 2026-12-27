@@ -20,7 +20,7 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 제공자 파일의 항목은 방식(`kind`)마다 반사 구조체 하나로 읽는다(`OnlineProviderEntry::readSettings`). 받는 키는 그 구조체의 칸과 `kind` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
+// 제공자 파일의 항목은 방식(`type`)마다 반사 구조체 하나로 읽는다(`OnlineProviderEntry::readSettings`). 받는 키는 그 구조체의 칸과 `type` 뿐이라 다른 방식의 키도 철자 오류와 같이 거절된다.
 // 주체 경로의 기본값은 방식마다 다르다(OIDC 토큰은 `sub`, 프로필 응답은 `id`). 빈 글 · 이름 규칙 · 주소 규칙은 읽은 뒤 `isValidSettings` · `parseURL` 이 본다.
 namespace sw
 {
@@ -124,7 +124,7 @@ namespace sw
 
             [[nodiscard]] static bool hasUnverifiedAudience( const PlatformLoginProviderConfig& settings )
             {
-                return settings._kind == PlatformLoginProviderKind::AccessTokenProfile && settings._profileURL.empty() == false &&
+                return settings._type == PlatformLoginProviderType::AccessTokenProfile && settings._profileURL.empty() == false &&
                        VectorUtil::contains( kArrUnverifiedAudienceHost, StringUtil::toLower( settings._profileURL.getAddress()._host ) );
             }
 
@@ -137,7 +137,7 @@ namespace sw
                 expected<SecureURL> parsed = SecureURL::parseFromConfig( url );
                 if ( parsed.has_value() == false )
                 {
-                    Error error{ ErrorKind::InvalidArgument, "the login provider URL must be https", providerName };
+                    Error error{ ErrorType::InvalidArgument, "the login provider URL must be https", providerName };
                     error.appendDetail( " " ).appendDetail( pKey );
                     return unexpected( error );
                 }
@@ -189,10 +189,10 @@ namespace sw
             [[nodiscard]] static expected<void> readAs( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
             {
                 StringBuilder<constant::buffer::kMax128> sourceBuilder;
-                sourceBuilder.appendFormat( "login provider %#", entry._kind );
+                sourceBuilder.appendFormat( "login provider %#", entry._type );
                 const auto [read, bValid] = entry.readSettings<TEntry>( sourceBuilder.view() );
                 if ( bValid == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown, unreadable or missing setting (the log names the key)", read._name } );
                 outSettings._name            = read._name;
                 outSettings._subjectPath     = read._subjectPath;
                 outSettings._displayNamePath = read._displayNamePath;
@@ -206,13 +206,13 @@ namespace sw
     {
         if ( isValidSettings( settings ) == false || pHTTPClient == nullptr )
             return nullptr;
-        if ( settings._kind == PlatformLoginProviderKind::OIDC )
+        if ( settings._type == PlatformLoginProviderType::OIDC )
         {
             if ( pProvider == nullptr )
                 return nullptr;
             return make_unique<OIDCLoginProvider>( settings, pProvider, pHTTPClient );
         }
-        if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
+        if ( settings._type == PlatformLoginProviderType::AppleSignIn )
             return nullptr;                                              // HTTP 클라이언트가 둘 필요해 `createProvider` 가 `AppleLoginProvider::create` 로 만든다
         return ProfileAPILoginProvider::create( settings, pHTTPClient ); // `TicketQuery` 는 비밀 키를 읽지 못하면 nullptr(그 함수가 알린다)
     }
@@ -229,7 +229,7 @@ namespace sw
         if ( tls.has_value() == false )
             return unexpected( tls.error() );
         INetSecurityProvider* const pSecurity = &game::getSubsystem<INetSecurityProvider>();
-        if ( settings._kind != PlatformLoginProviderKind::AppleSignIn )
+        if ( settings._type != PlatformLoginProviderType::AppleSignIn )
             return create( settings, pSecurity, &oidcClient.get() ); // 설정이 틀려 nullptr 이면 그룹이 오류로 바꾼다
 
         // 교환 · 철회는 JWKS 와 다른 클라이언트로 한다(클라이언트의 응답은 소유한 쪽이 모두 회수한다).
@@ -247,32 +247,32 @@ namespace sw
     expected<void> PlatformLoginProviderConfig::readEntry( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
     {
         using Internal                                 = PlatformLoginProviderConfigInternal;
-        const optional<PlatformLoginProviderKind> kind = tryParseEnum<PlatformLoginProviderKind>( entry._kind );
-        if ( kind.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._kind } );
-        outSettings._kind = *kind;
+        const optional<PlatformLoginProviderType> type = tryParseEnum<PlatformLoginProviderType>( entry._type );
+        if ( type.has_value() == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown kind (OIDC, AccessTokenProfile, TicketQuery, AppleSignIn)", entry._type } );
+        outSettings._type = *type;
         expected<void> read{};
-        switch ( *kind )
+        switch ( *type )
         {
-            case PlatformLoginProviderKind::OIDC:
+            case PlatformLoginProviderType::OIDC:
                 read = Internal::readAs<OIDCLoginEntry>( entry, outSettings );
                 break;
-            case PlatformLoginProviderKind::AccessTokenProfile:
+            case PlatformLoginProviderType::AccessTokenProfile:
                 read = Internal::readAs<AccessTokenProfileLoginEntry>( entry, outSettings );
                 break;
-            case PlatformLoginProviderKind::TicketQuery:
+            case PlatformLoginProviderType::TicketQuery:
                 read = Internal::readAs<TicketQueryLoginEntry>( entry, outSettings );
                 break;
-            case PlatformLoginProviderKind::AppleSignIn:
+            case PlatformLoginProviderType::AppleSignIn:
                 read = Internal::readAs<AppleSignInLoginEntry>( entry, outSettings );
                 break;
         }
         if ( read.has_value() == false )
             return read;
         if ( Internal::hasUnverifiedAudience( outSettings ) )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (kind oidc) instead", outSettings._name } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "this access token provider cannot tell which app a token was issued to - use its OpenID Connect login (kind oidc) instead", outSettings._name } );
         if ( isValidSettings( outSettings ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login provider is missing a required setting or has an invalid name", outSettings._name } );
         return {};
     }
 
@@ -282,14 +282,14 @@ namespace sw
             return false;
         // 빈 글 검사는 `PROPERTY( Required )`(키가 있는지)와 다른 사실이고, 코드가 채운 설정(`create`)도 지난다.
         const bool bOIDCOk = settings._issuer.empty() == false && settings._jwksURL.empty() == false && settings._listClientID.empty() == false;
-        if ( settings._kind == PlatformLoginProviderKind::OIDC )
+        if ( settings._type == PlatformLoginProviderType::OIDC )
             return bOIDCOk;
-        if ( settings._kind == PlatformLoginProviderKind::AppleSignIn )
+        if ( settings._type == PlatformLoginProviderType::AppleSignIn )
         {
             const bool bKeyOk = settings._teamID.empty() == false && settings._signingKeyID.empty() == false && settings._keySecretEnvironment.empty() == false;
             return bOIDCOk && bKeyOk;
         }
-        if ( settings._kind == PlatformLoginProviderKind::TicketQuery )
+        if ( settings._type == PlatformLoginProviderType::TicketQuery )
         {
             const bool bHasQuery  = settings._profileURL.empty() == false && settings._ticketParam.empty() == false;
             const bool bHasKey    = settings._keyParam.empty() == false && settings._keySecretEnvironment.empty() == false;

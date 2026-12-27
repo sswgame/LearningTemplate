@@ -247,7 +247,7 @@ namespace sw
         _match.update();
         for ( const MatchEvent& event : _match.takeEvents() )
         {
-            const bool bRespawnEvent = event._kind == MatchEvent::Kind::Respawned && event._participant.has_value();
+            const bool bRespawnEvent = event._type == MatchEvent::Type::Respawned && event._participant.has_value();
             if ( bRespawnEvent && VectorUtil::isValidIndex( _listPlayer, *event._participant ) )
                 respawn( *event._participant );
         }
@@ -442,7 +442,7 @@ namespace sw
             body._velocity._x  = direction._x * _settings._attackDashSpeed;
             body._velocity._z  = direction._z * _settings._attackDashSpeed;
             body._velocity._y  = MathUtil::max( body._velocity._y, 0.0f );
-            pushEvent( TrampolineEvent::Kind::Attacked, player, nullopt, 0 );
+            pushEvent( TrampolineEvent::Type::Attacked, player, nullopt, 0 );
         }
 
         if ( body._attackTimer.isActive() )
@@ -531,9 +531,9 @@ namespace sw
             if ( knockBack( other, player, away, _settings._poundKnockback * body._knockbackDealt ) )
                 ++pushed;
         }
-        pushEvent( TrampolineEvent::Kind::GroundPound, player, nullopt, pushed );
+        pushEvent( TrampolineEvent::Type::GroundPound, player, nullopt, pushed );
         if ( body._combo > 0 )
-            pushEvent( TrampolineEvent::Kind::ComboBroken, player, nullopt, body._combo );
+            pushEvent( TrampolineEvent::Type::ComboBroken, player, nullopt, body._combo );
         body._combo = 0;
         body._jumpPressStep.reset();
     }
@@ -549,7 +549,7 @@ namespace sw
         else
         {
             if ( body._combo > 0 )
-                pushEvent( TrampolineEvent::Kind::ComboBroken, player, nullopt, body._combo );
+                pushEvent( TrampolineEvent::Type::ComboBroken, player, nullopt, body._combo );
             body._combo = 0;
         }
         float32 height = computeBounceHeight( body._combo );
@@ -562,7 +562,7 @@ namespace sw
         body._state       = TrampolinePlayerState::Air;
         body._jumpPressStep.reset();
         TrampolineEvent event;
-        event._kind   = TrampolineEvent::Kind::Bounced;
+        event._type   = TrampolineEvent::Type::Bounced;
         event._player = player;
         event._value  = body._combo;
         event._grade  = bSuccess ? pWindow->_grade : hashed_string{};
@@ -590,7 +590,7 @@ namespace sw
                 body._bHitThisDash     = SW_TRUE;
                 const float3 direction = ( target._position - body._position ).getHorizontal().normalizedOr( body._facing, Internal::kTiny );
                 if ( knockBack( victim, attacker, direction, _settings._attackKnockback * body._knockbackDealt ) )
-                    pushEvent( TrampolineEvent::Kind::Hit, victim, attacker, 0 );
+                    pushEvent( TrampolineEvent::Type::Hit, victim, attacker, 0 );
                 break;
             }
         }
@@ -603,7 +603,7 @@ namespace sw
         if ( target._bShield == SW_TRUE )
         {
             target._bShield = SW_FALSE;
-            pushEvent( TrampolineEvent::Kind::ShieldBlocked, victim, attacker, 0 );
+            pushEvent( TrampolineEvent::Type::ShieldBlocked, victim, attacker, 0 );
             return false;
         }
         const float32 power = strength * target._knockbackTaken;
@@ -633,7 +633,7 @@ namespace sw
         body._state    = TrampolinePlayerState::Respawning;
         body._velocity = float3{};
         body._combo    = 0;
-        pushEvent( TrampolineEvent::Kind::RingOut, player, credit, 0 );
+        pushEvent( TrampolineEvent::Type::RingOut, player, credit, 0 );
     }
 
     void TrampolineArena::respawn( int32 player )
@@ -645,7 +645,7 @@ namespace sw
         body._position              = makeSpawnPosition( player );
         body._invulnerableTimer.start( _settings._spawnInvulnerable );
         body._state = TrampolinePlayerState::Air;
-        pushEvent( TrampolineEvent::Kind::Respawned, player, nullopt, 0 );
+        pushEvent( TrampolineEvent::Type::Respawned, player, nullopt, 0 );
     }
 
     void TrampolineArena::pickUpItems( PartyItemSpawnState& spawner )
@@ -668,7 +668,7 @@ namespace sw
             return false;
         applyItem( player, *pItem, *pParty );
         TrampolineEvent event;
-        event._kind   = TrampolineEvent::Kind::ItemPicked;
+        event._type   = TrampolineEvent::Type::ItemPicked;
         event._player = player;
         event._itemID = itemID;
         _eventBuffer.push( event );
@@ -732,10 +732,10 @@ namespace sw
         }
     }
 
-    void TrampolineArena::pushEvent( TrampolineEvent::Kind kind, int32 player, optional<int32> other, int32 value )
+    void TrampolineArena::pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value )
     {
         TrampolineEvent event;
-        event._kind   = kind;
+        event._type   = type;
         event._player = player;
         event._other  = std::move( other );
         event._value  = value;

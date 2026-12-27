@@ -35,12 +35,12 @@ namespace sw
      */
     inline constexpr const utf8* kMaterialForwardOnlyDefine = "MATERIAL_FORWARD_ONLY";
 
-    /** @brief `alphaMode="Mask"` 머티리얼의 define 입니다. 깊이 패스(그림자, 깊이 프리패스)도 머티리얼 셰이더로 그려 같은 형태로 오립니다(`RenderPassKindInfo::usesMaterialShaderForDepth`). 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
+    /** @brief `alphaMode="Mask"` 머티리얼의 define 입니다. 깊이 패스(그림자, 깊이 프리패스)도 머티리얼 셰이더로 그려 같은 형태로 오립니다(`RenderPassTypeInfo::usesMaterialShaderForDepth`). 머티리얼 XML 에 직접 적지 않습니다(읽기 오류). */
     inline constexpr const utf8* kMaterialAlphaCutoffDefine = "MATERIAL_ALPHA_CUTOFF";
     /// @brief 머티리얼 변형의 텍스처 칸 수 define 의 이름입니다(`MATERIAL_TEXTURE_COUNT=N`, `Material::getTextureSlotCount`). 에뮬(DX11 · GL · 웹) 셰이더가 이 칸만 읽는다.
     inline constexpr const utf8* kMaterialTextureCountDefine = "MATERIAL_TEXTURE_COUNT";
     /**
-     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(패스 종류 표의 `_requiredMaterialDefine` — `RenderPassKindInfo::getDefaultMaterialFilter`).
+     * @brief 화면 왜곡을 그리는 머티리얼의 define 입니다(`.material` 의 `_alwaysDefines`). 왜곡 누적 패스는 이것이 있는 반투명 배치만 그린다(패스 종류 표의 `_requiredMaterialDefine` — `RenderPassTypeInfo::getDefaultMaterialFilter`).
      * @details 이 define 을 적는 머티리얼의 셰이더는 왜곡 훅을 정의한다(`SW_MATERIAL_CUSTOM_DISTORTION` — 없으면 material_shader.hlsli 의 `#error`). 본보기는 engine/shaders/surface/distortion.hlsl 이다.
      *          VFX 메시 입자는 방출기의 메시 머티리얼이 이 머티리얼이면 같은 길로 왜곡을 그린다.
      */
@@ -56,13 +56,13 @@ namespace sw
      *          그려질 일이 없습니다(언리얼이 메시 패스 프로세서에서 머티리얼의 성질로 드로우를 거르는 것에 해당합니다).
      */
     inline constexpr const utf8* kMaterialOutlineDefine = "MATERIAL_TAG_OUTLINE";
-    /** @brief 그림자를 드리우지 않는 머티리얼의 표지입니다. 그림자 패스의 머티리얼 거르기(`RenderPassKindInfo::getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
+    /** @brief 그림자를 드리우지 않는 머티리얼의 표지입니다. 그림자 패스의 머티리얼 거르기(`RenderPassTypeInfo::getDefaultMaterialFilter`)가 그 배치를 뺍니다. */
     inline constexpr const utf8* kMaterialShadowCastOffDefine = "MATERIAL_TAG_SHADOW_CAST_OFF";
-    /** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람)의 define 입니다. 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 그린다(`RenderPassKindInfo::usesMaterialShaderForDepth`). */
+    /** @brief 정점 셰이더가 정점을 옮기는 머티리얼(바람)의 define 입니다. 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 그린다(`RenderPassTypeInfo::usesMaterialShaderForDepth`). */
     inline constexpr const utf8* kMaterialVertexDeformDefine = "MATERIAL_VERTEX_DEFORM";
     /**
      * @brief 높이 맵으로 표면을 노멀 방향으로 옮기는 머티리얼(`material_displacement.hlsli`)의 define 입니다. 그 배치는 헐 · 도메인 스테이지가 붙은 변형 PSO 로 그린다.
-     * @details 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 같은 변위를 그린다(`RenderPassKindInfo::usesMaterialShaderForDepth`) — 패스 셰이더로 그리면 윤곽이 평면으로 남는다.
+     * @details 깊이 패스(그림자 · 깊이 프리패스)도 머티리얼 셰이더로 같은 변위를 그린다(`RenderPassTypeInfo::usesMaterialShaderForDepth`) — 패스 셰이더로 그리면 윤곽이 평면으로 남는다.
      *          테셀레이션이 없는 백엔드(`RHICapabilities::_bMaterialTessellation`)에서는 변형을 만들지 않고 오류를 남긴다 — 평면으로 대신 그리지 않는다.
      */
     inline constexpr const utf8* kMaterialDisplacementDefine = "MATERIAL_DISPLACEMENT";
@@ -213,7 +213,7 @@ namespace sw
 
         /**
          * @brief @p define 이 머티리얼 표지(`kMaterialTagPrefix` 로 시작하는 이름)면 true 입니다.
-         * @details 머티리얼 define 을 셰이더 컴파일에 넘기는 곳은 이 판정으로 표지를 뺀다 — 메시 패스 변형(`RenderPassKindInfo::mergeMaterialDefines`, 런타임 PSO 와 쿠커가 함께 부른다),
+         * @details 머티리얼 define 을 셰이더 컴파일에 넘기는 곳은 이 판정으로 표지를 뺀다 — 메시 패스 변형(`RenderPassTypeInfo::mergeMaterialDefines`, 런타임 PSO 와 쿠커가 함께 부른다),
          *          리플렉션용 레이아웃 변형(`Material::getShaderLayoutDefines`), 쿠커의 머티리얼 요청(`makeShaderDefines`).
          */
         [[nodiscard]] static bool isMaterialTag( string_view define );
@@ -240,7 +240,7 @@ namespace sw
         static void appendShaderLODDefine( uint32 assetLOD, uint32 maxLOD, vector<string>& outListDefine );
         /**
          * @brief 표면 모델의 define `MATERIAL_SURFACE_MODEL_<이름>` 을, 포워드 전용 모델이면 `MATERIAL_FORWARD_ONLY` 도 더합니다.
-         * @details 셰이더 뼈대(material_shader.hlsli)가 모델 define 과 조명 훅을 맞춰 보고, G버퍼 패스는 포워드 전용 배치를 뺀다(`RenderPassKindInfo` G버퍼 줄).
+         * @details 셰이더 뼈대(material_shader.hlsli)가 모델 define 과 조명 훅을 맞춰 보고, G버퍼 패스는 포워드 전용 배치를 뺀다(`RenderPassTypeInfo` G버퍼 줄).
          */
         static void appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outListDefine );
         /** @brief G버퍼에 칸이 없어 포워드로만 그리는 표면 모델이면 true 입니다(`Toon` · `Hair` · `CustomLit`). */

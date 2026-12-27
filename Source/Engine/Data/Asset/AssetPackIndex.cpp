@@ -29,9 +29,9 @@ namespace sw
                 for ( size_t index = 0; index < listSorted.size(); ++index )
                 {
                     if ( index > 0 && listSorted[index]._guid == listSorted[index - 1]._guid )
-                        return unexpected( Error{ ErrorKind::AlreadyExists, "two files of one pack carry the same asset GUID", listSorted[index]._path } );
+                        return unexpected( Error{ ErrorType::AlreadyExists, "two files of one pack carry the same asset GUID", listSorted[index]._path } );
                     if ( listSorted[index]._path.empty() || uniquePath.insert( AssetIDKey( listSorted[index]._path ) ).second == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line has an empty or repeated path", listSorted[index]._path } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line has an empty or repeated path", listSorted[index]._path } );
                 }
                 return {};
             }
@@ -74,10 +74,10 @@ namespace sw
         using Internal = AssetPackIndexInternal;
         XMLDocument document;
         if ( document.parse( text, sourceName ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the asset index is not XML", sourceName } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the asset index is not XML", sourceName } );
         const XMLNode root = document.getRoot( Internal::kRootName );
         if ( root.isValid() == false || AssetXMLFormat::readXMLVersion( root ) != kFormatVersion )
-            return unexpected( Error{ ErrorKind::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
+            return unexpected( Error{ ErrorType::Unsupported, "the asset index root or formatVersion is not this build's", sourceName } );
         AssetPackIndex index;
         for ( const XMLNode line : root.children() )
         {
@@ -86,16 +86,16 @@ namespace sw
                 const auto                            def      = XMLFields::readPropertiesAndReport<AssetIdentityRedirectDef>( line, sourceName );
                 const optional<AssetIdentityRedirect> redirect = def._bValid ? def._value.parse() : nullopt;
                 if ( redirect.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <IdentityRedirect from to>", sourceName } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <IdentityRedirect from to>", sourceName } );
                 index._listRedirect.push_back( *redirect );
                 continue;
             }
             if ( line.isNamed( Internal::kEntryName ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
             auto [entry, bEntryRead]       = XMLFields::readPropertiesAndReport<AssetPackIndexEntryDef>( line, sourceName );
             const optional<AssetGUID> guid = AssetGUID::tryParse( entry._guid );
             if ( bEntryRead == false || guid.has_value() == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "an asset index line is not <Asset guid path>", sourceName } );
             index._listEntry.push_back( AssetPackIndexEntry{ *guid, std::move( entry._path ) } );
         }
         vector<AssetPackIndexEntry> listSorted = index._listEntry;

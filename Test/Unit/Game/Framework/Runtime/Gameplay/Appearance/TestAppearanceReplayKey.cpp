@@ -74,8 +74,8 @@ namespace
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="MainHand"/><Slot name="OffHand"/></SlotCatalog>)", "test" ) );
             StringBuilder<constant::buffer::kMax1024> visualXML;
             visualXML.appendFormat( R"(<ItemVisualCatalog>
-                <ItemVisual id="sword_visual"><Part name="Blade" kind="SocketPrefab" prefab="%#" socket="Grip" %#/></ItemVisual>
-                <ItemVisual id="shield_visual"><Part name="Board" kind="SocketPrefab" prefab="%#" socket="Grip"/></ItemVisual>
+                <ItemVisual id="sword_visual"><Part name="Blade" type="SocketPrefab" prefab="%#" socket="Grip" %#/></ItemVisual>
+                <ItemVisual id="shield_visual"><Part name="Board" type="SocketPrefab" prefab="%#" socket="Grip"/></ItemVisual>
             </ItemVisualCatalog>)",
                                     swordID.c_str(), pBladeAttributes, shieldID.c_str() );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( visualXML.view(), "test" ) );

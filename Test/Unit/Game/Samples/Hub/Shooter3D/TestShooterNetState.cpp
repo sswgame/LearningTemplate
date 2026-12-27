@@ -27,7 +27,7 @@ SW_TEST_CASE( ShooterNetStateTest, EnemyStateRoundTripsWithinQuantizationStep )
     sent._position       = float3{ 12.345f, 0.5f, -7.891f };
     sent._yaw            = 1.2345f;
     sent._phase          = 3;
-    sent._kindIndex      = 255;
+    sent._typeIndex      = 255;
     sent._appearanceSeed = 0xABCDEF01u;
     sent._health         = 712.34f;
     sent._maxHealth      = 1200.0f;
@@ -41,7 +41,7 @@ SW_TEST_CASE( ShooterNetStateTest, EnemyStateRoundTripsWithinQuantizationStep )
     SW_EXPECT_TRUE( ( received._position - sent._position ).getLength() <= 0.01f );
     SW_EXPECT_TRUE( MathUtil::abs( received._yaw - sent._yaw ) <= 0.001f );
     SW_EXPECT_EQUAL( sent._phase, received._phase );
-    SW_EXPECT_EQUAL( sent._kindIndex, received._kindIndex );
+    SW_EXPECT_EQUAL( sent._typeIndex, received._typeIndex );
     SW_EXPECT_EQUAL( sent._appearanceSeed, received._appearanceSeed );
     SW_EXPECT_TRUE( MathUtil::abs( received._health - sent._health ) <= 0.1f );
     SW_EXPECT_TRUE( MathUtil::abs( received._maxHealth - sent._maxHealth ) <= 0.1f );

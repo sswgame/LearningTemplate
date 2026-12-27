@@ -30,9 +30,9 @@ SW_TEST_CASE( EditorSceneFileRequestTest, RequestsAreTakenInOrderOnce )
 
     SW_REQUIRE_TRUE( workspace.takeSceneFileRequests( listRequest ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRequest.size() );
-    SW_EXPECT_TRUE( listRequest[0]._kind == sw::editor::EditorSceneFileRequestKind::SaveAs );
+    SW_EXPECT_TRUE( listRequest[0]._type == sw::editor::EditorSceneFileRequestType::SaveAs );
     SW_EXPECT_TRUE( listRequest[0]._path == "C:/Out/a.scene.xml" );
-    SW_EXPECT_TRUE( listRequest[1]._kind == sw::editor::EditorSceneFileRequestKind::Open );
+    SW_EXPECT_TRUE( listRequest[1]._type == sw::editor::EditorSceneFileRequestType::Open );
     SW_EXPECT_TRUE( listRequest[1]._path == "game/maps/hub/b.scene.xml" );
 
     SW_EXPECT_FALSE( workspace.takeSceneFileRequests( listRequest ) );
@@ -56,7 +56,7 @@ SW_TEST_CASE( EditorSceneFileRequestTest, UnsavedChoiceIsARequest )
     SW_REQUIRE_TRUE( workspace.takeSceneFileRequests( listRequest ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listRequest.size() );
     SW_EXPECT_TRUE( listRequest[0]._choice == sw::editor::EditorUnsavedChoice::None );
-    SW_EXPECT_TRUE( listRequest[1]._kind == sw::editor::EditorSceneFileRequestKind::UnsavedChoice );
+    SW_EXPECT_TRUE( listRequest[1]._type == sw::editor::EditorSceneFileRequestType::UnsavedChoice );
     SW_EXPECT_TRUE( listRequest[1]._choice == sw::editor::EditorUnsavedChoice::Discard );
     SW_EXPECT_TRUE( listRequest[1]._path.empty() );
 }
@@ -99,7 +99,7 @@ SW_TEST_CASE( EditorPanelOpenRequestTest, DocumentRequestCarriesOnlyThePath )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listRequest.size() );
     SW_EXPECT_TRUE( listRequest[0]._documentPath == "game/definitions/hub/a.leaderboards.xml" );
     SW_EXPECT_TRUE( listRequest[0]._panelID.empty() );
-    SW_EXPECT_TRUE( listRequest[0]._documentKind.isUnknown() );
+    SW_EXPECT_TRUE( listRequest[0]._documentType.isUnknown() );
     SW_EXPECT_FALSE( listRequest[0]._bFloat );
 }
 

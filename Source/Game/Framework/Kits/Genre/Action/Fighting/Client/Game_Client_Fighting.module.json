@@ -1,6 +1,6 @@
 {
     "_name": "Game_Client_Fighting",
-    "_kind": "Kit",
+    "_type": "Kit",
     "_description": "3D 격투 키트(클라이언트) — 입력 맵 액션을 디렉터 입력 명령으로 바꾸고 두 캐릭터의 몸 · HUD(체력 · 라운드 · 남은 시간 · 결과)를 보인다. 규칙 · 디렉터는 Game_Fighting",
     "_listDependency": [
         {

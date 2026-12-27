@@ -23,7 +23,7 @@ struct CanvasQuad
     // 2×2 변환 — 축 X = xy · 축 Y = zw. 사각형 왼쪽 위 기준이며 회전 · 기울임 · 크기를 나타낸다
     float4 _axis   SW_SHADER_SHARED_DEFAULT( float4( 1.0f, 0.0f, 0.0f, 1.0f ) );
     float4 _params SW_SHADER_SHARED_VALUE_INIT; // Rect: x 테두리 · Glyph: x 거리 배율 · y 외곽선 · z 굵게 · Shadow: y 흐림 · w 둥근 자르기 반지름
-    uint _kind     SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadKind
+    uint _type     SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadType
     // 일괄 텍스처 번호(0..3), 없음 = kInvalidIndex(C++ CanvasQuad::kNoTextureSlot)
     uint _textureSlot SW_SHADER_SHARED_DEFAULT( constant::invalid_index::kUint32 );
     uint _flags       SW_SHADER_SHARED_VALUE_INIT; // C++ CanvasQuadFlag

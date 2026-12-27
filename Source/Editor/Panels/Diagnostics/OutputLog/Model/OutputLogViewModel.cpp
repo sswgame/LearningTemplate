@@ -29,7 +29,7 @@ namespace sw::editor
 
     void OutputLogViewModel::pausePlay()
     {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Pause ) ); // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약)
     }
 
     bool OutputLogViewModel::showInFileExplorer( string_view absolutePath )

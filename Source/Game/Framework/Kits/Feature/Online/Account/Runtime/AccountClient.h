@@ -78,7 +78,7 @@ namespace sw
         /** @brief 외부 로그인(OIDC)에 쓸 서버 발급 nonce 를 받습니다. 답의 `_loginNonce` 를 제공자 인증 요청에 싣고, 받은 ID 토큰과 함께 `토큰|nonce` 티켓으로 `platformLogin` 합니다. */
         uint64 issueLoginNonce();
         /** @brief 걸린 제재에 이의를 냅니다. 정지로 로그인을 거절당한 연결에서도 보낼 수 있습니다. */
-        uint64 submitAppeal( ServiceSanctionKind kind, string_view text );
+        uint64 submitAppeal( ServiceSanctionType type, string_view text );
         /** @brief 걸린 제재를 조회합니다. */
         uint64 readSanctions();
 

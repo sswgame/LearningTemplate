@@ -28,21 +28,21 @@ namespace sw
                                .add( string_view( relay._pushName ), TextCase::IgnoreCase )
                                .add( string_view( pReason ), TextCase::IgnoreCase )
                                .finish();
-        if ( LogOnce::tryClaim( LogOnceKind::PushRelayRejected, key ) == false )
+        if ( LogOnce::tryClaim( LogOnceType::PushRelayRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }
 
     SW_DEFINE_REGISTRATION_LIST( OnlinePushRelayEntry::getEntries, OnlinePushRelayEntry::EntryList, "online push relay", RegistrationOrder::ByOrderThenName )
 
-    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 kind, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn,
+    OnlinePushRelayEntry::OnlinePushRelayEntry( const utf8* pName, uint16 type, int64 pushValue, FqnFunction pGetPushEnumFqn, FqnFunction pGetBodyFqn,
                                                 ConvertFunction pConvert, source_location site )
         : _pName{ pName }
         , _pGetPushEnumFqn{ pGetPushEnumFqn }
         , _pGetBodyFqn{ pGetBodyFqn }
         , _pConvert{ pConvert }
         , _pushValue{ pushValue }
-        , _kind{ kind }
+        , _type{ type }
         , _autoRegister{ this, &OnlinePushRelayEntry::subscribeOrStop, site }
     {
     }
@@ -76,7 +76,7 @@ namespace sw
         return nullptr;
     }
 
-    bool OnlinePushRelay::convert( uint16& outKind, BitWriter& outBody, const OnlinePushRelayLog& log ) const
+    bool OnlinePushRelay::convert( uint16& outType, BitWriter& outBody, const OnlinePushRelayLog& log ) const
     {
         const OnlinePushRelayEntry* pEntry = OnlinePushRelayEntry::find( *this );
         if ( pEntry == nullptr )
@@ -94,7 +94,7 @@ namespace sw
             log.recordRejected( *this, "the body could not be read (semantic version, unknown enumerator, range)" );
             return false;
         }
-        outKind = pEntry->_kind;
+        outType = pEntry->_type;
         return true;
     }
 

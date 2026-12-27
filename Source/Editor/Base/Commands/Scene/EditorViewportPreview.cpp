@@ -145,15 +145,15 @@ namespace sw::editor
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );
     }
 
-    const FunctionInfo* EditorViewportPreview::findPreviewMethod( const TypeInfo& type, string_view previewKind )
+    const FunctionInfo* EditorViewportPreview::findPreviewMethod( const TypeInfo& type, string_view previewType )
     {
-        if ( previewKind.empty() )
+        if ( previewType.empty() )
             return nullptr;
         for ( const TypeInfo* pType : type.getTypeChain() )
         {
             for ( const FunctionInfo& method : pType->_listMethod )
             {
-                if ( method._metadata->getEditor()._editorPreview == previewKind )
+                if ( method._metadata->getEditor()._editorPreview == previewType )
                     return &method;
             }
         }

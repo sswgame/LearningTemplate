@@ -144,7 +144,7 @@ namespace sw
         const int32 cellCount         = habitat._topology.getCellCount();
         const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._listCell.size() ) != cellCount;
         if ( bMalformedHabitat )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
         const expected<int32> added = _habitatCatalog.tryAdd( habitat );
         if ( added.has_value() )
             rebuildHabitatOrder();

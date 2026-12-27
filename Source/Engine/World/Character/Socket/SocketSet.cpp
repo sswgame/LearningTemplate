@@ -35,8 +35,8 @@ namespace sw
                 const uint16 mask = upper._fieldMask;
                 if ( ( mask & SocketFieldBit::kParent ) != 0 )
                     inoutLower._parent = upper._parent;
-                if ( ( mask & SocketFieldBit::kKind ) != 0 )
-                    inoutLower._kind = upper._kind;
+                if ( ( mask & SocketFieldBit::kType ) != 0 )
+                    inoutLower._type = upper._type;
                 if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
                     inoutLower._translation = upper._translation;
                 if ( ( mask & SocketFieldBit::kRotation ) != 0 )
@@ -54,50 +54,50 @@ namespace sw
         };
     } // namespace
 
-    bool SocketKindTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
+    bool SocketTypeTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketKindRepeated` 로 지지 않고, 지면 앞 표 그대로다.
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketTypeRepeated` 로 지지 않고, 지면 앞 표 그대로다.
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketTypes", *this, &SocketTypeTable::readRoot );
     }
 
-    bool SocketKindTable::loadFromAsset( const AssetID& assetID )
+    bool SocketTypeTable::loadFromAsset( const AssetID& assetID )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SocketKinds", *this, &SocketKindTable::readRoot );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SocketTypes", *this, &SocketTypeTable::readRoot );
     }
 
-    bool SocketKindTable::loadDefault()
+    bool SocketTypeTable::loadDefault()
     {
-        const string& path = engine::getSubsystem<EngineDefaultAssets>()._defaultSocketKinds.get();
+        const string& path = engine::getSubsystem<EngineDefaultAssets>()._defaultSocketTypes.get();
         if ( loadFromAsset( AssetID{ path } ) )
             return true;
-        SW_LOG_ERROR_ID( "SocketKindTable.DefaultSocketKindsCould", "Default socket kinds '%#' could not be loaded", path.c_str() );
+        SW_LOG_ERROR_ID( "SocketTypeTable.DefaultSocketTypesCould", "Default socket kinds '%#' could not be loaded", path.c_str() );
         return false;
     }
 
-    void SocketKindTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
+    void SocketTypeTable::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        const SocketKindsRootParams params = reader.readProperties<SocketKindsRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
-        for ( const SocketKindParams& kind : params._listKind )
+        const SocketTypesRootParams params = reader.readProperties<SocketTypesRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
+        for ( const SocketTypeParams& type : params._listType )
         {
-            if ( kind._name.empty() )
+            if ( type._name.empty() )
                 continue;
-            if ( hasKind( kind._name ) )
-                reader.addError( "Character.SocketKindRepeated", "<Kind> repeats kind '%#'", kind._name.c_str() );
+            if ( hasType( type._name ) )
+                reader.addError( "Character.SocketTypeRepeated", "<Type> repeats type '%#'", type._name.c_str() );
             else
-                _listKind.push_back( kind._name );
+                _listType.push_back( type._name );
         }
     }
 
-    void SocketKindTable::addKind( const hashed_string& name )
+    void SocketTypeTable::addType( const hashed_string& name )
     {
-        if ( name.empty() || hasKind( name ) )
+        if ( name.empty() || hasType( name ) )
             return;
-        _listKind.push_back( name );
+        _listType.push_back( name );
     }
 
-    bool SocketKindTable::hasKind( const hashed_string& name ) const
+    bool SocketTypeTable::hasType( const hashed_string& name ) const
     {
-        return VectorUtil::contains( _listKind, name );
+        return VectorUtil::contains( _listType, name );
     }
 
     float4x4 SocketDef::makeLocalTransform() const
@@ -110,20 +110,20 @@ namespace sw
         return CharacterGeometryUtil::blendTransforms( from, to, _weight );
     }
 
-    bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
+    bool SocketSet::loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketTypeTable& types, const CharacterBoneArray* pBones )
     {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketSet", *this, &SocketSet::readLoaded, xmlText, types, pBones );
     }
 
-    void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader )
+    void SocketSet::readLoaded( const XMLNode& root, string_view text, const SocketTypeTable& types, const CharacterBoneArray* pBones, CharacterDataReader& reader )
     {
         _baseID = DataInheritance::findBasePath( text ); // 저장이 부모와의 차이로 쓰려고 든다(읽기는 펼친 한 벌이다)
-        readRoot( root, kinds, reader );
+        readRoot( root, types, reader );
         if ( pBones != nullptr )
             (void)validateBones( pBones->_listName, &reader.getIssues() ); // 문제는 읽개의 문맥에 쌓이고 `finish` 가 읽기를 실패로 돌린다
     }
 
-    bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones )
+    bool SocketSet::loadFromAsset( const AssetID& assetID, const SocketTypeTable& types, const CharacterBoneArray* pBones )
     {
         // 글을 먼저 읽는다 — 부모(`_base`)는 펼치기 전의 글에만 있다.
         string text;
@@ -133,10 +133,10 @@ namespace sw
             reader.addError( "Character.FileUnreadable", "cannot read" );
             return reader.finish();
         }
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, kinds, pBones );
+        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAssetText( text, assetID ), "SocketSet", *this, &SocketSet::readLoaded, string_view{ text }, types, pBones );
     }
 
-    bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const
+    bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketTypeTable& types ) const
     {
         const string fullText = saveToString();
         string       text     = fullText;
@@ -145,21 +145,21 @@ namespace sw
             SocketSet             parent;
             DataInheritanceSchema schema{ "SocketSet" };
             bool                  bListed = false;
-            if ( parent.loadFromAsset( AssetID{ _baseID }, kinds ) == false )
+            if ( parent.loadFromAsset( AssetID{ _baseID }, types ) == false )
             {
                 DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
                 return false;
             }
-            const bool bSchemaListed = DataCatalogInheritance::loadRule( DataInheritanceRuleKind::Catalog, "SocketSet", schema, bListed ) && bListed;
+            const bool bSchemaListed = DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, "SocketSet", schema, bListed ) && bListed;
             if ( bSchemaListed == false || DataCatalogInheritance::makeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
             {
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
                 return false;
             }
-            const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &kinds]( const string& deltaText )
+            const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &types]( const string& deltaText )
             {
                 SocketSet reread;
-                return reread.loadFromDetachedText( deltaText, absPath.str(), kinds ) ? reread.saveToString() : string{};
+                return reread.loadFromDetachedText( deltaText, absPath.str(), types ) ? reread.saveToString() : string{};
             } );
             if ( isBackRead.has_value() == false )
             {
@@ -175,7 +175,7 @@ namespace sw
         return true;
     }
 
-    void SocketSet::readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader )
+    void SocketSet::readRoot( const XMLNode& root, const SocketTypeTable& types, CharacterDataReader& reader )
     {
         // 칸 · 필수 · 모르는 이름은 스키마가 본다. 여기서는 겹친 이름과 종류만 본다.
         const SocketSetRootParams params = reader.readProperties<SocketSetRootParams>( root )._value;
@@ -191,11 +191,11 @@ namespace sw
         }
         for ( const SocketParams& socket : params._listSocket )
         {
-            addSocket( socket, kinds, reader );
+            addSocket( socket, types, reader );
         }
     }
 
-    void SocketSet::addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader )
+    void SocketSet::addSocket( const SocketParams& params, const SocketTypeTable& types, CharacterDataReader& reader )
     {
         SocketDef socket;
         socket._fieldMask = 0;
@@ -216,11 +216,11 @@ namespace sw
         };
         if ( markWritten( params._parent.has_value(), SocketFieldBit::kParent ) )
             socket._parent = *params._parent;
-        if ( markWritten( params._kind.has_value(), SocketFieldBit::kKind ) )
+        if ( markWritten( params._type.has_value(), SocketFieldBit::kType ) )
         {
-            socket._kind = *params._kind;
-            if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
-                reader.addError( "Character.SocketKindUnknown", "<Socket name=\"%#\"> has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
+            socket._type = *params._type;
+            if ( socket._type.empty() == false && types.hasType( socket._type ) == false )
+                reader.addError( "Character.SocketTypeUnknown", "<Socket name=\"%#\"> has unknown kind '%#'", socket._name.c_str(), socket._type.c_str() );
         }
         if ( markWritten( params._translation.has_value(), SocketFieldBit::kTranslation ) )
             socket._translation = *params._translation;
@@ -257,8 +257,8 @@ namespace sw
             const uint16 mask = socket._fieldMask;
             if ( ( mask & SocketFieldBit::kParent ) != 0 && socket._parent.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._parent, socket._parent.view() );
-            if ( ( mask & SocketFieldBit::kKind ) != 0 && socket._kind.empty() == false )
-                XMLFields::writeFieldText( node, shape, shape._kind, socket._kind.view() );
+            if ( ( mask & SocketFieldBit::kType ) != 0 && socket._type.empty() == false )
+                XMLFields::writeFieldText( node, shape, shape._type, socket._type.view() );
             if ( ( mask & SocketFieldBit::kTranslation ) != 0 )
                 XMLFields::writeFieldText( node, shape, shape._translation, CharacterDataReader::formatFloat3( socket._translation ) );
             if ( ( mask & SocketFieldBit::kRotation ) != 0 )
@@ -318,16 +318,16 @@ namespace sw
         }
     }
 
-    bool SocketSet::validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const
+    bool SocketSet::validateReferences( const SocketTypeTable& types, ValidationContext* pOutIssues ) const
     {
         bool bValid = true;
         for ( const SocketDef& socket : _listSocket )
         {
-            if ( socket._kind.empty() == false && kinds.hasKind( socket._kind ) == false )
+            if ( socket._type.empty() == false && types.hasType( socket._type ) == false )
             {
                 bValid = false;
                 if ( pOutIssues != nullptr )
-                    pOutIssues->addError( "Character.SocketKindUnknown", "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._kind.c_str() );
+                    pOutIssues->addError( "Character.SocketTypeUnknown", "socket '%#' has unknown kind '%#'", socket._name.c_str(), socket._type.c_str() );
             }
             for ( const hashed_string& fallback : socket._listFallback )
             {
@@ -386,5 +386,5 @@ namespace sw
     }
 
     /** @brief 소켓 종류 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( SocketKinds, AssetTypeDesc::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketKindTable>() ) );
+    SW_ASSET_TYPE( SocketTypes, AssetTypeDesc::makeDataFile( "socketkinds", AssetPathRule{ {}, {}, ".socketkinds.xml" }, AssetTypeLoader::of<SocketTypeTable>() ) );
 } // namespace sw

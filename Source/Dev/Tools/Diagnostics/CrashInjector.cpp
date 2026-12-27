@@ -21,7 +21,7 @@ namespace sw
     {
         struct CrashInjectorInternal
         {
-            /** @brief 생성자에서 순수 가상 함수를 (한 단계 건너) 부르는 기반 클래스입니다(`CrashInjectionKind::PureVirtualCall`). */
+            /** @brief 생성자에서 순수 가상 함수를 (한 단계 건너) 부르는 기반 클래스입니다(`CrashInjectionType::PureVirtualCall`). */
             struct PureVirtualCallerBase
             {
                 PureVirtualCallerBase() { callThrough(); }
@@ -81,24 +81,24 @@ namespace sw
         };
     } // namespace
 
-    void CrashInjector::crash( CrashInjectionKind kind )
+    void CrashInjector::crash( CrashInjectionType type )
     {
-        switch ( kind )
+        switch ( type )
         {
-            case CrashInjectionKind::AccessViolation:
+            case CrashInjectionType::AccessViolation:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.WritingThroughNullPointer", "[CrashTest] writing through a null pointer" );
                 CrashInjectorInternal::writeThroughNullPointer();
                 break;
             }
-            case CrashInjectionKind::StackOverflow:
+            case CrashInjectionType::StackOverflow:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackThread", "[CrashTest] overflowing the stack of this thread" );
                 volatile bool bStop = false;
                 CrashInjectorInternal::overflowStack( 0, bStop );
                 break;
             }
-            case CrashInjectionKind::WorkerStackOverflow:
+            case CrashInjectionType::WorkerStackOverflow:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.OverflowingStackNewThread", "[CrashTest] overflowing the stack of a new thread" );
                 // `sw::thread` 진입점이 크래시 스택을 까는지 본다. 스레드 함수는 따로 깔지 않는다.
@@ -106,25 +106,25 @@ namespace sw
                 worker.join();
                 break;
             }
-            case CrashInjectionKind::Abort:
+            case CrashInjectionType::Abort:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.CallingStdAbort", "[CrashTest] calling std::abort()" );
                 std::abort();
             }
-            case CrashInjectionKind::PureVirtualCall:
+            case CrashInjectionType::PureVirtualCall:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.CallingPureVirtualFunction", "[CrashTest] calling a pure virtual function during construction" );
                 CrashInjectorInternal::PureVirtualCaller caller;
                 break;
             }
-            case CrashInjectionKind::AssertFailure:
+            case CrashInjectionType::AssertFailure:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.FailingSWASSERT", "[CrashTest] failing SW_ASSERT" );
                 [[maybe_unused]] volatile bool bProbeHolds = false; // volatile 이라 컴파일러가 단언을 상수로 접지 못한다(단언이 빠지는 구성은 읽지 않는다)
                 SW_ASSERT( bProbeHolds );
                 break;
             }
-            case CrashInjectionKind::StderrHeld:
+            case CrashInjectionType::StderrHeld:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.WritingThroughNullPointer2", "[CrashTest] writing through a null pointer while another thread holds stderr" );
                 atomic<bool> bStderrHeld{ false };
@@ -137,8 +137,8 @@ namespace sw
                 CrashInjectorInternal::writeThroughNullPointer();
                 break;
             }
-            case CrashInjectionKind::None:
-            case CrashInjectionKind::Count:
+            case CrashInjectionType::None:
+            case CrashInjectionType::Count:
             {
                 break;
             }

@@ -317,7 +317,7 @@ namespace sw
 
     private:
         ENUM()
-        enum class EditKind : uint8
+        enum class EditType : uint8
         {
             Place,
             Remove,
@@ -326,7 +326,7 @@ namespace sw
         /** @brief 이력 한 칸입니다. 놓기는 `_after`, 치우기는 `_before`, 옮기기는 둘 다를 씁니다. `_amount` 는 낸 값(놓기) · 돌려받은 값(치우기)입니다. */
         struct Edit
         {
-            EditKind         _kind{ EditKind::Place };
+            EditType         _type{ EditType::Place };
             HousingPlacement _before{};
             HousingPlacement _after{};
             int64            _amount{ 0 };

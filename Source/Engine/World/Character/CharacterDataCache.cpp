@@ -25,13 +25,13 @@ namespace sw
              */
             [[nodiscard]] static bool loadSocketSet( const AssetID& assetID, SocketSet& outSocketSet )
             {
-                SocketKindTable kinds;
-                if ( kinds.loadDefault() == false )
+                SocketTypeTable types;
+                if ( types.loadDefault() == false )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketKindsCould", "Default socket kinds could not be loaded - no socket asset is handed out" );
+                    SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketTypesCould", "Default socket kinds could not be loaded - no socket asset is handed out" );
                     return false;
                 }
-                return outSocketSet.loadFromAsset( assetID, kinds );
+                return outSocketSet.loadFromAsset( assetID, types );
             }
             /** @brief 엔진 기본 연산(`FitSolver` 가 등록하는 넷)으로 연산 이름 · 인자를 대조합니다. 사용자 연산을 쓰는 표는 자기 풀이기로 직접 읽습니다. */
             [[nodiscard]] static bool loadFitTables( const AssetID& assetID, FitTables& outTables )

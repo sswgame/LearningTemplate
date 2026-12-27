@@ -51,7 +51,7 @@ namespace
     {
         sw::string text = R"(<ElementRules stepTime="0.25">
   <Flag id="Flammable"/><Flag id="Updraft"/>
-  <Status id="Burning" kind="Age"/><Status id="Charged" kind="Countdown" steps="2"/>)";
+  <Status id="Burning" type="Age"/><Status id="Charged" type="Countdown" steps="2"/>)";
         text += pMaterials;
         text += R"(<Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/></Stimulus>
   <Stimulus id="Ice"/><Stimulus id="Electric"/>
@@ -153,7 +153,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireSpreadsToFourNeighborsWithoutWind )
 
     sw::vector<sw::AdventureElementEvent> listEvent;
     grid.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 5, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::Ignited ) );
+    SW_EXPECT_EQUAL( 5, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Ignited ) );
 }
 
 /**
@@ -232,7 +232,7 @@ SW_TEST_CASE( AdventureElementGridTest, BurnTimesAndUpdrafts )
     SW_EXPECT_FALSE( grass.applyFire( sw::int2{ 0, 0 } ) );
     sw::vector<sw::AdventureElementEvent> listEvent;
     grass.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::BurnedOut ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::BurnedOut ) );
 
     sw::AdventureElementGrid wood = requireGrid( 1, 1 );
     wood.setMaterial( sw::int2{ 0, 0 }, sw::AdventureMaterial::Wood );
@@ -290,7 +290,7 @@ SW_TEST_CASE( AdventureElementGridTest, FireOnNonFlammablesAndMelting )
     SW_EXPECT_TRUE( neighbor.getMaterial( sw::int2{ 1, 1 } ) == sw::AdventureMaterial::Ice );
     sw::vector<sw::AdventureElementEvent> listEvent;
     neighbor.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::Melted ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Melted ) );
 }
 
 /**
@@ -322,8 +322,8 @@ SW_TEST_CASE( AdventureElementGridTest, IceExtinguishesAndFreezes )
 
     sw::vector<sw::AdventureElementEvent> listEvent;
     grid.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::Extinguished ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::Frozen ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Extinguished ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Frozen ) );
 }
 
 /**
@@ -344,7 +344,7 @@ SW_TEST_CASE( AdventureElementGridTest, ElectricityFloodsConductorsAndIceBlocks 
     SW_EXPECT_FALSE( grid.isCharged( sw::int2{ 4, 0 } ) );
     sw::vector<sw::AdventureElementEvent> listEvent;
     grid.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventKind::Electrified ) );
+    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::AdventureElementEvent::_type>( listEvent, sw::AdventureElementEventType::Electrified ) );
 
     grid.step();
     SW_EXPECT_TRUE( grid.isCharged( sw::int2{ 0, 0 } ) );

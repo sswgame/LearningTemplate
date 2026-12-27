@@ -91,11 +91,11 @@ SW_TEST_CASE( KartTrackEditModelTest, MarkersAreAddedMovedAndRemoved )
     KartTrackEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_listMarker.size() );
-    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[0]._kind == KartMarkerKind::Checkpoint );
-    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[1]._kind == KartMarkerKind::ItemBox );
+    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[0]._type == KartMarkerType::Checkpoint );
+    SW_EXPECT_TRUE( model.findTrack( kSquare )->_listMarker[1]._type == KartMarkerType::ItemBox );
     SW_EXPECT_NEAR( 2.0f, model.findTrack( kSquare )->_listMarker[1]._offset, kTolerance );
 
-    const optional<uint32> coin = model.addMarker( kSquare, KartMarkerKind::Coin, 0.1234f );
+    const optional<uint32> coin = model.addMarker( kSquare, KartMarkerType::Coin, 0.1234f );
     SW_REQUIRE_TRUE( coin.has_value() );
     SW_EXPECT_EQUAL( 1u, *coin ); // 체크포인트 다음, 아이템 상자 앞
     SW_REQUIRE_EQUAL( size_t( 3 ), model.findTrack( kSquare )->_listMarker.size() );
@@ -120,8 +120,8 @@ SW_TEST_CASE( KartTrackEditModelTest, MarkersAreAddedMovedAndRemoved )
     SW_EXPECT_EQUAL( size_t( 2 ), model.findTrack( kSquare )->_listMarker.size() );
     SW_EXPECT_TRUE( model.getCatalog().getAt( kSquare )._listCoin.empty() );
     SW_EXPECT_FALSE( model.removeMarker( kSquare, 9 ) );                                 // 없는 표지
-    SW_EXPECT_FALSE( model.addMarker( 9, KartMarkerKind::Coin, 0.5f ).has_value() );     // 없는 트랙
-    SW_EXPECT_TRUE( model.addMarker( kSceneRoad, KartMarkerKind::ItemBox, 0.5f ).has_value() ); // 표지는 조절점이 없는 트랙에도 놓는다
+    SW_EXPECT_FALSE( model.addMarker( 9, KartMarkerType::Coin, 0.5f ).has_value() );     // 없는 트랙
+    SW_EXPECT_TRUE( model.addMarker( kSceneRoad, KartMarkerType::ItemBox, 0.5f ).has_value() ); // 표지는 조절점이 없는 트랙에도 놓는다
 }
 
 // 노면 구간은 두 가장자리와 통째로 끈다 — 한 바퀴 안에서, 가장 짧은 길이를 지키며 움직이고 긴 소수를 남기지 않는다.

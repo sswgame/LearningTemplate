@@ -78,7 +78,7 @@ namespace sw
 
         /** @brief @p packsFolder 의 팩 내용 목록을 빌드 @p build 의 기록으로 @p recordPath 에 씁니다(기본 팩 폴더에는 `PackBuildRecord::kFileName`). */
         [[nodiscard]] static bool writeBuildRecord( const AbsolutePath& packsFolder, string_view build, const AbsolutePath& recordPath );
-        /** @brief 패치를 쓰지 않는 빌드의 기록(`PackPatchKind::None`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
+        /** @brief 패치를 쓰지 않는 빌드의 기록(`PackPatchMode::None`, 번호 · 내용 목록 없음)을 @p recordPath 에 씁니다. 빌드 번호를 주지 않은 쿠킹이 쓴다 — 기록이 없는 것으로 대신하지 않는다. */
         [[nodiscard]] static bool writeNoPatchingRecord( const AbsolutePath& recordPath );
 
         /**

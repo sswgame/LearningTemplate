@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 등록표에 올려야 알 수 있어 `MaterialGraphNodeLibrary::addKinds` 가 본다.
+    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 등록표에 올려야 알 수 있어 `MaterialGraphNodeLibrary::addTypes` 가 본다.
     SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<MaterialGraphNodeLibraryDef>() ) );
 
     namespace
@@ -27,22 +27,22 @@ namespace sw
                 return expression.find_first_of( ";{}#\n\r" ) == string_view::npos && expression.find( "//" ) == string_view::npos && expression.find( "/*" ) == string_view::npos;
             }
 
-            /** @brief 종류 @p kind 의 식 · 기본값 가운데 줄을 깨는 것이 있으면 true 입니다. */
-            [[nodiscard]] static bool hasUnsafeExpression( const MaterialGraphNodeKind& kind )
+            /** @brief 종류 @p type 의 식 · 기본값 가운데 줄을 깨는 것이 있으면 true 입니다. */
+            [[nodiscard]] static bool hasUnsafeExpression( const MaterialGraphNodeType& type )
             {
-                for ( uint32 index = 0; index < kind.getInputCount(); ++index )
+                for ( uint32 index = 0; index < type.getInputCount(); ++index )
                 {
-                    if ( isSafeExpression( kind.getInput( index )._default ) == false )
+                    if ( isSafeExpression( type.getInput( index )._default ) == false )
                         return true;
                 }
-                for ( uint32 index = 0; index < kind.getOutputCount(); ++index )
+                for ( uint32 index = 0; index < type.getOutputCount(); ++index )
                 {
-                    if ( isSafeExpression( kind.getOutput( index )._expression ) == false )
+                    if ( isSafeExpression( type.getOutput( index )._expression ) == false )
                         return true;
                 }
-                for ( uint32 index = 0; index < kind.getSettingCount(); ++index )
+                for ( uint32 index = 0; index < type.getSettingCount(); ++index )
                 {
-                    if ( isSafeExpression( kind.getSetting( index )._default ) == false )
+                    if ( isSafeExpression( type.getSetting( index )._default ) == false )
                         return true;
                 }
                 return false;
@@ -53,23 +53,23 @@ namespace sw
     /** @brief 선언 하나와 그 글을 가리키는 등록입니다. 종류가 선언보다 먼저 사라져야 해 선언을 앞에 둔다. */
     struct MaterialGraphNodeLibrary::Entry
     {
-        MaterialGraphNodeKindDef          _decl;
+        MaterialGraphNodeTypeDef          _decl;
         string                            _source;
-        unique_ptr<MaterialGraphNodeKind> _pKind;
+        unique_ptr<MaterialGraphNodeType> _pType;
     };
 
     void MaterialGraphNodeLibraryDef::validate( ValidationContext& context ) const
     {
         if ( _formatVersion != kAssetType._formatVersion )
             context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
-        // 한 파일 안의 같은 이름은 등록이 가려내지 못한다(`addKinds` 가 같은 파일의 등록은 먼저 읽은 것으로 보고 건넌다). 읽을 때 막는다.
-        for ( size_t kindIndex = 0; kindIndex < _listKind.size(); ++kindIndex )
+        // 한 파일 안의 같은 이름은 등록이 가려내지 못한다(`addTypes` 가 같은 파일의 등록은 먼저 읽은 것으로 보고 건넌다). 읽을 때 막는다.
+        for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
         {
-            for ( size_t otherIndex = 0; otherIndex < kindIndex; ++otherIndex )
+            for ( size_t otherIndex = 0; otherIndex < typeIndex; ++otherIndex )
             {
-                if ( StringUtil::equals( _listKind[kindIndex]._name, _listKind[otherIndex]._name, TextCase::IgnoreCase ) )
+                if ( StringUtil::equals( _listType[typeIndex]._name, _listType[otherIndex]._name, TextCase::IgnoreCase ) )
                 {
-                    context.addError( "MaterialGraph.KindRepeated", "node kind '%#' is declared twice", _listKind[kindIndex]._name );
+                    context.addError( "MaterialGraph.TypeRepeated", "node kind '%#' is declared twice", _listType[typeIndex]._name );
                     break;
                 }
             }
@@ -100,36 +100,36 @@ namespace sw
         MaterialGraphNodeLibraryDef def;
         if ( def.loadFromAsset( AssetID{ assetID } ) == false )
             return false; // 읽기가 까닭을 남겼다
-        return addKinds( def, assetID );
+        return addTypes( def, assetID );
     }
 
-    bool MaterialGraphNodeLibrary::addKinds( const MaterialGraphNodeLibraryDef& def, string_view sourceID )
+    bool MaterialGraphNodeLibrary::addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID )
     {
         using Internal = MaterialGraphNodeLibraryInternal;
         bool bAllAdded = true;
-        for ( const MaterialGraphNodeKindDef& decl : def._listKind )
+        for ( const MaterialGraphNodeTypeDef& decl : def._listType )
         {
             // 다른 소유자(편집기 창)가 같은 파일을 먼저 읽었다 — 그 등록을 쓴다.
             // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 문서를 다시 열 때(loadAll) 새로 읽는다.
-            const MaterialGraphNodeKind* pExisting = MaterialGraphNodeRegistry::find( decl._name );
+            const MaterialGraphNodeType* pExisting = MaterialGraphNodeRegistry::find( decl._name );
             if ( pExisting != nullptr && pExisting->getSourceFile() == sourceID )
                 continue;
             unique_ptr<Entry> pEntry               = make_unique<Entry>();
             pEntry->_decl                          = decl;
             pEntry->_source                        = string{ sourceID };
-            const MaterialGraphNodeKindDef& stored = pEntry->_decl;
-            pEntry->_pKind                         = make_unique<MaterialGraphNodeKind>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
+            const MaterialGraphNodeTypeDef& stored = pEntry->_decl;
+            pEntry->_pType                         = make_unique<MaterialGraphNodeType>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
                                                                                          MaterialGraphNodeRole::Snippet, stored._include.isSet() ? stored._include.c_str() : "", pEntry->_source.c_str() );
-            const utf8* pProblem                   = pEntry->_pKind->findProblem();
+            const utf8* pProblem                   = pEntry->_pType->findProblem();
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
                 pProblem = "the kind name is not an identifier";
-            if ( pProblem == nullptr && pEntry->_pKind->getOutputCount() == 0 )
+            if ( pProblem == nullptr && pEntry->_pType->getOutputCount() == 0 )
                 pProblem = "the kind has no output";
-            if ( pProblem == nullptr && Internal::hasUnsafeExpression( *pEntry->_pKind ) )
+            if ( pProblem == nullptr && Internal::hasUnsafeExpression( *pEntry->_pType ) )
                 pProblem = "an expression or default holds ';', '{', '}', '#', a comment or a line break - put helper functions in the _include file";
             if ( pProblem != nullptr )
             {
-                SW_LOG_ERROR_ID( "MaterialGraph.PackKindRejected", "%#: node kind '%#' is rejected: %#", sourceID, decl._name, pProblem );
+                SW_LOG_ERROR_ID( "MaterialGraph.PackTypeRejected", "%#: node kind '%#' is rejected: %#", sourceID, decl._name, pProblem );
                 bAllAdded = false;
                 continue; // 지우면 등록에서도 내려간다
             }

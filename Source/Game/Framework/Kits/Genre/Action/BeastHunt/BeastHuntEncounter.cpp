@@ -410,30 +410,30 @@ namespace sw
         }
         else if ( command._bJump )
         {
-            startSwing( BeastHuntMoveKind::Jump );
+            startSwing( BeastHuntMoveType::Jump );
         }
         else if ( command._bAttack )
         {
-            const bool bAimed = _bFocusing && findMove( BeastHuntMoveKind::Focus ) != nullptr &&
+            const bool bAimed = _bFocusing && findMove( BeastHuntMoveType::Focus ) != nullptr &&
                                 _strike.findWoundedPart( findMonster()->_strike, findZone( _hunterPosition ) ).has_value();
-            startSwing( bAimed ? BeastHuntMoveKind::Focus : BeastHuntMoveKind::Combo );
+            startSwing( bAimed ? BeastHuntMoveType::Focus : BeastHuntMoveType::Combo );
         }
     }
 
-    const BeastHuntMoveDef* BeastHuntEncounter::findMove( BeastHuntMoveKind kind ) const
+    const BeastHuntMoveDef* BeastHuntEncounter::findMove( BeastHuntMoveType type ) const
     {
         const BeastHuntWeaponDef& weapon = *findWeapon();
         int32                     count  = 0;
         for ( const BeastHuntMoveDef& move : weapon._listMove )
         {
-            count += move._kind == kind ? 1 : 0;
+            count += move._type == type ? 1 : 0;
         }
         if ( count == 0 )
             return nullptr;
-        int32 order = kind == BeastHuntMoveKind::Combo ? _combo % count : 0;
+        int32 order = type == BeastHuntMoveType::Combo ? _combo % count : 0;
         for ( const BeastHuntMoveDef& move : weapon._listMove )
         {
-            if ( move._kind != kind )
+            if ( move._type != type )
                 continue;
             if ( order == 0 )
                 return &move;
@@ -442,25 +442,25 @@ namespace sw
         return nullptr;
     }
 
-    void BeastHuntEncounter::startSwing( BeastHuntMoveKind kind )
+    void BeastHuntEncounter::startSwing( BeastHuntMoveType type )
     {
         // 떼어 낸 무기를 들었으면 지상 공격은 그것이 낸다
-        _bSwingHeavy = kind != BeastHuntMoveKind::Jump && _heavyAmmo > 0;
+        _bSwingHeavy = type != BeastHuntMoveType::Jump && _heavyAmmo > 0;
         if ( _bSwingHeavy )
         {
             _action       = BeastHuntAction::Swing;
-            _swing        = BeastHuntMoveKind::Combo;
+            _swing        = BeastHuntMoveType::Combo;
             _bSwingLanded = false;
             _actionTimer.start( findMonster()->_heavy._windup );
             return;
         }
-        const BeastHuntMoveDef* const pMove = findMove( kind );
+        const BeastHuntMoveDef* const pMove = findMove( type );
         if ( pMove == nullptr )
             return;
         if ( findWeapon()->isRanged() && _ammo <= 0 )
             return;
         _action       = BeastHuntAction::Swing;
-        _swing        = kind;
+        _swing        = type;
         _bSwingLanded = false;
         _actionTimer.start( pMove->_windup );
     }
@@ -476,7 +476,7 @@ namespace sw
             _heavyAmmo = MathUtil::max( 0, _heavyAmmo - 1 );
             ++_heavyShots;
             if ( _stage == BeastHuntPhase::Hunt && float2::getDistance( _hunterPosition, _quarryPosition ) <= heavy._reach + Internal::kQuarryRadius )
-                strikeMonster( heavy._damage * ( 1.0f + _effects._attack ), heavy._poise, findZone( _hunterPosition ), heavy._kind, true, nullopt );
+                strikeMonster( heavy._damage * ( 1.0f + _effects._attack ), heavy._poise, findZone( _hunterPosition ), heavy._type, true, nullopt );
             return;
         }
         const BeastHuntWeaponDef&     weapon = *findWeapon();
@@ -488,16 +488,16 @@ namespace sw
         }
         const BeastHuntMoveDef& move = *pMove;
         _actionTimer.start( move._recovery );
-        if ( _swing == BeastHuntMoveKind::Combo )
+        if ( _swing == BeastHuntMoveType::Combo )
             ++_combo;
         if ( weapon.isRanged() )
             --_ammo;
         if ( _stage != BeastHuntPhase::Hunt || float2::getDistance( _hunterPosition, _quarryPosition ) > weapon._reach + Internal::kQuarryRadius )
             return;
 
-        const bool            bJump  = _swing == BeastHuntMoveKind::Jump;
+        const bool            bJump  = _swing == BeastHuntMoveType::Jump;
         const HitZone         zone   = bJump ? HitZone::High : findZone( _hunterPosition );
-        const optional<int32> aimed  = _swing == BeastHuntMoveKind::Focus ? _strike.findWoundedPart( findMonster()->_strike, zone ) : nullopt;
+        const optional<int32> aimed  = _swing == BeastHuntMoveType::Focus ? _strike.findWoundedPart( findMonster()->_strike, zone ) : nullopt;
         float32               damage = move._damage * ( 1.0f + _effects._attack );
         if ( weapon._listSharpness.empty() == false )
         {
@@ -529,7 +529,7 @@ namespace sw
             _sharpness = MathUtil::max( 0, _sharpness - MathUtil::max( 0, cost - saved ) );
         }
 
-        strikeMonster( damage, move._poise, zone, weapon._kind, move._bHeavy || aimed.has_value(), aimed );
+        strikeMonster( damage, move._poise, zone, weapon._type, move._bHeavy || aimed.has_value(), aimed );
         if ( weapon.isRanged() )
             chargeElement();
         const bool bMountable = bJump && _stage == BeastHuntPhase::Hunt && _mood == BeastHuntMonsterState::Fight && _quarry.isPoiseBroken() == false;
@@ -547,7 +547,7 @@ namespace sw
         _moodTimer.start( findMonster()->_shakeInterval );
     }
 
-    void BeastHuntEncounter::strikeMonster( float32 damage, float32 poise, HitZone zone, StrikeKind kind, bool bHeavy, optional<int32> aimedPart )
+    void BeastHuntEncounter::strikeMonster( float32 damage, float32 poise, HitZone zone, StrikeType type, bool bHeavy, optional<int32> aimedPart )
     {
         using Internal = BeastHuntEncounterInternal;
 
@@ -564,7 +564,7 @@ namespace sw
         attack._damage      = damage;
         attack._poiseDamage = poise;
         attack._zone        = zone;
-        attack._kind        = kind;
+        attack._type        = type;
         attack._bBack       = zone == HitZone::Back ? SW_TRUE : SW_FALSE;
         attack._bHeavy      = bHeavy ? SW_TRUE : SW_FALSE;
         attack._aimedPart   = aimedPart;
@@ -608,15 +608,15 @@ namespace sw
         const BeastHuntMonsterDef& def = *findMonster();
         if ( command._bAttack && _action == BeastHuntAction::None )
         {
-            const BeastHuntMoveDef* const pMove = findMove( BeastHuntMoveKind::Combo );
+            const BeastHuntMoveDef* const pMove = findMove( BeastHuntMoveType::Combo );
             if ( pMove != nullptr )
             {
                 _action       = BeastHuntAction::Swing;
-                _swing        = BeastHuntMoveKind::Combo;
+                _swing        = BeastHuntMoveType::Combo;
                 _bSwingLanded = true;
                 _actionTimer.start( pMove->_recovery );
                 ++_mountProgress;
-                strikeMonster( pMove->_damage * ( 1.0f + _effects._attack ), 0.0f, HitZone::High, findWeapon()->_kind, false, nullopt );
+                strikeMonster( pMove->_damage * ( 1.0f + _effects._attack ), 0.0f, HitZone::High, findWeapon()->_type, false, nullopt );
             }
         }
         if ( _stage != BeastHuntPhase::Hunt || _mountProgress < def._mountAttacks )
@@ -712,7 +712,7 @@ namespace sw
             const bool bInReach = float2::getDistance( ally._position, _quarryPosition ) <= Internal::kAllyStand + Internal::kQuarryRadius;
             if ( ally._attack.updateRepeat( frameTime, rules._allyInterval, bHold == false && bInReach ) == false )
                 continue;
-            strikeMonster( rules._allyDamage, 0.0f, findZone( ally._position ), StrikeKind::Blunt, false, nullopt );
+            strikeMonster( rules._allyDamage, 0.0f, findZone( ally._position ), StrikeType::Blunt, false, nullopt );
             if ( _stage != BeastHuntPhase::Hunt )
                 return;
         }
@@ -816,7 +816,7 @@ namespace sw
             const BeastHuntElementDef* const pElement = findElement();
             if ( pElement != nullptr )
                 triggerElement( *pElement );
-            strikeMonster( rules._wireDamage, rules._wirePoise, findZone( _wireStart ), StrikeKind::Blunt, false, nullopt );
+            strikeMonster( rules._wireDamage, rules._wirePoise, findZone( _wireStart ), StrikeType::Blunt, false, nullopt );
             return;
         }
         if ( _mood == BeastHuntMonsterState::Sleep )
@@ -897,7 +897,7 @@ namespace sw
         const BeastHuntMonsterDef& def    = *findMonster();
         const BeastHuntAttackDef&  attack = def._listAttack[static_cast<size_t>( _attackCursor ) % def._listAttack.size()];
         AreaShape                  shape;
-        shape._kind                             = AreaShapeKind::Sector;
+        shape._type                             = AreaShapeType::Sector;
         shape._radius                           = attack._reach + Internal::kQuarryRadius;
         shape._halfAngle                        = attack._halfAngle;
         const BeastHuntSeasonDef* const pSeason = findSeason();
@@ -1024,7 +1024,7 @@ namespace sw
         if ( _glide.isActive() )
             return;
         // 점프 공격을 내고 난 뒤의 회피는 방패를 펴 활공한다
-        const bool bAirborne = _action == BeastHuntAction::Swing && _swing == BeastHuntMoveKind::Jump && _bSwingLanded;
+        const bool bAirborne = _action == BeastHuntAction::Swing && _swing == BeastHuntMoveType::Jump && _bSwingLanded;
         _combo               = 0;
         if ( bAirborne )
         {

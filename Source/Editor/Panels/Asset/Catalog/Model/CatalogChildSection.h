@@ -43,7 +43,7 @@ namespace sw::editor
     };
 
     /** @brief 구역이 원소를 합치는 규칙입니다(`Content/engine/resource/settings/data_catalog_inheritance.xml`). */
-    enum class CatalogChildSectionKind : uint8
+    enum class CatalogChildSectionType : uint8
     {
         List,  ///< 규칙의 `key` 있는 칸: 원소마다 합친다. 더하기 · 지우기 · 순서
         Field, ///< 규칙의 `key` 없는 칸: 구조체 하나다
@@ -59,7 +59,7 @@ namespace sw::editor
         CatalogChildPath         _ownerPath{}; ///< 이 원소들을 담는 원소. 비면 항목 자신이다
         vector<string>           _listColumn{};
         vector<CatalogChildNode> _listNode{};
-        CatalogChildSectionKind  _kind{ CatalogChildSectionKind::List };
+        CatalogChildSectionType  _type{ CatalogChildSectionType::List };
         bool                     _bHasParent{ false };  ///< 담는 원소에 부모가 있다 — 순서 · 비우기는 물려받을 때만 뜻이 있다.
         bool                     _bCleared{ false };    ///< `Whole`: `_op="Clear"` 로 비웠다.
         bool                     _bOverridden{ false }; ///< `Whole`: 이 항목이 원소를 적어 부모 것을 바꿨다.

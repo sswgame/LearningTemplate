@@ -64,16 +64,16 @@ namespace sw::editor
         stop();
         const NetSimulationGameEntry* pEntry = NetSimulationGameRegistry::find( settings._gameName );
         if ( pEntry == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "no in-process game has this name (NetSimulationGameRegistry)", settings._gameName } );
+            return unexpected( Error{ ErrorType::NotFound, "no in-process game has this name (NetSimulationGameRegistry)", settings._gameName } );
         if ( settings._clientCount < 1 || settings._clientCount > kMaxClients )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# (1 to %#)", settings._clientCount, kMaxClients );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
         }
         SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "no scene manager" } );
+            return unexpected( Error{ ErrorType::NotFound, "no scene manager" } );
 
         _pSceneSource = make_unique<NetSimulationPreviewSceneSource>( *pSceneManager );
         _pGame        = pEntry->_pfnCreate();
@@ -81,7 +81,7 @@ namespace sw::editor
         if ( _pGame == nullptr )
         {
             stop();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the game created nothing", settings._gameName } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the game created nothing", settings._gameName } );
         }
         _conditions              = settings._conditions;
         NetSimulationDesc config = settings._harness;
@@ -90,7 +90,7 @@ namespace sw::editor
         if ( _pHarness->initialize( pSceneManager->getSceneEngineSubsystems(), config, _pGame.get() ) == false )
         {
             stop();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the harness did not start (see the log)" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the harness did not start (see the log)" } );
         }
         for ( int32 index = 0; index < settings._clientCount; ++index )
         {
@@ -100,7 +100,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
                 detailBuilder.appendFormat( "client %#: %#", index + 1, client.error() );
                 stop();
-                return unexpected( Error{ ErrorKind::ExternalFailure, "a client did not start", detailBuilder.view() } );
+                return unexpected( Error{ ErrorType::ExternalFailure, "a client did not start", detailBuilder.view() } );
             }
         }
         (void)_pHarness->setInputFocus( 1 ); // 첫 클라이언트가 입력을 받으며 시작한다(창의 시작 단추와 `netsim.start` 가 같다). 클라이언트가 하나 이상이라 월드 1 이 있다
@@ -111,12 +111,12 @@ namespace sw::editor
     expected<int32> NetSimulationEditorSubsystem::addClient()
     {
         if ( _pHarness == nullptr )
-            return unexpected( Error{ ErrorKind::Unsupported, "no in-process play session is running" } );
+            return unexpected( Error{ ErrorType::Unsupported, "no in-process play session is running" } );
         if ( _pHarness->getClientCount() >= kMaxClients )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# clients", kMaxClients );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the session already has the most clients", detailBuilder.view() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the session already has the most clients", detailBuilder.view() } );
         }
         const expected<int32> client = _pHarness->addClient( _conditions );
         if ( client.has_value() )

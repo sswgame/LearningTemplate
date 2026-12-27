@@ -57,32 +57,32 @@ namespace sw
             template <typename TDef, typename TFunction>
             static void forEachAssetField( const TDef& def, TFunction&& function )
             {
-                function( def._meshAsset, AppearancePartKind::Skinned );
-                function( def._prefabAsset, AppearancePartKind::SocketPrefab );
-                function( def._spriteAsset, AppearancePartKind::Sprite );
+                function( def._meshAsset, AppearancePartType::Skinned );
+                function( def._prefabAsset, AppearancePartType::SocketPrefab );
+                function( def._spriteAsset, AppearancePartType::Sprite );
             }
 
-            /** @brief 종류 @p kind 가 쓰는 에셋 칸의 값입니다. 몸 수정은 비어 있다. */
+            /** @brief 종류 @p type 가 쓰는 에셋 칸의 값입니다. 몸 수정은 비어 있다. */
             template <typename TDef>
-            static hashed_string pickAsset( AppearancePartKind kind, const TDef& def )
+            static hashed_string pickAsset( AppearancePartType type, const TDef& def )
             {
                 hashed_string asset;
-                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
+                forEachAssetField( def, [&]( const auto& field, AppearancePartType owner )
                 {
-                    if ( owner == kind )
+                    if ( owner == type )
                         asset = field.getKey();
                 } );
                 return asset;
             }
 
-            /** @brief 종류 @p kind 가 쓰는 에셋 칸의 속성 이름입니다. 몸 수정은 빈 글이다. */
+            /** @brief 종류 @p type 가 쓰는 에셋 칸의 속성 이름입니다. 몸 수정은 빈 글이다. */
             template <typename TDef>
-            static string getAssetAttributeName( AppearancePartKind kind, const TDef& def )
+            static string getAssetAttributeName( AppearancePartType type, const TDef& def )
             {
                 string name;
-                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
+                forEachAssetField( def, [&]( const auto& field, AppearancePartType owner )
                 {
-                    if ( owner == kind )
+                    if ( owner == type )
                         name = XMLFields::getFieldAttributeName( def, field );
                 } );
                 return name;
@@ -90,13 +90,13 @@ namespace sw
 
             /** @brief 종류에 맞지 않는 에셋 속성이 있으면 오류로 처리합니다. @p def 는 @p node 를 읽은 칸 구조체다. */
             template <typename TDef>
-            static void reportMisplacedAssetAttributes( const XMLNode& node, const TDef& def, AppearancePartKind kind, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID )
+            static void reportMisplacedAssetAttributes( const XMLNode& node, const TDef& def, AppearancePartType type, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID )
             {
-                forEachAssetField( def, [&]( const auto& field, AppearancePartKind owner )
+                forEachAssetField( def, [&]( const auto& field, AppearancePartType owner )
                 {
-                    if ( owner != kind && field.empty() == false )
+                    if ( owner != type && field.empty() == false )
                     {
-                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", source._path, visualID.c_str(), node.getName(), getEnumName( kind ),
+                        context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' <%#> of kind %# cannot have '%#'", source._path, visualID.c_str(), node.getName(), getEnumName( type ),
                                           XMLFields::getFieldAttributeName( def, field ).c_str() );
                     }
                 } );
@@ -185,7 +185,7 @@ namespace sw
                     Element::of<&VariantReader::readMaterial>( "Material" ),
                 };
                 VariantReader reader{ part, inoutVariant, source, visualID };
-                if ( part._kind == AppearancePartKind::Skinned )
+                if ( part._type == AppearancePartType::Skinned )
                     XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
                 else
                     XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
@@ -222,10 +222,10 @@ namespace sw
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
                     AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
-                    reportMisplacedAssetAttributes( node, variant, _part._kind, context, _source, _visualID );
+                    reportMisplacedAssetAttributes( node, variant, _part._type, context, _source, _visualID );
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
-                    variant._asset = pickAsset( _part._kind, variant );
-                    if ( variant._skeleton.empty() == false && _part._kind != AppearancePartKind::Skinned )
+                    variant._asset = pickAsset( _part._type, variant );
+                    if ( variant._skeleton.empty() == false && _part._type != AppearancePartType::Skinned )
                         context.addError( "Appearance.VariantSkeletonNotSkinned", "%#: visual '%#' part '%#' variant '%#' names a skeleton but the part is not Skinned", _source._path, _visualID.c_str(), _part._name.c_str(), variant._name.c_str() );
                     if ( variant._name.empty() || _part.findVariant( variant._name ) != nullptr )
                         context.addError( "Appearance.VariantNameInvalid", "%#: visual '%#' part '%#' has a variant without a name or a duplicate '%#'", _source._path, _visualID.c_str(), _part._name.c_str(), variant._name.c_str() );
@@ -239,7 +239,7 @@ namespace sw
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     bool bHasAsset = false;
-                    ItemVisualCatalogInternal::forEachAssetField( variant, [&bHasAsset]( const auto& field, AppearancePartKind )
+                    ItemVisualCatalogInternal::forEachAssetField( variant, [&bHasAsset]( const auto& field, AppearancePartType )
                     { bHasAsset = bHasAsset || field.empty() == false; } );
                     if ( bHasAsset )
                     {
@@ -316,9 +316,9 @@ namespace sw
                     Element::of<&PartReader::readChannelMaterial>( "ChannelMaterial" ),
                 };
                 PartReader reader{ inoutPart, source, visualID };
-                if ( inoutPart._kind == AppearancePartKind::BodyModification )
+                if ( inoutPart._type == AppearancePartType::BodyModification )
                     XMLElementReadResult::readChildren( reader, node, context, kArrModificationElement, source ).relayTo( context );
-                else if ( inoutPart._kind == AppearancePartKind::Skinned )
+                else if ( inoutPart._type == AppearancePartType::Skinned )
                     XMLElementReadResult::readChildren( reader, node, context, kArrSkinnedElement, source ).relayTo( context );
                 else
                     XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).relayTo( context );
@@ -405,31 +405,31 @@ namespace sw
                         context.addError( "Appearance.PartNameInvalid", "%#: visual '%#' has a part without a name or a duplicate '%#'", _source._path, _visual._id.c_str(), part._name.c_str() );
                         return true;
                     }
-                    reportMisplacedAssetAttributes( node, part, part._kind, context, _source, _visual._id );
-                    part._asset = pickAsset( part._kind, part );
+                    reportMisplacedAssetAttributes( node, part, part._type, context, _source, _visual._id );
+                    part._asset = pickAsset( part._type, part );
                     // 자기 리그는 자기 뼈를 움직인다 — 스킨드 부품이고 몸과 다른 자기 스켈레톤을 적어야 한다(몸 스켈레톤을 빌리면 몸 리더 포즈와 다툰다).
-                    const bool bRigWithoutOwnSkeleton = part._rig.empty() == false && ( part._kind != AppearancePartKind::Skinned || part._skeleton.empty() );
+                    const bool bRigWithoutOwnSkeleton = part._rig.empty() == false && ( part._type != AppearancePartType::Skinned || part._skeleton.empty() );
                     if ( bRigWithoutOwnSkeleton )
                         context.addError( "Appearance.PartRigNeedsSkeleton", "%#: visual '%#' part '%#' has a 'rig' but is not a Skinned part with its own 'skeleton'", _source._path, _visual._id.c_str(), part._name.c_str() );
-                    const bool bFitOnRigidPart = ( part._fit.empty() == false || part._fitTables.empty() == false ) && part._kind != AppearancePartKind::Skinned;
+                    const bool bFitOnRigidPart = ( part._fit.empty() == false || part._fitTables.empty() == false ) && part._type != AppearancePartType::Skinned;
                     if ( bFitOnRigidPart )
                     {
                         context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'fit' or 'fitTables' (only Skinned parts are fitted)", _source._path, _visual._id.c_str(),
-                                          part._name.c_str(), getEnumName( part._kind ) );
+                                          part._name.c_str(), getEnumName( part._type ) );
                     }
-                    if ( part._bodyShapes.empty() == false && part._kind != AppearancePartKind::Skinned )
+                    if ( part._bodyShapes.empty() == false && part._type != AppearancePartType::Skinned )
                     {
                         context.addError( "Appearance.PartFitNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'bodyShapes' (only the Skinned body has body shape axes)", _source._path, _visual._id.c_str(),
-                                          part._name.c_str(), getEnumName( part._kind ) );
+                                          part._name.c_str(), getEnumName( part._type ) );
                     }
                     // 휘는 것은 스킨드 메시뿐이다(2D 스프라이트 스키닝 · 프리팹 변형은 없다). 휘지 않는 스킨드는 소켓(본 이름 포함) 하나를 따르는 단단한 조각이라
                     // 몸 스켈레톤으로 피팅 · 리그하지 않는다 — 언리얼 소켓에 붙인 Static Mesh, 유니티 본 아래 둔 MeshRenderer 의 자리.
-                    if ( part.canDeform() && part._kind != AppearancePartKind::Skinned )
+                    if ( part.canDeform() && part._type != AppearancePartType::Skinned )
                     {
                         context.addError( "Appearance.PartDeformsInvalid", "%#: visual '%#' part '%#' of kind %# cannot deform - only Skinned parts skin", _source._path, _visual._id.c_str(), part._name.c_str(),
-                                          getEnumName( part._kind ) );
+                                          getEnumName( part._type ) );
                     }
-                    const bool bRigidSkinned = part._kind == AppearancePartKind::Skinned && part.canDeform() == false;
+                    const bool bRigidSkinned = part._type == AppearancePartType::Skinned && part.canDeform() == false;
                     const bool bRigidFitted  = part._rig.empty() == false || part._fit.empty() == false || part._fitTables.empty() == false || part._bodyShapes.empty() == false;
                     if ( bRigidSkinned && bRigidFitted )
                     {
@@ -437,27 +437,27 @@ namespace sw
                                           part._name.c_str() );
                     }
                     // 그리기 순서는 스프라이트만 가진다(3D 메시는 깊이 · 정렬 레이어로 정한다).
-                    if ( part._layer != 0 && part._kind != AppearancePartKind::Sprite )
+                    if ( part._layer != 0 && part._type != AppearancePartType::Sprite )
                     {
                         context.addError( "Appearance.PartAttributeNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have 'layer' (only Sprite parts have a draw order)", _source._path,
-                                          _visual._id.c_str(), part._name.c_str(), getEnumName( part._kind ) );
+                                          _visual._id.c_str(), part._name.c_str(), getEnumName( part._type ) );
                     }
-                    const string assetAttribute = getAssetAttributeName( part._kind, part );
+                    const string assetAttribute = getAssetAttributeName( part._type, part );
                     if ( assetAttribute.empty() == false && part._asset.empty() )
                         context.addError( "Appearance.PartAssetMissing", "%#: visual '%#' part '%#' needs '%#'", _source._path, _visual._id.c_str(), part._name.c_str(), assetAttribute.c_str() );
                     // 소켓에 붙는 부품(프리팹 · 스프라이트 · 휘지 않는 스킨드 조각)은 붙을 소켓을 적는다.
-                    const bool bSocketBound = part._kind == AppearancePartKind::SocketPrefab || part._kind == AppearancePartKind::Sprite || bRigidSkinned;
+                    const bool bSocketBound = part._type == AppearancePartType::SocketPrefab || part._type == AppearancePartType::Sprite || bRigidSkinned;
                     if ( bSocketBound && part._listSocket.empty() )
                         context.addError( "Appearance.PartSocketMissing", "%#: visual '%#' part '%#' needs a socket", _source._path, _visual._id.c_str(), part._name.c_str() );
                     const bool bSocketOrBreakable = part._listSocket.empty() == false || part.isBreakable();
-                    if ( part._kind == AppearancePartKind::BodyModification && bSocketOrBreakable )
+                    if ( part._type == AppearancePartType::BodyModification && bSocketOrBreakable )
                         context.addError( "Appearance.PartBodyModificationInvalid", "%#: visual '%#' body modification '%#' cannot have a socket or break off", _source._path, _visual._id.c_str(), part._name.c_str() );
                     readPartChildren( node, part, context, _source, _visual._id );
-                    const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._kind != AppearancePartKind::Skinned;
+                    const bool bLODRuleOnUnmerged = ( part._lodDetail != 1.0f || part._lodDropLevel != 0 ) && part._type != AppearancePartType::Skinned;
                     if ( bLODRuleOnUnmerged )
                     {
                         context.addError( "Appearance.LODRuleNotAllowed", "%#: visual '%#' part '%#' of kind %# cannot have lodDetail / lodDropLevel (only merged Skinned parts)", _source._path, _visual._id.c_str(),
-                                          part._name.c_str(), getEnumName( part._kind ) );
+                                          part._name.c_str(), getEnumName( part._type ) );
                     }
                     if ( part._listSection.empty() == false && part._material.empty() == false )
                     {

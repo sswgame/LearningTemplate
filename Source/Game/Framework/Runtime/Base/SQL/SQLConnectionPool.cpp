@@ -73,10 +73,10 @@ namespace sw
     expected<void> SQLConnectionPool::initialize( ISQLDriver* pDriver, const SQLConnectionPoolDesc& settings )
     {
         if ( pDriver == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "SQL connection pool has no driver" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "SQL connection pool has no driver" } );
         // 연결 수는 설정이 정한다 — 범위 밖 값을 조용히 1로 맞추면 설정을 틀리게 준 쪽이 모른다(폴백 금지).
         if ( settings._workerCount < 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "SQL connection pool needs _workerCount >= 1" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "SQL connection pool needs _workerCount >= 1" } );
         expected<unique_ptr<ISQLConnection>> probe = pDriver->openConnection( settings._connection, settings._secret.reveal() );
         if ( probe.has_value() == false )
             return unexpected( probe.error() );

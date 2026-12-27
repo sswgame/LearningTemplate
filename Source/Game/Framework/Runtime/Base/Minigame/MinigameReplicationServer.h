@@ -69,8 +69,8 @@ namespace sw
     /** @brief 하위 레벨 미니게임 복제의 메시지 표입니다. */
     struct MinigameNetMessage
     {
-        using State = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, MinigameStateBody>;
-        using Ready = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>;
+        using State = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MinigameStateBody>;
+        using Ready = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, MinigameReadyBody>, NetRequestLimit::kCommand>;
         using Table = NetWorldMessageTable<NetMessageRange::kRuntime, State, Ready>;
 
         static constexpr uint32 kMaxEntry      = 16; ///< 목록의 상한 — 쌓는 깊이 한도보다 넉넉하다

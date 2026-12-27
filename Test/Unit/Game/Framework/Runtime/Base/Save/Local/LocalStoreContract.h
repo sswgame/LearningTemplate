@@ -142,9 +142,9 @@ namespace sw::test
         template <typename FixtureType>
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
-            const bool            bZstd = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind::Zstd ) != nullptr;
+            const bool            bZstd = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType::Zstd ) != nullptr;
             LocalStoreWriteParams params;
-            params._compressionCodec = bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE;
+            params._compressionCodec = bZstd ? CompressionCodecType::Zstd : CompressionCodecType::RLE;
             vector<uint8> repetitiveBytes( 20000, 'x' );
             SW_EXPECT_TRUE( write( fixture.getStore(), "packed", repetitiveBytes, params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;
@@ -219,7 +219,7 @@ namespace sw::test
         {
             LocalStoreWriteParams params;
             params._seal             = LocalStoreSeal::Encrypted;
-            params._compressionCodec = CompressionCodecKind::RLE;
+            params._compressionCodec = CompressionCodecType::RLE;
             const vector<uint8> body = makeText( "link-token:abcdefabcdefabcdefabcdef" );
             SW_EXPECT_TRUE( write( fixture.getStore(), "account/link", body, params ) == LocalStoreResult::Ok );
             vector<uint8> envelopeBytes;

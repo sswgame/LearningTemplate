@@ -709,11 +709,11 @@ namespace sw::editor
     bool AssetHotReloadSubsystem::isHeldInCaches( const AssetReloadRoute& route, const AssetID& assetID )
     {
         AssetManager* pAssetManager = findSubsystem<AssetManager>();
-        if ( route._pCacheKindName == nullptr || pAssetManager == nullptr )
+        if ( route._pCacheTypeName == nullptr || pAssetManager == nullptr )
             return false;
-        if ( route._pCacheKindName[0] != '\0' )
+        if ( route._pCacheTypeName[0] != '\0' )
         {
-            const AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheKindName );
+            const AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheTypeName );
             return pCache != nullptr && pCache->isCached( assetID.view() );
         }
         for ( AssetCacheBase* pCache : pAssetManager->getAllAssetCache() )
@@ -876,7 +876,7 @@ namespace sw::editor
         if ( route._pfnImportSource != nullptr && route._pfnImportSource( editor::getSubsystem<AssetPaths>(), relativePath ) )
         {
             if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
-                pTracker->record( HotReloadKind::Asset, relativePath, ReloadResult::Reloaded );
+                pTracker->record( HotReloadType::Asset, relativePath, ReloadResult::Reloaded );
             return ReloadResult::Reloaded;
         }
         return reloadCaches( route, assetID );
@@ -912,9 +912,9 @@ namespace sw::editor
         // 결과를 적는 한 곳 — 실패(캐시가 파일을 읽지 못해 이전 판으로 돈다)도 여기서 적는다. NotTracked 는 집계가 버린다.
         if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
         {
-            pTracker->record( HotReloadKind::Asset, relativePath, result, pReason );
+            pTracker->record( HotReloadType::Asset, relativePath, result, pReason );
             if ( result != ReloadResult::NotTracked )
-                pTracker->recordElapsed( HotReloadKind::Asset, elapsed ); // 캐시 다시 읽기만 — 사용자 알림(onPropertyChanged)은 뺀다
+                pTracker->recordElapsed( HotReloadType::Asset, elapsed ); // 캐시 다시 읽기만 — 사용자 알림(onPropertyChanged)은 뺀다
         }
         return result;
     }
@@ -922,7 +922,7 @@ namespace sw::editor
     ReloadResult AssetHotReloadSubsystem::reloadCacheEntries( const AssetReloadRoute& route, const AssetID& assetID, const utf8*& outReason )
     {
         const string_view relativePath = assetID.view();
-        if ( route._pCacheKindName == nullptr )
+        if ( route._pCacheTypeName == nullptr )
             return ReloadResult::NotTracked;
 
         // 에디터는 `EngineSubsystems.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
@@ -930,7 +930,7 @@ namespace sw::editor
         if ( pAssetManager == nullptr )
             return ReloadResult::NotTracked;
         const utf8* const kCacheFailedReason = "the asset cache could not read the file - the previous version runs";
-        if ( route._pCacheKindName[0] == '\0' )
+        if ( route._pCacheTypeName[0] == '\0' )
         {
             // 모듈이 로드한 캐시 — 이름 대신 그 경로를 가진 캐시가 다시 읽는다. 아무도 읽지 않은 파일이면 할 일이 없다(다음에 읽는 쪽이 새 내용을 읽는다).
             const ReloadResult result = reloadInCachesHolding( *pAssetManager, assetID );
@@ -938,17 +938,17 @@ namespace sw::editor
                 outReason = kCacheFailedReason;
             return result;
         }
-        AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheKindName );
+        AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheTypeName );
         if ( pCache == nullptr )
         {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadNoAsset", "Hot reload: no asset cache '%#' is registered for %#", route._pCacheKindName, relativePath );
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadNoAsset", "Hot reload: no asset cache '%#' is registered for %#", route._pCacheTypeName, relativePath );
             outReason = "no asset cache is registered for its kind";
             return ReloadResult::Failed;
         }
         const AssetCacheReloadFunction pReload = pAssetManager->findReloadFunction( pCache );
         if ( pReload == nullptr )
         {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without AssetCacheRegistrationUtil::getReloadFunction) - %# is not reloaded", route._pCacheKindName, relativePath );
+            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without AssetCacheRegistrationUtil::getReloadFunction) - %# is not reloaded", route._pCacheTypeName, relativePath );
             outReason = "its asset cache has no reload function";
             return ReloadResult::Failed;
         }
@@ -973,7 +973,7 @@ namespace sw::editor
             const AssetCacheReloadFunction pReload = assetManager.findReloadFunction( pCache );
             if ( pReload == nullptr || pCache->isCached( relativePath ) == false )
                 continue;
-            SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset2", "Hot-Reloading asset: %# (%#)", relativePath, pCache->getAssetKindName() );
+            SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset2", "Hot-Reloading asset: %# (%#)", relativePath, pCache->getAssetTypeName() );
             const ReloadResult result = pReload( *pCache, assetID );
             bReloaded                 = bReloaded || result == ReloadResult::Reloaded;
             bFailed                   = bFailed || result == ReloadResult::Failed;

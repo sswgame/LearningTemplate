@@ -150,17 +150,17 @@ namespace sw::editor
         }
 
         /** @brief 이번 UI 프레임에 셸이 호스트에 그 뷰의 렌더 타깃을 알렸는지 확인합니다. `ImGuiEditor::getSceneViewport` 와 `getGameViewport` 가 쓰는 판정과 같습니다. */
-        template <EditorViewKind TKind>
+        template <EditorViewType TViewType>
         [[nodiscard]] bool tryGetViewRequested( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            EditorPanelWatch::write( EditorViewSurface::isViewRequested( TKind ), outValue ); // 에디터 범위가 없으면 0 이다
+            EditorPanelWatch::write( EditorViewSurface::isViewRequested( TViewType ), outValue ); // 에디터 범위가 없으면 0 이다
             return true;
         }
 
         /** @brief 이번 UI 프레임에 Scene 패널이 씬 뷰를 그렸는지 확인합니다. 앞 탭으로 보이는 경우입니다. 두 뷰가 모두 가려져도 `Editor.SceneViewRequested` 는 1 입니다. */
         [[nodiscard]] bool tryGetSceneViewDrawn( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = EditorViewSurface::wasViewDrawn( EditorViewKind::Scene ) ? 1.0 : 0.0; // 에디터 범위가 없으면 0 이다
+            outValue = EditorViewSurface::wasViewDrawn( EditorViewType::Scene ) ? 1.0 : 0.0; // 에디터 범위가 없으면 0 이다
             return true;
         }
 
@@ -317,12 +317,12 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 뷰 @p TKind(씬 뷰는 툴바, 게임 뷰는 주 출력)의 보기 모드(`RenderViewMode` 이름)를 읽습니다. 렌더러가 없으면 false 입니다. */
-        template <EditorViewKind TKind>
+        /** @brief 뷰 @p TViewType(씬 뷰는 툴바, 게임 뷰는 주 출력)의 보기 모드(`RenderViewMode` 이름)를 읽습니다. 렌더러가 없으면 false 입니다. */
+        template <EditorViewType TViewType>
         [[nodiscard]] bool tryGetViewMode( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             RenderViewMode mode = RenderViewMode::Lit;
-            if ( SceneViewModel::findViewMode( TKind, mode ) == false )
+            if ( SceneViewModel::findViewMode( TViewType, mode ) == false )
                 return false;
             outValue.setEnum( mode );
             return true;
@@ -361,9 +361,9 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorGameViewCameraY, "Editor.GameViewCameraY", "Game view camera (the active scene's game camera) world Y",
                          (&tryGetCameraAxis<&GameViewModel::findCameraPosition, &float3::_y>), Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewRequested, "Editor.SceneViewRequested", "1 when the editor asked the host to render the scene view this frame",
-                         &tryGetViewRequested<EditorViewKind::Scene>, Simulation );
+                         &tryGetViewRequested<EditorViewType::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewRequested, "Editor.GameViewRequested", "1 when the editor asked the host to render the game view this frame (0 while its panel is hidden)",
-                         &tryGetViewRequested<EditorViewKind::Game>, Simulation );
+                         &tryGetViewRequested<EditorViewType::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewDrawn, "Editor.SceneViewDrawn", "1 when the Scene panel drew the scene view this UI frame (its tab is in front)",
                          &tryGetSceneViewDrawn, DrawnFrame );
     SW_AUTOMATION_WATCH( editorVisualizerOn, "Editor.VisualizerOn", "1 when the scene view shows the visualizer named by gv_editorWatchVisualizer",
@@ -397,9 +397,9 @@ namespace sw::editor
                          &tryGetOverlayFlags, Simulation );
     SW_AUTOMATION_WATCH( editorGizmoOperation, "Editor.GizmoOperation", "GizmoOperation name of the scene view gizmo", &tryGetGizmoOperation, Simulation );
     SW_AUTOMATION_WATCH( editorSceneViewMode, "Editor.SceneViewMode", "RenderViewMode name of the scene view",
-                         &tryGetViewMode<EditorViewKind::Scene>, Simulation );
+                         &tryGetViewMode<EditorViewType::Scene>, Simulation );
     SW_AUTOMATION_WATCH( editorGameViewMode, "Editor.GameViewMode", "RenderViewMode name of the main output (game view) - stays Lit while the scene view changes",
-                         &tryGetViewMode<EditorViewKind::Game>, Simulation );
+                         &tryGetViewMode<EditorViewType::Game>, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementGhostShown, "Editor.PlacementGhostShown", "1 while an asset dragged over the scene view draws its placement ghost",
                          &tryGetPlacementGhostShown, Simulation );
     SW_AUTOMATION_WATCH( editorPlacementSurface, "Editor.PlacementSurface",

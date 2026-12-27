@@ -76,7 +76,7 @@ namespace sw
              *          @p uniqueDisabled 는 잠금 안에서 읽은 꺼진 카테고리다(`isCategoryEnabledLocked` 와 같은 판정).
              */
             template <typename T>
-            static void endKindFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& uniqueDisabled )
+            static void endTypeFrame( vector<T>& inoutList, vector<T>& outListVisible, size_t& inoutCarriedCount, GameSeconds deltaTime, const unordered_set<hashed_string>& uniqueDisabled )
             {
                 const bool bPaused = deltaTime <= GameSeconds{};
                 if ( bPaused )
@@ -117,7 +117,7 @@ namespace sw
 
             /** @brief 남은 목록과 보이는 목록의 자리를 함께 옮깁니다(월드 원점 이동). */
             template <typename T>
-            static void shiftKind( vector<T>& inoutList, vector<T>& inoutListVisible, const float3& delta )
+            static void shiftType( vector<T>& inoutList, vector<T>& inoutListVisible, const float3& delta )
             {
                 for ( T& item : inoutList )
                 {
@@ -178,9 +178,9 @@ namespace sw
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex>                   lock{ _mutex };
         const unordered_set<hashed_string>& uniqueDisabled = _uniqueDisabledCategory.get();
-        Internal::endKindFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
-        Internal::endKindFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
-        Internal::endKindFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, uniqueDisabled );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -218,9 +218,9 @@ namespace sw
     {
         using Internal = DebugDrawQueueSubsystemInternal;
         ScopedLock<mutex> lock{ _mutex };
-        Internal::shiftKind( _listLine, _listVisibleLine, delta );
-        Internal::shiftKind( _listSphere, _listVisibleSphere, delta );
-        Internal::shiftKind( _listText, _listVisibleText, delta );
+        Internal::shiftType( _listLine, _listVisibleLine, delta );
+        Internal::shiftType( _listSphere, _listVisibleSphere, delta );
+        Internal::shiftType( _listText, _listVisibleText, delta );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const float3& from, const float3& to, const float4& color, Duration durationSeconds, const hashed_string& category )

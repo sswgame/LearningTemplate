@@ -67,13 +67,13 @@ namespace sw
                 return mask;
             }
 
-            /** @brief 목록에서 @p kind 종류의 첫 장치입니다(등록 순서). 없으면 nullptr 입니다. */
+            /** @brief 목록에서 @p type 종류의 첫 장치입니다(등록 순서). 없으면 nullptr 입니다. */
             template <typename TDevice>
-            static TDevice* findFirstDevice( const vector<unique_ptr<IInputDevice>>& listDevice, InputDeviceKind kind )
+            static TDevice* findFirstDevice( const vector<unique_ptr<IInputDevice>>& listDevice, InputDeviceType type )
             {
                 for ( const unique_ptr<IInputDevice>& pDevice : listDevice )
                 {
-                    if ( pDevice != nullptr && pDevice->getDeviceKind() == kind )
+                    if ( pDevice != nullptr && pDevice->getDeviceType() == type )
                         return static_cast<TDevice*>( pDevice.get() );
                 }
                 return nullptr;
@@ -315,15 +315,15 @@ namespace sw
     void InputSubsystem::recordFramePress( const RawInputEvent& rawEvent )
     {
         InputKey   slot{};
-        const bool bKeyPress     = rawEvent._type == RawInputEventKind::KeyDown && rawEvent._bRepeat == SW_FALSE;
-        const bool bMousePress   = rawEvent._type == RawInputEventKind::MouseButtonDown || rawEvent._type == RawInputEventKind::MouseDoubleClick;
-        const bool bGamepadPress = rawEvent._type == RawInputEventKind::GamepadButtonDown;
+        const bool bKeyPress     = rawEvent._type == RawInputEventType::KeyDown && rawEvent._bRepeat == SW_FALSE;
+        const bool bMousePress   = rawEvent._type == RawInputEventType::MouseButtonDown || rawEvent._type == RawInputEventType::MouseDoubleClick;
+        const bool bGamepadPress = rawEvent._type == RawInputEventType::GamepadButtonDown;
         if ( bKeyPress )
             slot = InputKey::fromKey( rawEvent._payload._keyData._key );
         else if ( bMousePress )
             slot = InputKey::fromMouseButton( rawEvent._payload._mouseData._button );
         else if ( bGamepadPress )
-            slot = InputKey{ InputDeviceKind::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
+            slot = InputKey{ InputDeviceType::Gamepad, rawEvent._deviceIndex, static_cast<uint16>( rawEvent._payload._gamepadData._button ) };
         else
             return;
         for ( const FramePress& press : _listFramePress )
@@ -347,7 +347,7 @@ namespace sw
             }
         }
         // 이벤트 없이 눌렸다 — 폴링하는 장치(패드 · 트리거)는 `beginFrame` 의 폴링이 본 순간, 곧 프레임 끝이다.
-        const IInputDevice* pDevice = getDevice( slot._deviceKind, slot._deviceIndex );
+        const IInputDevice* pDevice = getDevice( slot._deviceType, slot._deviceIndex );
         if ( pDevice == nullptr || pDevice->wasControlPressed( slot._controlIndex ) == false )
             return false;
         outInstant = InputPressInstant{ _frameLookDelta, 1.0f, _frameEndMicroseconds };
@@ -379,17 +379,17 @@ namespace sw
 
     void InputSubsystem::cacheFirstDevices()
     {
-        _pKeyboard = InputSubsystemInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceKind::Keyboard );
-        _pMouse    = InputSubsystemInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceKind::Mouse );
-        _pTouch    = InputSubsystemInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceKind::Touch );
-        _pGamepad  = InputSubsystemInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceKind::Gamepad );
+        _pKeyboard = InputSubsystemInternal::findFirstDevice<KeyboardDevice>( _listDevice, InputDeviceType::Keyboard );
+        _pMouse    = InputSubsystemInternal::findFirstDevice<MouseDevice>( _listDevice, InputDeviceType::Mouse );
+        _pTouch    = InputSubsystemInternal::findFirstDevice<TouchDevice>( _listDevice, InputDeviceType::Touch );
+        _pGamepad  = InputSubsystemInternal::findFirstDevice<GamepadDevice>( _listDevice, InputDeviceType::Gamepad );
     }
 
-    IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
+    IInputDevice* InputSubsystem::getDevice( InputDeviceType type, uint32 deviceIndex ) const
     {
         for ( const unique_ptr<IInputDevice>& pDev : _listDevice )
         {
-            const bool bMatchingDevice = pDev != nullptr && pDev->getDeviceKind() == kind && pDev->getDeviceIndex() == deviceIndex;
+            const bool bMatchingDevice = pDev != nullptr && pDev->getDeviceType() == type && pDev->getDeviceIndex() == deviceIndex;
             if ( bMatchingDevice )
                 return pDev.get();
         }
@@ -404,7 +404,7 @@ namespace sw
 
     GamepadDevice* InputSubsystem::getGamepad( uint32 deviceIndex ) const
     {
-        IInputDevice* pDev = getDevice( InputDeviceKind::Gamepad, deviceIndex );
+        IInputDevice* pDev = getDevice( InputDeviceType::Gamepad, deviceIndex );
         return static_cast<GamepadDevice*>( pDev );
     }
 
@@ -431,7 +431,7 @@ namespace sw
             if ( pDev != nullptr )
             {
                 pDev->onFrameBegin( unscaledDeltaSeconds );
-                const bool bGamepad  = pDev->getDeviceKind() == InputDeviceKind::Gamepad;
+                const bool bGamepad  = pDev->getDeviceType() == InputDeviceType::Gamepad;
                 const bool bSkipPoll = bOSSuppressed || ( bPadSuppressed && bGamepad );
                 if ( bSkipPoll == false )
                     pDev->poll( unscaledDeltaSeconds );
@@ -509,11 +509,11 @@ namespace sw
         {
             // 키 반복은 여기 한 곳에서 가른다: 이미 눌린 키의 누름이 반복이다. 반복을 알리는 길이 플랫폼마다 달라(Win32 lParam 비트, X11 감지 가능한 자동 반복,
             // Wayland 는 창이 만든다, ImGui 자동 반복) 이벤트가 들고 온 값을 믿지 않는다. 녹화(`getLastFrameEvents`)도 이 값을 본다.
-            if ( rawEvent._type == RawInputEventKind::KeyDown )
+            if ( rawEvent._type == RawInputEventType::KeyDown )
                 rawEvent._bRepeat = _pKeyboard != nullptr && _pKeyboard->isKeyDown( rawEvent._payload._keyData._key ) ? SW_TRUE : SW_FALSE;
             recordFramePress( rawEvent );
             dispatchRawEvent( rawEvent );
-            if ( rawEvent._type == RawInputEventKind::MouseRawDelta )
+            if ( rawEvent._type == RawInputEventType::MouseRawDelta )
                 _frameLookDelta += rawEvent._payload._mouseData._rawDelta;
         }
 
@@ -734,7 +734,7 @@ namespace sw
     {
         switch ( rawEvent._type )
         {
-            case RawInputEventKind::KeyDown:
+            case RawInputEventType::KeyDown:
             {
                 const Key    key      = rawEvent._payload._keyData._key;
                 const size_t keyIndex = static_cast<size_t>( key );
@@ -753,14 +753,14 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::KeyUp:
+            case RawInputEventType::KeyUp:
             {
                 if ( _pKeyboard != nullptr )
                     _pKeyboard->setKeyDown( rawEvent._payload._keyData._key, false );
                 break;
             }
 
-            case RawInputEventKind::MouseMove:
+            case RawInputEventType::MouseMove:
             {
                 if ( _pMouse != nullptr )
                     _pMouse->setPosition( rawEvent._payload._mouseData._x, rawEvent._payload._mouseData._y );
@@ -768,8 +768,8 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::MouseButtonDown:
-            case RawInputEventKind::MouseDoubleClick: // 장치에는 두 번째 누름이다
+            case RawInputEventType::MouseButtonDown:
+            case RawInputEventType::MouseDoubleClick: // 장치에는 두 번째 누름이다
             {
                 if ( _pMouse != nullptr )
                 {
@@ -780,7 +780,7 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::MouseButtonUp:
+            case RawInputEventType::MouseButtonUp:
             {
                 if ( _pMouse != nullptr )
                 {
@@ -790,21 +790,21 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::MouseWheel:
+            case RawInputEventType::MouseWheel:
             {
                 if ( _pMouse != nullptr )
                     _pMouse->addWheelDelta( rawEvent._payload._mouseData._wheelDelta );
                 break;
             }
 
-            case RawInputEventKind::MouseWheelHorizontal:
+            case RawInputEventType::MouseWheelHorizontal:
             {
                 if ( _pMouse != nullptr )
                     _pMouse->addHorizontalWheelDelta( rawEvent._payload._mouseData._wheelDelta );
                 break;
             }
 
-            case RawInputEventKind::GamepadButtonDown:
+            case RawInputEventType::GamepadButtonDown:
             {
                 GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
                 if ( pPad != nullptr )
@@ -813,7 +813,7 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::GamepadButtonUp:
+            case RawInputEventType::GamepadButtonUp:
             {
                 GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
                 if ( pPad != nullptr )
@@ -821,7 +821,7 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::GamepadAxis:
+            case RawInputEventType::GamepadAxis:
             {
                 // 축 번호는 녹화 파일에서도 오는 값이라 모르는 번호는 버린다.
                 GamepadDevice* pPad       = getGamepad( rawEvent._deviceIndex );
@@ -832,7 +832,7 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::GamepadConnectionChanged:
+            case RawInputEventType::GamepadConnectionChanged:
             {
                 // 가상 연결 이벤트가 가상 세션 동안 패드의 연결 여부를 정한다(실제 연결은 폴링이 정한다).
                 GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
@@ -843,13 +843,13 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::TextInput:
+            case RawInputEventType::TextInput:
             {
                 onTextInput( rawEvent.getText() );
                 break;
             }
 
-            case RawInputEventKind::TextComposition:
+            case RawInputEventType::TextComposition:
             {
                 _pendingComposition += rawEvent.getText();
                 if ( rawEvent._bTextContinued == SW_FALSE )
@@ -860,27 +860,27 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::FocusGained:
+            case RawInputEventType::FocusGained:
             {
                 syncMouseLock(); // 잠금은 다시 잡지 않으며, 클라이언트 영역을 눌러야 잡는다(`isMouseLockActive`)
                 break;
             }
 
-            case RawInputEventKind::FocusLost:
+            case RawInputEventType::FocusLost:
             {
                 onWindowFocusLost();
                 break;
             }
 
-            case RawInputEventKind::PointerEntered:
-            case RawInputEventKind::PointerLeft:
+            case RawInputEventType::PointerEntered:
+            case RawInputEventType::PointerLeft:
             {
                 if ( _pMouse != nullptr )
-                    _pMouse->setPointerInsideState( rawEvent._type == RawInputEventKind::PointerEntered );
+                    _pMouse->setPointerInsideState( rawEvent._type == RawInputEventType::PointerEntered );
                 break;
             }
 
-            case RawInputEventKind::MouseRawDelta:
+            case RawInputEventType::MouseRawDelta:
             {
                 if ( _pMouse != nullptr )
                     _pMouse->addRawDelta( rawEvent._payload._mouseData._rawDelta._x, rawEvent._payload._mouseData._rawDelta._y );
@@ -888,19 +888,19 @@ namespace sw
                 break;
             }
 
-            case RawInputEventKind::TouchDown:
-            case RawInputEventKind::TouchMove:
-            case RawInputEventKind::TouchUp:
+            case RawInputEventType::TouchDown:
+            case RawInputEventType::TouchMove:
+            case RawInputEventType::TouchUp:
             {
                 if ( _pTouch != nullptr )
                 {
-                    const bool bDown = rawEvent._type != RawInputEventKind::TouchUp;
+                    const bool bDown = rawEvent._type != RawInputEventType::TouchUp;
                     _pTouch->setPointerState( rawEvent._payload._touchData._pointerIndex, rawEvent._payload._touchData._x, rawEvent._payload._touchData._y, bDown );
                 }
                 break;
             }
 
-            case RawInputEventKind::None:
+            case RawInputEventType::None:
             {
                 break;
             }
@@ -1204,7 +1204,7 @@ namespace sw
 
     void InputSubsystem::postWindowTextInput( const WindowTextInputEvent& event )
     {
-        if ( event._kind == WindowTextInputKind::Composition )
+        if ( event._type == WindowTextInputType::Composition )
         {
             postTextComposition( event._text );
             return;
@@ -1387,38 +1387,38 @@ namespace sw
 
     void InputSubsystem::postPlatformPointerInput( const PlatformInputEvent& input )
     {
-        switch ( input._kind )
+        switch ( input._type )
         {
-            case PlatformInputKind::FocusGained:
-            case PlatformInputKind::FocusLost:
+            case PlatformInputType::FocusGained:
+            case PlatformInputType::FocusLost:
             {
                 // 장치 상태 리셋은 큐 순서 안에서 한다(Win32 · X11 과 같은 규칙 — `InputSubsystem::beginFrame`)
-                const bool bFocused   = input._kind == PlatformInputKind::FocusGained;
+                const bool bFocused   = input._type == PlatformInputType::FocusGained;
                 _bNativeWindowFocused = bFocused ? SW_TRUE : SW_FALSE;
                 onPlatformFocusChanged( bFocused );
                 postWindowStateEvent( RawInputEvent::makeFocusChange( bFocused ) );
                 break;
             }
-            case PlatformInputKind::PointerMove:
+            case PlatformInputType::PointerMove:
             {
                 postRawEvent( RawInputEvent::makeMouseMove( input._x, input._y ) );
                 break;
             }
-            case PlatformInputKind::PointerDown:
-            case PlatformInputKind::PointerUp:
+            case PlatformInputType::PointerDown:
+            case PlatformInputType::PointerUp:
             {
                 // 버튼 번호는 DOM 순서다(`PlatformInputEvent`): 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로.
                 static constexpr MouseButton kArrDomButton[]{ MouseButton::Left, MouseButton::Middle, MouseButton::Right, MouseButton::X1, MouseButton::X2 };
                 if ( input._button >= SW_COUNT_OF( kArrDomButton ) )
                     break;
                 const MouseButton button = kArrDomButton[input._button];
-                const bool        bDown  = input._kind == PlatformInputKind::PointerDown;
+                const bool        bDown  = input._type == PlatformInputType::PointerDown;
                 if ( bDown ? onPlatformPointerPressed( button ) : onPlatformPointerReleased( button ) )
                     break;
                 postRawEvent( bDown ? RawInputEvent::makeMouseButtonDown( button, input._x, input._y ) : RawInputEvent::makeMouseButtonUp( button, input._x, input._y ) );
                 break;
             }
-            case PlatformInputKind::Wheel:
+            case PlatformInputType::Wheel:
             {
                 if ( input._wheel != 0.0f )
                     postRawEvent( RawInputEvent::makeMouseWheel( input._wheel ) );
@@ -1426,16 +1426,16 @@ namespace sw
                     postRawEvent( RawInputEvent::makeMouseHorizontalWheel( input._horizontalWheel ) );
                 break;
             }
-            case PlatformInputKind::PointerRelative:
+            case PlatformInputType::PointerRelative:
             {
                 // 포인터가 잠긴 동안의 이동이다(위치는 서 있다) — Win32 WM_INPUT 과 같이 위치 없이 이동량만 넘긴다.
                 postRawEvent( RawInputEvent::makeMouseRawDelta( input._relativeX, input._relativeY ) );
                 break;
             }
-            case PlatformInputKind::PointerEnter:
-            case PlatformInputKind::PointerLeave:
+            case PlatformInputType::PointerEnter:
+            case PlatformInputType::PointerLeave:
             {
-                postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == PlatformInputKind::PointerEnter ) );
+                postWindowStateEvent( RawInputEvent::makePointerCrossing( input._type == PlatformInputType::PointerEnter ) );
                 break;
             }
             default:
@@ -1678,7 +1678,7 @@ namespace sw
     {
         for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
-            if ( pDev != nullptr && pDev->getDeviceKind() == InputDeviceKind::Gamepad )
+            if ( pDev != nullptr && pDev->getDeviceType() == InputDeviceType::Gamepad )
                 static_cast<GamepadDevice*>( pDev.get() )->setVirtualSession( bVirtual );
         }
     }

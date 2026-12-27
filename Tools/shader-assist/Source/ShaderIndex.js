@@ -21,9 +21,9 @@ const kShaderExtensionPattern = /\.hlsli?$/i;
 /** @brief 두 표의 글에서 콘텐츠 폴더와 include 뿌리(저장소 경로, 찾는 차례)를 냅니다. */
 function readShaderLayout(layoutText, constantsText) {
     const layout = JSON.parse(layoutText);
-    const authored = (layout._kindFolders || []).find((row) => row._kind === 'authored');
+    const authored = (layout._typeFolders || []).find((row) => row._type === 'authored');
     if (typeof layout._contentFolder !== 'string' || authored === undefined)
-        throw new Error(`${kLayoutTablePath}: '_contentFolder' 나 '_kindFolders' 의 authored 줄이 없다`);
+        throw new Error(`${kLayoutTablePath}: '_contentFolder' 나 '_typeFolders' 의 authored 줄이 없다`);
     const mapConstant = new Map(Array.from(constantsText.matchAll(/\bconst utf8\*\s*(k\w+)\s*=\s*"([^"]*)"/g), (match) => [match[1], match[2]]));
     const packMatch = /\bkArrSharedPack\[\]\s*=\s*\{([^}]*)\}/.exec(constantsText);
     const listPack = packMatch === null ? [] : packMatch[1].split(',').map((name) => mapConstant.get(name.trim()));

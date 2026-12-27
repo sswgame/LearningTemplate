@@ -91,7 +91,7 @@ namespace sw::test
         {
             SecretBuffer   buffer;
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 this->step();

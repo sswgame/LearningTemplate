@@ -65,9 +65,9 @@ namespace sw
     {
         if ( entry.isEmpty() )
             return QuickSlotResult::EmptySlot;
-        switch ( entry._kind )
+        switch ( entry._type )
         {
-            case QuickSlotKind::Item:
+            case QuickSlotType::Item:
             {
                 CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
                 if ( pCharacter == nullptr || pCharacter->isStarted() == false )
@@ -80,7 +80,7 @@ namespace sw
                 const optional<InventoryCommandResult> result    = equipSlot.empty() ? pCharacter->useItem( *bagSlot ) : pCharacter->equipItem( *bagSlot, equipSlot.view() );
                 return result.has_value() && *result == InventoryCommandResult::Ok ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
-            case QuickSlotKind::Ability:
+            case QuickSlotType::Ability:
             {
                 AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
                 if ( pAbility == nullptr )
@@ -90,14 +90,14 @@ namespace sw
                     return QuickSlotResult::Unavailable;
                 return pAbility->tryActivateAbility( handle ) == AbilityActivationResult::Activated ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
-            case QuickSlotKind::Macro:
+            case QuickSlotType::Macro:
             {
                 GameMacroComponent* const pMacro = getOwner().getComponent<GameMacroComponent>();
                 if ( pMacro == nullptr || pMacro->findMacro( entry._entryID ) == nullptr )
                     return QuickSlotResult::Unavailable;
                 return pMacro->run( entry._entryID ) ? QuickSlotResult::Ok : QuickSlotResult::Refused;
             }
-            case QuickSlotKind::Empty:
+            case QuickSlotType::Empty:
             {
                 break;
             }
@@ -109,12 +109,12 @@ namespace sw
     {
         if ( entry.isEmpty() )
             return false;
-        if ( entry._kind == QuickSlotKind::Item )
+        if ( entry._type == QuickSlotType::Item )
         {
             const CharacterEquipmentComponent* const pCharacter = getOwner().getComponent<CharacterEquipmentComponent>();
             return pCharacter != nullptr && pCharacter->isStarted() && pCharacter->requireBag().findFirstSlot( entry._entryID ).has_value();
         }
-        if ( entry._kind == QuickSlotKind::Ability )
+        if ( entry._type == QuickSlotType::Ability )
         {
             const AbilitySystemComponent* const pAbility = getOwner().getComponent<AbilitySystemComponent>();
             if ( pAbility == nullptr )
@@ -131,7 +131,7 @@ namespace sw
         if ( entry.isEmpty() )
             return string( "(empty)" );
         StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#:%#", getEnumName( entry._kind ), entry._entryID.c_str() );
+        builder.appendFormat( "%#:%#", getEnumName( entry._type ), entry._entryID.c_str() );
         return string( builder.view() );
     }
 

@@ -77,7 +77,7 @@ namespace sw
              */
             static DevCommandResult runExportInfo( const vector<string>& listArgument )
             {
-                const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
+                const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetType::Tags )._pName } : listArgument[0];
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error() );
@@ -96,12 +96,12 @@ namespace sw
                 const uint32      lineCount = StringUtil::countChar( body, '\n' );
                 const uint32      rowCount  = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
-                const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
+                const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetType::Tags )._pName;
                 const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
                 // 시트 서술이 있으면 머리말이 첫 칸 이름으로 시작해야 한다(Summary 는 서술이 없어 비지 않았는지만 본다).
-                MemorySheetKind sheetKind      = MemorySheetKind::Tags;
-                const bool      bHeaderMatches = MemorySheetSchema::findKind( sheetName, sheetKind )
-                                                   ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetKind )._pColumn[0]._pName )
+                MemorySheetType sheetType      = MemorySheetType::Tags;
+                const bool      bHeaderMatches = MemorySheetSchema::findType( sheetName, sheetType )
+                                                   ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetType )._pColumn[0]._pName )
                                                    : header.empty() == false;
                 const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;
                 // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.

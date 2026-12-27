@@ -121,7 +121,7 @@ namespace sw::editor
             {
                 ImGui::TextUnformatted( bOpen ? "Leak window: open" : "Leak window: closed" );
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonKind::Text, bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" } ) )
+                if ( EditorWidgets::drawButton( { EditorButtonType::Text, bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" } ) )
                     ProfilerViewModel::restartLeakSpan( inoutReport );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "FullStacksRecordsTheCallStackOfEvery" ) );
                 if ( inoutReport._bValid == false )
@@ -195,7 +195,7 @@ namespace sw::editor
                     treeLabelBuilder.append( "##" );
                     treeLabelBuilder.append( getMemoryTagName( info._tag ) );
                     string treeLabel = treeLabelBuilder.toString();
-                    if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Node, treeLabel.c_str() } ) )
+                    if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str() } ) )
                     {
                         // 심볼 변환은 전역 잠금을 잡는다 — 표를 새로 뜰 때까지 글을 다시 쓴다.
                         string& stackText = inoutState._mapStackText[info._stack._hash];
@@ -235,11 +235,11 @@ namespace sw::editor
         if ( const ScopedEditorTab tabBar = EditorWidgets::beginTabBar( "ProfilerTabs" ) )
         {
             if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "CPUScopes" ) ) )
-                drawScopeTab( ProfilerScopeKind::CPU );
+                drawScopeTab( ProfilerScopeType::CPU );
             if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "GPUPasses" ) ) )
-                drawScopeTab( ProfilerScopeKind::GPU );
+                drawScopeTab( ProfilerScopeType::GPU );
             if ( const ScopedEditorTab tab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Counters" ) ) )
-                drawScopeTab( ProfilerScopeKind::Counter );
+                drawScopeTab( ProfilerScopeType::Counter );
             const ImGuiTabItemFlags timelineFlags = _timeline.takeTimelineTabRequest() ? ImGuiTabItemFlags_SetSelected : ImGuiTabItemFlags_None;
             {
                 const ScopedEditorTab timelineTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Timeline" ), timelineFlags );
@@ -267,43 +267,43 @@ namespace sw::editor
         _capture.releaseProfiler();
     }
 
-    void ProfilerPanel::drawScopeTab( ProfilerScopeKind kind )
+    void ProfilerPanel::drawScopeTab( ProfilerScopeType type )
     {
         drawCaptureHistoryControls();
         drawExternalProfilerControls();
         drawFrameGraph();
         ImGui::Separator();
-        drawScopeTable( kind );
+        drawScopeTable( type );
     }
 
     void ProfilerPanel::drawCaptureHistoryControls()
     {
         bool bCollect = _capture.isCollecting();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Collect" ), &bCollect } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Collect" ), &bCollect } ) )
             _capture.setCollect( bCollect );
         // 창 크기 · 모은 프레임 수는 도구줄에 늘 펼치지 않고 Collect 툴팁에 둔다 — 도구줄이 두 줄로 넘쳤다(유니티 Profiler 도 프레임 수는 호버로 본다).
         const ProfilerScopeHistory& history        = _capture.getHistory();
         const uint64                capturedFrames = MathUtil::min( history.getCapturedFrameCount(), static_cast<uint64>( UINT32_MAX ) );
         if ( EditorWidgets::isTooltipHovered() )
             EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdFormat", "FramesWindowCaptured", TextArgumentList().addInteger( "windowFrame", static_cast<int64>( history.getFrameCapacity() ) ).addInteger( "capturedFrames", static_cast<int64>( capturedFrames ) ) ).c_str() );
-        if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
+        if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Clear" ) } ) )
             _capture.clear();
         EditorAutomationTags::record( "profiler.capture.clear" );
 
         // 정지, 스파이크, 캡처 파일을 다룬다. 유니티 Profiler 의 Record 끄기, 언리얼의 stat hitches, Save/Load 에 해당한다.
         if ( _capture.isPaused() )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Resume" ), SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Resume" ), SW_LOCKEY( "EditorProfiler", "ResumeCapture" ) ) ) )
                 _capture.resume();
         }
-        else if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Pause" ) } ) )
+        else if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Pause" ) } ) )
         {
             _capture.pause();
         }
         EditorAutomationTags::record( "profiler.capture.pause" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "PauseOnSpike" ) ) );
         bool bPauseOnSpike = _capture.isPauseOnSpike();
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "PauseOnSpike" ), &bPauseOnSpike } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "PauseOnSpike" ), &bPauseOnSpike } ) )
             _capture.setPauseOnSpike( bPauseOnSpike );
         EditorAutomationTags::record( "profiler.capture.pauseOnSpike" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "PauseOnSpike" ) );
@@ -312,10 +312,10 @@ namespace sw::editor
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), 0.1f, 0.1f, 1000.0f, "%.1f ms" );
         EditorAutomationTags::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Save" ), SW_LOCKEY( "EditorProfiler", "SaveCapture" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Save" ), SW_LOCKEY( "EditorProfiler", "SaveCapture" ) ) ) )
             (void)_capture.saveCapture(); // 결과는 모델이 로그에 남긴다
         EditorAutomationTags::record( "profiler.capture.save" );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorProfiler", "LoadCapture" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Load" ), SW_LOCKEY( "EditorProfiler", "LoadCapture" ) ) ) )
             (void)_capture.loadCapture(); // 결과는 모델이 로그에 남긴다
         EditorAutomationTags::record( "profiler.capture.load" );
     }
@@ -333,7 +333,7 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TracyOnPortViewer", TextArgumentList().addInteger( "tracyPort", static_cast<int64>( TracyProfilerBackend::getDataPort() ) ).addText( "viewerConnected", pBackend->isViewerConnected() ? "connected" : "waiting" ) ).c_str() );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( TracyProfilerBackend::isCompiled() == false );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "OpenTracy" ) } ) )
                 _viewModel.openTracyViewer();
         }
         if ( _viewModel.getTracyError().empty() == false )
@@ -344,10 +344,10 @@ namespace sw::editor
         const bool bRenderDoc = RenderDocCapture::isAvailable();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bRenderDoc == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "RenderDocCapture" ) } ) )
                 RenderDocCapture::triggerCapture();
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "RenderDocCapture" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "OpenUI" ), SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) ) ) && RenderDocCapture::launchReplayUI() == false )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "OpenUI" ), SW_LOCKEY( "EditorProfiler", "RenderDocOpenUI" ) ) ) && RenderDocCapture::launchReplayUI() == false )
                 SW_LOG_WARNING_ID( "ProfilerPanel.RenderDocReplayUICould", "RenderDoc replay UI could not be started" );
         }
         if ( bRenderDoc == false )
@@ -357,7 +357,7 @@ namespace sw::editor
     void ProfilerPanel::drawRecordingControls( ProfilerRecordingView view )
     {
         const bool bTimeline = view == ProfilerRecordingView::Timeline;
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, ProfilerTimelineViewModel::isRecording() ? "Stop Recording" : "Record" } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, ProfilerTimelineViewModel::isRecording() ? "Stop Recording" : "Record" } ) )
             _timeline.toggleRecording( _capture, view );
         EditorAutomationTags::record( bTimeline ? "profiler.timeline.record" : "profiler.callTree.record" );
         EditorWidgets::drawTooltip( bTimeline ? SW_LOCKEY( "EditorProfiler", "TimelineRecord" ) : SW_LOCKEY( "EditorProfiler", "CallTreeRecord" ) );
@@ -370,13 +370,13 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax16> label;
             formatstring( label, "%#", frameChoice );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
         }
         bool                  bFrozen     = bTimeline ? _timeline.isTimelineFrozen() : _timeline.isCallTreeFrozen();
         const EditorIconLabel freezeLabel = EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), bTimeline ? "Freeze" : "Freeze##callTree" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( freezeLabel ) );
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, freezeLabel, &bFrozen } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, freezeLabel, &bFrozen } ) )
         {
             if ( bTimeline )
                 _timeline.setTimelineFrozen( bFrozen );
@@ -389,9 +389,9 @@ namespace sw::editor
     void ProfilerPanel::drawTimelineToolbar()
     {
         drawRecordingControls( ProfilerRecordingView::Timeline );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Fit" ), SW_LOCKEY( "EditorProfiler", "Fit" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Fit" ), SW_LOCKEY( "EditorProfiler", "Fit" ) ) ) )
             _timeline.fit();
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ), SW_LOCKEY( "EditorProfiler", "SaveTrace" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "SaveTrace" ), SW_LOCKEY( "EditorProfiler", "SaveTrace" ) ) ) )
             _timeline.saveTrace();
         EditorAutomationTags::record( "profiler.timeline.saveTrace" );
         ImGui::NewLine();
@@ -431,13 +431,13 @@ namespace sw::editor
 
     void ProfilerPanel::drawTraceControls()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "LoadTrace" ) } ) && _timeline.loadLatestTrace() == false )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "LoadTrace" ) } ) && _timeline.loadLatestTrace() == false )
             SW_LOG_WARNING_ID( "ProfilerPanel.TraceStatus", "%#", _timeline.getTraceStatus() );
         EditorAutomationTags::record( "profiler.timeline.loadTrace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "LoadTrace" ) );
         if ( _timeline.hasLoadedTrace() )
         {
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Unload" ), SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) ) ) )
+            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Unload" ), SW_LOCKEY( "EditorProfiler", "UnloadTrace" ) ) ) )
                 _timeline.unloadTrace();
             EditorAutomationTags::record( "profiler.timeline.unloadTrace" );
         }
@@ -627,15 +627,15 @@ namespace sw::editor
         if ( _capture.getSelectedFrameOffset() > 0 )
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "LastColumnShowsThe", TextArgumentList().addInteger( "selectedFrameOffset", static_cast<int64>( _capture.getSelectedFrameOffset() ) ) ).c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdText", "Latest" ) } ) )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdText", "Latest" ) } ) )
                 _capture.selectFrameOffset( 0 );
         }
     }
 
-    void ProfilerPanel::drawScopeTable( ProfilerScopeKind kind )
+    void ProfilerPanel::drawScopeTable( ProfilerScopeType type )
     {
         EditorWidgets::drawSearchField( "##profilerScopeFilter", _arrFilter, constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FilterScopesHint" ) );
-        const bool            bCounter = kind == ProfilerScopeKind::Counter;
+        const bool            bCounter = type == ProfilerScopeType::Counter;
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
                                          ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
@@ -670,7 +670,7 @@ namespace sw::editor
                               pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
-        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( kind, _arrFilter );
+        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( type, _arrFilter );
         EditorVirtualList               list( static_cast<int32>( listRow.size() ) ); // 스코프 수만큼 줄이 늘어도 보이는 줄만 그린다
         while ( list.step() )
         {
@@ -699,7 +699,7 @@ namespace sw::editor
         {
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextDisabled( kind == ProfilerScopeKind::GPU ? "No GPU timestamps yet (this backend may not support them)" : "No samples yet" );
+            ImGui::TextDisabled( type == ProfilerScopeType::GPU ? "No GPU timestamps yet (this backend may not support them)" : "No samples yet" );
         }
     }
 
@@ -724,13 +724,13 @@ namespace sw::editor
 
         drawSceneDistributionSection();
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "AssetKindSummary" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "AssetTypeSummary" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             _performance.pollCatalog();
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdText", "ScanAssets" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "ScanAssets" ) } ) )
                 _performance.requestCatalogScan();
 
-            for ( const EditorAssetKindCount& row : _performance.getKindCounts()._listKindCount )
+            for ( const EditorAssetTypeCount& row : _performance.getTypeCounts()._listTypeCount )
             {
                 ImGui::BulletText( "%s: %zu", row._pLabel, row._count );
             }
@@ -738,7 +738,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "TaskManagerConcurrency" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "TaskManagerConcurrency" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ImGui::BulletText( "%s", SW_LOCKEYFORMAT( "EdFormat", "WorkerThreads", TextArgumentList().addInteger( "workerCount", static_cast<int64>( ProfilerViewModel::getWorkerCount() ) ) ).c_str() );
             ImGui::BulletText( "Task System: Active" );
@@ -747,7 +747,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawSceneDistributionSection()
     {
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "ActiveSceneComponentDistribution" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "ActiveSceneComponentDistribution" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             _viewModel.gatherScene( _sceneState ); // 접힌 섹션은 씬을 훑지 않는다 — 펼쳤을 때만 모은다
             const ProfilerSceneViewState& stats = _sceneState;
@@ -796,7 +796,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Size", TextArgumentList().addText( "backendName", _gpuMemoryState._backendName.c_str() ).addText( "sizeBasis", getEnumName( summary._sizeBasis ) ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TrackedOfUnknownSize", TextArgumentList().addText( "bytesBuf", bytesText.c_str() ).addInteger( "unknownSizeCount", static_cast<int64>( summary._unknownSizeCount ) ) ).c_str() );
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByKind" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByType" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "GPUMemoryTable", { { "Kind" }, { "Live Bytes" }, { "Share" }, { "Count" }, { "Unknown Size" } },
                                                                                   ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
@@ -804,12 +804,12 @@ namespace sw::editor
                 // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다. 크기 모름은 바이트 합에 넣지 않고 따로 센다.
                 for ( const ProfilerGPUMemoryRow& row : _gpuMemoryState._listRow )
                 {
-                    const RHIMemoryKind       kind  = row._kind;
-                    const RHIMemoryKindStats& stats = row._stats;
+                    const RHIMemoryType       type  = row._type;
+                    const RHIMemoryTypeStats& stats = row._stats;
                     bytesText                       = StringUtil::formatByteSize( stats._liveBytes );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( getEnumName( kind ) );
+                    ImGui::TextUnformatted( getEnumName( type ) );
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( bytesText.c_str() );
                     ImGui::TableNextColumn();
@@ -823,7 +823,7 @@ namespace sw::editor
             }
         }
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "Driver" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "Driver" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             // 드라이버가 응답하지 않은 항목은 "Unknown" 으로 표시하고, 0 으로 대체하지 않는다.
             const RHIMemoryBudget& budget = summary._budget;
@@ -862,16 +862,16 @@ namespace sw::editor
         }
 
         bool bTracking = _memoryState._bTracking != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "EnableMemoryTracking" ), &bTracking } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "EnableMemoryTracking" ), &bTracking } ) )
             ProfilerViewModel::setMemoryTracking( bTracking );
 
         bool bDetailed = _memoryState._bDetailedTracking != SW_FALSE;
-        if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "EnableDetailedCallStackTrackingHighOverhead" ), &bDetailed } ) )
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "EnableDetailedCallStackTrackingHighOverhead" ), &bDetailed } ) )
             ProfilerViewModel::setDetailedMemoryTracking( bDetailed );
 
         ImGui::Separator();
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "GlobalStatisticsByTag" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "GlobalStatisticsByTag" ), EditorTreeNodeFlags::DefaultOpen } ) )
             ProfilerPanelInternal::drawMemoryTagTable( _memoryState );
 
         ImGui::Separator();
@@ -880,7 +880,7 @@ namespace sw::editor
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "DetailedCallStackTrackingIsDisabled" ) );
         }
-        else if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
+        else if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ProfilerViewModel::gatherTopCallStacks( _memoryState );
             ProfilerPanelInternal::drawTopCallStacks( _memoryState );
@@ -888,7 +888,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeKind::Header, SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) } ) )
+        if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) } ) )
             ProfilerPanelInternal::drawLeakSpan( _memoryState._bLeakSpanOpen != SW_FALSE, _leakReport );
     }
     void ProfilerPanel::drawCallTreeTab()
@@ -948,7 +948,7 @@ namespace sw::editor
             // 바깥쪽 두 단계는 펼쳐 둔다. 프레임과 큰 단계가 바로 보이게 하기 위해서다.
             if ( node._depth < 2 )
                 treeFlags |= EditorTreeNodeFlags::DefaultOpen;
-            EditorTreeNodeDesc treeDesc{ EditorTreeNodeKind::Node, pName != nullptr ? pName : "?", treeFlags };
+            EditorTreeNodeDesc treeDesc{ EditorTreeNodeType::Node, pName != nullptr ? pName : "?", treeFlags };
             treeDesc._bLeaf                       = bLeaf;
             const ScopedEditorTreeNode treeNode   = EditorWidgets::drawTreeNode( treeDesc );
             const float64              frameCount = static_cast<float64>( MathUtil::max( callTree.getFrameCount(), 1u ) ); // 채워지는 동안은 창 크기보다 적다

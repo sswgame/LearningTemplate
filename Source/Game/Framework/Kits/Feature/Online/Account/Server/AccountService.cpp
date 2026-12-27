@@ -212,7 +212,7 @@ namespace sw
             return;
         }
         trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
-        _pLoginLogic->submitAppeal( accountID, request._kind, request._text, context._remoteKey, context._now, call._callID );
+        _pLoginLogic->submitAppeal( accountID, request._type, request._text, context._remoteKey, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::ReadSanctions> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
@@ -423,7 +423,7 @@ namespace sw
 
     void AccountService::handleEvent( OnlineServiceHost& host, const LoginEvent& event )
     {
-        if ( event._kind != LoginEvent::Kind::Revoked )
+        if ( event._type != LoginEvent::Type::Revoked )
             return;
         const auto sessionIt = _mapAccountToSession.find( event._accountID );
         if ( sessionIt == _mapAccountToSession.end() || sessionIt->second._token._sessionID != event._sessionID )
@@ -465,7 +465,7 @@ namespace sw
         _mapAccountToSession.erase( accountID );
         BitWriter push;
         if ( AccountProtocol::MessageTypes::write( push, AccountRevokedPush{ takeReasonCode( accountID ), reason } ) ) // 쓰지 못했으면 write 가 로그를 남겼고, 연결은 아래에서 그대로 끊는다
-            (void)host.sendPush( accountID, AccountMethod::Revoked::kKind, push );
+            (void)host.sendPush( accountID, AccountMethod::Revoked::kType, push );
         host.unlinkAccount( accountID );
     }
 

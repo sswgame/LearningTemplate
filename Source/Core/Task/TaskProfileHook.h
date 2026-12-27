@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief 태스크 프로파일 구간의 종류입니다. 같은 이름이라도 실행과 기다림은 다른 구간입니다. */
-    enum class TaskProfileZoneKind : uint8
+    enum class TaskProfileZoneType : uint8
     {
         Execute,   ///< 태스크 본문 실행(이름 = 태스크 이름)
         WaitStage, ///< 스테이지를 기다림(이름 = 스테이지 이름)
@@ -38,7 +38,7 @@ namespace sw
      */
     struct TaskProfileHook
     {
-        TaskProfileZone ( *_pBeginZone )( const utf8* pName, TaskProfileZoneKind kind ); ///< 구간을 연다
+        TaskProfileZone ( *_pBeginZone )( const utf8* pName, TaskProfileZoneType type ); ///< 구간을 연다
         void ( *_pEndZone )( const TaskProfileZone& zone );                              ///< `_pBeginZone` 이 연 구간을 닫는다
 
 #if !defined( SW_SHIPPING )
@@ -57,13 +57,13 @@ namespace sw
          */
         [[nodiscard]] SW_API static Binding bind( const TaskProfileHook* pHook );
         /** @brief 꽂힌 훅이 있고 @p pName 이 비어 있지 않으면 구간을 엽니다. 아니면 열지 않은 구간(`_pContext == nullptr`)입니다. */
-        [[nodiscard]] SW_API static TaskProfileZone beginZone( const utf8* pName, TaskProfileZoneKind kind );
+        [[nodiscard]] SW_API static TaskProfileZone beginZone( const utf8* pName, TaskProfileZoneType type );
         /** @brief `beginZone` 이 연 구간을 연 훅으로 닫습니다. 열지 않은 구간이면 아무것도 하지 않습니다. */
         SW_API static void endZone( const TaskProfileZone& zone );
 #else
         static constexpr bool kCompiled = false;
 
-        static TaskProfileZone beginZone( const utf8* /*pName*/, TaskProfileZoneKind /*kind*/ ) { return {}; }
+        static TaskProfileZone beginZone( const utf8* /*pName*/, TaskProfileZoneType /*type*/ ) { return {}; }
         static void            endZone( const TaskProfileZone& /*zone*/ ) {}
 #endif
     };

@@ -412,7 +412,7 @@ namespace sw
             npc._held = computeLogicLocation( npcIndex, _minute );
             if ( npc._bEmitted != SW_FALSE && npc._emittedPhase == NPCSchedulePhase::Performing )
             {
-                emitEvent( ScheduleEvent::Kind::ActivityEnded, npcIndex, &npc._emittedSegment, npc._emittedSegment._sourceID );
+                emitEvent( ScheduleEvent::Type::ActivityEnded, npcIndex, &npc._emittedSegment, npc._emittedSegment._sourceID );
                 runBlockAction( npcIndex, npc._emittedSegment, false );
             }
             npc._bEmitted = SW_FALSE;
@@ -428,7 +428,7 @@ namespace sw
             --insertIndex;
         }
         npc._listInterruption.insert( npc._listInterruption.begin() + static_cast<ptrdiff_t>( insertIndex ), interruption );
-        emitEvent( ScheduleEvent::Kind::Interrupted, npcIndex, nullptr, interruptID );
+        emitEvent( ScheduleEvent::Type::Interrupted, npcIndex, nullptr, interruptID );
         npc._wakeMinute = computeWakeMinute( npcIndex );
         return true;
     }
@@ -792,7 +792,7 @@ namespace sw
                 segment._target = placeLocation;
                 ScheduleReserveRequest request;
                 request._npc         = def._id;
-                request._objectKind  = pBlock != nullptr ? pBlock->_objectKind : hashed_string{};
+                request._objectType  = pBlock != nullptr ? pBlock->_objectType : hashed_string{};
                 request._area        = placeLocation._area;
                 request._near        = placeLocation._position;
                 request._day         = day;
@@ -1060,7 +1060,7 @@ namespace sw
             const int32 npcIndex = *foundNPC;
             if ( _listNPC[static_cast<size_t>( npcIndex )].hasAppointmentSegment( inoutCheck._appointmentIndex ) == false )
                 continue;
-            emitEvent( ScheduleEvent::Kind::AppointmentBroken, npcIndex, nullptr, appointment._id );
+            emitEvent( ScheduleEvent::Type::AppointmentBroken, npcIndex, nullptr, appointment._id );
             replanNPC( npcIndex, _minute, false );
         }
     }
@@ -1087,17 +1087,17 @@ namespace sw
             {
                 if ( npc._bEmitted != SW_FALSE && npc._emittedPhase == NPCSchedulePhase::Performing )
                 {
-                    emitEvent( ScheduleEvent::Kind::ActivityEnded, npcIndex, &npc._emittedSegment, npc._emittedSegment._sourceID );
+                    emitEvent( ScheduleEvent::Type::ActivityEnded, npcIndex, &npc._emittedSegment, npc._emittedSegment._sourceID );
                     runBlockAction( npcIndex, npc._emittedSegment, false );
                 }
                 if ( phase == NPCSchedulePhase::Traveling )
-                    emitEvent( ScheduleEvent::Kind::Departed, npcIndex, &segment, segment._sourceID );
+                    emitEvent( ScheduleEvent::Type::Departed, npcIndex, &segment, segment._sourceID );
             }
             const bool bArrivedNow = phase == NPCSchedulePhase::Performing && ( bChanged || npc._emittedPhase != NPCSchedulePhase::Performing );
             if ( bArrivedNow )
             {
-                emitEvent( ScheduleEvent::Kind::Arrived, npcIndex, &segment, segment._sourceID );
-                emitEvent( ScheduleEvent::Kind::ActivityStarted, npcIndex, &segment, segment._sourceID );
+                emitEvent( ScheduleEvent::Type::Arrived, npcIndex, &segment, segment._sourceID );
+                emitEvent( ScheduleEvent::Type::ActivityStarted, npcIndex, &segment, segment._sourceID );
                 runBlockAction( npcIndex, segment, true );
                 const bool bAppointment = segment._source == ScheduleSegmentSource::Appointment;
                 bool       bMetBefore   = false;
@@ -1109,7 +1109,7 @@ namespace sw
                 if ( bFirstAppointmentMet )
                 {
                     _listMetAppointment.push_back( segment._ownerIndex );
-                    emitEvent( ScheduleEvent::Kind::AppointmentMet, npcIndex, &segment, segment._sourceID );
+                    emitEvent( ScheduleEvent::Type::AppointmentMet, npcIndex, &segment, segment._sourceID );
                 }
             }
             npc._emittedSegment = segment;
@@ -1151,12 +1151,12 @@ namespace sw
         return MathUtil::min( wake, segmentWake );
     }
 
-    void ScheduleSimulation::emitEvent( ScheduleEvent::Kind kind, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID )
+    void ScheduleSimulation::emitEvent( ScheduleEvent::Type type, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID )
     {
         if ( _bSuppressEvents != SW_FALSE )
             return;
         ScheduleEvent event;
-        event._kind     = kind;
+        event._type     = type;
         event._npcIndex = npcIndex;
         event._minute   = _minute;
         event._sourceID = sourceID;
@@ -1188,11 +1188,11 @@ namespace sw
     void ScheduleSimulation::emitSnapped( int32 npcIndex )
     {
         const NPCScheduleView view = getNPCView( npcIndex );
-        emitEvent( ScheduleEvent::Kind::Snapped, npcIndex, nullptr, view._interruption );
+        emitEvent( ScheduleEvent::Type::Snapped, npcIndex, nullptr, view._interruption );
         if ( view._phase != NPCSchedulePhase::Performing || view._segmentIndex.has_value() == false )
             return;
         const NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
-        emitEvent( ScheduleEvent::Kind::ActivityStarted, npcIndex, &npc._listSegment[static_cast<size_t>( *view._segmentIndex )], npc._listSegment[static_cast<size_t>( *view._segmentIndex )]._sourceID );
+        emitEvent( ScheduleEvent::Type::ActivityStarted, npcIndex, &npc._listSegment[static_cast<size_t>( *view._segmentIndex )], npc._listSegment[static_cast<size_t>( *view._segmentIndex )]._sourceID );
     }
 
     void ScheduleSimulation::applyConditionChanges()
@@ -1247,7 +1247,7 @@ namespace sw
     void ScheduleSimulation::resumeNPC( int32 npcIndex )
     {
         NPCState& npc = _listNPC[static_cast<size_t>( npcIndex )];
-        emitEvent( ScheduleEvent::Kind::Resumed, npcIndex, nullptr, hashed_string{} );
+        emitEvent( ScheduleEvent::Type::Resumed, npcIndex, nullptr, hashed_string{} );
         npc._bEmitted = SW_FALSE;
         // 끼어든 동안에도 일정 시계는 흘렀다 — 지금 시각의 칸으로, 끼어든 자리에서 다시 세운다.
         planNPC( npcIndex, _minute, npc._held );

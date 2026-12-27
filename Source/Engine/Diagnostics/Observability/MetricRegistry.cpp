@@ -165,13 +165,13 @@ namespace sw
 
     MetricCounter* MetricRegistry::registerCounter( string_view name, string_view help, const vector<MetricLabel>& listLabel )
     {
-        Series* pSeries = getOrCreateSeries( Kind::Counter, name, help, listLabel, nullptr );
+        Series* pSeries = getOrCreateSeries( Type::Counter, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_counter.get() : nullptr;
     }
 
     MetricGauge* MetricRegistry::registerGauge( string_view name, string_view help, const vector<MetricLabel>& listLabel )
     {
-        Series* pSeries = getOrCreateSeries( Kind::Gauge, name, help, listLabel, nullptr );
+        Series* pSeries = getOrCreateSeries( Type::Gauge, name, help, listLabel, nullptr );
         return pSeries != nullptr ? pSeries->_gauge.get() : nullptr;
     }
 
@@ -187,11 +187,11 @@ namespace sw
             SW_LOG_ERROR_ID( "Metric.BoundsNotAscending", "Metric histogram '%#' needs strictly ascending bucket bounds", name );
             return nullptr;
         }
-        Series* pSeries = getOrCreateSeries( Kind::Histogram, name, help, listLabel, &listUpperBound );
+        Series* pSeries = getOrCreateSeries( Type::Histogram, name, help, listLabel, &listUpperBound );
         return pSeries != nullptr ? pSeries->_histogram.get() : nullptr;
     }
 
-    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( Kind kind, string_view name, string_view help, const vector<MetricLabel>& listLabel,
+    MetricRegistry::Series* MetricRegistry::getOrCreateSeries( Type type, string_view name, string_view help, const vector<MetricLabel>& listLabel,
                                                                const vector<float64>* pUpperBound )
     {
         if ( MetricRegistryInternal::isValidName( name, true ) == false )
@@ -233,7 +233,7 @@ namespace sw
             pFamily        = _listFamily.emplace_back( make_unique<Family>() ).get();
             pFamily->_name = string( name );
             pFamily->_help = string( help );
-            pFamily->_kind = kind;
+            pFamily->_type = type;
             for ( const MetricLabel& label : listLabel )
             {
                 pFamily->_listLabelName.push_back( label._name );
@@ -241,7 +241,7 @@ namespace sw
             if ( pUpperBound != nullptr )
                 pFamily->_listUpperBound = *pUpperBound;
         }
-        bool bSameShape = pFamily->_kind == kind && pFamily->_listLabelName.size() == listLabel.size();
+        bool bSameShape = pFamily->_type == type && pFamily->_listLabelName.size() == listLabel.size();
         for ( size_t labelIndex = 0; bSameShape && labelIndex < listLabel.size(); ++labelIndex )
         {
             bSameShape = pFamily->_listLabelName[labelIndex] == listLabel[labelIndex]._name;
@@ -260,19 +260,19 @@ namespace sw
         }
         Series* pSeries     = pFamily->_listSeries.emplace_back( make_unique<Series>() ).get();
         pSeries->_labelText = std::move( labelText );
-        switch ( kind )
+        switch ( type )
         {
-            case Kind::Counter:
+            case Type::Counter:
             {
                 pSeries->_counter = make_unique<MetricCounter>();
                 break;
             }
-            case Kind::Gauge:
+            case Type::Gauge:
             {
                 pSeries->_gauge = make_unique<MetricGauge>();
                 break;
             }
-            case Kind::Histogram:
+            case Type::Histogram:
             {
                 pSeries->_histogram = sw::make_unique<MetricHistogram>( *pUpperBound );
                 break;
@@ -284,15 +284,15 @@ namespace sw
     void MetricRegistry::writePrometheusText( string& outText ) const
     {
         // 종류 이름은 switch 로 — 종류를 더하고 이름을 빠뜨리면 컴파일이 멈춘다(`-Wswitch`).
-        const auto getTypeName = []( Kind kind ) -> const utf8*
+        const auto getTypeName = []( Type type ) -> const utf8*
         {
-            switch ( kind )
+            switch ( type )
             {
-                case Kind::Counter:
+                case Type::Counter:
                     return "counter";
-                case Kind::Gauge:
+                case Type::Gauge:
                     return "gauge";
-                case Kind::Histogram:
+                case Type::Histogram:
                     return "histogram";
             }
             return "";
@@ -315,27 +315,27 @@ namespace sw
             outText += "\n# TYPE ";
             outText += pFamily->_name;
             outText.push_back( ' ' );
-            outText += getTypeName( pFamily->_kind );
+            outText += getTypeName( pFamily->_type );
             outText.push_back( '\n' );
             for ( const unique_ptr<Series>& series : pFamily->_listSeries )
             {
-                switch ( pFamily->_kind )
+                switch ( pFamily->_type )
                 {
-                    case Kind::Counter:
+                    case Type::Counter:
                     {
                         MetricRegistryInternal::appendSample( outText, pFamily->_name, "", series->_labelText, "" );
                         StringUtil::appendNumber( outText, series->_counter->getValue() );
                         outText.push_back( '\n' );
                         break;
                     }
-                    case Kind::Gauge:
+                    case Type::Gauge:
                     {
                         MetricRegistryInternal::appendSample( outText, pFamily->_name, "", series->_labelText, "" );
                         MetricRegistryInternal::appendFloat( outText, series->_gauge->getValue() );
                         outText.push_back( '\n' );
                         break;
                     }
-                    case Kind::Histogram:
+                    case Type::Histogram:
                     {
                         const MetricHistogram& histogram  = *series->_histogram;
                         uint64                 cumulative = 0;

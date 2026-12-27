@@ -1404,21 +1404,21 @@ namespace sw::editor
         using Build    = MeshFractureUtilInternal;
         FractureAsset asset;
         if ( fractureSettings.isWithinLimits() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         if ( listMeshIndex.size() < 3 || listMeshIndex.size() % 3 != 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no triangles" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh has no triangles" } );
         // 자르기는 삼각형 목록(모서리마다 정점)으로 한다 — 아래 용접이 위치를 다시 맞춘다.
         vector<MeshVertex> listVertex;
         listVertex.reserve( listMeshIndex.size() );
         for ( const uint32 index : listMeshIndex )
         {
             if ( index >= listMeshVertex.size() )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has an index past its vertices" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the mesh has an index past its vertices" } );
             listVertex.push_back( listMeshVertex[index] );
         }
         const bool bProxy = fractureSettings._volume != FractureVolume::Mesh;
         if ( bProxy == false && isClosedWithinTolerance( listVertex ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh is not closed (every edge must be shared by exactly two triangles) - use \"volume\": \"bounds\" or \"hull\"" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh is not closed (every edge must be shared by exactly two triangles) - use \"volume\": \"bounds\" or \"hull\"" } );
 
         // 용접: 허용 오차 안의 위치를 한 점으로 맞춘다. 자르기는 위치가 비트까지 같아야 이웃 삼각형의 교점이 같다.
         vector<MeshVertex> listWelded( listVertex.begin(), listVertex.end() );
@@ -1427,7 +1427,7 @@ namespace sw::editor
         Build::pickVolume( listWelded, fractureSettings, bProxy, listVolume );
         float3 volumeCentroid{};
         if ( computeVolume( listVolume, volumeCentroid ) <= 0.0f )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the mesh has no volume to cut (it is flat)" } ); // 두께 0 인 대리 상자를 자르면 조각마다 열린 고리만 남는다
+            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh has no volume to cut (it is flat)" } ); // 두께 0 인 대리 상자를 자르면 조각마다 열린 고리만 남는다
         vector<Triangle> listSource;
         vector<Triangle> listSurfaceSource;
         Build::makeTriangles( listVolume, MeshFractureUtilInternal::kOuterTag, listSource );
@@ -1451,12 +1451,12 @@ namespace sw::editor
         }
         // 자를 부피는 닫혀 있다(메시는 위에서 닫힘을 봤고, 대리 상자 · 껍질은 닫힌 채 만든다). 열린 고리는 구멍 난 조각이라 성공으로 돌리지 않는다(D4-09 MF10).
         if ( cut._openLoopCount > 0 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "fracture left cut loops open (non-manifold input) - those pieces would have holes", to_string( cut._openLoopCount ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "fracture left cut loops open (non-manifold input) - those pieces would have holes", to_string( cut._openLoopCount ) } );
 
         FracturePieceSet pieces;
         cut.numberPieces( pieces );
         if ( pieces._listSiteOfPiece.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no piece has volume" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no piece has volume" } );
         cut.linkPieces( pieces );
 
         vector<uint32> listLeafOrder;
@@ -1468,7 +1468,7 @@ namespace sw::editor
         cut.fillPieces( pieces, listLeafOrder, fractureSettings, bProxy, asset );
         const expected<void> valid = ValidationContext::validateToExpected( asset, {} );
         if ( valid.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "fracture produced an invalid asset", valid.error() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "fracture produced an invalid asset", valid.error() } );
         return asset;
     }
 } // namespace sw::editor

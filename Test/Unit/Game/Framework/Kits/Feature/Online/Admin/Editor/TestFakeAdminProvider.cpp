@@ -53,11 +53,11 @@ namespace
             return request;
         }
 
-        static AdminRequest makeSanction( ServiceSanctionKind kind, UnixMilliseconds until )
+        static AdminRequest makeSanction( ServiceSanctionType type, UnixMilliseconds until )
         {
             AdminRequest request;
             request._accountID    = FakeAdminProvider::kSeedPlayerID;
-            request._sanctionKind = kind;
+            request._sanctionType = type;
             request._until        = until;
             request._reasonCode   = "gm.notice";
             request._memo         = "ticket";
@@ -122,14 +122,14 @@ SW_TEST_CASE( FakeAdminProviderTest, RolesRestrictCommands )
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Support );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Suspend, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Operator );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ).hasError( OnlineError::kForbidden ) );
 
     provider.setActingRole( AdminRole::Super );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, 0xFFFF, lookup ).hasError( OnlineError::kForbidden ) ); // 모르는 메서드는 누구도 못 한다
 }
 
@@ -212,20 +212,20 @@ SW_TEST_CASE( FakeAdminProviderTest, SanctionRules )
 {
     FakeAdminProvider provider{ kNow };
     provider.setActingRole( AdminRole::Super );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, kNow + Duration::fromMilliseconds( 5 ) ) ) == AdminResult::Ok );
     const FakeAdminAccount* pAccount = provider.findAccount( FakeAdminProvider::kSeedPlayerID );
-    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionKind::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
+    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionType::Ban] == ServiceSanctionState::kPermanent ); // 영구 정지는 길이를 보지 않는다
 
-    AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Ban, UnixMilliseconds{ 0 } );
+    AdminRequest lift = FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Ban, UnixMilliseconds{ 0 } );
     lift._reasonCode  = "";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, lift ) == AdminResult::Ok );
-    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionKind::Ban] == UnixMilliseconds{} );
+    SW_EXPECT_TRUE( pAccount->_sanction._arrUntil[ServiceSanctionType::Ban] == UnixMilliseconds{} );
     SW_EXPECT_EQUAL( string( "gm.notice" ), pAccount->_sanction._reasonCode ); // 결함: 사유 없는 해제가 앞의 사유를 지웠다(서버는 남긴다)
 
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Suspend, UnixMilliseconds{ -1 } ) ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::Count, UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Suspend, UnixMilliseconds{ -1 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::Count, UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
     // 결함: `== Count` 만 보아 그 너머의 값이 제재 칸 밖을 읽고 썼다.
-    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( static_cast<ServiceSanctionKind>( 200 ), UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( static_cast<ServiceSanctionType>( 200 ), UnixMilliseconds{ 1 } ) ).hasError( OnlineError::kInvalidRequest ) );
 }
 
 SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
@@ -233,7 +233,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
     FakeAdminProvider provider{ kNow };
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 5 ) ) == AdminResult::Ok );
     provider.setNow( kNow + Duration::fromMilliseconds( 10 ) );
-    SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionKind::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
+    SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::SetSanction::kID, FakeAdminProviderTestUtil::makeSanction( ServiceSanctionType::ChatMute, kNow + Duration::fromMilliseconds( 1000 ) ) ) == AdminResult::Ok );
     AdminRequest other = FakeAdminProviderTestUtil::makeAdjust( 5 );
     other._accountID   = FakeAdminProvider::kSeedOtherID;
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, other ) == AdminResult::Ok );

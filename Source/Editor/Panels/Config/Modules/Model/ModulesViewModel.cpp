@@ -49,10 +49,10 @@ namespace sw::editor
             static expected<void> runPreview( const vector<string>& listCommand, const string& moduleName, bool bEnabled, string& outTable )
             {
                 if ( listCommand.empty() )
-                    return unexpected( Error{ ErrorKind::NotFound, "the module table has no resolve command", moduleName } );
+                    return unexpected( Error{ ErrorType::NotFound, "the module table has no resolve command", moduleName } );
                 const optional<AbsolutePath> program = AbsolutePath::tryResolve( listCommand[0], ProcessRoots::get()._project );
                 if ( program.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the resolve command has a bad program path", listCommand[0] } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the resolve command has a bad program path", listCommand[0] } );
                 vector<string> listArgument( listCommand.begin() + 1, listCommand.end() );
                 listArgument.push_back( "--preview" );
                 string toggle = moduleName;
@@ -72,7 +72,7 @@ namespace sw::editor
                 if ( exitCode.has_value() == false )
                     return unexpected( exitCode.error() );
                 if ( *exitCode != 0 )
-                    return unexpected( Error{ ErrorKind::ExternalFailure, "the toggle does not resolve", output } );
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the toggle does not resolve", output } );
                 return {};
             }
         };
@@ -89,7 +89,7 @@ namespace sw::editor
         , _loadError{}
         , _selectedModule{}
         , _pendingModule{}
-        , _kindFilter{ constant::invalid_index::kInt32 }
+        , _typeFilter{ constant::invalid_index::kInt32 }
         , _stateFilter{ ModuleStateFilter::All }
         , _listNewlyInactive{}
         , _listNewlyActive{}
@@ -155,7 +155,7 @@ namespace sw::editor
         return true;
     }
 
-    const vector<const ModuleRow*>& ModulesViewModel::syncShownRows( uint32 kindIndex, string_view filterText )
+    const vector<const ModuleRow*>& ModulesViewModel::syncShownRows( uint32 typeIndex, string_view filterText )
     {
         const bool bStale = _bShownStale == SW_TRUE || _shownStateFilter != _stateFilter || string_view{ _shownFilterText } != filterText;
         if ( bStale )
@@ -165,19 +165,19 @@ namespace sw::editor
             _shownFilterText  = string{ filterText };
             ++_shownRebuildCount;
             const EditorListFilter filter{ _shownFilterText.c_str() };
-            for ( uint32 index = 0; index < SW_COUNT_OF( kArrKindOrder ); ++index )
+            for ( uint32 index = 0; index < SW_COUNT_OF( kArrTypeOrder ); ++index )
             {
                 _arrShownRow[index].clear();
                 for ( const ModuleRow& row : _listRow )
                 {
                     const ModuleManifest& manifest = *row._pManifest;
-                    const bool            bListed  = manifest._kind == kArrKindOrder[index] && filter.matchesAny( { manifest._name, manifest._description } ) && matchesStateFilter( row._bActive );
+                    const bool            bListed  = manifest._type == kArrTypeOrder[index] && filter.matchesAny( { manifest._name, manifest._description } ) && matchesStateFilter( row._bActive );
                     if ( bListed )
                         _arrShownRow[index].push_back( &row );
                 }
             }
         }
-        return _arrShownRow[kindIndex];
+        return _arrShownRow[typeIndex];
     }
 
     bool ModulesViewModel::makeSelectedDetail( EditorModuleDetail& outDetail )

@@ -52,9 +52,9 @@ namespace
     public:
         const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
-            (void)kind;
+            (void)type;
             (void)body;
         }
     };
@@ -68,9 +68,9 @@ namespace
 
         const OnlineProtocolEntry& getProtocol() const override { return test::OnlineTestProtocolUtil::getLoginProtocol(); }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
-            (void)kind;
+            (void)type;
             (void)body;
         }
 
@@ -95,9 +95,9 @@ namespace
 
         const OnlineProtocolEntry& getProtocol() const override { return *_pProtocol; }
         void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
-        void                       onServicePush( uint16 kind, BitReader& body ) override
+        void                       onServicePush( uint16 type, BitReader& body ) override
         {
-            (void)kind;
+            (void)type;
             (void)body;
         }
         void onClientReady( OnlineServiceClient& client ) override

@@ -46,7 +46,7 @@ namespace sw
         TradeSide& own  = inoutTrade._arrSide[sideIndex];
         TradeSide& peer = inoutTrade._arrSide[1 - sideIndex];
 
-        if ( command._kind == TradeCommandKind::Cancel )
+        if ( command._type == TradeCommandType::Cancel )
         {
             close( inoutTrade, TradeState::Cancelled, command._reason, now );
             return TradeResult::Ok;
@@ -56,13 +56,13 @@ namespace sw
             const bool bInvitee = sideIndex == 1;
             if ( bInvitee == false )
                 return TradeResult::WrongState;
-            if ( command._kind == TradeCommandKind::Accept )
+            if ( command._type == TradeCommandType::Accept )
             {
                 inoutTrade._state   = TradeState::Open;
                 inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
-            if ( command._kind == TradeCommandKind::Decline )
+            if ( command._type == TradeCommandType::Decline )
             {
                 close( inoutTrade, TradeState::Cancelled, TradeCloseReason::Declined, now );
                 return TradeResult::Ok;
@@ -71,9 +71,9 @@ namespace sw
         }
 
         // Open
-        switch ( command._kind )
+        switch ( command._type )
         {
-            case TradeCommandKind::SetOffer:
+            case TradeCommandType::SetOffer:
             {
                 const TradeServiceResult validated = validateOffer( command._listLeg, policy );
                 if ( validated != TradeResult::Ok )
@@ -88,13 +88,13 @@ namespace sw
                 inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
-            case TradeCommandKind::Lock:
+            case TradeCommandType::Lock:
             {
                 own._bLocked        = SW_TRUE;
                 inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
-            case TradeCommandKind::Confirm:
+            case TradeCommandType::Confirm:
             {
                 const bool bBothLocked = own._bLocked == SW_TRUE && peer._bLocked == SW_TRUE;
                 if ( bBothLocked == false )
@@ -105,9 +105,9 @@ namespace sw
                 inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
-            case TradeCommandKind::Accept:
-            case TradeCommandKind::Decline:
-            case TradeCommandKind::Cancel:
+            case TradeCommandType::Accept:
+            case TradeCommandType::Decline:
+            case TradeCommandType::Cancel:
             {
                 return TradeResult::WrongState;
             }

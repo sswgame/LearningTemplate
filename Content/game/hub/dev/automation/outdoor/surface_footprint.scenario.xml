@@ -18,7 +18,7 @@
 
 	<DevCommand line="object.place Walker 0 0.05 -2.4"/>
 	<WaitUntil watch="Surface.FootstepCount" key="Snow" atLeast="2" timeout="5"/>
-	<Expect watch="Surface.GroundKind" target="Walker" is="Snow"/>
+	<Expect watch="Surface.GroundType" target="Walker" is="Snow"/>
 	<Expect watch="Surface.MoveScale" target="Walker" near="0.8" tolerance="0.01"/>
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 0 3.2" atLeast="0.05"/>

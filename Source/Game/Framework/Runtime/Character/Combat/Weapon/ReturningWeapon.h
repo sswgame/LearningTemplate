@@ -72,7 +72,7 @@ namespace sw
     class SW_GAME_API ReturningWeapon
     {
     public:
-        static constexpr utf8 kDamageKind[] = "Weapon"; ///< 던진 무기가 장치에 주는 피해의 종류 이름
+        static constexpr utf8 kDamageType[] = "Weapon"; ///< 던진 무기가 장치에 주는 피해의 종류 이름
 
         ReturningWeapon();
 

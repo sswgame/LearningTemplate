@@ -39,20 +39,20 @@ SW_TEST_CASE( AreaSurvivalTest, ValidatesCommands )
     sw::AreaSurvivalMatch match;
     SW_EXPECT_TRUE( match.initialize( data._catalog, data._recipes, data._loot, 3 ) );
     sw::SurvivalCommand craft;
-    craft._kind = sw::SurvivalCommandKind::Craft;
+    craft._type = sw::SurvivalCommandType::Craft;
     craft._id   = "salvage_blade";
     SW_EXPECT_FALSE( match.submit( craft ) );
     sw::SurvivalCommand attack;
-    attack._kind  = sw::SurvivalCommandKind::Attack;
+    attack._type  = sw::SurvivalCommandType::Attack;
     attack._value = 0;
     SW_EXPECT_FALSE( match.submit( attack ) );
     SW_EXPECT_TRUE( match.getCommandLog().empty() );
 
     sw::SurvivalCommand bot;
-    bot._kind = sw::SurvivalCommandKind::SetBot;
+    bot._type = sw::SurvivalCommandType::SetBot;
     SW_EXPECT_TRUE( match.submit( bot ) );
     sw::SurvivalCommand gather;
-    gather._kind = sw::SurvivalCommandKind::Gather;
+    gather._type = sw::SurvivalCommandType::Gather;
     SW_EXPECT_TRUE( match.submit( gather ) );
     SW_EXPECT_FALSE( match.submit( gather ) ); // 채집 간격
     for ( int32 step = 0; step < 40; ++step )
@@ -62,7 +62,7 @@ SW_TEST_CASE( AreaSurvivalTest, ValidatesCommands )
     SW_EXPECT_TRUE( match.submit( gather ) );
     SW_EXPECT_TRUE( match.submit( craft ) );
     sw::SurvivalCommand equip;
-    equip._kind = sw::SurvivalCommandKind::Equip;
+    equip._type = sw::SurvivalCommandType::Equip;
     equip._id   = "salvage_blade";
     SW_EXPECT_TRUE( match.submit( equip ) );
     SW_EXPECT_EQUAL( 30.0f, match.computeAttack( 0 ) );
@@ -76,7 +76,7 @@ SW_TEST_CASE( AreaSurvivalTest, BotsFinishAndReplayMatches )
     sw::AreaSurvivalMatch match;
     SW_EXPECT_TRUE( match.initialize( data._catalog, data._recipes, data._loot, 5 ) );
     sw::SurvivalCommand bot;
-    bot._kind  = sw::SurvivalCommandKind::SetBot;
+    bot._type  = sw::SurvivalCommandType::SetBot;
     bot._value = 1;
     SW_EXPECT_TRUE( match.submit( bot ) );
     for ( int32 step = 0; step < 3000 && match.isEnded() == false; ++step )

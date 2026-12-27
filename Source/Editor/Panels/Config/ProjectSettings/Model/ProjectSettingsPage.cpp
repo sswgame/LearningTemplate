@@ -138,7 +138,7 @@ namespace sw::editor
             return _document.tryMakeDifferenceText();
         string text = _tableDocument.makeText();
         if ( text.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _entry._absolutePath.c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the table has no text (not open, or a value cannot be written)", _entry._absolutePath.c_str() } );
         return text;
     }
 
@@ -196,7 +196,7 @@ namespace sw::editor
         // 유니티 · 언리얼의 Project Settings 처럼 열린 프로젝트(활성 게임) 하나만 고친다.
         // 설정 파일은 팩 매니페스트의 gamesettings 줄이 가리킨다(경로를 짓지 않는다). 못 찾았는데 빈 경로로 열면 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
         const DataPath&          packRoot     = editor::getSubsystem<const GameConfig>()._packRoot;
-        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsKind, {} ) : expected<string>{ string{} };
+        const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsType, {} ) : expected<string>{ string{} };
         const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
         if ( packRoot.isSet() && packFilePath.has_value() == false )
         {

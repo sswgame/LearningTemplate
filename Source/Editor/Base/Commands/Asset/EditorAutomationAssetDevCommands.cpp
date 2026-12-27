@@ -157,11 +157,11 @@ namespace sw::editor
             {
                 const bool bBadID = isScratchArgument( listArgument[0] ) == false;
                 if ( bBadID )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( getScratchDomain() ).appendDetail( "/" ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the command takes one asset id under the scratch folder", pCommand }.appendDetail( " " ).appendDetail( getScratchDomain() ).appendDetail( "/" ) );
                 const optional<DiskPath> scratchPath = editor::getSubsystem<AssetPaths>().findLooseFile( PathUtil::normalizePath( listArgument[0] ).str() );
                 string                   text;
                 if ( scratchPath.has_value() == false || FileUtil::readTextFile( *scratchPath, text ).has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
+                    return unexpected( Error{ ErrorType::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 return text;
             }
 
@@ -239,13 +239,13 @@ namespace sw::editor
             {
                 const bool bScratchPair = isScratchArgument( listArgument[0] ) && isScratchArgument( listArgument[1] );
                 if ( bScratchPair == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "wrong arguments - see the command's usage (two asset ids under the scratch folder first)", pCommand } );
                 const optional<AbsolutePath> sourcePath      = EditorAssetFileCommands::findOperationPath( PathUtil::normalizePath( listArgument[0] ).str() );
                 const optional<AbsolutePath> destinationPath = EditorAssetFileCommands::makeOperationPath( PathUtil::normalizePath( listArgument[1] ).str() );
                 if ( sourcePath.has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
+                    return unexpected( Error{ ErrorType::NotFound, "no scratch asset (does the scenario declare <Scratch>?)", listArgument[0] } );
                 if ( destinationPath.has_value() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the destination id has no disk place", listArgument[1] } );
+                    return unexpected( Error{ ErrorType::NotFound, "the destination id has no disk place", listArgument[1] } );
                 return EditorAssetMove{ *sourcePath, *destinationPath };
             }
 
@@ -326,11 +326,11 @@ namespace sw::editor
             {
                 const PathKey folderKey = PathUtil::normalizePath( folderID );
                 if ( isImportArgument( folderKey ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "imports go under the temporary asset folder", getImportTempFolder() }.appendDetail( "/: " ).appendDetail( folderID ) );
                 // 작업 도메인은 실행 뿌리 아래다(`AssetPaths::getScratchFolderPath`) — 콘텐츠 루트에 id 를 붙이지 않고 도메인 규칙으로 푼다.
                 const optional<AbsolutePath> folder = EditorAssetFileCommands::makeOperationPath( folderKey.str() );
                 if ( folder.has_value() == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the import folder does not resolve to a disk folder", folderID } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the import folder does not resolve to a disk folder", folderID } );
                 return *folder;
             }
 

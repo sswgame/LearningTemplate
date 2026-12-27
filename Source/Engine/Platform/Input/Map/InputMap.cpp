@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Content/AssetReadOrigin.h"
@@ -27,7 +28,7 @@
  * @file InputMap.cpp
  * @brief InputMap 의 정의 데이터(수명 주기, 바인딩 등록, 레이어 스택, 리바인드, 정의 조회), XML 정의 · 묶음의 로드와 저장, 평가기(매 프레임 update 상태 머신)와 상태 조회를 구현합니다.
  *
- * 바인딩 종류 표(`BindingKinds`)는 ActionBinding.cpp 다.
+ * 바인딩 종류 표(`BindingTypes`)는 ActionBinding.cpp 다.
  * 맵이 들고 있거나 맵을 읽는 협력 클래스 — 앞의 둘(InputActionBuffer · InputAccessibilitySettings)은 이 파일 끝에 정의가 있다.
  *  - InputActionBuffer: 선입력 버퍼링과 격투 게임식 커맨드 시퀀스, 패턴 판정(맵이 들고 프레임마다 진행).
  *  - InputGlyphResolver: 액션을 UI 프롬프트 문자열("[ E ]" 등)로 바꾸는 글리프 조회(상태 없음).
@@ -48,13 +49,13 @@ namespace sw
              */
             [[nodiscard]] static optional<uint32> findConflictingSlot( const ActionBinding& binding, const InputKey& slot )
             {
-                if ( const optional<uint32> rebindSlot = BindingKinds::findRebindSlotIndex( binding._kind ) )
+                if ( const optional<uint32> rebindSlot = BindingTypes::findRebindSlotIndex( binding._type ) )
                 {
                     if ( binding._arrSlot[*rebindSlot] == slot )
                         return *rebindSlot;
                     return nullopt;
                 }
-                const uint32 slotCount = BindingKinds::getConflictSlotCount( binding._kind );
+                const uint32 slotCount = BindingTypes::getConflictSlotCount( binding._type );
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
                     if ( binding._arrSlot[slotIndex] == slot )
@@ -66,16 +67,16 @@ namespace sw
             /** @brief 키 하나로 다시 잡을 슬롯 번호입니다. 종류가 키 하나로 못 바꾸거나 `slot` 을 담지 못하면 알리고 nullopt 를 줍니다. */
             [[nodiscard]] static optional<uint32> findRebindTargetSlot( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, const InputKey& slot )
             {
-                optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+                optional<uint32> foundSlotIndex = BindingTypes::findRebindSlotIndex( binding._type );
                 if ( foundSlotIndex.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "InputMap.RebindBindingBindingOne", "rebind: binding %# of '%#' is a '%#' binding - one key cannot replace it (bind it again, or edit its parts)", bindIndex,
-                                       action.c_str(), BindingKinds::toName( binding._kind ) );
+                                       action.c_str(), BindingTypes::toName( binding._type ) );
                     return nullopt;
                 }
-                if ( BindingKinds::canHoldSlot( binding._kind, slot ) == false )
+                if ( BindingTypes::canHoldSlot( binding._type, slot ) == false )
                 {
-                    SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingKinds::toName( binding._kind ),
+                    SW_LOG_WARNING_ID( "InputMap.RebindSlotWrongDevice", "rebind: '%#' 의 바인딩 %# 은 '%#' 종류라 '%#' 를 담지 못한다 - 바꾸지 않는다", action.c_str(), bindIndex, BindingTypes::toName( binding._type ),
                                        InputKey::toText( slot ).c_str() );
                     return nullopt;
                 }
@@ -85,7 +86,7 @@ namespace sw
             /** @brief 바인딩에서 키 하나로 다시 잡는 슬롯을 읽습니다. 그런 슬롯이 없는 종류면 false 입니다. */
             [[nodiscard]] static bool readRebindSlot( const ActionBinding& binding, InputKey& outSlot )
             {
-                const optional<uint32> foundSlotIndex = BindingKinds::findRebindSlotIndex( binding._kind );
+                const optional<uint32> foundSlotIndex = BindingTypes::findRebindSlotIndex( binding._type );
                 if ( foundSlotIndex.has_value() == false )
                     return false;
                 outSlot = binding._arrSlot[*foundSlotIndex];
@@ -122,6 +123,7 @@ namespace sw
     InputMap::InputMap()
         : _pInput{ nullptr }
         , _def{}
+        , _pLoadedSourceList{}
         , _listLayerStack{}
         , _listLayerEnable{}
         , _bindingRevision{ 0 }
@@ -164,7 +166,7 @@ namespace sw
         getOrCreateAction( hashed_string( action ), valueType );
     }
 
-    ActionBinding InputMap::beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer )
+    ActionBinding InputMap::beginBinding( const hashed_string& action, BindingType type, ActionTrigger trigger, const hashed_string& layer )
     {
         SW_ASSERT( layer.empty() == false ); // 레이어는 부르는 쪽이 정한다 — 맵이 채우는 기본 레이어는 없다
         ensureLayer( layer );
@@ -172,7 +174,7 @@ namespace sw
 
         ActionBinding binding{};
         binding._layer            = layer;
-        binding._kind             = kind;
+        binding._type             = type;
         binding._trigger          = trigger;
         binding._cachedLayerIndex = _def._mapLayer.find( layer )->second;
         return binding;
@@ -190,7 +192,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::SingleSlot, trigger, layer );
+        ActionBinding binding = beginBinding( action, BindingType::SingleSlot, trigger, layer );
         binding._arrSlot[0]   = slot;
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
@@ -226,7 +228,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::Axis1DComposite, trigger, layer );
+        ActionBinding binding = beginBinding( action, BindingType::Axis1DComposite, trigger, layer );
         binding._arrSlot[0]   = negativeSlot;
         binding._arrSlot[1]   = positiveSlot;
         commitBinding( action, InputActionValueType::Axis1D, binding );
@@ -237,7 +239,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::Vector2DComposite, ActionTrigger::Down, layer );
+        ActionBinding binding = beginBinding( action, BindingType::Vector2DComposite, ActionTrigger::Down, layer );
         binding._arrSlot[0]   = InputKey::fromKey( up );
         binding._arrSlot[1]   = InputKey::fromKey( down );
         binding._arrSlot[2]   = InputKey::fromKey( left );
@@ -252,7 +254,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding     = beginBinding( action, BindingKind::GamepadStick2D, ActionTrigger::Down, layer );
+        ActionBinding binding     = beginBinding( action, BindingType::GamepadStick2D, ActionTrigger::Down, layer );
         binding._deviceIndex      = padIndex;
         binding._stick            = stick;
         binding._stickAxis        = axis;
@@ -269,7 +271,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::MouseDelta2D, ActionTrigger::Down, layer );
+        ActionBinding binding = beginBinding( action, BindingType::MouseDelta2D, ActionTrigger::Down, layer );
         binding._scale        = sensitivity;
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
@@ -279,7 +281,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::GamepadGyro2D, ActionTrigger::Down, layer );
+        ActionBinding binding = beginBinding( action, BindingType::GamepadGyro2D, ActionTrigger::Down, layer );
         binding._scale        = scale;
         binding._deadzone     = deadzone;
         binding._deviceIndex  = padIndex;
@@ -292,7 +294,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::MouseWheel1D, ActionTrigger::Down, layer );
+        ActionBinding binding = beginBinding( action, BindingType::MouseWheel1D, ActionTrigger::Down, layer );
         binding._scale        = scale;
         commitBinding( action, InputActionValueType::Axis1D, binding );
     }
@@ -302,7 +304,7 @@ namespace sw
         if ( action.empty() || activationButton == MouseButton::Count )
             return;
 
-        ActionBinding binding  = beginBinding( action, BindingKind::VirtualJoystick2D, ActionTrigger::Down, layer );
+        ActionBinding binding  = beginBinding( action, BindingType::VirtualJoystick2D, ActionTrigger::Down, layer );
         binding._arrSlot[0]    = InputKey::fromMouseButton( activationButton );
         binding._deadzone      = deadzone;
         binding._outerDeadzone = outerDeadzone;
@@ -315,7 +317,7 @@ namespace sw
         if ( action.empty() || key == Key::Unknown )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::Shortcut, trigger, layer );
+        ActionBinding binding = beginBinding( action, BindingType::Shortcut, trigger, layer );
         binding._modifierMask = modifierMask;
         binding._arrSlot[0]   = InputKey::fromKey( key );
         commitBinding( action, InputActionValueType::Boolean, binding );
@@ -326,7 +328,7 @@ namespace sw
         if ( action.empty() )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::AnyKey, ActionTrigger::Pressed, layer );
+        ActionBinding binding = beginBinding( action, BindingType::AnyKey, ActionTrigger::Pressed, layer );
         commitBinding( action, InputActionValueType::Boolean, binding );
     }
 
@@ -336,7 +338,7 @@ namespace sw
         if ( bInvalidChordArguments )
             return;
 
-        ActionBinding binding = beginBinding( action, BindingKind::Chord, trigger, layer );
+        ActionBinding binding = beginBinding( action, BindingType::Chord, trigger, layer );
         binding._arrSlot[0]   = InputKey::fromKey( modifierKey );
         binding._arrSlot[1]   = InputKey::fromKey( triggerKey );
         commitBinding( action, InputActionValueType::Boolean, binding );
@@ -498,15 +500,15 @@ namespace sw
         if ( bNoBinding || bValidChord == false )
             return false;
         ActionBinding& binding        = pEntry->_listBinding[bindIndex]._binding;
-        const bool     bKeyboardSlot  = binding._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
-        const bool     bKeyOrShortcut = binding._kind == BindingKind::SingleSlot || binding._kind == BindingKind::Shortcut;
+        const bool     bKeyboardSlot  = binding._arrSlot[0]._deviceType == InputDeviceType::Keyboard;
+        const bool     bKeyOrShortcut = binding._type == BindingType::SingleSlot || binding._type == BindingType::Shortcut;
         if ( bKeyboardSlot == false || bKeyOrShortcut == false )
         {
             SW_LOG_WARNING_ID( "InputMap.RebindBindingNotKeyboard", "rebind: binding %# of '%#' is not a keyboard key or shortcut - a key with modifiers cannot replace it", bindIndex, action.c_str() );
             return false;
         }
         // 수정 키가 없으면 단일 키, 있으면 단축키다 — 읽기(`<bind modifier>`)와 같은 규칙이라 저장 · 다시 읽기에서 종류가 바뀌지 않는다.
-        binding._kind         = modifierMask == ModifierKey::None ? BindingKind::SingleSlot : BindingKind::Shortcut;
+        binding._type         = modifierMask == ModifierKey::None ? BindingType::SingleSlot : BindingType::Shortcut;
         binding._modifierMask = modifierMask;
         binding._arrSlot[0]   = InputKey::fromKey( key );
         reseedBindingState( *pEntry, bindIndex );
@@ -543,7 +545,7 @@ namespace sw
         const ActionBinding* pBinding = getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return false;
-        const uint32 slotCount = BindingKinds::getConflictSlotCount( pBinding->_kind );
+        const uint32 slotCount = BindingTypes::getConflictSlotCount( pBinding->_type );
         if ( slotCount == 0 )
             return false;
         for ( const hashed_string& otherName : _def._listActionName )
@@ -554,7 +556,7 @@ namespace sw
             for ( const BindingEntry& otherEntry : pOther->_listBinding )
             {
                 const ActionBinding& other      = otherEntry._binding;
-                bool                 bSameInput = other._kind == pBinding->_kind && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
+                bool                 bSameInput = other._type == pBinding->_type && other._layer == pBinding->_layer && other._trigger == pBinding->_trigger &&
                                                   other._modifierMask == pBinding->_modifierMask;
                 for ( uint32 slotIndex = 0; bSameInput && slotIndex < slotCount; ++slotIndex )
                 {
@@ -640,10 +642,10 @@ namespace sw
                 const InputKey oldSlot  = pEntry->_listBinding[bindIndex]._binding._arrSlot[targetSlot];
                 ActionBinding& conflict = pConflictEntry->_listBinding[conflictingBindIndex]._binding;
                 // 맞바꿀 상대가 키보드만 받는 종류(2D 합성 · 조합 키)면 옛 슬롯이 패드 버튼일 때 그 종류가 담지 못한다.
-                if ( BindingKinds::canHoldSlot( conflict._kind, oldSlot ) == false )
+                if ( BindingTypes::canHoldSlot( conflict._type, oldSlot ) == false )
                 {
                     SW_LOG_WARNING_ID( "InputMap.RebindSwapWrongDevice", "rebind: '%#' 의 '%#' 바인딩은 '%#' 를 담지 못해 '%#' 와 맞바꾸지 않는다", conflictingAction.c_str(),
-                                       BindingKinds::toName( conflict._kind ), InputKey::toText( oldSlot ).c_str(), action.c_str() );
+                                       BindingTypes::toName( conflict._type ), InputKey::toText( oldSlot ).c_str(), action.c_str() );
                     return false;
                 }
                 conflict._arrSlot[*conflictingSlot]                           = oldSlot;
@@ -711,7 +713,7 @@ namespace sw
                     continue;
 
                 // 슬롯 수는 테이블에서 가져온다(새 종류가 충돌 검사에서 빠지지 않게).
-                const uint32 slotCount = BindingKinds::getConflictSlotCount( binding._kind );
+                const uint32 slotCount = BindingTypes::getConflictSlotCount( binding._type );
 
                 for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
                 {
@@ -957,14 +959,14 @@ namespace sw
         return &pEntry->_listBinding[bindIndex]._binding;
     }
 
-    const ActionBinding* InputMap::findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceKind> device ) const
+    const ActionBinding* InputMap::findFirstBinding( const hashed_string& action, bool ( ActionBinding::*pAccept )() const, optional<InputDeviceType> device ) const
     {
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
             return nullptr;
         for ( const BindingEntry& entry : pEntry->_listBinding )
         {
-            const bool bDeviceMatches = device.has_value() == false || entry._binding.getDeviceKind() == *device;
+            const bool bDeviceMatches = device.has_value() == false || entry._binding.getDeviceType() == *device;
             if ( ( entry._binding.*pAccept )() && bDeviceMatches )
                 return &entry._binding;
         }
@@ -1129,12 +1131,60 @@ namespace sw
             clear();
             return false;
         }
-        bool bValid = true;
+        // 같은 묶음이고 읽은 파일이 그대로면 지난번 정의를 베낀다 — 파일 읽기 · 파싱 · 겹침 검사(바인딩 수의 제곱)를 다시 하지 않는다.
+        const CacheStatsHandle stats           = CacheStats::getOrCreate( kSourceListCacheName );
+        const bool             bSameSourceList = _pLoadedSourceList != nullptr && _pLoadedSourceList->_listAsset == listAsset;
+        if ( bSameSourceList && _pLoadedSourceList->_digest.isCurrent() )
+        {
+            stats.recordHit();
+            AssetReadTrace::replay( _pLoadedSourceList->_digest ); // 바깥 기록은 이 맵이 기댄 파일을 그대로 안다
+            _def = _pLoadedSourceList->_def.cloneWithoutCallbacks();
+            for ( ActionEntry& entry : _def._listActionEntry )
+            {
+                entry._generation = ++_nextGeneration; // 새로 읽을 때와 같다 — 앞 정의의 액션 핸들이 살아나지 않는다
+                rebuildBindingStates( entry );         // 눌림의 첫 상태는 지금 장치로 다시 잡는다(`commitBinding` — 읽어 둔 때의 눌림을 들고 오지 않는다)
+            }
+            resetFrameState();
+            return true;
+        }
+        stats.recordMiss();
+        AssetReadTrace trace;
+        bool           bValid = true;
         for ( size_t index = 0; index < listAsset.size() && bValid; ++index )
         {
             bValid = loadDefinition( listAsset[index], index > 0, false );
         }
-        return finishSources( bValid, listAsset.back().view() );
+        if ( finishSources( bValid, listAsset.back().view() ) == false )
+            return false;
+        const shared_ptr<LoadedSourceList> pLoaded = make_shared<LoadedSourceList>();
+        pLoaded->_listAsset                        = listAsset;
+        pLoaded->_digest                           = trace.makeDigest();
+        pLoaded->_def                              = _def.cloneWithoutCallbacks();
+        _pLoadedSourceList                         = pLoaded;
+        return true;
+    }
+
+    InputMap::MapDef InputMap::MapDef::cloneWithoutCallbacks() const
+    {
+        MapDef clone;
+        clone._mapAction = _mapAction;
+        clone._mapLayer  = _mapLayer;
+        for ( const ActionEntry& source : _listActionEntry )
+        {
+            ActionEntry entry;
+            entry._definition  = source._definition;
+            entry._listBinding = source._listBinding;
+            entry._handleIndex = source._handleIndex;
+            entry._generation  = source._generation;
+            clone._listActionEntry.push_back( std::move( entry ) );
+        }
+        clone._listLayerEntry     = _listLayerEntry;
+        clone._listActionName     = _listActionName;
+        clone._listLayerName      = _listLayerName;
+        clone._listSource         = _listSource;
+        clone._currentSourceIndex = _currentSourceIndex;
+        clone._virtualCursorStick = _virtualCursorStick;
+        return clone;
     }
 
     bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& listSource )
@@ -1556,7 +1606,7 @@ namespace sw
         const GamepadStick cursorStick       = virtualCursor == InputMapVirtualCursor::RightStick ? GamepadStick::Right : GamepadStick::Left;
         const InputKey     arrCursorButton[] = { InputKey::fromGamepadButton( Cursor::kPrimaryButton, Cursor::kPadIndex ),
                                                  InputKey::fromGamepadButton( Cursor::kSecondaryButton, Cursor::kPadIndex ) };
-        const bool         bCursorStick      = binding._kind == BindingKind::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
+        const bool         bCursorStick      = binding._type == BindingType::GamepadStick2D && binding._stick == cursorStick && binding._deviceIndex == Cursor::kPadIndex;
         bool               bCursorButton     = false;
         for ( const InputKey& slot : binding._arrSlot )
         {
@@ -1743,7 +1793,7 @@ namespace sw
         for ( const BindingEntry& bindingEntry : pEntry->_listBinding )
         {
             const ActionBinding& binding = bindingEntry._binding;
-            if ( binding._kind == BindingKind::Chord && isBindingLayerActive( binding ) )
+            if ( binding._type == BindingType::Chord && isBindingLayerActive( binding ) )
             {
                 const Key  modifierKey = static_cast<Key>( binding._arrSlot[0]._controlIndex );
                 const Key  triggerKey  = static_cast<Key>( binding._arrSlot[1]._controlIndex );
@@ -1828,9 +1878,9 @@ namespace sw
             const ActionBinding& binding = bindingEntry._binding;
             // 바인딩이 완성된 순간 — 단일 슬롯은 그 슬롯, 조합 키(수정자 + 트리거)·단축키는 이번 프레임에 눌린 슬롯 중 늦은 것이다.
             int32 slotCount = 0;
-            if ( binding._kind == BindingKind::SingleSlot || binding._kind == BindingKind::Shortcut )
+            if ( binding._type == BindingType::SingleSlot || binding._type == BindingType::Shortcut )
                 slotCount = 1;
-            else if ( binding._kind == BindingKind::Chord )
+            else if ( binding._type == BindingType::Chord )
                 slotCount = 2;
             bool              bBindingFound = false;
             InputPressInstant bindingInstant{};
@@ -2036,7 +2086,7 @@ namespace sw
 
         if ( bRawDown )
         {
-            float2& accumulator = BindingKinds::isRelative( binding ) ? accum._relativeValue : accum._totalValue;
+            float2& accumulator = BindingTypes::isRelative( binding ) ? accum._relativeValue : accum._totalValue;
             accumulator._x += bindingValue._x;
             accumulator._y += bindingValue._y;
         }
@@ -2162,7 +2212,7 @@ namespace sw
     {
         if ( _userDevices.has_value() == false )
             return slot;
-        if ( slot._deviceKind != InputDeviceKind::Gamepad )
+        if ( slot._deviceType != InputDeviceType::Gamepad )
             return _userDevices->_bKeyboardMouse == SW_TRUE ? optional<InputKey>{ slot } : optional<InputKey>{};
         if ( _userDevices->_padIndex.has_value() == false )
             return nullopt;
@@ -2174,7 +2224,7 @@ namespace sw
     bool InputMap::isSlotDown( const InputKey& slot, SlotRead read ) const
     {
         const optional<InputKey> userSlot = findUserSlot( slot );
-        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceKind, userSlot->_deviceIndex ) : nullptr;
+        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceType, userSlot->_deviceIndex ) : nullptr;
         if ( pDevice == nullptr )
             return false;
         if ( read == SlotRead::Game && isSlotHiddenByConsole( *userSlot ) )
@@ -2185,7 +2235,7 @@ namespace sw
     bool InputMap::wasSlotPressed( const InputKey& slot, SlotRead read ) const
     {
         const optional<InputKey> userSlot = findUserSlot( slot );
-        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceKind, userSlot->_deviceIndex ) : nullptr;
+        const IInputDevice*      pDevice  = _pInput != nullptr && userSlot.has_value() ? _pInput->getDevice( userSlot->_deviceType, userSlot->_deviceIndex ) : nullptr;
         if ( pDevice == nullptr )
             return false;
         if ( read == SlotRead::Game && isSlotHiddenByConsole( *userSlot ) )
@@ -2202,18 +2252,18 @@ namespace sw
     {
         // 포커스를 무시하는 맵(셸 · UI · 에디터)도 도구 포커스 동안의 키는 도구 자신의 맵만 본다.
         if ( _bKeyboardFocusIgnored == SW_TRUE )
-            return slot._deviceKind == InputDeviceKind::Keyboard && isToolKeyboardHidden();
+            return slot._deviceType == InputDeviceType::Keyboard && isToolKeyboardHidden();
         // 개발 콘솔이 입력을 쥔 동안 게임 맵은 키보드 바인딩과 패드 바인딩을 모두 "안 눌림" 으로 본다(패드는 디버그 키 맵이 콘솔 조작에 쓴다).
-        if ( slot._deviceKind == InputDeviceKind::Keyboard )
+        if ( slot._deviceType == InputDeviceType::Keyboard )
             return _pInput->isKeyVisibleToGame( static_cast<Key>( slot._controlIndex ) ) == false;
-        if ( slot._deviceKind == InputDeviceKind::Gamepad )
+        if ( slot._deviceType == InputDeviceType::Gamepad )
             return _pInput->isGamepadControlVisibleToGame( slot._deviceIndex, slot._controlIndex ) == false;
         return false;
     }
 
     bool InputMap::isBaseKeySuppressedByModifier( const ActionBinding& binding, SlotRead read ) const
     {
-        if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._arrSlot[0]._deviceKind != InputDeviceKind::Keyboard )
+        if ( _bSuppressBaseActionOnChord == SW_FALSE || binding._arrSlot[0]._deviceType != InputDeviceType::Keyboard )
             return false;
         const Key key = static_cast<Key>( binding._arrSlot[0]._controlIndex );
         if ( ModifierKey::findBit( key ) != ModifierKey::None )
@@ -2235,7 +2285,7 @@ namespace sw
             for ( const BindingEntry& otherEntry : entry._listBinding )
             {
                 const ActionBinding& other    = otherEntry._binding;
-                const bool           bSameKey = other._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard && other._arrSlot[0]._controlIndex == binding._arrSlot[0]._controlIndex;
+                const bool           bSameKey = other._arrSlot[0]._deviceType == InputDeviceType::Keyboard && other._arrSlot[0]._controlIndex == binding._arrSlot[0]._controlIndex;
                 if ( bSameKey && other._modifierMask == heldMask )
                     return true;
             }
@@ -2317,7 +2367,7 @@ namespace sw
 
         stickX *= getAccessibilitySettings()._gamepadSensitivity._x;
         stickY *= getAccessibilitySettings()._gamepadSensitivity._y;
-        if ( BindingKinds::isRelative( binding ) )
+        if ( BindingTypes::isRelative( binding ) )
         {
             // 이동량으로 쓰는 스틱: 배율과 프레임 시간을 곱하고, 반전은 마우스 이동처럼 여기서 한 번만 적용한다(액션 값 단계는 이동량을 반전하지 않는다).
             // 한 성분만 내는 스틱(확대 같은 1D 액션)은 시점 반전을 받지 않는다 — 반전 설정은 2D 시점 이동의 것이다.
@@ -2368,7 +2418,7 @@ namespace sw
     {
         // 요구한 키만 보면 Ctrl+Shift+Z 가 Ctrl+Z 도 함께 발화시킨다. 눌린 수정 키 집합이 마스크와 같아야 한다.
         // 방아쇠 키 자신이 수정 키(Ctrl+LeftShift)면 그 키는 늘 눌려 있으므로 비교에서 뺀다.
-        const bool bKeyboardTrigger = binding._arrSlot[0]._deviceKind == InputDeviceKind::Keyboard;
+        const bool bKeyboardTrigger = binding._arrSlot[0]._deviceType == InputDeviceType::Keyboard;
         const Key  triggerKey       = static_cast<Key>( binding._arrSlot[0]._controlIndex );
         for ( const ModifierKey::Info& family : ModifierKey::kArrInfo )
         {
@@ -2389,14 +2439,14 @@ namespace sw
         if ( _pInput == nullptr )
             return false;
         // 이동량과 "아무 키" 신호는 눌려 있는 상태가 없어 이어 갈 장치 눌림이 없다. 있는 척하면 다음 신호가 새 누름이 아닌 것으로 읽힌다.
-        const bool bPointerMotion  = binding._kind == BindingKind::MouseDelta2D || binding._kind == BindingKind::GamepadGyro2D;
-        const bool bHasNoDownState = bPointerMotion || binding._kind == BindingKind::MouseWheel1D || binding._kind == BindingKind::AnyKey;
+        const bool bPointerMotion  = binding._type == BindingType::MouseDelta2D || binding._type == BindingType::GamepadGyro2D;
+        const bool bHasNoDownState = bPointerMotion || binding._type == BindingType::MouseWheel1D || binding._type == BindingType::AnyKey;
         if ( read == SlotRead::Device && bHasNoDownState )
             return false;
 
-        switch ( binding._kind )
+        switch ( binding._type )
         {
-            case BindingKind::SingleSlot:
+            case BindingType::SingleSlot:
             {
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) && isBaseKeySuppressedByModifier( binding, read ) == false )
                 {
@@ -2405,7 +2455,7 @@ namespace sw
                 }
                 return false;
             }
-            case BindingKind::Axis1DComposite:
+            case BindingType::Axis1DComposite:
             {
                 float32 axisValue = 0.0f;
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) )
@@ -2415,7 +2465,7 @@ namespace sw
                 outValue = float2{ axisValue, 0.0f };
                 return axisValue != 0.0f;
             }
-            case BindingKind::Vector2DComposite:
+            case BindingType::Vector2DComposite:
             {
                 float2 kbdVector{ 0.0f, 0.0f };
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) )
@@ -2437,11 +2487,11 @@ namespace sw
                 outValue = kbdVector;
                 return ( kbdVector._x != 0.0f || kbdVector._y != 0.0f );
             }
-            case BindingKind::GamepadStick2D:
+            case BindingType::GamepadStick2D:
             {
                 return evaluateGamepadStick( binding, outValue );
             }
-            case BindingKind::Chord:
+            case BindingType::Chord:
             {
                 if ( isSlotHeldThisFrame( binding._arrSlot[0], read ) && isSlotHeldThisFrame( binding._arrSlot[1], read ) ) // 한 프레임 안에 눌렀다 뗀 것도 누름이다(단일 슬롯과 같다)
                 {
@@ -2450,7 +2500,7 @@ namespace sw
                 }
                 return false;
             }
-            case BindingKind::MouseDelta2D:
+            case BindingType::MouseDelta2D:
             {
                 const float2  movement = _pInput->getMouse() != nullptr && usesKeyboardMouse() ? _pInput->getMouse()->getMovementDelta() : float2{};
                 const float32 rdx      = movement._x;
@@ -2459,21 +2509,21 @@ namespace sw
                 outValue._y            = rdy * binding._scale * getAccessibilitySettings()._mouseSensitivity._y * ( getAccessibilitySettings()._bInvertY ? -1.0f : 1.0f );
                 return ( rdx != 0.0f || rdy != 0.0f );
             }
-            case BindingKind::MouseWheel1D:
+            case BindingType::MouseWheel1D:
             {
                 const float32 wheel = usesKeyboardMouse() ? _pInput->getMouseWheel() : 0.0f;
                 outValue            = float2{ wheel * binding._scale, 0.0f };
                 return wheel != 0.0f;
             }
-            case BindingKind::VirtualJoystick2D:
+            case BindingType::VirtualJoystick2D:
             {
                 return evaluateVirtualJoystick( binding, outValue, read );
             }
-            case BindingKind::GamepadGyro2D:
+            case BindingType::GamepadGyro2D:
             {
                 return evaluateGamepadGyro( binding, outValue );
             }
-            case BindingKind::Shortcut:
+            case BindingType::Shortcut:
             {
                 // 포커스를 무시하는 맵에서 게임 눈과 장치 눈의 차이는 도구 포커스 가림뿐이다. Ctrl · Alt 조합은 글자가 아니라 그 가림을 걷는다(`setToolShortcutReader`).
                 const bool     bNonTextChord = ( binding._modifierMask & ( ModifierKey::Ctrl | ModifierKey::Alt ) ) != 0;
@@ -2488,14 +2538,14 @@ namespace sw
                 }
                 return false;
             }
-            case BindingKind::AnyKey:
+            case BindingType::AnyKey:
             {
                 const bool bAny = _pInput->wasAnyInputPressed();
                 if ( bAny )
                     outValue = float2{ 1.0f, 0.0f };
                 return bAny;
             }
-            case BindingKind::Count:
+            case BindingType::Count:
             {
                 // `Count` 는 바인딩이 가질 수 없는 값이다. 매 프레임 도는 경로라 로그는 남기지 않고 개발 빌드에서 단언으로 멈춘다.
                 SW_ASSERT( false );

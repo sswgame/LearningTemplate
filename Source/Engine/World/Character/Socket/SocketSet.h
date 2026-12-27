@@ -1,6 +1,6 @@
 /**
  * @file SocketSet.h
- * @brief 소켓 에셋(`*.sockets.xml`)입니다. 본과 메시와 따로 둔 원본 데이터이며, 소켓 종류 테이블(`SocketKindTable`)과 가상 본도 여기에 있습니다.
+ * @brief 소켓 에셋(`*.sockets.xml`)입니다. 본과 메시와 따로 둔 원본 데이터이며, 소켓 종류 테이블(`SocketTypeTable`)과 가상 본도 여기에 있습니다.
  * @details 임포트 산출물(`.mesh`, 스켈레톤)에 소켓을 넣으면 재임포트가 지우므로, 소켓은 사람이 고치는 별도 파일이고 임포트가 덮어쓰지 않는다
  *          (내보내기 도구는 파일이 없을 때만 처음 한 번 쓴다). 층은 스켈레톤, 메시(부품), 외형 순서이고, 위층이 같은 이름의 항목을
  *          적은 필드만 덮어쓴다(`applyOverride`). 2D 도 같은 에셋이며, 본이 Z 축으로만 돌 뿐이다.
@@ -9,9 +9,9 @@
  *          @code
  *          <SocketSet>
  *            <VirtualBone name="AimRef" from="hand_r" to="hand_l" weight="0.5"/>
- *            <Socket name="Muzzle" parent="barrel" kind="Attach" translation="0 0 0.42" rotation="0 0 0" preview="engine/models/cube.mesh"/>
- *            <Socket name="Scabbard" parent="spine_01" kind="Attach" translation="0.15 0 0" fallback="Belt.Hook"/>
- *            <Socket name="Belly" parent="spine_01" kind="HitboxCenter" anchor="Surface" translation="0 0 0.12"/>
+ *            <Socket name="Muzzle" parent="barrel" type="Attach" translation="0 0 0.42" rotation="0 0 0" preview="engine/models/cube.mesh"/>
+ *            <Socket name="Scabbard" parent="spine_01" type="Attach" translation="0.15 0 0" fallback="Belt.Hook"/>
+ *            <Socket name="Belly" parent="spine_01" type="HitboxCenter" anchor="Surface" translation="0 0 0.12"/>
  *          </SocketSet>
  *          @endcode
  */
@@ -42,9 +42,9 @@ namespace sw
 
     /**
      * @brief 소켓 종류 테이블입니다(부착 소켓, 접지점, 히트박스 중심, 락온 지점 등). 종류는 코드가 아니라 데이터 항목 하나입니다.
-     * @details XML 형식은 `<SocketKinds><Kind name="Attach"/><Kind name="GroundPoint"/></SocketKinds>` 이다. 엔진 기본은 `engine/characters/default.socketkinds.xml` 이다.
+     * @details XML 형식은 `<SocketTypes><Type name="Attach"/><Type name="GroundPoint"/></SocketTypes>` 이다. 엔진 기본은 `engine/characters/default.socketkinds.xml` 이다.
      */
-    class SW_API SocketKindTable
+    class SW_API SocketTypeTable
     {
     public:
         /** @brief XML 텍스트에서 읽어 현재 테이블에 추가합니다. 모르는 속성이나 원소, 겹친 이름은 오류이며 false 를 반환합니다. */
@@ -52,22 +52,22 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
-         * @brief 엔진 기본 종류 테이블을 읽습니다. 경로의 원본은 엔진 기본 에셋 표(`EngineDefaultAssets::_defaultSocketKinds`)입니다.
+         * @brief 엔진 기본 종류 테이블을 읽습니다. 경로의 원본은 엔진 기본 에셋 표(`EngineDefaultAssets::_defaultSocketTypes`)입니다.
          * @details 표가 없으면 대신 쓸 경로가 없어 서브시스템 조회가 멈춘다. 읽지 못했으면 false 이고 오류는 로그에 남는다.
          */
         [[nodiscard]] bool loadDefault();
         /** @brief 종류 하나를 더합니다(이미 있으면 그대로). */
-        void addKind( const hashed_string& name );
+        void addType( const hashed_string& name );
         /** @brief 그 종류가 테이블에 있으면 true 를 반환합니다. */
-        bool hasKind( const hashed_string& name ) const;
+        bool hasType( const hashed_string& name ) const;
         /** @brief 테이블의 종류들을 반환합니다. */
-        const vector<hashed_string>& getKinds() const { return _listKind; }
+        const vector<hashed_string>& getTypes() const { return _listType; }
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );
 
     private:
-        vector<hashed_string> _listKind;
+        vector<hashed_string> _listType;
     };
 
     /** @brief 소켓이 무엇을 따라 움직이는가입니다. */
@@ -79,7 +79,7 @@ namespace sw
     };
 
     /**
-     * @brief `<Socket>` 의 칸입니다(`<SocketKinds><Kind name>` 은 `name` 하나라 `_name` 만 쓴다). 회전은 도 단위 오일러(피치, 요, 롤)이고 읽은 뒤 쿼터니언으로 옮긴다.
+     * @brief `<Socket>` 의 칸입니다(`<SocketTypes><Type name>` 은 `name` 하나라 `_name` 만 쓴다). 회전은 도 단위 오일러(피치, 요, 롤)이고 읽은 뒤 쿼터니언으로 옮긴다.
      * @details 소켓은 덮어쓰기 층이라 어느 칸을 적었는지가 뜻이다 — 적지 않은 칸은 비어 있고(`optional`), 적은 칸이 표시(`SocketFieldBit`)가 된다.
      *          `fallback` 은 이름이 하나라도 있으면 적은 것이다(빈 목록으로 아래 층의 후보를 지우지 않는다).
      */
@@ -93,7 +93,7 @@ namespace sw
         PROPERTY()
         optional<hashed_string> _parent{};
         PROPERTY()
-        optional<hashed_string> _kind{};
+        optional<hashed_string> _type{};
         PROPERTY( Units = m )
         optional<float3> _translation{};
         PROPERTY()
@@ -108,9 +108,9 @@ namespace sw
         optional<SocketAnchor> _anchor{};
     };
 
-    /** @brief `<SocketKinds><Kind>` 의 칸입니다. */
+    /** @brief `<SocketTypes><Type>` 의 칸입니다. */
     REFLECT()
-    struct SW_API SocketKindParams
+    struct SW_API SocketTypeParams
     {
         REFLECT_BODY();
 
@@ -118,21 +118,21 @@ namespace sw
         hashed_string _name{};
     };
 
-    /** @brief 소켓 종류 파일 루트(`<SocketKinds>`)입니다. */
+    /** @brief 소켓 종류 파일 루트(`<SocketTypes>`)입니다. */
     REFLECT()
-    struct SW_API SocketKindsRootParams
+    struct SW_API SocketTypesRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Kind" )
-        vector<SocketKindParams> _listKind{};
+        PROPERTY( RepeatedElement, Name = "Type" )
+        vector<SocketTypeParams> _listType{};
     };
 
     /** @brief 덮어쓰기 층에서 "이 필드를 적었다"를 나타내는 비트입니다. */
     struct SocketFieldBit
     {
         static constexpr uint16 kParent      = 1u << 0;
-        static constexpr uint16 kKind        = 1u << 1;
+        static constexpr uint16 kType        = 1u << 1;
         static constexpr uint16 kTranslation = 1u << 2;
         static constexpr uint16 kRotation    = 1u << 3;
         static constexpr uint16 kScale       = 1u << 4;
@@ -150,7 +150,7 @@ namespace sw
     {
         hashed_string         _name{};
         hashed_string         _parent{};
-        hashed_string         _kind{};
+        hashed_string         _type{};
         string                _previewMesh{};
         vector<hashed_string> _listFallback{};
         quaternion            _rotation{};
@@ -211,20 +211,20 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
-         * @brief XML 텍스트에서 읽습니다(성공하면 내용을 통째로 바꾸고, 틀리면 부르기 전 그대로 — `StagedRead::into`). 모르는 속성이나 원소, 종류(@p kinds 에 없음), 겹친 이름은 오류입니다.
+         * @brief XML 텍스트에서 읽습니다(성공하면 내용을 통째로 바꾸고, 틀리면 부르기 전 그대로 — `StagedRead::into`). 모르는 속성이나 원소, 종류(@p types 에 없음), 겹친 이름은 오류입니다.
          * @param pBones 있으면 부모 본 이름도 대조합니다(없는 본은 오류입니다).
          */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, const SocketTypeTable& types, const CharacterBoneArray* pBones = nullptr );
         /** @brief 에셋 파일에서 읽습니다. */
-        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
+        [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const SocketTypeTable& types, const CharacterBoneArray* pBones = nullptr );
         /** @brief XML 텍스트로 씁니다(적은 필드만 씁니다). 부모(`_base`)를 펼친 한 벌이며 부모를 적지 않습니다 — 파일 저장은 `saveToFile` 입니다. */
         string saveToString() const;
         /**
          * @brief @p absPath 에 씁니다. 부모(`_base`)를 가리키던 파일에서 읽었으면 부모와의 차이로 씁니다(`DataCatalogInheritance::makeFileDelta`, 규칙은 카탈로그 표).
          * @details 차이를 다시 읽어 같은 한 벌이 나올 때만 씁니다 — 부모가 적은 칸을 자식이 지운 것처럼 차이로 적을 수 없는 편집은 쓰지 않고 오류다(부모를 끊지 않는다).
-         *          부모는 @p kinds 로 읽습니다. 언리얼 데이터 에셋 상속 · 유니티 프리팹 변형이 덮어쓴 값만 저장하는 것과 같은 자리다.
+         *          부모는 @p types 로 읽습니다. 언리얼 데이터 에셋 상속 · 유니티 프리팹 변형이 덮어쓴 값만 저장하는 것과 같은 자리다.
          */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const;
+        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath, const SocketTypeTable& types ) const;
         /** @brief 읽은 파일이 가리킨 부모의 에셋 id 입니다. 부모 없이 읽었으면 비어 있습니다. */
         const string& getBaseID() const { return _baseID; }
 
@@ -254,10 +254,10 @@ namespace sw
          */
         bool validateBones( const vector<hashed_string>& listBoneName, ValidationContext* pOutIssues ) const;
         /**
-         * @brief 소켓의 종류가 @p kinds 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
+         * @brief 소켓의 종류가 @p types 에 있고 대체 소켓(`_listFallback`)이 이 에셋에 있는지 검사합니다. 없으면 문제를 @p pOutIssues 에 추가하고 false 를 반환합니다.
          * @details 소켓 검사는 이 함수와 `validateBones` 두 개가 전부다 — 에디터(캐릭터 에디터 Sockets 탭)도 이것을 부른다.
          */
-        bool validateReferences( const SocketKindTable& kinds, ValidationContext* pOutIssues ) const;
+        bool validateReferences( const SocketTypeTable& types, ValidationContext* pOutIssues ) const;
         /**
          * @brief 항목의 유닛 공간 변환을 본 변환에서 계산합니다(부모 본, 가상 본, 루트).
          * @return 부모를 찾지 못하면 false 입니다.
@@ -293,11 +293,11 @@ namespace sw
         }
 
     private:
-        void readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader );
+        void readRoot( const XMLNode& root, const SocketTypeTable& types, CharacterDataReader& reader );
         /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
-        void readLoaded( const XMLNode& root, string_view text, const SocketKindTable& kinds, const CharacterBoneArray* pBones, CharacterDataReader& reader );
+        void readLoaded( const XMLNode& root, string_view text, const SocketTypeTable& types, const CharacterBoneArray* pBones, CharacterDataReader& reader );
         /** @brief 읽은 소켓 줄 하나를 항목으로 더합니다. 적은 칸만 덮어쓰기 표시를 단다. */
-        void addSocket( const SocketParams& params, const SocketKindTable& kinds, CharacterDataReader& reader );
+        void addSocket( const SocketParams& params, const SocketTypeTable& types, CharacterDataReader& reader );
 
     private:
         vector<SocketDef>      _listSocket;

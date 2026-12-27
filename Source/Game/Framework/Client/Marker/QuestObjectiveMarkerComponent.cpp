@@ -23,8 +23,8 @@ namespace sw
 
     /**
      * @class QuestObjectiveMarkerComponent
-     * @brief 퀘스트 목표 하나(카탈로그 `<Objective kind target>`)의 월드 자리에 놓는 목표 마커입니다(언리얼 게임들의 퀘스트 목표 액터, 유니티 퀘스트 에셋의 목표 위치 자리).
-     * @details 일지가 목표를 세는 열쇠는 종류와 대상이다. 대상은 목표처럼 둘 중 하나다 — 이름 대상(`notify( kind, target )`)이나 태그 대상(`notifyTag( kind, tag )`, `Defeat`).
+     * @brief 퀘스트 목표 하나(카탈로그 `<Objective type target>`)의 월드 자리에 놓는 목표 마커입니다(언리얼 게임들의 퀘스트 목표 액터, 유니티 퀘스트 에셋의 목표 위치 자리).
+     * @details 일지가 목표를 세는 열쇠는 종류와 대상이다. 대상은 목표처럼 둘 중 하나다 — 이름 대상(`notify( type, target )`)이나 태그 대상(`notifyTag( type, tag )`, `Defeat`).
      *          퀘스트 id · 종류가 비었거나 대상이 없거나 둘 다 적었으면 시작할 때 오류를 남기고 숨는다.
      *          보일지는 `QuestLog::isObjectiveOpen` 이 정하고, 묻는 때는 UI 갱신(`WidgetComponent::shouldShowMarker`, 병렬 틱 밖)이다 — 디렉터가 틱에서 일지를 쓰기 때문이다.
      *          일지는 씬의 플레이어 퀘스트 일지(`QuestLogComponent`)에 있다. 열린 것이 없거나 둘 이상이면(어느 플레이어의 일지인지 모른다) 오류를 한 번 남기고 숨는다.
@@ -43,9 +43,9 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 퀘스트 · 종류 · 이름 대상을 정합니다. 코드로 만든 오브젝트와 테스트가 씁니다. */
-        void configure( const hashed_string& quest, const hashed_string& kind, const hashed_string& target );
+        void configure( const hashed_string& quest, const hashed_string& type, const hashed_string& target );
         /** @brief 퀘스트 · 종류 · 태그 대상을 정합니다(`Defeat` 목표). */
-        void configureTag( const hashed_string& quest, const hashed_string& kind, TagID tag );
+        void configureTag( const hashed_string& quest, const hashed_string& type, TagID tag );
         /** @brief 퀘스트 id · 종류가 있고 대상이 정확히 하나(이름이나 태그)면 true 입니다. */
         bool isConfigured() const;
         /** @brief 이 목표가 @p log 에서 지금 열려 있으면 true 입니다(`isConfigured` 여야 한다). */
@@ -63,7 +63,7 @@ namespace sw
         PROPERTY( Category = "Quest", DisplayName = "Quest", Tooltip = "Quest id in the quest catalog" )
         CatalogKey<QuestDef> _quest{};
         PROPERTY( Category = "Quest", DisplayName = "Kind", Tooltip = "Objective kind as notified to the quest log (Kill, Collect, Talk, Reach)" )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Category = "Quest", DisplayName = "Target", Tooltip = "Objective name target as notified to the quest log (elder, gate); leave empty for a tag target" )
         hashed_string _target{};
         PROPERTY( Category = "Quest", DisplayName = "Target Tag", Tooltip = "Objective tag target (the tag a Defeat objective counts); leave empty for a name target" )
@@ -85,23 +85,23 @@ namespace sw
         if ( isConfigured() == false )
         {
             SW_LOG_ERROR_ID( "QuestObjectiveMarkerComponent.QuestObjectiveMarkerNeeds", "Quest objective marker needs a quest, a kind and one target - a name or a tag (quest '%#', kind '%#', target '%#', tag '%#') - hidden",
-                             _quest.c_str(), _kind.c_str(), _target.c_str(), _tag.isValid() ? _tag.getString() : "" );
+                             _quest.c_str(), _type.c_str(), _target.c_str(), _tag.isValid() ? _tag.getString() : "" );
         }
         ObjectiveMarkerComponent::onBeginPlay();
     }
 
-    void QuestObjectiveMarkerComponent::configure( const hashed_string& quest, const hashed_string& kind, const hashed_string& target )
+    void QuestObjectiveMarkerComponent::configure( const hashed_string& quest, const hashed_string& type, const hashed_string& target )
     {
         _quest  = CatalogKey<QuestDef>( quest );
-        _kind   = kind;
+        _type   = type;
         _target = target;
         _tag    = TagID{};
     }
 
-    void QuestObjectiveMarkerComponent::configureTag( const hashed_string& quest, const hashed_string& kind, TagID tag )
+    void QuestObjectiveMarkerComponent::configureTag( const hashed_string& quest, const hashed_string& type, TagID tag )
     {
         _quest  = CatalogKey<QuestDef>( quest );
-        _kind   = kind;
+        _type   = type;
         _target = hashed_string{};
         _tag    = tag;
     }
@@ -109,14 +109,14 @@ namespace sw
     bool QuestObjectiveMarkerComponent::isConfigured() const
     {
         const bool bOneTarget = ( _target.empty() == false ) != _tag.isValid();
-        return _quest.empty() == false && _kind.empty() == false && bOneTarget;
+        return _quest.empty() == false && _type.empty() == false && bOneTarget;
     }
 
     bool QuestObjectiveMarkerComponent::isObjectiveOpen( const QuestLog& log ) const
     {
         if ( isConfigured() == false )
             return false;
-        return _tag.isValid() ? log.isTagObjectiveOpen( _quest.key(), _kind, _tag ) : log.isObjectiveOpen( _quest.key(), _kind, _target );
+        return _tag.isValid() ? log.isTagObjectiveOpen( _quest.key(), _type, _tag ) : log.isObjectiveOpen( _quest.key(), _type, _target );
     }
 
     bool QuestObjectiveMarkerComponent::shouldShowMarker()

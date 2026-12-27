@@ -81,7 +81,7 @@ SW_TEST_CASE( GameMacroEditorTest, TogglesModeAndPutsOnAnEmptySlot )
     SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( "toggleMode" ) ) );
     SW_EXPECT_TRUE( rig._pMacros->findMacro( name )->_mode == GameMacroRunMode::Priority );
     SW_REQUIRE_TRUE( rig._pEditor->pickMacroRow( rig.findRow( "assignQuickSlot" ) ) );
-    SW_EXPECT_TRUE( rig._pQuickSlot->getBar().getEntry( 2 )._kind == QuickSlotKind::Macro );
+    SW_EXPECT_TRUE( rig._pQuickSlot->getBar().getEntry( 2 )._type == QuickSlotType::Macro );
 }
 
 /** @brief [GameMacroEditorTest] 화면에서 단계의 체력 조건과 중단 체력을 돌리고, 공유 글에 남는다 */

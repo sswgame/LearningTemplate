@@ -79,7 +79,7 @@ namespace sw
         UnixMilliseconds _now{};
         Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
         uint64           _issueSeed{ 0 };     ///< 발행 우편 · 캠페인의 장비 개체를 만드는 서버 보안 난수. 0 이면 장비가 든 우편을 받지 못한다
-        MailboxMailKind  _kind{ MailboxMailKind::Account };
+        MailboxMailType  _type{ MailboxMailType::Account };
     };
 
     /** @brief 목록에 실린 캠페인 우편의 키 `campaign/<캠페인 16진>` 입니다. 개인 우편 키는 받는 계정 16진으로 시작하므로 겹치지 않는다. */

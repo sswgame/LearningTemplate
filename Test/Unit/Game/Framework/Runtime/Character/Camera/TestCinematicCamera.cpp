@@ -23,10 +23,10 @@ namespace
     struct CinematicCameraTestUtil
     {
         /** @brief 플레이어가 바인딩을 풀어 대상 핸들을 채운 신호입니다(신호는 이름이 아니라 묶인 오브젝트를 싣는다). */
-        static SequenceCameraSignal makeSignal( SequenceCameraSignalKind kind, GameObjectHandle target, Duration blendSeconds )
+        static SequenceCameraSignal makeSignal( SequenceCameraSignalType type, GameObjectHandle target, Duration blendSeconds )
         {
             SequenceCameraSignal signal;
-            signal._kind          = kind;
+            signal._type          = type;
             signal._item._binding = 1;
             signal._target        = target;
             signal._blend         = blendSeconds;
@@ -62,18 +62,18 @@ SW_TEST_CASE( CinematicCameraTest, SignalsReachThePlayerCameraManager )
 
     SW_EXPECT_TRUE( CameraManagerComponent::findForPlayer( manager, 0 ) == pCameraManager );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
     SW_EXPECT_TRUE( pCameraManager->hasPendingView() );
     SW_EXPECT_TRUE( pCameraManager->getPendingView()._camera == pCut->getHandle() );
     SW_EXPECT_FALSE( pCinematic->isCinematicActive() );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::CutBegin, pCut->getHandle(), Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutBegin, pCut->getHandle(), Duration::zero() ) );
     SW_EXPECT_FALSE( pCameraManager->hasPendingView() );
     SW_EXPECT_TRUE( pCinematic->isCinematicActive() );
     SW_EXPECT_TRUE( pCinematic->getCurrentCutCamera() == pCut->getHandle() );
 
     SW_EXPECT_FALSE( pCameraManager->isBlending() );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::CinematicEnd, pCut->getHandle(), Duration::fromMilliseconds( 500 ) ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CinematicEnd, pCut->getHandle(), Duration::fromMilliseconds( 500 ) ) );
     SW_EXPECT_FALSE( pCinematic->isCinematicActive() );
     SW_EXPECT_TRUE( pCameraManager->isBlending() );
 }
@@ -90,16 +90,16 @@ SW_TEST_CASE( CinematicCameraTest, PlaybackEndReleasesThePendingView )
     GameObject*               pCut       = manager.createGameObject( hashed_string( "Cut" ) );
     CinematicCameraComponent* pCinematic = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CinematicCameraComponent>();
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
     SW_REQUIRE_TRUE( pCameraManager->hasPendingView() );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
     SW_EXPECT_FALSE( pCameraManager->hasPendingView() );
 
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::CutPrewarm, pCut->getHandle(), Duration::zero() ) );
     CameraPendingView other;
     other._camera                   = pPlayer->getHandle();
     const Subscription otherPending = pCameraManager->setPendingView( other );
-    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalKind::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
+    pCinematic->handleCameraSignal( Util::makeSignal( SequenceCameraSignalType::PlaybackEnd, GameObjectHandle{}, Duration::zero() ) );
     SW_EXPECT_TRUE( pCameraManager->getPendingView()._camera == pPlayer->getHandle() );
 }
 

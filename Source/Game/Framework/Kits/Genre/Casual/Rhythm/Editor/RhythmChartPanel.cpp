@@ -363,9 +363,9 @@ namespace sw::editor
             ImGui::Text( "lane %d   beat %.3f", pNote->_lane, static_cast<float64>( pNote->_beat ) );
 
         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pNote == nullptr );
-        const bool               bToggleLong   = EditorWidgets::drawButton( { EditorButtonKind::Text, bLong ? SW_LOCKEY( "EdRhythmChart", "MakeTap" ) : SW_LOCKEY( "EdRhythmChart", "MakeLong" ) } );
+        const bool               bToggleLong   = EditorWidgets::drawButton( { EditorButtonType::Text, bLong ? SW_LOCKEY( "EdRhythmChart", "MakeTap" ) : SW_LOCKEY( "EdRhythmChart", "MakeLong" ) } );
         EditorAutomationTags::record( "rhythmChart.longNote" );
-        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdRhythmChart", "RemoveNote" ) } );
+        const bool bRemove = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdRhythmChart", "RemoveNote" ) } );
         EditorAutomationTags::record( "rhythmChart.removeNote" );
         if ( _selectedNote.has_value() == false )
             return;

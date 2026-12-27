@@ -18,7 +18,7 @@ SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
     {
         StringBuilder<constant::buffer::kMax1024> expectedPath;
         expectedPath.appendFormat( "%#%#.png", base.str(), pSuffix );
-        SW_EXPECT_EQUAL( string( expectedPath.view() ), FileUtil::reserveUniquePath( base, ".png", FileEntryKind::File ).str() );
+        SW_EXPECT_EQUAL( string( expectedPath.view() ), FileUtil::reserveUniquePath( base, ".png", FileEntryType::File ).str() );
     }
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2.png", base.str() );
@@ -28,10 +28,10 @@ SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
 SW_TEST_CASE( ReserveUniquePathTest, DirectoriesTakeTheNextFreeSuffix )
 {
     const AbsolutePath base = test::makeScratchPath( "report" );
-    SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder ).str() );
+    SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2", base.str() );
-    SW_EXPECT_EQUAL( string( secondPath.view() ), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder ).str() );
+    SW_EXPECT_EQUAL( string( secondPath.view() ), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
     SW_EXPECT_TRUE( FileUtil::isFolder( FileUtil::toDiskPath( secondPath.view() ) ) );
 }
 
@@ -50,7 +50,7 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
             {
                 for ( int32 call = 0; call < kCallCount; ++call )
                 {
-                    listPerThread[threadIndex].push_back( FileUtil::reserveUniquePath( base, ".txt", FileEntryKind::File ).str() );
+                    listPerThread[threadIndex].push_back( FileUtil::reserveUniquePath( base, ".txt", FileEntryType::File ).str() );
                 }
             } );
         }
@@ -76,9 +76,9 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
 SW_TEST_CASE( ReserveUniquePathTest, GivesUpAfterTheLastAttempt )
 {
     const AbsolutePath base = test::makeScratchPath( "full" );
-    SW_REQUIRE_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder, 1 ).str() );
+    SW_REQUIRE_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder, 1 ).str() );
     SW_EXPECT_LOG( "File.CreateFailed" );
-    SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryKind::Folder, 1 ).empty() );
+    SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder, 1 ).empty() );
 }
 
 SW_TEST_FILE_END()

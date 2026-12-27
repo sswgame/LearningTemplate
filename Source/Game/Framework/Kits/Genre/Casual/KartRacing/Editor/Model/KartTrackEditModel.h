@@ -20,7 +20,7 @@ namespace sw::editor
 {
     /** @brief 한 바퀴 위의 한 자리에 놓는 표지의 종류입니다. 열거자 이름이 `<Track>` 아래 원소 이름이다. */
     ENUM()
-    enum class KartMarkerKind : uint8
+    enum class KartMarkerType : uint8
     {
         Checkpoint, ///< `<Checkpoint at>` — 지름길을 막는 문
         Coin,       ///< `<Coin at offset>`
@@ -43,7 +43,7 @@ namespace sw::editor
         float32        _at{ 0.0f };
         float32        _offset{ 0.0f }; ///< 옆 비킴(m, 오른쪽이 +). 체크포인트는 0 이다
         int32          _element{ 0 };   ///< 원소 번호
-        KartMarkerKind _kind{ KartMarkerKind::Checkpoint };
+        KartMarkerType _type{ KartMarkerType::Checkpoint };
     };
 
     /** @brief 노면 구간 하나입니다(`<Surface from to>`). 결승선을 넘어 감기는 구간과 씬 길 구간(`section`)을 읽는 구간은 행이 아니다. */
@@ -94,7 +94,7 @@ namespace sw::editor
         /** @brief 조절점을 뺍니다. `kMinPointCount` 개 아래로는 빼지 않는다. */
         [[nodiscard]] bool removePoint( uint32 track, uint32 point );
         /** @brief 한 바퀴의 @p at(0..1) 에 표지를 놓습니다(옆 비킴 0). 새 표지의 번호를 돌려줍니다. 체크포인트는 `kCheckpointMargin` 안쪽으로 맞춘다. */
-        [[nodiscard]] optional<uint32> addMarker( uint32 track, KartMarkerKind kind, float32 at );
+        [[nodiscard]] optional<uint32> addMarker( uint32 track, KartMarkerType type, float32 at );
         /** @brief 표지를 한 바퀴 위에서 @p deltaAt 만큼 옮깁니다(0..1 안에서). 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveMarker( uint32 track, uint32 marker, float32 deltaAt );
         [[nodiscard]] bool removeMarker( uint32 track, uint32 marker );

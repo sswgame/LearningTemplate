@@ -376,22 +376,22 @@
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ForensicKind.Bloodstain" source="Bloodstain">
+		<entry key="Enum.ForensicType.Bloodstain" source="Bloodstain">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ForensicKind.Prints" source="Prints">
+		<entry key="Enum.ForensicType.Prints" source="Prints">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ForensicKind.Video" source="Video">
+		<entry key="Enum.ForensicType.Video" source="Video">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
 			</origins>
 		</entry>
-		<entry key="Enum.ForensicKind.Voice" source="Voice">
+		<entry key="Enum.ForensicType.Voice" source="Voice">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
 			</origins>

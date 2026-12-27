@@ -32,7 +32,7 @@ namespace sw
                 hashed_string _bossKey{ "BossKey" };
                 hashed_string _map{ "Map" };
                 hashed_string _compass{ "Compass" };
-                hashed_string _deviceKind{ "Interaction" }; ///< `<Device>` 가 회로에 넣는 노드 종류(사용 하나가 `OnUsed` 오름 하나)
+                hashed_string _deviceType{ "Interaction" }; ///< `<Device>` 가 회로에 넣는 노드 종류(사용 하나가 `OnUsed` 오름 하나)
 
                 static const Names& get()
                 {
@@ -95,7 +95,7 @@ namespace sw
             const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
             for ( const AdventureDevicePlacement& device : dungeon._listDevice )
             {
-                (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceKind );
+                (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceType );
             }
             bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
@@ -215,7 +215,7 @@ namespace sw
                 progress._bBossKey = SW_FALSE;
         }
         flags.setFlag( pDoor->_flag, 1 );
-        pushEvent( AdventureDungeonEventKind::DoorOpened, dungeonID, doorID );
+        pushEvent( AdventureDungeonEventType::DoorOpened, dungeonID, doorID );
         return AdventureDoorResult::Opened;
     }
 
@@ -241,7 +241,7 @@ namespace sw
             progress._bCompass = SW_TRUE;
         else
             outReward.addItem( item, pTreasure->_count );
-        pushEvent( AdventureDungeonEventKind::TreasureOpened, dungeonID, treasureID, item, pTreasure->_count );
+        pushEvent( AdventureDungeonEventType::TreasureOpened, dungeonID, treasureID, item, pTreasure->_count );
         return true;
     }
 
@@ -278,7 +278,7 @@ namespace sw
             return nullptr;
         Gimmick&              circuit = pRuntime->_circuit;
         const optional<int32> node    = circuit.findNode( nodeID );
-        if ( node.has_value() == false || circuit.getKind( *node )._category != GimmickNodeCategory::Trigger )
+        if ( node.has_value() == false || circuit.getType( *node )._category != GimmickNodeCategory::Trigger )
             return nullptr;
         outNode = *node;
         return &circuit;
@@ -340,7 +340,7 @@ namespace sw
                     if ( binding.apply( circuit, flags ) == false )
                         continue;
                     const bool bOn = circuit.getOutput( binding._node, 0 );
-                    pushEvent( bOn ? AdventureDungeonEventKind::DeviceActivated : AdventureDungeonEventKind::DeviceDeactivated, _pCatalog->getAll()[dungeonIndex]._id,
+                    pushEvent( bOn ? AdventureDungeonEventType::DeviceActivated : AdventureDungeonEventType::DeviceDeactivated, _pCatalog->getAll()[dungeonIndex]._id,
                                circuit.getNodeID( binding._node ) );
                 }
             }
@@ -364,7 +364,7 @@ namespace sw
         return pRuntime != nullptr ? &pRuntime->_circuit : nullptr;
     }
 
-    void AdventureDungeonState::pushEvent( AdventureDungeonEventKind type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item,
+    void AdventureDungeonState::pushEvent( AdventureDungeonEventType type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item,
                                            int32 count )
     {
         AdventureDungeonEvent event;

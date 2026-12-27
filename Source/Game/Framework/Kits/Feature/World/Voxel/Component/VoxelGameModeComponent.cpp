@@ -238,7 +238,7 @@ namespace sw
             _islandSlot = computeNextIslandSlot( _islandSlot );
             SW_LOG_INFO_ID( "VoxelGameMode.IslandSlotSelected", "[Voxel] 섬 저장 칸 %# 을 골랐다", _islandSlot );
             const string text = SW_LOCALIZED_MESSAGE( "Voxel", "IslandSlot" ).addInteger( "slot", _islandSlot + 1 ).addInteger( "count", kIslandSlotCount ).str();
-            (void)LocalPlayerNotificationUtil::post( pPawn->getOwner(), text, Duration::fromSeconds( 3 ), PlayerNotificationKind::Info );
+            (void)LocalPlayerNotificationUtil::post( pPawn->getOwner(), text, Duration::fromSeconds( 3 ), PlayerNotificationType::Info );
         }
         if ( _listLoadedByte.empty() )
             return;

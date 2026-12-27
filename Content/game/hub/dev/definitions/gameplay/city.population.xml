@@ -9,6 +9,6 @@
 	<Density hour="22" crowd="2" traffic="1"/>
 	<Density hour="4" crowd="2" traffic="1"/>
 	<Density hour="0" zone="Plaza" crowd="4"/>
-	<Member kind="Crowd" prefab="guid:9ae1c15481224e13a4540ea781b00089"/>
-	<Member kind="Traffic" prefab="guid:53f1dcc6b4ec4c6088b7b1bf95ee707e"/>
+	<Member type="Crowd" prefab="guid:9ae1c15481224e13a4540ea781b00089"/>
+	<Member type="Traffic" prefab="guid:53f1dcc6b4ec4c6088b7b1bf95ee707e"/>
 </PopulationCatalog>

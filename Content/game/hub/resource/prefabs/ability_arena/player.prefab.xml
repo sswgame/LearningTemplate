@@ -68,7 +68,7 @@
 			<ArenaUnitComponent _localID="13572843437497516486" _componentName="ArenaUnitComponent"
 			                    _bActive="true"
 			                    _gameMode="0"
-			                    _kind="Player"
+			                    _type="Player"
 			                    _facingMode="MoveDirection">
 				<_listAbilityButton>
 					<ArenaAbilityButton _button="Arena.Melee" _inputID="1" />
@@ -83,13 +83,13 @@
 					<GameMacro _name="autobattle" _mode="Priority" _repeat="0">
 						<_listStep>
 							<GameMacroStep _maxHealthRatio="0.5">
-								<_action _kind="Ability" _entryID="GA_Heal" />
+								<_action _type="Ability" _entryID="GA_Heal" />
 							</GameMacroStep>
 							<GameMacroStep _bNeedsTarget="true" _minTargetDistance="2">
-								<_action _kind="Ability" _entryID="GA_Fireball" />
+								<_action _type="Ability" _entryID="GA_Fireball" />
 							</GameMacroStep>
 							<GameMacroStep _bNeedsTarget="true" _maxTargetDistance="2">
-								<_action _kind="Ability" _entryID="GA_Melee" />
+								<_action _type="Ability" _entryID="GA_Melee" />
 							</GameMacroStep>
 						</_listStep>
 					</GameMacro>

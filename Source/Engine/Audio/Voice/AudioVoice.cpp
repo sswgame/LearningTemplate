@@ -242,7 +242,7 @@ namespace sw
             _lowPass.reset();
         _lowPassHz = cutoff;
         if ( cutoff < AudioMath::kFilterOpenHz )
-            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadKind::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
+            _lowPass._coefficients = AudioBiquadCoefficients::make( AudioBiquadType::LowPass, cutoff, 0.7071f, 0.0f, static_cast<float32>( AudioBlockView::kSampleRate ) );
     }
 
     void AudioVoice::mix( const AudioBlockView& bus )

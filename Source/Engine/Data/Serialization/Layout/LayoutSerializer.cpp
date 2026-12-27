@@ -44,7 +44,7 @@ namespace sw
                 if ( VectorUtil::contains( listVisited, &schema ) )
                     return {};
                 if ( listVisited.size() >= kDependencyLimits._maxDepth )
-                    return unexpected( Error{ ErrorKind::Unsupported, "layout schema dependencies nest too deeply" } );
+                    return unexpected( Error{ ErrorType::Unsupported, "layout schema dependencies nest too deeply" } );
                 listVisited.push_back( &schema );
 
                 TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
@@ -75,7 +75,7 @@ namespace sw
                     }
 
                     listVisited.pop_back();
-                    Error error{ ErrorKind::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
+                    Error error{ ErrorType::Unsupported, "a field's type is not layout schema eligible", dependency._pFieldName };
                     error.appendDetail( " (" ).appendDetail( dependency._fqn.c_str() ).appendDetail( "): " );
                     if ( nested.has_value() )
                         error.appendDetail( nestedReason );
@@ -351,9 +351,9 @@ namespace sw
             template <typename Target>
             static Target loadBound( const LayoutBound& bound, const ScopedLayout& scope, const Target missing )
             {
-                if ( bound._kind == LayoutBound::Kind::None )
+                if ( bound._type == LayoutBound::Type::None )
                     return missing;
-                if ( bound._kind == LayoutBound::Kind::Literal )
+                if ( bound._type == LayoutBound::Type::Literal )
                 {
                     if constexpr ( std::is_same_v<Target, int64> )
                         return bound._integer;
@@ -393,27 +393,27 @@ namespace sw
             static uint32 computeMinElementBits( const LayoutFieldDesc& element ) noexcept
             {
                 constexpr uint32 kVarIntChunkBits = 8;
-                switch ( element._kind )
+                switch ( element._type )
                 {
-                    case LayoutFieldKind::Bool:
-                    case LayoutFieldKind::BitFieldBool:
+                    case LayoutFieldType::Bool:
+                    case LayoutFieldType::BitFieldBool:
                     {
                         return 1;
                     }
-                    case LayoutFieldKind::Float32:
+                    case LayoutFieldType::Float32:
                     {
                         return element._step > 0.0f ? 0u : static_cast<uint32>( sizeof( float32 ) * 8 );
                     }
-                    case LayoutFieldKind::Float64:
+                    case LayoutFieldType::Float64:
                     {
                         return static_cast<uint32>( sizeof( float64 ) * 8 );
                     }
-                    case LayoutFieldKind::Integer:
+                    case LayoutFieldType::Integer:
                     {
                         if ( element._min.isPresent() == false || element._max.isPresent() == false )
                             return kVarIntChunkBits;
                         // 범위가 둘 다 숫자면 원소마다 쓰는 비트가 정해져 있다 — 길이만 크게 적은 바이트 덩어리에 받을 버퍼를 잡지 않는다.
-                        const bool bLiteral = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                        const bool bLiteral = element._min._type == LayoutBound::Type::Literal && element._max._type == LayoutBound::Type::Literal;
                         return bLiteral ? static_cast<uint32>( BitMath::computeBitsRequired( element._min._integer, element._max._integer ) ) : 0u;
                     }
                     default:
@@ -464,8 +464,8 @@ namespace sw
              */
             static bool isByteBlock( const LayoutSequenceOps& ops, const LayoutFieldDesc& element ) noexcept
             {
-                const bool bByte      = element._kind == LayoutFieldKind::Integer && element._numberType == LayoutScalarType::UInt8;
-                const bool bLiteral   = element._min._kind == LayoutBound::Kind::Literal && element._max._kind == LayoutBound::Kind::Literal;
+                const bool bByte      = element._type == LayoutFieldType::Integer && element._numberType == LayoutScalarType::UInt8;
+                const bool bLiteral   = element._min._type == LayoutBound::Type::Literal && element._max._type == LayoutBound::Type::Literal;
                 const bool bFullRange = bLiteral && element._min._integer == 0 && element._max._integer == std::numeric_limits<uint8>::max();
                 return bByte && bFullRange && ops._pData != nullptr;
             }
@@ -493,19 +493,19 @@ namespace sw
             static bool writeField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitWriter& writer, const void* pBase, const ScopedLayout& scope )
             {
                 const void* const pValue = static_cast<const uint8*>( pBase ) + desc._offset;
-                switch ( desc._kind )
+                switch ( desc._type )
                 {
-                    case LayoutFieldKind::Bool:
+                    case LayoutFieldType::Bool:
                     {
                         writer.writeBool( *static_cast<const bool*>( pValue ) );
                         return true;
                     }
-                    case LayoutFieldKind::BitFieldBool:
+                    case LayoutFieldType::BitFieldBool:
                     {
                         writer.writeBool( desc._pGetBit( pBase ) );
                         return true;
                     }
-                    case LayoutFieldKind::Integer:
+                    case LayoutFieldType::Integer:
                     {
                         const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
                         const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
@@ -519,7 +519,7 @@ namespace sw
                             return LayoutFieldCodec::writeVarInteger( writer, value, minValue, maxValue );
                         } );
                     }
-                    case LayoutFieldKind::Float32:
+                    case LayoutFieldType::Float32:
                     {
                         const float32 value = *static_cast<const float32*>( pValue );
                         if ( desc._step > 0.0f )
@@ -532,12 +532,12 @@ namespace sw
                         return LayoutFieldCodec::writeBoundedFloat32( writer, value, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                       loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                     }
-                    case LayoutFieldKind::Float64:
+                    case LayoutFieldType::Float64:
                     {
                         return LayoutFieldCodec::writeBoundedFloat64( writer, *static_cast<const float64*>( pValue ), loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                       loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ) );
                     }
-                    case LayoutFieldKind::Enum:
+                    case LayoutFieldType::Enum:
                     {
                         const int64 value = dispatchInteger( desc._numberType, [&]( auto tag ) -> int64
                         { return static_cast<int64>( *static_cast<const typename decltype( tag )::Type*>( pValue ) ); } );
@@ -545,7 +545,7 @@ namespace sw
                             return false;
                         return LayoutFieldCodec::writeRangedInteger( writer, value, desc._min._integer, desc._max._integer );
                     }
-                    case LayoutFieldKind::FlagEnum:
+                    case LayoutFieldType::FlagEnum:
                     {
                         return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
                         {
@@ -558,34 +558,34 @@ namespace sw
                             return true;
                         } );
                     }
-                    case LayoutFieldKind::String:
+                    case LayoutFieldType::String:
                     {
                         return LayoutFieldCodec::writeString( writer, *static_cast<const string*>( pValue ), desc._maxCount );
                     }
-                    case LayoutFieldKind::Bitset:
+                    case LayoutFieldType::Bitset:
                     {
                         return LayoutFieldCodec::writeBitset( writer, *static_cast<const DynamicBitset*>( pValue ), desc._maxCount );
                     }
-                    case LayoutFieldKind::Vector:
+                    case LayoutFieldType::Vector:
                     {
                         if ( LayoutFieldCodec::writeCount( writer, desc._pSequenceOps->_pSize( pValue ), desc._maxCount ) == false )
                             return false;
                         return writeElements( schema, desc, writer, pValue, scope );
                     }
-                    case LayoutFieldKind::StaticArray:
+                    case LayoutFieldType::StaticArray:
                     {
                         return writeElements( schema, desc, writer, pValue, scope );
                     }
-                    case LayoutFieldKind::Math:
+                    case LayoutFieldType::Math:
                     {
                         return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, scope );
                     }
-                    case LayoutFieldKind::Inline:
+                    case LayoutFieldType::Inline:
                     {
                         const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
                         return writeChildren( schema, desc._firstChild, desc._childCount, writer, pValue, inner );
                     }
-                    case LayoutFieldKind::Dependency:
+                    case LayoutFieldType::Dependency:
                     {
                         return writeObject( requireDependency( schema, desc._dependencyIndex ), writer, pValue );
                     }
@@ -676,19 +676,19 @@ namespace sw
             static LayoutReadResult readField( const LayoutSchema& schema, const LayoutFieldDesc& desc, BitReader& reader, void* pBase, const ScopedLayout& scope )
             {
                 void* const pValue = static_cast<uint8*>( pBase ) + desc._offset;
-                switch ( desc._kind )
+                switch ( desc._type )
                 {
-                    case LayoutFieldKind::Bool:
+                    case LayoutFieldType::Bool:
                     {
                         *static_cast<bool*>( pValue ) = reader.readBool();
                         return LayoutReadResult::Ok;
                     }
-                    case LayoutFieldKind::BitFieldBool:
+                    case LayoutFieldType::BitFieldBool:
                     {
                         desc._pSetBit( pBase, reader.readBool() );
                         return LayoutReadResult::Ok;
                     }
-                    case LayoutFieldKind::Integer:
+                    case LayoutFieldType::Integer:
                     {
                         const int64 minValue = loadBound<int64>( desc._min, scope, LayoutFieldCodec::kNoLowerBound );
                         const int64 maxValue = loadBound<int64>( desc._max, scope, LayoutFieldCodec::kNoUpperBound );
@@ -702,7 +702,7 @@ namespace sw
                             return LayoutFieldCodec::readVarInteger( reader, minValue, maxValue, value );
                         } );
                     }
-                    case LayoutFieldKind::Float32:
+                    case LayoutFieldType::Float32:
                     {
                         float32& value = *static_cast<float32*>( pValue );
                         if ( desc._step > 0.0f )
@@ -715,12 +715,12 @@ namespace sw
                         return LayoutFieldCodec::readBoundedFloat32( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), value );
                     }
-                    case LayoutFieldKind::Float64:
+                    case LayoutFieldType::Float64:
                     {
                         return LayoutFieldCodec::readBoundedFloat64( reader, loadBound<float64>( desc._min, scope, LayoutFieldCodec::kNoLowerFloatBound ),
                                                                      loadBound<float64>( desc._max, scope, LayoutFieldCodec::kNoUpperFloatBound ), *static_cast<float64*>( pValue ) );
                     }
-                    case LayoutFieldKind::Enum:
+                    case LayoutFieldType::Enum:
                     {
                         int64                  value  = 0;
                         const LayoutReadResult result = LayoutFieldCodec::readRangedInteger( reader, desc._min._integer, desc._max._integer, value );
@@ -736,7 +736,7 @@ namespace sw
                             return LayoutReadResult::Ok;
                         } );
                     }
-                    case LayoutFieldKind::FlagEnum:
+                    case LayoutFieldType::FlagEnum:
                     {
                         return dispatchInteger( desc._numberType, [&]( auto tag ) -> LayoutReadResult
                         {
@@ -751,15 +751,15 @@ namespace sw
                             return LayoutReadResult::Ok;
                         } );
                     }
-                    case LayoutFieldKind::String:
+                    case LayoutFieldType::String:
                     {
                         return LayoutFieldCodec::readString( reader, desc._maxCount, *static_cast<string*>( pValue ) );
                     }
-                    case LayoutFieldKind::Bitset:
+                    case LayoutFieldType::Bitset:
                     {
                         return LayoutFieldCodec::readBitset( reader, desc._maxCount, *static_cast<DynamicBitset*>( pValue ) );
                     }
-                    case LayoutFieldKind::Vector:
+                    case LayoutFieldType::Vector:
                     {
                         uint32                 count  = 0;
                         const LayoutReadResult result = LayoutFieldCodec::readCount( reader, desc._maxCount, computeMinElementBits( schema._pField[desc._firstChild] ), count );
@@ -769,20 +769,20 @@ namespace sw
                             return LayoutReadResult::OutOfRange; // 링의 용량보다 많은 원소(스키마의 `MaxCount` 가 용량보다 큼)
                         return readElements( schema, desc, reader, pValue, scope );
                     }
-                    case LayoutFieldKind::StaticArray:
+                    case LayoutFieldType::StaticArray:
                     {
                         return readElements( schema, desc, reader, pValue, scope );
                     }
-                    case LayoutFieldKind::Math:
+                    case LayoutFieldType::Math:
                     {
                         return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, scope );
                     }
-                    case LayoutFieldKind::Inline:
+                    case LayoutFieldType::Inline:
                     {
                         const ScopedLayout inner{ pValue, &scope, scope._depth + 1 };
                         return readChildren( schema, desc._firstChild, desc._childCount, reader, pValue, inner );
                     }
-                    case LayoutFieldKind::Dependency:
+                    case LayoutFieldType::Dependency:
                     {
                         const LayoutReadResult result = readObject( requireDependency( schema, desc._dependencyIndex ), reader, pValue );
                         // 반사 직렬화기의 읽기 끝과 같은 불변식(태그 목록 정렬)을 세운다. 자기 자신 의존(나무)은 이름을 들지 않아 그 형식의 처리기를 부르지 못한다.
@@ -834,19 +834,19 @@ namespace sw
             {
                 const void* const pA = static_cast<const uint8*>( pBaseA ) + desc._offset;
                 const void* const pB = static_cast<const uint8*>( pBaseB ) + desc._offset;
-                switch ( desc._kind )
+                switch ( desc._type )
                 {
-                    case LayoutFieldKind::Bool:
+                    case LayoutFieldType::Bool:
                     {
                         return *static_cast<const bool*>( pA ) == *static_cast<const bool*>( pB );
                     }
-                    case LayoutFieldKind::BitFieldBool:
+                    case LayoutFieldType::BitFieldBool:
                     {
                         return desc._pGetBit( pBaseA ) == desc._pGetBit( pBaseB );
                     }
-                    case LayoutFieldKind::Integer:
-                    case LayoutFieldKind::Enum:
-                    case LayoutFieldKind::FlagEnum:
+                    case LayoutFieldType::Integer:
+                    case LayoutFieldType::Enum:
+                    case LayoutFieldType::FlagEnum:
                     {
                         return dispatchInteger( desc._numberType, [&]( auto tag ) -> bool
                         {
@@ -854,38 +854,38 @@ namespace sw
                             return *static_cast<const T*>( pA ) == *static_cast<const T*>( pB );
                         } );
                     }
-                    case LayoutFieldKind::Float32:
+                    case LayoutFieldType::Float32:
                     {
                         return LayoutFieldCodec::isBitEqual( *static_cast<const float32*>( pA ), *static_cast<const float32*>( pB ) );
                     }
-                    case LayoutFieldKind::Float64:
+                    case LayoutFieldType::Float64:
                     {
                         return LayoutFieldCodec::isBitEqual( *static_cast<const float64*>( pA ), *static_cast<const float64*>( pB ) );
                     }
-                    case LayoutFieldKind::String:
+                    case LayoutFieldType::String:
                     {
                         return *static_cast<const string*>( pA ) == *static_cast<const string*>( pB );
                     }
-                    case LayoutFieldKind::Bitset:
+                    case LayoutFieldType::Bitset:
                     {
                         return *static_cast<const DynamicBitset*>( pA ) == *static_cast<const DynamicBitset*>( pB );
                     }
-                    case LayoutFieldKind::Vector:
+                    case LayoutFieldType::Vector:
                     {
                         if ( desc._pSequenceOps->_pSize( pA ) != desc._pSequenceOps->_pSize( pB ) )
                             return false;
                         return equalsElements( schema, desc, pA, pB );
                     }
-                    case LayoutFieldKind::StaticArray:
+                    case LayoutFieldType::StaticArray:
                     {
                         return equalsElements( schema, desc, pA, pB );
                     }
-                    case LayoutFieldKind::Math:
-                    case LayoutFieldKind::Inline:
+                    case LayoutFieldType::Math:
+                    case LayoutFieldType::Inline:
                     {
                         return equalsChildren( schema, desc._firstChild, desc._childCount, pA, pB );
                     }
-                    case LayoutFieldKind::Dependency:
+                    case LayoutFieldType::Dependency:
                     {
                         return equalsObject( requireDependency( schema, desc._dependencyIndex ), pA, pB );
                     }
@@ -899,7 +899,7 @@ namespace sw
     {
         const LayoutSchema* pCodec = static_cast<const LayoutSchema*>( type._pLayoutSchema );
         if ( pCodec == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "type has no generated layout schema", type._name.c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "type has no generated layout schema", type._name.c_str() } );
         expected<void> valid = validateSchema( *pCodec );
         if ( valid.has_value() == false )
             return unexpected( valid.error() );
@@ -909,7 +909,7 @@ namespace sw
     expected<void> LayoutSerializer::validateSchema( const LayoutSchema& schema )
     {
         if ( schema.isEligible() == false )
-            return unexpected( Error{ ErrorKind::Unsupported, "type is not layout schema eligible", schema._pIneligibleReason } );
+            return unexpected( Error{ ErrorType::Unsupported, "type is not layout schema eligible", schema._pIneligibleReason } );
         if ( schema._dependencyState.load( std::memory_order_acquire ) == LayoutSchemaDependencyState::Valid )
             return {};
 

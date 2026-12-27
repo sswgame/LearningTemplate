@@ -40,7 +40,7 @@ namespace sw
 
     protected:
         /** @brief 월드 위치와 반경(`_positionRadius`)을 씁니다. */
-        void writeGPULightKindProperties( GPULight& outLight ) const override;
+        void writeGPULightTypeProperties( GPULight& outLight ) const override;
 
     public:
         /// @brief 기본 반경(m)입니다. 생성자와 데이터 검증(`Dev/Engine/Rendering/Visual/LightDataValidators.cpp`)의 고침이 같은 값을 쓴다.

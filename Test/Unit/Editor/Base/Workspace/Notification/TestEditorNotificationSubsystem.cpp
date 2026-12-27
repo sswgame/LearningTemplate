@@ -16,13 +16,13 @@ SW_TEST_FILE_BEGIN( TestEditorNotificationSubsystem )
 SW_TEST_CASE( EditorNotificationTest, KeyedPushUpdatesEveryField )
 {
     sw::editor::EditorNotificationSubsystem notifications;
-    sw::editor::EditorNotificationDesc      desc{ "Bake", "starting", sw::editor::NotificationKind::Info };
+    sw::editor::EditorNotificationDesc      desc{ "Bake", "starting", sw::editor::NotificationType::Info };
     desc._key      = "bake";
     desc._progress = 0.2f;
     notifications.push( desc );
 
     desc._message        = "done";
-    desc._type           = sw::editor::NotificationKind::Success;
+    desc._type           = sw::editor::NotificationType::Success;
     desc._progress       = 0.8f;
     desc._revealPath     = "C:/Out/bake";
     desc._bReloadShaders = true;
@@ -31,7 +31,7 @@ SW_TEST_CASE( EditorNotificationTest, KeyedPushUpdatesEveryField )
     SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.getNotifications().size() );
     const sw::editor::NotificationItem& item = notifications.getNotifications()[0];
     SW_EXPECT_TRUE( item._message == "done" );
-    SW_EXPECT_TRUE( item._type == sw::editor::NotificationKind::Success );
+    SW_EXPECT_TRUE( item._type == sw::editor::NotificationType::Success );
     SW_EXPECT_NEAR( 0.8f, item._progress, 1.0e-6f );
     SW_EXPECT_TRUE( item._revealPath == "C:/Out/bake" );
     SW_EXPECT_TRUE( item._bReloadShaders == SW_TRUE );
@@ -43,13 +43,13 @@ SW_TEST_CASE( EditorNotificationTest, KeyedPushUpdatesEveryField )
 SW_TEST_CASE( EditorNotificationTest, ListIsCappedKeepingKeyedItems )
 {
     sw::editor::EditorNotificationSubsystem notifications;
-    sw::editor::EditorNotificationDesc      keyed{ "Bake", "running", sw::editor::NotificationKind::Info };
+    sw::editor::EditorNotificationDesc      keyed{ "Bake", "running", sw::editor::NotificationType::Info };
     keyed._key = "bake";
     notifications.push( keyed );
-    notifications.push( { "First", "first plain", sw::editor::NotificationKind::Info } );
+    notifications.push( { "First", "first plain", sw::editor::NotificationType::Info } );
     for ( size_t index = 0; index < sw::editor::EditorNotificationSubsystem::kMaxNotificationCount; ++index )
     {
-        notifications.push( { "Plain", "plain", sw::editor::NotificationKind::Info } );
+        notifications.push( { "Plain", "plain", sw::editor::NotificationType::Info } );
     }
 
     const sw::vector<sw::editor::NotificationItem>& listItem = notifications.getNotifications();

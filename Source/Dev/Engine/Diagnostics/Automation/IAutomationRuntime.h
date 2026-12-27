@@ -23,7 +23,7 @@ namespace sw
     struct AutomationRunStatus
     {
         string           _scenarioName;                                     ///< 돌고 있는 시나리오 이름
-        string           _stepKind;                                         ///< 마지막으로 시작한 단계 이름(아직 없으면 빈 글)
+        string           _stepType;                                         ///< 마지막으로 시작한 단계 이름(아직 없으면 빈 글)
         string           _firstFailure;                                     ///< 적힌 첫 실패 줄(없으면 빈 글)
         string           _resultLine;                                       ///< 끝난 판정 한 줄(`AutomationRunResult::describe` — `<종류> - <까닭>`, 도는 중 · 통과면 빈 글)
         string           _previousStageResultLine;                          ///< 바로 앞 단계의 판정 한 줄(통과 · 첫 단계면 빈 글)

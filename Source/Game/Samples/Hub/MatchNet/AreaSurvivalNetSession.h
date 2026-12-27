@@ -21,7 +21,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY()
-        SurvivalCommandKind _kind{ SurvivalCommandKind::Move };
+        SurvivalCommandType _type{ SurvivalCommandType::Move };
         PROPERTY()
         int32 _survivor{ 0 };
         PROPERTY()
@@ -50,13 +50,13 @@ namespace sw
         static int32 findSeat( const AreaSurvivalCatalog& catalog, int32 order );
         static int32 countSlots( const AreaSurvivalCatalog& catalog );
         static void  setSlot( SurvivalCommand& command, int32 survivor ) { command._survivor = survivor; }
-        static bool  isBotCommand( const SurvivalCommand& command ) { return command._kind == SurvivalCommandKind::SetBot; }
+        static bool  isBotCommand( const SurvivalCommand& command ) { return command._type == SurvivalCommandType::SetBot; }
         static bool  isBot( const AreaSurvivalMatch& match, int32 survivor );
         /** @brief 화면이 후보를 차례로 내고 첫 true 에서 멈추는 명령(상자 열기 · 만들기 · 먹기)입니다. */
         static bool isCandidateCommand( const SurvivalCommand& command )
         {
-            const bool bMake = command._kind == SurvivalCommandKind::Craft || command._kind == SurvivalCommandKind::Use;
-            return bMake || command._kind == SurvivalCommandKind::Open;
+            const bool bMake = command._type == SurvivalCommandType::Craft || command._type == SurvivalCommandType::Use;
+            return bMake || command._type == SurvivalCommandType::Open;
         }
         static SurvivalCommand makeBotCommand( int32 survivor, bool bBot );
         static bool            isEnded( const AreaSurvivalMatch& match ) { return match.isEnded(); }

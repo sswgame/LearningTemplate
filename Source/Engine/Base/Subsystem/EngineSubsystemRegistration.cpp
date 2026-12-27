@@ -84,21 +84,21 @@ namespace sw::engine
                 // const 로 받으면 const 를 떼고 건 칸도 본다 — 받기(`getSubsystemFrom` → `findInLocator`)가 그렇게 찾는다.
                 const bool bInStage = _scope.findInScope( lookupHash ) != nullptr || _scope.findInScope( typeHash ) != nullptr;
                 if ( bInStage )
-                    return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
+                    return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 같은 단계의 다른 공장이 등록 없이 건 타입을 받는다 - 등록한 타입을 받는다", record._pTypeName } );
                 const bool bInParent = EngineSubsystemRegistrationInternal::findInScopeChain( _scope.getParentScope(), lookupHash ) != nullptr ||
                                        EngineSubsystemRegistrationInternal::findInScopeChain( _scope.getParentScope(), typeHash ) != nullptr;
                 if ( bInParent == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
+                    return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 등록도 없고 앞 단계에도 없는 타입을 받는다", record._pTypeName } );
                 return {};
             }
             // 이 호스트에서 만들지 않는 타입(목록에서 걸러졌다)을 받으면 "제가 넣은 것" 으로 넘어가지 않고 받는 자리에서 멈춘다.
             if ( overlapsHostMask( pTarget->_host, _build._host ) == false )
-                return unexpected( Error{ ErrorKind::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
+                return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( pTarget->_stage != _stage )
             {
                 if ( pTarget->_stage < _stage )
                     return {}; // 앞 단계 범위는 이 범위보다 먼저 서고 늦게 내린다
-                return unexpected( Error{ ErrorKind::InvalidArgument, "엔진 서브시스템 공장이 더 늦은 단계에서 만드는 타입을 받는다", record._pTypeName }
+                return unexpected( Error{ ErrorType::InvalidArgument, "엔진 서브시스템 공장이 더 늦은 단계에서 만드는 타입을 받는다", record._pTypeName }
                                        .appendDetail( " <- " )
                                        .appendDetail( pTarget->_pTypeName ) );
             }
@@ -106,7 +106,7 @@ namespace sw::engine
             if ( targetIndex.has_value() == false || *targetIndex == recordIndex )
                 return {}; // 제가 넣은 것을 다시 받는다
             if ( _listRun[*targetIndex]._state == RunState::Running )
-                return unexpected( Error{ ErrorKind::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
+                return unexpected( Error{ ErrorType::Cycle, "엔진 서브시스템 공장이 서로를 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( _listRun[*targetIndex]._state == RunState::Pending )
                 runFactory( *targetIndex );
             const Subsystem* pOwner = _scope.findOwnerInScope( lookupHash );
@@ -222,7 +222,7 @@ namespace sw::engine
     {
         // 칸은 타입마다 프로세스에 하나다 — 두 번째 범위가 덮으면 앞 엔진의 조회가 소리 없이 다른 객체로 간다. 덮지 않고 알린다.
         if ( _pLinkedScope != nullptr )
-            return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::AlreadyLinked, nullptr };
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr };
         for ( const EngineSubsystemSlotRegistration* pRecord = _slotChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             pRecord->_pSlot->_pBound = EngineSubsystemRegistrationInternal::findInScopeChain( &subsystems, pRecord->_typeHash );
@@ -231,8 +231,8 @@ namespace sw::engine
         _pLinkedScope              = &subsystems;
         const utf8* const pMissing = findMissingRequiredSubsystem();
         if ( pMissing != nullptr )
-            return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::MissingRequired, pMissing };
-        return EngineSubsystemLinkResult{ EngineSubsystemLinkKind::Linked, nullptr };
+            return EngineSubsystemLinkResult{ EngineSubsystemLinkType::MissingRequired, pMissing };
+        return EngineSubsystemLinkResult{ EngineSubsystemLinkType::Linked, nullptr };
     }
 
     void EngineRegistrationList::unlinkSubsystemSlots( const ISubsystemLocator& subsystems )
@@ -302,7 +302,7 @@ namespace sw::engine
         for ( const EngineSubsystemRegistration* pRecord = _subsystemChain.getHead(); pRecord != nullptr; pRecord = pRecord->_pNext )
         {
             if ( findSubsystemRegistration( pRecord->_typeHash ) != pRecord )
-                return unexpected( Error{ ErrorKind::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
+                return unexpected( Error{ ErrorType::AlreadyExists, "엔진 서브시스템을 두 줄이 등록했다", pRecord->_pTypeName } );
             if ( pRecord->_stage == stage )
                 outListRecord.push_back( pRecord );
         }

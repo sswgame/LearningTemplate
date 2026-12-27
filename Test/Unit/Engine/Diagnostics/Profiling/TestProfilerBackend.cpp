@@ -48,7 +48,7 @@ SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
     {
         const ProfilerBackend::ActiveBackendSuspension suspension = ProfilerBackend::suspendActiveBackend();
         SW_EXPECT_NULL( ProfilerBackend::getActiveBackend() );
-        zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneKind::Execute );
+        zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneType::Execute );
     }
     SW_EXPECT_TRUE( zone._pContext == nullptr );
 }

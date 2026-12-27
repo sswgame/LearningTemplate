@@ -71,7 +71,7 @@ namespace sw
 
     /** @brief `DispatchDOMEvent` 가 내는 DOM 이벤트입니다. `AutomationDOMEvent.js` 는 열거자 이름 글로 받는다. */
     ENUM()
-    enum class AutomationDOMEventKind : uint8
+    enum class AutomationDOMEventType : uint8
     {
         KeyDown = 0,    ///< `_value` 는 `KeyboardEvent.code`("Tab" · "Backspace")
         KeyUp,          ///< 같은 키를 뗀다
@@ -90,7 +90,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        AutomationDOMEventKind _kind{ AutomationDOMEventKind::KeyDown };
+        AutomationDOMEventType _type{ AutomationDOMEventType::KeyDown };
         PROPERTY( Tooltip = "KeyboardEvent.code for keys, the text for text and composition events" )
         string _value{};
         PROPERTY( Min = 0, Max = 1, Tooltip = "Pointer position inside the canvas, 0 left to 1 right" )

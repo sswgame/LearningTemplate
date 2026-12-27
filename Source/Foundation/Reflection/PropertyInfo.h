@@ -23,7 +23,7 @@ namespace sw
 
     struct NestedContainerInfo
     {
-        ContainerKind              _kind = ContainerKind::None;
+        ContainerCategory          _category = ContainerCategory::None;
         hashed_string              _typeName; ///< 컨테이너 TypeInfo 의 이름이다(vector, unordered_map 등)
         hashed_string              _elementTypeName;
         hashed_string              _keyTypeName;
@@ -146,7 +146,7 @@ namespace sw
 
         /** @brief 이름, 타입, 오프셋으로 프로퍼티를 채웁니다. 나머지 칸은 기본 생성과 같다. */
         PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
-                      bool bIsContainer = false, ContainerKind containerKind = ContainerKind::None,
+                      bool bIsContainer = false, ContainerCategory containerCategory = ContainerCategory::None,
                       hashed_string elementTypeName = {}, hashed_string keyTypeName = {},
                       const IContainerWrapper* pContainerWrapper = nullptr );
 

@@ -150,7 +150,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideActivatePlaysOnTheFirstLoo
     rig._manager.beginPlay();
     rig.tickFrames( 1 );
     SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
-    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨이 나타났을 때 이미 안에 있던 활성자에 틀지 않고, 나갔다 다시 들어올 때 튼다 */
@@ -167,7 +167,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     rig.moveRiderAndTick( 1.0f );
     SW_EXPECT_TRUE( rig._pTrigger->hasFired() );
     SW_EXPECT_EQUAL( 1, rig.getSeenFlag() );
-    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, rig._pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerProgressTest] Ignore 는 볼륨보다 늦게 안에서 생긴 활성자(스폰 · 로그인 · 부활)에도 틀지 않는다 */

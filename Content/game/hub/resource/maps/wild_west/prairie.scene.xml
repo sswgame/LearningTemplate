@@ -436,7 +436,7 @@
 							</RaisingActivityDef>
 						</_listActivity>
 					</RaisingComponent>
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Cargo" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Cargo" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,-0.66,-0.15" _localRotation="0,1.5707964,0" _localScale="0.25,0.25,0.15"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#c5add1e0a11c0001" _meshID="guid:ce723edc5d8e4a5f947dc8cba7f6f7d6" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1079,7 +1079,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Crime"
+					                      _type="Crime"
 					                      _crime="theft" _reach="2.5" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
@@ -1101,7 +1101,7 @@
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="false" />
 					<WesternInteractionComponent _localID="13701282418047745046" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="SilenceWitness"
+					                      _type="SilenceWitness"
 					                      _honorAction="silence_witness" _reach="1.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
@@ -1124,7 +1124,7 @@
 					<LawWitnessComponent _localID="4364234661719889896" _componentName="LawWitnessComponent" _bActive="true" _bLawman="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="PayBounty"
+					                      _type="PayBounty"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1145,7 +1145,7 @@
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="6" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="HonorAction"
+					                      _type="HonorAction"
 					                      _honorAction="help_stranger" _reach="2.5" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
@@ -1165,7 +1165,7 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Hunt"
+					                      _type="Hunt"
 					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
@@ -1196,7 +1196,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Skin"
+					                      _type="Skin"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1227,7 +1227,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="SellPelts"
+					                      _type="SellPelts"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1258,7 +1258,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Eat"
+					                      _type="Eat"
 					                      _food="jerky" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1289,7 +1289,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="ChangeClothes"
+					                      _type="ChangeClothes"
 					                      _clothing="duster" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1310,7 +1310,7 @@
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Hunt"
+					                      _type="Hunt"
 					                      _animal="deer" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _fright="0.6" _frightRange="30" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
@@ -1341,7 +1341,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="SellCarcasses"
+					                      _type="SellCarcasses"
 					                      _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1372,7 +1372,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="ChangeClothes"
+					                      _type="ChangeClothes"
 					                      _clothing="bandana" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
@@ -1403,7 +1403,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Crime"
+					                      _type="Crime"
 					                      _crime="theft" _reach="2.5" _fright="0.3" _frightRange="20" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
@@ -1435,7 +1435,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Surrender" _reach="2.5" />
+					                      _type="Surrender" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1465,7 +1465,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Escape" _reach="2.5" />
+					                      _type="Escape" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1486,7 +1486,7 @@
 					<MoveAnimationComponent _localID="16603661262427416962" _speedParameter="Speed" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="PayBail" _reach="2.5" />
+					                      _type="PayBail" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1516,7 +1516,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="ServeSentence" _reach="2.5" />
+					                      _type="ServeSentence" _reach="2.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -1547,7 +1547,7 @@
 					               _bVisible="true" />
 					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent"
 					                      _bActive="true"
-					                      _kind="Crime"
+					                      _type="Crime"
 					                      _crime="theft" _reach="2.5" _fright="0.3" _frightRange="20" _bOnce="true" />
 				</_listComponent>
 			</GameObject>
@@ -1823,7 +1823,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0.006" _localRotation="0,0,0" _localScale="0.65,0.9,0.294"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:445d18888eb6f8c0786ac717dfcb6310" _materialPath="guid:33d4f2fc072ce8277b58c8a812a63f05"
 					               _boundsRadius="1.757" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Checkout" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Checkout" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.22,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.04,0.18"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1e26ab7cb1f4fcc907c4b5aa0768f8a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1863,7 +1863,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="jerky" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="jerky" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="jerky_1" _bActive="true" _localPosition="-0.45,1.0,0" _localRotation="0,0,0" _localScale="0.12,0.04,0.18"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:d1e26ab7cb1f4fcc907c4b5aa0768f8a" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1888,7 +1888,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="rifle" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="rifle" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="rifle_1" _bActive="true" _localPosition="-0.20,1.4,0" _localRotation="-1.5707964,0,0" _localScale="0.05,0.19,1.0"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:72c5eba6dc1347f08fbd9a76a1f0fd73" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1907,7 +1907,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="duster" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="duster" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="duster_1" _bActive="true" _localPosition="-0.28,1.3,0" _localRotation="0,0,0" _localScale="0.5,0.8,0.25"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:8557b1e888be4ac3b4365bf5fb7e31ca" _materialPath="guid:bfc19c51b5252a851d4b9e7efa4ce412"
@@ -1926,7 +1926,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0" _localRotation="0,0,0" _localScale="0.65,0.9,0.599"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.501" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="stetson" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="stetson" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="stetson_1" _bActive="true" _localPosition="-0.28,1.05,0" _localRotation="0,0,0" _localScale="0.4,0.14,0.4"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:431bdb466ad97446f148566580747a12" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1945,7 +1945,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0.042" _localRotation="0,0,0" _localScale="0.874,0.874,0.874"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:6f7549160cc9b04338f94057dbb6cdb0" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.395" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="hair_slick" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="hair_slick" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="hair_slick_1" _bActive="true" _localPosition="0.00,1.05,0" _localRotation="0,0,0" _localScale="0.14,0.1,0.14"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:2bb85db6c61b4deca986aa3adaf88bb0" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1961,7 +1961,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0.042" _localRotation="0,0,0" _localScale="0.874,0.874,0.874"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:6f7549160cc9b04338f94057dbb6cdb0" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="1.395" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="PickGoods" _goods="tattoo_eagle" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="PickGoods" _goods="tattoo_eagle" _reach="1.5" />
 					<GoodsDisplayComponent _localID="720000000000000001" _componentName="GoodsDisplayComponent" _bActive="true" />
 					<MeshComponent _localID="710000000000000001" _componentName="tattoo_eagle_1" _bActive="true" _localPosition="0.00,0.95,0" _localRotation="0,0,0" _localScale="0.2,0.12,0.2"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:15950e2c356e46c18b6ea75d301985c8" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
@@ -1977,7 +1977,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.333,0.6,0.3"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:b3fe38b2d3ca339230132664c9124877" _materialPath="guid:013d461677af91548a619d5234951063"
 					               _boundsRadius="2.062" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="ReturnGoods" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="ReturnGoods" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2029,7 +2029,7 @@
 					<MeshComponent _localID="7812340559001220005" _componentName="broken_1" _bActive="true" _localPosition="-0.3925,1.4,0" _localRotation="0,0,0" _localScale="0.815,1.48,0.12"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:a5c53a618ef448f7945962d6066fec7c" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="false" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Crime" _crime="vandalism" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Crime" _crime="vandalism" _reach="1.5" />
 					<DamageMarkComponent _localID="7812340559001220006" _componentName="DamageMarkComponent" _bActive="true" />
 					<GoodsDisplayComponent _localID="7812340559001220007" _componentName="GoodsDisplayComponent" _bActive="true" />
 				</_listComponent>
@@ -2043,7 +2043,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0,-0.01" _localRotation="0,0,0" _localScale="0.415,0.415,0.415"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:0cebed4a9b5f306e0c2bc84e21c9ee6b" _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
 					               _boundsRadius="1.723" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Crime" _crime="theft" _reach="1.5" _bOnce="true" _bAlarm="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2162,7 +2162,7 @@
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="20,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.3,0.3,0.3" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2172,7 +2172,7 @@
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="23,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.27,0.27,0.27" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:94beb5fb7dc54e608e64519824af82af" _initialState="idle" _bPlayOnBegin="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Hunt" _animal="pronghorn" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2182,7 +2182,7 @@
 					<SceneComponent _localID="12574257654564749349" _componentName="SceneComponent" _bActive="true" _localPosition="40,0,-50" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachOwnerID="0" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.15,0.15,0.15" _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035" _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent" _bActive="true" _animationSetPath="guid:87956771c22c4413917706969fbae2de" _initialState="wolfarmature_idle" _bPlayOnBegin="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="Hunt" _animal="wolf" _weapon="rifle" _zone="head" _hitCount="1" _reach="2.5" _bOnce="true" _bHideWhenUsed="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2248,7 +2248,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,0.5,0" _localRotation="0,0,0" _localScale="1.2,1,0.8"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:cabd7a4fcfa38fafba4adceb33f36eb4"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="CleanWeapon" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="CleanWeapon" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -2260,7 +2260,7 @@
 					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent" _bActive="true" _localPosition="0,1.2,0" _localRotation="0,0,0" _localScale="2,2.4,1.5"
 					               _attachOwner="None" _attachOwnerID="0" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:413e73b61a8863801316ad3a2fec441e"
 					               _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
-					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _kind="BuyProperty" _business="saloon" _reach="1.5" />
+					<WesternInteractionComponent _localID="13701282418047745045" _componentName="WesternInteractionComponent" _bActive="true" _type="BuyProperty" _business="saloon" _reach="1.5" />
 				</_listComponent>
 			</GameObject>
 		</node>

@@ -149,21 +149,21 @@ namespace sw
          * @brief 종류 이름으로 캐시를 찾습니다("Material", "Texture", "Prefab"). 없으면 nullptr 입니다.
          * @details 이름으로 도는 코드(진단, 도구)가 캐시 종류를 다시 나열하지 않게 하는 함수다.
          */
-        AssetCacheBase* findAssetCache( string_view assetKindName ) const;
+        AssetCacheBase* findAssetCache( string_view assetTypeName ) const;
         /**
-         * @brief 내장 캐시를 타입으로 받습니다(`getAssetCache<MaterialCache>()`). 타입은 `kAssetKindName` 을 제공하고, 부르는 쪽이 그 헤더를 include 합니다.
+         * @brief 내장 캐시를 타입으로 받습니다(`getAssetCache<MaterialCache>()`). 타입은 `kAssetTypeName` 을 제공하고, 부르는 쪽이 그 헤더를 include 합니다.
          * @details 언리얼의 `GetSubsystem<T>()` 에 해당한다. `Resource` 가 기능 캐시 타입을 모르므로 타입을 아는 쪽이 고른다. 내장 캐시는
          *          매니저와 수명이 같아 항상 있다(없으면 단언한다).
          */
         template <typename TCache>
         TCache& getAssetCache()
         {
-            return static_cast<TCache&>( getBuiltInAssetCache( TCache::kAssetKindName ) );
+            return static_cast<TCache&>( getBuiltInAssetCache( TCache::kAssetTypeName ) );
         }
         template <typename TCache>
         const TCache& getAssetCache() const
         {
-            return static_cast<const TCache&>( getBuiltInAssetCache( TCache::kAssetKindName ) );
+            return static_cast<const TCache&>( getBuiltInAssetCache( TCache::kAssetTypeName ) );
         }
         /**
          * @brief 없을 수 있는 매니저의 내장 캐시입니다. @p pManager 가 nullptr 이면(바인딩 전 · 종료 뒤) nullptr 입니다.
@@ -248,7 +248,7 @@ namespace sw
         /** @brief 캐시 등록 구독이 풀렸습니다. 목록과 리로드 함수 표에서 뺍니다. */
         void releaseAssetCache( AssetCacheBase* pCache );
         /** @brief `getAssetCache<T>()` 의 본체입니다. 종류 이름으로 내장 캐시를 찾습니다. 없으면 단언합니다(등록하지 않은 타입을 물은 경우). */
-        AssetCacheBase& getBuiltInAssetCache( string_view assetKindName ) const;
+        AssetCacheBase& getBuiltInAssetCache( string_view assetTypeName ) const;
         /**
          * @brief 마운트한 콘텐츠의 GUID ↔ 에셋 id 색인을 지어 프로세스 표에 겁니다(`AssetIndex::install`). 참조(`AssetRef<T>` 의 `guid:`)가 이것으로 풀린다.
          * @details 쿠킹한 팩(@p source 가 `Cooked`)은 마운트한 도메인마다 `<도메인>/assetindex.xml` 을 낮은 우선순위부터 합친다(뒤 마운트 패치 · DLC 가 이긴다). 도메인 팩에 색인이 없거나
@@ -272,7 +272,7 @@ namespace sw
         vector<AssetCacheBase*>            _listBuiltInAssetCache; ///< 내장 캐시 전부다(`_listOwnedAssetCache` 의 것)를 종류 이름 순으로 올린다
         /**
          * @brief 등록된 캐시 목록입니다. 소유하지 않습니다(내장 캐시는 위 멤버가, 모듈이 등록한 것은 그 모듈이 소유합니다).
-         * @details 종류 이름(`getAssetKindName`)은 등록할 때 복사한다. 모듈이 자기 캐시를 제거하지 않고 사라지면 그 포인터의 가상 함수 테이블도
+         * @details 종류 이름(`getAssetTypeName`)은 등록할 때 복사한다. 모듈이 자기 캐시를 제거하지 않고 사라지면 그 포인터의 가상 함수 테이블도
          *          같이 사라지므로, 진단에서 이름을 다시 물으면 그 진단이 죽는다. 사본이 있으면 무엇을 두고 갔는지 안전하게 말할 수 있다.
          *          같은 종류 이름의 둘째 캐시는 거절한다(이름으로 찾는 쪽이 어느 것을 받을지 정해지지 않는다).
          */

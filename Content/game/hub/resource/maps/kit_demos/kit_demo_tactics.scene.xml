@@ -64,14 +64,14 @@
 						<_aiSettings _counterRiskPercent="100" _killBonus="1000" _commanderBonus="500" />
 						<!-- 작전 지도: 두 층. 노드 종류는 나올 수 있는 층으로 가른다(1 층 Battle · 2 층 Boss) -->
 						<_listNodeRule>
-							<RunNodeRule _kind="Battle" _weight="1" _minFloor="0" _maxFloor="0" />
-							<RunNodeRule _kind="Boss" _weight="1" _minFloor="1" _maxFloor="1" />
+							<RunNodeRule _type="Battle" _weight="1" _minFloor="0" _maxFloor="0" />
+							<RunNodeRule _type="Boss" _weight="1" _minFloor="1" _maxFloor="1" />
 						</_listNodeRule>
 						<_listRosterStart>
 							<SRPGRosterStart _unitID="demo_knight" _bCommander="1" />
 						</_listRosterStart>
 						<_listMission>
-							<SRPGMissionLayout _kind="Battle" _width="6" _height="3" _defaultTerrain="plain">
+							<SRPGMissionLayout _type="Battle" _width="6" _height="3" _defaultTerrain="plain">
 								<_listTerrainPatch>
 									<SRPGTerrainPatch _terrainID="forest" _from="0,0" _to="5,0" />
 								</_listTerrainPatch>
@@ -84,7 +84,7 @@
 									<SRPGUnitPlacement _unitID="demo_guard" _cell="5,1" _bCommander="1" />
 								</_listEnemyPlacement>
 							</SRPGMissionLayout>
-							<SRPGMissionLayout _kind="Boss" _width="6" _height="3" _defaultTerrain="plain">
+							<SRPGMissionLayout _type="Boss" _width="6" _height="3" _defaultTerrain="plain">
 								<_listTerrainPatch>
 									<SRPGTerrainPatch _terrainID="ledge" _from="2,1" _to="2,1" />
 									<SRPGTerrainPatch _terrainID="grass" _from="3,1" _to="3,1" />

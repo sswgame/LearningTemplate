@@ -86,6 +86,13 @@ namespace sw
         uint32 _tick{ 0 };
         PROPERTY()
         bool _bHasBaseline{ false };
+        /**
+         * @brief 이 본문을 입힌 뒤의 목록이 받는 쪽이 가져야 할 복제 객체를 모두 담으면 true 입니다(`NetSnapshot::writeDelta` 가 정한다). 예산에 밀려 못 실은 것이 남았으면 false 다.
+         * @details 기준 없는 본문이 false 면 받는 쪽은 가진 복제 객체를 지우지 않고 이어 둔다(`NetObjectState::_bCarried`) — 확인이 끊겨 기준을 잃은 연결에서 못 실린 복제 객체가 사라졌다
+         *          다시 서지 않는다(언리얼은 채널이 닫혀야 액터가 사라진다). 이어 둔 것 가운데 서버가 더는 보내지 않는 것은 true 인 본문이 올 때 거둔다.
+         */
+        PROPERTY()
+        bool _bComplete{ false };
         PROPERTY()
         uint32 _baselineTick{ 0 }; ///< 기준이 있을 때만 뜻이 있다
         PROPERTY()
@@ -139,14 +146,14 @@ namespace sw
      */
     struct NetClientServerMessage
     {
-        using Snapshot    = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelKind::UnreliableSequenced, NetSnapshotBody>;                                                      ///< 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetSnapshot::kDeltaChunkBytes`)만 싣는다
-        using SnapshotAck = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelKind::UnreliableSequenced, NetSnapshotAckBody>, NetRequestLimit::kPerTick>; ///< 옛 확인은 새 확인이 덮는다
-        using Input       = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelKind::Unreliable, NetInputBody>, NetRequestLimit::kPerTick>;                ///< 비신뢰 — 입력 창을 겹쳐 보내고 서버가 틱 번호로 거르므로 순서 보장이 필요 없다(언리얼 이동 RPC 와 같다).
+        using Snapshot    = NetMessageBodyDesc<0, NetMessageDirection::ToClient, NetChannelType::UnreliableSequenced, NetSnapshotBody>;                                                      ///< 바뀐 복제 객체를 통째 또는 바뀐 조각(`NetSnapshot::kDeltaChunkBytes`)만 싣는다
+        using SnapshotAck = NetLimitedMessageDesc<NetMessageBodyDesc<1, NetMessageDirection::ToServer, NetChannelType::UnreliableSequenced, NetSnapshotAckBody>, NetRequestLimit::kPerTick>; ///< 옛 확인은 새 확인이 덮는다
+        using Input       = NetLimitedMessageDesc<NetMessageBodyDesc<2, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetInputBody>, NetRequestLimit::kPerTick>;                ///< 비신뢰 — 입력 창을 겹쳐 보내고 서버가 틱 번호로 거르므로 순서 보장이 필요 없다(언리얼 이동 RPC 와 같다).
         using Table       = NetWorldMessageTable<NetKitMessageRange::kClientServer, Snapshot, SnapshotAck, Input>;
 
-        static constexpr uint8 kSnapshot    = Table::getKindOf<Snapshot>();
-        static constexpr uint8 kSnapshotAck = Table::getKindOf<SnapshotAck>();
-        static constexpr uint8 kInput       = Table::getKindOf<Input>();
+        static constexpr uint8 kSnapshot    = Table::getTypeOf<Snapshot>();
+        static constexpr uint8 kSnapshotAck = Table::getTypeOf<SnapshotAck>();
+        static constexpr uint8 kInput       = Table::getTypeOf<Input>();
 
         static constexpr int32 kMaxInputBytes      = NetSnapshotLimit::kMaxInputBytes; ///< 틱 하나의 입력 상한. 클라이언트는 넘는 입력을 보내지 않고, 서버는 넘는 길이를 손상된 메시지로 본다
         static constexpr int32 kMaxInputCount      = NetSnapshotLimit::kMaxInputCount; ///< 입력 메시지 하나에 싣는 입력 수의 상한이자, 클라이언트가 확인을 기다리며 보관하는 입력 수의 상한이다. 두 쪽이 같은 값을 쓴다
@@ -187,6 +194,11 @@ namespace sw
          * @details 이 틱에서 `ReplicationServerDesc::_dormancyTicks` 가 지나면 휴면이다(`ReplicationServer` 머리말). 판을 올리는 자리(`endTick`)가 함께 정하므로 깨우는 호출을 따로 두지 않는다.
          */
         uint32 _wakeTick{ 0 };
+        /**
+         * @brief 기준 없는 본문이 다 싣지 못해 지난 스냅샷에서 이어 둔 복제 객체면 true 입니다(받는 쪽만, `NetSnapshot::readDelta`). 값은 마지막으로 받은 상태 그대로다.
+         * @details 서버가 통째로 다시 실으면 내리고, 끝까지 실리지 않은 것은 다 실었다는 본문(`NetSnapshotBody::_bComplete`)이 올 때 거둔다.
+         */
+        bool _bCarried{ false };
     };
 
     /** @brief 연결에 보낸 복제 객체 하나의 기록입니다 — 바이트 없이 판만 듭니다(퀘이크 3 · 소스 엔진의 클라이언트 프레임이 복제 객체 번호만 들듯). */
@@ -271,6 +283,7 @@ namespace sw
         /**
          * @brief 받은 본문을 @p pBaseline 위에 복원합니다.
          * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다(@p acceptedTypes 의 `tryFromWire`). 모르는 번호는 오류 로그를 남기고 `Malformed` 다.
+         * @param pBaseline 본문의 기준 틱 스냅샷입니다. 기준 없는 본문이 다 싣지 못한 것이면(`_bComplete` 가 false) 받는 쪽의 가장 새 스냅샷을 넘겨 그 복제 객체를 이어 둡니다(없으면 nullptr — 빈 목록에서 시작한다).
          */
         [[nodiscard]] static ReadResult readDelta( const NetSnapshotBody& body, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot );
     };

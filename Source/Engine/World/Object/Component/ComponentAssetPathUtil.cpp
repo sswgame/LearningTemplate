@@ -33,22 +33,22 @@ namespace sw
             }
 
             /** @brief 형식 @p typeName 이 에셋 경로 값의 형식이면 그 종류입니다(`AssetRef` · `DataPath`). 아니면 nullopt 입니다. */
-            static optional<AssetPathValueKind> findValueKind( const hashed_string& typeName )
+            static optional<AssetPathValueType> findValueType( const hashed_string& typeName )
             {
                 static const hashed_string s_assetRefType( AssetRefBase::kTypeName );
                 if ( typeName == s_assetRefType )
-                    return AssetPathValueKind::AssetRef;
+                    return AssetPathValueType::AssetRef;
                 if ( typeName == getDataPathType() )
-                    return AssetPathValueKind::DataPath;
+                    return AssetPathValueType::DataPath;
                 return nullopt;
             }
 
             /** @brief 경로 칸의 값 하나(@p pValue, 형식 @p typeName)가 에셋 경로 형식이면 알린다. */
             static void visitPathValue( void* pValue, const hashed_string& typeName, const PropertyInfo& topProperty, const AssetPathVisitor& visit )
             {
-                const optional<AssetPathValueKind> kind = pValue != nullptr ? findValueKind( typeName ) : nullopt;
-                if ( kind.has_value() )
-                    visit( AssetPathValue{ pValue, *kind, &topProperty } );
+                const optional<AssetPathValueType> type = pValue != nullptr ? findValueType( typeName ) : nullopt;
+                if ( type.has_value() )
+                    visit( AssetPathValue{ pValue, *type, &topProperty } );
             }
 
             /**
@@ -83,14 +83,14 @@ namespace sw
 
     string_view AssetPathValue::getPath() const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case AssetPathValueKind::AssetRef:
+            case AssetPathValueType::AssetRef:
             {
                 const AssetRefBase* const pValue = static_cast<const AssetRefBase*>( _pValue );
                 return pValue->isBuiltin() ? string_view{} : string_view( pValue->path() ); // 내장 에셋(`Cube`) · 렌더 텍스처는 파일이 아니다 — 프리로드 · 핫 리로드가 파일로 찾지 않게
             }
-            case AssetPathValueKind::DataPath:
+            case AssetPathValueType::DataPath:
             {
                 const DataPath& value = *static_cast<const DataPath*>( _pValue );
                 return value.isSet() ? string_view( value.get() ) : string_view{};
@@ -101,11 +101,11 @@ namespace sw
 
     bool AssetPathValue::assign( string_view path ) const
     {
-        switch ( _kind )
+        switch ( _type )
         {
-            case AssetPathValueKind::AssetRef:
+            case AssetPathValueType::AssetRef:
                 return static_cast<AssetRefBase*>( _pValue )->assign( path ); // 종류가 맞지 않으면 이유를 남긴다
-            case AssetPathValueKind::DataPath:                                // 데이터 읽기와 같은 처리기가 넣는다 — 코드는 값을 대입하지 못한다
+            case AssetPathValueType::DataPath:                                // 데이터 읽기와 같은 처리기가 넣는다 — 코드는 값을 대입하지 못한다
                 return ValueSerializer::parseTextValue( MutableValueAddress{ _pValue }, ComponentAssetPathUtilInternal::getDataPathType(), path, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         }
         return false;

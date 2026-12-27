@@ -26,7 +26,7 @@ namespace sw
 
     /** @brief 갱신의 종류입니다. 카메라 신호가 "앞에 덮던 컷" 을 어디서 볼지를 정한다. */
     ENUM()
-    enum class SequencePlaybackStepKind : uint8
+    enum class SequencePlaybackStepType : uint8
     {
         Continue = 0, ///< 이어서 진행했다 — 앞 컷은 `_previousFrame` 의 컷이다
         Start,        ///< 막 틀었다 — 앞에 덮던 컷이 없다(재생 범위 밖의 프레임을 앞 컷으로 보지 않는다)
@@ -48,7 +48,7 @@ namespace sw
         uint32                   _segmentCount{ 0 };
         int32                    _previousFrame{ 0 }; ///< 이 갱신 전의 프레임(멈춘 갱신이면 `_frame` 과 같다)
         int32                    _frame{ 0 };         ///< 적용할 지금 프레임
-        SequencePlaybackStepKind _kind{ SequencePlaybackStepKind::Continue };
+        SequencePlaybackStepType _type{ SequencePlaybackStepType::Continue };
 
         /** @brief 아무 프레임도 지나지 않은 갱신입니다. */
         [[nodiscard]] static SequencePlaybackStep makeEmpty( int32 frame );

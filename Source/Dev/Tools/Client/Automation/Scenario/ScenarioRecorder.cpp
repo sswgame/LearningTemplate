@@ -89,7 +89,7 @@ namespace sw
             {
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
-                    const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceKind );
+                    const ActionBinding* const pBinding = inputMap.findFirstBinding( action, &ActionBinding::isButton, slot._deviceType );
                     if ( pBinding != nullptr && pBinding->_arrSlot[0] == slot )
                         return &action;
                 }
@@ -97,15 +97,15 @@ namespace sw
             }
 
             /** @brief 액션 단계의 `device` 값입니다. 재생이 읽는 `AutomationActionDevice` 의 열거자 이름을 쓴다. 액션 단계가 받지 않는 장치면 nullptr 입니다. */
-            static const utf8* toDeviceName( InputDeviceKind kind )
+            static const utf8* toDeviceName( InputDeviceType type )
             {
-                switch ( kind )
+                switch ( type )
                 {
-                    case InputDeviceKind::Keyboard:
+                    case InputDeviceType::Keyboard:
                         return getEnumName( AutomationActionDevice::Keyboard );
-                    case InputDeviceKind::Mouse:
+                    case InputDeviceType::Mouse:
                         return getEnumName( AutomationActionDevice::Mouse );
-                    case InputDeviceKind::Gamepad:
+                    case InputDeviceType::Gamepad:
                         return getEnumName( AutomationActionDevice::Gamepad );
                     default:
                         return nullptr;
@@ -138,8 +138,8 @@ namespace sw
                 for ( const hashed_string& action : inputMap.getActionNames() )
                 {
                     // 재생은 이 바인딩에 값을 낸다. 다른 스틱이면 이 액션으로 쓸 수 없다
-                    const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceKind::Gamepad );
-                    const bool                 bSameStick = pBinding != nullptr && pBinding->_kind == BindingKind::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
+                    const ActionBinding* const pBinding   = inputMap.findFirstBinding( action, &ActionBinding::isAxis, InputDeviceType::Gamepad );
+                    const bool                 bSameStick = pBinding != nullptr && pBinding->_type == BindingType::GamepadStick2D && pBinding->_stick == wanted && pBinding->_deviceIndex == pad &&
                                                             pBinding->_stickAxis == GamepadStickAxis::Both;
                     if ( bSameStick )
                         return &action;
@@ -227,7 +227,7 @@ namespace sw
                 string slotText;
                 // 액션의 단추면 액션 단계로 쓴다 — 키 배치를 바꿔도 녹화가 산다.
                 const hashed_string* pAction     = settings._pInputMap != nullptr ? findActionOfKey( *settings._pInputMap, slot ) : nullptr;
-                const utf8*          pDeviceName = toDeviceName( slot._deviceKind );
+                const utf8*          pDeviceName = toDeviceName( slot._deviceType );
                 if ( pAction != nullptr && pDeviceName != nullptr )
                 {
                     const StepElement step{ writer, outResult, bPressed ? "ActionPress" : "ActionRelease" };
@@ -315,39 +315,39 @@ namespace sw
                         continue; // 시나리오 재생이 낸 입력이다
                     switch ( event._type )
                     {
-                        case RawInputEventKind::KeyDown:
+                        case RawInputEventType::KeyDown:
                         {
                             if ( event._bRepeat == SW_FALSE )
                                 writeSlotStep( writer, settings, outResult, true, InputKey::fromKey( event._payload._keyData._key ) );
                             break;
                         }
-                        case RawInputEventKind::KeyUp:
+                        case RawInputEventType::KeyUp:
                         {
                             writeSlotStep( writer, settings, outResult, false, InputKey::fromKey( event._payload._keyData._key ) );
                             break;
                         }
-                        case RawInputEventKind::MouseButtonDown:
-                        case RawInputEventKind::MouseDoubleClick:
+                        case RawInputEventType::MouseButtonDown:
+                        case RawInputEventType::MouseDoubleClick:
                         {
                             writeSlotStep( writer, settings, outResult, true, InputKey::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
-                        case RawInputEventKind::MouseButtonUp:
+                        case RawInputEventType::MouseButtonUp:
                         {
                             writeSlotStep( writer, settings, outResult, false, InputKey::fromMouseButton( event._payload._mouseData._button ) );
                             break;
                         }
-                        case RawInputEventKind::GamepadButtonDown:
+                        case RawInputEventType::GamepadButtonDown:
                         {
                             writeSlotStep( writer, settings, outResult, true, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
-                        case RawInputEventKind::GamepadButtonUp:
+                        case RawInputEventType::GamepadButtonUp:
                         {
                             writeSlotStep( writer, settings, outResult, false, InputKey::fromGamepadButton( event._payload._gamepadData._button, event._deviceIndex ) );
                             break;
                         }
-                        case RawInputEventKind::MouseMove:
+                        case RawInputEventType::MouseMove:
                         {
                             if ( settings._clientWidth == 0 || settings._clientHeight == 0 )
                             {
@@ -359,33 +359,33 @@ namespace sw
                             accumulator._positionY    = event._payload._mouseData._y;
                             break;
                         }
-                        case RawInputEventKind::MouseRawDelta:
+                        case RawInputEventType::MouseRawDelta:
                         {
                             accumulator._bHasDelta = true;
                             accumulator._deltaX += event._payload._mouseData._rawDelta._x;
                             accumulator._deltaY += event._payload._mouseData._rawDelta._y;
                             break;
                         }
-                        case RawInputEventKind::MouseWheel:
+                        case RawInputEventType::MouseWheel:
                         {
                             accumulator._bHasWheel = true;
                             accumulator._wheelY += event._payload._mouseData._wheelDelta;
                             break;
                         }
-                        case RawInputEventKind::MouseWheelHorizontal:
+                        case RawInputEventType::MouseWheelHorizontal:
                         {
                             accumulator._bHasWheel = true;
                             accumulator._wheelX += event._payload._mouseData._wheelDelta;
                             break;
                         }
-                        case RawInputEventKind::GamepadAxis:
+                        case RawInputEventType::GamepadAxis:
                         {
                             // 액션의 스틱이면 값 구간을 ActionAxis 로 쓴다(advanceStickRuns) — 스틱 배치를 바꿔도 녹화가 산다.
                             if ( trackStickAxis( event, settings, inoutListTrack ) == false )
                                 writeGamepadAxisStep( writer, event, outResult );
                             break;
                         }
-                        case RawInputEventKind::TextInput:
+                        case RawInputEventType::TextInput:
                         {
                             writeTextStep( writer, event, outResult );
                             break;
@@ -552,12 +552,12 @@ namespace sw
         checkpoint._key                                  = string( StringUtil::trim( keyText ) );
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( checkpoint._watch );
         if ( pRegistration == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown watch", checkpoint._watch } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown watch", checkpoint._watch } );
         const AutomationWatchQuery query = AutomationWatchQuery::make( pManager, checkpoint._target, checkpoint._key );
         AutomationWatchValue       value{};
         if ( AutomationWatchRegistry::read( *pRegistration, query, value ) == false )
         {
-            Error error{ ErrorKind::NotFound, "the watch has no value", checkpointText };
+            Error error{ ErrorType::NotFound, "the watch has no value", checkpointText };
             if ( value._bText )
                 error.appendDetail( " (" ).appendDetail( value._text ).appendDetail( ")" );
             return unexpected( error );

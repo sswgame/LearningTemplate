@@ -51,7 +51,7 @@ namespace sw
 
     /** @brief 채널 종류입니다. 열거자 순서가 채널 id 모양 표(`ChatTypes.cpp`)의 줄 순서다. */
     ENUM()
-    enum class ChatChannelKind : uint8
+    enum class ChatChannelType : uint8
     {
         World = 0,
         Guild,
@@ -98,7 +98,7 @@ namespace sw
         PROPERTY()
         uint32 _sequence{ 0 };
         PROPERTY()
-        ChatChannelKind _kind{ ChatChannelKind::World };
+        ChatChannelType _type{ ChatChannelType::World };
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -107,7 +107,7 @@ namespace sw
     struct SW_KIT_API ChatChannelID
     {
         /** @brief 글자 규칙과 상한을 지키고 종류 표의 모양 하나에 맞으면 그 종류를 냅니다. 귓속말 기록 키도 읽습니다. 이름이 빈 world · custom 은 거절합니다. */
-        [[nodiscard]] static bool tryParse( string_view channelID, ChatChannelKind& outKind );
+        [[nodiscard]] static bool tryParse( string_view channelID, ChatChannelType& outType );
         /** @brief 귓속말 기록 키에서 두 계정(작은 것, 큰 것)을 꺼냅니다. 귓속말 모양이 아니면 false 입니다. */
         [[nodiscard]] static bool tryParseWhisper( string_view channelID, AccountID& outLow, AccountID& outHigh );
         static string             makeGuild( uint64 guildID );

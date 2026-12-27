@@ -32,7 +32,7 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
     state._reasonCode                                  = "sanction.spam";
-    state._arrUntil[sw::ServiceSanctionKind::ChatMute] = kNow + sw::Duration::fromMilliseconds( 1000 );
+    state._arrUntil[sw::ServiceSanctionType::ChatMute] = kNow + sw::Duration::fromMilliseconds( 1000 );
     sw::ServiceTransaction transaction;
     sw::ServiceSanctionStore::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -40,13 +40,13 @@ SW_TEST_CASE( ServiceSanctionTest, SanctionsBlockLogin )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( state._reasonCode, read._reasonCode );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow ) );
-    SW_EXPECT_FALSE( sw::ServiceSanctionStore::isActive( read, sw::ServiceSanctionKind::ChatMute, kNow + sw::Duration::fromMilliseconds( 1000 ) ) );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::isActive( read, sw::ServiceSanctionType::ChatMute, kNow ) );
+    SW_EXPECT_FALSE( sw::ServiceSanctionStore::isActive( read, sw::ServiceSanctionType::ChatMute, kNow + sw::Duration::fromMilliseconds( 1000 ) ) );
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow ) == sw::UnixMilliseconds{} );
 
-    read._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + sw::Duration::fromMilliseconds( 5000 );
+    read._arrUntil[sw::ServiceSanctionType::Suspend] = kNow + sw::Duration::fromMilliseconds( 5000 );
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow ) == kNow + sw::Duration::fromMilliseconds( 5000 ) );
-    read._arrUntil[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanent;
+    read._arrUntil[sw::ServiceSanctionType::Ban] = sw::ServiceSanctionState::kPermanent;
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow ) == sw::ServiceSanctionState::kPermanent );
 
     sw::ServiceSanctionState none;
@@ -64,7 +64,7 @@ SW_TEST_CASE( ServiceSanctionTest, ReasonAtTheStateLimitRoundTrips )
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
     state._reasonCode.assign( static_cast<size_t>( sw::ServiceSanctionState::kMaxReasonCodeSize ), 'r' );
-    state._arrUntil[sw::ServiceSanctionKind::Suspend] = kNow + sw::Duration::fromMilliseconds( 1000 );
+    state._arrUntil[sw::ServiceSanctionType::Suspend] = kNow + sw::Duration::fromMilliseconds( 1000 );
     sw::ServiceTransaction transaction;
     sw::ServiceSanctionStore::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
@@ -110,7 +110,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     // 틀리면: 빈 상태를 지우지 않고 쓰면 countRecords 단언이, 버전 0 에 지우기를 넣으면 isEmpty 단언이, 종류 범위 검사를 빼면 Count 단언이 진다.
     sw::MemoryServiceDatabase database;
     sw::ServiceSanctionState  state;
-    state._arrUntil[sw::ServiceSanctionKind::Ban] = sw::ServiceSanctionState::kPermanent;
+    state._arrUntil[sw::ServiceSanctionType::Ban] = sw::ServiceSanctionState::kPermanent;
     sw::ServiceTransaction write;
     sw::ServiceSanctionStore::stageWrite( write, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( write ) == sw::ServiceStoreResult::Ok );
@@ -118,7 +118,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( read._version != 0 );
-    read._arrUntil[sw::ServiceSanctionKind::Ban] = sw::UnixMilliseconds{};
+    read._arrUntil[sw::ServiceSanctionType::Ban] = sw::UnixMilliseconds{};
     sw::ServiceTransaction lift;
     sw::ServiceSanctionStore::stageWrite( lift, kAccount, read );
     SW_REQUIRE_TRUE( database.commit( lift ) == sw::ServiceStoreResult::Ok );
@@ -128,7 +128,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceSanctionStore::stageWrite( nothing, kOther, sw::ServiceSanctionState{} );
     SW_EXPECT_TRUE( nothing.isEmpty() );
 
-    SW_EXPECT_FALSE( sw::ServiceSanctionStore::isActive( state, sw::ServiceSanctionKind::Count, kNow ) );
+    SW_EXPECT_FALSE( sw::ServiceSanctionStore::isActive( state, sw::ServiceSanctionType::Count, kNow ) );
 }
 
 /** @brief [ServiceSanctionTest] 범위 제재는 왕복하고 그 범위 · 종류에만 걸리며, 채널 입장 금지는 로그인을 막지 않고 서버 입장 금지는 그 서버의 로그인을 막는다 */
@@ -137,19 +137,19 @@ SW_TEST_CASE( ServiceSanctionTest, ScopedSanctionAppliesOnlyToItsScope )
     sw::MemoryServiceDatabase  database;
     sw::ServiceSanctionState   state;
     const sw::UnixMilliseconds until = kNow + sw::Duration::fromMilliseconds( 1000 );
-    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::setScoped( state, sw::ServiceScopedSanctionKind::EntryBan, "channel.1", until, kNow ) );
+    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::setScoped( state, sw::ServiceScopedSanctionType::EntryBan, "channel.1", until, kNow ) );
     sw::ServiceTransaction transaction;
     sw::ServiceSanctionStore::stageWrite( transaction, kAccount, state );
     SW_REQUIRE_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
 
     sw::ServiceSanctionState read;
     SW_REQUIRE_TRUE( sw::ServiceSanctionStore::readState( database, kAccount, read ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionKind::EntryBan, "channel.1", "server.1", kNow ) == until );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionKind::EntryBan, "channel.2", "server.1", kNow ) == sw::UnixMilliseconds{} );
-    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionKind::ChatMute, "channel.1", "server.1", kNow ) == sw::UnixMilliseconds{} );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionType::EntryBan, "channel.1", "server.1", kNow ) == until );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionType::EntryBan, "channel.2", "server.1", kNow ) == sw::UnixMilliseconds{} );
+    SW_EXPECT_TRUE( sw::ServiceSanctionStore::getScopedUntil( read, sw::ServiceScopedSanctionType::ChatMute, "channel.1", "server.1", kNow ) == sw::UnixMilliseconds{} );
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow, "server.1" ) == sw::UnixMilliseconds{} );
 
-    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::setScoped( read, sw::ServiceScopedSanctionKind::EntryBan, "server.1", until, kNow ) );
+    SW_REQUIRE_TRUE( sw::ServiceSanctionStore::setScoped( read, sw::ServiceScopedSanctionType::EntryBan, "server.1", until, kNow ) );
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow, "server.1" ) == until );
     SW_EXPECT_TRUE( sw::ServiceSanctionStore::getLoginBlockedUntil( read, kNow, "server.2" ) == sw::UnixMilliseconds{} );
 }

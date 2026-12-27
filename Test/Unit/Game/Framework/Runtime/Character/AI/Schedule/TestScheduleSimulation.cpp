@@ -92,18 +92,18 @@ namespace
     void loadBenchCatalog( sw::ScheduleCatalog& outCatalog )
     {
         SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><NPC id="a" home="home" speed="10">
-  <Routine id="r"><Block start="9:00" end="12:00" activity="UseObject" objectKind="Bench"/></Routine></NPC></Schedules>)",
+  <Routine id="r"><Block start="9:00" end="12:00" activity="UseObject" objectType="Bench"/></Routine></NPC></Schedules>)",
                                                           "BenchCatalog" ) );
     }
 
-    int32 countEvents( sw::ScheduleSimulation& schedule, sw::ScheduleEvent::Kind kind )
+    int32 countEvents( sw::ScheduleSimulation& schedule, sw::ScheduleEvent::Type type )
     {
         sw::vector<sw::ScheduleEvent> listEvent;
         schedule.pollEvents( listEvent );
         int32 count = 0;
         for ( const sw::ScheduleEvent& event : listEvent )
         {
-            count += event._kind == kind ? 1 : 0;
+            count += event._type == type ? 1 : 0;
         }
         return count;
     }
@@ -154,7 +154,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
     SW_REQUIRE_TRUE( original.initialize( catalog, settings, 6 * kHour ) );
     const int32 guest = original.findNPCIndex( sw::hashed_string( "a" ) ).value();
     original.advanceTo( 19 * kHour + 20 );
-    SW_REQUIRE_EQUAL( 1, countEvents( original, sw::ScheduleEvent::Kind::AppointmentMet ) );
+    SW_REQUIRE_EQUAL( 1, countEvents( original, sw::ScheduleEvent::Type::AppointmentMet ) );
     SW_REQUIRE_TRUE( original.pushInterruption( guest, talk ) );
 
     sw::ScheduleSaveState saved;
@@ -164,10 +164,10 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
     restored.restoreSaveState( saved );
 
     SW_REQUIRE_TRUE( original.popInterruption( guest, talk ) );
-    SW_EXPECT_EQUAL( 0, countEvents( original, sw::ScheduleEvent::Kind::AppointmentMet ) );
+    SW_EXPECT_EQUAL( 0, countEvents( original, sw::ScheduleEvent::Type::AppointmentMet ) );
     SW_REQUIRE_TRUE( restored.popInterruption( guest, talk ) );
     SW_EXPECT_TRUE( restored.isAppointmentMet( sw::hashed_string( "drinks" ) ) );
-    SW_EXPECT_EQUAL( 0, countEvents( restored, sw::ScheduleEvent::Kind::AppointmentMet ) );
+    SW_EXPECT_EQUAL( 0, countEvents( restored, sw::ScheduleEvent::Type::AppointmentMet ) );
 }
 
 /**
@@ -316,7 +316,7 @@ SW_TEST_CASE( ScheduleSimulationTest, NPCObjectIsFoundByItsComponentNotItsName )
 SW_TEST_CASE( ScheduleSimulationTest, WidenedReservationHoldsTheWholeWindow )
 {
     sw::ScheduleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/><Spot id="stool" kind="Bench" position="9 0 0"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" type="Bench" position="1 0 0"/><Spot id="stool" type="Bench" position="9 0 0"/>
   <NPC id="a" home="home" speed="10"/><NPC id="b" home="home" speed="10"/></Schedules>)",
                                                    "WidenedReservation" ) );
     sw::ScheduleSpotSlotProvider locator;
@@ -324,7 +324,7 @@ SW_TEST_CASE( ScheduleSimulationTest, WidenedReservationHoldsTheWholeWindow )
 
     sw::ScheduleReserveRequest request;
     request._npc         = sw::hashed_string( "a" );
-    request._objectKind  = sw::hashed_string( "Bench" );
+    request._objectType  = sw::hashed_string( "Bench" );
     request._startMinute = 9 * kHour;
     request._endMinute   = 10 * kHour;
     sw::ScheduleLocation location;
@@ -362,7 +362,7 @@ SW_TEST_CASE( ScheduleSimulationTest, WidenedReservationHoldsTheWholeWindow )
 SW_TEST_CASE( ScheduleSimulationTest, RestoreDropsReservationsWithABrokenID )
 {
     sw::ScheduleCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" kind="Bench" position="1 0 0"/>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Spot id="bench" type="Bench" position="1 0 0"/>
   <NPC id="a" home="home" speed="10"/></Schedules>)",
                                                    "BrokenReservationID" ) );
     sw::ScheduleSpotSlotProvider locator;
@@ -371,7 +371,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoreDropsReservationsWithABrokenID )
     sw::ScheduleReservationSaveState saved;
     saved._spot        = sw::hashed_string( "bench" );
     saved._npc         = sw::hashed_string( "a" );
-    saved._kind        = sw::hashed_string( "Bench" );
+    saved._type        = sw::hashed_string( "Bench" );
     saved._id          = 5;
     saved._startMinute = 9 * kHour;
     saved._endMinute   = 10 * kHour;

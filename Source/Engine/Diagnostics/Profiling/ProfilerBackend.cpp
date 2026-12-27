@@ -64,7 +64,7 @@ namespace sw
              * @details 지점 등록(`registerZoneSite`)은 잠금 + 선형 검색이라 태스크마다 부르면 워커끼리 다툰다 — 스레드마다 작은 표를 앞에 둔다.
              *          대기 구간은 "Wait <이름>" 으로 등록한다(뷰어에서 실행과 갈린다).
              */
-            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileZoneKind kind )
+            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileZoneType type )
             {
                 struct SiteCacheEntry
                 {
@@ -73,32 +73,32 @@ namespace sw
                 };
                 thread_local SiteCacheEntry t_arrSiteCache[kTaskSiteCacheSize]{};
 
-                const uint64    key   = Hasher{}.add( static_cast<uint64>( kind ) ).add( string_view( pName, StringUtil::strlen( pName ) ), TextCase::Exact ).finish() | 1;
+                const uint64    key   = Hasher{}.add( static_cast<uint64>( type ) ).add( string_view( pName, StringUtil::strlen( pName ) ), TextCase::Exact ).finish() | 1;
                 SiteCacheEntry& entry = t_arrSiteCache[key % kTaskSiteCacheSize];
                 if ( entry._key == key )
                     return entry._pSite;
 
                 fixed_string<constant::buffer::kMax64> zoneName;
-                if ( kind != TaskProfileZoneKind::Execute )
+                if ( type != TaskProfileZoneType::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
-                static constexpr EnumArray<TaskProfileZoneKind, const utf8*> kArrFunction = EnumArray<TaskProfileZoneKind, const utf8*>::makeKeyed( {
-                    {  TaskProfileZoneKind::Execute,      "TaskSubsystem::executeTask"},
-                    {TaskProfileZoneKind::WaitStage,        "TaskSubsystem::waitStage"},
-                    { TaskProfileZoneKind::WaitJoin, "TaskSubsystem::runParallelRange"},
+                static constexpr EnumArray<TaskProfileZoneType, const utf8*> kArrFunction = EnumArray<TaskProfileZoneType, const utf8*>::makeKeyed( {
+                    {  TaskProfileZoneType::Execute,      "TaskSubsystem::executeTask"},
+                    {TaskProfileZoneType::WaitStage,        "TaskSubsystem::waitStage"},
+                    { TaskProfileZoneType::WaitJoin, "TaskSubsystem::runParallelRange"},
                 } );
                 entry._key                                                                = key;
-                entry._pSite                                                              = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[kind], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( kind ) );
+                entry._pSite                                                              = ProfilerBackend::registerZoneSite( zoneName.c_str(), kArrFunction[type], "Source/Core/Task/TaskSubsystem.cpp", static_cast<uint32>( type ) );
                 return entry._pSite;
             }
 
             /** @brief 활성 출력에 태스크 · 스테이지 구간을 엽니다. 출력이 없거나 지점 저장소가 찼으면 열지 않습니다. */
-            static TaskProfileZone beginTaskZone( const utf8* pName, TaskProfileZoneKind kind )
+            static TaskProfileZone beginTaskZone( const utf8* pName, TaskProfileZoneType type )
             {
                 IProfilerBackend* pBackend = s_activeSlot.get();
                 if ( pBackend == nullptr )
                     return {};
-                const ProfileZoneSite* pSite = findTaskZoneSite( pName, kind );
+                const ProfileZoneSite* pSite = findTaskZoneSite( pName, type );
                 if ( pSite == nullptr )
                     return {};
                 TaskProfileZone zone{};

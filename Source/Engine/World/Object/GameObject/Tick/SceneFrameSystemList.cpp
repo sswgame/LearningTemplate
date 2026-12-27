@@ -101,21 +101,21 @@ namespace sw
         // 붙인 순서가 실행 순서다 — 이미 붙은 시스템이 이번 프레임의 값을 보아야 하는 종류를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서게 되므로 붙이지 않는다.
         // 워커에서 돌 시스템은 오브젝트 · 컴포넌트를 만들거나 지울 수 없다(생성 · 파괴는 게임 스레드 전용이다) — 구조를 쓰는 시스템이 병렬 안전을 선언하면 모순이라 붙이지 않는다.
         const SceneFrameAccess newAccess = pSystem->getFrameAccess();
-        if ( pSystem->findParallelSystem() != nullptr && newAccess._writes.contains( SceneDataKind::Structure ) )
+        if ( pSystem->findParallelSystem() != nullptr && newAccess._writes.contains( SceneDataType::Structure ) )
         {
             SW_LOG_ERROR_ID( "FrameSystem.ParallelStructure", "Frame system '%#' is rejected: it declares itself lane-safe (worker thread) but writes Structure", key.c_str() );
             return false;
         }
-        const SceneDataKindSet newWrites = newAccess._writes;
+        const SceneDataTypeSet newWrites = newAccess._writes;
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._pSystem == nullptr )
                 continue;
-            const optional<SceneDataKind> conflictKind = entry._pSystem->getFrameAccess()._reads.intersect( newWrites ).findFirstKind();
-            if ( conflictKind.has_value() == false )
+            const optional<SceneDataType> conflictType = entry._pSystem->getFrameAccess()._reads.intersect( newWrites ).findFirstType();
+            if ( conflictType.has_value() == false )
                 continue;
             SW_LOG_ERROR_ID( "FrameSystem.AccessOrder", "Frame system '%#' is rejected: it writes %# but the attached system '%#' reads it and would run first (attach the writer before the reader)",
-                             key.c_str(), getEnumName( *conflictKind ), entry._key.c_str() );
+                             key.c_str(), getEnumName( *conflictType ), entry._key.c_str() );
             return false;
         }
         _listEntry.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );
@@ -186,7 +186,7 @@ namespace sw
                 {
                     _listParallelJob.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
                     const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
-                    const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform );
+                    const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataType::Transform ) || parallelAccess._readsPrevious.contains( SceneDataType::Transform );
                     bParallelReadsTransform                 = bParallelReadsTransform || bReadsTransform;
                 }
                 else

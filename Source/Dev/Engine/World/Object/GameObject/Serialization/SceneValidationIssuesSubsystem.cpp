@@ -129,7 +129,7 @@ namespace sw
         const IObjectValidator::AutoRegister s_objectValidatorAutoRegister{ &s_objectValidator };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure } ) )
 
     SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
     {

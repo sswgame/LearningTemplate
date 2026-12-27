@@ -1,7 +1,7 @@
 /**
  * @file PassExecutorRegistration.h
  * @brief 실행 원형의 등록 줄(원형 이름 → 기록 함수)과 원형이 받는 문맥 둘(뷰 패스 · 프레임 패스)입니다.
- * @details 패스 종류 표(`RenderPassKindInfo`)는 파이프라인 층의 데이터라 실행기를 모른다. 그래서 종류의 줄은 원형 이름만 적고(`RenderPassKindInfo::getExecutorName`),
+ * @details 패스 종류 표(`RenderPassTypeInfo`)는 파이프라인 층의 데이터라 실행기를 모른다. 그래서 종류의 줄은 원형 이름만 적고(`RenderPassTypeInfo::getExecutorName`),
  *          이름과 함수의 짝은 원형의 .cpp 가 파일 범위 정적 객체 하나로 올린다. 실행기의 기록 면(private)을 쓰는 원형은 몸통을 `PassExecutorBody` 의 특수화에 둔다:
  * @code
  *     namespace { struct SepiaPassExecutor; } // 이 파일의 열쇠 형식
@@ -14,7 +14,7 @@
  *          새 원형은 새 .cpp 하나이고 실행기(`FrameRecorder` · `FramePassRecorder`)의 헤더 · 표를 고치지 않는다. 실행기에 원형의 선언도 표도 없다.
  *          프레임 데이터와 PSO 만으로 기록하는 원형은 특수화 없이 평범한 함수를 올린다(VFXPassExecutor.cpp). 겹친 이름(대소문자 무시)은 등록 때 멈춘다(뒤 원형을 조용히 가리지 않는다).
  *          조회는 종류의 줄이 적은 이름의 해시를 원형 수만큼 견주고, 해시가 맞은 줄에서 글을 한 번 확인한다. 등록부는 정적 초기화에서만 바뀌고 기록 스레드는 읽기만 한다.
- *          줄이 적은 이름이 등록부에 없으면 `find` 가 nullptr 를 돌려주고 실행기가 오류로 멈춘다. 단위 테스트(`PassKindExecutorTest`)가 배포 표의 모든 종류를 GPU 없이 본다.
+ *          줄이 적은 이름이 등록부에 없으면 `find` 가 nullptr 를 돌려주고 실행기가 오류로 멈춘다. 단위 테스트(`PassTypeExecutorTest`)가 배포 표의 모든 종류를 GPU 없이 본다.
  *          언리얼은 패스를 `GraphBuilder.AddPass` 람다로, 유니티 SRP 는 `ScriptableRenderPass` 를 렌더러 기능이 넣는다(둘 다 패스 하나가 파일 하나, 기억에 의존한 비교).
  *          언리얼의 패스 몸통은 렌더러(`FSceneRenderer`)의 멤버 함수가 파일마다 나뉘어 있어 패스를 더할 때 렌더러 헤더를 고친다 — 여기서는 몸통이 실행기의 벗이라 헤더를 고치지 않는다.
  *          등록 · 조회를 하는 TU 는 `Core/Registry/RegistrationList.h` 를 include 한다(이 헤더는 목록 본문을 읽지 않는다).
@@ -52,7 +52,7 @@ namespace sw
         /** @brief 원형의 기록 함수입니다. */
         using Function = void ( * )( const TContext& );
 
-        static constexpr const utf8* kEntryKind = "Render pass executor";
+        static constexpr const utf8* kEntryType = "Render pass executor";
 
         /** @param pName 원형 이름(문자열 리터럴)입니다 — 패스 종류 표의 `_executor` 칸과 같은 글이다(대소문자 무시). */
         PassExecutorRegistration( const utf8* pName, Function pRecord, source_location site = source_location::current() ) noexcept

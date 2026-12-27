@@ -32,7 +32,7 @@ namespace sw
         return ScopedActiveSuspension{ s_activeRegistrySlot };
     }
 
-    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecKind type, const CompressionCodecRegistrySubsystem* pRegistry )
+    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry )
     {
         if ( pRegistry == nullptr )
             pRegistry = s_activeRegistrySlot.get();
@@ -48,8 +48,8 @@ namespace sw
         : _mutex{}
         , _mapCodec{}
     {
-        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
-        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecType::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecType::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
     }
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
@@ -64,7 +64,7 @@ namespace sw
         if ( codec == nullptr )
             return {};
 
-        const CompressionCodecKind type = codec->getCodecType();
+        const CompressionCodecType type = codec->getCodecType();
         SW_LOG_INFO_ID( "Compression.RegisteredCodecType", "Registered codec: %# (type=%#)", codec->getCodecName(), static_cast<uint32>( type ) );
 
         uint64 id{ 0 };
@@ -88,7 +88,7 @@ namespace sw
         }
     }
 
-    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind type ) const
+    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( CompressionCodecType type ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         const auto        iter = _mapCodec.find( type );

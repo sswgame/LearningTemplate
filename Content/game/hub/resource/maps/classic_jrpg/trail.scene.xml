@@ -268,7 +268,7 @@
 			<GameObject _schemaVersion="0" _name="TiltShift" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="6029915371520441807" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:921e71b42d61dcccce29c60c2b79ef9e" _weight="1" _location="BeforeTonemap" />
@@ -283,7 +283,7 @@
 			<GameObject _schemaVersion="0" _name="Painterly" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="6029915371520441808" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values>
 							<_listBlendable>
 								<PostProcessBlendable _materialPath="guid:e050f3eafacbc94d2fadad96972d1fcb" _weight="1" _location="AfterTonemap" />
@@ -298,7 +298,7 @@
 			<GameObject _schemaVersion="0" _name="Grading" _bActive="true">
 				<_listComponent>
 					<PostProcessVolumeComponent _localID="6029915371520441809" _blendRadius="0" _blendWeight="1" _priority="0">
-						<_volume _kind="Unbound" _halfExtents="1,1,1" _radius="1" />
+						<_volume _type="Unbound" _halfExtents="1,1,1" _radius="1" />
 						<_values _saturation="1.15" _contrast="1.08" _vignetteIntensity="0.3" />
 						<_overrides _bSaturation="true" _bContrast="true" _bVignetteIntensity="true" />
 					</PostProcessVolumeComponent>

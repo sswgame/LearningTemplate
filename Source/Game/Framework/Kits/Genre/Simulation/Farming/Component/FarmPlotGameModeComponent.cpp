@@ -122,7 +122,7 @@ namespace sw
             return; // 배속은 디렉터의 GameSpeedControl 이 쥐고 공유 시계가 받는다(감사 K-10)
         for ( const WorldClockEvent& clockEvent : pState->getClockEvents() )
         {
-            if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
+            if ( clockEvent._type == WorldClockEvent::Type::DayChanged )
                 startNextDay( *pState, *pWallet );
         }
     }

@@ -36,7 +36,7 @@ namespace sw
         for ( const AutomationStep& step : scenario.getSteps() )
         {
             // 나올 로그를 선언하는 단계(`_pDeclaredLog`)가 그 id 를 준다.
-            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
             optional<string>                  id            = pRegistration != nullptr && pRegistration->_pDeclaredLog != nullptr ? pRegistration->_pDeclaredLog( step ) : optional<string>{};
             if ( id.has_value() )
                 listExpectedID.push_back( std::move( *id ) );

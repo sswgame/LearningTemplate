@@ -17,8 +17,8 @@ namespace
 {
     struct LiveTestMessage
     {
-        using Start = test::NetNumberMessageDesc<0, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
-        using End   = test::NetNumberMessageDesc<1, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered>;
+        using Start = test::NetNumberMessageDesc<0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>;
+        using End   = test::NetNumberMessageDesc<1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered>;
         using Table = NetWorldMessageTable<NetMessageRange::kGame, Start, End>;
     };
 
@@ -78,10 +78,10 @@ namespace
                 if ( sent._connectionID != connectionID )
                     continue;
                 BitReader    reader( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) );
-                const uint32 kind = reader.readBits( 8 );
+                const uint32 type = reader.readBits( 8 );
                 (void)reader.readBits( 8 ); // 월드 세대
                 LiveTestReceived received;
-                received._bStart = kind == LiveTestMessage::Table::getKindOf<LiveTestMessage::Start>() ? SW_TRUE : SW_FALSE;
+                received._bStart = type == LiveTestMessage::Table::getTypeOf<LiveTestMessage::Start>() ? SW_TRUE : SW_FALSE;
                 received._item   = reader.readVarUint();
                 listReceived.push_back( received );
             }

@@ -144,7 +144,7 @@ namespace
             {
                 listTarget.push_back( sent._connectionID );
                 if ( sent._connectionID == _clientID )
-                    SW_EXPECT_TRUE( _client.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( _client.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
             _client.update( *_clientSeats._pGroup );
             return listTarget;
@@ -155,14 +155,14 @@ namespace
         {
             for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
             {
-                (void)_server.handleMessage( connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered );
+                (void)_server.handleMessage( connectionID, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
             }
         }
 
         void submitRecruit( const utf8* pMemberName )
         {
             PartyCommand command;
-            command._kind     = PartyCommandKind::Recruit;
+            command._type     = PartyCommandType::Recruit;
             command._memberID = hashed_string( pMemberName );
             SW_EXPECT_TRUE( _clientSeats._pGroup->findParty( 0 )->submit( command ) );
             _client.update( *_clientSeats._pGroup );
@@ -190,7 +190,7 @@ namespace
         [[nodiscard]] bool build()
         {
             const bool bQuests = _quests.loadFromDetachedText(
-                R"(<QuestCatalog><Quest id="solo"><Stage id="wait" next="done" time="10"><Objective kind="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest></QuestCatalog>)",
+                R"(<QuestCatalog><Quest id="solo"><Stage id="wait" next="done" time="10"><Objective type="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest></QuestCatalog>)",
                 "CoopGroupComponentTest" );
             const bool bItems  = _items.loadFromDetachedText( R"(<ItemCatalog><Item id="gem" name="Gem" category="Loot" maxStack="1" value="1"/></ItemCatalog>)", "CoopGroupComponentTest" );
             const bool bPrefab = FileUtil::writeFile( _domain.makeDiskPath( "coop_player.prefab.xml" ), kPrefab ).has_value();
@@ -336,12 +336,12 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
     rig.enter( 3, 300 ); // 자리가 둘뿐이다
     (void)rig.updateServer();
     PartyCommand recruit;
-    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
     (void)rig.updateServer();
 
-    rig._clientSeats._pGroup->submitMark( PingKind::Move, float3{ 2.0f, 0.0f, 0.0f } );
+    rig._clientSeats._pGroup->submitMark( PingType::Move, float3{ 2.0f, 0.0f, 0.0f } );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
@@ -349,10 +349,10 @@ SW_TEST_CASE( CoopGroupComponentTest, TeamMarksReachOnlySeatedConnections )
     SW_EXPECT_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
     SW_EXPECT_TRUE( rig._serverSeats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
 
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 3, PingKind::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingKind::Danger, float3{} ) );
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Help, float3{} ) ); // 도배 제한
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 3, PingType::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{ 1000.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingType::Danger, float3{} ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) ); // 도배 제한
 
     // 편성은 그대로라 이번에 나가는 것은 표식뿐이고, 자리 없는 셋째 연결은 받지 않는다
     const vector<int32> listTarget = rig.updateServer();
@@ -371,13 +371,13 @@ SW_TEST_CASE( CoopGroupComponentTest, HostMarksReachSeatedConnections )
     pFoe->addComponent<SceneComponent>();
     rig._serverManager.mergePendingAdds();
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 3.0f, 0.0f, 0.0f }, PingKind::Enemy, pFoe->getHandle() } } );
+    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 3.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
     const vector<int32> listTarget = rig.updateServer();
     SW_EXPECT_TRUE( VectorUtil::contains( listTarget, 1 ) );
     SW_REQUIRE_TRUE( rig._clientSeats._pGroup->getReplicatedMarks().size() == 1 );
     SW_EXPECT_NEAR( 3.0f, rig._clientSeats._pGroup->getReplicatedMarks()[0]._position._x, 0.01f );
 
-    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 4.0f, 0.0f, 0.0f }, PingKind::Enemy, pFoe->getHandle() } } );
+    rig._serverSeats._pGroup->setHostMarks( { CoopPing{ float3{ 4.0f, 0.0f, 0.0f }, PingType::Enemy, pFoe->getHandle() } } );
     SW_EXPECT_TRUE( rig.updateServer().empty() );
 }
 
@@ -391,7 +391,7 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     rig.enter( 2, 200 );
     (void)rig.updateServer();
     PartyCommand recruit;
-    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 1, recruit ) );
     SW_REQUIRE_TRUE( rig._serverSeats._pGroup->executeFrom( 2, recruit ) );
@@ -411,13 +411,13 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     rig._serverManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
     rig._clientManager.getSubsystem<NetObjectTableSubsystem>().captureGameObjects( SceneIterationTestAccess::getKey() );
 
-    rig._clientSeats._pGroup->submitMark( PingKind::Enemy, float3{}, pClientGhost->getHandle() );
+    rig._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientGhost->getHandle() );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
     SW_EXPECT_TRUE( rig._serverSeats._pGroup->collectMarks().empty() );
 
-    rig._clientSeats._pGroup->submitMark( PingKind::Enemy, float3{}, pClientFoe->getHandle() );
+    rig._clientSeats._pGroup->submitMark( PingType::Enemy, float3{}, pClientFoe->getHandle() );
     rig._client.update( *rig._clientSeats._pGroup );
     rig.deliverCommands( 1 );
     (void)rig.updateServer();
@@ -431,11 +431,11 @@ SW_TEST_CASE( CoopGroupComponentTest, TaggedMarkCarriesTargetAndCommandsAllies )
     GameObject* const pRock = rig._serverManager.createGameObject( hashed_string( "Rock" ) );
     pRock->addComponent<SceneComponent>();
     rig._serverManager.mergePendingAdds();
-    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingKind::Enemy, float3{}, pRock->getHandle() ) );
+    SW_EXPECT_FALSE( rig._serverSeats._pGroup->placePing( 2, PingType::Enemy, float3{}, pRock->getHandle() ) );
 
     PartyComponent* const pOther = rig._serverSeats._pGroup->findParty( 1 );
     pOther->orderAttack( pServerFoe->getHandle() );
-    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingKind::Help, float3{} ) );
+    SW_EXPECT_TRUE( rig._serverSeats._pGroup->placePing( 2, PingType::Help, float3{} ) );
     SW_EXPECT_TRUE( pOther->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Follow ) );
     SW_REQUIRE_NOT_NULL( pOther->findMember( hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( pOther->findMember( hashed_string( "a" ) )->_attackTarget.isValid() );
@@ -463,7 +463,7 @@ SW_TEST_CASE( CoopGroupComponentTest, CompanionSensesMarkedTarget )
     manager.beginPlay();
     pAt->setWorldPosition( float3{ 3.0f, 0.0f, 4.0f } );
     PartyCommand recruit;
-    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( pParty->execute( recruit ) );
 
@@ -499,7 +499,7 @@ SW_TEST_CASE( CoopGroupComponentTest, SeatsAuthorizeAndRejoin )
     SW_EXPECT_FALSE( seats._pGroup->join( -1, 100 ).has_value() );
 
     PartyCommand command;
-    command._kind     = PartyCommandKind::Recruit;
+    command._type     = PartyCommandType::Recruit;
     command._memberID = hashed_string( "a" );
     SW_EXPECT_FALSE( seats._pGroup->executeFrom( 5, command ) );
     SW_EXPECT_TRUE( seats._pGroup->executeFrom( 4, command ) );
@@ -531,10 +531,10 @@ SW_TEST_CASE( CoopGroupComponentTest, HostKeepsItsScenePlayerFromTheFirstConnect
     SW_EXPECT_FALSE( seats._pGroup->join( 1, 200 ).has_value() ); // 자리가 둘뿐이다
 
     PartyCommand recruit;
-    recruit._kind     = PartyCommandKind::Recruit;
+    recruit._type     = PartyCommandType::Recruit;
     recruit._memberID = hashed_string( "a" );
     SW_REQUIRE_TRUE( seats._pGroup->findParty( 0 )->execute( recruit ) );
-    seats._pGroup->commandHostParty( PingKind::Move, float3{ 2.0f, 0.0f, 0.0f }, GameObjectHandle{} );
+    seats._pGroup->commandHostParty( PingType::Move, float3{ 2.0f, 0.0f, 0.0f }, GameObjectHandle{} );
     SW_EXPECT_TRUE( seats._pGroup->findParty( 0 )->findOrder( hashed_string( "a" ) ) == optional<PartyOrder>( PartyOrder::Wait ) );
     seats._pGroup->leave( CoopGroupComponent::kHostConnection ); // 연결 번호가 아니다
     SW_EXPECT_EQUAL( 2, seats._pGroup->getHumanCount() );
@@ -608,8 +608,8 @@ SW_TEST_CASE( CoopGroupComponentTest, QuestAndPickupGoThroughComponents )
 
     QuestCatalog quests;
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="forage"><Stage id="gather" next="done"><Objective kind="Interact" target="PickUpItem" count="2"/></Stage><Stage id="done" complete="true"/></Quest>
-  <Quest id="solo"><Stage id="wait" next="done" time="10"><Objective kind="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="forage"><Stage id="gather" next="done"><Objective type="Interact" target="PickUpItem" count="2"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="solo"><Stage id="wait" next="done" time="10"><Objective type="Interact" target="pray"/></Stage><Stage id="done" complete="true"/></Quest>
 </QuestCatalog>)",
                                                   "CoopGroupComponentTest" ) );
     ItemCatalog items;
@@ -747,8 +747,8 @@ SW_TEST_CASE( CoopGroupComponentTest, RestoredSeatWaitsForItsAccount )
 /** @brief [CoopGroupComponentTest] 네 본문은 왕복하고 잘리거나 남으면 거절된다. 모르는 종류의 요청도 거절한다 */
 SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
 {
-    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( PartyNetCommand{ PartyCommandKind::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
-    const PartyNetMark mark{ float3{ 4.0f, 5.0f, 6.0f }, 0x1122334455667788ull, PingKind::Danger };
+    test::NetBodyTestUtil::expectStrict<PartyNetMessage::Command>( PartyNetCommand{ PartyCommandType::SendTo, true, "a", float3{ 1.0f, 2.0f, 3.0f } } );
+    const PartyNetMark mark{ float3{ 4.0f, 5.0f, 6.0f }, 0x1122334455667788ull, PingType::Danger };
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkRequest>( mark );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::MarkState>( PartyMarkStateBody{ { mark, mark } } );
     PartyStateBody state;
@@ -757,13 +757,13 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesAreStrict )
     state._listSeat[1]._listMember.push_back( PartyNetMember{ "ally", PartyOrder::Wait, true, true, float3{ 7.0f, 8.0f, 9.0f } } );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::State>( state );
 
-    BitWriter badKind;
-    badKind.writeBits( static_cast<uint32>( PartyCommandKind::Count ), BitMath::computeBitsRequired( 0, static_cast<int32>( PartyCommandKind::Count ) - 1 ) );
+    BitWriter badType;
+    badType.writeBits( static_cast<uint32>( PartyCommandType::Count ), BitMath::computeBitsRequired( 0, static_cast<int32>( PartyCommandType::Count ) - 1 ) );
     for ( int32 word = 0; word < 8; ++word )
     {
-        badKind.writeUint32( 0 );
+        badType.writeUint32( 0 );
     }
-    test::NetBodyTestUtil::expectReadRefused<PartyNetMessage::Command>( badKind );
+    test::NetBodyTestUtil::expectReadRefused<PartyNetMessage::Command>( badType );
 }
 
 SW_TEST_FILE_END()

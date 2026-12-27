@@ -37,7 +37,7 @@ namespace sw
         if ( protocolMode == HTTPProtocolMode::RequireHTTP2 )
             settings._maxConcurrentRequests = HTTPConstant::kHTTP2MaxConcurrentRequests;
         if ( client->initialize( settings, _http2Settings ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP client of the online provider" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "cannot start the HTTP client of the online provider" } );
         return client.get();
     }
 
@@ -45,7 +45,7 @@ namespace sw
     {
         SecretText serviceAccountJSON; // 키가 든 글이라 사라질 때 지워진다
         if ( ServerSecret::read( desc._environment, Requirement::Required, serviceAccountJSON ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the service account environment variable is not set", desc._environment } );
+            return unexpected( Error{ ErrorType::NotFound, "the service account environment variable is not set", desc._environment } );
         const expected<void> read = ServiceAccountCredentials::read( serviceAccountJSON.reveal(), outCredentials ).and_then( [&]
         { return outCredentials._tokenURL.overrideFromConfig( desc._tokenURL ); } )
                                         .and_then( [&]

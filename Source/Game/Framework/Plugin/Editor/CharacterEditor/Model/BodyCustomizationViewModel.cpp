@@ -102,7 +102,7 @@ namespace sw::editor
                         for ( uint32 drive = 0; drive < static_cast<uint32>( param._listDrive.size() ); ++drive )
                         {
                             const CustomizationDriveDef& def = param._listDrive[drive];
-                            if ( def.isSectionTargeted() == false && def._kind != CustomizationDriveKind::DyeChannel )
+                            if ( def.isSectionTargeted() == false && def._type != CustomizationDriveType::DyeChannel )
                                 continue;
                             BodyCustomizationViewState::DriveRow row;
                             row._parameter = param._name;

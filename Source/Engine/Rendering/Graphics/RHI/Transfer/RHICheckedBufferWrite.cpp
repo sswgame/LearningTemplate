@@ -179,10 +179,10 @@ namespace sw
         return copy;
     }
 
-    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pCaller )
+    RHICheckedUAVBarrier RHICheckedUAVBarrier::check( const IRHIDevice* pDevice, RHIBufferHandle buffer, RHIBufferTypeSet allowed, const utf8* pCaller )
     {
         RHICheckedUAVBarrier barrier;
-        if ( pDevice != nullptr && pDevice->validateBufferKind( buffer, allowed, pCaller ) )
+        if ( pDevice != nullptr && pDevice->validateBufferType( buffer, allowed, pCaller ) )
             barrier._buffer = buffer;
         return barrier;
     }

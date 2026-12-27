@@ -11,11 +11,11 @@ namespace sw
         return role < AdminRole::Count ? getEnumText( role ) : "unknown";
     }
 
-    AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind, const AdminSanctionRoleTable& table )
+    AdminRole AdminProtocol::getRequiredRole( uint16 method, ServiceSanctionType sanctionType, const AdminSanctionRoleTable& table )
     {
         if ( method != AdminMethod::SetSanction::kID )
             return getRequiredRole( method );
-        return sanctionKind < ServiceSanctionKind::Count ? table[sanctionKind] : AdminRole::Super;
+        return sanctionType < ServiceSanctionType::Count ? table[sanctionType] : AdminRole::Super;
     }
 
     AdminRole AdminProtocol::getRequiredRole( uint16 method )

@@ -106,8 +106,8 @@ namespace sw
         int32 getPlayerLap() const;
         FUNCTION( Watch = "KartRacing.PlayerBestLap", Tooltip = "Best lap time of the player kart in seconds (none until a lap is done)" )
         optional<float32> findPlayerBestLap() const;
-        FUNCTION( Watch = "KartRacing.PlayerEventCount", Tooltip = "Race events of the player kart so far; key: KartRaceEventKind name" )
-        optional<int32> findPlayerEventCount( const hashed_string& kindName ) const;
+        FUNCTION( Watch = "KartRacing.PlayerEventCount", Tooltip = "Race events of the player kart so far; key: KartRaceEventType name" )
+        optional<int32> findPlayerEventCount( const hashed_string& typeName ) const;
         FUNCTION( Watch = "KartRacing.CoinCount", Tooltip = "Coins the karts hold" )
         int32 getCoinCount() const { return sumByRacer( &KartRacer::_coinCount ); }
         FUNCTION( Watch = "KartRacing.GuardHeldCount", Tooltip = "Drivers holding the guard button" )
@@ -115,9 +115,9 @@ namespace sw
         FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
         int32 getGhostRunning() const { return findGhostMotor() != nullptr ? 1 : 0; }
         FUNCTION( Watch = "KartRacing.AntiGravityCount", Tooltip = "Karts in an anti-gravity zone right now" )
-        int32 getAntiGravityCount() const { return countByZone( KartZoneKind::AntiGravity ); }
+        int32 getAntiGravityCount() const { return countByZone( KartZoneType::AntiGravity ); }
         FUNCTION( Watch = "KartRacing.UnderwaterCount", Tooltip = "Karts in an underwater zone right now" )
-        int32 getUnderwaterCount() const { return countByZone( KartZoneKind::Water ); }
+        int32 getUnderwaterCount() const { return countByZone( KartZoneType::Water ); }
         FUNCTION( Watch = "KartRacing.BalloonLostCount", Tooltip = "Balloons popped so far in a battle" )
         int32 getBalloonLostCount() const;
         FUNCTION( Watch = "KartRacing.EliminatedCount", Tooltip = "Karts knocked out of a knockout race or a battle" )
@@ -134,7 +134,7 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        int32 countByZone( KartZoneKind kind ) const;
+        int32 countByZone( KartZoneType type ) const;
         /** @brief 차마다의 횟수 칸을 더합니다. */
         int32 sumByRacer( int32 KartRacer::* pCount ) const;
         bool  isDriving( int32 player ) const;
@@ -186,8 +186,8 @@ namespace sw
         int32 _firstReward{ 0 };
         PROPERTY( Category = "Race", DisplayName = "Reward Step", Tooltip = "Money less for every place after the first (never below 0)", Min = 0 )
         int32 _rewardStep{ 0 };
-        PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventKind Sounds", Tooltip = "Sound event per KartRaceEventKind; an empty value is silent (every key must be written)" )
-        EnumArray<KartRaceEventKind, hashed_string> _arrEventSound;
+        PROPERTY( Required, Category = "Sound", DisplayName = "KartRaceEventType Sounds", Tooltip = "Sound event per KartRaceEventType; an empty value is silent (every key must be written)" )
+        EnumArray<KartRaceEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Go Sound" )
         hashed_string _goSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Wrong Way Sound" )
@@ -217,7 +217,7 @@ namespace sw
         PROPERTY( Transient )
         vector<KartRaceEvent> _listEvent;
         PROPERTY( Transient )
-        EnumArray<KartRaceEventKind, int32> _arrPlayerEventCount{}; ///< 사람 차의 알림을 종류마다 센 수
+        EnumArray<KartRaceEventType, int32> _arrPlayerEventCount{}; ///< 사람 차의 알림을 종류마다 센 수
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

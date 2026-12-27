@@ -42,7 +42,7 @@ namespace sw
     // 1) 프로퍼티
     // ------------------------------------------------------------------------------
     /** @brief 런타임 프로퍼티 메타데이터의 글 칸입니다. 이름은 멤버 `_x` 의 X 다(`PropertyMetadataFlag` 와 같은 약속). */
-    enum class PropertyMetadataTextKind : uint8
+    enum class PropertyMetadataTextType : uint8
     {
         DefaultValue,
         AssetType,
@@ -55,7 +55,7 @@ namespace sw
     /** @brief 글 칸 하나입니다. */
     struct PropertyMetadataText
     {
-        PropertyMetadataTextKind _kind;
+        PropertyMetadataTextType _type;
         const utf8*              _pText;
     };
 
@@ -65,7 +65,7 @@ namespace sw
         uint32                        _flags{ 0 }; ///< `PropertyMetadataFlag` 비트
         float32                       _minRange{ 0.0f };
         float32                       _maxRange{ 1.0f };
-        ReflectUnitKind               _unit{};
+        ReflectUnitType               _unit{};
         uint32                        _maxCount{ 0 };
         const PropertyMetadataText*   _pText{ nullptr };
         uint32                        _textCount{ 0 };
@@ -81,7 +81,7 @@ namespace sw
     /** @brief 중첩 컨테이너의 한 단계입니다(`NestedContainerInfo` 로 짓는다). 안쪽 단계의 표를 가리킨다. */
     struct NestedContainerDesc
     {
-        ContainerKind              _kind;
+        ContainerCategory          _category;
         const utf8*                _pTypeName;
         const utf8*                _pElementTypeName;
         const utf8*                _pKeyTypeName;
@@ -92,7 +92,7 @@ namespace sw
     /** @brief 컨테이너 프로퍼티의 모양입니다. 컨테이너가 아니면 표가 없다. */
     struct PropertyContainerDesc
     {
-        ContainerKind              _kind;
+        ContainerCategory          _category;
         const utf8*                _pElementTypeName; ///< 없으면 nullptr
         const utf8*                _pKeyTypeName;     ///< 없으면 nullptr
         const IContainerWrapper*   _pWrapper;         ///< `ContainerWrapperOf` 의 정적 객체다(상태가 없다 — 모듈의 수명)

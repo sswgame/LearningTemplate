@@ -138,9 +138,9 @@ class BackendRun:
 
 def _is_parent_report(document: dict) -> bool:
     """부모 보고(종류 ScenarioParent)인지. 머리 없이 `backends[]` 를 둔 옛 부모 보고는 StaleReportError(다시 돌려야 읽는다)."""
-    if document.get(ReportKey.kind) == ReportKind.ScenarioParent:
+    if document.get(ReportKey.type) == ReportKind.ScenarioParent:
         return True
-    if ReportKey.kind not in document and "backends" in document and ReportKey.scenario in document:
+    if ReportKey.type not in document and "backends" in document and ReportKey.scenario in document:
         raise StaleReportError("옛 앱이 쓴 부모 보고다(테스트 보고 공통 형식이 아니다). 체인을 지금 앱으로 다시 돌린다")
     return False
 
@@ -453,7 +453,7 @@ class VerifyFailure:
         reproduce = str(report.get(ReportKey.reproduce, ""))
         match = LOG_FILE_ARGUMENT.search(reproduce)
         log = match.group(1) if match else str(report.get(ReportKey.log, ""))   # 지은 Crash 보고(`_make_crash_report`)는 재현 명령 없이 자식 로그를 적는다
-        return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(report.get(ReportKey.failureKind) or report.get(ReportKey.result, "")),
+        return VerifyFailure(stage, str(report.get(ReportKey.name, "")), str(report.get(ReportKey.failureType) or report.get(ReportKey.result, "")),
                              str(report.get(ReportKey.reason, "")), str(report.get(ReportKey.backend, "")), log, find_dump_path(log), rerun=rerun or reproduce)
 
     @staticmethod

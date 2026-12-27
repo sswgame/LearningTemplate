@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Foundation/Compression/CompressionCodecKind.h"
+#include "Foundation/Compression/CompressionCodecType.h"
 
 #include <type_traits>
 
@@ -281,7 +281,7 @@ namespace sw
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다
         // ------------------------------------------------------------------------------
         /** @brief 압축 코덱을 적용해 페이로드 블록을 기록합니다. */
-        [[nodiscard]] bool writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecKind codecType = CompressionCodecKind::RLE );
+        [[nodiscard]] bool writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecType codecType = CompressionCodecType::RLE );
         /** @brief 압축된 페이로드 블록을 읽고 원본 바이트로 복원합니다. */
         [[nodiscard]] bool readCompressedSection( vector<uint8>& outBytes );
 

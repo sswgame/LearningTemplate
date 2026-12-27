@@ -104,7 +104,7 @@ namespace sw
     /** @struct AutomationStep @brief 한 프레임에 할 일 하나입니다(엘리먼트 이름 + 속성). */
     struct SW_DEV_ENGINE_API AutomationStep
     {
-        string _kind{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
+        string _type{}; ///< 요소 이름입니다(`Tap`, `Expect` 등).
         uint32 _frameIndex{ 0 };
         uint32 _orderInFile{ 0 }; ///< 파일에서 몇 번째 단계인지입니다(0 부터이며, 오류와 실패 보고에 적습니다).
 

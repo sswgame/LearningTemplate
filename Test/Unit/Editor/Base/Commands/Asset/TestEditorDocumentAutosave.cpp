@@ -27,7 +27,7 @@ namespace
         static sw::expected<uint64> computeNewSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ ) { return uint64{ 0 }; }
         static sw::expected<uint64> computeUnreadableSourceHash( const sw::editor::EditorDocumentAutosaveEntry& /*entry*/ )
         {
-            return sw::unexpected( sw::Error{ sw::ErrorKind::AccessDenied, "refused by the test" } );
+            return sw::unexpected( sw::Error{ sw::ErrorType::AccessDenied, "refused by the test" } );
         }
 
         static sw::editor::EditorDocumentAutosaveEntry makeEntry( sw::string_view projectRoot )

@@ -64,12 +64,12 @@ SW_TEST_CASE( KillcamTest, ProjectileEventsBecomeHits )
     KillcamShot shot;
     shot.begin( float3{}, float3{ 1.0f, 0.0f, 0.0f }, 1.0 );
     ProjectileEvent hit;
-    hit._kind              = ProjectileEvent::Kind::Hit;
+    hit._type              = ProjectileEvent::Type::Hit;
     hit._hit._position     = float3{ 3.0f, 0.0f, 0.0f };
     ProjectileEvent second = hit;
     second._hit._position  = float3{ 5.0f, 0.0f, 0.0f };
     ProjectileEvent bounce = hit;
-    bounce._kind           = ProjectileEvent::Kind::Bounced;
+    bounce._type           = ProjectileEvent::Type::Bounced;
     SW_EXPECT_TRUE( shot.addProjectileEvent( hit, GameObjectHandle::make( 7, 0 ), false ) );
     SW_EXPECT_TRUE( shot.addProjectileEvent( second, GameObjectHandle::make( 8, 0 ), true ) );
     SW_EXPECT_FALSE( shot.addProjectileEvent( bounce, GameObjectHandle{}, false ) );

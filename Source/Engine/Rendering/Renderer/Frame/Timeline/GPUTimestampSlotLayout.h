@@ -36,7 +36,7 @@ namespace sw
         static constexpr uint32 kQueueGapSlotBegin  = kAsyncSpanSlotBegin - kQueueGapCapacity * 2u;
         /// @brief 예약 슬롯(조각 사이 · 비동기 구간 · 프레임 끝 · 프레임 그래프 쌍 · 프레임 시작)의 첫 번호입니다.
         static constexpr uint32 kReservedSlotBegin = kQueueGapSlotBegin;
-        /// @brief GPU 시간을 측정할 수 있는 프레임 패스 수입니다(프레임 패스 종류는 열셋 — `RenderPassKindInfo::isFramePass`). 위 예약 슬롯과 겹치지 않게 합니다.
+        /// @brief GPU 시간을 측정할 수 있는 프레임 패스 수입니다(프레임 패스 종류는 열셋 — `RenderPassTypeInfo::isFramePass`). 위 예약 슬롯과 겹치지 않게 합니다.
         static constexpr uint32 kTimedFramePassCapacity = ( kReservedSlotBegin - kFramePassSlotBegin ) / 2u;
 
         /** @brief 뷰 패스 @p passIndex 의 시작 슬롯입니다(끝은 + 1). 측정 칸 밖이면 `constant::invalid_index::kUint32` 입니다. */

@@ -10,7 +10,7 @@
 addToLibrary({
     $swWebTextInput: { element: null, bWanted: false },
 
-    // pCallback: void ( void* pUserData, int kind, const char* pText ) — kind 0 조합 중 글, 1 확정 글(WindowTextInputKind 순서).
+    // pCallback: void ( void* pUserData, int kind, const char* pText ) — kind 0 조합 중 글, 1 확정 글(WindowTextInputType 순서).
     swWebTextInputInstall__deps: ['$swWebTextInput', '$stringToNewUTF8', 'free'],
     swWebTextInputInstall: (pCallback, pUserData) => {
         if (typeof document === 'undefined') return 0;

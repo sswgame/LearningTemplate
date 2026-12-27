@@ -206,12 +206,12 @@ namespace sw
         const hashed_string weather  = pWeather != nullptr ? pWeather->getCurrent() : _fixedWeatherID;
         for ( const WorldClockEvent& clockEvent : pState->getClockEvents() )
         {
-            if ( clockEvent._kind == WorldClockEvent::Kind::HourChanged )
+            if ( clockEvent._type == WorldClockEvent::Type::HourChanged )
             {
                 if ( 0 < town.attractVisitorsAt( clock.getDay(), clockEvent._value, clock.getDayPhase(), weather ) )
                     markViewChanged();
             }
-            else if ( clockEvent._kind == WorldClockEvent::Kind::DayChanged )
+            else if ( clockEvent._type == WorldClockEvent::Type::DayChanged )
             {
                 town.advanceDay();
             }
@@ -224,50 +224,50 @@ namespace sw
 
     void CreatureTownGameModeComponent::reportTownEvents( int32 day )
     {
-        using Kind = CreatureTownEvent::Kind;
+        using Type = CreatureTownEvent::Type;
         _listTownEvent.clear();
         requireTown().pollEvents( _listTownEvent );
         for ( const CreatureTownEvent& event : _listTownEvent )
         {
-            getSoundQueue().queueEvent( _arrEventSound[event._kind] );
-            switch ( event._kind )
+            getSoundQueue().queueEvent( _arrEventSound[event._type] );
+            switch ( event._type )
             {
-                case Kind::HabitatFormed:
+                case Type::HabitatFormed:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.HabitatFormed", "[CreatureTown] habitat '%#' stands", event._id.c_str() );
                     break;
                 }
-                case Kind::HabitatLost:
+                case Type::HabitatLost:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.HabitatLost", "[CreatureTown] habitat '%#' is gone", event._id.c_str() );
                     break;
                 }
-                case Kind::CreatureArrived:
+                case Type::CreatureArrived:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.CreatureMovedIn", "[CreatureTown] '%#' moved in on day %#", event._id.c_str(), day );
                     break;
                 }
-                case Kind::FriendshipTierChanged:
+                case Type::FriendshipTierChanged:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.FriendshipTier", "[CreatureTown] friendship of '%#' is '%#' now (%#)", event._id.c_str(), event._detail.c_str(), event._value );
                     break;
                 }
-                case Kind::RequestCompleted:
+                case Type::RequestCompleted:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.RequestCompleted", "[CreatureTown] the request '%#' of '%#' is done", event._detail.c_str(), event._id.c_str() );
                     break;
                 }
-                case Kind::AbilityUsed:
+                case Type::AbilityUsed:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.AbilityUsed", "[CreatureTown] '%#' worked on cell %#", event._id.c_str(), event._value );
                     break;
                 }
-                case Kind::AppealTierChanged:
+                case Type::AppealTierChanged:
                 {
                     SW_LOG_INFO_ID( "CreatureTown.AppealTier", "[CreatureTown] the town is '%#' now", event._detail.c_str() );
                     break;
                 }
-                case Kind::Count:
+                case Type::Count:
                 {
                     break;
                 }

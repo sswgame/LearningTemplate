@@ -64,7 +64,7 @@ namespace sw
     struct WorldClockEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             HourChanged = 0, ///< _value = 새 시
             PhaseChanged,    ///< _value = DayPhase
@@ -73,7 +73,7 @@ namespace sw
             YearChanged,     ///< _value = 해(1 부터)
         };
         int32 _value{ 0 };
-        Kind  _kind{ Kind::HourChanged };
+        Type  _type{ Type::HourChanged };
     };
 
     /**

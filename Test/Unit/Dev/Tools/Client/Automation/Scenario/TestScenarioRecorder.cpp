@@ -36,8 +36,8 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     SW_EXPECT_EQUAL( 4u, listStep[1]._frameIndex );
     SW_EXPECT_EQUAL( 14u, listStep[2]._frameIndex );
     SW_EXPECT_EQUAL( 2u, scenario.findAdvanceSimulationFramesStartingAt( 2 ) ); // 누름 뒤 2 · 3 프레임을 그리지 않고 흘린다
-    SW_EXPECT_EQUAL( string( "Press" ), listStep[0]._kind );                   // 입력 맵이 없으면 슬롯 단계다
-    SW_EXPECT_EQUAL( string( "Release" ), listStep[1]._kind );
+    SW_EXPECT_EQUAL( string( "Press" ), listStep[0]._type );                   // 입력 맵이 없으면 슬롯 단계다
+    SW_EXPECT_EQUAL( string( "Release" ), listStep[1]._type );
 }
 
 // 녹화 출력은 `Automation/` 아래 이름이 있는 `.scenario.xml` 상대 경로만 받는다.

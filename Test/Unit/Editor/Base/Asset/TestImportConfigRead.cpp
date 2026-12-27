@@ -35,10 +35,10 @@ namespace
     }
 
     /** @brief 모든 쓰임을 적은 텍스처 설정 글입니다. Color 항목만 @p colorEntry 로, @p extraEntry 는 맨 끝에 더한다(`"Name": { … }` 꼴, 앞 쉼표 없이). */
-    sw::string makeKindsText( sw::string_view colorEntry, sw::string_view extraEntry = {} )
+    sw::string makeTypesText( sw::string_view colorEntry, sw::string_view extraEntry = {} )
     {
         sw::StringBuilder<sw::constant::buffer::kMax1024> text;
-        text.appendFormat( R"({ "kinds": { "Color": %#, "Normal": { "format": "BC5", "sRGB": false }, "ORM": { "format": "BC1", "sRGB": false },)"
+        text.appendFormat( R"({ "types": { "Color": %#, "Normal": { "format": "BC5", "sRGB": false }, "ORM": { "format": "BC1", "sRGB": false },)"
                            R"( "Roughness": { "sRGB": false, "normalRoughnessChannel": "RGB" }, "HDR": { "format": "BC6H", "sRGB": false },)"
                            R"( "UI": { "format": "B8G8R8A8", "generateMips": false, "sRGB": false, "swizzle": "BGRA" }, "LUT": { "format": "R8G8B8A8", "generateMips": false, "sRGB": false },)"
                            R"( "PixelArt": { "format": "R8G8B8A8", "generateMips": false }, "Data": { "format": "R8G8B8A8", "sRGB": false }%#%# } })",
@@ -76,24 +76,24 @@ namespace
 /**
  * @brief [ImportConfigReadTest] 쓰임마다 적은 키만 읽고(나머지는 기본값), 서술이 선언한 쓰임의 값 위에 서술 예외가 얹힌다.
  */
-SW_TEST_CASE( ImportConfigReadTest, TextureKindSettingsAndMetaOverrides )
+SW_TEST_CASE( ImportConfigReadTest, TextureTypeSettingsAndMetaOverrides )
 {
-    using sw::editor::TextureKind;
+    using sw::editor::TextureType;
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
-    const sw::editor::TextureImportRule& ui = config.getKindRule( TextureKind::UI );
-    SW_EXPECT_TRUE( ui._kind == TextureKind::UI );
+    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    const sw::editor::TextureImportRule& ui = config.getTypeRule( TextureType::UI );
+    SW_EXPECT_TRUE( ui._type == TextureType::UI );
     SW_EXPECT_TRUE( ui._format == sw::editor::TextureImportFormat::B8G8R8A8 );
     SW_EXPECT_TRUE( ui._swizzle == sw::editor::TextureSwizzle::BGRA );
     SW_EXPECT_TRUE( ui._bGenerateMips == SW_FALSE );
-    SW_EXPECT_TRUE( config.getKindRule( TextureKind::Roughness )._format == sw::editor::TextureImportFormat::BC7 ); // 적지 않은 칸은 기본값
-    SW_EXPECT_TRUE( config.getKindRule( TextureKind::Roughness )._normalRoughnessChannel == sw::editor::TextureRoughnessChannel::RGB );
+    SW_EXPECT_TRUE( config.getTypeRule( TextureType::Roughness )._format == sw::editor::TextureImportFormat::BC7 ); // 적지 않은 칸은 기본값
+    SW_EXPECT_TRUE( config.getTypeRule( TextureType::Roughness )._normalRoughnessChannel == sw::editor::TextureRoughnessChannel::RGB );
 
-    const sw::editor::TextureImportRuleMatch normal = config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("Normal")" ), makeOverride( "generateMips", "false" ),
+    const sw::editor::TextureImportRuleMatch normal = config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Normal")" ), makeOverride( "generateMips", "false" ),
                                                                                                           makeOverride( "normalRoughnessSource", R"("brick_n.png")" ) } );
     SW_REQUIRE_FALSE( normal.hasError() );
     SW_EXPECT_TRUE( normal._bMatched );
-    SW_EXPECT_TRUE( normal._rule._kind == TextureKind::Normal );
+    SW_EXPECT_TRUE( normal._rule._type == TextureType::Normal );
     SW_EXPECT_TRUE( normal._rule._format == sw::editor::TextureImportFormat::BC5 );
     SW_EXPECT_TRUE( normal._rule._bSRGB == SW_FALSE );
     SW_EXPECT_TRUE( normal._rule._bGenerateMips == SW_FALSE );
@@ -104,31 +104,31 @@ SW_TEST_CASE( ImportConfigReadTest, TextureKindSettingsAndMetaOverrides )
  * @brief [ImportConfigReadTest] 쓰임을 선언하지 않은 서술 · 모르는 쓰임은 임포트 오류다 — 파일 이름(`_normal`)으로 짐작하지 않고, 고를 수 있는 쓰임을 적는다.
  * @details 음성 대조: 이름 꼬리로 고르던 판에서는 `brick_normal.png` 가 선언 없이 노멀 규칙으로 읽혔다.
  */
-SW_TEST_CASE( ImportConfigReadTest, TextureWithoutDeclaredKindIsAnError )
+SW_TEST_CASE( ImportConfigReadTest, TextureWithoutDeclaredTypeIsAnError )
 {
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
     const sw::editor::TextureImportRuleMatch missing = config.resolveRule( "raw/game/textures/brick_normal.png", {} );
     SW_EXPECT_TRUE( missing.hasError() );
     SW_EXPECT_FALSE( missing._bMatched );
     SW_EXPECT_TRUE( sw::StringUtil::contains( missing._error, "Normal" ) && sw::StringUtil::contains( missing._error, "PixelArt" ) ); // 고를 수 있는 쓰임을 모두 적는다
     SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick_normal.png", { makeOverride( "format", R"("BC5")" ) } ).hasError() );
-    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("Normals")" ) } ).hasError() );
-    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("normal")" ) } ).hasError() ); // 철자 그대로
-    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", "Normal" ) } ).hasError() );     // 글 값은 따옴표로 적는다
-    SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("Normal")" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Normals")" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("normal")" ) } ).hasError() ); // 철자 그대로
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", "Normal" ) } ).hasError() );     // 글 값은 따옴표로 적는다
+    SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Normal")" ) } ).hasError() );
 }
 
 /**
  * @brief [ImportConfigReadTest] 저장소의 텍스처 원본은 모두 `.meta` 에 쓰임을 선언했고, 저장소 설정으로 규칙이 풀린다(새 원본이 선언 없이 들어오면 여기서 진다)
  */
-SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
+SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAType )
 {
     sw::editor::TextureImportConfig config;
     SW_REQUIRE_TRUE( config.loadFromFile( sw::editor::TextureImporter::makeDefaultImportConfigPath() ) );
     sw::vector<sw::AbsolutePath> listFile;
     const sw::AbsolutePath&      contentRoot = sw::ProcessRoots::get()._content;
-    for ( const sw::string& domain : sw::AssetPaths::collectContentDomains( contentRoot, { sw::ContentRootKind::Source } ) )
+    for ( const sw::string& domain : sw::AssetPaths::collectContentDomains( contentRoot, { sw::ContentRootType::Source } ) )
     {
         sw::vector<sw::AbsolutePath> listDomainFile;
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", listDomainFile, sw::ScanDepth::Recursive ) );
@@ -153,17 +153,17 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAKind )
 /**
  * @brief [ImportConfigReadTest] 설정은 모든 쓰임을 한 번씩 적는다 — 빠진 쓰임 · 모르는 쓰임 · 옛 규칙 키 · 쓰임 값의 곁 파일 칸은 로드 오류다.
  */
-SW_TEST_CASE( ImportConfigReadTest, TextureKindTableMustBeComplete )
+SW_TEST_CASE( ImportConfigReadTest, TextureTypeTableMustBeComplete )
 {
     sw::editor::TextureImportConfig config;
-    SW_EXPECT_LOG( "TextureImportConfig.KindMissing" );
-    SW_EXPECT_FALSE( config.load( R"({ "kinds": { "Color": { "format": "BC7" } } })" ) );
+    SW_EXPECT_LOG( "TextureImportConfig.TypeMissing" );
+    SW_EXPECT_FALSE( config.load( R"({ "types": { "Color": { "format": "BC7" } } })" ) );
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC7" })", R"("Albedo": { "format": "BC7" })" ) ) );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC7" })", R"("Albedo": { "format": "BC7" })" ) ) );
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.load( R"({ "kinds": {}, "rules": [] })" ) );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "normalRoughnessSource": "a_normal.png" })" ) ) );
+    SW_EXPECT_FALSE( config.load( R"({ "types": {}, "rules": [] })" ) );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "normalRoughnessSource": "a_normal.png" })" ) ) );
 }
 
 /**
@@ -187,11 +187,11 @@ SW_TEST_CASE( ImportConfigReadTest, UnknownKeysAndNamesFailTheLoad )
 {
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "JSONFields.UnknownField" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "generate_mips": false })" ) ) );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "filter": { "includePatterns": ["*"] } })" ) ) ); // 경로 조건은 칸이 아니다
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "generate_mips": false })" ) ) );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "filter": { "includePatterns": ["*"] } })" ) ) ); // 경로 조건은 칸이 아니다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC2" })" ) ) );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC2" })" ) ) );
     SW_EXPECT_LOG( "JSONFields.RequiredFieldMissing" );
     SW_EXPECT_FALSE( config.load( "{}" ) );
 }
@@ -214,13 +214,13 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
 
     sw::editor::TextureImportConfig config;
     SW_EXPECT_LOG( "TextureImportConfig.SRGBWithoutPair" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC5" })" ) ) ); // sRGB 기본값은 true
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC4", "sRGB": true })" ) ) );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC5" })" ) ) ); // sRGB 기본값은 true
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC4", "sRGB": true })" ) ) );
 
-    SW_REQUIRE_TRUE( config.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
-    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick_n.png", { makeOverride( "kind", R"("Normal")" ), makeOverride( "sRGB", "true" ) } ).hasError() );
-    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("Color")" ), makeOverride( "format", R"("BC6H")" ) } ).hasError() );
-    SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "kind", R"("Color")" ), makeOverride( "format", R"("BC1")" ) } ).hasError() );
+    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick_n.png", { makeOverride( "type", R"("Normal")" ), makeOverride( "sRGB", "true" ) } ).hasError() );
+    SW_EXPECT_TRUE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC6H")" ) } ).hasError() );
+    SW_EXPECT_FALSE( config.resolveRule( "raw/game/textures/brick.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC1")" ) } ).hasError() );
 }
 
 /**
@@ -228,15 +228,15 @@ SW_TEST_CASE( ImportConfigReadTest, SRGBNeedsAFormatWithAnSRGBPair )
  */
 SW_TEST_CASE( ImportConfigReadTest, FailedReloadKeepsThePreviousRules )
 {
-    using sw::editor::TextureKind;
+    using sw::editor::TextureType;
     sw::editor::TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( config.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
     // 앞 쓰임(Color)은 읽힌 뒤 뒤 항목에서 진다 — 반쯤 읽은 새 값이 남지 않아야 한다.
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_LOG( "JSONFields.ValueUnreadable" );
-    SW_EXPECT_FALSE( config.load( makeKindsText( R"({ "format": "BC1" })", R"("Zzz": {})" ) ) );
-    SW_EXPECT_TRUE( config.getKindRule( TextureKind::Color )._format == sw::editor::TextureImportFormat::BC7 );
-    SW_EXPECT_TRUE( config.getKindRule( TextureKind::Normal )._format == sw::editor::TextureImportFormat::BC5 );
+    SW_EXPECT_FALSE( config.load( makeTypesText( R"({ "format": "BC1" })", R"("Zzz": {})" ) ) );
+    SW_EXPECT_TRUE( config.getTypeRule( TextureType::Color )._format == sw::editor::TextureImportFormat::BC7 );
+    SW_EXPECT_TRUE( config.getTypeRule( TextureType::Normal )._format == sw::editor::TextureImportFormat::BC5 );
 }
 
 /**
@@ -331,9 +331,9 @@ SW_TEST_CASE( ModelImportConfigTest, MetaOverrideWinsOverRule )
     SW_EXPECT_EQUAL( sw::string( "raw" ), defaultMatch._rule._animationCodec );
 
     sw::editor::TextureImportConfig textureConfig;
-    SW_REQUIRE_TRUE( textureConfig.load( makeKindsText( R"({ "format": "BC7" })" ) ) );
+    SW_REQUIRE_TRUE( textureConfig.load( makeTypesText( R"({ "format": "BC7" })" ) ) );
     const sw::editor::TextureImportRuleMatch textureMatch =
-        textureConfig.resolveRule( "raw/game/textures/blocks.png", { makeOverride( "kind", R"("Color")" ), makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
+        textureConfig.resolveRule( "raw/game/textures/blocks.png", { makeOverride( "type", R"("Color")" ), makeOverride( "format", R"("BC1")" ), makeOverride( "generateMips", "false" ) } );
     SW_REQUIRE_FALSE( textureMatch.hasError() );
     SW_EXPECT_TRUE( textureMatch._rule._format == sw::editor::TextureImportFormat::BC1 );
     SW_EXPECT_TRUE( textureMatch._rule._bGenerateMips == SW_FALSE );
@@ -420,7 +420,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
     constexpr DigestFieldRow kArrTexture[]  = {
         { "_format", kTextureRule }, { "_swizzle", kTextureRule }, { "_bGenerateMips", kTextureRule }, { "_bSRGB", kTextureRule }, { "_bInvertGreen", kTextureRule },
         { "_bQuickCompress", kTextureRule }, { "_bPreserveMipCoverage", kTextureRule }, { "_bDilateColor", kTextureRule }, { "_mipCoverageAlphaRef", kTextureRule },
-        { "_normalRoughnessChannel", kTextureSource }, { "kind", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "channelSources", kTextureSource },
+        { "_normalRoughnessChannel", kTextureSource }, { "type", "쓰임은 값을 고를 뿐이고 해석한 칸이 든다" }, { "channelSources", kTextureSource },
         { "normalRoughnessSource", kTextureSource },
     };
     SW_EXPECT_EQUAL( sw::string{}, findUnlistedDigestField( *sw::editor::ModelImportRule::StaticType(), kArrModel ) );
@@ -444,12 +444,12 @@ SW_TEST_CASE( ImportConfigReadTest, RulesSurviveRewrite )
         R"( "importMaterials": false, "partialSkeleton": true } ] })" );
     sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
         "sw::editor::TextureImportConfigFile",
-        R"({ "kinds": { "Normal": { "format": "BC5", "swizzle": "BGRA", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true,)"
+        R"({ "types": { "Normal": { "format": "BC5", "swizzle": "BGRA", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true,)"
         R"( "dilateColor": true, "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB" } } })" );
     sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
         "sw::editor::TextureImportRule",
         R"({ "format": "BC1", "swizzle": "RGB1", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true, "dilateColor": true,)"
-        R"( "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB", "kind": "ORM", "channelSources": [ "ao.png", "rough.png" ], "normalRoughnessSource": "normal.png" })" );
+        R"( "mipCoverageAlphaRef": 0.25, "normalRoughnessChannel": "RGB", "type": "ORM", "channelSources": [ "ao.png", "rough.png" ], "normalRoughnessSource": "normal.png" })" );
 }
 
 SW_TEST_FILE_END()

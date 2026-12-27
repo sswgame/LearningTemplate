@@ -49,7 +49,7 @@ namespace sw
     {
         string               _name;
         string               _hlslType;
-        MaterialPropertyKind _propertyType{ MaterialPropertyKind::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
+        MaterialPropertyType _propertyType{ MaterialPropertyType::Unknown }; ///< 글로는 `makeMaterialText` 가 `MaterialPacking::typeToString` 으로 낸다
         string               _defaultValue;
         string               _assetPath;
         float32              _min{ 0.0f };
@@ -61,7 +61,7 @@ namespace sw
     struct MaterialGraphPinInfo
     {
         string                 _name;
-        MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
         string                 _default; ///< 잇지 않았을 때의 선언 기본값(입력 핀만). 비면 없다
     };
 

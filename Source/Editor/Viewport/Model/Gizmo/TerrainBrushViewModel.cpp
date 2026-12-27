@@ -798,21 +798,21 @@ namespace sw::editor
         if ( input._bUsable == false )
         {
             if ( input._bStroking )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::End, float3{}, 0 } );
+                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::End, float3{}, 0 } );
             return;
         }
         if ( input._bStroking )
         {
             if ( input._bStillDown == false )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::End, float3{}, 0 } );
+                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::End, float3{}, 0 } );
             else if ( input._bHit )
-                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Apply, input._hit, 0 } );
+                outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Apply, input._hit, 0 } );
             return;
         }
         if ( input._bPressed )
         {
-            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Begin, input._hit, 0 } );
-            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandKind::Apply, input._hit, 0 } );
+            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Begin, input._hit, 0 } );
+            outListCommand.push_back( TerrainBrushCommand{ TerrainBrushCommandType::Apply, input._hit, 0 } );
         }
     }
 
@@ -864,9 +864,9 @@ namespace sw::editor
         const float32 deltaTime = editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
         for ( const TerrainBrushCommand& command : listCommand )
         {
-            switch ( command._kind )
+            switch ( command._type )
             {
-                case TerrainBrushCommandKind::Begin:
+                case TerrainBrushCommandType::Begin:
                 {
                     const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                     TerrainComponent*        pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, command._hit._x, command._hit._z ) : nullptr;
@@ -874,27 +874,27 @@ namespace sw::editor
                         (void)state.beginStroke( *pTerrain, command._hit ); // 사본을 못 만들면 붓질 중이 되지 않아 뒤의 적용이 쉰다
                     break;
                 }
-                case TerrainBrushCommandKind::Apply:
+                case TerrainBrushCommandType::Apply:
                 {
                     TerrainComponent* pTerrain = state._bStroking ? TerrainBrushViewModelInternal::findTerrain( state._stroke._object ) : nullptr;
                     if ( pTerrain != nullptr )
                         state.applyStroke( *pTerrain, command._hit, deltaTime );
                     break;
                 }
-                case TerrainBrushCommandKind::End:
+                case TerrainBrushCommandType::End:
                 {
                     if ( state._bStroking )
                         state.endStroke();
                     break;
                 }
-                case TerrainBrushCommandKind::Resize:
+                case TerrainBrushCommandType::Resize:
                 {
                     TerrainComponent* pTerrain = state.findResizeTarget();
                     if ( pTerrain != nullptr && state._bStroking == SW_FALSE )
                         (void)state.resizeTerrain( *pTerrain, command._resolution ); // 실패는 지형이 알린다
                     break;
                 }
-                case TerrainBrushCommandKind::Save:
+                case TerrainBrushCommandType::Save:
                 {
                     state.saveLastEdited();
                     break;

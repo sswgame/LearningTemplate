@@ -69,7 +69,7 @@ namespace sw
                 _settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 계정 키트(소포를 받는 사람)
                 _settings._pBlockList           = interfaces.find<const IAccountBlockList>(); // 친구 키트(차단)
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), _settings, context._metricRegistry ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the mailbox service needs a store, a sweep interval of at least a minute and a claimed-mail retention" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the mailbox service needs a store, a sweep interval of at least a minute and a claimed-mail retention" } );
                 return {};
             }
 

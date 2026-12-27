@@ -17,7 +17,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_REQUIRE_TRUE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\" version=\"3\">"
                                                   "<Category id=\"audio\" text=\"Menu.Audio\"/>"
                                                   "<Setting id=\"audio.master\" category=\"audio\" type=\"Float\" default=\"0.50\" min=\"0\" max=\"1\" step=\"0.1\" apply=\"Immediate\"/>"
-                                                  "<Setting id=\"audio.mode\" category=\"audio\" type=\"Enum\" default=\"stereo\" platforms=\"Windows\" targetKind=\"GlobalVariable\" target=\"gv_audioMode\">"
+                                                  "<Setting id=\"audio.mode\" category=\"audio\" type=\"Enum\" default=\"stereo\" platforms=\"Windows\" targetType=\"GlobalVariable\" target=\"gv_audioMode\">"
                                                   "<EnabledWhen setting=\"audio.master\" value=\"0\" notEqual=\"true\"/>"
                                                   "<Option value=\"stereo\" text=\"Menu.Stereo\"/><Option value=\"surround\"/></Setting>"
                                                   "<Upgrade version=\"2\" op=\"Rename\" key=\"audio.volume\" to=\"audio.master\"/>"
@@ -27,7 +27,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_EXPECT_EQUAL( uint32{ 3 }, schema.getOwners()[0]._version );
     const sw::UserSettingDef* pMaster = schema.findSetting( sw::hashed_string( "audio.master" ) );
     SW_REQUIRE_TRUE( pMaster != nullptr );
-    SW_EXPECT_TRUE( pMaster->_type == sw::UserSettingKind::Float && pMaster->_applyTiming == sw::UserSettingApplyTiming::Immediate );
+    SW_EXPECT_TRUE( pMaster->_type == sw::UserSettingType::Float && pMaster->_applyTiming == sw::UserSettingApplyTiming::Immediate );
     SW_EXPECT_EQUAL( sw::string( "0.5" ), pMaster->_defaultValue ); // 기본값은 정규화된다
     SW_EXPECT_EQUAL( 0.1, pMaster->_step );
     const sw::UserSettingDef* pMode = schema.findSetting( sw::hashed_string( "audio.mode" ) );
@@ -37,7 +37,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_EXPECT_TRUE( pMode->_listEnabledCondition[0]._settingID == sw::hashed_string( "audio.master" ) && pMode->_listEnabledCondition[0]._bNotEqual );
     SW_EXPECT_TRUE( pMode->isOnPlatform( sw::UserSettingPlatform::Windows ) && pMode->isOnPlatform( sw::UserSettingPlatform::Linux ) == false );
     SW_EXPECT_TRUE( pMaster->isOnPlatform( sw::UserSettingPlatform::Web ) ); // 적지 않으면 모든 플랫폼이다
-    SW_EXPECT_TRUE( pMode->_targetKind == sw::UserSettingTargetKind::GlobalVariable && pMode->_targetName == sw::hashed_string( "gv_audioMode" ) );
+    SW_EXPECT_TRUE( pMode->_targetType == sw::UserSettingTargetType::GlobalVariable && pMode->_targetName == sw::hashed_string( "gv_audioMode" ) );
     SW_EXPECT_TRUE( pMode->_applyTiming == sw::UserSettingApplyTiming::OnConfirm ); // 적지 않은 칸은 정의 구조체의 초기값
     SW_EXPECT_TRUE( pMode->_order > pMaster->_order );                              // 메뉴 표시 순서는 파일 순서다(읽은 값이 덮지 않는다)
     SW_REQUIRE_EQUAL( size_t{ 1 }, schema.getOwners()[0]._listUpgradeStep.size() );
@@ -106,7 +106,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, NumericSettingRequiresRange )
     SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.scale\" category=\"a\" type=\"Float\" default=\"1\" min=\"0\"/></UserSettingsSchema>", "test" ) );
     SW_EXPECT_LOG( "UserSettingsSchema.SettingTargetHalf" );
     SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.flag\" category=\"a\" type=\"Bool\" default=\"true\" target=\"gv_flag\"/></UserSettingsSchema>", "test" ) );
-    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.flag\" category=\"a\" type=\"Bool\" default=\"true\" targetKind=\"Handler\"/></UserSettingsSchema>", "test" ) );
+    SW_EXPECT_FALSE( schema.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.flag\" category=\"a\" type=\"Bool\" default=\"true\" targetType=\"Handler\"/></UserSettingsSchema>", "test" ) );
     sw::UserSettingsSchema ranged;
     SW_EXPECT_TRUE( ranged.loadFromDetachedText( "<UserSettingsSchema owner=\"engine\"><Category id=\"a\"/><Setting id=\"a.scale\" category=\"a\" type=\"Float\" default=\"1\" min=\"0\" max=\"2\"/></UserSettingsSchema>", "test" ) );
 }

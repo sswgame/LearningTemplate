@@ -47,17 +47,17 @@ namespace sw
             /** @brief 콘텐츠 키의 칸입니다. */
             struct ParsedKey
             {
-                ServiceKeySegment _kind{};
+                ServiceKeySegment _type{};
                 UnixMilliseconds  _created{};
                 uint64            _uniqueID{ 0 };
             };
 
             /** @brief 요청의 종류 글이 키 칸으로 쓸 수 있으면(`[0-9a-z_-]`, 상한 안) 그 칸입니다. */
-            [[nodiscard]] static optional<ServiceKeySegment> makeKind( string_view kind )
+            [[nodiscard]] static optional<ServiceKeySegment> makeType( string_view type )
             {
-                if ( kind.size() > static_cast<size_t>( UserContentProtocol::kMaxKindSize ) )
+                if ( type.size() > static_cast<size_t>( UserContentProtocol::kMaxTypeSize ) )
                     return nullopt;
-                return ServiceKeySegment::tryMake( kind );
+                return ServiceKeySegment::tryMake( type );
             }
 
             /**
@@ -66,16 +66,16 @@ namespace sw
              */
             [[nodiscard]] static optional<ParsedKey> parseKey( string_view contentKey )
             {
-                string_view kind;
+                string_view type;
                 ParsedKey   parsed;
                 const bool  bSizeOk = contentKey.size() <= static_cast<size_t>( UserContentProtocol::kMaxContentKeySize );
-                if ( bSizeOk == false || UserContentKey::tryParse( contentKey, kind, parsed._created, parsed._uniqueID ) == false )
+                if ( bSizeOk == false || UserContentKey::tryParse( contentKey, type, parsed._created, parsed._uniqueID ) == false )
                     return nullopt;
-                const optional<ServiceKeySegment> segment = makeKind( kind );
+                const optional<ServiceKeySegment> segment = makeType( type );
                 if ( segment.has_value() == false )
                     return nullopt;
-                parsed._kind = *segment;
-                if ( UserContentKey{ parsed._kind, parsed._created, parsed._uniqueID }.view() != contentKey )
+                parsed._type = *segment;
+                if ( UserContentKey{ parsed._type, parsed._created, parsed._uniqueID }.view() != contentKey )
                     return nullopt;
                 return parsed;
             }
@@ -99,9 +99,9 @@ namespace sw
                 const ServiceStoreResult result = ServiceSanctionStore::readState( connection, authorID, state );
                 if ( result != ServiceStoreResult::Ok )
                     return result;
-                for ( const ServiceSanctionKind kind : input._listHiddenAuthor )
+                for ( const ServiceSanctionType type : input._listHiddenAuthor )
                 {
-                    outbHidden = outbHidden || ServiceSanctionStore::isActive( state, kind, input._now );
+                    outbHidden = outbHidden || ServiceSanctionStore::isActive( state, type, input._now );
                 }
                 return ServiceStoreResult::Ok;
             }
@@ -183,17 +183,17 @@ namespace sw
         using Internal = UserContentStoreLogicInternal;
 
         outReply                                   = UserContentUploadReply{};
-        const optional<ServiceKeySegment> kind     = Internal::makeKind( request._kind );
+        const optional<ServiceKeySegment> type     = Internal::makeType( request._type );
         const bool                        bKeyOk   = input._keyHigh != 0 || input._keyLow != 0;
         const bool                        bSizeOk  = request._bytes.empty() == false && request._bytes.size() <= static_cast<size_t>( UserContentProtocol::kMaxContentBytes );
-        const bool                        bBodyOk  = kind.has_value() && bSizeOk;
+        const bool                        bBodyOk  = type.has_value() && bSizeOk;
         const bool                        bInputOk = bKeyOk && input._accountID != kInvalidAccountID && input._maxContentPerAccount > 0;
         if ( bBodyOk == false || bInputOk == false )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
 
         const string uploadKey   = UserContentUploadKey{ input._accountID, input._keyHigh, input._keyLow }.str();
         const string ownedPrefix = UserContentUploadKey::makePrefix( input._accountID );
-        const string contentKey  = UserContentKey{ *kind, input._now, input._uniqueID }.str();
+        const string contentKey  = UserContentKey{ *type, input._now, input._uniqueID }.str();
         const int32  maxOwned    = input._maxContentPerAccount;
         return ServiceCommitRunner::run<UserContentServiceResult>( connection, "UserContent.Upload", [&]( ServiceCommitAttempt& attempt ) -> optional<UserContentServiceResult>
         {
@@ -253,27 +253,27 @@ namespace sw
         using Internal = UserContentStoreLogicInternal;
 
         outReply                                   = UserContentListReply{};
-        const optional<ServiceKeySegment> kind     = Internal::makeKind( request._kind );
+        const optional<ServiceKeySegment> type     = Internal::makeType( request._type );
         const bool                        bCountOk = 1 <= request._maxCount && request._maxCount <= UserContentProtocol::kMaxListCount;
-        if ( kind.has_value() == false || bCountOk == false )
+        if ( type.has_value() == false || bCountOk == false )
             return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
         if ( request._cursor.empty() == false )
         {
             // 커서는 앞 응답이 준 같은 종류의 키다. 다른 모양의 글을 저장소 목록 읽기에 넘기지 않는다
             const optional<Internal::ParsedKey> cursor = Internal::parseKey( request._cursor );
-            if ( cursor.has_value() == false || cursor->_kind.view() != kind->view() )
+            if ( cursor.has_value() == false || cursor->_type.view() != type->view() )
                 return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
         }
         // 쪽이 통째로 숨긴 콘텐츠면 다음 쪽으로 넘어간다. 상한까지 모두 숨긴 것이면 빈 목록과 커서를 주고 클라이언트가 이어 읽는다.
         // shortcut: 올린 계정마다 제재 레코드를 하나씩 읽는다(쪽마다 많아야 `kMaxListCount`), 목록 호출이 저장소 부하로 보이면 제재 버스를 듣는 캐시(`ServiceSanctionBus`)로 올린다
-        const string                   kindPrefix = UserContentKey::makePrefix( *kind );
+        const string                   typePrefix = UserContentKey::makePrefix( *type );
         unordered_map<AccountID, bool> mapHidden;
         outReply._nextCursor = request._cursor;
         for ( int32 pageIndex = 0; pageIndex < Internal::kMaxListPageRead; ++pageIndex )
         {
             const string            cursor = outReply._nextCursor;
             vector<ServiceRecord>   listRecord;
-            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getContentTable(), kindPrefix, cursor, request._maxCount, SortOrder::Descending, listRecord );
+            const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getContentTable(), typePrefix, cursor, request._maxCount, SortOrder::Descending, listRecord );
             if ( page.isOk() == false )
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
             for ( const ServiceRecord& stored : listRecord )
@@ -371,7 +371,7 @@ namespace sw
             // 문맥 줄 하나: 올린 계정과 콘텐츠 키. GM 도구는 이 키로 콘텐츠를 가린다
             ServiceReport report;
             report._category        = ServiceReportConstant::kUserContentCategory;
-            report._context         = string( parsed->_kind.view() );
+            report._context         = string( parsed->_type.view() );
             report._reason          = request._reason;
             report._reporterID      = input._accountID;
             report._targetID        = record._authorID;

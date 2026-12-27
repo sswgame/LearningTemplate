@@ -44,7 +44,7 @@
 					</InvestigationComponent>
 					<ForensicComponent _localID="5291000000000000005">
 						<_listTest>
-							<ForensicTest _id="rope_print" _name="Dust the rope for prints" _kind="Prints" _width="4" _height="3" _evidence="print" _revision="1" _answer="clockmaker">
+							<ForensicTest _id="rope_print" _name="Dust the rope for prints" _type="Prints" _width="4" _height="3" _evidence="print" _revision="1" _answer="clockmaker">
 								<_listTarget>
 									<item>5</item>
 									<item>6</item>
@@ -55,12 +55,12 @@
 									<item>apprentice</item>
 								</_listCandidate>
 							</ForensicTest>
-							<ForensicTest _id="cloth_stain" _name="Test the stain with reagent" _kind="Bloodstain" _width="3" _height="3" _radius="1" _evidence="cloth" _revision="1">
+							<ForensicTest _id="cloth_stain" _name="Test the stain with reagent" _type="Bloodstain" _width="3" _height="3" _radius="1" _evidence="cloth" _revision="1">
 								<_listTarget>
 									<item>4</item>
 								</_listTarget>
 							</ForensicTest>
-							<ForensicTest _id="tower_voice" _name="Filter the wax cylinder" _kind="Voice" _width="8" _height="1" _tries="3" _evidence="cylinder" _revision="1" _answer="clockmaker">
+							<ForensicTest _id="tower_voice" _name="Filter the wax cylinder" _type="Voice" _width="8" _height="1" _tries="3" _evidence="cylinder" _revision="1" _answer="clockmaker">
 								<_listTarget>
 									<item>2</item>
 									<item>3</item>
@@ -70,7 +70,7 @@
 									<item>clockmaker</item>
 								</_listCandidate>
 							</ForensicTest>
-							<ForensicTest _id="fair_film" _name="Step through the film" _kind="Video" _width="6" _height="1" _tries="2" _evidence="film" _revision="1">
+							<ForensicTest _id="fair_film" _name="Step through the film" _type="Video" _width="6" _height="1" _tries="2" _evidence="film" _revision="1">
 								<_listTarget>
 									<item>4</item>
 								</_listTarget>

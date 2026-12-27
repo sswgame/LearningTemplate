@@ -197,7 +197,7 @@ namespace sw
             [[nodiscard]] static AbsolutePath reserveAutomationReportPath( const string& scenarioName )
             {
                 const AbsolutePath parent = ProcessRoots::get()._output.join( config::kDirAutomation ).join( string( kReportFolderPrefix ).append( scenarioName ) );
-                const AbsolutePath folder = FileUtil::reserveUniquePath( parent.join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryKind::Folder );
+                const AbsolutePath folder = FileUtil::reserveUniquePath( parent.join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryType::Folder );
                 return folder.empty() ? AbsolutePath{} : folder.join( kReportFileName );
             }
 

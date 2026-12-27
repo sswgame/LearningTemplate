@@ -13,7 +13,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -45,10 +45,10 @@ namespace sw
             static constexpr uint64  kFieldOwnerBit = 1ull << 63;
             static constexpr float32 kFieldDrag     = 4.0f; ///< 궤도 속도를 따라잡는 비율(1/s)
 
-            static const hashed_string& getDamageKind()
+            static const hashed_string& getDamageType()
             {
-                static const hashed_string s_kind( "CaptureField" );
-                return s_kind;
+                static const hashed_string s_type( "CaptureField" );
+                return s_type;
             }
 
             static void serializeSeat( StateIO& io, CaptureSeat& seat )
@@ -82,7 +82,7 @@ namespace sw
     void CaptureFieldComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _surfaceTableRef = SurfaceKindCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+        _surfaceTableRef = SurfaceTypeCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
         if ( _listPathPoint.empty() )
             SW_LOG_ERROR_ID( "CaptureField.NoPathPoints", "CaptureField '%#' has no _listPathPoint - it grabs nothing", getOwner().getName().c_str() );
 
@@ -433,7 +433,7 @@ namespace sw
         TurretShotWorld::publishSmokeHoles( manager, released, listEvent );
         for ( const ProjectileEvent& event : listEvent )
         {
-            _hitCount += static_cast<int32>( world.applyEvent( manager, getOwner(), event, CaptureFieldComponentInternal::getDamageKind() ) );
+            _hitCount += static_cast<int32>( world.applyEvent( manager, getOwner(), event, CaptureFieldComponentInternal::getDamageType() ) );
         }
     }
 } // namespace sw

@@ -114,7 +114,7 @@ SW_TEST_CASE( MinigameTest, CatalogIsOneSharedCopy )
     const test::ScopedScratchDomain& domain = pack.getDomain();
     (void)domain.makeDiskFolder( "definitions" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFile ), makeCatalogText( kValidXML ) ).has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { { MinigameCatalog::kDataKind, kFile } } ) );
+    SW_REQUIRE_TRUE( pack.declareData( { { MinigameCatalog::kDataType, kFile } } ) );
     const string catalogID = test::ScopedScratchDomain::makeID( kFile ).str();
 
     const shared_ptr<const MinigameCatalog> pHeld  = SharedAssetCache<MinigameCatalog>::acquire( catalogID ).snapshot();
@@ -169,8 +169,8 @@ SW_TEST_CASE( MinigameTest, TwoPacksMayNotShareANameOrAPortalSlot )
     SW_REQUIRE_TRUE( sameName.loadFromDetachedText( makeCatalogText( R"(<Minigame name="b" map="a/c.scene.xml" entry="SceneSwitch"/>)" ), "b.minigames.xml" ) );
     SW_REQUIRE_TRUE( sameSlot.loadFromDetachedText( makeCatalogText( R"(<Minigame name="c" map="a/c.scene.xml" entry="SceneSwitch" portalSlot="3"/>)" ), "b.minigames.xml" ) );
     SW_EXPECT_TRUE( other.validateDistinctFrom( first ).has_value() );
-    SW_EXPECT_TRUE( sameName.validateDistinctFrom( first ).error().kind() == ErrorKind::AlreadyExists );
-    SW_EXPECT_TRUE( sameSlot.validateDistinctFrom( first ).error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( sameName.validateDistinctFrom( first ).error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( sameSlot.validateDistinctFrom( first ).error().type() == ErrorType::AlreadyExists );
 }
 
 /** @brief [MinigameTest] 허브 입구: portalSlot 을 적은 정의만 입구를 가지고, 자리 순으로 든다 */
@@ -489,9 +489,9 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     vector<uint8> truncated = bytes;
     truncated.pop_back();
     SW_EXPECT_FALSE( MinigameStack::readSaveState( truncated, state ) );
-    vector<uint8> unknownKind                              = noResult;
-    unknownKind[unknownKind.size() - sizeof( uint32 ) - 1] = 0xFFu; // 마지막 칸(입구)의 갈래 번호 — 뒤는 결과 수뿐이다
-    SW_EXPECT_FALSE( MinigameStack::readSaveState( unknownKind, state ) );
+    vector<uint8> unknownType                              = noResult;
+    unknownType[unknownType.size() - sizeof( uint32 ) - 1] = 0xFFu; // 마지막 칸(입구)의 갈래 번호 — 뒤는 결과 수뿐이다
+    SW_EXPECT_FALSE( MinigameStack::readSaveState( unknownType, state ) );
     SW_EXPECT_TRUE( listFrame.size() == 3 );
 }
 
@@ -619,7 +619,7 @@ SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
     const AbsolutePath&                               contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
     const expected<shared_ptr<const ContentPackList>> packs       = ContentPackList::loadCached( "game" );
     SW_REQUIRE_TRUE( packs.has_value() );
-    const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataKind );
+    const expected<vector<string>> listAssetID = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );
     SW_REQUIRE_TRUE( listAssetID.has_value() );
     vector<AbsolutePath> listDeclared;
     for ( const string& assetID : *listAssetID )

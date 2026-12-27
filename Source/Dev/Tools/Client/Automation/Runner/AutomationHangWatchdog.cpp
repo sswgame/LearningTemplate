@@ -76,7 +76,7 @@ namespace sw
         return elapsed > limit + grace;
     }
 
-    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureKindName, uint32 elapsedMilliseconds, utf8* pOutText,
+    uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureTypeName, uint32 elapsedMilliseconds, utf8* pOutText,
                                           uint32 capacity )
     {
         using Internal = AutomationHangWatchdogInternal;
@@ -90,12 +90,12 @@ namespace sw
                               "last known position: %#",
                       payload._wallLimitMilliseconds, elapsedMilliseconds, payload._lastStep );
         // 실행기 보고(`AutomationReportParams::write`)와 같은 공통 형식 · 같은 `run` 칸이다. 행은 실패 종류 `Hang` 이다. 읽는 쪽이 `<종류> - <까닭>` 을 짓는다.
-        TestReportWriter report{ writer, &TestReportKinds::_pScenario };
+        TestReportWriter report{ writer, &TestReportTypes::_pScenario };
         AutomationReportRun{ string_view{ payload._backend }, string_view{ payload._game }, string_view{ payload._startedAt }, string_view{ payload._reproduce },
                              payload._startedUnixMs > 0 ? payload._startedUnixMs : 0, AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), payload._wallLimitMilliseconds, true }
             .write( writer );
         report.beginItems();
-        report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureKindName, reason.view(),
+        report.beginItem( TestReportItem{ string_view{ payload._scenario }, resultName, failureTypeName, reason.view(),
                                           elapsedMilliseconds, nullptr } );
         AutomationReportParams tail; // 목록 칸은 비었다(nullptr → `[]`)
         tail._frameCount = payload._frame;
@@ -122,7 +122,7 @@ namespace sw
         : _snapshot{}
         , _settings{}
         , _arrResultName{}
-        , _arrFailureKindName{}
+        , _arrFailureTypeName{}
         , _thread{}
         , _state{ static_cast<uint32>( State::Idle ) }
     {
@@ -139,7 +139,7 @@ namespace sw
             return;
         _settings = settings;
         AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
-        AutomationHangPayload::assign( _arrFailureKindName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureKind::Hang ) );
+        AutomationHangPayload::assign( _arrFailureTypeName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureType::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
         _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]
         { run(); } );
@@ -185,7 +185,7 @@ namespace sw
         if ( _snapshot.readRetrying( payload ) == false )
             payload = AutomationHangPayload{};
         utf8         arrReport[Internal::kReportCapacity]{};
-        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureKindName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
+        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureTypeName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
             internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n" );
         else if ( payload._reportPath[0] != '\0' )

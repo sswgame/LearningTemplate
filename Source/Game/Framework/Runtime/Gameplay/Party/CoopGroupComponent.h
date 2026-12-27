@@ -44,14 +44,14 @@ namespace sw
     struct CoopPing
     {
         float3           _position{};
-        PingKind         _kind{ PingKind::Move };
+        PingType         _type{ PingType::Move };
         GameObjectHandle _target{}; ///< 따라가는 대상(적 태그). 비면 자리에 선다
 
         bool operator==( const CoopPing& other ) const
         {
             // 대상이 있으면 자리는 견주지 않는다: 움직이는 대상마다 다시 보내지 않는다(받는 쪽이 대상을 따라간다)
             const bool bSamePlace = _position._x == other._position._x && _position._y == other._position._y && _position._z == other._position._z;
-            return _kind == other._kind && _target == other._target && ( _target.isValid() || bSamePlace );
+            return _type == other._type && _target == other._target && ( _target.isValid() || bSamePlace );
         }
     };
 
@@ -118,13 +118,13 @@ namespace sw
          * @details 권위 월드만, 자리가 있고 폰이 있고 자리가 `MarkRules::_aimDistance` 안이고 좌표가 유한해야 한다. 도배 제한 · 개수 상한은 `PingBoard` 가 건다.
          *          @p target 이 있으면 `canTag` 여야 하고, 자리와 거리는 이 월드의 대상 자리로 잽니다(보낸 자리를 믿지 않는다).
          */
-        [[nodiscard]] bool placePing( int32 connectionID, PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
+        [[nodiscard]] bool placePing( int32 connectionID, PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief 클라이언트 월드의 표식 요청입니다. `PartyReplicationClient` 가 서버에 보냅니다. */
-        void submitMark( PingKind kind, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopPing{ position, kind, target } ); }
+        void submitMark( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} ) { _listOutgoingMark.push_back( CoopPing{ position, type, target } ); }
         /** @brief 권위 월드의 이 기계 플레이어(리슨 서버 호스트 — 연결이 없어 자리의 보드를 쓰지 않는다)의 표식입니다. `MarkComponent` 가 자기 보드를 그대로 싣고, 앉은 연결에 팀 표식으로 갑니다. */
         void setHostMarks( vector<CoopPing> listMark ) { _listHostMark = std::move( listMark ); }
         /** @brief 호스트가 새로 세운 표식으로 자리 0 의 동료에게 명령합니다. 원격 연결이 자리 0 에 앉아 있으면 그 편성은 그 연결의 것이라 아무것도 하지 않습니다. */
-        void commandHostParty( PingKind kind, const float3& position, const GameObjectHandle& target );
+        void commandHostParty( PingType type, const float3& position, const GameObjectHandle& target );
         void takeOutgoingMarks( vector<CoopPing>& outListMark );
         /** @brief 팀 표식 규칙입니다. 클라이언트가 서버의 거절을 미리 가릴 때 읽습니다. */
         const MarkRules& getMarkRules() const { return _markRules; }
@@ -138,9 +138,9 @@ namespace sw
         /** @brief 이 월드의 표식 수입니다(권위면 자리의 것, 클라이언트면 받은 것). */
         FUNCTION( Watch = "Coop.MarkCount", Tooltip = "Team marks known in this world" )
         int32 countMarks() const;
-        /** @brief 개발 명령 `coop.mark <object> <connection> <kind> <target>` — 그 연결이 @p targetName 의 자리에 @p kindName(`PingKind`) 표식을 세웁니다. */
+        /** @brief 개발 명령 `coop.mark <object> <connection> <type> <target>` — 그 연결이 @p targetName 의 자리에 @p typeName(`PingType`) 표식을 세웁니다. */
         FUNCTION( DevCommand = "coop.mark", Tooltip = "Place a team mark for a connection at the named object" )
-        bool markByName( int32 connectionID, const hashed_string& kindName, const hashed_string& targetName );
+        bool markByName( int32 connectionID, const hashed_string& typeName, const hashed_string& targetName );
 
         /**
          * @brief 연결 @p connectionID 를 자리에 앉힙니다. 이미 앉았으면 그 자리입니다.

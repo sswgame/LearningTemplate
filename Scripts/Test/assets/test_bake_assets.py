@@ -225,14 +225,14 @@ class BakeToneLutTest(unittest.TestCase):
         # 새 서술은 쓰임 LUT 와 sRGB 를 든다 — 손으로 선언하지 않아도 톤 LUT 가 선형으로 구워지지 않는다.
         created = parse_meta(make_tone_lut_meta("lut_tone_x.png", None))
         self.assertIsNotNone(created)
-        self.assertEqual(created[2], (("kind", '""LUT""'), ("sRGB", "true")))
+        self.assertEqual(created[2], (("type", '""LUT""'), ("sRGB", "true")))
         # 있던 서술은 GUID · 산출물 표 · 다른 예외를 지키고, 틀린 쓰임 · sRGB 를 고친다.
         guid = "0123456789abcdef0123456789abcdef"
-        existing = make_meta_text("lut_tone_x.png", guid, (("kind", '""Color""'), ("generateMips", "false"), ("sRGB", "false")),
+        existing = make_meta_text("lut_tone_x.png", guid, (("type", '""Color""'), ("generateMips", "false"), ("sRGB", "false")),
                                   outputs=((".dds", "fedcba9876543210fedcba9876543210"),))
         kept = parse_meta(make_tone_lut_meta("lut_tone_x.png", existing))
         self.assertEqual(kept[0], guid)
-        self.assertEqual(kept[2], (("kind", '""LUT""'), ("sRGB", "true"), ("generateMips", "false")))
+        self.assertEqual(kept[2], (("type", '""LUT""'), ("sRGB", "true"), ("generateMips", "false")))
         self.assertEqual(kept[3], ((".dds", "fedcba9876543210fedcba9876543210"),))
         with self.assertRaises(ValueError):
             make_tone_lut_meta("lut_tone_x.png", "<NotMeta/>")

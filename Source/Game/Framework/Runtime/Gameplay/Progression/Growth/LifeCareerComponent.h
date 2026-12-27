@@ -41,7 +41,7 @@ namespace sw
         PROPERTY( Min = 0, Tooltip = "Money per shift" )
         int32 _pay{ 0 };
         PROPERTY( Tooltip = "Life skill needed to be promoted into this level" )
-        LifeSkillKind _skill{ LifeSkillKind::Gathering };
+        LifeSkillType _skill{ LifeSkillType::Gathering };
         PROPERTY( Min = 1, Tooltip = "Level of that skill needed" )
         int32 _skillLevel{ 1 };
     };

@@ -142,7 +142,7 @@ namespace sw
 
     bool HubGame::onRegisterReplicatedTypes( NetMessageChannel& outChannel )
     {
-        using Type = HubNetObjectKind;
+        using Type = HubNetObjectType;
         return outChannel.registerReplicatedType<HubNetObjectState>( HubNetTypes::get<Type::HubAvatar>() ) &&
                outChannel.registerReplicatedType<HubNetObjectState>( HubNetTypes::get<Type::HubCreature>() ) &&
                outChannel.registerReplicatedType<HubNetObjectState>( HubNetTypes::get<Type::HubHerb>() ) &&

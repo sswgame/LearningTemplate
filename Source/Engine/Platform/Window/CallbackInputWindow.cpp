@@ -20,14 +20,14 @@ namespace sw
         }
     }
 
-    optional<uint16> CallbackInputWindow::mapTouchSlot( const int64 platformID, const PlatformInputKind kind )
+    optional<uint16> CallbackInputWindow::mapTouchSlot( const int64 platformID, const PlatformInputType type )
     {
         optional<uint16> freeSlot;
         for ( uint16 slot = 0; slot < kMaxTouchPointerCount; ++slot )
         {
             if ( _arrTouchID[slot] == platformID )
             {
-                if ( kind == PlatformInputKind::TouchUp )
+                if ( type == PlatformInputType::TouchUp )
                     _arrTouchID[slot] = kFreeTouchSlot;
                 return slot;
             }
@@ -35,7 +35,7 @@ namespace sw
                 freeSlot = slot;
         }
         // 받은 칸이 없는 손가락은 누름만 칸을 받는다(움직임 · 뗌은 누름을 놓친 손가락이다). 칸이 다 차면 그 손가락은 버린다.
-        if ( kind != PlatformInputKind::TouchDown || freeSlot.has_value() == false )
+        if ( type != PlatformInputType::TouchDown || freeSlot.has_value() == false )
             return nullopt;
         _arrTouchID[*freeSlot] = platformID;
         return freeSlot;
@@ -48,8 +48,8 @@ namespace sw
         _inputQueue.flush(
             [this]( const PlatformInputEvent& input )
         { dispatchPlatformInput( input ); },
-            [this]( WindowTextInputKind kind, const string& text )
-        { dispatchTextInput( kind, text ); } );
+            [this]( WindowTextInputType type, const string& text )
+        { dispatchTextInput( type, text ); } );
         return _bShouldClose == SW_FALSE;
     }
 
@@ -57,27 +57,27 @@ namespace sw
     {
         for ( const AndroidTextAction& action : listAction )
         {
-            switch ( action._kind )
+            switch ( action._type )
             {
-                case AndroidTextActionKind::Composition:
+                case AndroidTextActionType::Composition:
                 {
-                    queueTextInput( WindowTextInputKind::Composition, action._text );
+                    queueTextInput( WindowTextInputType::Composition, action._text );
                     break;
                 }
-                case AndroidTextActionKind::Commit:
+                case AndroidTextActionType::Commit:
                 {
-                    queueTextInput( WindowTextInputKind::Commit, action._text );
+                    queueTextInput( WindowTextInputType::Commit, action._text );
                     break;
                 }
-                case AndroidTextActionKind::BackspaceKey:
-                case AndroidTextActionKind::DeleteKey:
+                case AndroidTextActionType::BackspaceKey:
+                case AndroidTextActionType::DeleteKey:
                 {
                     // 입력기의 지우기는 키 누름 · 뗌 한 쌍이다 — 하드웨어 키(AKEYCODE_DEL · FORWARD_DEL)와 같은 길로 간다.
                     PlatformInputEvent input{};
-                    input._keyCode = action._kind == AndroidTextActionKind::BackspaceKey ? AndroidKeyCode::kDel : AndroidKeyCode::kForwardDel;
-                    input._kind    = PlatformInputKind::KeyDown;
+                    input._keyCode = action._type == AndroidTextActionType::BackspaceKey ? AndroidKeyCode::kDel : AndroidKeyCode::kForwardDel;
+                    input._type    = PlatformInputType::KeyDown;
                     queueInput( input );
-                    input._kind = PlatformInputKind::KeyUp;
+                    input._type = PlatformInputType::KeyUp;
                     queueInput( input );
                     break;
                 }
@@ -99,7 +99,7 @@ namespace sw
             }
         }
         PlatformInputEvent event{};
-        event._kind = bFocused ? PlatformInputKind::FocusGained : PlatformInputKind::FocusLost;
+        event._type = bFocused ? PlatformInputType::FocusGained : PlatformInputType::FocusLost;
         queueInput( event );
     }
 

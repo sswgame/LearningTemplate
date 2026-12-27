@@ -37,9 +37,9 @@ namespace sw
         ServerBrowserScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
 
         /**
-         * @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) @p kind 로 목록을 묻습니다.
+         * @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) @p type 로 목록을 묻습니다.
          */
-        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view kind, const ServerSelectedDelegate& onPicked );
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view type, const ServerSelectedDelegate& onPicked );
 
         // 문서와 줄 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         /** @brief 누른 줄(`getCommandSource`)의 서버를 알리고 닫습니다. */
@@ -59,7 +59,7 @@ namespace sw
 
     private:
         ServerSelectedDelegate _onPicked;
-        string                 _kind;
+        string                 _type;
         WeakRef<ServerList>    _model; ///< 모델은 게임 쪽이 소유한다 — 먼저 사라지면 화면이 닫힌다
     };
 } // namespace sw

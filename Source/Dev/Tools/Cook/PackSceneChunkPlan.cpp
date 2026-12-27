@@ -65,7 +65,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax512> detail;
                 detail.appendFormat( "%# / %#", itName->second, scene._sceneID );
-                return unexpected( Error{ ErrorKind::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
             }
             mapSceneName.try_emplace( scene._sceneID, std::move( name ) );
         }

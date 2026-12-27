@@ -432,12 +432,12 @@ namespace
     using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
     using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
     using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerKind::Sequence, true, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerKind::Sequence, false, false ) );
-    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::matchesTable( sw::ContainerKind::Sequence, true, true ) );
-    static_assert( sw::ContainerWrapperOf<MapWrapperT>::matchesTable( sw::ContainerKind::Map, false, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerKind::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerKind::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, false, false ) );
+    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, true ) );
+    static_assert( sw::ContainerWrapperOf<MapWrapperT>::matchesTable( sw::ContainerCategory::Map, false, false ) );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
 } // namespace
 
 /**
@@ -446,12 +446,12 @@ namespace
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, StateSequenceIsTheOrderedFlatSequence )
 {
-    const auto makeContainer = []( const sw::ContainerKind kind, const sw::IContainerWrapper* pWrapper )
-    { return sw::PropertyInfo( sw::hashed_string( "_list" ), sw::hashed_string( "container" ), 0, true, kind, sw::hashed_string( "int32" ), {}, pWrapper ); };
-    const sw::PropertyInfo vectorProp = makeContainer( sw::ContainerKind::Sequence, &sw::ContainerWrapperOf<VectorWrapperT>::kInstance );
-    const sw::PropertyInfo arrayProp  = makeContainer( sw::ContainerKind::Sequence, &sw::ContainerWrapperOf<ArrayWrapperT>::kInstance );
-    const sw::PropertyInfo setProp    = makeContainer( sw::ContainerKind::Sequence, &sw::ContainerWrapperOf<SetWrapperT>::kInstance );
-    const sw::PropertyInfo mapProp    = makeContainer( sw::ContainerKind::Map, &sw::ContainerWrapperOf<MapWrapperT>::kInstance );
+    const auto makeContainer = []( const sw::ContainerCategory category, const sw::IContainerWrapper* pWrapper )
+    { return sw::PropertyInfo( sw::hashed_string( "_list" ), sw::hashed_string( "container" ), 0, true, category, sw::hashed_string( "int32" ), {}, pWrapper ); };
+    const sw::PropertyInfo vectorProp = makeContainer( sw::ContainerCategory::Sequence, &sw::ContainerWrapperOf<VectorWrapperT>::kInstance );
+    const sw::PropertyInfo arrayProp  = makeContainer( sw::ContainerCategory::Sequence, &sw::ContainerWrapperOf<ArrayWrapperT>::kInstance );
+    const sw::PropertyInfo setProp    = makeContainer( sw::ContainerCategory::Sequence, &sw::ContainerWrapperOf<SetWrapperT>::kInstance );
+    const sw::PropertyInfo mapProp    = makeContainer( sw::ContainerCategory::Map, &sw::ContainerWrapperOf<MapWrapperT>::kInstance );
     const sw::PropertyInfo scalarProp( sw::hashed_string( "_value" ), sw::hashed_string( "int32" ), 0 );
 
     SW_EXPECT_TRUE( vectorProp.findStateSequence() != nullptr );
@@ -488,7 +488,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
 SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
 {
     const sw::PropertyInfo handleProp( sw::hashed_string( "_target" ), sw::hashed_string( "GameObjectHandle" ), 0 );
-    const sw::PropertyInfo handleListProp( sw::hashed_string( "_listTarget" ), sw::hashed_string( "vector" ), 0, true, sw::ContainerKind::Sequence,
+    const sw::PropertyInfo handleListProp( sw::hashed_string( "_listTarget" ), sw::hashed_string( "vector" ), 0, true, sw::ContainerCategory::Sequence,
                                            sw::hashed_string( "ComponentHandle" ) );
     SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kGameObjectHandle ).hasRole( sw::ReflectBuiltinRole::State ) );
 

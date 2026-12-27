@@ -25,8 +25,8 @@ namespace sw
     public:
         constexpr SpawnedChildKey() = default;
 
-        /** @brief 종류 @p kind 의 안정 정체 @p stableID 입니다. 한 주인이 종류 하나만 세우면 종류는 0 이다. */
-        [[nodiscard]] static constexpr SpawnedChildKey make( uint32 kind, uint32 stableID ) { return SpawnedChildKey{ ( static_cast<uint64>( kind ) << 32 ) | stableID }; }
+        /** @brief 종류 @p type 의 안정 정체 @p stableID 입니다. 한 주인이 종류 하나만 세우면 종류는 0 이다. */
+        [[nodiscard]] static constexpr SpawnedChildKey make( uint32 type, uint32 stableID ) { return SpawnedChildKey{ ( static_cast<uint64>( type ) << 32 ) | stableID }; }
         /** @brief 저장한 값(`getValue`)으로 되돌립니다. 스냅숏 · 몸 상태 읽기만 씁니다. */
         [[nodiscard]] static constexpr SpawnedChildKey fromSavedValue( uint64 value ) { return SpawnedChildKey{ value }; }
 

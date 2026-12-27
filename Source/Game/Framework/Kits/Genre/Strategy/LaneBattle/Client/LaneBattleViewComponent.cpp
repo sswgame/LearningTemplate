@@ -70,9 +70,9 @@ namespace sw
         void                             placeMarkers( GameObjectManager& manager, const LaneBattleMatch& match, int32 team );
         void                             placePreview( GameObjectManager& manager, const LaneBattleMatch& match, int32 player );
         void                             updateHUD( const LaneBattleMatch& match, int32 player );
-        const AssetRef<MeshAssetFormat>& findUnitMesh( LaneUnitKind kind ) const;
+        const AssetRef<MeshAssetFormat>& findUnitMesh( LaneUnitType type ) const;
 
-        static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id );
+        static bool submitCommand( LaneBattleGameModeComponent& director, LaneCommandType type, int32 slot, int32 value, const float2& point, const hashed_string& id );
         /** @brief @p point 에 가장 가까운, @p team 이 보는 적입니다. @p origin 에서 겨눔 거리 밖은 보지 않습니다. */
         static int32 findAimTarget( const LaneBattleMatch& match, int32 team, const float2& origin, const float2& point );
 
@@ -165,20 +165,20 @@ namespace sw
         updateHUD( match, player );
     }
 
-    const AssetRef<MeshAssetFormat>& LaneBattleViewComponent::findUnitMesh( LaneUnitKind kind ) const
+    const AssetRef<MeshAssetFormat>& LaneBattleViewComponent::findUnitMesh( LaneUnitType type ) const
     {
-        switch ( kind )
+        switch ( type )
         {
-            case LaneUnitKind::Champion: // 챔피언 표지는 씬의 캐릭터다. 유닛 표지에는 오지 않는다
-            case LaneUnitKind::Minion:
+            case LaneUnitType::Champion: // 챔피언 표지는 씬의 캐릭터다. 유닛 표지에는 오지 않는다
+            case LaneUnitType::Minion:
                 return _minionMesh;
-            case LaneUnitKind::Turret:
+            case LaneUnitType::Turret:
                 return _turretMesh;
-            case LaneUnitKind::Nexus:
+            case LaneUnitType::Nexus:
                 return _nexusMesh;
-            case LaneUnitKind::Monster:
+            case LaneUnitType::Monster:
                 return _monsterMesh;
-            case LaneUnitKind::Ward:
+            case LaneUnitType::Ward:
                 return _wardMesh;
         }
         return _minionMesh;
@@ -202,17 +202,17 @@ namespace sw
             if ( marker >= _listUnitMarker.size() )
                 break;
             const LaneUnit& unit   = match.getUnits()[static_cast<size_t>( index )];
-            const bool      bOther = unit.isAlive() && unit._kind != LaneUnitKind::Champion;
+            const bool      bOther = unit.isAlive() && unit._type != LaneUnitType::Champion;
             if ( bOther == false || match.isVisible( team, index ) == false )
                 continue;
-            const bool    bBuilding = unit._kind == LaneUnitKind::Turret || unit._kind == LaneUnitKind::Nexus;
+            const bool    bBuilding = unit._type == LaneUnitType::Turret || unit._type == LaneUnitType::Nexus;
             const float32 height    = bBuilding ? kBuildingTall : kUnitTall;
             const float32 width     = bBuilding ? kBuildingWidth : kUnitWidth;
             // 표지 하나를 종류가 섞인 유닛이 돌려 쓰므로 자리를 줄 때 메시를 맞춘다.
             const GameObjectHandle& handle  = _listUnitMarker[marker++];
             GameObject* const       pObject = handle.isValid() ? manager.resolveGameObject( handle ) : nullptr;
             MeshComponent* const    pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-            const string&           mesh    = findUnitMesh( unit._kind ).path();
+            const string&           mesh    = findUnitMesh( unit._type ).path();
             if ( pMesh != nullptr && pMesh->getMeshID() != mesh )
                 pMesh->setMeshID( mesh );
             placeRoot( manager, handle, AbsolutePosition::fromGround( unit._position, height * 0.5f ), float3( width, height, width ) );
@@ -242,10 +242,10 @@ namespace sw
         const float2      point     = LaneBattleMatch::clampCastPoint( *pAbility, origin, _aimPoint );
         LaneAreaFootprint footprint = LaneBattleMatch::makeFootprint( *pAbility, origin, point );
         // 대상 겨눔은 사거리를, 피해 범위가 없는 것(이동 · 회복 · 와드)은 닿는 자리를 보인다.
-        const bool bUnitAim = pAbility->_aim == LaneAimKind::Unit;
+        const bool bUnitAim = pAbility->_aim == LaneAimType::Unit;
         if ( bUnitAim || pAbility->_effect != LaneAbilityEffect::Damage )
         {
-            footprint._center        = pAbility->_aim == LaneAimKind::Point ? point : origin;
+            footprint._center        = pAbility->_aim == LaneAimType::Point ? point : origin;
             footprint._shape         = AreaShape{};
             footprint._shape._radius = bUnitAim ? pAbility->_range : kPreviewPoint;
         }
@@ -353,8 +353,8 @@ namespace sw
                     {
                         if ( unit._team != team || unit.isAlive() == false )
                             continue;
-                        turretCount += unit._kind == LaneUnitKind::Turret ? 1 : 0;
-                        nexus += unit._kind == LaneUnitKind::Nexus ? static_cast<int32>( unit._health ) : 0;
+                        turretCount += unit._type == LaneUnitType::Turret ? 1 : 0;
+                        nexus += unit._type == LaneUnitType::Nexus ? static_cast<int32>( unit._health ) : 0;
                     }
                     listInfo.push_back( SW_LOCALIZED_MESSAGE( "LaneBattle", "TeamStatus" ).addInteger( "team", team ).addInteger( "turrets", turretCount ).addInteger( "nexus", nexus ).str() );
                 }
@@ -413,15 +413,15 @@ namespace sw
             _shopItem = ( _shopItem + 1 ) % count;
         const hashed_string id = listItem[static_cast<size_t>( _shopItem % count )]._id;
         if ( input.wasActionTriggered( _wAction ) )
-            (void)submitCommand( director, LaneCommandKind::Buy, 0, 0, float2{}, id ); // 값 · 자리는 판이 거절한다
+            (void)submitCommand( director, LaneCommandType::Buy, 0, 0, float2{}, id ); // 값 · 자리는 판이 거절한다
         if ( input.wasActionTriggered( _eAction ) )
-            (void)submitCommand( director, LaneCommandKind::Sell, 0, 0, float2{}, id );
+            (void)submitCommand( director, LaneCommandType::Sell, 0, 0, float2{}, id );
     }
 
-    bool LaneBattleViewComponent::submitCommand( LaneBattleGameModeComponent& director, LaneCommandKind kind, int32 slot, int32 value, const float2& point, const hashed_string& id )
+    bool LaneBattleViewComponent::submitCommand( LaneBattleGameModeComponent& director, LaneCommandType type, int32 slot, int32 value, const float2& point, const hashed_string& id )
     {
         LaneCommand command;
-        command._kind  = kind;
+        command._type  = type;
         command._slot  = slot;
         command._value = value;
         command._point = point;
@@ -437,7 +437,7 @@ namespace sw
             // 판이 거절하는 것(차례 아님 · 이미 고름)은 false 다. 남은 첫 성공에서 멈춘다.
             for ( const LaneChampionDef& choice : match.getCatalog()->getChampions().getAll() )
             {
-                if ( submitCommand( director, LaneCommandKind::Draft, 0, 0, float2{}, choice._id ) )
+                if ( submitCommand( director, LaneCommandType::Draft, 0, 0, float2{}, choice._id ) )
                     break;
             }
         }
@@ -445,7 +445,7 @@ namespace sw
         {
             const int32 teamSize = match.getCatalog()->getRules()._teamSize;
             const int32 seat     = director.getLocalPlayer() % teamSize;
-            (void)submitCommand( director, LaneCommandKind::DraftSwap, seat, ( seat + 1 ) % teamSize, float2{}, hashed_string{} );
+            (void)submitCommand( director, LaneCommandType::DraftSwap, seat, ( seat + 1 ) % teamSize, float2{}, hashed_string{} );
         }
     }
 
@@ -490,11 +490,11 @@ namespace sw
         if ( move._x != 0.0f || move._y != 0.0f )
         {
             const float2 goal{ self._position._x + move._x * kMoveLead, self._position._y + move._y * kMoveLead };
-            (void)submitCommand( director, LaneCommandKind::Move, 0, 0, goal, hashed_string{} );
+            (void)submitCommand( director, LaneCommandType::Move, 0, 0, goal, hashed_string{} );
         }
 
         if ( input.wasActionTriggered( _guardAction ) )
-            (void)submitCommand( director, LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} );
+            (void)submitCommand( director, LaneCommandType::Guard, 0, 0, float2{}, hashed_string{} );
         if ( _bShopOpen != 0 )
         {
             _aimSlot = kNoSlot; // 상점이 열린 동안 Q · W · E 는 상점의 것이다
@@ -530,21 +530,21 @@ namespace sw
         if ( released != kNoSlot )
         {
             if ( released < LaneChampion::kSkillSlots )
-                (void)submitCommand( director, LaneCommandKind::LearnSkill, released, 0, float2{}, hashed_string{} );
+                (void)submitCommand( director, LaneCommandType::LearnSkill, released, 0, float2{}, hashed_string{} );
             const LaneAbilityDef* const pAbility = match.findAbility( player, released );
             if ( pAbility != nullptr )
             {
                 const float2 point = LaneBattleMatch::clampCastPoint( *pAbility, self._position, _aimPoint );
-                (void)submitCommand( director, LaneCommandKind::Cast, released, target, point, hashed_string{} );
+                (void)submitCommand( director, LaneCommandType::Cast, released, target, point, hashed_string{} );
             }
         }
         if ( input.wasActionTriggered( _recallAction ) )
-            (void)submitCommand( director, LaneCommandKind::Recall, 0, 0, float2{}, hashed_string{} );
+            (void)submitCommand( director, LaneCommandType::Recall, 0, 0, float2{}, hashed_string{} );
         if ( input.wasActionTriggered( _buyAction ) )
         {
             for ( const LaneItemDef& item : match.getCatalog()->getItems().getAll() )
             {
-                if ( submitCommand( director, LaneCommandKind::Buy, 0, 0, float2{}, item._id ) )
+                if ( submitCommand( director, LaneCommandType::Buy, 0, 0, float2{}, item._id ) )
                     break;
             }
         }

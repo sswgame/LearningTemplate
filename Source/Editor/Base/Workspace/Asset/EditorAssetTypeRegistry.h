@@ -81,7 +81,7 @@ namespace sw::editor
          */
         static constexpr const utf8* kAnyCacheHoldingPath = "";
 
-        const utf8*                      _pCacheKindName{ nullptr };                        ///< 다시 읽을 엔진 캐시(`AssetCacheBase::getAssetKindName`). nullptr 이면 핫 리로드 대상이 아니고, 빈 문자열이면 `kAnyCacheHoldingPath` 이다
+        const utf8*                      _pCacheTypeName{ nullptr };                        ///< 다시 읽을 엔진 캐시(`AssetCacheBase::getAssetTypeName`). nullptr 이면 핫 리로드 대상이 아니고, 빈 문자열이면 `kAnyCacheHoldingPath` 이다
         AssetSourceImporterFunction      _pfnImportSource{ nullptr };                       ///< 캐시가 다시 읽기 전에 에디터 스레드에서 실행하는 임포터. 두 임포터가 모두 nullptr 이면 바로 캐시가 다시 읽는다
         AssetSourceBatchImporterFunction _pfnImportBatch{ nullptr };                        ///< 워커에서 실행하는 임포터(둘 가운데 하나만 채운다)
         AssetReferenceUse                _referenceUse{ AssetReferenceUse::ResolvedAtUse }; ///< 참조 대상이 바뀌었을 때 이 종류도 다시 읽는지(`AssetReloadCascade`). 캐시가 있는 종류에서만 뜻이 있다
@@ -169,7 +169,7 @@ namespace sw::editor
      */
     struct EditorAssetTypeRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "AssetType" );
+        SW_EDITOR_EXTENSION_TYPE( "AssetType" );
 
         const utf8*                                  _pDisplayName{};      ///< 단수 이름. 퀵 런처 분류와 배지에 쓴다
         const utf8*                                  _pBrowserLabel{};     ///< 콘텐츠 브라우저 필터와 에셋 종류별 개수의 라벨
@@ -203,7 +203,7 @@ namespace sw::editor
          *          문자열을 넣으면 조용히 범위를 넘어 읽게 되므로, 타입으로 계약을 드러낸다.
          */
         const utf8*     _pLabel{};
-        EditorAssetType _kind;
+        EditorAssetType _type;
         bool            _bOther{};
     };
 
@@ -217,9 +217,9 @@ namespace sw::editor
     {
     public:
         /** @brief 경로가 지정한 종류의 규칙 하나에라도 맞으면 true 입니다. 우선순위는 보지 않습니다(텍스처이면서 스프라이트 이미지인 경로가 둘 다 맞다). */
-        static bool matches( const EditorAssetType& kind, string_view path );
+        static bool matches( const EditorAssetType& type, string_view path );
         /** @brief 경로가 nullptr 이면 false 입니다. */
-        static bool matches( const EditorAssetType& kind, const utf8* pPath );
+        static bool matches( const EditorAssetType& type, const utf8* pPath );
         /** @brief 등록된 종류 중 하나라도 해당하면 true 입니다. */
         static bool matchesAny( string_view path );
         /** @brief 브라우저의 Other 필터 조건입니다. 전용 종류에 해당하지 않으면 true 입니다. */
@@ -231,35 +231,35 @@ namespace sw::editor
          *          `.animgraph.xml` 은 Data 의 `.xml` 보다 AnimationGraph 로, 이미지는 SpriteClip 보다 Texture 로 판정한다.
          *          아이콘, 색, 퀵 런처 분류, 카탈로그, 썸네일, 열기, 드롭이 모두 이 함수 하나로 종류를 정한다.
          */
-        static const EditorAssetTypeRegistration* findKindInfoForPath( string_view path );
-        /** @brief 경로가 속한 종류입니다(`findKindInfoForPath`). 해당하는 종류가 없으면 빈 값(알 수 없음)입니다. */
-        static EditorAssetType findKind( string_view path );
+        static const EditorAssetTypeRegistration* findTypeInfoForPath( string_view path );
+        /** @brief 경로가 속한 종류입니다(`findTypeInfoForPath`). 해당하는 종류가 없으면 빈 값(알 수 없음)입니다. */
+        static EditorAssetType findType( string_view path );
 
         /** @brief 종류의 등록을 반환합니다. 알 수 없음이거나 등록되지 않은 종류면 nullptr 입니다. */
-        static const EditorAssetTypeRegistration* findKindInfo( const EditorAssetType& kind );
+        static const EditorAssetTypeRegistration* findTypeInfo( const EditorAssetType& type );
         /** @brief 등록된 종류의 수입니다. */
-        static uint32 getKindCount();
+        static uint32 getTypeCount();
         /** @brief 표시 순서로 @p index 번째 종류의 등록입니다. */
-        static const EditorAssetTypeRegistration& getKindAt( uint32 index );
+        static const EditorAssetTypeRegistration& getTypeAt( uint32 index );
         /** @brief 종류 등록이 바뀔 때마다(모듈 적재 · 해제) 올라가는 세대입니다. 필터 목록처럼 만들어 두는 쪽이 비교합니다. */
         static uint32 getGeneration();
 
         /** @brief 도구 패널 제목입니다. 전용 패널이 없으면 빈 문자열입니다. */
-        static const utf8* getPanelTitle( const EditorAssetType& kind );
+        static const utf8* getPanelTitle( const EditorAssetType& type );
         /** @brief 경로를 여는 도구 패널의 종류입니다(가장 긴 접미사가 이긴다). 전용 패널이 없으면 알 수 없음입니다. 여는 요청은 `EditorWorkspaceSubsystem::requestOpenDocumentPanel` 입니다. */
-        static EditorAssetType findPanelKindForPath( string_view assetPath );
+        static EditorAssetType findPanelTypeForPath( string_view assetPath );
 
         /**
-         * @brief 도구 패널이 있는 종류와 그 제목을 표시 순서대로 하나씩 콜백(`func( kind, pTitle )`)에 넘깁니다. 제목이 비어 있는 종류는 건너뜁니다.
+         * @brief 도구 패널이 있는 종류와 그 제목을 표시 순서대로 하나씩 콜백(`func( type, pTitle )`)에 넘깁니다. 제목이 비어 있는 종류는 건너뜁니다.
          * @details 순회는 레지스트리가 맡고, 쓰는 쪽(메뉴바)은 유효한 제목만 받는다. 여는 요청은 제목이 아니라 종류로 한다(`requestOpenDocumentPanel`).
          */
         template <typename Func>
         static void forEachToolPanel( Func&& func )
         {
-            const uint32 kindCount = getKindCount();
-            for ( uint32 index = 0; index < kindCount; ++index )
+            const uint32 typeCount = getTypeCount();
+            for ( uint32 index = 0; index < typeCount; ++index )
             {
-                const EditorAssetTypeRegistration& registration = getKindAt( index );
+                const EditorAssetTypeRegistration& registration = getTypeAt( index );
                 if ( StringUtil::isNullOrEmpty( registration._pPanelTitle ) )
                     continue;
                 func( registration.getType(), registration._pPanelTitle );
@@ -276,7 +276,7 @@ namespace sw::editor
          * @details 파일 감시 필터처럼 "이 종류의 파일" 을 골라야 하는 쪽이 확장자 목록을 따로 적지 않게 한다. 목록이 둘이면
          *          한쪽만 늘어나 감시가 일부 확장자를 놓친다. 예를 들어 감시가 `.mat` 만 보면 `.material` 파일은 하나도 감지하지 못한다.
          */
-        static void appendSuffixes( const EditorAssetType& kind, vector<string>& outListSuffix );
+        static void appendSuffixes( const EditorAssetType& type, vector<string>& outListSuffix );
         /**
          * @brief 변경된 파일 하나를 핫 리로드가 처리하는 방법을 찾습니다. 다시 읽을 캐시와 먼저 실행할 임포터가 결과입니다. 핫 리로드 대상이 아니면 둘 다 nullptr 입니다.
          * @details 새 에셋 종류는 엔진에 `AssetCacheBase` 를 등록하고 그 종류의 규칙(`EditorAssetMatchRule::_reload`)에 그 이름을 적으면 핫 리로드된다.
@@ -290,7 +290,7 @@ namespace sw::editor
         static void appendImportExtensions( vector<string>& outListExtension );
 
         /** @brief 워크스페이스 포커스가 지정한 종류이면 그 경로를 반환하고, 아니면 빈 문자열을 반환합니다. */
-        static string_view matchingFocusedPath( const EditorAssetType& kind );
+        static string_view matchingFocusedPath( const EditorAssetType& type );
         /** @brief 포커스 경로나 extraToken 이 바뀌었으면 inoutLastKey 를 갱신하고 true 를 반환합니다. */
         static bool syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken );
     };

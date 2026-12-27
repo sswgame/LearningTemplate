@@ -34,7 +34,7 @@ namespace
         {
         }
 
-        const utf8* getAssetKindName() const override { return "FakeKind"; }
+        const utf8* getAssetTypeName() const override { return "FakeType"; }
         bool        isCached( string_view /*relativePath*/ ) const override { return false; }
         size_t      getCachedCount() const override { return 2; }
         void        clear() override {}
@@ -45,10 +45,10 @@ namespace
         }
     };
 
-    /** @brief 시트 @p kind 에 키 하나 · 크기 칸 하나만 채운 줄을 더합니다(비교 테스트). */
+    /** @brief 시트 @p type 에 키 하나 · 크기 칸 하나만 채운 줄을 더합니다(비교 테스트). */
     void addTagRow( MemorySnapshot& snapshot, string_view tag, uint64 liveBytes )
     {
-        snapshot.getSheet( MemorySheetKind::Tags )._listRow.push_back( MemoryRow{
+        snapshot.getSheet( MemorySheetType::Tags )._listRow.push_back( MemoryRow{
             { MemoryCell{ string{ tag }, 0 }, MemoryCell{ string{}, liveBytes }, MemoryCell{}, MemoryCell{}, MemoryCell{}, MemoryCell{} }
         } );
     }
@@ -88,29 +88,29 @@ SW_TEST_CASE( MemorySnapshotTest, CollectReadsCacheEntriesAndTrackerResources )
     desc._format    = RHIFormat::R8G8B8A8_UNORM;
     tracker.recordTexture( RHITextureHandle{ 9 }, desc, 8192 );
     tracker.setLabel( RHIMemoryKey::makeTexture( RHITextureHandle{ 9 } ), "Albedo" );
-    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 2 } ), RHIMemoryKind::Buffer, 1024 );
+    tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 2 } ), RHIMemoryType::Buffer, 1024 );
 
     MemorySnapshotSources sources{};
     sources._listAssetCache.push_back( &cache );
     sources._pGPUTracker    = &tracker;
     sources._gpuBackendName = "FakeRHI";
     CacheStatsSnapshot stats{};
-    stats._name     = "FakeKind";
+    stats._name     = "FakeType";
     stats._hitCount = 7;
     sources._listCacheStats.push_back( stats );
 
     const MemorySnapshot snapshot = sources.collect( "label", "local" );
-    SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetKind::Tags )._listRow.empty() );
-    SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetKind::Types )._listRow.empty() );
+    SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetType::Tags )._listRow.empty() );
+    SW_EXPECT_TRUE( snapshot.getSheet( MemorySheetType::Types )._listRow.empty() );
 
-    const MemorySheet& assets = snapshot.getSheet( MemorySheetKind::Assets );
+    const MemorySheet& assets = snapshot.getSheet( MemorySheetType::Assets );
     SW_REQUIRE_EQUAL( size_t{ 2 }, assets._listRow.size() );
-    SW_EXPECT_EQUAL( string( "FakeKind" ), assets._listRow[0]._listCell[0]._text );
+    SW_EXPECT_EQUAL( string( "FakeType" ), assets._listRow[0]._listCell[0]._text );
     SW_EXPECT_EQUAL( string( "game/a.dds" ), assets._listRow[0]._listCell[1]._text );
     SW_EXPECT_EQUAL( 4100ull, assets._listRow[0]._listCell[2]._value ); // Total = CPU + GPU
     SW_EXPECT_EQUAL( 3ull, assets._listRow[0]._listCell[5]._value );
 
-    const MemorySheet& gpu = snapshot.getSheet( MemorySheetKind::GPUResources );
+    const MemorySheet& gpu = snapshot.getSheet( MemorySheetType::GPUResources );
     SW_REQUIRE_EQUAL( size_t{ 2 }, gpu._listRow.size() );
     SW_EXPECT_EQUAL( string( "Buffer 2" ), gpu._listRow[0]._listCell[0]._text ); // 키 공간 순(버퍼 먼저)
     SW_EXPECT_EQUAL( string( "Texture 9" ), gpu._listRow[1]._listCell[0]._text );
@@ -120,7 +120,7 @@ SW_TEST_CASE( MemorySnapshotTest, CollectReadsCacheEntriesAndTrackerResources )
     SW_EXPECT_EQUAL( 9216ull, snapshot._gpuLiveBytes );
     SW_EXPECT_TRUE( StringUtil::startsWith( snapshot._gpuDescription, "FakeRHI" ) );
 
-    const MemorySheet& caches = snapshot.getSheet( MemorySheetKind::Caches );
+    const MemorySheet& caches = snapshot.getSheet( MemorySheetType::Caches );
     SW_REQUIRE_EQUAL( size_t{ 1 }, caches._listRow.size() );
     SW_EXPECT_EQUAL( 2ull, caches._listRow[0]._listCell[1]._value ); // 항목 수를 모르는 칸 → 캐시의 getCachedCount
     SW_EXPECT_EQUAL( 7ull, caches._listRow[0]._listCell[2]._value );
@@ -139,7 +139,7 @@ SW_TEST_CASE( MemorySnapshotTest, UncountedAssetCacheStillHasCacheRow )
     SW_EXPECT_EQUAL( string( "test cache without lookups" ), listRow[0]._uncountedReason );
 
     const MemorySnapshot snapshot = sources.collect( "label", "local" ); // 임시의 시트를 참조로 쥐면 줄이 끝나며 사라진다
-    const MemorySheet&   caches   = snapshot.getSheet( MemorySheetKind::Caches );
+    const MemorySheet&   caches   = snapshot.getSheet( MemorySheetType::Caches );
     SW_REQUIRE_EQUAL( size_t{ 1 }, caches._listRow.size() );
     SW_EXPECT_EQUAL( 2ull, caches._listRow[0]._listCell[1]._value );
     SW_EXPECT_EQUAL( 0ull, caches._listRow[0]._listCell[2]._value );
@@ -162,7 +162,7 @@ SW_TEST_CASE( MemorySnapshotTest, CompareSortsGrownFirstAndMarksNewAndGone )
     addTagRow( after, "New", 100 );
     addTagRow( after, "New", 50 ); // 같은 키는 더한다
 
-    const MemorySheetDiff diff = MemorySheetDiff::compare( before, after, MemorySheetKind::Tags );
+    const MemorySheetDiff diff = MemorySheetDiff::compare( before, after, MemorySheetType::Tags );
     SW_REQUIRE_EQUAL( size_t{ 5 }, diff._listRow.size() );
     SW_EXPECT_EQUAL( string( "Mesh" ), diff._listRow[0]._listKeyText[0] );
     SW_EXPECT_TRUE( diff._listRow[0]._status == MemoryDiffStatus::Grown );
@@ -202,8 +202,8 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     sources._listAssetCache.push_back( &cache );
     const MemorySnapshot snapshot = sources.collect( "label", "local" );
 
-    const CSVTable table = MemorySnapshotExport::makeSheetTable( snapshot, MemorySheetKind::Assets );
-    // Kind · Path · Total(bytes · MB) · CPU(bytes · MB) · GPU(bytes · MB) · References
+    const CSVTable table = MemorySnapshotExport::makeSheetTable( snapshot, MemorySheetType::Assets );
+    // Type · Path · Total(bytes · MB) · CPU(bytes · MB) · GPU(bytes · MB) · References
     SW_REQUIRE_EQUAL( size_t{ 9 }, table._listHeader.size() );
     SW_EXPECT_EQUAL( string( "Total (bytes)" ), table._listHeader[2] );
     SW_EXPECT_EQUAL( string( "Total (MB)" ), table._listHeader[3] );
@@ -216,7 +216,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
     SW_REQUIRE_TRUE( result.has_value() );
-    SW_EXPECT_EQUAL( size_t{ 1 + kEnumCount<MemorySheetKind> }, result->_listFile.size() );
+    SW_EXPECT_EQUAL( size_t{ 1 + kEnumCount<MemorySheetType> }, result->_listFile.size() );
 
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( folder.join( "Assets.csv" ), text ).has_value() );
@@ -246,9 +246,9 @@ SW_TEST_CASE( MemorySnapshotTest, TextRoundTripsAndRejectsBadRows )
     SW_REQUIRE_TRUE( MemorySnapshot::readText( snapshot.writeText(), read ) );
     SW_EXPECT_EQUAL( snapshot._label, read._label );
     SW_EXPECT_EQUAL( snapshot._source, read._source );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, read.getSheet( MemorySheetKind::Assets )._listRow.size() );
-    SW_EXPECT_EQUAL( string( "game/b, \"quoted\".mesh" ), read.getSheet( MemorySheetKind::Assets )._listRow[1]._listCell[1]._text );
-    SW_EXPECT_EQUAL( 123456789012ull, read.getSheet( MemorySheetKind::Tags )._listRow[0]._listCell[1]._value );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, read.getSheet( MemorySheetType::Assets )._listRow.size() );
+    SW_EXPECT_EQUAL( string( "game/b, \"quoted\".mesh" ), read.getSheet( MemorySheetType::Assets )._listRow[1]._listCell[1]._text );
+    SW_EXPECT_EQUAL( 123456789012ull, read.getSheet( MemorySheetType::Tags )._listRow[0]._listCell[1]._value );
 
     string       broken = snapshot.writeText(); // Tags 시트 첫 줄 자리에 칸 수가 틀린 줄을 넣는다
     const size_t tagsAt = broken.find( "sheet\tTags\t1\n" );

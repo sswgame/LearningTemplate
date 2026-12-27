@@ -8,7 +8,7 @@
 namespace sw
 {
     /** @brief `TypedAddress` 가 가리키는 것의 종류입니다. */
-    enum class TypedAddressKind : uint8
+    enum class TypedAddressCategory : uint8
     {
         Object, ///< 프로퍼티를 가진 객체. 프로퍼티 오프셋(또는 접근자)으로 값을 찾는다.
         Value,  ///< 값 하나 자체. 오프셋이 없다.
@@ -22,7 +22,7 @@ namespace sw
      *          잘못 넘기면 컴파일이 안 되고 넘기는 쪽은 `ObjectAddress{ p }` · `ValueAddress{ p }` 로 어느 쪽인지 적는다.
      *          쓰기 주소(`void`)는 읽기 주소(`const void`)로 변환된다.
      */
-    template <TypedAddressKind kKind, typename TVoid>
+    template <TypedAddressCategory kCategory, typename TVoid>
     class TypedAddress
     {
     public:
@@ -32,7 +32,7 @@ namespace sw
         }
 
         template <typename TOther, typename = std::enable_if_t<std::is_const_v<TVoid> && std::is_same_v<TOther, std::remove_const_t<TVoid>>>>
-        constexpr TypedAddress( TypedAddress<kKind, TOther> other ) noexcept // NOLINT(misc-explicit-constructor): 쓰기 주소 → 읽기 주소는 암시 변환이다(위 주석)
+        constexpr TypedAddress( TypedAddress<kCategory, TOther> other ) noexcept // NOLINT(misc-explicit-constructor): 쓰기 주소 → 읽기 주소는 암시 변환이다(위 주석)
             : _pAddress{ other.get() }
         {
         }
@@ -43,8 +43,8 @@ namespace sw
         TVoid* _pAddress{ nullptr };
     };
 
-    using ObjectAddress        = TypedAddress<TypedAddressKind::Object, const void>; ///< 프로퍼티를 가진 객체의 주소(읽기)
-    using MutableObjectAddress = TypedAddress<TypedAddressKind::Object, void>;       ///< 프로퍼티를 가진 객체의 주소(쓰기)
-    using ValueAddress         = TypedAddress<TypedAddressKind::Value, const void>;  ///< 값 하나의 주소(읽기)
-    using MutableValueAddress  = TypedAddress<TypedAddressKind::Value, void>;        ///< 값 하나의 주소(쓰기)
+    using ObjectAddress        = TypedAddress<TypedAddressCategory::Object, const void>; ///< 프로퍼티를 가진 객체의 주소(읽기)
+    using MutableObjectAddress = TypedAddress<TypedAddressCategory::Object, void>;       ///< 프로퍼티를 가진 객체의 주소(쓰기)
+    using ValueAddress         = TypedAddress<TypedAddressCategory::Value, const void>;  ///< 값 하나의 주소(읽기)
+    using MutableValueAddress  = TypedAddress<TypedAddressCategory::Value, void>;        ///< 값 하나의 주소(쓰기)
 } // namespace sw

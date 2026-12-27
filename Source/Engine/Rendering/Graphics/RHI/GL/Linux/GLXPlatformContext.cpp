@@ -86,7 +86,7 @@ namespace sw
     bool GLXPlatformContext::initialize( const RHISwapChainDesc& desc, OpenGLContextHandles& outHandles )
     {
         // GLX 는 X11 창에만 문맥을 건다. Wayland 표면(wl_surface)은 `EGLPlatformContext` 가 맡는다(`IOpenGLPlatformContext::create` 가 고른다) — X11 핸들로 읽지 않고 멈춘다.
-        if ( desc._surfaceKind != NativeSurfaceKind::X11 )
+        if ( desc._surfaceType != NativeSurfaceType::X11 )
         {
             SW_LOG_ERROR_ID( "OpenGL.OpenGLLinuxNeedsX11", "OpenGL on Linux needs an X11 window (GLX) - this window is not X11" );
             return false;
@@ -265,7 +265,7 @@ namespace sw
         // 한 문맥을 다른 창에 걸려면 같은 디스플레이 연결의 X 창이고 주 창과 같은 비주얼이어야 한다(다르면 glXMakeCurrent 가 BadMatch 로 X 오류 처리기까지 간다).
         // 창들은 모두 루트의 기본 비주얼로 만든다(`X11Window` · `ImGuiX11PlatformBackend` 의 XCreateSimpleWindow) — 여기서 그 약속을 검사해 어긋나면 표면을 만들지 않는다.
         // 표면 값은 창 XID 다(XID 0 은 창이 아니다).
-        const bool bSameDisplay = desc._surfaceKind == NativeSurfaceKind::X11 && desc._pWindowDisplay == _pDisplay && desc._pWindowHandle != nullptr;
+        const bool bSameDisplay = desc._surfaceType == NativeSurfaceType::X11 && desc._pWindowDisplay == _pDisplay && desc._pWindowHandle != nullptr;
         if ( bSameDisplay == false )
         {
             SW_LOG_ERROR_ID( "OpenGL.WindowSurfaceNeedsX11", "A GLX window surface needs an X11 window on the main window's display connection" );

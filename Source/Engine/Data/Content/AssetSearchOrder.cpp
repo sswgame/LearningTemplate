@@ -17,16 +17,16 @@ namespace sw
     expected<AssetSearchOrder> AssetSearchOrder::make( const vector<string>& listDomain )
     {
         if ( listDomain.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "_listAssetSearchPriority is empty - no asset can be found", {} } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority is empty - no asset can be found", {} } );
         vector<string> listLowered;
         listLowered.reserve( listDomain.size() );
         for ( const string& domain : listDomain )
         {
             string lowered = StringUtil::toLower( string_view{ domain } );
             if ( AssetPaths::isSearchDomain( lowered ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_listAssetSearchPriority names an unknown domain (ContentFolders.json _domains, dlc, each optionally after dev/)", domain } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority names an unknown domain (ContentFolders.json _domains, dlc, each optionally after dev/)", domain } );
             if ( VectorUtil::contains( listLowered, lowered ) )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "_listAssetSearchPriority names a domain twice", domain } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "_listAssetSearchPriority names a domain twice", domain } );
             listLowered.push_back( std::move( lowered ) );
         }
         return AssetSearchOrder{ std::move( listLowered ) };

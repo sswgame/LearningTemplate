@@ -58,7 +58,7 @@ namespace sw::editor
     };
 
     /** @brief 노드 속성이 가리키는 것입니다 — 편집 칸을 글로 칠지 본 · 대상 목록에서 고를지 정한다(`RigSaveParams::collectNodeAttributes`). */
-    enum class RigNodeAttributeKind : uint8
+    enum class RigNodeAttributeType : uint8
     {
         Text = 0, ///< 수 · 벡터 · 깃발 같은 값(글로 고친다)
         Bone,     ///< 스켈레톤의 본 이름
@@ -70,7 +70,7 @@ namespace sw::editor
     {
         string               _key{};
         string               _value{};
-        RigNodeAttributeKind _kind{ RigNodeAttributeKind::Text };
+        RigNodeAttributeType _type{ RigNodeAttributeType::Text };
     };
 
     /** @brief 리그 파일 되쓰기 한 번의 값입니다. 빈 목록은 그 종류를 건드리지 않습니다. */

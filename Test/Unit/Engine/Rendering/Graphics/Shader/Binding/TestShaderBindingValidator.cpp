@@ -30,7 +30,7 @@ namespace
         /** @brief 라벨 @p pType 의 리소스를 더합니다. 이 파일의 배열 크기 기본값은 0 이다. */
         static void addResource( ShaderReflectionData& reflection, const utf8* pName, const utf8* pType, uint32 space, uint32 bindPoint, uint32 bindCount = 0 )
         {
-            test::ShaderTestReflection::addResource( reflection, pName, test::ShaderTestReflection::toKind( pType ), space, bindPoint, bindCount );
+            test::ShaderTestReflection::addResource( reflection, pName, test::ShaderTestReflection::toType( pType ), space, bindPoint, bindCount );
         }
 
         /** @brief 리소스 하나만 있는 리플렉션의 위반 수입니다. */
@@ -53,17 +53,17 @@ namespace
         /** @brief 멤버 꼴(성분 종류 · 행 · 열)입니다. */
         struct Shape
         {
-            ShaderScalarKind _scalar;
+            ShaderScalarType _scalar;
             uint8            _rows;
             uint8            _columns;
         };
-        static constexpr Shape kFloat{ ShaderScalarKind::Float, 1, 1 };
-        static constexpr Shape kFloat3{ ShaderScalarKind::Float, 1, 3 };
-        static constexpr Shape kFloat4{ ShaderScalarKind::Float, 1, 4 };
-        static constexpr Shape kFloat4x4{ ShaderScalarKind::Float, 4, 4 };
-        static constexpr Shape kUint{ ShaderScalarKind::Uint, 1, 1 };
-        static constexpr Shape kUint2{ ShaderScalarKind::Uint, 1, 2 };
-        static constexpr Shape kBool{ ShaderScalarKind::Bool, 1, 1 };
+        static constexpr Shape kFloat{ ShaderScalarType::Float, 1, 1 };
+        static constexpr Shape kFloat3{ ShaderScalarType::Float, 1, 3 };
+        static constexpr Shape kFloat4{ ShaderScalarType::Float, 1, 4 };
+        static constexpr Shape kFloat4x4{ ShaderScalarType::Float, 4, 4 };
+        static constexpr Shape kUint{ ShaderScalarType::Uint, 1, 1 };
+        static constexpr Shape kUint2{ ShaderScalarType::Uint, 1, 2 };
+        static constexpr Shape kBool{ ShaderScalarType::Bool, 1, 1 };
 
         static void addElementMember( ShaderBufferInfo& element, const utf8* pName, const Shape& shape, uint32 offset )
         {
@@ -109,24 +109,24 @@ namespace
             return reflection._listConstantBuffer.back();
         }
 
-        static const utf8* getLabelOf( ShaderBindingKind kind )
+        static const utf8* getLabelOf( ShaderBindingType type )
         {
-            switch ( kind )
+            switch ( type )
             {
-                case ShaderBindingKind::ConstantBuffer:
+                case ShaderBindingType::ConstantBuffer:
                     return "ConstantBuffer";
-                case ShaderBindingKind::Texture:
+                case ShaderBindingType::Texture:
                     return "Texture";
-                case ShaderBindingKind::Sampler:
+                case ShaderBindingType::Sampler:
                     return "Sampler";
-                case ShaderBindingKind::StructuredBuffer:
+                case ShaderBindingType::StructuredBuffer:
                     return "StructuredBuffer";
-                case ShaderBindingKind::RwStructuredBuffer:
+                case ShaderBindingType::RwStructuredBuffer:
                     return "RWStructuredBuffer";
-                case ShaderBindingKind::RwTexture:
+                case ShaderBindingType::RwTexture:
                     return "RWTexture";
-                case ShaderBindingKind::Unknown:
-                case ShaderBindingKind::Count:
+                case ShaderBindingType::Unknown:
+                case ShaderBindingType::Count:
                     return "OtherResource";
             }
             return "OtherResource";
@@ -182,7 +182,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EveryReservedEntryPassesAtItsLocation 
             const ShaderReservedLocation& location = Util::getLocationOf( reserved, format );
             if ( location._bDeclared == false )
                 continue;
-            const uint32 issueCount = Util::validateOne( format, reserved._name.c_str(), Util::getLabelOf( reserved._kind ), location._space, location._bind );
+            const uint32 issueCount = Util::validateOne( format, reserved._name.c_str(), Util::getLabelOf( reserved._type ), location._space, location._bind );
             SW_EXPECT_TRUE_MSG( issueCount == 0, reserved._name.c_str() );
         }
     }
@@ -214,11 +214,11 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTableHoldsSlotContract )
     SW_REQUIRE_NOT_NULL( pEngineTexture0 );
     SW_REQUIRE_NOT_NULL( pRootConstants );
 
-    SW_EXPECT_EQUAL( ShaderBindingKind::ConstantBuffer, pPass->_kind );
+    SW_EXPECT_EQUAL( ShaderBindingType::ConstantBuffer, pPass->_type );
     SW_EXPECT_EQUAL( shaderslot::kPassConstantBuffer, pPass->_dx12._bind );
     SW_EXPECT_EQUAL( shaderslot::vk::kBShift + shaderslot::kPassConstantBuffer, pPass->_vulkan._bind );
 
-    SW_EXPECT_EQUAL( ShaderBindingKind::StructuredBuffer, pMaterials->_kind );
+    SW_EXPECT_EQUAL( ShaderBindingType::StructuredBuffer, pMaterials->_type );
     SW_EXPECT_EQUAL( shaderslot::kMaterialBuffer, pMaterials->_dx11._bind );
     SW_EXPECT_EQUAL( shaderslot::vk::kTShift + shaderslot::kMaterialBuffer, pMaterials->_vulkan._bind );
 
@@ -398,7 +398,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
 /**
  * @brief [ShaderBindingValidatorTest] SPIR-V 는 RW 구조버퍼를 StorageBuffer 로, 샘플러 짝 텍스처를 한 종류로 보고하므로 어긋남이 아니다. DX 에서는 같은 차이가 위반이다
  */
-SW_TEST_CASE( ShaderBindingValidatorTest, KindMatchToleratesSPIRVReporting )
+SW_TEST_CASE( ShaderBindingValidatorTest, TypeMatchToleratesSPIRVReporting )
 {
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
@@ -430,7 +430,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ResourceListWinsOverConstantBufferList
 /**
  * @brief [ShaderBindingValidatorTest] 종류를 모르는 리소스는 DX12 · Vulkan 의 자리 규칙과 충돌 검사를 건너뛴다
  */
-SW_TEST_CASE( ShaderBindingValidatorTest, UnknownKindSkipsSlotRules )
+SW_TEST_CASE( ShaderBindingValidatorTest, UnknownTypeSkipsSlotRules )
 {
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX12, "g_TestStrange", "OtherResource", 9, 99 ) );
@@ -953,7 +953,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
         {
             ShaderVariableInfo variable{};
             variable._name   = "g_TestRoot";
-            variable._scalar = ShaderScalarKind::Uint;
+            variable._scalar = ShaderScalarType::Uint;
             variable._offset = offset;
             variable._size   = sizeof( uint32 );
             buffer._listVariable.push_back( variable );

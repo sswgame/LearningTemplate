@@ -21,7 +21,7 @@ namespace sw
     {
         struct PopulationCatalogInternal
         {
-            static int32 getCount( const PopulationDensityKey& key, PopulationKind kind ) { return kind == PopulationKind::Crowd ? key._crowd : key._traffic; }
+            static int32 getCount( const PopulationDensityKey& key, PopulationType type ) { return type == PopulationType::Crowd ? key._crowd : key._traffic; }
         };
     } // namespace
 
@@ -30,7 +30,7 @@ namespace sw
         return VectorUtil::findBy<&PopulationDensityKey::_zone>( _listDensity, zone ) != nullptr;
     }
 
-    int32 PopulationCatalog::computeTargetCount( PopulationKind kind, const hashed_string& zone, float32 hour ) const
+    int32 PopulationCatalog::computeTargetCount( PopulationType type, const hashed_string& zone, float32 hour ) const
     {
         const hashed_string                keyOwner = hasZone( zone ) ? zone : hashed_string{};
         HourKeyBlend<PopulationDensityKey> blend{ hour };
@@ -41,26 +41,26 @@ namespace sw
         }
         if ( blend.isEmpty() )
             return 0; // 공통 줄이 없는 표의 구역 밖이다 — 아무도 세우지 않는다
-        const float32 before = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getBefore(), kind ) );
-        const float32 after  = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getAfter(), kind ) );
+        const float32 before = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getBefore(), type ) );
+        const float32 after  = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getAfter(), type ) );
         return MathUtil::roundToInt<int32>( MathUtil::lerp( before, after, blend.getBlend() ) );
     }
 
-    bool PopulationCatalog::hasMember( PopulationKind kind, const hashed_string& zone ) const
+    bool PopulationCatalog::hasMember( PopulationType type, const hashed_string& zone ) const
     {
         for ( const PopulationMember& member : _listMember )
         {
-            if ( member._kind == kind && member._zone == zone )
+            if ( member._type == type && member._zone == zone )
                 return true;
         }
         return false;
     }
 
-    const PopulationMember* PopulationCatalog::pickMember( PopulationKind kind, const hashed_string& zone, DeterministicRandom32& random ) const
+    const PopulationMember* PopulationCatalog::pickMember( PopulationType type, const hashed_string& zone, DeterministicRandom32& random ) const
     {
-        const hashed_string   memberOwner = hasMember( kind, zone ) ? zone : hashed_string{};
-        const optional<int32> index       = random.pickWeightedIndex( _listMember, [kind, &memberOwner]( const PopulationMember& member )
-        { return member._kind == kind && member._zone == memberOwner ? member._weight : 0.0f; } );
+        const hashed_string   memberOwner = hasMember( type, zone ) ? zone : hashed_string{};
+        const optional<int32> index       = random.pickWeightedIndex( _listMember, [type, &memberOwner]( const PopulationMember& member )
+        { return member._type == type && member._zone == memberOwner ? member._weight : 0.0f; } );
         return index.has_value() ? &_listMember[static_cast<size_t>( *index )] : nullptr;
     }
 
@@ -109,13 +109,13 @@ namespace sw
                 context.addError( "PopulationCatalog.DensityDuplicate", "<Density hour='%#' zone='%#'> is written twice", key._hour, key._zone.c_str() );
                 bValid = false;
             }
-            for ( const PopulationKind kind : { PopulationKind::Crowd, PopulationKind::Traffic } )
+            for ( const PopulationType type : { PopulationType::Crowd, PopulationType::Traffic } )
             {
-                const bool bCovered = hasMember( kind, key._zone ) || hasMember( kind, hashed_string{} );
-                if ( PopulationCatalogInternal::getCount( key, kind ) == 0 || bCovered )
+                const bool bCovered = hasMember( type, key._zone ) || hasMember( type, hashed_string{} );
+                if ( PopulationCatalogInternal::getCount( key, type ) == 0 || bCovered )
                     continue;
                 context.addError( "PopulationCatalog.MemberMissing", "<Density hour='%#' zone='%#'> wants %# but no <Member> can fill it", key._hour, key._zone.c_str(),
-                                  kind == PopulationKind::Crowd ? "crowd" : "traffic" );
+                                  type == PopulationType::Crowd ? "crowd" : "traffic" );
                 bValid = false;
             }
         }

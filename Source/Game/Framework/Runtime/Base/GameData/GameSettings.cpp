@@ -62,43 +62,43 @@ namespace sw
         const auto [line, bRead] = XMLFields::readProperties<RequiredDataParams>( node, issues );
         if ( bRead == false )
             return false;
-        if ( line._kind.empty() || line._pack.empty() )
+        if ( line._type.empty() || line._pack.empty() )
         {
-            issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (kind='%#' pack='%#')", line._kind.c_str(), line._pack.c_str() );
+            issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (type='%#' pack='%#')", line._type.c_str(), line._pack.c_str() );
             return false;
         }
-        if ( _mapRequiredDataPack.emplace( line._kind, line._pack ).second )
+        if ( _mapRequiredDataPack.emplace( line._type, line._pack ).second )
             return true;
-        issues.addError( "GameSettings.GameSettingsRequiredDataKindAppears", "<RequiredData kind=\"%#\"> appears twice", line._kind.c_str() );
+        issues.addError( "GameSettings.GameSettingsRequiredDataTypeAppears", "<RequiredData type=\"%#\"> appears twice", line._type.c_str() );
         return false;
     }
 
-    expected<void> GamePack::makeRequiredDataPath( string_view kindLabel, string& outPath ) const
+    expected<void> GamePack::makeRequiredDataPath( string_view typeLabel, string& outPath ) const
     {
-        return makeOwnedDataPath( {}, kindLabel, outPath );
+        return makeOwnedDataPath( {}, typeLabel, outPath );
     }
 
-    expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const
+    expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const
     {
-        const auto itShared = _data._mapRequiredDataPack.find( kindLabel );
+        const auto itShared = _data._mapRequiredDataPack.find( typeLabel );
         if ( itShared == _data._mapRequiredDataPack.end() )
-            return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
+            return GamePackDataUtil::tryMakeOwnedTypePath( _packRoot.get(), owner, typeLabel, outPath );
         // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _packRoot.get() );
         if ( packs.has_value() == false )
             return unexpected( packs.error() );
         if ( ( *packs )->contains( itShared->second ) == false )
         {
-            Error error{ ErrorKind::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, kind)", itShared->second };
-            error.appendDetail( ", " ).appendDetail( kindLabel );
+            Error error{ ErrorType::InvalidArgument, "<RequiredData pack> names a pack that is not in the game's pack list (game pack and its <Depends>) (pack, kind)", itShared->second };
+            error.appendDetail( ", " ).appendDetail( typeLabel );
             return unexpected( error );
         }
-        return GamePackDataUtil::tryMakeKindPath( itShared->second, kindLabel, outPath );
+        return GamePackDataUtil::tryMakeTypePath( itShared->second, typeLabel, outPath );
     }
 
     expected<void> GamePack::makeSettingsPath( string& outPath ) const
     {
-        return GamePackDataUtil::tryMakeKindPath( _packRoot.get(), constant::path::kGameSettingsKind, outPath );
+        return GamePackDataUtil::tryMakeTypePath( _packRoot.get(), constant::path::kGameSettingsType, outPath );
     }
 
     bool GamePack::load()

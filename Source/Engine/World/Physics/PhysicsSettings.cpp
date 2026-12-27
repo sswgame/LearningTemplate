@@ -52,7 +52,7 @@ namespace sw
             if ( VectorUtil::hasLaterDuplicateBy<&CollisionProfileDef::_name>( _listProfile, profileIndex ) )
                 context.addError( "PhysicsSettings.PhysicsLayerDeclaredTwice", "Collision profile '%#' is declared twice", profile._name.c_str() );
             const CollisionChannelDef* pObjectChannel = findChannel( profile._objectChannel );
-            if ( pObjectChannel == nullptr || pObjectChannel->_kind != CollisionChannelKind::Object )
+            if ( pObjectChannel == nullptr || pObjectChannel->_type != CollisionChannelType::Object )
                 context.addError( "PhysicsSettings.ProfileObjectChannel", "Collision profile '%#' names '%#' as its object channel - it must be a declared object channel", profile._name.c_str(), profile._objectChannel.c_str() );
             for ( const CollisionResponseDef& response : profile._listResponse )
             {
@@ -123,7 +123,7 @@ namespace sw
     optional<uint32> PhysicsSettings::makeTraceLayerMask( const hashed_string& traceChannel ) const
     {
         const CollisionChannelDef* pChannel = findChannel( traceChannel );
-        if ( pChannel == nullptr || pChannel->_kind != CollisionChannelKind::Trace )
+        if ( pChannel == nullptr || pChannel->_type != CollisionChannelType::Trace )
         {
             SW_LOG_ERROR_ID( "PhysicsSettings.UnknownTraceChannel", "'%#' is not a trace channel of the physics settings", traceChannel.c_str() );
             return nullopt;

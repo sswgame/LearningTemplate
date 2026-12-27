@@ -41,9 +41,9 @@ namespace sw
             static TextArgumentList makeFormatArguments( const UIBindingValue& value, const LocalizationSubsystem* pLocalization )
             {
                 TextArgumentList arguments;
-                if ( value._kind == ReflectBuiltinKind::Number && value._bInteger )
+                if ( value._type == ReflectBuiltinType::Number && value._bInteger )
                     arguments.addInteger( kFormatArgumentName, static_cast<int64>( value._number ) );
-                else if ( value._kind == ReflectBuiltinKind::Number )
+                else if ( value._type == ReflectBuiltinType::Number )
                     arguments.addDecimal( kFormatArgumentName, value._number );
                 else
                     arguments.addText( kFormatArgumentName, LocalizedText::resolve( pLocalization, value.toText() ) ); // 값이 키면(무기 이름) 함께 푼다 — 글 위젯은 포맷한 글 안의 키를 알 수 없다
@@ -70,11 +70,11 @@ namespace sw
             static const string& getOptionText( const UserSettingOption& option ) { return option._textKey.empty() ? option._value : option._textKey; }
 
             /** @brief 소스 종류와 필드 종류를 연결할 수 있는지 판정합니다. 같은 Other 타입끼리 연결하거나, 종류 변환이 가능해야 합니다. */
-            static bool canBind( ReflectBuiltinKind sourceKind, const hashed_string& sourceTypeName, const UIPropertyPath& target )
+            static bool canBind( ReflectBuiltinType sourceType, const hashed_string& sourceTypeName, const UIPropertyPath& target )
             {
-                if ( sourceKind == ReflectBuiltinKind::Other && target._kind == ReflectBuiltinKind::Other )
+                if ( sourceType == ReflectBuiltinType::Other && target._type == ReflectBuiltinType::Other )
                     return sourceTypeName == target.getLeafTypeName();
-                return UIBindingValue::canConvert( sourceKind, target._kind );
+                return UIBindingValue::canConvert( sourceType, target._type );
             }
         };
     } // namespace
@@ -234,15 +234,15 @@ namespace sw
             return parsed;
         const Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
         if ( pWidget == nullptr || pWidget->getTypeInfo() == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the widget is not in the screen" } );
+            return unexpected( Error{ ErrorType::NotFound, "the widget is not in the screen" } );
         expected<void> resolveWidgetTargetResult = UIBindingValue::resolveWidgetTarget( *pWidget->getTypeInfo(), desc._propertyPath, binding._target );
         if ( resolveWidgetTargetResult.has_value() == false )
             return resolveWidgetTargetResult;
-        ReflectBuiltinKind sourceKind     = ReflectBuiltinKind::None;
+        ReflectBuiltinType sourceType     = ReflectBuiltinType::None;
         hashed_string      sourceTypeName = {};
         if ( binding._expression._source == UIBindingSource::Setting )
         {
-            expected<void> setting = bindSetting( binding, *pWidget, context, sourceKind );
+            expected<void> setting = bindSetting( binding, *pWidget, context, sourceType );
             if ( setting.has_value() == false )
                 return setting;
         }
@@ -255,7 +255,7 @@ namespace sw
             if ( resolved.has_value() == false )
                 return resolved;
             binding._sourceField = binding._source.getRootProperty()._name;
-            sourceKind           = binding._source._kind;
+            sourceType           = binding._source._type;
             sourceTypeName       = binding._source.getLeafTypeName();
         }
 
@@ -263,27 +263,27 @@ namespace sw
         {
             const UIBindingConverter* pConverter = context._pConverters != nullptr ? context._pConverters->findConverter( binding._expression._converter ) : nullptr;
             if ( pConverter == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "unknown converter", binding._expression._converter.c_str() } );
-            if ( UIBindingValue::canConvert( sourceKind, pConverter->_inputKind ) == false )
+                return unexpected( Error{ ErrorType::NotFound, "unknown converter", binding._expression._converter.c_str() } );
+            if ( UIBindingValue::canConvert( sourceType, pConverter->_inputType ) == false )
             {
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the converter does not take the source kind", pConverter->_name.c_str() }
+                return unexpected( Error{ ErrorType::InvalidArgument, "the converter does not take the source kind", pConverter->_name.c_str() }
                                        .appendDetail( " takes " )
-                                       .appendDetail( getEnumName( pConverter->_inputKind ) )
+                                       .appendDetail( getEnumName( pConverter->_inputType ) )
                                        .appendDetail( ", the source is " )
-                                       .appendDetail( getEnumName( sourceKind ) ) );
+                                       .appendDetail( getEnumName( sourceType ) ) );
             }
             binding._converter = *pConverter;
-            sourceKind         = pConverter->_outputKind;
+            sourceType         = pConverter->_outputType;
         }
         if ( binding._expression._format.empty() == false )
-            sourceKind = ReflectBuiltinKind::Text;
-        if ( UIBindingManagerInternal::canBind( sourceKind, sourceTypeName, binding._target ) == false )
+            sourceType = ReflectBuiltinType::Text;
+        if ( UIBindingManagerInternal::canBind( sourceType, sourceTypeName, binding._target ) == false )
         {
-            return unexpected( Error{ ErrorKind::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceKind ) }
+            return unexpected( Error{ ErrorType::InvalidArgument, "cannot bind the source to the field without a converter", getEnumName( sourceType ) }
                                    .appendDetail( " '" )
                                    .appendDetail( sourceTypeName.c_str() )
                                    .appendDetail( "' to " )
-                                   .appendDetail( getEnumName( binding._target._kind ) )
+                                   .appendDetail( getEnumName( binding._target._type ) )
                                    .appendDetail( " '" )
                                    .appendDetail( binding._target.getLeafTypeName().c_str() )
                                    .appendDetail( "'" ) );
@@ -292,10 +292,10 @@ namespace sw
         {
             const bool bTransformed  = binding._converter._pConvert != nullptr || binding._expression._format.empty() == false;
             const bool bConvertsBack = binding._expression._source == UIBindingSource::Setting
-                                         ? UIBindingValue::canConvert( binding._target._kind, sourceKind )
-                                         : UIBindingManagerInternal::canBind( binding._target._kind, binding._target.getLeafTypeName(), binding._source );
+                                         ? UIBindingValue::canConvert( binding._target._type, sourceType )
+                                         : UIBindingManagerInternal::canBind( binding._target._type, binding._target.getLeafTypeName(), binding._source );
             if ( bTransformed || bConvertsBack == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "a TwoWay binding needs a field the widget value converts back to (no converter or format)" } );
         }
         if ( build::kShipping && binding._expression._source == UIBindingSource::Poll )
         {
@@ -331,27 +331,27 @@ namespace sw
         return true;
     }
 
-    expected<void> UIBindingManager::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinKind& outSourceKind ) const
+    expected<void> UIBindingManager::bindSetting( ActiveBinding& binding, const Widget& widget, const UIBindingContext& context, ReflectBuiltinType& outSourceType ) const
     {
         if ( context._pSettings == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "no user settings service" } );
+            return unexpected( Error{ ErrorType::NotFound, "no user settings service" } );
         binding._sourceField       = hashed_string( binding._expression._path );
         const UserSettingDef* pDef = context._pSettings->findSetting( binding._sourceField );
         if ( pDef == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "unknown setting", binding._expression._path } );
+            return unexpected( Error{ ErrorType::NotFound, "unknown setting", binding._expression._path } );
         const hashed_string& leafName = binding._target.getLeafProperty()._name;
         const TypeInfo&      type     = *widget.getTypeInfo();
         switch ( pDef->_type )
         {
-            case UserSettingKind::Bool:
+            case UserSettingType::Bool:
             {
-                outSourceKind = ReflectBuiltinKind::Bool;
+                outSourceType = ReflectBuiltinType::Bool;
                 break;
             }
-            case UserSettingKind::Int:
-            case UserSettingKind::Float:
+            case UserSettingType::Int:
+            case UserSettingType::Float:
             {
-                outSourceKind = ReflectBuiltinKind::Number;
+                outSourceType = ReflectBuiltinType::Number;
                 if ( leafName == SliderWidget::getValuePropertyName().get() )
                 {
                     binding._rangeMin  = UIBindingManagerInternal::findOptionalPath( type, SliderWidget::getMinValuePropertyName().get().c_str() );
@@ -360,23 +360,23 @@ namespace sw
                 }
                 break;
             }
-            case UserSettingKind::Enum:
+            case UserSettingType::Enum:
             {
                 // 콤보에서 고른 항목이면 선택지 순번을, 아니면 보일 텍스트(텍스트 키)를 쓴다.
                 const bool bIndex = leafName == ChoiceButtonWidget::getSelectedIndexPropertyName().get() &&
-                                    binding._target._kind == ReflectBuiltinKind::Number;
-                outSourceKind     = bIndex ? ReflectBuiltinKind::Number : ReflectBuiltinKind::Text;
+                                    binding._target._type == ReflectBuiltinType::Number;
+                outSourceType     = bIndex ? ReflectBuiltinType::Number : ReflectBuiltinType::Text;
                 if ( bIndex )
                     binding._optionList = UIBindingManagerInternal::findOptionalPath( type, ChoiceButtonWidget::getChoicesPropertyName().get().c_str() );
                 break;
             }
-            case UserSettingKind::KeyBinding:
-            case UserSettingKind::String:
+            case UserSettingType::KeyBinding:
+            case UserSettingType::String:
             {
-                outSourceKind = ReflectBuiltinKind::Text;
+                outSourceType = ReflectBuiltinType::Text;
                 break;
             }
-            case UserSettingKind::Count:
+            case UserSettingType::Count:
             {
                 break;
             }
@@ -394,17 +394,17 @@ namespace sw
         const string_view text = pSettings->getValue( binding._sourceField );
         switch ( pDef->_type )
         {
-            case UserSettingKind::Bool:
+            case UserSettingType::Bool:
             {
                 bool bValue = false;
                 (void)StringUtil::tryParseBool( text, bValue ); // 값은 정규화되어 있다(true, false)
                 return UIBindingValue::makeBool( bValue );
             }
-            case UserSettingKind::Int:
-            case UserSettingKind::Float:
+            case UserSettingType::Int:
+            case UserSettingType::Float:
             {
                 // 범위를 값보다 먼저 쓴다. 위젯이 값을 범위로 제한하기 때문이다.
-                const bool bInteger = pDef->_type == UserSettingKind::Int;
+                const bool bInteger = pDef->_type == UserSettingType::Int;
                 UIBindingManagerInternal::writeRange( binding._rangeMin, widget, pDef->_minValue, bInteger );
                 UIBindingManagerInternal::writeRange( binding._rangeMax, widget, pDef->_maxValue, bInteger );
                 UIBindingManagerInternal::writeRange( binding._rangeStep, widget, pDef->_step, bInteger );
@@ -412,12 +412,12 @@ namespace sw
                 (void)StringUtil::parseDouble( text, number ); // 값은 정규화되어 있다(가장 짧은 왕복 표기)
                 return UIBindingValue::makeNumber( number, bInteger );
             }
-            case UserSettingKind::Enum:
+            case UserSettingType::Enum:
             {
                 vector<UserSettingOption> listOption;
                 pSettings->collectChoices( binding._sourceField, listOption );
                 const UserSettingOption* const pOption = UserSettingOption::find( listOption, text );
-                if ( binding._target._kind != ReflectBuiltinKind::Number )
+                if ( binding._target._type != ReflectBuiltinType::Number )
                     return UIBindingValue::makeText( pOption != nullptr ? string_view{ UIBindingManagerInternal::getOptionText( *pOption ) } : text );
                 // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
                 // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
@@ -440,12 +440,12 @@ namespace sw
                 const uint32 index = pOption != nullptr ? static_cast<uint32>( pOption - listOption.data() ) : constant::invalid_index::kUint32;
                 return UIBindingValue::makeNumber( static_cast<float64>( index ), true );
             }
-            case UserSettingKind::KeyBinding:
-            case UserSettingKind::String:
+            case UserSettingType::KeyBinding:
+            case UserSettingType::String:
             {
                 return UIBindingValue::makeText( text );
             }
-            case UserSettingKind::Count:
+            case UserSettingType::Count:
             {
                 break;
             }
@@ -463,24 +463,24 @@ namespace sw
         binding._bDirty = SW_TRUE;
         switch ( pDef->_type )
         {
-            case UserSettingKind::Bool:
+            case UserSettingType::Bool:
             {
                 (void)_pSettings->setPendingBoolValue( binding._sourceField, value.toBool() );
                 break;
             }
-            case UserSettingKind::Int:
+            case UserSettingType::Int:
             {
                 (void)_pSettings->setPendingIntValue( binding._sourceField, MathUtil::roundToInt<int32>( value.toNumber() ) );
                 break;
             }
-            case UserSettingKind::Float:
+            case UserSettingType::Float:
             {
                 (void)_pSettings->setPendingFloatValue( binding._sourceField, static_cast<float32>( value.toNumber() ) );
                 break;
             }
-            case UserSettingKind::Enum:
+            case UserSettingType::Enum:
             {
-                if ( value._kind != ReflectBuiltinKind::Number )
+                if ( value._type != ReflectBuiltinType::Number )
                 {
                     (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
                     break;
@@ -492,13 +492,13 @@ namespace sw
                     (void)_pSettings->setPendingValue( binding._sourceField, listOption[static_cast<uint32>( index )]._value );
                 break;
             }
-            case UserSettingKind::KeyBinding:
-            case UserSettingKind::String:
+            case UserSettingType::KeyBinding:
+            case UserSettingType::String:
             {
                 (void)_pSettings->setPendingValue( binding._sourceField, value.toText() );
                 break;
             }
-            case UserSettingKind::Count:
+            case UserSettingType::Count:
             {
                 break;
             }
@@ -523,8 +523,8 @@ namespace sw
         }
         if ( transform( binding, context, value ) == false )
             return false;
-        if ( value._kind == ReflectBuiltinKind::Other && binding._target._kind == ReflectBuiltinKind::Text )
-            value._kind = ReflectBuiltinKind::Text;
+        if ( value._type == ReflectBuiltinType::Other && binding._target._type == ReflectBuiltinType::Text )
+            value._type = ReflectBuiltinType::Text;
         _bApplying          = SW_TRUE;
         const bool bChanged = UIBindingValue::writeValue( binding._target, pWidget, value );
         if ( bChanged )
@@ -562,13 +562,13 @@ namespace sw
         struct UIBindingExpressionInternal
         {
             /** @brief 종류 이름을 소스로 읽습니다. 식 문법의 낱말(`{bind:…}`, WPF `{Binding}` 자리)이라 열거자 이름과 철자가 달라 이 표가 정본이다. */
-            [[nodiscard]] static bool tryParseSource( string_view kind, UIBindingSource& outSource )
+            [[nodiscard]] static bool tryParseSource( string_view type, UIBindingSource& outSource )
             {
-                if ( kind == "bind" )
+                if ( type == "bind" )
                     outSource = UIBindingSource::ViewModel;
-                else if ( kind == "poll" )
+                else if ( type == "poll" )
                     outSource = UIBindingSource::Poll;
-                else if ( kind == "setting" )
+                else if ( type == "setting" )
                     outSource = UIBindingSource::Setting;
                 else
                     return false;
@@ -581,14 +581,14 @@ namespace sw
                 string_view key;
                 string_view value;
                 if ( StringUtil::trySplitKeyValue( option, key, value ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a binding option is not key=value", option } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option is not key=value", option } );
                 if ( value.empty() )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "a binding option has no value", key } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "a binding option has no value", key } );
                 if ( key == "mode" )
                 {
                     const optional<UIBindingMode> mode = tryParseEnum<UIBindingMode>( value );
                     if ( mode.has_value() == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding mode (OneWay, TwoWay - case-sensitive)", value } );
                     outExpression._mode = *mode;
                     return {};
                 }
@@ -602,7 +602,7 @@ namespace sw
                     outExpression._converter = hashed_string( value );
                     return {};
                 }
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
             }
         };
     } // namespace
@@ -613,14 +613,14 @@ namespace sw
         const string_view whole        = StringUtil::trim( text );
         const bool        bNotEnclosed = whole.size() < 2 || whole.front() != '{' || whole.back() != '}';
         if ( bNotEnclosed )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "binding expression must be enclosed in { }", whole } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression must be enclosed in { }", whole } );
         const string_view body  = whole.substr( 1, whole.size() - 2 );
         const size_t      colon = body.find( ':' );
         if ( colon == string_view::npos )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "binding expression has no kind (bind:, poll:, setting:)", whole } );
-        const string_view kind = StringUtil::trim( body.substr( 0, colon ) );
-        if ( UIBindingExpressionInternal::tryParseSource( kind, outExpression._source ) == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "unknown binding kind (bind, poll, setting)", kind } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no kind (bind:, poll:, setting:)", whole } );
+        const string_view type = StringUtil::trim( body.substr( 0, colon ) );
+        if ( UIBindingExpressionInternal::tryParseSource( type, outExpression._source ) == false )
+            return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding kind (bind, poll, setting)", type } );
         if ( outExpression._source == UIBindingSource::Setting )
             outExpression._mode = UIBindingMode::TwoWay;
 
@@ -628,7 +628,7 @@ namespace sw
         size_t      comma   = rest.find( ',' );
         outExpression._path = string( StringUtil::trim( rest.substr( 0, comma ) ) );
         if ( outExpression._path.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "binding expression has an empty path", whole } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has an empty path", whole } );
         while ( comma != string_view::npos )
         {
             rest                      = rest.substr( comma + 1 );

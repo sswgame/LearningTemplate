@@ -32,9 +32,9 @@ namespace sw::editor
         const utf8*                _pDisplayName; ///< 패널 추가 메뉴의 이름(영문)
         const utf8*                _pCategory;    ///< 패널 추가 메뉴의 묶음(영문)
         MeshModifierCreateFunction _pCreateFn;
-        optional<uint32>           _gpuKind; ///< GPU 프로그램의 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용이거나 하위 스택을 잇는 묶음이다
-        /** @brief @p gpuKind 는 번호(`SW_MODIFIER_*`) 또는 `nullopt` 입니다(`optional` 이 값을 암묵 변환으로 받는다). */
-        MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFunction pCreateFn, optional<uint32> gpuKind );
+        optional<uint32>           _gpuType; ///< GPU 프로그램의 종류 번호(셰이더 `SW_MODIFIER_*`)입니다. 없으면 CPU 전용이거나 하위 스택을 잇는 묶음이다
+        /** @brief @p gpuType 는 번호(`SW_MODIFIER_*`) 또는 `nullopt` 입니다(`optional` 이 값을 암묵 변환으로 받는다). */
+        MeshModifierRegistration( const utf8* pID, const utf8* pDisplayName, const utf8* pCategory, MeshModifierCreateFunction pCreateFn, optional<uint32> gpuType );
         MeshModifierRegistration( const MeshModifierRegistration& )            = delete;
         MeshModifierRegistration& operator=( const MeshModifierRegistration& ) = delete;
 
@@ -63,18 +63,18 @@ namespace sw::editor
  * @param pID 저장 문서 키(영문 소문자 · 숫자 · `_`, 전체에서 유일)
  * @param pDisplayName 패널 표시 이름
  * @param pCategory 패널 추가 메뉴 묶음
- * @param gpuKind GPU 프로그램의 종류 번호(`SW_MODIFIER_*`) 또는 CPU 전용 · 묶음이면 `nullopt`. 빼면 컴파일되지 않는다
+ * @param gpuType GPU 프로그램의 종류 번호(`SW_MODIFIER_*`) 또는 CPU 전용 · 묶음이면 `nullopt`. 빼면 컴파일되지 않는다
  */
-#define SW_GAME_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory, gpuKind ) \
-    SW_GAME_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, []() -> ::sw::unique_ptr<::sw::editor::MeshModifier> { return ::sw::make_unique<TModifier>(); }, gpuKind )
+#define SW_GAME_MESH_MODIFIER( TModifier, pID, pDisplayName, pCategory, gpuType ) \
+    SW_GAME_MESH_MODIFIER_PRESET( TModifier, pID, pDisplayName, pCategory, []() -> ::sw::unique_ptr<::sw::editor::MeshModifier> { return ::sw::make_unique<TModifier>(); }, gpuType )
 
 /**
  * @brief 같은 모디파이어 형식을 시작 값만 바꿔 다른 id 로 하나 더 등록합니다(3ds Max FFD 2x2x2 · 3x3x3 · 4x4x4 처럼). 값만 다른 파생 형식을 만들지 않으려고 둔다.
  * @param Tag 등록 객체 이름의 꼬리(파일 안에서 유일)
  * @param pCreateFn 시작 값을 넣어 모디파이어를 만드는 `MeshModifierCreateFunction`
  */
-#define SW_GAME_MESH_MODIFIER_PRESET( Tag, pID, pDisplayName, pCategory, pCreateFn, gpuKind ) \
+#define SW_GAME_MESH_MODIFIER_PRESET( Tag, pID, pDisplayName, pCategory, pCreateFn, gpuType ) \
     static ::sw::editor::MeshModifierRegistration sw_meshModifierRegistration_##Tag           \
     {                                                                                         \
-        pID, pDisplayName, pCategory, pCreateFn, gpuKind                                      \
+        pID, pDisplayName, pCategory, pCreateFn, gpuType                                      \
     }

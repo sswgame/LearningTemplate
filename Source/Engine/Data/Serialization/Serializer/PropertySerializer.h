@@ -10,7 +10,7 @@ namespace sw
 {
     /** @brief 칸 하나를 글 형식(XML · JSON · 칸 글)으로 옮기는 갈래입니다. 판정 차례는 `PropertySerializer::classifyProperty` 한 곳이 정한다. */
     ENUM()
-    enum class PropertyFieldKind : uint8
+    enum class PropertyFieldCategory : uint8
     {
         BitField,        ///< 그 비트 하나(불리언)
         Optional,        ///< 원소 0 · 1 개(`findOptional`). 원소를 칸의 값 하나로 쓴다
@@ -22,7 +22,7 @@ namespace sw
     struct PropertySerializer
     {
         /** @brief 칸 @p prop 의 갈래입니다. 비트필드 → optional → 컨테이너 → 시간 길이 → 값 차례로 고른다(래퍼 없는 컨테이너는 값이다). */
-        [[nodiscard]] SW_API static PropertyFieldKind classifyProperty( const PropertyInfo& prop );
+        [[nodiscard]] SW_API static PropertyFieldCategory classifyProperty( const PropertyInfo& prop );
 
         /**
          * @brief 프로퍼티에 선언된 기본값(PROPERTY `Default=`)이 있으면 적용합니다. 없으면 아무것도 하지 않습니다.

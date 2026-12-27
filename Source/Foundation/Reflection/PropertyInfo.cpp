@@ -53,7 +53,7 @@ namespace sw
             for ( const NestedContainerDesc* pLevel = pOuter; pLevel != nullptr; pLevel = pLevel->_pElementNested )
             {
                 NestedContainerInfo& info = ( *pLevels )[levelIndex++];
-                info._kind                = pLevel->_kind;
+                info._category            = pLevel->_category;
                 info._typeName            = hashed_string( pLevel->_pTypeName );
                 info._elementTypeName     = hashed_string( pLevel->_pElementTypeName );
                 info._keyTypeName         = hashed_string( pLevel->_pKeyTypeName );
@@ -64,20 +64,20 @@ namespace sw
         }
 
         /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 길이를 세는 형식(string · DynamicBitset)이면 그 형식, 아니면 None 입니다. */
-        enum class MaxCountTextKind : uint8
+        enum class MaxCountTextType : uint8
         {
             None,
             String,
             Bitset,
         };
 
-        MaxCountTextKind findMaxCountTextKind( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
+        MaxCountTextType findMaxCountTextType( const ReflectBuiltinIndex builtinIndex, const hashed_string& typeName )
         {
             // 형식 이름은 파서가 정규화해 싣는다(`sw::` 없음). DynamicBitset 은 원소 주소가 없어 컨테이너 래퍼가 아닌 글 핸들러로 읽힌다.
             static const hashed_string kBitsetTypeName( "DynamicBitset" );
             if ( builtinIndex == ReflectBuiltinIndex::kstring )
-                return MaxCountTextKind::String;
-            return typeName == kBitsetTypeName ? MaxCountTextKind::Bitset : MaxCountTextKind::None;
+                return MaxCountTextType::String;
+            return typeName == kBitsetTypeName ? MaxCountTextType::Bitset : MaxCountTextType::None;
         }
     } // namespace
 
@@ -136,7 +136,7 @@ namespace sw
     {
         if ( builtinIndex == ReflectBuiltinOf<Duration>::kIndex )
             return ReflectUnit::getNanosecondsOf( _metadata->_unit ) != 0;
-        return ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) == ReflectBuiltinKind::Number;
+        return ReflectBuiltinInfo::getBuiltinType( builtinIndex ) == ReflectBuiltinType::Number;
     }
 
     bool PropertyInfo::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const
@@ -163,7 +163,7 @@ namespace sw
         if ( readNumber( builtinIndex, pValue, outValue ) )
             return true;
         int64 integer = 0;
-        if ( ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) != ReflectBuiltinKind::Bool || ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) == false )
+        if ( ReflectBuiltinInfo::getBuiltinType( builtinIndex ) != ReflectBuiltinType::Bool || ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) == false )
             return false;
         outValue = static_cast<float64>( integer );
         return true;
@@ -173,7 +173,7 @@ namespace sw
     {
         if ( pInstance == nullptr )
             return false;
-        if ( _bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinKind( builtinIndex ) == ReflectBuiltinKind::Bool )
+        if ( _bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinType( builtinIndex ) == ReflectBuiltinType::Bool )
         {
             setValue<bool>( static_cast<uint8*>( pInstance ), value != 0.0 );
             return true;
@@ -287,19 +287,19 @@ namespace sw
             outLength = _container._pWrapper->getSize( pValue );
             return true;
         }
-        switch ( findMaxCountTextKind( builtinIndex, _typeName ) )
+        switch ( findMaxCountTextType( builtinIndex, _typeName ) )
         {
-            case MaxCountTextKind::String:
+            case MaxCountTextType::String:
             {
                 outLength = static_cast<const string*>( pValue )->size();
                 return true;
             }
-            case MaxCountTextKind::Bitset:
+            case MaxCountTextType::Bitset:
             {
                 outLength = static_cast<const DynamicBitset*>( pValue )->size();
                 return true;
             }
-            case MaxCountTextKind::None:
+            case MaxCountTextType::None:
             {
                 break;
             }
@@ -315,7 +315,7 @@ namespace sw
             return false;
         if ( _bIsContainer == SW_TRUE )
             return _container._pWrapper != nullptr;
-        return findMaxCountTextKind( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != MaxCountTextKind::None; // 등록 때 한 번이라 이름으로 찾는다
+        return findMaxCountTextType( ReflectBuiltinInfo::findBuiltinIndex( _typeName, registry ), _typeName ) != MaxCountTextType::None; // 등록 때 한 번이라 이름으로 찾는다
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit )
@@ -397,7 +397,7 @@ namespace sw
     }
 
     PropertyInfo::PropertyInfo( hashed_string name, hashed_string typeName, size_t offset,
-                                bool bIsContainer, ContainerKind containerKind,
+                                bool bIsContainer, ContainerCategory containerCategory,
                                 hashed_string elementTypeName, hashed_string keyTypeName,
                                 const IContainerWrapper* pContainerWrapper )
         : PropertyInfo()
@@ -405,7 +405,7 @@ namespace sw
         _name                       = name;
         _typeName                   = typeName;
         _pValueBindings             = make_shared<PropertyValueBindings>();
-        _container._kind            = containerKind;
+        _container._category        = containerCategory;
         _container._typeName        = typeName;
         _container._elementTypeName = elementTypeName;
         _container._keyTypeName     = keyTypeName;
@@ -424,8 +424,8 @@ namespace sw
         if ( desc._pContainer != nullptr )
         {
             const PropertyContainerDesc& container = *desc._pContainer;
-            _container._kind                       = container._kind;
-            _bIsContainer                          = container._kind != ContainerKind::None ? SW_TRUE : SW_FALSE;
+            _container._category                   = container._category;
+            _bIsContainer                          = container._category != ContainerCategory::None ? SW_TRUE : SW_FALSE;
             _container._pWrapper                   = container._pWrapper;
             if ( container._pElementTypeName != nullptr )
                 _container._elementTypeName = hashed_string( container._pElementTypeName );

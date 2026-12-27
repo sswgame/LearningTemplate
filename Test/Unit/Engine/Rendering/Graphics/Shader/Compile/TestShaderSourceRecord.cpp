@@ -17,7 +17,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
     header._source      = "engine/shaders/common/common.hlsli";
     header._contentHash = 7;
     CookInput missing;
-    missing._kind   = CookInputKind::DiskFile;
+    missing._type   = CookInputType::DiskFile;
     missing._source = "D:/x/none.hlsli";
 
     ShaderSourceRecord record;
@@ -50,7 +50,7 @@ SW_TEST_CASE( ShaderSourceRecordTest, RoundTripSharesEqualInputLists )
 SW_TEST_CASE( ShaderSourceRecordTest, ZeroHashIsNotMissing )
 {
     CookInput missing;
-    missing._kind   = CookInputKind::DiskFile;
+    missing._type   = CookInputType::DiskFile;
     missing._source = "D:/x/none.hlsli";
     CookInput zero  = missing;
     zero._contentHash = uint64( 0 );

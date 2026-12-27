@@ -145,7 +145,7 @@ namespace sw
         } );
     }
 
-    void GimmickUtil::applyDamage( const GameObject& target, const GameObject* pSource, const hashed_string& kind, float32 amount )
+    void GimmickUtil::applyDamage( const GameObject& target, const GameObject* pSource, const hashed_string& type, float32 amount )
     {
         if ( amount <= 0.0f )
             return;
@@ -159,7 +159,7 @@ namespace sw
         }
         const GameObjectHandle targetHandle = target.getHandle();
         const GameObjectHandle sourceHandle = pSource != nullptr ? pSource->getHandle() : GameObjectHandle{};
-        pManager->executeOrDeferPostTickOnScene( [targetHandle, sourceHandle, kind, amount]( GameObjectManager& sceneManager )
+        pManager->executeOrDeferPostTickOnScene( [targetHandle, sourceHandle, type, amount]( GameObjectManager& sceneManager )
         {
             GameObject* pTarget = sceneManager.resolveGameObject( targetHandle );
             if ( pTarget == nullptr )
@@ -171,7 +171,7 @@ namespace sw
             // 받는 쪽이 없으면(체력도 트리거도 없는 소품) 조용히 지나간다: 범위 · 점유자 피해는 대상을 영역이 고르고, 무기 광선이 벽을 맞힌 것과 같다.
             HitInfo hit;
             hit._pInstigator = sceneManager.resolveGameObject( sourceHandle );
-            hit._kind        = kind;
+            hit._type        = type;
             hit._damage      = amount;
             CharacterHitResult::deliverHit( *pTarget, hit );
             // 맞은 쪽에 격자 변형이 있으면 때린 쪽에서 눌린다(그림만)

@@ -74,9 +74,9 @@ namespace sw
         float2 _position{};
     };
 
-    /** @brief `BattleRoyaleEvent` 의 종류입니다(`BattleRoyaleEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `BattleRoyaleEvent` 의 종류입니다(`BattleRoyaleEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class BattleRoyaleEventKind : uint8
+    enum class BattleRoyaleEventType : uint8
     {
         PlayerDowned = 0,  ///< _player 가 _other 에게 기절당했다(킬 피드 "knocked")
         PlayerKilled,      ///< _player 가 _other 에게 죽었다(_other 가 없으면 자기장이나 환경). _value 는 남은 인원
@@ -93,13 +93,13 @@ namespace sw
     /** @brief 판에서 생긴 일(킬 피드, 화면 알림)입니다. */
     struct BattleRoyaleEvent
     {
-        using Kind = BattleRoyaleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `BattleRoyaleEventKind` 이다
+        using Type = BattleRoyaleEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `BattleRoyaleEventType` 이다
         float2          _position{};
         optional<int32> _player{};
         optional<int32> _other{};
         optional<int32> _team{};
         int32           _value{ 0 };
-        Kind            _kind{ Kind::PlayerDowned };
+        Type            _type{ Type::PlayerDowned };
     };
 
     /**
@@ -191,7 +191,7 @@ namespace sw
         void            resolveTeamWipe( int32 team );
         void            dropSupply();
         void            collectMatchEvents();
-        void            pushEvent( BattleRoyaleEvent::Kind kind, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
+        void            pushEvent( BattleRoyaleEvent::Type type, optional<int32> player, optional<int32> other, optional<int32> team, int32 value );
 
     private:
         PROPERTY( CustomState )

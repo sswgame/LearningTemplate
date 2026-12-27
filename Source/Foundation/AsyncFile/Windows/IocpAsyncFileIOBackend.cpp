@@ -78,7 +78,7 @@ namespace sw
                 PostQueuedCompletionStatus( _port.get(), 0, kWakeKey, nullptr );
         }
 
-        AsyncIOBackendKind getKind() const override { return AsyncIOBackendKind::Iocp; }
+        AsyncIOBackendType getType() const override { return AsyncIOBackendType::Iocp; }
 
     private:
         /** @brief 꺼내 걸고 · 끝난 것을 받는 루프입니다. 큐가 멈추고 걸린 것이 없으면 끝납니다. */
@@ -254,10 +254,10 @@ namespace sw
         AsyncReadOperationList<IocpReadOperation> _listOperation; ///< OS 에 걸린 읽기(IO 스레드만 만진다). 포트가 실패하면 `failPort` 가 모두 끝낸다
     };
 
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 /*maxInFlightCount*/ )
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendType type, uint32 /*maxInFlightCount*/ )
     {
         // 상한은 큐가 지킨다(`tryPop`)
-        if ( kind != AsyncIOBackendKind::Auto && kind != AsyncIOBackendKind::Iocp )
+        if ( type != AsyncIOBackendType::Auto && type != AsyncIOBackendType::Iocp )
             return nullptr;
         return make_unique<IocpAsyncFileIOBackend>( queue );
     }

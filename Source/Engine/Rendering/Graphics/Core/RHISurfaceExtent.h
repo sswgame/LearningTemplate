@@ -1,6 +1,6 @@
 /**
  * @file RHISurfaceExtent.h
- * @brief 화면 크기 · 좌표의 방향 태그(`RHISurfaceSpace`), 그 태그가 붙은 픽셀 크기, 표면의 창 시스템 종류(`NativeSurfaceKind`)입니다.
+ * @brief 화면 크기 · 좌표의 방향 태그(`RHISurfaceSpace`), 그 태그가 붙은 픽셀 크기, 표면의 창 시스템 종류(`NativeSurfaceType`)입니다.
  * @details Logical 은 사용자가 보는 방향이다(창 · 입력 · UI · 렌더러 · 백버퍼 크기 `IRHIDevice::getBackBufferExtent`, Vulkan 의 currentExtent).
  *          Physical 은 스왑체인 이미지의 방향이다(Vulkan imageExtent · 프레임버퍼 · 화면 쓰기의 렌더 영역). 둘은 미리 돌린 서피스에서만 다르고,
  *          옮기는 길은 `RHISurfaceRotation`(RHISurfaceTransform.h) 하나다. 형식을 나눠 두 크기를 섞어 넘기면 컴파일에서 막힌다.
@@ -65,10 +65,10 @@ namespace sw
 
     /**
      * @brief 표면의 창 시스템입니다. 같은 리눅스에서도 X11 과 Wayland 는 핸들의 뜻이 다르다(WSI 확장 · GL 문맥을 고르는 기준).
-     * @details 스왑체인 서술(`RHISwapChainDesc`)이 들고 창 표면(`IRenderSurface::getSurfaceKind`)이 낸다. 그래서 스왑체인 서술도 창 헤더 없이 선다.
+     * @details 스왑체인 서술(`RHISwapChainDesc`)이 들고 창 표면(`IRenderSurface::getSurfaceType`)이 낸다. 그래서 스왑체인 서술도 창 헤더 없이 선다.
      */
     ENUM()
-    enum class NativeSurfaceKind : uint8
+    enum class NativeSurfaceType : uint8
     {
         Win32 = 0,     ///< 핸들 HWND, 디스플레이 없음
         X11,           ///< 핸들 X11 Window, 디스플레이 Display*

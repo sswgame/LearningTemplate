@@ -30,7 +30,7 @@ namespace sw::editor
      */
     struct EditorInspectorRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "inspector" );
+        SW_EDITOR_EXTENSION_TYPE( "inspector" );
 
         const TypeInfo* ( *_pGetComponentType )();
         unique_ptr<IComponentInspector> ( *_pCreate )();

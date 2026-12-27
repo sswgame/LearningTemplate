@@ -713,7 +713,7 @@ namespace sw
                 listMountedPath.push_back( candidatePath );
         }
         if ( listMountedPath.empty() )
-            return unexpected( Error{ ErrorKind::NotFound, "no pack in the folder mounted", scan._packsFolder.str().c_str() } );
+            return unexpected( Error{ ErrorType::NotFound, "no pack in the folder mounted", scan._packsFolder.str().c_str() } );
 
         // 필수 도메인이 빠지거나 패치를 적용하지 못하면 이 호출이 마운트한 팩을 모두 내리고 실패한다. 엔진 · 게임 팩이 빠진 채, 또는 절반만 패치된 채 돌지 않는다(언리얼도 필수 pak 이 없으면 기동하지 않는다).
         // DLC 처럼 필수가 아닌 팩은 소유권 거절로 빠져도 된다.
@@ -737,9 +737,9 @@ namespace sw
                 (void)unmountPack( mountedPath );
             }
             if ( missingDomains.empty() == false )
-                return unexpected( Error{ ErrorKind::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
+                return unexpected( Error{ ErrorType::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
             const utf8* pReason = bManifestRead ? "the pack patch chain could not be applied" : "the pack chunk manifest could not be read";
-            return unexpected( Error{ ErrorKind::InvalidArgument, pReason, scan._packsFolder.str().c_str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, pReason, scan._packsFolder.str().c_str() } );
         }
         // 폴더 · 청크 목록은 성공한 뒤에만 받는다. 실패한 폴더의 목록으로 청크를 받으러 가지 않게.
         _packsFolder   = scan._packsFolder;
@@ -894,7 +894,7 @@ namespace sw
         }
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
         const PackBuildRecord&           record       = *scan._installedBuild;
-        if ( record._patching == PackPatchKind::None )
+        if ( record._patching == PackPatchMode::None )
         {
             SW_LOG_ERROR_ID( "PackManager.PackPatchesExistBut2", "Pack patches exist in %# but %# says patching none - a build that takes no patches must not ship patch lists", scan._packsFolder.str(),
                              PackBuildRecord::kFileName );

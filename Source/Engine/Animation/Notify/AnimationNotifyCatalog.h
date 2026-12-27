@@ -99,7 +99,7 @@ namespace sw
 
     /** @brief 처리기 인자의 종류입니다. 읽을 때 이 종류로 검사합니다(숫자 필드에 문자열이 있으면 오류입니다). */
     ENUM()
-    enum class AnimationNotifyParamKind : uint8
+    enum class AnimationNotifyParamType : uint8
     {
         Name = 0, ///< 이름이다(소켓, 이벤트, 레이어). `hashed_string` 으로 보관한다.
         Text,     ///< 글이다(사운드나 프리팹 경로).
@@ -116,7 +116,7 @@ namespace sw
     struct AnimationNotifyParamDesc
     {
         const utf8*              _pName{ nullptr };
-        AnimationNotifyParamKind _kind{ AnimationNotifyParamKind::Name };
+        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
         bool                     _bRequired{ false };
         float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
         bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
@@ -130,7 +130,7 @@ namespace sw
         string                   _text{};
         float3                   _vector{};
         float32                  _number{ 0.0f };
-        AnimationNotifyParamKind _kind{ AnimationNotifyParamKind::Name };
+        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
         bool                     _bValue{ false };
     };
 

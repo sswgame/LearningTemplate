@@ -66,7 +66,7 @@ namespace sw
             OnlineServerRuntimeDesc settings;
             if ( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
                  OnlineServerConfig::readFile( settings._config, ConfigSubsystem::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the server config or its online config could not be read", serverPath } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the server config or its online config could not be read", serverPath } );
             expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
             if ( stores.has_value() == false )
                 return unexpected( stores.error() );

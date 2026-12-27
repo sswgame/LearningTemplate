@@ -54,7 +54,7 @@ namespace sw
 
     /** @brief 충돌 채널의 종류입니다(언리얼 Object Channel · Trace Channel). */
     ENUM()
-    enum class CollisionChannelKind : uint8
+    enum class CollisionChannelType : uint8
     {
         Object = 0, ///< 바디의 종류 — 프로필이 하나를 고른다
         Trace,      ///< 질의의 종류 — 광선 · 쓸기 · 겹침 질의가 고른다
@@ -63,7 +63,7 @@ namespace sw
     /**
      * @brief 충돌 채널 하나입니다. 프로필이 이 채널에 응답을 적지 않으면 `_defaultResponse` 를 쓴다(새 채널을 더해도 프로필마다 적지 않게 — 언리얼 채널 기본 응답).
      * @code
-     *     <CollisionChannelDef _name="Camera" _kind="Trace" _defaultResponse="Ignore" />
+     *     <CollisionChannelDef _name="Camera" _type="Trace" _defaultResponse="Ignore" />
      * @endcode
      */
     REFLECT()
@@ -74,7 +74,7 @@ namespace sw
         PROPERTY( Tooltip = "Channel name" )
         hashed_string _name{};
         PROPERTY( Tooltip = "Object: what a body is. Trace: what a query looks for" )
-        CollisionChannelKind _kind{ CollisionChannelKind::Object };
+        CollisionChannelType _type{ CollisionChannelType::Object };
         PROPERTY( Tooltip = "Response of the profiles that do not name this channel" )
         CollisionResponse _defaultResponse{ CollisionResponse::Block };
     };

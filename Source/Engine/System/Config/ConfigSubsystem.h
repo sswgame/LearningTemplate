@@ -176,7 +176,7 @@ namespace sw
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
-            HotReloadKind    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
+            HotReloadType    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
             string           jsonString;
             string           label;
             const ReadResult read = readLayeredFile( layers, jsonString, label );
@@ -399,7 +399,7 @@ namespace sw
             T config{};
             // 형식의 검사는 로그 대신 오류 값으로 돌려준다 — 형식 지정 `readConfigJSON` 은 검사 결과를 로그로 낸다.
             if ( readConfigJSON( &config, *T::StaticType(), jsonString, pSourceLabel ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the config has an unknown key, a missing key or a bad value (the log names it)", pSourceLabel } );
             if constexpr ( HasConfigValidate<T>::value )
             {
                 const expected<void> valid = validateConfig( &config, &ConfigSubsystem::callValidate<T>, pSourceLabel );
@@ -482,9 +482,9 @@ namespace sw
         }
 
         /** @brief 파일에서 읽은 설정 하나의 경로와 다시 읽는 함수입니다. */
-        struct HotReloadKind
+        struct HotReloadType
         {
-            using ReloadFunction = bool ( * )( ConfigSubsystem& manager, const HotReloadKind& source );
+            using ReloadFunction = bool ( * )( ConfigSubsystem& manager, const HotReloadType& source );
 
             AbsolutePath   _resolvedPath;
             AbsolutePath   _resolvedOverridePath; ///< 덮어쓰기 파일(비면 층이 없다). 지금 없어도 생기면 다시 읽기가 합친다
@@ -495,9 +495,9 @@ namespace sw
         };
 
         /** @brief 디스크 출처의 층 경로를 프로젝트 루트 기준으로 풉니다. 형식 이름 · 다시 읽기 함수는 비어 있다(`loadConfigFile` 이 채운다). */
-        [[nodiscard]] static HotReloadKind resolveDiskLayers( const string& filePath, const string& overridePath, const string& qualityPath, const string& qualityTier )
+        [[nodiscard]] static HotReloadType resolveDiskLayers( const string& filePath, const string& overridePath, const string& qualityPath, const string& qualityTier )
         {
-            return HotReloadKind{ resolveConfigPath( filePath ), overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath ), resolveQualityPath( qualityPath, qualityTier ),
+            return HotReloadType{ resolveConfigPath( filePath ), overridePath.empty() ? AbsolutePath{} : resolveConfigPath( overridePath ), resolveQualityPath( qualityPath, qualityTier ),
                                   qualityTier, hashed_string{}, nullptr };
         }
         /**
@@ -505,11 +505,11 @@ namespace sw
          *        @p outLabel 은 오류 표시용 출처입니다.
          * @return 바탕이 없으면 `Missing`(로그 없음), 어느 쪽이든 읽지 못했거나 합치지 못했거나 단계를 골랐는데 표가 없으면 `Failed`(오류를 남겼다)입니다.
          */
-        [[nodiscard]] static ReadResult readLayeredFile( const HotReloadKind& layers, string& outJSON, string& outLabel );
+        [[nodiscard]] static ReadResult readLayeredFile( const HotReloadType& layers, string& outJSON, string& outLabel );
 
         /** @brief T 를 @p source 의 바탕(+ 덮어쓰기) 파일에서 새로 읽어 테이블의 객체에 값으로 덮어씁니다. */
         template <typename T>
-        [[nodiscard]] static bool reloadFromSource( ConfigSubsystem& manager, const HotReloadKind& source )
+        [[nodiscard]] static bool reloadFromSource( ConfigSubsystem& manager, const HotReloadType& source )
         {
             T* pExisting = manager.getConfig<T>();
             if ( pExisting == nullptr )
@@ -591,7 +591,7 @@ namespace sw
         unique_ptr<IConfig>                        _pGameSlot;                 ///< 호스트 게임 프리셋의 객체 - `_pEngineSlot` 과 같다
         EngineConfig*                              _pHostEngineConfig;         ///< `_pEngineSlot` 의 객체 주소 - 표를 옮겨도 같다
         GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
-        unordered_map<uint32, HotReloadKind>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
+        unordered_map<uint32, HotReloadType>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
         optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
         Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)

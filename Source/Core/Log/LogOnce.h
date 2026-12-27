@@ -17,10 +17,10 @@
 namespace sw
 {
     /**
-     * @enum LogOnceKind
+     * @enum LogOnceType
      * @brief "한 번만" 경고의 종류입니다. 종류마다 키 공간이 따로라 서로 다른 종류의 같은 키가 겹치지 않습니다.
      */
-    enum class LogOnceKind : uint8
+    enum class LogOnceType : uint8
     {
         SkippedField,       ///< 바이너리 엄격 읽기가 타입에 없는 필드를 건너뜀(타입 × 필드 이름 해시)
         UnreadableField,    ///< 바이너리 엄격 읽기가 읽지 못한 필드를 건너뜀(타입 × 필드)
@@ -63,14 +63,14 @@ namespace sw
     {
     public:
         /** @brief `LogOnce::tryClaim` 의 몸통입니다. */
-        [[nodiscard]] bool tryClaim( LogOnceKind kind, uint64 key );
+        [[nodiscard]] bool tryClaim( LogOnceType type, uint64 key );
         /** @brief 모든 종류의 알린 키를 잊습니다. */
         void clear();
 
     private:
-        static constexpr size_t kKindCount = kEnumCount<LogOnceKind>;
+        static constexpr size_t kTypeCount = kEnumCount<LogOnceType>;
 
-        OnceKeySet _arrClaimed[kKindCount];
+        OnceKeySet _arrClaimed[kTypeCount];
     };
 
     /**
@@ -80,13 +80,13 @@ namespace sw
     struct SW_API LogOnce
     {
         /**
-         * @brief 이번 범위에서 @p kind 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다.
+         * @brief 이번 범위에서 @p type 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다.
          * @details 키는 호출자가 이름들의 해시로 만든 값이라 서로 다른 일이 같은 키로 겹치면 두 번째 알림이 사라진다. 그 대가는 알림 한 줄이고 기능은 틀리지 않으므로
          *          원문 키를 두지 않는다(원문 키는 거절이 쏟아지는 길에서 문자열을 만들어야 한다). 결과를 바꾸는 판정에는 쓰지 않는다.
          *          상태를 든 백엔드가 없으면(백엔드가 서기 전 · 엔진 종료 뒤) 기억할 곳이 없어 늘 true 다.
          *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
          */
-        [[nodiscard]] static bool tryClaim( LogOnceKind kind, uint64 key );
+        [[nodiscard]] static bool tryClaim( LogOnceType type, uint64 key );
         /** @brief 새 범위를 엽니다 — 모든 종류의 알린 키를 잊습니다. 테스트 하니스가 케이스마다 부릅니다. */
         static void clearClaims();
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
@@ -104,7 +104,7 @@ namespace sw
 #define SW_LOG_ONCE_INTERNAL( logMacro, key, id, ... )                     \
     do                                                                     \
     {                                                                      \
-        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnceKind::CallSite, key ) ) \
+        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnceType::CallSite, key ) ) \
             logMacro( id, __VA_ARGS__ );                                   \
     } while ( 0 )
 

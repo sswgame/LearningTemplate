@@ -5,7 +5,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="lift" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="lift" _type="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="0,1,0" />

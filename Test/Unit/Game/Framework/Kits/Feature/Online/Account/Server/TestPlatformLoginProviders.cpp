@@ -208,7 +208,7 @@ namespace
         {
             PlatformLoginProviderConfig settings;
             settings._name   = "oidc_test";
-            settings._kind   = PlatformLoginProviderKind::OIDC;
+            settings._type   = PlatformLoginProviderType::OIDC;
             settings._issuer = kIssuer;
             StringBuilder<constant::buffer::kMax128> jwksURL;
             jwksURL.appendFormat( "%#/jwks", rig._baseURL );
@@ -351,7 +351,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, ReadsSubjectFromTheProfile )
     ProviderHTTPFixture         rig;
     PlatformLoginProviderConfig settings;
     settings._name = "profile_test";
-    settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
+    settings._type = PlatformLoginProviderType::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/v1/nid/me", rig._baseURL );
     settings._profileURL      = SecureURL::parseFromConfig( profileURL.view() ).value();
@@ -379,7 +379,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, MapsStatusAndBodyToRejectedOrUnavaila
     ProviderHTTPFixture         rig;
     PlatformLoginProviderConfig settings;
     settings._name = "profile_test";
-    settings._kind = PlatformLoginProviderKind::AccessTokenProfile;
+    settings._type = PlatformLoginProviderType::AccessTokenProfile;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/me", rig._baseURL );
     settings._profileURL   = SecureURL::parseFromConfig( profileURL.view() ).value();
@@ -416,7 +416,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQuerySendsKeyAndTicketAndReadsT
     ProviderHTTPFixture         rig;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
-    settings._kind = PlatformLoginProviderKind::TicketQuery;
+    settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/ISteamUserAuth/AuthenticateUserTicket/v1/?appid=480", rig._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
@@ -469,7 +469,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryUnsafeTicketAndMissingKeyA
     ProviderHTTPFixture         rig;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
-    settings._kind = PlatformLoginProviderKind::TicketQuery;
+    settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/verify", rig._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
@@ -498,7 +498,7 @@ SW_TEST_CASE( ProfileAPILoginProviderTest, TicketQueryURLOutsideTheProfileURLIsN
     ProviderHTTPFixture         rig;
     PlatformLoginProviderConfig settings;
     settings._name = "steam";
-    settings._kind = PlatformLoginProviderKind::TicketQuery;
+    settings._type = PlatformLoginProviderType::TicketQuery;
     StringBuilder<constant::buffer::kMax128> profileURL;
     profileURL.appendFormat( "%#/verify", rig._baseURL );
     settings._profileURL    = SecureURL::parseFromConfig( profileURL.view() ).value();
@@ -533,7 +533,7 @@ namespace
             PlatformLoginProviderConfig& settings = _settings;
             settings                              = TestUtil::makeOIDCSettings( _http );
             settings._name                        = "apple";
-            settings._kind                        = PlatformLoginProviderKind::AppleSignIn;
+            settings._type                        = PlatformLoginProviderType::AppleSignIn;
             settings._listClientID                = { "com.example.game", "com.example.web" };
             settings._teamID                      = "TEAM123";
             settings._signingKeyID                = "KEY456";

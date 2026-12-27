@@ -16,7 +16,7 @@
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestType.h"
 
 #include <limits>
 
@@ -83,7 +83,7 @@ namespace
         static vector<uint8> writeMessage( const typename TMessage::Body& body )
         {
             BitWriter writer;
-            writer.writeBits( NetMMOMessage::Table::getKindOf<TMessage>(), 8 );
+            writer.writeBits( NetMMOMessage::Table::getTypeOf<TMessage>(), 8 );
             writer.writeBits( 0, 8 ); // 월드 세대
             SW_EXPECT_TRUE( TMessage::writeBody( body, writer ) );
             return writer.getBytes();
@@ -122,12 +122,12 @@ namespace
             return writeMessage<NetMMOMessage::Leave>( body );
         }
 
-        static int32 countEvents( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Kind kind, uint32 netObjectID )
+        static int32 countEvents( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Type type, uint32 netObjectID )
         {
             int32 count = 0;
             for ( const MMOClientEvent& event : listEvent )
             {
-                count += event._kind == kind && event._netObjectID == netObjectID ? 1 : 0;
+                count += event._type == type && event._netObjectID == netObjectID ? 1 : 0;
             }
             return count;
         }
@@ -137,18 +137,18 @@ namespace
         {
             for ( const MMOClientEvent& event : listEvent )
             {
-                if ( event._kind == MMOClientEvent::Kind::Bound && event._netObjectID == netObjectID )
+                if ( event._type == MMOClientEvent::Type::Bound && event._netObjectID == netObjectID )
                     return event._staticObjectID;
             }
             return 0;
         }
 
-        static int32 countKind( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Kind kind )
+        static int32 countOfType( const vector<MMOClientEvent>& listEvent, MMOClientEvent::Type type )
         {
             int32 count = 0;
             for ( const MMOClientEvent& event : listEvent )
             {
-                count += event._kind == kind ? 1 : 0;
+                count += event._type == type ? 1 : 0;
             }
             return count;
         }
@@ -179,7 +179,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     view.update( Internal::kTickStep );
     view.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == MMOClientEvent::Kind::Entered && listEvent[0]._netObjectID == 42u );
+    SW_EXPECT_TRUE( listEvent[0]._type == MMOClientEvent::Type::Entered && listEvent[0]._netObjectID == 42u );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     const MMONetObject* pNetObject = view.findNetObject( 42 );
     SW_REQUIRE_TRUE( pNetObject != nullptr );
@@ -193,9 +193,9 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     (void)view.handleMessage( 0, Internal::writeLeave( 44 ) );
     listEvent.clear();
     view.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 43 ) );
-    SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 44 ) );
-    SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Left, 44 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Entered, 43 ) );
+    SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Type::Entered, 44 ) );
+    SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Type::Left, 44 ) );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
 }
 
@@ -218,7 +218,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     SW_EXPECT_TRUE( view.findNetObject( 51 ) == nullptr );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 50 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Entered, 50 ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( listEvent.size() ) ); // 정적 복제 객체는 스폰하지도 묶지도 않는다
     (void)view.handleMessage( 0, Internal::writeLeave( 51 ) );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
@@ -245,10 +245,10 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._kind == MMOClientEvent::Kind::Bound && listEvent[0]._staticObjectID == kObjectID );
-    SW_EXPECT_TRUE( listEvent[1]._kind == MMOClientEvent::Kind::Updated && listEvent[1]._staticObjectID == kObjectID );
-    SW_EXPECT_TRUE( listEvent[2]._kind == MMOClientEvent::Kind::Unbound && listEvent[2]._staticObjectID == kObjectID );
-    SW_EXPECT_EQUAL( 0, Internal::countKind( listEvent, MMOClientEvent::Kind::Entered ) );
+    SW_EXPECT_TRUE( listEvent[0]._type == MMOClientEvent::Type::Bound && listEvent[0]._staticObjectID == kObjectID );
+    SW_EXPECT_TRUE( listEvent[1]._type == MMOClientEvent::Type::Updated && listEvent[1]._staticObjectID == kObjectID );
+    SW_EXPECT_TRUE( listEvent[2]._type == MMOClientEvent::Type::Unbound && listEvent[2]._staticObjectID == kObjectID );
+    SW_EXPECT_EQUAL( 0, Internal::countOfType( listEvent, MMOClientEvent::Type::Entered ) );
 
     MMOClientView noWorld{ test::kMMOTestTypes };
     SW_EXPECT_TRUE( NetHandleResult::Handled == noWorld.handleMessage( 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
@@ -300,8 +300,8 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleNetObjectNeverSplitsOrDoubles
 
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 80 ) );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Left, 80 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Entered, 80 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Left, 80 ) );
 }
 
 /** @brief [NetMMOStreamingTest] 두 복제 객체가 한 셀 오브젝트를 가리키면 둘째 묶기는 받지 않고(시한에 오류) 앞 복제 객체가 풀린 뒤에야 묶는다 */
@@ -326,9 +326,9 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     SW_EXPECT_TRUE( view.findNetObject( 91 ) != nullptr );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Bound, 90 ) );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Unbound, 90 ) );
-    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Bound, 91 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Bound, 90 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Unbound, 90 ) );
+    SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Type::Bound, 91 ) );
 }
 
 /** @brief [NetMMOStreamingTest] 관찰자 소스: 기본 반경은 격자 로딩 반경, 나가는 반경보다 작거나 유한하지 않은 반경 · 없는 관찰자는 거절된다 */
@@ -520,7 +520,7 @@ namespace
         {
             SecretBuffer   buffer;
             int32          connectionID = -1;
-            NetChannelKind channel      = NetChannelKind::Unreliable;
+            NetChannelType channel      = NetChannelType::Unreliable;
             for ( int32 tick = 0; tick < tickCount; ++tick )
             {
                 for ( int32 index = 0; index < kClientCount; ++index )
@@ -561,7 +561,7 @@ namespace
             int32 count = 0;
             for ( const MMOClientEvent& event : _arrListEvent[index] )
             {
-                count += event._kind == MMOClientEvent::Kind::Entered && event._netObjectID > kStaticBase ? 1 : 0;
+                count += event._type == MMOClientEvent::Type::Entered && event._netObjectID > kStaticBase ? 1 : 0;
             }
             return count;
         }
@@ -593,7 +593,7 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) == nullptr ); // 다른 셀 — 보이지 않는다
     const MMONetObject* pCrate0 = rig._arrView[0].findNetObject( Rig::kStaticBase + 1 );
     SW_REQUIRE_TRUE( pCrate0 != nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
     // 묶인 것은 클라이언트 A 씬이 셀 0 에서 지은 그 상자다(새 오브젝트가 아니다).
     SW_EXPECT_TRUE( worldA.findStaticObject( 1 ) != 0 );
     SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._arrListEvent[0], Rig::kStaticBase + 1 ) );
@@ -607,8 +607,8 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( rig._arrView[1] ) );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarB ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) == nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 8 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 8 ) );
 
     // 3) B 가 경계를 넘어 A 곁(x 14, 셀 0)으로 온다. 서버 셀은 A · B 둘레 합집합(셀 0 · 1)로 줄고, 셀 7 상자는 풀린다.
     rig._arrAvatar[1] = float3{ 14.0f, 0.0f, 10.0f };
@@ -617,17 +617,17 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_TRUE( rig._arrView[0].findNetObject( Rig::kAvatarB ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kStaticBase + 8 ) == nullptr );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Unbound, Rig::kStaticBase + 8 ) );
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Type::Unbound, Rig::kStaticBase + 8 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
     SW_EXPECT_EQUAL( worldB.findStaticObject( 1 ), MMOReplicatorStreamingTestInternal::findBoundObject( rig._arrListEvent[1], Rig::kStaticBase + 1 ) );
     // 중복 스폰 0: 상자는 어느 클라이언트에서도 Entered 가 아니고, A 의 셀 0 상자는 B 가 와도 다시 묶이지 않으며, 아바타는 한 번씩만 들어왔다.
     for ( int32 index = 0; index < Rig::kClientCount; ++index )
     {
         SW_EXPECT_EQUAL( 0, rig.countStaticSpawns( index ) );
-        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarA ) );
-        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Type::Entered, Rig::kAvatarA ) );
+        SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[index], MMOClientEvent::Type::Entered, Rig::kAvatarB ) );
     }
-    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Kind::Bound, Rig::kStaticBase + 1 ) );
+    SW_EXPECT_EQUAL( 1, MMOReplicatorStreamingTestInternal::countEvents( rig._arrListEvent[0], MMOClientEvent::Type::Bound, Rig::kStaticBase + 1 ) );
 }
 
 SW_TEST_FILE_END()

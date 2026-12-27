@@ -379,7 +379,7 @@ class MultiProcessSessionTest(unittest.TestCase):
             child.report_path.write_text(json.dumps(make_scenario_report({"name": "child", "result": "Failed", "startedAtUnixMs": 1,
                                                                           "records": [{"frame": 3, "watch": "Hub.PawnFloorX", "value": "-1.4305115e-06", "measured": False},
                                                                                       {"frame": 4, "watch": "Object.X(Player)", "value": "2", "measured": False}],
-                                                                          "failureKind": "WatchMismatch", "reason": "why", "step": "step 4",
+                                                                          "failureType": "WatchMismatch", "reason": "why", "step": "step 4",
                                                                           "unhandledLogs": ["[Warning] (id=A.Lost) lost"]})), encoding="utf-8")
             child.wait(30)
         self.assertEqual(child.records(), {"Hub.PawnFloorX": -1.4305115e-06, "Object.X(Player)": 2.0})
@@ -730,7 +730,7 @@ class NetChecks(unittest.TestCase):
         online, account, kit = ScriptMember.OnlineServerConfig, ScriptMember.AccountKitConfig, ScriptMember.MatchmakingKitConfig
         hub, match = login_connect_session.make_match_online_configs((("someone", "secret"),), "floor")
         self.assertNotIn(online._publicAddress, hub)
-        self.assertEqual((match[online._publicAddress], match[online._serverKind]), ("127.0.0.1", "floor"))
+        self.assertEqual((match[online._publicAddress], match[online._serverType]), ("127.0.0.1", "floor"))
         self.assertNotEqual(hub[online._serverID], match[online._serverID])
         self.assertEqual([config[online._mapKit]["matchmaking"][kit._bGameServer] for config in (hub, match)], [False, True])
         self.assertEqual([len(config[online._mapKit]["account"][account._listSeedTestAccount]) for config in (hub, match)], [1, 0])

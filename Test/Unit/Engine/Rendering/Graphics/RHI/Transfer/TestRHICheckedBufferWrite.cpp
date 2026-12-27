@@ -104,7 +104,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, RegionsMustBeFourByteAligned )
 
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 256;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    factory.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Structured );
     SW_EXPECT_TRUE( factory.updateBufferRegions( RHIBufferHandle{ 1 }, arrData, sizeof( arrData ), &unalignedOffset, 1 ) == RHISubmitResult::Rejected );
     SW_EXPECT_EQUAL( 0u, factory._bufferUpdateCount );
 }
@@ -117,8 +117,8 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryRejectsBeforeBackend )
 {
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 128;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    factory.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Vertex );
+    factory.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Structured );
+    factory.recordBufferType( RHIBufferHandle{ 2 }, RHIBufferType::Vertex );
     const uint8 arrData[256]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
@@ -142,7 +142,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FactoryEntryChargesUploadBudget )
     const RHICapabilities capabilities{};
     device.bindResourceFront( RHIBackend{}, capabilities );
     device._bufferAccessBytes = 128;
-    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
+    device.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Structured );
     const uint8 arrData[128]{};
     SW_EXPECT_LOG( "RHI.BufferWriteOutside" );
 
@@ -159,7 +159,7 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, ReadbackPastEndIsRejected )
 {
     test::FakeRHIDevice factory;
     factory._bufferAccessBytes = 16;
-    factory.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Readback );
+    factory.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Readback );
     uint8 arrDestination[32]{};
     SW_EXPECT_LOG( "RHI.ReadbackPastEnd" );
     SW_EXPECT_FALSE( factory.readReadbackBuffer( RHIBufferHandle{ 1 }, 32, arrDestination ) );
@@ -205,8 +205,8 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, CommandContextChecksReadbackCopyBeforeB
     SW_EXPECT_LOG( "RHI.CopyBufferToReadbackOutside" );
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
-    device.recordBufferKind( RHIBufferHandle{ 1 }, RHIBufferKind::Structured );
-    device.recordBufferKind( RHIBufferHandle{ 2 }, RHIBufferKind::Readback );
+    device.recordBufferType( RHIBufferHandle{ 1 }, RHIBufferType::Structured );
+    device.recordBufferType( RHIBufferHandle{ 2 }, RHIBufferType::Readback );
     context._bufferBytes = 16;
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 14 );
     context.copyBufferToReadback( RHIBufferHandle{ 1 }, RHIBufferHandle{ 2 }, 20 );

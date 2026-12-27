@@ -31,7 +31,7 @@ namespace sw
 
     /** @brief 간선 종류입니다. */
     ENUM()
-    enum class MSDFEdgeKind : uint8
+    enum class MSDFEdgeType : uint8
     {
         Linear,    ///< 점 둘
         Quadratic, ///< 점 셋(TrueType 곡선)
@@ -41,24 +41,24 @@ namespace sw
     /** @brief 윤곽의 간선 하나입니다. 점은 시작에서 끝 순서이고, 쓰는 점 수는 종류가 정한다. */
     struct MSDFEdge
     {
-        MSDFEdgeKind _kind{ MSDFEdgeKind::Linear };
+        MSDFEdgeType _type{ MSDFEdgeType::Linear };
         uint8        _channels{ MSDFChannel::kWhite }; ///< `MSDFChannel` 비트입니다(`colorEdges` 가 정한다).
         float2       _arrPoint[4]{};
 
-        /** @brief 종류 @p kind 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
-        static constexpr uint32 getPointCount( MSDFEdgeKind kind )
+        /** @brief 종류 @p type 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
+        static constexpr uint32 getPointCount( MSDFEdgeType type )
         {
-            switch ( kind )
+            switch ( type )
             {
-                case MSDFEdgeKind::Linear:
+                case MSDFEdgeType::Linear:
                 {
                     return 2;
                 }
-                case MSDFEdgeKind::Quadratic:
+                case MSDFEdgeType::Quadratic:
                 {
                     return 3;
                 }
-                case MSDFEdgeKind::Cubic:
+                case MSDFEdgeType::Cubic:
                 {
                     return 4;
                 }

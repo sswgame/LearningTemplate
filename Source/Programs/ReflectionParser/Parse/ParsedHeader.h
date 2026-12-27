@@ -34,7 +34,7 @@ namespace sw
         string                          _elementIdentity; ///< 원소 형식의 정체(`CursorReader::getTypeIdentity`). 원소 종류는 이름이 아니라 이것으로 가른다
         string                          _keyTypeName;
         shared_ptr<ParsedContainerNode> _elementNested;
-        ContainerKind                   _containerKind;
+        ContainerCategory               _containerCategory;
         uint8                           _bIsContainer         : 1;
         uint8                           _bInvalid             : 1; ///< 컨테이너인데 인자를 clang 형식으로 읽지 못했다(알림은 이미 했다) — 프로퍼티가 실패한다
         uint8                           _bInPlaceElementWrite : 1; ///< 원소를 제자리에서 쓰는 순서 있는 시퀀스다(표의 State 역할 — 집합 · 맵은 아니다)
@@ -68,7 +68,7 @@ namespace sw
     };
 
     /** @brief `Min` · `Max` 글의 항 하나의 꼴입니다. */
-    enum class RangeTermKind : uint8
+    enum class RangeTermType : uint8
     {
         Number,   ///< 숫자(`0.5`, `-3`)
         Field,    ///< 필드 이름(`_halfSize`, `-_halfSize`). 필드 이름은 `_` 로 시작한다
@@ -82,7 +82,7 @@ namespace sw
         string_view            _text;     ///< 앞뒤 공백을 뗀 항
         string_view            _name;     ///< 이름 항의 `-` 를 뗀 이름
         float64                _number{}; ///< 숫자 항의 값
-        RangeTermKind          _kind;
+        RangeTermType          _type;
         uint8                  _bNegate  : 1; ///< 이름 항 앞에 `-` 가 있다
         [[maybe_unused]] uint8 _reserved : 7;
     };
@@ -122,7 +122,7 @@ namespace sw
     };
 
     /** @brief 레이아웃 스키마에서 값 하나를 어떤 꼴로 인코딩하는지 나타냅니다. */
-    enum class LayoutValueKind : uint8
+    enum class LayoutValueType : uint8
     {
         Ineligible, ///< 인코딩 표 밖입니다. 그 필드를 가진 타입은 스키마가 없습니다(`ParsedLayoutType::_reason`)
         Bool,
@@ -165,7 +165,7 @@ namespace sw
         string                       _fullyQualifiedName; ///< Reflect 의 FQN
         shared_ptr<ParsedLayoutType> _element;            ///< Vector · StaticArray 의 원소
         shared_ptr<ParsedLayoutEnum> _enum;               ///< Enum 의 열거자
-        LayoutValueKind              _kind;
+        LayoutValueType              _type;
         vector<string>               _listMathMember;   ///< Math 의 성분 멤버(선언 순서) — `ReflectBuiltins.xxx` 에서 Layout 이 f32 · i32 인 줄의 Members 칸
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
@@ -300,7 +300,7 @@ namespace sw
          * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
          * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
          */
-        [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getKindOf( _units ) ); }
+        [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getTypeOf( _units ) ); }
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
         const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
     };

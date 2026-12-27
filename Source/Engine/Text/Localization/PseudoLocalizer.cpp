@@ -64,7 +64,7 @@ namespace sw
         MarkupToken token{};
         while ( MarkupToken::read( literalText, offset, token ) )
         {
-            if ( token._kind != MarkupTokenKind::Text )
+            if ( token._type != MarkupTokenType::Text )
             {
                 result.append( token._text.data(), token._text.size() );
                 continue;

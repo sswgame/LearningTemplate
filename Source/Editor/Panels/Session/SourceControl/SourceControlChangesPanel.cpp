@@ -133,7 +133,7 @@ namespace sw::editor
 
         if ( const ScopedEditorChrome toolbar = EditorChrome::beginToolbar() )
         {
-            if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Refresh" ) } ) )
                 (void)sourceControl.requestStatus();
             EditorAutomationTags::record( "sourceControl.refresh" );
             ImGui::SameLine();
@@ -188,7 +188,7 @@ namespace sw::editor
                     const ScopedEditorID       idScope( rowPosition );
                     ImGui::TableNextRow();
                     ImGui::TableSetColumnIndex( 0 );
-                    if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._kind ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
+                    if ( EditorWidgets::drawSelectable( { LocalizedText::findEnum( change._type ), change._path == _selectedPath, EditorSelectableFlags::SpanAllColumns } ) )
                     {
                         _selectedPath = change._path;
                         (void)sourceControl.requestDiff( change._path );
@@ -217,18 +217,18 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSourceControlSubsystem", "PickAFile" ) );
             return;
         }
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Diff" ) } ) )
             (void)sourceControl.requestDiff( pSelected->_path );
         EditorAutomationTags::record( "sourceControl.diff" );
         ImGui::SameLine();
-        if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "History" ) } ) )
             (void)sourceControl.requestHistory( pSelected->_path );
         EditorAutomationTags::record( "sourceControl.history" );
         ImGui::SameLine();
         const bool bCanRevert = GitChangeCommands::canRevert( *pSelected );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bCanRevert == false );
-            if ( EditorWidgets::drawButton( { EditorButtonKind::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
+            if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdButton", "Revert" ) } ) )
             {
                 _revertPath = pSelected->_path;
                 _openRevert.request();
@@ -246,7 +246,7 @@ namespace sw::editor
         {
             if ( sourceControl.getDetailPath() != pSelected->_path || sourceControl.getDetailLines().empty() )
             {
-                EditorWidgets::drawEmptyHint( pSelected->_kind == SourceControlChangeKind::Untracked ? SW_LOCKEY( "EditorSourceControlSubsystem", "UntrackedNoDiff" )
+                EditorWidgets::drawEmptyHint( pSelected->_type == SourceControlChangeType::Untracked ? SW_LOCKEY( "EditorSourceControlSubsystem", "UntrackedNoDiff" )
                                                                                                      : SW_LOCKEY( "EditorSourceControlSubsystem", "NoDetail" ) );
             }
             else

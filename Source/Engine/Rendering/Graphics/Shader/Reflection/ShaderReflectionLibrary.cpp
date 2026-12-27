@@ -48,9 +48,9 @@ namespace sw
             archive >> outVariable._rows;
             archive >> outVariable._columns;
             const bool bEmptyShape = outVariable._rows == 0 || outVariable._columns == 0;
-            if ( scalar >= static_cast<uint8>( ShaderScalarKind::Count ) || bEmptyShape )
+            if ( scalar >= static_cast<uint8>( ShaderScalarType::Count ) || bEmptyShape )
                 return false;
-            outVariable._scalar = static_cast<ShaderScalarKind>( scalar );
+            outVariable._scalar = static_cast<ShaderScalarType>( scalar );
             return true;
         }
 
@@ -106,7 +106,7 @@ namespace sw
             for ( const ShaderReflectedBinding& resource : reflection._listResource )
             {
                 archive << string_view( resource._name );
-                archive << static_cast<uint8>( resource._kind );
+                archive << static_cast<uint8>( resource._type );
                 archive << resource._registerSpace;
                 archive << resource._bindPoint;
                 archive << resource._bindCount;
@@ -143,11 +143,11 @@ namespace sw
             for ( ShaderReflectedBinding& resource : outReflection._listResource )
             {
                 archive >> resource._name;
-                uint8 kind{ 0 };
-                archive >> kind;
-                if ( kind > static_cast<uint8>( ShaderBindingKind::Unknown ) )
+                uint8 type{ 0 };
+                archive >> type;
+                if ( type > static_cast<uint8>( ShaderBindingType::Unknown ) )
                     return false; // 모르는 종류 — 읽기 실패로 센다(조용히 Unknown 으로 두지 않는다)
-                resource._kind = static_cast<ShaderBindingKind>( kind );
+                resource._type = static_cast<ShaderBindingType>( type );
                 archive >> resource._registerSpace;
                 archive >> resource._bindPoint;
                 archive >> resource._bindCount;

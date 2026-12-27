@@ -76,7 +76,7 @@ namespace sw
      * @brief 지형 원본 높이 위에 덮는 비파괴 덮개입니다. 지형은 덮개가 있는 동안 원본 사본을 들고, 원본 쓰기(`writeHeights`)마다 덮개를 거친 높이를 그린다.
      * @details 구현은 개발 전용 레이어 스택(EngineDev `TerrainHeightLayerStack`, 언리얼 Landscape Edit Layers 자리) 하나다. Engine 은 그 형식을 모르므로
      *          (의존은 EngineDev → Engine 한 방향) 합치기만 가상으로 부른다. 배포에는 덮개를 넣는 코드가 없어 지형은 원본 한 벌만 든다.
-     *          @p pKind 는 구현의 정적 주소다. 덮개를 꺼내 쓰는 쪽이 자기 형식인지 `getKind` 로 본 뒤에 내려 쓴다.
+     *          @p pType 는 구현의 정적 주소다. 덮개를 꺼내 쓰는 쪽이 자기 형식인지 `getType` 로 본 뒤에 내려 쓴다.
      */
     class SW_API TerrainHeightOverlay
     {
@@ -85,16 +85,16 @@ namespace sw
         /** @brief 원본 @p listBase(N × N, N = @p resolution)의 @p rect 에 덮개를 덮은 높이를 돌려줍니다. 사각형 밖은 원본 그대로입니다. */
         virtual const vector<float32>& compose( const vector<float32>& listBase, uint32 resolution, const TerrainSampleRect& rect ) = 0;
         /** @brief 구현 형식의 표지(생성자에 넘긴 정적 주소)입니다. */
-        const void* getKind() const { return _pKind; }
+        const void* getType() const { return _pType; }
 
     protected:
-        explicit TerrainHeightOverlay( const void* pKind )
-            : _pKind{ pKind }
+        explicit TerrainHeightOverlay( const void* pType )
+            : _pType{ pType }
         {
         }
 
     private:
-        const void* _pKind;
+        const void* _pType;
     };
 
     /**

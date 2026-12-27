@@ -42,23 +42,23 @@ namespace sw::editor
         /** @brief 대상의 시계열을 칸마다 한 장씩 그립니다. */
         void drawGraphs();
         /** @brief 메시지 종류별 비중 테이블을 그립니다. */
-        void drawKindShares();
+        void drawTypeShares();
         /** @brief 복제 키트가 올린 셈(`replicas=`)의 초당 갱신 · 바이트 비중 테이블을 그립니다. */
         void drawReplicaRates();
 
     private:
         MultiplayerProfilerViewModel _viewModel;
         MultiplayerProfilerViewState _viewState;
-        uint8                        _bAllProcessKinds; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다
-        uint8                        _bSentKinds;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
+        uint8                        _bAllProcessTypes; ///< 비중을 대상 대신 모든 프로세스의 합으로 본다
+        uint8                        _bSentTypes;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
         uint8                        _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다)
     };
 
     MultiplayerProfilerTab::MultiplayerProfilerTab()
         : _viewModel{}
         , _viewState{}
-        , _bAllProcessKinds{ SW_FALSE }
-        , _bSentKinds{ SW_FALSE }
+        , _bAllProcessTypes{ SW_FALSE }
+        , _bSentTypes{ SW_FALSE }
         , _bRecordHidden{ SW_FALSE }
     {
     }
@@ -86,20 +86,20 @@ namespace sw::editor
         }
     }
 
-    void MultiplayerProfilerTab::drawKindShares()
+    void MultiplayerProfilerTab::drawTypeShares()
     {
-        if ( _viewState._listKindShare.empty() )
+        if ( _viewState._listTypeShare.empty() )
         {
-            ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoKinds" ) );
+            ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorMultiplayer", "ProfilerNoTypes" ) );
             return;
         }
-        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerKinds", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ProfilerTypes", { { "Kind" }, { "Messages" }, { "Bytes" }, { "Share" } }, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp ) )
         {
             utf8 arrNumber[constant::buffer::kMax32];
-            for ( const EditorNetKindShare& share : _viewState._listKindShare )
+            for ( const EditorNetTypeShare& share : _viewState._listTypeShare )
             {
                 ImGui::TableNextColumn();
-                ImGui::Text( "0x%02X", static_cast<uint32>( share._kind ) );
+                ImGui::Text( "0x%02X", static_cast<uint32>( share._type ) );
                 ImGui::TableNextColumn();
                 (void)StringUtil::formatNumber( arrNumber, constant::buffer::kMax32, share._messageCount );
                 ImGui::TextUnformatted( arrNumber );
@@ -139,8 +139,8 @@ namespace sw::editor
     {
         const MultiplayerSessionViewState& session = *context._pState;
         _viewModel.update();
-        _viewModel.gather( context._targetProcessIndex, _bAllProcessKinds == SW_TRUE, _bSentKinds == SW_TRUE, _viewState );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ) }, _bRecordHidden );
+        _viewModel.gather( context._targetProcessIndex, _bAllProcessTypes == SW_TRUE, _bSentTypes == SW_TRUE, _viewState );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "RecordWhileHidden" ) }, _bRecordHidden );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerRecordHidden" ) );
         if ( _viewState._bHasData == SW_FALSE )
         {
@@ -155,7 +155,7 @@ namespace sw::editor
         const string& label       = session._listProcess[static_cast<size_t>( targetIndex )]._label;
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "ConnectionsSamples", TextArgumentList().addText( "label", label.c_str() ).addInteger( "connectionCount", static_cast<int64>( _viewState._connectionCount ) ).addInteger( "seriesCount", static_cast<int64>( _viewState._sampleCount ) ) ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerSource" ) );
-        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
+        if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Clear" ), SW_LOCKEY( "EditorMultiplayer", "ProfilerClear" ) ) ) )
         {
             _viewModel.clear();
             return;
@@ -165,14 +165,14 @@ namespace sw::editor
         drawGraphs();
 
         ImGui::Separator();
-        ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerKinds" ) );
+        ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerTypes" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "AllProcesses" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bAllProcessKinds );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsAllProcesses" ) );
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "AllProcesses" ) }, _bAllProcessTypes );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerTypesAllProcesses" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Sent" ) ) );
-        EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ) }, _bSentKinds );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerKindsSent" ) );
-        drawKindShares();
+        EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Sent" ) }, _bSentTypes );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ProfilerTypesSent" ) );
+        drawTypeShares();
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EditorMultiplayer", "ProfilerReplicas" ) );

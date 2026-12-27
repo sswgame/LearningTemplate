@@ -32,7 +32,7 @@ namespace sw
 
     /** @brief 효과의 종류입니다. */
     ENUM()
-    enum class CardBattleEffectKind : uint8
+    enum class CardBattleEffectType : uint8
     {
         Damage = 0, ///< 상대의 방어를 먼저 깎고, 남은 만큼 체력을 깎는다
         Block,      ///< 내 방어를 올린다(내 다음 턴이 시작되면 사라진다)
@@ -47,7 +47,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        CardBattleEffectKind _kind{ CardBattleEffectKind::Damage };
+        CardBattleEffectType _type{ CardBattleEffectType::Damage };
         PROPERTY( Required, Min = 0 )
         int32 _amount{ 0 }; ///< 음수 공격은 `endTurn` 의 빼기가 더하기로 뒤집혀 체력과 방어를 채운다 — 읽기는 `Min` 이 거절한다
     };
@@ -112,21 +112,21 @@ namespace sw
         int32 _hp{ 1 };
     };
 
-    /** @brief `<Encounter kind="Battle" enemy="slime"/>` — 노드 종류에서 나오는 상대 하나입니다. */
+    /** @brief `<Encounter type="Battle" enemy="slime"/>` — 노드 종류에서 나오는 상대 하나입니다. */
     REFLECT()
     struct CardRunEncounterDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Required )
         hashed_string _enemy{};
     };
 
     /**
      * @brief 갈림길 한 판(`<Run id="descent" deck="starter" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="strike,bite">`)입니다.
-     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 쉼터(`restKind`)와 제단(`altarKind`) 종류는 상대가 없고, `<Node>` · `<Floor>` 의 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
+     * @details 자식은 `RunMap` 의 `<Node>` · `<Floor>` 와 `<Encounter>` 이다. 쉼터(`restType`)와 제단(`altarType`) 종류는 상대가 없고, `<Node>` · `<Floor>` 의 그 밖의 종류는 `<Encounter>` 가 있어야 한다.
      */
     REFLECT()
     struct CardRunDef
@@ -152,17 +152,17 @@ namespace sw
         PROPERTY( Name = "secret" )
         hashed_string _secretCardID{}; ///< 방의 금고에 든 카드. 없으면 이 판에는 방이 없다
         PROPERTY( DefaultName )
-        hashed_string _restKind{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
+        hashed_string _restType{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
         PROPERTY( DefaultName )
-        hashed_string               _altarKind{ "Altar" }; ///< 카드를 새기는 노드 종류
+        hashed_string               _altarType{ "Altar" }; ///< 카드를 새기는 노드 종류
         vector<RunNodeRule>         _listNodeRule{};
         vector<RunForcedFloorDef>   _listForcedFloor{};
         vector<CardRunEncounterDef> _listEncounter{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */
         RunMapRules makeMapRules() const;
-        /** @brief 노드 종류 @p kind 에서 싸우는지입니다(쉼터 · 제단이 아니다). */
-        bool isBattleKind( const hashed_string& kind ) const { return kind != _restKind && kind != _altarKind; }
+        /** @brief 노드 종류 @p type 에서 싸우는지입니다(쉼터 · 제단이 아니다). */
+        bool isBattleType( const hashed_string& type ) const { return type != _restType && type != _altarType; }
     };
 
     /**
@@ -177,14 +177,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.deckbattle.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "deckbattle";
+        static constexpr const utf8* kDataType = "deckbattle";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<CardBattleCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".deckbattle.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `CardBattle.cpp` 의 줄이 로더를 더한다). 팩의 `*.deckbattle.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
         CardBattleCatalog();
 

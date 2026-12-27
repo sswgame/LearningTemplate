@@ -61,7 +61,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
 {
     const AbsolutePath                             packPath  = test::makeScratchPath( "SwPackWriterTest.pack" );
     const vector<pair<string, vector<uint8>>> listEntry = Util::makeEntries();
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ), listEntry ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath ) );
@@ -137,7 +137,7 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
     SW_REQUIRE_TRUE( outOfOrder.append( first, PackEntryStorage::Blocks, vector<uint8>{ 1, 2, 3 } ).has_value() );
     const expected<void> refused = outOfOrder.append( second, PackEntryStorage::Blocks, vector<uint8>{ 4 } );
     SW_REQUIRE_FALSE( refused.has_value() );
-    SW_EXPECT_TRUE( refused.error().kind() == ErrorKind::InvalidArgument );
+    SW_EXPECT_TRUE( refused.error().type() == ErrorType::InvalidArgument );
     SW_EXPECT_FALSE( outOfOrder.append( "z.txt", PackEntryStorage::Blocks, vector<uint8>{} ).has_value() ); // 한 번 실패한 쓰기는 끝났다
     SW_EXPECT_FALSE( outOfOrder.close().has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( packPath ) );
@@ -147,7 +147,7 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
     SW_REQUIRE_TRUE( twice.append( "Data/Same.xml", PackEntryStorage::Blocks, vector<uint8>{ 1 } ).has_value() );
     const expected<void> duplicate = twice.append( "data/same.xml", PackEntryStorage::Blocks, vector<uint8>{ 2 } );
     SW_REQUIRE_FALSE( duplicate.has_value() );
-    SW_EXPECT_TRUE( duplicate.error().kind() == ErrorKind::AlreadyExists );
+    SW_EXPECT_TRUE( duplicate.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_FALSE( twice.close().has_value() );
     SW_EXPECT_FALSE( FileUtil::exists( packPath ) );
 
@@ -166,7 +166,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
     VectorUtil::sort( listEntry, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
     { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
     PackStreamWriter writer;
-    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ) ).has_value() );
     for ( pair<string, vector<uint8>>& entry : listEntry )
     {
         SW_REQUIRE_TRUE( writer.append( entry.first, PackEntryStorage::Blocks, std::move( entry.second ) ).has_value() );

@@ -12,7 +12,7 @@ SW_TEST_FILE_BEGIN( TestEnumNameCache )
 using namespace sw;
 
 // EnumNameTest — 리플렉션 `ENUM()` 열거자 이름: 빈틈없는 열거형(목록 인덱스) · 빈틈 있는 열거형(맵), 범위 밖 · 등록 안 된 열거형의 대신 이름,
-// 찾기(`EnumNameCache::findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 팩 열거형과 Foundation 열거형(`CompressionCodecKind`)을 쓴다(nogpu).
+// 찾기(`EnumNameCache::findEnumName`)의 nullptr, 이름 → 값(비트플래그 `A|B` 포함). 팩 열거형과 Foundation 열거형(`CompressionCodecType`)을 쓴다(nogpu).
 
 /**
  * @brief [EnumNameTest] 빈틈없는 열거형은 값마다 열거자 이름이고, 범위 밖은 `Unknown` 이다
@@ -29,11 +29,11 @@ SW_TEST_CASE( EnumNameTest, DenseEnumNamesByIndex )
  */
 SW_TEST_CASE( EnumNameTest, SparseEnumNamesOnlyDeclaredValues )
 {
-    SW_EXPECT_EQUAL( string( "Zlib" ), string( getEnumName( CompressionCodecKind::Zlib ) ) );
-    SW_EXPECT_EQUAL( string( "Custom" ), string( getEnumName( CompressionCodecKind::Custom ) ) );
-    SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( static_cast<CompressionCodecKind>( 7 ) ) ) );
+    SW_EXPECT_EQUAL( string( "Zlib" ), string( getEnumName( CompressionCodecType::Zlib ) ) );
+    SW_EXPECT_EQUAL( string( "Custom" ), string( getEnumName( CompressionCodecType::Custom ) ) );
+    SW_EXPECT_EQUAL( string( EnumNameCache::kUnknownName ), string( getEnumName( static_cast<CompressionCodecType>( 7 ) ) ) );
 
-    const hashed_string& fqn  = typeFqn<CompressionCodecKind>();
+    const hashed_string& fqn  = typeFqn<CompressionCodecType>();
     const utf8*          pLZ4 = EnumNameCache::findEnumName( fqn, 2 );
     SW_REQUIRE_TRUE( pLZ4 != nullptr );
     SW_EXPECT_EQUAL( string( "LZ4" ), string( pLZ4 ) );
@@ -54,12 +54,12 @@ SW_TEST_CASE( EnumNameTest, UnregisteredEnumHasNoNames )
  */
 SW_TEST_CASE( EnumNameTest, NamesParseBackToValues )
 {
-    const optional<CompressionCodecKind> codec = tryParseEnum<CompressionCodecKind>( "Zstd" );
+    const optional<CompressionCodecType> codec = tryParseEnum<CompressionCodecType>( "Zstd" );
     SW_REQUIRE_TRUE( codec.has_value() );
-    SW_EXPECT_TRUE( *codec == CompressionCodecKind::Zstd );
-    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "Brotli" ).has_value() );
-    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "zstd" ).has_value() ); // 철자 그대로만 — 대소문자가 다르면 모르는 이름
-    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecKind>( "" ).has_value() );
+    SW_EXPECT_TRUE( *codec == CompressionCodecType::Zstd );
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecType>( "Brotli" ).has_value() );
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecType>( "zstd" ).has_value() ); // 철자 그대로만 — 대소문자가 다르면 모르는 이름
+    SW_EXPECT_FALSE( tryParseEnum<CompressionCodecType>( "" ).has_value() );
 
     const optional<PackFlag> flags = tryParseEnum<PackFlag>( "HasStringPool|HasCRC32" );
     SW_REQUIRE_TRUE( flags.has_value() );

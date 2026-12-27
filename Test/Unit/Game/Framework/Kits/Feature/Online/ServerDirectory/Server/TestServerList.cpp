@@ -21,14 +21,14 @@ using namespace sw;
 namespace
 {
     /**
-     * @brief 서버 쪽 가짜 디렉터리 — 목록 요청(`ServerDirectoryMethod::ListServers`)만 받는다. 아는 종류(`kKnownKind`)면 정해 둔 두 서버를, 아니면 `kUnknownKind` 로 답한다.
+     * @brief 서버 쪽 가짜 디렉터리 — 목록 요청(`ServerDirectoryMethod::ListServers`)만 받는다. 아는 종류(`kKnownType`)면 정해 둔 두 서버를, 아니면 `kUnknownType` 로 답한다.
      * @details 실제 서버 서비스(`ServerDirectoryService`)는 서버 키트 DLL 이고 캐시의 서버 레코드를 읽어야 해서, 클라이언트 키트 테스트는 같은 프로토콜 항목의 가짜를 올린다.
      *          `_bHoldAnswers` 를 켜면 답하지 않고 토큰만 들었다가 끄면 다음 서비스 틱에 답한다(묻는 중 상태를 붙잡는다).
      */
     class FakeServerDirectoryLogic final : public IOnlineServerService
     {
     public:
-        static constexpr const utf8* kKnownKind = "dedicated";
+        static constexpr const utf8* kKnownType = "dedicated";
 
         int32 _requestCount{ 0 };
         uint8 _bHoldAnswers : 1;
@@ -49,7 +49,7 @@ namespace
                 (void)host.respondError( context._token, OnlineError::kInvalidRequest );
                 return;
             }
-            _listHeld.push_back( HeldRequest{ context._token, std::move( request._kind ) } );
+            _listHeld.push_back( HeldRequest{ context._token, std::move( request._type ) } );
             if ( _bHoldAnswers == false )
                 answerHeld( host );
         }
@@ -84,16 +84,16 @@ namespace
         struct HeldRequest
         {
             NetRequestToken _token;
-            string          _kind;
+            string          _type;
         };
 
         void answerHeld( OnlineServiceHost& host )
         {
             for ( const HeldRequest& held : _listHeld )
             {
-                if ( held._kind != kKnownKind )
+                if ( held._type != kKnownType )
                 {
-                    (void)host.respondError( held._token, ServerDirectoryError::kUnknownKind );
+                    (void)host.respondError( held._token, ServerDirectoryError::kUnknownType );
                     continue;
                 }
                 ServerListReply reply;
@@ -172,7 +172,7 @@ SW_TEST_CASE( ServerListTest, UnconnectedClientFailsInsideTheCall )
 }
 
 /** @brief [ServerListTest] 종류가 상한보다 길면 보내지 않고 kInvalidRequest 로 끝난다 */
-SW_TEST_CASE( ServerListTest, OversizedKindIsRejected )
+SW_TEST_CASE( ServerListTest, OversizedTypeIsRejected )
 {
     OnlineServiceClient   serviceClient;
     ServerDirectoryClient directoryClient;
@@ -181,8 +181,8 @@ SW_TEST_CASE( ServerListTest, OversizedKindIsRejected )
     model.initialize( &directoryClient );
 
     SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" ); // 쓰지 못한 메시지는 오류 로그를 남긴다
-    const string longKind( static_cast<size_t>( ServerRecord::kMaxNameSize ) + 1, 'k' );
-    SW_EXPECT_FALSE( model.refresh( longKind ) );
+    const string longType( static_cast<size_t>( ServerRecord::kMaxNameSize ) + 1, 'k' );
+    SW_EXPECT_FALSE( model.refresh( longType ) );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, model.getErrorCode() );
     SW_EXPECT_TRUE( model.getEntries().empty() );
@@ -194,7 +194,7 @@ SW_TEST_CASE( ServerListTest, AnsweredListIsLoaded )
     ServerListFixture rig;
     SW_REQUIRE_TRUE( rig._bReady );
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
+    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
     SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() );
     rig.poll();
@@ -217,12 +217,12 @@ SW_TEST_CASE( ServerListTest, OverlappingRefreshIsRejectedWhileLoading )
     SW_REQUIRE_TRUE( rig._bReady );
     rig._service._bHoldAnswers = SW_TRUE;
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
+    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
     rig.poll(); // 서버가 받고 답을 붙잡는다
     SW_EXPECT_EQUAL( 1, rig._service._requestCount );
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Pending );
 
-    SW_EXPECT_FALSE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
+    SW_EXPECT_FALSE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
     SW_EXPECT_EQUAL( uint64{ 1 }, rig._model.getRevision() ); // 거절은 상태를 건드리지 않는다
     rig.poll();
     SW_EXPECT_EQUAL( 1, rig._service._requestCount ); // 겹친 요청은 나가지 않았다
@@ -232,7 +232,7 @@ SW_TEST_CASE( ServerListTest, OverlappingRefreshIsRejectedWhileLoading )
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( uint64{ 2 }, rig._model.getRevision() );
 
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) ); // Loaded 뒤에는 다시 묻는다
+    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) ); // Loaded 뒤에는 다시 묻는다
     rig.poll();
     SW_EXPECT_EQUAL( 2, rig._service._requestCount );
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Ready );
@@ -243,7 +243,7 @@ SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
 {
     ServerListFixture rig;
     SW_REQUIRE_TRUE( rig._bReady );
-    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownKind ) );
+    SW_EXPECT_TRUE( rig._model.refresh( FakeServerDirectoryLogic::kKnownType ) );
     rig.poll();
     SW_REQUIRE_TRUE( rig._model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_FALSE( rig._model.getEntries().empty() );
@@ -251,7 +251,7 @@ SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
     SW_EXPECT_TRUE( rig._model.refresh( "lobby" ) );
     rig.poll();
     SW_EXPECT_TRUE( rig._model.getState() == AsyncLoadState::Failed );
-    SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownKind, rig._model.getErrorCode() );
+    SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownType, rig._model.getErrorCode() );
     SW_EXPECT_TRUE( rig._model.getEntries().empty() );
     SW_EXPECT_EQUAL( uint64{ 4 }, rig._model.getRevision() );
 }

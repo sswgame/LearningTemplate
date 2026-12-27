@@ -146,7 +146,7 @@
 		<node id="13" name="LavaPool">
 			<GameObject _schemaVersion="0" _name="LavaPool" _bActive="true">
 				<_listComponent>
-					<WaterBodyComponent _localID="5729965392566960456" _localPosition="22,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _surfaceKind="Lava" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="4,6" _cellSize="0.5" />
+					<WaterBodyComponent _localID="5729965392566960456" _localPosition="22,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _surfaceType="Lava" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="4,6" _cellSize="0.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -168,7 +168,7 @@
 		<node id="15" name="Sea">
 			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
 				<_listComponent>
-					<WaterBodyComponent _localID="5729965392566960456" _localPosition="29,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _surfaceKind="Sea" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="5,6" _cellSize="0.5" />
+					<WaterBodyComponent _localID="5729965392566960456" _localPosition="29,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _shape="Lake" _surfaceType="Sea" _materialPath="guid:1546675df109d0a941207e13ed3a21b6" _size="5,6" _cellSize="0.5" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -458,7 +458,7 @@
 					<ZoneContactComponent _localID="15473475357700291463" _probeLength="0.6" _bodyHeight="1.8" _touchDistance="0.15" />
 					<AIControllerComponent _localID="2105598286593932629" _turnRate="6" _arriveDistance="0.5">
 						<_listBlackboardKey>
-							<BlackboardKeyDeclaration _name="InHazard" _kind="Bool" />
+							<BlackboardKeyDeclaration _name="InHazard" _type="Bool" />
 						</_listBlackboardKey>
 					</AIControllerComponent>
 					<TagComponent _localID="5249839963692551013">

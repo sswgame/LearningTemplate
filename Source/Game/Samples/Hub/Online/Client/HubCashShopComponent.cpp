@@ -44,8 +44,8 @@ namespace sw
     {
         struct HubCashShopComponentInternal
         {
-            static constexpr const utf8* kShopKind   = "Shop";
-            static constexpr const utf8* kMarketKind = "Market";
+            static constexpr const utf8* kShopType   = "Shop";
+            static constexpr const utf8* kMarketType = "Market";
 
             /** @brief 로그인한 세션입니다. 없으면 nullptr 입니다. */
             static OnlineSessionSubsystem* findSignedSession()
@@ -127,9 +127,9 @@ namespace sw
     {
         Component::onBeginPlay();
         _usedSubscription     = InteractableComponent::registerCompleted<&HubCashShopComponent::handleUsed>( *this );
-        const bool bKnownKind = isMarket() || _kind == hashed_string( HubCashShopComponentInternal::kShopKind );
-        if ( bKnownKind == false )
-            SW_LOG_ERROR_ID( "HubCashShop.UnknownKind", "Cash shop counter '%#' has the unknown kind '%#' (Shop or Market)", getOwnerName().c_str(), _kind.c_str() );
+        const bool bKnownType = isMarket() || _type == hashed_string( HubCashShopComponentInternal::kShopType );
+        if ( bKnownType == false )
+            SW_LOG_ERROR_ID( "HubCashShop.UnknownType", "Cash shop counter '%#' has the unknown kind '%#' (Shop or Market)", getOwnerName().c_str(), _type.c_str() );
     }
 
     void HubCashShopComponent::onEndPlay()
@@ -151,7 +151,7 @@ namespace sw
 
     bool HubCashShopComponent::isMarket() const
     {
-        return _kind == hashed_string( HubCashShopComponentInternal::kMarketKind );
+        return _type == hashed_string( HubCashShopComponentInternal::kMarketType );
     }
 
     string HubCashShopComponent::getLastReply() const
@@ -273,7 +273,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> line;
         for ( const LedgerBalance& balance : pEconomy->getBalances() )
         {
-            if ( balance._assetID.getKind() != LedgerAssetKind::Currency )
+            if ( balance._assetID.getType() != LedgerAssetType::Currency )
                 continue;
             line.clear();
             line.appendFormat( "%#   %#", balance._assetID.getText(), balance._amount ); // 자산 id 와 수라 문구가 아니다
@@ -365,7 +365,7 @@ namespace sw
         }
         for ( const LedgerBalance& balance : economy.getBalances() )
         {
-            if ( balance._assetID.getKind() != LedgerAssetKind::Item || balance._amount <= 0 )
+            if ( balance._assetID.getType() != LedgerAssetType::Item || balance._amount <= 0 )
                 continue;
             const string assetID = string( balance._assetID.getText() );
             addRow( SW_LOCKEYFORMAT( "HubShop", "Sell", TextArgumentList().addText( "item", assetID ).addInteger( "amount", balance._amount ) ), "sell", assetID );

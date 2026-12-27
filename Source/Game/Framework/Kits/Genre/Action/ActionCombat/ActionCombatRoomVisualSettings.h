@@ -42,7 +42,7 @@ namespace sw
         {
             if ( room.isActive() == false )
                 return;
-            const SRGBColor& combatantColor = room.getKind() == ActionCombatRoomKind::Boss ? _bossCombatantColor : _hallCombatantColor;
+            const SRGBColor& combatantColor = room.getType() == ActionCombatRoomType::Boss ? _bossCombatantColor : _hallCombatantColor;
             room.forEachLiveCombatant( [this, &views, &manager, &spherePrefab, &combatantColor]( const float2& position, const MonsterDef& monster )
             {
                 (void)views.show( manager, monster._prefab.empty() ? spherePrefab : monster._prefab, AbsolutePosition::fromGround( position, _combatantHeight ),

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   RTS 매치 미니게임(starskirmish)의 기술 시나리오 — 연구, 전력, 초무기 충전 · 발사.
-  판 꾸미기는 개발 명령(skirmish.research · spawn · launch)이고 발사는 명령 값(RTSCommandKind::Launch)으로 월드에 들어간다.
+  판 꾸미기는 개발 명령(skirmish.research · spawn · launch)이고 발사는 명령 값(RTSCommandType::Launch)으로 월드에 들어간다.
   실행: App -scenario=dev/game/automation/star_skirmish/star_skirmish_tech.scenario.xml -unattended
 -->
 <Scenario name="game.star_skirmish.star_skirmish_tech" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

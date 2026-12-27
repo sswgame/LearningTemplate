@@ -73,7 +73,7 @@ namespace sw::editor
 
     bool ScheduleEditModel::loadRuntime( string_view text )
     {
-        return _catalog.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void ScheduleEditModel::rebuildRows()
@@ -97,14 +97,14 @@ namespace sw::editor
                     _listPlace.push_back( SchedulePlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
                 continue;
             }
-            for ( const ScheduleOwnerKind kind : { ScheduleOwnerKind::NPC, ScheduleOwnerKind::Archetype, ScheduleOwnerKind::Event } )
+            for ( const ScheduleOwnerType type : { ScheduleOwnerType::NPC, ScheduleOwnerType::Archetype, ScheduleOwnerType::Event } )
             {
-                if ( StringUtil::equals( row._name, getEnumName( kind ), TextCase::IgnoreCase ) == false )
+                if ( StringUtil::equals( row._name, getEnumName( type ), TextCase::IgnoreCase ) == false )
                     continue;
                 ScheduleOwnerRow owner;
                 owner._id   = string( id );
-                owner._kind = kind;
-                if ( kind == ScheduleOwnerKind::Event )
+                owner._type = type;
+                if ( type == ScheduleOwnerType::Event )
                 {
                     // 행사는 칸이 루틴 없이 바로 달린다 — 행사 자신을 한 줄로 둔다
                     owner._listRoutine.emplace_back();

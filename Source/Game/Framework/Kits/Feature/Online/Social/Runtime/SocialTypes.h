@@ -116,7 +116,7 @@ namespace sw
 
     /** @brief 알림 종류입니다. 와이어 값이므로 새 값은 끝에만 추가합니다. */
     ENUM()
-    enum class SocialNotificationKind : uint8
+    enum class SocialNotificationType : uint8
     {
         FriendRequested = 0, ///< 받은 신청이다. 상대는 신청한 사람이다
         FriendAdded,         ///< 친구가 되었다
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY()
         uint64 _guildID{ 0 }; ///< 길드 알림의 길드 id 이다
         PROPERTY()
-        SocialNotificationKind _kind{ SocialNotificationKind::FriendRequested };
+        SocialNotificationType _type{ SocialNotificationType::FriendRequested };
     };
 
     /** @brief 상한 값들입니다. 상한은 저장소 트랜잭션이 버전 조건으로 지키므로 경합이 나도 넘지 않습니다. */

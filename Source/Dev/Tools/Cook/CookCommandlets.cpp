@@ -221,7 +221,7 @@ namespace sw
                 if ( params._onlyDLC.empty() == false )
                     return true; // 빌드 기록은 본편 빌드의 것이다 — DLC 팩은 패치 목록에 들지 않는다(`PackPatchBuilder`)
                 // 설치된 빌드의 출처 — 시작 마운트가 패치를 적용할 때 이 빌드부터 이어지는 사슬을 찾는다. 빌드 번호를 안 주면 패치를 쓰지 않는 빌드이며, 기록을 남기지 않는 대신
-                // `PackPatchKind::None` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
+                // `PackPatchMode::None` 을 명시한 기록을 남긴다(기록이 없는 폴더와 구별되고, 그 폴더에 패치 목록이 있으면 시작 마운트가 오류로 멈춘다).
                 string build;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackBuild, build );
                 if ( build.empty() )

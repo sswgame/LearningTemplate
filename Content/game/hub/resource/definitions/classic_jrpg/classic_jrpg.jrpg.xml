@@ -25,7 +25,7 @@
 	</Class>
 	<Spell id="spark" name="Spark" mp="4" power="30" type="Fire" castSound="JRPGSpark"/>
 	<Spell id="cinder_wave" name="Cinder Wave" mp="6" power="24" type="Fire" target="All" castSound="JRPGSpark"/>
-	<Spell id="balm" name="Balm" kind="Heal" mp="3" power="30" castSound="JRPGBalm"/>
+	<Spell id="balm" name="Balm" type="Heal" mp="3" power="30" castSound="JRPGBalm"/>
 	<Spell id="gloom" name="Gloom" power="24" type="Dark" target="All"/>
 	<Spell id="lantern_overcharge" name="Lantern Overcharge" power="20" type="Sword" resource="1" resourceBonus="0.5" castSound="JRPGBlade"/>
 	<Spell id="wick_flare" name="Wick Flare" mp="2" power="20" type="Fire" resource="2" resourceBonus="0.5" castSound="JRPGSpark"/>
@@ -44,8 +44,8 @@
 	<Enemy id="bramble_sprite" name="Bramble Sprite" hp="10" str="10" agi="4" vit="0" exp="10" gold="3"/>
 	<Enemy id="dusk_moth" name="Dusk Moth" hp="10" str="8" agi="6" vit="0" exp="14" gold="4" element="Gloom" shield="1"/>
 	<Enemy id="hollow_stag" name="Hollow Stag" hp="100" str="24" agi="2" vit="0" intellect="10" exp="60" gold="30" cast="gloom" castTurns="1" castEvery="2" locks="Sword" boss="true" element="Gloom" shield="1">
-		<Hit kind="Strike" scale="0.5"/>
-		<Hit kind="Sweep" scale="0.5"/>
+		<Hit type="Strike" scale="0.5"/>
+		<Hit type="Sweep" scale="0.5"/>
 	</Enemy>
 	<Area id="lantern_trail" rate="1" grace="3">
 		<Group enemies="bramble_sprite,dusk_moth" weight="1"/>

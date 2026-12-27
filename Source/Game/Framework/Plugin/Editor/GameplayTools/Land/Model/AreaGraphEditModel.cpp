@@ -27,11 +27,11 @@ namespace sw::editor
             static constexpr const utf8* kHeightAttribute   = "h";
             static constexpr const utf8* kFromAttribute     = "from";
             static constexpr const utf8* kToAttribute       = "to";
-            static constexpr const utf8* kKindAttribute     = "kind";
+            static constexpr const utf8* kTypeAttribute     = "type";
             static constexpr const utf8* kRequiresAttribute = "requires";
             static constexpr const utf8* kOneWayAttribute   = "oneWay";
 
-            static constexpr const utf8* kNewLinkKind = "Passage"; ///< 새 연결의 종류 — 조건 없이 지나는 통로다(실제 방 그래프 넷이 모두 이 이름을 쓴다)
+            static constexpr const utf8* kNewLinkType = "Passage"; ///< 새 연결의 종류 — 조건 없이 지나는 통로다(실제 방 그래프 넷이 모두 이 이름을 쓴다)
             static constexpr float32     kNewAreaSize = 8.0f;      ///< 새 방의 한 변(m)
 
             static float32 snap( float32 value ) { return MathUtil::round( value / AreaGraphEditModel::kSnapStep ) * AreaGraphEditModel::kSnapStep; }
@@ -48,7 +48,7 @@ namespace sw::editor
 
     bool AreaGraphEditModel::loadRuntime( string_view text )
     {
-        return _graph.loadFromDetachedText( text, getSession().getKindLabel() );
+        return _graph.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void AreaGraphEditModel::rebuildRows()
@@ -87,7 +87,7 @@ namespace sw::editor
             if ( from.has_value() == false || to.has_value() == false )
                 continue; // 모르는 방을 잇는 연결이 있는 파일은 로더가 읽지 않는다(행이 비어 있다)
             AreaLinkRow row;
-            row._kind     = string( link.getAttributeValue( Internal::kKindAttribute ) );
+            row._type     = string( link.getAttributeValue( Internal::kTypeAttribute ) );
             row._requires = string( link.getAttributeValue( Internal::kRequiresAttribute ) );
             row._from     = *from;
             row._to       = *to;
@@ -213,7 +213,7 @@ namespace sw::editor
                            {
                                CatalogXMLNewAttribute{Internal::kFromAttribute,    _listArea[from]._id},
                                CatalogXMLNewAttribute{  Internal::kToAttribute,      _listArea[to]._id},
-                               CatalogXMLNewAttribute{Internal::kKindAttribute, Internal::kNewLinkKind}
+                               CatalogXMLNewAttribute{Internal::kTypeAttribute, Internal::kNewLinkType}
         } );
     }
 
@@ -222,9 +222,9 @@ namespace sw::editor
         return link < _listLink.size() && removeElement( _listLink[link]._element );
     }
 
-    bool AreaGraphEditModel::setLinkKind( uint32 link, string_view kind )
+    bool AreaGraphEditModel::setLinkType( uint32 link, string_view type )
     {
-        return link < _listLink.size() && setText( _listLink[link]._element, AreaGraphEditModelInternal::kKindAttribute, kind );
+        return link < _listLink.size() && setText( _listLink[link]._element, AreaGraphEditModelInternal::kTypeAttribute, type );
     }
 
     bool AreaGraphEditModel::setLinkCondition( uint32 link, string_view condition )

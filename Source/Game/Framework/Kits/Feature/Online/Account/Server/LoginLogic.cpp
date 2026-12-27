@@ -88,7 +88,7 @@ namespace sw
         LoginOperation      _operation{ LoginOperation::Login };
         LoginRevokeReason   _revokeReason{ LoginRevokeReason::Administrative };
         string              _appealText{};
-        ServiceSanctionKind _sanctionKind{ ServiceSanctionKind::Suspend };
+        ServiceSanctionType _sanctionType{ ServiceSanctionType::Suspend };
         Secret32            _deviceSecret{};
         string              _attemptPairKey{};     ///< 비밀번호 로그인의 (이름, 주소) 시도 키. 서비스 스레드만 쓰고, 로그인이 되면 지운다
         string              _attemptAccountKey{};  ///< 비밀번호 로그인의 계정(이름) 시도 키. 규칙 밖 이름이면 비어 있다. 낯익은 곳이면 낯익은 곳의 창 키로 바뀐다. 로그인이 되면 지운다
@@ -276,7 +276,7 @@ namespace sw
                     }
                     case LoginOperation::SubmitAppeal:
                     {
-                        completion._result = logic.submitAppeal( input._accountID, input._sanctionKind, input._appealText, now );
+                        completion._result = logic.submitAppeal( input._accountID, input._sanctionType, input._appealText, now );
                         if ( completion._result == LoginResult::Ok )
                             completion._result = logic.readSanctions( input._accountID, now, completion._listSanction );
                         completion._maxAppealCount = context._settings._maxAppealCount;
@@ -441,11 +441,11 @@ namespace sw
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const LoginSettings&>( settings ) );
         if ( rangeError.empty() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
         const bool bAttemptLimitsOk = SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill ).isValid() &&
                                       SharedWindowLimit::fromWindow( settings._sharedAttemptLimit, settings._sharedAttemptSpan ).isValid();
         if ( bAttemptLimitsOk == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptSpan (account kit)" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptSpan (account kit)" } );
         PasswordHashQueueDesc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
@@ -460,7 +460,7 @@ namespace sw
         // 시도 키의 주소 소금은 티켓 주 키에서 뽑는다. 서버 모두 같은 주 키를 가지므로 같은 주소가 같은 캐시 키로 모인다.
         if ( crypto.tryComputeKeyedHash( arrTicketMasterKey, LoginTicketAuthority::kMasterKeySize, reinterpret_cast<const uint8*>( LoginLogicInternal::kLimitSaltLabel ),
                                          static_cast<int32>( sizeof( LoginLogicInternal::kLimitSaltLabel ) - 1 ), _limitSalt.reveal(), Secret32::kSize ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the login service could not derive the login attempt key salt" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the login service could not derive the login attempt key salt" } );
         return {};
     }
 
@@ -889,11 +889,11 @@ namespace sw
         { submitCall( std::move( input ) ); } );
     }
 
-    void LoginLogic::submitAppeal( uint64 accountID, ServiceSanctionKind kind, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::submitAppeal( uint64 accountID, ServiceSanctionType type, string_view text, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         LoginCallInput input = makeCallInput( LoginOperation::SubmitAppeal, requestTag, now );
         input._accountID     = accountID;
-        input._sanctionKind  = kind;
+        input._sanctionType  = type;
         input._appealText    = string( text );
         acceptAttempt( clientKey, LoginOperation::SubmitAppeal, requestTag, LoginGrant{}, [this, input = std::move( input )]( LoginGrant&& ) mutable
         { submitCall( std::move( input ) ); } );
@@ -1070,7 +1070,7 @@ namespace sw
         if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != sessionID )
             return; // 이 프로세스의 세션이 아니다. 이미 새 세션으로 바뀌었다
         _mapAccountToSession.erase( onlineIt );
-        _eventBuffer.push( LoginEvent{ accountID, sessionID, reason, LoginEvent::Kind::Revoked } );
+        _eventBuffer.push( LoginEvent{ accountID, sessionID, reason, LoginEvent::Type::Revoked } );
         removeIdentityIfOffline( accountID );
     }
 
@@ -1372,11 +1372,11 @@ namespace sw
             if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != revoked._sessionID )
             {
                 // 다른 서버(또는 재접속 유예 중)의 세션이므로 바인딩이 버스로 알린다.
-                _remoteRevokeBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Kind::Revoked } );
+                _remoteRevokeBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Type::Revoked } );
                 continue;
             }
             _mapAccountToSession.erase( onlineIt );
-            _eventBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Kind::Revoked } );
+            _eventBuffer.push( LoginEvent{ revoked._accountID, revoked._sessionID, revoked._reason, LoginEvent::Type::Revoked } );
         }
         for ( const LoginSessionRef& offline : serviceResult._listOffline )
         {
@@ -1390,13 +1390,13 @@ namespace sw
             if ( onlineIt == _mapAccountToSession.end() || onlineIt->second != disconnected._sessionID )
                 continue;
             _mapAccountToSession.erase( onlineIt );
-            _eventBuffer.push( LoginEvent{ disconnected._accountID, disconnected._sessionID, LoginRevokeReason::None, LoginEvent::Kind::Disconnected } );
+            _eventBuffer.push( LoginEvent{ disconnected._accountID, disconnected._sessionID, LoginRevokeReason::None, LoginEvent::Type::Disconnected } );
         }
         for ( const LoginSessionRef& online : serviceResult._listOnline )
         {
             const auto onlineIt = _mapAccountToSession.find( online._accountID );
             if ( onlineIt != _mapAccountToSession.end() && onlineIt->second != online._sessionID )
-                _eventBuffer.push( LoginEvent{ online._accountID, onlineIt->second, LoginRevokeReason::DuplicateLogin, LoginEvent::Kind::Revoked } );
+                _eventBuffer.push( LoginEvent{ online._accountID, onlineIt->second, LoginRevokeReason::DuplicateLogin, LoginEvent::Type::Revoked } );
             _mapAccountToSession[online._accountID] = online._sessionID;
         }
         for ( const LoginEvent& event : serviceResult._listEvent )

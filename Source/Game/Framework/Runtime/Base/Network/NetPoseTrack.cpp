@@ -101,7 +101,7 @@ namespace sw
         const Sample*  pTo   = nullptr;
         NetSampleRatio ratio = NetSampleRatio::makeHeld();
         // 첫 표본보다 앞이면 첫 표본 자리에 세운다.
-        if ( _listSlot[slot]._buffer.findBracket( _renderClock.getRenderTick(), pFrom, pTo, ratio ) == InterpolationBracketKind::Empty )
+        if ( _listSlot[slot]._buffer.findBracket( _renderClock.getRenderTick(), pFrom, pTo, ratio ) == InterpolationBracketType::Empty )
             return nullopt;
         ratio.breakAt( pFrom->_value._jumpCount, pTo->_value._jumpCount );
         NetTrackPose pose = pFrom->_value;

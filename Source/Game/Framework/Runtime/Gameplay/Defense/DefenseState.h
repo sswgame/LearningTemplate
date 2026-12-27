@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 공격을 받은 결과입니다. */
     ENUM()
-    enum class DefenseKind : uint8
+    enum class DefenseType : uint8
     {
         Hit = 0,     ///< 맞았다
         Evaded,      ///< 높이 때문에 헛쳤다
@@ -79,17 +79,17 @@ namespace sw
         hashed_string _grade{}; ///< 걸린 창의 등급(Parried · JustBlocked)
         float32       _damageScale{ 1.0f };
         float32       _poiseScale{ 1.0f };
-        DefenseKind   _kind{ DefenseKind::Hit };
+        DefenseType   _type{ DefenseType::Hit };
     };
 
-    /** @brief 결과 하나의 연출입니다(`<Cue kind="Parried" hitstop="0.1" sound="..." shake="0.2" shakeDuration="0.15"/>`). */
+    /** @brief 결과 하나의 연출입니다(`<Cue type="Parried" hitstop="0.1" sound="..." shake="0.2" shakeDuration="0.15"/>`). */
     REFLECT()
     struct DefenseCueDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        DefenseKind _kind{ DefenseKind::Hit };
+        DefenseType _type{ DefenseType::Hit };
         PROPERTY( Min = 0.0, Units = s )
         Duration _hitstop{}; ///< 세상을 멈추는 시간
         PROPERTY()
@@ -148,10 +148,10 @@ namespace sw
 
         /** @brief `<Defense>` 를 읽습니다. 깨진 값이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
-        /** @brief @p kind 의 연출입니다. 적지 않았으면 nullptr 입니다. */
-        const DefenseCueDef* findCue( DefenseKind kind ) const;
-        /** @brief @p kind 의 VFX · 카메라 흔들림을 @p position 에 냅니다. 전용 서버는 연출 창구가 없어 아무 일도 없습니다(소리 · 히트스톱은 키트가 `findCue` 로 낸다). */
-        void presentCue( DefenseKind kind, const GameObjectManager& manager, const float3& position ) const;
+        /** @brief @p type 의 연출입니다. 적지 않았으면 nullptr 입니다. */
+        const DefenseCueDef* findCue( DefenseType type ) const;
+        /** @brief @p type 의 VFX · 카메라 흔들림을 @p position 에 냅니다. 전용 서버는 연출 창구가 없어 아무 일도 없습니다(소리 · 히트스톱은 키트가 `findCue` 로 낸다). */
+        void presentCue( DefenseType type, const GameObjectManager& manager, const float3& position ) const;
     };
 
     /**

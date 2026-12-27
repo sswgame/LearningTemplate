@@ -46,7 +46,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     RenderGraph         graph;
     const hashed_string tiles( "Tiles" );
     // 들인 자원도 앞서 쓰는 패스 없는 읽기는 이번 프레임의 첫 쓰기를 읽는다(지난 값을 읽는 것은 Persistent 뿐, collectDependencyEdges). 그래서 Build 가 먼저 돈다.
-    graph.importResource( tiles, RenderGraphViewableKind::Buffer, RenderGraphAccess::UnorderedAccess );
+    graph.importResource( tiles, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     graph.addPass( hashed_string( "Build" ), { RenderGraphBufferUAV{ tiles } } );
     graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ tiles } } );
     SW_REQUIRE_TRUE( graph.compile() );
@@ -59,7 +59,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     const optional<uint32> tilesIndex = snapshot.findResource( "Tiles" );
     SW_REQUIRE_TRUE( tilesIndex.has_value() );
     SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._bImported != SW_FALSE );
-    SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._viewable == RenderGraphViewableKind::Buffer );
+    SW_EXPECT_TRUE( snapshot._listResource[*tilesIndex]._viewable == RenderGraphViewableType::Buffer );
 }
 
 /**
@@ -71,9 +71,9 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
     const hashed_string color( "SceneColor" );
     const hashed_string bloom( "BloomColor" );
     RenderGraph         graph;
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphRenderTarget{ color } }, {}, RHIQueueKind::Graphics, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, {}, RHIQueueKind::Graphics, 1 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } }, {}, RHIQueueKind::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphRenderTarget{ color } }, {}, RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, {}, RHIQueueType::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } }, {}, RHIQueueType::Graphics, 2 ) );
     SW_REQUIRE_TRUE( graph.compile() );
     graph.addPlan( { 0, 1, 0 }, {
                                     { bloom, color }
@@ -105,22 +105,22 @@ SW_TEST_CASE( RenderGraphSnapshotTest, QueuesFollowTheSelectedPlan )
 {
     const hashed_string particles( "Particles" );
     RenderGraph         graph;
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Simulate" ), { RenderGraphBufferUAV{ particles } }, {}, RHIQueueKind::AsyncCompute, 0 ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferUAV{ hashed_string( "CullResults" ) } }, {}, RHIQueueKind::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Simulate" ), { RenderGraphBufferUAV{ particles } }, {}, RHIQueueType::AsyncCompute, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ particles }, RenderGraphBufferUAV{ hashed_string( "CullResults" ) } }, {}, RHIQueueType::Graphics, 1 ) );
     graph.setAsyncComputeSupported( true );
     SW_REQUIRE_TRUE( graph.compile() );
 
     const RenderGraphSnapshot fullSnapshot = RenderGraphSnapshot::build( graph, "frame" );
     SW_REQUIRE_EQUAL( size_t( 2 ), fullSnapshot._listPass.size() );
     SW_EXPECT_EQUAL( string( "Simulate" ), fullSnapshot._listPass[0]._name );
-    SW_EXPECT_TRUE( fullSnapshot._listPass[0]._queue == RHIQueueKind::Graphics );
+    SW_EXPECT_TRUE( fullSnapshot._listPass[0]._queue == RHIQueueType::Graphics );
 
     graph.addPlan( { 0, 1 }, {} );
     const RenderGraphSnapshot planSnapshot = RenderGraphSnapshot::build( graph, "frame" );
     SW_REQUIRE_EQUAL( size_t( 2 ), planSnapshot._listPass.size() );
-    SW_EXPECT_TRUE( planSnapshot._listPass[0]._queue == RHIQueueKind::AsyncCompute );
+    SW_EXPECT_TRUE( planSnapshot._listPass[0]._queue == RHIQueueType::AsyncCompute );
     SW_EXPECT_TRUE( planSnapshot._listPass[1]._bSkipped != SW_FALSE );
-    SW_EXPECT_TRUE( planSnapshot._listPass[1]._queue == RHIQueueKind::Graphics );
+    SW_EXPECT_TRUE( planSnapshot._listPass[1]._queue == RHIQueueType::Graphics );
 }
 
 SW_TEST_FILE_END()

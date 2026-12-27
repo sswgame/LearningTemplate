@@ -198,7 +198,7 @@ namespace sw
             (void)::write( _eventFd, &one, sizeof( one ) );
         }
 
-        AsyncIOBackendKind getKind() const override { return AsyncIOBackendKind::IOUring; }
+        AsyncIOBackendType getType() const override { return AsyncIOBackendType::IOUring; }
 
     private:
         /** @brief 채우고 · 제출하고 · 완료를 회수하는 루프입니다. 큐가 멈추고 걸린 것이 없으면 끝납니다. */
@@ -474,9 +474,9 @@ namespace sw
     };
     #endif // SW_HAS_IO_URING
 
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, AsyncIOBackendKind kind, [[maybe_unused]] uint32 maxInFlightCount )
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, AsyncIOBackendType type, [[maybe_unused]] uint32 maxInFlightCount )
     {
-        if ( kind != AsyncIOBackendKind::Auto && kind != AsyncIOBackendKind::IOUring )
+        if ( type != AsyncIOBackendType::Auto && type != AsyncIOBackendType::IOUring )
             return nullptr;
     #if defined( SW_HAS_IO_URING )
         return make_unique<IOUringAsyncFileIOBackend>( queue, maxInFlightCount );

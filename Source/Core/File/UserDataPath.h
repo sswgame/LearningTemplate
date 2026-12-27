@@ -58,7 +58,7 @@ namespace sw
     class SW_API LocalStoreLocation
     {
     public:
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Memory,        ///< 디스크 없음(테스트 - 바닥이 메모리 · SQLite `:memory:` 를 연다)
             UnderUserData, ///< 사용자 데이터 폴더(`UserDataPath::getDataFolder`) 아래 상대 경로
@@ -70,15 +70,15 @@ namespace sw
         [[nodiscard]] static optional<LocalStoreLocation> tryUnderUserData( string_view relativePath );
         [[nodiscard]] static LocalStoreLocation           absolute( const AbsolutePath& path );
 
-        [[nodiscard]] Kind getKind() const { return _kind; }
+        [[nodiscard]] Type getType() const { return _type; }
         /** @brief 디스크 자리입니다 - 사용자 데이터 폴더 아래면 `<데이터 폴더>/<상대>`, 절대면 그대로. 메모리 자리는 디스크가 없어 멈춥니다(부르는 쪽이 종류를 먼저 본다). */
         [[nodiscard]] AbsolutePath resolveDiskPath( string_view gameName ) const;
 
     private:
-        LocalStoreLocation( Kind kind, string path );
+        LocalStoreLocation( Type type, string path );
 
     private:
         string _path; ///< 사용자 데이터 폴더 아래면 상대, 절대면 절대 경로 글. 메모리면 빈 글
-        Kind   _kind;
+        Type   _type;
     };
 } // namespace sw

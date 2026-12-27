@@ -40,12 +40,12 @@ namespace sw
         if ( outProperty._path.getLeafProperty()._bIsContainer == SW_TRUE )
         {
             outProperty = UIAnimatedProperty{};
-            return unexpected( Error{ ErrorKind::Unsupported, "an animated property cannot be a container", path } );
+            return unexpected( Error{ ErrorType::Unsupported, "an animated property cannot be a container", path } );
         }
         const PropertyInfo&       leaf         = outProperty._path.getLeafProperty();
         const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
         const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : static_cast<uint8>( AnimatedPropertyUtil::findInterpolatedCount( builtinIndex ) );
-        outProperty._kind                      = count > 0 ? UIAnimatedValueKind::Float : UIAnimatedValueKind::Discrete;
+        outProperty._type                      = count > 0 ? UIAnimatedValueType::Float : UIAnimatedValueType::Discrete;
         outProperty._componentCount            = count;
         outProperty._builtinIndex              = count > 0 ? builtinIndex : ReflectBuiltinIndex::kNone;
         return {};
@@ -54,12 +54,12 @@ namespace sw
     bool UIAnimatedProperty::parseValue( string_view text, UIAnimatedValue& outValue ) const
     {
         outValue = UIAnimatedValue{};
-        if ( _kind == UIAnimatedValueKind::Discrete )
+        if ( _type == UIAnimatedValueType::Discrete )
         {
             outValue._text = string( text );
             return true;
         }
-        if ( _kind != UIAnimatedValueKind::Float )
+        if ( _type != UIAnimatedValueType::Float )
             return false;
         // 잎 타입의 값으로 읽고 성분으로 옮긴다(XML 속성과 같은 텍스트이며 "0.5", "0,12", "1,0,0,1" 같은 형식이다).
         float4              scratch{};
@@ -79,7 +79,7 @@ namespace sw
         const PropertyInfo& leaf   = _path.getLeafProperty();
         if ( pOwner == nullptr )
             return value;
-        if ( _kind == UIAnimatedValueKind::Float )
+        if ( _type == UIAnimatedValueType::Float )
             AnimatedPropertyUtil::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
@@ -95,7 +95,7 @@ namespace sw
         if ( pOwner == nullptr )
             return false;
         bool bChanged = false;
-        if ( _kind == UIAnimatedValueKind::Float )
+        if ( _type == UIAnimatedValueType::Float )
         {
             bChanged = AnimatedPropertyUtil::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         }

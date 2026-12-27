@@ -8,8 +8,8 @@ namespace sw
 {
     void RTSCommand::serializeState( StateIO& io )
     {
-        io.enumValue( _kind, RTSCommandKind::Count );
-        io.validate( _kind != RTSCommandKind::Count );
+        io.enumValue( _type, RTSCommandType::Count );
+        io.validate( _type != RTSCommandType::Count );
         io.list( _listUnit, sizeof( uint64 ), [&io]( RTSUnitID& unitID )
         { io.value( unitID ); } );
         io.validate( static_cast<int32>( _listUnit.size() ) <= kMaxUnitCount );

@@ -25,7 +25,7 @@ namespace sw
 
     /** @brief 정의의 종류입니다. */
     ENUM()
-    enum class RTSUnitKind : uint8
+    enum class RTSUnitType : uint8
     {
         Unit = 0, ///< 움직이는 정의이다
         Building, ///< 격자 셀을 막는다
@@ -100,7 +100,7 @@ namespace sw
         PROPERTY( Name = "amount", Min = 0 )
         int32 _resourceAmount{ 0 };
         PROPERTY()
-        RTSUnitKind _kind{ RTSUnitKind::Unit };
+        RTSUnitType _type{ RTSUnitType::Unit };
         PROPERTY( Name = "resource" )
         hashed_string _resource{}; ///< 자원 칸: 캐면 쌓이는 자원 id
         PROPERTY()
@@ -168,7 +168,7 @@ namespace sw
 
         bool isSuperweapon() const { return _blastDamage > 0.0f; }
         bool canAttack() const { return _damage > 0.0f; }
-        bool isMobile() const { return _kind == RTSUnitKind::Unit; }
+        bool isMobile() const { return _type == RTSUnitType::Unit; }
     };
 
     /**
@@ -260,17 +260,17 @@ namespace sw
 
     /**
      * @class RTSCatalog
-     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" kind="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/hub/resource/definitions/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
+     * @brief `<RTSCatalog supplyMax="200"><Rules fixedStep="0.05" .../><Unit id="worker" type="Unit" hp="45" .../></RTSCatalog>` 를 읽습니다. `<Rules>` 는 꼭 한 줄이다. 키는 `Content/game/hub/resource/definitions/star_skirmish/star_skirmish.rtsunits.xml` 입니다.
      */
     class SW_KIT_API RTSCatalog : public GameCatalog<RTSUnitDef, XMLCatalog<RTSCatalog>>
     {
         friend class XMLCatalog<RTSCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "rtsunits";
+        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "rtsunits";
         /** @brief 이 데이터 종류입니다(등록은 `RTSCatalog.cpp` 의 공유 캐시 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<RTSCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         RTSCatalog();
 

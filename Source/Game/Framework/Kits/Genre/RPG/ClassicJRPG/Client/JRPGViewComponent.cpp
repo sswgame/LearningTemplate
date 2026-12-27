@@ -363,14 +363,14 @@ namespace sw
             if ( pSpell == nullptr )
                 return false;
             optional<int32> target = _target;
-            if ( pSpell->_kind == JRPGSpellKind::Heal )
+            if ( pSpell->_type == JRPGSpellType::Heal )
                 target = findWeakestMember( party );
-            else if ( pSpell->_kind == JRPGSpellKind::Revive )
+            else if ( pSpell->_type == JRPGSpellType::Revive )
                 target = findFallenMember( party );
             if ( target.has_value() == false )
                 return false;
             JRPGCommand command = JRPGCommand::makeSpell( spellID, *target );
-            command._boost      = pSpell->_kind == JRPGSpellKind::Damage ? _boost : 0;
+            command._boost      = pSpell->_type == JRPGSpellType::Damage ? _boost : 0;
             if ( director.submitCommand( command ) == false )
                 return false;
             _boost = 0;

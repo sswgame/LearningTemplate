@@ -32,8 +32,8 @@
 #include "Engine/World/Character/Trail/WeaponTrailComponent.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -96,7 +96,7 @@ namespace sw
             {
                 AnimationNotifyParam param;
                 param._name   = hashed_string( def._pName );
-                param._kind   = def._kind;
+                param._type   = def._type;
                 param._number = def._absentNumber;
                 param._bValue = def._bAbsentBool;
                 return param;
@@ -114,16 +114,16 @@ namespace sw
             {
                 AnimationNotifyParam param;
                 param._name = hashed_string( def._pName );
-                param._kind = def._kind;
+                param._type = def._type;
                 bool bRead  = false;
-                switch ( def._kind )
+                switch ( def._type )
                 {
-                    case AnimationNotifyParamKind::Name:
+                    case AnimationNotifyParamType::Name:
                     {
                         bRead = XMLFields::readValueText( text, param._nameValue );
                         break;
                     }
-                    case AnimationNotifyParamKind::Text:
+                    case AnimationNotifyParamType::Text:
                     {
                         param._text = string( text );
                         bRead       = true;
@@ -131,17 +131,17 @@ namespace sw
                             reader.addError( "Character.NotifyValueEmpty", node, "has an empty '%#'", def._pName );
                         break;
                     }
-                    case AnimationNotifyParamKind::Float:
+                    case AnimationNotifyParamType::Float:
                     {
                         bRead = XMLFields::readValueText( text, param._number );
                         break;
                     }
-                    case AnimationNotifyParamKind::Vector:
+                    case AnimationNotifyParamType::Vector:
                     {
                         bRead = XMLFields::readValueText( text, param._vector );
                         break;
                     }
-                    case AnimationNotifyParamKind::Bool:
+                    case AnimationNotifyParamType::Bool:
                     {
                         bRead = XMLFields::readValueText( text, param._bValue );
                         break;
@@ -219,8 +219,8 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamSound, AnimationNotifyParamKind::Text,  true},
-                    {kParamSocket, AnimationNotifyParamKind::Name, false},
+                    { kParamSound, AnimationNotifyParamType::Text,  true},
+                    {kParamSocket, AnimationNotifyParamType::Name, false},
                 };
             };
 
@@ -262,17 +262,17 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    {kParamPrefab,   AnimationNotifyParamKind::Text,  true},
-                    {kParamSocket,   AnimationNotifyParamKind::Name, false},
-                    {kParamOffset, AnimationNotifyParamKind::Vector, false},
-                    {kParamAttach,   AnimationNotifyParamKind::Bool, false},
+                    {kParamPrefab,   AnimationNotifyParamType::Text,  true},
+                    {kParamSocket,   AnimationNotifyParamType::Name, false},
+                    {kParamOffset, AnimationNotifyParamType::Vector, false},
+                    {kParamAttach,   AnimationNotifyParamType::Bool, false},
                 };
             };
 
             /**
              * @class FootstepHandler
              * @brief 발 소켓 아래를 공통 표면 질의(`SurfaceSample` — 종류 · 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSubsystem`)에 알립니다.
-             * @details 소리 · 튀는 효과 · 발자국 · 젖은 자국은 모두 밟은 표면의 반응 표의 발걸음 줄이다(`SurfaceKindDef::_listReaction`). 알림은 발 소켓과 광선 길이만 적는다.
+             * @details 소리 · 튀는 효과 · 발자국 · 젖은 자국은 모두 밟은 표면의 반응 표의 발걸음 줄이다(`SurfaceTypeDef::_listReaction`). 알림은 발 소켓과 광선 길이만 적는다.
              *          효과는 고른 반응의 `_effect` 를 씬의 효과 풀(`VFXEffectPoolSubsystem`)로 발 자리에서 튼다.
              *          높이장 · 충돌은 고치지 않습니다.
              */
@@ -290,7 +290,7 @@ namespace sw
                     const float3                             from     = foot + float3{ 0.0f, distance * 0.5f, 0.0f };
                     const float3                             to       = foot - float3{ 0.0f, distance, 0.0f };
                     GameObjectManager*                       pManager = context._owner.getMutableManager();
-                    const SharedAssetRef<SurfaceKindCatalog> pTable   = pManager != nullptr ? SurfaceKindCatalog::findDefault() : SharedAssetRef<SurfaceKindCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
+                    const SharedAssetRef<SurfaceTypeCatalog> pTable   = pManager != nullptr ? SurfaceTypeCatalog::findDefault() : SharedAssetRef<SurfaceTypeCatalog>{}; // 표본 · 반응이 표 안을 가리키므로 끝까지 쥔다
                     CharacterHitResult                       hit;
                     SurfaceSample                            sample;
                     const bool                               bSampled = pTable != nullptr && context._component.castFromTo( from, to, 0.0f, PhysicsQueryFilter::kAllLayers, hit ) && SurfaceSample::resolveHit( *pManager, *pTable, hit, sample );
@@ -306,13 +306,13 @@ namespace sw
                     // 튀는 효과는 이 층(표면과 VFX 를 함께 본다)이 튼다 — 표면 층은 VFX 를 include 하지 않는다. 효과마다 동시에 트는 수는 표의 데이터다.
                     if ( step._effect.isSet() )
                         (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( step._effect.get() ), sample._point, pTable->_stepEffectPoolSize, context._owner.getTimeClock() );
-                    record( context, sample._pKind->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
+                    record( context, sample._pType->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
                 }
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamSocket, AnimationNotifyParamKind::Name, true },
-                    { kParamDistance, AnimationNotifyParamKind::Float, false, 0.5f },
+                    { kParamSocket, AnimationNotifyParamType::Name, true },
+                    { kParamDistance, AnimationNotifyParamType::Float, false, 0.5f },
                 };
             };
 
@@ -415,7 +415,7 @@ namespace sw
                     static const hashed_string s_impulse( kParamImpulse );
                     static const hashed_string s_foliage( kParamFoliage );
                     MeleeHitParams             params;
-                    params._kind      = context._fired._name;
+                    params._type      = context._fired._name;
                     params._radius    = MathUtil::max( context._entry.getFloatParam( s_radius ), 0.0f );
                     params._damage    = context._entry.getFloatParam( s_damage );
                     params._impulse   = context._entry.getFloatParam( s_impulse );
@@ -437,15 +437,15 @@ namespace sw
                 }
 
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamSocketA, AnimationNotifyParamKind::Name, true },
-                    { kParamSocketB, AnimationNotifyParamKind::Name, true },
-                    { kParamRadius, AnimationNotifyParamKind::Float, false },
-                    { kParamDamage, AnimationNotifyParamKind::Float, false, 1.0f },
-                    { kParamImpulse, AnimationNotifyParamKind::Float, false },
-                    { kParamSamples, AnimationNotifyParamKind::Float, false, 3.0f },
-                    { kParamFoliage, AnimationNotifyParamKind::Float, false },
-                    { kParamTrailStart, AnimationNotifyParamKind::Name, false },
-                    { kParamTrailEnd, AnimationNotifyParamKind::Name, false },
+                    { kParamSocketA, AnimationNotifyParamType::Name, true },
+                    { kParamSocketB, AnimationNotifyParamType::Name, true },
+                    { kParamRadius, AnimationNotifyParamType::Float, false },
+                    { kParamDamage, AnimationNotifyParamType::Float, false, 1.0f },
+                    { kParamImpulse, AnimationNotifyParamType::Float, false },
+                    { kParamSamples, AnimationNotifyParamType::Float, false, 3.0f },
+                    { kParamFoliage, AnimationNotifyParamType::Float, false },
+                    { kParamTrailStart, AnimationNotifyParamType::Name, false },
+                    { kParamTrailEnd, AnimationNotifyParamType::Name, false },
                 };
             };
 
@@ -477,11 +477,11 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamAmplitude, AnimationNotifyParamKind::Float, false, 0.1f },
-                    { kParamDuration, AnimationNotifyParamKind::Float, false, 0.3f },
-                    { kParamFrequency, AnimationNotifyParamKind::Float, false, 30.0f },
-                    { kParamRadius, AnimationNotifyParamKind::Float, false },
-                    { kParamSocket, AnimationNotifyParamKind::Name, false },
+                    { kParamAmplitude, AnimationNotifyParamType::Float, false, 0.1f },
+                    { kParamDuration, AnimationNotifyParamType::Float, false, 0.3f },
+                    { kParamFrequency, AnimationNotifyParamType::Float, false, 30.0f },
+                    { kParamRadius, AnimationNotifyParamType::Float, false },
+                    { kParamSocket, AnimationNotifyParamType::Name, false },
                 };
             };
 
@@ -509,7 +509,7 @@ namespace sw
                 }
 
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamEvent, AnimationNotifyParamKind::Name, true },
+                    { kParamEvent, AnimationNotifyParamType::Name, true },
                 };
             };
 
@@ -552,10 +552,10 @@ namespace sw
 
             private:
                 static constexpr AnimationNotifyParamDesc kArrParam[] = {
-                    { kParamTarget, AnimationNotifyParamKind::Name, true },
-                    { kParamTranslation, AnimationNotifyParamKind::Bool, false, 0.0f, true },
-                    { kParamRotation, AnimationNotifyParamKind::Bool, false, 0.0f, true },
-                    { kParamVertical, AnimationNotifyParamKind::Bool, false },
+                    { kParamTarget, AnimationNotifyParamType::Name, true },
+                    { kParamTranslation, AnimationNotifyParamType::Bool, false, 0.0f, true },
+                    { kParamRotation, AnimationNotifyParamType::Bool, false, 0.0f, true },
+                    { kParamVertical, AnimationNotifyParamType::Bool, false },
                 };
             };
         };

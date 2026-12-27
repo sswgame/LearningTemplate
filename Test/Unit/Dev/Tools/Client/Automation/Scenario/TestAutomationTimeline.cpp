@@ -27,19 +27,19 @@ SW_TEST_CASE( AutomationTimelineTest, OnlyWaitFramesAccumulateBeforeAStep )
     timeline.closeWait( "Expect", 1, 0 ); // 쌓인 대기가 없다
     SW_EXPECT_TRUE( timeline.getSlowestWaits().empty() );
 
-    timeline.recordFrame( AutomationFrameKind::Start, makeMilliseconds( 100 ) );
-    timeline.recordFrame( AutomationFrameKind::BackgroundHold, makeMilliseconds( 50 ) );
-    timeline.recordFrame( AutomationFrameKind::StepRan, makeMilliseconds( 7 ) );
+    timeline.recordFrame( AutomationFrameType::Start, makeMilliseconds( 100 ) );
+    timeline.recordFrame( AutomationFrameType::BackgroundHold, makeMilliseconds( 50 ) );
+    timeline.recordFrame( AutomationFrameType::StepRan, makeMilliseconds( 7 ) );
     timeline.closeWait( "Expect", 2, 3 );
     SW_EXPECT_TRUE( timeline.getSlowestWaits().empty() ); // 시작 · 백그라운드 · 단계 프레임은 대기가 아니다
 
-    timeline.recordFrame( AutomationFrameKind::ScheduledWait, makeMilliseconds( 10 ) );
-    timeline.recordFrame( AutomationFrameKind::ConditionHold, makeMilliseconds( 20 ) );
-    timeline.recordFrame( AutomationFrameKind::SimulationOnly, makeMilliseconds( 30 ) );
+    timeline.recordFrame( AutomationFrameType::ScheduledWait, makeMilliseconds( 10 ) );
+    timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( 20 ) );
+    timeline.recordFrame( AutomationFrameType::SimulationOnly, makeMilliseconds( 30 ) );
     timeline.closeWait( "Screenshot", 3, 9 );
     SW_REQUIRE_EQUAL( size_t( 1 ), timeline.getSlowestWaits().size() );
     const AutomationSlowWait& wait = timeline.getSlowestWaits().front();
-    SW_EXPECT_EQUAL( string( "Screenshot" ), wait._stepKind );
+    SW_EXPECT_EQUAL( string( "Screenshot" ), wait._stepType );
     SW_EXPECT_EQUAL( uint32( 3 ), wait._stepNumber );
     SW_EXPECT_EQUAL( uint32( 9 ), wait._frameIndex );
     SW_EXPECT_EQUAL( uint32( 3 ), wait._waitedFrameCount );
@@ -48,10 +48,10 @@ SW_TEST_CASE( AutomationTimelineTest, OnlyWaitFramesAccumulateBeforeAStep )
     timeline.closeWait( "Pass", 4, 10 ); // 앞 단계가 닫았다 — 다시 쌓인 것이 없다
     SW_EXPECT_EQUAL( size_t( 1 ), timeline.getSlowestWaits().size() );
 
-    SW_EXPECT_EQUAL( uint32( 1 ), timeline.getSlice( AutomationFrameKind::Start )._frameCount );
-    SW_EXPECT_TRUE( timeline.getSlice( AutomationFrameKind::Start )._time == makeMilliseconds( 100 ) );
-    SW_EXPECT_EQUAL( uint32( 1 ), timeline.getSlice( AutomationFrameKind::ConditionHold )._frameCount );
-    SW_EXPECT_TRUE( timeline.getSlice( AutomationFrameKind::SimulationOnly )._time == makeMilliseconds( 30 ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), timeline.getSlice( AutomationFrameType::Start )._frameCount );
+    SW_EXPECT_TRUE( timeline.getSlice( AutomationFrameType::Start )._time == makeMilliseconds( 100 ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), timeline.getSlice( AutomationFrameType::ConditionHold )._frameCount );
+    SW_EXPECT_TRUE( timeline.getSlice( AutomationFrameType::SimulationOnly )._time == makeMilliseconds( 30 ) );
 }
 
 /** @brief [AutomationTimelineTest] 단계 앞 대기는 긴 순으로 `kSlowestWaitKeep` 개만 남는다 — 가장 짧은 것이 빠지고, 길이가 같으면 먼저 온 것이 앞에 남는다 */
@@ -63,7 +63,7 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheLongestWaitsInOrder )
     for ( const int64 waitMilliseconds : kArrWaitMilliseconds )
     {
         ++stepNumber;
-        timeline.recordFrame( AutomationFrameKind::ConditionHold, makeMilliseconds( waitMilliseconds ) );
+        timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( waitMilliseconds ) );
         timeline.closeWait( "WaitUntil", stepNumber, stepNumber );
     }
     const vector<AutomationSlowWait>& listWait = timeline.getSlowestWaits();
@@ -86,8 +86,8 @@ SW_TEST_CASE( AutomationTimelineTest, KeepsTheSlowestFramesWithTheirLogGap )
     {
         ++stepNumber;
         AutomationSlowFrame frame;
-        frame._kind       = AutomationFrameKind::ConditionHold;
-        frame._stepKind   = "WaitUntil";
+        frame._type       = AutomationFrameType::ConditionHold;
+        frame._stepType   = "WaitUntil";
         frame._stepNumber = stepNumber;
         frame._time       = makeMilliseconds( frameMilliseconds );
         frame._logGap     = AutomationLogGap{ makeMilliseconds( frameMilliseconds - 1 ), "Test.Before", "Test.After" };
@@ -152,23 +152,23 @@ SW_TEST_CASE( AutomationTimelineTest, LogGapOfAnUnkeptFrameAllocatesNothing )
 }
 
 /** @brief [AutomationTimelineTest] 요약 한 줄은 종류마다 `이름 ms/프레임`, 무거운 단계 종류 넷, 가장 긴 대기 하나를 적는다(ms 는 반올림) */
-SW_TEST_CASE( AutomationTimelineTest, DescribeNamesKindsStepsAndTheLongestWait )
+SW_TEST_CASE( AutomationTimelineTest, DescribeNamesTypesStepsAndTheLongestWait )
 {
     AutomationTimeline timeline;
     const string       emptyLine = timeline.describe();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( emptyLine, "start 0ms/0f, backgroundHold 0ms/0f, held 0ms/0f, step 0ms/0f, scheduledWait 0ms/0f, simulationOnly 0ms/0f; steps" ), emptyLine );
     SW_EXPECT_FALSE_MSG( StringUtil::contains( emptyLine, "longest wait" ), emptyLine ); // 대기가 없으면 적지 않는다
 
-    timeline.recordFrame( AutomationFrameKind::Start, Duration::fromMicroseconds( 1500 ) ); // 1.5 ms → 2 ms
-    timeline.recordFrame( AutomationFrameKind::ScheduledWait, makeMilliseconds( 10 ) );
-    timeline.recordFrame( AutomationFrameKind::ConditionHold, makeMilliseconds( 20 ) );
+    timeline.recordFrame( AutomationFrameType::Start, Duration::fromMicroseconds( 1500 ) ); // 1.5 ms → 2 ms
+    timeline.recordFrame( AutomationFrameType::ScheduledWait, makeMilliseconds( 10 ) );
+    timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( 20 ) );
     timeline.closeWait( "Expect", 5, 2 );
-    static constexpr const utf8* kArrStepKind[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
+    static constexpr const utf8* kArrStepType[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
     static constexpr int64       kArrStepFrameMilliseconds[] = { 40, 30, 20, 10, 1 };
-    for ( size_t index = 0; index < std::size( kArrStepKind ); ++index )
+    for ( size_t index = 0; index < std::size( kArrStepType ); ++index )
     {
-        timeline.recordFrame( AutomationFrameKind::StepRan, makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
-        timeline.recordStepFrame( kArrStepKind[index], makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
+        timeline.recordFrame( AutomationFrameType::StepRan, makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
+        timeline.recordStepFrame( kArrStepType[index], makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
     }
     timeline.recordStepFrame( "Expect", makeMilliseconds( 15 ) ); // 같은 종류는 한 칸에 더한다 — 35 ms 로 둘째가 된다
 

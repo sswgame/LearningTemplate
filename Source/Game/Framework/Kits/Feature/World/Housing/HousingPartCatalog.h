@@ -61,7 +61,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _kind{}; ///< 소켓 종류(`wallEnd` …). 붙는 쪽 부품의 `snapTo` 와 같은 이름이다
+        hashed_string _type{}; ///< 소켓 종류(`wallEnd` …). 붙는 쪽 부품의 `snapTo` 와 같은 이름이다
         PROPERTY()
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 부품 기준 자리(m). 원점은 점유 칸의 가운데 바닥이며 회전 0 일 때의 값이다
         PROPERTY( Min = 0, Max = 3 )
@@ -106,7 +106,7 @@ namespace sw
         PROPERTY( Name = "replaces" )
         hashed_string _replacedID{}; ///< 이 부품이 이어받은 지운 부품의 id(아직 있는 부품이면 참조 표가 읽기를 막는다)
         PROPERTY( Name = "snapTo" )
-        hashed_string _snapKind{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
+        hashed_string _snapType{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
         PROPERTY()
         HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
         /** @brief 켠 조명이 세우는 프리팹입니다(`_function` 이 `Light` 면 필수). */
@@ -170,7 +170,7 @@ namespace sw
      * @class HousingPartCatalog
      * @brief 하우징 부품 카탈로그입니다. 아래 형식의 XML 을 읽습니다.
      *        `<HousingPartCatalog currency="Gold" cellSize="1" levelHeight="3"><Part id="wall" name="Wall" prefab="…" layer="Structure" cost="10">
-     *        <Socket kind="wallEnd" position="0.5,0,0"/></Part></HousingPartCatalog>`
+     *        <Socket type="wallEnd" position="0.5,0,0"/></Part></HousingPartCatalog>`
      * @details 읽을 때 스냅 지점을 검사한다(에디터 저작 검증의 정본): 소켓은 부품의 점유 상자 안이어야 하고, `snapTo` 는 이 카탈로그의 어떤 소켓 종류여야 하며,
      *          `minLoadVersion` 은 `version` 이하, `replaces` 는 지금 카탈로그에 없는 id 여야 한다(참조 표). 틀린 부품은 넣지 않고 오류다.
      */

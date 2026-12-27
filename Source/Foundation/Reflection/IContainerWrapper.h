@@ -18,7 +18,7 @@ namespace sw
     struct IContainerWrapper
     {
         /** @brief Sequence 인지 Map 인지 종류를 반환합니다. */
-        virtual ContainerKind getKind() const = 0;
+        virtual ContainerCategory getCategory() const = 0;
         /** @brief 컨테이너 크기를 반환합니다. */
         virtual size_t getSize( const void* pContainer ) const = 0;
         /** @brief 컨테이너를 비웁니다. */
@@ -30,7 +30,7 @@ namespace sw
         virtual void destroyContainer( void* /*pContainer*/ ) const {}
 
         // 래퍼는 상태가 없다 — 생성 코드가 서술자 표에서 가리키는 정적 `const` 객체이므로 연산은 모두 const 다.
-        /** @brief 종류가 Sequence 면 자기를 시퀀스 래퍼로, 아니면 nullptr 입니다. 종류는 `getKind` 하나가 정한다(몸통은 두 파생을 정의한 뒤 아래에 있다). */
+        /** @brief 종류가 Sequence 면 자기를 시퀀스 래퍼로, 아니면 nullptr 입니다. 종류는 `getType` 하나가 정한다(몸통은 두 파생을 정의한 뒤 아래에 있다). */
         const ISequenceContainerWrapper* asSequence() const;
         /** @brief 종류가 Map 이면 자기를 맵 래퍼로, 아니면 nullptr 입니다. */
         const IMapContainerWrapper* asMap() const;
@@ -63,7 +63,7 @@ namespace sw
     /// @brief 인덱스로 접근하는 시퀀스 컨테이너 래퍼입니다.
     struct ISequenceContainerWrapper : IContainerWrapper
     {
-        ContainerKind getKind() const final { return ContainerKind::Sequence; }
+        ContainerCategory getCategory() const final { return ContainerCategory::Sequence; }
         /** @brief 인덱스 위치의 원소 포인터를 반환합니다. */
         virtual void* getElement( void* pContainer, size_t index ) const = 0;
         /** @brief 인덱스 요소의 const 포인터. */
@@ -135,7 +135,7 @@ namespace sw
     /// @brief 키-값 맵 컨테이너 래퍼입니다.
     struct IMapContainerWrapper : IContainerWrapper
     {
-        ContainerKind getKind() const final { return ContainerKind::Map; }
+        ContainerCategory getCategory() const final { return ContainerCategory::Map; }
 
         /** @brief 항목마다 callback 을 부릅니다. */
         virtual void forEach( const void* pContainer, const MapForEachDelegate& callback ) const = 0;
@@ -226,12 +226,12 @@ namespace sw
 
     inline const ISequenceContainerWrapper* IContainerWrapper::asSequence() const
     {
-        return getKind() == ContainerKind::Sequence ? static_cast<const ISequenceContainerWrapper*>( this ) : nullptr;
+        return getCategory() == ContainerCategory::Sequence ? static_cast<const ISequenceContainerWrapper*>( this ) : nullptr;
     }
 
     inline const IMapContainerWrapper* IContainerWrapper::asMap() const
     {
-        return getKind() == ContainerKind::Map ? static_cast<const IMapContainerWrapper*>( this ) : nullptr;
+        return getCategory() == ContainerCategory::Map ? static_cast<const IMapContainerWrapper*>( this ) : nullptr;
     }
 
     /**
@@ -731,35 +731,35 @@ namespace sw
         static constexpr TWrapper kInstance{};
 
         /** @brief 래퍼 형식의 종류입니다 — 기반(`ISequenceContainerWrapper` · `IMapContainerWrapper`)이 정한다. */
-        static constexpr ContainerKind kKind = std::is_base_of_v<IMapContainerWrapper, TWrapper>      ? ContainerKind::Map
-                                             : std::is_base_of_v<ISequenceContainerWrapper, TWrapper> ? ContainerKind::Sequence
-                                                                                                      : ContainerKind::None;
-        static_assert( kKind != ContainerKind::None, "a container wrapper derives from ISequenceContainerWrapper or IMapContainerWrapper" );
+        static constexpr ContainerCategory kCategory = std::is_base_of_v<IMapContainerWrapper, TWrapper>      ? ContainerCategory::Map
+                                                     : std::is_base_of_v<ISequenceContainerWrapper, TWrapper> ? ContainerCategory::Sequence
+                                                                                                              : ContainerCategory::None;
+        static_assert( kCategory != ContainerCategory::None, "a container wrapper derives from ISequenceContainerWrapper or IMapContainerWrapper" );
 
         /** @brief 상태 직렬화 · 상태 해시가 원소 차례대로 실을 수 있는지입니다 — 제자리에서 원소를 쓰는 시퀀스(집합 · 맵은 아니다). 표의 State 역할과 같아야 한다. */
-        static constexpr bool kStateCarried = kKind == ContainerKind::Sequence && TWrapper::kInPlaceElementWrite;
+        static constexpr bool kStateCarried = kCategory == ContainerCategory::Sequence && TWrapper::kInPlaceElementWrite;
 
         /**
          * @brief `ReflectBuiltins.xxx` CONTAINER 줄의 종류 · 역할이 이 래퍼 형식과 같은지입니다. 생성 코드가 컨테이너 칸마다 `getChecked` 로 본다.
          * @details 표가 래퍼와 다르면(종류를 Map 이라 적고 시퀀스 래퍼를 가리킴, State 를 집합에 담 …) 그 칸을 쓴 생성 코드가 컴파일되지 않는다.
          */
-        static constexpr bool matchesTable( const ContainerKind kind, const bool bState, const bool bFixed )
+        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
         {
-            return kind == kKind && bState == kStateCarried && bFixed == TWrapper::kFixedSize;
+            return category == kCategory && bState == kStateCarried && bFixed == TWrapper::kFixedSize;
         }
 
         /** @brief 표의 종류 · 역할과 대조한 정적 래퍼의 주소입니다 — 생성 코드의 컨테이너 표가 이것으로 싣는다(어긋나면 그 칸의 생성 코드가 컴파일되지 않는다). */
-        template <ContainerKind kind, bool bState, bool bFixed>
+        template <ContainerCategory category, bool bState, bool bFixed>
         static constexpr const IContainerWrapper* getChecked() noexcept
         {
-            static_assert( matchesTable( kind, bState, bFixed ), "ReflectBuiltins.xxx: CONTAINER row (kind, State, Fixed) disagrees with the container wrapper type" );
+            static_assert( matchesTable( category, bState, bFixed ), "ReflectBuiltins.xxx: CONTAINER row (kind, State, Fixed) disagrees with the container wrapper type" );
             return &kInstance;
         }
-        /** @brief 표 밖 컨테이너(`REFLECT_CONTAINER( Kind, Stem )`)의 정적 래퍼 주소입니다 — 역할 칸이 없어 종류만 대조한다. */
-        template <ContainerKind kind>
-        static constexpr const IContainerWrapper* getOfKind() noexcept
+        /** @brief 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)의 정적 래퍼 주소입니다 — 역할 칸이 없어 종류만 대조한다. */
+        template <ContainerCategory category>
+        static constexpr const IContainerWrapper* getOfCategory() noexcept
         {
-            static_assert( kind == kKind, "REFLECT_CONTAINER kind disagrees with the container wrapper type" );
+            static_assert( category == kCategory, "REFLECT_CONTAINER kind disagrees with the container wrapper type" );
             return &kInstance;
         }
     };

@@ -15,7 +15,7 @@ namespace sw
 {
     /**
      * @class LocalShadowLightComponent
-     * @brief 점광(`PointLightComponent`) · 스폿(`SpotLightComponent`)의 바탕입니다. 처리 표(`LightKindTable`)의 LocalShadow 를 받는 종류다.
+     * @brief 점광(`PointLightComponent`) · 스폿(`SpotLightComponent`)의 바탕입니다. 처리 표(`LightTypeTable`)의 LocalShadow 를 받는 종류다.
      * @details 그림자 칸은 방향광과 함께 `ShadowCastingLightComponent` 에 있고, 여기는 방향광이 갖지 않는 쿠키만 더한다. 반경은 기즈모 Meta(점광의 구)와
      *          기본값이 종류마다 달라 파생에 둔다.
      */

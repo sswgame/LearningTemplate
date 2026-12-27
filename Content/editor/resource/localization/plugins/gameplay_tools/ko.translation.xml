@@ -120,7 +120,7 @@
 		       text="{kind} ''{id}'' 가 두 번 있습니다"
 		       sourceHash="60686945070dddff" />
 		<entry key="EdPlugin.AbilityCatalogMissingTarget"
-		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetKind} 가 아닙니다"
+		       text="{kind} ''{id}'' 의 {label} ''{target}'' 는 이 파일의 {targetType} 가 아닙니다"
 		       sourceHash="b8e49c5c65f2d98b" />
 		<entry key="EdPlugin.AbilityCatalogNotWellFormed"
 		       text="''{path}'' 는 올바른 XML 이 아닙니다: {reason}"
@@ -184,7 +184,7 @@
 		<entry key="EdPlugin.TheNodeEditorCouldNotBeCreated"
 		       text="노드 편집기를 만들지 못했습니다"
 		       sourceHash="8b63c1afdb07b732" />
-		<entry key="EdPlugin.UnknownNodeKind" text="알 수 없는 노드 종류" sourceHash="27392b3113d1784f" />
+		<entry key="EdPlugin.UnknownNodeType" text="알 수 없는 노드 종류" sourceHash="27392b3113d1784f" />
 		<entry key="EdPlugin.Up" text="위" sourceHash="09313a07b5c3ab60" />
 		<entry key="EdPlugin.UseSelectedObject" text="고른 오브젝트 쓰기" sourceHash="63735c6b1d1894ec" />
 		<entry key="EdPluginFormat.Live" text="실행 중: {liveRunnerName}" sourceHash="a97f0a67617d3e8c" />
@@ -309,10 +309,10 @@
 		<entry key="EditorTip.ZoneRevertParam"
 		       text="이 매개변수에 프리셋 값을 다시 씁니다."
 		       sourceHash="2216bc5d4a3af475" />
-		<entry key="Enum.AbilityEntryKind.Ability" text="어빌리티" sourceHash="9c5c6645f6238fcd" />
-		<entry key="Enum.AbilityEntryKind.AbilitySet" text="어빌리티 세트" sourceHash="ff3820b1acda8056" />
-		<entry key="Enum.AbilityEntryKind.Effect" text="이펙트" sourceHash="d004bbafa47097e5" />
-		<entry key="Enum.AbilityEntryKind.Presentation" text="큐 연출" sourceHash="e160bc2d29075769" />
+		<entry key="Enum.AbilityEntryType.Ability" text="어빌리티" sourceHash="9c5c6645f6238fcd" />
+		<entry key="Enum.AbilityEntryType.AbilitySet" text="어빌리티 세트" sourceHash="ff3820b1acda8056" />
+		<entry key="Enum.AbilityEntryType.Effect" text="이펙트" sourceHash="d004bbafa47097e5" />
+		<entry key="Enum.AbilityEntryType.Presentation" text="큐 연출" sourceHash="e160bc2d29075769" />
 		<entry key="Enum.ZoneBehaviorOrigin.Added" text="여기서 더함" sourceHash="1d0422d2923a2619" />
 		<entry key="Enum.ZoneBehaviorOrigin.Changed" text="여기서 바꿈" sourceHash="b670513a18b222f7" />
 		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />

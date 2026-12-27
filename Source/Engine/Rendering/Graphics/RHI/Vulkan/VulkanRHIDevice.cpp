@@ -94,8 +94,8 @@ namespace sw
         , _asyncSemaphoreCursor{ 0 }
         , _pHWnd{ nullptr }
         , _pDisplayHandle{ nullptr }
-        , _surfaceKind{ NativeSurfaceKind::Win32 }
-        , _wsiKind{ VulkanWsiKind::None }
+        , _surfaceType{ NativeSurfaceType::Win32 }
+        , _wsiType{ VulkanWsiType::None }
         , _requestedExtent{}
         , _depthFormat{ 0 }
         , _surfaceLostCount{ 0 }
@@ -198,12 +198,12 @@ namespace sw
             return false;
         }
 #elif defined( SW_PLATFORM_POSIX )
-        _pHWnd = desc._pWindowHandle; // 종류별 읽기는 `createSurface` 의 `_wsiKind` 가 고른다(`_surfaceKind` 에서 정한다)
+        _pHWnd = desc._pWindowHandle; // 종류별 읽기는 `createSurface` 의 `_wsiType` 가 고른다(`_surfaceType` 에서 정한다)
 #else
     #error "Unsupported platform"
 #endif
         _pDisplayHandle  = desc._pWindowDisplay;
-        _surfaceKind     = desc._surfaceKind;
+        _surfaceType     = desc._surfaceType;
         _requestedExtent = desc._extent;
 
         // 업로드 스테이징 크기는 EngineConfig 의 `_rhi` 값이다. 없으면(0) 짐작하지 않고 멈춘다.
@@ -280,7 +280,7 @@ namespace sw
             createDebugMessenger();
             markInitPhase( "instance" );
 
-            if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiKind ) == false )
+            if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiType ) == false )
                 return false;
             markInitPhase( "surface" );
 
@@ -903,17 +903,17 @@ namespace sw
             return false;
         }
         listExtension.push_back( VK_KHR_WIN32_SURFACE_EXTENSION_NAME );
-        _wsiKind = VulkanWsiKind::Win32;
+        _wsiType = VulkanWsiType::Win32;
 #elif defined( SW_PLATFORM_LINUX )
         // WSLg · gfxstream 은 흔히 xcb 만 내놓고 xlib 는 없다.
-        _wsiKind = VulkanWsiKind::None;
-        if ( _surfaceKind == NativeSurfaceKind::Win32 )
+        _wsiType = VulkanWsiType::None;
+        if ( _surfaceType == NativeSurfaceType::Win32 )
         {
             // 아래 X11 길로 떨어지면 HWND 를 창 ID 로 읽게 된다 — 대신하지 않고 멈춘다.
             SW_LOG_ERROR_ID( "Vulkan.VulkanLinuxNeedsX11", "Vulkan on Linux needs an X11 or Wayland surface, but the window is a Win32 surface" );
             return false;
         }
-        if ( _surfaceKind == NativeSurfaceKind::Wayland )
+        if ( _surfaceType == NativeSurfaceType::Wayland )
         {
             // Wayland 창(`WaylandWindow`) — 표면은 wl_surface 라 X11 확장으로는 만들 수 없다. 대신할 것 없이 이 확장만 받는다.
             if ( VulkanRHIUtil::hasExtension( listAvailableExt, "VK_KHR_wayland_surface" ) == false )
@@ -922,19 +922,19 @@ namespace sw
                 return false;
             }
             listExtension.push_back( "VK_KHR_wayland_surface" );
-            _wsiKind = VulkanWsiKind::Wayland;
+            _wsiType = VulkanWsiType::Wayland;
             SW_LOG_TRACE_ID( "Vulkan.VulkanWSIVKKHR", "Vulkan WSI: VK_KHR_wayland_surface" );
         }
         else if ( VulkanRHIUtil::hasExtension( listAvailableExt, VK_KHR_XLIB_SURFACE_EXTENSION_NAME ) )
         {
             listExtension.push_back( VK_KHR_XLIB_SURFACE_EXTENSION_NAME );
-            _wsiKind = VulkanWsiKind::Xlib;
+            _wsiType = VulkanWsiType::Xlib;
             SW_LOG_TRACE_ID( "Vulkan.VulkanWSIVKKHR2", "Vulkan WSI: VK_KHR_xlib_surface" );
         }
         else if ( VulkanRHIUtil::hasExtension( listAvailableExt, VK_KHR_XCB_SURFACE_EXTENSION_NAME ) )
         {
             listExtension.push_back( VK_KHR_XCB_SURFACE_EXTENSION_NAME );
-            _wsiKind = VulkanWsiKind::Xcb;
+            _wsiType = VulkanWsiType::Xcb;
             SW_LOG_TRACE_ID( "Vulkan.VulkanWSIVKKHR3", "Vulkan WSI: VK_KHR_xcb_surface (xlib unavailable)" );
         }
         else
@@ -957,7 +957,7 @@ namespace sw
             return false;
         }
         listExtension.push_back( VK_KHR_ANDROID_SURFACE_EXTENSION_NAME );
-        _wsiKind = VulkanWsiKind::Android;
+        _wsiType = VulkanWsiType::Android;
 #else
     #error "Unsupported platform"
 #endif
@@ -1780,8 +1780,8 @@ namespace sw
     IRHISwapChain* VulkanRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
         // 서피스 확장은 인스턴스를 만들 때 메인 창의 창 시스템으로 골랐다 — 다른 창 시스템의 핸들은 그 확장으로 읽지 못한다.
-        const bool bSameWindowSystem  = ( desc._surfaceKind == NativeSurfaceKind::Win32 ) == ( _wsiKind == VulkanWsiKind::Win32 ) &&
-                                        ( desc._surfaceKind == NativeSurfaceKind::Wayland ) == ( _wsiKind == VulkanWsiKind::Wayland );
+        const bool bSameWindowSystem  = ( desc._surfaceType == NativeSurfaceType::Win32 ) == ( _wsiType == VulkanWsiType::Win32 ) &&
+                                        ( desc._surfaceType == NativeSurfaceType::Wayland ) == ( _wsiType == VulkanWsiType::Wayland );
         const bool bNoDeviceForWindow = bSameWindowSystem == false || _device.isValid() == false;
         if ( bNoDeviceForWindow || isDeviceLost() )
             return nullptr;
@@ -1789,7 +1789,7 @@ namespace sw
         const RHIFormat                windowFormat = getUITargetFormat();
         unique_ptr<VulkanRHISwapChain> pSwapChain   = make_unique<VulkanRHISwapChain>();
         pSwapChain->setRequested( windowFormat, 0 );
-        if ( pSwapChain->createSurface( _instance.get(), desc._pWindowHandle, desc._pWindowDisplay, _wsiKind ) == false )
+        if ( pSwapChain->createSurface( _instance.get(), desc._pWindowHandle, desc._pWindowDisplay, _wsiType ) == false )
             return nullptr;
         VkBool32   bPresentSupported = VK_FALSE;
         const bool bQueried          = isVkSuccess( vkGetPhysicalDeviceSurfaceSupportKHR( _physicalDevice, _graphicsQueueFamilyIndex, pSwapChain->getSurface(), &bPresentSupported ),
@@ -1917,7 +1917,7 @@ namespace sw
         _pHWnd           = _pSurface->getSurfaceHandle(); // 새 ANativeWindow 다(같은 자리의 다른 창)
         _pDisplayHandle  = _pSurface->findSurfaceDisplay();
         _requestedExtent = _pSurface->getSurfaceExtent();
-        if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiKind ) == false )
+        if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiType ) == false )
             return false;
         // 큐 패밀리는 그대로 쓴다 — 같은 장치의 새 창이라 표시 지원이 같다(Android 는 그래픽 큐가 늘 표시한다, 기억). 스왑체인은 다음 프레임이 다시 짓는다.
         _bSwapChainDirty = 1;
@@ -1992,7 +1992,7 @@ namespace sw
         // 스왑체인이 서피스 위에 있으므로 스왑체인 → 서피스 순으로 버리고 서피스 → 스왑체인 순으로 만든다.
         destroyFrameFences();
         _swapChain.destroyAll();
-        if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiKind ) == false )
+        if ( _swapChain.createSurface( _instance.get(), _pHWnd, _pDisplayHandle, _wsiType ) == false )
             return false;
         // 새 서피스를 이 큐가 프레젠트할 수 있는지 — 고를 때(pickPhysicalDevice) 본 것은 옛 서피스다.
         VkBool32   bPresentSupported = VK_FALSE;
@@ -2960,7 +2960,7 @@ namespace sw
         block._capacity   = capacity;
         block._bDedicated = bDedicated ? SW_TRUE : SW_FALSE;
         if ( const VulkanBufferRecord* const pRecord = resolveAllocatedBuffer( block._buffer ) )
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( block._buffer ), RHIMemoryKind::Staging, pRecord->_memory._sizeBytes );
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeBuffer( block._buffer ), RHIMemoryType::Staging, pRecord->_memory._sizeBytes );
         return block;
     }
 
@@ -3407,7 +3407,7 @@ namespace sw
                              pName, capacityBytes );
             return false;
         }
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( outBuffer._memory._allocation ), RHIMemoryKind::Staging, outBuffer._memory._sizeBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( outBuffer._memory._allocation ), RHIMemoryType::Staging, outBuffer._memory._sizeBytes );
         return true;
     }
 
@@ -3837,7 +3837,7 @@ namespace sw
                 return false;
             _objects._descriptorPool.attach( _device.get(), descriptorPool );
             // 디스크립터 풀의 크기는 Vulkan 이 알려 주지 않는다. 0 으로 숨기지 않고 "크기 모름" 칸에서 센다.
-            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ), RHIMemoryKind::Descriptor, kRHIMemoryUnknownBytes );
+            getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( _objects._descriptorPool.get() ), RHIMemoryType::Descriptor, kRHIMemoryUnknownBytes );
         }
         for ( VulkanDescriptorPoolSet& poolSet : _arrFrameDescriptorPoolSet )
         {
@@ -4079,7 +4079,7 @@ namespace sw
         if ( isVkSuccess( vkCreateDescriptorPool( _device.get(), &poolInfo, nullptr, &pool ), "vkCreateDescriptorPool" ) == false )
             return VK_NULL_HANDLE;
         // 디스크립터 풀의 크기는 Vulkan 이 알려 주지 않는다. 0 으로 숨기지 않고 "크기 모름" 칸에서 센다. 내리는 자리는 destroyDescriptorPoolSet 하나다.
-        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( pool ), RHIMemoryKind::Descriptor, kRHIMemoryUnknownBytes );
+        getMemoryTracker().recordAllocation( RHIMemoryKey::makeDeviceObject( pool ), RHIMemoryType::Descriptor, kRHIMemoryUnknownBytes );
         return pool;
     }
 

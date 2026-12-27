@@ -157,7 +157,7 @@ namespace sw
     struct MonsterGrowthEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             LevelUp = 0,
             LearnedMove,
@@ -166,7 +166,7 @@ namespace sw
         };
         hashed_string _id{}; ///< 기술이나 종의 id
         int32         _level{ 0 };
-        Kind          _kind{ Kind::LevelUp };
+        Type          _type{ Type::LevelUp };
     };
 
     /** @brief 보관한 곳입니다. */

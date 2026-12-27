@@ -127,16 +127,16 @@ namespace sw
         // (2) 버튼 → 어빌리티 입력 번호. 플레이어의 영입 · 명령 버튼은 편성(남의 오브젝트)을 쓰므로 틱 뒤로 미룬다.
         static const hashed_string s_inviteButton{ ArenaInputActions::kArenaInvite };
         static const hashed_string s_orderButton{ ArenaInputActions::kArenaOrder };
-        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_inviteButton ) ) )
+        if ( _type == ArenaUnitType::Player && intent.wasTriggered( pPawn->findButton( s_inviteButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
                 if ( PartyComponent* pParty = self.findParty( manager ) )
-                    (void)pParty->submit( PartyCommand{ PartyCommandKind::RecruitNext, false, hashed_string{}, float3{} } );
+                    (void)pParty->submit( PartyCommand{ PartyCommandType::RecruitNext, false, hashed_string{}, float3{} } );
             } );
         }
         static const hashed_string s_selectButton{ ArenaInputActions::kArenaSelect };
-        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_selectButton ) ) )
+        if ( _type == ArenaUnitType::Player && intent.wasTriggered( pPawn->findButton( s_selectButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
@@ -144,16 +144,16 @@ namespace sw
                     self.selectNextMember( *pParty );
             } );
         }
-        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_orderButton ) ) )
+        if ( _type == ArenaUnitType::Player && intent.wasTriggered( pPawn->findButton( s_orderButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
                 if ( PartyComponent* pParty = self.findParty( manager ) )
-                    (void)pParty->submit( PartyCommand{ PartyCommandKind::CycleOrder, false, self._selectedMember, float3{} } );
+                    (void)pParty->submit( PartyCommand{ PartyCommandType::CycleOrder, false, self._selectedMember, float3{} } );
             } );
         }
         static const hashed_string s_sendButton{ ArenaInputActions::kArenaSend };
-        if ( _kind == ArenaUnitKind::Player && intent.wasTriggered( pPawn->findButton( s_sendButton ) ) )
+        if ( _type == ArenaUnitType::Player && intent.wasTriggered( pPawn->findButton( s_sendButton ) ) )
         {
             context.deferPostTickOnComponent( *this, []( ArenaUnitComponent& self, GameObjectManager& manager )
             {
@@ -167,7 +167,7 @@ namespace sw
                 const float32 halfSize = pMode->getArenaHalfSize();
                 point._x               = MathUtil::clamp( point._x, -halfSize, halfSize );
                 point._z               = MathUtil::clamp( point._z, -halfSize, halfSize );
-                (void)pParty->submit( PartyCommand{ PartyCommandKind::SendTo, false, self._selectedMember, point } );
+                (void)pParty->submit( PartyCommand{ PartyCommandType::SendTo, false, self._selectedMember, point } );
             } );
         }
         const bool bWasAiming = _aimingInputID != 0;
@@ -187,7 +187,7 @@ namespace sw
         const bool               bWantsMove = direction.getLengthSquared() > 0.0f && speed.has_value();
         if ( bWantsMove && constraint._bMoveBlocked == SW_FALSE )
             position = position + direction * ( *speed * constraint._speedScale * context.getDeltaTime().count() );
-        if ( isArenaEnemyKind( _kind ) )
+        if ( isArenaEnemyType( _type ) )
             separateFromEnemies( *pGameMode, position );
         const float32 halfSize = pGameMode->getArenaHalfSize();
         position._x            = MathUtil::clamp( position._x, -halfSize, halfSize );
@@ -272,7 +272,7 @@ namespace sw
             const ProjectileDef* pProjectile = pProjectiles != nullptr ? pProjectiles->find( projectileID ) : nullptr;
             if ( pProjectile == nullptr || pProjectile->_range <= 0.0f )
                 return false;
-            outShape._kind   = AreaShapeKind::Line;
+            outShape._type   = AreaShapeType::Line;
             outShape._radius = pProjectile->_range;
             outShape._width  = MathUtil::max( pProjectile->_radius * 2.0f, ArenaUnitComponentInternal::kMinAimWidth );
             return true;
@@ -280,7 +280,7 @@ namespace sw
         const optional<float32> range = ability.getParameter( "range" );
         if ( range.has_value() == false )
             return false;
-        outShape._kind   = AreaShapeKind::Circle;
+        outShape._type   = AreaShapeType::Circle;
         outShape._radius = *range;
         return true;
     }
@@ -313,7 +313,7 @@ namespace sw
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
             const ArenaUnitSnapshot& other = pView[viewIndex];
-            if ( other._object == self || isArenaEnemyKind( other._kind ) == false )
+            if ( other._object == self || isArenaEnemyType( other._type ) == false )
                 continue;
             const float3  apart    = inoutPosition - other._position._value;
             const float32 distance = apart.getLength();

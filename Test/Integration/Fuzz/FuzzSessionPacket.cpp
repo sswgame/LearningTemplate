@@ -35,7 +35,7 @@ namespace
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
                 sw::SecretBuffer message;
-                for ( const sw::NetChannelKind channel : sw::EnumRange<sw::NetChannelKind>{} )
+                for ( const sw::NetChannelType channel : sw::EnumRange<sw::NetChannelType>{} )
                 {
                     while ( connection.receiveMessage( channel, message ) )
                     {

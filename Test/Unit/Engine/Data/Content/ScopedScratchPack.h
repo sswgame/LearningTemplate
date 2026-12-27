@@ -31,7 +31,7 @@ namespace sw::test
         /** @brief 매니페스트의 데이터 줄 하나입니다(종류 이름 · 도메인 폴더 기준 파일). */
         struct DataRow
         {
-            string_view _kind;
+            string_view _type;
             string_view _relativePath;
         };
 
@@ -56,7 +56,7 @@ namespace sw::test
             for ( const DataRow& row : listRow )
             {
                 const AssetGUID guid = AssetGUID::create();
-                manifest.appendFormat( R"(<Data kind="%#" asset="%#"/>)", row._kind, guid.toString() );
+                manifest.appendFormat( R"(<Data type="%#" asset="%#"/>)", row._type, guid.toString() );
                 AssetIndex::record( guid, ScopedScratchDomain::makeID( row._relativePath ).str() );
             }
             manifest.append( "</ContentPack>" );

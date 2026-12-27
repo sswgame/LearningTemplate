@@ -163,8 +163,8 @@ namespace sw
                 }
             }
 
-            /** @brief 에디터 메타데이터 줄 표와 정적 등록(@p pKind 는 `Type` · `Enum`)을 출력합니다. 줄이 없으면 아무것도 쓰지 않고 false 입니다. */
-            static bool emitEditorRowTable( CodeEmit& emit, const string& fqn, const utf8* pKind, const vector<string>& listRow )
+            /** @brief 에디터 메타데이터 줄 표와 정적 등록(@p pType 는 `Type` · `Enum`)을 출력합니다. 줄이 없으면 아무것도 쓰지 않고 false 입니다. */
+            static bool emitEditorRowTable( CodeEmit& emit, const string& fqn, const utf8* pType, const vector<string>& listRow )
             {
                 if ( listRow.empty() )
                     return false;
@@ -179,20 +179,20 @@ namespace sw
                 }
                 emit.pop();
                 emit.line( "};" );
-                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pKind, id, CodeEmit::quoted( fqn ), id,
+                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pType, id, CodeEmit::quoted( fqn ), id,
                             static_cast<uint32>( listRow.size() ) );
-                emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pKind, id, id );
+                emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pType, id, id );
                 emit.blank();
                 return true;
             }
 
-            /** @brief 생성 코드에 넣을 `sw::ContainerKind::X` 식입니다. */
-            static string makeContainerKindExpr( const ContainerKind kind ) { return CodeEmit::enumeratorExpr( "sw::ContainerKind", toString( kind ) ); }
+            /** @brief 생성 코드에 넣을 `sw::ContainerCategory::X` 식입니다. */
+            static string makeContainerCategoryExpr( const ContainerCategory category ) { return CodeEmit::enumeratorExpr( "sw::ContainerCategory", toString( category ) ); }
 
             /** @brief 바깥 컨테이너에서 한 겹 벗길 멤버 이름(mapped_type / value_type)입니다. */
-            static const utf8* getElementTypeMember( const ContainerKind outerKind ) noexcept
+            static const utf8* getElementTypeMember( const ContainerCategory outerCategory ) noexcept
             {
-                return ( outerKind == ContainerKind::Map ) ? constant::reflection::kMappedType : constant::reflection::kValueType;
+                return ( outerCategory == ContainerCategory::Map ) ? constant::reflection::kMappedType : constant::reflection::kValueType;
             }
 
             /**
@@ -202,7 +202,7 @@ namespace sw
             static const ParsedPropertyInfo* findOwnRangeField( const ParsedTypeInfo& typeInfo, const string& text, bool& outbNegate )
             {
                 const vector<ParsedRangeTerm> listTerm = ParsedRangeExpr::splitTerms( text );
-                if ( listTerm.size() != 1 || listTerm.front()._kind != RangeTermKind::Field )
+                if ( listTerm.size() != 1 || listTerm.front()._type != RangeTermType::Field )
                     return nullptr;
                 const ParsedPropertyInfo* pField = typeInfo.findProperty( listTerm.front()._name );
                 if ( pField != nullptr )
@@ -249,10 +249,10 @@ namespace sw
             static string makeDefaultLiteral( const ParsedPropertyInfo& prop )
             {
                 const string_view     text = StringUtil::trim( prop._defaultValue );
-                const LayoutValueKind kind = prop._layoutType != nullptr ? prop._layoutType->_kind : LayoutValueKind::Ineligible;
-                if ( kind == LayoutValueKind::String )
+                const LayoutValueType type = prop._layoutType != nullptr ? prop._layoutType->_type : LayoutValueType::Ineligible;
+                if ( type == LayoutValueType::String )
                     return CodeEmit::quoted( text );
-                const bool bBareEnumerator = kind == LayoutValueKind::Enum && prop._layoutType->_enum != nullptr && TypeSpelling::isQualified( text ) == false &&
+                const bool bBareEnumerator = type == LayoutValueType::Enum && prop._layoutType->_enum != nullptr && TypeSpelling::isQualified( text ) == false &&
                                              ( text.empty() == false && CharUtil::isDigit( text.front() ) == false && text.front() != '-' );
                 if ( bBareEnumerator )
                 {
@@ -1173,9 +1173,9 @@ namespace sw
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kMetaText%#", propIndex );
             StringBuilder<constant::buffer::kMax1024> rows;
-            for ( const auto& [kind, text] : output._listText )
+            for ( const auto& [type, text] : output._listText )
             {
-                rows.appendFormat( "{ PropertyMetadataTextKind::%#, %# }, ", kind, CodeEmit::quoted( text ) );
+                rows.appendFormat( "{ PropertyMetadataTextType::%#, %# }, ", type, CodeEmit::quoted( text ) );
             }
             emit.linef( "static constexpr PropertyMetadataText %#[] = { %#};", tableName.view(), rows.view() );
             textTable = tableName.toString();
@@ -1186,11 +1186,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> textCount;
         textCount.appendFormat( "%#u", static_cast<uint32>( output._listText.size() ) );
         // 단위는 상수 문맥에서 철자를 열거로 바꾼다 — 표에서 빠진 철자는 컴파일 오류다(검증은 `applyDisplayMeta` 가 먼저 했다).
-        string unit( "ReflectUnitKind::None" );
+        string unit( "ReflectUnitType::None" );
         if ( prop._units.empty() == false )
         {
             StringBuilder<constant::buffer::kMax128> unitExpr;
-            unitExpr.appendFormat( "ReflectUnit::getRequiredKindOf( %# )", CodeEmit::quoted( prop._units ) );
+            unitExpr.appendFormat( "ReflectUnit::getRequiredTypeOf( %# )", CodeEmit::quoted( prop._units ) );
             unit = unitExpr.toString();
         }
         // 기본값 · 편집 조건은 글이 아니라 컴파일된 대입 · 판정이다 — 이름 · 철자가 틀리면 이 칸이 컴파일되지 않는다.
@@ -1218,7 +1218,7 @@ namespace sw
             { CodeEmit::flagExpr( output._listFlag, "PropertyMetadataFlag" ), "0u" },
             { prop._bHasMinRange != SW_FALSE ? CodeEmit::floatLiteral( prop._minRange ) : string( "0.0f" ), "0.0f" },
             { prop._bHasMaxRange != SW_FALSE ? CodeEmit::floatLiteral( prop._maxRange ) : string( "1.0f" ), "1.0f" },
-            { unit, "ReflectUnitKind::None" },
+            { unit, "ReflectUnitType::None" },
             { maxCount.toString(), "0u" },
             { textTable, "nullptr" },
             { textCount.toString(), "0u" },
@@ -1243,7 +1243,7 @@ namespace sw
         // 단계마다 상수 줄 하나다 — 안쪽이 먼저 있어야 바깥이 그 주소를 든다(아래에서 거꾸로 낸다).
         struct Level
         {
-            string _kind;
+            string _category;
             string _typeName;
             string _elementTypeName;
             string _keyTypeName;
@@ -1259,21 +1259,21 @@ namespace sw
         const ParsedContainerNode& root        = prop._container;
         const string               wrapperType = makeWrapperType( root._containerType, 0 );
         vector<Level>              listLevel;
-        listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( root._containerKind ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
+        listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
                                     _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
-        const ParsedContainerNode* pNode        = root._elementNested.get();
-        ContainerKind              previousKind = root._containerKind;
-        int32                      depth        = 1;
+        const ParsedContainerNode* pNode            = root._elementNested.get();
+        ContainerCategory          previousCategory = root._containerCategory;
+        int32                      depth            = 1;
         // 깊이 한도는 두지 않는다 — 단계마다 앞 단계의 원소 형식 별칭(`NestC<프로퍼티>_<깊이>`)을 잇는 반복이라 몇 겹이든 같다. 예전 한도(3)는 넘는 단계를 조용히 잘랐다.
         while ( pNode != nullptr && pNode->_bIsContainer )
         {
             emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1,
-                        CodeGeneratorInternal::getElementTypeMember( previousKind ) );
+                        CodeGeneratorInternal::getElementTypeMember( previousCategory ) );
             // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
-            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerKindExpr( pNode->_containerKind ), pNode->_typeName, _session._typeNameMap.normalize( pNode->_elementTypeName ), pNode->_keyTypeName,
+            listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( pNode->_containerCategory ), pNode->_typeName, _session._typeNameMap.normalize( pNode->_elementTypeName ), pNode->_keyTypeName,
                                         makeWrapperType( pNode->_containerType, depth ) } );
-            previousKind = pNode->_containerKind;
-            pNode        = pNode->_elementNested.get();
+            previousCategory = pNode->_containerCategory;
+            pNode            = pNode->_elementNested.get();
             ++depth;
         }
         for ( size_t level = listLevel.size(); level-- > 0; )
@@ -1285,24 +1285,24 @@ namespace sw
             else
                 next.append( "nullptr" );
             emit.linef( "static constexpr NestedContainerDesc kNested%#_%#{ %#, %#, %#, %#, &ContainerWrapperOf<%#>::kInstance, %# };", propIndex, static_cast<uint32>( level ),
-                        entry._kind, CodeEmit::quoted( entry._typeName ), CodeEmit::quoted( entry._elementTypeName ), CodeEmit::quoted( entry._keyTypeName ), entry._wrapperType,
+                        entry._category, CodeEmit::quoted( entry._typeName ), CodeEmit::quoted( entry._elementTypeName ), CodeEmit::quoted( entry._keyTypeName ), entry._wrapperType,
                         next.view() );
         }
 
         // 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · 역할이 래퍼 형식과 같은지 컴파일이 본다 — 어긋나면 이 칸의 생성 코드가 멈춘다.
-        // 표 밖 컨테이너(`REFLECT_CONTAINER( Kind, Stem )`)는 역할 칸이 없어 종류만 본다.
+        // 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)는 역할 칸이 없어 종류만 본다.
         StringBuilder<constant::buffer::kMax512> wrapper;
         const ContainerTypeRule*                 pRule = _session._containerTypeMap.findByWrapperStem( root._containerType );
         if ( pRule != nullptr )
         {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorInternal::makeContainerKindExpr( pRule->_kind ), pRule->_bState == SW_TRUE ? "true" : "false",
+            wrapper.appendFormat( "ContainerWrapperOf<%#>::getChecked<%#, %#, %#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( pRule->_category ), pRule->_bState == SW_TRUE ? "true" : "false",
                                   pRule->_bFixed == SW_TRUE ? "true" : "false" );
         }
         else
         {
-            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfKind<%#>()", wrapperType, CodeGeneratorInternal::makeContainerKindExpr( root._containerKind ) );
+            wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfCategory<%#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ) );
         }
-        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, CodeGeneratorInternal::makeContainerKindExpr( root._containerKind ),
+        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ),
                     CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._keyTypeName ) ),
                     wrapper.view(), propIndex );
         StringBuilder<constant::buffer::kMax64> address;

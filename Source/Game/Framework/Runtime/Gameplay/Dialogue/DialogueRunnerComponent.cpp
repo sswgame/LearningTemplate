@@ -121,8 +121,8 @@ namespace sw
         const DialogueAssetNode* pNode    = bWaiting && io.isOk() ? _graph.findNode( _currentNodeID ) : nullptr;
         // 기다리던 노드가 그래프에서 사라졌거나 종류가 바뀌었으면 이어 갈 수 없다(거절하면 OR_REVERT 가 앞 상태로 되돌린다).
         const bool bChoiceState = _state == DialogueRunnerState::WaitingForChoice;
-        const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeKind::Dialogue || pNode->_type == DialogueAssetNodeKind::Statement );
-        const bool bNodeMatches = bChoiceState ? pNode != nullptr && pNode->_type == DialogueAssetNodeKind::Choice : bLineNode;
+        const bool bLineNode    = pNode != nullptr && ( pNode->_type == DialogueAssetNodeType::Dialogue || pNode->_type == DialogueAssetNodeType::Statement );
+        const bool bNodeMatches = bChoiceState ? pNode != nullptr && pNode->_type == DialogueAssetNodeType::Choice : bLineNode;
         const bool bNodeUsable  = bWaiting == false || bNodeMatches;
         if ( io.validate( bNodeUsable ) == false || io.validate( _record.isConsistent() ) == false )
             return;
@@ -189,8 +189,8 @@ namespace sw
         const ConditionNameResolver names      = GameFlags::makeNameResolver(); // Branch 는 팩의 플래그 표에 선언된 플래그만 읽는다
         for ( const DialogueAssetNode& node : _graph._listNode )
         {
-            const bool bBranch = node._type == DialogueAssetNodeKind::Branch;
-            const bool bAction = node._type == DialogueAssetNodeKind::Action;
+            const bool bBranch = node._type == DialogueAssetNodeType::Branch;
+            const bool bAction = node._type == DialogueAssetNodeType::Action;
             if ( bBranch == false && bAction == false )
                 continue;
             DialogueCompiledNode compiled;
@@ -379,7 +379,7 @@ namespace sw
     const DialogueAssetNode* DialogueRunnerComponent::findCurrentStatement() const
     {
         const DialogueAssetNode* pNode = _state == DialogueRunnerState::ShowingDialogue ? _graph.findNode( _currentNodeID ) : nullptr;
-        return pNode != nullptr && pNode->_type == DialogueAssetNodeKind::Statement ? pNode : nullptr;
+        return pNode != nullptr && pNode->_type == DialogueAssetNodeType::Statement ? pNode : nullptr;
     }
 
     bool DialogueRunnerComponent::press()
@@ -551,7 +551,7 @@ namespace sw
                 continue;
             const uint32             fromID = DialogueGraphAsset::decodePinNodeID( link._fromPin );
             const DialogueAssetNode* pFrom  = _graph.findNode( fromID );
-            if ( pFrom != nullptr && pFrom->_type == DialogueAssetNodeKind::Statement )
+            if ( pFrom != nullptr && pFrom->_type == DialogueAssetNodeType::Statement )
             {
                 executeNode( fromID );
                 return true;
@@ -946,7 +946,7 @@ namespace sw
         _listCurrentChoice.clear();
         _bPerceiving = false;
         restartReveal(); // 알림 전에 — 핸들러가 바로 넘길 수 있다
-        if ( node._type == DialogueAssetNodeKind::Choice )
+        if ( node._type == DialogueAssetNodeType::Choice )
         {
             _listCurrentChoice = node._listChoice;
             for ( string& choice : _listCurrentChoice )
@@ -983,12 +983,12 @@ namespace sw
 
         switch ( node._type )
         {
-            case DialogueAssetNodeKind::Start:
+            case DialogueAssetNodeType::Start:
             {
                 break;
             }
-            case DialogueAssetNodeKind::Dialogue:
-            case DialogueAssetNodeKind::Statement:
+            case DialogueAssetNodeType::Dialogue:
+            case DialogueAssetNodeType::Statement:
             {
                 _state = DialogueRunnerState::ShowingDialogue;
                 _choiceTimer.clear();
@@ -996,7 +996,7 @@ namespace sw
                 showNode( node );
                 return false;
             }
-            case DialogueAssetNodeKind::Choice:
+            case DialogueAssetNodeType::Choice:
             {
                 _state = DialogueRunnerState::WaitingForChoice;
                 _choiceTimer.start( node._timeLimit );
@@ -1004,17 +1004,17 @@ namespace sw
                 showNode( node );
                 return false;
             }
-            case DialogueAssetNodeKind::Check:
+            case DialogueAssetNodeType::Check:
             {
                 input._bConditionMet = rollCheck( node );
                 break;
             }
-            case DialogueAssetNodeKind::Branch:
+            case DialogueAssetNodeType::Branch:
             {
                 input._bConditionMet = evaluateCondition( nodeID );
                 break;
             }
-            case DialogueAssetNodeKind::Action:
+            case DialogueAssetNodeType::Action:
             {
                 // 핸들러가 그 안에서 대화를 멈추거나 · 다시 시작하거나 · 진행시켰으면 여기서 더 가지 않는다.
                 // 상태 값으로는 알 수 없다 — 첫 대사 전의 Action 은 원래 Idle 에서 돈다.
@@ -1024,12 +1024,12 @@ namespace sw
                     return false;
                 break;
             }
-            case DialogueAssetNodeKind::End:
+            case DialogueAssetNodeType::End:
             {
                 finishDialogue();
                 return false;
             }
-            case DialogueAssetNodeKind::Count:
+            case DialogueAssetNodeType::Count:
             {
                 SW_LOG_WARNING_ID( "DialogueRunnerComponent.DialogueRunnerNodeUnknownType", "DialogueRunner: node %# has unknown type %#; finishing the dialogue.", nodeID, static_cast<uint32>( node._type ) );
                 finishDialogue();

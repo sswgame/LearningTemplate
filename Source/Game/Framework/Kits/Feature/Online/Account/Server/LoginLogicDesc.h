@@ -35,7 +35,7 @@ namespace sw
     struct LoginEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             LoggedIn = 0, ///< 새 세션이다
             Resumed,      ///< 토큰으로 돌아왔다. 같은 세션이고 비밀은 새로 받았다
@@ -46,7 +46,7 @@ namespace sw
         uint64            _accountID{ 0 };
         uint64            _sessionID{ 0 };
         LoginRevokeReason _reason{ LoginRevokeReason::None };
-        Kind              _kind{ Kind::LoggedIn };
+        Type              _type{ Type::LoggedIn };
     };
 
     /**

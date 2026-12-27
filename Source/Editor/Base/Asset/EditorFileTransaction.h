@@ -33,7 +33,7 @@ namespace sw::editor
     public:
         /** @brief 단계 하나입니다(저널 한 줄). */
         ENUM()
-        enum class StepKind : uint8
+        enum class StepType : uint8
         {
             Move,      ///< `_path` 를 `_target` 으로 옮겼다(`_target` 은 없던 자리)
             Overwrite, ///< `_path` 를 덮어쓰거나 만들었다. 있던 파일이면 `_backup` 이 원본이다
@@ -42,7 +42,7 @@ namespace sw::editor
         };
         struct Step
         {
-            StepKind       _kind{ StepKind::Move };
+            StepType       _type{ StepType::Move };
             AbsolutePath   _path;
             AbsolutePath   _target;   ///< Move 의 대상
             AbsolutePath   _backup;   ///< Overwrite · Remove 의 원본 사본(없던 파일을 만든 Overwrite 는 빈 경로)

@@ -1147,8 +1147,8 @@ namespace sw
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
-        NativeSurfaceKind    _surfaceKind;                     ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
-        VulkanWsiKind        _wsiKind;                         ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
+        NativeSurfaceType    _surfaceType;                     ///< 두 핸들의 창 시스템(리눅스 WSI 를 고른다 — X11 이면 xlib · xcb, Wayland 면 wayland)
+        VulkanWsiType        _wsiType;                         ///< 인스턴스를 만들 때 고른 서피스 확장(`createSurface` 가 이 값으로 만든다). 인스턴스 전에는 None
         RHILogicalExtent     _requestedExtent;                 ///< 주 스왑체인에 요청할 창 크기(논리). 이미지 크기는 서피스 회전으로 스왑체인이 정한다
         uint32               _depthFormat;                     ///< VkFormat. createTexture 와 렌더 패스가 함께 쓰는 깊이 포맷
         uint32               _surfaceLostCount;                ///< 이 디바이스가 서피스를 잃은 횟수(진단용)

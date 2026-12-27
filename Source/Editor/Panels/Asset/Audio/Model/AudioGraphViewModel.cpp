@@ -167,7 +167,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AudioGraphViewModel::addNode( AudioGraphNodeKind type, const float2& canvasPosition )
+    bool AudioGraphViewModel::addNode( AudioGraphNodeType type, const float2& canvasPosition )
     {
         uint32 newIndex{ 0 };
         if ( AudioGraphViewModel::addNode( _editGraph, type, canvasPosition, newIndex ) == false )
@@ -340,7 +340,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AudioGraphViewModel::addNode( AudioGraphDef& inoutDef, AudioGraphNodeKind type, const float2& canvasPosition, uint32& outNodeIndex )
+    bool AudioGraphViewModel::addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex )
     {
         if ( inoutDef._listNode.size() >= AudioGraphDef::kMaxNodeCount )
             return false;

@@ -48,8 +48,8 @@ namespace sw
         static constexpr const utf8* kPresetFolder    = "presets";
         static constexpr const utf8* kPresetExtension = ".appearance.xml";
 
-        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
-        static constexpr const utf8* kDataKind = "appearance";
+        /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
+        static constexpr const utf8* kDataType = "appearance";
         /** @brief 외형 폴더 안 아이템 외형 · 몸 프로필 파일의 이름입니다. 읽는 파일 표(`isDataFile`)와 두 파일만 따로 여는 캐릭터 편집기가 함께 쓴다. */
         static constexpr const utf8* kItemVisualsFile  = "appearance.itemvisuals.xml";
         static constexpr const utf8* kBodyProfilesFile = "appearance.bodyprofiles.xml";
@@ -138,8 +138,8 @@ namespace sw
         [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outListRegion );
         /** @brief `readFolder` 뒤의 검사입니다(피팅 표의 몸 영역 · `finishLoad`). 오류가 없으면 true 입니다. */
         [[nodiscard]] bool finishFolderLoad( const ItemCatalog& itemCatalog );
-        /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pKind — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
-        void reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName );
+        /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pType — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
+        void reportHashClashes( const utf8* pType, const vector<hashed_string>& listName );
         /** @brief 공유 코드 · 네트워크가 해시로 싣는 이름 목록마다 겹침을 봅니다. */
         void validateNameHashes();
         void validateItems();

@@ -88,20 +88,20 @@ namespace sw
             const bool bRoleSet     = bRollbackSet && bTakeDownSet;
             return bLengthSet && bRoleSet && bGrantSet;
         }
-        /** @brief Super 아래의 @p role 이 걸 수 있는 @p kind 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
-        [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionKind kind ) const
+        /** @brief Super 아래의 @p role 이 걸 수 있는 @p type 제재의 최대 길이입니다. 걸 수 없는 조합은 0 이다. */
+        [[nodiscard]] Duration getMaxSanction( AdminRole role, ServiceSanctionType type ) const
         {
-            if ( role < AdminProtocol::getRequiredRole( AdminMethod::SetSanction::kID, kind, _sanctionRole ) )
+            if ( role < AdminProtocol::getRequiredRole( AdminMethod::SetSanction::kID, type, _sanctionRole ) )
                 return Duration::zero();
-            const Duration operatorMax = kind == ServiceSanctionKind::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;
+            const Duration operatorMax = type == ServiceSanctionType::MatchBan ? _operatorMaxMatchBan : _operatorMaxSanction;
             if ( role == AdminRole::Support )
                 return _supportMaxSanction < operatorMax ? _supportMaxSanction : operatorMax; // 아래 등급이 위 등급보다 길게 걸지 않는다
             return role == AdminRole::Operator ? operatorMax : Duration::zero();
         }
         /** @brief Super 아래의 @p role 이 걸 수 있는 범위 제재의 최대 길이입니다. 걸 수 없는 등급은 0 이다. */
-        [[nodiscard]] Duration getMaxScopedSanction( AdminRole role, ServiceScopedSanctionKind kind ) const
+        [[nodiscard]] Duration getMaxScopedSanction( AdminRole role, ServiceScopedSanctionType type ) const
         {
-            if ( role < _scopedRole[kind] )
+            if ( role < _scopedRole[type] )
                 return Duration::zero();
             if ( role == AdminRole::Support )
                 return _supportMaxSanction < _operatorMaxSanction ? _supportMaxSanction : _operatorMaxSanction;

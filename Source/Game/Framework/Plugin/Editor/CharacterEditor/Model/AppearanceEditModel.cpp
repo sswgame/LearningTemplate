@@ -192,7 +192,7 @@ namespace sw::editor
     {
         if ( param._symmetry.empty() || other._name == param._name )
             return false;
-        return other._symmetry == param._symmetry && other._kind == param._kind;
+        return other._symmetry == param._symmetry && other._type == param._type;
     }
 
     void AppearanceEditModel::setNumberSymmetric( const vector<CustomizationParamDef>& listParameter, const CustomizationParamDef& param, float32 value )

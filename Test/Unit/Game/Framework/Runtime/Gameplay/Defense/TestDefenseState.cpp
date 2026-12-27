@@ -22,7 +22,7 @@ namespace
     constexpr const utf8* kDefenseXML = R"(<Defense guardArc="180" guardCost="2" guardChip="0.25" guardPoise="0.5" guardBreakTime="1" justGuardChip="0" riposteMultiplier="3" riposteTime="0.5" reflectRadius="2" reflectTime="0.25" reflectSpeed="2" reflectDamage="3">
   <Parry><Window grade="Perfect" early="0.125" late="0"/></Parry>
   <JustGuard><Window grade="Just" early="0.25" late="0"/></JustGuard>
-  <Cue kind="Parried" hitstop="0.125" sound="Parry"/>
+  <Cue type="Parried" hitstop="0.125" sound="Parry"/>
 </Defense>)";
 
     [[nodiscard]] bool loadDefense( DefenseRules& rules, const utf8* pXML )
@@ -46,28 +46,28 @@ SW_TEST_CASE( DefenseStateTest, PressAgePicksParryThenJustGuardThenGuard )
 {
     DefenseRules rules;
     SW_REQUIRE_TRUE( loadDefense( rules, kDefenseXML ) );
-    SW_REQUIRE_NOT_NULL( rules.findCue( DefenseKind::Parried ) );
+    SW_REQUIRE_NOT_NULL( rules.findCue( DefenseType::Parried ) );
     DefenseState defense;
     defense.setStance( DefenseStance::Standing );
 
     defense.pressGuard( rules );
     defense.update( rules, GameSeconds{ 0.125f } );
     const DefenseResult parried = defense.resolve( rules, makeAttack( 8.0f ), nullptr );
-    SW_EXPECT_TRUE( parried._kind == DefenseKind::Parried );
+    SW_EXPECT_TRUE( parried._type == DefenseType::Parried );
     SW_EXPECT_EQUAL( hashed_string( "Perfect" ), parried._grade );
     SW_EXPECT_NEAR( 0.0f, parried._damageScale, 0.0001f );
     SW_EXPECT_NEAR( 3.0f, defense.takeRiposte( rules ), 0.0001f );
     SW_EXPECT_NEAR( 1.0f, defense.takeRiposte( rules ), 0.0001f );
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 8.0f ), nullptr )._kind == DefenseKind::Blocked ); // 누름은 한 번만
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 8.0f ), nullptr )._type == DefenseType::Blocked ); // 누름은 한 번만
 
     defense.pressGuard( rules );
     defense.update( rules, GameSeconds{ 0.25f } );
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 8.0f ), nullptr )._kind == DefenseKind::JustBlocked );
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 8.0f ), nullptr )._type == DefenseType::JustBlocked );
 
     defense.pressGuard( rules );
     defense.update( rules, GameSeconds{ 0.5f } );
     const DefenseResult blocked = defense.resolve( rules, makeAttack( 8.0f ), nullptr );
-    SW_EXPECT_TRUE( blocked._kind == DefenseKind::Blocked );
+    SW_EXPECT_TRUE( blocked._type == DefenseType::Blocked );
     SW_EXPECT_NEAR( 0.25f, blocked._damageScale, 0.0001f );
     SW_EXPECT_NEAR( 0.5f, blocked._poiseScale, 0.0001f );
 }
@@ -83,17 +83,17 @@ SW_TEST_CASE( DefenseStateTest, FacingUnblockableAndHeight )
     DefenseAttack behind = makeAttack( 1.0f );
     behind._facingDot    = -1.0f;
     defense.pressGuard( rules );
-    SW_EXPECT_TRUE( defense.resolve( rules, behind, nullptr )._kind == DefenseKind::Hit );
+    SW_EXPECT_TRUE( defense.resolve( rules, behind, nullptr )._type == DefenseType::Hit );
 
     DefenseAttack unblockable = makeAttack( 1.0f );
     unblockable._bUnblockable = SW_TRUE;
     DefenseState guarding;
     guarding.setStance( DefenseStance::Standing );
-    SW_EXPECT_TRUE( guarding.resolve( rules, unblockable, nullptr )._kind == DefenseKind::Hit );
-    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::Low ), nullptr )._kind == DefenseKind::Hit );
+    SW_EXPECT_TRUE( guarding.resolve( rules, unblockable, nullptr )._type == DefenseType::Hit );
+    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::Low ), nullptr )._type == DefenseType::Hit );
     guarding.setStance( DefenseStance::Crouching );
-    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::Low ), nullptr )._kind == DefenseKind::Blocked );
-    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::High ), nullptr )._kind == DefenseKind::Evaded );
+    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::Low ), nullptr )._type == DefenseType::Blocked );
+    SW_EXPECT_TRUE( guarding.resolve( rules, makeAttack( 1.0f, AttackHeight::High ), nullptr )._type == DefenseType::Evaded );
 }
 
 /** @brief [DefenseStateTest] 게이지가 모자라면 가드가 깨져 남은 것을 비우고, 깨진 시간 동안은 막지 못한다. 비용 배율은 장비 · 성장의 입구다 */
@@ -105,15 +105,15 @@ SW_TEST_CASE( DefenseStateTest, GuardGaugeBreaks )
     DefenseState defense;
     defense.setStance( DefenseStance::Standing );
 
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._kind == DefenseKind::Blocked );
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._type == DefenseType::Blocked );
     SW_EXPECT_NEAR( 40.0f, gauge.getValue(), 0.001f ); // 30 × 2
     defense.setModifiers( 1.0f, 0.5f );
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._kind == DefenseKind::Blocked );
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._type == DefenseType::Blocked );
     SW_EXPECT_NEAR( 10.0f, gauge.getValue(), 0.001f ); // 30 × 2 × 0.5
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._kind == DefenseKind::GuardBroken );
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 30.0f ), &gauge )._type == DefenseType::GuardBroken );
     SW_EXPECT_NEAR( 0.0f, gauge.getValue(), 0.001f );
     SW_EXPECT_TRUE( defense.isGuardBroken() );
-    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 1.0f ), &gauge )._kind == DefenseKind::Hit );
+    SW_EXPECT_TRUE( defense.resolve( rules, makeAttack( 1.0f ), &gauge )._type == DefenseType::Hit );
     defense.update( rules, GameSeconds{ 1.0f } );
     SW_EXPECT_FALSE( defense.isGuardBroken() );
 }
@@ -143,7 +143,7 @@ SW_TEST_CASE( DefenseStateTest, ReflectAndWindowScale )
     wide.setModifiers( 2.0f, 1.0f );
     wide.pressGuard( rules );
     wide.update( rules, GameSeconds{ 0.25f } ); // 패리 창 0.125 × 2
-    SW_EXPECT_TRUE( wide.resolve( rules, makeAttack( 1.0f ), nullptr )._kind == DefenseKind::Parried );
+    SW_EXPECT_TRUE( wide.resolve( rules, makeAttack( 1.0f ), nullptr )._type == DefenseType::Parried );
 }
 
 /** @brief [DefenseStateTest] 턴제 타이밍 방어: 가드 자세 없이도 저스트 가드이고, 방어 중이면 두 비율이 곱해진다. 모르는 원소는 거절한다 */
@@ -179,14 +179,14 @@ SW_TEST_CASE( DefenseStateTest, DirectionalGuardNeedsTheSameSide )
     DefenseAttack attack = makeAttack( 4.0f );
     attack._direction    = AttackDirection::Right;
     defense.pressGuard( rules );
-    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Hit );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._type == DefenseType::Hit );
 
     attack._direction = AttackDirection::Left;
     defense.pressGuard( rules );
-    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Parried );
-    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Blocked );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._type == DefenseType::Parried );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._type == DefenseType::Blocked );
     attack._direction = AttackDirection::None;
-    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._kind == DefenseKind::Blocked );
+    SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._type == DefenseType::Blocked );
 }
 
 SW_TEST_FILE_END()

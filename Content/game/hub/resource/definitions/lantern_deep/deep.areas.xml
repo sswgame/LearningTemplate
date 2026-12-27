@@ -9,8 +9,8 @@
 	<Area id="gallery" name="Broken Gallery" region="lantern_deep" x="28" y="0" w="14" h="13"/>
 	<Area id="thorn_run" name="Thorn Run" region="lantern_deep" x="42" y="0" w="11" h="13"/>
 	<Area id="lamp_hall" name="Hall of the Deep Lamp" region="lantern_deep" x="53" y="0" w="17" h="13"/>
-	<Link from="refuge" to="gallery" kind="Passage"/>
-	<Link from="refuge" to="cistern" kind="Ledge" requires="ability_lantern_leap"/>
-	<Link from="gallery" to="thorn_run" kind="Passage"/>
-	<Link from="thorn_run" to="lamp_hall" kind="Ledge" requires="ability_lantern_dash"/>
+	<Link from="refuge" to="gallery" type="Passage"/>
+	<Link from="refuge" to="cistern" type="Ledge" requires="ability_lantern_leap"/>
+	<Link from="gallery" to="thorn_run" type="Passage"/>
+	<Link from="thorn_run" to="lamp_hall" type="Ledge" requires="ability_lantern_dash"/>
 </AreaGraph>

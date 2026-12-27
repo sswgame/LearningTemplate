@@ -1358,7 +1358,7 @@ SW_TEST_CASE( DataStructureTest, HashMapEraseAllInSeveralOrdersStaysConsistent )
     constexpr int32 kCount = 12;
 
     // 앞에서부터 / 뒤에서부터 / 건너뛰며 — 세 순서 모두 같은 결과여야 한다.
-    for ( int32 orderKind = 0; orderKind < 3; ++orderKind )
+    for ( int32 orderType = 0; orderType < 3; ++orderType )
     {
         sw::unordered_map<int32, int32, AlwaysCollideHasher> map;
         sw::vector<int32>                                    listRemaining;
@@ -1371,9 +1371,9 @@ SW_TEST_CASE( DataStructureTest, HashMapEraseAllInSeveralOrdersStaysConsistent )
         while ( listRemaining.empty() == false )
         {
             size_t pickIndex = 0;
-            if ( orderKind == 1 )
+            if ( orderType == 1 )
                 pickIndex = listRemaining.size() - 1;
-            else if ( orderKind == 2 )
+            else if ( orderType == 2 )
                 pickIndex = listRemaining.size() / 2;
 
             const int32 key = listRemaining[pickIndex];

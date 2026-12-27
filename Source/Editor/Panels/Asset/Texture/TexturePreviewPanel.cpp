@@ -144,7 +144,7 @@ namespace sw::editor
             const utf8*               pLabel  = RenderTargetViewParams::getChannelLabel( channel );
             if ( channelIndex > 0 )
                 EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( pLabel ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleKind::Radio, pLabel, nullptr, _viewState._channel == channel } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, pLabel, nullptr, _viewState._channel == channel } ) )
                 _model.setChannel( channel );
             EditorAutomationTags::recordFormat( "texture.channel.%#", pLabel );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ShowOneTextureChannelAsGray" ) );

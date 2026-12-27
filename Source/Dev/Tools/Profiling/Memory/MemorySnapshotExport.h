@@ -84,8 +84,8 @@ namespace sw
         /** @brief 요약 파일 이름입니다(스냅숏 전체 내보내기의 첫 파일). */
         static constexpr const utf8* kSummaryFileName = "Summary.csv";
 
-        /** @brief 시트 @p kind 를 CSV 표로 바꿉니다(바이트 칸은 원값 + MB 칸). */
-        static CSVTable makeSheetTable( const MemorySnapshot& snapshot, MemorySheetKind kind );
+        /** @brief 시트 @p type 를 CSV 표로 바꿉니다(바이트 칸은 원값 + MB 칸). */
+        static CSVTable makeSheetTable( const MemorySnapshot& snapshot, MemorySheetType type );
         /** @brief 비교 @p diff 를 CSV 표로 바꿉니다(키 칸 · Before · After · Delta 바이트 + MB · Status). */
         static CSVTable makeDiffTable( const MemorySheetDiff& diff );
         /** @brief 스냅숏 머리(이름 · 원천 · GPU · 합 · 시트별 줄 수)를 CSV 표로 바꿉니다. */

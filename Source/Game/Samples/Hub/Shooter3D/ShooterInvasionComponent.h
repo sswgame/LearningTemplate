@@ -99,7 +99,7 @@ namespace sw
     /**
      * @class ShooterInvasionComponent
      * @brief 플레이어 오브젝트에 함께 붙어 난입을 부르고 저격수의 조준과 사격을 돌립니다.
-     * @details 저격수의 몸은 감독의 적 종류(`_invaderKind`)라 맞음 · 처치 수 · X선 · 표식 · 시체를 그대로 쓴다. 혼자 하는 판에서만 돈다 — 네트 판의 난입은 접속한 사람이다.
+     * @details 저격수의 몸은 감독의 적 종류(`_invaderType`)라 맞음 · 처치 수 · X선 · 표식 · 시체를 그대로 쓴다. 혼자 하는 판에서만 돈다 — 네트 판의 난입은 접속한 사람이다.
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter Invasion", Tooltip = "An enemy sniper joins the round after enough kills" )
     class ShooterInvasionComponent : public GameComponent

@@ -81,10 +81,10 @@ namespace sw
         /**
          * @brief 호스트 로더의 본체입니다 — 매니페스트를 @p targetMask 로 해석해 핫 리로드 컨트롤러를 세우고(개발 구성만), 게임 호스트 루프를 만들어 타입 공급자 모듈의 라이브러리를 올립니다.
          * @details 루프가 들 적재기 · 호스트 모듈은 구성이 정한다(`makeHostLoop`): 배포 · 정적 모듈 구성은 `StaticGameModuleLoader`, 동적 구성은 개발 계층이 만든
-         *          `DynamicGameModuleLoader` 이고, @p hostKind 가 Editor 면 개발 계층이 만든 호스트 모듈 `EditorHostModule` 을 더한다. 호스트는 형식을 고르지 않는다.
+         *          `DynamicGameModuleLoader` 이고, @p hostType 가 Editor 면 개발 계층이 만든 호스트 모듈 `EditorHostModule` 을 더한다. 호스트는 형식을 고르지 않는다.
          *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
-        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram = nullptr );
+        [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostType hostType, const ProgramModule* pProgram = nullptr );
         /**
          * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
          * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),
@@ -155,7 +155,7 @@ namespace sw
          * @brief 이 구성의 게임 호스트 루프를 만듭니다(`initializeModuleReload` 뒤에). 적재기 · 호스트 모듈을 고르는 곳은 여기 하나다.
          * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) nullptr 입니다. 이유는 개발 계층이 남긴다. 기동 실패다.
          */
-        [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostKind hostKind );
+        [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostType hostType );
 
     private:
         /**

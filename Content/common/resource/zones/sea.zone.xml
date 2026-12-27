@@ -5,7 +5,7 @@
 -->
 <ZoneProfile>
 	<_listModule>
-		<ZoneBehaviorDef _name="water" _kind="PhysicsField">
+		<ZoneBehaviorDef _name="water" _type="PhysicsField">
 			<_listParam>
 				<ZoneParamDef _name="direction" _value="Uniform" />
 				<ZoneParamDef _name="axis" _value="1,0,0" />
@@ -14,19 +14,19 @@
 				<ZoneParamDef _name="fluidDensity" _value="1.03" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="wet" _kind="SurfaceChannel">
+		<ZoneBehaviorDef _name="wet" _type="SurfaceChannel">
 			<_listParam>
 				<ZoneParamDef _name="channel" _value="Wet" />
 				<ZoneParamDef _name="rate" _value="0.5" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="afloat" _kind="Action" _target="Vehicle">
+		<ZoneBehaviorDef _name="afloat" _type="Action" _target="Vehicle">
 			<_listParam>
 				<ZoneParamDef _name="on" _value="Enter" />
 				<ZoneParamDef _name="do" _value="flag.add(flag=afloatVehicles)" />
 			</_listParam>
 		</ZoneBehaviorDef>
-		<ZoneBehaviorDef _name="npcSwim" _kind="Blackboard">
+		<ZoneBehaviorDef _name="npcSwim" _type="Blackboard">
 			<_listParam>
 				<ZoneParamDef _name="key" _value="Swimming" />
 				<ZoneParamDef _name="value" _value="immersion" />

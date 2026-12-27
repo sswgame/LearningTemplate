@@ -24,12 +24,12 @@ namespace sw
             {
                 PropertyReadResult<MechWeaponSlotDef> read = XMLFields::readProperties<MechWeaponSlotDef>( node, context );
                 const MechWeaponSlotDef&              slot = read._value;
-                if ( slot._kind == MechWeaponKind::Melee && slot._range.has_value() == false )
+                if ( slot._type == MechWeaponType::Melee && slot._range.has_value() == false )
                 {
-                    context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", slot._id.c_str() );
+                    context.addError( "MechCatalog.WeaponIdTypeMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", slot._id.c_str() );
                     read._bValid = false;
                 }
-                if ( slot._kind == MechWeaponKind::Special && slot._projectileID.empty() )
+                if ( slot._type == MechWeaponType::Special && slot._projectileID.empty() )
                 {
                     context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of kind Special needs projectile=\"...\" (a ProjectileCatalog id)", slot._id.c_str() );
                     read._bValid = false;

@@ -158,7 +158,7 @@ namespace
         {
             vector<AnimationParameterEntry> listDeclared( 2 );
             listDeclared[0]._name = hashed_string( "Done" );
-            listDeclared[0]._kind = AnimationParameterKind::Bool;
+            listDeclared[0]._type = AnimationParameterType::Bool;
             listDeclared[1]._name = hashed_string( "Speed" );
             return listDeclared;
         }
@@ -561,7 +561,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodeInputCanBeALaterPoseNode )
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Reload\"><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Reload\"><parameters><parameter name=\"Done\" type=\"Bool\"/></parameters><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
                                                  "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
                                                  "<section name=\"Loop\" start=\"0.5\" next=\"Loop\" branch_param=\"Done\" branch=\"End\"/>"
                                                  "<section name=\"End\" start=\"1\"/>"
@@ -649,10 +649,10 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         node._id                 = 1;
         node._poseNode           = def;
         graph._entryNode         = node._name;
-        graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
+        graph.declareParameter( def._weightParameter, AnimationParameterType::Float );
         for ( const AnimationMontageSection& section : def._listSection )
         {
-            graph.declareParameter( section._branchParameter, AnimationParameterKind::Bool );
+            graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
         }
         AnimationGraphAsset reread;
         SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );

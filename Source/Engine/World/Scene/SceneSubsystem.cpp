@@ -87,8 +87,8 @@ namespace sw
         , _asyncLoad{ sw::make_shared<AsyncSceneLoadState>() }
         , _queuedPath{}
         , _inFlightPath{}
-        , _inFlightKind{ SceneLoadKind::Travel }
-        , _queuedKind{ SceneLoadKind::Travel }
+        , _inFlightType{ SceneLoadType::Travel }
+        , _queuedType{ SceneLoadType::Travel }
         , _chunkWaitPath{}
         , _queuedPromise{}
         , _bLoadInFlight{ false }
@@ -293,7 +293,7 @@ namespace sw
     /**
      * @brief 씬 파일을 워커 스레드에서 비동기로 로드하도록 요청하고 TaskFuture<SceneHandle> 를 반환합니다.
      */
-    TaskFuture<SceneHandle> SceneSubsystem::loadSceneAsync( string_view path, SceneLoadKind kind )
+    TaskFuture<SceneHandle> SceneSubsystem::loadSceneAsync( string_view path, SceneLoadType type )
     {
         if ( path.empty() )
         {
@@ -326,11 +326,11 @@ namespace sw
                 _asyncLoad->_stop.requestStop();
 
             _queuedPath    = path;
-            _queuedKind    = kind;
+            _queuedType    = type;
             _queuedPromise = TaskPromise<SceneHandle>{};
             SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadFlightQueued", "Async load in flight — queued '%#'", path );
             TaskFuture<SceneHandle> queuedFuture = _queuedPromise.getFuture();
-            _onSceneLoadRequested.broadcast( _queuedPath, kind, queuedFuture );
+            _onSceneLoadRequested.broadcast( _queuedPath, type, queuedFuture );
             return queuedFuture;
         }
 
@@ -338,13 +338,13 @@ namespace sw
         TaskPromise<SceneHandle> promise{};
         TaskFuture<SceneHandle>  future = promise.getFuture();
         // 띄우기 앞에 알린다 — 워커가 파일을 읽기 시작한 뒤에는 구독한 쪽이 "읽기 전" 의 디스크를 볼 수 없다. 띄우지 못하면 `dispatchLoad` 가 약속을 빈 핸들로 끝낸다.
-        _onSceneLoadRequested.broadcast( string( path ), kind, future );
-        if ( dispatchLoad( path, promise, kind ) == false )
+        _onSceneLoadRequested.broadcast( string( path ), type, future );
+        if ( dispatchLoad( path, promise, type ) == false )
             return {};
         return future;
     }
 
-    bool SceneSubsystem::dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadKind kind )
+    bool SceneSubsystem::dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type )
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         // 로드를 띄울 곳(태스크)과 지을 표(타입)가 없으면 띄우지 않는다. 기다리는 쪽에는 실패로 알린다.
@@ -372,7 +372,7 @@ namespace sw
                 _asyncLoad->_bReady.store( false, std::memory_order_release );
                 _asyncLoad->_promise = std::move( promise );
                 _inFlightPath        = path;
-                _inFlightKind        = kind;
+                _inFlightType        = type;
                 _chunkWaitPath       = path;
                 SW_LOG_TRACE_ID( "SceneSubsystem.WaitingForChunks", "dispatchLoad: '%#' waits for its pack chunks", path );
                 return true;
@@ -387,7 +387,7 @@ namespace sw
         _loadStartTime = MonotonicClock::now();
 #endif
         _inFlightPath = path;
-        _inFlightKind = kind;
+        _inFlightType = type;
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
         shared_ptr<AsyncSceneLoadState> loadState = _asyncLoad;
@@ -656,9 +656,9 @@ namespace sw
         if ( handler.isBound() == false || _asyncLoad == nullptr )
             return;
         if ( _bLoadInFlight.load( std::memory_order_acquire ) )
-            handler( _inFlightPath, _inFlightKind, _asyncLoad->_promise.getFuture() );
+            handler( _inFlightPath, _inFlightType, _asyncLoad->_promise.getFuture() );
         if ( _queuedPath.empty() == false )
-            handler( _queuedPath, _queuedKind, _queuedPromise.getFuture() );
+            handler( _queuedPath, _queuedType, _queuedPromise.getFuture() );
     }
 
     void SceneSubsystem::cancelPendingAsyncLoads()
@@ -802,7 +802,7 @@ namespace sw
             _asyncLoad->_promise.setValue( SceneHandle{} );
             const string nextPath = std::move( _queuedPath );
             _queuedPath.clear();
-            dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedKind );
+            dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedType );
             return;
         }
         const AsyncLoadState chunks = _services._pAssetManager->prepareSceneChunks( _chunkWaitPath );
@@ -818,7 +818,7 @@ namespace sw
             discardQueuedRequest(); // 같은 경로의 대기열 요청도 같은 청크를 기다린다
             return;
         }
-        dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightKind );
+        dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightType );
     }
 
     void SceneSubsystem::updateTransitions()
@@ -872,7 +872,7 @@ namespace sw
         {
             SW_LOG_INFO_ID( "SceneSubsystem.ReflectedTypesChangedWhile", "Modules or reflected types changed while '%#' was loading — loading it again", loadedPath );
             pendingScene.reset();
-            dispatchLoad( loadedPath, std::move( _asyncLoad->_promise ), _inFlightKind );
+            dispatchLoad( loadedPath, std::move( _asyncLoad->_promise ), _inFlightType );
             return;
         }
 
@@ -895,7 +895,7 @@ namespace sw
                 pendingScene.reset();
                 // 대기열 요청자의 약속을 그대로 들고 간다. `loadSceneAsync` 를 다시 불러 약속을 새로 만들면
                 // 대기열에 넣은 쪽이 쥔 future 는 바로 위에서 nullptr 로 닫힌 것이 되어, 자기 씬이 활성이 되는데도 실패를 받는다.
-                dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedKind );
+                dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedType );
                 return;
             }
         }

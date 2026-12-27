@@ -171,9 +171,9 @@ namespace sw
         PROPERTY( Required, Category = "Ships", DisplayName = "Enemy Ship" )
         GameObjectHandle _enemyShip{};
         PROPERTY( Required, Category = "Ships", DisplayName = "Player Ship Kind", Tooltip = "Ship entry of the sea voyage catalog" )
-        hashed_string _playerShipKind{};
+        hashed_string _playerShipType{};
         PROPERTY( Required, Category = "Ships", DisplayName = "Enemy Ship Kind" )
-        hashed_string _enemyShipKind{};
+        hashed_string _enemyShipType{};
 
         BoundAssetRef<SeaVoyageCatalog> _pCatalog;
         PROPERTY( RuntimeState )

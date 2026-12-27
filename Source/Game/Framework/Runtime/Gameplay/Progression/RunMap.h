@@ -26,7 +26,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY()
@@ -37,14 +37,14 @@ namespace sw
         bool _bNoRepeat{ false }; ///< 바로 앞 노드와 같은 종류가 되지 않는다. 휴식이나 상점이 연달아 나오지 않게 한다
     };
 
-    /** @brief `<Floor index="-1" kind="Boss"/>` — 층 하나를 종류 하나로 고정합니다. 음수 번호는 끝에서 셉니다(-1 이 마지막 층). */
+    /** @brief `<Floor index="-1" type="Boss"/>` — 층 하나를 종류 하나로 고정합니다. 음수 번호는 끝에서 셉니다(-1 이 마지막 층). */
     REFLECT()
     struct RunForcedFloorDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Required )
         int32 _index{ 0 };
     };
@@ -86,15 +86,15 @@ namespace sw
             if ( index < 0 || index >= _floorCount )
                 return false;
             _listForcedFloor.resize( static_cast<size_t>( _floorCount ) );
-            _listForcedFloor[static_cast<size_t>( index )] = forced._kind;
+            _listForcedFloor[static_cast<size_t>( index )] = forced._type;
             return true;
         }
 
         /** @brief @p floor 층을 고정한 종류입니다. 고정하지 않았거나 표 밖이면 빈 이름입니다. */
-        hashed_string getForcedKind( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
+        hashed_string getForcedType( int32 floor ) const { return static_cast<size_t>( floor ) < _listForcedFloor.size() ? _listForcedFloor[static_cast<size_t>( floor )] : hashed_string{}; }
 
-        /** @brief 종류 @p kind 의 노드가 나올 수 있는 층이 하나라도 있으면 true 입니다(고정 층, 또는 고정하지 않은 층의 범위 · 무게). */
-        [[nodiscard]] bool canAppear( const hashed_string& kind ) const;
+        /** @brief 종류 @p type 의 노드가 나올 수 있는 층이 하나라도 있으면 true 입니다(고정 층, 또는 고정하지 않은 층의 범위 · 무게). */
+        [[nodiscard]] bool canAppear( const hashed_string& type ) const;
     };
 
     /** @brief 노드 하나입니다. */
@@ -106,7 +106,7 @@ namespace sw
         PROPERTY( Min = 0 )
         vector<int32> _listNext{}; ///< 위층에서 이어진 노드 번호
         PROPERTY()
-        hashed_string _kind{};
+        hashed_string _type{};
         PROPERTY( Min = 0 )
         int32 _floor{ 0 };
         PROPERTY( Min = 0 )
@@ -126,7 +126,7 @@ namespace sw
 
         static constexpr int32 kStart = -1; ///< 아직 첫 층을 고르지 않았다
 
-        /** @brief `<RunMap floors="15" columns="7" paths="6"><Node kind="Battle" weight="5" minFloor="0"/>...<Floor index="0" kind="Battle"/></RunMap>` */
+        /** @brief `<RunMap floors="15" columns="7" paths="6"><Node type="Battle" weight="5" minFloor="0"/>...<Floor index="0" type="Battle"/></RunMap>` */
         [[nodiscard]] static bool loadSettings( string_view xmlText, string_view sourceName, RunMapRules& outSettings );
 
         /**
@@ -157,7 +157,7 @@ namespace sw
     private:
         int32         getOrCreateNode( int32 floor, int32 column );
         bool          intersectsExisting( int32 floor, int32 fromColumn, int32 toColumn ) const;
-        hashed_string pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, DeterministicRandom32& random ) const;
+        hashed_string pickType( const RunMapRules& settings, int32 floor, const hashed_string& previousType, DeterministicRandom32& random ) const;
 
     private:
         PROPERTY( RuntimeState )

@@ -155,39 +155,39 @@ SW_TEST_CASE( LedgerTransferRequestTest, HolderKeyParsesBackToTheSameHolder )
     }
 }
 
-/** @brief [LedgerTransferRequestTest] 자산 종류는 접두 표 하나로 정하고 `make` 와 `getKind` · `getName` 이 서로 역이다. 인스턴스 아이템은 정의 id 로 모인다 */
-SW_TEST_CASE( LedgerTransferRequestTest, AssetKindFollowsThePrefixTable )
+/** @brief [LedgerTransferRequestTest] 자산 종류는 접두 표 하나로 정하고 `make` 와 `getType` · `getName` 이 서로 역이다. 인스턴스 아이템은 정의 id 로 모인다 */
+SW_TEST_CASE( LedgerTransferRequestTest, AssetTypeFollowsThePrefixTable )
 {
     // 틀리면: 접두 표가 갈리거나 인스턴스 꼴 검사가 빠지면 종류 단언이, 만들기 · 읽기가 갈리면 왕복 단언이 진다.
     struct Sample
     {
         const utf8*     _pText;
-        LedgerAssetKind _kind;
+        LedgerAssetType _type;
         const utf8*     _pName;
     };
     const Sample arrListSample[] = {
-        { "cur.gold", LedgerAssetKind::Currency, "gold" },
-        { "item.sword", LedgerAssetKind::Item, "sword" },
-        { "item.sword-0000000000001234", LedgerAssetKind::ItemInstance, "sword-0000000000001234" },
-        { "item.sword-0000000000000000", LedgerAssetKind::Item, "sword-0000000000000000" }, // 고유 번호 0 은 인스턴스가 아니다
-        { "gold", LedgerAssetKind::Custom, "gold" },
-        { "cur.", LedgerAssetKind::Custom, "cur." },
-        { "xp.level", LedgerAssetKind::Custom, "xp.level" },
+        { "cur.gold", LedgerAssetType::Currency, "gold" },
+        { "item.sword", LedgerAssetType::Item, "sword" },
+        { "item.sword-0000000000001234", LedgerAssetType::ItemInstance, "sword-0000000000001234" },
+        { "item.sword-0000000000000000", LedgerAssetType::Item, "sword-0000000000000000" }, // 고유 번호 0 은 인스턴스가 아니다
+        { "gold", LedgerAssetType::Custom, "gold" },
+        { "cur.", LedgerAssetType::Custom, "cur." },
+        { "xp.level", LedgerAssetType::Custom, "xp.level" },
     };
     for ( const Sample& sample : arrListSample )
     {
         const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( sample._pText );
         SW_REQUIRE_TRUE_MSG( assetID.has_value(), sample._pText );
-        SW_EXPECT_TRUE_MSG( assetID->getKind() == sample._kind, sample._pText );
+        SW_EXPECT_TRUE_MSG( assetID->getType() == sample._type, sample._pText );
         SW_EXPECT_EQUAL( sw::string( sample._pName ), sw::string( assetID->getName() ) );
-        const optional<LedgerAssetID> made = LedgerAssetID::make( sample._kind, assetID->getName() );
+        const optional<LedgerAssetID> made = LedgerAssetID::make( sample._type, assetID->getName() );
         SW_REQUIRE_TRUE_MSG( made.has_value(), sample._pText );
         SW_EXPECT_TRUE( *made == *assetID );
     }
-    SW_EXPECT_TRUE( LedgerAssetID{}.getKind() == LedgerAssetKind::Custom );
-    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Currency, "" ).has_value() );
-    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Item, "sword-0000000000001234" ).has_value() ); // 인스턴스 꼴은 아이템으로 만들지 않는다
-    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetKind::Custom, "cur.gold" ).has_value() );          // 다른 종류로 읽히는 글
+    SW_EXPECT_TRUE( LedgerAssetID{}.getType() == LedgerAssetType::Custom );
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetType::Currency, "" ).has_value() );
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetType::Item, "sword-0000000000001234" ).has_value() ); // 인스턴스 꼴은 아이템으로 만들지 않는다
+    SW_EXPECT_FALSE( LedgerAssetID::make( LedgerAssetType::Custom, "cur.gold" ).has_value() );          // 다른 종류로 읽히는 글
 
     const optional<LedgerAssetID> instance = LedgerAssetID::makeItemInstance( "sword", 0x1234 );
     SW_REQUIRE_TRUE( instance.has_value() );
@@ -221,7 +221,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, AssetAmountFollowsTheAssetType )
 }
 
 /** @brief [LedgerTransferRequestTest] 유효성 · 같음은 종류가 쓰는 칸만 본다 — 계정 0, 규칙 밖 에스크로, Count 종류는 무효이다 */
-SW_TEST_CASE( LedgerTransferRequestTest, HolderValidityAndEqualityLookOnlyAtTheirKindProperties )
+SW_TEST_CASE( LedgerTransferRequestTest, HolderValidityAndEqualityLookOnlyAtTheirTypeProperties )
 {
     // 틀리면: 계정 0 · 대문자 도메인 · Count 를 받으면 무효 단언이, 종류를 안 보고 비교하면 발행 ≠ 소각이, 안 쓰는 칸까지 비교하면 마지막 같음 단언이 진다.
     SW_EXPECT_TRUE( LedgerHolder::makeAccount( 1 ).isValid() );
@@ -229,7 +229,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, HolderValidityAndEqualityLookOnlyAtThei
     SW_EXPECT_FALSE( LedgerHolder::makeEscrow( "Mail", "tok" ).isValid() );
     SW_EXPECT_FALSE( LedgerHolder::makeEscrow( "mail", "" ).isValid() );
     LedgerHolder unknown;
-    unknown._kind = LedgerHolderKind::Count;
+    unknown._type = LedgerHolderType::Count;
     SW_EXPECT_FALSE( unknown.isValid() );
 
     SW_EXPECT_TRUE( LedgerHolder::makeAccount( 5 ) == LedgerHolder::makeAccount( 5 ) );
@@ -255,8 +255,8 @@ SW_TEST_CASE( LedgerTransferRequestTest, PostingBytesChangeWithEveryField )
     const vector<uint8> baseBytes = Util::makeBytes( base );
     SW_EXPECT_TRUE( Util::makeBytes( base ) == baseBytes );
 
-    LedgerPosting otherKind = base;
-    otherKind._from         = LedgerHolder::makeMint();
+    LedgerPosting otherType = base;
+    otherType._from         = LedgerHolder::makeMint();
     LedgerPosting otherAccount = base;
     otherAccount._from         = LedgerHolder::makeAccount( 8 );
     LedgerPosting otherDomain = base;
@@ -267,7 +267,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, PostingBytesChangeWithEveryField )
     otherAsset._assetID      = *LedgerAssetID::tryParse( "cur.gem" );
     LedgerPosting negated = base;
     negated._amount       = -25;
-    SW_EXPECT_FALSE( Util::makeBytes( otherKind ) == baseBytes );
+    SW_EXPECT_FALSE( Util::makeBytes( otherType ) == baseBytes );
     SW_EXPECT_FALSE( Util::makeBytes( otherAccount ) == baseBytes );
     SW_EXPECT_FALSE( Util::makeBytes( otherDomain ) == baseBytes );
     SW_EXPECT_FALSE( Util::makeBytes( otherToken ) == baseBytes );
@@ -334,7 +334,7 @@ SW_TEST_CASE( LedgerTransferRequestTest, IssueInstancesSplitsEquipmentPostings )
     for ( size_t index = 0; index < 2; ++index )
     {
         SW_EXPECT_TRUE( request._listPosting[index]._assetID == request._listMintItem[index]._assetID );
-        SW_EXPECT_TRUE( request._listPosting[index]._assetID.getKind() == LedgerAssetKind::ItemInstance );
+        SW_EXPECT_TRUE( request._listPosting[index]._assetID.getType() == LedgerAssetType::ItemInstance );
         SW_EXPECT_EQUAL( int64( 1 ), request._listPosting[index]._amount );
     }
     SW_EXPECT_TRUE( request._listMintItem[0]._assetID != request._listMintItem[1]._assetID );

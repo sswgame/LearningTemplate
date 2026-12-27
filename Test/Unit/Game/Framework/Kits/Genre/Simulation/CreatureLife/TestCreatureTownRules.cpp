@@ -130,7 +130,7 @@ SW_TEST_CASE_F( CreatureTownRulesTest, AbilityChangesTheCellAndSpendsDailyUses )
     int32 abilityEventCount = 0;
     for ( const sw::CreatureTownEvent& event : listEvent )
     {
-        abilityEventCount += event._kind == sw::CreatureTownEvent::Kind::AbilityUsed ? 1 : 0;
+        abilityEventCount += event._type == sw::CreatureTownEvent::Type::AbilityUsed ? 1 : 0;
     }
     SW_EXPECT_EQUAL( 2, abilityEventCount ); // 성공한 두 번만 알린다
 
@@ -203,8 +203,8 @@ SW_TEST_CASE_F( CreatureTownRulesTest, DeliveryTakesOnlyWhatOneRequestCounts )
 {
     sw::QuestCatalog quests;
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="berries"><Stage id="bring" next="end"><Objective kind="Deliver" item="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
-  <Quest id="more_berries"><Stage id="bring" next="end"><Objective kind="Deliver" item="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="berries"><Stage id="bring" next="end"><Objective type="Deliver" item="berry" count="2"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="more_berries"><Stage id="bring" next="end"><Objective type="Deliver" item="berry" count="3"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                   "CreatureTownRulesTest" ) );
     _questLog = sw::QuestLog{ quests }; // 마을이 빌린 일지의 자리는 그대로이고 카탈로그만 바뀐다
@@ -249,7 +249,7 @@ SW_TEST_CASE( CreatureTownRulesTest, TierLockedRequestOpensAtThatFriendshipTier 
     SW_REQUIRE_TRUE( friendship.loadFromDetachedText( kTierFriendshipXML, "CreatureTownRulesTest" ) );
     sw::QuestCatalog quests;
     SW_REQUIRE_TRUE( quests.loadFromDetachedText( R"(<QuestCatalog>
-  <Quest id="keepsake" level="1"><Stage id="talk" next="end"><Objective kind="Talk" target="sprout"/></Stage><Stage id="end" complete="true"/></Quest>
+  <Quest id="keepsake" level="1"><Stage id="talk" next="end"><Objective type="Talk" target="sprout"/></Stage><Stage id="end" complete="true"/></Quest>
 </QuestCatalog>)",
                                                   "CreatureTownRulesTest" ) );
     sw::ReputationState reputation{ friendship };

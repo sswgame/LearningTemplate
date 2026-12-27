@@ -53,9 +53,9 @@ namespace
         {
             loadSection( database, R"(<SlotCatalog><Slot name="Head"/><Slot name="Torso"/></SlotCatalog>)" );
             loadSection( database, R"(<ItemVisualCatalog>
-                <ItemVisual id="body_visual"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
-                <ItemVisual id="helm_visual" customization="Metal"><Part name="Shell" kind="SocketPrefab" prefab="helm.prefab" socket="Head"/><State name="Up"/><State name="Down"/></ItemVisual>
-                <ItemVisual id="gold_visual" customization="Metal"><Part name="Shell" kind="SocketPrefab" prefab="gold.prefab" socket="Head" breakable="true"/></ItemVisual>
+                <ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
+                <ItemVisual id="helm_visual" customization="Metal"><Part name="Shell" type="SocketPrefab" prefab="helm.prefab" socket="Head"/><State name="Up"/><State name="Down"/></ItemVisual>
+                <ItemVisual id="gold_visual" customization="Metal"><Part name="Shell" type="SocketPrefab" prefab="gold.prefab" socket="Head" breakable="true"/></ItemVisual>
             </ItemVisualCatalog>)" );
             StringBuilder<constant::buffer::kMax1024> schemaXML;
             schemaXML.appendFormat( R"(<CustomizationSchemaCatalog>
@@ -113,8 +113,8 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
     AppearanceDatabase database;
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
-        <ItemVisual id="visual_1062789"><Part name="Shell" kind="SocketPrefab" prefab="a.prefab" socket="Head"/></ItemVisual>
-        <ItemVisual id="visual_1279192"><Part name="Shell" kind="SocketPrefab" prefab="b.prefab" socket="Head"/></ItemVisual>
+        <ItemVisual id="visual_1062789"><Part name="Shell" type="SocketPrefab" prefab="a.prefab" socket="Head"/></ItemVisual>
+        <ItemVisual id="visual_1279192"><Part name="Shell" type="SocketPrefab" prefab="b.prefab" socket="Head"/></ItemVisual>
     </ItemVisualCatalog>)",
                                                            "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( catalog ) );

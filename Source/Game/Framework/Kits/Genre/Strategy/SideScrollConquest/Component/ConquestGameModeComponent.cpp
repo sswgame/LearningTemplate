@@ -210,19 +210,19 @@ namespace sw
         requireSimulation().makeEventPoller().takeAll( _eventToken, _listEvent );
         for ( const ConquestEvent& event : _listEvent )
         {
-            const hashed_string* pSound = &_arrEventSound[event._kind];
-            if ( event._kind == ConquestEvent::Kind::SiteCaptured )
+            const hashed_string* pSound = &_arrEventSound[event._type];
+            if ( event._type == ConquestEvent::Type::SiteCaptured )
                 pSound = event._team == kConquestPlayerTeam ? &_siteTakenSound : &_siteLostSound;
             getSoundQueue().queueEvent( *pSound );
-            if ( event._kind == ConquestEvent::Kind::SiteCaptured )
+            if ( event._type == ConquestEvent::Type::SiteCaptured )
                 SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), event._team );
-            else if ( event._kind == ConquestEvent::Kind::GateBroken )
+            else if ( event._type == ConquestEvent::Type::GateBroken )
                 SW_LOG_INFO_ID( "Conquest.GateBroken", "[Conquest] the gate of '%#' is broken", event._id.c_str() );
-            else if ( event._kind == ConquestEvent::Kind::UnitTrained )
+            else if ( event._type == ConquestEvent::Type::UnitTrained )
                 SW_LOG_INFO_ID( "Conquest.UnitTrained", "[Conquest] '%#' trained", event._id.c_str() );
-            else if ( event._kind == ConquestEvent::Kind::Victory )
+            else if ( event._type == ConquestEvent::Type::Victory )
                 SW_LOG_INFO_ID( "Conquest.Won", "[Conquest] victory after %# s", requireSimulation().getElapsed() );
-            else if ( event._kind == ConquestEvent::Kind::Defeat )
+            else if ( event._type == ConquestEvent::Type::Defeat )
                 SW_LOG_INFO_ID( "Conquest.Lost", "[Conquest] defeat after %# s", requireSimulation().getElapsed() );
         }
     }

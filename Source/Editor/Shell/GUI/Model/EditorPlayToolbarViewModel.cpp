@@ -40,7 +40,7 @@ namespace sw::editor
         return outState;
     }
 
-    void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionKind session )
+    void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionMode session )
     {
         _uiState._pendingSession = session;
         const bool bSceneDirty   = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved();
@@ -50,16 +50,16 @@ namespace sw::editor
             startSession( session );
     }
 
-    void EditorPlayToolbarViewModel::startSession( EditorPlaySessionKind session ) const
+    void EditorPlayToolbarViewModel::startSession( EditorPlaySessionMode session ) const
     {
         // 카메라에서 시작은 플레이어가 조종하는 세션만 쓴다(Simulate 는 옮길 플레이어가 없다). 멈춤에서 시작할 때만 정하는 것은 적용 쪽이 본다.
-        const bool bSimulate = session == EditorPlaySessionKind::Simulate;
+        const bool bSimulate = session == EditorPlaySessionMode::Simulate;
         EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( bSimulate, bSimulate == false && _uiState._bStartAtCamera != SW_FALSE ) );
     }
 
     void EditorPlayToolbarViewModel::pause()
     {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Pause ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Pause ) );
     }
 
     void EditorPlayToolbarViewModel::stepOnce()
@@ -75,7 +75,7 @@ namespace sw::editor
 
     void EditorPlayToolbarViewModel::stop()
     {
-        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandKind::Stop ) );
+        EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::make( EditorUICommandType::Stop ) );
     }
 
     void EditorPlayToolbarViewModel::clampStepFrameCount()

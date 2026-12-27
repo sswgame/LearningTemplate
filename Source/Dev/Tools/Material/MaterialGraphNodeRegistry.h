@@ -19,7 +19,7 @@
 namespace sw
 {
     /** @brief 그래프 값의 형식입니다. 벡터 네 칸의 수는 값 그대로입니다(`getComponentCount`). */
-    enum class MaterialGraphValueKind : uint8
+    enum class MaterialGraphValueType : uint8
     {
         Invalid = 0,
         Float   = 1,
@@ -58,7 +58,7 @@ namespace sw
     {
         string_view            _name;
         string_view            _default; ///< 잇지 않았을 때의 값. 비면 없다
-        MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
         bool                   _bRequired{ false };
     };
 
@@ -67,7 +67,7 @@ namespace sw
     {
         string_view            _name;
         string_view            _expression;
-        MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
     };
 
     /** @brief 설정 선언 하나입니다. `Name:type=기본값`. 잇지 못하는 값이고 노드 값(`_listValue`)에 적습니다. */
@@ -75,14 +75,14 @@ namespace sw
     {
         string_view            _name;
         string_view            _default;
-        MaterialGraphValueKind _type{ MaterialGraphValueKind::Invalid };
+        MaterialGraphValueType _type{ MaterialGraphValueType::Invalid };
     };
 
     /**
-     * @class MaterialGraphNodeKind
+     * @class MaterialGraphNodeType
      * @brief 노드 종류 하나입니다. 파일 범위 정적 객체로 두면(`SW_MATERIAL_GRAPH_NODE`) 등록표에 오르고, 사라질 때 내려갑니다.
      */
-    class SW_DEV_TOOLS_API MaterialGraphNodeKind
+    class SW_DEV_TOOLS_API MaterialGraphNodeType
     {
     public:
         static constexpr uint32 kMaxInput   = 24; ///< 출력 노드가 셰이딩 모델 12 종의 칸을 다 받는다(언리얼 머티리얼 출력 핀 수와 비슷하다)
@@ -90,7 +90,7 @@ namespace sw
         static constexpr uint32 kMaxSetting = 6;
 
         /**
-         * @param pName 종류 이름(파일의 `_kind`)
+         * @param pName 종류 이름(파일의 `_type`)
          * @param pCategory 메뉴 묶음
          * @param pInputs 입력 핀, `|` 로 나눈다
          * @param pOutputs 출력 핀, `|` 로 나눈다
@@ -103,16 +103,16 @@ namespace sw
          * @details `noexcept`: 정적 초기화에서 불린다. 글 해석은 자리(`find` 결과)를 확인한 뒤에만 `substr` 해 `out_of_range` 가 나지 않고, 틀린 선언은 던지지 않고 `findProblem` 에 남긴다.
          *          남는 길은 구독 등록의 메모리 부족뿐이다(`StaticAutoRegisterSite`).
          */
-        MaterialGraphNodeKind( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
+        MaterialGraphNodeType( const utf8* pName, const utf8* pCategory, const utf8* pInputs, const utf8* pOutputs, const utf8* pSettings, const utf8* pParameter, MaterialGraphNodeRole role,
                                const utf8* pInclude = "", const utf8* pSource = "", MaterialGraphNodeDomain domain = MaterialGraphNodeDomain::Any ) noexcept;
-        MaterialGraphNodeKind( const MaterialGraphNodeKind& )            = delete;
-        MaterialGraphNodeKind& operator=( const MaterialGraphNodeKind& ) = delete;
+        MaterialGraphNodeType( const MaterialGraphNodeType& )            = delete;
+        MaterialGraphNodeType& operator=( const MaterialGraphNodeType& ) = delete;
 
-        static constexpr const utf8* kEntryKind = "Material graph node kind";
+        static constexpr const utf8* kEntryType = "Material graph node kind";
 
         const utf8* getEntryName() const { return _pName; }
         /** @brief 등록표입니다(등록 순서). 정적 초기화 순서에 기대지 않게 함수 지역 정적이다. 만들 때 `NamedEntryRegistry::subscribeEntry` 로 올리고, 사라지면 그 구독이 내린다. */
-        static RegistrationList<const MaterialGraphNodeKind>& getEntries();
+        static RegistrationList<const MaterialGraphNodeType>& getEntries();
 
         [[nodiscard]] const utf8*                   getName() const { return _pName; }
         [[nodiscard]] const utf8*                   getCategory() const { return _pCategory; }
@@ -139,7 +139,7 @@ namespace sw
         /** @brief 머티리얼 칸의 HLSL 형식입니다. 파라미터 노드가 아니면 빈 글입니다. */
         [[nodiscard]] string_view getParameterHLSLType() const { return _parameterHLSLType; }
         /** @brief 머티리얼 칸의 프로퍼티 형식입니다. 등록 글(`float4:Color`)의 뒤쪽을 `MaterialPacking::stringToType` 으로 읽은 값이고, 파라미터 노드가 아니면 `Unknown` 입니다. */
-        [[nodiscard]] MaterialPropertyKind getParameterPropertyType() const { return _parameterPropertyType; }
+        [[nodiscard]] MaterialPropertyType getParameterPropertyType() const { return _parameterPropertyType; }
         /** @brief 식이 부르는 함수가 든 `.hlsli` 에셋 경로입니다. 없으면 빈 글입니다. */
         [[nodiscard]] string_view getIncludeFile() const { return _include; }
         /** @brief 이 종류를 선언한 팩 파일입니다. 엔진 등록이면 빈 글입니다. */
@@ -158,7 +158,7 @@ namespace sw
         string_view              _parameterHLSLType;
         string_view              _include;
         string_view              _source;
-        MaterialPropertyKind     _parameterPropertyType;
+        MaterialPropertyType     _parameterPropertyType;
         MaterialGraphInputInfo   _arrInput[kMaxInput];
         MaterialGraphOutputInfo  _arrOutput[kMaxOutput];
         MaterialGraphSettingInfo _arrSetting[kMaxSetting];
@@ -186,29 +186,29 @@ namespace sw
      * @struct MaterialGraphNodeRegistry
      * @brief 등록된 노드 종류의 표입니다.
      */
-    struct MaterialGraphNodeRegistry : public NamedEntryRegistry<MaterialGraphNodeKind>
+    struct MaterialGraphNodeRegistry : public NamedEntryRegistry<MaterialGraphNodeType>
     {
         /** @brief 사용자 보간 칸 시맨틱 TEXCOORD8 ~ TEXCOORD14 의 수입니다(material_shader.hlsli). 정점 단계 입력 표가 이보다 길면 빌드가 멈춘다. */
         static constexpr uint32 kMaxVarying           = 7;
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다. 생성물은 표 차례로 칸을 싣는다. */
         [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
-        /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
-        SW_DEV_TOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );
+        /** @brief 등록 순서의 종류 목록을 @p outListType 에 담습니다(편집기 메뉴). */
+        SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outListType );
         /** @brief 문법이 틀린 등록을 글로 @p outListProblem 에 더합니다(단위 테스트가 본다). */
         SW_DEV_TOOLS_API static void collectProblems( vector<string>& outListProblem );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
-        [[nodiscard]] SW_DEV_TOOLS_API static MaterialGraphValueKind parseValueType( string_view name );
+        [[nodiscard]] SW_DEV_TOOLS_API static MaterialGraphValueType parseValueType( string_view name );
         /** @brief 형식의 HLSL 이름입니다(`float3`). */
-        [[nodiscard]] SW_DEV_TOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueKind type );
+        [[nodiscard]] SW_DEV_TOOLS_API static const utf8* getHLSLTypeName( MaterialGraphValueType type );
     };
 } // namespace sw
 
 /** @brief 머티리얼 칸이 되는 노드 하나를 등록합니다(파일 범위, `namespace sw` 안). @p parameter 는 `HLSL 형식:프로퍼티 형식` 이고, 칸이 아닌 조각 노드는 `SW_MATERIAL_GRAPH_NODE` 다. */
 #define SW_MATERIAL_GRAPH_PARAMETER_NODE( name, category, inputs, outputs, settings, parameter )    \
-    static const ::sw::MaterialGraphNodeKind sw_materialGraphNode_##name                            \
+    static const ::sw::MaterialGraphNodeType sw_materialGraphNode_##name                            \
     {                                                                                               \
         #name, category, inputs, outputs, settings, parameter, ::sw::MaterialGraphNodeRole::Snippet \
     }
@@ -218,7 +218,7 @@ namespace sw
 
 /** @brief 후처리 그래프에만 두는 화면 입력 노드 하나를 등록합니다(`MaterialGraphNodeDomain::PostProcess`, 메뉴 묶음 "Post Process"). 표면 그래프에 두면 컴파일이 거절한다. */
 #define SW_MATERIAL_GRAPH_POST_PROCESS_NODE( name, inputs, outputs )                                                                             \
-    static const ::sw::MaterialGraphNodeKind sw_materialGraphNode_##name                                                                         \
+    static const ::sw::MaterialGraphNodeType sw_materialGraphNode_##name                                                                         \
     {                                                                                                                                            \
         #name, "Post Process", inputs, outputs, "", "", ::sw::MaterialGraphNodeRole::Snippet, "", "", ::sw::MaterialGraphNodeDomain::PostProcess \
     }

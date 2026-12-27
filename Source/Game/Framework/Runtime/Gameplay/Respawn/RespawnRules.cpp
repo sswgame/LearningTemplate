@@ -30,9 +30,9 @@ namespace sw
         };
     } // namespace
 
-    optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyKind kind ) const
+    optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyType type ) const
     {
-        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_kind, int32>( _listPolicy, kind );
+        return VectorUtil::findIndexBy<&RespawnPolicyEntry::_type, int32>( _listPolicy, type );
     }
 
     string RespawnRules::validate() const
@@ -48,18 +48,18 @@ namespace sw
             const string              range = ConfigRangeUtil::describeRangeErrors( entry );
             if ( range.empty() == false )
                 RespawnRulesInternal::appendError( errors, range );
-            if ( entry._kind >= RespawnPolicyKind::Count )
+            if ( entry._type >= RespawnPolicyType::Count )
                 RespawnRulesInternal::appendError( errors, "unknown policy kind" );
             // 요청은 정책 종류로 항목을 찾는다 — 같은 종류가 둘이면 뒤의 것의 횟수 · 비용에 영영 닿지 않는다.
-            if ( findPolicyIndex( entry._kind ) != static_cast<int32>( index ) )
+            if ( findPolicyIndex( entry._type ) != static_cast<int32>( index ) )
                 RespawnRulesInternal::appendError( errors, "a policy kind is listed twice" );
             if ( entry._costAmount > 0 && entry._costCurrency.empty() )
                 RespawnRulesInternal::appendError( errors, "a policy has costAmount without costCurrency" );
-            if ( entry._bRequestOnly && entry._kind == RespawnPolicyKind::PlayerChoice )
+            if ( entry._bRequestOnly && entry._type == RespawnPolicyType::PlayerChoice )
                 RespawnRulesInternal::appendError( errors, "PlayerChoice cannot be requestOnly (it is the step that takes requests)" );
             bAnyAutomatic = bAnyAutomatic || entry._bRequestOnly == false;
             // 시한이 지나면 고르기 다음 정책부터 저절로 시도한다(`RespawnFlow::update`). 뒤에 그런 정책이 없으면 요청도 받지 않는 채 영영 부활하지 않는다.
-            if ( entry._kind == RespawnPolicyKind::PlayerChoice )
+            if ( entry._type == RespawnPolicyType::PlayerChoice )
                 bTimedChoiceUnfollowed = entry._choiceTimeout > Duration::zero();
             else if ( entry._bRequestOnly == false )
                 bTimedChoiceUnfollowed = false;

@@ -231,7 +231,7 @@ namespace sw
         RHITextureSlot _postProcessChainAfterTonemap;
         /// @brief 파이프라인 패스(`RenderPipelineDesc::_listPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)의 결과 하나다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
         vector<uint8> _listPassDisabled;
-        /// @brief 남은 출력을 다시 읽는 패스(`RenderPassKindInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
+        /// @brief 남은 출력을 다시 읽는 패스(`RenderPassTypeInfo::getCacheInputs`)가 마지막으로 구운 값(`SkyLUTInputs` · 뷰-투영)과, 파이프라인 패스마다 그 값으로 구운 출력이 첨부에 남았으면 1 인 표입니다.
         ///        풀을 새로 만들거나 패스가 한 프레임이라도 빠지면 그 칸이 내린다. 나눠 쓰는 풀(추가 뷰)은 늘 0 이다.
         SkyLUTInputs _skyLUTInputs{};
         float4x4     _skyLUTViewProj{};
@@ -249,7 +249,7 @@ namespace sw
          */
         RHITextureSlot       _upscaleIntermediate;
         uint64               _captureSerial{ 0 }; ///< 찍는 뷰의 그림 번호(`RenderViewRequest::_captureSerial`). 0 이면 보통 뷰다
-        RenderViewOutputKind _outputKind{ RenderViewOutputKind::ScreenRect };
+        RenderViewOutputType _outputType{ RenderViewOutputType::ScreenRect };
         uint8                _bRenderThisFrame{ SW_FALSE };
         uint8                _bSeenThisFrame{ SW_FALSE };
         uint8                _bHasTransparentRank{ SW_FALSE }; ///< 이번 프레임에 `_transparentRank` 로 정렬한다.

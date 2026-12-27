@@ -108,7 +108,7 @@ namespace sw
     struct GuildEvent
     {
         ENUM()
-        enum class Kind : uint8
+        enum class Type : uint8
         {
             Joined = 0,
             Left,
@@ -118,7 +118,7 @@ namespace sw
         AccountID        _accountID{ kInvalidAccountID };
         uint64           _guildID{ 0 };
         UnixMilliseconds _now{ 0 }; ///< 이벤트를 낸 요청의 시각이다
-        Kind             _kind{ Kind::Joined };
+        Type             _type{ Type::Joined };
     };
 
     using GuildEventDelegate = Delegate<void( const GuildEvent& )>;
@@ -383,7 +383,7 @@ namespace sw
     private:
         /** @brief 저장소 일의 완료입니다. */
         void applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& result );
-        void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Kind kind, UnixMilliseconds now );
+        void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now );
 
     private:
         EventBuffer<GuildCompletion>     _completionBuffer;

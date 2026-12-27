@@ -26,8 +26,8 @@ namespace sw
     public:
         using AssetType = const TAsset;
 
-        SharedAssetLoadOperation( const utf8* pKindName, string_view path, MemoryTag memoryTag )
-            : AssetLoadOperation{ pKindName, path, memoryTag }
+        SharedAssetLoadOperation( const utf8* pTypeName, string_view path, MemoryTag memoryTag )
+            : AssetLoadOperation{ pTypeName, path, memoryTag }
             , _pAsset{}
         {
         }
@@ -40,7 +40,7 @@ namespace sw
         {
             if ( SharedAssetCache<TAsset>::loadIntoTable( getPath(), _pAsset ) )
                 return {};
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the asset could not be read (the loader logged why)", getPath() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the asset could not be read (the loader logged why)", getPath() } );
         }
 
     private:
@@ -65,8 +65,8 @@ namespace sw
          * @details 참조는 GUID 를 지금 경로로 풀어 온다(`AssetRefBase` · `DataPath`). 한 에셋의 경로는 하나라 옮긴 에셋이 두 칸에 오르지 않는다.
          */
         static string                    makeKey( string_view path ) { return PathUtil::normalizeSeparators( path ); }
-        static shared_ptr<LoadOperation> createOperation( string_view path, const utf8* pKindName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pKindName, path, memoryTag ); }
-        static void                      joinLoading( LoadOperation& /*operation*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) {}
-        static bool                      acceptLive( ValueType& /*live*/, const utf8* /*pKindName*/, MemoryTag /*memoryTag*/ ) { return true; }
+        static shared_ptr<LoadOperation> createOperation( string_view path, const utf8* pTypeName, MemoryTag memoryTag ) { return sw::make_shared<LoadOperation>( pTypeName, path, memoryTag ); }
+        static void                      joinLoading( LoadOperation& /*operation*/, const utf8* /*pTypeName*/, MemoryTag /*memoryTag*/ ) {}
+        static bool                      acceptLive( ValueType& /*live*/, const utf8* /*pTypeName*/, MemoryTag /*memoryTag*/ ) { return true; }
     };
 } // namespace sw

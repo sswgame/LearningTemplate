@@ -93,7 +93,7 @@ namespace sw
 
     /** @brief 표면 구간의 종류입니다. XML 에는 열거자 이름 그대로 적습니다. */
     ENUM()
-    enum class KartZoneKind : uint8
+    enum class KartZoneType : uint8
     {
         Surface = 0, ///< 바닥 성질만 바꾼다(모래 · 빙판 · 눈)
         AntiGravity, ///< 차가 바닥에서 뜨고, 서로 부딪히면 둘 다 가속한다
@@ -126,8 +126,8 @@ namespace sw
         float32 _rollingResistance{ 0.0f };
         PROPERTY( Min = 0.0, Tooltip = "Side grip scale in the zone (ice below 1)" )
         float32 _gripScale{ 1.0f };
-        PROPERTY( Name = "kind", Tooltip = "Surface, AntiGravity or Water" )
-        KartZoneKind _kind{ KartZoneKind::Surface };
+        PROPERTY( Name = "type", Tooltip = "Surface, AntiGravity or Water" )
+        KartZoneType _type{ KartZoneType::Surface };
         PROPERTY( Name = "gravity", Min = 0.05, Tooltip = "Fall gravity scale in the zone (water below 1)" )
         float32 _gravityScale{ 1.0f };
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost both karts get when they touch inside an anti-gravity zone (0 = none)" )
@@ -272,8 +272,8 @@ namespace sw
 
         float32        sampleHeight( float32 x, float32 z ) const override;
         VehicleSurface sampleSurface( float32 x, float32 z ) const override;
-        /** @brief @p position 을 덮는 @p kind 구간입니다. 없으면 nullptr 입니다. */
-        const KartSurfaceZoneDef* findZoneAt( const float3& position, KartZoneKind kind ) const;
+        /** @brief @p position 을 덮는 @p type 구간입니다. 없으면 nullptr 입니다. */
+        const KartSurfaceZoneDef* findZoneAt( const float3& position, KartZoneType type ) const;
 
         bool                  isValid() const { return _spline.isValid(); }
         float32               getLength() const { return _spline.getLength(); }
@@ -326,14 +326,14 @@ namespace sw
 
     public:
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `*.karttracks.xml` 을 게임 범위에 건다(`ScopedGameFeature::registerCatalog`). */
-        static constexpr const utf8* kDataKind = "karttracks";
+        static constexpr const utf8* kDataType = "karttracks";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<KartTrackCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".karttracks.xml", AssetSuffixRole::Plain },
         };
         /** @brief 이 에셋 종류입니다(등록은 `KartTrack.cpp` 의 줄이 로더를 더한다). 팩의 `*.karttracks.xml` 은 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType =
-            AssetTypeDesc{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
+            AssetTypeDesc{ kDataType, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 
     private:
         static constexpr const utf8* kXMLRootName = "KartTrackCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

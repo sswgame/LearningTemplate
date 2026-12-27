@@ -14,8 +14,8 @@ namespace
 {
     /** @brief 노드 · 블렌드 스페이스 · 포즈 노드 · 조건 링크 · inertialization 링크 · 마스크 · 레이어 · 주석을 모두 쓰는 그래프입니다. */
     constexpr sw::string_view kGraph = "<AnimationGraphAsset entry=\"Idle\">"
-                                       "<parameters><parameter name=\"Speed\" kind=\"Float\"/><parameter name=\"Direction\" kind=\"Float\"/>"
-                                       "<parameter name=\"WaveWeight\" kind=\"Float\" value=\"0.5\"/><parameter name=\"Hit\" kind=\"Trigger\"/><parameter name=\"AimWeight\" kind=\"Float\"/></parameters>"
+                                       "<parameters><parameter name=\"Speed\" type=\"Float\"/><parameter name=\"Direction\" type=\"Float\"/>"
+                                       "<parameter name=\"WaveWeight\" type=\"Float\" value=\"0.5\"/><parameter name=\"Hit\" type=\"Trigger\"/><parameter name=\"AimWeight\" type=\"Float\"/></parameters>"
                                        "<nodes>"
                                        "<node id=\"1\" name=\"Idle\" x=\"40\" y=\"40\" loopMode=\"Loop\"/>"
                                        "<node id=\"2\" name=\"Move\" sync_group=\"Feet\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"4\" min_y=\"0\" max_y=\"1\" notify=\"HighestWeight\"><samples>"
@@ -33,7 +33,7 @@ namespace
 
     /** @brief 차이 파일의 부모입니다. 상태 둘 · 전이 하나 · 레이어 둘(클립 · 슬롯)입니다. */
     constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset entry=\"Idle\">"
-                                           "<parameters><parameter name=\"Speed\" kind=\"Float\"/></parameters>"
+                                           "<parameters><parameter name=\"Speed\" type=\"Float\"/></parameters>"
                                            "<nodes><node id=\"1\" name=\"Idle\" loopMode=\"Loop\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
                                            "<links><link id=\"1\" from=\"1\" to=\"2\" blend=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
                                            "<layers><layer name=\"Breath\" clip=\"Breathe\" weight=\"0.5\" blend=\"Additive\"/><layer name=\"Upper\" slot=\"UpperBody\" weight=\"1\" blend=\"Override\"/></layers>"
@@ -68,9 +68,9 @@ SW_TEST_CASE( AnimationGraphAssetTest, ReadsElementsThroughSchemas )
     SW_EXPECT_EQUAL( uint32{ 3 }, graph._listNode[1]._blendSpace._space.getSampleCount() );
     SW_EXPECT_TRUE( graph._listNode[2]._poseNode._type == sw::hashed_string( "BlendPoses" ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, graph._listLink.size() );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Compare );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionType::Compare );
     SW_EXPECT_TRUE( graph._listLink[0]._compare == sw::CompareOp::GreaterEqual );
-    SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionKind::Trigger );
+    SW_EXPECT_TRUE( graph._listLink[1]._condition == sw::AnimationConditionType::Trigger );
     SW_EXPECT_TRUE( graph._listLink[1]._parameter == sw::hashed_string( "Hit" ) );
     SW_EXPECT_FALSE( graph._listLink[1]._blend.has_value() ); // 적지 않음 — 플레이어 기본값
     SW_EXPECT_TRUE( graph._listLink[1]._blendMode == sw::AnimationBlendMode::Inertialization );
@@ -161,7 +161,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeInputsHoldOnlyItems )
 {
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"W\" kind=\"Float\"/></parameters><nodes><node id=\"1\" name=\"Idle\"/>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"W\" type=\"Float\"/></parameters><nodes><node id=\"1\" name=\"Idle\"/>"
                                                  "<node id=\"2\" name=\"Wave\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>Idle</item><input>Hello</input></inputs></pose_node></node>"
                                                  "</nodes></AnimationGraphAsset>" ) );
 }
@@ -185,7 +185,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, EntryNodeIsDeclared )
 
     // 노드 없는 그래프(파라미터 · 레이어만)는 진입이 없어도 된다.
     sw::AnimationGraphAsset empty;
-    SW_REQUIRE_TRUE( empty.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Speed\" kind=\"Float\"/></parameters></AnimationGraphAsset>" ) );
+    SW_REQUIRE_TRUE( empty.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Speed\" type=\"Float\"/></parameters></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( empty.findEntryNode() == nullptr );
 }
 
@@ -197,7 +197,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
     const sw::test::ScopedScratchDomain domain;
     sw::AnimationGraphAsset             graph;
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
-                                                         "<parameters><parameter name=\"Pace\" kind=\"Float\"/></parameters>"
+                                                         "<parameters><parameter name=\"Pace\" type=\"Float\"/></parameters>"
                                                          "<nodes><node name=\"Move\"><blend_space x=\"Pace\" min_x=\"0\" max_x=\"2\"><samples><sample clip=\"Run\" x=\"2\"/></samples></blend_space></node><node id=\"3\" name=\"Dance\"/></nodes>"
                                                          "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
@@ -226,7 +226,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain,
                                                          "<links><link id=\"1\"><condition/></link></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Replace\" slot=\"Chest\" weight=\"1\" blend=\"Additive\"/></layers>" ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::None );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionType::None );
     SW_EXPECT_TRUE( graph._listLayer[0]._clipName.empty() );
     SW_EXPECT_TRUE( graph._listLayer[0]._slotName == sw::hashed_string( "Chest" ) );
 
@@ -234,8 +234,8 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildClearsConditionAndReplacesLayer )
     // 아래 parseChild 는 그래프를 새로 읽으므로 레이어는 부모의 클립 레이어로 돌아간다(레이어 검사는 위에서 끝낸다).
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphLinkBothConditions" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<links><link id=\"1\"><trigger param=\"Hit\"/></link></links>" ) );
-    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<parameters><parameter name=\"Hit\" kind=\"Trigger\"/></parameters><links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
-    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionKind::Trigger );
+    SW_REQUIRE_TRUE( AnimationGraphTestUtil::parseChild( graph, domain, "<parameters><parameter name=\"Hit\" type=\"Trigger\"/></parameters><links><link id=\"1\"><condition/><trigger param=\"Hit\"/></link></links>" ) );
+    SW_EXPECT_TRUE( graph._listLink[0]._condition == sw::AnimationConditionType::Trigger );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphRepeatsLayer" );
     SW_EXPECT_FALSE( AnimationGraphTestUtil::parseChild( graph, domain, "<layers><layer name=\"Breath\" slot=\"Chest\"/></layers>" ) );
@@ -396,7 +396,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
  */
 SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
 {
-    constexpr sw::string_view kText = "<AnimationGraphAsset entry=\"WaveMirrored\"><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes>"
+    constexpr sw::string_view kText = "<AnimationGraphAsset entry=\"WaveMirrored\"><parameters><parameter name=\"Done\" type=\"Bool\"/></parameters><nodes>"
                                       "<node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node>"
                                       "<node id=\"2\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
                                       "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
@@ -455,21 +455,21 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
     sw::AnimationGraphAsset graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
     SW_REQUIRE_EQUAL( size_t{ 5 }, graph._listParameter.size() );
-    SW_EXPECT_TRUE( graph._listParameter[3]._kind == sw::AnimationParameterKind::Trigger );
+    SW_EXPECT_TRUE( graph._listParameter[3]._type == sw::AnimationParameterType::Trigger );
     SW_EXPECT_EQUAL( 0.5f, graph._listParameter[2]._value );
-    SW_EXPECT_TRUE( graph.toXML().find( "<parameter name=\"Hit\" kind=\"Trigger\"" ) != sw::string::npos );
+    SW_EXPECT_TRUE( graph.toXML().find( "<parameter name=\"Hit\" type=\"Trigger\"" ) != sw::string::npos );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><nodes><node id=\"1\" name=\"Idle\"/><node id=\"2\" name=\"Walk\"/></nodes>"
                                                  "<links><link id=\"1\" from=\"1\" to=\"2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"Hit\" kind=\"Trigger\"/></parameters>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"Hit\" type=\"Trigger\"/></parameters>"
                                                  "<nodes><node id=\"1\" name=\"Idle\"/><node id=\"2\" name=\"Walk\"/></nodes>"
                                                  "<links><link id=\"1\" from=\"1\" to=\"2\"><condition param=\"Hit\" op=\"Greater\" value=\"0.5\"/></link></links></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterRepeats" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Speed\" kind=\"Float\"/><parameter name=\"speed\" kind=\"Bool\"/></parameters></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Speed\" type=\"Float\"/><parameter name=\"speed\" type=\"Bool\"/></parameters></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterDefault" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Hit\" kind=\"Trigger\" value=\"1\"/></parameters></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Hit\" type=\"Trigger\" value=\"1\"/></parameters></AnimationGraphAsset>" ) );
 }
 
 /**

@@ -12,12 +12,12 @@
 
 namespace sw
 {
-    UITextAssetCache::UITextAssetCache( const utf8* pAssetKindName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
-        : AssetCacheBase{ CacheTracking::counted( pAssetKindName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
+    UITextAssetCache::UITextAssetCache( const utf8* pAssetTypeName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
+        : AssetCacheBase{ CacheTracking::counted( pAssetTypeName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
         , _table{ kMemoryTag }
         , _mapPathToMemoryText{}
         , _onReloaded{}
-        , _pAssetKindName{ pAssetKindName }
+        , _pAssetTypeName{ pAssetTypeName }
         , _pAssetLabel{ pAssetLabel }
         , _pParse{ pParse }
         , _parseCount{}
@@ -59,7 +59,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         string                text;
         if ( readText( normalized, AssetID{ path }, text ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the UI text asset was not found", path }.appendDetail( " (" ).appendDetail( _pAssetLabel ).appendDetail( ")" ) );
+            return unexpected( Error{ ErrorType::NotFound, "the UI text asset was not found", path }.appendDetail( " (" ).appendDetail( _pAssetLabel ).appendDetail( ")" ) );
         expected<shared_ptr<const void>> asset = parseText( text, path, tagOverride );
         if ( asset.has_value() )
             hold( key, Entry{ normalized, tagOverride, *asset } );

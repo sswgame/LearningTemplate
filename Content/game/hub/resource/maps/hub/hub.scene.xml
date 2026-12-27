@@ -48,7 +48,7 @@
 							<MinigameRewardReputation _value="honor" _faction="western.honor" />
 						</_listReputation>
 						<_listQuest>
-							<MinigameRewardQuest _value="round" _kind="Minigame" _target="arcade" />
+							<MinigameRewardQuest _value="round" _type="Minigame" _target="arcade" />
 						</_listQuest>
 					</MinigameRewardComponent>
 				</Add>
@@ -117,7 +117,7 @@
 					<SceneComponent _localID="12574257654564749349" _localPosition="-3,0.6,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.6,-0" _localRotation="0,0,0" _localScale="0.25,0.25,0.25" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:f0a224db204f7e8b4b757f5ebd86d5db" _materialPath="guid:013d461677af91548a619d5234951063" _boundsRadius="1.501" />
 					<InteractableComponent _localID="7310152000000000001" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<HubOnlineKioskComponent _localID="7310152000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _kind="Channel" />
+					<HubOnlineKioskComponent _localID="7310152000000000002" _panelDocument="guid:b4c8e1f2907a4d6c8e31a5f07b29d4c6" _type="Channel" />
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -244,12 +244,12 @@
 								<item>700</item>
 							</_listLevelExperience>
 							<_listPlacement>
-								<HubPlacement _kind="Creature" _position="2,0,0" />
-								<HubPlacement _kind="Creature" _position="-2,0,1" />
-								<HubPlacement _kind="Herb" _position="0,0,1.5" />
-								<HubPlacement _kind="Creature" _position="20,0,18" />
-								<HubPlacement _kind="Herb" _position="-18,0,22" />
-								<HubPlacement _kind="Creature" _position="40,0,-30" />
+								<HubPlacement _type="Creature" _position="2,0,0" />
+								<HubPlacement _type="Creature" _position="-2,0,1" />
+								<HubPlacement _type="Herb" _position="0,0,1.5" />
+								<HubPlacement _type="Creature" _position="20,0,18" />
+								<HubPlacement _type="Herb" _position="-18,0,22" />
+								<HubPlacement _type="Creature" _position="40,0,-30" />
 							</_listPlacement>
 						</_rules>
 						<_interestGrid _cellSize="32" _loadingRadius="96" />

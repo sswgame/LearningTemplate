@@ -97,7 +97,7 @@ namespace sw
                 if ( property.readObjectNumber( leaf._builtinIndex, leaf._pOwner, outValue._arrChannel[0] ) == false )
                     return false;
                 outValue._channelCount = 1;
-                const bool bBool       = property._bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinKind( leaf._builtinIndex ) == ReflectBuiltinKind::Bool;
+                const bool bBool       = property._bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinType( leaf._builtinIndex ) == ReflectBuiltinType::Bool;
                 outValue._bStep        = bBool || ReflectBuiltinInfo::isBuiltinInteger( leaf._builtinIndex );
                 return true;
             }

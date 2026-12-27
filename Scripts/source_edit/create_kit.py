@@ -50,7 +50,7 @@ def make_online_files(name: str) -> dict[str, str]:
     files: dict[str, str] = {}
     files[f"Runtime/Game_{name}.module.json"] = f'''{{
     "_name": "Game_{name}",
-    "_kind": "Kit",
+    "_type": "Kit",
     "_description": "{name} 키트(공유) — 메서드 · 요청/응답 형식 · 클라이언트 (온라인 게임)",
     "_listDependency": [
         {{
@@ -177,7 +177,7 @@ namespace sw
 '''
     files[f"Server/Game_Server_{name}.module.json"] = f'''{{
     "_name": "Game_Server_{name}",
-    "_kind": "Kit",
+    "_type": "Kit",
     "_description": "{name} 키트(서버) — 서비스 · 서버 조립 (온라인 게임)",
     "_listDependency": [
         {{
@@ -284,7 +284,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {{
                 if ( _service.initialize( context._pStore, context._pMetricRegistry ) == false )
-                    return unexpected( Error{{ ErrorKind::InvalidArgument, "{lower} 서비스는 저장소가 있어야 합니다" }} );
+                    return unexpected( Error{{ ErrorType::InvalidArgument, "{lower} 서비스는 저장소가 있어야 합니다" }} );
                 return {{}};
             }}
 
@@ -374,7 +374,7 @@ def _make_manifest(name: str, kind: str, description: str, dependencies: list[st
         return f'    "{key}": [\n{rows}\n    ]'
 
     dependency_rows = ",\n".join(f'        {{\n            "_name": "{value}"\n        }}' for value in dependencies)
-    return (f'{{\n    "_name": "{name}",\n    "_kind": "{kind}",\n    "_description": "{description}",\n'
+    return (f'{{\n    "_name": "{name}",\n    "_type": "{kind}",\n    "_description": "{description}",\n'
             f'    "_listDependency": [\n{dependency_rows}\n    ],\n' + make_list("_listConfiguration", configurations) + ",\n" + make_list("_listTarget", targets) + "\n}\n")
 
 
@@ -561,9 +561,9 @@ namespace sw
         friend class XMLCatalog<{name}Catalog>;
 
     public:
-        static constexpr const utf8* kDataKind = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
-        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data kind="{kind}" asset="<guid>"/>` 줄이 선언한다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataKind, {{}} );
+        static constexpr const utf8* kDataType = "{kind}"; ///< 데이터 종류 이름(팩 데이터 경로 · 게임 기능 `registerCatalog`)
+        /** @brief 이 데이터 종류입니다(등록은 .cpp 의 공유 캐시 줄이 로더를 더한다). 파일은 게임 팩 매니페스트의 `<Data type="{kind}" asset="<guid>"/>` 줄이 선언한다. */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {{}} );
 
         {name}Catalog();
 
@@ -772,11 +772,11 @@ namespace sw::editor
             static void validateEntries( const GameObjectManager& manager, EditorMapCheckReport& outReport )
             {{
                 vector<shared_ptr<const {name}Catalog>> listCatalog;
-                vector<const AssetTypeDesc*>             listKind;
+                vector<const AssetTypeDesc*>             listType;
                 for ( const string& assetID : outReport.getPackAssets() )
                 {{
-                    AssetTypeRegistry::collectPathMatches( assetID, listKind );
-                    if ( listKind.size() != 1 || string_view{{ listKind[0]->_name }} != string_view{{ {name}Catalog::kAssetType._name }} )
+                    AssetTypeRegistry::collectPathMatches( assetID, listType );
+                    if ( listType.size() != 1 || string_view{{ listType[0]->_name }} != string_view{{ {name}Catalog::kAssetType._name }} )
                         continue;
                     const shared_ptr<const {name}Catalog> pCatalog = SharedAssetCache<{name}Catalog>::acquire( assetID ).snapshot();
                     if ( pCatalog != nullptr )

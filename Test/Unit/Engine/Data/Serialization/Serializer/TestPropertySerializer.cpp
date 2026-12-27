@@ -516,7 +516,7 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
     source._count = 41;
     source._name  = "packed";
     Archive written;
-    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecType::RLE ), getContext() ) );
 
     SerializerSample target;
     Archive          reader( written.getData(), written.getSize() );
@@ -526,7 +526,7 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
 
     Archive text;
     SW_EXPECT_LOG( "Archive.TextCompression" );
-    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteParams{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteParams{}.withCompression( CompressionCodecType::RLE ), getContext() ) );
     SW_EXPECT_TRUE( text.isError() );
 }
 

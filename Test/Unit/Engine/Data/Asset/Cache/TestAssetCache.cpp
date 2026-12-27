@@ -50,7 +50,7 @@ namespace
     {
         using KeyType                                    = int32;
         using ValueType                                  = FakeValue;
-        static constexpr const utf8*      kAssetKindName = "TestAssetCacheBuilt";
+        static constexpr const utf8*      kAssetTypeName = "TestAssetCacheBuilt";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
         static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
     };
@@ -60,7 +60,7 @@ namespace
     {
         using KeyType                                    = string;
         using ValueType                                  = FakeValue;
-        static constexpr const utf8*      kAssetKindName = "TestAssetCacheFile";
+        static constexpr const utf8*      kAssetTypeName = "TestAssetCacheFile";
         static constexpr AssetCacheSource kSource        = AssetCacheSource::File;
         static constexpr MemoryTag        kMemoryTag     = MemoryTag::Material;
     };
@@ -73,7 +73,7 @@ namespace
 SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
 {
     AssetCache<FakeBuiltPolicy> cache;
-    SW_EXPECT_EQUAL( string( FakeBuiltPolicy::kAssetKindName ), string( cache.getAssetKindName() ) );
+    SW_EXPECT_EQUAL( string( FakeBuiltPolicy::kAssetTypeName ), string( cache.getAssetTypeName() ) );
     SW_EXPECT_TRUE( cache.isCounted() );
 
     uint32     buildCount = 0;

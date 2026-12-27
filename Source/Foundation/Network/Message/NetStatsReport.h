@@ -2,7 +2,7 @@
  * @file NetStatsReport.h
  * @brief 프로세스 하나의 연결 · 트래픽 수치를 한 줄로 주고받는 형식입니다(개발 명령 `net.stats` 의 답, 에디터 Multiplayer 창 Profiler 탭이 읽는다).
  * @details 쓰는 쪽(게임 세션)과 읽는 쪽(에디터 세션 · 감시 값)이 이 정의 하나를 쓴다. 값은 이미 있는 셈을 옮길 뿐이다 —
- *          연결 통계(`NetConnectionStats`: 패킷 수 · 최근 1 초 대역폭 · RTT · 손실 · 재전송)와 라우터의 종류별 셈(`NetMessageKindStats`).
+ *          연결 통계(`NetConnectionStats`: 패킷 수 · 최근 1 초 대역폭 · RTT · 손실 · 재전송)와 라우터의 종류별 셈(`NetMessageTypeStats`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,58 +15,58 @@
 namespace sw
 {
     /** @brief 메시지 종류 하나 몫 누적 셈입니다(받은 쪽은 라우터, 보낸 쪽은 엔드포인트가 센다). 개발 명령 `net.stats` 의 메시지 종류별 비중이 이 값입니다. */
-    struct NetMessageKindStats
+    struct NetMessageTypeStats
     {
         uint64 _messageCount{ 0 };
         uint64 _byteCount{ 0 }; ///< 종류 바이트를 포함한 메시지 크기의 합(패킷 헤더 · 확인 응답은 빠진다)
     };
 
     /**
-     * @class NetMessageKindStatsTable
+     * @class NetMessageTypeStatsTable
      * @brief 메시지 종류(첫 바이트) 256 개의 누적 셈 표입니다. 받은 쪽(`NetMessageRouter::poll`)과 보낸 쪽(`NetEndpoint::send`)이 같은 표를 써서
      *        `NetStatsReport` 가 두 방향을 같은 규칙으로 싣습니다. 스레드 보호는 들고 있는 쪽이 합니다.
      */
-    class NetMessageKindStatsTable
+    class NetMessageTypeStatsTable
     {
     public:
-        static constexpr int32 kKindCount = 256;
+        static constexpr int32 kTypeCount = 256;
 
         /** @brief 메시지 하나를 셉니다. 빈 메시지(종류가 없다)는 세지 않습니다. */
         void add( const uint8* pData, int32 size )
         {
             if ( size <= 0 )
                 return;
-            NetMessageKindStats& stats = _arrStats[pData[0]];
+            NetMessageTypeStats& stats = _arrStats[pData[0]];
             ++stats._messageCount;
             stats._byteCount += static_cast<uint64>( size );
         }
         /** @brief 다른 표의 셈을 종류마다 더합니다(포트 샤드마다의 보낸 쪽 셈을 하나로 모을 때). */
-        void addTable( const NetMessageKindStatsTable& other )
+        void addTable( const NetMessageTypeStatsTable& other )
         {
-            for ( int32 kind = 0; kind < kKindCount; ++kind )
+            for ( int32 type = 0; type < kTypeCount; ++type )
             {
-                _arrStats[kind]._messageCount += other._arrStats[kind]._messageCount;
-                _arrStats[kind]._byteCount += other._arrStats[kind]._byteCount;
+                _arrStats[type]._messageCount += other._arrStats[type]._messageCount;
+                _arrStats[type]._byteCount += other._arrStats[type]._byteCount;
             }
         }
-        const NetMessageKindStats& get( uint8 kind ) const { return _arrStats[kind]; }
+        const NetMessageTypeStats& get( uint8 type ) const { return _arrStats[type]; }
 
     private:
-        NetMessageKindStats _arrStats[kKindCount]{};
+        NetMessageTypeStats _arrStats[kTypeCount]{};
     };
 
-    /** @brief 메시지 종류 하나의 셈입니다(보고 줄의 `kinds=`(받은 쪽) · `sentKinds=`(보낸 쪽) 칸 한 항목). */
-    struct NetStatsKindEntry : NetMessageKindStats
+    /** @brief 메시지 종류 하나의 셈입니다(보고 줄의 `types=`(받은 쪽) · `sentTypes=`(보낸 쪽) 칸 한 항목). */
+    struct NetStatsTypeEntry : NetMessageTypeStats
     {
-        uint8 _kind{ 0 };
+        uint8 _type{ 0 };
     };
 
     /** @brief 메시지 종류별 셈의 방향입니다. */
     ENUM()
-    enum class NetStatsKindDirection : uint8
+    enum class NetStatsTypeDirection : uint8
     {
-        Received = 0, ///< 라우터가 꺼낸 메시지(`kinds=`)
-        Sent,         ///< 엔드포인트가 보내기 큐에 넣은 메시지(`sentKinds=`)
+        Received = 0, ///< 라우터가 꺼낸 메시지(`types=`)
+        Sent,         ///< 엔드포인트가 보내기 큐에 넣은 메시지(`sentTypes=`)
     };
 
     /**
@@ -82,7 +82,7 @@ namespace sw
 
     /**
      * @struct NetStatsReport
-     * @brief `kLinePrefix connections=… sentPackets=… receivedPackets=… sentBps=… receivedBps=… rttMs=… lossPercent=… resent=… kinds=<종류>:<수>:<바이트>,… sentKinds=…` 한 줄입니다.
+     * @brief `kLinePrefix connections=… sentPackets=… receivedPackets=… sentBps=… receivedBps=… rttMs=… lossPercent=… resent=… types=<종류>:<수>:<바이트>,… sentTypes=…` 한 줄입니다.
      * @details 패킷 수 · 재전송 · 종류별 셈은 누적값이고(읽는 쪽이 두 보고의 차로 비율을 낸다), 바이트는 연결이 이미 세는 최근 1 초 대역폭(초당 바이트)이다.
      *          RTT · 손실은 연결들 가운데 가장 큰 값이다.
      */
@@ -91,14 +91,14 @@ namespace sw
         /** @brief 줄의 머리입니다. 로그 줄 안 어디에 있어도 찾습니다(앞에 로그 꼬리표 · 명령 메아리가 붙는다). */
         static constexpr const utf8* kLinePrefix = "Net traffic stats";
         /** @brief 줄에 싣는 메시지 종류의 상한입니다. 바이트가 큰 종류부터 싣습니다. */
-        static constexpr int32 kMaxKindEntry = 8;
+        static constexpr int32 kMaxTypeEntry = 8;
         /** @brief 줄에 싣는 복제 셈의 상한입니다. */
         static constexpr int32 kMaxReplicaEntry = 8;
         /** @brief 복제 셈의 이름으로 쓸 수 있는가(비어 있지 않고 `[a-z0-9_.-]` 만)입니다. */
         [[nodiscard]] static bool isValidReplicaName( string_view name );
 
-        vector<NetStatsKindEntry>    _listKindEntry{};            ///< 받은 메시지 — 바이트가 큰 순서
-        vector<NetStatsKindEntry>    _listSentKindEntry{};        ///< 보낸 메시지(큐에 넣은 것) — 바이트가 큰 순서
+        vector<NetStatsTypeEntry>    _listTypeEntry{};            ///< 받은 메시지 — 바이트가 큰 순서
+        vector<NetStatsTypeEntry>    _listSentTypeEntry{};        ///< 보낸 메시지(큐에 넣은 것) — 바이트가 큰 순서
         vector<NetStatsReplicaEntry> _listReplicaEntry{};         ///< 복제 키트가 올린 셈 — 바이트가 큰 순서, 최대 `kMaxReplicaEntry` 개
         uint64                       _sentPacketCount{ 0 };       ///< 연결들이 보낸 패킷의 합(누적)
         uint64                       _receivedPacketCount{ 0 };   ///< 연결들이 받은 패킷의 합(누적)
@@ -111,14 +111,14 @@ namespace sw
         uint64                       _truncatedLineBytes{ 0 }; ///< 읽은 줄이 `DebugReplyLine::kMaxBytes` 때문에 복제 셈을 잘라 냈으면 잘리기 전 길이, 아니면 0(`makeLine` 은 이 값을 쓰지 않고 새로 잰다)
 
         /**
-         * @brief 받은 쪽(라우터) · 보낸 쪽(엔드포인트) 종류별 셈에서 바이트가 큰 종류 `kMaxKindEntry` 개씩으로 `_listKindEntry` · `_listSentKindEntry` 를 채웁니다.
+         * @brief 받은 쪽(라우터) · 보낸 쪽(엔드포인트) 종류별 셈에서 바이트가 큰 종류 `kMaxTypeEntry` 개씩으로 `_listTypeEntry` · `_listSentTypeEntry` 를 채웁니다.
          *        한 번도 세지 않은 종류는 뺍니다.
          */
-        void populateKinds( const NetMessageKindStatsTable& receivedStats, const NetMessageKindStatsTable& sentStats );
+        void populateTypes( const NetMessageTypeStatsTable& receivedStats, const NetMessageTypeStatsTable& sentStats );
         /** @brief 한 방향의 종류별 셈입니다. */
-        const vector<NetStatsKindEntry>& getKindEntries( NetStatsKindDirection direction ) const
+        const vector<NetStatsTypeEntry>& getTypeEntries( NetStatsTypeDirection direction ) const
         {
-            return direction == NetStatsKindDirection::Sent ? _listSentKindEntry : _listKindEntry;
+            return direction == NetStatsTypeDirection::Sent ? _listSentTypeEntry : _listTypeEntry;
         }
         /** @brief 보고 한 줄을 만듭니다. `DebugReplyLine::kMaxBytes` 를 넘지 않으며(`DebugReplyLine::makeCapped`), 복제 셈을 일부 뺐으면 줄 끝에 ` truncated=<원래 길이>` 가 붙습니다. */
         string makeLine() const;

@@ -77,13 +77,13 @@ namespace sw
         return static_cast<int32>( _listMaterial.size() ) - 1;
     }
 
-    optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusKind kind, int32 steps )
+    optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusType type, int32 steps )
     {
         if ( findStatus( id ).has_value() || static_cast<int32>( _listStatus.size() ) >= kMaxStatusCount )
             return nullopt;
         ElementStatusDef status;
         status._id    = id;
-        status._kind  = kind;
+        status._type  = type;
         status._steps = steps;
         _listStatus.push_back( status );
         return static_cast<int32>( _listStatus.size() ) - 1;
@@ -192,11 +192,11 @@ namespace sw
         return bValid;
     }
 
-    template <ElementStepRuleKind Kind>
+    template <ElementStepRuleType Type>
     bool ElementRuleCatalog::loadStepRule( const XMLNode& node, ValidationContext& context )
     {
         ElementStepRule rule;
-        rule._kind = Kind;
+        rule._type = Type;
         if ( readStepRule( node, rule, context ) == false )
             return false;
         addStepRule( rule );
@@ -254,7 +254,7 @@ namespace sw
     bool ElementRuleCatalog::loadStatus( const XMLNode& node, ValidationContext& context )
     {
         auto [status, bRead] = XMLFields::readProperties<ElementStatusDef>( node, context ); // 종류는 ENUM() 이름 · steps >= 1
-        if ( addStatus( status._id, status._kind, status._steps ).has_value() == false )
+        if ( addStatus( status._id, status._type, status._steps ).has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.DuplicateStatusMoreStatuses", "duplicate status or more than %# statuses", kMaxStatusCount );
             return false;
@@ -296,9 +296,9 @@ namespace sw
         // 규칙은 적힌 순서대로 모으고 적용한다(문서 순서).
         using Element                          = XMLCatalogElement<ElementRuleCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Expire>>( "Expire" ),
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Convert>>( "Convert" ),
-            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleKind::Spread>>( "Spread" ),
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Expire>>( "Expire" ),
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Convert>>( "Convert" ),
+            Element::of<&ElementRuleCatalog::loadStepRule<ElementStepRuleType::Spread>>( "Spread" ),
         };
         return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement, XMLSourceText{} ).isClean();
     }

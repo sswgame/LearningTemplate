@@ -1,10 +1,10 @@
 <AnimationGraphAsset entry="Idle">
 	<parameters>
-		<parameter name="Move" kind="Float" />
-		<parameter name="Dead" kind="Bool" />
-		<parameter name="Hit" kind="Trigger" />
-		<parameter name="AimWeight" kind="Float" />
-		<parameter name="ShootWeight" kind="Float" />
+		<parameter name="Move" type="Float" />
+		<parameter name="Dead" type="Bool" />
+		<parameter name="Hit" type="Trigger" />
+		<parameter name="AimWeight" type="Float" />
+		<parameter name="ShootWeight" type="Float" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Idle" x="40.0" y="40.0" loopMode="Loop" />

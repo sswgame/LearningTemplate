@@ -61,7 +61,7 @@ namespace
     {
         ScheduleDef definition;
         definition._jobID       = "daily.reward";
-        definition._kind        = ScheduleKind::Daily;
+        definition._type        = ScheduleType::Daily;
         definition._minuteOfDay = minuteOfDay;
         return definition;
     }
@@ -188,7 +188,7 @@ SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
 {
     ScheduleDef weekly;
     weekly._jobID = "weekly.reset";
-    weekly._kind  = ScheduleKind::Weekly;
+    weekly._type  = ScheduleType::Weekly;
 
     weekly._dayOfWeek = 0; // 월요일 - 어제다
     SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, kNow ) == kDayStart - kDay );
@@ -206,7 +206,7 @@ SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
 {
     ScheduleDef window;
     window._jobID       = "window.event";
-    window._kind        = ScheduleKind::Window;
+    window._type        = ScheduleType::Window;
     window._windowStart = kNow - Duration::fromMilliseconds( 10 );
     window._windowEnd   = kNow + Duration::fromMilliseconds( 10 );
     SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, kNow ) == window._windowStart );
@@ -215,7 +215,7 @@ SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
 
     ScheduleDef interval;
     interval._jobID    = "interval.sweep";
-    interval._kind     = ScheduleKind::Interval;
+    interval._type     = ScheduleType::Interval;
     interval._interval = 10 * kMinute;
     SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( interval, kNow ) == UnixMilliseconds{ ( kNow.count() / ( 10 * kMinute ).toMilliseconds() ) * ( 10 * kMinute ).toMilliseconds() } );
 }
@@ -235,18 +235,18 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( makeDaily( -1 ) ) );
 
     ScheduleDef weekly = makeDaily();
-    weekly._kind       = ScheduleKind::Weekly;
+    weekly._type       = ScheduleType::Weekly;
     weekly._dayOfWeek  = 7;
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( weekly ) );
 
     ScheduleDef window  = makeDaily();
-    window._kind        = ScheduleKind::Window;
+    window._type        = ScheduleType::Window;
     window._windowStart = UnixMilliseconds{ 10 };
     window._windowEnd   = UnixMilliseconds{ 10 };
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( window ) );
 
     ScheduleDef interval = makeDaily();
-    interval._kind       = ScheduleKind::Interval;
+    interval._type       = ScheduleType::Interval;
     interval._interval   = kMinute - Duration::fromMilliseconds( 1 );
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( interval ) );
 
@@ -422,7 +422,7 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     guarded.setRunTTL( Duration::fromSeconds( 1 ) );
     ScheduleDef window;
     window._jobID       = "window.job";
-    window._kind        = ScheduleKind::Window;
+    window._type        = ScheduleType::Window;
     window._windowStart = kNow;
     window._windowEnd   = kNow + Duration::fromMilliseconds( 1000 );
     RunSink sink;

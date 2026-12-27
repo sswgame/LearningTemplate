@@ -208,8 +208,8 @@ namespace sw
         void applyTimeline( const SequencePlaybackStep& step );
         /** @brief 민 구간(`_pendingStep`)을 적용하고, 그 갱신에서 멈췄으면 끝냅니다(게임 스레드, 틱 밖). */
         void applyPendingStep();
-        /** @brief 재생을 끝냅니다(클래스 머리말의 재생 계약). @p kind 는 기록에 남길 끝의 종류입니다. 쥔 것이 없으면 아무것도 하지 않는다. */
-        void endPlayback( SequenceHistoryKind kind );
+        /** @brief 재생을 끝냅니다(클래스 머리말의 재생 계약). @p type 는 기록에 남길 끝의 종류입니다. 쥔 것이 없으면 아무것도 하지 않는다. */
+        void endPlayback( SequenceHistoryType type );
         /** @brief 카메라 신호의 초 단위 값과 대상을 채워 알리고 기록합니다. */
         void broadcastCameraSignals( vector<SequenceCameraSignal>& inoutListSignal );
         /** @brief `_sequencePath` 의 시퀀스를 플레이어에 엽니다. 경로가 비었으면 아무것도 하지 않고, 열지 못하면 경고합니다. */

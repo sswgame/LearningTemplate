@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 제공자 항목의 `kind` 아닌 키 하나입니다. 값의 형식은 종류의 구조체가 알므로 원문으로 받는다. */
+    /** @brief 제공자 항목의 `type` 아닌 키 하나입니다. 값의 형식은 종류의 구조체가 알므로 원문으로 받는다. */
     REFLECT()
     struct OnlineProviderSetting
     {
@@ -28,7 +28,7 @@ namespace sw
         string _value{};
     };
 
-    /** @brief 제공자 파일의 항목 하나입니다. 키트는 `_kind` 로 종류의 반사 구조체를 골라 나머지 키를 `readSettings` 로 읽는다. */
+    /** @brief 제공자 파일의 항목 하나입니다. 키트는 `_type` 로 종류의 반사 구조체를 골라 나머지 키를 `readSettings` 로 읽는다. */
     REFLECT()
     struct OnlineProviderEntry
     {
@@ -36,7 +36,7 @@ namespace sw
 
         /** @brief 종류 이름입니다. 빠졌으면 빈 글이고 키트가 모르는 종류로 거절한다(받는 종류의 목록을 키트가 안다). */
         PROPERTY()
-        string _kind{};
+        string _type{};
         PROPERTY( ExtraAttributes )
         vector<OnlineProviderSetting> _listSetting{};
 
@@ -80,8 +80,8 @@ namespace sw
             return {};
         }
 
-        /** @brief 항목 @p entry 에 `kind` 말고 다른 키가 있으면 오류입니다. 개발 기능 DLL 이 올리는 제공자 종류(`fake`)는 키가 없어, 철자가 틀린 키가 조용히 무시되지 않게 한다. */
-        [[nodiscard]] static expected<void> validateKindOnly( const OnlineProviderEntry& entry );
+        /** @brief 항목 @p entry 에 `type` 말고 다른 키가 있으면 오류입니다. 개발 기능 DLL 이 올리는 제공자 종류(`fake`)는 키가 없어, 철자가 틀린 키가 조용히 무시되지 않게 한다. */
+        [[nodiscard]] static expected<void> validateTypeOnly( const OnlineProviderEntry& entry );
 
         /** @brief 신뢰 PEM 옵션을 제공자의 TLS 등록이 받는 글로 바꿉니다. 정하지 않았으면 빈 글(그때 `https://` 제공자는 등록이 거절한다)입니다. */
         [[nodiscard]] static string_view getTrustText( const optional<AbsolutePath>& trustFile ) { return trustFile.has_value() ? string_view( trustFile->str() ) : string_view{}; }

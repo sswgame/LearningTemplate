@@ -70,15 +70,15 @@ SW_TEST_CASE( WebGPUShaderContainerTest, CollectBindingsReadsDeclarationTypes )
     vector<Binding>   listBinding;
     SW_REQUIRE_TRUE( WebGPUShaderContainer::collectBindings( wgsl, listBinding ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 9 }, listBinding.size() );
-    SW_EXPECT_TRUE( listBinding[0]._kind == Binding::Kind::UniformBuffer );
-    SW_EXPECT_TRUE( listBinding[1]._kind == Binding::Kind::ReadOnlyStorageBuffer );
-    SW_EXPECT_TRUE( listBinding[2]._kind == Binding::Kind::StorageBuffer );
-    SW_EXPECT_TRUE( listBinding[3]._kind == Binding::Kind::Texture && listBinding[3]._dimension == Binding::Dimension::D2Array && listBinding[3]._sampleKind == Binding::SampleKind::Float );
-    SW_EXPECT_TRUE( listBinding[4]._kind == Binding::Kind::Texture && listBinding[4]._sampleKind == Binding::SampleKind::UnsignedInt );
-    SW_EXPECT_TRUE( listBinding[5]._kind == Binding::Kind::DepthTexture && listBinding[5]._dimension == Binding::Dimension::D2 );
-    SW_EXPECT_TRUE( listBinding[6]._kind == Binding::Kind::Texture && listBinding[6]._bMultisample != SW_FALSE );
-    SW_EXPECT_TRUE( listBinding[7]._kind == Binding::Kind::ComparisonSampler );
-    SW_EXPECT_TRUE( listBinding[8]._kind == Binding::Kind::StorageTexture && listBinding[8]._access == Binding::Access::Write );
+    SW_EXPECT_TRUE( listBinding[0]._type == Binding::Type::UniformBuffer );
+    SW_EXPECT_TRUE( listBinding[1]._type == Binding::Type::ReadOnlyStorageBuffer );
+    SW_EXPECT_TRUE( listBinding[2]._type == Binding::Type::StorageBuffer );
+    SW_EXPECT_TRUE( listBinding[3]._type == Binding::Type::Texture && listBinding[3]._dimension == Binding::Dimension::D2Array && listBinding[3]._sampleType == Binding::SampleType::Float );
+    SW_EXPECT_TRUE( listBinding[4]._type == Binding::Type::Texture && listBinding[4]._sampleType == Binding::SampleType::UnsignedInt );
+    SW_EXPECT_TRUE( listBinding[5]._type == Binding::Type::DepthTexture && listBinding[5]._dimension == Binding::Dimension::D2 );
+    SW_EXPECT_TRUE( listBinding[6]._type == Binding::Type::Texture && listBinding[6]._bMultisample != SW_FALSE );
+    SW_EXPECT_TRUE( listBinding[7]._type == Binding::Type::ComparisonSampler );
+    SW_EXPECT_TRUE( listBinding[8]._type == Binding::Type::StorageTexture && listBinding[8]._access == Binding::Access::Write );
     SW_EXPECT_TRUE( listBinding[8]._texelFormat == "rgba16float" );
 
     SW_EXPECT_FALSE( WebGPUShaderContainer::collectBindings( "@group(0) @binding(1) var t : texture_external;\n", listBinding ).has_value() );

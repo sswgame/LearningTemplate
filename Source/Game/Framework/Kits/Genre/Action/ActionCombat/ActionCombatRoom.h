@@ -76,7 +76,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /** @brief 액션 룸 전투 종류입니다. */
     ENUM()
-    enum class ActionCombatRoomKind : uint8
+    enum class ActionCombatRoomType : uint8
     {
         None = 0,
         Hall,
@@ -240,9 +240,9 @@ namespace sw
         void startBoss();
 
         /** @brief 룸이 활성인지 반환합니다. */
-        bool isActive() const { return _kind != ActionCombatRoomKind::None; }
+        bool isActive() const { return _type != ActionCombatRoomType::None; }
         /** @brief 룸 종류를 반환합니다. */
-        ActionCombatRoomKind getKind() const { return _kind; }
+        ActionCombatRoomType getType() const { return _type; }
         /** @brief 플레이어 무적 여부를 반환합니다. */
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */
@@ -348,8 +348,8 @@ namespace sw
 
         /** @brief 종 @p monsterID 의 적 하나를 @p position 에 스폰합니다. 정의가 없으면 스폰하지 않습니다(`getOrCreateMonsterDef` 가 오류를 남깁니다). */
         void spawnMonster( const hashed_string& monsterID, const float2& position );
-        /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pKindName 은 로그용 이름). */
-        void startFight( ActionCombatRoomKind kind, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pKindName );
+        /** @brief 싸움을 시작합니다. 룸을 비우고 종류를 정해 게이트가 닫혔음을 알린 뒤 @p listSpawn 의 적을 세웁니다. 배치가 비어 있으면 오류를 남깁니다(@p pTypeName 은 로그용 이름). */
+        void startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pTypeName );
         /**
          * @brief 이번 싸움의 정의 목록에서 @p monsterID 의 인덱스를 찾습니다. 없으면 카탈로그 서비스에서 찾아 목록에 추가하고 사격 줄의 탄을 풉니다(`_listMonsterShot`).
          * @return 정의 인덱스입니다. 카탈로그가 없거나 그 id 가 없거나, 쏘는 종인데 탄 카탈로그가 없거나 탄이 없거나 수명 · 사거리가 둘 다 없는 탄이면 -1 이고 오류를 남깁니다.
@@ -392,7 +392,7 @@ namespace sw
         PROPERTY( Transient )
         ActionCombatRoomLayout _layout;
         PROPERTY( RuntimeState )
-        ActionCombatRoomKind _kind{ ActionCombatRoomKind::None };
+        ActionCombatRoomType _type{ ActionCombatRoomType::None };
         PROPERTY( Transient )
         CollisionLayers _layers;
         PROPERTY( RuntimeState )

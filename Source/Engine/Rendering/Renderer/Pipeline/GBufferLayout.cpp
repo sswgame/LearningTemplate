@@ -41,17 +41,17 @@ namespace sw
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
             const GBufferChannelDesc& channelDesc = desc._arrChannel[channel];
-            switch ( channelDesc._kind )
+            switch ( channelDesc._type )
             {
-                case GBufferChannelKind::Unused:
-                case GBufferChannelKind::OctahedralV:
+                case GBufferChannelType::Unused:
+                case GBufferChannelType::OctahedralV:
                 {
                     break; // v 는 u 와 함께 노멀 하나로 푼다
                 }
-                case GBufferChannelKind::Unorm:
-                case GBufferChannelKind::VelocityU:
-                case GBufferChannelKind::VelocityV:
-                case GBufferChannelKind::Float:
+                case GBufferChannelType::Unorm:
+                case GBufferChannelType::VelocityU:
+                case GBufferChannelType::VelocityV:
+                case GBufferChannelType::Float:
                 {
                     // 값 그대로 — 화면 속도는 UV 차이(부호 있는 실수)라 풀 것이 없다.
                     outListValue.push_back( GBufferDecodedValue{
@@ -60,13 +60,13 @@ namespace sw
                     } );
                     break;
                 }
-                case GBufferChannelKind::OctahedralU:
+                case GBufferChannelType::OctahedralU:
                 {
                     const float32 v = channel + 1 < 4 ? arrRaw[channel + 1] : 0.0f;
                     outListValue.push_back( GBufferDecodedValue{ "Normal", OctahedralNormal::decodeOctant( arrRaw[channel], v ), 3 } );
                     break;
                 }
-                case GBufferChannelKind::ShadingModel:
+                case GBufferChannelType::ShadingModel:
                 {
                     // 셰이더 읽기와 같은 반올림(번호 / 255). 이름 줄이 모델을 말하고 값 칸은 읽은 번호 그대로다(표 밖 번호도).
                     const uint32 number = shadermath::ShadingMath::decodeShadingModel( arrRaw[channel] );

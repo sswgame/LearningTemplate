@@ -118,9 +118,9 @@ namespace sw
         PROPERTY( Required )
         DataPath _netEmulationPresets; ///< 네트워크 에뮬레이션 프리셋 표(`NetEmulationPresetTable`)
         PROPERTY( Required )
-        DataPath _defaultSocketKinds; ///< 소켓 종류 표(`SocketKindTable`) — 소켓 세트가 종류 이름을 검사한다
+        DataPath _defaultSocketTypes; ///< 소켓 종류 표(`SocketTypeTable`) — 소켓 세트가 종류 이름을 검사한다
         PROPERTY( Required )
-        DataPath _surfaceKinds; ///< 표면 종류 표(`SurfaceKindCatalog`) — 발소리 분류 · 이동 계수 · 발자국. 이름은 물리 재질 이름과 같다
+        DataPath _surfaceTypes; ///< 표면 종류 표(`SurfaceTypeCatalog`) — 발소리 분류 · 이동 계수 · 발자국. 이름은 물리 재질 이름과 같다
         PROPERTY( Required )
         DataPath _animationCrowdSettings; ///< 애니메이션 군중 설정 표(`AnimationSubsystem`, `AnimationCrowdSettings`)
         PROPERTY( Required )
@@ -142,7 +142,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _blendPresets; ///< 블렌드 프리셋 표 — 파이프라인 · 머티리얼이 이름으로 고른다(`RenderBlendPresetTable`)
         PROPERTY( Required )
-        DataPath _passKinds; ///< 패스 종류 표 — 파이프라인 XML 의 `_type` 이 고르는 종류마다 한 줄(`RenderPassKindTable`). 줄의 `_defaultShader` 는 아래 셰이더 칸의 이름이다
+        DataPath _passTypes; ///< 패스 종류 표 — 파이프라인 XML 의 `_type` 이 고르는 종류마다 한 줄(`RenderPassTypeTable`). 줄의 `_defaultShader` 는 아래 셰이더 칸의 이름이다
 
         // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )

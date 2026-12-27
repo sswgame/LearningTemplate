@@ -41,7 +41,7 @@ namespace sw::editor
             /** @brief 메뉴 대상의 월드 위치를 구합니다. 오브젝트 메뉴면 누른 오브젝트(없으면 주 선택)의 주 SceneComponent, 뷰포트 메뉴면 바닥 교점입니다. */
             [[nodiscard]] static bool findTargetPosition( const EditorCommandTarget& target, float3& outPosition )
             {
-                if ( target._kind == EditorCommandTargetKind::GameObject )
+                if ( target._type == EditorCommandTargetType::GameObject )
                 {
                     const GameObject*     pObject    = EditorGameObjectCommands::findTargetObject( target );
                     const SceneComponent* pSceneComp = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;

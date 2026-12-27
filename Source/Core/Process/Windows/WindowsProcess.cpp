@@ -461,10 +461,10 @@ namespace sw
     expected<int32> Process::waitForExit()
     {
         if ( _pNativeHandle == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "there is no child process to wait for" } );
+            return unexpected( Error{ ErrorType::NotFound, "there is no child process to wait for" } );
 
         if ( WaitForSingleObject( static_cast<HANDLE>( _pNativeHandle ), INFINITE ) != WAIT_OBJECT_0 )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "WaitForSingleObject failed on the child process" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "WaitForSingleObject failed on the child process" } );
 
         DWORD      exitCode  = 0;
         const BOOL bExitCode = GetExitCodeProcess( static_cast<HANDLE>( _pNativeHandle ), &exitCode );
@@ -473,7 +473,7 @@ namespace sw
         ScopedWindowsHandle::closeAndClear( _pNativeThread );
         _processID.store( 0 );
         if ( bExitCode == FALSE )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "GetExitCodeProcess failed on the child process" } );
         return static_cast<int32>( exitCode );
     }
 
@@ -655,7 +655,7 @@ namespace sw
         struct WindowsStandardInputReaderInternal
         {
             /** @brief 표준 입력 핸들이 무엇인가 — 기다리는 방법이 종류마다 다르다. */
-            enum class InputKind : uint8
+            enum class InputType : uint8
             {
                 None,    ///< 핸들이 없다(서비스) — 바로 EOF
                 Console, ///< 콘솔 — 키 입력을 기다렸다 읽는다
@@ -663,17 +663,17 @@ namespace sw
                 File,    ///< 파일 · NUL — 끝까지 읽는다
             };
 
-            static InputKind classify( HANDLE hInput )
+            static InputType classify( HANDLE hInput )
             {
                 if ( hInput == nullptr || hInput == INVALID_HANDLE_VALUE )
-                    return InputKind::None;
+                    return InputType::None;
                 const DWORD fileType = GetFileType( hInput );
                 DWORD       mode     = 0;
                 if ( fileType == FILE_TYPE_CHAR && GetConsoleMode( hInput, &mode ) != FALSE )
-                    return InputKind::Console;
+                    return InputType::Console;
                 if ( fileType == FILE_TYPE_PIPE )
-                    return InputKind::Pipe;
-                return InputKind::File;
+                    return InputType::Pipe;
+                return InputType::File;
             }
 
             /** @brief 콘솔에 친 글자를 되돌려 보여 줍니다. 입력 레코드를 직접 읽으면 콘솔이 메아리를 하지 않는다. 표준 출력이 콘솔이 아니면(돌림) 실패하고 메아리만 빠진다. */
@@ -727,7 +727,7 @@ namespace sw
     bool StandardInputReader::readLinePlatform( const StopToken& stopToken, string& outLine )
     {
         const HANDLE                                        hInput = GetStdHandle( STD_INPUT_HANDLE );
-        const WindowsStandardInputReaderInternal::InputKind kind   = WindowsStandardInputReaderInternal::classify( hInput );
+        const WindowsStandardInputReaderInternal::InputType type   = WindowsStandardInputReaderInternal::classify( hInput );
         for ( ;; )
         {
             if ( Process::takeBufferedLine( _partialLine, false, outLine ) )
@@ -735,14 +735,14 @@ namespace sw
             if ( stopToken.isStopRequested() )
                 return false;
             bool bEndOfInput = false;
-            switch ( kind )
+            switch ( type )
             {
-                case WindowsStandardInputReaderInternal::InputKind::None:
+                case WindowsStandardInputReaderInternal::InputType::None:
                 {
                     bEndOfInput = true;
                     break;
                 }
-                case WindowsStandardInputReaderInternal::InputKind::Console:
+                case WindowsStandardInputReaderInternal::InputType::Console:
                 {
                     // Enter 까지 막히는 ReadConsoleW 를 쓰지 않는다. 그 읽기는 `stop` 의 취소가 듣지 않아 Enter 없이 두면 종료가 5 초 뒤 치명 오류로 멈췄다.
                     // 신호가 선 뒤 쌓인 입력 레코드만 읽어 줄을 직접 엮으므로 막히지 않고, 멈춤 요청은 대기 시한(100 ms)마다 본다.
@@ -768,8 +768,8 @@ namespace sw
                     }
                     break;
                 }
-                case WindowsStandardInputReaderInternal::InputKind::Pipe:
-                case WindowsStandardInputReaderInternal::InputKind::File:
+                case WindowsStandardInputReaderInternal::InputType::Pipe:
+                case WindowsStandardInputReaderInternal::InputType::File:
                 {
                     // 파이프는 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`). 파일 · NUL 은 막히지 않는다.
                     utf8  arrBuffer[512];
@@ -804,7 +804,7 @@ namespace sw
     {
         // 막히는 것은 파이프 읽기뿐이다. 콘솔은 쌓인 입력 레코드만 읽고 대기 시한마다 멈춤 요청을 보며, 파일 읽기는 막히지 않는다.
         const HANDLE hInput = GetStdHandle( STD_INPUT_HANDLE );
-        if ( WindowsStandardInputReaderInternal::classify( hInput ) == WindowsStandardInputReaderInternal::InputKind::Pipe )
+        if ( WindowsStandardInputReaderInternal::classify( hInput ) == WindowsStandardInputReaderInternal::InputType::Pipe )
             (void)CancelIoEx( hInput, nullptr ); // 걸린 읽기가 없으면 ERROR_NOT_FOUND 다 — `stop` 이 읽기 스레드가 끝날 때까지 다시 부른다
     }
 } // namespace sw

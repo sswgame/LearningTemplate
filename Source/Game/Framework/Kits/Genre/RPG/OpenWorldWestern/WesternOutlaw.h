@@ -75,11 +75,11 @@ namespace sw
     class WorldClock;
 
     // 플레이어가 세상에 하는 일의 목록이다. 칸은 이름, 씬 컴포넌트가 행동의 `_id` 로 싣는 값, 갇힌 동안에도 되는지다.
-    // 열거자(`WesternInteractionKind`) · 갇힘 표(`WesternOutlaw::performInteraction`) · id 고르기(`WesternInteractionComponent::findKindID`)가 여기서 나온다 —
+    // 열거자(`WesternInteractionType`) · 갇힘 표(`WesternOutlaw::performInteraction`) · id 고르기(`WesternInteractionComponent::findTypeID`)가 여기서 나온다 —
     // 종류를 더하면 여기 한 줄이고, 그 종류가 하는 일은 `WesternOutlaw::performInteraction` 의 갈래에 적는다.
     // id 식은 `WesternInteractionComponent.cpp` 에서만 펼치므로 그 컴포넌트의 칸 이름을 쓴다.
     // clang-format off
-#define SW_WESTERN_INTERACTION_KIND_LIST( X )                                                                                                                                  \
+#define SW_WESTERN_INTERACTION_TYPE_LIST( X )                                                                                                                                  \
     X( Crime,          _crime.key(),       false ) /* 범죄를 저지른다(`_id` 는 `<Crime>`). 근처 사람이 보면 신고된다 */                                                           \
     X( HonorAction,    _honorAction.key(), false ) /* 이름 붙은 행동(`_id` 는 `<Honor><Action>`) */                                                                             \
     X( Hunt,           _animal.key(),      false ) /* 사냥감을 잡는다(`_id` 는 `<Animal>`, 무기 · 부위 · 맞힌 수) */                                                              \
@@ -102,14 +102,14 @@ namespace sw
     X( BuyProperty,    _business.key(),    false ) /* 부동산 · 사업을 산다(`_id` 는 `<Business>`) */
     // clang-format on
 
-#define SW_WESTERN_INTERACTION_KIND_ENUMERATOR( id, componentID, bAllowedInCell ) id,
-    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternInteractionComponent` 가 데이터로 고른다). 종류마다의 뜻은 목록 `SW_WESTERN_INTERACTION_KIND_LIST` 에 있다. */
+#define SW_WESTERN_INTERACTION_TYPE_ENUMERATOR( id, componentID, bAllowedInCell ) id,
+    /** @brief 플레이어가 세상에 하는 일 하나의 종류입니다(씬의 `WesternInteractionComponent` 가 데이터로 고른다). 종류마다의 뜻은 목록 `SW_WESTERN_INTERACTION_TYPE_LIST` 에 있다. */
     ENUM()
-    enum class WesternInteractionKind : uint8
+    enum class WesternInteractionType : uint8
     {
-        SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ENUMERATOR )
+        SW_WESTERN_INTERACTION_TYPE_LIST( SW_WESTERN_INTERACTION_TYPE_ENUMERATOR )
     };
-#undef SW_WESTERN_INTERACTION_KIND_ENUMERATOR
+#undef SW_WESTERN_INTERACTION_TYPE_ENUMERATOR
 
     /** @brief 행동 하나입니다. */
     struct WesternInteraction
@@ -120,7 +120,7 @@ namespace sw
         float3                 _position{};    ///< 일어난 자리(범죄 목격 판정)
         uint64                 _targetID{ 0 }; ///< 행동이 겨누는 목격자의 오브젝트 id(`SilenceWitness`)
         int32                  _hitCount{ 1 };
-        WesternInteractionKind _kind{ WesternInteractionKind::HonorAction };
+        WesternInteractionType _type{ WesternInteractionType::HonorAction };
         uint8                  _bAlarm{ SW_FALSE }; ///< 경보가 울리는 범죄(목격자가 없어도 곧바로 신고된다)
     };
 

@@ -43,7 +43,7 @@ namespace
     {
         const CookJobDesc jobDesc = CookJobDesc::makeShader( 1, "dx12", 0 );
         CookInput         source;
-        source._kind         = CookInputKind::Asset;
+        source._type         = CookInputType::Asset;
         source._source       = "engine/shaders/surface/forward_lit.hlsl";
         source._contentHash  = ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( sourceText.data() ), sourceText.size() );
         CookInput include    = source;

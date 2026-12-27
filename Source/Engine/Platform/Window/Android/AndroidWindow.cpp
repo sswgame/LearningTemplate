@@ -238,7 +238,7 @@ namespace sw
         if ( _gyroSensor.takeAverage( deviceRate ) == false )
             return;
         PlatformInputEvent input{};
-        input._kind      = PlatformInputKind::DeviceGyro;
+        input._type      = PlatformInputType::DeviceGyro;
         input._button    = static_cast<uint8>( _displayQuarterTurns );
         input._relativeX = MathUtil::toDegree( deviceRate._x );
         input._relativeY = MathUtil::toDegree( deviceRate._y );
@@ -259,7 +259,7 @@ namespace sw
     void AndroidWindow::queueGamepadGyroRate( uint32 slot, const float3& rate )
     {
         PlatformInputEvent input{};
-        input._kind         = PlatformInputKind::GamepadGyro;
+        input._type         = PlatformInputType::GamepadGyro;
         input._pointerIndex = static_cast<uint16>( slot );
         input._keyCode      = _arrPadGyro[slot].getVendorID();
         input._relativeX    = MathUtil::toDegree( rate._x );
@@ -338,7 +338,7 @@ namespace sw
         }
         _arrGamepadDeviceID[*emptySlot] = deviceId;
         PlatformInputEvent connected{};
-        connected._kind         = PlatformInputKind::GamepadConnected;
+        connected._type         = PlatformInputType::GamepadConnected;
         connected._pointerIndex = static_cast<uint16>( *emptySlot );
         queueInput( connected );
         syncPadGyro( *emptySlot );
@@ -358,7 +358,7 @@ namespace sw
             _arrGamepadDeviceID[slot] = AndroidWindowInternal::kEmptyGamepadSlot;
             syncPadGyro( slot ); // 끊김보다 먼저 0 을 싣는다
             PlatformInputEvent disconnected{};
-            disconnected._kind         = PlatformInputKind::GamepadDisconnected;
+            disconnected._type         = PlatformInputType::GamepadDisconnected;
             disconnected._pointerIndex = static_cast<uint16>( slot );
             queueInput( disconnected );
         }
@@ -376,7 +376,7 @@ namespace sw
         if ( slot.has_value() == false || AKeyEvent_getRepeatCount( pEvent ) > 0 )
             return true; // 되풀이 키는 버튼 상태를 바꾸지 않는다
         PlatformInputEvent input{};
-        input._kind         = AKeyEvent_getAction( pEvent ) == AKEY_EVENT_ACTION_UP ? PlatformInputKind::GamepadKeyUp : PlatformInputKind::GamepadKeyDown;
+        input._type         = AKeyEvent_getAction( pEvent ) == AKEY_EVENT_ACTION_UP ? PlatformInputType::GamepadKeyUp : PlatformInputType::GamepadKeyDown;
         input._pointerIndex = static_cast<uint16>( *slot );
         input._keyCode      = AKeyEvent_getKeyCode( pEvent );
         queueInput( input );
@@ -394,7 +394,7 @@ namespace sw
         const auto   queueAxis = [this, slot]( int32 axis, float32 value )
         {
             PlatformInputEvent input{};
-            input._kind         = PlatformInputKind::GamepadAxis;
+            input._type         = PlatformInputType::GamepadAxis;
             input._pointerIndex = static_cast<uint16>( slot );
             input._keyCode      = axis;
             input._wheel        = value;
@@ -454,7 +454,7 @@ namespace sw
             return;
         string text;
         StringUtil::appendUTF8( text, codepoint );
-        queueTextInput( WindowTextInputKind::Commit, text );
+        queueTextInput( WindowTextInputType::Commit, text );
     }
 
     void* AndroidWindow::getNativeHandle() const
@@ -556,7 +556,7 @@ namespace sw
                 return 1; // 패드 장치의 키(얼굴 버튼 · D패드)는 패드 칸으로 간다 — 키보드 화살표로 섞이지 않는다
             const int32        action = AKeyEvent_getAction( pEvent );
             PlatformInputEvent input{};
-            input._kind    = action == AKEY_EVENT_ACTION_UP ? PlatformInputKind::KeyUp : PlatformInputKind::KeyDown;
+            input._type    = action == AKEY_EVENT_ACTION_UP ? PlatformInputType::KeyUp : PlatformInputType::KeyDown;
             input._keyCode = AKeyEvent_getKeyCode( pEvent );
             // 엔진 키로 옮겨지는 키만 소비한다(뒤로 가기는 Escape — 시스템이 액티비티를 닫지 않게). 볼륨 · 음소거 · 카메라처럼 엔진 키가 없는 키는 0 을 돌려
             // 시스템이 처리한다(모든 키를 소비하면 볼륨 버튼이 먹통이 된다). 답은 입력의 키 표 하나다.
@@ -578,21 +578,21 @@ namespace sw
         for ( size_t pointer = 0; pointer < count; ++pointer )
         {
             const bool        bActionPointer = pointer == actionIndex;
-            PlatformInputKind kind           = PlatformInputKind::TouchMove;
+            PlatformInputType type           = PlatformInputType::TouchMove;
             const bool        bPointerDown   = maskAction == AMOTION_EVENT_ACTION_POINTER_DOWN && bActionPointer;
             const bool        bPointerUp     = maskAction == AMOTION_EVENT_ACTION_POINTER_UP && bActionPointer;
             const bool        bAllUp         = maskAction == AMOTION_EVENT_ACTION_UP || maskAction == AMOTION_EVENT_ACTION_CANCEL;
             if ( maskAction == AMOTION_EVENT_ACTION_DOWN || bPointerDown )
-                kind = PlatformInputKind::TouchDown;
+                type = PlatformInputType::TouchDown;
             else if ( bAllUp || bPointerUp )
-                kind = PlatformInputKind::TouchUp;
+                type = PlatformInputType::TouchUp;
             else if ( maskAction != AMOTION_EVENT_ACTION_MOVE )
                 continue;                                                                                                                    // 다른 손가락의 누름 · 뗌 이벤트에서 그 손가락은 움직이지 않았다
-            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( AMotionEvent_getPointerId( pEvent, pointer ) ), kind ); // id 는 0 ~ 31 이다 — 빈 칸에 묶는다
+            const optional<uint16> slot = pWindow->mapTouchSlot( static_cast<int64>( AMotionEvent_getPointerId( pEvent, pointer ) ), type ); // id 는 0 ~ 31 이다 — 빈 칸에 묶는다
             if ( slot.has_value() == false )
                 continue;
             PlatformInputEvent input{};
-            input._kind         = kind;
+            input._type         = type;
             input._pointerIndex = *slot;
             input._x            = static_cast<int32>( AMotionEvent_getX( pEvent, pointer ) );
             input._y            = static_cast<int32>( AMotionEvent_getY( pEvent, pointer ) );

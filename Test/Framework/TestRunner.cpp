@@ -53,12 +53,12 @@ namespace sw::test
     namespace
     {
         /**
-         * @brief 케이스 실패의 종류입니다 — 보고(판 4)의 `failureKind` 와 종류별 수. 멤버마다 보고에 적는 이름을 들고, 첫 실패 줄의 종류가 그 케이스의 종류다.
+         * @brief 케이스 실패의 종류입니다 — 보고(판 4)의 `failureType` 와 종류별 수. 멤버마다 보고에 적는 이름을 들고, 첫 실패 줄의 종류가 그 케이스의 종류다.
          * @details 같은 "실패" 가 틀린 단언 · 단언 없음 · 선언하지 않은 로그 · 기준 파일 없음을 함께 담으면, 빌드 없이 쓴 테스트를 통합에서 고칠 때 줄마다 읽어 갈라야 했다.
          *          종류는 이 이름과 수의 줄을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 종류를 더할 때 고치는 곳은 멤버 한 줄이다(CommonStructures 의 줄 구조체).
          *          멤버 기본값을 든 구조체의 `constexpr` 상수는 감싼 형식(`TestRunnerInternal`) 안에 둘 수 없어 밖에 둔다.
          */
-        struct TestFailureKinds
+        struct TestFailureTypes
         {
             const utf8* _pAssertion{ "Assertion" };
             const utf8* _pNoAssertion{ "NoAssertion" };
@@ -70,13 +70,13 @@ namespace sw::test
             const utf8* _pTimeout{ "Timeout" };
             const utf8* _pCrash{ "Crash" };
         };
-        constexpr TestFailureKinds kTestFailureKinds{};
-        using TestFailureKindRows = StructRows<TestFailureKinds, const utf8*>;
+        constexpr TestFailureTypes kTestFailureTypes{};
+        using TestFailureTypeRows = StructRows<TestFailureTypes, const utf8*>;
 
         struct TestRunnerInternal
         {
-            /** @brief 실패 종류 하나입니다(`TestFailureKinds` 의 멤버를 가리킨다). */
-            using TestFailureKind = const utf8* TestFailureKinds::*;
+            /** @brief 실패 종류 하나입니다(`TestFailureTypes` 의 멤버를 가리킨다). */
+            using TestFailureType = const utf8* TestFailureTypes::*;
 
             /**
              * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/<파일>` 이면 `/Editor/Panels/<파일>`), 밖(`Test/Framework/…`)이면 저장소 루트 기준 경로 그대로다. 구분자는 `/` 다.
@@ -125,7 +125,7 @@ namespace sw::test
                 return false;
             }
 
-            static const utf8* getFailureKindName( TestFailureKind kind ) { return kTestFailureKinds.*kind; }
+            static const utf8* getFailureTypeName( TestFailureType type ) { return kTestFailureTypes.*type; }
 
             /** @brief 일부러 내는 로그 하나의 선언과 나온 횟수입니다. */
             struct ExpectedLog
@@ -144,7 +144,7 @@ namespace sw::test
                 vector<ExpectedLog>         _listExpectedLog;
                 vector<string>              _listUndeclaredLogID; ///< 케이스 안에서 선언 없이 나온 id 를 겹치지 않게 모은다. 늦은 `SW_EXPECT_LOG` 를 알아보는 데 쓴다
                 vector<string>              _listFailure;
-                TestFailureKind             _firstFailureKind{ &TestFailureKinds::_pAssertion }; ///< 첫 실패 줄의 종류(`_listFailure` 가 비면 뜻이 없다)
+                TestFailureType             _firstFailureType{ &TestFailureTypes::_pAssertion }; ///< 첫 실패 줄의 종류(`_listFailure` 가 비면 뜻이 없다)
                 vector<string>              _listUpdatedSnapshot;
                 string                      _skipReason; ///< `SW_TEST_SKIP` 의 까닭과 자리(`파일(줄)`) — 비면 건너뛰지 않았다
                 AbsolutePath                _scratchFolder;
@@ -313,29 +313,29 @@ namespace sw::test
                 (void)Process::writeStandardOutput( "\n" );
             }
 
-            /** @brief 실패 하나를 종류 @p kind 와 함께 적고 바로 찍습니다(잠금을 잡은 채 부르지 않는다 — 표준 출력은 잠금 밖). */
-            static void addFailure( string text, TestFailureKind kind )
+            /** @brief 실패 하나를 종류 @p type 와 함께 적고 바로 찍습니다(잠금을 잡은 채 부르지 않는다 — 표준 출력은 잠금 밖). */
+            static void addFailure( string text, TestFailureType type )
             {
                 writeLine( text );
                 CaseState&        state = getState();
                 ScopedLock<mutex> lock{ state._mutex };
                 if ( state._listFailure.empty() )
-                    state._firstFailureKind = kind;
+                    state._firstFailureType = type;
                 state._listFailure.push_back( std::move( text ) );
             }
 
-            /** @brief `파일(줄): error: 글` 실패 하나를 종류 @p kind 로 적습니다. */
-            static void reportFailureOfKind( source_location location, string_view message, TestFailureKind kind )
+            /** @brief `파일(줄): error: 글` 실패 하나를 종류 @p type 로 적습니다. */
+            static void reportFailureOfType( source_location location, string_view message, TestFailureType type )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#(%#): error: %#", string( location.file_name() ), location.line(), string( message ) );
-                addFailure( string( textBuilder.view() ), kind );
+                addFailure( string( textBuilder.view() ), type );
             }
 
             /** @brief 실행의 마지막 표준 출력 줄 `TEST_RESULT=<결과> run=… failed=… skipped=…` 입니다(`TestResultLine`). */
             static void formatResultLine( utf8 ( &arrBuffer )[constant::buffer::kMax256], const utf8* pResult, uint32 ranCount, uint32 failedCount, uint32 skippedCount ) noexcept
             {
-                TestResultLine::format( arrBuffer, constant::buffer::kMax256, TestResultKind::Test, pResult, {
+                TestResultLine::format( arrBuffer, constant::buffer::kMax256, TestResultType::Test, pResult, {
                                                                                                                  {    "run",     ranCount},
                                                                                                                  { "failed",  failedCount},
                                                                                                                  {"skipped", skippedCount}
@@ -421,7 +421,7 @@ namespace sw::test
                         failureBuilder.appendFormat( " - if it is expected, add SW_EXPECT_LOG( \"%#\" ) to %#(%#)", entry._pID, state._pCase->_location.file_name(), state._pCase->_location.line() );
                     failure = string( failureBuilder.view() );
                 }
-                addFailure( std::move( failure ), &TestFailureKinds::_pUndeclaredLog );
+                addFailure( std::move( failure ), &TestFailureTypes::_pUndeclaredLog );
             }
 
             /**
@@ -555,7 +555,7 @@ namespace sw::test
 
     void reportFailure( string_view message, source_location location )
     {
-        TestRunnerInternal::reportFailureOfKind( location, message, &TestFailureKinds::_pAssertion );
+        TestRunnerInternal::reportFailureOfType( location, message, &TestFailureTypes::_pAssertion );
     }
 
     void countAssertion()
@@ -665,14 +665,14 @@ namespace sw::test
             // 처음 쓴 스냅숏은 아직 사람이 보지 않았다 — 지고 목록에 남아, 보고 커밋한 뒤 기록 없이 다시 돌려 통과해야 한다.
             StringBuilder<constant::buffer::kMax1024> message;
             message.appendFormat( "no snapshot yet: recorded %# - review it, commit it and run again without recording", path.str() );
-            TestRunnerInternal::reportFailureOfKind( location, message.view(), &TestFailureKinds::_pSnapshotMissing );
+            TestRunnerInternal::reportFailureOfType( location, message.view(), &TestFailureTypes::_pSnapshotMissing );
             return false;
         }
         StringBuilder<constant::buffer::kMax1024> message;
         message.appendFormat( "%#%# (run App --test --record-missing-snapshots for a new one, --update-snapshots to rewrite, and review the diff)",
                               bHasSnapshot ? "snapshot differs: " : "no snapshot yet: ", path.str() );
-        TestRunnerInternal::reportFailureOfKind( location, message.view(),
-                                                 bHasSnapshot ? &TestFailureKinds::_pSnapshotDiffers : &TestFailureKinds::_pSnapshotMissing );
+        TestRunnerInternal::reportFailureOfType( location, message.view(),
+                                                 bHasSnapshot ? &TestFailureTypes::_pSnapshotDiffers : &TestFailureTypes::_pSnapshotMissing );
         return false;
     }
 
@@ -846,10 +846,10 @@ namespace sw::test
         textBuilder.appendFormat( ") - child output:\n%#", child.getOutputTail( 20 ) );
         // 자식이 끝 줄(`TEST_RESULT=`)까지 갔으면 판정으로 진 것이고, 못 갔으면 죽은 것이다.
         const bool            bReachedResultLine = TestResultLine::findLast( child._output ).empty() == false;
-        const TestFailureKind kind               = child._bTimedOut   ? &TestFailureKinds::_pTimeout
-                                                 : bReachedResultLine ? &TestFailureKinds::_pAssertion
-                                                                      : &TestFailureKinds::_pCrash;
-        reportFailureOfKind( testCase._location, string( textBuilder.view() ), kind );
+        const TestFailureType type               = child._bTimedOut   ? &TestFailureTypes::_pTimeout
+                                                 : bReachedResultLine ? &TestFailureTypes::_pAssertion
+                                                                      : &TestFailureTypes::_pCrash;
+        reportFailureOfType( testCase._location, string( textBuilder.view() ), type );
     }
 
     bool isRunningIsolated()
@@ -1182,7 +1182,7 @@ namespace sw::test
         uint32                                       failedCount  = 0;
         uint32                                       skippedCount = 0;
         uint32                                       ranCount     = 0;
-        uint32 arrKindCount[TestFailureKindRows::kCount]{}; // 종류별 진 케이스 수(보고의 `failureKinds`, 자리는 `TestFailureKinds` 줄 번호)
+        uint32 arrTypeCount[TestFailureTypeRows::kCount]{}; // 종류별 진 케이스 수(보고의 `failureTypes`, 자리는 `TestFailureTypes` 줄 번호)
         /** @brief 보고 항목 하나(케이스 한 번)입니다. 머리(수 · 시간)를 먼저 써야 해서 끝까지 모은다. */
         struct CaseRecord
         {
@@ -1191,7 +1191,7 @@ namespace sw::test
             string                      _skipReason;
             int64                       _milliseconds;
             uint32                      _round;
-            Internal::TestFailureKind   _failureKind;
+            Internal::TestFailureType   _failureType;
             uint8                       _bIsolated : 1;
             uint8                       _bPassed   : 1;
             uint8                       _bSkipped  : 1;
@@ -1226,7 +1226,7 @@ namespace sw::test
                     state._listExpectedLog.clear();
                     state._listUndeclaredLogID.clear();
                     state._listFailure.clear();
-                    state._firstFailureKind = &TestFailureKinds::_pAssertion;
+                    state._firstFailureType = &TestFailureTypes::_pAssertion;
                     state._listUpdatedSnapshot.clear();
                     state._skipReason.clear();
                     state._assertionCount    = 0;
@@ -1272,7 +1272,7 @@ namespace sw::test
                 struct LateFailure
                 {
                     string                    _text;
-                    Internal::TestFailureKind _kind;
+                    Internal::TestFailureType _type;
                 };
                 vector<LateFailure> listLateFailure;
                 string              skipReason;
@@ -1285,7 +1285,7 @@ namespace sw::test
                     {
                         StringBuilder<constant::buffer::kMax256> textBuilder2;
                         textBuilder2.appendFormat( "%#(%#): error: the case made no assertion - a case that checks nothing is not a pass", string( pCase->_location.file_name() ), pCase->_location.line() );
-                        listLateFailure.push_back( LateFailure{ string( textBuilder2.view() ), &TestFailureKinds::_pNoAssertion } );
+                        listLateFailure.push_back( LateFailure{ string( textBuilder2.view() ), &TestFailureTypes::_pNoAssertion } );
                     }
                     for ( const TestRunnerInternal::ExpectedLog& expected : state._listExpectedLog )
                     {
@@ -1295,7 +1295,7 @@ namespace sw::test
                             textBuilder.appendFormat( "%#(%#): error: expected log [id:%#] never appeared", string( expected._location.file_name() ), expected._location.line(), expected._id );
                             if ( expected._bDeclaredAfterLog )
                                 textBuilder.append( " after the declaration - the log came before SW_EXPECT_LOG, move the declaration before the call that writes the log" );
-                            listLateFailure.push_back( LateFailure{ string( textBuilder.view() ), &TestFailureKinds::_pExpectedLogMissing } );
+                            listLateFailure.push_back( LateFailure{ string( textBuilder.view() ), &TestFailureTypes::_pExpectedLogMissing } );
                         }
                     }
                 }
@@ -1303,19 +1303,19 @@ namespace sw::test
                 {
                     StringBuilder<constant::buffer::kMax256> leakText;
                     leakText.appendFormat( "%#(%#): error: the case left process state behind - %#", string( pCase->_location.file_name() ), pCase->_location.line(), leak );
-                    listLateFailure.push_back( LateFailure{ string( leakText.view() ), &TestFailureKinds::_pStateLeak } );
+                    listLateFailure.push_back( LateFailure{ string( leakText.view() ), &TestFailureTypes::_pStateLeak } );
                 }
                 for ( LateFailure& failure : listLateFailure )
                 {
-                    Internal::addFailure( std::move( failure._text ), failure._kind );
+                    Internal::addFailure( std::move( failure._text ), failure._type );
                 }
 
                 vector<string>            listFailure;
-                Internal::TestFailureKind failureKind = &TestFailureKinds::_pAssertion;
+                Internal::TestFailureType failureType = &TestFailureTypes::_pAssertion;
                 {
                     ScopedLock<mutex> lock{ state._mutex };
                     listFailure = state._listFailure;
-                    failureKind = state._firstFailureKind;
+                    failureType = state._firstFailureType;
                     listUpdatedSnapshot.insert( listUpdatedSnapshot.end(), state._listUpdatedSnapshot.begin(), state._listUpdatedSnapshot.end() );
                     state._pCase = nullptr;
                 }
@@ -1341,7 +1341,7 @@ namespace sw::test
                 else if ( bPassed == false )
                 {
                     ++failedCount;
-                    ++arrKindCount[TestFailureKindRows::getIndex( kTestFailureKinds, failureKind )];
+                    ++arrTypeCount[TestFailureTypeRows::getIndex( kTestFailureTypes, failureType )];
                 }
                 runWatchdog._ranCount.store( ranCount, std::memory_order_relaxed );
                 runWatchdog._failedCount.store( failedCount, std::memory_order_relaxed );
@@ -1352,7 +1352,7 @@ namespace sw::test
                     formatTruncated( arrBuffer, constant::buffer::kMax1024, "%#%# (%# ms)", bPassed ? test::kCasePassedLinePrefix : test::kCaseFailedLinePrefix, pCase->_pName, caseMilliseconds );
                 Internal::writeLine( arrBuffer );
 
-                listCaseRecord.push_back( CaseRecord{ pCase, std::move( listFailure ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureKind,
+                listCaseRecord.push_back( CaseRecord{ pCase, std::move( listFailure ), bSkipped ? std::move( skipReason ) : string{}, caseMilliseconds, roundIndex, failureType,
                                                       bIsolate ? SW_TRUE : SW_FALSE, bPassed ? SW_TRUE : SW_FALSE, bSkipped ? SW_TRUE : SW_FALSE } );
             }
         }
@@ -1391,7 +1391,7 @@ namespace sw::test
         {
             string                                  report;
             JSONWriter                              writer{ report, 2 };
-            TestReportWriter                        reportWriter{ writer, &TestReportKinds::_pUnitTest };
+            TestReportWriter                        reportWriter{ writer, &TestReportTypes::_pUnitTest };
             StringBuilder<constant::buffer::kMax64> shardText;
             shardText.appendFormat( "%#/%#", params._shardIndex, params._shardCount );
             writer.key( AutomationReportKey::kSeed );
@@ -1429,13 +1429,13 @@ namespace sw::test
                 writer.valueString( pattern );
             }
             writer.endArray();
-            writer.key( AutomationReportKey::kFailureKinds );
+            writer.key( AutomationReportKey::kFailureTypes );
             writer.beginObject();
-            const span<const utf8* const> listKindName = TestFailureKindRows::view( kTestFailureKinds );
-            for ( size_t kindIndex = 0; kindIndex < listKindName.size(); ++kindIndex )
+            const span<const utf8* const> listTypeName = TestFailureTypeRows::view( kTestFailureTypes );
+            for ( size_t typeIndex = 0; typeIndex < listTypeName.size(); ++typeIndex )
             {
-                writer.key( listKindName[kindIndex] );
-                writer.valueUint( arrKindCount[kindIndex] );
+                writer.key( listTypeName[typeIndex] );
+                writer.valueUint( arrTypeCount[typeIndex] );
             }
             writer.endObject();
             writer.key( AutomationReportKey::kUpdatedSnapshots );
@@ -1451,7 +1451,7 @@ namespace sw::test
                 const bool bFailed = record._bPassed == SW_FALSE && record._bSkipped == SW_FALSE;
                 reportWriter.beginItem( TestReportItem{ record._pCase->_pName, record._bSkipped ? "Skipped" : record._bPassed ? "Passed"
                                                                                                                               : "Failed",
-                                                        bFailed ? Internal::getFailureKindName( record._failureKind ) : "", record._skipReason,
+                                                        bFailed ? Internal::getFailureTypeName( record._failureType ) : "", record._skipReason,
                                                         static_cast<uint64>( record._milliseconds ), &record._listFailure } );
                 writer.key( AutomationReportKey::kFile );
                 writer.valueString( record._pCase->_location.file_name() );

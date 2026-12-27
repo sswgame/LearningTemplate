@@ -8,8 +8,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -75,10 +75,10 @@ namespace sw
             return surface;
         const float3 from{ x, _probeTop, z };
         const float3 to{ x, _probeTop - Internal::kProbeLength, z };
-        if ( SurfaceSample::sampleBelow( *_pManager, *_pSurfaceTable, from, to, _ownerID, false, sample ) == false || sample._pKind == nullptr )
+        if ( SurfaceSample::sampleBelow( *_pManager, *_pSurfaceTable, from, to, _ownerID, false, sample ) == false || sample._pType == nullptr )
             return surface; // 맞은 것이 없다 — 평면 위(구름 저항 0). 표에 없는 재질은 질의가 이름마다 오류를 남겼다
-        surface._rollingResistance = sample._pKind->_rollingResistance;
-        surface._gripScale         = sample._pKind->_gripScale;
+        surface._rollingResistance = sample._pType->_rollingResistance;
+        surface._gripScale         = sample._pType->_gripScale;
         return surface;
     }
 
@@ -132,7 +132,7 @@ namespace sw
         _ground._probeTop       = start._y + KinematicVehicleComponentInternal::kProbeAbove;
         if ( _bUsePhysicsGround )
         {
-            _ground._pSurfaceTable = SurfaceKindCatalog::findDefault();
+            _ground._pSurfaceTable = SurfaceTypeCatalog::findDefault();
             if ( _ground._pSurfaceTable == nullptr )
                 return; // 표를 읽지 못했다 — `findDefault` 가 오류를 남겼다. 표면 없이 달리지 않는다
         }

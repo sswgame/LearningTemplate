@@ -134,7 +134,7 @@ SW_TEST_CASE( RiderSuspensionTest, FallenRiderWalksAgainOnRevival )
     DismountOnDeathComponent* pFall = owner.getComponent<DismountOnDeathComponent>();
     SW_REQUIRE_NOT_NULL( pFall );
     HealthChangedEvent revived{};
-    revived._kind = HealthChangeKind::Reset;
+    revived._type = HealthChangeType::Reset;
     pFall->onHealthChanged( revived );
     rig._manager.update( GameSeconds{ kRiderFrame } );
     SW_EXPECT_FALSE( rig._pController->isSuspended() );

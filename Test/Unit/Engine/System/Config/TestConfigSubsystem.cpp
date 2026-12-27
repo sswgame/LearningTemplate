@@ -887,7 +887,7 @@ SW_TEST_CHILD_ROLE( ConfigManagerTest, BakedSourceWithoutJSONChild )
 }
 
 /** @brief [ConfigManagerTest] 출처 종류는 만든 함수가 정한다 — 빈 글도 구운 출처이고, 글 없는 구운 출처는 멈춘다 */
-SW_TEST_CASE( ConfigManagerTest, BakedSourceKindDoesNotDependOnThePointer, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+SW_TEST_CASE( ConfigManagerTest, BakedSourceTypeDoesNotDependOnThePointer, ._tags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
     SW_EXPECT_TRUE( ConfigSource::makeFromBaked( "" ).isBaked() );
     SW_EXPECT_FALSE( ConfigSource::makeFromDisk( "" ).isBaked() );

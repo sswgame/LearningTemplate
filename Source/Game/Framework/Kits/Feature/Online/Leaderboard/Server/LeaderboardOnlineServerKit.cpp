@@ -50,7 +50,7 @@ namespace sw
                     return result;
                 _pCatalog = kitConfig._catalog.acquire();
                 if ( kitConfig._catalog.empty() == false && _pCatalog == nullptr )
-                    return unexpected( Error{ ErrorKind::NotFound, "the leaderboard catalog could not be read", kitConfig._catalog.path() } );
+                    return unexpected( Error{ ErrorType::NotFound, "the leaderboard catalog could not be read", kitConfig._catalog.path() } );
                 if ( kitConfig._catalog.empty() )
                     SW_LOG_WARNING_ID( "LeaderboardOnlineServerKit.LeaderboardKitNeitherCatalog", "Leaderboard kit: no _catalog - no boards are registered" );
                 // 옛 점수 · 시즌 결과의 백필은 카탈로그 보드의 사본으로 줄 시각을 잰다
@@ -80,7 +80,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard needs a cache (ranks live in sorted sets)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the leaderboard needs a cache (ranks live in sorted sets)" } );
                 LeaderboardLogicDependencies dependencies;
                 dependencies._pStore     = context._pStore;
                 dependencies._pRouter    = context._pRouter;
@@ -127,12 +127,12 @@ namespace sw
                 for ( const LeaderboardDef& board : listBoard )
                 {
                     if ( _service.registerBoard( board ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the leaderboard breaks a board rule (see the error above)", board._boardID } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "the leaderboard breaks a board rule (see the error above)", board._boardID } );
                 }
                 for ( const OnlineAchievementDef& achievement : listAchievement )
                 {
                     if ( _service.registerAchievement( achievement ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "the achievement breaks an achievement rule (see the error above)", achievement._achievementID } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "the achievement breaks an achievement rule (see the error above)", achievement._achievementID } );
                 }
                 return {};
             }

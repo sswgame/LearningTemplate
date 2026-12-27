@@ -44,7 +44,7 @@ namespace sw::editor
     /** @brief 맵 검사 하나의 등록 항목입니다. 검사의 .cpp 가 `SW_EDITOR_MAP_CHECK` 로 둡니다. */
     struct EditorMapCheckRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "mapCheck" );
+        SW_EDITOR_EXTENSION_TYPE( "mapCheck" );
 
         /** @brief 씬 @p manager 와 활성 팩을 보고 결과를 적습니다(메인 스레드, Check Map 단추). */
         void ( *_pfnCheck )( const GameObjectManager& manager, EditorMapCheckReport& outReport );

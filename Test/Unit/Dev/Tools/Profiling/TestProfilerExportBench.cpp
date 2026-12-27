@@ -81,7 +81,7 @@ namespace
             RHIMemoryTracker tracker;
             for ( uint32 index = 0; index < bufferCount; ++index )
             {
-                tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ index + 1 } ), RHIMemoryKind::Buffer, 1024 );
+                tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ index + 1 } ), RHIMemoryType::Buffer, 1024 );
             }
             MemorySnapshotSources sources{};
             sources._pProfiler      = engine::findSubsystem<MemoryProfiler>();
@@ -100,8 +100,8 @@ namespace
             const Stopwatch                    writeWatch;
             const expected<MemoryExportResult> written = MemorySnapshotExport::writeSnapshot( snapshot, folder );
             SW_LOG_INFO_ID( "ProfilerExportBenchTest.MemorySnapshotCost", "%# resources, %# tag rows: collect %# us / write CSV %# us", bufferCount,
-                            snapshot.getSheet( MemorySheetKind::Tags )._listRow.size(), collectMicros, writeWatch.getElapsed().toMicroseconds() );
-            return written.has_value() && snapshot.getSheet( MemorySheetKind::GPUResources )._listRow.size() == bufferCount;
+                            snapshot.getSheet( MemorySheetType::Tags )._listRow.size(), collectMicros, writeWatch.getElapsed().toMicroseconds() );
+            return written.has_value() && snapshot.getSheet( MemorySheetType::GPUResources )._listRow.size() == bufferCount;
         }
     };
 } // namespace

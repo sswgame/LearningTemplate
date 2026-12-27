@@ -33,7 +33,7 @@ namespace sw
             }
 
             /** @brief 레지스트리의 종류 이름("StringTable")입니다. */
-            const utf8* getAssetKindName() const override { return "StringTable"; }
+            const utf8* getAssetTypeName() const override { return "StringTable"; }
 
             /** @brief 그 경로가 로드한 프로젝트의 파일이면 true 입니다. */
             bool isCached( string_view relativePath ) const override

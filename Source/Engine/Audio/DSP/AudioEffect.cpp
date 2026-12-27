@@ -28,7 +28,7 @@ namespace sw
         class AudioFilterEffect final : public AudioEffect
         {
         public:
-            AudioFilterEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout, AudioBiquadKind type )
+            AudioFilterEffect( const AudioEffectTypeInfo& typeInfo, AudioChannelLayout layout, AudioBiquadType type )
                 : AudioEffect{ typeInfo, layout }
                 , _filter{}
                 , _type{ type }
@@ -49,15 +49,15 @@ namespace sw
             void onParameterChanged() override
             {
                 const float32 frequency = _listParameter[0];
-                const bool    bOpenLow  = _type == AudioBiquadKind::LowPass && frequency >= AudioMath::kFilterOpenHz;
-                const bool    bOpenHigh = _type == AudioBiquadKind::HighPass && frequency <= 10.0f;
+                const bool    bOpenLow  = _type == AudioBiquadType::LowPass && frequency >= AudioMath::kFilterOpenHz;
+                const bool    bOpenHigh = _type == AudioBiquadType::HighPass && frequency <= 10.0f;
                 _bBypass                = bOpenLow || bOpenHigh;
                 _filter._coefficients   = AudioBiquadCoefficients::make( _type, frequency, _listParameter[1], _listParameter[2], static_cast<float32>( AudioBlockView::kSampleRate ) );
             }
 
         private:
             AudioBiquadFilter _filter;      /**< 필터 상태입니다(채널마다). */
-            AudioBiquadKind   _type;        /**< 필터 형태입니다. */
+            AudioBiquadType   _type;        /**< 필터 형태입니다. */
             uint8             _bBypass : 1; /**< 걸러도 같은 신호라 건너뜁니다. */
         };
 
@@ -766,7 +766,7 @@ namespace sw
                 {"dry", 0.0f, 0.0f, 1.0f, false},
             };
 
-            template <AudioBiquadKind TType>
+            template <AudioBiquadType TType>
             static unique_ptr<AudioEffect> createFilter( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& /*desc*/, AudioChannelLayout layout )
             {
                 return make_unique<AudioFilterEffect>( typeInfo, layout, TType );
@@ -792,12 +792,12 @@ namespace sw
              * @details 모든 종류가 채널 수에 상관없이 처리한다(스테레오 · 5.1 · 7.1 · 바이노럴, 언리얼 서브믹스 이펙트와 같다). 레이아웃을 가리는 종류가 생기면 그때 칸을 둔다.
              */
             inline static const AudioEffectTypeInfo kArrEffectType[] = {
-                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadKind::LowPass>},
-                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadKind::HighPass>},
-                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::BandPass>},
-                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadKind::Peaking>},
-                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadKind::LowShelf>},
-                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadKind::HighShelf>},
+                {          "LowPass",     kArrLowPassParameter,     SW_COUNT_OF( kArrLowPassParameter ),   &createFilter<AudioBiquadType::LowPass>},
+                {         "HighPass",    kArrHighPassParameter,    SW_COUNT_OF( kArrHighPassParameter ),  &createFilter<AudioBiquadType::HighPass>},
+                {         "BandPass",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadType::BandPass>},
+                {          "Peaking",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),   &createFilter<AudioBiquadType::Peaking>},
+                {         "LowShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ),  &createFilter<AudioBiquadType::LowShelf>},
+                {        "HighShelf",        kArrBandParameter,        SW_COUNT_OF( kArrBandParameter ), &createFilter<AudioBiquadType::HighShelf>},
                 {       "Compressor",  kArrCompressorParameter,  SW_COUNT_OF( kArrCompressorParameter ),      &createEffect<AudioCompressorEffect>},
                 {          "Limiter",     kArrLimiterParameter,     SW_COUNT_OF( kArrLimiterParameter ),         &createEffect<AudioLimiterEffect>},
                 {           "Reverb",      kArrReverbParameter,      SW_COUNT_OF( kArrReverbParameter ),          &createEffect<AudioReverbEffect>},

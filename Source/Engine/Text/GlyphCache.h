@@ -64,8 +64,8 @@ namespace sw
         /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
 
-        /** @brief @p kind 의 거리장으로 글리프를 만들어 @p atlasLayout 모양의 아틀라스에 올립니다(종류 · 모양은 만들 때 정해 바뀌지 않는다). */
-        GlyphCache( IFontRasterizer& rasterizer, GlyphFieldKind kind, const GlyphAtlasLayout& atlasLayout );
+        /** @brief @p type 의 거리장으로 글리프를 만들어 @p atlasLayout 모양의 아틀라스에 올립니다(종류 · 모양은 만들 때 정해 바뀌지 않는다). */
+        GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout );
 
         GlyphCache( const GlyphCache& )            = delete;
         GlyphCache& operator=( const GlyphCache& ) = delete;
@@ -110,7 +110,7 @@ namespace sw
         /** @brief 래스터화 인자입니다(래스터 픽셀 → em 비율 환산에 `_pixelSize`). */
         const SDFRasterParams& getRasterParams() const { return _rasterParams; }
         /** @brief 글리프를 담는 거리장 종류입니다. */
-        GlyphFieldKind getFieldKind() const { return _atlas.getFieldKind(); }
+        GlyphFieldType getFieldType() const { return _atlas.getFieldType(); }
         /** @brief 표의 글리프 수입니다. */
         uint32 getGlyphCount() const { return static_cast<uint32>( _mapGlyph.size() ); }
 

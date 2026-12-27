@@ -169,13 +169,13 @@ SW_TEST_CASE( AssetReloadCascadeTest, CatalogRouteInlinesReferences )
     using sw::editor::AssetReloadRoute;
     using sw::editor::EditorAssetTypeRegistry;
     const AssetReloadRoute catalog = EditorAssetTypeRegistry::findReloadRoute( "game/t/data/items.xml" );
-    SW_REQUIRE_TRUE( catalog._pCacheKindName != nullptr );
-    SW_EXPECT_EQUAL( sw::string( AssetReloadRoute::kAnyCacheHoldingPath ), sw::string( catalog._pCacheKindName ) );
+    SW_REQUIRE_TRUE( catalog._pCacheTypeName != nullptr );
+    SW_EXPECT_EQUAL( sw::string( AssetReloadRoute::kAnyCacheHoldingPath ), sw::string( catalog._pCacheTypeName ) );
     SW_EXPECT_TRUE( catalog._referenceUse == AssetReferenceUse::InlinedAtLoad );
     SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/t/data/x.interactions.xml" )._referenceUse == AssetReferenceUse::InlinedAtLoad );
 
     const AssetReloadRoute json = EditorAssetTypeRegistry::findReloadRoute( "game/t/data/x.json" );
-    SW_EXPECT_TRUE( json._pCacheKindName == nullptr );
+    SW_EXPECT_TRUE( json._pCacheTypeName == nullptr );
     SW_EXPECT_TRUE( json._referenceUse == AssetReferenceUse::ResolvedAtUse );
 }
 

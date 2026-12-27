@@ -21,7 +21,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -44,7 +44,7 @@ namespace sw
         struct CullViewSlot
         {
             uint32             _cullSlot{ 0 };
-            RenderCullViewKind _kind{ RenderCullViewKind::SceneView };
+            RenderCullViewType _type{ RenderCullViewType::SceneView };
             uint32             _index{ 0 };
         };
         /** @brief 요청 때의 값입니다. 굴절 · 왜곡 배치 번호는 `GPUScene::getScreenEffectBatches` 의 사본이다(값 구조체라 공개다 — 테스트가 `applyReadback` 의 인자로 만든다). */
@@ -101,7 +101,7 @@ namespace sw
 
     private:
         static constexpr uint32 kCullReasonHoldFrames = 60; ///< 요청이 끊긴 뒤에도 세는 프레임(읽는 쪽이 매 프레임 묻지 않아도 수가 끊기지 않는다)
-        static constexpr uint32 kKindCount            = static_cast<uint32>( RenderPassVisibility::Count );
+        static constexpr uint32 kTypeCount            = static_cast<uint32>( RenderPassVisibility::Count );
 
         void publishStats( const RenderCullStats& stats );
         void publishViewStats( vector<RenderViewCullStats> listView );
@@ -112,7 +112,7 @@ namespace sw
     private:
         AsyncBufferReadbackWithMeta<ReadbackMeta>              _readback{};
         vector<uint8>                                          _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
-        uint64                                                 _arrLastSeenFrame[kKindCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
+        uint64                                                 _arrLastSeenFrame[kTypeCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                                 _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
         uint8                                                  _hiddenMask{ 0 };                ///< 마지막 `computeHiddenMask` 가 낸 값
         uint8                                                  _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다

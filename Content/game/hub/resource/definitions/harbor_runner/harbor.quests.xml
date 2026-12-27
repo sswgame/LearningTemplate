@@ -5,11 +5,11 @@
      배달 = load → deliver, 미행 = tail, 도주 = evade → hide. text 는 HUD 가 보이는 글이고 현지화 키다(localization/hub). 다시 받을 판이 없어 재도전은 Never 다. -->
 <QuestCatalog>
 	<Quest id="harbor_errands" retry="Never">
-		<Stage id="load" next="deliver" time="40" text="Drive the trike to pier 3 and load the crate"><Objective kind="Drive" target="Pier3"/></Stage>
-		<Stage id="deliver" next="tail" time="40" text="Deliver the crate to the brine market"><Objective kind="Drive" target="BrineMarket"/></Stage>
-		<Stage id="tail" next="evade" time="60" text="Tail the ledger man - not too close, not too far"><Objective kind="Tail" target="Courier"/></Stage>
-		<Stage id="evade" next="hide" time="45" text="The quay watch is after you - shake them off"><Objective kind="Evade" target="quay"/></Stage>
-		<Stage id="hide" next="done" time="40" text="Lie low at the net loft"><Objective kind="Reach" target="NetLoft"/></Stage>
+		<Stage id="load" next="deliver" time="40" text="Drive the trike to pier 3 and load the crate"><Objective type="Drive" target="Pier3"/></Stage>
+		<Stage id="deliver" next="tail" time="40" text="Deliver the crate to the brine market"><Objective type="Drive" target="BrineMarket"/></Stage>
+		<Stage id="tail" next="evade" time="60" text="Tail the ledger man - not too close, not too far"><Objective type="Tail" target="Courier"/></Stage>
+		<Stage id="evade" next="hide" time="45" text="The quay watch is after you - shake them off"><Objective type="Evade" target="quay"/></Stage>
+		<Stage id="hide" next="done" time="40" text="Lie low at the net loft"><Objective type="Reach" target="NetLoft"/></Stage>
 		<Stage id="done" complete="true"/>
 	</Quest>
 </QuestCatalog>

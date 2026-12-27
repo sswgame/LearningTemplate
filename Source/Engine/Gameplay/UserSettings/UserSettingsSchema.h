@@ -31,11 +31,11 @@ namespace sw
     class XMLNode;
 
     /**
-     * @brief 설정 종류와 그 성질(`UserSettingKindTraits`)의 목록입니다. 종류를 더하면 여기 한 줄이다 — 열거자와 성질 표(`UserSettingsSchema::getTypeTraits`)가 함께 나온다.
-     * @details 칸은 열거자, 대상으로 받는 전역 변수 타입 비트(`UserSettingsSchema.cpp` 의 `k*Variable`), 파일 모양(`UserSettingStorageKind`), min · max · step 이 있는지다.
+     * @brief 설정 종류와 그 성질(`UserSettingTypeTraits`)의 목록입니다. 종류를 더하면 여기 한 줄이다 — 열거자와 성질 표(`UserSettingsSchema::getTypeTraits`)가 함께 나온다.
+     * @details 칸은 열거자, 대상으로 받는 전역 변수 타입 비트(`UserSettingsSchema.cpp` 의 `k*Variable`), 파일 모양(`UserSettingStorageType`), min · max · step 이 있는지다.
      */
     // clang-format off
-#define SW_USER_SETTING_KIND_LIST( X )                                                                                                                          \
+#define SW_USER_SETTING_TYPE_LIST( X )                                                                                                                          \
     X( Bool,       kBooleanVariable,                                                  Bool,   false ) /* `true` · `false` */                                    \
     X( Int,        kInt32Variable | kEnumVariable,                                    Number, true  ) /* 정수입니다. min, max, step 이 있습니다. */              \
     X( Float,      kFloatVariable,                                                    Number, true  ) /* 실수입니다. min, max, step 이 있습니다. */              \
@@ -46,17 +46,17 @@ namespace sw
 
     /** @brief 설정 값의 종류입니다. 값은 늘 정규화한 글(`UserSettingsSchema::normalizeValue`)로 다닙니다. */
     ENUM()
-    enum class UserSettingKind : uint8
+    enum class UserSettingType : uint8
     {
-#define SW_USER_SETTING_KIND_ENUMERATOR( id, variableMask, storageKind, bNumeric ) id,
-        SW_USER_SETTING_KIND_LIST( SW_USER_SETTING_KIND_ENUMERATOR )
-#undef SW_USER_SETTING_KIND_ENUMERATOR
+#define SW_USER_SETTING_TYPE_ENUMERATOR( id, variableMask, storageType, bNumeric ) id,
+        SW_USER_SETTING_TYPE_LIST( SW_USER_SETTING_TYPE_ENUMERATOR )
+#undef SW_USER_SETTING_TYPE_ENUMERATOR
         Count, ///< 끝 표식(종류 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /** @brief 설정 값을 사용자 파일(JSON)에 적는 모양입니다. */
     ENUM()
-    enum class UserSettingStorageKind : uint8
+    enum class UserSettingStorageType : uint8
     {
         Bool,   ///< JSON 불입니다.
         Number, ///< JSON 숫자입니다. 숫자로 읽히지 않는 글은 글 그대로 적습니다.
@@ -74,7 +74,7 @@ namespace sw
 
     /** @brief 값을 받는 대상의 종류입니다. */
     ENUM()
-    enum class UserSettingTargetKind : uint8
+    enum class UserSettingTargetType : uint8
     {
         None,           ///< 대상이 없습니다. 게임 코드가 `UserSettingsSubsystem::getValue` 와 변경 통보로 읽습니다(난이도 등).
         GlobalVariable, ///< 전역 변수(`target="gv_<이름>"`)입니다. `GlobalVariableInfo::setValueFromString` 으로 넣습니다.
@@ -158,7 +158,7 @@ namespace sw
         PROPERTY( Name = "optionsFrom" )
         hashed_string _optionProvider{}; ///< 런타임 선택지 공급자 이름(`optionsFrom`)
         PROPERTY( Name = "target" )
-        hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). 종류는 `targetKind` 칸이 정한다
+        hashed_string _targetName{}; ///< 대상 이름(전역 변수 이름 또는 핸들러 이름). 종류는 `targetType` 칸이 정한다
         PROPERTY( Name = "param" )
         string _targetParam{}; ///< 핸들러에 넘기는 인자입니다(`param`, 예: 버스 이름, 액션 이름).
         PROPERTY( RepeatedElement, Name = "EnabledWhen" )
@@ -181,11 +181,11 @@ namespace sw
         uint32 _bindIndex{ 0 }; ///< 키 바인딩에서 액션의 몇 번째 바인딩인지입니다.
         uint32 _order{ 0 };     ///< 스키마에 적힌 순서(카테고리 안 표시 순서)
         PROPERTY( Required )
-        UserSettingKind _type{ UserSettingKind::Bool };
+        UserSettingType _type{ UserSettingType::Bool };
         PROPERTY( Name = "apply" )
         UserSettingApplyTiming _applyTiming{ UserSettingApplyTiming::OnConfirm };
-        PROPERTY( Name = "targetKind" )
-        UserSettingTargetKind _targetKind{ UserSettingTargetKind::None }; ///< `target` 이름의 종류입니다. 키 바인딩은 적지 않으면 입력 맵 리바인딩 핸들러다
+        PROPERTY( Name = "targetType" )
+        UserSettingTargetType _targetType{ UserSettingTargetType::None }; ///< `target` 이름의 종류입니다. 키 바인딩은 적지 않으면 입력 맵 리바인딩 핸들러다
 
         /** @brief 플랫폼 @p platform 에서 보이고 적용되면 true 입니다(`platforms` 를 적지 않으면 모든 플랫폼). */
         [[nodiscard]] bool isOnPlatform( UserSettingPlatform platform ) const;
@@ -193,14 +193,14 @@ namespace sw
 
     /**
      * @brief 설정 종류 하나의 성질입니다. 종류마다 다른 데이터(스키마 이름 · 파일 모양 · 전역 변수 대상 · 옵션 메뉴 행)는 이 표의 한 줄에서 읽습니다.
-     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 줄은 열거자와 함께 `SW_USER_SETTING_KIND_LIST` 에서 나옵니다.
+     * @details 표는 `UserSettingsSchema::getTypeTraits` 가 돌려줍니다. 줄은 열거자와 함께 `SW_USER_SETTING_TYPE_LIST` 에서 나옵니다.
      *          값 정규화처럼 종류마다 코드가 다른 것은 각자의 switch 에 남고, UI 쪽 성질(행 문서 · 값 위젯 필드)은 그것을 그리는 옵션 메뉴(`OptionsMenuScreen`)가 갖습니다.
      */
-    struct UserSettingKindTraits
+    struct UserSettingTypeTraits
     {
         uint32                 _globalVariableTypeMask; ///< 대상으로 받을 수 있는 전역 변수 타입 비트(`BitUtil::bit( GlobalVariableType )`)입니다.
-        UserSettingKind        _type;
-        UserSettingStorageKind _storageKind;
+        UserSettingType        _type;
+        UserSettingStorageType _storageType;
         bool                   _bNumeric; ///< min · max · step 이 있습니다.
     };
 
@@ -408,7 +408,7 @@ namespace sw
         static UserSettingSetResult normalizeValue( const UserSettingDef& def, string_view text, string& outValue );
 
         /** @brief @p type 의 성질 표 한 줄입니다. */
-        static const UserSettingKindTraits& getTypeTraits( UserSettingKind type );
+        static const UserSettingTypeTraits& getTypeTraits( UserSettingType type );
         /** @brief 이 빌드의 플랫폼입니다(`UserSettingDef::isOnPlatform` 에 넘긴다). */
         [[nodiscard]] static UserSettingPlatform getCurrentPlatform();
 

@@ -69,14 +69,14 @@ namespace
                     const vector<FakeNetPeers::Sent> listSent = _listClient[static_cast<size_t>( index )]->_peers.takeSent();
                     for ( const FakeNetPeers::Sent& sent : listSent )
                     {
-                        SW_EXPECT_TRUE( _server.handleMessage( index, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+                        SW_EXPECT_TRUE( _server.handleMessage( index, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
                         bMoved = true;
                     }
                 }
                 const vector<FakeNetPeers::Sent> listOut = _serverPeers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : listOut )
                 {
-                    SW_EXPECT_TRUE( _listClient[static_cast<size_t>( sent._connectionID )]->_relay.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( _listClient[static_cast<size_t>( sent._connectionID )]->_relay.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
                     bMoved = true;
                 }
             }
@@ -156,12 +156,12 @@ SW_TEST_CASE_F( TurnRelayTest, RoomStartsWhenFull )
 
     const vector<TurnRelayEvent> listEvent = pollAll( relay( 0 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 2 } );
-    SW_EXPECT_TRUE( listEvent[0]._kind == TurnRelayEvent::Kind::Joined );
-    SW_EXPECT_TRUE( listEvent[1]._kind == TurnRelayEvent::Kind::Started );
+    SW_EXPECT_TRUE( listEvent[0]._type == TurnRelayEvent::Type::Joined );
+    SW_EXPECT_TRUE( listEvent[1]._type == TurnRelayEvent::Type::Started );
 
     const vector<TurnRelayEvent> listServerEvent = drainServer();
     SW_REQUIRE_EQUAL( listServerEvent.size(), size_t{ 3 } );
-    SW_EXPECT_TRUE( listServerEvent[2]._kind == TurnRelayEvent::Kind::Started );
+    SW_EXPECT_TRUE( listServerEvent[2]._type == TurnRelayEvent::Type::Started );
 }
 
 // 원하는 빈 자리를 받고, 찬 자리를 원하면 첫 빈 자리다. 다 찬 방은 거절한다.
@@ -176,7 +176,7 @@ SW_TEST_CASE_F( TurnRelayTest, SeatChoiceAndFullRoom )
     SW_EXPECT_EQUAL( relay( 2 ).getSeat(), -1 );
     const vector<TurnRelayEvent> listEvent = pollAll( relay( 2 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( listEvent[0]._kind == TurnRelayEvent::Kind::Denied );
+    SW_EXPECT_TRUE( listEvent[0]._type == TurnRelayEvent::Type::Denied );
     SW_EXPECT_TRUE( listEvent[0]._reason == TurnRejectReason::RoomFull );
 }
 
@@ -222,7 +222,7 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsReachEveryoneInOrder )
     poll();
     vector<TurnRelayEvent> listEvent = pollAll( relay( 1 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( listEvent[0]._kind == TurnRelayEvent::Kind::ActionRejected );
+    SW_EXPECT_TRUE( listEvent[0]._type == TurnRelayEvent::Type::ActionRejected );
     SW_EXPECT_TRUE( listEvent[0]._reason == TurnRejectReason::NotYourTurn );
     SW_EXPECT_EQUAL( listEvent[0]._submitID, rejected );
 
@@ -320,7 +320,7 @@ SW_TEST_CASE_F( TurnRelayTest, ReturningSeatReceivesMissedActions )
     SW_EXPECT_EQUAL( relay( 1 ).getActions().size(), size_t{ 1 } );
     const vector<TurnRelayEvent> listServerEvent = drainServer();
     SW_REQUIRE_FALSE( listServerEvent.empty() );
-    SW_EXPECT_TRUE( listServerEvent[0]._kind == TurnRelayEvent::Kind::SeatReturned );
+    SW_EXPECT_TRUE( listServerEvent[0]._type == TurnRelayEvent::Type::SeatReturned );
 
     // 차례가 넘어가 다음 행동을 낸다 - 돌아온 클라이언트가 이어 받는다.
     (void)relay( 1 ).submitAction( makeAction( 2 ) );
@@ -390,7 +390,7 @@ SW_TEST_CASE_F( TurnRelayTest, SeatsCannotBeStolen )
     stolenJoin._generation = _server.findRoom( 7 )->_generation;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( stolenJoin ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 3, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 3, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     poll();
     listEvent = pollAll( thief._relay );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
@@ -419,10 +419,10 @@ SW_TEST_CASE_F( TurnRelayTest, TokenReturnsTheSeatOnlyToItsPrincipal )
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
     _serverPeers.connect( 5, 33 ); // 다른 계정
-    SW_EXPECT_TRUE( _server.handleMessage( 5, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 5, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( -1, _server.findRoom( 7 )->_listSeat[0]._connectionID );
     _serverPeers.connect( 6, 11 ); // 같은 계정의 새 연결
-    SW_EXPECT_TRUE( _server.handleMessage( 6, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 6, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( 6, _server.findRoom( 7 )->_listSeat[0]._connectionID );
 }
 
@@ -465,22 +465,22 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsWaitBehindQueuedNotifications )
     (void)relay( 0 ).submitAction( makeAction( 1 ) );
     const vector<FakeNetPeers::Sent> listSubmit = _listClient[0]->_peers.takeSent();
     SW_REQUIRE_EQUAL( listSubmit.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, listSubmit[0]._bytes.data(), static_cast<int32>( listSubmit[0]._bytes.size() ), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, listSubmit[0]._bytes.data(), static_cast<int32>( listSubmit[0]._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( _serverPeers._listSent.empty() );
 
     _server.update( MonotonicNanoseconds{} );
-    vector<uint8> arrListKind[2];
+    vector<uint8> arrListType[2];
     for ( const FakeNetPeers::Sent& sent : _serverPeers._listSent )
     {
-        arrListKind[sent._connectionID].push_back( sent._bytes[0] );
+        arrListType[sent._connectionID].push_back( sent._bytes[0] );
     }
-    SW_REQUIRE_EQUAL( arrListKind[0].size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( arrListKind[0][0], NetTurnRelayMessage::kStarted );
-    SW_EXPECT_EQUAL( arrListKind[0][1], NetTurnRelayMessage::kApplied );
-    SW_REQUIRE_EQUAL( arrListKind[1].size(), size_t{ 3 } );
-    SW_EXPECT_EQUAL( arrListKind[1][0], NetTurnRelayMessage::kJoined );
-    SW_EXPECT_EQUAL( arrListKind[1][1], NetTurnRelayMessage::kStarted );
-    SW_EXPECT_EQUAL( arrListKind[1][2], NetTurnRelayMessage::kApplied );
+    SW_REQUIRE_EQUAL( arrListType[0].size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( arrListType[0][0], NetTurnRelayMessage::kStarted );
+    SW_EXPECT_EQUAL( arrListType[0][1], NetTurnRelayMessage::kApplied );
+    SW_REQUIRE_EQUAL( arrListType[1].size(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( arrListType[1][0], NetTurnRelayMessage::kJoined );
+    SW_EXPECT_EQUAL( arrListType[1][1], NetTurnRelayMessage::kStarted );
+    SW_EXPECT_EQUAL( arrListType[1][2], NetTurnRelayMessage::kApplied );
 }
 
 // 알림을 읽지 않는 연결은 상한에서 끊는다. 끊긴 연결의 큐는 다음 연결이 물려받지 않는다.
@@ -524,7 +524,7 @@ SW_TEST_CASE_F( TurnRelayTest, OversizedActionsAreRefused )
     writer.writeBits( NetTurnRelayMessage::kAction, 8 );
     SW_REQUIRE_TRUE( NetTurnRelayMessage::Action::writeBody( action, writer ) );
     writer.writeBits( 0xFFu, 8 );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
 // 결함: 받은 메시지마다 방 · 기록을 끝없이 늘릴 수 있었다 - 방 수와 방의 행동 수에 상한을 둔다(설정).
@@ -557,7 +557,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, RoomAndHistoryLimitsRefuseMore )
     bool                   bHistoryFull = false;
     for ( const TurnRelayEvent& event : listEvent )
     {
-        bHistoryFull = bHistoryFull || ( event._kind == TurnRelayEvent::Kind::ActionRejected && event._reason == TurnRejectReason::HistoryFull );
+        bHistoryFull = bHistoryFull || ( event._type == TurnRelayEvent::Type::ActionRejected && event._reason == TurnRejectReason::HistoryFull );
     }
     SW_EXPECT_TRUE( bHistoryFull );
 }
@@ -612,7 +612,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, ActionBytesAreCappedPerRoomAndInTotal )
     SW_EXPECT_EQUAL( rig._server.findRoom( 1 )->_listAction.size(), size_t{ 1 } );
     vector<TurnRelayEvent> listEvent = TurnRelayTest::pollAll( rig.relay( 0 ) );
     SW_REQUIRE_FALSE( listEvent.empty() );
-    SW_EXPECT_TRUE( listEvent.back()._kind == TurnRelayEvent::Kind::ActionRejected && listEvent.back()._reason == TurnRejectReason::HistoryFull );
+    SW_EXPECT_TRUE( listEvent.back()._type == TurnRelayEvent::Type::ActionRejected && listEvent.back()._reason == TurnRejectReason::HistoryFull );
 
     (void)rig.relay( 1 ).submitAction( vector<uint8>{ 1, 2, 3, 4, 5 } ); // 방 2 는 비었지만 전체가 8 바이트가 된다
     rig.poll();
@@ -637,7 +637,7 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
     join._roomID = 7;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
-    SW_EXPECT_TRUE( server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( server.findRoom( 7 ) == nullptr );
     SW_EXPECT_TRUE( peers._listSent.empty() );
 }
@@ -646,15 +646,15 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
 SW_TEST_CASE_F( TurnRelayTest, TruncatedMessagesAreMalformed )
 {
     const uint8 arrJoin[] = { NetTurnRelayMessage::kJoin };
-    SW_EXPECT_TRUE( _server.handleMessage( 0, arrJoin, 1, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, arrJoin, 1, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     const uint8 arrAction[] = { NetTurnRelayMessage::kAction, 7 };
-    SW_EXPECT_TRUE( _server.handleMessage( 0, arrAction, 2, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, arrAction, 2, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 
     Client& client = addClient();
     client._relay.join( 7 );
     const uint8 arrShort[] = { NetTurnRelayMessage::kApplied, 7 };
-    SW_EXPECT_TRUE( client._relay.handleMessage( 0, arrShort, 2, NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client._relay.handleMessage( 0, arrShort, 2, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( client._relay.getActions().empty() );
 }
 
@@ -669,15 +669,15 @@ SW_TEST_CASE_F( TurnRelayTest, UnknownRejectReasonIsMalformed )
     writer.writeVarUint( 1u );    // 세대
     writer.writeVarInt( 0 );      // 행동 번호
     writer.writeBits( 0xFFu, 8 ); // 열거자 범위(11 개) 밖
-    SW_EXPECT_TRUE( client._relay.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client._relay.handleMessage( 0, writer.getBytes().data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( pollAll( client._relay ).empty() );
 }
 
 // 본문 판은 본문 형식의 스키마 해시다 - 형식이 다르면 표 판이 달라 라우터가 상대와 맞출 때 끊는다(`NetMessageRouterTest.DifferentMessageTableVersionsDisconnect`).
 SW_TEST_CASE( TurnRelayWireTest, BodyRevisionFollowsTheBodySchema )
 {
-    using JoinTable   = NetMessageTable<NetKitMessageRange::kTurnRelay, NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnJoinBody>>;
-    using JoinedTable = NetMessageTable<NetKitMessageRange::kTurnRelay, NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnJoinedBody>>;
+    using JoinTable   = NetMessageTable<NetKitMessageRange::kTurnRelay, NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>>;
+    using JoinedTable = NetMessageTable<NetKitMessageRange::kTurnRelay, NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinedBody>>;
     SW_EXPECT_NOT_EQUAL( NetTurnRelayMessage::Join::getBodyRevision(), NetTurnRelayMessage::Joined::getBodyRevision() );
     SW_EXPECT_NOT_EQUAL( JoinTable::computeWireVersion(), JoinedTable::computeWireVersion() );
     SW_EXPECT_EQUAL( JoinTable::computeWireVersion(), JoinTable::computeWireVersion() ); // 같은 형식은 같은 판(결정적)
@@ -696,7 +696,7 @@ SW_TEST_CASE( TurnRelayWireTest, TypedMessagesCannotTakeACallerChosenChannel )
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Join>( join ) ) );
     SW_EXPECT_TRUE( writer.getMessageChannel().has_value() && *writer.getMessageChannel() == NetTurnRelayMessage::Join::kChannel );
     SW_EXPECT_LOG( "Net.MessageChannelChosenByCaller" );
-    SW_EXPECT_FALSE( writer.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelKind::Unreliable ) );
+    SW_EXPECT_FALSE( writer.sendRaw( peers, NetSendTarget::connection( 0 ), NetChannelType::Unreliable ) );
     SW_EXPECT_TRUE( peers._listSent.empty() );
     SW_EXPECT_TRUE( writer.send( peers, NetSendTarget::connection( 0 ) ) );
     SW_EXPECT_EQUAL( peers._listSent.size(), size_t{ 1 } );
@@ -845,12 +845,12 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     lateAction._action     = makeAction( 9 );
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Action>( lateAction ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     TurnRoomBody lateLeave;
     lateLeave._roomID     = 7;
     lateLeave._generation = firstGeneration;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Leave>( lateLeave ) ) );
-    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( _server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     poll();
     SW_EXPECT_TRUE( _server.findRoom( 7 )->_listAction.empty() );
     SW_EXPECT_EQUAL( _server.findRoom( 7 )->_listSeat[0]._connectionID, 0 );
@@ -862,9 +862,9 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, LateMessagesOfThePreviousRoomAreIgnored )
     lateApplied._generation = firstGeneration;
     lateApplied._action     = makeAction( 9 );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Applied>( lateApplied ) ) );
-    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetTurnRelayMessage::Table, NetTurnRelayMessage::Closed>( lateLeave ) ) );
-    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( relay( 0 ).handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
     SW_EXPECT_TRUE( relay( 0 ).getActions().empty() );
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), 0 );
 
@@ -904,7 +904,7 @@ SW_TEST_CASE_F( TurnRelayReleaseTest, IdleRoomsAreReleasedAfterTheirTime )
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
     const vector<TurnRelayEvent> listEvent = pollAll( relay( 0 ) );
     SW_REQUIRE_EQUAL( listEvent.size(), size_t{ 1 } );
-    SW_EXPECT_TRUE( listEvent[0]._kind == TurnRelayEvent::Kind::RoomClosed );
+    SW_EXPECT_TRUE( listEvent[0]._type == TurnRelayEvent::Type::RoomClosed );
     SW_EXPECT_EQUAL( relay( 0 ).getSeat(), -1 );
     SW_EXPECT_FALSE( relay( 0 ).isStarted() );
 

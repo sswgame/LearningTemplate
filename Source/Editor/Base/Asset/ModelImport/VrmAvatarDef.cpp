@@ -95,9 +95,9 @@ namespace sw::editor
                                                               "blink", "blinkLeft", "blinkRight", "lookUp", "lookDown", "lookLeft", "lookRight", "neutral" };
 
             /** @brief 오류를 짓습니다 — 대상은 `<context>: <what> <value>`(빈 칸은 뺀다). 문장은 리터럴이고 어느 원소 · 값인지는 대상에 둔다. */
-            [[nodiscard]] static Error makeError( ErrorKind kind, const utf8* pMessage, string_view context, string_view what = {}, string_view value = {} )
+            [[nodiscard]] static Error makeError( ErrorType type, const utf8* pMessage, string_view context, string_view what = {}, string_view value = {} )
             {
-                Error error{ kind, pMessage, context };
+                Error error{ type, pMessage, context };
                 if ( what.empty() == false )
                     error.appendDetail( ": " ).appendDetail( what );
                 if ( value.empty() == false )
@@ -115,7 +115,7 @@ namespace sw::editor
             {
                 const optional<uint32> index = value.read<uint32>();
                 if ( index.has_value() == false || *index >= count )
-                    return unexpected( makeError( ErrorKind::NotFound, pReason, context, what, value.describe() ) );
+                    return unexpected( makeError( ErrorType::NotFound, pReason, context, what, value.describe() ) );
                 return *index;
             }
 
@@ -141,7 +141,7 @@ namespace sw::editor
             [[nodiscard]] static expected<string> resolveMorphTarget( const VrmGltfNames& names, uint32 mesh, const JSONValue& indexValue, string_view context )
             {
                 if ( mesh >= names._listMeshMorphName.size() )
-                    return unexpected( makeError( ErrorKind::NotFound, "is not a mesh of the model", context, "mesh", to_string( mesh ) ) );
+                    return unexpected( makeError( ErrorType::NotFound, "is not a mesh of the model", context, "mesh", to_string( mesh ) ) );
                 const vector<string>&                    listMorph = names._listMeshMorphName[mesh];
                 StringBuilder<constant::buffer::kMax256> whatBuilder;
                 whatBuilder.appendFormat( "mesh %# morph target", mesh );
@@ -230,7 +230,7 @@ namespace sw::editor
                         }
                     }
                     if ( VectorUtil::contains( kArrHumanBone, humanBone ) == false )
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "unknown human bone", "VRM 0.x humanoid", humanBone ) );
+                        return unexpected( makeError( ErrorType::InvalidArgument, "unknown human bone", "VRM 0.x humanoid", humanBone ) );
                     fixed_string<constant::buffer::kMax256> boneContext;
                     formatTruncated( boneContext, "VRM 0.x humanoid bone '%#'", humanBone );
                     const expected<string> node = resolveNode( names, entry.get( "node" ), boneContext.view() );
@@ -281,7 +281,7 @@ namespace sw::editor
                         {
                             fixed_string<constant::buffer::kMax256> unknownContext;
                             formatTruncated( unknownContext, "VRM 0.x blend shape group '%#'", expression._name );
-                            return unexpected( makeError( ErrorKind::InvalidArgument, "unknown presetName", unknownContext.view(), presetName ) );
+                            return unexpected( makeError( ErrorType::InvalidArgument, "unknown presetName", unknownContext.view(), presetName ) );
                         }
                     }
                     fixed_string<constant::buffer::kMax256> groupContext;
@@ -388,7 +388,7 @@ namespace sw::editor
                     bool            bCenterInvalid = false;
                     const bool      bHasCenter     = isNodeReference( center, bCenterInvalid );
                     if ( bCenterInvalid )
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "the center is not a node number", context, "center", center.describe() ) );
+                        return unexpected( makeError( ErrorType::InvalidArgument, "the center is not a node number", context, "center", center.describe() ) );
                     if ( bHasCenter )
                     {
                         fixed_string<constant::buffer::kMax256> centerContext;
@@ -455,7 +455,7 @@ namespace sw::editor
                 bool            bBoneInvalid = false;
                 const bool      bHasBone     = isNodeReference( bone, bBoneInvalid );
                 if ( bBoneInvalid )
-                    return unexpected( makeError( ErrorKind::InvalidArgument, "firstPersonBone is not a node number", "VRM 0.x firstPersonBone", {}, bone.describe() ) );
+                    return unexpected( makeError( ErrorType::InvalidArgument, "firstPersonBone is not a node number", "VRM 0.x firstPersonBone", {}, bone.describe() ) );
                 if ( bHasBone )
                 {
                     const expected<string> node = resolveNode( names, bone, "VRM 0.x firstPersonBone" );
@@ -484,7 +484,7 @@ namespace sw::editor
                     mesh._mesh         = names._listMeshName[*meshIndex];
                     const string& flag = annotationParams._firstPersonFlag;
                     if ( parseFirstPersonMode( flag, mesh._mode ) == false )
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "unknown firstPersonFlag", "VRM 0.x meshAnnotations", flag ) );
+                        return unexpected( makeError( ErrorType::InvalidArgument, "unknown firstPersonFlag", "VRM 0.x meshAnnotations", flag ) );
                     inoutDef._listFirstPersonMesh.push_back( std::move( mesh ) );
                 }
                 if ( firstPerson.has( "lookAtTypeName" ) )
@@ -514,7 +514,7 @@ namespace sw::editor
                                         parseOverride( value.get( "overrideLookAt" ), expression._overrideLookAt ) &&
                                         parseOverride( value.get( "overrideMouth" ), expression._overrideMouth );
                 if ( bOverrides == false )
-                    return unexpected( makeError( ErrorKind::InvalidArgument, "override must be none, block or blend", context ) );
+                    return unexpected( makeError( ErrorType::InvalidArgument, "override must be none, block or blend", context ) );
                 const JSONValue listBind = value.get( "morphTargetBinds" );
                 for ( size_t index = 0; index < listBind.size(); ++index )
                 {
@@ -532,7 +532,7 @@ namespace sw::editor
                         return unexpected( node.error() );
                     const int64 mesh = names._listNodeMesh[*node];
                     if ( mesh < 0 )
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "the node has no mesh", context, "node", to_string( *node ) ) );
+                        return unexpected( makeError( ErrorType::InvalidArgument, "the node has no mesh", context, "node", to_string( *node ) ) );
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "%# node %#", context, *node );
                     const expected<string> morphTarget = resolveMorphTarget( names, static_cast<uint32>( mesh ), bindValue.get( "index" ), textBuilder.view() );
@@ -599,7 +599,7 @@ namespace sw::editor
                     }
                     else
                     {
-                        return unexpected( makeError( ErrorKind::InvalidArgument, "the collider has neither a sphere nor a capsule shape", colliderContext ) );
+                        return unexpected( makeError( ErrorType::InvalidArgument, "the collider has neither a sphere nor a capsule shape", colliderContext ) );
                     }
                     inoutDef._listCollider.push_back( std::move( collider ) );
                 }
@@ -873,7 +873,7 @@ namespace sw::editor
         for ( const string& humanBone : humanBones.getMemberNames() )
         {
             if ( VectorUtil::contains( Internal::kArrHumanBone, humanBone ) == false )
-                return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "unknown human bone", "VRM 1.0 humanoid", humanBone ) );
+                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown human bone", "VRM 1.0 humanoid", humanBone ) );
             const JSONValue                          entry = humanBones.get( humanBone );
             StringBuilder<constant::buffer::kMax256> boneKey;
             boneKey.appendFormat( "VRMC_vrm.humanoid.humanBones.%#", humanBone );
@@ -895,7 +895,7 @@ namespace sw::editor
         for ( const string& name : preset.getMemberNames() )
         {
             if ( VectorUtil::contains( Internal::kArrVrm1Preset, name ) == false )
-                return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "unknown expression preset", "VRM 1.0 expressions", name ) );
+                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown expression preset", "VRM 1.0 expressions", name ) );
             const expected<void> expression = Internal::readVrm1Expression( preset.get( name ), name, true, names, def, pOutListIgnored );
             if ( expression.has_value() == false )
                 return unexpected( expression.error() );
@@ -922,12 +922,12 @@ namespace sw::editor
                 return unexpected( node.error() );
             const int64 nodeMesh = names._listNodeMesh[*node];
             if ( nodeMesh < 0 )
-                return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "the node has no mesh", "VRM 1.0 meshAnnotations", "node", to_string( *node ) ) );
+                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "the node has no mesh", "VRM 1.0 meshAnnotations", "node", to_string( *node ) ) );
             VrmFirstPersonMesh mesh;
             mesh._mesh         = names._listMeshName[static_cast<size_t>( nodeMesh )];
             const string& type = annotationParams._type;
             if ( Internal::parseFirstPersonMode( type, mesh._mode ) == false )
-                return unexpected( Internal::makeError( ErrorKind::InvalidArgument, "unknown first person type", "VRM 1.0 meshAnnotations", type ) );
+                return unexpected( Internal::makeError( ErrorType::InvalidArgument, "unknown first person type", "VRM 1.0 meshAnnotations", type ) );
             def._listFirstPersonMesh.push_back( std::move( mesh ) );
         }
 

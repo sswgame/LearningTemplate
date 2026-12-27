@@ -16,7 +16,7 @@ using namespace sw;
 
 /**
  * @brief [CookJobTest] 콘텐츠 루트 밖 디스크 파일 · 목록은 절대 경로의 디스크 입력으로 기록되어, 기록 뒤에 다시 풀어도 같은 파일 · 폴더의 해시가 나온다
- * @details 예전에는 입력 한 칸에 에셋 id 와 디스크 경로를 함께 담고 다시 풀 때 모양으로 추측했다 — 종류를 기록에 남긴다(`CookInputKind`).
+ * @details 예전에는 입력 한 칸에 에셋 id 와 디스크 경로를 함께 담고 다시 풀 때 모양으로 추측했다 — 종류를 기록에 남긴다(`CookInputType`).
  */
 SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
 {
@@ -34,7 +34,7 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
     for ( const CookInput& input : job.getInputs() )
     {
         SW_EXPECT_TRUE( PathUtil::isAbsolutePath( input._source ) );
-        SW_EXPECT_TRUE( input._kind == CookInputKind::DiskFile || input._kind == CookInputKind::Listing ); // 콘텐츠 루트 밖이라 에셋으로 기록되지 않는다
+        SW_EXPECT_TRUE( input._type == CookInputType::DiskFile || input._type == CookInputType::Listing ); // 콘텐츠 루트 밖이라 에셋으로 기록되지 않는다
         SW_EXPECT_TRUE( input._contentHash.has_value() );
         SW_EXPECT_TRUE( input._contentHash == input.computeCurrentHash().value() );
     }
@@ -45,19 +45,19 @@ SW_TEST_CASE( CookJobTest, RecordsDiskReadsAsAbsoluteDiskInputs )
  */
 SW_TEST_CASE( CookJobTest, SameSourceIgnoresTheContentHash )
 {
-    const CookInput first{ CookInputKind::Listing, "a/folder", ".material", 1 };
+    const CookInput first{ CookInputType::Listing, "a/folder", ".material", 1 };
     CookInput       changed = first;
     changed._contentHash    = 2;
     SW_EXPECT_FALSE( first == changed );
     SW_EXPECT_EQUAL( first.makeSourceKey(), changed.makeSourceKey() );
 
-    CookInput otherKind       = first;
-    otherKind._kind           = CookInputKind::DiskFile;
+    CookInput otherType       = first;
+    otherType._type           = CookInputType::DiskFile;
     CookInput otherSource     = first;
     otherSource._source       = "b/folder";
     CookInput otherExtension  = first;
     otherExtension._extension = ".mesh";
-    for ( const CookInput& other : { otherKind, otherSource, otherExtension } )
+    for ( const CookInput& other : { otherType, otherSource, otherExtension } )
     {
         SW_EXPECT_TRUE( first.makeSourceKey() != other.makeSourceKey() );
     }
@@ -98,7 +98,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
     SW_EXPECT_TRUE( AssetIO::hasAsset( presentID ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, job.getInputs().size() );
     const CookInput& input = job.getInputs().front();
-    SW_EXPECT_TRUE( input._kind == CookInputKind::Asset );
+    SW_EXPECT_TRUE( input._type == CookInputType::Asset );
     SW_EXPECT_FALSE( input._contentHash.has_value() );
     SW_EXPECT_FALSE( input.computeCurrentHash().value().has_value() ); // 없는 입력은 오류가 아니라 없음이다
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( CookJobTest, ExistenceQueriesRecordTheMissingAsset )
 SW_TEST_CASE( CookJobTest, MissingFolderListingHasNoHash )
 {
     const AbsolutePath folder = test::makeScratchPath( "ListingFolder" );
-    const CookInput    listing{ CookInputKind::Listing, folder.str(), ".txt", nullopt };
+    const CookInput    listing{ CookInputType::Listing, folder.str(), ".txt", nullopt };
     SW_EXPECT_FALSE( listing.computeCurrentHash().value().has_value() );
 
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );

@@ -27,7 +27,7 @@ namespace
     constexpr const utf8* kRigCatalogXML = R"(<ActionPlatformer>
   <Motor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Grading><Grade id="S" min="90"/></Grading>
-  <Defense reflectRadius="2" reflectSpeed="2" reflectDamage="3" reflectTime="0.0666"><Cue kind="Parried" hitstop="0.0834"/></Defense>
+  <Defense reflectRadius="2" reflectSpeed="2" reflectDamage="3" reflectTime="0.0666"><Cue type="Parried" hitstop="0.0834"/></Defense>
 </ActionPlatformer>)";
 
     // slash1 전체 6 프레임(캔슬 창 2..6), slash2 전체 2 프레임, heavy 전체 9 프레임.
@@ -145,12 +145,12 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( size_t( 3 ), listEvent.size() );
-    SW_EXPECT_TRUE( listEvent[0]._type == sw::ActionPlatformerCombatEventKind::MoveStarted );
+    SW_EXPECT_TRUE( listEvent[0]._type == sw::ActionPlatformerCombatEventType::MoveStarted );
     SW_EXPECT_EQUAL( kSlash1, listEvent[0]._id );
     SW_EXPECT_EQUAL( 0, listEvent[0]._value );
     SW_EXPECT_EQUAL( kSlash2, listEvent[1]._id );
     SW_EXPECT_EQUAL( 1, listEvent[1]._value );
-    SW_EXPECT_TRUE( listEvent[2]._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
+    SW_EXPECT_TRUE( listEvent[2]._type == sw::ActionPlatformerCombatEventType::ComboEnded );
     SW_EXPECT_EQUAL( 2, listEvent[2]._value );
 }
 
@@ -184,7 +184,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, SwitchComboEntersThroughTheCancelWindo
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
     SW_REQUIRE_FALSE( listEvent.empty() );
-    SW_EXPECT_TRUE( listEvent.back()._type == sw::ActionPlatformerCombatEventKind::ComboEnded );
+    SW_EXPECT_TRUE( listEvent.back()._type == sw::ActionPlatformerCombatEventType::ComboEnded );
     SW_EXPECT_EQUAL( 2, listEvent.back()._value );
     SW_EXPECT_TRUE( rig.switchCombo( kSword ) ); // 쉬는 중이고 쿨다운이 지났다
 }
@@ -337,12 +337,12 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::ParryStarted ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::ProjectileReflected ) );
-    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::HitstopStarted ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventType::ParryStarted ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventType::ProjectileReflected ) );
+    SW_EXPECT_EQUAL( 1, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventType::HitstopStarted ) );
     for ( const sw::ActionPlatformerCombatEvent& event : listEvent )
     {
-        if ( event._type == sw::ActionPlatformerCombatEventKind::ProjectileReflected )
+        if ( event._type == sw::ActionPlatformerCombatEventType::ProjectileReflected )
             SW_EXPECT_EQUAL( static_cast<int32>( edgeID ), event._value );
     }
 
@@ -565,7 +565,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, GunSpawnsPelletsAndReportsWhyItCannot 
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
-    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventKind::GunFired ) );
+    SW_EXPECT_EQUAL( 2, sw::VectorUtil::countBy<&sw::ActionPlatformerCombatEvent::_type>( listEvent, sw::ActionPlatformerCombatEventType::GunFired ) );
 }
 
 /**

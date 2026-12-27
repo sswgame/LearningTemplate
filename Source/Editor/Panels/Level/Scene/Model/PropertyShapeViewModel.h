@@ -100,10 +100,10 @@ namespace sw::editor
         const PropertyInfo*    _pRangeProperty{ nullptr };         ///< 둘째 값 프로퍼티(`ShapeRange=` — 원뿔 길이 · 캡슐 반 높이). 다른 모양은 nullptr
         const PropertyInfo*    _pCenterProperty{ nullptr };        ///< 원점 오프셋 float3 프로퍼티(`ShapeCenter=`). 없으면 nullptr
         const PropertyInfo*    _pRotationProperty{ nullptr };      ///< 틀 안 회전 float3 오일러 각 프로퍼티(`ShapeRotation=`). 없으면 nullptr
-        const PropertyInfo*    _pSelectorProperty{ nullptr };      ///< 모양을 고르는 열거 프로퍼티(`ShapeSelector=`). 없으면 `_kind` 하나다
+        const PropertyInfo*    _pSelectorProperty{ nullptr };      ///< 모양을 고르는 열거 프로퍼티(`ShapeSelector=`). 없으면 `_type` 하나다
         const EnumInfo*        _pSelectorEnum{ nullptr };          ///< `_pSelectorProperty` 의 열거 정보
-        uint16                 _kindMask{ 0 };                     ///< 적은 모양들(`1 << PropertyShapeKind`) — 고르는 열거가 이 밖을 고르면 그리지 않는다
-        PropertyShapeKind      _kind{ PropertyShapeKind::Sphere }; ///< 고르는 열거가 없을 때의 모양
+        uint16                 _typeMask{ 0 };                     ///< 적은 모양들(`1 << PropertyShapeType`) — 고르는 열거가 이 밖을 고르면 그리지 않는다
+        PropertyShapeType      _type{ PropertyShapeType::Sphere }; ///< 고르는 열거가 없을 때의 모양
         PropertyShapeAxes      _axes{ PropertyShapeAxes::Local };
         uint8                  _bBaseOrigin{ 0 }; ///< `ShapeOrigin=Base` — 캡슐 바닥이 원점이다
         PropertyShapeScaleRule _scaleRule{ PropertyShapeScaleRule::None };
@@ -122,8 +122,8 @@ namespace sw::editor
          * @details 저장 → 월드 배율은 `_scaleRule` 이 틀의 배율(`PropertyShapeFrame::_scale`)에서 정한다.
          */
         PropertyShapeValue makeValue( const void* pInstance, const PropertyShapeFrame& frame ) const;
-        /** @brief 인스턴스 @p pInstance 가 지금 그리는 모양입니다 — 고르는 열거가 없으면 `_kind`, 있으면 그 값의 열거자 이름. 열거자 밖 값이나 적지 않은 모양이면 없음입니다(그리지 않는다). */
-        optional<PropertyShapeKind> findSelectedKind( const void* pInstance ) const;
+        /** @brief 인스턴스 @p pInstance 가 지금 그리는 모양입니다 — 고르는 열거가 없으면 `_type`, 있으면 그 값의 열거자 이름. 열거자 밖 값이나 적지 않은 모양이면 없음입니다(그리지 않는다). */
+        optional<PropertyShapeType> findSelectedType( const void* pInstance ) const;
     };
 
     /** @brief 손잡이 도구가 이번 프레임에 그릴 값입니다(`PropertyShapeHandleViewModel::gather`). */
@@ -133,7 +133,7 @@ namespace sw::editor
         vector<PropertyShapeHandle> _listHandle; ///< 선언마다의 손잡이(월드). 비면 대상이 없거나(플레이 중 포함) 손잡이가 없다
     };
 
-    /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. 명령 종류는 `EditorDragCommandKind` 그대로다. */
+    /** @brief 모양 손잡이 명령 · 순서 — 공통 틀(`EditorHandleDragTracker.h`)에 손잡이 값 `PropertyShapeHandle` 을 넣은 것이다. 명령 종류는 `EditorDragCommandType` 그대로다. */
     using PropertyShapeHandleCommand     = EditorHandleDragCommand<PropertyShapeHandle>;
     using PropertyShapeHandleDragTracker = EditorHandleDragTracker<PropertyShapeHandle>;
 

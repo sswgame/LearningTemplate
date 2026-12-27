@@ -127,7 +127,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, FileTheCatalogRefusesIsNotOverwritten )
     SW_REQUIRE_NOT_NULL( pGame );
     test::ReflectedFieldRead::write( *pGame, kProgressFileField, string( "catalog_refusal.progress" ) );
     RunUpgradeCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog><Upgrade id="lamp" kind="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade></RunUpgradeCatalog>)", "ProgressFileRefusalTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog><Upgrade id="lamp" type="Permanent" maxRank="3" price="1"><Stats maxHP="30"/></Upgrade></RunUpgradeCatalog>)", "ProgressFileRefusalTest" ) );
 
     test::ProgressFileFixture fixture{ "progress_catalog_refusal" };
     RunAccountProgress        refused;
@@ -180,7 +180,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, UnreadableStatsFileIsOverwrittenOnlyAfter
     const hashed_string       bestWave{ "best_wave" }; // 최대 통계 — 이 값들로는 업적이 풀리지 않아 저장은 종료 때 한 번뿐이다
     test::ProgressFileFixture fixture{ "progress_stats_discard" };
     string                    hubSettingsPath;
-    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeKindPath( "game", "gamesettings", hubSettingsPath ) );
+    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "game", "gamesettings", hubSettingsPath ) );
     SW_REQUIRE_TRUE( fixture._settings.loadFromAsset( AssetID{ hubSettingsPath } ) ); // 통계 카탈로그를 적은 설정(Hub)이라 통계 · 업적이 선다
     SW_REQUIRE_TRUE( fixture._settings._statCatalog.isSet() );
     {

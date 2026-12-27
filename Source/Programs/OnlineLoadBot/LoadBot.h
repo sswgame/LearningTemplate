@@ -95,7 +95,7 @@ namespace sw
     {
     public:
         ENUM()
-        enum class ReplyKind : uint8
+        enum class ReplyType : uint8
         {
             Ignored = 0, ///< 기다리는 명령의 답이 아니다(지난 단계의 취소 · 시한을 넘긴 명령)
             LateInvite,  ///< 지난 단계가 시한까지 답을 못 받은 신청이 성사됐다 — 그 거래를 닫아야 두 계정이 다음 신청에서 `AlreadyTrading` · `PeerBusy` 를 받지 않는다
@@ -108,7 +108,7 @@ namespace sw
         /** @brief 거래 명령 하나를 냈다 — @p requestID 의 답이 올 때까지 다음 명령을 내지 않는다. 클라이언트가 보내지 않고 거절한 명령(`TradeClient::refuse`)은 0 이다. */
         void awaitReply( uint64 requestID );
         /** @brief 답 하나를 가립니다. 기다리던 답이면 기다림을 풀고, 신청의 답이면 그 거래를 이 단계의 거래로 삼는다. */
-        [[nodiscard]] ReplyKind applyReply( const TradeClientReply& reply );
+        [[nodiscard]] ReplyType applyReply( const TradeClientReply& reply );
         /** @brief 받는 쪽 — @p snapshot 이 @p accountID 가 받은 새 신청이면 이 단계의 거래로 삼는다. */
         void applyInvite( const TradeSnapshot& snapshot, AccountID accountID );
 
@@ -174,7 +174,7 @@ namespace sw
 
         // 실행기가 넘긴다 — 이 봇의 연결 사건
         void handleOpened( StreamMessageEndpoint* pEndpoint, NetRequestClient* pRequestClient, StreamConnectionHandle handle );
-        void handleFrame( StreamFrameKind kind, const uint8* pBody, int32 bodySize );
+        void handleFrame( StreamFrameType type, const uint8* pBody, int32 bodySize );
         void handleClosed( StreamCloseReason reason );
 
         bool                   isFinished() const { return _bFinished == SW_TRUE; }
@@ -183,7 +183,7 @@ namespace sw
         AccountID              getAccountID() const { return _accountID; }
         const string&          getDisplayName() const { return _displayName; }
         /** @brief 거래 단계에서 짝의 신청을 기다리는 중인가 — 신청하는 짝이 이것을 보고 신청을 낸다(받을 쪽이 단계에 오기 전에 내면 그 쪽이 단계를 지나 버린다). */
-        bool isWaitingTradeInvite() const { return _awaitKind == AwaitKind::Trade && _tradeProgress.hasTrade() == false; }
+        bool isWaitingTradeInvite() const { return _awaitType == AwaitType::Trade && _tradeProgress.hasTrade() == false; }
 
     private:
         struct Frame
@@ -195,7 +195,7 @@ namespace sw
         };
 
         ENUM()
-        enum class AwaitKind : uint8
+        enum class AwaitType : uint8
         {
             None = 0,
             Response, ///< 키트 응답 · 계정 응답(GameConnect 의 접속 티켓 포함)
@@ -305,7 +305,7 @@ namespace sw
         int32                      _sendSequence;
         AccountMethodID            _pendingAccountOperation;
         LoadBotAction              _pendingAction;
-        AwaitKind                  _awaitKind;
+        AwaitType                  _awaitType;
         uint8                      _bPasswordLogin;
         uint8                      _bConnecting; ///< 연결을 걸었고 열림 · 닫힘을 기다린다
         uint8                      _bConnectionOpen;

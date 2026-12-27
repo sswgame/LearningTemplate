@@ -106,29 +106,29 @@ namespace sw
         return HostEngineStart::Ready;
     }
 
-    bool HostLaunch::loadModuleLibraries( uint8 targetMask, HostKind hostKind, const ProgramModule* pProgram )
+    bool HostLaunch::loadModuleLibraries( uint8 targetMask, HostType hostType, const ProgramModule* pProgram )
     {
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 루프의 적재기가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         // 모듈 매니페스트 · 핫 리로드 컨트롤러는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
-        if ( _pDevToolsModule != nullptr && _pDevToolsModule->initializeModuleReload( targetMask, hostKind, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
+        if ( _pDevToolsModule != nullptr && _pDevToolsModule->initializeModuleReload( targetMask, hostType, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
         // 루프를 만들지 못하면(이유는 개발 계층이 남긴다) 폴백 없이 멈춘다.
-        _hostLoop = makeHostLoop( hostKind );
+        _hostLoop = makeHostLoop( hostType );
         if ( _hostLoop == nullptr )
             return false;
         return _hostLoop->loadModuleLibraries( _moduleCatalog, _moduleResolution );
     }
 
-    unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostKind hostKind )
+    unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostType hostType )
     {
-        // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostKind 를 보지 않는다).
+        // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostType 를 보지 않는다).
         IDevToolsModule* const pDevToolsModule = findDevToolsModule();
         if ( pDevToolsModule == nullptr )
             return GameHostLoop::makeStatic();
         // 정적 모듈 구성(웹 · Android 개발)은 리로드 매니저가 없어 정적 적재기를 든다. 동적 구성의 적재기는 개발 계층이 만든다(DevTools 의 `DynamicGameModuleLoader`).
         unique_ptr<GameHostLoop> loop = build::kStaticModules ? GameHostLoop::makeStatic() : make_unique<GameHostLoop>( *pDevToolsModule );
-        if ( hostKind != HostKind::Editor )
+        if ( hostType != HostType::Editor )
             return loop;
         // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다. 아직 아무것도 올리지 않은 루프라 그대로 놓아도 된다.
         unique_ptr<IHostModule> hostModule = pDevToolsModule->createEditorHostModule( *loop );

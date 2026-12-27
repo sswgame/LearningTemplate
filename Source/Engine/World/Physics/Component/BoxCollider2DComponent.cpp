@@ -334,9 +334,9 @@ namespace sw
         _frameFromCenter = ( _bSweepOriginValid && bTeleported == false ) ? _sweepOrigin : center;
         // 레이어 · 트리거가 바뀌면 다시 만든다 — 세터는 표시를 남기지 않으므로 매 프레임 바디를 만든 값과 비교한다. 크기(상자 값 · 트랜스폼 배율)만 바뀌면
         // 바디는 두고 셰이프만 간다 — 다시 만들면 겹쳐 있던 쌍마다 끝 → 시작이 난다(감사 S-4, 강체 `applyScaledShape` 와 같다).
-        const bool bKindChanged = _body.isValid() && ( _bodyLayerName != _layer || _bBodyTrigger != _bTrigger );
+        const bool bTypeChanged = _body.isValid() && ( _bodyLayerName != _layer || _bBodyTrigger != _bTrigger );
         const bool bSizeChanged = _body.isValid() && _bodyHalfExtent != halfExtents;
-        if ( bRebuild || bKindChanged )
+        if ( bRebuild || bTypeChanged )
         {
             releasePhysics( physics );
             createBody( physics, shape );

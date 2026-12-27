@@ -64,7 +64,7 @@ namespace sw
             for ( const CatalogKey<RunUpgradeDef>& upgradeKey : facility._listUpgrade )
             {
                 const RunUpgradeDef* const pUpgrade = upgrades.find( upgradeKey );
-                if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Permanent )
+                if ( pUpgrade != nullptr && pUpgrade->_type == RunUpgradeType::Permanent )
                     continue;
                 SW_LOG_ERROR_ID( "ActionPlatformer.FacilityUnknownUpgrade", "[ActionPlatformer] 판 '%#' 의 시설 '%#' 이 파는 '%#' 은 영구 강화가 아닙니다", _id.c_str(), facility._npcID.c_str(), upgradeKey.c_str() );
                 bValid = false;
@@ -95,20 +95,20 @@ namespace sw
         return nullptr;
     }
 
-    const ActionRoomDef* ActionPlatformerCatalog::findRoom( const hashed_string& kind, int32 variant ) const
+    const ActionRoomDef* ActionPlatformerCatalog::findRoom( const hashed_string& type, int32 variant ) const
     {
         vector<const ActionRoomDef*> listRoom;
         for ( const ActionRoomDef& room : _roomCatalog.getAll() )
         {
-            if ( room._kind == kind )
+            if ( room._type == type )
                 listRoom.push_back( &room );
         }
         return listRoom.empty() ? nullptr : listRoom[static_cast<size_t>( variant ) % listRoom.size()];
     }
 
-    optional<ActionRoomDef> ActionPlatformerCatalog::makeRoom( const hashed_string& kind, int32 variant, uint32 seed ) const
+    optional<ActionRoomDef> ActionPlatformerCatalog::makeRoom( const hashed_string& type, int32 variant, uint32 seed ) const
     {
-        const ActionRoomDef* pRoom = findRoom( kind, variant );
+        const ActionRoomDef* pRoom = findRoom( type, variant );
         if ( pRoom == nullptr )
             return nullopt;
         ActionRoomDef         room = *pRoom;
@@ -157,7 +157,7 @@ namespace sw
             if ( food._upgrade.empty() )
                 continue;
             const RunUpgradeDef* const pUpgrade = upgrades.find( food._upgrade );
-            if ( pUpgrade != nullptr && pUpgrade->_kind == RunUpgradeKind::Passive )
+            if ( pUpgrade != nullptr && pUpgrade->_type == RunUpgradeType::Passive )
                 continue;
             SW_LOG_ERROR_ID( "ActionPlatformer.FoodUnknownUpgrade", "[ActionPlatformer] 음식 '%#' 의 강화 '%#' 은 Passive 강화가 아닙니다", food._id.c_str(), food._upgrade.c_str() );
             bValid = false;
@@ -332,7 +332,7 @@ namespace sw
             listSold.insert( listSold.end(), facility._listUpgrade.begin(), facility._listUpgrade.end() );
             // 갈림길에 나올 수 없는 방을 적은 시설은 영영 열리지 않는다.
             const bool bOnMap = ContainerUtil::containsIf( rogue._listChapter, [&facility]( const ActionRogueChapterDef& chapter )
-            { return chapter.makeMapRules().canAppear( facility._roomKind ); } );
+            { return chapter.makeMapRules().canAppear( facility._roomType ); } );
             if ( bOnMap && facility._listUpgrade.empty() == false )
                 continue;
             context.addError( "ActionPlatformerCatalog.FacilityUnreachable", "<Rogue id=\"%#\"> 의 시설 '%#' 은 갈림길에 있는 방 종류(room)와 강화(upgrades)가 있어야 합니다", rogue._id.c_str(), facility._npcID.c_str() );
@@ -407,13 +407,13 @@ namespace sw
             bValid = false;
         }
         // 갈림길에 나올 수 없는 방을 적으면 가면을 영영 얻지 못한다.
-        for ( const hashed_string& roomKind : inoutRogue._listMaskRoom )
+        for ( const hashed_string& roomType : inoutRogue._listMaskRoom )
         {
-            const bool bOnMap = ContainerUtil::containsIf( inoutRogue._listChapter, [&roomKind]( const ActionRogueChapterDef& chapter )
-            { return chapter.makeMapRules().canAppear( roomKind ); } );
+            const bool bOnMap = ContainerUtil::containsIf( inoutRogue._listChapter, [&roomType]( const ActionRogueChapterDef& chapter )
+            { return chapter.makeMapRules().canAppear( roomType ); } );
             if ( bOnMap && inoutRogue._listMask.empty() == false )
                 continue;
-            context.addError( "ActionPlatformerCatalog.MaskRoomUnreachable", "<Rogue id=\"%#\"> 의 maskRooms '%#' 은 갈림길에 있는 방 종류여야 하고 <Mask> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str(), roomKind.c_str() );
+            context.addError( "ActionPlatformerCatalog.MaskRoomUnreachable", "<Rogue id=\"%#\"> 의 maskRooms '%#' 은 갈림길에 있는 방 종류여야 하고 <Mask> 가 하나 이상 있어야 합니다", inoutRogue._id.c_str(), roomType.c_str() );
             bValid = false;
         }
         return bValid;
@@ -442,13 +442,13 @@ namespace sw
             {
                 for ( const RunNodeRule& rule : chapter._listNodeRule )
                 {
-                    if ( findRoom( rule._kind, 0 ) == nullptr )
-                        VectorUtil::addUnique( listMissing, rule._kind );
+                    if ( findRoom( rule._type, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, rule._type );
                 }
                 for ( const RunForcedFloorDef& forced : chapter._listForcedFloor )
                 {
-                    if ( findRoom( forced._kind, 0 ) == nullptr )
-                        VectorUtil::addUnique( listMissing, forced._kind );
+                    if ( findRoom( forced._type, 0 ) == nullptr )
+                        VectorUtil::addUnique( listMissing, forced._type );
                 }
             }
             for ( const hashed_string& missing : listMissing )

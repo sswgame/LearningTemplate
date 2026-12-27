@@ -42,16 +42,16 @@ namespace sw
         struct FileUtilInternal
         {
             /** @brief 디스크 입구의 실패 결과입니다(이유는 입구가 로그로 이미 남겼다 — 부르는 쪽은 종류와 대상으로 가른다). */
-            static unexpected<Error> failIO( const utf8* pOperation, string_view path ) { return unexpected( Error{ ErrorKind::ExternalFailure, pOperation, path } ); }
+            static unexpected<Error> failIO( const utf8* pOperation, string_view path ) { return unexpected( Error{ ErrorType::ExternalFailure, pOperation, path } ); }
             /** @brief 원자적 쓰기의 결과를 디스크 입구 결과로 옮깁니다. 거절(쓰기 정책 · 읽기 전용 대상)은 `AccessDenied`, 교체에 진 것은 `Conflict`, 그 밖의 실패는 `ExternalFailure` 다. */
             static expected<void> toWriteResult( AtomicWriteResult result, const utf8* pOperation, string_view path )
             {
                 if ( result == AtomicWriteResult::Written )
                     return {};
                 if ( result == AtomicWriteResult::Refused )
-                    return unexpected( Error{ ErrorKind::AccessDenied, pOperation, path } );
+                    return unexpected( Error{ ErrorType::AccessDenied, pOperation, path } );
                 if ( result == AtomicWriteResult::ReplaceFailed )
-                    return unexpected( Error{ ErrorKind::Conflict, pOperation, path } );
+                    return unexpected( Error{ ErrorType::Conflict, pOperation, path } );
                 return failIO( pOperation, path );
             }
             /** @brief 경로에 항목이 있는지입니다. 끊어진 링크도 항목이다(지우기 · 옮기기의 대상). 없는 대상을 지우는 정리는 바꾸는 것이 아니라 값이다. */
@@ -64,7 +64,7 @@ namespace sw
             static expected<FileWriteTarget> openTarget( const AbsolutePath& path, const utf8* pOperation )
             {
                 expected<FileWriteTarget> target = FileWriteTarget::open( path );
-                if ( target.has_value() || target.error().kind() == ErrorKind::AccessDenied )
+                if ( target.has_value() || target.error().type() == ErrorType::AccessDenied )
                     return target;
                 return failIO( pOperation, path.str() );
             }
@@ -178,12 +178,12 @@ namespace sw
             {
                 string realSource;
                 if ( PlatformFileSystem::makeCanonical( source.str(), realSource ) && PathUtil::isSameDiskPath( realSource, target.getRealPath().str() ) )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the destination is the source" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the destination is the source" } );
                 // 읽기 전용 대상은 덮지 않는다(POSIX 이름 바꾸기는 대상 권한을 보지 않는다 — `prepareAtomicWrite` 와 같다). 대상 폴더는 만들지 않는다.
                 if ( target.hasParent() == false )
-                    return unexpected( Error{ ErrorKind::NotFound, "the destination folder does not exist" } );
+                    return unexpected( Error{ ErrorType::NotFound, "the destination folder does not exist" } );
                 if ( FileUtil::isReadOnlyFile( target.getRealPath() ) )
-                    return unexpected( Error{ ErrorKind::AccessDenied, "the destination is read-only" } );
+                    return unexpected( Error{ ErrorType::AccessDenied, "the destination is read-only" } );
                 const expected<AbsolutePath> recordedTemp = FileSession::get().beginTemp( target.getPath() );
                 if ( recordedTemp.has_value() == false )
                     return unexpected( recordedTemp.error() );
@@ -194,7 +194,7 @@ namespace sw
                     FileSession::get().endTemp( *recordedTemp );
                     return {};
                 }
-                const Error failure{ ErrorKind::ExternalFailure, "copying into the temporary file or swapping it in failed", PlatformFileSystem::describeLastError() };
+                const Error failure{ ErrorType::ExternalFailure, "copying into the temporary file or swapping it in failed", PlatformFileSystem::describeLastError() };
                 discardTempFile( target, *recordedTemp );
                 return unexpected( failure );
             }
@@ -305,7 +305,7 @@ namespace sw
                 expected<FileWriteTarget> target = openTarget( filePath, pOperation );
                 if ( target.has_value() == false )
                 {
-                    if ( target.error().kind() != ErrorKind::AccessDenied )
+                    if ( target.error().type() != ErrorType::AccessDenied )
                         SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not open or create the folder of '%#' - a file or a link that cannot be opened is in the way", filePath.str() );
                     return target;
                 }
@@ -531,7 +531,7 @@ namespace sw
                 size_t removedCount = 0;
                 for ( const FolderChild& entry : listChild )
                 {
-                    const bool bRealFolder = entry._status._kind == PlatformFileSystem::FileKind::Folder && entry._status._bLink == false;
+                    const bool bRealFolder = entry._status._type == PlatformFileSystem::FileType::Folder && entry._status._bLink == false;
                     HeldFolder child;
                     if ( bRealFolder && PlatformFileSystem::openHeldChildFolder( folder, entry._name, child ) )
                     {
@@ -567,7 +567,7 @@ namespace sw
             static bool walkChild( void* pContext, string_view name, const PlatformFileSystem::FileStatus& status )
             {
                 WalkContext& walk    = *static_cast<WalkContext*>( pContext );
-                const bool   bFolder = status._kind == PlatformFileSystem::FileKind::Folder;
+                const bool   bFolder = status._type == PlatformFileSystem::FileType::Folder;
                 string       path    = walk._folder;
                 path.push_back( '/' );
                 path.append( name.data(), name.size() );
@@ -575,8 +575,8 @@ namespace sw
                 FolderEntry entry{};
                 entry._path      = string_view{ path };
                 entry._bFolder   = bFolder;
-                entry._bReadOnly = status._kind == PlatformFileSystem::FileKind::File && status._bReadOnly;
-                if ( status._kind == PlatformFileSystem::FileKind::File )
+                entry._bReadOnly = status._type == PlatformFileSystem::FileType::File && status._bReadOnly;
+                if ( status._type == PlatformFileSystem::FileType::File )
                     entry._fileStat = FileStat{ status._size, static_cast<uint64>( status._writeTicks ) };
                 if ( walk._visit( walk._pContext, entry ) == false )
                 {
@@ -625,7 +625,7 @@ namespace sw
         PlatformFileSystem::FileStatus status;
         if ( PlatformFileSystem::queryStatus( fileName.str(), status ) == false )
             return false;
-        if ( target == FileStatTarget::FileOnly && status._kind != PlatformFileSystem::FileKind::File )
+        if ( target == FileStatTarget::FileOnly && status._type != PlatformFileSystem::FileType::File )
             return false;
         outStat._sizeBytes = status._size;
         outStat._writeTime = static_cast<uint64>( status._writeTicks );
@@ -930,7 +930,7 @@ namespace sw
         // 같은 이름의 파일이 막고 있으면 여전히 실패다.
         const string                   reason = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
         PlatformFileSystem::FileStatus status{};
-        if ( PlatformFileSystem::queryChildStatus( target->getFolder(), target->getName(), status ) == false || status._kind != PlatformFileSystem::FileKind::Folder )
+        if ( PlatformFileSystem::queryChildStatus( target->getFolder(), target->getName(), status ) == false || status._type != PlatformFileSystem::FileType::Folder )
         {
             SW_LOG_ERROR_ID( "File.CreateDirectoryFailed", "Could not create directory '%#': %#", folderPath.str(), reason.c_str() );
             return FileUtilInternal::failIO( "ensureFolderExists", folderPath.str() );
@@ -938,7 +938,7 @@ namespace sw
         return {};
     }
 
-    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, const FileEntryKind kind, uint32 maxAttempt, string_view numberSeparator )
+    AbsolutePath FileUtil::reserveUniquePath( const AbsolutePath& basePath, string_view extension, const FileEntryType type, uint32 maxAttempt, string_view numberSeparator )
     {
         if ( basePath.empty() )
             return {};
@@ -960,7 +960,7 @@ namespace sw
             if ( target.has_value() == false )
                 return {};
             PlatformFileSystem::FileStatus status{};
-            if ( kind == FileEntryKind::Folder )
+            if ( type == FileEntryType::Folder )
             {
                 // 이 호출이 만들었을 때만 true 다 - 이미 있으면(다른 프로세스가 먼저 잡았으면) 다음 번호로.
                 if ( PlatformFileSystem::createChildFolder( target->getFolder(), target->getName() ) )
@@ -1046,19 +1046,19 @@ namespace sw
     bool FileUtil::isFolder( const DiskPath& path )
     {
         PlatformFileSystem::FileStatus status;
-        return PlatformFileSystem::queryStatus( path.str(), status ) && status._kind == PlatformFileSystem::FileKind::Folder;
+        return PlatformFileSystem::queryStatus( path.str(), status ) && status._type == PlatformFileSystem::FileType::Folder;
     }
 
     bool FileUtil::isRegularFile( const DiskPath& path )
     {
         PlatformFileSystem::FileStatus status;
-        return PlatformFileSystem::queryStatus( path.str(), status ) && status._kind == PlatformFileSystem::FileKind::File;
+        return PlatformFileSystem::queryStatus( path.str(), status ) && status._type == PlatformFileSystem::FileType::File;
     }
 
     bool FileUtil::isReadOnlyFile( const DiskPath& fileName )
     {
         PlatformFileSystem::FileStatus status;
-        return PlatformFileSystem::queryStatus( fileName.str(), status ) && status._kind == PlatformFileSystem::FileKind::File && status._bReadOnly;
+        return PlatformFileSystem::queryStatus( fileName.str(), status ) && status._type == PlatformFileSystem::FileType::File && status._bReadOnly;
     }
 
     expected<void> FileUtil::setWritable( const AbsolutePath& path, const bool bWritable )
@@ -1198,7 +1198,7 @@ namespace sw
         // 링크(정션 포함)는 링크만 지운다 — 쥔 폴더 안의 이름을 링크 자체로 묻고, 진짜 폴더만 따라가지 않고 열어 그 안을 비운다.
         PlatformFileSystem::FileStatus status{};
         const bool                     bFound       = target.hasParent() && PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status );
-        const bool                     bRealFolder  = bFound && status._kind == PlatformFileSystem::FileKind::Folder && status._bLink == false;
+        const bool                     bRealFolder  = bFound && status._type == PlatformFileSystem::FileType::Folder && status._bLink == false;
         size_t                         removedCount = 0;
         HeldFolder                     folder;
         if ( bRealFolder && PlatformFileSystem::openHeldChildFolder( target.getFolder(), target.getName(), folder ) )
@@ -1216,7 +1216,7 @@ namespace sw
         }
         // 성공은 OS 의 지우기 답으로 정한다(`removeFile` 과 같다). 지운 뒤 경로를 다시 물으면 그새 다른 스레드가 같은 이름으로 만든 폴더(풀린 번호를 잡은 트랜잭션)를 못 지운 것으로 본다.
         const string reason       = PlatformFileSystem::describeLastError(); // 있는지 보는 질의가 마지막 오류를 덮기 전에 읽는다
-        const bool   bStillFolder = bFound && PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status ) && status._kind == PlatformFileSystem::FileKind::Folder;
+        const bool   bStillFolder = bFound && PlatformFileSystem::queryChildStatus( target.getFolder(), target.getName(), status ) && status._type == PlatformFileSystem::FileType::Folder;
         if ( bRemovedSelf || bStillFolder == false )
             return {};
         SW_LOG_WARNING_ID( "FileUtil.CouldNotRemoveDirectory", "Could not remove directory '%#': %#", target.getPath().str(), reason.c_str() );
@@ -1260,11 +1260,11 @@ namespace sw
     expected<void> AtomicFileWriter::open( const AbsolutePath& filePath )
     {
         if ( _pFile != nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is already open", _target->getPath().str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is already open", _target->getPath().str() } );
         FileUtilInternal::requireDiskIOAllowed( filePath.str() );
         optional<FileWriteTarget> target = FileUtilInternal::beginAtomicWrite( filePath );
         if ( target.has_value() == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "target cannot be written", filePath.str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "target cannot be written", filePath.str() } );
         expected<AbsolutePath> recordedTemp = FileSession::get().beginTemp( filePath );
         if ( recordedTemp.has_value() == false )
             return unexpected( recordedTemp.error() );
@@ -1272,7 +1272,7 @@ namespace sw
         if ( _pFile == nullptr )
         {
             FileUtilInternal::discardTempFile( *target, *recordedTemp );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "temporary file cannot be opened", recordedTemp->str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "temporary file cannot be opened", recordedTemp->str() } );
         }
         _target   = std::move( *target );
         _tempPath = std::move( *recordedTemp );
@@ -1283,12 +1283,12 @@ namespace sw
     expected<void> AtomicFileWriter::append( const uint8* pData, size_t size )
     {
         if ( _pFile == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is not open" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is not open" } );
         if ( size > 0 && std::fwrite( pData, 1, size, _pFile ) != size )
         {
             const string tempPath = _tempPath.str();
             discard();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "write failed (disk full?)", tempPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "write failed (disk full?)", tempPath } );
         }
         _size += size;
         return {};
@@ -1302,12 +1302,12 @@ namespace sw
     expected<void> AtomicFileWriter::appendZeros( uint64 size )
     {
         if ( _pFile == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is not open" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is not open" } );
         if ( size == 0 )
             return {};
         // 파일 오프셋은 int64 다. 그 끝을 넘는 길이는 `_size + size` 가 감겨 앞쪽에 쓰게 된다.
         if ( size > static_cast<uint64>( std::numeric_limits<int64>::max() ) - _size )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "zero run would pass the int64 file offset limit", _tempPath.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "zero run would pass the int64 file offset limit", _tempPath.str() } );
         // 표시하지 못하는 볼륨이면 건너뛴 구간을 OS 가 0 으로 채운다 — 내용은 같고 디스크만 쓴다.
         (void)PlatformFileUtil::markSparse( _pFile );
         // 건너뛴 끝의 마지막 바이트를 써야 파일이 그 길이가 된다(끝 너머 seek 만으로는 늘지 않는다).
@@ -1317,7 +1317,7 @@ namespace sw
         {
             const string tempPath = _tempPath.str();
             discard();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "seek or write failed (disk full?)", tempPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "seek or write failed (disk full?)", tempPath } );
         }
         _size += size;
         return {};
@@ -1326,16 +1326,16 @@ namespace sw
     expected<void> AtomicFileWriter::writeAt( uint64 offset, const uint8* pData, size_t size )
     {
         if ( _pFile == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is not open" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is not open" } );
         if ( offset > _size || size > _size - offset )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "writeAt goes past the written end", _tempPath.str() } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "writeAt goes past the written end", _tempPath.str() } );
         const bool bWritten = PlatformFileUtil::seekTo( _pFile, static_cast<int64>( offset ), SEEK_SET ) && ( size == 0 || std::fwrite( pData, 1, size, _pFile ) == size ) &&
                               PlatformFileUtil::seekTo( _pFile, static_cast<int64>( _size ), SEEK_SET );
         if ( bWritten == false )
         {
             const string tempPath = _tempPath.str();
             discard();
-            return unexpected( Error{ ErrorKind::ExternalFailure, "seek or write failed", tempPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "seek or write failed", tempPath } );
         }
         return {};
     }
@@ -1343,7 +1343,7 @@ namespace sw
     expected<void> AtomicFileWriter::commit( const FileFailureLog failureLog )
     {
         if ( _pFile == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "atomic file writer is not open" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "atomic file writer is not open" } );
         // 4 KB 보다 작은 쓰기는 stdio 버퍼에 머물다 fclose 에서야 디스크로 가므로, 가득 찬 디스크는 flush · close 만 알려 준다(`writeAtomically` 와 같다).
         const bool bFlushed            = std::fflush( _pFile ) == 0;
         const bool bClosed             = std::fclose( _pFile ) == 0;
@@ -1355,14 +1355,14 @@ namespace sw
         if ( bFlushed == false || bClosed == false )
         {
             FileUtilInternal::discardTempFile( target, tempPath );
-            return unexpected( Error{ ErrorKind::ExternalFailure, "flush or close failed - the original file was left untouched", target.getPath().str() } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "flush or close failed - the original file was left untouched", target.getPath().str() } );
         }
         const AtomicWriteResult result = FileUtilInternal::replaceAtomicallyQuiet( target, tempPath, FileSyncMode::Fast );
         if ( result == AtomicWriteResult::Written )
             return {};
         if ( failureLog == FileFailureLog::Log )
             FileUtilInternal::logWriteResult( result, target.getPath() );
-        return unexpected( Error{ ErrorKind::Conflict, "replacing the target failed - the original file was left untouched", target.getPath().str() } );
+        return unexpected( Error{ ErrorType::Conflict, "replacing the target failed - the original file was left untouched", target.getPath().str() } );
     }
 
     void AtomicFileWriter::discard()

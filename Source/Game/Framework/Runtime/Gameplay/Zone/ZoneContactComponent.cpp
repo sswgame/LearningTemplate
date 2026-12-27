@@ -9,8 +9,8 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceKindCatalog.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
+#include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -47,7 +47,7 @@ namespace sw
         , _listSurfaceZone{}
         , _listCollision{}
         , _listContactScratch{}
-        , _surfaceKinds{}
+        , _surfaceTypes{}
         , _collisionSubscription{}
         , _staySubscription{}
     {
@@ -108,7 +108,7 @@ namespace sw
         const RigidBodyComponent* pSelfBody = owner.getComponent<RigidBodyComponent>();
         const float32             mass      = pSelfBody != nullptr ? pSelfBody->getBodyMass() : 0.0f;
         ContactRecord             contact;
-        contact._kind        = SurfaceSample::resolveMaterialName( *pManager, collision._otherSurface );
+        contact._type        = SurfaceSample::resolveMaterialName( *pManager, collision._otherSurface );
         contact._object      = collision._pOther->getHandle();
         contact._impactSpeed = mass > 0.0f ? collision._impulse / mass : 0.0f;
         contact._normalUp    = -collision._normal._y; // 법선은 이쪽에서 상대를 향한다 — 디딘 바닥이면 아래(-y), 위쪽 성분은 그 반대
@@ -118,7 +118,7 @@ namespace sw
     void ZoneContactComponent::mergeContact( vector<ContactRecord>& inoutList, const ContactRecord& contact )
     {
         // 같은 종류의 접촉은 칸마다 큰 값으로 합친다. 사건이 온 순서와 무관하게 같은 값이 나온다.
-        ContactRecord* const pExisting = VectorUtil::findBy<&ContactRecord::_kind>( inoutList, contact._kind );
+        ContactRecord* const pExisting = VectorUtil::findBy<&ContactRecord::_type>( inoutList, contact._type );
         if ( pExisting == nullptr )
         {
             inoutList.push_back( contact );
@@ -137,28 +137,28 @@ namespace sw
         return pController != nullptr ? pController->getScaledCapsuleHeight() : _bodyHeight;
     }
 
-    void ZoneContactComponent::addContact( vector<ContactRecord>& inoutList, const SurfaceKindCatalog& table, const ContactRecord& contact )
+    void ZoneContactComponent::addContact( vector<ContactRecord>& inoutList, const SurfaceTypeCatalog& table, const ContactRecord& contact )
     {
-        const SurfaceKindDef* pKind = table.findKind( contact._kind );
-        if ( pKind == nullptr || pKind->hasZoneProfile() == false )
+        const SurfaceTypeDef* pType = table.findType( contact._type );
+        if ( pType == nullptr || pType->hasZoneProfile() == false )
             return; // 프로필이 없는 표면(돌 · 나무)은 지역이 아니다
         mergeContact( inoutList, contact );
     }
 
-    ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindCatalog& table, const hashed_string& kind )
+    ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceTypeCatalog& table, const hashed_string& type )
     {
-        if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_kind>( _listSurfaceZone, kind ) )
+        if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_type>( _listSurfaceZone, type ) )
             return *pExisting;
         unique_ptr<SurfaceZone> pZone = make_unique<SurfaceZone>();
-        pZone->_kind                  = kind;
+        pZone->_type                  = type;
         StringBuilder<constant::buffer::kMax256> zoneSourceName;
-        zoneSourceName.appendFormat( "surface:%#", kind.c_str() );
+        zoneSourceName.appendFormat( "surface:%#", type.c_str() );
         pZone->_sourceName                                = hashed_string( zoneSourceName.view() );
-        const SurfaceKindDef*                    pKind    = table.findKind( kind );
-        const string                             path     = pKind != nullptr ? pKind->_zoneProfile.path() : string{};
+        const SurfaceTypeDef*                    pType    = table.findType( type );
+        const string                             path     = pType != nullptr ? pType->_zoneProfile.path() : string{};
         shared_ptr<const ZoneProfile>            pProfile = path.empty() ? nullptr : SharedAssetCache<ZoneProfile>::acquire( path ).snapshot();
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
-        sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, kind.c_str(), getOwnerName().c_str() );
+        sourceNameBuilder.appendFormat( "%# (surface %# on '%#')", path, type.c_str(), getOwnerName().c_str() );
         const string sourceName = sourceNameBuilder.toString();
         if ( pProfile == nullptr )
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
@@ -178,11 +178,11 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        if ( _surfaceKinds == nullptr )
-            _surfaceKinds = SurfaceKindCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
-        if ( _surfaceKinds == nullptr )
+        if ( _surfaceTypes == nullptr )
+            _surfaceTypes = SurfaceTypeCatalog::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+        if ( _surfaceTypes == nullptr )
             return;
-        const SurfaceKindCatalog* const     pTable      = _surfaceKinds.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
+        const SurfaceTypeCatalog* const     pTable      = _surfaceTypes.get(); // 이 프레임의 판 — 아래 표본 · 지역이 이 표 안을 가리킨다
         const float3                        feet        = pScene->getWorldPosition();
         const float32                       height      = computeBodyHeight();
         CharacterControllerComponent* const pController = owner.getComponent<CharacterControllerComponent>();
@@ -195,14 +195,14 @@ namespace sw
         pGround                         = pGround != nullptr && pGround->isActiveInHierarchy() && pGround->isPendingDestroy() == false ? pGround : nullptr;
         if ( pGround != nullptr )
             pGround->sampleGroundOnce();
-        const bool bGround = pGround != nullptr ? pGround->getGroundKind().empty() == false
+        const bool bGround = pGround != nullptr ? pGround->getGroundType().empty() == false
                                                 : SurfaceSample::sampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
                                                                               owner.getObjectID(), false, ground );
         if ( bGround )
         {
             const SurfaceSample& sample = pGround != nullptr ? pGround->getLastSample() : ground;
             ContactRecord        contact;
-            contact._kind                         = pGround != nullptr ? pGround->getGroundKind() : sample._pKind->_name; // 질의가 성공하면 종류가 늘 있다
+            contact._type                         = pGround != nullptr ? pGround->getGroundType() : sample._pType->_name; // 질의가 성공하면 종류가 늘 있다
             contact._normalUp                     = sample._normal._y;
             const GameObject* const pGroundObject = sample._objectID != 0 ? manager.findGameObjectByID( sample._objectID ) : nullptr;
             contact._object                       = pGroundObject != nullptr ? pGroundObject->getHandle() : GameObjectHandle{};
@@ -214,7 +214,7 @@ namespace sw
         if ( pWater != nullptr )
         {
             ContactRecord contact;
-            contact._kind      = pWater->getSurfaceKind().empty() ? pTable->_waterKind : pWater->getSurfaceKind();
+            contact._type      = pWater->getSurfaceType().empty() ? pTable->_waterType : pWater->getSurfaceType();
             contact._object    = pWater->getOwner().getHandle();
             contact._immersion = MathUtil::saturate( depth / height );
             contact._normalUp  = 1.0f;
@@ -251,7 +251,7 @@ namespace sw
                      SurfaceSample::resolveHit( manager, *pTable, hit, touched ) == false )
                     continue;
                 ContactRecord contact;
-                contact._kind        = touched._pKind->_name;
+                contact._type        = touched._pType->_name;
                 contact._object      = hit._pObject != nullptr ? hit._pObject->getHandle() : GameObjectHandle{};
                 contact._impactSpeed = MathUtil::max( 0.0f, -velocity.dot( hit._normal ) );
                 contact._normalUp    = hit._normal._y;
@@ -268,7 +268,7 @@ namespace sw
         // 종류마다 같은 처리 길 — 이번 프레임에 닿은 종류는 안, 아닌 종류는 나간다.
         for ( const ContactRecord& contact : listContact )
         {
-            (void)getOrCreateSurfaceZone( *pTable, contact._kind );
+            (void)getOrCreateSurfaceZone( *pTable, contact._type );
         }
         for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
         {
@@ -278,7 +278,7 @@ namespace sw
             pZone->_tracker.beginFrame();
             for ( const ContactRecord& contact : listContact )
             {
-                if ( contact._kind != pZone->_kind )
+                if ( contact._type != pZone->_type )
                     continue;
                 ZoneSample sample;
                 sample._position        = feet;

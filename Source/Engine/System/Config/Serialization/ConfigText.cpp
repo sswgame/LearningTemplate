@@ -51,7 +51,7 @@ namespace sw
     {
         expected<string> sectionText = extractValue( jsonText, pPathLabel, pSection );
         if ( sectionText.has_value() && sectionText->front() != '{' )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section is not a JSON object", ConfigSubsystem::makeSourceLabel( pPathLabel, pSection ) } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the config section is not a JSON object", ConfigSubsystem::makeSourceLabel( pPathLabel, pSection ) } );
         return sectionText;
     }
 
@@ -60,7 +60,7 @@ namespace sw
         const string label = ConfigSubsystem::makeSourceLabel( pPathLabel, pDottedPath );
         JSONDocument document;
         if ( document.parse( jsonText, pPathLabel ) == false || document.getRoot().isObject() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config file is not a JSON object of sections", pPathLabel } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the config file is not a JSON object of sections", pPathLabel } );
         JSONValue value = document.getRoot();
         StringUtil::forEachToken( pDottedPath, ".", [&value]( string_view key )
         {
@@ -68,10 +68,10 @@ namespace sw
             return value.isValid();
         } );
         if ( value.isValid() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the config section is missing", label } );
+            return unexpected( Error{ ErrorType::NotFound, "the config section is missing", label } );
         expected<string> valueText = value.dump(); // 읽은 문서의 값이라 비지 않는다(null 도 `null` 이다)
         if ( valueText.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the config section could not be written back as JSON", label } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the config section could not be written back as JSON", label } );
         return valueText;
     }
 

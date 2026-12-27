@@ -25,7 +25,7 @@ namespace sw
             const string  folder{ PathUtil::getFolderPart( assetID ) };
             string        itemsPath;
 
-            const expected<void> resolved = GamePackDataUtil::tryMakeSiblingKindPath( assetID, AppearanceDatabase::kDataKind, ItemCatalog::kDataKind, itemsPath );
+            const expected<void> resolved = GamePackDataUtil::tryMakeSiblingTypePath( assetID, AppearanceDatabase::kDataType, ItemCatalog::kDataType, itemsPath );
             if ( resolved.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Appearance.ItemsUnresolved", "%#: 같은 팩의 아이템 카탈로그를 찾지 못했습니다 (%#)", assetID, resolved.error() );
@@ -43,5 +43,5 @@ namespace sw
     } // namespace
 
     /** @brief 외형 데이터(`definitions/appearance/` 아래 XML)의 종류입니다. */
-    SW_ASSET_TYPE( Appearance, AssetTypeDesc::makePackData( AppearanceDatabase::kDataKind, AssetTypeLoader::with<AppearanceDatabase, &loadAppearanceData>() ) );
+    SW_ASSET_TYPE( Appearance, AssetTypeDesc::makePackData( AppearanceDatabase::kDataType, AssetTypeLoader::with<AppearanceDatabase, &loadAppearanceData>() ) );
 } // namespace sw

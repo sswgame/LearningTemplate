@@ -71,10 +71,10 @@ namespace sw
         const bool bComplete = request._loginAddress.empty() == false && request._loginName.empty() == false && request._password.empty() == false &&
                                request._serverID.empty() == false && request._timeout > Duration::zero();
         if ( bComplete == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "a ticket request needs the login address, account name, password, server id and a positive timeout" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "a ticket request needs the login address, account name, password, server id and a positive timeout" } );
         NetAddress loginAddress;
         if ( NetAddress::parse( request._loginAddress, 0, loginAddress ) == false || loginAddress.isValid() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login address needs host:port", request._loginAddress } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "the login address needs host:port", request._loginAddress } );
         return loginAddress;
     }
 
@@ -87,7 +87,7 @@ namespace sw
             return unexpected( checked.error() );
         _pTransport = StreamTransportFactory::createPlatformTransport();
         if ( _pTransport == nullptr )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "this platform has no stream transport" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "this platform has no stream transport" } );
         // 서버의 서비스 스트림은 늘 TLS 1.3 이다 — 평문으로 붙으면 핸드셰이크가 닫힌다.
         expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), request._tlsTrustFile, "" );
         if ( tlsContext.has_value() == false )
@@ -126,7 +126,7 @@ namespace sw
             info._platform = request._platform;
             _account.initialize( &_client, info );
             if ( _client.registerClientService( &_account ) == false )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "the account client could not be registered (method range already taken)" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "the account client could not be registered (method range already taken)" } );
             _bServiceRegistered = SW_TRUE;
         }
         // 막는 개발 도구다 — 시한 안의 실패를 바로 보이고, `poll` 의 `update` 가 전송을 돌린다
@@ -146,16 +146,16 @@ namespace sw
     expected<AccountTicketStep> AccountTicketSubsystem::poll( MonotonicMilliseconds now, NetConnectCredentials& outCredentials )
     {
         if ( _bPending == SW_FALSE )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "no ticket request in progress - call begin first" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "no ticket request in progress - call begin first" } );
         if ( now >= _deadline )
         {
-            return fail( Error{ ErrorKind::ExternalFailure, _bLoginSent ? ( _bTicketSent ? "timed out waiting for the game ticket" : "timed out waiting for the login reply" )
+            return fail( Error{ ErrorType::ExternalFailure, _bLoginSent ? ( _bTicketSent ? "timed out waiting for the game ticket" : "timed out waiting for the login reply" )
                                                                         : "timed out connecting to the login server" } );
         }
         _client.update( now );
         const OnlineClientState state = _client.getState();
         if ( state == OnlineClientState::VersionMismatch || state == OnlineClientState::HandshakeFailed )
-            return fail( Error{ ErrorKind::InvalidArgument, "the login server refused the handshake (version mismatch or bad Hello)" } );
+            return fail( Error{ ErrorType::InvalidArgument, "the login server refused the handshake (version mismatch or bad Hello)" } );
         if ( _client.isReady() && _bLoginSent == SW_FALSE )
         {
             _bLoginSent = SW_TRUE;
@@ -169,7 +169,7 @@ namespace sw
             if ( reply._operation == AccountMethodID::Login )
             {
                 if ( reply.isOk() == false )
-                    return fail( Error{ ErrorKind::ExternalFailure, "login refused", reply.describeFailure() } );
+                    return fail( Error{ ErrorType::ExternalFailure, "login refused", reply.describeFailure() } );
                 if ( _bTicketSent == SW_FALSE )
                 {
                     _bTicketSent = SW_TRUE;
@@ -179,7 +179,7 @@ namespace sw
             else if ( reply._operation == AccountMethodID::IssueGameTicket )
             {
                 if ( reply.isOk() == false )
-                    return fail( Error{ ErrorKind::ExternalFailure, "game ticket refused", reply.describeFailure() } );
+                    return fail( Error{ ErrorType::ExternalFailure, "game ticket refused", reply.describeFailure() } );
                 // 티켓 시한(`_expiresAt`)은 여기서 보지 않는다 — 시한은 봉인된 토큰 안에 있어 게임 서버(LoginTicketAuthority)가 판정하고, 클라이언트 벽시계로 보면 시계가 어긋난 기기만 막는다(EOS · Steam 세션 티켓도 서버가 본다).
                 AccountClient::makeConnectCredentials( reply._ticket, outCredentials );
                 _bPending = SW_FALSE;

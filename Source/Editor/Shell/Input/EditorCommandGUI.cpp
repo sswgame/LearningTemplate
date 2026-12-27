@@ -131,7 +131,7 @@ namespace sw::editor
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
         // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
-        EditorButtonDesc button{ EditorButtonKind::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
+        EditorButtonDesc button{ EditorButtonType::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
         button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
         button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
         button._pTooltipDetail  = pDesc->_tooltip.c_str();
@@ -146,7 +146,7 @@ namespace sw::editor
         {
             StringBuilder<constant::buffer::kMax128> label;
             EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
-            button._shape = EditorButtonKind::Text;
+            button._shape = EditorButtonType::Text;
             button._pID   = label.c_str();
             const ScopedEditorID idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
             bPressed = EditorWidgets::drawButton( button );

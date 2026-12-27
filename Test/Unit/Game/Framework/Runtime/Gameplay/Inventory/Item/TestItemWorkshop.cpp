@@ -36,9 +36,9 @@ namespace
   <Item id="bow" slot="MainHand"/>
   <Item id="shield" slot="OffHand"/>
   <Item id="sigil" bound="true"/>
-  <Item id="gem" socketKind="Gem"/>
-  <Item id="ward" socketKind="Gem"/>
-  <Item id="rune" socketKind="Rune"/>
+  <Item id="gem" socketType="Gem"/>
+  <Item id="ward" socketType="Gem"/>
+  <Item id="rune" socketType="Rune"/>
   <Item id="stacking" slot="MainHand" enhance="Stack"/>
   <Item id="shard" maxStack="20"/>
   <Item id="relic" slot="MainHand" options="2" rerollGold="5"><Option id="attack" min="1" max="9"/><Option id="speed" min="1" max="9"/><Option id="luck" min="1" max="9"/></Item>
@@ -265,7 +265,7 @@ SW_TEST_CASE( ItemWorkshopTest, SameSeedRollsSameResults )
 }
 
 /** @brief [ItemWorkshopTest] 어빌리티 칸은 같은 종류만 받고, 찬 칸에 끼우면 있던 것이 가방으로 돌아오며, 빼면 돌려받는다 */
-SW_TEST_CASE( ItemWorkshopTest, SocketsTakeOnlyTheirKindAndGiveBack )
+SW_TEST_CASE( ItemWorkshopTest, SocketsTakeOnlyTheirTypeAndGiveBack )
 {
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
@@ -448,7 +448,7 @@ SW_TEST_CASE( ItemWorkshopTest, EvolutionSwapsTheItemAndRevertsIt )
   </Item>
   <Item id="cap_elite" slot="Head" enhance="Sure" sockets="Gem"/>
   <Item id="hood" slot="Head" enhance="Sure"/>
-  <Item id="gem" socketKind="Gem"/>
+  <Item id="gem" socketType="Gem"/>
   <Item id="shard" maxStack="20"/>
   <EnhanceTable id="Sure"><Level success="1"/></EnhanceTable>
 </ItemCatalog>)",

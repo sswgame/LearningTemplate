@@ -33,7 +33,7 @@ namespace sw
     class WorldSeed;
 
     /** @brief 싸움 알림의 종류입니다. */
-    enum class ActionPlatformerCombatEventKind : uint8
+    enum class ActionPlatformerCombatEventType : uint8
     {
         MoveStarted = 0, ///< `_id` 는 기술이고 `_value` 는 콤보 인덱스
         ComboEnded,      ///< `_value` 는 이어서 낸 기술 수
@@ -49,7 +49,7 @@ namespace sw
     {
         hashed_string                   _id{};
         int32                           _value{ 0 };
-        ActionPlatformerCombatEventKind _type{ ActionPlatformerCombatEventKind::MoveStarted };
+        ActionPlatformerCombatEventType _type{ ActionPlatformerCombatEventType::MoveStarted };
     };
 
     /**
@@ -137,7 +137,7 @@ namespace sw
         void               startHitstop( int32 frames );
         /** @brief 시간을 60Hz 프레임 수로 반올림합니다(창 · 히트스톱은 데이터에 초로 적는다). */
         static int32 toFrames( Duration duration );
-        void         pushEvent( ActionPlatformerCombatEventKind type, const hashed_string& id, int32 value );
+        void         pushEvent( ActionPlatformerCombatEventType type, const hashed_string& id, int32 value );
 
     private:
         const ActionPlatformerCatalog* _pCatalog;

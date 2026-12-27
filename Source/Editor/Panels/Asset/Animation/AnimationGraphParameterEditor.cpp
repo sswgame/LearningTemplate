@@ -24,7 +24,7 @@ namespace sw::editor
     {
         struct AnimationGraphParameterEditorInternal
         {
-            static constexpr AnimationParameterKind kArrKind[] = { AnimationParameterKind::Float, AnimationParameterKind::Bool, AnimationParameterKind::Trigger };
+            static constexpr AnimationParameterType kArrType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
 
             /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
             static constexpr float32 kDefaultDragSpeed = 0.05f;
@@ -35,9 +35,9 @@ namespace sw::editor
             static constexpr float32 kNameColumnWeight    = 3.0f;
             static constexpr float32 kDefaultColumnWeight = 2.0f;
 
-            static bool isAcceptedKind( AnimationParameterKind declared, AnimationParameterKind kind, AnimationParameterKind otherKind )
+            static bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType )
             {
-                return declared == kind || declared == otherKind;
+                return declared == type || declared == otherType;
             }
         };
     } // namespace
@@ -46,18 +46,18 @@ namespace sw::editor
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
-        for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
+        for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kArrType )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatTruncated( label, "Add %#", getEnumName( kind ) );
-            const EditorButtonDesc addDesc{ EditorButtonKind::SmallText, label.c_str() };
-            const bool             bAdd = kind != AnimationParameterKind::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            formatTruncated( label, "Add %#", getEnumName( type ) );
+            const EditorButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
+            const bool             bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
             {
-                AnimationGraphEditModel::addParameter( inoutGraph, recorder, kind );
+                AnimationGraphEditModel::addParameter( inoutGraph, recorder, type );
                 bEdited = true;
             }
-            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( kind ) );
+            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( type ) );
         }
         if ( inoutGraph._listParameter.empty() )
         {
@@ -95,23 +95,23 @@ namespace sw::editor
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
                 ImGui::TableNextColumn();
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._kind ) ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##kind", getEnumName( entry._type ) ) )
                 {
-                    for ( const AnimationParameterKind kind : AnimationGraphParameterEditorInternal::kArrKind )
+                    for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kArrType )
                     {
-                        if ( EditorWidgets::drawSelectable( { getEnumName( kind ), kind == entry._kind } ) && kind != entry._kind )
+                        if ( EditorWidgets::drawSelectable( { getEnumName( type ), type == entry._type } ) && type != entry._type )
                         {
-                            AnimationGraphEditModel::setParameterKind( inoutGraph, recorder, entry._name, kind );
+                            AnimationGraphEditModel::setParameterType( inoutGraph, recorder, entry._name, type );
                             bEdited = true;
                         }
-                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind.%#", static_cast<uint64>( index ), getEnumName( kind ) );
+                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind.%#", static_cast<uint64>( index ), getEnumName( type ) );
                     }
                 }
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.kind", static_cast<uint64>( index ) );
 
                 // 기본값: 실수는 끄는 동안 칸에 바로 쓰고 놓을 때 한 번 알린다(전이 비교값 칸과 같은 꼴). 트리거는 늘 꺼진 채 시작한다.
                 ImGui::TableNextColumn();
-                if ( entry._kind == AnimationParameterKind::Float )
+                if ( entry._type == AnimationParameterType::Float )
                 {
                     EditorWidth::fill().applyToNextItem();
                     float32& value = inoutGraph._listParameter[index]._value;
@@ -122,10 +122,10 @@ namespace sw::editor
                         bEdited = true;
                     }
                 }
-                else if ( entry._kind == AnimationParameterKind::Bool )
+                else if ( entry._type == AnimationParameterType::Bool )
                 {
                     bool bOn = entry._value != AnimationGraphParameterEditorInternal::kBoolOff;
-                    if ( EditorWidgets::drawToggle( { EditorToggleKind::Checkbox, "##default", &bOn } ) )
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##default", &bOn } ) )
                     {
                         AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? AnimationGraphParameterEditorInternal::kBoolOn : AnimationGraphParameterEditorInternal::kBoolOff );
                         bEdited = true;
@@ -155,7 +155,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax128> disabledReason;
                 if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
                     formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
-                EditorButtonDesc removeDesc{ EditorButtonKind::SmallText, "x" };
+                EditorButtonDesc removeDesc{ EditorButtonType::SmallText, "x" };
                 removeDesc._pTooltip        = "Remove this parameter";
                 removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
                 if ( EditorWidgets::drawButton( removeDesc ) )
@@ -171,11 +171,11 @@ namespace sw::editor
         return bEdited;
     }
 
-    bool AnimationGraphParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterKind kind,
-                                                    const AnimationParameterKind otherKind, const bool bAllowNone )
+    bool AnimationGraphParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterType type,
+                                                    const AnimationParameterType otherType, const bool bAllowNone )
     {
         const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
-        const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedKind( pCurrent->_kind, kind, otherKind );
+        const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedType( pCurrent->_type, type, otherType );
         fixed_string<constant::buffer::kMax128> preview;
         if ( inoutName.empty() )
             formatstring( preview, "(none)" );
@@ -200,7 +200,7 @@ namespace sw::editor
         bool bAnyListed = false;
         for ( const AnimationParameterEntry& entry : graph._listParameter )
         {
-            if ( AnimationGraphParameterEditorInternal::isAcceptedKind( entry._kind, kind, otherKind ) == false )
+            if ( AnimationGraphParameterEditorInternal::isAcceptedType( entry._type, type, otherType ) == false )
                 continue;
             bAnyListed = true;
             if ( EditorWidgets::drawSelectable( { entry._name.c_str(), entry._name == inoutName } ) && entry._name != inoutName )
@@ -213,7 +213,7 @@ namespace sw::editor
         if ( bAnyListed == false )
         {
             fixed_string<constant::buffer::kMax128> hint;
-            formatTruncated( hint, "No %# parameter. Add one in the Parameters tab.", getEnumName( kind ) );
+            formatTruncated( hint, "No %# parameter. Add one in the Parameters tab.", getEnumName( type ) );
             EditorWidgets::drawEmptyHint( hint.c_str() );
         }
         return bChanged;

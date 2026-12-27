@@ -37,26 +37,26 @@ namespace sw::editor
         return listEntry;
     }
 
-    void EditorAssetKindCountJob::request()
+    void EditorAssetTypeCountJob::request()
     {
         const AssetPaths* const pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
         // 에셋 색인이 찼으면 그것으로 센다(첫 전체 스캔 전에만 디스크를 걷는다 — `EditorAssetClassifier::findReadyIndex`).
         const EditorAssetIndex* const pIndex = EditorAssetClassifier::findReadyIndex();
         if ( pIndex == nullptr )
         {
-            start<&EditorAssetKindCountJob::collect>( "EditorAssetKindCount", pAssetPaths );
+            start<&EditorAssetTypeCountJob::collect>( "EditorAssetTypeCount", pAssetPaths );
             return;
         }
         const uint32          generation = beginRequest( pAssetPaths );
-        EditorAssetKindCounts counts{};
-        EditorAssetClassifier::collectKindCounts( *pIndex, counts );
+        EditorAssetTypeCounts counts{};
+        EditorAssetClassifier::collectTypeCounts( *pIndex, counts );
         publish( _pState, generation, std::move( counts ) );
     }
 
-    optional<EditorAssetKindCounts> EditorAssetKindCountJob::collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken )
+    optional<EditorAssetTypeCounts> EditorAssetTypeCountJob::collect( const AssetPaths* const& pAssetPaths, const StopToken& stopToken )
     {
-        EditorAssetKindCounts counts{};
-        EditorAssetClassifier::collectKindCounts( *pAssetPaths, counts, stopToken );
+        EditorAssetTypeCounts counts{};
+        EditorAssetClassifier::collectTypeCounts( *pAssetPaths, counts, stopToken );
         if ( stopToken.isStopRequested() )
             return nullopt;
         return counts;

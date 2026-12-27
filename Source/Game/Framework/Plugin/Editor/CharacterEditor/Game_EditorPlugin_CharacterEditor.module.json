@@ -1,6 +1,6 @@
 {
     "_name": "Game_EditorPlugin_CharacterEditor",
-    "_kind": "EditorExtension",
+    "_type": "EditorExtension",
     "_description": "캐릭터 편집 에디터 확장 — 소켓 파일(.sockets.xml)과 외형 선택(슬롯 · 체형 · 꾸미기 값)을 편집하고 되돌리고 저장한다",
     "_listDependency": [
         {

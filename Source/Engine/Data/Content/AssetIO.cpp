@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetReadRemapHook.h"
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
@@ -159,17 +160,24 @@ namespace sw
         if ( bRead == false )
         {
             CookJob::recordMissingRead( id );
+            AssetReadTrace::recordPresence( id, false );
             return false;
         }
         StringUtil::assignTextWithoutBom( outText, bytes );
-        if ( pOutContentHash != nullptr )
-            *pOutContentHash = ContentHash::computeBytesHash( bytes );
+        if ( pOutContentHash != nullptr || AssetReadTrace::isRecording() )
+        {
+            const uint64 contentHash = ContentHash::computeBytesHash( bytes );
+            AssetReadTrace::recordContent( id, contentHash );
+            if ( pOutContentHash != nullptr )
+                *pOutContentHash = contentHash;
+        }
         return CookJob::recordReadInput( id, bytes.data(), bytes.size() );
     }
 
     bool AssetIO::readTextFile( const DiskPath& filePath, string& outText )
     {
-        vector<uint8> bytes; // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
+        AssetReadTrace::recordUntracked(); // 디스크 경로는 에셋 id 로 되짚지 않는다
+        vector<uint8> bytes;               // 기록은 BOM 을 떼기 전 바이트로 한다(`readTextAsset` 와 같다)
         if ( FileUtil::readFile( filePath, bytes ).has_value() == false )
         {
             CookJob::recordMissingDiskRead( filePath );
@@ -181,6 +189,7 @@ namespace sw
 
     bool AssetIO::readBinaryFile( const AbsolutePath& filePath, vector<uint8>& outBytes )
     {
+        AssetReadTrace::recordUntracked();
         if ( FileUtil::readFile( filePath, outBytes ).has_value() == false )
         {
             CookJob::recordMissingDiskRead( filePath );
@@ -208,10 +217,25 @@ namespace sw
         {
             outBytes.clear();
             if ( bWhole )
+            {
                 CookJob::recordMissingRead( id );
+                AssetReadTrace::recordPresence( id, false );
+            }
+            else
+            {
+                AssetReadTrace::recordUntracked(); // 없는 것과 구간이 파일 끝을 넘은 것을 가르지 못한다
+            }
             return false;
         }
-        return bWhole ? CookJob::recordReadInput( id, outBytes.data(), outBytes.size() ) : true;
+        // 구간은 내용 해시를 만들 수 없다(쿠킹 기록과 같은 까닭) — 구간을 읽은 결과는 다시 대조하지 못한다.
+        if ( bWhole == false )
+        {
+            AssetReadTrace::recordUntracked();
+            return true;
+        }
+        if ( AssetReadTrace::isRecording() )
+            AssetReadTrace::recordContent( id, ContentHash::computeBytesHash( outBytes ) );
+        return CookJob::recordReadInput( id, outBytes.data(), outBytes.size() );
     }
 
     bool AssetIO::readBinaryAssetBytes( const AssetID& id, const utf8* pWhat, vector<uint8>& outBytes )
@@ -225,7 +249,7 @@ namespace sw
 
     Error AssetIO::makeUnreadableBinaryError( const AssetID& id, const utf8* pWhat )
     {
-        Error error{ ErrorKind::NotFound, "바이너리 에셋을 읽지 못했다" };
+        Error error{ ErrorType::NotFound, "바이너리 에셋을 읽지 못했다" };
         if ( pWhat != nullptr )
             error.appendDetail( pWhat ).appendDetail( " " );
         error.appendDetail( id.view() );
@@ -240,6 +264,7 @@ namespace sw
         // 완료가 다른 스레드에서 오므로 쿠킹 작업의 입력으로 기록할 수 없다 — 쿠킹 중이면 걸지 않는다.
         if ( CookJob::allowAsyncRead( id ) == false )
             return handle;
+        AssetReadTrace::recordUntracked(); // 같은 까닭으로 읽기 기록도 내용을 받지 못한다
         // 찾는 순서는 동기 읽기와 같은 함수 하나다 — 두 벌이면 한쪽만 고쳐 동기와 비동기가 다른 파일을 읽는다.
         (void)readAssetCommon(
             relativePath, nullptr,
@@ -281,7 +306,44 @@ namespace sw
             size = packManager.findFileSize( key );
             return size.has_value();
         } );
+        AssetReadTrace::recordUntracked(); // 크기는 내용에 달렸는데 내용을 읽지 않았다
         return size;
+    }
+
+    optional<uint64> AssetIO::findContentHash( const AssetID& id )
+    {
+        optional<uint64> contentHash;
+        // 찾았는지는 `contentHash` 가 말한다.
+        (void)readAssetCommon(
+            id.view(), nullptr,
+            [&contentHash]( const DiskPath& absPath )
+        {
+            // 도장이 그대로면 파일을 열지 않는다. 캐시가 없는 호스트와 디스크가 아닌 파일 원천(캐시가 그 경로를 열지 못한다)은 바이트를 읽어 센다.
+            ContentHashCacheSubsystem* const pHashCache = engine::findSubsystem<ContentHashCacheSubsystem>();
+            if ( pHashCache != nullptr )
+            {
+                const expected<uint64> cachedHash = pHashCache->computeFile( absPath );
+                if ( cachedHash.has_value() )
+                {
+                    contentHash = *cachedHash;
+                    return true;
+                }
+            }
+            vector<uint8> bytes;
+            if ( engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ) == false )
+                return false;
+            contentHash = ContentHash::computeBytesHash( bytes );
+            return true;
+        },
+            [&contentHash]( const PackManager& packManager, string_view key, AssetReadOrigin* )
+        {
+            vector<uint8> bytes;
+            if ( packManager.readFile( key, ByteRange::whole(), bytes ) == false )
+                return false;
+            contentHash = ContentHash::computeBytesHash( bytes );
+            return true;
+        } );
+        return contentHash;
     }
 
     bool AssetIO::hasAsset( const AssetID& id )
@@ -294,10 +356,18 @@ namespace sw
         // "없음" 도 쿠킹의 입력이다(못 찾은 읽기와 같다) — 층 파일처럼 있을 때만 읽는 에셋이 나중에 생기면 다시 구워야 한다. 있으면 뒤따르는 읽기가 내용을 기록한다.
         if ( bFound == false )
             CookJob::recordMissingRead( id );
+        AssetReadTrace::recordPresence( id, bFound );
         return bFound;
     }
 
     AssetFolderListing AssetIO::collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outListID )
+    {
+        const AssetFolderListing listing = collectAssetsUnrecorded( folderID, extension, outListID );
+        AssetReadTrace::recordListing( folderID, extension, listing, outListID ); // 파일이 생기거나 사라지면 나열에 기댄 결과가 달라진다
+        return listing;
+    }
+
+    AssetFolderListing AssetIO::collectAssetsUnrecorded( const AssetID& folderID, string_view extension, vector<AssetID>& outListID )
     {
         const string_view relativeFolder = folderID.view();
         outListID.clear();

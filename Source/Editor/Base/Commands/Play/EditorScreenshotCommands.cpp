@@ -38,10 +38,10 @@ namespace sw::editor
             {
                 if ( state != ScreenshotTicketState::Written )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationKind::Error } );
+                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationType::Error } );
                     return;
                 }
-                EditorNotificationDesc desc{ SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationKind::Success };
+                EditorNotificationDesc desc{ SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationType::Success };
                 desc._revealPath = path;
                 editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
             }
@@ -56,10 +56,10 @@ namespace sw::editor
     void EditorScreenshotCommands::captureSceneView()
     {
         // 씬 뷰 RT 는 에디터가 요청한 R8G8B8A8_UNORM 이다(`EditorRenderViewSubsystem::ensureViewTargetSize`). 단축키 · 버튼(UI)이 부르므로 UI 쪽 타깃 값을 읽는다.
-        const RHITextureHandle renderTarget = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Scene )._renderTarget;
+        const RHITextureHandle renderTarget = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene )._renderTarget;
         if ( renderTarget == nullptr )
         {
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationKind::Warning } );
+            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationType::Warning } );
             return;
         }
         EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), renderTarget );
@@ -67,15 +67,15 @@ namespace sw::editor
 
     void EditorScreenshotCommands::captureFocusedView()
     {
-        if ( EditorScreenshotCommandsInternal::getState()._focusedView == EditorViewKind::Scene )
+        if ( EditorScreenshotCommandsInternal::getState()._focusedView == EditorViewType::Scene )
             captureSceneView();
         else
             captureGameView();
     }
 
-    void EditorScreenshotCommands::recordFocusedView( EditorViewKind kind )
+    void EditorScreenshotCommands::recordFocusedView( EditorViewType type )
     {
-        EditorScreenshotCommandsInternal::getState()._focusedView = kind;
+        EditorScreenshotCommandsInternal::getState()._focusedView = type;
     }
 
     void EditorScreenshotCommands::update()

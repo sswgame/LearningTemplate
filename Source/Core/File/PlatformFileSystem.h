@@ -24,7 +24,7 @@ namespace sw
     struct PlatformFileSystem
     {
         /** @brief 경로가 가리키는 것의 종류입니다(링크는 따라간 결과). */
-        enum class FileKind : uint8
+        enum class FileType : uint8
         {
             File,
             Folder,
@@ -34,7 +34,7 @@ namespace sw
         /** @brief `queryStatus` 의 결과입니다. 시각은 1601-01-01 기원 100 ns 눈금(Windows FILETIME)으로 플랫폼이 같다. */
         struct FileStatus
         {
-            FileKind _kind{ FileKind::Other };
+            FileType _type{ FileType::Other };
             uint64   _size{ 0 };
             int64    _writeTicks{ 0 };
             bool     _bReadOnly{ false }; ///< 쓰기 권한이 없다(Windows 읽기 전용 속성, POSIX 소유자 쓰기 비트 없음)

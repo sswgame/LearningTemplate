@@ -1,6 +1,6 @@
 <AssetMeta _guid="369985ac739010dbc5ac0822bc3bbbd8" _source="f00_000_00_face_00_skin_mask.png">
 	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Data&quot;&quot;" />
+		<AssetImportOverride _key="type" _value="&quot;&quot;Data&quot;&quot;" />
 	</_listImportOverride>
 	<_listOutput>
 		<AssetImportOutput _name=".dds" _guid="993ae65c3f7f55858c5f3dac7ccbf3e8" />

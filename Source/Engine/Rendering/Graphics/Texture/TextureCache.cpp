@@ -448,7 +448,7 @@ namespace sw
     } // namespace
 
     TextureCache::TextureCache()
-        : AssetCacheBase{ CacheTracking::counted( kAssetKindName ) }
+        : AssetCacheBase{ CacheTracking::counted( kAssetTypeName ) }
         , _impl{ sw::make_shared<Impl>() }
         , _renderTargetDeclarationSink{ *this }
         , _cpuTextureSerial{ 0 }
@@ -1802,7 +1802,7 @@ namespace sw
     }
 
     TextureLoadOperation::TextureLoadOperation( const CreateKey&, string_view key, IRHIDevice* pDevice, Source source, Texture2D* pTexture, weak_ptr<TextureCache::Impl> pCache )
-        : AssetLoadOperation{ TextureCache::kAssetKindName, key, TextureCache::kMemoryTag }
+        : AssetLoadOperation{ TextureCache::kAssetTypeName, key, TextureCache::kMemoryTag }
         , _pImage{}
         , _readPath{}
         , _mipLayout{}
@@ -1866,7 +1866,7 @@ namespace sw
         if ( _source != Source::File )
             return {};
         // 읽기와 머리 풀기는 한 함수라 `IO` 하나에 적는다(`AssetLoadPhase` 규칙). 올리기는 완료 단계의 따로 된 기록(`TextureUpload`)이다.
-        ScopedAssetLoad loadScope( TextureCache::kAssetKindName, getPath() );
+        ScopedAssetLoad loadScope( TextureCache::kAssetTypeName, getPath() );
         _readPath = Texture2D::findReadPath( AssetID{ getPath() } ); // 위쪽 밉을 범위로 다시 읽을 파일(MR-2)
         // 스트리밍 로드는 머리와 꼬리 밉 구간만 읽는다(MR-3) — 위쪽 밉은 올리기 줄이 뒤에 범위로 읽는다. 동기 로드(도구 · 미리보기)와 밉 전부는 통째로 읽는다.
         if ( _residency == TextureResidency::StreamingBase )
@@ -1902,21 +1902,21 @@ namespace sw
         const AssetID          readID{ _readPath };
         const optional<uint64> fileSize = AssetIO::findAssetSize( readID );
         if ( fileSize.has_value() == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the DDS could not be found", _readPath } );
+            return unexpected( Error{ ErrorType::NotFound, "the DDS could not be found", _readPath } );
         vector<uint8> header;
         if ( AssetIO::readBinaryAsset( readID, ByteRange{ 0, MathUtil::min( uint64{ TextureMipLayout::kMaxHeaderBytes }, *fileSize ) }, header ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the DDS header could not be read", _readPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the DDS header could not be read", _readPath } );
         expected<TextureMipLayout> layout = TextureMipLayout::parse( header.data(), header.size(), *fileSize );
         if ( layout.has_value() == false )
             return unexpected( layout.error() );
         if ( Texture2D::toRHIFormatFromDXGI( layout->_dxgiFormat ) == RHIFormat::Unknown )
-            return unexpected( Error{ ErrorKind::Unsupported, "the DDS uses a format the engine cannot upload", _readPath } );
+            return unexpected( Error{ ErrorType::Unsupported, "the DDS uses a format the engine cannot upload", _readPath } );
         _tailFirstMip = Texture2D::computeResidentFirstMip( *layout );
         uint64 tailOffset{ 0 };
         uint64 tailSize{ 0 };
         layout->getRange( _tailFirstMip, static_cast<uint32>( layout->_listMip.size() ) - _tailFirstMip, tailOffset, tailSize );
         if ( AssetIO::readBinaryAsset( readID, ByteRange{ tailOffset, tailSize }, _tailBytes ) == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the DDS tail mips could not be read", _readPath } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the DDS tail mips could not be read", _readPath } );
         _mipLayout = std::move( *layout );
         return header.size() + _tailBytes.size();
     }
@@ -1988,7 +1988,7 @@ namespace sw
         }
         cache.finishLoad( getPath(), bReady );
         if ( bReady == false )
-            return unexpected( Error{ ErrorKind::ExternalFailure, "the texture could not be loaded", _loadError } );
+            return unexpected( Error{ ErrorType::ExternalFailure, "the texture could not be loaded", _loadError } );
         _bHoldsReference = SW_TRUE;
         return AssetCompletionStep::Done;
     }
@@ -1997,7 +1997,7 @@ namespace sw
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the texture cache was shut down before the upload" } );
+            return unexpected( Error{ ErrorType::NotFound, "the texture cache was shut down before the upload" } );
         removeFromPollLists( *pCache );
         if ( _loadError.empty() == false )
             return finalizeLoad( *pCache, false );
@@ -2046,14 +2046,14 @@ namespace sw
                 return toCompletionStep( step );
             }
         }
-        return unexpected( Error{ ErrorKind::Unsupported, "unknown texture source" } );
+        return unexpected( Error{ ErrorType::Unsupported, "unknown texture source" } );
     }
 
     expected<AssetCompletionStep> TextureLoadOperation::pollCompletion( AsyncWait asyncWait )
     {
         const shared_ptr<TextureCache::Impl> pCache = _pCache.lock();
         if ( pCache == nullptr )
-            return unexpected( Error{ ErrorKind::NotFound, "the texture cache was shut down before the upload" } );
+            return unexpected( Error{ ErrorType::NotFound, "the texture cache was shut down before the upload" } );
         IRHIDevice* const pDevice = _pDevice.load( std::memory_order_acquire );
         // 올리는 사이 장치가 바뀌었으면 낸 업로드는 옛 장치와 함께 갔다. 장치 통보(`Texture2D::initRHI`)가 이미 되살렸으면 끝난 것이고, 아니면 이 장치에 다시 낸다.
         if ( _pTexture->hasUploadInFlight() == false )

@@ -19,7 +19,7 @@ from common.key_tables import GoldenMetaKey
 
 
 # ------------------------------------------------------------------------------
-# 콘텐츠 배치 표 `Config/Build/ContentFolders.json`(`_contentFolder` · `_kindFolders` · `_domains`)와 역할 도메인 표(`_domainRoles`)를 읽고, 에셋 id 와 디스크 자리를 서로 바꾼다.
+# 콘텐츠 배치 표 `Config/Build/ContentFolders.json`(`_contentFolder` · `_typeFolders` · `_domains`)와 역할 도메인 표(`_domainRoles`)를 읽고, 에셋 id 와 디스크 자리를 서로 바꾼다.
 # 자리는 `Content/<도메인 폴더>/<종류 폴더>/<나머지>` 하나다. 도메인 폴더 하나가 자기 배포 콘텐츠(`resource`) · 임포트 원본(`raw`) · 개발 전용(`dev`)을 모두 갖는다.
 #
 #   Content/engine/resource/x            engine/x
@@ -34,8 +34,8 @@ from common.key_tables import GoldenMetaKey
 # C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
-KINDS = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootKind` 열거 값
-# 도메인 역할 = C++ `AssetDomainRole` 열거자 철자, 순서 = 열거 값. ImportSource 는 `_kindFolders` 의 source 줄 도메인이라 `_domainRoles` 에 적지 않는다.
+KINDS = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootType` 열거 값
+# 도메인 역할 = C++ `AssetDomainRole` 열거자 철자, 순서 = 열거 값. ImportSource 는 `_typeFolders` 의 source 줄 도메인이라 `_domainRoles` 에 적지 않는다.
 SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, AUTOMATION, AUTOSAVE = "Scratch", "ImportSource", "ImportScratch", "Automation", "Autosave"
 SCENARIO_FIXTURE = "ScenarioFixture"
 ROLES = (SCRATCH, IMPORT_SOURCE, IMPORT_SCRATCH, AUTOMATION, AUTOSAVE, SCENARIO_FIXTURE)
@@ -194,15 +194,15 @@ def load_content_layout(root: Path, game: str = GAME_NAME) -> ContentLayout:
     if not isinstance(root_folder, str) or _FOLDER_SHAPE.fullmatch(root_folder) is None:
         raise ConfigError(path, f"_contentFolder '{root_folder}' 는 영문 폴더 이름 한 마디다")
     by_kind: dict[str, ContentKind] = {}
-    for row in _require_rows(path, table, "_kindFolders", {"_folder": str, "_kind": str, "_domain": str}):
-        kind = ContentKind(row["_kind"], row["_folder"], row["_domain"])
+    for row in _require_rows(path, table, "_typeFolders", {"_folder": str, "_type": str, "_domain": str}):
+        kind = ContentKind(row["_type"], row["_folder"], row["_domain"])
         if kind.kind not in KINDS or kind.kind in by_kind:
-            raise ConfigError(path, f"_kindFolders 의 _kind '{kind.kind}' 는 {'/'.join(KINDS)} 가운데 하나이고 한 번씩이다")
+            raise ConfigError(path, f"_typeFolders 의 _type '{kind.kind}' 는 {'/'.join(KINDS)} 가운데 하나이고 한 번씩이다")
         if (kind.kind == AUTHORED) != (kind.domain == "") or (kind.domain and _DOMAIN_SHAPE.fullmatch(kind.domain) is None):
-            raise ConfigError(path, f"_kindFolders 의 _domain '{kind.domain}' — authored 만 비고 나머지는 소문자 한 마디다")
+            raise ConfigError(path, f"_typeFolders 의 _domain '{kind.domain}' — authored 만 비고 나머지는 소문자 한 마디다")
         by_kind[kind.kind] = kind
     if set(by_kind) != set(KINDS):
-        raise ConfigError(path, f"_kindFolders 에 {'/'.join(KINDS)} 가 하나씩 있어야 한다")
+        raise ConfigError(path, f"_typeFolders 에 {'/'.join(KINDS)} 가 하나씩 있어야 한다")
     domains: list[ContentDomain] = []
     game_domain: ContentDomain | None = None
     dlc_folder = ""
@@ -254,7 +254,7 @@ def _require_rows(path: Path, table: dict[str, object], key: str, required: dict
 def load_domain_roles(root: Path) -> dict[str, str]:
     """
     역할 → 도메인 이름(`_parent` 줄은 `<부모 이름>/<마디>`)을 ROLES 순서로 돌려준다. 역할마다 한 번이고 빠지면 안 된다(폴백 없음).
-    이름은 소문자 한 마디이고 이름끼리 · 콘텐츠 도메인과 겹치지 않는다. ImportSource 는 `_kindFolders` 의 source 줄 도메인이다. 어기면 ConfigError.
+    이름은 소문자 한 마디이고 이름끼리 · 콘텐츠 도메인과 겹치지 않는다. ImportSource 는 `_typeFolders` 의 source 줄 도메인이다. 어기면 ConfigError.
     """
     path = root / CONTENT_FOLDERS_FILE
     rows = require_table(path).get("_domainRoles")
@@ -268,7 +268,7 @@ def load_domain_roles(root: Path) -> dict[str, str]:
             raise ConfigError(path, f"_domainRoles 의 줄은 _role · _domain(과 _parent) 글이다: {row}")
         role = row["_role"]
         if role not in ROLES or role in by_role:
-            raise ConfigError(path, f"_domainRoles 의 _role '{role}' 는 {'/'.join(ROLES)} 가운데 하나이고 한 번씩이다(ImportSource 는 _kindFolders 의 source 줄)")
+            raise ConfigError(path, f"_domainRoles 의 _role '{role}' 는 {'/'.join(ROLES)} 가운데 하나이고 한 번씩이다(ImportSource 는 _typeFolders 의 source 줄)")
         if _DOMAIN_SHAPE.fullmatch(row["_domain"]) is None:
             raise ConfigError(path, f"_domainRoles 의 _domain '{row['_domain']}' 는 소문자 한 마디다")
         by_role[role] = (row.get("_parent", ""), row["_domain"])

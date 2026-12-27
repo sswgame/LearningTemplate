@@ -66,12 +66,12 @@ namespace sw
                     const string_view      scope = audit._subject;
                     const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
                     // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
-                    if ( ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionKind::ChatMute, scope, {}, now ) > until )
+                    if ( ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::ChatMute, scope, {}, now ) > until )
                     {
                         ServiceAuditLog::commitRejection( attempt, audit );
                         return ServiceStoreResult::Ok;
                     }
-                    if ( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionKind::ChatMute, scope, until, now ) == false )
+                    if ( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionType::ChatMute, scope, until, now ) == false )
                         return ServiceStoreResult::Unavailable;
                     ServiceSanctionStore::stageWrite( transaction, request._targetID, state );
                 }
@@ -126,7 +126,7 @@ namespace sw
         const bool bIntervals = policy._kickBanDuration > Duration::zero() && policy._sanctionRecheck > Duration::zero();
         const bool bTimes     = bSpans && bIntervals;
         if ( bLevels == false || bTimes == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
+            return unexpected( Error{ ErrorType::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
         for ( const ChannelDef& def : policy._listChannel )
         {
             const bool bEventRate = def._experienceEvent.empty() || def._eventExperiencePercent > 0;
@@ -137,7 +137,7 @@ namespace sw
                 sameCount += other._number == def._number ? 1 : 0;
             }
             if ( bFilled == false || sameCount != 1 )
-                return unexpected( Error{ ErrorKind::InvalidArgument, "every channel needs a unique non-zero _number, a positive _capacity, and _eventExperiencePercent with _experienceEvent" } );
+                return unexpected( Error{ ErrorType::InvalidArgument, "every channel needs a unique non-zero _number, a positive _capacity, and _eventExperiencePercent with _experienceEvent" } );
         }
         _policy = policy;
         _listChannel.assign( policy._listChannel.size(), Channel{} );

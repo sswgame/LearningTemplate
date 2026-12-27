@@ -16,7 +16,7 @@ namespace sw
 {
     /** @brief 플랫폼 입력의 종류입니다. */
     ENUM()
-    enum class PlatformInputKind : uint8
+    enum class PlatformInputType : uint8
     {
         KeyDown = 0, ///< `_keyCode` 가 눌렸다(웹 · Android 의 키 번호 — 입력 플랫폼 파일이 옮긴다)
         KeyUp,
@@ -44,7 +44,7 @@ namespace sw
     /** @brief 플랫폼 입력 하나입니다. 키 번호의 뜻은 플랫폼마다다(웹은 `_arrText` 에 DOM `KeyboardEvent.code`, Android 는 `AKEYCODE_*`, Wayland 는 `_keySym` · `_keyCode`). */
     struct PlatformInputEvent
     {
-        PlatformInputKind _kind{ PlatformInputKind::PointerMove };
+        PlatformInputType _type{ PlatformInputType::PointerMove };
         uint8             _button{ 0 };
         uint16            _pointerIndex{ 0 }; ///< 손가락 칸(0 ~ `kMaxTouchPointerCount` - 1, `CallbackInputWindow::mapTouchSlot`), 패드 종류에서는 패드 칸(0 ~ `kMaxGamepadSlot` - 1)
         int32             _x{ 0 };
@@ -60,12 +60,12 @@ namespace sw
         /** @brief 마우스 · 손가락 이동 · 버튼 · 휠 입력인지 반환합니다(손가락도 포인터 입력이다 — 에디터 UI(ImGui)가 마우스로 받는다). */
         [[nodiscard]] bool isMouse() const
         {
-            return _kind == PlatformInputKind::PointerMove || _kind == PlatformInputKind::PointerDown || _kind == PlatformInputKind::PointerUp || _kind == PlatformInputKind::Wheel ||
-                   _kind == PlatformInputKind::TouchDown || _kind == PlatformInputKind::TouchMove || _kind == PlatformInputKind::TouchUp;
+            return _type == PlatformInputType::PointerMove || _type == PlatformInputType::PointerDown || _type == PlatformInputType::PointerUp || _type == PlatformInputType::Wheel ||
+                   _type == PlatformInputType::TouchDown || _type == PlatformInputType::TouchMove || _type == PlatformInputType::TouchUp;
         }
         /** @brief 키 입력인지 반환합니다. */
-        [[nodiscard]] bool isKeyboard() const { return _kind == PlatformInputKind::KeyDown || _kind == PlatformInputKind::KeyUp; }
+        [[nodiscard]] bool isKeyboard() const { return _type == PlatformInputType::KeyDown || _type == PlatformInputType::KeyUp; }
         /** @brief 키 · 버튼 · 손가락을 뗀 입력인지 반환합니다. */
-        [[nodiscard]] bool isRelease() const { return _kind == PlatformInputKind::KeyUp || _kind == PlatformInputKind::PointerUp || _kind == PlatformInputKind::TouchUp; }
+        [[nodiscard]] bool isRelease() const { return _type == PlatformInputType::KeyUp || _type == PlatformInputType::PointerUp || _type == PlatformInputType::TouchUp; }
     };
 } // namespace sw

@@ -89,13 +89,13 @@ SW_TEST_CASE( SequenceTriggerTest, RepeatableVolumeDoesNotRestartWhilePlaying )
     SW_REQUIRE_NOT_NULL( pRider );
 
     SW_EXPECT_TRUE( pTrigger->activate( pRider ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
     SW_EXPECT_FALSE( pTrigger->activate( pRider ) ); // 재생 중 — 다시 틀지 않는다
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 
     pPlayer->stop();
     SW_EXPECT_TRUE( pTrigger->activate( pRider ) ); // 끝난 뒤 다시 들어오면 다시 튼다
-    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerTest] 혼자 도는 월드는 화면이 하나라 Activator 여도 재생은 하나다 — 다른 활성자가 들어와도 따로 틀지 않는다 */
@@ -174,7 +174,7 @@ SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
     SW_EXPECT_TRUE( pSwitch->activate( pRider ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countKind( SequenceHistoryKind::Started ) );
+    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
 
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "sequence.play(Rider)" ) );
     SW_EXPECT_FALSE( pSwitch->activate( pRider ) );

@@ -9,7 +9,7 @@
  *            그래서 본문은 스키마 해시 머리 없이 싣는다(`NetMessageChannel` 이 핸드셰이크로 확인한 채널 안에서 머리를 빼는 것과 같은 이유).
  * @code
  *     REFLECT() struct TurnJoinBody { REFLECT_BODY(); PROPERTY() uint32 _roomID{ 0 }; };
- *     using Join = NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, TurnJoinBody>;
+ *     using Join = NetMessageBodyDesc<0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TurnJoinBody>;
  *     if ( _messageWriter.writeMessage<Table, Join>( body ) ) (void)_messageWriter.send( peers, NetSendTarget::connection( 0 ) );
  *     NetHandleResult receive( Join, const NetMessageContext& context, const TurnJoinBody& body );
  * @endcode
@@ -67,14 +67,14 @@ namespace sw
      * @tparam Channel 이 메시지가 나가는 채널. 보내는 쪽이 고르는 메시지는 `NetSenderChannelBodyDesc` 다
      * @tparam TBody `REFLECT` 구조체. 레이아웃 스키마가 없으면 첫 사용(처리기 등록 때 판 계산)에서 이유를 남기고 멈춘다(`LayoutSerializer::findSchema`)
      */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelKind Channel, typename TBody>
+    template <uint8 Offset, NetMessageDirection Direction, NetChannelType Channel, typename TBody>
     struct NetMessageBodyDesc
     {
         using Body = TBody;
 
         static constexpr uint8               kOffset        = Offset;
         static constexpr NetMessageDirection kDirection     = Direction;
-        static constexpr NetChannelKind      kChannel       = Channel;
+        static constexpr NetChannelType      kChannel       = Channel;
         static constexpr NetChannelPolicy    kChannelPolicy = NetChannelPolicy::Descriptor;
         static_assert( Offset < NetMessageRange::kSize, "a message must fit inside its range" );
 
@@ -89,7 +89,7 @@ namespace sw
      * @brief 보내는 쪽이 상태에 따라 채널을 고르는 메시지의 서술자입니다(원격 호출의 신뢰 여부, 멈춘 덩어리 자세). @p DefaultChannel 은 평소 채널이다.
      * @details 고르는 자리는 `NetMessageWriter::writeMessage( body, channel )` 하나다 — 이 서술자가 아니면 채널을 받는 쓰기가 컴파일되지 않는다.
      */
-    template <uint8 Offset, NetMessageDirection Direction, NetChannelKind DefaultChannel, typename TBody>
+    template <uint8 Offset, NetMessageDirection Direction, NetChannelType DefaultChannel, typename TBody>
     struct NetSenderChannelBodyDesc : NetMessageBodyDesc<Offset, Direction, DefaultChannel, TBody>
     {
         static constexpr NetChannelPolicy kChannelPolicy = NetChannelPolicy::SenderChooses;

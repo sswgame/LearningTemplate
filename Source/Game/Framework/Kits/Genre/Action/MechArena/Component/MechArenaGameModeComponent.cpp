@@ -300,7 +300,7 @@ namespace sw
         if ( _simulation.has_value() == false )
             return nullopt;
         const MechPilot* const pPilot = _simulation->findPilot( kPlayer );
-        const optional<int32>  shot   = pPilot != nullptr ? _simulation->findSlot( *pPilot, MechWeaponKind::Shot ) : nullopt;
+        const optional<int32>  shot   = pPilot != nullptr ? _simulation->findSlot( *pPilot, MechWeaponType::Shot ) : nullopt;
         return shot.has_value() ? pPilot->_listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo() : 0;
     }
 
@@ -375,23 +375,23 @@ namespace sw
 
     hashed_string MechArenaGameModeComponent::findEventSound( const MechArenaEvent& event ) const
     {
-        const bool bOwnOnly = event._kind == MechArenaEvent::Kind::Overheated || event._kind == MechArenaEvent::Kind::WokeUp || event._kind == MechArenaEvent::Kind::SkillEnded;
+        const bool bOwnOnly = event._type == MechArenaEvent::Type::Overheated || event._type == MechArenaEvent::Type::WokeUp || event._type == MechArenaEvent::Type::SkillEnded;
         if ( bOwnOnly && event._pilot != kPlayer )
             return hashed_string{}; // 남의 과열 · 기상 · 스킬 끝은 알리지 않는다
-        if ( event._kind == MechArenaEvent::Kind::Fired )
+        if ( event._type == MechArenaEvent::Type::Fired )
         {
             // 주무기는 무기 표의 소리를 `queueWeaponSound` 가 낸다 — 여기는 특수기뿐이다.
             const MechPilot* const         pPilot = event._pilot.has_value() ? requireSimulation().findPilot( *event._pilot ) : nullptr;
             const MechModeDef* const       pMode  = pPilot != nullptr ? pPilot->getMode() : nullptr;
             const MechWeaponSlotDef* const pSlot  = pMode != nullptr ? VectorUtil::findBy<&MechWeaponSlotDef::_id>( pMode->_listWeapon, event._id ) : nullptr;
-            return pSlot != nullptr && pSlot->_kind == MechWeaponKind::Special ? pSlot->_fireSound : hashed_string{};
+            return pSlot != nullptr && pSlot->_type == MechWeaponType::Special ? pSlot->_fireSound : hashed_string{};
         }
         // 근접의 시작 · 맞음은 기술 표의 소리다.
-        const bool                 bMelee = event._kind == MechArenaEvent::Kind::ComboAdvanced || ( event._kind == MechArenaEvent::Kind::Hit && event._id.empty() == false );
+        const bool                 bMelee = event._type == MechArenaEvent::Type::ComboAdvanced || ( event._type == MechArenaEvent::Type::Hit && event._id.empty() == false );
         const MoveFrameData* const pMove  = bMelee ? _pMoves->find( event._id ) : nullptr;
         if ( pMove != nullptr )
-            return event._kind == MechArenaEvent::Kind::ComboAdvanced ? pMove->_startSound : pMove->_hitSound;
-        return _arrEventSound[event._kind];
+            return event._type == MechArenaEvent::Type::ComboAdvanced ? pMove->_startSound : pMove->_hitSound;
+        return _arrEventSound[event._type];
     }
 
     void MechArenaGameModeComponent::settle()
@@ -403,17 +403,17 @@ namespace sw
         {
             const hashed_string sound = findEventSound( event );
             getSoundQueue().queueEvent( sound );
-            if ( event._kind != MechArenaEvent::Kind::Fired && event._pilot.has_value() ) // 사격은 초마다 여러 번이라 남기지 않는다
-                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", getEnumName( event._kind ), *event._pilot, event._id.c_str(), event._value );
-            if ( event._kind == MechArenaEvent::Kind::Destroyed )
+            if ( event._type != MechArenaEvent::Type::Fired && event._pilot.has_value() ) // 사격은 초마다 여러 번이라 남기지 않는다
+                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", getEnumName( event._type ), *event._pilot, event._id.c_str(), event._value );
+            if ( event._type == MechArenaEvent::Type::Destroyed )
             {
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );
             }
-            else if ( event._kind == MechArenaEvent::Kind::Respawned )
+            else if ( event._type == MechArenaEvent::Type::Respawned )
             {
                 SW_LOG_INFO_ID( "MechArena.Respawned", "[MechArena] pilot %# launches again with '%#'", event._pilot.value(), event._id.c_str() );
             }
-            else if ( event._kind == MechArenaEvent::Kind::MatchEnded )
+            else if ( event._type == MechArenaEvent::Type::MatchEnded )
             {
                 MatchResult result = MatchResult::Draw;
                 if ( requireSimulation().getMatch().getWinningTeam() == kPlayerTeam )

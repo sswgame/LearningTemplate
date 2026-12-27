@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 프레임 종류 — 값이 머리 첫 바이트의 opcode 4 비트다(RFC 6455 5.2). 8 이상은 제어 프레임이다. */
     ENUM()
-    enum class WebSocketFrameKind : uint8
+    enum class WebSocketFrameType : uint8
     {
         Continuation = 0,
         Text         = 1,
@@ -52,7 +52,7 @@ namespace sw
         /** @brief 업그레이드를 거절하는 응답(400)입니다 — 보낸 뒤 닫는다. */
         static string makeRejectResponse();
         /** @brief 서버 프레임 하나(FIN, 가리개 없음 — 서버는 가리지 않는다, RFC 6455 5.1)를 @p outBytes 뒤에 붙입니다. 몸에 토큰이 실리므로 지우는 버퍼에만 쓴다. */
-        static void appendFrame( SecretBuffer& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size );
+        static void appendFrame( SecretBuffer& outBytes, WebSocketFrameType type, const uint8* pData, int32 size );
     };
 
     /** @brief 읽은 클라이언트 프레임 하나 — 몸은 해독기 버퍼(가리개를 벗긴 것)를 가리키며 다음 `append` 전까지 유효합니다. */
@@ -60,7 +60,7 @@ namespace sw
     {
         const uint8*       _pPayload{ nullptr };
         int32              _payloadSize{ 0 };
-        WebSocketFrameKind _kind{ WebSocketFrameKind::Binary };
+        WebSocketFrameType _type{ WebSocketFrameType::Binary };
     };
 
     /**

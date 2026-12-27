@@ -55,18 +55,18 @@ namespace sw
 
     bool RESPValue::isText( string_view text ) const
     {
-        const bool bTextual = _type == RESPValueKind::SimpleString || _type == RESPValueKind::BulkString;
+        const bool bTextual = _type == RESPValueType::SimpleString || _type == RESPValueType::BulkString;
         return bTextual && getText() == text;
     }
 
     bool RESPValue::tryReadIntegerText( int64& outValue ) const
     {
-        if ( _type == RESPValueKind::Integer )
+        if ( _type == RESPValueType::Integer )
         {
             outValue = _integer;
             return true;
         }
-        if ( _type != RESPValueKind::BulkString && _type != RESPValueKind::SimpleString )
+        if ( _type != RESPValueType::BulkString && _type != RESPValueType::SimpleString )
             return false;
         const string_view text         = getText();
         int64             integerValue = 0;
@@ -228,7 +228,7 @@ namespace sw
             case '+':
             case '-':
             {
-                outItem._type = marker == '+' ? RESPValueKind::SimpleString : RESPValueKind::Error;
+                outItem._type = marker == '+' ? RESPValueType::SimpleString : RESPValueType::Error;
                 outItem._bytes.assign( pLineBody, static_cast<size_t>( pLineEnd - pLineBody ) );
                 _readOffset = afterLine;
                 return StreamParseResult::Complete;
@@ -237,7 +237,7 @@ namespace sw
             {
                 if ( RESPParserInternal::parseLineInteger( pLineBody, pLineEnd, outItem._integer ) == false )
                     return fail( "RESP integer is not a number" );
-                outItem._type = RESPValueKind::Integer;
+                outItem._type = RESPValueType::Integer;
                 _readOffset   = afterLine;
                 return StreamParseResult::Complete;
             }
@@ -248,7 +248,7 @@ namespace sw
                     return fail( "RESP bulk length is malformed" );
                 if ( size == -1 )
                 {
-                    outItem._type = RESPValueKind::Null;
+                    outItem._type = RESPValueType::Null;
                     _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -259,7 +259,7 @@ namespace sw
                     return StreamParseResult::NeedMore; // 벌크 하나는 다 와야 값이 된다. 다시 읽는 것은 머리 줄뿐이다
                 if ( pBuffer[bodyEnd] != '\r' || pBuffer[bodyEnd + 1] != '\n' )
                     return fail( "RESP bulk string is not terminated by CRLF" );
-                outItem._type = RESPValueKind::BulkString;
+                outItem._type = RESPValueType::BulkString;
                 outItem._bytes.assign( pBuffer + afterLine, static_cast<size_t>( size ) );
                 _readOffset = bodyEnd + 2;
                 return StreamParseResult::Complete;
@@ -271,7 +271,7 @@ namespace sw
                     return fail( "RESP array length is malformed" );
                 if ( count == -1 )
                 {
-                    outItem._type = RESPValueKind::Null;
+                    outItem._type = RESPValueType::Null;
                     _readOffset   = afterLine;
                     return StreamParseResult::Complete;
                 }
@@ -280,7 +280,7 @@ namespace sw
                 _readOffset = afterLine;
                 if ( count == 0 )
                 {
-                    outItem._type = RESPValueKind::Array;
+                    outItem._type = RESPValueType::Array;
                     return StreamParseResult::Complete;
                 }
                 // 원소 하나는 적어도 표시 + CRLF 3 바이트다. 미리 잡는 수는 받은 바이트가 담을 수 있는 원소 수까지다 — 머리 한 줄 `*1048576` 이
@@ -288,7 +288,7 @@ namespace sw
                 // 열린 배열은 `_listFrame` 에 남아, 다음 `next` 가 읽던 원소부터 이어 읽는다(처음부터 다시 읽지 않는다).
                 const size_t availableBytes = _buffer.size() - afterLine;
                 Frame        frame;
-                frame._value._type = RESPValueKind::Array;
+                frame._value._type = RESPValueType::Array;
                 frame._value._listElement.reserve( MathUtil::min( static_cast<size_t>( count ), availableBytes / RESPParserInternal::kMinValueBytes ) );
                 frame._remainingCount = count;
                 _listFrame.push_back( std::move( frame ) );

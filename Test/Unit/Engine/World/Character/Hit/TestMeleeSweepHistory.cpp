@@ -131,7 +131,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     GameObject*              pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
     GameObject*              pTarget   = rig._manager.createGameObject( hashed_string( "Target" ) );
     MeleeHitParams           params;
-    params._kind   = hashed_string( "Slash" );
+    params._type   = hashed_string( "Slash" );
     params._radius = 0.2f;
     params._damage = 7.0f;
     params._step   = MeleeSweepHistoryTestFixture::kStep;
@@ -153,7 +153,7 @@ SW_TEST_CASE( MeleeSweepHistoryTest, ClaimHitBuildsTheHitLikeTheSweep )
     SW_REQUIRE_TRUE( rig._history.claimHit( *pAttacker, *pTarget, claim, float3{ 0.5f, 0.1f, 0.0f }, 0.4f, listHitTarget ) == MeleeClaimResult::Confirmed );
     SW_REQUIRE_EQUAL( 1u, hitCount );
     SW_EXPECT_TRUE( received._pInstigator == pAttacker );
-    SW_EXPECT_TRUE( received._kind == hashed_string( "Slash" ) );
+    SW_EXPECT_TRUE( received._type == hashed_string( "Slash" ) );
     SW_EXPECT_NEAR( 7.0f, received._damage, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, received._direction._x, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, received._damageMultiplier, 1e-5f );

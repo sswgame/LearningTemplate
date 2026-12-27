@@ -64,7 +64,7 @@ namespace sw::editor
      */
     struct EditorMultiplayerTabRegistration : EditorExtensionRegistration
     {
-        SW_EDITOR_EXTENSION_KIND( "multiplayerTab" );
+        SW_EDITOR_EXTENSION_TYPE( "multiplayerTab" );
 
         const utf8* _pLabel;
         unique_ptr<IMultiplayerTab> ( *_pCreate )();

@@ -70,7 +70,7 @@ SW_TEST_CASE( TimeClockComponentTest, TickReceivesTheCurrentClockAfterHierarchyC
         TickOrderBenchTestComponent* pChildTick  = pChild->addComponent<TickOrderBenchTestComponent>();
         TickOrderBenchTestComponent* pStagedTick = pStaged->addComponent<TickOrderBenchTestComponent>();
         manager.beginPlay();
-        SW_REQUIRE_TRUE( pStagedTick->addTickPrerequisite( Component::kMainTickID, pChildTick->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+        SW_REQUIRE_TRUE( pStagedTick->addTickPrerequisite( Component::kMainTickID, pChildTick->getTickHandle(), TickPrerequisiteType::OrderOnly ) );
 
         const uint16 half = manager.getTimeClocks().addClock( SceneTimeClocks::kWorldClock );
         SW_REQUIRE_TRUE( manager.getTimeClocks().setScale( half, 0.5f ) );

@@ -44,7 +44,7 @@ namespace sw
 
     /** @brief 감독이 낸 이벤트의 종류입니다. */
     ENUM()
-    enum class AIDirectorEventKind : uint8
+    enum class AIDirectorEventType : uint8
     {
         PhaseChanged = 0, ///< `_id` 는 새 단계, `_source` 는 앞 단계(시작이면 빈 이름), `_detail` 은 나간 전환 번호(시작이나 강제면 -1)
         Spawned,          ///< `_id` 는 스폰 항목이다. 게임이 오브젝트를 만들고, 죽으면 `_spawnID` 로 `notifyDespawned` 를 부른다
@@ -66,7 +66,7 @@ namespace sw
         uint32              _spawnID{ 0 };
         int32               _count{ 0 };
         int32               _detail{ -1 };
-        AIDirectorEventKind _kind{ AIDirectorEventKind::PhaseChanged };
+        AIDirectorEventType _type{ AIDirectorEventType::PhaseChanged };
     };
 
     /** @brief 항목을 막은 까닭의 비트입니다(`AIDirector::computeBlockMask`). */

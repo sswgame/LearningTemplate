@@ -138,7 +138,7 @@ namespace sw
             _transport->close( handle, StreamCloseMode::Abort );
             return;
         }
-        peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
+        peer->_parser.reset( HTTPMessageType::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
         peer->_deadline              = _clock.now() + _settings->_requestTimeout;
         _mapPeer[handle.getPacked()] = std::move( peer );
     }

@@ -164,11 +164,11 @@ namespace sw
     };
 
     /**
-     * @enum AnimationParameterKind
-     * @brief 상태 기계 파라미터의 종류입니다(그래프 XML `<parameter kind="…">`). 유니티 `AnimatorControllerParameterType` 의 Float · Bool · Trigger 자리입니다.
+     * @enum AnimationParameterType
+     * @brief 상태 기계 파라미터의 종류입니다(그래프 XML `<parameter type="…">`). 유니티 `AnimatorControllerParameterType` 의 Float · Bool · Trigger 자리입니다.
      */
     ENUM()
-    enum class AnimationParameterKind : uint8
+    enum class AnimationParameterType : uint8
     {
         Float = 0,
         Bool,
@@ -180,16 +180,16 @@ namespace sw
      * @details 유니티 `Animator.StringToHash` 로 미리 구해 둔 id, 언리얼 AnimInstance 변수 자리다. 종류가 형식이라 트리거를 실수 값으로 쓰는 호출은 컴파일되지 않는다.
      *          이름 · 해시는 `HashedNameLiteral` 이 든다.
      */
-    template <AnimationParameterKind TKind>
+    template <AnimationParameterType TParameterType>
     struct AnimationParameterKey : HashedNameLiteral
     {
-        static constexpr AnimationParameterKind kKind = TKind;
+        static constexpr AnimationParameterType kType = TParameterType;
 
         using HashedNameLiteral::HashedNameLiteral;
     };
-    using AnimationFloatParameter   = AnimationParameterKey<AnimationParameterKind::Float>;
-    using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterKind::Bool>;
-    using AnimationTriggerParameter = AnimationParameterKey<AnimationParameterKind::Trigger>;
+    using AnimationFloatParameter   = AnimationParameterKey<AnimationParameterType::Float>;
+    using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterType::Bool>;
+    using AnimationTriggerParameter = AnimationParameterKey<AnimationParameterType::Trigger>;
 
     /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_listParameter`)에서는 값이 기본값입니다. */
     REFLECT()
@@ -202,7 +202,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _value{ 0.0f }; ///< 불과 트리거는 0 · 1 이다
         PROPERTY( RuntimeState )
-        AnimationParameterKind _kind{ AnimationParameterKind::Float };
+        AnimationParameterType _type{ AnimationParameterType::Float };
     };
 
     /**
@@ -233,14 +233,14 @@ namespace sw
             _listPendingByName.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
         }
 
-        void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterKind::Float, value ); }
-        void    set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterKind::Bool, bValue ? 1.0f : 0.0f ); }
-        float32 get( const AnimationFloatParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Float ); }
-        bool    get( const AnimationBoolParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Bool ) != 0.0f; }
+        void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterType::Float, value ); }
+        void    set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterType::Bool, bValue ? 1.0f : 0.0f ); }
+        float32 get( const AnimationFloatParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Float ); }
+        bool    get( const AnimationBoolParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Bool ) != 0.0f; }
         /** @brief 트리거를 켭니다. 그것을 조건으로 쓴 전이가 일어나면 꺼집니다. */
-        void fire( const AnimationTriggerParameter& key ) { store( key._hash, key._pName, AnimationParameterKind::Trigger, 1.0f ); }
+        void fire( const AnimationTriggerParameter& key ) { store( key._hash, key._pName, AnimationParameterType::Trigger, 1.0f ); }
         /** @brief 트리거가 켜져 있으면(아직 전이가 쓰지 않았으면) true 입니다. */
-        bool isFired( const AnimationTriggerParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Trigger ) != 0.0f; }
+        bool isFired( const AnimationTriggerParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Trigger ) != 0.0f; }
 
         // 아래는 데이터가 이름으로 부르는 키다. 그래프 안의 이름은 로드에서 선언과 대조했다.
         /** @brief 선언한 키 @p name 의 값입니다(불 · 트리거는 0 · 1). 선언에 없으면 오류 로그와 어설트이고 0 입니다. */
@@ -256,10 +256,10 @@ namespace sw
         const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
 
     private:
-        optional<uint32>         findIndex( NameHash hash, AnimationParameterKind kind ) const;
+        optional<uint32>         findIndex( NameHash hash, AnimationParameterType type ) const;
         AnimationParameterEntry* findEntryByName( const hashed_string& name );
-        void                     store( NameHash hash, const utf8* pName, AnimationParameterKind kind, float32 value );
-        float32                  load( NameHash hash, const utf8* pName, AnimationParameterKind kind ) const;
+        void                     store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value );
+        float32                  load( NameHash hash, const utf8* pName, AnimationParameterType type ) const;
 
     private:
         PROPERTY( RuntimeState )

@@ -10,10 +10,10 @@
 
 namespace sw
 {
-    GlyphAtlas::GlyphAtlas( GlyphFieldKind kind, const GlyphAtlasLayout& layout )
+    GlyphAtlas::GlyphAtlas( GlyphFieldType type, const GlyphAtlasLayout& layout )
         : _listPage{}
         , _layout{ layout }
-        , _kind{ kind }
+        , _type{ type }
         , _generation{ 0 }
         , _uploadSequence{ 0 }
         , _bFullUploadRequested{ false }

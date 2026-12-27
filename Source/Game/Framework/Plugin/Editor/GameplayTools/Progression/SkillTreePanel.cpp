@@ -169,7 +169,7 @@ namespace sw::editor
 
     void SkillTreePanel::drawNodeDetail( uint32 entry, uint32 node )
     {
-        if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdSkillTree", "AddRequirement" ) } ) )
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdSkillTree", "AddRequirement" ) } ) )
             beginPick( 0 );
         EditorAutomationTags::record( "skillTree.addRequirement" );
         if ( drawSkillValues( entry, node ) )
@@ -247,7 +247,7 @@ namespace sw::editor
             EditorWidgets::drawPropertyRowLabel( requiredID.c_str() );
             EditorChrome::setNextItemWidthColumns( kTextColumns );
             const bool bEntered = EditorWidgets::inputInt( SW_WIDGET_ID( "##requirementRank" ), &rank, 1, EditorWidgets::kImGuiDefaultIntStepFast, ImGuiInputTextFlags_EnterReturnsTrue );
-            const bool bRemove  = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
+            const bool bRemove  = EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } );
             EditorAutomationTags::recordFormat( "skillTree.removeRequirement.%#", requiredID );
             if ( bRemove )
             {

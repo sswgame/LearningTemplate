@@ -56,7 +56,7 @@ SW_TEST_CASE( BattleRoyaleFieldTest, FragBurstsOnceAndBombingKeepsDropping )
 SW_TEST_CASE( BattleRoyaleFieldTest, SmokeBlocksSightAfterTheFuse )
 {
     BattleRoyaleThrowableDef smoke;
-    smoke._kind     = BattleRoyaleHazardKind::Smoke;
+    smoke._type     = BattleRoyaleHazardType::Smoke;
     smoke._radius   = 2.0f;
     smoke._duration = Duration::fromSeconds( 10 );
     vector<BattleRoyaleHazard> listHazard{ BattleRoyaleField::makeThrown( smoke, float2{ 5.0f, 0.0f }, 0 ) };

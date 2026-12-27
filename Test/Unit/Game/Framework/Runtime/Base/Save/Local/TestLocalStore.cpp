@@ -64,7 +64,7 @@ namespace
     /** @brief 기반 이름을 덮으려는 등록에 쓰는 만들기 함수입니다. 등록이 거절되므로 불리지 않습니다. */
     expected<unique_ptr<ILocalStoreBackend>> createNeverUsedLocalStorage( const LocalStoreLocation& /*location*/, string_view /*gameName*/ )
     {
-        return sw::unexpected( Error{ ErrorKind::Unsupported, "never used" } );
+        return sw::unexpected( Error{ ErrorType::Unsupported, "never used" } );
     }
 } // namespace
 

@@ -174,7 +174,7 @@ namespace sw
         {
             SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
-            if ( bRetry && pScenes->loadSceneAsync( *pLevelName, SceneLoadKind::Travel ).isValid() == false )
+            if ( bRetry && pScenes->loadSceneAsync( *pLevelName, SceneLoadType::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", pLevelName->c_str() );
         } ) );
     }

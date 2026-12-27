@@ -59,18 +59,18 @@ namespace
             intensity._decayPerSecond         = 6.0f;
             intensity._decayDelay             = Duration::fromMilliseconds( 300 );
             vector<AIDirectorSignalDef>& listSignal = test::ReflectedFieldRead::edit<vector<AIDirectorSignalDef>>( *_pDemo, "_listIntensitySignal" );
-            listSignal.push_back( makeSignal( "hit", 0.5f, AIDirectorSignalKind::Impulse, true ) );
-            listSignal.push_back( makeSignal( "execution", 3.0f, AIDirectorSignalKind::Impulse, true ) );
-            listSignal.push_back( makeSignal( "event", 1.0f, AIDirectorSignalKind::Level, false ) );
-            listSignal.push_back( makeSignal( "downed", 2.0f, AIDirectorSignalKind::Level, false ) );
+            listSignal.push_back( makeSignal( "hit", 0.5f, AIDirectorSignalType::Impulse, true ) );
+            listSignal.push_back( makeSignal( "execution", 3.0f, AIDirectorSignalType::Impulse, true ) );
+            listSignal.push_back( makeSignal( "event", 1.0f, AIDirectorSignalType::Level, false ) );
+            listSignal.push_back( makeSignal( "downed", 2.0f, AIDirectorSignalType::Level, false ) );
         }
 
-        static AIDirectorSignalDef makeSignal( const utf8* pID, float32 scale, AIDirectorSignalKind kind, bool bCombat )
+        static AIDirectorSignalDef makeSignal( const utf8* pID, float32 scale, AIDirectorSignalType type, bool bCombat )
         {
             AIDirectorSignalDef signal;
             signal._id      = hashed_string( pID );
             signal._scale   = scale;
-            signal._kind    = kind;
+            signal._type    = type;
             signal._bCombat = bCombat;
             return signal;
         }

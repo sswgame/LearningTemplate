@@ -35,7 +35,7 @@ namespace sw::editor
     };
 
     /** @brief 핀이 링크를 받는 쪽인지 내는 쪽인지입니다(imgui-node-editor `PinKind` 의 자리). */
-    enum class EditorPinKind : uint8
+    enum class EditorPinType : uint8
     {
         Input = 0,
         Output,
@@ -131,18 +131,18 @@ namespace sw::editor
         /** @brief beginNode() 와 짝입니다. */
         void endNode();
         /** @brief 핀을 엽니다(`ed::BeginPin`). 지금 연 노드의 핀으로 기억합니다. */
-        void beginPin( uint32 pinID, EditorPinKind kind );
+        void beginPin( uint32 pinID, EditorPinType type );
         /** @brief beginPin() 와 짝입니다. */
         void endPin();
         /**
          * @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D)를 처리합니다. 캔버스 안에서 노드를 그린 뒤, `collectRemovals` 보다 먼저 프레임마다 부릅니다.
-         * @details 언리얼 `SGraphEditor` 의 Copy · Cut · Paste · Duplicate 명령 자리다. 단축키 판정, 복사 버퍼(편집기 프로세스 안에 두고 종류 @p clipboardKind 가
+         * @details 언리얼 `SGraphEditor` 의 Copy · Cut · Paste · Duplicate 명령 자리다. 단축키 판정, 복사 버퍼(편집기 프로세스 안에 두고 종류 @p clipboardType 가
          *          다르면 붙지 않는다), 잘라내기의 지우기 요청을 모든 그래프 패널이 이 한 곳에서 쓴다. 조각을 만들고 넣는 차례는 `EditorNodeGraphRules` 의
          *          `copyNodes` · `pasteNodes` · `duplicateNodes` 이고, 패널은 그 정책 @p policy(계약은 `EditorNodeGraphRules` 머리말)만 준다.
          *          잘라내기는 지우기 요청으로만 지운다. 그래서 되돌리기 기록은 지우기와 같은 길(패널의 `collectRemovals` 처리)로 남는다.
          */
         template <typename Policy>
-        void processEditCommands( string_view clipboardKind, Policy& policy )
+        void processEditCommands( string_view clipboardType, Policy& policy )
         {
             vector<uint32>               listNodeID;
             float2                       pastePosition{};
@@ -152,8 +152,8 @@ namespace sw::editor
             if ( command == EditorGraphEditCommand::Paste )
             {
                 string text;
-                if ( tryGetClipboard( clipboardKind, text ) && EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, pastePosition ) == false )
-                    reportUnreadableClipboard( clipboardKind );
+                if ( tryGetClipboard( clipboardType, text ) && EditorNodeGraphRules::pasteNodes( policy, string_view{ text }, pastePosition ) == false )
+                    reportUnreadableClipboard( clipboardType );
                 return;
             }
             if ( command == EditorGraphEditCommand::Duplicate )
@@ -163,7 +163,7 @@ namespace sw::editor
             }
             string text = EditorNodeGraphRules::copyNodes( policy, listNodeID );
             if ( text.empty() == false )
-                storeClipboard( clipboardKind, std::move( text ) );
+                storeClipboard( clipboardType, std::move( text ) );
             if ( command != EditorGraphEditCommand::Cut )
                 return;
             for ( const uint32 nodeID : listNodeID )
@@ -235,17 +235,17 @@ namespace sw::editor
         /**
          * @brief 빈 곳을 오른쪽 클릭하면 노드 검색 팝업을 엽니다. 캔버스 안(`beginCanvas` 에서 `endCanvas` 사이)에서 프레임마다 호출합니다.
          * @details 팝업은 검색 입력란(열 때 포커스를 받는다)과 그룹별 목록으로 이루어진다. Enter 는 첫 항목을 고른다. 레이블은 캔버스가 `<scope>.canvas`(endCanvas), 검색 입력란이 `<scope>.addNode.search` 이다(`beginCanvas` 의 범위).
-         *          종류 목록은 팝업이 열린 프레임에만 @p collectKinds 로 모은다 — 닫힌 프레임에 목록을 짓지 않는다. 모으는 함수는 받은 목록을 비우고 채운다.
+         *          종류 목록은 팝업이 열린 프레임에만 @p collectTypes 로 모은다 — 닫힌 프레임에 목록을 짓지 않는다. 모으는 함수는 받은 목록을 비우고 채운다.
          * @return 골랐으면 true 이며, 고른 종류와 오른쪽 클릭한 위치의 캔버스 좌표를 반환합니다.
          */
-        using CollectNodeKindsDelegate = Delegate<void( vector<EditorGraphNodeKind>& )>;
-        bool drawAddNodePopup( const CollectNodeKindsDelegate& collectKinds, uint32& outKindID, float2& outCanvasPosition );
+        using CollectNodeTypesDelegate = Delegate<void( vector<EditorGraphNodeType>& )>;
+        bool drawAddNodePopup( const CollectNodeTypesDelegate& collectTypes, uint32& outTypeID, float2& outCanvasPosition );
         /**
          * @brief 에셋을 캔버스에 놓으면 표 @p listRule 이 정한 노드 종류를 돌려줍니다(언리얼 머티리얼 그래프의 텍스처 놓기 → Texture Sample). 캔버스 안에서 프레임마다 부릅니다.
          * @details 표에 맞는 줄이 없는 에셋이면 놓을 자리를 열지 않는다(EditorUI R11 — 강조 없음, 끄는 쪽 금지 표시). 놓은 순간에만 true 이고,
          *          종류 · 에셋 에셋 id · 놓은 캔버스 좌표를 돌려준다. 노드를 넣고 에셋을 채우는 일(되돌리기 한 단계)은 패널 모델이 한다.
          */
-        bool acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outKindID, string& outAssetPath, float2& outCanvasPosition );
+        bool acceptAssetNodeDrop( const vector<EditorGraphAssetNodeRule>& listRule, uint32& outTypeID, string& outAssetPath, float2& outCanvasPosition );
         /**
          * @brief 드래그해서 잇는 새 링크를 받습니다. `ed::BeginCreate` 에서 `EndCreate` 까지 전체를 처리하며 캔버스 안에서 호출합니다.
          * @param findPin 핀 번호로 연결 정보를 찾는 콜백입니다. 모르는 핀이면 false 를 반환하며, 그 연결은 거절됩니다.
@@ -299,12 +299,12 @@ namespace sw::editor
          * @return 이번 프레임의 명령입니다. 없으면 `None` 입니다.
          */
         EditorGraphEditCommand queryEditCommand( vector<uint32>& outListNodeID, float2& outPastePosition );
-        /** @brief 그래프 복사 버퍼에 애셋 종류 @p kind 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
-        static void storeClipboard( string_view kind, string text );
-        /** @brief 복사 버퍼가 종류 @p kind 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
-        [[nodiscard]] static bool tryGetClipboard( string_view kind, string& outText );
-        /** @brief 복사 버퍼의 종류 @p kind 조각을 읽지 못했음을 알립니다. 이 편집기가 쓴 글이라 읽지 못하면 결함이다. */
-        static void reportUnreadableClipboard( string_view kind );
+        /** @brief 그래프 복사 버퍼에 애셋 종류 @p type 의 조각 @p text 를 둡니다. 편집기 프로세스 안의 버퍼라 OS 클립보드를 건드리지 않습니다. */
+        static void storeClipboard( string_view type, string text );
+        /** @brief 복사 버퍼가 종류 @p type 의 조각이면 @p outText 에 담고 true 입니다. 비었거나 다른 종류면 false 입니다. */
+        [[nodiscard]] static bool tryGetClipboard( string_view type, string& outText );
+        /** @brief 복사 버퍼의 종류 @p type 조각을 읽지 못했음을 알립니다. 이 편집기가 쓴 글이라 읽지 못하면 결함이다. */
+        static void reportUnreadableClipboard( string_view type );
 
         /** @brief 노드 편집기의 색을 지금 테마 토큰으로 칠합니다(`beginCanvas` 가 프레임마다). */
         void applyThemeStyle();
@@ -339,8 +339,8 @@ namespace sw::editor
         vector<Color>                          _listPinTypeColor;     ///< 핀 타입 번호에 대응하는 색
         vector<EditorGraphNodeIssue>           _listNodeIssue;        ///< 이번 프레임의 문제 노드
         fixed_string<constant::buffer::kMax64> _addNodeFilter;        ///< 노드 검색어
-        vector<EditorGraphNodeKind>            _listAddKind;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
-        vector<uint32>                         _listAddKindIndex;     ///< 검색어에 맞는 `_listAddKind` 자리(팝업이 열린 프레임마다 다시 거른다)
+        vector<EditorGraphNodeType>            _listAddType;          ///< 열린 노드 검색 팝업의 종류(팝업이 열린 프레임에만 모은다)
+        vector<uint32>                         _listAddTypeIndex;     ///< 검색어에 맞는 `_listAddType` 자리(팝업이 열린 프레임마다 다시 거른다)
         float2                                 _addNodePosition;      ///< 노드 검색 팝업을 연 위치(캔버스 좌표)
         float2                                 _canvasOrigin;         ///< 이번 프레임 캔버스의 화면 왼쪽 위(beginCanvas 가 잰다)
         unordered_set<uint32>                  _uniqueFrameNode;      ///< 이번 프레임에 연 노드(beginNode). 노드마다 자리를 물어 목록이면 노드 수의 제곱이다

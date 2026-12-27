@@ -673,7 +673,7 @@ namespace sw
             if ( _customHandler.isBound() )
             {
                 NativeWindowEvent windowEvent{};
-                windowEvent.setNativeWindow( NativeSurfaceKind::X11, reinterpret_cast<void*>( static_cast<uintptr_t>( _x11Window ) ) );
+                windowEvent.setNativeWindow( NativeSurfaceType::X11, reinterpret_cast<void*>( static_cast<uintptr_t>( _x11Window ) ) );
                 windowEvent._message = NativeWindowEvent::kMessageX11;
                 windowEvent._wParam  = 0;
                 windowEvent._lParam  = reinterpret_cast<intptr_t>( &event );

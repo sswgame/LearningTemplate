@@ -284,8 +284,8 @@ SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
     emitter._boids._neighborRadius      = 1.0f;
     emitter._boids._separationRadius    = 0.5f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
-    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
+    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
     emitter._boids._separationRadius = 2.0f;
     {
         SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
@@ -458,8 +458,8 @@ SW_TEST_CASE( VFXModulesTest, ShapeValidationRejectsUnusedValues )
     }
     emitter._shape._coneAngle = 0.3f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::GPU ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorKind::CPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
+    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
 }
 
 SW_TEST_FILE_END()

@@ -84,8 +84,8 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
 {
     LocalizationProject project;
     SW_REQUIRE_TRUE( project.loadFromDetachedText( "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables>"
-                                                   "<assetRules><rule files=\".runupgrades.xml\" attribute=\"name\" kind=\"Text\" context=\"Upgrade name\"><elements><item>Upgrade</item></elements></rule>"
-                                                   "<rule files=\".runupgrades.xml\" attribute=\"requires\" kind=\"NotText\"><elements><item>Upgrade</item></elements></rule></assetRules>"
+                                                   "<assetRules><rule files=\".runupgrades.xml\" attribute=\"name\" type=\"Text\" context=\"Upgrade name\"><elements><item>Upgrade</item></elements></rule>"
+                                                   "<rule files=\".runupgrades.xml\" attribute=\"requires\" type=\"NotText\"><elements><item>Upgrade</item></elements></rule></assetRules>"
                                                    "</LocalizationProject>",
                                                    "t.locproject.xml" )
                          .has_value() );

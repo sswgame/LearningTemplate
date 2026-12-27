@@ -17,7 +17,7 @@
 namespace sw
 {
     class Texture2D;
-    enum class MaterialChangeKind : uint8;
+    enum class MaterialChangeType : uint8;
     template <typename TOwner>
     class RHIRenderResourceHook;
 
@@ -162,7 +162,7 @@ namespace sw
 
         /** @brief 값 덮어쓰기의 모양입니다. 스칼라 · 벡터는 이진으로 들고 글은 조회 때만 만든다. */
         ENUM()
-        enum class ValueKind : uint8
+        enum class ValueType : uint8
         {
             Text,        ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
             Scalar,      ///< `setScalarParameter`
@@ -177,14 +177,14 @@ namespace sw
         struct ValueOverride
         {
             hashed_string           _name;
-            string                  _text;          ///< `ValueKind::Text` 일 때만 쓴다
+            string                  _text;          ///< `ValueType::Text` 일 때만 쓴다
             float32                 _arrValue[4]{}; ///< `Scalar` 는 앞 한 칸, `Vector` 는 네 칸
             MaterialParameterHandle _handle{};      ///< 부모 프로퍼티의 자리(패킹 때 찾는다 — 부모의 배치가 바뀔 때만 다시 찾는다)
-            ValueKind               _kind{ ValueKind::Text };
+            ValueType               _type{ ValueType::Text };
             uint8                   _bDirty{ SW_TRUE }; ///< 마지막 사본 뒤에 바뀌었다 — 다음 사본이 이 칸만 다시 쓴다
 
             /** @brief float 칸 수입니다. */
-            uint32 getFloatCount() const { return _kind == ValueKind::Scalar ? 1u : 4u; }
+            uint32 getFloatCount() const { return _type == ValueType::Scalar ? 1u : 4u; }
             /** @brief 조회용 글입니다. */
             string makeText() const;
         };
@@ -196,7 +196,7 @@ namespace sw
         /** @brief 이름의 값 덮어쓰기입니다(고칠 수 있는 판). 없으면 nullptr 입니다. */
         ValueOverride* findValueOverride( hashed_string name );
         /** @brief float 덮어쓰기를 씁니다. 같은 모양의 같은 값(비트)이면 사본을 낡게 하지 않는다 — 틱마다 값을 쓰는 물 · 식생이 값이 그대로일 때 사본을 다시 만들지 않는다. */
-        void assignFloats( hashed_string name, ValueKind kind, const float32* pValue, uint32 count );
+        void assignFloats( hashed_string name, ValueType type, const float32* pValue, uint32 count );
         /** @brief 덮어쓰기가 바뀌었다 — 다음 `getRenderBinding` 이 사본을 다시 만들고, 렌더 값의 전역 번호가 오른다(`MaterialRenderVersion`). */
         void markRenderDirty() { _overrideRevision.bump( this ); }
         /** @brief 부모 바이트에 모든 덮어쓰기를 패킹하고 텍스처 슬롯을 채운 새 사본을 만듭니다(`getRenderBinding` — 부모 값 · 배치 · 텍스처 · 덮어쓰기 목록이 바뀌었을 때). */
@@ -233,7 +233,7 @@ namespace sw
         /** @brief 로그에 적을 부모 이름입니다(부모가 없으면 `<none>`). */
         string_view getParentName() const;
         /** @brief 변경 기록에 적을 지금 값의 글입니다(덮어쓴 값, 없으면 부모 값). `ScopedMaterialChange` 가 기록 중일 때만 부른다. */
-        [[nodiscard]] string describeValue( MaterialChangeKind kind, hashed_string name ) const;
+        [[nodiscard]] string describeValue( MaterialChangeType type, hashed_string name ) const;
         /** @brief 정의 캐시가 더러우면 다시 만듭니다(`getCachedShaderDefines` · `getPermutationHash`). */
         void refreshCachedDefines() const;
         /**

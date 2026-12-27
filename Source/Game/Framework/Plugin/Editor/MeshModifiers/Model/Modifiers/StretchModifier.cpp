@@ -21,10 +21,10 @@ namespace sw::editor
         StretchModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, { -0.95f, 10.0f }, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, { -0.95f, 10.0f }, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Stretch", "Length change along the main axis (0 = none)" ) )
         },
-            _volumeParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Stretch", "How much the cross section shrinks to keep volume" ) ) }
+            _volumeParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Stretch", "How much the cross section shrinks to keep volume" ) ) }
         {
         }
 
@@ -50,10 +50,10 @@ namespace sw::editor
         SqueezeModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSqueezeAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSqueezeAmountRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "How much to compress along the main axis (0 = no change, negative stretches)" ) )
         },
-            _preserveParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "How much the sides widen to keep volume (0 = none, 1 = full)" ) ) }
+            _preserveParam{ addParam( MeshModifierParamDef{ "Volume Preservation", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( nullptr, "How much the sides widen to keep volume (0 = none, 1 = full)" ) ) }
         {
         }
 
@@ -83,10 +83,10 @@ namespace sw::editor
         TaperModifier()
             : MeshModifier()
             , _amountParam{
-                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kGrowthRange, float3{ 0.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kGrowthRange, float3{ 0.0f, 0.0f, 0.0f } }
                                 .withLayout( "Taper", "Scale change at the top of the main axis (0 = none)" ) )
         },
-            _curveParam{ addParam( MeshModifierParamDef{ "Curve", MeshModifierParamKind::Float, kExponentRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Taper", "Profile exponent; 1 is linear, larger bends the taper" ) ) }
+            _curveParam{ addParam( MeshModifierParamDef{ "Curve", MeshModifierParamType::Float, kExponentRange, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Taper", "Profile exponent; 1 is linear, larger bends the taper" ) ) }
         {
         }
 
@@ -113,10 +113,10 @@ namespace sw::editor
         ScaleModifier()
             : MeshModifier()
             , _uniformParam{
-                  addParam( MeshModifierParamDef{ "Uniform", MeshModifierParamKind::Float, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
+                  addParam( MeshModifierParamDef{ "Uniform", MeshModifierParamType::Float, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( nullptr, "Scale applied to all axes (1 = no change)" ) )
         },
-            _axisScaleParam{ addParam( MeshModifierParamDef{ "Axis Scale", MeshModifierParamKind::Vector3, kSignedFactorRange, float3{ 1.0f, 1.0f, 1.0f } }.withLayout( nullptr, "Extra scale per modifier-space axis (1 1 1 = no change)" ) ) }
+            _axisScaleParam{ addParam( MeshModifierParamDef{ "Axis Scale", MeshModifierParamType::Vector3, kSignedFactorRange, float3{ 1.0f, 1.0f, 1.0f } }.withLayout( nullptr, "Extra scale per modifier-space axis (1 1 1 = no change)" ) ) }
         {
         }
 

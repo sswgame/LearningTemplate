@@ -14,10 +14,10 @@
 
 namespace sw
 {
-    AssetLoadOperation::AssetLoadOperation( const utf8* pKindName, string_view path, MemoryTag memoryTag )
+    AssetLoadOperation::AssetLoadOperation( const utf8* pTypeName, string_view path, MemoryTag memoryTag )
         : _path{ path }
         , _error{}
-        , _pKindName{ pKindName }
+        , _pTypeName{ pTypeName }
         , _memoryTag{ memoryTag }
         , _phase{ kPhaseQueued }
         , _state{ AsyncLoadState::Pending }
@@ -114,7 +114,7 @@ namespace sw
                 pOperation->runLoadIfUnclaimed();
                 IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
                 if ( pLoadListener != nullptr && placement == TaskExecutionThread::CallingThread )
-                    pLoadListener->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
+                    pLoadListener->recordSyncLoad( pOperation->getTypeName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }
             pOperation->runLoadIfUnclaimed();
@@ -128,7 +128,7 @@ namespace sw
 
     expected<AssetCompletionStep> AssetLoadOperation::beginCompletion( AsyncWait /*asyncWait*/ )
     {
-        return unexpected( Error{ ErrorKind::Unsupported, "the asset kind has no completion step", _pKindName }.appendDetail( " " ).appendDetail( _path ) );
+        return unexpected( Error{ ErrorType::Unsupported, "the asset kind has no completion step", _pTypeName }.appendDetail( " " ).appendDetail( _path ) );
     }
 
     expected<AssetCompletionStep> AssetLoadOperation::pollCompletion( AsyncWait /*asyncWait*/ )
@@ -263,7 +263,7 @@ namespace sw
             if ( pOperation->getState() != AsyncLoadState::Failed )
                 continue;
             utf8 arrBuffer[constant::buffer::kMax1024];
-            formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getKindName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
+            formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
             outListError.emplace_back( arrBuffer );
         }
     }

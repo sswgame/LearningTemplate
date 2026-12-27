@@ -25,9 +25,9 @@ namespace sw
 
         /**
          * @brief @p pWindow 가 Wayland 창이면 `WaylandWindow*`, 아니면(nullptr · X11 · Win32) nullptr 입니다.
-         * @details 엔진은 RTTI 를 끄므로 종류(`getSurfaceKind`) 확인과 캐스트를 이 함수 한 곳에 둔다(`X11Window::tryCast` 와 같은 모양) — 다른 창 시스템의 창을 `WaylandWindow*` 로 읽는 `static_cast` 를 바깥에 두지 않는다.
+         * @details 엔진은 RTTI 를 끄므로 종류(`getSurfaceType`) 확인과 캐스트를 이 함수 한 곳에 둔다(`X11Window::tryCast` 와 같은 모양) — 다른 창 시스템의 창을 `WaylandWindow*` 로 읽는 `static_cast` 를 바깥에 두지 않는다.
          */
-        static WaylandWindow* tryCast( GenericWindow* pWindow ) { return pWindow != nullptr && pWindow->getSurfaceKind() == NativeSurfaceKind::Wayland ? static_cast<WaylandWindow*>( pWindow ) : nullptr; }
+        static WaylandWindow* tryCast( GenericWindow* pWindow ) { return pWindow != nullptr && pWindow->getSurfaceType() == NativeSurfaceType::Wayland ? static_cast<WaylandWindow*>( pWindow ) : nullptr; }
 
         /** @brief 컴포지터에 붙어 최상위 창을 만듭니다. 컴포지터가 없거나 xdg-shell · 합성기가 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeWindow( const utf8* pTitle, uint32 width, uint32 height ) override;
@@ -37,7 +37,7 @@ namespace sw
         /** @brief 보낼 요청을 내보내고 컴포지터 연결 소켓을 `poll` 로 기다립니다. */
         void waitForMessages( uint32 timeoutMilliseconds ) override;
         /** @brief 핸들은 wl_surface*, 디스플레이는 wl_display* 입니다. */
-        NativeSurfaceKind getSurfaceKind() const override { return NativeSurfaceKind::Wayland; }
+        NativeSurfaceType getSurfaceType() const override { return NativeSurfaceType::Wayland; }
 
         /** @brief 컴포지터가 창을 한 번 배치(configure)했으면 true 입니다. */
         bool isVisible() const override;
@@ -107,7 +107,7 @@ namespace sw
         [[nodiscard]] bool setCursorVisible( bool bVisible ) override;
 
     protected:
-        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `findSurfaceDisplay` 를 종류(`getSurfaceKind`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
+        // 핸들 읽기는 기반의 보호 구역이다 — 바깥은 `getSurfaceHandle` · `findSurfaceDisplay` 를 종류(`getSurfaceType`)와 함께 읽는다(여기서 다시 public 으로 열지 않는다).
         void* getNativeHandle() const override;
         void* findNativeDisplay() const override;
 

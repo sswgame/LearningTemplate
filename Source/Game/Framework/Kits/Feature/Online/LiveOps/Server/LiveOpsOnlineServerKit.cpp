@@ -93,7 +93,7 @@ namespace sw
                 if ( settings.has_value() == false )
                     return settings;
                 if ( _dispatcher.initialize( context._pStore, kitConfig ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the push dispatcher refused its settings (it logged which one)" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the push dispatcher refused its settings (it logged which one)" } );
                 // 오프라인 푸시는 우편함 키트가 접속하지 않은 계정의 새 우편에, 이벤트 운영은 GM 키트가 쓴다. 부르는 것은 모든 키트가 시작한 뒤다.
                 expected<void> assembled = createPushProviders( entry, context, kitConfig )
                                                .and_then( [&]
@@ -114,7 +114,7 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies&, const UnorderedDependencies& ) override
             {
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the push dispatcher needs the cache router to count the per-account push limit across servers" } );
+                    return unexpected( Error{ ErrorType::InvalidArgument, "the push dispatcher needs the cache router to count the per-account push limit across servers" } );
                 _dispatcher.attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다
                 LiveOpsDependencies dependencies;
                 dependencies._pStore        = context._pStore;
@@ -157,7 +157,7 @@ namespace sw
                 for ( int32 index = 0; index < _providerSet.getProviderCount(); ++index )
                 {
                     if ( _dispatcher.registerProvider( _providerSet.getProvider( index ) ) == false )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "push provider ids must be unique" } );
+                        return unexpected( Error{ ErrorType::InvalidArgument, "push provider ids must be unique" } );
                 }
                 return {};
             }

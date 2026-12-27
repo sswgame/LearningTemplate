@@ -104,7 +104,7 @@ namespace sw
             pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
 
-    void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
+    void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*type*/, uint64 key, NetDeliveryFailure reason )
     {
         ++_stats._deliveryFailedCount;
         SW_LOG_WARNING_ID( "PairedAnimationReplication.DeliveryFailed", "Paired animation session %# never reached connection %# (reason %#) - its participants were not ready there", key, connectionID, static_cast<int32>( reason ) );

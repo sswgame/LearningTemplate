@@ -61,7 +61,7 @@ SW_TEST_CASE( ContentRulesTest, RatingCatalogComesFromGameSettings )
     LocalStoreSubsystem     store{ make_unique<test::ImmediateLocalStore>( &database, LocalSealContext{} ) };
 
     string hubSettingsPath;
-    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeKindPath( "game", "gamesettings", hubSettingsPath ) );
+    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "game", "gamesettings", hubSettingsPath ) );
     GameSettings hubSettings;
     SW_REQUIRE_TRUE( hubSettings.loadFromAsset( AssetID{ hubSettingsPath } ) );
     SW_REQUIRE_TRUE( hubSettings._contentRating.isSet() );

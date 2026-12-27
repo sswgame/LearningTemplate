@@ -81,9 +81,9 @@ namespace sw
         NotEnoughMoney,
     };
 
-    /** @brief `LawEvent` 의 종류입니다(`LawEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
+    /** @brief `LawEvent` 의 종류입니다(`LawEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
-    enum class LawEventKind : uint8
+    enum class LawEventType : uint8
     {
         Witnessed = 0,   ///< 누가 보았다(시민이며 신고를 기다린다)
         Unwitnessed,     ///< 아무도 못 보았다
@@ -99,13 +99,13 @@ namespace sw
     /** @brief 법 쪽에서 생긴 일입니다. */
     struct LawEvent
     {
-        using Kind = LawEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `LawEventKind` 이다
+        using Type = LawEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `LawEventType` 이다
         hashed_string _regionID{};
         hashed_string _crimeID{};
         uint64        _witnessID{ 0 };
         uint32        _incidentID{ 0 };
         int32         _value{ 0 };
-        Kind          _kind{ Kind::Witnessed };
+        Type          _type{ Type::Witnessed };
     };
 
     /**
@@ -228,7 +228,7 @@ namespace sw
         /** @brief 이 사건의 신고 대기를 모두 지웁니다(한 사람이 신고했다). */
         void discardIncident( uint32 incidentID );
         void setWantedLevel( RegionRecord& record, int32 wantedLevel );
-        void pushEvent( LawEvent::Kind kind, const hashed_string& regionID, int32 value, uint32 incidentID = 0,
+        void pushEvent( LawEvent::Type type, const hashed_string& regionID, int32 value, uint32 incidentID = 0,
                         const hashed_string& crimeID = hashed_string{}, uint64 witnessID = 0 );
 
     private:

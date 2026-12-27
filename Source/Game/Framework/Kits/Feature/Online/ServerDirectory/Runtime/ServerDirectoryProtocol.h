@@ -3,7 +3,7 @@
  * @brief 서버 디렉터리의 메서드, 알림, 키트 오류 번호와 본문 형식, 저장소 레코드 코덱을 정의합니다.
  * @details 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          배정 응답은 결과(`ServerDirectoryResult`)를 본문에 싣는다. 점검과 빈 서버는 오류가 아니라 정상 응답이며 클라이언트가 화면에 그린다.
- *          모르는 서버 종류만 키트 오류(`ServerDirectoryError::kUnknownKind`)이다.
+ *          모르는 서버 종류만 키트 오류(`ServerDirectoryError::kUnknownType`)이다.
  *          점검 창과 공지의 저장소 레코드는 다른 빌드가 읽으므로 자기 기술형이다.
  */
 #pragma once
@@ -47,7 +47,7 @@ namespace sw
     /** @brief 키트 오류 코드입니다. `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
     struct ServerDirectoryError
     {
-        static constexpr uint16 kUnknownKind = OnlineMethodRange::kServerDirectory + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
+        static constexpr uint16 kUnknownType = OnlineMethodRange::kServerDirectory + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
     };
 
     /** @brief 서버 목록(`ListServers`)의 요청입니다. */
@@ -56,7 +56,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = ServerRecord::kMaxNameSize )
-        string _kind{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
+        string _type{}; ///< 상한은 `ServerRecord::kMaxNameSize` 와 같다
     };
 
     /** @brief 서버 목록(`ListServers`)의 응답입니다. */

@@ -53,7 +53,7 @@ namespace sw
         const FunctionInfo*                pFunction       = RemoteCallCodec::findFunction( type, functionName );
         const bool                         bServerFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
         const uint32                       sequence        = _sequenceAllocator.getNextValue();
-        NetChannelKind                     channel         = NetChannelKind::ReliableOrdered;
+        NetChannelType                     channel         = NetChannelType::ReliableOrdered;
         const bool                         bWritable       = _pPeers != nullptr && bServerFunction;
         const RemoteCallCodec::WriteResult written =
             bWritable ? RemoteCallCodec::writeCall( _messageWriter, sequence, targetID, RemoteCallCodec::getWorldGeneration( *_pRouter ), *pFunction, listCallArgument, channel ) : RemoteCallCodec::WriteResult::BadArgument;
@@ -80,7 +80,7 @@ namespace sw
         // 대상이 아직 서지 않았다(씬 로드 · 스폰 복제보다 먼저 왔다) — 신뢰 호출은 라우터가 보류한다. 비신뢰는 늦으면 쓸모가 없어 버린다.
         const bool bEarlierWorld  = bOtherWorld && _pRouter->isLaterWorld( call._worldGeneration ) == false; // 뒤 월드의 것이면 그 씬이 설 때까지 기다린다
         const bool bTargetPending = pTarget == nullptr && bEarlierWorld == false;
-        if ( bTargetPending && context._channel == NetChannelKind::ReliableOrdered )
+        if ( bTargetPending && context._channel == NetChannelType::ReliableOrdered )
             return NetHandleResult::NotReady;
         const FunctionInfo* pFunction = pTarget != nullptr ? _targets.findFunctionByID( *pTarget->_pType, call._functionID )._pFunction : nullptr;
         if ( pFunction == nullptr || RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Client ) == false )

@@ -20,7 +20,7 @@ namespace sw
      */
     struct SW_API ProfileStatGroup
     {
-        static constexpr const utf8* kEntryKind = "Profile stat group";
+        static constexpr const utf8* kEntryType = "Profile stat group";
 
         const utf8*   _pName;
         ProfileDevice _device;

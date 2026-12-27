@@ -28,8 +28,8 @@
  *     상태에 실을 핸들은 표 밖의 종류별 형식으로 감쌉니다(RTS 키트 `RTSUnitID`).
  *   별칭이 없으면 마지막에 _ 를 둡니다(빈 __VA_ARGS__ 경고 방지. 파서가 무시합니다).
  *   줄 하나가 정본입니다 — 위 칸에서 파서(레이아웃 스키마 · Interp · RuntimeState 검사), 에디터 위젯, 보간, 상태 직렬화 · 해시가 만들어집니다.
- * SW_REFLECT_BUILTIN_CONTAINER( Match, Kind, WrapperStem, Roles )
- *   Kind: Sequence | Map. WrapperStem 은 `sw::<WrapperStem>Wrapper` 이고, 같은 줄기의 줄은 종류 · 역할이 같아야 합니다.
+ * SW_REFLECT_BUILTIN_CONTAINER( Match, Type, WrapperStem, Roles )
+ *   Type: Sequence | Map. WrapperStem 은 `sw::<WrapperStem>Wrapper` 이고, 같은 줄기의 줄은 종류 · 역할이 같아야 합니다.
  *   Roles: State(RuntimeState 칸이 될 수 있다 — 순서가 정해지고 원소를 제자리에서 쓰는 시퀀스) · Fixed(크기 고정)를 | 로 잇고, 없으면 None.
  *     래퍼 형식의 종류 · 고정 · 제자리 쓰기(`ContainerWrapperOf`)와 칸이 다르면 그 컨테이너를 쓴 생성 코드가 컴파일되지 않습니다.
  *   `array` 줄은 C 고정 배열(`T _arr[N]`)도 탑니다 — Sequence 에 Fixed 여야 합니다.
@@ -81,7 +81,7 @@ SW_REFLECT_BUILTIN_TYPE( MonotonicNanoseconds, sw::MonotonicNanoseconds, none, s
 // 저장 전용 압축 타입
 // C++ 타입 칸에는 별칭(`sw::unorm8x4`)을 적습니다. 템플릿 이름(`NormalizedVector<unorm8, 4>`)의 쉼표가 매크로 인자를 나눕니다.
 // 줄을 더하면 `Core/Math/PackedValues.h` 에 `PackedValueTraits` 특수화가 있어야 합니다(없으면 SerializeContext 가 컴파일되지 않습니다).
-// 줄 차례에 기대는 소비처는 없다 — 표마다 `ReflectBuiltinIndex` 로 줄을 찾고, 숫자 갈래는 형식(`ReflectBuiltinKind`) · Layout 칸이 정한다. 어디에 더해도 된다.
+// 줄 차례에 기대는 소비처는 없다 — 표마다 `ReflectBuiltinIndex` 로 줄을 찾고, 숫자 갈래는 형식(`ReflectBuiltinType`) · Layout 칸이 정한다. 어디에 더해도 된다.
 // -----------------------------------------------------------------------------
 SW_REFLECT_BUILTIN_TYPE( half, sw::half, packed, sw, Packed, none, (), None, _ )
 SW_REFLECT_BUILTIN_TYPE( half2, sw::half2, packed, sw, Packed, none, (), None, _ )

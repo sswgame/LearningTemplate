@@ -108,7 +108,7 @@ namespace sw::editor
             row._previous  = std::move( record._previous );
             row._current   = std::move( record._current );
             row._caller    = history.findCaller( record._stack );
-            row._pKindName = getEnumName( record._kind );
+            row._pTypeName = getEnumName( record._type );
             row._count     = record._count;
             _state._listMaterialChange.push_back( std::move( row ) );
         }
@@ -391,25 +391,25 @@ namespace sw::editor
         return layout;
     }
 
-    BufferViewScalar BufferViewLayout::toViewScalar( ShaderScalarKind scalar )
+    BufferViewScalar BufferViewLayout::toViewScalar( ShaderScalarType scalar )
     {
         switch ( scalar )
         {
-            case ShaderScalarKind::Float:
+            case ShaderScalarType::Float:
             {
                 return BufferViewScalar::Float;
             }
-            case ShaderScalarKind::Int:
+            case ShaderScalarType::Int:
             {
                 return BufferViewScalar::Int;
             }
-            case ShaderScalarKind::Uint:
-            case ShaderScalarKind::Bool:
+            case ShaderScalarType::Uint:
+            case ShaderScalarType::Bool:
             {
                 return BufferViewScalar::Uint;
             }
-            case ShaderScalarKind::Unknown:
-            case ShaderScalarKind::Count:
+            case ShaderScalarType::Unknown:
+            case ShaderScalarType::Count:
             {
                 break;
             }

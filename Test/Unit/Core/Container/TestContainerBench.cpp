@@ -20,7 +20,7 @@ using namespace sw;
 namespace
 {
     /** @brief 열거형 키 해시를 잴 열거형입니다. */
-    enum class ContainerBenchKind : uint32
+    enum class ContainerBenchType : uint32
     {
         First,
     };
@@ -189,8 +189,8 @@ SW_TEST_CASE( ContainerBenchTest, DefaultHashCost, ._tags = "bench", ._disabledR
     const uint64*  pBase = listStorage.data();
     Internal::measureDefaultHash<const uint64*>( "pointer", [pBase]( uint32 index )
     { return pBase + ( index % Internal::kKeyCount ); } );
-    Internal::measureDefaultHash<ContainerBenchKind>( "enum", []( uint32 index )
-    { return static_cast<ContainerBenchKind>( index ); } );
+    Internal::measureDefaultHash<ContainerBenchType>( "enum", []( uint32 index )
+    { return static_cast<ContainerBenchType>( index ); } );
     SW_EXPECT_EQUAL( listStorage.size(), static_cast<size_t>( Internal::kKeyCount ) );
 }
 

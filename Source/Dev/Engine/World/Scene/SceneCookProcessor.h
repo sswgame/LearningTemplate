@@ -83,7 +83,7 @@ namespace sw
         /** @brief 펼친 프리팹 @p asset 을 `collectPrefabObjects` 로 지어 이 변환의 곁 출력을 @p outputPath 에 씁니다. 대상 타입이 어느 부품에도 없으면 `Skipped` 다. */
         [[nodiscard]] CookOutputResult writePrefabOutput( const PrefabAsset& asset, const AbsolutePath& outputPath ) const;
 
-        static constexpr const utf8* kEntryKind = "Scene cook transform";
+        static constexpr const utf8* kEntryType = "Scene cook transform";
 
         const string& getEntryName() const { return _name; }
         /** @brief 꼬리 · 타입 이름 · 두 함수가 모두 찼는지입니다(이름은 `NamedEntryRegistry` 가 본다). */
@@ -111,7 +111,7 @@ namespace sw
         string_view     _extension{};      ///< 이 출처가 읽는 원본 확장자(`.cameras.xml`)
         CollectFunction _pCollect{ nullptr };
 
-        static constexpr const utf8* kEntryKind = "Render feature source";
+        static constexpr const utf8* kEntryType = "Render feature source";
 
         const utf8* getEntryName() const { return _pName; }
         bool        isEntryValid() const { return _extension.empty() == false && _pCollect != nullptr; }

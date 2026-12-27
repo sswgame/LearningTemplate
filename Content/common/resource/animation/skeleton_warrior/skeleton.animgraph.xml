@@ -1,9 +1,9 @@
 <AnimationGraphAsset entry="Spawn_Ground_Skeletons">
 	<parameters>
-		<parameter name="Move" kind="Float" />
-		<parameter name="Dead" kind="Bool" />
-		<parameter name="Hit" kind="Trigger" />
-		<parameter name="Attack" kind="Trigger" />
+		<parameter name="Move" type="Float" />
+		<parameter name="Dead" type="Bool" />
+		<parameter name="Hit" type="Trigger" />
+		<parameter name="Attack" type="Trigger" />
 	</parameters>
 	<nodes>
 		<node id="1" name="Spawn_Ground_Skeletons" x="40.0" y="40.0" loopMode="Once" />
