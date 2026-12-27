@@ -368,7 +368,7 @@ namespace sw
          */
         bool hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const;
         /**
-         * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationReadSource::Render` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
+         * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`needsDrawnFrame` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
          * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.
          */
         [[nodiscard]] bool hasDrawnResultReaderFrom( size_t firstStepIndex ) const;
@@ -383,7 +383,7 @@ namespace sw
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계가 그 앞 프레임의 렌더 기록(TAA · 노출 · 렌더 감시 값)을 읽으면 true 입니다. 그 앞 프레임은 그려야 한다.
          * @details 그리지 않는 대기(`AutomationRunner::canWaitWithoutDrawing`)가 본다.
-         *          렌더를 읽는 것은 `AutomationReadSource::Render` 인 감시 값 · 단계다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면 그 정착이 기록을 새로 쌓으므로
+         *          렌더를 읽는 것은 `needsDrawnFrame` 인 감시 값 · 단계다. 사이에 렌더 정착(`WaitRenderStable` · `Screenshot stability="Render"`)이 있으면 그 정착이 기록을 새로 쌓으므로
          *          뒤의 읽기는 앞 프레임과 상관없다. 측정 구간 · 값 이력(`_bReadsFrameHistory`)은 정착 뒤에 있어도 앞 프레임을 담는다.
          *          정착 감시 값(`_bRenderStableOrder`, `Assets.Pending`)을 기다리는 `<WaitUntil>` 은 제 프레임을 그려 가며 따라잡기까지 세므로 앞 프레임을 읽지 않는다. 스스로 자리 잡는 단계(`_bWaitsUntilStable`, 에디터 클릭)도 같다.
          */

@@ -180,6 +180,7 @@ namespace sw
                 const bool bStableWait = pStep != nullptr && pStep->isWaitOnly() && pRegistration != nullptr && pRegistration->_bRenderStableOrder;
                 if ( bStableWait )
                     return false;
+                // 그려야 바뀌어도 CPU 가 셈하는 값(`AutomationReadSource::DrawnFrame` — `Log.Count` · 에디터 뷰의 선분 수 · UI 배치)은 백엔드마다 같아 세지 않는다.
                 if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render )
                     return true;
                 return VectorUtil::contains( kArrBackendWatchGroup, watch.substr( 0, watch.find( '.' ) ) );
@@ -458,7 +459,11 @@ namespace sw
             return AutomationBackendSplit::Independent;
         if ( text == "all" )
             return AutomationBackendSplit::All;
-        return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backend-split takes independent | all", text } );
+        if ( text == "every-backend" )
+            return AutomationBackendSplit::EveryBackendPart;
+        if ( text == "one-backend" )
+            return AutomationBackendSplit::OneBackendPart;
+        return unexpected( Error{ ErrorKind::InvalidArgument, "-scenario-backend-split takes independent | all | every-backend | one-backend", text } );
     }
 
     vector<string> AutomationPerBackend::filterPassThroughArguments( const vector<string>& listOriginalArgument )
@@ -534,16 +539,21 @@ namespace sw
         using Internal = AutomationPerBackendInternal;
         vector<string> listScenarioList( params._listBackend.size() );
         size_t         nextBackend = static_cast<size_t>( MathUtil::max<int32>( 0, params._splitOffset ) );
+        // 판정이 백엔드에 달린 시나리오를 가려 모두에게 주는 나누기 — Independent 와 그 두 몫. 두 몫은 같은 판정 · 같은 돌림 차례를 쓰므로 합치면 Independent 의 배정이다.
+        const bool bChecksBackendEvaluation = params._split == AutomationBackendSplit::Independent || params._split == AutomationBackendSplit::EveryBackendPart ||
+                                              params._split == AutomationBackendSplit::OneBackendPart;
         for ( const string& path : AutomationScenarioChain::splitList( params._scenarioPath ) )
         {
             const AutomationScenario* const pScenario   = Internal::findScenario( table, path );
             const bool                      bLoaded     = pScenario != nullptr;
-            const bool                      bPerBackend = params._split == AutomationBackendSplit::Independent && bLoaded &&
-                                                          ContainerUtil::containsIf( pScenario->getSteps(), &Internal::isEvaluatedPerBackend );
+            const bool                      bPerBackend = bChecksBackendEvaluation && bLoaded && ContainerUtil::containsIf( pScenario->getSteps(), &Internal::isEvaluatedPerBackend );
             const bool                      bSplit      = params._split != AutomationBackendSplit::None && bLoaded && bPerBackend == false;
+            // 몫 하나만 도는 실행은 다른 몫의 시나리오를 아무에게도 주지 않는다(돌림 차례는 그대로 센다)
+            const bool bInPart = bSplit ? params._split != AutomationBackendSplit::EveryBackendPart : params._split != AutomationBackendSplit::OneBackendPart;
             for ( size_t i = 0; i < listScenarioList.size(); ++i )
             {
-                if ( bSplit == false || i == nextBackend % listScenarioList.size() )
+                const bool bOwnTurn = bSplit == false || i == nextBackend % listScenarioList.size();
+                if ( bInPart && bOwnTurn )
                 {
                     if ( listScenarioList[i].empty() == false )
                         listScenarioList[i] += ',';

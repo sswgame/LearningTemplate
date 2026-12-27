@@ -113,7 +113,7 @@ namespace sw
             }
 
             /**
-             * @brief @p step 이 그린 결과(`AutomationReadSource::Render` 인 단계 · 감시 값)를 읽을 수 있으면 true 입니다.
+             * @brief @p step 이 그린 결과(`needsDrawnFrame` 인 단계 · 감시 값 — `Render` · `DrawnFrame`)를 읽을 수 있으면 true 입니다.
              * @details 이 프로세스에 등록되지 않은 이름(없는 모듈의 단계 · 감시 값)은 읽는다고 본다 — 그리기를 빼거나 시나리오를 거절하는 쪽이 틀리지 않게.
              */
             [[nodiscard]] static bool mayReadDrawnResult( const AutomationStep& step )
@@ -124,7 +124,7 @@ namespace sw
                 const bool                         bUnknown      = pRegistration == nullptr || ( bNamesWatch && pWatch == nullptr );
                 if ( bUnknown )
                     return true;
-                return pRegistration->_source == AutomationReadSource::Render || ( pWatch != nullptr && pWatch->_source == AutomationReadSource::Render );
+                return needsDrawnFrame( pRegistration->_source ) || ( pWatch != nullptr && needsDrawnFrame( pWatch->_source ) );
             }
 
             /**
