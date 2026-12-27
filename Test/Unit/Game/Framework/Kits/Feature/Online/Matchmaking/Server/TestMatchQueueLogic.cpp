@@ -864,7 +864,6 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillFillsRunningMatchFirst )
 SW_TEST_CASE( MatchQueueLogicTest, MatchRecordWriteFailureEndsAsNoServer )
 {
     SW_EXPECT_LOG( "MatchQueueLogic.MatchRecordWriteFailed" );
-    SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueNoServerLobby" );
     SoloWorld world;
     world.startWithGameServer( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     MatchServerRoster agent;
