@@ -16,7 +16,7 @@ const { kIdentityTablePath, kLayoutTablePath } = require('vscode-shared/Source/C
 const { kArrSourceFolder } = require('./MacroSource');
 const { NameKind } = require('./MaterialDefine');
 const { kOutsideTitle, MaterialReport } = require('./MaterialReport');
-const { kMessageHeaderSpec, kMessageIDHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
+const { kMessageHeaderSpec, makeMessageSnippets } = require('./MessageSnippet');
 const { ShaderChecker } = require('./ShaderChecker');
 const { kEngineConstantsPath, ShaderIndex } = require('./ShaderIndex');
 const { findNameAt } = require('./ShaderText');
@@ -292,11 +292,11 @@ class ShaderAssistController {
             return [];
         const index = await project.getIndex();
         const filePath = index.toRelativePath(document.uri.fsPath);
-        const [headerPath, idHeaderPath] = [kMessageHeaderSpec, kMessageIDHeaderSpec].map((spec) => index.resolveInclude(filePath, spec));
-        if (headerPath === null || idHeaderPath === null)
-            throw new Error(`${kMessageHeaderSpec} · ${kMessageIDHeaderSpec} 가 include 뿌리에 없다`);
+        const headerPath = index.resolveInclude(filePath, kMessageHeaderSpec);
+        if (headerPath === null)
+            throw new Error(`${kMessageHeaderSpec} 가 include 뿌리에 없다`);
         const headerText = await fs.promises.readFile(path.join(project.root, headerPath), 'utf8');
-        return makeMessageSnippets(index.getFile(headerPath), index.getFile(idHeaderPath), headerText).map(({ name, body, description }) => {
+        return makeMessageSnippets(index.getFile(headerPath), headerText).map(({ name, body, description }) => {
             const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Snippet);
             item.insertText = new vscode.SnippetString(body);
             item.detail = `#include "${kMessageHeaderSpec}"`;

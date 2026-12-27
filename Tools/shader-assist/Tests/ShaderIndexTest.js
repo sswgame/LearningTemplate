@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 
-const { kMessageHeaderSpec, kMessageIDHeaderSpec, makeMessageSnippets } = require('../Source/MessageSnippet');
+const { kMessageHeaderSpec, makeMessageSnippets } = require('../Source/MessageSnippet');
 const { ShaderIndex, readShaderLayout } = require('../Source/ShaderIndex');
 const { maskComments } = require('../Source/ShaderText');
 
@@ -73,12 +73,12 @@ test('every include and every Struct::function call of this repository resolves'
 
 test('message snippets follow the macros of the real header', async () => {
     const index = await ShaderIndex.open(kRepositoryRoot);
-    const [headerPath, idHeaderPath] = [kMessageHeaderSpec, kMessageIDHeaderSpec].map((spec) => index.resolveInclude(`${index.contentFolder}/any.hlsl`, spec));
-    const listSnippet = makeMessageSnippets(index.getFile(headerPath), index.getFile(idHeaderPath), readRepositoryFile(headerPath));
+    const headerPath = index.resolveInclude(`${index.contentFolder}/any.hlsl`, kMessageHeaderSpec);
+    const listSnippet = makeMessageSnippets(index.getFile(headerPath), readRepositoryFile(headerPath));
     const mapSnippet = new Map(listSnippet.map((snippet) => [snippet.name, snippet]));
-    assert.deepEqual(Array.from(mapSnippet.keys()).sort(), ['SW_GPU_ASSERT', 'SW_GPU_ASSERT_ARGS', 'SW_GPU_CHECK', 'SW_GPU_CHECKS_BEGIN', 'SW_GPU_LOG', 'SW_GPU_MESSAGE_PIXEL', 'SW_GPU_MESSAGE_THREAD', 'SW_GPU_PRINT']);
+    assert.deepEqual(Array.from(mapSnippet.keys()).sort(), ['SW_GPU_ASSERT', 'SW_GPU_CHECK', 'SW_GPU_CHECKS_BEGIN', 'SW_GPU_LOG', 'SW_GPU_MESSAGE_PIXEL', 'SW_GPU_MESSAGE_THREAD', 'SW_GPU_PRINT_TEXT', 'SW_GPU_WARN']);
     assert.equal(mapSnippet.get('SW_GPU_MESSAGE_THREAD').body, 'SW_GPU_MESSAGE_THREAD( ${1:message}, ${2:thread} );');
     assert.equal(mapSnippet.get('SW_GPU_CHECKS_BEGIN').body, 'SW_GPU_CHECKS_BEGIN( ${1:checks}, ${2:message} )\n\t$0\nSW_GPU_CHECKS_END( ${1:checks} )');
-    assert.match(mapSnippet.get('SW_GPU_ASSERT').body, /^SW_GPU_ASSERT\( \$\{1:message\}, \$\{2:condition\}, \$\{3\|SW_GPU_ASSERT_ID_\w+(?:,SW_GPU_ASSERT_ID_\w+)+\|\}, \$\{4:value\} \);$/);
+    assert.equal(mapSnippet.get('SW_GPU_ASSERT').body, 'SW_GPU_ASSERT( ${1:message}, ${2:condition}, ${3:text}, ${4:value} );');
     assert.ok(listSnippet.every(({ description }) => description !== ''), '헤더의 쓰는 법에 매크로마다 설명이 있다');
 });
