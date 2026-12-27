@@ -88,7 +88,7 @@ namespace sw
             if ( fileName.empty() )
                 return false;
             const bool bRead = readStateFile( fileName, inoutState );
-            markProgressFile( fileName, bRead );
+            recordProgressRead( fileName, bRead );
             return bRead;
         }
         /** @brief 판 @p gameMode 의 읽지 못한 진행 파일을 버리기로 합니다 — 다음 `writeProgress` 가 그 파일을 덮습니다. 사용자가 진행을 일부러 비울 때만 부릅니다. */
@@ -148,7 +148,7 @@ namespace sw
         /** @brief 이 실행이 진행 파일 @p fileName 의 읽기를 거절했으면 true 입니다. */
         [[nodiscard]] bool isProgressFileRefused( string_view fileName ) const;
         /** @brief 진행 파일 @p fileName 을 읽은 결과를 적습니다(읽혔으면 거절 목록에서 뺀다). */
-        void markProgressFile( string_view fileName, bool bRead );
+        void recordProgressRead( string_view fileName, bool bRead );
         /** @brief 플랫폼이 서지 않았거나 파일이 없으면 false 이고 @p outBytes 는 비어 있습니다. */
         [[nodiscard]] bool readProgressFile( string_view fileName, vector<uint8>& outBytes );
         /**

@@ -10,22 +10,19 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
-#include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/ReputationCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
-#include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/ProgressFileStartCheck.h"
-#include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Progression/ProgressFileFixture.h"
 
 SW_TEST_FILE_BEGIN( TestProgressionCatalogs )
 
@@ -33,22 +30,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 폴더 하나의 파일 저장소에 플랫폼을 세운 통계 서브시스템을 만듭니다(게임 인스턴스가 넣는 것과 같은 바닥 · 같은 입구). 다시 만들면 같은 폴더를 읽는 다시 켠 실행이다. */
-    struct ProgressFileFixture
-    {
-        test::LocalStoreSealParts _seal;
-        AbsolutePath              _root{ test::makeScratchPath( "progress_file" ) };
-        GameSettings              _settings; ///< 통계 카탈로그를 적지 않았다 — 통계 · 업적은 서지 않고 진행 파일만 오간다
-
-        unique_ptr<PlayerStatsSubsystem> makeStats()
-        {
-            unique_ptr<ILocalStore>          store = make_unique<ThreadedLocalStore>( make_unique<FileLocalStoreBackend>( _root ), _seal.makeSealContext() );
-            unique_ptr<PlayerStatsSubsystem> stats = make_unique<PlayerStatsSubsystem>( _settings );
-            stats->setPlatform( make_unique<LocalPlatformServices>( std::move( store ) ) );
-            return stats;
-        }
-    };
-
     /** @brief `RunAccountProgress` 와 상태 머리의 표가 다른 진행 상태입니다(같은 이름의 파일을 다른 형식이 썼을 때의 바이트). */
     struct ForeignProgress
     {
@@ -321,7 +302,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileSurvivesARestartAndStaysWithI
     test::ReflectedFieldRead::write( *pFirst, test::ProgressFileStartCheck::kField, string( "first.progress" ) );
     test::ReflectedFieldRead::write( *pSecond, test::ProgressFileStartCheck::kField, string( "second.progress" ) );
 
-    ProgressFileFixture fixture;
+    test::ProgressFileFixture fixture{ "progress_file" };
     RunAccountProgress  saved;
     saved._gold     = 7;
     saved._runCount = 3;
@@ -362,7 +343,7 @@ SW_TEST_CASE( ProgressionCatalogsTest, ProgressFileWithAnotherStateHeaderIsRefus
     SW_REQUIRE_NOT_NULL( pGameMode );
     test::ReflectedFieldRead::write( *pGameMode, test::ProgressFileStartCheck::kField, string( "foreign.progress" ) );
 
-    ProgressFileFixture fixture;
+    test::ProgressFileFixture fixture{ "progress_file" };
     ForeignProgress     foreign;
     foreign._value = 9;
     {

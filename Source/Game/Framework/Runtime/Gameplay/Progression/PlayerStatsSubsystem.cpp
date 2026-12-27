@@ -137,7 +137,7 @@ namespace sw
         return VectorUtil::contains( _listRefusedProgressFile, string( fileName ) );
     }
 
-    void PlayerStatsSubsystem::markProgressFile( string_view fileName, bool bRead )
+    void PlayerStatsSubsystem::recordProgressRead( string_view fileName, bool bRead )
     {
         const string name( fileName );
         (void)VectorUtil::removeSingle( _listRefusedProgressFile, name );
