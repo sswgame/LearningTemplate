@@ -229,9 +229,8 @@ namespace sw
         {
             const bool           bLarge  = reputation.getValue( animal._id ) >= animal._largeAffinity;
             const hashed_string& product = bLarge ? animal._largeProduct.key() : animal._product.key();
-            if ( bag.hasRoomFor( product, 1 + yieldBonus ) )
+            if ( bag.tryAddItem( product, 1 + yieldBonus ) )
             {
-                (void)bag.addItem( product, 1 + yieldBonus ); // 위에서 자리를 봤다
                 state._bProductReady = false;
                 ++_productCount;
                 return FarmTendResult::Collected;
@@ -407,9 +406,8 @@ namespace sw
         const int32 agedSteps = pTree->_qualityDays > 0 ? ( pState->_ageDays - pTree->_growthDays ) / pTree->_qualityDays : 0;
         const int32 quality   = MathUtil::clamp( agedSteps, 0, pTree->_maxQuality );
         const int32 count     = pState->_produceCount;
-        if ( bag.hasRoomFor( pTree->_produce.key(), count, quality ) == false )
+        if ( bag.tryAddItem( pTree->_produce.key(), count, quality ) == false )
             return 0;
-        (void)bag.addItem( pTree->_produce.key(), count, quality ); // 위에서 자리를 봤다
         pState->_produceCount = 0;
         return count;
     }
@@ -431,9 +429,8 @@ namespace sw
             const bool bUnread = flags.hasFlag( letter._flag ) && VectorUtil::contains( _listReadLetter, letter._id ) == false;
             if ( bUnread == false )
                 continue;
-            if ( bag.hasRoomFor( letter._item.key(), letter._count, letter._quality ) == false )
+            if ( bag.tryAddItem( letter._item.key(), letter._count, letter._quality ) == false )
                 return nullopt;
-            (void)bag.addItem( letter._item.key(), letter._count, letter._quality ); // 위에서 자리를 봤다
             _listReadLetter.push_back( letter._id );
             return letter._id;
         }

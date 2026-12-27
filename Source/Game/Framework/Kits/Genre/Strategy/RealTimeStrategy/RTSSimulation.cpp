@@ -665,12 +665,8 @@ namespace sw
         const bool bMissingTech  = def._requires.empty() == false && hasRequirement( player, def._requires ) == false;
         if ( bWrongFaction || bMissingTech )
             return RTSCommandResult::TechRequired;
-        for ( const RTSResourceAmount& cost : def._listCost )
-        {
-            if ( pPlayer->_pWallet->canAfford( cost._resource, cost._amount ) == false )
-                return RTSCommandResult::NotEnoughResources;
-        }
-        return RTSCommandResult::Ok;
+        const bool bAffordable = pPlayer->_pWallet->canAffordAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost );
+        return bAffordable ? RTSCommandResult::Ok : RTSCommandResult::NotEnoughResources;
     }
 
     // ------------------------------------------------------------------------------
@@ -1807,12 +1803,9 @@ namespace sw
 
     void RTSSimulation::payCost( RTSPlayer& player, const RTSUnitDef& def ) const
     {
-        // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 값 목록의 자원은 서로 다르므로(`RTSCatalog.CostRepeated`) 줄마다 본 검사가 전체 검사이고, 한쪽만 빠지지 않는다.
-        for ( const RTSResourceAmount& cost : def._listCost )
-        {
-            if ( player._pWallet->trySpend( cost._resource, cost._amount ) == false )
-                SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
-        }
+        // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 지갑이 목록 전체를 다시 보고 모두 빼거나 하나도 빼지 않는다(한쪽 자원만 빠지지 않는다).
+        if ( player._pWallet->trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost ) == false )
+            SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
     }
 
     void RTSSimulation::refundCost( RTSPlayer& player, const RTSUnitDef& def ) const

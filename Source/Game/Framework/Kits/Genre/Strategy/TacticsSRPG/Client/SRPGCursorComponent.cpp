@@ -73,7 +73,7 @@ namespace sw
             // 첫 아군 유닛 칸에서 시작한다(디렉터는 아군을 먼저 놓는다).
             for ( const SRPGUnit& unit : director.getField().getUnits() )
             {
-                if ( unit._team == kSRPGPlayerTeam )
+                if ( unit._team == kPlayerTeam )
                 {
                     _cursor = unit._cell;
                     break;
@@ -171,7 +171,7 @@ namespace sw
 
     SRGBColor SRPGCursorComponent::findUnitColor( int32 team, bool bSelected ) const
     {
-        if ( team == kSRPGPlayerTeam )
+        if ( team == kPlayerTeam )
             return bSelected ? _selectedColor : _playerColor;
         return team == kSRPGThirdTeam ? _thirdColor : _enemyColor;
     }

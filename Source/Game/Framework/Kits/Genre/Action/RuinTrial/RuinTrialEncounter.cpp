@@ -45,9 +45,8 @@ namespace sw
         _random                     = DeterministicRandom32{ seed };
         const RuinTrialRules& rules = catalog.getRules();
 
-        HealthRules playerRules;
-        playerRules._maxHealth = rules._playerHealth;
-        const bool bBodies     = _player.initialize( playerRules ) && _boss.initialize( catalog.getBoss()._health );
+        HealthRules playerRules = HealthRules::fromMaxHealth( rules._playerHealth );
+        const bool  bBodies     = _player.initialize( playerRules ) && _boss.initialize( catalog.getBoss()._health );
         if ( bBodies == false || _staminaGauge.initialize( catalog.getStamina() ) == false )
             return false;
         _listFoe.resize( catalog.getFoes().size() );
@@ -72,8 +71,7 @@ namespace sw
         _pCatalog = &catalog;
         if ( _staminaGauge.replaceSettings( catalog.getStamina() ) == false )
             return false;
-        HealthRules playerRules;
-        playerRules._maxHealth = catalog.getRules()._playerHealth;
+        HealthRules playerRules = HealthRules::fromMaxHealth( catalog.getRules()._playerHealth );
         if ( _player.replaceSettings( playerRules ) == false || _boss.replaceSettings( catalog.getBoss()._health ) == false )
             return false;
         for ( size_t index = 0; index < _listFoe.size(); ++index )

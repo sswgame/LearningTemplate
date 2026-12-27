@@ -279,7 +279,7 @@ namespace sw
         else if ( input.wasActionTriggered( _switchAction ) )
         {
             const int32 active    = director.getBattle().getActiveIndex( director.getCommandPosition() );
-            const int32 partySize = static_cast<int32>( director.getBattle().getParty( MonsterBattle::kPlayerTeam ).size() );
+            const int32 partySize = static_cast<int32>( director.getBattle().getParty( kPlayerTeam ).size() );
             for ( int32 offset = 1; offset < partySize; ++offset )
             {
                 if ( director.submitSwitch( ( active + offset ) % partySize ) )
@@ -314,8 +314,8 @@ namespace sw
     int32 MonsterCollectorViewComponent::findTargetPosition( const MonsterBattle& battle ) const
     {
         const int32 slot     = _targetSlot < battle.getSlotCount() ? _targetSlot : 0;
-        const int32 position = MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot );
-        return battle.isStanding( position ) ? position : MonsterBattle::computePosition( MonsterBattle::kFoeTeam, battle.getSlotCount() - 1 - slot );
+        const int32 position = MonsterBattle::computePosition( kEnemyTeam, slot );
+        return battle.isStanding( position ) ? position : MonsterBattle::computePosition( kEnemyTeam, battle.getSlotCount() - 1 - slot );
     }
 
     void MonsterCollectorViewComponent::draw( const MonsterCollectorGameModeComponent& director, GameObjectManager& manager )
@@ -331,9 +331,9 @@ namespace sw
         for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
         {
             const float3 slotOffset = kSlotOffset * static_cast<float32>( slot );
-            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, slot ) ) )
+            if ( battle.isStanding( MonsterBattle::computePosition( kPlayerTeam, slot ) ) )
                 (void)_monsters.show( manager, _monsterPrefab, player + ( kLeadOffset + slotOffset ), kMonsterScale, 0.0f, _leadColor );
-            if ( battle.isStanding( MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot ) ) )
+            if ( battle.isStanding( MonsterBattle::computePosition( kEnemyTeam, slot ) ) )
                 (void)_monsters.show( manager, _monsterPrefab, player + ( kFoeOffset + slotOffset ), kMonsterScale, 0.0f, _foeColor );
         }
     }

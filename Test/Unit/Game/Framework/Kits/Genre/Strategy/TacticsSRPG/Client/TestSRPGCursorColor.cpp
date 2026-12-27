@@ -47,9 +47,9 @@ SW_TEST_CASE( SRPGCursorColorTest, ThirdFactionHasItsOwnColor )
     test::ReflectedFieldRead::write( *pCursor, kThirdColorField, third );
 
     using FindUnitColor = test::ReflectedMethod<SRGBColor( int32, bool )>;
-    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kSRPGPlayerTeam, false ) == player );
-    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kSRPGPlayerTeam, true ) == selected );
-    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kSRPGEnemyTeam, true ) == enemy );
+    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kPlayerTeam, false ) == player );
+    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kPlayerTeam, true ) == selected );
+    SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kEnemyTeam, true ) == enemy );
     SW_EXPECT_TRUE( FindUnitColor::call( *pCursor, kFindUnitColor, kSRPGThirdTeam, false ) == third );
 }
 

@@ -186,9 +186,9 @@ namespace sw
 
     const SRGBColor& ConquestViewComponent::findTeamColor( int32 team ) const
     {
-        if ( team == kConquestPlayerTeam )
+        if ( team == kPlayerTeam )
             return _playerColor;
-        return team == kConquestEnemyTeam ? _enemyColor : _neutralColor;
+        return team == kEnemyTeam ? _enemyColor : _neutralColor;
     }
 
     void ConquestViewComponent::updateHUD( const ConquestGameModeComponent& director )

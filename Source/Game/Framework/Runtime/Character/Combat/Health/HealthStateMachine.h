@@ -75,6 +75,14 @@ namespace sw
         uint8 _bDamageInterruptsRevive{ SW_TRUE }; ///< 부활 받는 중에 맞으면 부활이 끊긴다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bKeepReviveProgress{ SW_FALSE }; ///< 끊겨도 진행을 남긴다(DBD 치료). 아니면 처음부터 다시 한다(배틀로얄)
+
+        /** @brief 최대 체력만 정한 설정입니다. 실드 · 재생 · 기절 · 경직이 없는 몸이다(나머지 칸은 선언의 기본값). */
+        [[nodiscard]] static HealthRules fromMaxHealth( float32 maxHealth )
+        {
+            HealthRules rules;
+            rules._maxHealth = maxHealth;
+            return rules;
+        }
     };
 
     /** @brief 체력 상태입니다. 리플렉션 열거(상태 칸 `HealthStateMachine::_state` 가 값으로 싣는다)입니다. */

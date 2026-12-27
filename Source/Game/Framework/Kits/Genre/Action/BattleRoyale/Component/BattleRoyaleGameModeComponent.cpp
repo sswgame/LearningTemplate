@@ -585,21 +585,11 @@ namespace sw
             return true;
         }
         if ( isAmmoItem( item._itemID ) )
-        {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
-            if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count, item._quality ); // 자리를 봤다
-            return bRoom;
-        }
+            return player._inventory.tryAddItem( item._itemID, item._count, item._quality );
         if ( _pWeaponCatalog->findAttachment( item._itemID ) != nullptr )
             return attachItem( entry, item._itemID );
         if ( _pCatalog->findThrowable( item._itemID ) != nullptr || _pCatalog->findConsumable( item._itemID ) != nullptr )
-        {
-            const bool bRoom = player._inventory.hasRoomFor( item._itemID, item._count, item._quality );
-            if ( bRoom )
-                (void)player._inventory.addItem( item._itemID, item._count, item._quality );
-            return bRoom;
-        }
+            return player._inventory.tryAddItem( item._itemID, item._count, item._quality );
         // 같은 슬롯을 이미 채웠으면 남겨 둔다 — 뒤에 오는 사람이 줍는다.
         const BattleRoyaleArmorFragment* const pArmor = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( item._itemID );
         if ( pArmor == nullptr )

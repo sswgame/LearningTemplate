@@ -163,25 +163,25 @@ namespace sw
         /** @brief 전투에서 다음 명령이 향하는 플레이어 자리입니다 — 교체를 기다리는 자리가 먼저다. */
         int32 getCommandPosition() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().findSwitchPosition( MonsterBattle::kPlayerTeam ).has_value(); }
+        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && getBattle().findSwitchPosition( kPlayerTeam ).has_value(); }
         /** @brief 감시 값: 명령을 받는 플레이어 자리의 순서입니다(1:1 과 전투 밖은 0). */
         FUNCTION( Watch = "MonsterCollector.CommandSlot", Tooltip = "Battle slot the next player command goes to" )
         int32 getCommandSlot() const { return _phase == MonsterCollectorPhase::Battle ? getCommandPosition() / MonsterBattle::kTeamCount : 0; }
         /** @brief 감시 값: 플레이어 편에서 서 있는 개체 수입니다(전투 밖은 0). */
         FUNCTION( Watch = "MonsterCollector.PlayerStanding", Tooltip = "Player monsters standing in the battle" )
-        int32 getPlayerStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( MonsterBattle::kPlayerTeam ) : 0; }
+        int32 getPlayerStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( kPlayerTeam ) : 0; }
         /** @brief 감시 값: 상대 편에서 서 있는 개체 수입니다(전투 밖은 0). */
         FUNCTION( Watch = "MonsterCollector.FoeStanding", Tooltip = "Opposing monsters standing in the battle" )
-        int32 getFoeStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( MonsterBattle::kFoeTeam ) : 0; }
+        int32 getFoeStandingCount() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().countStanding( kEnemyTeam ) : 0; }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeHP", Tooltip = "HP of the wild monster (0 outside a battle)" )
         int32 getFoeHP() const;
         /** @brief 감시 값: 첫 상대 자리의 스피드 단계(−6..+6)입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.FoeSpeedStage", Tooltip = "Speed stage of the first opposing monster (0 outside a battle)" )
-        int32 getFoeSpeedStage() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getStage( MonsterBattle::kFoeTeam, MonsterStat::Speed ) : 0; }
+        int32 getFoeSpeedStage() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getStage( kEnemyTeam, MonsterStat::Speed ) : 0; }
         /** @brief 감시 값: 첫 플레이어 자리에 나선 파티 순서입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "MonsterCollector.ActiveIndex", Tooltip = "Party index of the monster in the first player slot (0 outside a battle)" )
-        int32 getActiveIndex() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getActiveIndex( MonsterBattle::kPlayerTeam ) : 0; }
+        int32 getActiveIndex() const { return _phase == MonsterCollectorPhase::Battle ? getBattle().getActiveIndex( kPlayerTeam ) : 0; }
         /** @brief 감시 값: 명령을 받는 개체의 첫 기술 칸에 남은 PP 입니다. 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "MonsterCollector.LeadPP", Tooltip = "PP left in the first move slot of the monster that takes the commands" )
         optional<int32> findLeadPP() const;

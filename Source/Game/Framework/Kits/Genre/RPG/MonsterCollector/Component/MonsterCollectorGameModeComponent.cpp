@@ -162,7 +162,7 @@ namespace sw
             return 0;
         // 2:2 에서 첫 자리가 비었으면 남은 상대의 HP 다.
         const MonsterBattle& battle   = getBattle();
-        const int32          position = battle.isStanding( MonsterBattle::kFoeTeam ) ? MonsterBattle::kFoeTeam : MonsterBattle::computePosition( MonsterBattle::kFoeTeam, battle.getSlotCount() - 1 );
+        const int32          position = battle.isStanding( kEnemyTeam ) ? kEnemyTeam : MonsterBattle::computePosition( kEnemyTeam, battle.getSlotCount() - 1 );
         return battle.getActive( position )._hp;
     }
 
@@ -644,11 +644,11 @@ namespace sw
     int32 MonsterCollectorGameModeComponent::getCommandPosition() const
     {
         const MonsterBattle&  battle         = getBattle();
-        const optional<int32> switchPosition = battle.findSwitchPosition( MonsterBattle::kPlayerTeam );
+        const optional<int32> switchPosition = battle.findSwitchPosition( kPlayerTeam );
         if ( switchPosition.has_value() )
             return *switchPosition;
-        const optional<int32> commandPosition = battle.findCommandPosition( MonsterBattle::kPlayerTeam );
-        return commandPosition.has_value() ? *commandPosition : MonsterBattle::kPlayerTeam;
+        const optional<int32> commandPosition = battle.findCommandPosition( kPlayerTeam );
+        return commandPosition.has_value() ? *commandPosition : kPlayerTeam;
     }
 
     optional<MonsterAction> MonsterCollectorGameModeComponent::findFoeAction( int32 position ) const
@@ -659,7 +659,7 @@ namespace sw
         float32                 bestDamage = 0.0f;
         for ( int32 targetSlot = 0; targetSlot < battle.getSlotCount(); ++targetSlot )
         {
-            const int32 targetPosition = MonsterBattle::computePosition( MonsterBattle::kPlayerTeam, targetSlot );
+            const int32 targetPosition = MonsterBattle::computePosition( kPlayerTeam, targetSlot );
             if ( battle.isStanding( targetPosition ) == false )
                 continue;
             for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
@@ -689,11 +689,11 @@ namespace sw
         if ( battle.setAction( getCommandPosition(), action ) == false )
             return false;
         // 2:2 는 남은 자리의 명령을 마저 받은 뒤에 라운드를 돌린다.
-        if ( battle.findCommandPosition( MonsterBattle::kPlayerTeam ).has_value() )
+        if ( battle.findCommandPosition( kPlayerTeam ).has_value() )
             return true;
         for ( int32 slot = 0; slot < battle.getSlotCount(); ++slot )
         {
-            const int32 position = MonsterBattle::computePosition( MonsterBattle::kFoeTeam, slot );
+            const int32 position = MonsterBattle::computePosition( kEnemyTeam, slot );
             if ( battle.isStanding( position ) == false )
                 continue;
             const optional<MonsterAction> foeAction = findFoeAction( position );
@@ -702,9 +702,9 @@ namespace sw
         }
         battle.resolveRound();
         // 상대의 빈 자리는 다음 개체가 바로 채운다. 교체 대기는 남은 개체가 있을 때만 걸린다.
-        for ( optional<int32> position = battle.findSwitchPosition( MonsterBattle::kFoeTeam ); position.has_value(); position = battle.findSwitchPosition( MonsterBattle::kFoeTeam ) )
+        for ( optional<int32> position = battle.findSwitchPosition( kEnemyTeam ); position.has_value(); position = battle.findSwitchPosition( kEnemyTeam ) )
         {
-            const int32 partySize = static_cast<int32>( battle.getParty( MonsterBattle::kFoeTeam ).size() );
+            const int32 partySize = static_cast<int32>( battle.getParty( kEnemyTeam ).size() );
             for ( int32 index = 0; index < partySize; ++index )
             {
                 if ( battle.switchFainted( *position, index ) )
@@ -745,7 +745,7 @@ namespace sw
         const MatchResult result = run._battle.getResult();
         if ( result == MatchResult::Ongoing )
             return;
-        run._storage.getParty() = run._battle.getParty( MonsterBattle::kPlayerTeam ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
+        run._storage.getParty() = run._battle.getParty( kPlayerTeam ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
         evolveParty();
         if ( result == MatchResult::Lose )
         {
@@ -856,8 +856,8 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         const MonsterCollectorGameState& run         = *_run;
-        const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
-                                                       run._battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
+        const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( kPlayerTeam ).empty() == false &&
+                                                       run._battle.getParty( kEnemyTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField        = AABB2D{ _walkSettings._min, _walkSettings._max }.contains( _playerPosition );
         const bool bPendingUnknown = ContainerUtil::containsIf( _listPendingMove, [&]( const MonsterPendingMove& pending )

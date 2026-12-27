@@ -208,6 +208,8 @@ namespace sw
 
         /** @brief 넣고, 넣은 개수를 반환합니다. 슬롯이나 무게가 모자라면 일부만 넣습니다. @p quality(0 이상)는 이 묶음의 품질이고 품질이 다른 칸에는 쌓지 않습니다. */
         int32 addItem( const hashed_string& itemID, int32 count, int32 quality = 0 );
+        /** @brief @p count 개가 모두 들어갈 자리가 있을 때만 넣고 true 를 반환합니다(`hasRoomFor` 를 보고 `addItem`). 자리가 모자라면 가방은 그대로이고 false 입니다. */
+        [[nodiscard]] bool tryAddItem( const hashed_string& itemID, int32 count, int32 quality = 0 );
         /** @brief 슬롯 하나(내구도 포함)를 통째로 넣습니다. 모두 들어갔으면 true 입니다. */
         [[nodiscard]] bool addStack( const InventorySlot& stack );
         /**

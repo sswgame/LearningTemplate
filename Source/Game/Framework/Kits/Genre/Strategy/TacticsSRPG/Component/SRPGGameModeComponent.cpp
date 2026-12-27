@@ -135,7 +135,7 @@ namespace sw
         }
         for ( const SRPGUnitPlacement& placement : layout._listEnemyPlacement )
         {
-            const expected<int32> unitIndex = field->addUnit( placement._unitID.key(), _pilot.key(), kSRPGEnemyTeam, placement._cell );
+            const expected<int32> unitIndex = field->addUnit( placement._unitID.key(), _pilot.key(), kEnemyTeam, placement._cell );
             if ( unitIndex.has_value() )
             {
                 field->setCommander( *unitIndex, placement._bCommander == SW_TRUE );
@@ -233,7 +233,7 @@ namespace sw
 
     void SRPGGameModeComponent::onGameStarted()
     {
-        SW_LOG_INFO_ID( "SRPG.Started", "[SRPG] battle: %# against %# - the player phase waits for commands (confirm cell, end phase)", requireField().countAlive( kSRPGPlayerTeam ), requireField().countAlive( kSRPGEnemyTeam ) );
+        SW_LOG_INFO_ID( "SRPG.Started", "[SRPG] battle: %# against %# - the player phase waits for commands (confirm cell, end phase)", requireField().countAlive( kPlayerTeam ), requireField().countAlive( kEnemyTeam ) );
     }
 
     bool SRPGGameModeComponent::isAwaitingCommand() const
@@ -243,7 +243,7 @@ namespace sw
 
     bool SRPGGameModeComponent::isAITurn() const
     {
-        return requireField().getPhaseTeam() != kSRPGPlayerTeam || isAutoBattleOn();
+        return requireField().getPhaseTeam() != kPlayerTeam || isAutoBattleOn();
     }
 
     bool SRPGGameModeComponent::toggleAutoBattle()
@@ -329,7 +329,7 @@ namespace sw
         if ( _selectedUnit < 0 )
         {
             const SRPGUnit* pUnit       = cellUnit.has_value() ? requireField().findUnit( *cellUnit ) : nullptr;
-            const bool      bSelectable = pUnit != nullptr && pUnit->_team == kSRPGPlayerTeam && requireField().canAct( *cellUnit );
+            const bool      bSelectable = pUnit != nullptr && pUnit->_team == kPlayerTeam && requireField().canAct( *cellUnit );
             if ( bSelectable )
                 _selectedUnit = *cellUnit;
             return bSelectable;

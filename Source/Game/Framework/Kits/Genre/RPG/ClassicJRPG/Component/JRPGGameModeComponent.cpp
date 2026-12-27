@@ -1002,9 +1002,9 @@ namespace sw
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
     {
-        getSoundQueue().queueEvent( event._kind == JRPGBattleEvent::Kind::Damage && event._combatantTeam == kJRPGEnemyTeam ? _hurtSound : _arrEventSound[event._kind] );
+        getSoundQueue().queueEvent( event._kind == JRPGBattleEvent::Kind::Damage && event._combatantTeam == kEnemyTeam ? _hurtSound : _arrEventSound[event._kind] );
         hashed_string techniqueSound;
-        const bool    bPartyAttack = event._kind == JRPGBattleEvent::Kind::Attack && event._combatantTeam == kJRPGPartyTeam;
+        const bool    bPartyAttack = event._kind == JRPGBattleEvent::Kind::Attack && event._combatantTeam == kPlayerTeam;
         if ( bPartyAttack && event._combatant.has_value() )
         {
             const JRPGClassDef* const pClass = _pCatalog->findClass( getParty().getMember( *event._combatant )._classID );

@@ -26,10 +26,8 @@ namespace sw
 {
     class XMLNode;
 
-    // 진영은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 중립 거점은 `kNoTeam` 이다. 플레이어는 왼쪽(작은 x)에서 오른쪽으로 쳐들어간다.
-    static constexpr int32 kConquestPlayerTeam = 0;
-    static constexpr int32 kConquestEnemyTeam  = 1;
-    static constexpr int32 kConquestTeamCount  = 2;
+    // 진영은 판의 int32 팀 번호다(`TeamAttitude.h` 의 `kPlayerTeam` · `kEnemyTeam`). 중립 거점은 `kNoTeam` 이다. 플레이어는 왼쪽(작은 x)에서 오른쪽으로 쳐들어간다.
+    static constexpr int32 kConquestTeamCount = 2;
 
     /** @brief 거점 종류입니다. */
     ENUM()

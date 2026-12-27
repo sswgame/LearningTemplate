@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LevelProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
@@ -33,11 +34,9 @@ namespace sw
     struct SRPGForecast;
     struct SRPGStrikePreview;
 
-    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 다른 팀끼리는 모두 적이라(`TeamAttitudeInfo::isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
-    static constexpr int32 kSRPGPlayerTeam = 0;
-    static constexpr int32 kSRPGEnemyTeam  = 1;
-    static constexpr int32 kSRPGThirdTeam  = 2;
-    static constexpr int32 kSRPGTeamCount  = 3;
+    // 팀은 판의 int32 팀 번호다(`TeamAttitude.h` 의 `kPlayerTeam` · `kEnemyTeam`). 다른 팀끼리는 모두 적이라(`TeamAttitudeInfo::isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
+    static constexpr int32 kSRPGThirdTeam = 2;
+    static constexpr int32 kSRPGTeamCount = 3;
 
     /** @brief 무기를 지금 쓸 수 있는지에 대한 결과입니다. */
     enum class SRPGWeaponStatus : uint8
@@ -68,7 +67,7 @@ namespace sw
         int32                        _morale{ 100 };
         int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
         int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
-        int32                        _team{ kSRPGPlayerTeam };
+        int32                        _team{ kPlayerTeam };
         int32                        _extraActions{ 0 }; ///< 이번 차례에 격파로 얻은 추가 행동 수(`SRPGRules::_extraActionLimit` 까지)
         uint8                        _bAlive{ SW_TRUE };
         uint8                        _bMoved{ SW_FALSE };
@@ -113,7 +112,7 @@ namespace sw
         optional<int32> _other{};
         int32           _value{ 0 };
         Kind            _kind{ Kind::PhaseStarted };
-        int32           _team{ kSRPGPlayerTeam };
+        int32           _team{ kPlayerTeam };
     };
 
     /**
@@ -315,7 +314,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1 )
         int32 _activeUnit{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState, Min = 0, Max = 2 )
-        int32 _phaseTeam{ kSRPGPlayerTeam };
+        int32 _phaseTeam{ kPlayerTeam };
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
         PROPERTY( Transient )

@@ -200,13 +200,13 @@ namespace sw
         optional<int32> findEnemiesAlive() const
         {
             return _field.transform( []( const SRPGBattlefield& field )
-            { return field.countAlive( kSRPGEnemyTeam ); } );
+            { return field.countAlive( kEnemyTeam ); } );
         }
         FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )
         optional<int32> findPlayersAlive() const
         {
             return _field.transform( []( const SRPGBattlefield& field )
-            { return field.countAlive( kSRPGPlayerTeam ); } );
+            { return field.countAlive( kPlayerTeam ); } );
         }
         FUNCTION( Watch = "SRPG.EnemyHP", Tooltip = "Total HP of the living enemy units" )
         optional<int32> findEnemyHP() const
@@ -216,7 +216,7 @@ namespace sw
                 int32 total = 0;
                 for ( const SRPGUnit& unit : field.getUnits() )
                 {
-                    total += unit._team == kSRPGEnemyTeam && unit._bAlive == SW_TRUE ? unit._hp : 0;
+                    total += unit._team == kEnemyTeam && unit._bAlive == SW_TRUE ? unit._hp : 0;
                 }
                 return total;
             } );

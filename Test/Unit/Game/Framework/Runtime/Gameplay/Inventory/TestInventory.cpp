@@ -340,6 +340,22 @@ SW_TEST_CASE( InventoryTest, CustomizedItemNeverStacksWithPlainOnes )
 }
 
 /**
+ * @brief [InventoryTest] `tryAddItem` 은 모두 들어갈 때만 넣는다 — 자리가 모자라면 일부도 넣지 않고 가방은 그대로다
+ * @details 변이: 자리 판정을 빼면 `addItem` 처럼 남은 5 개만 들어가 개수 단언이 진다.
+ */
+SW_TEST_CASE( InventoryTest, TryAddItemAddsAllOrNothing )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::Inventory inventory{ catalog, 1 }; // 한 칸 — 화살은 20 개까지 쌓인다
+    SW_EXPECT_TRUE( inventory.tryAddItem( kArrow, 15 ) );
+    SW_EXPECT_FALSE( inventory.tryAddItem( kArrow, 6 ) );
+    SW_EXPECT_EQUAL( 15, inventory.getItemCount( kArrow ) );
+    SW_EXPECT_TRUE( inventory.tryAddItem( kArrow, 5 ) );
+    SW_EXPECT_EQUAL( 20, inventory.getItemCount( kArrow ) );
+}
+
+/**
  * @brief [InventoryTest] 품질이 다른 묶음은 같은 id 여도 겹치지 않는다. 넣기 · 자리 판정 · 옮기기 · 정렬 · 넣기 되돌리기가 같은 겹침 규칙을 본다
  * @details 변이: `InventorySlot::isStackOf` 의 품질 비교를 지우면 품질 2 화살이 보통 화살 칸에 쌓여 둘째 칸 단언부터 진다.
  */
@@ -954,6 +970,37 @@ SW_TEST_CASE( WalletTest, RefusesAnAmountThatOverflowsTheBalance )
     SW_EXPECT_TRUE( wallet.charge( kDebt, kMax ) );
     SW_EXPECT_FALSE( wallet.charge( kDebt, 2 ) );
     SW_EXPECT_EQUAL( -kMax, wallet.getBalance( kDebt ) );
+}
+
+/**
+ * @brief [WalletTest] 값 목록은 모두 낼 수 있을 때만 빠진다 — 한 통화가 모자라면 다른 통화도 그대로이고, 같은 통화의 두 줄은 합으로 본다
+ * @details 변이: 줄마다 따로 보고 빼면 나무가 모자란 목록에서 금 5 가 빠지고, 금 6 두 줄(합 12)이 잔액 10 에서 한 줄만 빠진다.
+ */
+SW_TEST_CASE( WalletTest, CostListIsPaidWholeOrNotAtAll )
+{
+    const sw::hashed_string kGold{ "Gold" };
+    const sw::hashed_string kWood{ "Wood" };
+    sw::Wallet              wallet;
+    SW_REQUIRE_TRUE( wallet.add( kGold, 10 ) );
+    SW_REQUIRE_TRUE( wallet.add( kWood, 3 ) );
+
+    const sw::vector<sw::WalletBalance> listShort{ sw::WalletBalance{ kGold, 5 }, sw::WalletBalance{ kWood, 4 } };
+    const bool                          bShortAffordable = wallet.canAffordAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listShort );
+    const bool                          bShortSpent      = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listShort );
+    SW_EXPECT_FALSE( bShortAffordable );
+    SW_EXPECT_FALSE( bShortSpent );
+    SW_EXPECT_EQUAL( int64( 10 ), wallet.getBalance( kGold ) );
+
+    const sw::vector<sw::WalletBalance> listTwice{ sw::WalletBalance{ kGold, 6 }, sw::WalletBalance{ kGold, 6 } };
+    const bool                          bTwiceSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listTwice );
+    SW_EXPECT_FALSE( bTwiceSpent );
+    SW_EXPECT_EQUAL( int64( 10 ), wallet.getBalance( kGold ) );
+
+    const sw::vector<sw::WalletBalance> listExact{ sw::WalletBalance{ kGold, 10 }, sw::WalletBalance{ kWood, 3 } };
+    const bool                          bExactSpent = wallet.trySpendAll<&sw::WalletBalance::_currency, &sw::WalletBalance::_amount>( listExact );
+    SW_EXPECT_TRUE( bExactSpent );
+    SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kGold ) );
+    SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kWood ) );
 }
 
 /**

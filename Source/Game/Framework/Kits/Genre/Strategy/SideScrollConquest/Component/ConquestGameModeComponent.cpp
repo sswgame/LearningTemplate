@@ -171,7 +171,7 @@ namespace sw
     {
         if ( isMatchInProgress() == false )
             return false;
-        const ConquestOrder order = team == kConquestEnemyTeam ? ConquestOrder::Charge : ConquestOrder::Follow;
+        const ConquestOrder order = team == kEnemyTeam ? ConquestOrder::Charge : ConquestOrder::Follow;
         for ( int32 index = 0; index < count; ++index )
         {
             if ( requireSimulation().spawnUnit( unitID, team, x, order ).has_value() == false )
@@ -212,7 +212,7 @@ namespace sw
         {
             const hashed_string* pSound = &_arrEventSound[event._kind];
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
-                pSound = event._team == kConquestPlayerTeam ? &_siteTakenSound : &_siteLostSound;
+                pSound = event._team == kPlayerTeam ? &_siteTakenSound : &_siteLostSound;
             getSoundQueue().queueEvent( *pSound );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
                 SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), event._team );

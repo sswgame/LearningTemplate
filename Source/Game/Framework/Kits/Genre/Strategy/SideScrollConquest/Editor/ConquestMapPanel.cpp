@@ -85,16 +85,16 @@ namespace sw::editor
             /** @brief 주인 @p owner(팀 번호)의 점령 반경 색입니다. */
             static uint32 getOwnerColor( int32 owner )
             {
-                if ( owner == kConquestPlayerTeam )
+                if ( owner == kPlayerTeam )
                     return ImGui::GetColorU32( ImGuiCol_CheckMark );
-                return ImGui::GetColorU32( owner == kConquestEnemyTeam ? ImGuiCol_PlotLinesHovered : ImGuiCol_TextDisabled );
+                return ImGui::GetColorU32( owner == kEnemyTeam ? ImGuiCol_PlotLinesHovered : ImGuiCol_TextDisabled );
             }
 
             static const utf8* getOwnerName( int32 owner )
             {
-                if ( owner == kConquestPlayerTeam )
+                if ( owner == kPlayerTeam )
                     return SW_LOCKEY( "EdConquestMap", "OwnerPlayer" );
-                return owner == kConquestEnemyTeam ? SW_LOCKEY( "EdConquestMap", "OwnerEnemy" ) : SW_LOCKEY( "EdConquestMap", "OwnerNeutral" );
+                return owner == kEnemyTeam ? SW_LOCKEY( "EdConquestMap", "OwnerEnemy" ) : SW_LOCKEY( "EdConquestMap", "OwnerNeutral" );
             }
         };
     } // namespace

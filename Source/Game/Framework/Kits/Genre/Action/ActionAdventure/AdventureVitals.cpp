@@ -61,8 +61,7 @@ namespace sw
             return false;
 
         // 따로 만들어 모두 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
-        HealthRules healthSettings;
-        healthSettings._maxHealth = static_cast<float32>( settings._startHeartCount * kQuartersPerHeart );
+        HealthRules        healthSettings = HealthRules::fromMaxHealth( static_cast<float32>( settings._startHeartCount * kQuartersPerHeart ) );
         HealthStateMachine health;
         NeedCatalog        needCatalog;
         const bool         bHealthAccepted = health.initialize( healthSettings );
@@ -82,8 +81,7 @@ namespace sw
 
     bool AdventureVitals::revive()
     {
-        HealthRules health;
-        health._maxHealth = static_cast<float32>( getMaxHealthQuarters() );
+        HealthRules health = HealthRules::fromMaxHealth( static_cast<float32>( getMaxHealthQuarters() ) );
         return _health.initialize( health );
     }
 

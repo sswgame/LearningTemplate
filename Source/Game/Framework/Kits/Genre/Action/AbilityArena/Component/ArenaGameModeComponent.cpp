@@ -721,7 +721,7 @@ namespace sw
         cargo._projectileID  = _projectiles.spawn( projectile );
         cargo._shooterUnitID = request._shooterUnitID;
         _listProjectilePayload.push_back( cargo );
-        if ( request._team == ArenaUnitSnapshot::kPlayerTeam )
+        if ( request._team == kPlayerTeam )
             ++_playerShotCount;
     }
 
@@ -950,9 +950,9 @@ namespace sw
             view._kind     = unit._kind;
             view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
             if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( playerTeamTag ) )
-                view._team = ArenaUnitSnapshot::kPlayerTeam;
+                view._team = kPlayerTeam;
             else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( enemyTeamTag ) )
-                view._team = ArenaUnitSnapshot::kEnemyTeam;
+                view._team = kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._kind == ArenaUnitKind::Player && bFocusSet == false )
             {

@@ -45,6 +45,11 @@
 | 평면 방향의 오른쪽 수직(몸의 "옆") | `float2::perpendicularRight`((y, -x)) | Core/Math/VectorMath.h | 키트마다 `computeRight`, 손 `float2{ v._y, -v._x }` |
 | 원판 안에서 넓이에 고르게 고른 점 | `DeterministicRandom32::nextInDisk( 반지름 )`(중심 기준 변위, 난수는 거리 → 각 차례) | Core/Math/DeterministicRandom32.h | 손 제곱근 · 각 셈, 난수 둘을 인자 자리에서 부르기(차례가 컴파일러마다 갈린다) |
 | 두 편으로 싸우는 판의 팀 번호 | `kPlayerTeam`(0) · `kEnemyTeam`(1), 팀 없음 `kNoTeam`, 태도 `TeamAttitudeInfo::isHostileTeam` | Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h | 키트 클래스마다 같은 수의 팀 상수 |
+| 값 목록(통화와 양의 줄들)을 한 번에 보고 치르기 | `Wallet::canAffordAll` · `trySpendAll<&줄::_통화, &줄::_양>( 목록 )`(모두 빼거나 하나도 빼지 않는다, 같은 통화의 줄은 합으로 본다) | Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h | 줄마다 `canAfford` 뒤 줄마다 `trySpend`(같은 통화가 두 줄이면 앞 줄만 빠진다) |
+| 가방에 모두 들어갈 때만 넣기 | `Inventory::tryAddItem`(여러 조각은 `addStacks`) | Game/Framework/Runtime/Gameplay/Inventory/Inventory.h | `hasRoomFor` 뒤 `(void)addItem` 두 줄 |
+| 최대 체력만 든 체력 설정 | `HealthRules::fromMaxHealth` | Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h | `HealthRules r; r._maxHealth = …;` 두 줄, 키트 안 `makeHealthRules` |
+| 시간축 구간의 시작 · 끝 · 통째 끌기(편집 모델) | `CatalogDomainEditModel::dragSpan`(`EditorTimelineDragTarget` 을 그대로 받는다), 값 하나는 `clampDrag` | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 `Start` · `End` · `Span` 열거와 같은 switch |
+| 카탈로그 편집 모델의 런타임 사본과 읽기 | `CatalogRuntimeEditModel<런타임 형식>`(사본 `_runtime`, `loadRuntime` 을 닫는다) | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 사본 멤버 · `loadRuntime` 선언 · 한 줄 정의 |
 | 후보를 하나씩 받아 가장 가까운 하나 · 몇 개 | 하나 `NearestTracker<값, NearestTie>`, 몇 개 `NearestList<값, 상한>`(같은 키는 먼저 받은 쪽). `offer` · `getBest` | Core/Algorithm/NearestTracker.h | 손 `nearest` 변수, 모아 정렬 |
 | 다시 쓰지 않는 id · 빈 번호를 다시 쓰는 색인 | `IDAllocator<TID, IDPolicy>`(`Monotonic` · `AtomicMonotonic` · `Reuse`) | Core/Container/IDAllocator.h | 손 `_nextID++`, 손 빈 번호 목록 |
 | 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`, 바깥 키로 고르면 `SlotKeyedBy`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |
