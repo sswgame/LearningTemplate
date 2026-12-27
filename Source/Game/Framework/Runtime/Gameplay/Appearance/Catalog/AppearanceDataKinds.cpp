@@ -7,6 +7,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
@@ -44,4 +45,7 @@ namespace sw
 
     /** @brief 외형 데이터(`definitions/appearance/` 아래 XML)의 종류입니다. */
     SW_ASSET_TYPE( Appearance, AssetTypeDesc::makePackData( AppearanceDatabase::kDataKind, AssetTypeLoader::with<AppearanceDatabase, &loadAppearanceData>() ) );
+
+    /** @brief 외형 폴더를 읽은 그대로(검사 전)를 쥐어 두는 캐시 종류입니다. 게임 인스턴스가 다시 설 때 폴더를 다시 읽지 않는다(`AppearanceDatabase::loadFromRetainedFolder`). */
+    SW_MODULE_SHARED_ASSET_CACHE( AppearanceFolderRead, AppearanceFolderRead, SW_GAME_API, AppearanceFolderRead::kAssetType.withLoader( AssetTypeLoader::of<AppearanceFolderRead>( MemoryTag::Game ) ) );
 } // namespace sw

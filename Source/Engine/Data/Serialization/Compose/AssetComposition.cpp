@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
@@ -184,6 +185,7 @@ namespace sw
 
     vector<string> AssetComposition::getLayers() const
     {
+        AssetReadTrace::recordContextRead(); // 층 목록을 본 읽기의 결과는 목록이 바뀌면 달라진다(새 뿌리의 층 파일은 기록에 없다)
         State&            state = *_pState;
         ScopedLock<mutex> lock{ state._mutex };
         return state._listLayerRoot;

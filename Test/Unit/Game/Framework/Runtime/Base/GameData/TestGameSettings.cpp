@@ -69,6 +69,26 @@ SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
 }
 
 /**
+ * @brief [GameSettingsTest] 입력 맵 묶음(`<inputMap path>`)은 설정을 읽을 때 적은 차례대로 함께 읽힌다 — 게임 인스턴스가 같은 파일을 묶음용으로 다시 열지 않는다
+ * @details 음성 대조: 건너뛰는 원소로만 두면 목록이 비어, 묶음을 적은 게임이 입력 맵 없이 선다.
+ */
+SW_TEST_CASE( GameSettingsTest, InputMapLinesAreReadWithTheSettings )
+{
+    sw::GameSettings settings;
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\">"
+                                                    "<inputMap path=\"game/probe/input/common.input.xml\"/><inputMap path=\"game/probe/input/probe.input.xml\"/>"
+                                                    "</GameSettings>",
+                                                    "probe" ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), settings._listInputMap.size() );
+    SW_EXPECT_EQUAL( sw::string( "game/probe/input/common.input.xml" ), settings._listInputMap[0].str() );
+    SW_EXPECT_EQUAL( sw::string( "game/probe/input/probe.input.xml" ), settings._listInputMap[1].str() );
+
+    // 다시 읽으면 앞 묶음이 남지 않는다(새 값에 읽어 옮긴다).
+    SW_REQUIRE_TRUE( settings.loadFromDetachedText( "<GameSettings startMap=\"game/probe/maps/start.scene.xml\" defaultLanguage=\"ko_kr\" />", "probe" ) );
+    SW_EXPECT_TRUE( settings._listInputMap.empty() );
+}
+
+/**
  * @brief [GameSettingsTest] 온라인 식별자(지역 · 상품 카탈로그 · 재화 둘 · 순위표 · 상위 줄 수)는 데이터다 — 적지 않으면 비어 있고(코드 기본값이 없다) 쓰는 쪽이 오류로 거절한다
  */
 SW_TEST_CASE( GameSettingsTest, OnlineIdentifiersComeFromData )

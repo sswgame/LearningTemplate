@@ -5,11 +5,13 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReadTrace )
 
@@ -184,6 +186,45 @@ SW_TEST_CASE( AssetReadTraceTest, InnerReadsAndReplayedDigestsReachTheOuterTrace
     SW_REQUIRE_TRUE( FileUtil::writeFile( innerPath, "<B/>" ).has_value() );
     SW_EXPECT_FALSE( innerDigest.isCurrent() );
     SW_EXPECT_FALSE( outerDigest.isCurrent() );
+    SW_EXPECT_FALSE( replayedDigest.isCurrent() );
+}
+
+/**
+ * @brief [AssetReadTraceTest] 로드 축 태그가 바뀌면 읽는 동안 태그를 본 지문만 낡는다 — 글 그대로 읽은 지문은 파일 대조로 족하고, 태그를 본 지문을 다시 적은(`replay`) 바깥 지문도 함께 낡는다
+ * @details 태그를 본 읽기는 조건(`_when`)을 푼 결과라 파일이 그대로여도 달라진다. 태그를 보지 않은 읽기(현지화 표)까지 낡히면 언어를 고른 직후의 표가 낡아
+ *          게임이 다시 설 때 한 번 더 읽힌다. 음성 대조: 문맥 번호를 늘 대조하면 첫 단언이, 아예 대조하지 않으면 둘째 · 셋째 단언이 진다.
+ */
+SW_TEST_CASE( AssetReadTraceTest, TagChangeStalesOnlyDigestsThatReadTheTags )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data.xml" ), "<A/>" ).has_value() );
+    AssetTags& tags = engine::getSubsystem<AssetTags>();
+
+    const AssetReadDigest rawDigest = Util::readText( "data.xml" );
+    AssetReadDigest       taggedDigest;
+    {
+        AssetReadTrace trace;
+        string         text;
+        SW_EXPECT_TRUE( AssetIO::readTextAsset( test::ScopedScratchDomain::makeID( "data.xml" ), text ) );
+        (void)tags.capture(); // 조건을 푸는 읽기(`AssetComposer::compose`)가 태그를 보는 길이다
+        taggedDigest = trace.makeDigest();
+    }
+    AssetReadDigest replayedDigest;
+    {
+        AssetReadTrace outer;
+        AssetReadTrace::replay( taggedDigest );
+        replayedDigest = outer.makeDigest();
+    }
+    SW_EXPECT_TRUE( rawDigest.isCurrent() );
+    SW_EXPECT_TRUE( taggedDigest.isCurrent() );
+    SW_EXPECT_TRUE( replayedDigest.isCurrent() );
+
+    AssetTagSet changed = tags.capture();
+    changed.removeAxis( AssetTags::kLocaleAxis );
+    changed.add( AssetTags::kLocaleAxis, "readtrace" );
+    const test::ScopedAssetTags scopedTags{ changed }; // 끝에서 태그를 되돌린다
+    SW_EXPECT_TRUE( rawDigest.isCurrent() );
+    SW_EXPECT_FALSE( taggedDigest.isCurrent() );
     SW_EXPECT_FALSE( replayedDigest.isCurrent() );
 }
 

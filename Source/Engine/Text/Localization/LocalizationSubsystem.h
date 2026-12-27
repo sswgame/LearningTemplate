@@ -23,6 +23,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Text/Localization/CultureInfo.h"
@@ -262,7 +263,7 @@ namespace sw
             vector<TranslationTable>             _listTranslation;
             LocalizationScope                    _scope{ LocalizationScope::Game };
             vector<string>                       _listCookedCulture; ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
-            uint64                               _contentHash{ 0 };  ///< 읽은 파일들(`_listFilePath`)의 글 해시입니다. 다시 올릴 때 같으면 해석하지 않는다(`isGameProjectUnchanged`)
+            AssetReadDigest                      _readDigest{};      ///< 읽으며 기댄 파일(프로젝트 · 원문 표 · 번역 표, 없던 번역 표 포함)입니다. 다시 올릴 때 그대로면 해석하지 않는다(`isGameProjectUnchanged`)
             map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
         };
 
@@ -273,15 +274,20 @@ namespace sw
          *          다시 읽기는 `_listFilePath` 와 `reloadChangedFile` 이 맡고, 쿠킹본은 이진 표라 XML 층이 걸릴 자리가 없다(언리얼 .locres 우선순위 · Godot TranslationServer 와 같은 꼴).
          */
         [[nodiscard]] static bool readProjectFile( const AssetID& assetID, MountedProject& outProject );
+        /**
+         * @brief @p source 가 정한 쪽(`readSourceProject` · `readCookedProject`)으로 프로젝트를 읽고, 읽으며 기댄 파일을 @p outProject 의 지문(`_readDigest`)에 남깁니다. 올리기 · 모듈 맞추기 · 다시 읽기가 이 입구 하나로 읽는다.
+         * @details 기댄 파일은 에셋 입구가 적는다(`AssetReadTrace`). 예전에는 읽는 줄마다 경로 · 글을 손으로 접어 해시했다 — 줄을 더할 때 접기를 빠뜨리면 그 파일이 바뀌어도 그대로라고 답했다.
+         */
+        [[nodiscard]] static bool readProject( const AssetID& assetID, ContentSource source, MountedProject& outProject );
         /** @brief 프로젝트 파일 세트를 읽어 @p outProject 를 채웁니다. 프로젝트 · 원문 테이블 · 있는 번역 테이블 가운데 하나라도 읽지 못하면 false 입니다. */
-        [[nodiscard]] static bool readProject( const AssetID& assetID, MountedProject& outProject );
+        [[nodiscard]] static bool readSourceProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
         [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
         [[nodiscard]] FUNCTION( DevOnly ) bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
         /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
         [[nodiscard]] bool mountReadProjects( vector<MountedProject> listIncoming );
-        /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 그 파일들의 글이 올릴 때와 같은지입니다. */
+        /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 읽으며 기댄 파일이 올릴 때와 같은지입니다(`AssetReadDigest::isCurrent`). */
         [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
         /**
          * @brief 쿠킹본으로 올린 프로젝트의 이진 표를 지금 조회 사슬에 맞춥니다 — 사슬에 든 것은 읽고 빠진 것은 내린 뒤 실행 테이블을 다시 채운다.

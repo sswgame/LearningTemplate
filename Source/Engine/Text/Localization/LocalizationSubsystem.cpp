@@ -9,7 +9,6 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
@@ -30,49 +29,26 @@ namespace sw
 
     namespace
     {
-        struct LocalizationSubsystemInternal
+        /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
+        constexpr bool kPseudoCultures = build::kShipping == false;
+
+        // 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 라 `AssetIO` 로 읽는다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain` 으로 붙인다.
+
+        /**
+         * @brief @p code 와 그 부모 코드들(`ko_kr` → `ko`)을 사슬 끝에 붙입니다(이미 있으면 건너뜀).
+         * @details 로캘 맞추기다(CLDR 의 잘라 내기 폴백) — 문화권 데이터의 `_base` 상속과 다르다. `_base` 는 표를 읽을 때 합쳐 사라지고(쿠킹본도 같다), 읽은 값을 따라
+         *          사슬이 갈리면 개발 실행과 쿠킹 실행이 다른 사슬을 본다.
+         */
+        void appendWithParents( string code, vector<string>& inoutListChain )
         {
-            /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
-            static constexpr bool kPseudoCultures = build::kShipping == false;
-
-            // 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 라 `AssetIO` 로 읽는다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain` 으로 붙인다.
-
-            /**
-             * @brief @p code 와 그 부모 코드들(`ko_kr` → `ko`)을 사슬 끝에 붙입니다(이미 있으면 건너뜀).
-             * @details 로캘 맞추기다(CLDR 의 잘라 내기 폴백) — 문화권 데이터의 `_base` 상속과 다르다. `_base` 는 표를 읽을 때 합쳐 사라지고(쿠킹본도 같다), 읽은 값을 따라
-             *          사슬이 갈리면 개발 실행과 쿠킹 실행이 다른 사슬을 본다.
-             */
-            static void appendWithParents( string code, vector<string>& inoutListChain )
+            uint32 guard{ 0 };
+            while ( code.empty() == false && guard < 8 )
             {
-                uint32 guard{ 0 };
-                while ( code.empty() == false && guard < 8 )
-                {
-                    ++guard;
-                    VectorUtil::addUnique( inoutListChain, code );
-                    code = CultureTable::makeParentCode( code );
-                }
+                ++guard;
+                VectorUtil::addUnique( inoutListChain, code );
+                code = CultureTable::makeParentCode( code );
             }
-
-            /** @brief 프로젝트 파일 하나의 경로 · 있음 · 글을 앞 해시 @p hash 에 이어 접습니다(`MountedProject::_contentHash`). 읽지 못한 파일의 글은 비어 있다. */
-            [[nodiscard]] static uint64 foldFileText( const uint64 hash, const string& path, const bool bRead, const string& text )
-            {
-                return Hasher{ hash }.add( path, TextCase::Exact ).add( bRead ).add( bRead ? text : string{}, TextCase::Exact ).finish();
-            }
-
-            /** @brief 파일들(@p listFilePath)의 지금 글 해시입니다. 올릴 때와 같은 차례(`_listFilePath`)로 접어, 같으면 그 프로젝트는 다시 읽어도 같은 것이다. */
-            [[nodiscard]] static uint64 computeContentHash( const vector<string>& listFilePath )
-            {
-                uint64 hash{ 0 };
-                string text;
-                for ( const string& path : listFilePath )
-                {
-                    const AssetID assetID{ path };
-                    const bool    bRead = AssetIO::hasAsset( assetID ) && AssetIO::readTextAsset( assetID, text );
-                    hash                = foldFileText( hash, path, bRead, text );
-                }
-                return hash;
-            }
-        };
+        }
     } // namespace
 
     LocalizationSubsystem::LocalizationSubsystem()
@@ -209,13 +185,20 @@ namespace sw
         outProject._projectPath = string( projectPath );
         outProject._listFilePath.clear();
         outProject._listFilePath.push_back( outProject._projectPath );
-        outProject._contentHash = LocalizationSubsystemInternal::foldFileText( 0, outProject._projectPath, true, text );
         return true;
     }
 
-    bool LocalizationSubsystem::readProject( const AssetID& assetID, MountedProject& outProject )
+    bool LocalizationSubsystem::readProject( const AssetID& assetID, ContentSource source, MountedProject& outProject )
     {
-        using Internal = LocalizationSubsystemInternal;
+        // 읽은 파일(없어서 건너뛴 번역 표 포함)은 에셋 입구가 적는다. 게임이 다시 설 때 이 지문이 그대로면 다시 읽지 않는다(`isGameProjectUnchanged`).
+        AssetReadTrace trace;
+        const bool     bRead   = source == ContentSource::Cooked ? readCookedProject( assetID, outProject ) : readSourceProject( assetID, outProject );
+        outProject._readDigest = trace.makeDigest();
+        return bRead;
+    }
+
+    bool LocalizationSubsystem::readSourceProject( const AssetID& assetID, MountedProject& outProject )
+    {
         if ( readProjectFile( assetID, outProject ) == false )
             return false;
         const string_view projectPath = assetID.view();
@@ -228,12 +211,11 @@ namespace sw
         {
             const string tablePath = LocalizationProject::makeSiblingPath( projectPath, tableName );
             outProject._listFilePath.push_back( tablePath );
-            SourceStringTable table;
-            const bool        bTextRead = AssetIO::readTextAsset( AssetID{ tablePath }, text );
-            outProject._contentHash     = Internal::foldFileText( outProject._contentHash, tablePath, bTextRead, text );
-            const expected<void> read   = bTextRead
-                                            ? table.loadFromDetachedText( text, tablePath )
-                                            : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
+            SourceStringTable    table;
+            const bool           bTextRead = AssetIO::readTextAsset( AssetID{ tablePath }, text );
+            const expected<void> read      = bTextRead
+                                               ? table.loadFromDetachedText( text, tablePath )
+                                               : expected<void>{ unexpected( Error{ ErrorKind::NotFound, "cannot read the file", tablePath } ) };
             if ( read.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %#", tablePath.c_str(), read.error() );
@@ -256,9 +238,8 @@ namespace sw
         {
             const string translationPath = LocalizationProject::makeTranslationPath( projectPath, culture );
             outProject._listFilePath.push_back( translationPath );
-            const bool bExists      = AssetIO::hasAsset( AssetID{ translationPath } );
-            const bool bTextRead    = bExists && AssetIO::readTextAsset( AssetID{ translationPath }, text );
-            outProject._contentHash = Internal::foldFileText( outProject._contentHash, translationPath, bTextRead, text );
+            const bool bExists   = AssetIO::hasAsset( AssetID{ translationPath } );
+            const bool bTextRead = bExists && AssetIO::readTextAsset( AssetID{ translationPath }, text );
             if ( bExists == false )
                 continue; // 아직 번역이 없는 문화권이다. 수집과 가져오기가 만든다
             if ( bTextRead == false )
@@ -306,8 +287,7 @@ namespace sw
         MountedProject&        mounted = listIncoming.front();
         mounted._scope                 = scope;
         // 일부 표만 읽힌 프로젝트는 올리지 않는다(못 읽은 파일은 읽기가 오류로 남겼다). 올리면 빠진 문화권의 글이 폴백으로 조용히 나온다.
-        const bool bRead = source == ContentSource::Cooked ? readCookedProject( assetID, mounted ) : readProject( assetID, mounted );
-        return bRead && mountReadProjects( std::move( listIncoming ) );
+        return readProject( assetID, source, mounted ) && mountReadProjects( std::move( listIncoming ) );
     }
 
     bool LocalizationSubsystem::mountReadProjects( vector<MountedProject> listIncoming )
@@ -420,14 +400,14 @@ namespace sw
         if ( bRemoved )
             notifyLanguageChanged( language, language );
         // 모두 읽은 뒤 한 번에 올린다. 키 충돌 검사와 실행 표 다시 짓기는 올린 프로젝트 전부를 훑어, 하나씩 올리면 모듈 수의 제곱으로 는다(키트 15 개에 2 초).
-        const bool             bSource = AssetIO::usesSource();
+        const ContentSource    source = AssetIO::usesSource() ? ContentSource::Source : ContentSource::Cooked;
         bool                   bAllMounted{ true };
         vector<MountedProject> listIncoming;
         for ( const string& path : listToMount )
         {
             MountedProject mounted;
             mounted._scope = LocalizationScope::Module;
-            if ( ( bSource ? readProject( AssetID{ path }, mounted ) : readCookedProject( AssetID{ path }, mounted ) ) == false )
+            if ( readProject( AssetID{ path }, source, mounted ) == false )
             {
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.ModuleProjectNotMounted", "Localization project '%#' of a loaded module is not (fully) loaded - its text would show as keys", path );
                 bAllMounted = false;
@@ -620,7 +600,7 @@ namespace sw
         const string_view projectPath = assetID.view();
         if ( projectPath.empty() )
             return false;
-        // 게임을 다시 시작할 때마다 부른다. 올라 있는 것과 파일 글이 같으면 다시 해석하지 않는다(내리고 올리면 전체 표를 두 번 다시 짓는다 — 시나리오 단계마다 0.26 초).
+        // 게임을 다시 시작할 때마다 부른다. 올라 있는 것이 읽은 파일이 그대로면 다시 해석하지 않는다(내리고 올리면 전체 표를 두 번 다시 짓는다 — 시나리오 단계마다 0.26 초).
         const bool bAlreadyMounted = isGameProjectUnchanged( assetID );
         if ( bAlreadyMounted == false )
             unmountProjects( LocalizationScope::Game );
@@ -652,21 +632,21 @@ namespace sw
 
     bool LocalizationSubsystem::isGameProjectUnchanged( const AssetID& assetID ) const
     {
-        vector<string> listFilePath;
-        uint64         contentHash{ 0 };
+        AssetReadDigest readDigest; // 기본값은 어느 읽기와도 같지 않다 — 게임 프로젝트가 없으면 아래 대조가 false 다
+        bool            bMounted{ false };
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
             for ( const MountedProject& project : _listProject )
             {
                 if ( project._scope != LocalizationScope::Game )
                     continue;
-                if ( listFilePath.empty() == false || PathUtil::isSameAssetID( project._projectPath, assetID.view() ) == false )
+                if ( bMounted || PathUtil::isSameAssetID( project._projectPath, assetID.view() ) == false )
                     return false; // 다른 게임 프로젝트가 올라 있다
-                listFilePath = project._listFilePath;
-                contentHash  = project._contentHash;
+                readDigest = project._readDigest;
+                bMounted   = true;
             }
         }
-        return listFilePath.empty() == false && LocalizationSubsystemInternal::computeContentHash( listFilePath ) == contentHash;
+        return readDigest.isCurrent(); // 잠금 밖에서 대조한다(파일 도장 · 팩 항목을 본다)
     }
 
     // ------------------------------------------------------------------------------
@@ -781,7 +761,7 @@ namespace sw
 
         // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다). 배포는 고르지 못하는 언어라(`hasLanguage`) 표를 짓지 않는다.
         vector<string> listCultureCode;
-        if constexpr ( LocalizationSubsystemInternal::kPseudoCultures )
+        if constexpr ( kPseudoCultures )
             _cultureTable.collectCultureCodes( listCultureCode );
         for ( const string& code : listCultureCode )
         {
@@ -897,11 +877,11 @@ namespace sw
     void LocalizationSubsystem::rebuildLookupChainLocked()
     {
         _listLookupCulture.clear();
-        LocalizationSubsystemInternal::appendWithParents( _currentLanguage, _listLookupCulture );
-        LocalizationSubsystemInternal::appendWithParents( _fallbackLanguage, _listLookupCulture );
+        appendWithParents( _currentLanguage, _listLookupCulture );
+        appendWithParents( _fallbackLanguage, _listLookupCulture );
         for ( const MountedProject& project : _listProject )
         {
-            LocalizationSubsystemInternal::appendWithParents( project._project._sourceCulture, _listLookupCulture );
+            appendWithParents( project._project._sourceCulture, _listLookupCulture );
         }
 
         const CultureInfo* pCulture = _cultureTable.resolveCulture( _currentLanguage );
@@ -979,7 +959,7 @@ namespace sw
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
         if ( bLoaded == false && bCooked == false )
             return false;
-        if constexpr ( LocalizationSubsystemInternal::kPseudoCultures == false )
+        if constexpr ( kPseudoCultures == false )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( code );
             if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -998,7 +978,7 @@ namespace sw
             {
                 if ( pTable->empty() )
                     continue;
-                if constexpr ( LocalizationSubsystemInternal::kPseudoCultures == false )
+                if constexpr ( kPseudoCultures == false )
                 {
                     const CultureInfo* pCulture = _cultureTable.findCulture( code );
                     if ( pCulture != nullptr && pCulture->isPseudo() )
@@ -1035,8 +1015,8 @@ namespace sw
         ScopedSharedLock<shared_mutex> lock{ _mutex };
         vector<string>                 listChain;
         const string                   code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
-        LocalizationSubsystemInternal::appendWithParents( code, listChain );
-        LocalizationSubsystemInternal::appendWithParents( _fallbackLanguage, listChain );
+        appendWithParents( code, listChain );
+        appendWithParents( _fallbackLanguage, listChain );
         for ( const string& candidate : listChain )
         {
             const CultureInfo* pCulture = _cultureTable.findCulture( candidate );
@@ -1216,7 +1196,7 @@ namespace sw
         reloaded._scope = scope;
         // 마운트와 같은 쪽을 읽는다 — 쿠킹본 구성의 팩에는 원문 · 번역 XML 이 없다(`.locres` 만).
         const bool bSource = AssetIO::usesSource();
-        if ( ( bSource ? readProject( AssetID{ projectPath }, reloaded ) : readCookedProject( AssetID{ projectPath }, reloaded ) ) == false )
+        if ( readProject( AssetID{ projectPath }, bSource ? ContentSource::Source : ContentSource::Cooked, reloaded ) == false )
         {
             SW_LOG_ERROR_ID( "Localization.ReloadFailed", "Localization project '%#' is not reloaded - keeping the previous text", projectPath.c_str() );
             return ReloadResult::Failed;

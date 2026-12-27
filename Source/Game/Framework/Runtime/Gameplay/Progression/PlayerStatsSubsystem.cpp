@@ -48,7 +48,7 @@ namespace sw
             SW_LOG_INFO_ID( "PlayerStatsSubsystem.NoPlayerHost", "Player stats: this host has no user settings file (dedicated server) - '%#' is not used", _settings._statCatalog.c_str() );
             return SubsystemInitResult::Succeeded;
         }
-        _catalog.bind( SharedAssetCache<StatCatalog>::acquire( _settings._statCatalog.get() ) );
+        _catalog.bind( SharedAssetCache<StatCatalog>::acquireRetained( _settings._statCatalog.get() ) ); // 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다
         const StatCatalog* const pCatalog = _catalog.findBound();
         if ( pCatalog == nullptr )
         {

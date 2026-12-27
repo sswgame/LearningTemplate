@@ -4,12 +4,12 @@
  */
 #include "pch.h"
 
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
-#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 
 namespace sw
 {
-    SW_ASSET_TYPE( AutosaveRules, AssetTypeDesc::makePackData( "autosave", AssetTypeLoader::of<AutosaveRules>() ) );
+    /** 게임 인스턴스는 공유 캐시가 쥐어 둔 한 벌을 받는다(`SharedAssetCache<AutosaveRules>::acquireRetained`). */
+    SW_MODULE_SHARED_ASSET_CACHE( AutosaveRules, AutosaveRules, SW_GAME_API, AutosaveRules::kAssetType.withLoader( AssetTypeLoader::of<AutosaveRules>( MemoryTag::Game ) ) );
 } // namespace sw

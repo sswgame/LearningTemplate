@@ -11,6 +11,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
@@ -327,6 +328,7 @@ namespace sw
 
     AssetTagSet AssetTags::capture() const
     {
+        AssetReadTrace::recordContextRead(); // 태그를 본 읽기의 결과는 태그가 바뀌면 달라진다 — 읽어 둔 결과의 지문이 문맥 번호를 대조하게 한다
         ScopedLock<mutex> lock{ _mutex };
         return _tags;
     }

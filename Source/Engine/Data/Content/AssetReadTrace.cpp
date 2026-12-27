@@ -30,6 +30,7 @@ namespace sw
         : _listEntry{}
         , _readContextRevision{}
         , _bComplete{ SW_FALSE }
+        , _bContextRead{ SW_FALSE }
     {
     }
 
@@ -37,11 +38,11 @@ namespace sw
     {
         if ( _bComplete == SW_FALSE || _listEntry.empty() )
             return false;
-        // 태그 · 층 · 경로 교체가 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 기댔는지 따지지 않고 모두 낡은 것으로 본다.
-        const optional<uint64> revision = AssetReadTraceInternal::findReadContextRevision();
-        if ( revision.has_value() != _readContextRevision.has_value() )
-            return false;
-        if ( revision.has_value() && *revision != *_readContextRevision )
+        // 태그 · 층을 본 읽기는 그것이 바뀌면 같은 파일이 다른 결과가 된다 — 어느 줄이 기댔는지 따지지 않고 낡은 것으로 본다.
+        // 보지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
+        const optional<uint64> revision        = AssetReadTraceInternal::findReadContextRevision();
+        const bool             bContextChanged = revision.has_value() != _readContextRevision.has_value() || ( revision.has_value() && *revision != *_readContextRevision );
+        if ( _bContextRead == SW_TRUE && bContextChanged )
             return false;
         for ( const Entry& entry : _listEntry )
         {
@@ -147,6 +148,14 @@ namespace sw
         }
     }
 
+    void AssetReadTrace::recordContextRead()
+    {
+        for ( AssetReadTrace* pTrace = AssetReadTraceInternal::_t_pCurrent; pTrace != nullptr; pTrace = pTrace->_pOuter )
+        {
+            pTrace->_digest._bContextRead = SW_TRUE;
+        }
+    }
+
     void AssetReadTrace::replay( const AssetReadDigest& digest )
     {
         AssetReadTrace* const pTrace = AssetReadTraceInternal::_t_pCurrent;
@@ -154,6 +163,8 @@ namespace sw
             return;
         if ( digest._bComplete == SW_FALSE )
             recordUntracked();
+        if ( digest._bContextRead == SW_TRUE )
+            recordContextRead();
         for ( const AssetReadDigest::Entry& entry : digest._listEntry )
         {
             pTrace->addEntry( entry );

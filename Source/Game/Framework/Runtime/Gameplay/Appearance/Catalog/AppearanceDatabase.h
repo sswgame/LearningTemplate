@@ -13,6 +13,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceRuleCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
@@ -64,6 +66,13 @@ namespace sw
          * @details 지면 읽던 데이터는 부르기 전 그대로이고 `getLoadIssues` 만 이번 읽기의 보고입니다. 구독자에게는 알리지 않는다(`reloadFromFolder` 가 알린다).
          */
         [[nodiscard]] bool loadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
+        /**
+         * @brief `loadFromFolder` 와 같되 폴더를 읽은 결과(검사 전, `AppearanceFolderRead`)를 공유 캐시가 쥐어 둡니다 — 읽은 파일이 그대로면 다시 읽지 않고 베낍니다. 게임 스레드에서 부릅니다.
+         * @details 게임 인스턴스가 다시 설 때마다 같은 폴더(8 파일)를 읽던 자리다(`SharedAssetCache::acquireRetained`). 검사는 늘 지금 @p itemCatalog 와 피팅 표로 다시 한다 —
+         *          쥐어 두는 것은 파일에서 온 것뿐이라 아이템 · 피팅 표가 바뀌어도 낡지 않는다. 받은 데이터는 사본이라 이 객체를 고쳐도(프리셋 올리기 · 다시 읽기) 쥐어 둔 것은 읽은 그대로다.
+         *          에디터 · 종류 검사 · 테스트는 `loadFromFolder` 로 늘 새로 읽는다.
+         */
+        [[nodiscard]] bool loadFromRetainedFolder( string_view folder, const ItemCatalog& itemCatalog );
         /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_listEntryCatalog` 와 대조하는 테스트가 본다). */
         [[nodiscard]] static bool isDataFile( string_view fileName );
         /** @brief 데이터 한 덩어리를 읽습니다. 루트 원소로 종류를 정하며, 테스트와 미리보기에 씁니다. 검사는 `finishLoad` 에서 합니다. */
@@ -138,6 +147,11 @@ namespace sw
         [[nodiscard]] bool collectBodyRegions( vector<hashed_string>& outListRegion );
         /** @brief `readFolder` 뒤의 검사입니다(피팅 표의 몸 영역 · `finishLoad`). 오류가 없으면 true 입니다. */
         [[nodiscard]] bool finishFolderLoad( const ItemCatalog& itemCatalog );
+        /**
+         * @brief 폴더를 읽어 채운 @p fresh 를 검사하고 통과하면 통째로 옮겨 받습니다(`loadFromFolder` · `loadFromRetainedFolder` 의 뒤 절반 — 구독자에게 알리지 않는다).
+         * @param bRead @p fresh 의 `readFolder` 결과입니다. 지면 쓰던 데이터는 그대로이고 보고만 이번 읽기의 것으로 바뀝니다.
+         */
+        [[nodiscard]] bool applyLoaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog );
         /** @brief 공유 코드와 네트워크가 32 비트 해시로 싣는 이름들(@p pKind — 로그에 적는다)에 해시가 겹치는 두 이름이 있으면 오류로 남깁니다. */
         void reportHashClashes( const utf8* pKind, const vector<hashed_string>& listName );
         /** @brief 공유 코드 · 네트워크가 해시로 싣는 이름 목록마다 겹침을 봅니다. */
@@ -178,4 +192,24 @@ namespace sw
         uint32                    _revision;
         IdentityToken             _instanceID;
     };
+
+    /**
+     * @struct AppearanceFolderRead
+     * @brief 외형 폴더 하나를 읽은 그대로입니다(검사 전). 공유 캐시가 쥐어 두는 종류이고 열쇠는 폴더 id 다(`AppearanceDatabase::loadFromRetainedFolder` 만 받는다).
+     * @details 검사를 마친 데이터베이스를 쥐어 두지 않는 까닭: 검사는 아이템 카탈로그 · 피팅 표(남이 쥔 공유 에셋)를 봐서, 그것까지 쥐면 그쪽이 바뀔 때마다 낡음을 따져야 한다.
+     *          못 읽은 파일도 결과다 — 보고(`getLoadIssues`)가 들어 있어 읽기는 늘 값을 돌려준다.
+     */
+    struct SW_GAME_API AppearanceFolderRead
+    {
+        /** @brief 이 에셋 종류입니다(파일 규칙 없이 공유 캐시로만 찾는다 — 등록은 `AppearanceDataKinds.cpp`). */
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "AppearanceFolderRead", {} );
+
+        AppearanceDatabase _database{};     ///< `readFolder` 만 한 데이터
+        bool               _bRead{ false }; ///< 프리셋을 모두 읽었다(`readFolder` 의 결과)
+
+        /** @brief 폴더 @p folderID 를 읽습니다(`AppearanceDatabase::readFolder`). 늘 true 입니다 — 읽기 오류는 보고에 든다. */
+        [[nodiscard]] bool loadFromAsset( const AssetID& folderID );
+    };
+
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, AppearanceFolderRead );
 } // namespace sw

@@ -52,6 +52,9 @@ namespace sw
         const bool bElementsRead   = XMLCatalogLoader::readInDocumentOrder( *this, root, issues, kArrElement ).isClean();
         if ( bPropertiesRead == false || bElementsRead == false )
             return false;
+        // 손 읽기인 까닭: 묶음 줄의 꼴과 오류는 엔진의 `InputMapSourceList` 하나가 안다 — 표의 줄로 다시 적지 않고 연 루트를 넘겨, 게임 인스턴스가 파일을 묶음용으로 다시 열지 않게 한다.
+        if ( InputMapSourceList::collectAssets( root.getRawNode(), issues.getSourceLabel(), _listInputMap ) == false )
+            return false;
 
         SW_LOG_INFO_ID( "GameSettings.LoadedStart", "Loaded from %# (start=%#)", issues.getSourceLabel(), _startMap.c_str() );
         return true;

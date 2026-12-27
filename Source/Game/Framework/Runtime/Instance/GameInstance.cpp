@@ -15,7 +15,6 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Platform/Input/Map/InputMapSourceList.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -441,28 +440,18 @@ namespace sw
 
         // 게임플레이 입력 맵은 `InputSubsystem::beginFrame` 이 프레임마다 갱신하는 통합 맵이며, `PlayerController` 가 읽는다. gamesettings 가 적은 공통 맵 · 게임 차이의 묶음이다(`InputMapSourceList`).
         // 묶음이 깨졌으면 게임을 띄우지 않는다 — 앞 게임의 바인딩을 그대로 들고 도는 것이 가장 찾기 어렵다. 겹침 검사가 여기서 게임 시작 전에 돈다.
-        string               settingsPath;
-        const expected<void> settingsFound = _gamePack.makeSettingsPath( settingsPath );
-        if ( settingsFound.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "GameInstance.GameSettingsNotDeclared", "Game pack '%#' has no game settings for its input maps: %#", _gamePack._packRoot.c_str(), settingsFound.error() );
-            return false;
-        }
-        const AssetID   settingsAssetID{ settingsPath };
-        vector<AssetID> listInputMap;
-        if ( InputMapSourceList::collectAssets( settingsAssetID, listInputMap ) == false )
-            return false;
-        if ( listInputMap.empty() )
+        // 묶음 줄은 gamesettings 를 읽을 때 함께 읽었다(`GameSettings::_listInputMap`) — 같은 파일을 한 번 더 열지 않는다.
+        if ( settings._listInputMap.empty() )
             return true;
         InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameSettingsInputMapNeeds", "GameSettings input maps of '%#' need the engine service InputSubsystem, which is not bound to the game services - the game does not start",
-                             settingsAssetID.c_str() );
+                             _gamePack._packRoot.c_str() );
             return false;
         }
         _bInputMapLoaded = SW_TRUE; // 읽다 만 맵도 이 인스턴스 것이다
-        return pInput->getInputMap().loadSources( listInputMap );
+        return pInput->getInputMap().loadSources( settings._listInputMap );
     }
 
     bool GameInstance::loadAudioEvents()
@@ -485,14 +474,15 @@ namespace sw
         const DataPath& settingsPath = _gamePack._data._autosaveSettings;
         if ( settingsPath.isSet() == false )
             return true; // 적지 않은 게임은 자동 저장이 없다
-        AutosaveRules settings;
-        if ( settings.loadFromAsset( AssetID{ settingsPath.get() } ) == false )
+        // 정책은 공유 캐시가 쥐어 둔다 — 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않는다. 관리자는 값을 베껴 든다(`AutosaveController::initialize`).
+        const shared_ptr<const AutosaveRules> pSettings = SharedAssetCache<AutosaveRules>::acquireRetained( settingsPath.get() ).snapshot();
+        if ( pSettings == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameSettingsAutosaveCouldNot", "GameSettings autosaveSettings '%#' could not be loaded (missing or invalid - see the messages above) - the game does not start", settingsPath.c_str() );
             return false;
         }
         _pAutosave = make_unique<AutosaveController>();
-        if ( _pAutosave->initialize( settings, getSubsystem<LocalStoreSubsystem>(), _saveBlockList,
+        if ( _pAutosave->initialize( *pSettings, getSubsystem<LocalStoreSubsystem>(), _saveBlockList,
                                      SW_DELEGATE_LAMBDA( AutosaveController::SaveDelegate, [this]( vector<uint8>& outBytes, float64& outPlayTime )
         {
             outPlayTime = getSubsystem<SaveGameSubsystem>().getPlayTime();
@@ -537,7 +527,8 @@ namespace sw
         _pAppearanceDatabase = make_unique<AppearanceDatabase>();
         const bool bLoaded   = loadRequiredData( AppearanceDatabase::kDataKind, [this]( const string& folder )
         {
-            if ( _pAppearanceDatabase->loadFromFolder( folder, *_pItemCatalog ) == false )
+            // 폴더를 읽은 결과는 공유 캐시가 쥐어 둔다 — 인스턴스가 다시 설 때 파일이 그대로면 다시 읽지 않고 베껴 지금 아이템으로 검사만 한다.
+            if ( _pAppearanceDatabase->loadFromRetainedFolder( folder, *_pItemCatalog ) == false )
             {
                 const ValidationContext& issues = _pAppearanceDatabase->getLoadIssues();
                 (void)issues.report();

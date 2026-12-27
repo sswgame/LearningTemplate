@@ -113,9 +113,25 @@ namespace sw
 
     bool AppearanceDatabase::loadFromFolder( string_view folder, const ItemCatalog& itemCatalog )
     {
-        // 새 데이터에 읽고 검사를 통과해야 옮긴다(`reloadFromFolder` 와 같은 길). 지면 쓰던 데이터는 그대로 두고 보고만 이번 읽기의 것으로 바꾼다. 부르는 쪽이 그 오류를 보인다.
         AppearanceDatabase fresh;
         const bool         bRead = fresh.readFolder( folder );
+        return applyLoaded( fresh, bRead, itemCatalog );
+    }
+
+    bool AppearanceDatabase::loadFromRetainedFolder( string_view folder, const ItemCatalog& itemCatalog )
+    {
+        const shared_ptr<const AppearanceFolderRead> pRead = SharedAssetCache<AppearanceFolderRead>::acquireRetained( folder ).snapshot();
+        AppearanceDatabase                           fresh;
+        if ( pRead != nullptr )
+            fresh._content = pRead->_database._content; // 베낀다 — 쥐어 둔 것은 읽은 그대로 남아 다음 인스턴스가 다시 받는다
+        else
+            fresh._content._loadIssues.addError( "Appearance.FolderNotRetained", "%#: 외형 폴더를 읽은 결과를 공유 캐시에서 받지 못했습니다", folder );
+        return applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog );
+    }
+
+    bool AppearanceDatabase::applyLoaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog )
+    {
+        // 새 데이터에 읽고 검사를 통과해야 옮긴다(`reloadFromFolder` 와 같은 길). 지면 쓰던 데이터는 그대로 두고 보고만 이번 읽기의 것으로 바꾼다. 부르는 쪽이 그 오류를 보인다.
         if ( fresh.finishFolderLoad( itemCatalog ) == false || bRead == false )
         {
             _content._loadIssues = std::move( fresh._content._loadIssues );
@@ -124,6 +140,12 @@ namespace sw
         _content = std::move( fresh._content );
         ++_revision;
         return true;
+    }
+
+    bool AppearanceFolderRead::loadFromAsset( const AssetID& folderID )
+    {
+        _bRead = _database.readFolder( folderID.view() );
+        return true; // 못 읽은 파일도 결과다(보고가 든다) — false 면 캐시가 값을 버려 받는 쪽이 까닭을 보이지 못한다
     }
 
     bool AppearanceDatabase::finishFolderLoad( const ItemCatalog& itemCatalog )
