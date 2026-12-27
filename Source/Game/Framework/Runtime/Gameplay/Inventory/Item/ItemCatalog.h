@@ -58,7 +58,7 @@ namespace sw
         template <typename TFragment>
         static shared_ptr<const void> readFragment( const XMLNode& node, ValidationContext& context )
         {
-            auto [fragment, bValid] = GameDataXML::readDef<TFragment>( node, context );
+            auto [fragment, bValid] = GameDataXML::readLeafDef<TFragment>( node, context );
             if ( bValid == false )
                 return {};
             return make_shared<TFragment>( std::move( fragment ) );

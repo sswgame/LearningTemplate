@@ -32,7 +32,7 @@ namespace sw
             /** @brief `<SkinLayer>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             static bool readEntry( XMLCatalogEntryReader<SkinLayerDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                auto [layer, bLayerRead] = GameDataXML::readDef<SkinLayerDef>( node, reader._source, context );
+                auto [layer, bLayerRead] = GameDataXML::readLeafDef<SkinLayerDef>( node, reader._source, context );
                 if ( bLayerRead == false )
                     return true;
                 const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;

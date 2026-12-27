@@ -113,7 +113,7 @@ namespace sw
             /** @brief 머티리얼 값 원소(`<Material name value part section>`) 하나를 읽습니다. */
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [params, bRead]             = GameDataXML::readDef<AppearanceMaterialValueParams>( node, source, context );
+                auto [params, bRead]             = GameDataXML::readLeafDef<AppearanceMaterialValueParams>( node, source, context );
                 AppearanceMaterialValueDef value = static_cast<const AppearanceMaterialValueDef&>( params );
                 const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._listValue );
                 if ( bound.has_value() )
@@ -127,7 +127,7 @@ namespace sw
             static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
-                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, source, context );
+                auto [section, bSectionRead] = GameDataXML::readLeafDef<AppearanceSectionDef>( node, source, context );
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 const bool bMixedWholeMesh = inoutListSection.empty() == false && ( section._name.empty() || inoutListSection.front()._name.empty() );
@@ -262,7 +262,7 @@ namespace sw
                 }
                 bool readMorph( const XMLNode& node, ValidationContext& context )
                 {
-                    _part._listMorph.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, _source, context )._value );
+                    _part._listMorph.push_back( GameDataXML::readLeafDef<AppearanceMorphDef>( node, _source, context )._value );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
@@ -272,7 +272,7 @@ namespace sw
                 }
                 bool readChannelMaterial( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readDef<AppearanceChannelMaterialDef>( node, _source, context );
+                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readLeafDef<AppearanceChannelMaterialDef>( node, _source, context );
                     if ( bChannelMaterialRead == false )
                         return true; // 빠진 칸은 위 읽기가 보고서에 남겼다
                     if ( channelMaterial._channelMax <= channelMaterial._channelMin )
@@ -288,7 +288,7 @@ namespace sw
                 }
                 bool readHideRegion( const XMLNode& node, ValidationContext& context )
                 {
-                    const AppearanceHideRegionParams params = GameDataXML::readDef<AppearanceHideRegionParams>( node, _source, context )._value;
+                    const AppearanceHideRegionParams params = GameDataXML::readLeafDef<AppearanceHideRegionParams>( node, _source, context )._value;
                     if ( params._name.empty() == false )
                         _part._listHiddenRegion.push_back( params._name ); // 이름 없는 구역은 보고서에 오류로 남았다
                     return true;

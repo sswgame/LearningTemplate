@@ -33,7 +33,7 @@ namespace sw
 
             bool readSlot( const XMLNode& node, ValidationContext& context )
             {
-                AppearanceSlotDef slot = GameDataXML::readDef<AppearanceSlotDef>( node, _source, context )._value; // 오류는 보고서에 쌓인다
+                AppearanceSlotDef slot = GameDataXML::readLeafDef<AppearanceSlotDef>( node, _source, context )._value; // 오류는 보고서에 쌓인다
                 if ( slot._name.empty() )
                     return true;            // 빠진 이름은 위 읽기가 보고서에 남겼다
                 if ( slot._accept.empty() ) // 적지 않으면 슬롯 이름
@@ -44,7 +44,7 @@ namespace sw
             }
             bool readOccupancy( const XMLNode& node, ValidationContext& context )
             {
-                const SlotOccupancyDef occupancy = GameDataXML::readDef<SlotOccupancyDef>( node, _source, context )._value;
+                const SlotOccupancyDef occupancy = GameDataXML::readLeafDef<SlotOccupancyDef>( node, _source, context )._value;
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", _source._path );
                 else

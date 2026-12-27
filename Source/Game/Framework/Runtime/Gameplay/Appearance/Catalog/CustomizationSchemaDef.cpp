@@ -198,7 +198,7 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source, const hashed_string& schemaID )
             {
-                CustomizationOptionParams params = GameDataXML::readDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                CustomizationOptionParams params = GameDataXML::readLeafDef<CustomizationOptionParams>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 CustomizationOptionDef    option;
                 option._name               = params._name;
                 option._visual             = params._visual;
@@ -225,7 +225,7 @@ namespace sw
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, const XMLSourceText& source )
             {
-                const CustomizationConditionParams params = GameDataXML::readDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
+                const CustomizationConditionParams params = GameDataXML::readLeafDef<CustomizationConditionParams>( node, source, context )._value; // 구간은 대상을 안 뒤에 채운다
                 CustomizationConditionDef          condition;
                 condition._parameter  = params._parameter;
                 condition._listOption = params._listOption;
