@@ -8,7 +8,6 @@
 [layer]
 # 0 — 엔진 바닥: 공용 형식
 Base = 0                             # 최소 머리(EngineMinimal) · 엔진 바깥이 붙는 프레임 훅(언리얼 FCoreDelegates 가 Core 에 있는 자리)도 여기다
-"Data/Compression" = 0
 # 뿌리에는 PCH 진입 파일만 둔다(Core 뿌리의 pch 와 같다). 엔진 루프는 Launch(11)다
 "pch.h" = 0
 "pch.cpp" = 0

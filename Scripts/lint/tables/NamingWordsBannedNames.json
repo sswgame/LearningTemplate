@@ -2541,7 +2541,7 @@
     "sw_executePythonScript": "sw_execute_python_script — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
     "sw_filterPlatformSources": "sw_filter_platform_sources — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
     "sw_findDxcRuntimeDlls": "sw_find_dxc_runtime_dlls — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
-    "sw_findEngineCompressionLibraries": "sw_find_engine_compression_libraries — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
+    "sw_findEngineCompressionLibraries": "sw_find_compression_libraries — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
     "sw_findLibclang": "sw_find_libclang — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
     "sw_findLlvmBin": "sw_find_llvm_bin — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
     "sw_findMsvcLibExe": "sw_find_msvc_lib_exe — CMake 함수는 sw_snake_case(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test)",
@@ -11917,6 +11917,7 @@
     "EditorAssetTypeActionsInternal": "IEditorAssetTypeActionsInternal — TU 전용 구조체는 파일 줄기 + Internal 이다(CppStyle Internal 규칙)",
     "FileChangeWatcherBenchInternal": "FileChangeWatcherTestInternal — TU 전용 구조체는 파일 줄기 + Internal 이다(CppStyle Internal 규칙)",
     "runVoxelizeJob": "runPaintScreensJob — UI 화면 스택을 그리는 잡이다 — 복셀화 이름 바꾸기(runPaintJob)가 같은 이름의 UI 함수까지 바꿨다",
+    "sw_find_engine_compression_libraries": "sw_find_compression_libraries — Foundation 이 부른다(압축 코덱이 Foundation/Compression 으로 갔다)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -12,9 +12,9 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
-#include "Engine/Data/Compression/CompressionCodecInfo.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 
 namespace sw

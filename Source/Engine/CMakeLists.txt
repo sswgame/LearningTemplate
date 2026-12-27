@@ -68,15 +68,10 @@ endif()
 # 개발 · 배포 차이가 값뿐인 곳은 `build::kShipping`(Core/Base/BuildConfig.h)을 읽는다 — 규칙은 docs/agents/CppStyle.md "Build configuration switches".
 
 # ------------------------------------------------------------------------------
-# 1-1) 층 — 파일마다 층(Config/Build/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 10) 의
-#      층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
+# 2) 층 — 파일마다 층(Config/Build/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 10) 의
+#    층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
 # ------------------------------------------------------------------------------
 sw_split_layer_sources(Engine list_engine_source)
-
-# ------------------------------------------------------------------------------
-# 2) 압축 코덱(zlib · LZ4 · Zstd) — Engine 에만 붙인다. 찾기 · 진단 · 링크 항목은 `sw_find_engine_compression_libraries`(cmake/Modules/Build/ThirdPartyLibs.cmake).
-# ------------------------------------------------------------------------------
-sw_find_engine_compression_libraries(list_engine_compression_lib)
 
 # ------------------------------------------------------------------------------
 # 3) Engine 타겟 — ABI 다이제스트 · include 전파 · 정의 · PCH · Core OBJECT 재사용 · 내보내기
@@ -89,7 +84,6 @@ sw_add_engine_library(Engine
 	FOLDER "Source/Engine"
 	SOURCES ${list_engine_source}
 	LINK_PUBLIC sw_public_source_includes
-	LINK_PRIVATE ${list_engine_compression_lib}
 	DEFINITIONS SW_ENGINE_INTERNAL
 )
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
@@ -214,10 +208,8 @@ if(NOT TARGET Foundation_objects)
 endif()
 target_sources(Engine PRIVATE $<TARGET_OBJECTS:Foundation_objects>)
 add_dependencies(Engine Foundation_objects)
-# 오브젝트만 가져오면 링크 의존이 따라오지 않는다. Foundation/Network 의 소켓(Winsock)은 여기서 링크한다.
-if(WIN32)
-	target_link_libraries(Engine PRIVATE ws2_32)
-endif()
+# 오브젝트만 가져오면 링크 의존이 따라오지 않는다. 그 오브젝트가 부르는 라이브러리(압축 · 음성 코덱 · Winsock)는 Foundation 이 모아 둔 타깃으로 링크한다.
+target_link_libraries(Engine PRIVATE sw_foundation_link_libraries)
 # 그 오브젝트가 부르는 라이브러리(Windows 시스템 라이브러리 · 고른 힙 백엔드) — 오브젝트만으로는 링크 의존이 따라오지 않는다.
 get_target_property(list_core_link_library Core SW_CORE_LINK_LIBRARIES)
 if(list_core_link_library)
@@ -256,9 +248,6 @@ target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 target_link_libraries(Engine PRIVATE recastnavigation)
 # 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/Backend 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
-# 음성 대화 코덱 — libopus(BSD). 헤더는 Data/Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다.
-find_package(Opus CONFIG REQUIRED)
-target_link_libraries(Engine PRIVATE Opus::opus)
 # 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/Backend 에서만 include 한다.
 # 구현 소스는 늘 GLOB 에 들고 `SW_TEXT_COMPLEX_SHAPING` 이 없으면 빈 TU 다(Tracy 와 같은 방식). 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
 if(SW_ENABLE_COMPLEX_TEXT)

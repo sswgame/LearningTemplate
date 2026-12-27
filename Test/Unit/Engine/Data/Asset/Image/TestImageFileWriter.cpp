@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
-#include "Engine/Data/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 

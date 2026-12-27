@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Data/Compression/VoiceChatFormat.h"
+#include "Foundation/Compression/VoiceChatFormat.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"

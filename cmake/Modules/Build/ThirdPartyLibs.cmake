@@ -66,19 +66,19 @@ function(sw_add_vcpkg_header_only)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_find_engine_compression_libraries — Engine 이 링크할 압축 코덱(zlib · LZ4 · Zstd)의 링크 항목을 OUT_VAR 에 담는다(순서 그대로 링크한다).
-#   Engine 의 CMakeLists 가 부른다 — 임포트 타깃은 부른 디렉터리에 생긴다(ThirdParty/zlib 의 ZLIB::ZLIB 은 그 폴더에서만 보인다).
-#   Core 는 압축 라이브러리에 의존하지 않고(ICompressionCodec), ReflectionParser 가 끌고 가지 않게 Engine 에만 붙인다.
+# sw_find_compression_libraries — 압축 코덱(zlib · LZ4 · Zstd)의 링크 항목을 OUT_VAR 에 담는다(순서 그대로 링크한다).
+#   Foundation 의 CMakeLists 가 부른다 — 임포트 타깃은 부른 디렉터리에 생긴다(ThirdParty/zlib 의 ZLIB::ZLIB 은 그 폴더에서만 보인다).
+#   Engine 에는 Foundation 이 만든 `sw_foundation_link_libraries` 로 간다(Source/Foundation/CMakeLists.txt).
 #
-#   - zlib: 리소스 팩 압축 해제(PackReader 가 uncompress 를 직접 부른다). raw 이름 `zlib` 은 링커에 `-lzlib` 로 가서
+#   - zlib: 리소스 팩 압축 해제(ZlibCompressionCodec 이 inflate 를 부른다). raw 이름 `zlib` 은 링커에 `-lzlib` 로 가서
 #     Windows(zlib.lib)에서만 우연히 맞고 리눅스(libz.so)는 못 찾는다 — 공유 라이브러리는 미해결 심볼을 허용해 libEngine.so 링크는 통과하고
 #     App 에서야 `undefined reference to uncompress` 로 터진다. 그래서 임포트 타깃을 쓰고, 임포트 타깃 **하나에만** 기대지 않는다:
 #     리눅스 CI 에서 링크 줄에 zlib 이 아예 붙지 않은 일이 세 번 있었다(임포트 타깃이 왜 비었는지는 재현하지 못했다). find_package 가 채우는
 #     ZLIB_LIBRARIES(`optimized;<경로>;debug;<경로>` — 확정된 경로 목록)를 같이 건다(중복 지정은 링커가 무시한다).
-#   - LZ4 · Zstd: CompressionCodecRegistrySubsystem 에 Engine 이 등록하는 코덱. zstd 는 vcpkg 구성(정적/공유)에 따라 타깃 이름이 달라
+#   - LZ4 · Zstd: CompressionCodecRegistrySubsystem 에 등록하는 코덱(CompressionCodecInfo::registerAll). zstd 는 vcpkg 구성(정적/공유)에 따라 타깃 이름이 달라
 #     하나만 적으면 다른 구성에서 configure 가 조용히 지나가고 링크에서 터진다 — 셋 중 있는 것을 고른다.
 # ------------------------------------------------------------------------------
-function(sw_find_engine_compression_libraries OUT_VAR)
+function(sw_find_compression_libraries OUT_VAR)
 	find_package(ZLIB REQUIRED)
 	find_package(lz4 CONFIG REQUIRED)
 	find_package(zstd CONFIG REQUIRED)
