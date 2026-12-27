@@ -555,7 +555,7 @@ namespace sw
                 computeJob._layoutDesc._computeShaderPath = computeJob._shaderPath;
                 computeJob._layoutDesc._computeEntryPoint = computeJob._entryPoint;
                 computeJob._layoutDesc._listShaderDefine  = computeJob._listDefine;
-                computeJob._pLayout                       = &layouts.getOrCreate( computeJob._layoutDesc, device.getBackendType() );
+                computeJob._pLayout                       = &layouts.getOrCreate( computeJob._layoutDesc, device.getBackendType(), device.getCapabilities() );
             } );
         }
 

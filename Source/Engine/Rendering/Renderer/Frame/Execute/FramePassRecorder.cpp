@@ -282,7 +282,7 @@ namespace sw
 
     void FramePassRecorder::prepareGPUMessageControl( const RHIUploadPhase& phase )
     {
-        // 이번 프레임의 출력 선택(`gpu.inspect` · `gpu.thread`)과 로그 예산을 그래프 기록 전에 올린다.
+        // 이번 프레임의 출력 선택(`GPUMessageSelection`)과 로그 예산을 그래프 기록 전에 올린다.
         const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
         _state._gpuMessages.updateControl( phase, pInspector != nullptr ? pInspector->getSelection() : GPUMessageSelection{}, _state._settings._diagnostics._gpuMessageLogBudget );
     }

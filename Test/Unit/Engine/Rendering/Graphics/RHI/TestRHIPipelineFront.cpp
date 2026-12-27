@@ -5,8 +5,10 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildConfig.h"
 
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
@@ -14,6 +16,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -112,7 +115,7 @@ SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
     desc._domainEntryPoint   = "DSMain";
     desc._listShaderDefine   = { "SW_FORWARD" };
     vector<ShaderCompileDesc> listShader;
-    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, desc, listShader );
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::Vulkan, RHICapabilities{}, desc, listShader );
     SW_REQUIRE_EQUAL( size_t( 5 ), listShader.size() );
     const ShaderStage arrStage[] = { ShaderStage::Vertex, ShaderStage::Pixel, ShaderStage::Geometry, ShaderStage::Hull, ShaderStage::Domain };
     for ( size_t index = 0; index < listShader.size(); ++index )
@@ -120,6 +123,73 @@ SW_TEST_CASE( RHIPipelineFrontTest, WarmupListsEveryStageThePipelineCompiles )
         SW_EXPECT_TRUE( listShader[index]._stage == arrStage[index] );
         SW_REQUIRE_EQUAL( size_t( 1 ), listShader[index]._listDefine.size() );
         SW_EXPECT_EQUAL( string( "SW_FORWARD" ), listShader[index]._listDefine[0]._name );
+    }
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] 셰이더 메시지 define 은 정점 ~ 지오메트리 단계가 버퍼에 쓰지 못하는 장치(WebGPU)에서 픽셀 단계에만 남고, 쓸 수 있는 장치에서는 모든 단계에 남는다
+ * @details 변이: 단계별로 빼는 줄이 없으면 WebGPU 의 정점 단언이, 능력을 보지 않고 늘 빼면 DX12 의 단언이, WebGPU 의 픽셀 쓰기 능력을 끄면 첫 단언이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, MessageDefineStaysOnlyWhereTheDeviceCanWrite )
+{
+    const RHICapabilities webGPU = RHIAvailability::getStaticCapabilities( RHIBackend::WebGPU );
+    SW_EXPECT_TRUE( webGPU._bGraphicsShaderWrites != SW_FALSE );
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/surface/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    desc._hullEntryPoint     = "HSMain";
+    desc._domainEntryPoint   = "DSMain";
+    desc._listShaderDefine   = { kGPUMessagesDefine, "SW_FORWARD" };
+    vector<ShaderCompileDesc> listShader;
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::WebGPU, webGPU, desc, listShader );
+    const size_t webGPUCount = listShader.size();
+    RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX12, RHIAvailability::getStaticCapabilities( RHIBackend::DirectX12 ), desc, listShader );
+    SW_REQUIRE_EQUAL( size_t( 5 ), webGPUCount );
+    SW_REQUIRE_EQUAL( size_t( 10 ), listShader.size() );
+    for ( size_t index = 0; index < listShader.size(); ++index )
+    {
+        const ShaderCompileDesc& shader    = listShader[index];
+        const bool               bExpected = index >= webGPUCount || shader._stage == ShaderStage::Pixel;
+        SW_EXPECT_EQUAL( bExpected, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesDefine ) ) != nullptr );
+        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( "SW_FORWARD" ) ) != nullptr );
+        SW_EXPECT_TRUE( VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) == nullptr );
+    }
+}
+
+/**
+ * @brief [RHIPipelineFrontTest] D3D11 의 메시지 링은 기능 수준 11_1 이상이면 모든 그래픽스 단계에서 렌더 타깃 뒤의 레지스터로 가고, 11_0 이나 메시지 없는 변형이면 그대로다
+ * @details 변이: 옮기는 줄이 없으면 첫 표 줄이, 능력을 보지 않으면 11_0 줄이, 메시지 define 을 보지 않으면 마지막 줄이 진다.
+ */
+SW_TEST_CASE( RHIPipelineFrontTest, D3D11MessageRingMovesBehindRenderTargets )
+{
+    struct Row
+    {
+        uint8       _bFeatureLevel11_1;
+        const utf8* _pDefine;
+        bool        _bMoved;
+    };
+    const Row arrRow[] = {
+        { SW_TRUE, kGPUMessagesDefine,  true},
+        {SW_FALSE, kGPUMessagesDefine, false},
+        { SW_TRUE,       "SW_FORWARD", false},
+    };
+    RHIPipelineStateDesc desc;
+    desc._vertexShaderPath   = "engine/shaders/surface/forward_lit.hlsl";
+    desc._pixelShaderPath    = "engine/shaders/surface/forward_lit.hlsl";
+    desc._geometryEntryPoint = "GSMain";
+    for ( const Row& row : arrRow )
+    {
+        RHICapabilities capabilities              = RHIAvailability::getStaticCapabilities( RHIBackend::DirectX11 );
+        capabilities._bVertexPipelineShaderWrites = row._bFeatureLevel11_1;
+        desc._listShaderDefine                    = { row._pDefine };
+        vector<ShaderCompileDesc> listShader;
+        RHIShaderRequest::appendGraphicsStages( RHIBackend::DirectX11, capabilities, desc, listShader );
+        SW_REQUIRE_EQUAL( size_t( 3 ), listShader.size() );
+        for ( const ShaderCompileDesc& shader : listShader )
+        {
+            SW_EXPECT_EQUAL( row._bMoved, VectorUtil::findBy<&ShaderMacroDefine::_name>( shader._listDefine, string_view( kGPUMessagesBehindTargetsDefine ) ) != nullptr );
+        }
     }
 }
 

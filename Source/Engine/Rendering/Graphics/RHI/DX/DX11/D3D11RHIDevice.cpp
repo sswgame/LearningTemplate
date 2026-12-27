@@ -507,10 +507,13 @@ namespace sw
             createDeviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
     #endif
 
-        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 만 받는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
+        // 셰이더는 SM5(vs_5_0 · cs_5_0 — ShaderStageInfo 표)로 쿠킹하므로 기능 수준 11_0 미만은 받지 않는다. 10_0 으로 내려가면 셰이더 생성이 모두 실패하는데도
         // 초기화는 진행했다(R-14). 언리얼 D3D11RHI 도 11_0 미만을 받지 않는다.
+        // 높은 것부터 청하고 처음 되는 것을 받는다(OpenGL 이 4.6 부터 내려가는 것과 같다). 12_x 장치도 D3D11 은 SM5 까지다. 정점 ~ 지오메트리 단계의 UAV 와 UAV 64 칸은 11_1 부터 있다
+        // (`supportsFeatureLevel11_1`). 12_x 는 D3D11.3 런타임(Windows 10)이 있어야 목록에 넣을 수 있는데, 위의 스왑체인(FLIP_DISCARD)이 이미 Windows 10 을 요구한다.
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro
         D3D_FEATURE_LEVEL           featureLevel;
-        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_0 };
+        constexpr D3D_FEATURE_LEVEL arrFeatureLevel[] = { D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 };
 
         Microsoft::WRL::ComPtr<IDXGISwapChain>      createdSwapChain;
         Microsoft::WRL::ComPtr<ID3D11DeviceContext> createdContext;

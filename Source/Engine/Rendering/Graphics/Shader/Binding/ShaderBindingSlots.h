@@ -614,8 +614,10 @@ namespace sw
         inline constexpr uint32 kComputeUAVSlotCount = SW_COMPUTE_UAV_SLOT_COUNT;
         /// @brief 컴퓨트 셰이더가 제 쓰기 버퍼로 쓰는 슬롯 수입니다(u0..u3).
         inline constexpr uint32 kComputeShaderUAVSlotCount = SW_COMPUTE_SHADER_UAV_SLOT_COUNT;
-        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u7)입니다 — 마지막 칸이라 D3D11 픽셀 셰이더가 렌더 타깃 일곱 장까지 함께 겁니다. 그래픽스 단계도 같은 번호다(`IRHIDevice::setGPUMessageUAV`).
+        /// @brief 셰이더 메시지 링의 쓰기 슬롯(u7)입니다. 컨텍스트는 그래픽스 단계도 이 번호로 겁니다(`IRHIDevice::setGPUMessageUAV`).
         inline constexpr uint32 kGPUMessageUAV = SW_SLOT_GPU_MESSAGE_UAV;
+        /// @brief 기능 수준 11_1 이상의 D3D11 장치에서 그래픽스 단계의 메시지 링이 놓이는 레지스터(u8)입니다. 렌더 타깃 여덟 칸 뒤라 어느 패스에서나 걸린다(binding_slots.hlsli 3 절).
+        inline constexpr uint32 kGPUMessageUAVBehindTargets = SW_SLOT_GPU_MESSAGE_UAV_BEHIND_TARGETS;
         /// @brief 버퍼를 거는 쓰기 슬롯 수입니다(셰이더 소유 버퍼 + 메시지 링). 나머지 쓰기 슬롯은 RW 텍스처다.
         inline constexpr uint32 kComputeBufferUAVSlotCount = kComputeShaderUAVSlotCount + 1;
         /// @brief 쓰기 슬롯 @p slot 이 버퍼 자리인지입니다. 아니면 RW 텍스처 자리이고, 네이티브 bindless(DX12 · Vulkan)에서는 빈 자리입니다.

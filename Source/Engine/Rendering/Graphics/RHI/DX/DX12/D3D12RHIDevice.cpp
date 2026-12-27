@@ -109,6 +109,7 @@ namespace sw
         , _bValidationLayer{ SW_FALSE }
         , _bDRED{ SW_FALSE }
         , _bWaveOperations{ SW_FALSE }
+        , _bVertexPipelineShaderWrites{ SW_FALSE }
         , _reservedPassFlags{ 0 }
         , _bDeviceRemovedLogged{ SW_FALSE }
         , _arrBreadcrumb{}
@@ -872,6 +873,13 @@ namespace sw
         // SM6.0 은 웨이브 연산을 보장하지 않는다 — 드라이버가 OPTIONS1 로 알린다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_feature_data_d3d12_options1).
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 options1{};
         _bWaveOperations = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS1, &options1, sizeof( options1 ) ) ) && options1.WaveOps != FALSE ? 1 : 0;
+        // 정점 ~ 지오메트리 단계의 UAV 는 기능 수준 11_1 부터다(https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-intro "UAVs at every stage"). 장치를 11_0 으로 만들어도 어댑터가 가진 수준을 묻는다.
+        constexpr D3D_FEATURE_LEVEL       arrFeatureLevel[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1 };
+        D3D12_FEATURE_DATA_FEATURE_LEVELS featureLevels{};
+        featureLevels.NumFeatureLevels        = SW_COUNT_OF( arrFeatureLevel );
+        featureLevels.pFeatureLevelsRequested = arrFeatureLevel;
+        const bool bFeatureLevelKnown         = SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_FEATURE_LEVELS, &featureLevels, sizeof( featureLevels ) ) );
+        _bVertexPipelineShaderWrites          = bFeatureLevelKnown && featureLevels.MaxSupportedFeatureLevel >= D3D_FEATURE_LEVEL_11_1 ? 1 : 0;
 
     #if defined( SW_DO_CHECKS )
         if ( _bValidationLayer != SW_FALSE )

@@ -75,7 +75,7 @@ SW_TEST_CASE( PreparedGraphicsPSOTest, PrepareThenCreateBuildsThePipelineAndLayo
     SW_REQUIRE_TRUE( prepared._bCompiled );
     SW_REQUIRE_NOT_NULL( prepared._pLayout );
     SW_EXPECT_EQUAL( desc.computeHash(), prepared._stages._desc.computeHash() );
-    SW_EXPECT_TRUE( prepared._pLayout == &layoutCache.getOrCreate( desc, device.getBackendType() ) );
+    SW_EXPECT_TRUE( prepared._pLayout == &layoutCache.getOrCreate( desc, device.getBackendType(), device.getCapabilities() ) );
     const RHIPipelineState pso = prepared.create( device );
     SW_REQUIRE_TRUE( pso.isValid() );
     SW_EXPECT_TRUE( prepared.findLayout( pso ) == prepared._pLayout );
