@@ -12,14 +12,12 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.ObjectDepth" equals="0"/>
 	<Expect watch="Editor.UndoCount" equals="0"/>
-	<EditorWaitStable/>
 	<EditorDrag mark="hierarchy.row.TestKeyLight" toMark="hierarchy.row.TestParent"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ObjectDepth" equals="1" timeoutFrames="180"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.UndoCount" equals="1"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="editor edit.undo"/>
 	<WaitUntil watch="Editor.ObjectDepth" equals="0" timeoutFrames="60"/>
 	<EditorWaitStable/>

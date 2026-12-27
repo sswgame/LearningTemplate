@@ -25,14 +25,12 @@
 	<EditorClick mark="gimmick.kind.Signal"/>
 	<EditorWaitStable/>
 	<ExpectLog id="GimmickGraph.Edited" contains="Add Gimmick Node" count="1"/>
-	<EditorWaitStable/>
 	<EditorClick mark="gimmick.addnode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="gimmick.kind.Not"/>
 	<EditorWaitStable/>
 	<ExpectLog id="GimmickGraph.Edited" contains="Add Gimmick Node" count="2"/>
 	<!-- 배선: 폼의 From · To 를 고르고 Connect -->
-	<EditorWaitStable/>
 	<EditorClick mark="gimmick.wire.from"/>
 	<EditorWaitStable/>
 	<EditorClick mark="gimmick.wire.from.signal_1.Active"/>
@@ -45,7 +43,6 @@
 	<EditorWaitStable/>
 	<ExpectLog id="GimmickGraph.Edited" contains="Add Gimmick Wire" count="1"/>
 	<Expect watch="Editor.UndoCount" atLeast="3"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

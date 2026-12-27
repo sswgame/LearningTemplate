@@ -20,7 +20,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.NetPlayProfilerSamples" atLeast="4"/>
 	<Expect watch="Editor.NetPlayProfilerPeakSentBytesPerSecond" atLeast="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="netplay.stop"/>
 	<WaitUntil watch="Editor.NetPlayStopping" equals="0" timeoutWall="20"/>
 	<Expect watch="Editor.NetPlayProcessCount" equals="0"/>

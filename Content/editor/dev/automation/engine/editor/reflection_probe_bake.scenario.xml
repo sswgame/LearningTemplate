@@ -13,14 +13,12 @@
 	<Expect watch="Editor.ReflectionProbeBakeCount" equals="0"/>
 	<Expect watch="Editor.ReflectionProbeBakeRunning" equals="0"/>
 	<Expect watch="Editor.BakedReflectionProbeCount" equals="0"/>
-	<EditorWaitStable/>
 	<DevCommand line="editor lighting.bakeReflectionProbes"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.ReflectionProbeBakeCount" equals="1" timeout="10"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.ReflectionProbeBakeRunning" equals="0"/>
 	<Expect watch="Editor.BakedReflectionProbeCount" equals="0"/>
-	<EditorWaitStable/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

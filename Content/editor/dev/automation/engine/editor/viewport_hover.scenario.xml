@@ -22,7 +22,6 @@
 	<EditorHover mark="sceneView.canvas" anchor="0.551,0.756"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.HoveredObject" is="None"/>
-	<EditorWaitStable/>
 	<EditorHover release="true"/>
 	<EditorWaitStable/>
 	<EditorClick mark="sceneView.canvas" button="1" anchor="0.5,0.68" state="Down"/>

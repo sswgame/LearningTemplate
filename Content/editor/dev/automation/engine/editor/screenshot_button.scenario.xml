@@ -12,13 +12,11 @@
 	<EditorClick mark="gameView.screenshot"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Screenshot.Saved" count="1"/>
-	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
 	<EditorClick mark="sceneView.screenshot"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Screenshot.Saved" count="2"/>
-	<EditorWaitStable/>
 	<DevCommand line="screenshot {out}/devcommand.png"/>
 	<EditorWaitStable/>
 	<ExpectLog id="Screenshot.Saved" contains="{out}/devcommand.png" count="1"/>

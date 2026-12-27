@@ -38,7 +38,6 @@
 	<Store watch="Editor.SceneHash" as="editedScene"/>
 	<Store watch="Editor.UndoState" as="editedUndo"/>
 	<!-- ① 플레이 인 → 플레이 아웃 -->
-	<EditorWaitStable/>
 	<DevCommand line="play"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.PlayState" is="Playing" timeoutFrames="600"/>
@@ -52,7 +51,6 @@
 	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- ② 레이아웃 저장 → 초기화 → 불러오기 -->
-	<EditorWaitStable/>
 	<DevCommand line="layout.save flowboundaries"/>
 	<EditorWaitStable/>
 	<DevCommand line="layout.reset"/>
@@ -62,7 +60,6 @@
 	<EditorExpectDockLayout/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- ③ 게임 모듈 리로드 -->
-	<EditorWaitStable/>
 	<DevCommand line="module.reload SWGame"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
@@ -73,7 +70,6 @@
 	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- ④ 백엔드 교체 — 갔다가 돌아온다 -->
-	<EditorWaitStable/>
 	<SwapBackend backend="other"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="900"/>
@@ -83,7 +79,6 @@
 	<Expect watch="Editor.UndoState" sameAs="editedUndo"/>
 	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
-	<EditorWaitStable/>
 	<SwapBackend backend="start"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="900"/>
@@ -91,7 +86,6 @@
 	<Expect watch="RHI.SwapFailedCount" equals="0"/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- ⑤ 에디터 모듈 리로드 -->
-	<EditorWaitStable/>
 	<DevCommand line="module.reload EditorModule"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
@@ -102,7 +96,6 @@
 	<Expect watch="Editor.SelectedNames" is="BoundaryProbe"/>
 	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- 경계를 다 넘은 뒤에도 되돌리기가 같은 명령을 되돌리고, 다시 실행이 같은 상태로 돌아온다 -->
-	<EditorWaitStable/>
 	<DevCommand line="editor edit.undo"/>
 	<WaitUntil watch="Editor.UndoIndex" equals="2" timeoutFrames="60"/>
 	<Expect watch="Editor.SceneHash" differsFrom="editedScene"/>

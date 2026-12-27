@@ -9,7 +9,6 @@
 	<Variable name="gv_editorWatchPanel" value="tile_map"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.PanelOpen" equals="0"/>
-	<EditorWaitStable/>
 	<EditorKey key="Ctrl+P"/>
 	<EditorWaitStable/>
 	<EditorText value="twod.tilemap"/>

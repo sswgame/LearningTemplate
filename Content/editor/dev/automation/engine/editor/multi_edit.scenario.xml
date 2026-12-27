@@ -16,7 +16,6 @@
 	<Variable name="gv_editorWatchProperty" value="CameraComponent._priority"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SelectedPropertySum" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="inspector.property.CameraComponent._priority" mods="ctrl"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>

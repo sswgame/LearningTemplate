@@ -18,7 +18,6 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>
 	<Expect watch="Editor.TempAssetExists" equals="0"/>
-	<EditorWaitStable/>
 	<EditorClick mark="dialogueGraph.addMenu"/>
 	<EditorWaitStable/>
 	<EditorClick mark="dialogueGraph.add.Dialogue"/>
