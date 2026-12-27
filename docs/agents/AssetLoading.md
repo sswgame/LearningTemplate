@@ -45,7 +45,7 @@
 
 ## 데이터 파일 읽기
 
-- **로더는 칸을 `PROPERTY` 구조체로만 읽는다**(사용자 결정 2026-12-25, 예외 없음). 입구는 XML 이 `XMLFields::readProperties<TDef>`, JSON 이 `JSONFields::readText<TDef>`(글) · `readAsset<TDef>`(에셋) · `readListText<TDef>`(줄 목록)이다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `XMLReadUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다. 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션을 넓히거나 데이터의 글 문법을 칸으로 바꾼다.
+- **로더는 칸을 `PROPERTY` 구조체로만 읽는다**(사용자 결정 2026-12-25, 예외 없음). 입구는 XML 이 `XMLFields::readProperties<TDef>`, JSON 이 `JSONFields::readText<TDef>`(글) · `readAsset<TDef>`(에셋) · `readListText<TDef>`(줄 목록)이다. 루트는 `XMLCatalogLoader`(`readInDocumentOrder` · `readInTableOrder`) · `XMLReadUtil::loadRootOrWarn`, 곡선은 `GameDataXML::readFloatCurve` 다. 직렬화는 `XMLSerializer` · `JSONSerializer` · `BinarySerializer` 를 리플렉션으로 쓰고, Serialization 밖에서 pugixml · JSON 라이브러리를 부르지 않는다. 형식이 데이터를 표현하지 못하면 손 읽기를 더하지 않고 리플렉션을 넓히거나 데이터의 글 문법을 칸으로 바꾼다. 쓰는 쪽도 읽는 형식에 담아 `XMLFields::writeProperties` · `JSONFields::writeProperties`(지금 값 위에 겹쳐 읽는 형식은 `writeEveryField`)로 쓰고 키 이름을 글자로 다시 적지 않는다.
 - **로더와 가공 코드는 폴더로 가른다.** 값을 손으로 읽는 도우미(`XMLNode` 의 속성 · 글 읽기, `XMLReadUtil`, `JSONValue`)는 문서를 고쳐 쓰는 코드의 것이고, 그 코드는 경로 마디가 `Serialization` · `Editor` 이거나 `Source/Dev/Tools/` 아래에 둔다. 그 밖의 파일이 부르면 린트 `code-patterns` 의 `loaderHandReads` 가 막는다. 예외 표는 없다. 바깥 표준 형식(glTF · VRM · JWT · 영수증 · 트레이스)의 해석기는 `JSONDocument{ TextCase::Exact }` 로 연다(키의 대소문자가 뜻인 문서라 엔진 데이터의 너그러운 이름 비교를 쓰지 않는다). 엔진 데이터를 이것으로 열지 않는다. 에디터의 XML 편집은 바뀐 칸만 직렬화기로 덮어써 주석을 지킨다.
 - 칸으로 적는 법:
 

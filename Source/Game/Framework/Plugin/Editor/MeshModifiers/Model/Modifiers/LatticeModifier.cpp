@@ -122,30 +122,25 @@ namespace sw::editor
 
     expected<void> LatticeModifier::writeExtraJSON( const JSONValue& object ) const
     {
-        const JSONValue box = object.set( "box" );
-        box.setObject();
-        box.set( "valid" ).setBool( _box.isValid() );
+        // 키 이름과 값 꼴은 읽는 형식(`LatticeExtraParams`)의 칸이 정한다. 무효인 상자는 모서리가 기본값이라 `valid` 만 남는다.
+        LatticeExtraParams extra{};
+        extra._box._bValid = _box.isValid();
         if ( _box.isValid() )
         {
-            const JSONValue boxMin = box.set( "min" );
-            boxMin.setArray();
-            boxMin.appendFloat3( _box._min );
-            const JSONValue boxMax = box.set( "max" );
-            boxMax.setArray();
-            boxMax.appendFloat3( _box._max );
+            extra._box._min = _box._min;
+            extra._box._max = _box._max;
         }
-
-        const JSONValue resolution = object.set( "resolution" );
-        resolution.setArray();
-        resolution.pushBack().setInt( _countX );
-        resolution.pushBack().setInt( _countY );
-        resolution.pushBack().setInt( _countZ );
-        const JSONValue points = object.set( "controlPoints" );
-        points.setArray();
+        extra._arrResolution[0] = _countX;
+        extra._arrResolution[1] = _countY;
+        extra._arrResolution[2] = _countZ;
+        extra._listControlPoint.reserve( _listControlPoint.size() * 3 );
         for ( const float3& point : _listControlPoint )
         {
-            points.appendFloat3( point );
+            extra._listControlPoint.push_back( point._x );
+            extra._listControlPoint.push_back( point._y );
+            extra._listControlPoint.push_back( point._z );
         }
+        JSONFields::writeProperties( object, extra );
         return {};
     }
 

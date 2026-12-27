@@ -83,6 +83,9 @@ namespace sw
         /** @brief 값 @p field 를 칸 @p prop 하나로 읽습니다(`JSONFields` 처럼 키 규칙을 따로 두는 읽기가 쓴다). 스칼라 · 열거 · 비트 필드 · 컨테이너를 받습니다. */
         [[nodiscard]] static FieldReadResult readField( const JSONValue& field, const PropertyInfo& prop, void* pInstance,
                                                         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+        /** @brief `readField` 의 짝입니다 — 칸 @p prop 하나를 객체 @p parent 의 @p keyName 키에 씁니다. 빈 optional · 빈 원문 칸은 키를 쓰지 않습니다. 구조체 값 · 원소는 칸 이름 키로 씁니다(`writeObject`). */
+        static void writeField( const JSONValue& parent, string_view keyName, const PropertyInfo& prop, const void* pInstance,
+                                const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
     };
 
 } // namespace sw

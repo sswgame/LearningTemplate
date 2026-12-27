@@ -1497,6 +1497,92 @@ SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRule
 }
 
 /**
+ * @brief [ReflectionContainersTest] JSON 칸 쓰기(`JSONFields::writeProperties`)는 읽기와 같은 키 규칙이라, 쓴 객체를 `readProperties` 가 같은 값으로 읽는다 — 구조체 맵 · optional · 열린 이름 목록 · 바깥 키
+ * @details 결함이면 구조체 원소가 칸 이름(`_count`)으로 적혀 읽기가 모르는 키로 거절하거나, 쓰는 코드가 키를 글자로 다시 적어야 한다(읽는 형식의 칸을 고쳐도 쓰기가 따라오지 않는다).
+ *          기본값과 같은 칸은 필수가 아니면 적지 않고, `writeEveryField` 는 모두 적는다. 이미 있는 다른 키(주인이 쓰는 키)는 남는다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, JSONWriteRoundTripsThroughTheKeyRules )
+{
+    sw::StructMapValueSubject idle;
+    idle._count = 1;
+    idle._label = "rest";
+    sw::StructMapValueSubject named;
+    named._count = 7;
+    sw::StructMapSubject written;
+    written._mapState.emplace( sw::SampleStatus::Idle, idle );
+    written._mapName.emplace( sw::string( "a b" ), named );
+    written._choice = idle;
+
+    sw::JSONDocument    document;
+    const sw::JSONValue root = document.makeObject();
+    root.set( "owner" ).setInt( 3 );
+    sw::JSONFields::writeProperties( root, written );
+    SW_EXPECT_TRUE( root.has( "owner" ) );
+    SW_EXPECT_TRUE( root.get( "states" ).get( "Idle" ).has( "count" ) );
+    SW_EXPECT_FALSE( root.get( "names" ).get( "a b" ).has( "_count" ) );
+    const auto isOwnerKey        = []( const utf8* pName ) { return sw::XMLNode::isSameName( pName, "owner" ); };
+    const auto [reread, bReread] = sw::JSONFields::readProperties<sw::StructMapSubject>( root, "Row", +isOwnerKey );
+    SW_REQUIRE_TRUE( bReread );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, reread._mapState.size() );
+    SW_EXPECT_EQUAL( sw::string( "rest" ), reread._mapState.begin()->second._label );
+    const auto rereadNamed = reread._mapName.find( sw::string( "a b" ) );
+    SW_REQUIRE_TRUE( rereadNamed != reread._mapName.end() );
+    SW_EXPECT_EQUAL( 7, rereadNamed->second._count );
+    SW_REQUIRE_TRUE( reread._choice.has_value() );
+    SW_EXPECT_EQUAL( 1, reread._choice->_count );
+
+    // 기본값인 형식은 아무 키도 남기지 않는다. 모든 칸 쓰기도 빈 optional 은 적지 않는다.
+    sw::JSONDocument    blankDocument;
+    const sw::JSONValue blank = blankDocument.makeObject();
+    sw::JSONFields::writeProperties( blank, sw::StructMapSubject{} );
+    SW_EXPECT_EQUAL( size_t{ 0 }, blank.getMemberNames().size() );
+    sw::JSONFields::writeEveryField( blank, sw::StructMapSubject{} );
+    SW_EXPECT_TRUE( blank.has( "states" ) && blank.has( "names" ) );
+    SW_EXPECT_FALSE( blank.has( "choice" ) );
+
+    // 열린 이름 목록의 원문은 적힌 형식 그대로 제 이름의 키가 된다.
+    const auto [raw, bRaw] = sw::JSONFields::readText<sw::RawJSONSubject>( R"({ "body": { "a": [ 1, "2" ] }, "text": "true", "flag": true, "none": null, "list": [ 1, 2 ] })", "Row" );
+    SW_REQUIRE_TRUE( bRaw );
+    sw::JSONDocument    rawDocument;
+    const sw::JSONValue rawRoot = rawDocument.makeObject();
+    sw::JSONFields::writeProperties( rawRoot, raw );
+    SW_EXPECT_TRUE( rawRoot.get( "flag" ).isBool() && rawRoot.get( "text" ).isString() && rawRoot.get( "none" ).isNull() );
+    const auto [rawReread, bRawReread] = sw::JSONFields::readProperties<sw::RawJSONSubject>( rawRoot, "Row" );
+    SW_REQUIRE_TRUE( bRawReread );
+    SW_EXPECT_EQUAL( raw._body, rawReread._body );
+    SW_REQUIRE_EQUAL( raw._listRest.size(), rawReread._listRest.size() );
+    for ( size_t index = 0; index < raw._listRest.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( raw._listRest[index]._rawJSON, rawReread._listRest[index]._rawJSON );
+    }
+
+    // 바깥 키는 앞 밑줄째, 수는 손으로 적은 꼴(0.27)로 쓴다.
+    sw::ExternalKeySubject keyed;
+    keyed._minimum = 4;
+    keyed._plain   = 0.27f;
+    sw::JSONDocument    keyedDocument;
+    const sw::JSONValue keyedRoot = keyedDocument.makeObject();
+    sw::JSONFields::writeProperties( keyedRoot, keyed );
+    SW_EXPECT_TRUE( keyedRoot.has( "_minWait" ) );
+    SW_EXPECT_EQUAL( sw::string( "0.27" ), keyedRoot.get( "plain" ).describe() );
+    const auto [keyedReread, bKeyedReread] = sw::JSONFields::readProperties<sw::ExternalKeySubject>( keyedRoot, "Material" );
+    SW_EXPECT_TRUE( bKeyedReread && keyedReread._minimum == 4 && keyedReread._plain == 0.27f );
+
+    // 벡터 칸은 글로 쓰고, 비밀을 품은 칸은 쓰지 않고 알린다.
+    SW_EXPECT_LOG( "JSONFields.SecretNotWritten" );
+    sw::VectorShapeSubject shape;
+    shape._offset = sw::float3{ 1.0f, 2.0f, 3.0f };
+    sw::JSONDocument    shapeDocument;
+    const sw::JSONValue shapeRoot = shapeDocument.makeObject();
+    sw::JSONFields::writeProperties( shapeRoot, shape );
+    SW_EXPECT_TRUE( shapeRoot.get( "offset" ).isString() );
+    SW_EXPECT_FALSE( shapeRoot.has( "listToken" ) );
+    const auto [shapeReread, bShapeReread] = sw::JSONFields::readProperties<sw::VectorShapeSubject>( shapeRoot, "Shape" );
+    SW_REQUIRE_TRUE( bShapeReread );
+    SW_EXPECT_NEAR( 2.0f, shapeReread._offset._y, 1e-6f );
+}
+
+/**
  * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )

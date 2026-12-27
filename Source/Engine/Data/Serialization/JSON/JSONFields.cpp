@@ -117,8 +117,113 @@ namespace sw
                 }
                 return true;
             }
+
+            /** @brief 열린 이름 목록 칸 @p prop 의 원소마다 제 이름의 키를 씁니다(`readKeys` 가 선언하지 않은 키를 받는 자리의 짝). 값 칸이 원문(`RawJSON`)이면 원문, 아니면 글입니다. */
+            static void writeExtraKeys( const JSONValue& object, const PropertyInfo& prop, const void* pInstance, const SerializeContext& context )
+            {
+                const ISequenceContainerWrapper* const pSequence    = prop.findFlatSequence();
+                const TypeInfo* const                  pElementType = pSequence != nullptr ? ValueSerializer::findNestedObjectType( prop._container._elementTypeName, prop.findElementBinding(), context ) : nullptr;
+                if ( pElementType == nullptr || pElementType->getProperties().size() < 2 )
+                    return;
+                const PropertyListView listField    = pElementType->getProperties();
+                const bool             bRaw         = listField[1]._metadata->hasFlag( PropertyMetadataFlag::kRawJSON );
+                const void* const      pContainer   = prop.getRawPointer( pInstance );
+                const size_t           elementCount = pSequence->getSize( pContainer );
+                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+                {
+                    const ObjectAddress element{ pSequence->getElementConst( pContainer, elementIndex ) };
+                    const string        name = PropertySerializer::formatPropertyText( listField[0], element, context );
+                    if ( bRaw == false )
+                    {
+                        object.set( name ).setString( PropertySerializer::formatPropertyText( listField[1], element, context ) );
+                        continue;
+                    }
+                    // 원문 칸은 글 처리기를 거치지 않는다(읽기 `XMLFields::appendExtraAttribute` 와 같다).
+                    const string& rawText = *static_cast<const string*>( listField[1].getRawPointer( element.get() ) );
+                    if ( object.set( name ).assignRawText( rawText ) == false )
+                        SW_LOG_ERROR_ID( "JSONFields.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 null 로 썼다", name );
+                }
+            }
+
+            /** @brief 구조체 @p elementType 의 vector · deque · optional 칸을 원소마다 `JSONFields::writeProperties` 로 씁니다(`readStructSequence` 의 짝). 빈 optional 은 키를 쓰지 않습니다. */
+            static void writeStructSequence( const JSONValue& object, string_view keyName, const TypeInfo& elementType, const ISequenceContainerWrapper& sequence, const void* pContainer )
+            {
+                const size_t elementCount = sequence.getSize( pContainer );
+                if ( sequence.isOptional() )
+                {
+                    if ( elementCount != 0 )
+                        JSONFields::writeProperties( object.set( keyName ), sequence.getElementConst( pContainer, 0 ), nullptr, elementType );
+                    return;
+                }
+                const JSONValue array = object.set( keyName );
+                array.setArray();
+                for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
+                {
+                    JSONFields::writeProperties( array.pushBack(), sequence.getElementConst( pContainer, elementIndex ), nullptr, elementType );
+                }
+            }
+
+            /** @brief 구조체 @p valueType 을 값으로 가진 map 칸 @p prop 을 멤버마다 씁니다(`readStructMap` 의 짝). 멤버 이름은 키의 글입니다. */
+            static void writeStructMap( const JSONValue& object, string_view keyName, const TypeInfo& valueType, const PropertyInfo& prop, const void* pContainer, const SerializeContext& context )
+            {
+                const hashed_string& keyTypeName = prop._container._keyTypeName;
+                const JSONValue      members     = object.set( keyName );
+                members.setObject();
+                // 한 부모에 멤버를 더하면 앞서 받은 형제 핸들이 죽는다(`JSONValue` 머리말) — 멤버 하나를 다 채운 뒤 다음 것을 받는다.
+                prop._container._pWrapper->asMap()->forEach( pContainer, [&]( const void* pKey, const void* pValue )
+                {
+                    const string memberName = ValueSerializer::formatValueText( ValueAddress{ pKey }, keyTypeName, context, prop._container.findBinding( keyTypeName ) );
+                    JSONFields::writeProperties( members.set( memberName ), pValue, nullptr, valueType );
+                } );
+            }
         };
     } // namespace
+
+    void JSONFields::writeProperties( const JSONValue& object, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo )
+    {
+        if ( object.isObject() == false )
+            object.setObject();
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        for ( const PropertyInfo& prop : typeInfo.getProperties() )
+        {
+            if ( prop._metadata->hasFlag( PropertyMetadataFlag::kExtraAttributes ) )
+            {
+                JSONFieldsInternal::writeExtraKeys( object, prop, pInstance, context );
+                continue;
+            }
+            const string keyName = XMLFields::getAttributeName( prop );
+            // 비밀은 글로 남기지 않는다. 읽기는 `SecretText` 칸을 받지만 그 값은 바깥(키 파일 · 환경)에서 오고 우리가 쓰는 문서에 싣지 않는다.
+            if ( SecretTypeUtil::isSecretType( prop._typeName ) || SecretTypeUtil::hasSecret( prop, context ) )
+            {
+                SW_LOG_ERROR_ID( "JSONFields.SecretNotWritten", "'%#' (%#) 는 비밀을 품은 칸이라 쓰지 않았다", keyName, typeInfo._name.c_str() );
+                continue;
+            }
+            const bool bOmitDefault = pDefaults != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRequired ) == false &&
+                                      PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ pInstance }, ObjectAddress{ pDefaults }, context );
+            if ( bOmitDefault )
+                continue;
+            // 구조체 칸과 구조체를 담은 칸은 이 함수로 들어가 키 이름 규칙을 지킨다(`readKeys` 와 같은 갈래). 그 밖의 칸은 직렬화기가 값을 쓴다.
+            const TypeInfo* const pNested = prop._bIsContainer == SW_TRUE ? nullptr : ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
+            if ( pNested != nullptr )
+            {
+                const void* const pNestedDefaults = pDefaults != nullptr ? prop.getRawPointer( pDefaults ) : nullptr;
+                writeProperties( object.set( keyName ), prop.getRawPointer( pInstance ), pNestedDefaults, *pNested );
+                continue;
+            }
+            const TypeInfo* const pElementType = JSONFieldsInternal::findStructElementType( prop, context );
+            if ( pElementType == nullptr )
+            {
+                JSONSerializer::writeField( object, keyName, prop, pInstance, context );
+                continue;
+            }
+            const void* const                      pContainer = prop.getRawPointer( pInstance );
+            const ISequenceContainerWrapper* const pSequence  = prop._container._pWrapper->asSequence();
+            if ( pSequence != nullptr )
+                JSONFieldsInternal::writeStructSequence( object, keyName, *pElementType, *pSequence, pContainer );
+            else
+                JSONFieldsInternal::writeStructMap( object, keyName, *pElementType, prop, pContainer, context );
+        }
+    }
 
     bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
     {

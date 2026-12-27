@@ -471,39 +471,40 @@ namespace sw
                 (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
                 {
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, field._property, context ) )
-                        writeProperty( destination, field._property, ObjectAddress{ pInstance }, context );
+                        writeProperty( destination, field._property._name.view(), field._property, ObjectAddress{ pInstance }, context );
                     return ReflectVisitFlow::Continue;
                 } );
             }
 
-            /** @brief 시간 길이 칸의 수 글 @p numberText 를 JSON 수로 @p parent 의 @p prop 키에 씁니다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다. */
-            static void writeKeyUnitNumber( JSONValue parent, const PropertyInfo& prop, const string& numberText )
+            /** @brief 시간 길이 칸의 수 글 @p numberText 를 JSON 수로 @p parent 의 @p keyName 키에 씁니다(`requestTimeout: 1500`). 정수 · 실수 고르기는 XML 과 같은 글 하나가 한다. */
+            static void writeKeyUnitNumber( JSONValue parent, string_view keyName, const string& numberText )
             {
                 JSONDocument parsed;
                 if ( numberText.empty() == false && parsed.tryParse( numberText ) )
-                    parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                    parent.set( keyName ).assignFrom( parsed.getRoot() );
             }
 
             /** @brief 원문 칸(`PROPERTY( RawJSON )`)의 글을 그 값으로 씁니다. 빈 글은 적지 않은 것이라 키를 쓰지 않는다. JSON 이 아닌 글은 오류를 남기고 쓰지 않는다. */
-            static void writeRawJSON( JSONValue parent, const PropertyInfo& prop, const string& rawText )
+            static void writeRawJSON( JSONValue parent, string_view keyName, const string& rawText )
             {
                 JSONDocument parsed;
                 if ( rawText.empty() )
                     return;
                 if ( parsed.tryParse( rawText ) )
-                    parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                    parent.set( keyName ).assignFrom( parsed.getRoot() );
                 else
-                    SW_LOG_ERROR_ID( "JSONSerializer.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 쓰지 않았다", prop._name.c_str() );
+                    SW_LOG_ERROR_ID( "JSONSerializer.RawTextInvalid", "'%#' 의 원문이 JSON 이 아니라 쓰지 않았다", keyName );
             }
 
-            static void writeProperty( JSONValue parent, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
+            /** @brief 칸 @p prop 하나를 @p parent 의 @p keyName 키에 씁니다. 키 이름은 부르는 쪽의 규칙이다(직렬화기는 칸 이름, `JSONFields` 는 속성 이름). */
+            static void writeProperty( JSONValue parent, string_view keyName, const PropertyInfo& prop, const ObjectAddress instance, const SerializeContext& context )
             {
                 const ValueAddress propValue{ prop.getRawPointer( instance.get() ) };
                 switch ( PropertySerializer::classifyProperty( prop ) )
                 {
                     case PropertyFieldKind::BitField:
                     {
-                        parent.set( prop._name.c_str() ).setBool( prop.getValue<bool>( instance.get() ) );
+                        parent.set( keyName ).setBool( prop.getValue<bool>( instance.get() ) );
                         break;
                     }
                     case PropertyFieldKind::Optional:
@@ -514,32 +515,32 @@ namespace sw
                             break;
                         const ValueAddress element{ pOptional->getElementConst( propValue.get(), 0 ) };
                         if ( prop.getDurationKeyUnit() != 0 )
-                            writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, element ) );
+                            writeKeyUnitNumber( parent, keyName, PropertySerializer::formatKeyUnitDuration( prop, element ) );
                         else
-                            writeJSONValue( parent.set( prop._name.c_str() ), element, prop._container._elementTypeName, prop.findElementBinding(), context );
+                            writeJSONValue( parent.set( keyName ), element, prop._container._elementTypeName, prop.findElementBinding(), context );
                         break;
                     }
                     case PropertyFieldKind::Container:
                     {
                         // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
                         const NestedContainerInfo& shape = prop._container;
-                        ContainerWriter            writer( parent.set( prop._name.c_str() ), context, shape );
+                        ContainerWriter            writer( parent.set( keyName ), context, shape );
                         ContainerVisitor::write( propValue, shape, writer, context );
                         break;
                     }
                     case PropertyFieldKind::KeyUnitDuration:
                     {
-                        writeKeyUnitNumber( parent, prop, PropertySerializer::formatKeyUnitDuration( prop, instance ) );
+                        writeKeyUnitNumber( parent, keyName, PropertySerializer::formatKeyUnitDuration( prop, instance ) );
                         break;
                     }
                     case PropertyFieldKind::Value:
                     {
                         if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRawJSON ) )
                         {
-                            writeRawJSON( parent, prop, *static_cast<const string*>( propValue.get() ) );
+                            writeRawJSON( parent, keyName, *static_cast<const string*>( propValue.get() ) );
                             break;
                         }
-                        writeJSONValue( parent.set( prop._name.c_str() ), propValue, prop._typeName, prop.findValueBinding(), context );
+                        writeJSONValue( parent.set( keyName ), propValue, prop._typeName, prop.findValueBinding(), context );
                         break;
                     }
                 }
@@ -801,6 +802,11 @@ namespace sw
     FieldReadResult JSONSerializer::readField( const JSONValue& field, const PropertyInfo& prop, void* pInstance, const SerializeContext& context )
     {
         return JSONSerializerInternal::readProperty( field, prop, MutableObjectAddress{ pInstance }, context );
+    }
+
+    void JSONSerializer::writeField( const JSONValue& parent, string_view keyName, const PropertyInfo& prop, const void* pInstance, const SerializeContext& context )
+    {
+        JSONSerializerInternal::writeProperty( parent, keyName, prop, ObjectAddress{ pInstance }, context );
     }
 
     string JSONSerializer::writeNestedText( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
