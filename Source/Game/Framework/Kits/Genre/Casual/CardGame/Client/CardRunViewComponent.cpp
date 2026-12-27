@@ -92,8 +92,6 @@ namespace sw
         PrefabViewPool _cardViews;
         PROPERTY( Transient )
         PrefabViewPool _enemyViews;
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "CardRun.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
         PROPERTY( Transient )
@@ -104,7 +102,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CardRunViewComponent::updateView, &CardRunViewComponent::submitInput>() )
         , _cardViews{}
         , _enemyViews{}
-        , _hudViewModel{}
         , _pickEdge{}
     {
     }
@@ -122,7 +119,6 @@ namespace sw
     {
         _cardViews.destroyAll( manager );
         _enemyViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void CardRunViewComponent::updateView( GameObjectManager& manager, CardRunGameModeComponent& director )
@@ -135,7 +131,7 @@ namespace sw
 
     void CardRunViewComponent::updateHUD( const CardRunGameModeComponent& director )
     {
-        RunHUDViewModel& hud = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel& hud = ensureHUDViewModel<RunHUDViewModel>();
         StringBuilder    status;
         if ( director.hasRun() )
         {

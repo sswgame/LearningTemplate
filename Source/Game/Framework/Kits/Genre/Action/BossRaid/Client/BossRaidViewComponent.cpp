@@ -117,8 +117,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _blockViews;
         PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         AxisStepEdge _rowEdge;
         PROPERTY( Transient )
         AxisStepEdge _valueEdge;
@@ -128,7 +126,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BossRaidViewComponent::updateView, &BossRaidViewComponent::submitInput>() )
         , _partyViews{}
         , _blockViews{}
-        , _hudViewModel{}
         , _rowEdge{}
         , _valueEdge{}
     {
@@ -147,7 +144,6 @@ namespace sw
     {
         _partyViews.destroyAll( manager );
         _blockViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void BossRaidViewComponent::updateView( GameObjectManager& manager, BossRaidGameModeComponent& director )
@@ -289,7 +285,7 @@ namespace sw
 
     void BossRaidViewComponent::updateHUD( const BossRaidGameModeComponent& director )
     {
-        RunHUDViewModel& hud = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel& hud = ensureHUDViewModel<RunHUDViewModel>();
         if ( director.isPreparing() )
         {
             StringBuilder row;

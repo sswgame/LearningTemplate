@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -141,8 +140,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _markers;
         PROPERTY( Transient )
-        unique_ptr<MonsterCollectorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         int32 _moveSlot; ///< 고른 기술 슬롯
         PROPERTY( Transient )
         int32 _shownBranchCount; ///< 앞 프레임에 고르던 진화 분기 수(0 이면 고르지 않았다)
@@ -157,7 +154,6 @@ namespace sw
         , _bodies{}
         , _monsters{}
         , _markers{}
-        , _hudViewModel{}
         , _moveSlot{ 0 }
         , _shownBranchCount{ 0 }
         , _moveSlotEdge{}
@@ -299,20 +295,20 @@ namespace sw
         const bool                           bLeadKnown = pCatalog != nullptr && pLead != nullptr;
         if ( bLeadKnown == false )
             return;
-        (void)ensureHUDViewModel( _hudViewModel );
-        const bool bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
-        _hudViewModel->setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
-        _hudViewModel->setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
-        _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
-        _hudViewModel->setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
-        _hudViewModel->setDex( director.getStorage().getSeenCount(), director.getStorage().getCaughtCount() );
-        _hudViewModel->setTradeShown( director.isTradeReady() );
+        MonsterCollectorHUDViewModel& hud     = ensureHUDViewModel<MonsterCollectorHUDViewModel>();
+        const bool                    bBattle = director.getPhase() == MonsterCollectorPhase::Battle;
+        hud.setPhase( director.getPhase(), director.getMatchResult(), director.isAwaitingSwitch() );
+        hud.setLead( findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
+        hud.setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
+        hud.setRestShown( director.getPhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
+        hud.setDex( director.getStorage().getSeenCount(), director.getStorage().getCaughtCount() );
+        hud.setTradeShown( director.isTradeReady() );
         if ( bBattle == false )
             return;
         const MonsterInstance& foe = director.getBattle().getActive( findTargetPosition( director.getBattle() ) );
-        _hudViewModel->setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
+        hud.setFoe( findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
         const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
-        _hudViewModel->setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
+        hud.setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );
     }
 
     int32 MonsterCollectorViewComponent::findTargetPosition( const MonsterBattle& battle ) const

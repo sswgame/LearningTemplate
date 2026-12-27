@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -143,8 +142,6 @@ namespace sw
         uint32 _itemPoolSize{ 0 };
 
         PROPERTY( Transient )
-        unique_ptr<BattleRoyaleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
-        PROPERTY( Transient )
         PrefabPool _itemPool;
         PROPERTY( Transient )
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
@@ -155,7 +152,6 @@ namespace sw
 
     BattleRoyaleViewComponent::BattleRoyaleViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
-        , _hudViewModel{}
         , _itemPool{ string{}, 0, SpawnLifetime::Derived }
         , _shownItemRevision{ 0 }
         , _bKillcamTried{ SW_FALSE }
@@ -325,22 +321,22 @@ namespace sw
 
     void BattleRoyaleViewComponent::updateHUD( const BattleRoyaleGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
-        const bool bEnded = director.getPhase() == BattleRoyalePhase::Ended;
-        _hudViewModel->setHealth( director.computePlayerHealthRatio() );
-        _hudViewModel->setRemaining( director.getMatch().countRemainingPlayers() );
+        BattleRoyaleHUDViewModel& hud    = ensureHUDViewModel<BattleRoyaleHUDViewModel>();
+        const bool                bEnded = director.getPhase() == BattleRoyalePhase::Ended;
+        hud.setHealth( director.computePlayerHealthRatio() );
+        hud.setRemaining( director.getMatch().countRemainingPlayers() );
         const ItemDef* const pWeaponItem = director.findPlayerWeaponItem();
-        _hudViewModel->setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
-        _hudViewModel->setZoneSeconds( director.getMatch().getZone().getPhaseRemaining() );
-        _hudViewModel->setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropPhase() == BattleRoyaleDropPhase::OnPlane, director.isPlayerDowned() && bEnded == false );
-        _hudViewModel->setResult( director.getMatchResult() );
+        hud.setWeapon( pWeaponItem != nullptr ? string_view( pWeaponItem->_name ) : string_view{}, director.getPlayerMagazine(), director.getPlayerSpareAmmo() );
+        hud.setZoneSeconds( director.getMatch().getZone().getPhaseRemaining() );
+        hud.setHints( director.getPhase() == BattleRoyalePhase::Drop && director.getPlayerDropPhase() == BattleRoyaleDropPhase::OnPlane, director.isPlayerDowned() && bEnded == false );
+        hud.setResult( director.getMatchResult() );
         fixed_string<constant::buffer::kMax64> heard;
         director.formatHeard( heard );
         fixed_string<constant::buffer::kMax128> status;
         director.formatStatus( status );
-        _hudViewModel->setSense( heard.view(), status.view() );
+        hud.setSense( heard.view(), status.view() );
         const bool bBlind = director.computeBlindRatio( BattleRoyaleGameModeComponent::kPlayer ) > kBlindThreshold;
-        _hudViewModel->setDeath( director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 ), bBlind );
+        hud.setDeath( director.findDeathcamTarget().value_or( constant::invalid_index::kInt32 ), bBlind );
     }
 } // namespace sw
 

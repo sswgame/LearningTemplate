@@ -33,7 +33,6 @@ namespace sw
     class CameraDirectorComponent;
     class CoasterTrain;
     class GameModeInput;
-    class RunHUDViewModel;
     class GameObject;
     class GameObjectManager;
     class MaterialInstance;
@@ -253,7 +252,5 @@ namespace sw
         vector<float3> _listMarkerPosition{}; ///< `syncMarkers` 가 프레임마다 다시 채우는 그릇(할당을 되쓴다)
         PROPERTY( Transient )
         int32 _guestPoolCount{ 0 }; ///< 지금까지 스폰한 손님 뷰 수
-        PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유한다)
     };
 } // namespace sw

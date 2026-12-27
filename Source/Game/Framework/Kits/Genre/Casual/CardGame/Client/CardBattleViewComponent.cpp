@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -94,8 +93,6 @@ namespace sw
         PrefabViewPool _cardViews;
         PROPERTY( Transient )
         PrefabViewPool _enemyViews;
-        PROPERTY( Transient )
-        unique_ptr<CardBattleHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
         PROPERTY( Transient, ReadOnly, Watch = "CardBattle.SelectedCard", Tooltip = "Picked hand slot (0 = leftmost)" )
         int32 _selectedCard{ 0 }; ///< 고른 손패 자리
         PROPERTY( Transient )
@@ -106,7 +103,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&CardBattleViewComponent::updateView, &CardBattleViewComponent::submitInput>() )
         , _cardViews{}
         , _enemyViews{}
-        , _hudViewModel{ nullptr }
         , _pickEdge{}
     {
     }
@@ -124,7 +120,6 @@ namespace sw
     {
         _cardViews.destroyAll( manager );
         _enemyViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void CardBattleViewComponent::updateView( GameObjectManager& manager, CardBattleGameModeComponent& director )
@@ -187,19 +182,19 @@ namespace sw
 
     void CardBattleViewComponent::updateHUD( const CardBattleGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        CardBattleHUDViewModel&        hud     = ensureHUDViewModel<CardBattleHUDViewModel>();
         const CardBattle&              battle  = director.getBattle();
         const CardBattleEffect* const  pIntent = director.findEnemyIntent();
         const CardBattleCardDef* const pPicked = _selectedCard < director.getHandCount() ? battle.findCardDef( battle.getHand().getAt( _selectedCard ) ) : nullptr;
-        _hudViewModel->setPlayerHP( battle.getPlayerHP() );
-        _hudViewModel->setPlayerBlock( battle.getPlayerBlock() );
-        _hudViewModel->setEnemyHP( battle.getEnemy()._hp );
-        _hudViewModel->setEnemyIntent( pIntent != nullptr ? pIntent->_amount : 0 );
-        _hudViewModel->setEnergy( battle.getEnergy() );
-        _hudViewModel->setTurn( battle.getTurn() );
-        _hudViewModel->setCost( pPicked != nullptr ? pPicked->_cost : 0 );
-        _hudViewModel->setDrawCount( battle.getDrawPile().getCount() );
-        _hudViewModel->setResult( battle.getPhase() );
+        hud.setPlayerHP( battle.getPlayerHP() );
+        hud.setPlayerBlock( battle.getPlayerBlock() );
+        hud.setEnemyHP( battle.getEnemy()._hp );
+        hud.setEnemyIntent( pIntent != nullptr ? pIntent->_amount : 0 );
+        hud.setEnergy( battle.getEnergy() );
+        hud.setTurn( battle.getTurn() );
+        hud.setCost( pPicked != nullptr ? pPicked->_cost : 0 );
+        hud.setDrawCount( battle.getDrawPile().getCount() );
+        hud.setResult( battle.getPhase() );
     }
 } // namespace sw
 

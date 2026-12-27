@@ -82,7 +82,6 @@ namespace sw
         , _arrGuestLook{}
         , _shownRevision{ 0 }
         , _bTiltShift{ SW_TRUE }
-        , _hudViewModel{}
     {
     }
 
@@ -97,8 +96,7 @@ namespace sw
         _listLitterView.clear();
         _listAnimalView.clear();
         _guestPoolCount = 0;
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
-        _shownRevision = 0;
+        _shownRevision  = 0;
     }
 
     const shared_ptr<MaterialInstance>& ParkViewComponent::getGuestVisual( int32 bucket ) const
@@ -260,21 +258,23 @@ namespace sw
     {
         const ParkGuest* const pGuest = director.getSimulation().findGuestByID( _selectedGuest );
         _selectedThought              = pGuest != nullptr ? pGuest->_thought : ParkGuestThought::None;
-        if ( pGuest == nullptr )
-        {
-            _selectedGuest = 0; // 공원을 떠났다
-            if ( _hudViewModel != nullptr )
-                _hudViewModel->setLines( {}, {}, {} );
-            return;
-        }
         StringBuilder<constant::buffer::kMax512> status;
         StringBuilder<constant::buffer::kMax512> choice;
         StringBuilder<constant::buffer::kMax512> thought;
-        status.appendFormat( "Guest #%#  happiness %#%%  cash $%#", pGuest->_id, static_cast<int32>( pGuest->getHappiness() * constant::ratio::kPercent<float32> ), pGuest->_cash );
-        const ParkRide* const pRide = VectorUtil::findAt( director.getSimulation().getRides(), pGuest->_targetRideIndex );
-        choice.appendFormat( "Rides taken %#  heading to %#", pGuest->_rideCount, pRide != nullptr ? pRide->_name.c_str() : "-" );
-        thought.appendFormat( "Thinks: %#", getEnumName( pGuest->_thought ) );
-        ensureHUDViewModel( _hudViewModel ).setLines( status.toString(), choice.toString(), thought.toString() );
+        if ( pGuest == nullptr )
+        {
+            _selectedGuest = 0; // 공원을 떠났다
+            if ( hasHUDViewModel() == false )
+                return; // 적은 글이 없어 비울 것도 없다. 있으면 아래에서 빈 세 줄로 비운다
+        }
+        else
+        {
+            status.appendFormat( "Guest #%#  happiness %#%%  cash $%#", pGuest->_id, static_cast<int32>( pGuest->getHappiness() * constant::ratio::kPercent<float32> ), pGuest->_cash );
+            const ParkRide* const pRide = VectorUtil::findAt( director.getSimulation().getRides(), pGuest->_targetRideIndex );
+            choice.appendFormat( "Rides taken %#  heading to %#", pGuest->_rideCount, pRide != nullptr ? pRide->_name.c_str() : "-" );
+            thought.appendFormat( "Thinks: %#", getEnumName( pGuest->_thought ) );
+        }
+        ensureHUDViewModel<RunHUDViewModel>().setLines( status.toString(), choice.toString(), thought.toString() );
     }
 
     void ParkViewComponent::logThoughts( const ParkGameModeComponent& director )

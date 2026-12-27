@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -105,8 +104,6 @@ namespace sw
         uint32 _projectilePoolSize{ 0 };
 
         PROPERTY( Transient )
-        unique_ptr<MechArenaHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
-        PROPERTY( Transient )
         PrefabPool _projectilePool;
         PROPERTY( Transient )
         vector<GameObjectHandle> _listProjectileView; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
@@ -120,7 +117,6 @@ namespace sw
 
     MechArenaViewComponent::MechArenaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&MechArenaViewComponent::updateView, &MechArenaViewComponent::submitInput>() )
-        , _hudViewModel{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
         , _listProjectileView{}
         , _decalPath{}
@@ -278,14 +274,14 @@ namespace sw
 
     void MechArenaViewComponent::updateHUD( const MechArenaGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        MechArenaHUDViewModel& hud    = ensureHUDViewModel<MechArenaHUDViewModel>();
         const MechPilot* const pPilot = director.getSimulation().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
-        _hudViewModel->setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
-        _hudViewModel->setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
-        _hudViewModel->setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
-        _hudViewModel->setResult( director.getMatchResult() );
+        hud.setPilot( director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ), 1.0f - pPilot->_boost.getRatio(), director.findPlayerAmmo().value() ); // 부스트는 열이 차는 과열형이다
+        hud.setTeamGauge( director.getPlayerGauge(), director.getSimulation().getTeamGauge( MechArenaGameModeComponent::kEnemyTeam ) );
+        hud.setHints( pPilot->_boost.isOverheated(), pPilot->_state == MechPilotState::Destroyed );
+        hud.setResult( director.getMatchResult() );
     }
 } // namespace sw
 

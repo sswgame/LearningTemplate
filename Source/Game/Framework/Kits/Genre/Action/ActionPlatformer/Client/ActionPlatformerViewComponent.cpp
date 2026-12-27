@@ -161,8 +161,6 @@ namespace sw
         float32 _aimMarkerDistance{ 1.4f };
 
         PROPERTY( Transient )
-        unique_ptr<ActionPlatformerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(갈림길 판에서만 만든다)
-        PROPERTY( Transient )
         PrefabViewPool _cubeViews;
         PROPERTY( Transient )
         PrefabViewPool _secretViews;
@@ -176,7 +174,6 @@ namespace sw
 
     ActionPlatformerViewComponent::ActionPlatformerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionPlatformerViewComponent::updateAvatar, &ActionPlatformerViewComponent::submitInput>() )
-        , _hudViewModel{}
         , _cubeViews{}
         , _secretViews{}
         , _bodyViews{}
@@ -192,15 +189,14 @@ namespace sw
         _cubeViews.destroyAll( manager );
         _secretViews.destroyAll( manager );
         _bodyViews.destroyAll( manager );
-        _hudViewModel.reset();
     }
 
     void ActionPlatformerViewComponent::updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director )
     {
         dispatchInput( manager, director );
         drawFrame( std::tie( _cubeViews, _secretViews, _bodyViews ), manager, &ActionPlatformerViewComponent::showStage, director, manager );
-        if ( director.isRogue() )
-            ensureHUDViewModel( _hudViewModel ).show( director );
+        if ( director.isRogue() ) // HUD 뷰모델은 갈림길 판에서만 만든다
+            ensureHUDViewModel<ActionPlatformerHUDViewModel>().show( director );
     }
 
     void ActionPlatformerViewComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )

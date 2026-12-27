@@ -125,8 +125,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _blockViews;
         PROPERTY( Transient )
-        unique_ptr<RunHUDViewModel> _hudViewModel;
-        PROPERTY( Transient )
         uint8                  _bMonochromeShown : 1;
         [[maybe_unused]] uint8 _reserved         : 7;
     };
@@ -135,7 +133,6 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RuinTrialViewComponent::updateView, &RuinTrialViewComponent::submitInput>() )
         , _fighterViews{}
         , _blockViews{}
-        , _hudViewModel{}
         , _bMonochromeShown{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -147,7 +144,6 @@ namespace sw
     {
         _fighterViews.destroyAll( manager );
         _blockViews.destroyAll( manager );
-        _hudViewModel.reset();
         if ( _bMonochromeShown == SW_TRUE )
             applyMonochrome( manager, false );
     }
@@ -265,7 +261,7 @@ namespace sw
     void RuinTrialViewComponent::updateHUD( const RuinTrialGameModeComponent& director )
     {
         const RuinTrialCatalog* const pCatalog = director.findCatalog();
-        RunHUDViewModel&              hud      = ensureHUDViewModel( _hudViewModel );
+        RunHUDViewModel&              hud      = ensureHUDViewModel<RunHUDViewModel>();
         if ( director.isPreparing() )
         {
             const RuinTrialGearDef& gear = pCatalog->getGear()[static_cast<size_t>( director.getGear() )];

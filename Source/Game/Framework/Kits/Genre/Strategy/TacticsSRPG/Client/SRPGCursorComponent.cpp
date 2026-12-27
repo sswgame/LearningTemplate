@@ -30,7 +30,6 @@ namespace sw
         , _unitViews{}
         , _cursor{}
         , _listThreat{}
-        , _hudViewModel{}
         , _cursorEdgeX{}
         , _cursorEdgeY{}
         , _bCursorPlaced{ SW_FALSE }
@@ -55,7 +54,6 @@ namespace sw
     {
         _cubeViews.destroyAll( manager );
         _unitViews.destroyAll( manager );
-        _hudViewModel.reset();
     }
 
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
@@ -85,7 +83,7 @@ namespace sw
         }
         dispatchInput( manager, director );
         drawFrame( std::tie( _cubeViews, _unitViews ), manager, &SRPGCursorComponent::showField, director, manager );
-        _developBranchCount = ensureHUDViewModel( _hudViewModel ).show( director, _cursor, _screen );
+        _developBranchCount = ensureHUDViewModel<SRPGBattleHUDViewModel>().show( director, _cursor, _screen );
     }
 
     void SRPGCursorComponent::submitInput( const GameModeInput& input, SRPGGameModeComponent& director )

@@ -6,7 +6,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -120,8 +119,6 @@ namespace sw
         PROPERTY( Transient )
         PrefabViewPool _itemViews;
         PROPERTY( Transient )
-        unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
         IdentityToken _trackRevision; ///< 조각 목록을 만든 때의 `KartTrack::getRevision` — 같으면 접선 · 길이 · 방향을 다시 풀지 않는다
         PROPERTY( Transient )
         vector<float4> _listPiecePose; ///< 조각마다 (가운데 x, y, z, 방향). 마지막 칸이 결승선 띠다
@@ -134,7 +131,6 @@ namespace sw
         , _trackViews{}
         , _kartViews{}
         , _itemViews{}
-        , _hudViewModel{ nullptr }
         , _trackRevision{}
         , _listPiecePose{}
         , _listPieceLength{}
@@ -148,7 +144,6 @@ namespace sw
         _trackViews.destroyAll( manager );
         _kartViews.destroyAll( manager );
         _itemViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void KartRaceViewComponent::updateView( GameObjectManager& manager, KartGameModeComponent& director )
@@ -270,21 +265,21 @@ namespace sw
 
     void KartRaceViewComponent::updateHUD( const KartGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        KartHUDViewModel&      hud     = ensureHUDViewModel<KartHUDViewModel>();
         const KartRace&        race    = director.getRace();
         const KartRacer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );
         if ( pPlayer == nullptr )
             return;
-        _hudViewModel->setPlace( pPlayer->_place );
-        _hudViewModel->setRacerCount( race.getRacerCount() );
-        _hudViewModel->setLap( MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
-        _hudViewModel->setLapCount( director.getTrack().getLapCount() );
-        _hudViewModel->setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * kSpeedDisplayScale ) );
-        _hudViewModel->setCountdown( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( race.getCountdown() ) ) );
-        _hudViewModel->setCountdownShown( race.getPhase() == MatchPhase::Warmup );
-        _hudViewModel->setItemShown( pPlayer->_itemID.empty() == false );
-        _hudViewModel->setWrongWayShown( pPlayer->_bWrongWay == SW_TRUE );
-        _hudViewModel->setFinishShown( pPlayer->_finishPlace > 0 );
+        hud.setPlace( pPlayer->_place );
+        hud.setRacerCount( race.getRacerCount() );
+        hud.setLap( MathUtil::clamp( pPlayer->_lap, 1, director.getTrack().getLapCount() ) );
+        hud.setLapCount( director.getTrack().getLapCount() );
+        hud.setSpeed( static_cast<int32>( MathUtil::abs( pPlayer->_motor.getForwardSpeed() ) * kSpeedDisplayScale ) );
+        hud.setCountdown( MathUtil::roundToIntClamped<int32>( MathUtil::ceil( race.getCountdown() ) ) );
+        hud.setCountdownShown( race.getPhase() == MatchPhase::Warmup );
+        hud.setItemShown( pPlayer->_itemID.empty() == false );
+        hud.setWrongWayShown( pPlayer->_bWrongWay == SW_TRUE );
+        hud.setFinishShown( pPlayer->_finishPlace > 0 );
     }
 } // namespace sw
 

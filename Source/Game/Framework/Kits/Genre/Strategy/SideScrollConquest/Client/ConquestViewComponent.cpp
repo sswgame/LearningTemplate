@@ -2,7 +2,6 @@
 
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -108,8 +107,6 @@ namespace sw
         PrefabViewPool _soldierViews;
         PROPERTY( Transient )
         PrefabViewPool _commanderViews;
-        PROPERTY( Transient )
-        unique_ptr<ConquestHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 
     ConquestViewComponent::ConquestViewComponent( GameObject& owner )
@@ -117,7 +114,6 @@ namespace sw
         , _siteViews{}
         , _soldierViews{}
         , _commanderViews{}
-        , _hudViewModel{ nullptr }
     {
     }
 
@@ -128,7 +124,6 @@ namespace sw
         _siteViews.destroyAll( manager );
         _soldierViews.destroyAll( manager );
         _commanderViews.destroyAll( manager );
-        _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
     }
 
     void ConquestViewComponent::updateView( GameObjectManager& manager, ConquestGameModeComponent& director )
@@ -198,17 +193,17 @@ namespace sw
 
     void ConquestViewComponent::updateHUD( const ConquestGameModeComponent& director )
     {
-        (void)ensureHUDViewModel( _hudViewModel );
+        ConquestHUDViewModel&     hud       = ensureHUDViewModel<ConquestHUDViewModel>();
         const ConquestSimulation& world     = director.getSimulation();
         const float32             maxHealth = director.findCatalog()->getRules()._commanderHealth; // 열린 판은 카탈로그가 있다. 바닥은 카탈로그의 Min
-        _hudViewModel->setTerritory( director.getTerritory() );
-        _hudViewModel->setSiteCount( static_cast<int32>( world.getSites().size() ) );
-        _hudViewModel->setSquad( director.getSquadSize() );
-        _hudViewModel->setPopulation( world.computePopulation() );
-        _hudViewModel->setPopulationCap( world.computePopulationCap() );
-        _hudViewModel->setResource( _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
-        _hudViewModel->setHealthRatio( world.getCommander()._health / maxHealth );
-        _hudViewModel->setResult( director.getMatchResult() );
+        hud.setTerritory( director.getTerritory() );
+        hud.setSiteCount( static_cast<int32>( world.getSites().size() ) );
+        hud.setSquad( director.getSquadSize() );
+        hud.setPopulation( world.computePopulation() );
+        hud.setPopulationCap( world.computePopulationCap() );
+        hud.setResource( _shownResource.empty() ? 0 : world.getResource( _shownResource ) );
+        hud.setHealthRatio( world.getCommander()._health / maxHealth );
+        hud.setResult( director.getMatchResult() );
     }
 } // namespace sw
 

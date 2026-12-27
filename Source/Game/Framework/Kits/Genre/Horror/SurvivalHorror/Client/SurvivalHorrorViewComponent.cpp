@@ -3,7 +3,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -99,14 +98,11 @@ namespace sw
 
         PROPERTY( Transient )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
-        unique_ptr<SurvivalHorrorHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
     };
 
     SurvivalHorrorViewComponent::SurvivalHorrorViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&SurvivalHorrorViewComponent::updateAvatar, &SurvivalHorrorViewComponent::submitInput>() )
         , _markers{}
-        , _hudViewModel{}
     {
     }
 
@@ -121,8 +117,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         drawFrame( std::tie( _markers ), manager, &SurvivalHorrorViewComponent::drawGame, manager, director );
-        (void)ensureHUDViewModel( _hudViewModel );
-        fillHUD( *_hudViewModel, director );
+        fillHUD( ensureHUDViewModel<SurvivalHorrorHUDViewModel>(), director );
     }
 
     void SurvivalHorrorViewComponent::submitInput( const GameModeInput& input, SurvivalHorrorGameModeComponent& director ) const

@@ -26,7 +26,6 @@ namespace sw
     struct ControlIntent;
     class GameInputView;
     class GameModeComponent;
-    class UIViewModel;
     class GameModeViewComponent;
     class GameObject;
     class GameObjectHandle;
@@ -34,6 +33,7 @@ namespace sw
     class InputSubsystem;
     class MeshComponent;
     struct AbsolutePosition;
+    struct TypeInfo;
     class UIViewModel;
 
     /**
@@ -230,7 +230,7 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
         /**
-         * @brief `destroyViews` 로 세운 모습을 걷고 플레이를 끝냅니다.
+         * @brief `destroyViews` 로 세운 모습을 걷고 HUD 뷰모델을 지운 뒤 플레이를 끝냅니다.
          * @details 파생이 이것을 재정의해 걷기를 따로 하면 갈래마다 걷는 자리가 갈렸다. 그래서 final 로 막고 끝낼 일은 모두 `destroyViews` 하나로 받는다.
          */
         void onEndPlay() final;
@@ -244,8 +244,8 @@ namespace sw
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
 
         /**
-         * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · HUD 뷰모델 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
-         * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다.
+         * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
+         * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다. HUD 뷰모델은 베이스가 지운다(`onEndPlay`).
          */
         virtual void destroyViews( GameObjectManager& /*manager*/ ) {}
 
@@ -254,17 +254,20 @@ namespace sw
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
         /**
-         * @brief HUD 뷰모델 @p viewModel 이 비었으면 만들고 이 오브젝트의 HUD 에 겁니다. 뷰모델은 이 컴포넌트가 소유하고 HUD 는 빌려 쓴다.
-         * @details 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다. 걷기는 `destroyViews` 에서 `viewModel.reset()` 이다(지워지는 뷰모델은 HUD 가 스스로 뗀다).
+         * @brief 이 뷰의 HUD 뷰모델이 없으면 만들고 이 오브젝트의 HUD 에 건 뒤 돌려줍니다. 뷰모델은 베이스가 소유하고 HUD 는 빌려 쓴다.
+         * @details 파생은 멤버를 두지 않고 형식 이름만 적는다. 플레이가 끝나면 베이스(`onEndPlay`)가 지우고(지워지는 뷰모델은 HUD 가 스스로 뗀다) 다음 플레이의 첫 호출이 새로 만든다.
+         *          같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
+         * @tparam TViewModel 이 뷰의 뷰모델 형식(`REFLECT_BODY( Override )` 를 단 `UIViewModel` 파생). 뷰 하나에 하나다(HUD 하나가 뷰모델 하나를 받는다). 든 것과 다른 형식을 청하면 치명 오류로 멈춘다.
          */
         template <class TViewModel>
-        TViewModel& ensureHUDViewModel( unique_ptr<TViewModel>& viewModel )
+        TViewModel& ensureHUDViewModel()
         {
-            if ( viewModel == nullptr )
-                viewModel = make_unique<TViewModel>();
-            bindHUDViewModel( *viewModel );
-            return *viewModel;
+            if ( _hudViewModel == nullptr )
+                _hudViewModel = make_unique<TViewModel>();
+            return static_cast<TViewModel&>( bindHUDViewModel( TViewModel::StaticType() ) );
         }
+        /** @brief 이번 플레이에 HUD 뷰모델을 만들었으면 true 입니다. */
+        bool hasHUDViewModel() const { return _hudViewModel != nullptr; }
         /**
          * @brief 묶음 @p batches(`PrefabViewPool` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
@@ -291,8 +294,8 @@ namespace sw
         void        onRegister( GameObjectManager& manager ) override;
 
     private:
-        /** @brief @p viewModel 을 이 오브젝트의 HUD 에 겁니다(`ensureHUDViewModel` 의 형식 없는 몸통). */
-        void bindHUDViewModel( UIViewModel& viewModel );
+        /** @brief 든 HUD 뷰모델이 형식 @p pType 인지 확인하고 이 오브젝트의 HUD 에 건 뒤 돌려줍니다(`ensureHUDViewModel` 의 형식 없는 몸통). */
+        UIViewModel& bindHUDViewModel( const TypeInfo* pType );
 
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
@@ -304,6 +307,8 @@ namespace sw
         GameModeViewBinding _binding;
         PROPERTY( Transient )
         TComponentHandle<GameModeComponent> _gameMode;
+        PROPERTY( Transient )
+        unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
         PROPERTY( Transient )
         uint8                  _bTimeRunning : 1;
         [[maybe_unused]] uint8 _reserved     : 7;
