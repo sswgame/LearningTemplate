@@ -74,6 +74,12 @@
 		<Reference owner="Unit" attribute="producedBy" target="Unit"/>
 		<Reference owner="Unit" attribute="requires" target="Unit"/>
 	</Catalog>
+	<!-- 챔피언의 어빌리티 · 소환 주문 · 규칙이 이름으로 만드는 유닛 넷은 읽는 코드(LaneBattleCatalog::loadRoot)가 본다. -->
+	<Catalog root="LaneBattleCatalog">
+		<Reference owner="Place" attribute="unit" target="Unit"/>
+		<Reference owner="Item" attribute="from" target="Item"/>
+		<Reference owner="Item" attribute="from2" target="Item"/>
+	</Catalog>
 	<Catalog root="GhostHunt">
 		<Reference owner="Room" attribute="ghosts" target="Ghost"/>
 		<Reference owner="Boo" attribute="furniture" target="Furniture"/>

@@ -246,6 +246,32 @@ namespace sw
         Duration _guardTime{}; ///< 가드를 유지하는 시간. 0 이면 이 판에는 가드 · 패리가 없다
         PROPERTY( Min = 0.0, Units = s )
         Duration _guardCooldown{ Duration::fromSeconds( 8 ) };
+        PROPERTY( Min = 0, Max = 100 )
+        int32 _sellPercent{ 70 }; ///< 되팔면 돌려받는 값의 백분율
+        PROPERTY( Min = 0.0 )
+        float32 _assistSpan{ 10.0f }; ///< 쓰러지기 전 이 시간(초) 안에 피해를 준 챔피언이 도움을 받는다
+        PROPERTY( Min = 0.0 )
+        float32 _aggroSpan{ 2.0f }; ///< 아군 챔피언을 친 적 챔피언을 포탑이 먼저 노리는 시간(초)
+        PROPERTY( Min = 0.0 )
+        float32 _shopRadius{ 8.0f }; ///< 부활 자리에서 이 거리 안이면 상점을 쓰고 체력이 찬다
+        PROPERTY( Min = 0.0 )
+        float32 _spawnHealRate{ 0.15f }; ///< 부활 자리에서 초마다 차는 최대 체력의 비율
+        PROPERTY( Min = 0.0 )
+        float32 _shareRadius{ 16.0f }; ///< 유닛이 쓰러질 때 이 거리 안의 적 챔피언이 경험치를 받는다
+        PROPERTY( Min = 0.0 )
+        float32 _campLeash{ 12.0f }; ///< 야생 몬스터가 자리에서 이보다 멀어지면 돌아간다
+        PROPERTY( Min = 0.0 )
+        float32 _campRespawn{ 30.0f }; ///< 캠프가 비고 다시 서기까지(초)
+        PROPERTY( Min = 0.05 )
+        float32 _botThink{ 0.5f }; ///< 봇이 다시 생각하는 간격(초). 한 걸음(`LaneBattleMatch::kStep`)보다 짧을 수 없다
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _botLowHealth{ 0.3f }; ///< 봇이 물러나는 체력 비율
+        PROPERTY( Min = 0.0 )
+        float32 _botDangerRange{ 10.0f }; ///< 물러나는 봇이 이 거리 안에 적이 있으면 귀환하지 않고 걸어서 돌아간다
+        PROPERTY( Min = 0.0 )
+        float32 _botEngageRange{ 12.0f }; ///< 봇이 싸움을 거는 거리
+        PROPERTY( Min = 0.0 )
+        float32 _waypointReach{ 0.5f }; ///< 공격로의 점에 닿았다고 보는 거리
         PROPERTY( Required )
         hashed_string _spell{}; ///< 소환 주문(모든 챔피언이 든다)
         PROPERTY( Required )

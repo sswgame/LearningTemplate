@@ -204,7 +204,7 @@ namespace sw
         [[nodiscard]] bool applyCast( LaneChampion& champion, const LaneCommand& command );
         void               startBattle();
         int32              addUnit( const LaneUnit& unit );
-        /** @brief 유닛을 세웁니다. 모르는 @p def 는 미니언 수치입니다(카탈로그 읽기가 캠프의 모르는 이름을 거른다). */
+        /** @brief 유닛을 세웁니다. @p def 는 카탈로그에 있는 이름입니다(카탈로그 읽기가 캠프의 모르는 이름을 거른다). */
         int32   spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position );
         float2  findSpawn( int32 team ) const;
         float32 computeAttack( const LaneUnit& unit ) const;

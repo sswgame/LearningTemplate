@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
@@ -20,25 +21,11 @@ namespace sw
             static constexpr int32    kLastSkillSlot     = 3; ///< R(궁극기)
             static constexpr int32    kArrRUnlockLevel[] = { 6, 11, 16 };
             static constexpr int32    kArrLearnOrder[]   = { 3, 0, 1, 2 }; ///< 봇은 궁극기부터 배운다
-            static constexpr int32    kSellNumerator     = 7;              ///< 되팔면 값의 7 할
-            static constexpr int32    kSellDenominator   = 10;
             static constexpr uint32   kVisionSteps       = 5;
-            static constexpr float32  kBotThink          = 0.5f;
-            static constexpr float32  kAssistWindow      = 10.0f;
-            static constexpr float32  kAggroWindow       = 2.0f;
-            static constexpr float32  kShopRadius        = 8.0f;
-            static constexpr float32  kLeash             = 12.0f;
-            static constexpr float32  kShareRadius       = 16.0f;
-            static constexpr float32  kSpawnHealRate     = 0.15f; ///< 초마다 최대 체력의 비율
             static constexpr float32  kArriveDistance    = 0.01f;
             static constexpr float32  kAimMinLength      = MathUtil::kCoarseEpsilon;
             static constexpr float32  kAimReachMaps      = 4.0f;   ///< 겨눔 좌표가 닿을 수 있는 거리(판 크기의 배수)
             static constexpr float32  kClampInside       = 0.999f; ///< 당긴 지점이 반올림으로 사거리를 넘지 않게 두는 안쪽 비율
-            static constexpr float32  kCampRespawn       = 30.0f;
-            static constexpr float32  kBotLowHealth      = 0.3f;
-            static constexpr float32  kBotDangerRange    = 10.0f;
-            static constexpr float32  kBotEngageRange    = 12.0f;
-            static constexpr float32  kWaypointReach     = 0.5f;
             static constexpr Duration kStepDuration      = Duration::fromSeconds( LaneBattleMatch::kStep );
 
             static int32 computeRankCap( int32 slot, int32 level )
@@ -204,8 +191,7 @@ namespace sw
     int32 LaneBattleMatch::spawnUnit( LaneUnitKind kind, const hashed_string& def, int32 team, const float2& position )
     {
         const LaneUnitDef* pDef = _pCatalog->getUnits().find( def );
-        if ( pDef == nullptr )
-            pDef = _pCatalog->getUnits().find( hashed_string( LaneBattleCatalog::kMinionUnit ) ); // 카탈로그 읽기가 필수 유닛을 확인했다
+        SW_ASSERT( pDef != nullptr ); // 카탈로그 읽기가 규칙의 유닛 넷과 캠프의 `unit` 을 확인했다
         LaneUnit unit;
         unit._kind      = kind;
         unit._team      = team;
@@ -346,7 +332,7 @@ namespace sw
         const bool bStunned = champion._stun > 0.0f;
         if ( bStunned && Internal::isBodyCommand( command._kind ) )
             return false; // 패리당해 굳은 동안에는 몸을 쓰는 명령을 받지 않는다
-        const bool bAtShop = bAlive == false || float2::getDistance( unit._position, findSpawn( champion._team ) ) <= Internal::kShopRadius;
+        const bool bAtShop = bAlive == false || float2::getDistance( unit._position, findSpawn( champion._team ) ) <= _pCatalog->getRules()._shopRadius;
         const bool bUnitID = 0 <= command._value && command._value < static_cast<int32>( _listUnit.size() );
         switch ( command._kind )
         {
@@ -419,7 +405,7 @@ namespace sw
                     return false;
                 if ( champion._items.removeItem( command._id, 1 ) == false )
                     return false;
-                const int32 refund = pItem->_cost * Internal::kSellNumerator / Internal::kSellDenominator; // 온 금화로 돌려준다
+                const int32 refund = pItem->_cost * _pCatalog->getRules()._sellPercent / constant::ratio::kPercent<int32>; // 온 금화로 돌려준다
                 champion._gold += static_cast<float32>( refund );
                 break;
             }
@@ -660,7 +646,7 @@ namespace sw
                 LaneChampion& helper       = _listChampion[static_cast<size_t>( index )];
                 const bool    bAlly        = &helper != pKiller && helper._team != victim._team;
                 const bool    bHit         = victim._lastDamaged[index] > 0.0f;
-                const bool    bRecent      = getTime() - victim._lastDamaged[index] <= Internal::kAssistWindow;
+                const bool    bRecent      = getTime() - victim._lastDamaged[index] <= rules._assistSpan;
                 victim._lastDamaged[index] = 0.0f;
                 if ( bAlly == false || bHit == false )
                     continue;
@@ -684,14 +670,14 @@ namespace sw
             if ( champion._team == unit._team )
                 continue;
             const LaneUnit& body = _listUnit[static_cast<size_t>( champion._unit )];
-            if ( body.isAlive() && float2::getDistance( body._position, unit._position ) <= Internal::kShareRadius )
+            if ( body.isAlive() && float2::getDistance( body._position, unit._position ) <= rules._shareRadius )
                 addExperience( champion, def._experience );
             if ( unit._kind == LaneUnitKind::Turret )
                 champion._gold += static_cast<float32>( rules._turretGold );
         }
         if ( unit._kind == LaneUnitKind::Monster && unit._place != kNoLaneIndex )
         {
-            _listCampTimer[static_cast<size_t>( unit._place )] = Internal::kCampRespawn;
+            _listCampTimer[static_cast<size_t>( unit._place )] = rules._campRespawn;
             _listCampAlive[static_cast<size_t>( unit._place )] = SW_FALSE;
         }
         if ( unit._kind == LaneUnitKind::Nexus )
@@ -835,7 +821,7 @@ namespace sw
                 champion._defense.setStance( DefenseStance::None );
             return; // 가드 중에는 걷지도 치지도 않는다
         }
-        if ( champion._bBot && ( _stepCount + static_cast<uint32>( index ) ) % static_cast<uint32>( Internal::kBotThink / kStep ) == 0 )
+        if ( champion._bBot && ( _stepCount + static_cast<uint32>( index ) ) % static_cast<uint32>( _pCatalog->getRules()._botThink / kStep ) == 0 )
             stepBot( index );
         if ( champion._recall > 0.0f )
         {
@@ -849,8 +835,8 @@ namespace sw
             return;
         }
         // 부활 자리에서는 체력이 찬다.
-        if ( float2::getDistance( unit._position, findSpawn( champion._team ) ) <= Internal::kShopRadius )
-            unit._health = MathUtil::min( unit._maxHealth, unit._health + unit._maxHealth * Internal::kSpawnHealRate * kStep );
+        if ( float2::getDistance( unit._position, findSpawn( champion._team ) ) <= _pCatalog->getRules()._shopRadius )
+            unit._health = MathUtil::min( unit._maxHealth, unit._health + unit._maxHealth * _pCatalog->getRules()._spawnHealRate * kStep );
         if ( champion._bMoving )
         {
             moveToward( unit, champion._destination, champion._pDef->_speed );
@@ -890,7 +876,7 @@ namespace sw
             (void)command( LaneCommandKind::LearnSkill, slot, 0, float2{}, hashed_string{} );
         }
         const float2 home = findSpawn( champion._team );
-        if ( float2::getDistance( unit._position, home ) <= Internal::kShopRadius )
+        if ( float2::getDistance( unit._position, home ) <= _pCatalog->getRules()._shopRadius )
         {
             for ( const LaneItemDef& item : _pCatalog->getItems().getAll() )
             {
@@ -898,11 +884,11 @@ namespace sw
                     break;
             }
         }
-        if ( unit._health < unit._maxHealth * Internal::kBotLowHealth )
+        if ( unit._health < unit._maxHealth * _pCatalog->getRules()._botLowHealth )
         {
             if ( champion._recall <= 0.0f )
             {
-                if ( findNearestEnemy( champion._unit, Internal::kBotDangerRange, true ) == kNoLaneIndex )
+                if ( findNearestEnemy( champion._unit, _pCatalog->getRules()._botDangerRange, true ) == kNoLaneIndex )
                     (void)command( LaneCommandKind::Recall, 0, 0, float2{}, hashed_string{} );
                 else
                     (void)command( LaneCommandKind::Move, 0, 0, home, hashed_string{} );
@@ -918,13 +904,13 @@ namespace sw
             const bool      bEnemy = other._team != champion._team && body.isAlive();
             if ( bEnemy == false || body._target != champion._unit )
                 continue;
-            const bool bSoon  = body._attackCooldown <= Duration::fromSeconds( Internal::kBotThink );
+            const bool bSoon  = body._attackCooldown <= Duration::fromSeconds( _pCatalog->getRules()._botThink );
             const bool bReach = float2::getDistance( body._position, unit._position ) <= other._pDef->_range;
             const bool bDue   = bSoon && bReach;
             if ( bDue && command( LaneCommandKind::Guard, 0, 0, float2{}, hashed_string{} ) )
                 return;
         }
-        const int32 enemy = findNearestEnemy( champion._unit, Internal::kBotEngageRange, true );
+        const int32 enemy = findNearestEnemy( champion._unit, _pCatalog->getRules()._botEngageRange, true );
         if ( enemy != kNoLaneIndex )
         {
             const float2 target = _listUnit[static_cast<size_t>( enemy )]._position;
@@ -968,7 +954,7 @@ namespace sw
         if ( unit._kind == LaneUnitKind::Monster )
         {
             // 자리에서 너무 멀어지면 돌아가며 체력을 채운다.
-            const bool bNearHome = float2::getDistance( unit._position, unit._home ) <= Internal::kLeash;
+            const bool bNearHome = float2::getDistance( unit._position, unit._home ) <= _pCatalog->getRules()._campLeash;
             if ( unit._target != kNoLaneIndex && bNearHome )
             {
                 attackOrChase( index, unit._target, true );
@@ -986,7 +972,7 @@ namespace sw
             {
                 const LaneUnit& body     = _listUnit[static_cast<size_t>( champion._unit )];
                 const bool      bEnemy   = champion._team != unit._team && body.isAlive();
-                const bool      bRecent  = getTime() - champion._aggro <= Internal::kAggroWindow;
+                const bool      bRecent  = getTime() - champion._aggro <= _pCatalog->getRules()._aggroSpan;
                 const bool      bInRange = float2::getDistance( body._position, unit._position ) <= def._range;
                 if ( bEnemy == false || bRecent == false )
                     continue;
@@ -1030,7 +1016,7 @@ namespace sw
             return;
         const float2 goal = listPoint[static_cast<size_t>( unit._team == 0 ? unit._pathIndex : count - 1 - unit._pathIndex )];
         moveToward( unit, goal, def._speed );
-        if ( float2::getDistance( unit._position, goal ) < Internal::kWaypointReach )
+        if ( float2::getDistance( unit._position, goal ) < _pCatalog->getRules()._waypointReach )
             ++unit._pathIndex;
     }
 
