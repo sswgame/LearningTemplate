@@ -2,8 +2,6 @@
   "_comment": "naming-words 의 기준선 — 파일 → 판정 종류(판정:막은 낱말) → 이름 수. 판정을 넓히거나 낱말을 막을 때 지금 이름만 둔다. 줄면 `py -3 -m Scripts lint naming-words --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).",
   "_files": {
     "Source/Dev/Tools/Client/Cook/ShaderCookRequestCollector.cpp": {"word:resource": 1},
-    "Source/Dev/Tools/Cook/PackCooker.cpp": {"word:ledger": 3},
-    "Source/Dev/Tools/Cook/PackCooker.h": {"word:ledger": 1},
     "Source/Editor/Common/Asset/AssetImportPipeline.cpp": {"word:footprint": 1},
     "Source/Editor/Common/Asset/EditorFileTransaction.cpp": {"word:footprint": 1},
     "Source/Editor/Common/Asset/EditorFileTransaction.h": {"word:footprint": 1},
@@ -41,7 +39,6 @@
     "Source/Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.cpp": {"word:ledger": 1},
     "Test/Unit/Core/Event/TestEventBuffer.cpp": {"word:lease": 1},
     "Test/Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h": {"word:ledger": 2},
-    "Test/Unit/Dev/Tools/Cook/TestPackCooker.cpp": {"word:ledger": 1},
     "Test/Unit/Editor/Common/Asset/TestEditorFileTransaction.cpp": {"word:footprint": 2},
     "Test/Unit/Editor/Common/Commands/Asset/TestEditorSaveFileLock.cpp": {"word:ledger": 1},
     "Test/Unit/Engine/Rendering/Graphics/Shader/Compile/FakeShaderBytecodeScope.h": {"suffix:Scope": 1},

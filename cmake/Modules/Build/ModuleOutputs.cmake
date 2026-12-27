@@ -144,6 +144,7 @@ endfunction()
 
 # sw_remove_stale_binary_outputs — 위에서 고른 낡은 산출물을 지운다(ninja 는 지어 놓은 파일을 치우지 않는다). 모든 구성의 뿌리 CMakeLists 가 모듈을 만들기 전에 부른다.
 #   실행 중인 App 이 DLL 을 쥐고 있으면 지우지 못한다. 경고만 하고 넘어간다(다음 configure 가 다시 지운다).
+#   배포 구성은 `Bin/Modules` · `Bin/ThirdParty` 에 파일이 하나도 없으면 폴더도 지운다 — 배포 구성은 이 폴더를 만들지 않는다(OutputLayout.cmake). 파일이 남은 폴더는 둔다.
 function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	sw_find_stale_module_outputs("${ACTIVE_MODULES}" list_stale list_unknown)
 	if(list_unknown)
@@ -162,5 +163,14 @@ function(sw_remove_stale_binary_outputs ACTIVE_MODULES)
 	endforeach()
 	if(removed_count GREATER 0)
 		sw_log(Build STATUS "Removed ${removed_count} stale output(s) from Bin (old layout or modules this configuration turns off)")
+	endif()
+	if(SW_SHIPPING_BUILD)
+		foreach(folder_name IN ITEMS "${SW_MODULE_FOLDER_NAME}" "${SW_THIRD_PARTY_FOLDER_NAME}")
+			set(folder "${CMAKE_BINARY_DIR}/Bin/${folder_name}")
+			file(GLOB_RECURSE list_left_file LIST_DIRECTORIES false "${folder}/*")
+			if(IS_DIRECTORY "${folder}" AND "${list_left_file}" STREQUAL "")
+				file(REMOVE_RECURSE "${folder}")
+			endif()
+		endforeach()
 	endif()
 endfunction()

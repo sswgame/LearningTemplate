@@ -8,6 +8,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWriteTarget.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -25,7 +26,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/PathRemovalKind.h"
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -38,6 +38,7 @@
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackHeader.h"
+#include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -1284,31 +1285,24 @@ namespace sw
             }
 
             /**
-             * @brief 쿠커 장부 파일 이름입니다 — 쿠커가 쓴 팩 파일 이름을 한 줄씩 적는다. 형제 팩 정리는 이 장부에 있는 것만 지운다.
-             * @details 쿠커만 읽는 중간 산출물이라 배포 폴더(`--pack-dir`)가 아니라 쿠킹 중간 폴더(`--cooked-dir`, 빌드 프리셋마다 하나) 바로 아래에 둔다.
+             * @brief 팩 폴더 정리가 지울 자리 @p path 를 엽니다. 글과 링크를 푼 실제 자리가 팩 폴더 @p packRoot 아래(폴더 자신은 아니다)일 때만 값입니다.
+             * @details 정리의 지우기는 이 값만 받는다(`FileUtil::removeFile` · `removeFolder` 의 `FileWriteTarget` 판) — 팩 폴더 안의 링크가 밖을 가리켜도 판정한 폴더 핸들 기준으로 지워 밖을 건드리지 않는다.
              */
-            static constexpr string_view kCookedPackListName = "CookedPacks.txt";
-
-            /** @brief 쿠킹 중간 폴더의 장부를 읽습니다. 없으면 빈 장부입니다. 읽지 못하면 false 입니다. */
-            [[nodiscard]] static bool readCookedPackList( const AbsolutePath& cookedDir, unordered_set<string>& outUniqueName )
+            [[nodiscard]] static expected<FileWriteTarget> openTargetInside( const ResolvedFolder& packRoot, const AbsolutePath& path )
             {
-                const AbsolutePath ledgerPath = cookedDir.join( kCookedPackListName );
-                if ( FileUtil::isRegularFile( ledgerPath ) == false )
-                    return true;
-                string text;
-                if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
-                    return false;
-                // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
-                for ( const string_view name : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
-                {
-                    if ( PathUtil::isPlainFileName( name ) == false || PathUtil::hasExtension( name, ".pack" ) == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackCooker.LedgerLineRejected", "팩 쿠킹: 장부 '%#' 의 줄 '%#' 은 팩 폴더 바로 아래의 .pack 이름이 아니다 - 장부를 지우거나 고친 뒤 다시 굽는다", ledgerPath.str(), name );
-                        return false;
-                    }
-                    outUniqueName.insert( string( name ) );
-                }
-                return true;
+                expected<FileWriteTarget> target  = FileWriteTarget::open( path );
+                const bool                bInside = target.has_value() && target->isUnder( packRoot, RootInclusion::ExcludeRoot );
+                if ( bInside )
+                    return target;
+                SW_LOG_ERROR_ID( "PackCooker.PackSweepRefused", "팩 쿠킹: '%#' 는 열 수 없거나 팩 폴더 '%#' 밖이라 지우지 않는다", path.str(), packRoot._path.str() );
+                return unexpected( Error{ ErrorKind::AccessDenied, "the removal target is not inside the pack folder", path.str() } );
+            }
+
+            /** @brief 팩 경로 @p packPath 의 도메인 이름 줄기(소문자)입니다 — 파일 이름의 첫 `.` 앞이다(`<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`, `PackCooker::makePackFileName`). */
+            static string makePackStem( const string& packPath )
+            {
+                const string_view fileName = PathUtil::getFileNamePart( packPath );
+                return StringUtil::toLower( fileName.substr( 0, fileName.find( '.' ) ) );
             }
 
             /** @brief 도메인 하나의 쿠킹 계획 — 담을 목록, 팩 몫, 몫마다의 청크 키(기동 필수는 빈 글, 미루는 몫은 `<도메인 줄기>.<청크>`)입니다. */
@@ -1478,82 +1472,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 장부를 이름 순으로 씁니다. */
-            [[nodiscard]] static bool writeCookedPackList( const AbsolutePath& cookedDir, const unordered_set<string>& uniqueName )
-            {
-                vector<string> listName( uniqueName.begin(), uniqueName.end() );
-                VectorUtil::sort( listName );
-                string text;
-                for ( const string& name : listName )
-                {
-                    text.append( name ).append( "\n" );
-                }
-                return FileUtil::ensureFolderExists( cookedDir ).has_value() && FileUtil::writeFile( cookedDir.join( kCookedPackListName ), text ).has_value();
-            }
-
-            /**
-             * @brief 도메인 폴더와 `chunks/` 에서 도메인의 형제 팩(`<도메인>.*.pack`) 가운데 이번 쿠킹이 쓰지 않은 것을 정리합니다. 기본 이름(`<도메인>.pack`)은 늘 쓰므로 건드리지 않는다.
-             * @details 지우는 것은 쿠커 장부(@p inoutUniqueLedger — 지난 쿠킹들이 쓴 팩)에 있는 것뿐이고, 장부에서도 뺀다. 장부에 없는 형제는 사람이 둔 파일일 수 있어 경고만 남긴다
-             *          (그대로 두면 마운트가 같은 도메인의 겹침으로 거절할 수 있다).
-             * @return 목록을 못 읽거나 지우지 못하면 이유를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool removeStaleSiblingPacks( const AbsolutePath& packOutputDir, const string& domain, const vector<string>& listWrittenPath, unordered_set<string>& inoutUniqueLedger )
-            {
-                const string                             baseName = PackCooker::makePackFileName( domain );
-                StringBuilder<constant::buffer::kMax256> prefixBuilder;
-                prefixBuilder.appendFormat( "%#.", string_view( baseName ).substr( 0, baseName.size() - string_view( ".pack" ).size() ) );
-                const string         prefix = prefixBuilder.toString();
-                vector<AbsolutePath> listStale;
-                vector<string>       listStaleName;
-                for ( const string_view folderName : { PackFolderLayout::findDomainFolder( domain ), string_view( PackFolderLayout::kChunkFolder ) } )
-                {
-                    const AbsolutePath folder = packOutputDir.join( folderName );
-                    if ( FileUtil::isFolder( folder ) == false )
-                        continue;
-                    vector<AbsolutePath> listPackFile;
-                    if ( FileUtil::collectFiles( folder, ".pack", listPackFile, ScanDepth::TopOnly ) == false )
-                        return false;
-                    for ( const AbsolutePath& packPath : listPackFile )
-                    {
-                        const string_view fileName = PathUtil::getFileNamePart( packPath.str() );
-                        const string      name     = string( fileName );
-                        const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
-                        if ( bSibling == false || VectorUtil::contains( listWrittenPath, PathUtil::joinPath( folderName, fileName ) ) )
-                            continue;
-                        if ( ContainerUtil::contains( inoutUniqueLedger, name ) == false )
-                        {
-                            SW_LOG_WARNING_ID( "PackCooker.PackCookUnknownSibling", "Pack cook: %# looks like a split pack of %# but the cooker did not write it (not in %#) - it is left; remove it if it is stale",
-                                               packPath.str(), domain, kCookedPackListName );
-                            continue;
-                        }
-                        listStale.push_back( packPath );
-                        listStaleName.push_back( name );
-                    }
-                }
-                // 갈라진 팩은 크고 여럿일 수 있어 한꺼번에 병렬로 지운다
-                vector<uint8> listRemoved;
-                (void)engine::PathRemovalUtil::removePaths( listStale, engine::PathRemovalKind::File, listRemoved );
-                bool bAllGone = true;
-                for ( size_t index = 0; index < listStale.size(); ++index )
-                {
-                    if ( listRemoved[index] == SW_TRUE )
-                    {
-                        // 같은 이름을 다른 하위 폴더에 이번에 썼으면(청크가 기동 팩이 됐거나 반대) 장부에 남긴다.
-                        const string& staleName  = listStaleName[index];
-                        const bool    bRewritten = ContainerUtil::containsIf( listWrittenPath, [&staleName]( const string& path )
-                        { return PathUtil::getFileNamePart( path ) == staleName; } );
-                        if ( bRewritten == false )
-                            inoutUniqueLedger.erase( staleName );
-                        SW_LOG_INFO_ID( "PackCooker.PackCookRemovedSibling", "Pack cook: removed %# - %# is split into fewer packs now", listStale[index].str(), domain );
-                    }
-                    else
-                    {
-                        bAllGone = false;
-                    }
-                }
-                return bAllGone;
-            }
-
             /** @brief 도메인 @p domain 팩의 마운트 우선순위입니다 — 설정의 검색 차례(`AssetSearchOrder`)다. 목록이 틀렸거나 도메인이 없으면 오류를 남기고 0 입니다(차례 없는 팩을 굽지 않는다). */
             [[nodiscard]] static int32 findMountPriority( const PackCookParams& params, const string& domain )
             {
@@ -1665,41 +1583,67 @@ namespace sw
         };
     } // namespace
 
-    bool PackCooker::removeOrphanDomainPacks( const vector<string>& listCookedDomain, const AbsolutePath& packOutputDir, unordered_set<string>& inoutUniqueLedger )
+    bool PackCooker::removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, const PackSweepScope scope )
     {
-        unordered_set<string> uniqueAliveStem;
-        for ( const string& domain : listCookedDomain )
+        // 쓴 팩이 없는 쿠킹은 이 폴더에 남길 것을 모른다 — 지우지 않는다.
+        if ( listWrittenPath.empty() )
+            return true;
+        // 소유 증거는 지난 쿠킹이 이 폴더에 남긴 빌드 기록이다. 없으면 쿠커가 쓰던 폴더인지 알 수 없어(잘못 준 `--pack-dir`) 지우지 않는다 — 첫 쿠킹의 폴더에는 지울 옛 팩도 없다.
+        const AbsolutePath recordPath = packOutputDir.join( PackBuildRecord::kFileName );
+        vector<uint8>      recordBytes;
+        PackBuildRecord    record;
+        const bool         bRecordRead = FileUtil::isRegularFile( recordPath ) && FileUtil::readFile( recordPath, recordBytes ).has_value();
+        if ( bRecordRead == false || record.readFromBytes( recordBytes.data(), recordBytes.size(), recordPath.str() ) == false )
         {
-            uniqueAliveStem.insert( PackChunkManifest::makeDomainStem( domain ) );
+            SW_LOG_INFO_ID( "PackCooker.PackFolderNotSwept", "팩 쿠킹: '%#' 에 지난 쿠킹의 빌드 기록 %# 이 없어 옛 팩을 지우지 않는다", packOutputDir.str(), PackBuildRecord::kFileName );
+            return true;
         }
-        bool           bAllGone = true;
-        vector<string> listOrphan;
-        for ( const string& name : inoutUniqueLedger )
+        // 대소문자를 가리지 않는 파일 시스템에서 방금 쓴 팩을 옛 팩으로 보지 않게 소문자로 견준다.
+        unordered_set<string> uniqueWritten;
+        unordered_set<string> uniqueWrittenStem; // 쓴 도메인의 이름 줄기 — `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
+        for ( const string& writtenPath : listWrittenPath )
         {
-            const string_view stem = string_view( name ).substr( 0, name.find( '.' ) ); // `<줄기>.pack` · `<줄기>.<청크>.<번호>.pack`
-            if ( ContainerUtil::contains( uniqueAliveStem, string( stem ) ) == false )
-                listOrphan.push_back( name );
+            uniqueWritten.insert( StringUtil::toLower( writtenPath ) );
+            uniqueWrittenStem.insert( PackCookerInternal::makePackStem( writtenPath ) );
         }
-        VectorUtil::sort( listOrphan );
-        // 장부는 파일 이름만 적으므로 팩이 놓일 수 있는 하위 폴더를 모두 본다. 없는 파일은 지운 것으로 센다.
-        for ( const string& name : listOrphan )
+        vector<AbsolutePath> listPackFile;
+        vector<AbsolutePath> listFolder;
+        const bool           bListed = FileUtil::collectFiles( packOutputDir, ".pack", listPackFile, ScanDepth::Recursive ) && FileUtil::collectFolders( packOutputDir, listFolder, ScanDepth::TopOnly );
+        if ( bListed == false )
         {
-            vector<AbsolutePath> listOrphanPack{ packOutputDir.join( PackFolderLayout::kChunkFolder ).join( name ) };
-            for ( const string& domainFolder : AssetPaths::collectReferenceDomains() )
-            {
-                listOrphanPack.push_back( packOutputDir.join( domainFolder ).join( name ) );
-            }
-            vector<uint8> listPackRemoved;
-            (void)engine::PathRemovalUtil::removePaths( listOrphanPack, engine::PathRemovalKind::File, listPackRemoved );
-            if ( VectorUtil::contains( listPackRemoved, static_cast<uint8>( SW_FALSE ) ) )
-            {
-                bAllGone = false;
+            SW_LOG_ERROR_ID( "PackCooker.PackFolderNotListed", "팩 쿠킹: 옛 팩을 지우려고 '%#' 를 훑지 못했다", packOutputDir.str() );
+            return false;
+        }
+        // 가두기 판정을 지난 값으로 하나씩 지운다. 평소 0 개이고 옛 배치가 남았을 때만 수십 개다.
+        const ResolvedFolder packRoot    = ResolvedFolder::resolve( packOutputDir );
+        bool                 bAllRemoved = true;
+        for ( const AbsolutePath& packPath : listPackFile )
+        {
+            string relativePath;
+            if ( PathUtil::tryMakePathUnderRoot( packOutputDir.str(), packPath.str(), relativePath ) == false )
                 continue;
-            }
-            inoutUniqueLedger.erase( name );
-            SW_LOG_INFO_ID( "PackCooker.PackCookRemovedOrphan", "Pack cook: removed %# - this cook no longer bakes its domain", name );
+            const bool bOtherDomain = scope == PackSweepScope::WrittenDomains && ContainerUtil::contains( uniqueWrittenStem, PackCookerInternal::makePackStem( relativePath ) ) == false;
+            if ( bOtherDomain || ContainerUtil::contains( uniqueWritten, StringUtil::toLower( relativePath ) ) )
+                continue;
+            const expected<FileWriteTarget> target = PackCookerInternal::openTargetInside( packRoot, packPath );
+            if ( target.has_value() && FileUtil::removeFile( *target ).has_value() )
+                SW_LOG_INFO_ID( "PackCooker.PackCookRemovedStale", "팩 쿠킹: 이번 쿠킹이 쓰지 않은 옛 팩 '%#' 를 지웠다", packPath.str() );
+            else
+                bAllRemoved = false;
         }
-        return bAllGone;
+        // 굽지 않게 된 도메인 · 청크의 폴더는 빈 채 남는다. 파일이 하나도 없는 폴더만 지운다(팩이 아닌 파일이 있으면 둔다).
+        for ( const AbsolutePath& folder : listFolder )
+        {
+            vector<AbsolutePath> listFile;
+            if ( FileUtil::collectFiles( folder, "", listFile, ScanDepth::Recursive ) == false || listFile.empty() == false )
+                continue;
+            const expected<FileWriteTarget> target = PackCookerInternal::openTargetInside( packRoot, folder );
+            if ( target.has_value() && FileUtil::removeFolder( *target ).has_value() )
+                SW_LOG_INFO_ID( "PackCooker.PackFolderRemovedEmpty", "팩 쿠킹: 빈 폴더 '%#' 를 지웠다", folder.str() );
+            else
+                bAllRemoved = false;
+        }
+        return bAllRemoved;
     }
 
     string PackCooker::makePackFileName( string_view domain, string_view chunk, uint32 number )
@@ -1973,12 +1917,7 @@ namespace sw
         PackCookerInternal::PackCookTiming timing;
         const Stopwatch                    totalWatch;
         const int64                        outputHashStart = cookCache.getOutputHashNanoseconds(); // 이 쿠킹의 몫만 센다
-        unordered_set<string>              uniqueLedger;                                           // 이 팩 폴더에 쿠커가 쓴 팩(형제 팩 정리의 근거, 장부는 쿠킹 중간 폴더에 둔다)
-        if ( PackCookerInternal::readCookedPackList( params._cookedDir, uniqueLedger ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnreadable", "Pack cook: the cooked pack ledger in %# could not be read", params._cookedDir.str() );
-            return false;
-        }
+        vector<string>                     listWrittenPath;                                        // 이 쿠킹이 쓴 팩(팩 폴더 기준 `<하위 폴더>/<팩>`) — 끝의 팩 폴더 정리가 남길 것
         // 기동 때 마운트하는 청크 — 기본과 이름 붙은 패턴 청크. 씬 청크 · 공유 청크는 도메인 기본 팩의 목록 항목에 적어 씬을 열 때 마운트한다.
         unordered_set<string> uniqueStartupChunk{ string{} };
         for ( const PackChunkRule& rule : config._split._listChunkRule )
@@ -2009,10 +1948,9 @@ namespace sw
             if ( PackCookerInternal::isWrittenDomain( params, domain ) == false )
                 continue;
             // 고른 파일 목록의 해시는 도메인마다 한 번 센다(전체 정렬이라 몫마다 세면 몫 수만큼 든다).
-            const uint64   selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection );
-            vector<string> listWrittenPath; // 팩 폴더 기준 `<하위 폴더>/<팩>`
-            bool           bDomainFailed = false;
-            const auto     cookPart      = [&]( size_t partIndex, const vector<PackCookerInternal::PackItem>& listManifestItem, uint64 manifestHash )
+            const uint64 selectionHash = PackCookerInternal::computeSelectionHash( desc._settingsHash, domain, selection );
+            bool         bDomainFailed = false;
+            const auto   cookPart      = [&]( size_t partIndex, const vector<PackCookerInternal::PackItem>& listManifestItem, uint64 manifestHash )
             {
                 const PackPart&       part                 = domainPlan._listPart[partIndex];
                 const string          packName             = makePackFileName( domain, part._chunk, part._number );
@@ -2035,7 +1973,6 @@ namespace sw
                 else if ( result != CookResult::Skipped )
                 {
                     ++outPackCount;
-                    uniqueLedger.insert( packName );
                 }
             };
 
@@ -2065,17 +2002,12 @@ namespace sw
                 const bool bFirstPack = domainPlan._listPart[partIndex].isFirstPack();
                 cookPart( partIndex, bFirstPack ? listManifestItem : vector<PackCookerInternal::PackItem>{}, bFirstPack ? manifestHash : 0 );
             }
-            // 지난 쿠킹이 더 잘게 나눴으면 이번에 쓰지 않은 형제 팩이 남는다 — 남으면 마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다.
-            if ( bDomainFailed == false && PackCookerInternal::removeStaleSiblingPacks( params._packOutputDir, domain, listWrittenPath, uniqueLedger ) == false )
-                ++failedCount;
         }
-        if ( params._onlyDLC.empty() && removeOrphanDomainPacks( listDomain, params._packOutputDir, uniqueLedger ) == false )
+        // 이번에 쓰지 않은 팩을 팩 폴더에서 지운다 — 지난 쿠킹이 더 잘게 나눈 형제 팩(마운트가 같은 도메인의 겹침으로 거절하거나 지운 항목을 되살린다), 굽지 않게 된 도메인의 팩, 옛 배치의 팩.
+        // 실패가 있으면 지우지 않는다. 진 도메인은 기본 팩을 쓴 목록에 올리지 못해 멀쩡한 팩이 옛 팩으로 보인다.
+        const PackSweepScope sweepScope = params._onlyDLC.empty() ? PackSweepScope::WholeFolder : PackSweepScope::WrittenDomains;
+        if ( failedCount == 0 && removeStalePacks( params._packOutputDir, listWrittenPath, sweepScope ) == false )
             ++failedCount;
-        if ( PackCookerInternal::writeCookedPackList( params._cookedDir, uniqueLedger ) == false )
-        {
-            SW_LOG_ERROR_ID( "PackCooker.PackLedgerUnwritable", "Pack cook: the cooked pack ledger in %# could not be written", params._cookedDir.str() );
-            ++failedCount;
-        }
         PackCookerInternal::logSummary( outPackCount, failedCount, desc._target, totalWatch.getElapsed().toNanoseconds(),
                                         cookCache.getOutputHashNanoseconds() - outputHashStart, timing );
         return failedCount == 0;

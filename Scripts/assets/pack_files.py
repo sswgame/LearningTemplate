@@ -175,7 +175,7 @@ def list_sibling_packs(pack_dir: Path, pack_name: str) -> list[Path]:
 def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, include_automation: bool) -> list[Path]:
     """패키지에 담는 파일입니다 — 공용 팩과 그 게임의 팩(나눈 형제 팩 포함)만(`list_pack_name_of_game`)과 빌드 기록. 패키지 안 자리는 @p pack_dir 기준 상대 경로 그대로다.
 
-    Bin/Packs 는 Dev · Shipping 빌드가 모든 게임의 팩을 굽고 지난 쿠킹의 팩도 남는 폴더라 통째로 베끼지 않는다.
+    Bin/Packs 는 Dev · Shipping 빌드가 모든 게임의 팩을 굽는 폴더라 통째로 베끼지 않는다.
     이름은 게임 프리셋에서 고르고, 그 팩이나 빌드 기록이 없으면 실패다(빠진 팩을 둔 패키지는 기동하지 못한다). 자동화 전용 팩은 @p include_automation 일 때만 담는다.
     """
     try:
