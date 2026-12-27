@@ -21,10 +21,14 @@ sys.path.insert(0, str(SCRIPTS_ROOT))
 from common.config_file import CONFIG_BASE_KEY  # noqa: E402
 from common.content_layout import make_scenario_path  # noqa: E402
 from common.key_tables import CrashReportManifestKey, DestructionHashLineKey, PairedAnimationEventLineKey, ScriptMember  # noqa: E402
+from common.script_command import Command, ScriptContext  # noqa: E402
 from network_sessions import destruction_session, local_store_session, login_connect_session, paired_animation_session, process_session, replay_session, telemetry_session  # noqa: E402
+from network_sessions.hide_seek_session import HideSeekSessionCommand  # noqa: E402
+from network_sessions.hub_match_session import HubMatchSessionCommand  # noqa: E402
+from network_sessions.lockstep_session import LockstepSessionCommand  # noqa: E402
 from network_sessions.network_test_items import read_items  # noqa: E402
 from network_sessions.destruction_session import compare_logs  # noqa: E402
-from network_sessions.online_service_session import find_external_store_problems, write_server_config  # noqa: E402
+from network_sessions.online_service_session import OnlineServiceSessionCommand, find_external_store_problems, write_server_config  # noqa: E402
 from network_sessions.resp_cache_server import RESPCacheServer  # noqa: E402
 
 
@@ -67,7 +71,99 @@ except OSError:
 '''
 
 
+class _RecordedChild:
+    """띄운 것으로 치는 프로세스 — 기다린 로그 줄을 적고 모든 기다림에 곧바로 참을 답한다."""
+
+    return_code = 0
+
+    def __init__(self, name: str, events: list[str]) -> None:
+        self.name, self.log, self.stop_requested, self._events = name, Path(f"{name}.log"), False, events
+
+    def wait_for_log(self, log_id: str, timeout_seconds: float, count: int = 1, **_: object) -> bool:
+        self._events.append(f"{self.name} logs {log_id} x{count}")
+        return True
+
+    def wait(self, timeout_seconds: float) -> bool:
+        return True
+
+    def stop(self) -> None:
+        pass
+
+    def send_if_running(self, line: str) -> None:
+        pass
+
+    def count_log(self, log_id: str) -> int:
+        return 0
+
+    def text(self) -> str:
+        return ""
+
+    def records(self) -> dict[str, float]:
+        return {}
+
+    def scenario_problems(self) -> list[str]:
+        return []
+
+
+def _record_launch_order(command: type[Command], **arguments: object) -> list[str]:
+    """세션 명령을 프로세스 없이 돌려 마지막 띄우기까지를 차례대로 돌려준다 — 한 번에 띄운 묶음(`start A + B`)과 그 사이에 기다린 로그 줄(`A logs <id> x<수>`)."""
+    events: list[str] = []
+
+    class RecordedSession(process_session.MultiProcessSession):
+        def require(self, *stems: str) -> list[Path]:
+            return [Path(stem) for stem in stems]
+
+        def start_together(self, *launches: process_session.Launch) -> list:
+            events.append("start " + " + ".join(launch.name for launch in launches))
+            return super().start_together(*launches)
+
+        def _spawn(self, launch: process_session.Launch, barrier_unix_time: int | None) -> _RecordedChild:
+            return _RecordedChild(launch.name, events)
+
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(process_session, "get_bin_dir", return_value=Path(folder) / "Bin"), \
+            mock.patch.object(sys.modules[command.__module__], "MultiProcessSession", RecordedSession):
+        command().run(ScriptContext(SCRIPTS_ROOT.parent), SimpleNamespace(preset="Preset", **arguments))
+    last_start = max(index for index, event in enumerate(events) if event.startswith("start "))
+    return events[:last_start + 1]
+
+
 class NetChecks(unittest.TestCase):
+    def test_sessions_start_together_and_keep_the_required_order(self) -> None:
+        """함께 도는 참가자는 한 번에 띄우고(기동 대기가 겹친다), 들어온 차례가 판정인 참가자는 앞의 로그를 본 뒤에 띄운다. 허브 서버는 매치 서버보다 먼저 선다."""
+        login = login_connect_session
+        listening, services = process_session.NET_LISTENING_ID, "OnlineServerRuntime.OnlineServicesListeningPort"
+        hub_first = ["start hub", f"hub logs {listening} x1"]
+        match_ready = f"match logs {listening} x1"
+
+        def make_left_events(count: int) -> list[str]:   # 앞 클라이언트가 나가고 진행이 저장된 것을 본 뒤에 다음을 띄운다
+            return [f"server logs {login._DISCONNECTED_ID} x{count}", f"server logs {login._HUB_SAVED_ID} x1"]
+
+        for mode, expected in (
+                ("cards", ["start server + hub_north + hub_south"]),
+                ("mmo", ["start server + client1", f"server logs {listening} x1", f"client1 logs {login._MMO_STATUS_ID} x1", f"client1 logs {login._MMO_STATUS_ID} x2", *make_left_events(1),
+                         "start client2", *make_left_events(2), "start hub_north + hub_south"]),
+                ("match", [*hub_first, "start match + client"]),
+                ("respawn", [*hub_first, "start match + first", match_ready, "first logs MinigameSubsystem.Entered x1", "start second"]),
+                ("kick", [*hub_first, "start match + hub_kick1", match_ready, f"hub logs {login._HUB_ENTERED_ID} x1", "start hub_kick2", f"hub logs {login._HUB_ENTERED_ID} x2", "start hub_kick3",
+                          f"hub logs {login._KICK_REFUSED_ID} x1", "start hub_kick4"]),
+                ("room", [*hub_first, "start match + owner", match_ready, "owner logs Hub.LobbyEntered x1", "start guest"]),
+                ("cards_return", [*hub_first, "start match + returning", match_ready, "hub logs Hub.CardSeatTaken x1", "start partner"])):
+            with self.subTest(session="login-connect", mode=mode):
+                self.assertEqual(_record_launch_order(login.LoginConnectSessionCommand, mode=mode), expected)
+        server_ready = f"server logs {services} x1"
+        for mode, expected in (
+                ("run", ["start server + client"]),
+                ("people", ["start server + client1 + client2"]),
+                ("raid", ["start server + client1 + client2"]),
+                ("friends", ["start server + client1 + client2"]),
+                ("chat", ["start server + client1", server_ready, "client1 logs Hub.ChatStepAnswered x1", "start client2"]),
+                ("lobby", ["start server + client1", server_ready, "client1 logs Hub.LobbyEntered x1", "start client2", "client2 logs Hub.LobbyEntered x1", "start client3"])):
+            with self.subTest(session="online-service", mode=mode):
+                self.assertEqual(_record_launch_order(OnlineServiceSessionCommand, mode=mode, server_config=process_session.HUB_SERVER_CONFIG), expected)
+        for command, arguments in ((HubMatchSessionCommand, {"game": "fighting"}), (LockstepSessionCommand, {"mode": "run"}), (HideSeekSessionCommand, {"mode": "run"})):
+            with self.subTest(session=command.name):
+                self.assertEqual(_record_launch_order(command, **arguments), ["start host + client"])
+
     def test_destruction_hashes_are_compared_by_event_count(self) -> None:
         server = _hash_line("server", 1, "aa") + _hash_line("server", 3, "cc")
         self.assertEqual(compare_logs(server, _hash_line("client", 1, "aa") + _hash_line("client", 2, "bb") + _hash_line("client", 3, "cc")).problems, [])
