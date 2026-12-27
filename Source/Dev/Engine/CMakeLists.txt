@@ -28,6 +28,5 @@ sw_set_unity_build(EngineDev)
 
 # 리플렉션 — 자동화 실행기 단계 인자(`Automation/AutomationRunnerParams.h`)와 결과 열거(`Automation/AutomationResult.h`). HEADERS 를 비워 폴더 전체를 훑는다(DevTools 와 같다).
 sw_add_reflection_step(EngineDev
-	GROUP Engine
 	MODULE EngineDev
 )

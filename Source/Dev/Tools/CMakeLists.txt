@@ -91,7 +91,6 @@ endif()
 # 배포 구성은 DevTools 를 짓지 않고 `Test/` 도 include 경로에 없다. 반사 단계만 서면 ContentModuleCheck(ALL)가 끌어와 테스트 틀 헤더를 찾다 진다.
 if(NOT SW_SHIPPING_BUILD)
 	sw_add_reflection_step(DevTools
-		GROUP Engine
 		MODULE DevTools
 	)
 endif()

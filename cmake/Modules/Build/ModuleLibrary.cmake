@@ -12,7 +12,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 # (`DeployModuleRuntimeDLLs.cmake`). 서드파티 DLL 은 `Bin/ThirdParty` 에 한 벌이다 — 부트스트랩 · 로더가 그 폴더를 사용자 폴더로 등록하고
 # (`AddDllDirectory`) 이미지를 `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | DEFAULT_DIRS` 로 올린다. vcpkg 의 `add_library` 래퍼는 타깃을 만드는 순간
 # `VCPKG_APPLOCAL_DEPS` 를 읽으므로 타깃을 만드는 쪽(`sw_add_bin_library`)이 그 순간만 끈다.
-# 스크립트는 서드파티 DLL 을 import 하지 않는 이미지(키트 · 개발 기능 대부분)에서 vcpkg 를 띄우지 않고 끝난다(`sw_check_image_imports_folder`).
+# 스크립트는 옮길 것이 없는 이미지(서드파티 DLL 을 import 하지 않는 키트 · 개발 기능 대부분, import 하는 DLL 이 이미 `Bin/ThirdParty` 에 있는 이미지)에서
+# vcpkg 를 띄우지 않고 끝난다(`sw_check_image_imports_copied`).
 function(sw_deploy_module_runtime_dlls_internal TARGET_NAME)
 	if(NOT WIN32 OR NOT DEFINED Z_VCPKG_EXECUTABLE OR NOT DEFINED VCPKG_INSTALLED_DIR)
 		return()
@@ -245,17 +246,11 @@ function(sw_add_module_library TARGET_NAME)
 	else()
 		# 게임 모듈의 타입은 다른 모듈이 링크하지 않는다. 타입을 내보내는 매크로도 없다(`GameModuleExports.h` 는 C-ABI 진입점만 만든다).
 		set(list_reflection_option "")
-		set(reflection_group Engine) # gameframework · editor · devfeature
 		if(ARG_KIND STREQUAL "game")
 			set(list_reflection_option MODULE_LOCAL)
-			set(reflection_group Game)
-		elseif(ARG_KIND STREQUAL "kit")
-			set(reflection_group Kits)
-		elseif(ARG_KIND STREQUAL "editorextension")
-			set(reflection_group EditorPlugin)
 		endif()
 		sw_add_reflection_step(${TARGET_NAME} ${list_reflection_option}
-			GROUP ${reflection_group}
+			KIND ${ARG_KIND}
 			MODULE ${ARG_MODULE_NAME}
 			CONTENT_OWNER ${ARG_CONTENT_OWNER}
 			SOURCE_DIR "${module_dir}"

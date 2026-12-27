@@ -1,7 +1,7 @@
 # ==============================================================================
 # @file cmake/Modules/Build/PEImports.cmake
 # @brief Windows 이미지(PE32+)의 import 표를 읽어 어떤 폴더의 DLL 을 import 하는지 답한다 — 링크 뒤 서드파티 DLL 배포가 vcpkg 를 띄우기 전에 할 일이 있는지 가린다
-# @details 이미지 머리와 import 표의 몇 백 바이트만 읽는다. 꼴이 예상과 다르면(PE32+ 가 아니다 · 지연 import 가 있다 · 표가 잘렸다) "import 한다" 로 답해
+# @details 이미지 머리와 import 표의 몇 백 바이트만 읽는다. 꼴이 예상과 다르면(PE32+ 가 아니다 · 지연 import 가 있다 · 표가 잘렸다) "모른다" 로 답해
 #          부르는 쪽이 할 일을 건너뛰지 않는다. `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/Test/environment_setup/test_cmake_build_rules.py).
 #          형식: https://learn.microsoft.com/en-us/windows/win32/debug/pe-format (Optional Header Data Directories · Section Table · Import Directory Table)
 # ==============================================================================
@@ -197,24 +197,44 @@ function(sw_read_image_import_names_internal IMAGE OUT_NAMES OUT_KNOWN)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_check_image_imports_folder — 이미지 IMAGE 가 폴더 FOLDER 바로 아래의 파일을 이름으로 import 하면 OUT_VAR 가 ON 이다(대소문자를 가리지 않는다 — Windows 로더와 같다).
-#   OFF 는 import 표를 끝까지 읽었고 그런 이름이 하나도 없을 때만이다. 표를 읽지 못하면 ON 이다(부르는 쪽이 할 일을 건너뛰지 않게).
-#   `vcpkg z-applocal` 이 대상 이미지에서 고르는 기준(import 이름이 설치 폴더에 있는가)과 같다.
+# sw_check_image_imports_copied — 이미지 IMAGE 가 이름으로 import 하는 폴더 FOLDER 바로 아래 파일이, 그 파일이 다시 import 하는 것까지 모두
+#   COPY_FOLDER 에 같은 바이트로 있으면 OUT_VAR 가 ON 이다(이름은 대소문자를 가리지 않는다 — Windows 로더와 같다). 그런 파일이 하나도 없어도 ON 이다.
+#   닿은 이미지 가운데 하나라도 import 표를 읽지 못하면 OFF 다(부르는 쪽이 할 일을 건너뛰지 않게).
+#   `vcpkg z-applocal` 이 옮길 DLL 을 고르는 기준(import 이름이 설치 폴더에 있으면 옮기고 그 DLL 을 다시 본다)과 같다.
 # ------------------------------------------------------------------------------
-function(sw_check_image_imports_folder IMAGE FOLDER OUT_VAR)
-	set(${OUT_VAR} ON PARENT_SCOPE)
-	sw_read_image_import_names_internal("${IMAGE}" list_import imports_known)
-	if(NOT imports_known)
-		return()
-	endif()
+function(sw_check_image_imports_copied IMAGE FOLDER COPY_FOLDER OUT_VAR)
+	set(${OUT_VAR} OFF PARENT_SCOPE)
 	file(GLOB list_folder_file RELATIVE "${FOLDER}" "${FOLDER}/*")
-	string(TOLOWER "${list_folder_file}" list_folder_file)
-	string(TOLOWER "${list_import}" list_import)
-	foreach(name IN LISTS list_import)
-		list(FIND list_folder_file "${name}" file_index)
-		if(NOT file_index EQUAL -1)
+	string(TOLOWER "${list_folder_file}" list_folder_key)
+	set(list_found "")
+	set(list_pending "${IMAGE}")
+	while(list_pending)
+		list(POP_FRONT list_pending image)
+		sw_read_image_import_names_internal("${image}" list_import imports_known)
+		if(NOT imports_known)
 			return()
 		endif()
-	endforeach()
-	set(${OUT_VAR} OFF PARENT_SCOPE)
+		string(TOLOWER "${list_import}" list_import)
+		foreach(name IN LISTS list_import)
+			list(FIND list_folder_key "${name}" file_index)
+			if(file_index EQUAL -1)
+				continue()
+			endif()
+			list(GET list_folder_file ${file_index} file_name)
+			if(file_name IN_LIST list_found)
+				continue()
+			endif()
+			if(NOT EXISTS "${COPY_FOLDER}/${file_name}")
+				return()
+			endif()
+			file(SHA256 "${FOLDER}/${file_name}" folder_hash)
+			file(SHA256 "${COPY_FOLDER}/${file_name}" copy_hash)
+			if(NOT folder_hash STREQUAL copy_hash)
+				return()
+			endif()
+			list(APPEND list_found "${file_name}")
+			list(APPEND list_pending "${FOLDER}/${file_name}")
+		endforeach()
+	endwhile()
+	set(${OUT_VAR} ON PARENT_SCOPE)
 endfunction()

@@ -327,7 +327,6 @@ sw_set_unity_build(Engine)
 # Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/World/Object/GeneratedCodeIncludes.h`)가
 # Component · GameObject 를 보기 때문에 Foundation 타깃(타깃 가드 `foundation`)이 컴파일하지 못한다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
-	GROUP Engine
 	MODULE Engine
 	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"
 )
