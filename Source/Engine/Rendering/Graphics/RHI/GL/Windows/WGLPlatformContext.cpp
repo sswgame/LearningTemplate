@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/Windows/WGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Windows/WGLPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"

@@ -7,7 +7,7 @@
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Shell/Backend/ImGuiCursorShape.h"
 #include "Editor/Shell/Backend/ImGuiKeyForward.h"
-#include "Editor/Shell/Backend/Platform/Linux/ImGuiLinuxPlatformBackendBase.h"
+#include "Editor/Shell/Backend/Linux/ImGuiLinuxPlatformBackendBase.h"
 
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Window/GenericWindow.h"

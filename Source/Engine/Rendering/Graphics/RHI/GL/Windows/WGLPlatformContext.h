@@ -3,7 +3,7 @@
  * @brief Windows(WGL) OpenGL 컨텍스트입니다.
  */
 #pragma once
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 
 namespace sw
 {

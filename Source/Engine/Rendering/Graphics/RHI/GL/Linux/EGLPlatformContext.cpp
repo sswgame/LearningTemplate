@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/EGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Linux/EGLPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
 

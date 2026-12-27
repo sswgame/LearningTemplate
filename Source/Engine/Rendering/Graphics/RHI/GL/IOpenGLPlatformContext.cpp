@@ -1,15 +1,15 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 
 #include "Core/Log/Logger.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
-    #include "Engine/Rendering/Graphics/RHI/GL/Platform/Windows/WGLPlatformContext.h"
+    #include "Engine/Rendering/Graphics/RHI/GL/Windows/WGLPlatformContext.h"
 #elif defined( SW_PLATFORM_LINUX )
-    #include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/GLXPlatformContext.h"
+    #include "Engine/Rendering/Graphics/RHI/GL/Linux/GLXPlatformContext.h"
     #if defined( SW_WITH_WAYLAND )
-        #include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/EGLPlatformContext.h"
+        #include "Engine/Rendering/Graphics/RHI/GL/Linux/EGLPlatformContext.h"
     #endif
 #else
     #error "Unsupported platform"

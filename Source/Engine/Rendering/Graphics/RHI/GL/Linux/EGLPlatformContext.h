@@ -7,7 +7,7 @@
  *          Godot 도 Wayland 에서 GL 문맥을 EGL 로 만든다.
  */
 #pragma once
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/IOpenGLPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 
 namespace sw
 {

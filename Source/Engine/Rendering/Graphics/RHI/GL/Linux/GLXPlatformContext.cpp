@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/GL/Platform/Linux/GLXPlatformContext.h"
+#include "Engine/Rendering/Graphics/RHI/GL/Linux/GLXPlatformContext.h"
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/X11Headers.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Shell/Backend/Model/Platform/Linux/LinuxFileDialog.h"
+#include "Editor/Shell/Backend/Model/Linux/LinuxFileDialog.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/TypeAliases.h"

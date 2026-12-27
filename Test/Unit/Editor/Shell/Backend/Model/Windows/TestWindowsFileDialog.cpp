@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Shell/Backend/Model/FileDialog.h"
-#include "Editor/Shell/Backend/Model/Platform/Windows/WindowsFileDialog.h"
+#include "Editor/Shell/Backend/Model/Windows/WindowsFileDialog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
