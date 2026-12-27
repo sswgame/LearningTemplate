@@ -447,7 +447,7 @@ namespace sw
         }
         // 물 잔물결 층의 이번 걸음(창 · 원천)은 엔진 상수 시드(`updateEngineConstants`)보다 먼저 정한다 — 물 셰이더가 이번 프레임의 창을 읽는다.
         {
-            const float4& environment      = _state._materialGlobals._environment;
+            const float4& environment      = _state._materialGlobals._arrValue[MaterialGlobal::Environment];
             const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && pDevice->getCapabilities()._bCompute != SW_FALSE;
             _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
@@ -906,6 +906,17 @@ namespace sw
     namespace
     {
         constexpr float4 kDefaultOutlineColor{ 0.08f, 0.05f, 0.12f, 0.85f };
+
+        // 전역 머티리얼 값마다의 엔진 상수 — 두 열거가 같은 목록 줄(engine_constants.hlsli 의 전역 머티리얼 값 목록)에서 나온다.
+        // 서식기는 겹친 중괄호로 끝나는 매크로의 끝 `},` 를 줄 이음 없이 다음 줄로 떼어 매크로를 깨뜨린다.
+        // clang-format off
+#define SW_MATERIAL_GLOBAL_CONSTANT( name ) { MaterialGlobal::name, EngineConstant::MaterialGlobal##name },
+        constexpr EnumArray<MaterialGlobal, EngineConstant> kMaterialGlobalConstants = EnumArray<MaterialGlobal, EngineConstant>::makeKeyed( {
+            SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT )
+            SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT )
+        } );
+#undef SW_MATERIAL_GLOBAL_CONSTANT
+        // clang-format on
     } // namespace
 
     vector<unique_ptr<FrameViewTarget>> FrameRenderState::makeMainViewList()
@@ -1093,15 +1104,9 @@ namespace sw
         // 물 잔물결 층의 창과 상태 텍스처 번호 — 층이 없으면 창이 0 이라 물 셰이더가 읽지 않는다.
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWeather ), _state._materialGlobals._weather );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalRain ), _state._materialGlobals._rain );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalEnvironment ), _state._materialGlobals._environment );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalWind ), _state._materialGlobals._wind );
-        static_assert( EngineConstantInfo::getRunLength( EngineConstant::MaterialGlobalFoliageInfluencer0, EngineConstant::MaterialGlobalFoliageInfluencer3 ) == MaterialGlobals::kFoliageInfluencerCount,
-                       "식생을 눕히는 구의 상수 열거자 수가 MaterialGlobals 의 수와 다르다" );
-        for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
+        for ( const MaterialGlobal global : EnumRange<MaterialGlobal>{} )
         {
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::MaterialGlobalFoliageInfluencer0, slot ), _state._materialGlobals._arrFoliageInfluencer[slot] );
+            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( kMaterialGlobalConstants[global] ), _state._materialGlobals._arrValue[global] );
         }
         context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::PreviousEnvironmentTime ), _state._previousEnvironmentTime );
         context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::RainOcclusionViewProj ), _state._rainOcclusion.getViewProjection() );
@@ -1529,8 +1534,8 @@ namespace sw
     void FrameRenderer::prepareRainOcclusion( const RenderFramePacket& packet )
     {
         // 읽는 것이 있는 프레임만 그린다 — 날씨 값이 모두 0 이고 맵을 읽는 강수도 없으면 비용이 없다.
-        const float4& weather    = packet._materialGlobals._weather;
-        const bool    bWet       = weather._x > 0.0f || weather._y > 0.0f || weather._z > 0.0f || packet._materialGlobals._rain._x > 0.0f;
+        const float4& weather    = packet._materialGlobals._arrValue[MaterialGlobal::Weather];
+        const bool    bWet       = weather._x > 0.0f || weather._y > 0.0f || weather._z > 0.0f || packet._materialGlobals._arrValue[MaterialGlobal::Rain]._x > 0.0f;
         const bool    bParticles = VFXGPUSimulation::usesRainOcclusion( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters() );
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
@@ -2141,7 +2146,7 @@ namespace sw
             if ( state._settings._bStrandHair == SW_FALSE )
                 state._listFrameStrandHair.clear();
             state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass, state._listFrameStrandHair.empty() == false );
-            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._environment._w, state._materialGlobals._wind );
+            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._arrValue[MaterialGlobal::Environment]._w, state._materialGlobals._arrValue[MaterialGlobal::Wind] );
         }
         static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
         // 물 잔물결 층 — 걸음은 패킷을 받을 때 정했다(`WaterRippleRenderer::beginFrame`). 여기서는 버퍼 · 텍스처를 갖추고 원천을 올린다.

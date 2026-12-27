@@ -144,7 +144,8 @@ namespace sw
 
     /**
      * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 열거자 · 셰이더 필드(`g_<열거자>`) · 드는 버퍼 · 칸의 뜻은
-     *        셰이더와 함께 읽는 목록 engine_constants.hlsli 의 한 줄이 정한다. 칸을 더하는 곳은 그 목록 하나다(값 차례는 Frame → View → Pass 목록의 줄 차례).
+     *        셰이더와 함께 읽는 목록 engine_constants.hlsli 의 한 줄이 정한다. 칸을 더하는 곳은 그 목록 하나다(값 차례는 Frame → 전역 머티리얼 값 → View → Pass 목록의 줄 차례).
+     *        전역 머티리얼 값의 칸 `MaterialGlobal<이름>` 은 그 목록(`MaterialGlobal` 과 같은 줄)에서 나오고 FrameCB 에 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고, 열거자 · 셰이더 필드 · 표
      *          (`shaderslot::kEngineConstants`)를 한 목록에서 편다. 번호가 붙은 필드(캐스케이드 · 그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고,
      *          묶음 크기는 `EngineConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
@@ -155,9 +156,13 @@ namespace sw
     // 서식기는 쉼표 없이 이어진 목록 호출을 한 식의 이어 쓴 줄로 들여 쓴다(끝 열거자까지).
     // clang-format off
 #define SW_ENGINE_CONSTANT_ENUMERATOR( type, name ) name,
+#define SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR( name ) MaterialGlobal##name,
         SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
+        SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR )
+        SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR )
         SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
         SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_CONSTANT_ENUMERATOR )
+#undef SW_MATERIAL_GLOBAL_CONSTANT_ENUMERATOR
 #undef SW_ENGINE_CONSTANT_ENUMERATOR
         Count,
         // clang-format on
@@ -670,11 +675,15 @@ namespace sw
 #define SW_ENGINE_FRAME_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::Frame } },
 #define SW_ENGINE_VIEW_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::View } },
 #define SW_ENGINE_PASS_CONSTANT_ROW( type, name ) { EngineConstant::name, { "g_" #name, EngineConstantBuffer::Pass } },
+#define SW_MATERIAL_GLOBAL_CONSTANT_ROW( name ) { EngineConstant::MaterialGlobal##name, { "g_MaterialGlobal" #name, EngineConstantBuffer::Frame } },
         inline constexpr EnumArray<EngineConstant, EngineConstantRow> kEngineConstants = EnumArray<EngineConstant, EngineConstantRow>::makeKeyed( {
             SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_FRAME_CONSTANT_ROW )
+            SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
+            SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_CONSTANT_ROW )
             SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_VIEW_CONSTANT_ROW )
             SW_ENGINE_PASS_CONSTANTS( SW_ENGINE_PASS_CONSTANT_ROW )
         } );
+#undef SW_MATERIAL_GLOBAL_CONSTANT_ROW
 #undef SW_ENGINE_FRAME_CONSTANT_ROW
 #undef SW_ENGINE_VIEW_CONSTANT_ROW
 #undef SW_ENGINE_PASS_CONSTANT_ROW

@@ -1,7 +1,7 @@
 /**
  * engine_constants.hlsli — 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 칸의 **유일한 정본**. HLSL 과 C++ 가 같은 파일을 include 한다.
  *
- * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다. 여기서 나오는 것 —
+ * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다(FrameCB 에는 전역 머티리얼 값의 두 목록이 뒤에 붙는다). 여기서 나오는 것 —
  *   HLSL 그 버퍼의 필드 `형식 g_<이름>`(binding.hlsli 1 절)
  *   C++  열거 `EngineConstant`(열거자 = 이름, 차례는 Frame → View → Pass 목록의 줄 차례) · 이름과 버퍼의 표 `shaderslot::kEngineConstants`(ShaderBindingSlots.h)
  * 칸을 더할 때는 C++ 가 그 값을 쓰는 때에 맞는 목록에 한 줄을 더한다: 프레임 시드(FrameRenderer::updateEngineConstants)만 쓰면 Frame, 뷰 시드(FrameRecorder::applyView*)만 쓰면 View,
@@ -60,22 +60,32 @@
     /* 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli). 텍스처는 엔진 칸 WaterRipple */ \
     X( float4, WaterRippleParams )  /* 창 최소 x, 창 최소 z, 1 / 창 너비, 켬 1. w 가 0 이면 층이 없고 물 셰이더가 읽지 않는다 */ \
     X( float4, WaterRippleControl ) /* 텍셀 크기(m), 0, 0, 0 */ \
-    /* 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다 */ \
-    X( float4, MaterialGlobalWeather )     /* x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) — 파라미터 묶음 engine/materials/nature/weather.matparams.xml 의 Weather */ \
-    X( float4, MaterialGlobalRain )        /* x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) — 같은 묶음의 Rain */ \
-    X( float4, MaterialGlobalEnvironment ) /* xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다) */ \
-    X( float4, MaterialGlobalWind )        /* xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0(C++ MaterialGlobals::_wind) */ \
-    /* 시점에 가까운 식생을 눕히는 구 넷(xyz 중심, w 반지름 — 0 이면 빈 칸, C++ MaterialGlobals::_arrFoliageInfluencer). 모든 식생이 같은 넷을 읽는다(foliage.hlsl computeBend) */ \
-    X( float4, MaterialGlobalFoliageInfluencer0 ) \
-    X( float4, MaterialGlobalFoliageInfluencer1 ) \
-    X( float4, MaterialGlobalFoliageInfluencer2 ) \
-    X( float4, MaterialGlobalFoliageInfluencer3 ) \
     /* 비 가림 맵(C++ FrameRainOcclusion). 텍스처는 엔진 칸 RainOcclusion */ \
     X( float4x4, RainOcclusionViewProj ) /* 위에서 내려다본 정사영 뷰-투영 */ \
     X( float4, RainOcclusionParams )     /* 깊이 바이어스(NDC), 노멀 오프셋(m), 1 / 한 변, 켬 1. 맵이 없는 프레임은 w 가 0 이다 */ \
     /* 지난번 그린 프레임의 환경 시간(초, g_MaterialGlobalEnvironment.w 의 지난 값 — C++ MaterialGlobals::selectPreviousEnvironmentTime). */ \
     /* 화면 속도가 위치 오프셋 훅을 이 시간으로 한 번 더 푼다(VertexContext::computePreviousWorldPosition) */ \
     X( float, PreviousEnvironmentTime )
+
+// 전역 머티리얼 값 — FrameCB 의 `float4 g_MaterialGlobal<이름>` 이다. 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽어, 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
+// 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_arrValue`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
+// 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
+
+// 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — C++ 열거 `MaterialGlobalSlot` 도 이 목록에서 나온다. 엔진 기본 묶음
+// (engine/materials/nature/weather.matparams.xml)이 줄마다 값을 하나씩 대야 한다(빠지면 MaterialParameterCollection::writeGlobals 가 알린다).
+#define SW_MATERIAL_COLLECTION_GLOBALS( X ) \
+    X( Weather ) /* x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) */ \
+    X( Rain )    /* x 비 세기(0..1 — 웅덩이 빗방울 링), yzw 0(예비) */
+
+// 씬이 프레임마다 모으는 값(C++ SceneEnvironmentSubsystem::collectMaterialGlobals).
+#define SW_MATERIAL_SCENE_GLOBALS( X ) \
+    X( Environment ) /* xyz 환경의 기준 시점(게임 카메라 위치 — 식생 거리 페이드), w 환경 시간(초 — 바람, 결정적 사진은 멈춘다) */ \
+    X( Wind )        /* xy 바람 방향(xz), z 풍속(m/s), w 흔들림 세기(m) — 씬의 WindComponent. 없으면 0 */ \
+    /* 시점에 가까운 식생을 눕히는 구 넷(xyz 중심, w 반지름 — 0 이면 빈 칸, C++ MaterialGlobals::getFoliageInfluencer). 모든 식생이 같은 넷을 읽는다(foliage.hlsl computeBend) */ \
+    X( FoliageInfluencer0 ) \
+    X( FoliageInfluencer1 ) \
+    X( FoliageInfluencer2 ) \
+    X( FoliageInfluencer3 )
 
 // ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
 // CCTV 같은 추가 뷰는 제 ViewCB 를 받는다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 자리).

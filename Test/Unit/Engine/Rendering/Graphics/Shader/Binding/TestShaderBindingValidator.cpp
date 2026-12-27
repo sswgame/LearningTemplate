@@ -351,6 +351,10 @@ SW_TEST_CASE( ShaderBindingValidatorTest, EngineConstantBuffersExpandTheirList )
     {
         SW_EXPECT_TRUE_MSG( bindingText.find( pExpansion ) != string::npos, pExpansion );
     }
+    // 전역 머티리얼 값은 FrameCB 뒤쪽에 그 목록 둘을 편 것이고 필드 이름은 `g_MaterialGlobal<열거자>` 다.
+    SW_EXPECT_TRUE( bindingText.find( "    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )\n" ) != string::npos );
+    SW_EXPECT_EQUAL( string( "g_MaterialGlobalWind" ), string( shaderslot::kEngineConstants[EngineConstant::MaterialGlobalWind]._pName ) );
+    static_assert( EngineConstantInfo::getBuffer( EngineConstant::MaterialGlobalWeather ) == EngineConstantBuffer::Frame, "전역 머티리얼 값은 프레임마다 한 번 올린다" );
     // 구조 버퍼의 번호 칸도 버퍼 목록(engine_structured_buffers.hlsli)을 편 것이고, 필드 이름은 선언 이름(`g_Sw<열거자>`)에 뒷말을 붙인 것이다.
     SW_EXPECT_TRUE( bindingText.find( "#define SW_ENGINE_BUFFER_INDEX_FIELD( name, slot, elementBytes ) uint g_Sw##name##Index;\n    SW_ENGINE_INDEXED_BUFFERS( SW_ENGINE_BUFFER_INDEX_FIELD )\n" ) != string::npos );
     SW_EXPECT_EQUAL( string( "g_SwPreviousInstanceWorlds" ), string( shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::PreviousInstanceWorlds] ) );

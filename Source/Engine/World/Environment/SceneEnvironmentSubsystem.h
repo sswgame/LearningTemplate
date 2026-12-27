@@ -79,7 +79,7 @@ namespace sw
         const GameObjectManager&                _manager;
         IdentityToken                           _identity; ///< `getIdentity`
         SurfaceDeformBinding                    _surfaceDeform;
-        float4                                  _environment;      ///< `MaterialGlobals::_environment`
+        float4                                  _environment;      ///< `MaterialGlobal::Environment` 의 값
         shared_ptr<MaterialParameterCollection> _globalParameters; ///< 전역 값을 먹이는 묶음(쥔 동안 런타임 값이 산다)
         uint8                                   _bHasSurfaceDeform          : 1;
         uint8                                   _bGlobalParametersRequested : 1; ///< 묶음을 청했다(실패해도 다시 청하지 않는다)

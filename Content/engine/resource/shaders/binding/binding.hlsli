@@ -343,6 +343,11 @@ struct ShadowCascade
 SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
 {
     SW_ENGINE_FRAME_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
+    // 전역 머티리얼 값(C++ MaterialGlobals) — 목록 줄 하나가 `float4 g_MaterialGlobal<이름>` 하나다.
+#define SW_MATERIAL_GLOBAL_FIELD( name ) float4 g_MaterialGlobal##name;
+    SW_MATERIAL_COLLECTION_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+    SW_MATERIAL_SCENE_GLOBALS( SW_MATERIAL_GLOBAL_FIELD )
+#undef SW_MATERIAL_GLOBAL_FIELD
 };
 
 // 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyView*)가 뷰마다 한 번 채운다.
