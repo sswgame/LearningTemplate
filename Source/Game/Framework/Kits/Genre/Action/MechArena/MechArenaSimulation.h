@@ -77,7 +77,22 @@ namespace sw
         uint32 _seed{ 0x5D6C0F1u }; ///< 탄 퍼짐 시드(조종사 번호를 섞는다)
     };
 
-    /** @brief 조종사 한 명의 한 걸음 입력입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다. */
+    /** @brief `MechInput::_buttons` 의 비트입니다. 버튼은 "누르고 있다"를 뜻하고, 눌린 순간은 월드가 앞 걸음과 비교해서 압니다(`MechInput::wasPressed`). 새 버튼은 비트만 더합니다. */
+    struct MechButton
+    {
+        static constexpr uint8 kDash      = 1u << 0;
+        static constexpr uint8 kJump      = 1u << 1;
+        static constexpr uint8 kHover     = 1u << 2; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
+        static constexpr uint8 kFire      = 1u << 3;
+        static constexpr uint8 kMelee     = 1u << 4;
+        static constexpr uint8 kSpecial   = 1u << 5;
+        static constexpr uint8 kTransform = 1u << 6;
+        static constexpr uint8 kLockOn    = 1u << 7; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+        /** @brief 눌린 순간을 쓰는 버튼입니다. 걸음 사이의 짧은 누름을 잃지 않게 앞 입력의 것을 합치고(`mergeQueuedPresses`) 걸음이 쓴 뒤 비운다(`clearTaps`). 나머지(사격 · 부유)는 마지막 값이 이긴다. */
+        static constexpr uint8 kTapMask = kDash | kJump | kMelee | kSpecial | kTransform | kLockOn;
+    };
+
+    /** @brief 조종사 한 명의 한 걸음 입력입니다. */
     REFLECT()
     struct SW_KIT_API MechInput
     {
@@ -89,33 +104,26 @@ namespace sw
         PROPERTY()
         int32 _skillSlot{ constant::invalid_index::kInt32 }; ///< 수동 스킬 슬롯(−1이면 없음)
         PROPERTY()
-        uint8 _bDash{ SW_FALSE };
-        PROPERTY()
-        uint8 _bJump{ SW_FALSE };
-        PROPERTY()
-        uint8 _bHover{ SW_FALSE }; ///< 공중에서 누르고 있으면 부유한다(부스트를 소비한다)
-        PROPERTY()
-        uint8 _bFire{ SW_FALSE };
-        PROPERTY()
-        uint8 _bMelee{ SW_FALSE };
-        PROPERTY()
-        uint8 _bSpecial{ SW_FALSE };
-        PROPERTY()
-        uint8 _bTransform{ SW_FALSE };
-        PROPERTY()
-        uint8 _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+        uint8 _buttons{ 0 }; ///< 누르고 있는 버튼(`MechButton` 비트)
 
+        /** @brief 버튼 @p button(`MechButton`)을 누르고 있으면 true 입니다. */
+        [[nodiscard]] bool isDown( uint8 button ) const { return ( _buttons & button ) != 0; }
+        /** @brief 버튼 @p button 을 누른 채 · 뗀 채로 둡니다. */
+        void setDown( uint8 button, bool bDown ) { _buttons = static_cast<uint8>( bDown ? ( _buttons | button ) : ( _buttons & ~button ) ); }
+        /** @brief 앞 걸음의 입력 @p previous 에서는 떼어 있다가 이 입력에서 눌렸으면 true 입니다. */
+        [[nodiscard]] bool wasPressed( const MechInput& previous, uint8 button ) const { return isDown( button ) && previous.isDown( button ) == false; }
         /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 사격 · 부유는 이 입력이 이기고, 이 입력에 스킬 슬롯이 없으면 앞 것을 쓴다). */
         void mergeQueuedPresses( const MechInput& queued )
         {
-            _bDash      = static_cast<uint8>( _bDash | queued._bDash );
-            _bJump      = static_cast<uint8>( _bJump | queued._bJump );
-            _bMelee     = static_cast<uint8>( _bMelee | queued._bMelee );
-            _bSpecial   = static_cast<uint8>( _bSpecial | queued._bSpecial );
-            _bTransform = static_cast<uint8>( _bTransform | queued._bTransform );
-            _bLockOn    = static_cast<uint8>( _bLockOn | queued._bLockOn );
+            _buttons = static_cast<uint8>( _buttons | ( queued._buttons & MechButton::kTapMask ) );
             if ( _skillSlot < 0 )
                 _skillSlot = queued._skillSlot;
+        }
+        /** @brief 걸음이 쓴 누름(눌린 순간을 쓰는 버튼 · 스킬 슬롯)을 비웁니다. 이동 · 사격 · 부유는 둡니다. */
+        void clearTaps()
+        {
+            _buttons   = static_cast<uint8>( _buttons & ~MechButton::kTapMask );
+            _skillSlot = constant::invalid_index::kInt32;
         }
     };
 

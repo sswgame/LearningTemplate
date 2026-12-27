@@ -165,22 +165,37 @@ namespace sw
     {
         updateMap( input, director );
         MetroidvaniaPlayerCommand command;
-        command._move              = input.getVector2D( _moveAction );
-        command._bJumpHeld         = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bJumpPressed      = input.wasActionPressed( _jumpAction ) ? SW_TRUE : SW_FALSE;
-        command._bDashPressed      = input.wasActionTriggered( _dashAction ) ? SW_TRUE : SW_FALSE;
-        command._bAttackPressed    = input.wasActionTriggered( _attackAction ) ? SW_TRUE : SW_FALSE;
-        command._bHeavyHeld        = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
-        command._bGuardHeld        = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
-        command._bParryPressed     = input.wasActionPressed( _guardAction ) ? SW_TRUE : SW_FALSE;
-        command._bUsePressed       = input.wasActionTriggered( _useAction ) ? SW_TRUE : SW_FALSE;
-        command._bFlaskPressed     = input.wasActionTriggered( _flaskAction ) ? SW_TRUE : SW_FALSE;
-        command._bCharmPressed     = input.wasActionTriggered( _charmAction ) ? SW_TRUE : SW_FALSE;
-        command._bCharmNextPressed = input.wasActionTriggered( _charmNextAction ) ? SW_TRUE : SW_FALSE;
-        command._bFocusHeld        = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
-        command._bToolPressed      = input.wasActionTriggered( _toolAction ) ? SW_TRUE : SW_FALSE;
-        command._bCrestPressed     = input.wasActionTriggered( _crestAction ) ? SW_TRUE : SW_FALSE;
-        command._bListenPressed    = input.wasActionTriggered( _listenAction ) ? SW_TRUE : SW_FALSE;
+        command._move       = input.getVector2D( _moveAction );
+        command._bJumpHeld  = input.isActionDown( _jumpAction ) ? SW_TRUE : SW_FALSE;
+        command._bHeavyHeld = input.isActionDown( _heavyAction ) ? SW_TRUE : SW_FALSE;
+        command._bGuardHeld = input.isActionDown( _guardAction ) ? SW_TRUE : SW_FALSE;
+        command._bFocusHeld = input.isActionDown( _focusAction ) ? SW_TRUE : SW_FALSE;
+        // 누름마다 액션과 비트 한 줄이다. 점프 · 패리는 누른 순간(`wasActionPressed`), 나머지는 액션의 트리거를 따른다.
+        struct PressSource
+        {
+            const hashed_string* _pAction;
+            uint16               _press;
+        };
+        if ( input.wasActionPressed( _jumpAction ) )
+            command.press( MetroidvaniaPress::kJump );
+        if ( input.wasActionPressed( _guardAction ) )
+            command.press( MetroidvaniaPress::kParry );
+        const PressSource arrTriggered[] = {
+            {     &_dashAction,      MetroidvaniaPress::kDash},
+            {   &_attackAction,    MetroidvaniaPress::kAttack},
+            {      &_useAction,       MetroidvaniaPress::kUse},
+            {    &_flaskAction,     MetroidvaniaPress::kFlask},
+            {    &_charmAction,     MetroidvaniaPress::kCharm},
+            {&_charmNextAction, MetroidvaniaPress::kCharmNext},
+            {     &_toolAction,      MetroidvaniaPress::kTool},
+            {    &_crestAction,     MetroidvaniaPress::kCrest},
+            {   &_listenAction,    MetroidvaniaPress::kListen},
+        };
+        for ( const PressSource& source : arrTriggered )
+        {
+            if ( input.wasActionTriggered( *source._pAction ) )
+                command.press( source._press );
+        }
         // 이겼으면 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         (void)director.submitPlayerInput( command );
     }

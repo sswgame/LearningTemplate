@@ -194,7 +194,7 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
     SW_EXPECT_FALSE( test._pGameMode->requestNextMech() ); // 격추되지 않았고 덱도 하나다
     test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     MechInput fire;
-    fire._bFire = SW_TRUE;
+    fire.setDown( MechButton::kFire, true );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( fire ) );
     for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->findEnded() == 0; ++frame )
     {
@@ -233,7 +233,7 @@ SW_TEST_CASE( MechArenaGameModeTest, MeleeSoundsComeFromTheMoveTable )
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
     test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     MechInput melee;
-    melee._bMelee = SW_TRUE;
+    melee.setDown( MechButton::kMelee, true );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( melee ) );
     for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->findEnded() == 0; ++frame )
     {
