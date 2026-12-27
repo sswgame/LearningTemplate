@@ -13,8 +13,6 @@
 
 ## 00-1. 병합 대기 갈래
 
-- `w-pytests`: 병합 빌드에서 `Scripts.*` CTest 항목이 등록되는지 본다.
-
 ## 2. 개명 · 구조 정리
 
 - `InventoryCommand` 를 종류마다 `FUNCTION( Server )` 원격 호출로 옮긴다.
@@ -109,7 +107,6 @@
 - 지오메트리 원형을 본다: `PassKindExecutorTest` · `FrameViewResourcesTest.MeshOutlineRunsOnlyInSceneEffectViews`, 4 백엔드 골든(외곽선 · 깊이 프리패스 · 왜곡 · 가중 누적이 닿는 장면).
 - 화면 · 상거래 명령이 함수 이름으로 바뀐 것을 본다: 상거래 리플레이 골든(바이트 꼴이 바뀌었다), `CustomizationScreenTest` · `InventoryCommandTest`, 재생 막대.
 - 줄 명령이 함수 이름으로 바뀐 것을 본다: `DialogueScreensTest` · `ContentRulesScreenTest` · `GameMacroEditorTest`, 시나리오 `cash_shop` · `online_guild` · `online_guild_roles` · `growth` · `inventory_rules` · `court_case`.
-- `App --gather-text -loc-project=all` → `--check-text` 를 돌리고 `LifeCareerTest` 를 본다(키트 HUD 글이 현지화 표 키로 바뀌었다).
 - 그림을 본다: camera_shake · mesh_modifiers · rig_debug_panel · kaykit_rig · taa_line_grid · sky_clouds · pixel_town_slice · water_wake · content_thumbnails · wild_west 동물 · TAA 앨리어싱 제외.
 - 배틀로얄 · harvest_valley · sea_voyage · 대시 · forward_multisample(검증 레이어) · 자기 몸 예측 · 마을 규칙 · `imported` 제거 재임포트를 확인한다.
 - 비어 있는 시나리오 값을 채운다: 화면 분할 이탈 · 클론다이크 씨앗 · 슈터 · JRPG · 사냥 흥정 · 서부 · 서식지 상실 · 틸트 시프트.
