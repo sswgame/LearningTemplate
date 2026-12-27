@@ -18,9 +18,10 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
@@ -116,11 +117,32 @@ namespace sw
         void transitionForWrite( IRHIDevice& device, IRHICommandList& commands ) const;
         /** @brief 이 프레임의 메시지 디스패치가 모두 끝난 뒤 한 번 부릅니다. 링 전체를 읽기 버퍼로 복사하는 명령을 넣습니다(프레임 번호가 요청의 tag 다). */
         void requestReadback( IRHICommandList& commands );
-        /** @brief 도착한 가장 최근 사본을 읽어 새 기록을 로그로 냅니다(메시지 id 별로 묶는다). 몇 프레임 늦게 도착한다. */
+        /**
+         * @brief 도착한 가장 최근 사본을 읽어 새 기록을 로그로 냅니다(메시지 id 별로 묶는다). 몇 프레임 늦게 도착한다.
+         * @details 처음 보는 번호의 글은 워커가 DDC 에서 읽는다(렌더 스레드의 패킷 실행은 디스크를 만지지 않는다 — `ScopedDisallowDiskIO`). 그 기록은 글이 온 뒤의 `poll` 이 낸다.
+         */
         void poll();
 
         /** @brief 링이 한 바퀴 넘어 버려진 기록의 총수입니다(검사용). */
         uint64 getDroppedCount() const { return _droppedCount; }
+
+    private:
+        /** @brief 워커가 DDC 에서 채우는 글 하나입니다. 태스크와 나눠 쥐므로 채널이 먼저 사라져도 된다. */
+        using TextRead = AsyncLoadResult<ShaderMessageText>;
+        /** @brief 한 번의 읽기에서 메시지 번호 하나로 묶은 기록입니다. */
+        struct Group
+        {
+            GPUMessageRecord _first;
+            uint64           _frame{ 0 };
+            uint32           _count{ 0 };
+        };
+
+        /** @brief 도착한 사본을 읽어 `_listPending` 에 묶음을 더하고, 처음 보는 번호의 글 읽기를 워커에 맡깁니다. */
+        void collectArrived();
+        /** @brief 글이 온 묶음을 로그로 내고 `_listPending` 에서 뺍니다. */
+        void                                      reportPending();
+        static void                               reportGroup( const Group& group, const TextRead& textRead );
+        [[nodiscard]] static shared_ptr<TextRead> launchTextRead( uint32 id );
 
     private:
         IRHIDevice*         _pDevice;
@@ -131,7 +153,8 @@ namespace sw
         uint64              _frameSerial;
         uint32              _processedCounter; ///< 지난번까지 읽은 누적 기록 수(셰이더 카운터와 같은 축, 32 비트로 돈다)
         uint64              _droppedCount;
-        /// @brief 지금까지 본 메시지 번호의 글입니다(DDC 를 번호마다 한 번만 찾는다). 찾지 못한 번호는 빈 값으로 든다.
-        unordered_map<uint32, optional<ShaderMessageText>> _mapText;
+        /// @brief 지금까지 본 메시지 번호의 글입니다(DDC 를 번호마다 한 번만 찾는다). 찾지 못한 번호는 `Failed` 로 든다.
+        unordered_map<uint32, shared_ptr<TextRead>> _mapText;
+        vector<Group>                               _listPending; ///< 읽었지만 글을 기다리느라 아직 내지 않은 묶음(읽은 순서)
     };
 } // namespace sw
