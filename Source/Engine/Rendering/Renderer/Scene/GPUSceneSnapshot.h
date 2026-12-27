@@ -356,6 +356,8 @@ namespace sw
         uint32 _morphWeightCount{ 0 }; ///< 모프 가중치 수(0이면 모프 없음)
         /// @brief 본 세 행이 듀얼 쿼터니언(실수부 · 허수부 · 스케일)이다. 아니면 행렬 세 열이다(`SkinningMethod`, mesh_skin.hlsl 가 인스턴스마다 고른다).
         uint8 _bDualQuaternion{ SW_FALSE };
+        /// @brief 이 칸의 결과는 없어도 된다(유닛이 어느 뷰의 절두체에도 없다 — `MeshComponent::isSkinResultOptional`). 변형 풀이 모자랄 때만 읽는다(`GPUDeformPool::update`).
+        uint8 _bOptional{ SW_FALSE };
     };
 
     /**

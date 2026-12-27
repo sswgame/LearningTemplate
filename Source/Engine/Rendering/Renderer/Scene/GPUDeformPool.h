@@ -174,10 +174,13 @@ namespace sw
          *          같은 프레임에 놓고 다시 받은 번호(같은 메시 · 같은 단계)는 세대가 달라 새 주인이 옛 주인의 지난 결과를 모션 벡터로 읽지 않는다. 결과 시작은 칸 → 시작 표(`getSkinResultOffsetBuffer`)로 정점 셰이더에 간다 —
          *          같은 메시를 그리는 캐릭터들이 메시 사본 없이 저마다의 결과를 읽는다. 칸마다 그리는 LOD 단계 하나만 변형한다(@p listSkinLOD, 무효면 모든 단계) —
          *          표의 시작은 그 단계 첫 정점만큼 앞당긴 값이라(부호 없는 덧셈으로 감긴다) 정점 셰이더의 정점 흐름 번호를 그대로 더한다. 낮은 단계는 모프를 걸지 않는다.
+         *          스킨 인스턴스가 받은 차례로 모두 들면 그대로 놓는다. 예산이 모자라면 꼭 그리는 칸을 먼저 놓고, 결과가 없어도 되는 칸(@p listSkinOptional 이 `SW_TRUE` —
+         *          어느 뷰의 절두체에도 없는 유닛)은 남는 자리에만 놓으며 못 든 것은 오류가 아니다. 그래서 상한은 장면의 스킨 칸 수가 아니라 화면에 든 칸의 정점 합에 걸린다.
          * @param listMorphMesh · listSkinMesh 소유하지 않는 포인터들입니다. 스냅샷 배치가 소유권을 가지고 있는 동안에만 유효합니다.
+         * @param listSkinOptional @p listSkinMesh 와 같은 순서 · 같은 길이입니다(`GPUSkinPalette::_bOptional`).
          */
         void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
-                     const vector<uint32>& listSkinLOD, uint32 maxVertexCount );
+                     const vector<uint32>& listSkinLOD, const vector<uint8>& listSkinOptional, uint32 maxVertexCount );
         /**
          * @brief 모프 메시의 변형 프로그램(`Mesh::setGPUDeformProgram`)을 프로그램 버퍼에 맞춥니다. 어느 메시의 프로그램 번호도 그대로면 아무것도 하지 않습니다.
          * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
@@ -335,7 +338,15 @@ namespace sw
         /** @brief 스킨 원본 구간을 더 큰 새 버퍼로 다시 채웁니다. 살아 있는 원본을 앞에서부터 다시 잇습니다. */
         void repackSkinSources( IRHIDevice* pDevice );
         /** @brief 스킨 원본을 맞추고 스킨 메시마다 인스턴스 행(결과 구간 · 원본 구간 · 팔레트 시작)과 `_listSkinResultOffset` 를 다시 만듭니다. `_vertexCount` 를 정합니다. */
-        void rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot, const vector<uint32>& listSkinLOD );
+        void rebuildSkinInstanceRows( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot, const vector<uint32>& listSkinLOD,
+                                      const vector<uint8>& listSkinOptional );
+        /** @brief 놓은 스킨 인스턴스(줄 · 칸 표 · 팔레트 본 수)를 비웁니다. `placeSkinInstance` 를 처음부터 다시 돌리기 앞에 부릅니다. */
+        void clearSkinInstanceRows();
+        /**
+         * @brief 스킨 인스턴스 하나를 결과 구간의 @p inoutResultOffset 자리에 놓고 그만큼 밀어 둡니다.
+         * @return 예산이 모자라 못 놓았으면 그 정점 수입니다. 놓았거나 놓을 것이 아니면(스킨 없음 · 모프 구간의 메시 · 이미 든 칸 · 원본이 풀에 없음) 0 입니다.
+         */
+        [[nodiscard]] uint32 placeSkinInstance( Mesh* pMesh, uint32 skinSlot, uint32 lodIndex, uint32& inoutResultOffset );
         /** @brief 결과 버퍼 · 스킨 인스턴스 표 · 팔레트 버퍼의 용량을 맞추고 못 만든 것을 오류로 남깁니다. */
         void ensureDeformBuffers( const RHIUploadPhase& phase );
         /**
@@ -377,6 +388,7 @@ namespace sw
         /// @brief 지난 update 의 스킨 메시 · 칸 목록과 내용 번호입니다(받은 그대로이며 풀에 들어가지 못한 것도 포함합니다).
         vector<AnimationSkinAllocationKey> _listBuiltSkinSlot;
         vector<uint32>                     _listBuiltSkinLOD;
+        vector<uint8>                      _listBuiltSkinOptional; ///< 지난 배치가 모자랐을 때만 견준다(`_bSkinOverflowed`)
         vector<IdentityToken>              _listBuiltSkinContentID;
         /// @brief 결과 구간을 받은 스킨 인스턴스(풀 순서)의 메시 · 칸과 그 테이블 줄입니다.
         vector<const Mesh*>        _listSkinMesh;
@@ -407,6 +419,7 @@ namespace sw
         uint8          _bSkinLayoutChanged{ SW_TRUE };           ///< 지난 `advanceSkinHistory` 뒤에 스킨 결과 배치가 바뀌었다
         uint8          _bSkinDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceSkinHistory` 뒤에 스키닝을 디스패치했다
         uint8          _bSkinHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
+        uint8          _bSkinOverflowed{ SW_FALSE };             ///< 지난 배치에서 스킨 인스턴스가 받은 차례로 다 들지 못했다 — 없어도 되는 칸 표시가 배치를 정했다
         RHIBusyRetry   _uploadRetry;                             ///< `Busy` 로 받지 않은 갱신이 있으면 다음 update 가 처음부터 다시 꾸린다(`recordUploadResult`)
     };
 } // namespace sw

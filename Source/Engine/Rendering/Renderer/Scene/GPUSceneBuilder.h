@@ -68,7 +68,8 @@ namespace sw
             AnimationSkinAllocationKey _skinSlot{};
             uint32                     _lodIndex{ 0 };
             SkinningMethod             _method{};
-            size_t                     _nonFiniteRow{ 0 }; ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
+            uint8                      _bOptional{ SW_FALSE }; ///< 결과가 없어도 되는 칸(`GPUSkinPalette::_bOptional`). 군중 묶음은 늘 거짓이다
+            size_t                     _nonFiniteRow{ 0 };     ///< 행 채우기가 적는 첫 NaN 행(없으면 행 수). 검사 구성에서만 쓴다
         };
 
     private:

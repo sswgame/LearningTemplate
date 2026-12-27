@@ -260,6 +260,37 @@ SW_TEST_CASE( MeshLODSystemTest, EmptyViewListKeepsLastLOD )
 }
 
 /**
+ * @brief [MeshLODSystemTest] 어느 뷰의 절두체에도 없는 컴포넌트는 스킨 결과가 없어도 되는 칸으로 표시되고, 뷰에 든 프레임에 꼭 그리는 칸으로 돌아온다
+ * @details 변형 풀이 모자랄 때 이 표시가 화면 밖 유닛의 결과 자리를 화면 안 유닛에 내준다(`GPUDeformPool::update`). 메시를 바꾸면 판정을 다시 받을 때까지 꼭 그리는 칸이다.
+ *          변이: 표시를 적지 않으면 첫 단언이, 뷰에 든 프레임에 되돌리지 않으면 둘째 단언이, 메시 교체가 되돌리지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( MeshLODSystemTest, OutOfViewPickMarksTheSkinResultOptional )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f );
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODMesh" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, -200.0f } ); // 눈(0, 0, -10) 뒤
+    pMesh->setMesh( mesh );
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    manager.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_TRUE( pMesh->isSkinResultOptional() );
+
+    pMesh->teleportTo( float3{ 0.0f, 0.0f, 100.0f } );
+    manager.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( pMesh->isSkinResultOptional() );
+
+    pMesh->setSkinResultOptional( true );
+    pMesh->setMesh( TestMeshLODSystemInternal::makeLODMesh( 0.05f, 0.3f ) );
+    SW_EXPECT_FALSE( pMesh->isSkinResultOptional() );
+}
+
+/**
  * @brief [MeshLODSystemTest] 새 컴포넌트와 순간이동한 컴포넌트는 그 프레임에 고르고, 나머지의 고르기는 다음 합류(다음 프레임의 `FlushEnd` 앞)에서 적용한다
  * @details 변이: 새 칸을 바로 고르지 않으면 첫 단언이, 같은 `update` 안에서 합류하면 `0u` 단언이, 순간이동을 새 칸으로 치지 않으면 마지막 두 단언이 진다.
  */

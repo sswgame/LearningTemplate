@@ -621,7 +621,10 @@ namespace sw
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshPoolMaxVertices{};
 
-        /** @brief 변형 메시 풀(`GPUDeformPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다. */
+        /**
+         * @brief 변형 메시 풀(`GPUDeformPool`)의 결과 정점 상한입니다. 넘친 메시는 그리지 않는다(오류) — 언리얼 `r.SkinCache.SceneMemoryLimitInMB` 자리다.
+         * @details 모자라면 어느 뷰의 절두체에도 없는 스킨 칸이 먼저 빠지고 그것은 오류가 아니다. 상한은 화면에 든 스킨 칸의 정점 합에 걸린다.
+         */
         PROPERTY( Required, Min = 65536, Max = 268435456 )
         uint32 _meshDeformPoolMaxVertices{};
 
