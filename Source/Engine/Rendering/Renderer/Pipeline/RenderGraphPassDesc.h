@@ -1010,7 +1010,7 @@ namespace sw
         // 아래 판정은 종류 표(`RenderPassKindInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassKindInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
         /**
          * @brief 이 패스가 이 장치에서 컴퓨트 구현(`_implementation="Compute"`)으로 도는지 반환합니다. 네이티브 bindless(DX12 · Vulkan)에서만 돌고 에뮬 백엔드는 픽셀 구현이다.
-         * @details PSO 생성(`FramePSOManager`) · 실행(`executeGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
+         * @details PSO 생성(`FramePSOManager`) · 실행(`FrameRecorder::prepareGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
          */
         [[nodiscard]] bool usesComputeImplementation( bool bNativeBindless ) const;
         /** @brief 지오메트리 · 헐 · 도메인 진입점이 하나라도 있는지 반환합니다. 그런 패스의 그림은 풀스크린 삼각형 하나라고 볼 수 없다. */

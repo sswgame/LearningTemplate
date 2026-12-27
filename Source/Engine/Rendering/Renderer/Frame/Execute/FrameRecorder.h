@@ -399,6 +399,17 @@ namespace sw
         /** @brief 일반 풀스크린 패스(테이블의 kGenericFullscreen)입니다. 선언한 입력을 모두 바인딩하고 선언한 첫 컬러 출력에 그립니다. 이 뷰에서 빠진 패스(`FrameViewResources::applyViewPassSelection`)는 기록하지 않습니다. */
         void executeGenericFullscreenPass( const PassExecuteInput& input );
         /**
+         * @brief 일반 풀스크린 원형의 그리기 앞 단계입니다 — 이 뷰에서 빠진 패스를 거르고, 컴퓨트 구현이면 그것으로 돌리고, 선언한 입력을 걸고, 톤맵 패스면 자동 노출을 기록합니다.
+         * @return 부른 쪽이 첫 컬러 출력에 그리면 true 입니다. false 면 이 패스의 일은 끝났다(빠졌거나 컴퓨트 구현이 돌았다).
+         */
+        [[nodiscard]] bool prepareGenericFullscreenPass( const PassExecuteInput& input );
+        /** @brief 톤맵 패스입니다. 일반 풀스크린과 같고, 톤맵이 화면에 바로 그릴 수 있는 뷰(`FrameViewTarget::_bTonemapToOutput`)는 주 출력에 그립니다(`drawTonemapToOutput`). */
+        void executeTonemapPass( const PassExecuteInput& input );
+        /** @brief 디퍼드 조명 패스입니다. 타일 분류를 쓸 수 있으면 타일로(`executeTiledLighting`), 아니면 일반 풀스크린 한 장으로 그립니다. */
+        void executeLightingPass( const PassExecuteInput& input );
+        /** @brief 먼 구름 맵 굽기입니다. 일반 풀스크린과 같고, 맵이 이미 있는 프레임은 이번 열 묶음만 가위로 칠합니다(`executeFullscreenColumnSlice`). */
+        void executeCloudFarBakePass( const PassExecuteInput& input );
+        /**
          * @brief 일반 풀스크린 패스의 컴퓨트 구현(`_implementation="Compute"` — 블룸 다운샘플 · 피사계 심도)입니다. 원본 · 깊이를 bindless SRV 로, 출력을 RW 로 묶고 8x8 그룹으로 디스패치합니다.
          * @details 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)은 엔진 상수에서 루트 상수로 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 네이티브 bindless 에서만 부른다.
          */

@@ -265,6 +265,7 @@ namespace sw
                 // AO 는 조명의 입력이다 — 앰비언트 · 프로브 빛에만 곱한다(deferred_lighting.hlsl). 후처리(Bloom · Present)는 AO 를 받지 않는다(최종 색 전체에 곱하면 자체 발광 · 반투명까지 어두워진다).
                 Row( RenderPassKind::Lighting )
                     .scope( Scope::View )
+                    .executor( "Lighting" )
                     .shader( &EngineDefaultAssets::_shaderDeferredLighting )
                     .contract( makeContract( { Role::GBufferAlbedo, Role::GBufferNormal, Role::GBufferMaterial, Role::GBufferCustomData, Role::SceneDepth }, { Role::ShadowMap, Role::ShadowMoment, Role::LocalShadowMap, Role::ContactShadow, Role::AmbientOcclusion, Role::CloudShadow } ) )
                     .flags( Flag::kGenericFullscreen )
@@ -345,6 +346,7 @@ namespace sw
                     .flags(Flag::kDrawsDeclaredColor | Flag::kBypassesToSource ),
                 Row( RenderPassKind::Tonemap )
                     .scope( Scope::View )
+                    .executor( "Tonemap" )
                     .shader( &EngineDefaultAssets::_shaderTonemap )
                     // 가림 · 속도는 보기 모드의 화면 버퍼 보기만 읽는다(post_grade.hlsli CameraGrade::applyScreenBuffer). 걸리지 않으면 흰색 · 회색이다.
                     // 깊이 · BloomBright 는 이 자리를 후처리 체인(post_chain.hlsl — 포워드 계열의 블룸 · 외곽선 · 톤맵 한 패스)으로 둘 때 읽는다.
@@ -555,6 +557,7 @@ namespace sw
                 // 입력 없이 구름 상수로 굽는다. 값(`CloudFarInputs`)이 그대로면 남은 맵을 읽힌다.
                 Row( RenderPassKind::CloudFarBake )
                     .scope( Scope::View )
+                    .executor( "CloudFarBake" )
                     .viewCondition( RenderPassViewCondition::CloudFarBake )
                     .shader( &EngineDefaultAssets::_shaderVolumetricClouds )
                     .passDefine( kPassCloudFarBakeDefine )
@@ -940,7 +943,7 @@ namespace sw
                 if ( row._cacheInputs != RenderPassCacheInputs::None && row.isViewPass() == false )
                     return false;
                 // 실행 원형은 파이프라인 패스만 고른다. 이름을 적지 않은 파이프라인 패스는 일반 풀스크린 깃발이 원형을 고른다 — 둘 다 없으면 실행할 함수가 없다.
-                // 깃발이 있는 줄이 이름도 적으면 이름의 원형으로 돈다(볼륨 구름 · 볼륨 안개 주입 — 그리기 앞에 기록 비율을 건다).
+                // 깃발이 있는 줄이 이름도 적으면 이름의 원형으로 돈다(볼륨 구름 · 볼륨 안개 주입 · 톤맵 · 조명 · 먼 구름 맵 — 풀스크린 한 장에 제 단계를 더한다).
                 const bool bNamesExecutor   = row._pExecutor != nullptr;
                 const bool bDefaultExecutor = row.hasFlag( Flag::kGenericFullscreen );
                 if ( bNamesExecutor && row.isPipelinePass() == false )

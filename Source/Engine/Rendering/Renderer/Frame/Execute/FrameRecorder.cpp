@@ -1061,7 +1061,7 @@ namespace sw
                 addExtensionPasses( ExtensionInjectionPoint::PostRenderView );
         };
 
-        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다 — PSO 와 실행이 같은 판정을 본다(`FramePSOManager::createPassPSOs` · `executeGenericFullscreenPass`).
+        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다 — PSO 와 실행이 같은 판정을 본다(`FramePSOManager::createPassPSOs` · `prepareGenericFullscreenPass`).
         const bool                 bNativeBindless = _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling();
         const RenderGraphPassDesc* pTonemapPass    = _pipelineResource.findTonemapPass();
         for ( uint32 index = 0; index < passCount; ++index )
@@ -3116,6 +3116,9 @@ namespace sw
             { "Distortion",            &FrameRecorder::executeDistortionPass },
             { "VolumetricClouds",      &FrameRecorder::executeVolumetricCloudsPass },
             { "VolumetricFog",         &FrameRecorder::executeVolumetricFogPass },
+            { "Tonemap",               &FrameRecorder::executeTonemapPass },
+            { "Lighting",              &FrameRecorder::executeLightingPass },
+            { "CloudFarBake",          &FrameRecorder::executeCloudFarBakePass },
             { "Present",               &FrameRecorder::executePresentPass },
             { "Canvas",                &FrameRecorder::executeCanvasPass },
         };
@@ -3330,47 +3333,72 @@ namespace sw
         context.endRenderPass();
     }
 
-    void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
+    bool FrameRecorder::prepareGenericFullscreenPass( const PassExecuteInput& input )
     {
-        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: Lighting, SSAO, Bloom, BloomDownsample, Outline, Tonemap)다. 선언이 곧 바인딩이다.
-        // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
-        // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
-        const hashed_string*       pTarget  = &input._declaredColor[0]._attachment;
         // 이 뷰에서 빠진 패스는 셋업이 출력 이름을 원본에 잇거나 비웠다(`applyViewPassSelection` — 꺼진 효과, 읽는 패스가 모두 빠진 패스). 아무것도 기록하지 않는다.
         // 후처리를 끈 뷰 · 품질로 꺼지는 효과(`shouldSkipWithoutPostProcess`)도 모두 이 길이다 — 원본을 복사하거나 셰이더가 원본을 고르던 길은 지웠다.
-        if ( getActivePool().isForwarded( *pTarget ) )
-            return;
-        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 아래 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
+        if ( getActivePool().isForwarded( input._declaredColor[0]._attachment ) )
+            return false;
+        // 컴퓨트 구현(`_implementation="Compute"`)은 네이티브 bindless 에서만 돈다. 에뮬 백엔드는 픽셀 구현이다 — 능력이 정한 길이고 PSO 도 그 백엔드에는 만들지 않는다.
         if ( passDesc.usesComputeImplementation( _pDevice->supportsNativeBindlessSampling() ) )
         {
             executeComputeImplementation( input );
-            return;
+            return false;
         }
         registerDeclaredInputs( context, passDesc );
         _autoExposure.recordAutoExposure( context, *_pActiveView, passDesc );
-        if ( input._passType == RenderPassKind::Tonemap && _pActiveView->_bTonemapToOutput == SW_TRUE )
+        return true;
+    }
+
+    void FrameRecorder::executeGenericFullscreenPass( const PassExecuteInput& input )
+    {
+        // 일반 풀스크린 패스(테이블의 kGenericFullscreen: SSAO, Bloom, BloomDownsample, Outline 등)다. 선언이 곧 바인딩이다.
+        // 입력은 역할 이름으로 모두 바인딩하고, 타깃은 선언한 첫 컬러 출력이다. 계약(RenderPassInputSignature)이
+        // 로드 시점에 같은 목록을 검사했다. 새 포스트 패스는 테이블의 한 줄로 여기를 탄다.
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), input._declaredColor[0]._attachment );
+    }
+
+    void FrameRecorder::executeTonemapPass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        if ( _pActiveView->_bTonemapToOutput == SW_TRUE )
         {
             drawTonemapToOutput( input );
             return;
         }
-        // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
-        if ( input._passType == RenderPassKind::Lighting && executeTiledLighting( input, *pTarget ) )
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), input._declaredColor[0]._attachment );
+    }
+
+    void FrameRecorder::executeLightingPass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
             return;
+        const hashed_string& target = input._declaredColor[0]._attachment;
+        // 디퍼드 조명은 타일 분류를 쓸 수 있으면 종류마다 타일 사각형만 그린다 — 아니면 아래 풀스크린 한 장(모든 엽)이다(능력이 정한 길, 같은 그림).
+        if ( executeTiledLighting( input, target ) )
+            return;
+        executeFullscreenInto( input._context, _psoManager.getPassPSO( input._passDesc ), target );
+    }
 
-        // PSO 가 0이면 `drawFullscreen` 이 파이프라인 설정을 건너뛴다. 대체할 PSO 는 테이블이 정한 것만 쓴다(Tonemap 은 Present).
-        const RHIPipelineStateHandle pso = _psoManager.getPassPSO( input._passDesc );
-
+    void FrameRecorder::executeCloudFarBakePass( const PassExecuteInput& input )
+    {
+        if ( prepareGenericFullscreenPass( input ) == false )
+            return;
+        const hashed_string&         target = input._declaredColor[0]._attachment;
+        const RHIPipelineStateHandle pso    = _psoManager.getPassPSO( input._passDesc );
         // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
-        if ( input._passType == RenderPassKind::CloudFarBake && _pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
+        if ( _pActiveView->_cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
         {
-            executeFullscreenColumnSlice( context, pso, *pTarget, _pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
+            executeFullscreenColumnSlice( input._context, pso, target, _pActiveView->_cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
             return;
         }
-
-        // 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
-        executeFullscreenInto( context, pso, *pTarget );
+        executeFullscreenInto( input._context, pso, target );
     }
 
     bool FrameRecorder::hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location )
