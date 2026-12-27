@@ -39,7 +39,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
 - `cpp-style` 이 강제하는 꼴(괄호는 규칙 번호): **Booleans** `x == false` · `p == nullptr`(15), **Braces** 한 줄 `if` 본문은 없이 · 사슬은 한 갈래가 쓰면 모두 · 반복문은 늘(17 · 21), 문장 둘 이상인 `case` 는 모든 `case` 가 중괄호(22), `if` 초기식 금지(19), 범위 검사 `kMin <= v && v <= kMax`(18), 세 부분 이상 조건은 지역 변수로(29). `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 불분명한 조건도 지역 변수로 이름을 붙인다.
-- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자마다의 반사 칸(`PROPERTY`)도 그 목록이 낸다(`SW_AUTOMATION_WATCH_RULE_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
+- 열거자를 하나 더할 때 고치는 곳은 열거 옆 목록 한 줄이다(CLAUDE.md 원칙 1). 종류가 표의 줄을 고르는 데만 쓰이면 열거 대신 줄 구조체(`StructRows`)를 먼저 본다(CommonStructures). 외부 API(RHI 백엔드 · 플랫폼 OS)의 값에 대응시키는 표는 예외다 — 그 백엔드 · 플랫폼 쪽에 표를 두고 빠진 줄은 컴파일이 잡게 둔다(사용자 결정 2026-12-28). 열거자에 딸린 값(분류 · 이름 · 크기 · 칸 구조체 · 처리 함수)은 `switch` 로 고르지 않고 목록 매크로 `SW_<이름>_LIST( X )` 의 칸에 두어 열거자 · 표 · 갈래를 함께 낸다(`SW_BEHAVIOR_NODE_KIND_LIST` · `SW_MATERIAL_PROPERTY_KIND_LIST`). 열거자마다의 반사 칸(`PROPERTY`)도 그 목록이 낸다(`SW_AUTOMATION_WATCH_RULE_LIST`). 열거자의 일부만 맡는 쪽(에디터 위젯 · 녹화 · 한 장치의 표기)은 맡는 것만 적고 나머지는 `default:` 다 — 맡지 않는 열거자를 나열하지 않는다. `default:` 없이 열거자를 모두 적는 `switch` 는 종류마다의 동작 몸통을 든 곳(`tickNode` · `dispatchRawEvent`)에만 둔다.
 
 ### Constructors and fields
 
