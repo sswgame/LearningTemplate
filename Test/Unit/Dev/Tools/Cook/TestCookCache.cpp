@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/File/FileUtil.h"
 
 #include "Dev/Tools/Cook/CookCache.h"
@@ -42,7 +43,7 @@ namespace
         AbsolutePath makeOutputPath( string_view outputID ) const { return _cookedDir.join( outputID ); }
 
         /** @brief 입력 파일을 읽어 `baked:` 를 붙여 씁니다. */
-        CookResult cook( const CookCache& cookCache, const CookJobDesc& desc, string_view outputID )
+        CookResult cook( const CookCache& cookCache, const CookJobDesc& desc, string_view outputID, CookTagUse tagUse = CookTagUse::Always )
         {
             const AbsolutePath outputPath = makeOutputPath( outputID );
             return cookCache.cookFile( desc, outputID, outputPath, [&]
@@ -54,7 +55,15 @@ namespace
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "baked:%#", string_view( reinterpret_cast<const char*>( bytes.data() ), bytes.size() ) );
                 return FileUtil::writeFile( outputPath, text.view() ).has_value() ? CookOutputResult::Written : CookOutputResult::Failed;
-            } );
+            }, tagUse );
+        }
+
+        /** @brief 대상 축을 @p pTarget 으로 두고 새 실행으로 굽습니다(그 대상의 쿠킹 실행). */
+        CookResult cookForTarget( const utf8* pTarget, const CookJobDesc& desc, string_view outputID, CookTagUse tagUse )
+        {
+            if ( engine::getSubsystem<AssetTags>().setAxisValue( AssetTags::kTargetAxis, pTarget ) == false )
+                return CookResult::Failed;
+            return cook( makeNextRun(), desc, outputID, tagUse );
         }
 
         string readOutput( string_view outputID ) const
@@ -323,6 +332,80 @@ SW_TEST_CASE( CookCacheTest, CookAxisTagsAreInTheJobKey )
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "android" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture.makeNextRun(), kDesc, "x.bin" ) );
     (void)tags.exchange( previous );
+}
+
+/**
+ * @brief [CookCacheTest] 입력이 대상에 기대지 않는 글 쿠커의 출력은 클라이언트 · 서버 쿠킹의 키가 같아 한 번만 굽고, 오브젝트를 짓는 쿠커의 출력은 같은 입력이어도 대상마다 굽는다
+ * @details 결함: 쿠킹 축 태그가 모든 작업 키에 들어, 서버 쿠킹이 클라이언트가 이미 구운 번역 표 67 개(바이트가 같다)를 세대마다 다시 구웠다.
+ *          변이: `storeCooked` 가 `InputCondition` 출력도 태그를 더한 값으로 기록하면 서버 쿠킹이 Cooked 다. `reuseFreshOutput` 이 `Always` 에서도 태그 없는 키를 보면 씬의 서버 쿠킹이 Reused 다.
+ */
+SW_TEST_CASE( CookCacheTest, TargetFreeOutputIsCookedOnceForEveryTarget )
+{
+    CookFixture fixture;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "<table><entry key=\"a\"/></table>" ).has_value() );
+    AssetTags&        tags     = engine::getSubsystem<AssetTags>();
+    const AssetTagSet previous = tags.exchange( tags.capture() );
+    const ScopeExit   restoreTags{ [&tags, &previous]()
+    { (void)tags.exchange( previous ); } };
+
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 1, fixture._bakeCount );
+
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "x.scene.bin", CookTagUse::Always ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "x.scene.bin", CookTagUse::Always ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "x.scene.bin", CookTagUse::Always ) );
+    SW_EXPECT_EQUAL( 3, fixture._bakeCount );
+}
+
+/**
+ * @brief [CookCacheTest] 입력 글이 조건 원소 · 부모를 쓰거나 입력이 호스트가 읽지 않는 종류면 글 쿠커의 출력도 대상마다 굽고, 조건이 사라지거나 돌아오면 그 내용의 기록을 제 키에서 찾는다
+ * @details 변이: `needsCookAxisTags` 가 늘 false 면 조건을 쓴 표 · 텍스처를 읽은 출력의 서버 쿠킹이 클라이언트 바이트를 되쓴다(둘째 쿠킹이 Reused).
+ */
+SW_TEST_CASE( CookCacheTest, TargetDependentInputsKeepTargetKeys )
+{
+    constexpr string_view kConditionText = "<table><_when _if=\"target.server\" hidden=\"true\"/></table>";
+    CookFixture           fixture;
+    AssetTags&            tags     = engine::getSubsystem<AssetTags>();
+    const AssetTagSet     previous = tags.exchange( tags.capture() );
+    const ScopeExit       restoreTags{ [&tags, &previous]()
+    { (void)tags.exchange( previous ); } };
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, kConditionText ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 2, fixture._bakeCount );
+
+    // 조건이 사라지면 다음 쿠킹이 태그 없는 키에 기록해 다른 대상이 되쓴다. 대상별 옛 기록은 낡은 채 남는다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "<table/>" ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 3, fixture._bakeCount );
+
+    // 조건이 돌아오면 태그 없는 기록이 낡고, 대상마다 남아 있던 제 기록의 바이트를 되쓴다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, kConditionText ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( string( "baked:" ).append( kConditionText ), fixture.readOutput( "text.locres" ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "text.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 3, fixture._bakeCount );
+
+    // 호스트가 읽지 않는 종류(전용 서버의 텍스처)는 서버에서 없는 입력으로 읽힌다 — 조건 글이 없어도 대상마다 굽는다.
+    fixture._inputPath = fixture._root.join( "Source/a.dds" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "pixels" ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "icon.bin", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "icon.bin", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Reused, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "icon.bin", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 5, fixture._bakeCount );
+
+    // 부모를 얹는 글(`_base`)도 대상마다 굽는다 — 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다.
+    fixture._inputPath = fixture._root.join( "Source/child.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "<table _base=\"game/parent.strings.xml\"/>" ).has_value() );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kClientTarget, kDesc, "child.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cookForTarget( AssetTags::kServerTarget, kDesc, "child.locres", CookTagUse::InputCondition ) );
+    SW_EXPECT_EQUAL( 7, fixture._bakeCount );
 }
 
 SW_TEST_FILE_END()
