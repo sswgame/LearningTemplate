@@ -195,12 +195,17 @@ namespace sw
         _mapMemoryFile[StringUtil::toLower( path )] = std::move( bytes );
     }
 
+    string FontSubsystem::getCurrentLanguage() const
+    {
+        return _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
+    }
+
     FontFallbackChain FontSubsystem::getFallbackChain( const FontDesc& desc )
     {
         FontFallbackChain chain{};
         if ( _bInitialized == false )
             return chain;
-        const string      culture  = _pLocalization != nullptr ? _pLocalization->getCurrentLanguage() : string{};
+        const string      culture  = getCurrentLanguage();
         const string_view family   = desc._family.empty() ? string_view{ _catalog._defaultFamily } : string_view{ desc._family };
         const string      chainKey = FontSubsystemInternal::makeChainKey( culture, FontSubsystemInternal::makeFamilyFaceKey( family, desc._weight, desc._slant ) );
         const auto        iter     = _mapChain.find( chainKey );

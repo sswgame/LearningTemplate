@@ -160,7 +160,8 @@ namespace sw
 
     void TextWidget::onTextRevisionChanged()
     {
-        if ( _bLocalized && _text.empty() == false )
+        // 현지화하지 않는 글도 다시 배치한다 — 문화권이 바뀌면 대체 면 연쇄와 셰이핑 언어(`TextLayoutStyle::_language`)가 달라진다
+        if ( _text.empty() == false )
             invalidateText();
     }
 
