@@ -246,21 +246,17 @@ namespace sw
 #if defined( SW_PLATFORM_WINDOWS )
             if ( _bEnableValidationLayers == SW_TRUE )
             {
-                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`).
+                // 레이어 매니페스트와 DLL 은 `Bin/ThirdParty` 에 있다(CMake `sw_copy_vulkan_validation_runtime_internal`). 레이어를 싣는 구성은 빌드가 늘 놓으므로 없으면 깨진 배치다 —
+                // 설치된 Vulkan SDK(`VULKAN_SDK`)의 레이어로 대신하지 않고 멈춘다. SDK 는 기계마다 판이 달라 같은 실행이 다른 레이어로 검증된다.
                 // 로더는 VK_LAYER_PATH 폴더의 매니페스트를 읽고 `library_path` 를 매니페스트 위치 기준 상대 경로로 푼다.
                 // 출처: https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md
-                const AbsolutePath layerDir      = DynamicLibrary::getThirdPartyFolder();
-                bool               bLayerPathSet = true;
-                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) )
+                const AbsolutePath layerDir = DynamicLibrary::getThirdPartyFolder();
+                if ( FileUtil::exists( layerDir.join( "VkLayer_khronos_validation.json" ) ) == false )
                 {
-                    bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
+                    SW_LOG_ERROR_ID( "Vulkan.ValidationLayerNotDeployed", "Vulkan 검증 레이어를 켰는데 '%#' 에 VkLayer_khronos_validation.json 이 없습니다 - 빌드가 놓는 파일입니다(다시 빌드합니다)", layerDir.str() );
+                    return false;
                 }
-                else
-                {
-                    string vulkanSdkEnv;
-                    if ( Process::tryReadEnvironmentNonEmpty( "VULKAN_SDK", vulkanSdkEnv ) )
-                        bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", FileUtil::toDiskPath( vulkanSdkEnv ).join( "Bin" ).str() );
-                }
+                const bool bLayerPathSet = Process::trySetEnvironment( "VK_ADD_LAYER_PATH", layerDir.str() ) && Process::trySetEnvironment( "VK_LAYER_PATH", layerDir.str() );
                 if ( bLayerPathSet == false )
                     SW_LOG_WARNING_ID( "Vulkan.CouldNotPointVulkan", "Could not point the Vulkan loader at the validation layer - the layer check below decides" );
             }
