@@ -71,8 +71,7 @@
 // 한 줄이 값 하나다: X( 이름 ). 여기서 C++ 열거 `MaterialGlobal`(값은 `MaterialGlobals::_arrValue`) · 엔진 상수 `EngineConstant::MaterialGlobal<이름>` · 셰이더 필드가 나오고,
 // 프레임 시드(FrameRenderer::updateEngineConstants)가 열거를 돌며 쓴다. 값을 더할 때는 그 값을 대는 쪽에 맞는 목록에 한 줄을 더한다.
 
-// 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 줄을 더하면 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 에도 같은 차례로 열거자를 더한다
-// (그 열거는 데이터 이름 검사가 읽어 목록으로 펴지 않는다. 빠뜨리면 MaterialGlobals.h 의 단언이 컴파일을 멈춘다). 엔진 기본 묶음
+// 파라미터 묶음(*.matparams.xml)의 값이 `_global="<이름>"` 으로 먹이는 값 — 데이터가 적는 C++ 열거 `MaterialGlobalSlot` 의 열거자도 이 줄에서 나온다. 엔진 기본 묶음
 // (engine/materials/nature/weather.matparams.xml)이 줄마다 값을 하나씩 대야 한다(빠지면 MaterialParameterCollection::writeGlobals 가 알린다).
 #define SW_MATERIAL_COLLECTION_GLOBALS( X ) \
     X( Weather ) /* x 젖음(0..1), y 웅덩이(0..1), z 눈(0..1), w 설선 높이(m) */ \

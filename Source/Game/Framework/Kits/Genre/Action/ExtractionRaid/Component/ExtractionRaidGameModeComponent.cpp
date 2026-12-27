@@ -71,8 +71,8 @@ namespace sw
         const ExtractionRaidPhase phaseBefore   = run.getPhase();
         const float32             healthBefore  = run.getPlayer()._health.getHealth();
         const int32               shotsBefore   = run.getShotCount();
-        const int32               carriedBefore = run.getStash().countBagItems();
-        run.update( frameTime, _command );
+        const int32               carriedBefore = run.getStash().countCarriedItems();
+        run.update( frameTime, isAutoPlayOn() ? run.makeBotCommand( frameTime ) : _command );
         // 누름은 한 걸음에만 쓴다(이동은 다음 입력까지 유지)
         const float2 move = _command._move;
         _command          = ExtractionRaidCommand{};
@@ -83,7 +83,7 @@ namespace sw
         if ( run.getPlayer()._health.getHealth() < healthBefore )
             getSoundQueue().queueEvent( _hurtSound );
         const ExtractionRaidPhase phase = run.getPhase();
-        if ( phase == ExtractionRaidPhase::Raid && run.getStash().countBagItems() > carriedBefore )
+        if ( phase == ExtractionRaidPhase::Raid && run.getStash().countCarriedItems() > carriedBefore ) // 끼고 벗는 걸음은 든 수가 같아 울리지 않는다
             getSoundQueue().queueEvent( _lootSound );
         if ( phase == phaseBefore )
             return;

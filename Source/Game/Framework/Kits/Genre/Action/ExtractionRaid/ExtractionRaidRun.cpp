@@ -105,8 +105,10 @@ namespace sw
         if ( move.getLengthSquared() > MathUtil::kEpsilon )
         {
             _facing = move.normalized();
-            _position += move * ( _pCatalog->getRules()._playerSpeed * frameTime.count() );
+            walk( move * ( _pCatalog->getRules()._playerSpeed * frameTime.count() ) );
         }
+        if ( command._bEquip )
+            (void)tryEquip(); // 가방과 장비 칸 사이라 기지 · 출격을 가리지 않는다. 바뀐 것이 없으면 그대로다
         if ( _phase == ExtractionRaidPhase::Raid )
         {
             updateRaid( frameTime, command );
@@ -115,6 +117,23 @@ namespace sw
         updateBase( command );
         if ( isInBase() == false )
             deploy();
+    }
+
+    void ExtractionRaidRun::walk( const float2& step )
+    {
+        const float2 arrAttempt[] = {
+            step,
+            float2{step._x,    0.0f},
+            float2{   0.0f, step._y}
+        };
+        for ( const float2& attempt : arrAttempt )
+        {
+            if ( _pCatalog->isBlocked( _position, _position + attempt ) == false )
+            {
+                _position += attempt;
+                return;
+            }
+        }
     }
 
     void ExtractionRaidRun::facePlayer( const float2& direction )
@@ -156,8 +175,9 @@ namespace sw
 
     bool ExtractionRaidRun::isBotVisible( size_t index ) const
     {
-        const ExtractionRaidRules& rules = _pCatalog->getRules();
-        return isInSight( _position, _facing, _listBot[index]._position, rules._visionRange, rules._visionHalfAngle, rules._visionNearRadius );
+        const ExtractionRaidRules& rules  = _pCatalog->getRules();
+        const float2&              target = _listBot[index]._position;
+        return isInSight( _position, _facing, target, rules._visionRange, rules._visionHalfAngle, rules._visionNearRadius ) && _pCatalog->isBlocked( _position, target ) == false;
     }
 
     int32 ExtractionRaidRun::countVisibleBots() const
@@ -183,16 +203,39 @@ namespace sw
 
     int32 ExtractionRaidRun::computeArmorTier() const
     {
-        const Inventory& bag  = _stash.getBag();
-        int32            tier = 0;
-        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        int32 tier = 0;
+        for ( const EquipmentSlot& worn : _stash.getEquipment().getSlots() )
         {
-            const InventorySlot&          piece  = bag.getSlot( slot );
-            const ExtractionRaidArmorDef* pArmor = piece.isEmpty() ? nullptr : _pCatalog->findArmor( piece._itemID );
+            const bool                    bWorn  = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
+            const ExtractionRaidArmorDef* pArmor = bWorn ? _pCatalog->findArmor( worn._item._itemID ) : nullptr;
             if ( pArmor != nullptr )
                 tier = MathUtil::max( tier, pArmor->_tier );
         }
         return tier;
+    }
+
+    optional<int32> ExtractionRaidRun::findBetterArmorSlot() const
+    {
+        const Inventory& bag      = _stash.getBag();
+        int32            bestTier = computeArmorTier();
+        optional<int32>  best;
+        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        {
+            const InventorySlot&          piece  = bag.getSlot( slot );
+            const ExtractionRaidArmorDef* pArmor = piece.isEmpty() ? nullptr : _pCatalog->findArmor( piece._itemID );
+            if ( pArmor != nullptr && pArmor->_tier > bestTier )
+            {
+                bestTier = pArmor->_tier;
+                best     = slot;
+            }
+        }
+        return best;
+    }
+
+    bool ExtractionRaidRun::tryEquip()
+    {
+        const optional<int32> better = findBetterArmorSlot();
+        return better.has_value() ? _stash.equip( *better ) : _stash.unequip();
     }
 
     const ExtractionRaidAmmoDef* ExtractionRaidRun::findLoadedAmmo() const
@@ -340,23 +383,28 @@ namespace sw
         return false;
     }
 
-    bool ExtractionRaidRun::tryHeal()
+    const ExtractionRaidHealDef* ExtractionRaidRun::findCarriedHeal() const
     {
         const Inventory& bag = _stash.getBag();
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot&         piece = bag.getSlot( slot );
             const ExtractionRaidHealDef* pHeal = piece.isEmpty() ? nullptr : _pCatalog->findHeal( piece._itemID );
-            if ( pHeal == nullptr )
-                continue;
-            if ( _stash.consume( pHeal->_id, 1 ) == false )
-                return false;
-            (void)_player._health.heal( pHeal->_amount );
-            if ( pHeal->_bStopsBleed )
-                _player.stopBleed();
-            return true;
+            if ( pHeal != nullptr )
+                return pHeal;
         }
-        return false;
+        return nullptr;
+    }
+
+    bool ExtractionRaidRun::tryHeal()
+    {
+        const ExtractionRaidHealDef* pHeal = findCarriedHeal();
+        if ( pHeal == nullptr || _stash.consume( pHeal->_id, 1 ) == false )
+            return false;
+        (void)_player._health.heal( pHeal->_amount );
+        if ( pHeal->_bStopsBleed )
+            _player.stopBleed();
+        return true;
     }
 
     void ExtractionRaidRun::updateBots( GameSeconds frameTime )
@@ -372,8 +420,8 @@ namespace sw
                 continue;
             const ExtractionRaidBotDef& def = _pCatalog->getBots()[index];
             (void)bot._fire.update( frameTime ); // 끝났는지는 아래 isActive 로 본다
-            // 기지 안의 플레이어는 보이지 않고, 쫓던 봇도 놓친다.
-            if ( bPlayerSafe )
+            // 기지 안이나 벽 뒤의 플레이어는 보이지 않고, 쫓던 봇도 놓친다. 그래서 봇은 플레이어까지 곧은 길이 트였을 때만 걷고 쏜다(벽을 지나지 않는다).
+            if ( bPlayerSafe || _pCatalog->isBlocked( bot._position, _position ) )
                 bot._bAlerted = false;
             else if ( isInSight( bot._position, bot._facing, _position, def._sightRange, def._sightHalfAngle, def._hearRadius ) )
                 bot._bAlerted = true;
@@ -431,6 +479,120 @@ namespace sw
         updateExtraction( frameTime );
         if ( _phase == ExtractionRaidPhase::Raid && _raidClock.update( frameTime ) )
             settle( ExtractionRaidResult::Expired );
+    }
+
+    bool ExtractionRaidRun::isWorthPacking( int32 stashSlot ) const
+    {
+        const InventorySlot* const pPiece = _stash.getVaultTab().findFilledSlot( stashSlot );
+        if ( pPiece == nullptr )
+            return false;
+        const hashed_string& itemID  = pPiece->_itemID;
+        const bool           bUsable = _pCatalog->findAmmo( itemID ) != nullptr || _pCatalog->findArmor( itemID ) != nullptr || _pCatalog->findHeal( itemID ) != nullptr;
+        return bUsable && _stash.getBag().hasRoomFor( itemID, pPiece->_count );
+    }
+
+    float2 ExtractionRaidRun::findWaypoint( const float2& goal ) const
+    {
+        if ( _pCatalog->isBlocked( _position, goal ) == false )
+            return goal;
+        // 마디 0 은 목표, 나머지는 벽 모서리에서 벽에 닿지 않을 만큼 나간 점이다.
+        vector<float2> listNode;
+        listNode.push_back( goal );
+        for ( const ExtractionRaidWallDef& wall : _pCatalog->getWallDefs() )
+        {
+            wall.appendCorners( MathUtil::kCoarseEpsilon, listNode );
+        }
+        // 목표에서 거꾸로 센 남은 길이(다익스트라). 목표에 닿지 않는 마디는 `kMaxFloat` 로 남는다.
+        const size_t    nodeCount = listNode.size();
+        vector<float32> listRemaining;
+        vector<uint8>   listSettled;
+        listRemaining.assign( nodeCount, MathUtil::kMaxFloat );
+        listSettled.assign( nodeCount, SW_FALSE );
+        listRemaining[0] = 0.0f;
+        for ( size_t round = 0; round < nodeCount; ++round )
+        {
+            optional<size_t> nearest;
+            for ( size_t node = 0; node < nodeCount; ++node )
+            {
+                const bool bCloser = listSettled[node] == SW_FALSE && ( nearest.has_value() == false || listRemaining[node] < listRemaining[*nearest] );
+                if ( bCloser )
+                    nearest = node;
+            }
+            if ( nearest.has_value() == false || listRemaining[*nearest] >= MathUtil::kMaxFloat )
+                break;
+            listSettled[*nearest] = SW_TRUE;
+            for ( size_t node = 0; node < nodeCount; ++node )
+            {
+                if ( listSettled[node] == SW_TRUE || _pCatalog->isBlocked( listNode[*nearest], listNode[node] ) )
+                    continue;
+                listRemaining[node] = MathUtil::min( listRemaining[node], listRemaining[*nearest] + float2::getDistance( listNode[*nearest], listNode[node] ) );
+            }
+        }
+        // 곧게 닿는 마디 가운데 남은 길이가 가장 짧은 것으로 간다. 그 마디에 서면 길의 다음 마디가 보이므로 남은 길이는 줄기만 한다.
+        size_t  best          = 0;
+        float32 bestRemaining = MathUtil::kMaxFloat;
+        for ( size_t node = 1; node < nodeCount; ++node )
+        {
+            const bool bBetter = listRemaining[node] < bestRemaining && _pCatalog->isBlocked( _position, listNode[node] ) == false;
+            if ( bBetter )
+            {
+                best          = node;
+                bestRemaining = listRemaining[node];
+            }
+        }
+        return listNode[best];
+    }
+
+    ExtractionRaidCommand ExtractionRaidRun::makeBotCommand( GameSeconds frameTime ) const
+    {
+        ExtractionRaidCommand command;
+        if ( _phase == ExtractionRaidPhase::Settled )
+            return command;
+        const ExtractionRaidRules& rules = _pCatalog->getRules();
+        command._bEquip                  = findBetterArmorSlot().has_value(); // 꺼냈거나 주운 방어구는 다음 걸음에 낀다. 나은 것이 없을 때 누르면 벗으므로 누르지 않는다
+        if ( _phase == ExtractionRaidPhase::Base )
+        {
+            // 고른 칸이 꺼낼 것이면 꺼내고, 다른 칸에 있으면 커서를 넘긴다(커서는 찬 칸을 차례로 돌아 그 칸에 닿는다). 다 꺼냈으면 아래에서 걸어 나선다.
+            bool bPacking = false;
+            for ( int32 slot = 0; slot < _stash.getVaultTab().getSlotCount() && bPacking == false; ++slot )
+            {
+                bPacking = isWorthPacking( slot );
+            }
+            if ( bPacking )
+            {
+                command._bInteract = isWorthPacking( _cursor );
+                command._bCursor   = command._bInteract == false;
+                return command;
+            }
+        }
+        else
+        {
+            const ExtractionRaidHealDef* const pHeal = findCarriedHeal();
+            if ( pHeal != nullptr )
+            {
+                // 피를 멎게 할 수 있으면 바로, 체력은 치료량이 다 들어갈 만큼 깎였을 때 쓴다(넘치게 쓰지 않는다).
+                const bool bStopsBleed = pHeal->_bStopsBleed && _player._bleedCount > 0;
+                const bool bHealFits   = pHeal->_amount > 0.0f && rules._playerHealth - _player._health.getHealth() >= pHeal->_amount;
+                command._bHeal         = bStopsBleed || bHealFits;
+            }
+            command._bFire     = findTarget().has_value();
+            command._bInteract = true; // 곁에 뒤질 것이 없으면 아무 일도 없다
+            if ( isInExit() )
+                return command; // 탈출구 안에서는 서서 버틴다
+        }
+        const ExtractionRaidExitDef* pNearest = nullptr;
+        for ( const ExtractionRaidExitDef& exit : _pCatalog->getExits() )
+        {
+            const bool bNearer = pNearest == nullptr || float2::getDistanceSquared( _position, float2{ exit._x, exit._z } ) < float2::getDistanceSquared( _position, float2{ pNearest->_x, pNearest->_z } );
+            if ( bNearer )
+                pNearest = &exit;
+        }
+        if ( pNearest == nullptr ) // 카탈로그는 탈출구 없는 파일을 읽지 않는다
+            return command;
+        const float2  toWaypoint = findWaypoint( float2{ pNearest->_x, pNearest->_z } ) - _position;
+        const float32 stride     = rules._playerSpeed * frameTime.count();
+        command._move            = toWaypoint * ( 1.0f / MathUtil::max( toWaypoint.getLength(), stride ) );
+        return command;
     }
 
     void ExtractionRaidRun::serializeState( StateIO& io )

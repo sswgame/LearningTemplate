@@ -584,6 +584,12 @@ msgctxt "Death penalty"
 msgid "Death penalty"
 msgstr "사망 페널티"
 
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Deliver the crate to the brine market"
+msgid "Deliver the crate to the brine market"
+msgstr "상자를 소금시장에 배달합니다"
+
 #. Context: TextWidget._text
 #: game/ui/iron_front/hud.ui.xml
 msgctxt "Development tree"
@@ -656,6 +662,12 @@ msgstr "서랍"
 msgctxt "Driftwood"
 msgid "Driftwood"
 msgstr "유목"
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Drive the trike to pier 3 and load the crate"
+msgid "Drive the trike to pier 3 and load the crate"
+msgstr "삼륜차를 몰아 3번 잔교에서 상자를 싣습니다"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -820,10 +832,22 @@ msgid "Enough guessing. The court cannot hear you any further."
 msgstr "어림짐작은 그만하시오. 더는 들을 수 없소."
 
 #. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Errand blown - back to where it began"
+msgid "Errand blown - back to where it began"
+msgstr "심부름 실패 - 시작한 자리로 돌아갑니다"
+
+#. Context: TextWidget._text
 #: game/ui/asymmetric_horror/hud.ui.xml
 msgctxt "Escaped"
 msgid "Escaped"
 msgstr "탈출했습니다"
+
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Every errand run - the harbor owes you one"
+msgid "Every errand run - the harbor owes you one"
+msgstr "심부름 완수 - 항구가 한 번 빚졌습니다"
 
 #. Context: TextWidget._text
 #: game/ui/ghost_hunt/hud.ui.xml
@@ -1105,6 +1129,7 @@ msgstr "어스름"
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
 #: game/ui/classic_jrpg/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 #: game/ui/restaurant_sim/hud.ui.xml
 #: game/ui/side_scroll_conquest/hud.ui.xml
 #: game/ui/star_road/hud.ui.xml
@@ -1195,6 +1220,7 @@ msgstr "치유 물약"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Health"
 msgid "Health"
@@ -1915,6 +1941,12 @@ msgctxt "Lever"
 msgid "Lever"
 msgstr "레버"
 
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Lie low at the net loft"
+msgid "Lie low at the net loft"
+msgstr "그물 다락에 숨습니다"
+
 #. Context: TextWidget._text
 #: game/ui/rhythm/hud.ui.xml
 msgctxt "Life"
@@ -1978,6 +2010,7 @@ msgstr "치안판사"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml
+#: game/ui/mask_relay/hud.ui.xml
 msgctxt "Mana"
 msgid "Mana"
 msgstr "마나"
@@ -2613,6 +2646,12 @@ msgid "Seated"
 msgstr "착석"
 
 #. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Second chances"
+msgid "Second chances"
+msgstr "다시 하기"
+
+#. Context: TextWidget._text
 #: game/ui/kart_racing/hud.ui.xml
 msgctxt "Seconds to start"
 msgid "Seconds to start"
@@ -2779,6 +2818,12 @@ msgstr "곡을 깼다!"
 msgctxt "Song failed"
 msgid "Song failed"
 msgstr "곡을 깨지 못했다"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Spare"
+msgid "Spare"
+msgstr "남는 가면"
 
 #. Context: JRPG name
 #: game/definitions/classic_jrpg/classic_jrpg.jrpg.xml
@@ -2956,6 +3001,18 @@ msgctxt "Suppressor"
 msgid "Suppressor"
 msgstr "소음기"
 
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "Tail the ledger man - not too close, not too far"
+msgid "Tail the ledger man - not too close, not too far"
+msgstr "장부꾼을 미행합니다 - 너무 붙지도 떨어지지도 않게"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Swap"
+msgid "Swap"
+msgstr "교대"
+
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
 msgctxt "Take the offer (J)   Ask for more (K)"
@@ -3079,6 +3136,12 @@ msgid "The drawer holds a small brass key."
 msgstr "서랍에 작은 놋쇠 열쇠가 들어 있다."
 
 #. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "The errands slipped away - the harbor moves on without you"
+msgid "The errands slipped away - the harbor moves on without you"
+msgstr "심부름을 놓쳤습니다 - 항구는 당신 없이 돌아갑니다"
+
+#. Context: TextWidget._text
 #: game/ui/iron_front/hud.ui.xml
 msgctxt "The front holds - the colossus is down"
 msgid "The front holds - the colossus is down"
@@ -3095,6 +3158,12 @@ msgstr "유령에게 졌습니다"
 msgctxt "The harbor loves this place"
 msgid "The harbor loves this place"
 msgstr "항구가 이 식당을 사랑합니다"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "The house lights come up at last"
+msgid "The house lights come up at last"
+msgstr "객석의 불이 마침내 켜집니다"
 
 #. Context: TextWidget._text
 #: game/ui/monster_hunt_rpg/hud.ui.xml
@@ -3173,6 +3242,12 @@ msgstr "일행이 쓰러졌습니다"
 msgctxt "The print on the rope is the clockmaker's right thumb."
 msgid "The print on the rope is the clockmaker's right thumb."
 msgstr "밧줄의 지문은 시계공의 오른손 엄지다."
+
+#. Context: Quest objective
+#: game/definitions/harbor_runner/harbor.quests.xml
+msgctxt "The quay watch is after you - shake them off"
+msgid "The quay watch is after you - shake them off"
+msgstr "부두 감시대가 쫓습니다 - 따돌립니다"
 
 #. Context: tutorial.hint._text
 #: game/maps/wild_west/prairie.scene.xml
@@ -3271,10 +3346,23 @@ msgid "Three days: pay off the warrant and keep 50 dollars for the road."
 msgstr "사흘 안에 영장의 현상금을 치르고, 길 떠날 돈 50 달러를 남기세요."
 
 #. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
 #: game/ui/party_arena/hud.ui.xml
 msgctxt "Time left"
 msgid "Time left"
 msgstr "남은 시간"
+
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Too close - he will notice you"
+msgid "Too close - he will notice you"
+msgstr "너무 가깝습니다 - 눈치챕니다"
+
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Too far - you are losing him"
+msgid "Too far - you are losing him"
+msgstr "너무 멉니다 - 놓치고 있습니다"
 
 #. Context: Item name
 #: game/definitions/voxel_craft/voxel_craft.items.xml
@@ -3396,6 +3484,12 @@ msgstr "풀밭을 걸어 야생 몬스터를 만나세요"
 msgctxt "Walkie-Talkie"
 msgid "Walkie-Talkie"
 msgstr "무전기"
+
+#. Context: TextWidget._text
+#: game/ui/harbor_runner/hud.ui.xml
+msgctxt "Wanted"
+msgid "Wanted"
+msgstr "수배"
 
 #. Context: Item name
 #: common/definitions/catalogs/common.items.xml
@@ -3561,6 +3655,12 @@ msgid "World map"
 msgstr "세계 지도"
 
 #. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "Worn"
+msgid "Worn"
+msgstr "쓴 가면"
+
+#. Context: TextWidget._text
 #: game/ui/survival_horde/hud.ui.xml
 msgctxt "Wound"
 msgid "Wound"
@@ -3595,6 +3695,12 @@ msgstr "죽었습니다"
 msgctxt "You died - watching crew member"
 msgid "You died - watching crew member"
 msgstr "사망 - 관전 중인 승무원"
+
+#. Context: TextWidget._text
+#: game/ui/mask_relay/hud.ui.xml
+msgctxt "You fell - the masks wait in the wardrobe"
+msgid "You fell - the masks wait in the wardrobe"
+msgstr "쓰러졌습니다 - 가면은 의상실에서 기다립니다"
 
 #. Context: TextWidget._text
 #: game/ui/belfry_run/hud.ui.xml

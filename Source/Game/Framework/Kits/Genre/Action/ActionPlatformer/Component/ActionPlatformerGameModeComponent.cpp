@@ -149,8 +149,13 @@ namespace sw
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownRogue", "Action platformer game mode: rogue '%#' is not in the catalog or the scene writes no Combo - the stage does not open", _rogueID.c_str() );
                 return false;
             }
-            // 판마다 뽑는 콤보는 기술 카탈로그의 것이라 카탈로그 읽기가 못 본다 — 열 때 모두 본다(뽑힌 뒤에야 근접이 없는 판이 되지 않게).
-            for ( const hashed_string& comboID : pRogue->_listCombo )
+            // 판마다 뽑는 콤보와 가면의 콤보는 기술 카탈로그의 것이라 카탈로그 읽기가 못 본다 — 열 때 모두 본다(뽑히거나 쓴 뒤에야 근접이 없는 판이 되지 않게).
+            vector<hashed_string> listComboID = pRogue->_listCombo;
+            for ( const ActionMaskDef& mask : pRogue->_listMask )
+            {
+                listComboID.push_back( mask._comboID );
+            }
+            for ( const hashed_string& comboID : listComboID )
             {
                 if ( _pMoves->findCombo( comboID ) != nullptr )
                     continue;
@@ -310,8 +315,9 @@ namespace sw
     void ActionPlatformerGameModeComponent::describeRogueChoices( vector<string>& outListText ) const
     {
         outListText.clear();
-        if ( isRogue() && _pUpgrades != nullptr )
-            _rogue.describeChoices( *_pUpgrades, outListText );
+        const ActionRogueDef* const pRogue = isRogue() && _pUpgrades != nullptr ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        if ( pRogue != nullptr )
+            _rogue.describeChoices( *pRogue, *_pUpgrades, outListText );
     }
 
     void ActionPlatformerGameModeComponent::updateRogueChoice()
@@ -339,6 +345,15 @@ namespace sw
             SW_LOG_INFO_ID( "ActionPlatformer.RogueBoon", "[ActionPlatformer] took a boon - %# cursed", getCurseCount() );
             enterNewChapter( chapter );
         }
+        else if ( before == ActionRoguePhase::Mask && after == ActionRoguePhase::Discard )
+        {
+            SW_LOG_INFO_ID( "ActionPlatformer.MaskSlotsFull", "[ActionPlatformer] 가면 칸이 찼습니다 - 셋 가운데 하나를 버립니다" );
+        }
+        else if ( before == ActionRoguePhase::Mask || before == ActionRoguePhase::Discard )
+        {
+            SW_LOG_INFO_ID( "ActionPlatformer.MaskKept", "[ActionPlatformer] 가면을 정했습니다 - 쓴 가면 '%#', 든 가면 %# 개", getWornMaskID().c_str(), getMaskCount() );
+            enterNewChapter( chapter ); // 뽑을 축복이 없으면 가면을 고르며 바로 다음 챕터다
+        }
         else if ( after == ActionRoguePhase::Room )
         {
             if ( openArea() == false )
@@ -350,24 +365,54 @@ namespace sw
         }
     }
 
-    void ActionPlatformerGameModeComponent::castSpell()
+    void ActionPlatformerGameModeComponent::castSpell( const ActionSpellDef& spell, int32 manaCost )
     {
-        const ActionSpellDef* pSpell = _pCatalog->findSpell( _rogue.getSpellID() );
-        if ( pSpell == nullptr || _combat.has_value() == false )
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        if ( pRogue == nullptr || _combat.has_value() == false )
             return;
         vector<float2> listPosition;
         vector<size_t> listEnemyIndex;
         gatherAliveEnemies( nullptr, listPosition, listEnemyIndex );
         vector<int32> listTarget;
-        ActionRogueRun::findSpellTargets( *pSpell, _body.getPosition(), computeAim(), _enemyRadius + _playerRadius, listPosition, listTarget );
-        if ( listTarget.empty() || _rogue.spendMana( pSpell->_mana ) == false )
+        ActionRogueRun::findSpellTargets( spell, _body.getPosition(), computeAim(), _enemyRadius + _playerRadius, listPosition, listTarget );
+        if ( listTarget.empty() || _rogue.spendMana( manaCost ) == false )
             return;
-        SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", pSpell->_id.c_str(), listTarget.size() );
-        const int32 damage = pSpell->_damage + _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kSpell ) );
+        SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", spell._id.c_str(), listTarget.size() );
+        const int32 damage = spell._damage + _rogue.getBonus( *pRogue, *_pUpgrades, hashed_string( ActionRogueStat::kSpell ) );
         for ( const int32 target : listTarget )
         {
             hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
         }
+    }
+
+    void ActionPlatformerGameModeComponent::swapMask()
+    {
+        const ActionRogueDef* const pRogue = _pCatalog->findRogue( _rogueID );
+        const ActionMaskDef* const  pMask  = pRogue != nullptr ? _rogue.swapMask( *pRogue, *_pUpgrades, *_combat ) : nullptr;
+        if ( pMask == nullptr )
+            return;
+        SW_LOG_INFO_ID( "ActionPlatformer.MaskSwapped", "[ActionPlatformer] 가면 '%#' 으로 바꿔 썼습니다", pMask->_id.c_str() );
+        const ActionSpellDef* const pSwapSpell = _pCatalog->findSpell( pMask->_swapSpellID );
+        if ( pSwapSpell != nullptr )
+            castSpell( *pSwapSpell, 0 ); // 교대 기술은 마나를 받지 않는다
+    }
+
+    string_view ActionPlatformerGameModeComponent::findMaskName( int32 slot ) const
+    {
+        const ActionRogueDef* const pRogue  = isStarted() && isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        const hashed_string* const  pMaskID = VectorUtil::findAt( _rogue.getMasks(), slot );
+        const bool                  bHeld   = pRogue != nullptr && pMaskID != nullptr;
+        const ActionMaskDef* const  pMask   = bHeld ? pRogue->findMask( *pMaskID ) : nullptr;
+        return pMask != nullptr ? string_view{ pMask->_name } : string_view{};
+    }
+
+    float32 ActionPlatformerGameModeComponent::computeSwapReadyRatio() const
+    {
+        // 쿨다운은 지금 콤보로 전환하며 걸린 것이다(`MoveComboDef::_switchCooldownFrames`).
+        const MoveComboDef* const pCombo = _combat.has_value() ? _pMoves->findCombo( _combat->getComboID() ) : nullptr;
+        if ( pCombo == nullptr || pCombo->_switchCooldownFrames <= 0 )
+            return 1.0f;
+        return 1.0f - DepletionUtil::ratio( _combat->getSwitchCooldownFrames(), pCombo->_switchCooldownFrames );
     }
 
     void ActionPlatformerGameModeComponent::eatFood()
@@ -643,9 +688,10 @@ namespace sw
             updateCutscene( deltaTime );
             return;
         }
-        const bool bCast = _command.takePress( ActionPlatformerPress::kCast );
-        if ( bCast && isRogue() )
-            castSpell();
+        const bool                  bCast  = _command.takePress( ActionPlatformerPress::kCast );
+        const ActionSpellDef* const pSpell = bCast && isRogue() ? _pCatalog->findSpell( _rogue.getSpellID() ) : nullptr;
+        if ( pSpell != nullptr )
+            castSpell( *pSpell, pSpell->_mana );
         // 죽어 있는 동안 몸은 멈춘다 — 흐름이 다시 세울 때까지 입력 · 몸을 진행하지 않는다.
         if ( _respawn.isDead() )
         {
@@ -709,8 +755,9 @@ namespace sw
     void ActionPlatformerGameModeComponent::hurtPlayer()
     {
         requireRun().recordHit();
-        if ( isRogue() )
-            _rogue.hurt( *_pUpgrades, 1 ); // 쓰러짐은 걸음이 끝난 뒤 `applyMarkers` 가 본다(적을 도는 중에 방을 바꾸지 않는다)
+        const ActionRogueDef* const pRogue = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
+        if ( pRogue != nullptr )
+            _rogue.hurt( *pRogue, *_pUpgrades, 1 ); // 쓰러짐은 걸음이 끝난 뒤 `applyMarkers` 가 본다(적을 도는 중에 방을 바꾸지 않는다)
         SW_LOG_INFO_ID( "ActionPlatformer.PlayerHit", "[ActionPlatformer] the player was hit - %# hits", requireRun().computeResult()._hitCount );
     }
 
@@ -741,8 +788,9 @@ namespace sw
         const bool bCanHit = timeline.isPlaying() && timeline.getPhase() == MovePhase::Active && timeline.hasContact() == false;
         if ( bCanHit == false )
             return;
-        const float2 playerPosition = _body.getPosition();
-        const float2 aim            = computeAim();
+        const float2                playerPosition = _body.getPosition();
+        const float2                aim            = computeAim();
+        const ActionRogueDef* const pRogue         = isRogue() ? _pCatalog->findRogue( _rogueID ) : nullptr;
         for ( ActionPlatformerEnemy& enemy : _listEnemy )
         {
             const float2 local    = ActionGrapplingHook::toAimSpace( enemy._position - playerPosition, aim );
@@ -752,7 +800,7 @@ namespace sw
             if ( bTarget == false )
                 continue;
             combat.onMeleeContact( false );
-            const int32 bonus = isRogue() ? _rogue.getBonus( *_pUpgrades, hashed_string( ActionRogueStat::kMelee ) ) : 0;
+            const int32 bonus = pRogue != nullptr ? _rogue.getBonus( *pRogue, *_pUpgrades, hashed_string( ActionRogueStat::kMelee ) ) : 0;
             hurtEnemy( enemy, 1 + bonus );
             return;
         }
@@ -925,7 +973,9 @@ namespace sw
         const float2                      playerPosition = _body.getPosition();
         const bool                        bSwitchPressed = _command.takePress( ActionPlatformerPress::kSwitch );
         const bool                        bSwitch        = bSwitchPressed && _switchComboID.empty() == false;
-        if ( bSwitch )
+        if ( bSwitchPressed && _rogue.getMasks().empty() == false )
+            swapMask(); // 가면을 든 판의 전환은 가면 바꿔 쓰기다
+        else if ( bSwitch )
             (void)combat.switchCombo( combat.getComboID() == _switchComboID ? getActiveComboID() : _switchComboID ); // 창이 닫혔거나 쿨다운이면 누름을 버린다
         if ( _command.takePress( ActionPlatformerPress::kAttack ) )
             combat.pressAttack();
@@ -1035,7 +1085,8 @@ namespace sw
             io.value( _rogue );
             const ActionRogueDef* const pRogue   = _pCatalog->findRogue( _rogueID );
             const bool                  bChapter = pRogue != nullptr && VectorUtil::isValidIndex( pRogue->_listChapter, _rogue.getChapterIndex() );
-            if ( io.isReading() && io.validate( bChapter ) == false )
+            const bool                  bKnown   = bChapter && _rogue.isMaskStateValid( *pRogue );
+            if ( io.isReading() && io.validate( bKnown ) == false )
                 return;
             if ( io.isReading() && io.validate( populateAreaTerrain() ) == false )
                 return;

@@ -12,7 +12,7 @@ const test = require('node:test');
 
 const { kMessageHeaderSpec, makeMessageSnippets } = require('../Source/MessageSnippet');
 const { ShaderIndex, readShaderLayout } = require('../Source/ShaderIndex');
-const { maskComments } = require('../Source/ShaderText');
+const { maskComments, parseShader } = require('../Source/ShaderText');
 
 const kRepositoryRoot = path.resolve(__dirname, '../../..');
 
@@ -71,14 +71,23 @@ test('every include and every Struct::function call of this repository resolves'
     assert.deepEqual(listMissing, []);
 });
 
-test('message snippets follow the macros of the real header', async () => {
+test('message snippets are the macros at the head of a usage line, and BEGIN comes with its END', () => {
+    const headerText = '/**\n *   SW_GPU_ONE( message, value );                  // one value\n *   SW_GPU_ONE( message, SW_GPU_ARGS( a, b ) );    // two values\n *   SW_GPU_PAIR_BEGIN( checks, message )           // opens\n'
+        + ' *   SW_GPU_PAIR_END( checks )                      // closes\n */\n#define SW_GPU_ARGS( a, b ) a, b\n#define SW_GPU_ONE( message, value ) value\n#define SW_GPU_PAIR_BEGIN( checks, message ) checks\n#define SW_GPU_PAIR_END( checks ) checks\n';
+    assert.deepEqual(makeMessageSnippets(parseShader(headerText), headerText), [
+        { name: 'SW_GPU_ONE', body: 'SW_GPU_ONE( ${1:message}, ${2:value} );', description: 'two values' },
+        { name: 'SW_GPU_PAIR_BEGIN', body: 'SW_GPU_PAIR_BEGIN( ${1:checks}, ${2:message} )\n\t$0\nSW_GPU_PAIR_END( ${1:checks} )', description: 'opens' },
+    ]);
+});
+
+test('every usage macro of the real header gets a snippet', async () => {
     const index = await ShaderIndex.open(kRepositoryRoot);
     const headerPath = index.resolveInclude(`${index.contentFolder}/any.hlsl`, kMessageHeaderSpec);
-    const listSnippet = makeMessageSnippets(index.getFile(headerPath), readRepositoryFile(headerPath));
-    const mapSnippet = new Map(listSnippet.map((snippet) => [snippet.name, snippet]));
-    assert.deepEqual(Array.from(mapSnippet.keys()).sort(), ['SW_GPU_ASSERT', 'SW_GPU_CHECK', 'SW_GPU_CHECKS_BEGIN', 'SW_GPU_LOG', 'SW_GPU_MESSAGE_PIXEL', 'SW_GPU_MESSAGE_THREAD', 'SW_GPU_PRINT_TEXT', 'SW_GPU_WARN']);
-    assert.equal(mapSnippet.get('SW_GPU_MESSAGE_THREAD').body, 'SW_GPU_MESSAGE_THREAD( ${1:message}, ${2:thread} );');
-    assert.equal(mapSnippet.get('SW_GPU_CHECKS_BEGIN').body, 'SW_GPU_CHECKS_BEGIN( ${1:checks}, ${2:message} )\n\t$0\nSW_GPU_CHECKS_END( ${1:checks} )');
-    assert.equal(mapSnippet.get('SW_GPU_ASSERT').body, 'SW_GPU_ASSERT( ${1:message}, ${2:condition}, ${3:text}, ${4:value} );');
-    assert.ok(listSnippet.every(({ description }) => description !== ''), '헤더의 쓰는 법에 매크로마다 설명이 있다');
+    const headerText = readRepositoryFile(headerPath);
+    const listSnippet = makeMessageSnippets(index.getFile(headerPath), headerText);
+    // 매크로 이름을 여기 다시 적지 않는다 — 적어 두면 헤더에 매크로를 더할 때마다 이 테스트가 진다.
+    const uniqueUsage = new Set(Array.from(headerText.matchAll(/^ \*\s+(SW_GPU_\w+)\(/gm), ([, name]) => name).filter((name) => !name.endsWith('_END')));
+    assert.ok(uniqueUsage.size > 0, '헤더의 쓰는 법에 매크로가 있다');
+    assert.deepEqual(listSnippet.map(({ name }) => name).sort(), Array.from(uniqueUsage).sort());
+    assert.ok(listSnippet.every(({ name, body, description }) => body.startsWith(`${name}(`) && description !== ''), '헤더의 쓰는 법에 매크로마다 설명이 있다');
 });

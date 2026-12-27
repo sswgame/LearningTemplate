@@ -14,6 +14,31 @@ msgctxt "-1s"
 msgid "-1s"
 msgstr "-1초"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceCursed"
+msgid "{name} (cursed for {rooms} rooms)"
+msgstr "{name} ({rooms}개 방 동안 저주)"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceDrop"
+msgid "Drop {name}"
+msgstr "{name} 버리기"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoicePrice"
+msgid "{name} ({price} gold)"
+msgstr "{name} (금화 {price})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.ChoiceSlot"
+msgid "{slot}. {choice}"
+msgstr "{slot}. {choice}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.FoodCount"
+msgid "{name} x{count}"
+msgstr "{name} x{count}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
@@ -414,6 +439,56 @@ msgstr "구간 동안 보일 자막 줄의 현지화 키(Namespace.Key)입니다
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "알 수 없음"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.BasePrompt"
+msgid "Take - Store - Next slot - Wear armor. Leave the base to deploy"
+msgstr "꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.EquipPrompt"
+msgid "Better armor in the bag - wear it"
+msgstr "가방에 더 나은 방어구가 있다 — 끼기"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracted"
+msgid "Extracted - the bag went to the stash"
+msgstr "탈출했다 — 가방이 보관함으로 갔다"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracting"
+msgid "Extracting - hold on"
+msgstr "탈출하는 중 — 버텨라"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Lost"
+msgid "You did not make it back - the bag is lost"
+msgstr "돌아오지 못했다 — 가방을 잃었다"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Raid"
+msgid "Time {time}  Rounds {rounds}  Visible {visible}"
+msgstr "남은 시간 {time}  탄 {rounds}  보이는 적 {visible}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Settled"
+msgid "Kept {kept}  Lost {lost}"
+msgstr "보관 {kept}개  잃음 {lost}개"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Stash"
+msgid "Stash {count}"
+msgstr "보관함 {count}개"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.StashSelected"
+msgid "Stash {count}  Selected {item} x{amount}"
+msgstr "보관함 {count}개  고른 칸 {item} x{amount}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Status"
+msgid "HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
+msgstr "HP {health}  출혈 {bleed}  방어 {armor}  가방 {bag}"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/replay_bar.ui.xml

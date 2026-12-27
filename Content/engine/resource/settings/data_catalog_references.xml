@@ -151,6 +151,9 @@
 		<Reference owner="Room/Enemy" attribute="pattern" target="Pattern"/>
 		<Reference owner="RoomPiece/Enemy" attribute="pattern" target="Pattern"/>
 		<Reference owner="Room" attribute="foods" target="Food"/>
+		<Reference owner="Rogue" attribute="startMask" target="Mask" inEntry="true"/>
+		<Reference owner="Rogue/Mask" attribute="spell" target="Spell"/>
+		<Reference owner="Rogue/Mask" attribute="swapSpell" target="Spell"/>
 	</Catalog>
 	<!-- 패턴으로 도는 몬스터의 패턴은 같은 표의 <Pattern> 이다(액션 룸이 돌린다). -->
 	<Catalog root="MonsterCatalog">

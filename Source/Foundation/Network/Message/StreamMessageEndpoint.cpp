@@ -53,7 +53,11 @@ namespace sw
         };
     } // namespace
 
-    /** @brief 엔드포인트가 보는 연결 하나입니다. I/O 스레드가 열고 닫고, 보내는 스레드는 shared_ptr 로 붙잡으므로 닫힌 뒤 지워져도 안전합니다. */
+    /**
+     * @brief 엔드포인트가 보는 연결 하나입니다. I/O 스레드가 열고 닫고, 보내는 스레드는 shared_ptr 로 붙잡으므로 닫힌 뒤 지워져도 안전합니다.
+     * @details 연결 잠금을 쥔 채 하는 일(`…Locked` · `closeForError`)은 잠금의 주인인 이 형식의 멤버이고 선언에 계약이 있다 — 엔드포인트의 멤버로 두면 잠금이 이 형식의 칸이라
+     *          헤더의 선언에서 이름을 댈 수 없어, 잠그지 않고 부르는 자리를 잠금 분석이 보지 못한다. 설정 · 전송 · 받은 줄은 엔드포인트의 것이라 @p endpoint 로 받는다.
+     */
     struct StreamMessageEndpoint::Connection
     {
         mutex                   _mutex; ///< 디코더, 보낼 프레임 버퍼, TLS 세션을 보호한다.
@@ -85,6 +89,31 @@ namespace sw
             : _decoder{ maxBodySize }
         {
         }
+
+        /** @brief 받은 바이트를 (TLS 면 복호해서) 디코더에 넣고 프레임을 큐에 쌓습니다(I/O 스레드). */
+        void acceptIncomingLocked( StreamMessageEndpoint& endpoint, const uint8* pData, int32 size ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 디코더가 든 바이트를 프레임으로 잘라 큐에 쌓고, 상대의 close_notify 까지 처리했으면 마칩니다. 읽기를 멈춰야 하면 남은 프레임을 디코더에 둔 채 돌아옵니다.
+         * @details 받은 I/O 스레드와, 멈춘 연결을 다시 여는 `poll` 이 부른다.
+         * @return 디코더를 다 비웠으면 true 다. 멈췄거나 연결을 끊었으면 false 다.
+         */
+        bool decodeFramesLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 디코더에서 꺼낸 프레임 하나를 처리합니다. 연결을 끊었거나 이미 닫혔으면 false 를 반환합니다. */
+        [[nodiscard]] bool acceptFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 위 층에 넘길 프레임을 받은 줄에 쌓습니다. 몫을 먼저 예약하고, 단단한 상한을 넘거나 봉투가 깨졌으면 연결을 끊고 false 를 반환합니다. */
+        [[nodiscard]] bool queueFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 프레임 바이트를 (TLS 면 세션을 거쳐) 전송에 넘깁니다. */
+        StreamSendResult writeOutgoingLocked( StreamMessageEndpoint& endpoint, const SecretBuffer& frameBytes ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief TLS 세션이 내놓은 암호문(핸드셰이크, 레코드, 경고)을 전송에 넘깁니다. */
+        StreamSendResult flushCiphertextLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
+        void             announceOpenLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 연결을 끊고 까닭을 로그에 남깁니다. 잠금을 잡는 곳은 그 앞에 `ScopedDeferredLog` 를 두어 로그가 잠금을 놓은 뒤에 쓰이게 한다. */
+        void closeForError( StreamMessageEndpoint& endpoint, StreamCloseReason reason ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 받은 줄이 연결 상한을 넘었거나, 전체 예산이 넘친 동안 이 연결의 프레임이 줄에 남아 있으면 읽기를 멈춥니다. 멈춘 상태면(이미 멈췄어도) true 를 반환합니다.
+         * @details 전체 예산은 프레임이 남은 연결만 멈춘다 — 그 프레임이 `poll` 로 나갈 때 다시 읽기를 풀기 때문이다(남은 프레임이 없는 연결을 멈추면 풀 계기가 없다).
+         */
+        [[nodiscard]] bool pauseReceiveIfOverBudgetLocked( StreamMessageEndpoint& endpoint ) SW_REQUIRES_LOCK( _mutex );
     };
 
     /** @brief poll 로 넘길 사건 하나입니다. 프레임 본문은 아레나의 [_offset, _offset + _size) 범위입니다. */
@@ -187,27 +216,27 @@ namespace sw
         return true;
     }
 
-    void StreamMessageEndpoint::closeForError( Connection& connection, StreamCloseReason reason )
+    void StreamMessageEndpoint::Connection::closeForError( StreamMessageEndpoint& endpoint, StreamCloseReason reason )
     {
-        if ( connection._errorReason == StreamCloseReason::None )
+        if ( _errorReason == StreamCloseReason::None )
         {
-            connection._errorReason = reason;
-            // `connection._mutex` 를 쥔 채 불린다 — 연결 잠금을 잡는 곳마다 그 앞에 둔 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
-            SW_LOG_WARNING_ID( "Stream.ClosedForError", "Closing stream %# (%#): %#", connection._remote.toString().c_str(), connection._handle.getPacked(), getEnumName( reason ) );
+            _errorReason = reason;
+            // 연결 잠금을 쥔 채 불린다 — 연결 잠금을 잡는 곳마다 그 앞에 둔 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
+            SW_LOG_WARNING_ID( "Stream.ClosedForError", "Closing stream %# (%#): %#", _remote.toString().c_str(), _handle.getPacked(), getEnumName( reason ) );
         }
-        _pTransport->close( connection._handle, StreamCloseMode::Abort );
+        endpoint._pTransport->close( _handle, StreamCloseMode::Abort );
     }
 
-    bool StreamMessageEndpoint::pauseReceiveIfOverBudgetLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
+    bool StreamMessageEndpoint::Connection::pauseReceiveIfOverBudgetLocked( StreamMessageEndpoint& endpoint )
     {
-        if ( connection._bReceivePaused == SW_TRUE )
+        if ( _bReceivePaused == SW_TRUE )
             return true;
-        const int32 pendingBytes = connection._pendingBytes.load( std::memory_order_relaxed );
-        const bool  bOverTotal   = pendingBytes > 0 && _totalPendingBytes.load( std::memory_order_relaxed ) > _settings->_maxTotalPendingReceiveBytes;
-        if ( pendingBytes <= _settings->_maxPendingReceiveBytes && bOverTotal == false )
+        const int32 pendingBytes = _pendingBytes.load( std::memory_order_relaxed );
+        const bool  bOverTotal   = pendingBytes > 0 && endpoint._totalPendingBytes.load( std::memory_order_relaxed ) > endpoint._settings->_maxTotalPendingReceiveBytes;
+        if ( pendingBytes <= endpoint._settings->_maxPendingReceiveBytes && bOverTotal == false )
             return false;
-        connection._bReceivePaused = SW_TRUE;
-        _pTransport->setReceivePaused( connection._handle, true );
+        _bReceivePaused = SW_TRUE;
+        endpoint._pTransport->setReceivePaused( _handle, true );
         return true;
     }
 
@@ -234,23 +263,23 @@ namespace sw
         ScopedLock<mutex>       lock{ connection->_mutex };
         if ( _settings->_security._pTLSContext == nullptr )
         {
-            announceOpenLocked( *connection );
+            connection->announceOpenLocked( *this );
             return;
         }
         if ( connection->_tlsSession == nullptr || connection->_tlsSession->getState() == TLSSessionState::Failed )
         {
-            closeForError( *connection, StreamCloseReason::SecurityFailure );
+            connection->closeForError( *this, StreamCloseReason::SecurityFailure );
             return;
         }
         // 클라이언트는 만들 때 ClientHello 를 만들어 두었으므로 보낸다. 서버는 상대의 ClientHello 를 기다린다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
-        (void)flushCiphertextLocked( *connection );
+        (void)connection->flushCiphertextLocked( *this );
     }
 
-    void StreamMessageEndpoint::announceOpenLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
+    void StreamMessageEndpoint::Connection::announceOpenLocked( StreamMessageEndpoint& endpoint )
     {
-        connection._bOpenAnnounced.store( true, std::memory_order_release );
-        (void)pushEvent( &connection, Event{ connection._remote, connection._handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, connection._origin },
-                         nullptr, 0 ); // 열림과 닫힘은 한 연결의 I/O 콜백이 차례로 쌓는다 — 닫힌 뒤에 오지 않는다
+        _bOpenAnnounced.store( true, std::memory_order_release );
+        (void)endpoint.pushEvent( this, Event{ _remote, _handle, 0, 0, StreamCloseReason::None, StreamFrameKind::Message, EndpointEventKind::Opened, _origin }, nullptr,
+                                  0 ); // 열림과 닫힘은 한 연결의 I/O 콜백이 차례로 쌓는다 — 닫힌 뒤에 오지 않는다
     }
 
     void StreamMessageEndpoint::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -268,72 +297,72 @@ namespace sw
             connection->_errorReason = StreamCloseReason::LocalClose;
             return;
         }
-        acceptIncomingLocked( *connection, pData, size );
+        connection->acceptIncomingLocked( *this, pData, size );
     }
 
-    void StreamMessageEndpoint::acceptIncomingLocked( Connection& connection, const uint8* pData, int32 size ) SW_REQUIRES_LOCK( connection._mutex )
+    void StreamMessageEndpoint::Connection::acceptIncomingLocked( StreamMessageEndpoint& endpoint, const uint8* pData, int32 size )
     {
-        if ( connection._tlsSession == nullptr )
+        if ( _tlsSession == nullptr )
         {
-            connection._decoder.append( pData, size );
-            (void)decodeFramesLocked( connection ); // 멈췄으면 `poll` 이 잇는다
+            _decoder.append( pData, size );
+            (void)decodeFramesLocked( endpoint ); // 멈췄으면 `poll` 이 잇는다
             return;
         }
-        ITLSSession& session = *connection._tlsSession;
+        ITLSSession& session = *_tlsSession;
         const bool   bFed    = session.feedCiphertext( pData, size );
-        (void)flushCiphertextLocked( connection ); // 핸드셰이크 응답, 세션 티켓, 실패 경고를 내보낸다.
+        (void)flushCiphertextLocked( endpoint ); // 핸드셰이크 응답, 세션 티켓, 실패 경고를 내보낸다.
         if ( bFed == false || session.getState() == TLSSessionState::Failed )
         {
-            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS handshake failed on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
-            closeForError( connection, StreamCloseReason::SecurityFailure );
+            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS handshake failed on stream %#: %#", _remote.toString().c_str(), session.getFailureText() );
+            closeForError( endpoint, StreamCloseReason::SecurityFailure );
             return;
         }
-        if ( session.getState() == TLSSessionState::Established && connection._bOpenAnnounced.load( std::memory_order_relaxed ) == false )
+        if ( session.getState() == TLSSessionState::Established && _bOpenAnnounced.load( std::memory_order_relaxed ) == false )
         {
-            announceOpenLocked( connection );
-            (void)flushCiphertextLocked( connection ); // 핸드셰이크 중에 모아 둔 평문이 이제 레코드로 나왔다.
+            announceOpenLocked( endpoint );
+            (void)flushCiphertextLocked( endpoint ); // 핸드셰이크 중에 모아 둔 평문이 이제 레코드로 나왔다.
         }
-        if ( session.readPlaintext( connection._plainScratch ) == false )
+        if ( session.readPlaintext( _plainScratch ) == false )
         {
-            connection._plainScratch.secureZero();
-            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS record rejected on stream %#: %#", connection._remote.toString().c_str(), session.getFailureText() );
-            closeForError( connection, StreamCloseReason::SecurityFailure ); // 변조된 레코드(bad record mac).
+            _plainScratch.secureZero();
+            SW_LOG_WARNING_ID( "Stream.TLSFailed", "TLS record rejected on stream %#: %#", _remote.toString().c_str(), session.getFailureText() );
+            closeForError( endpoint, StreamCloseReason::SecurityFailure ); // 변조된 레코드(bad record mac).
             return;
         }
-        (void)flushCiphertextLocked( connection ); // 읽기가 내놓은 레코드(세션 티켓 응답 등).
-        if ( connection._plainScratch.empty() == false )
-            connection._decoder.append( connection._plainScratch.data(), static_cast<int32>( connection._plainScratch.size() ) );
-        StreamLimit::releaseScratch( connection._plainScratch ); // 디코더가 옮겼다 — 받을 때마다 비어 있다
-        (void)decodeFramesLocked( connection );                  // 멈췄으면 `poll` 이 잇는다
+        (void)flushCiphertextLocked( endpoint ); // 읽기가 내놓은 레코드(세션 티켓 응답 등).
+        if ( _plainScratch.empty() == false )
+            _decoder.append( _plainScratch.data(), static_cast<int32>( _plainScratch.size() ) );
+        StreamLimit::releaseScratch( _plainScratch ); // 디코더가 옮겼다 — 받을 때마다 비어 있다
+        (void)decodeFramesLocked( endpoint );         // 멈췄으면 `poll` 이 잇는다
     }
 
-    bool StreamMessageEndpoint::decodeFramesLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
+    bool StreamMessageEndpoint::Connection::decodeFramesLocked( StreamMessageEndpoint& endpoint )
     {
         StreamFrameView frame;
         for ( ;; )
         {
             // 청크 끝이 아니라 프레임마다 본다. 청크 하나가 1 MiB 프레임을 완성하거나 압축 봉투 여럿으로 수 MiB 를 낳을 수 있다.
-            if ( pauseReceiveIfOverBudgetLocked( connection ) )
+            if ( pauseReceiveIfOverBudgetLocked( endpoint ) )
                 return false;
-            const FrameDecodeResult result = connection._decoder.next( frame );
+            const FrameDecodeResult result = _decoder.next( frame );
             if ( result == FrameDecodeResult::NeedMore )
             {
                 // 상대의 close_notify. 그 앞의 프레임을 다 쌓은 뒤에 닫는다 — 멈춘 채 닫으면 디코더에 남은 프레임을 잃는다.
-                if ( connection._tlsSession != nullptr && connection._tlsSession->getState() == TLSSessionState::Closed )
-                    _pTransport->close( connection._handle, StreamCloseMode::Graceful );
+                if ( _tlsSession != nullptr && _tlsSession->getState() == TLSSessionState::Closed )
+                    endpoint._pTransport->close( _handle, StreamCloseMode::Graceful );
                 return true;
             }
             if ( result == FrameDecodeResult::Malformed )
             {
-                closeForError( connection, StreamCloseReason::ProtocolError );
+                closeForError( endpoint, StreamCloseReason::ProtocolError );
                 return false;
             }
-            if ( acceptFrameLocked( connection, frame ) == false )
+            if ( acceptFrameLocked( endpoint, frame ) == false )
                 return false;
         }
     }
 
-    bool StreamMessageEndpoint::acceptFrameLocked( Connection& connection, const StreamFrameView& frame ) SW_REQUIRES_LOCK( connection._mutex )
+    bool StreamMessageEndpoint::Connection::acceptFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame )
     {
         switch ( frame._kind )
         {
@@ -341,22 +370,22 @@ namespace sw
             {
                 // 엔드포인트가 스스로 응답한다. 게임 스레드를 거치지 않으므로 RTT 에 프레임 길이가 섞이지 않는다.
                 // 핑 본문은 보낸 시각 8 바이트뿐이고 빈도도 묶는다. 큰 핑을 그대로 되돌리면 대역 증폭이 된다(RFC 6455 제어 프레임 125 바이트 상한과 같은 자리).
-                if ( frame._bodySize > StreamMessageEndpointInternal::kPingBodySize || connection._pingBucket.tryConsume( MonotonicClock::now() ) == false )
+                if ( frame._bodySize > StreamMessageEndpointInternal::kPingBodySize || _pingBucket.tryConsume( MonotonicClock::now() ) == false )
                 {
-                    closeForError( connection, StreamCloseReason::ProtocolError );
+                    closeForError( endpoint, StreamCloseReason::ProtocolError );
                     return false;
                 }
-                connection._frameScratch.secureZero();
-                if ( StreamFrameView::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
-                    (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
-                connection._frameScratch.secureZero();
+                _frameScratch.secureZero();
+                if ( StreamFrameView::appendFrame( _frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, endpoint._settings->_maxFrameBodySize ) )
+                    (void)writeOutgoingLocked( endpoint, _frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
+                _frameScratch.secureZero();
                 return true;
             }
             case StreamFrameKind::Pong:
             {
-                connection._outstandingPingCount.store( 0, std::memory_order_relaxed );
+                _outstandingPingCount.store( 0, std::memory_order_relaxed );
                 if ( frame._bodySize == StreamMessageEndpointInternal::kPingBodySize )
-                    connection._roundTripNanoseconds.store( ( MonotonicClock::now() - MonotonicNanoseconds{ ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64() } ).toNanoseconds(), std::memory_order_relaxed );
+                    _roundTripNanoseconds.store( ( MonotonicClock::now() - MonotonicNanoseconds{ ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64() } ).toNanoseconds(), std::memory_order_relaxed );
                 return true;
             }
             case StreamFrameKind::Message:
@@ -364,7 +393,7 @@ namespace sw
             case StreamFrameKind::Response:
             case StreamFrameKind::Cancel:
             {
-                return queueFrameLocked( connection, frame );
+                return queueFrameLocked( endpoint, frame );
             }
             case StreamFrameKind::Count:
             {
@@ -374,18 +403,19 @@ namespace sw
         return true;
     }
 
-    bool StreamMessageEndpoint::queueFrameLocked( Connection& connection, const StreamFrameView& frame ) SW_REQUIRES_LOCK( connection._mutex )
+    bool StreamMessageEndpoint::Connection::queueFrameLocked( StreamMessageEndpoint& endpoint, const StreamFrameView& frame )
     {
-        const bool bCompressed = ( frame._flags & StreamFrameView::kCompressedFlag ) != 0;
-        int32      bodySize    = frame._bodySize;
+        const StreamEndpointDesc& settings    = endpoint._settings.get();
+        const bool                bCompressed = ( frame._flags & StreamFrameView::kCompressedFlag ) != 0;
+        int32                     bodySize    = frame._bodySize;
         if ( bCompressed )
         {
             // 원래 크기가 본문 상한이나 봉투 크기의 비율 상한을 넘으면 풀기 전에 끊는다(압축 폭탄).
             const optional<NetCompressionDesc::EnvelopeHeader> header =
-                NetCompressionDesc::readEnvelopeHeader( frame._pBody, frame._bodySize, _settings->_maxFrameBodySize, _settings->_maxDecompressRatio );
+                NetCompressionDesc::readEnvelopeHeader( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio );
             if ( header.has_value() == false )
             {
-                closeForError( connection, StreamCloseReason::ProtocolError );
+                closeForError( endpoint, StreamCloseReason::ProtocolError );
                 return false;
             }
             bodySize = header->_rawSize;
@@ -393,32 +423,32 @@ namespace sw
         // 셈은 본문에 사건 칸 몫을 더한다(빈 프레임도 수신 큐를 키운다). poll 이 프레임을 넘길 때 같은 몫을 뺀다(연결이 그사이 닫혀도).
         // 풀거나 쌓기 전에 더해 본다. I/O 스레드가 여럿이라 읽고 견준 뒤 더하면 여러 스레드가 함께 상한을 넘긴다.
         const int32 queuedBytes   = bodySize + StreamMessageEndpointInternal::kFrameOverheadBytes;
-        const int64 reservedBytes = _totalPendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed ) + queuedBytes;
-        if ( reservedBytes > StreamMessageEndpointInternal::computeReceiveHardLimit( _settings.get() ) )
+        const int64 reservedBytes = endpoint._totalPendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed ) + queuedBytes;
+        if ( reservedBytes > StreamMessageEndpointInternal::computeReceiveHardLimit( settings ) )
         {
-            _totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
-            closeForError( connection, StreamCloseReason::ReceiveOverflow );
+            endpoint._totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
+            closeForError( endpoint, StreamCloseReason::ReceiveOverflow );
             return false;
         }
         const uint8* pBody = frame._pBody;
         if ( bCompressed )
         {
             // 모르는 코덱이나 깨진 봉투도 끊는다.
-            if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, _settings->_maxFrameBodySize, _settings->_maxDecompressRatio, connection._decompressScratch ) == false )
+            if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, settings._maxFrameBodySize, settings._maxDecompressRatio, _decompressScratch ) == false )
             {
-                _totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
-                closeForError( connection, StreamCloseReason::ProtocolError );
+                endpoint._totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
+                closeForError( endpoint, StreamCloseReason::ProtocolError );
                 return false;
             }
-            pBody = connection._decompressScratch.data();
+            pBody = _decompressScratch.data();
         }
-        connection._pendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed );
-        const bool bQueued = pushEvent( &connection, Event{ {}, connection._handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pBody, bodySize );
-        StreamLimit::releaseScratch( connection._decompressScratch ); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
+        _pendingBytes.fetch_add( queuedBytes, std::memory_order_relaxed );
+        const bool bQueued = endpoint.pushEvent( this, Event{ {}, _handle, 0, 0, StreamCloseReason::None, frame._kind, EndpointEventKind::Frame }, pBody, bodySize );
+        StreamLimit::releaseScratch( _decompressScratch ); // 사건이 몸을 옮겼다(빈 버퍼면 할 일이 없다)
         if ( bQueued == false )
         {
-            connection._pendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
-            _totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
+            _pendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
+            endpoint._totalPendingBytes.fetch_sub( queuedBytes, std::memory_order_relaxed );
         }
         return bQueued;
     }
@@ -442,30 +472,30 @@ namespace sw
 
     // ---- 아무 스레드 ----
 
-    StreamSendResult StreamMessageEndpoint::writeOutgoingLocked( Connection& connection, const SecretBuffer& frameBytes ) SW_REQUIRES_LOCK( connection._mutex )
+    StreamSendResult StreamMessageEndpoint::Connection::writeOutgoingLocked( StreamMessageEndpoint& endpoint, const SecretBuffer& frameBytes )
     {
-        if ( connection._tlsSession != nullptr )
+        if ( _tlsSession != nullptr )
         {
-            if ( connection._tlsSession->writePlaintext( frameBytes.data(), static_cast<int32>( frameBytes.size() ) ) == false )
+            if ( _tlsSession->writePlaintext( frameBytes.data(), static_cast<int32>( frameBytes.size() ) ) == false )
                 return StreamSendResult::Closed; // 세션이 실패했거나 닫혔다.
-            return flushCiphertextLocked( connection );
+            return flushCiphertextLocked( endpoint );
         }
-        const StreamSendResult result = _pTransport->send( connection._handle, frameBytes.data(), static_cast<int32>( frameBytes.size() ) );
+        const StreamSendResult result = endpoint._pTransport->send( _handle, frameBytes.data(), static_cast<int32>( frameBytes.size() ) );
         if ( result == StreamSendResult::QueueFull )
-            closeForError( connection, StreamCloseReason::SendQueueOverflow ); // 느린 상대다. 메시지를 버리면 그 위 계층의 순서가 깨지므로 연결을 끊는다.
+            closeForError( endpoint, StreamCloseReason::SendQueueOverflow ); // 느린 상대다. 메시지를 버리면 그 위 계층의 순서가 깨지므로 연결을 끊는다.
         return result;
     }
 
-    StreamSendResult StreamMessageEndpoint::flushCiphertextLocked( Connection& connection ) SW_REQUIRES_LOCK( connection._mutex )
+    StreamSendResult StreamMessageEndpoint::Connection::flushCiphertextLocked( StreamMessageEndpoint& endpoint )
     {
-        connection._cipherScratch.clear();
-        connection._tlsSession->takeCiphertext( connection._cipherScratch );
-        if ( connection._cipherScratch.empty() )
+        _cipherScratch.clear();
+        _tlsSession->takeCiphertext( _cipherScratch );
+        if ( _cipherScratch.empty() )
             return StreamSendResult::Queued;
-        const StreamSendResult result = _pTransport->send( connection._handle, connection._cipherScratch.data(), static_cast<int32>( connection._cipherScratch.size() ) );
+        const StreamSendResult result = endpoint._pTransport->send( _handle, _cipherScratch.data(), static_cast<int32>( _cipherScratch.size() ) );
         if ( result == StreamSendResult::QueueFull )
-            closeForError( connection, StreamCloseReason::SendQueueOverflow );
-        StreamLimit::releaseScratch( connection._cipherScratch ); // 전송이 바이트를 옮겼다 — 큰 메시지의 블록은 놓는다
+            closeForError( endpoint, StreamCloseReason::SendQueueOverflow );
+        StreamLimit::releaseScratch( _cipherScratch ); // 전송이 바이트를 옮겼다 — 큰 메시지의 블록은 놓는다
         return result;
     }
 
@@ -496,7 +526,7 @@ namespace sw
             StreamLimit::releaseScratch( connection->_compressScratch );
             return StreamSendResult::TooLarge; // 보내지 않았고 연결은 그대로다 — 줄이 찬 것(QueueFull)과 가른다
         }
-        const StreamSendResult result = writeOutgoingLocked( *connection, connection->_frameScratch );
+        const StreamSendResult result = connection->writeOutgoingLocked( *this, connection->_frameScratch );
         StreamLimit::releaseScratch( connection->_frameScratch ); // 세션 · 전송이 바이트를 옮겼다. 큰 메시지의 블록은 놓는다
         StreamLimit::releaseScratch( connection->_compressScratch );
         return result;
@@ -541,7 +571,7 @@ namespace sw
         {
             // 우아한 종료이므로 close_notify 를 먼저 보낸다(상대가 잘린 연결과 정상 종료를 구분할 수 있다).
             connection->_tlsSession->close();
-            (void)flushCiphertextLocked( *connection );
+            (void)connection->flushCiphertextLocked( *this );
         }
         connection->_bLocalClosing = SW_TRUE;
         _pTransport->close( handle, mode );
@@ -596,7 +626,7 @@ namespace sw
                             {
                                 // 디코더에 남은 프레임을 먼저 자른다. 그러다 다시 멈췄으면 읽기를 열지 않는다(새로 쌓은 프레임이 나갈 때 다시 온다).
                                 connection->_bReceivePaused = SW_FALSE;
-                                if ( decodeFramesLocked( *connection ) )
+                                if ( connection->decodeFramesLocked( *this ) )
                                     _pTransport->setReceivePaused( event._handle, false );
                             }
                         }
@@ -645,7 +675,7 @@ namespace sw
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ pConnection->_mutex };
                 if ( pConnection->_bOpenAnnounced.load( std::memory_order_relaxed ) == false )
-                    closeForError( *pConnection, StreamCloseReason::SecurityFailure );
+                    pConnection->closeForError( *this, StreamCloseReason::SecurityFailure );
             }
         }
         // 핑은 열린 연결마다 간격이 지났을 때 보낸다(전송의 유휴 시한을 넘지 않게 하고 RTT 를 측정한다).
@@ -667,7 +697,7 @@ namespace sw
                 {
                     const ScopedDeferredLog deferredLog;
                     ScopedLock<mutex>       lock{ connection->_mutex };
-                    closeForError( *connection, StreamCloseReason::IdleTimeout );
+                    connection->closeForError( *this, StreamCloseReason::IdleTimeout );
                     continue;
                 }
                 ByteOrderCodec::writeInt64( arrBody, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)

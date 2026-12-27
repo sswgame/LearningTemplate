@@ -297,7 +297,7 @@ namespace sw
         if ( giftItemID.empty() == false )
         {
             Inventory* const      pBag     = findMaterialBag();
-            const optional<int32> giftSlot = pBag != nullptr ? pBag->findBestSlot( giftItemID ) : nullopt; // 취향이 건넨 조각의 품질을 보므로 가장 좋은 묶음의 하나를 건넨다
+            const optional<int32> giftSlot = pBag != nullptr ? reputation.findGiftSlot( residentID, activityID, *today, *pBag, giftItemID ) : nullopt; // 취향 점수를 가장 많이 받는 묶음 가운데 품질이 가장 낮은 것
             if ( giftSlot.has_value() == false )
                 return finishUse( HousingUseResult::Refused );
             pGift       = pBag->getCatalog().find( giftItemID );

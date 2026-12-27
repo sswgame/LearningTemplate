@@ -23,11 +23,12 @@
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
 - 이어 돌기: 단계가 지면 진 이름(`changed` 는 못 끝낸 몫을 고른 파일)을 build/Verify/failed_tests.json 에 적고, 다음 실행은 같은 단계에서 진 이름과 진 커밋 뒤 바뀐 것만 돈다(`verify_record.find_resume_point`).
   changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목. 도중에 끊긴 실행도 같고, 입력이 같은 통과 항목은 `item_inputs.py` 가 더 뺀다) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
-  gpu-release(진 항목 + 그 뒤 바뀐 것이 닿는 시나리오 항목) · linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만)가 같은 기록 하나를 쓴다. 소스가 바뀌어도 통과한 항목은 다시 돌지 않고,
+  gpu-release(진 항목 + 그 뒤 바뀐 것이 닿는 시나리오 항목. 진 체인은 통과가 유효한 단계를 함께 적어 진 단계 · 돌지 못한 단계 · 그 뒤 바뀐 것이 닿는 단계만 돈다. 범위로 도는 실행은 못 끝낸 항목을 돌면서 적어, 단계 시한에 끊기거나 죽어도 통과한 항목을 다시 돌지 않는다) · linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만)가 같은 기록 하나를 쓴다. 소스가 바뀌어도 통과한 항목은 다시 돌지 않고,
   진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이 아니면 잇지 않는다. --full 은 기록을 보지 않는다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/Verify/stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Scripts/verify/Verify.json 의 _nonInputPaths — 문서 ·
   스킬)면 그 단계를 건너뛴다. 거꾸로 적는 목록이라 빠뜨리면 더 돌 뿐이다. lint --all 은 문서 · 스킬도 읽어 build 범위면 늘 돈다.
   `_stageNonInputPaths` 는 경로마다 그것을 읽지 않는 단계만 건너뛰게 한다(LoadBudgets.json 만 바뀌면 build · changed · cpu 는 건너뛰고 gpu-release · load 는 돈다).
+  검증 스크립트(Scripts/verify 의 .py)만 바뀌면 그 스크립트를 실행하는 단계만 돈다(`verify_record._read_stage_scripts` — load 단계만 고치면 build · cpu · gpu-release 는 건너뛴다).
 - 이력(build/State/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 시작 줄의 예상 시간(p50)으로 쓴다.
 - ctest 는 격리 표(Scripts/verify/Quarantine.json)를 -E 로 빼고 돈다(만료가 지났으면 처음에 진다). 슬롯 수는 Scripts/verify/Verify.json 의 _ctestJobs 를 상한으로, 남은 커밋 메모리에 들어가는 만큼이다(_jobMegabytes).
 - 시한: 단계마다 Config/Dev/TimeLimits.json `_scripts` 의 `_preflight<단계>Seconds` 가 그 단계와 갈래가 띄우는 자식 전체의 시한이다. 넘기면 그 단계가 띄운 자식 트리만 pid 로 끝내고

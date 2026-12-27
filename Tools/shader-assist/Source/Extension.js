@@ -30,7 +30,8 @@ const kMaxHoverSymbols = 5;
 const kShowMaterialsCommand = 'shaderAssist.showMaterials';
 /**
  * @brief HLSL 언어 서버 확장 shader-validator 의 id · 설정 · 명령입니다. 덮어쓰기 파일의 자리는 작업 폴더 설정(`.vscode/settings.json`)의 `configOverride` 하나가 정합니다.
- * @details 변형 목록은 작업 폴더에서 저절로 읽히지 않아 명령으로 올립니다. 올린 파일은 그 확장이 기억하고 지켜봅니다(v2.1.1 `shaderVariantTreeView.ts` 의 `loadDatabase`).
+ * @details 변형 목록은 작업 폴더에서 저절로 읽히지 않아 명령으로 올립니다. 올린 파일은 그 확장이 지켜보고(v2.1.1 `shaderVariantTreeView.ts` 의 `loadDatabase`),
+ *          다음 창에서도 읽는 것은 변형을 체크하거나 그 창에서 목록을 고친 뒤입니다(`loadDatabase` 는 `save` 를 부르지 않는다). 다시 올리면 켜 둔 변형은 꺼집니다.
  *          덮어쓰기 파일은 서버가 뜰 때와 설정이 바뀔 때만 읽으므로(`ServerSerializedConfig::compute_engine_config`) 쓴 뒤 서버를 다시 띄웁니다.
  */
 const kServerExtensionId = 'antaalt.shader-validator';

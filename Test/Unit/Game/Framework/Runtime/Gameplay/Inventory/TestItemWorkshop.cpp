@@ -635,4 +635,37 @@ SW_TEST_CASE( ItemWorkshopTest, StateRefusesNegativeSocketedQuality )
     SW_EXPECT_TRUE( restored.getSlot( 0 ).isEmpty() );
 }
 
+/**
+ * @brief [ItemWorkshopTest] 빈 어빌리티 칸에 품질이 실린 상태 바이트는 거절하고 가방을 그대로 둔다 — 빈 칸에는 품질이 없다. 같은 꼴에 품질 0 을 실으면 읽힌다
+ * @details 변이: `Inventory::serializeSlot` 의 끼운 것 검사에서 빈 칸 조건(`_quality == 0 || isEmpty() == false`)을 지우면 첫 읽기가 성공한다.
+ *          쓰는 쪽은 검사하지 않으므로(`StateIO::validate`) 칸을 손으로 꾸며 쓴다 — `replaceSocketed` 로는 이 꼴을 만들 수 없고 바깥 파일만 싣는다.
+ */
+SW_TEST_CASE( ItemWorkshopTest, StateRefusesQualityOnAnEmptySocket )
+{
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( kItemXML, "ItemWorkshopTest" ) );
+    const auto writeWithEmptySocketQuality = [&items]( int32 quality )
+    {
+        InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
+        piece._listSocketed.push_back( SocketedItem{ hashed_string{}, quality } ); // 0 번 칸: 비었다
+        piece._listSocketed.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
+        Inventory original{ items, 1 };
+        (void)original.addStack( piece ); // 개체 상태가 있는 조각은 빈 칸에 그대로 놓인다
+        Archive written;
+        original.writeState( written );
+        return vector<uint8>( written.getData(), written.getData() + written.getSize() );
+    };
+    const vector<uint8> refused = writeWithEmptySocketQuality( 3 );
+    const vector<uint8> plain   = writeWithEmptySocketQuality( 0 );
+
+    Inventory restored{ items, 1 };
+    Archive   refusedReading( refused.data(), refused.size() );
+    SW_EXPECT_FALSE( restored.readState( refusedReading ) );
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).isEmpty() );
+    Archive plainReading( plain.data(), plain.size() );
+    SW_REQUIRE_TRUE( restored.readState( plainReading ) ); // 꾸민 꼴 자체는 맞다
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).getSocketed( 0 ).isEmpty() );
+    SW_EXPECT_TRUE( restored.getSlot( 0 ).getSocketed( 1 )._itemID == hashed_string( "gem" ) );
+}
+
 SW_TEST_FILE_END()

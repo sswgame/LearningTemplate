@@ -3,12 +3,14 @@
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Math/Ray.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
@@ -25,6 +27,28 @@ namespace sw
         }
     } // namespace
 
+    bool ExtractionRaidWallDef::isCrossedBy( const float2& from, const float2& to ) const
+    {
+        // 축마다의 슬랩 판정(`Ray::clipSlab`)에 방향 대신 선분 그대로를 넣어, 거리 구간 [0, 1] 이 선분의 처음과 끝이 된다.
+        const float2  span      = to - from;
+        const float32 halfX     = _sizeX * 0.5f;
+        const float32 halfZ     = _sizeZ * 0.5f;
+        float32       nearRatio = 0.0f;
+        float32       farRatio  = 1.0f;
+        const bool    bInX      = Ray::clipSlab( from._x, span._x, _x - halfX, _x + halfX, nearRatio, farRatio );
+        return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio );
+    }
+
+    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutListCorner ) const
+    {
+        const float32 halfX = _sizeX * 0.5f + margin;
+        const float32 halfZ = _sizeZ * 0.5f + margin;
+        inoutListCorner.push_back( float2{ _x - halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z + halfZ } );
+        inoutListCorner.push_back( float2{ _x - halfX, _z + halfZ } );
+    }
+
     ExtractionRaidCatalog::ExtractionRaidCatalog()
         : _rules{}
         , _base{}
@@ -33,9 +57,29 @@ namespace sw
         , _healCatalog{}
         , _listSupply{}
         , _exitCatalog{}
+        , _listWall{}
         , _crateCatalog{}
         , _botCatalog{}
     {
+    }
+
+    bool ExtractionRaidCatalog::isBlocked( const float2& from, const float2& to ) const
+    {
+        for ( const ExtractionRaidWallDef& wall : _listWall )
+        {
+            if ( wall.isCrossedBy( from, to ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool ExtractionRaidCatalog::validateOutsideWall( ValidationContext& context, const utf8* pElement, const utf8* pID, float32 x, float32 z ) const
+    {
+        const float2 point{ x, z };
+        if ( isBlocked( point, point ) == false )
+            return true;
+        context.addError( "ExtractionRaidCatalog.InsideWall", "<%#> '%#' 의 자리 (%#, %#)가 <Wall> 안입니다(닿을 수도 볼 수도 없습니다)", pElement, pID, x, z );
+        return false;
     }
 
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -50,15 +94,32 @@ namespace sw
             Element::of<&ExtractionRaidCatalog::_healCatalog>( "Heal" ),
             Element::of<&ExtractionRaidCatalog::_listSupply>( "Supply" ),
             Element::of<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ),
+            Element::of<&ExtractionRaidCatalog::_listWall>( "Wall" ),
             Element::of<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ),
             Element::of<&ExtractionRaidCatalog::_botCatalog>( "Bot" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
 
-        if ( _ammoCatalog.isEmpty() == false && _exitCatalog.isEmpty() == false )
-            return result;
-        context.addError( "ExtractionRaidCatalog.Incomplete", "<Ammo> 와 <Exit> 가 하나 이상 있어야 합니다(쏠 탄이나 나갈 곳이 없는 판은 끝나지 않습니다)" );
-        return XMLElementReadResult::makeFailed();
+        bool bValid = true;
+        if ( _ammoCatalog.isEmpty() || _exitCatalog.isEmpty() )
+        {
+            context.addError( "ExtractionRaidCatalog.Incomplete", "<Ammo> 와 <Exit> 가 하나 이상 있어야 합니다(쏠 탄이나 나갈 곳이 없는 판은 끝나지 않습니다)" );
+            bValid = false;
+        }
+        bValid = validateOutsideWall( context, "Base", "", _base._x, _base._z ) && bValid;
+        for ( const ExtractionRaidExitDef& exit : _exitCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Exit", exit._id.c_str(), exit._x, exit._z ) && bValid;
+        }
+        for ( const ExtractionRaidCrateDef& crate : _crateCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Crate", crate._id.c_str(), crate._x, crate._z ) && bValid;
+        }
+        for ( const ExtractionRaidBotDef& bot : _botCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Bot", bot._id.c_str(), bot._x, bot._z ) && bValid;
+        }
+        return bValid ? result : XMLElementReadResult::makeFailed();
     }
 
     bool ExtractionRaidCatalog::validateItems( const ItemCatalog& items ) const
@@ -68,9 +129,21 @@ namespace sw
         {
             bValid = validateItem( items, "Ammo", ammo._id, ammo._id ) && bValid;
         }
+        // 방어구는 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 방어구는 주워도 쓸 수 없어 읽을 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
+        const Equipment equipment{ items, _rules._armorSlot.view(), nullptr, nullptr };
         for ( const ExtractionRaidArmorDef& armor : _armorCatalog.getAll() )
         {
-            bValid = validateItem( items, "Armor", armor._id, armor._id ) && bValid;
+            if ( validateItem( items, "Armor", armor._id, armor._id ) == false )
+            {
+                bValid = false;
+                continue;
+            }
+            if ( equipment.canEquip( _rules._armorSlot, armor._id ) == false )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: <Armor> '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", armor._id.c_str(),
+                                 _rules._armorSlot.c_str() );
+                bValid = false;
+            }
         }
         for ( const ExtractionRaidHealDef& heal : _healCatalog.getAll() )
         {

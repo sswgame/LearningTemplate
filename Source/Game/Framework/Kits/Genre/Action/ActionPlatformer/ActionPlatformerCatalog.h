@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
+#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/AIPatternDef.h"
 #include "Game/Framework/Runtime/Character/Movement/PlatformerMotor2D.h"
@@ -312,6 +313,28 @@ namespace sw
         vector<CatalogKey<RunUpgradeDef>> _listUpgrade{}; ///< 이 시설이 파는 영구 강화. 한 판에서 강화 하나는 한 시설만 판다
     };
 
+    /**
+     * @brief 가면 하나(`<Mask id name combo spell swapSpell><Stats health="2"/></Mask>`)입니다. 쓴 동안 콤보 · 주문 · 능력치가 이 가면의 것입니다.
+     * @details 이 가면으로 바꿔 쓰는 순간 교대 기술(`swapSpell`)이 마나 없이 나간다. 바꿔 쓰기는 콤보 전환이라 재사용 대기 · 기술 중의 캔슬 창은 콤보의 `switchCooldown` · `switchMove` 가 정한다.
+     */
+    REFLECT()
+    struct ActionMaskDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+        PROPERTY( Required )
+        string _name{};
+        PROPERTY( Name = "combo", Required )
+        hashed_string _comboID{}; ///< 기술 카탈로그의 콤보. 한 판의 가면끼리 겹치지 않는다
+        PROPERTY( Name = "spell", Required )
+        hashed_string _spellID{};
+        PROPERTY( Name = "swapSpell", Required )
+        hashed_string _swapSpellID{};
+        StatBlock     _stats{}; ///< 자식 `<Stats>` — 쓴 동안만 걸리는 능력치(`ActionRogueStat` 의 이름)
+    };
+
     /** @brief 판의 챕터 하나(`<Chapter floors="3" columns="3" paths="3">`)입니다. 자식 `<Node>` · `<Floor>` 로 갈림길 지도 하나를 정합니다. 마지막 방을 지나면 다음 챕터의 지도로 이어진다. */
     REFLECT()
     struct SW_KIT_API ActionRogueChapterDef
@@ -334,6 +357,7 @@ namespace sw
     /**
      * @brief 방 갈림길을 도는 판(`<Rogue>`)의 규칙입니다. 자식 `<Chapter>` 를 적은 순서로 돌고 `<Facility>` 는 구출한 NPC 의 시설이다.
      * @details 판마다 `combos` · `spells` 에서 하나씩 뽑는다(Have a Nice Death 의 망토 무기 · 주문 조합).
+     *          자식 `<Mask>` 를 적은 판은 가면 둘을 들고 바꿔 쓴다(Skul 의 머리 교대). `startMask` 로 시작하면 콤보 · 주문을 뽑지 않고 쓴 가면의 것을 쓴다.
      */
     REFLECT()
     struct SW_KIT_API ActionRogueDef
@@ -359,10 +383,17 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _satietyPerRoom{ 0 }; ///< 방 하나를 지날 때마다 꺼지는 배부름
         PROPERTY()
-        bool                           _bEndsOnDeath{ false }; ///< 쓰러지면 준비 단계로 돌아가지 않고 판을 진다(진행은 저장한다)
-        vector<ActionRogueChapterDef>  _listChapter{};         ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
+        bool _bEndsOnDeath{ false }; ///< 쓰러지면 준비 단계로 돌아가지 않고 판을 진다(진행은 저장한다)
+        PROPERTY()
+        hashed_string _startMask{}; ///< 판을 시작하며 쓰는 `<Mask>`(비면 가면 없이 시작해 `combos` · `spells` 에서 뽑는다)
+        PROPERTY( Name = "maskRooms" )
+        vector<hashed_string>          _listMaskRoom{}; ///< 이 종류의 방을 지나면 들지 않은 가면 가운데 하나를 고른다
+        vector<ActionRogueChapterDef>  _listChapter{};  ///< 하나 이상. 마지막 챕터의 마지막 방을 지나면 이긴다
         vector<ActionRogueFacilityDef> _listFacility{};
+        vector<ActionMaskDef>          _listMask{}; ///< 자식 `<Mask>`
 
+        /** @brief 이 판의 가면 @p id 입니다. 없으면 nullptr 입니다. */
+        const ActionMaskDef* findMask( const hashed_string& id ) const;
         /** @brief 시설이 적은 강화가 모두 @p upgrades 의 영구 강화인지 봅니다. 아니면 오류를 남기고 false 입니다. 강화는 다른 파일이라 판을 여는 쪽이 부른다. */
         [[nodiscard]] bool validateFacilityUpgrades( const RunUpgradeCatalog& upgrades ) const;
     };
@@ -376,7 +407,7 @@ namespace sw
      *        <State id="aim" frames="20" next="shoot"/><State id="shoot" frames="1" next="patrol" fire="true" fireSpeed="9"/></Pattern></ActionPlatformer>`
      * @details `<Grading>` 과 등급 하나 이상, 몸의 움직임 규칙 `<Motor runSpeed="7" .../>`(모든 칸 필수, 감사 K-4)는 반드시 적는다(없으면 읽기 실패다). 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.
      *          `<RoomPiece>` 는 방에 이어 붙이는 조각, `<Food>` 는 방을 지나면 받는 음식이다.
-     *          패턴의 시작 · 이어지는 상태 이름과 조각의 적 패턴 · 방의 음식은 참조 표(`data_catalog_references.xml` 의 `ActionPlatformer` 줄)가 보고, 틀리면 읽기와 쿠킹이 실패한다.
+     *          패턴의 시작 · 이어지는 상태 이름과 조각의 적 패턴 · 방의 음식 · 판의 `startMask` · 가면의 주문은 참조 표(`data_catalog_references.xml` 의 `ActionPlatformer` 줄)가 보고, 틀리면 읽기와 쿠킹이 실패한다.
      */
     class SW_KIT_API ActionPlatformerCatalog : public XMLCatalog<ActionPlatformerCatalog>
     {
@@ -436,6 +467,8 @@ namespace sw
         [[nodiscard]] bool           loadRogue( const XMLNode& node, ValidationContext& context );
         /** @brief `<Rogue>` 의 `<Chapter>` 를 모두 읽고, 챕터마다 지도가 그어지는지 봅니다(둘째 챕터의 결함을 판 도중에 알지 않게). */
         [[nodiscard]] static bool loadChapters( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue );
+        /** @brief `<Rogue>` 의 `<Mask>` 를 모두 읽고, 겹친 id · 겹친 콤보 · 판이 읽지 않는 능력치 이름 · 갈림길에 없는 `maskRooms` 를 봅니다. 챕터를 읽은 뒤에 부릅니다. */
+        [[nodiscard]] static bool loadMasks( const XMLNode& node, ValidationContext& context, ActionRogueDef& inoutRogue );
         /** @brief `<Rogue>` 가 적은 주문 · 방 종류가 모두 있는지 봅니다(파일 순서와 상관없이 다 읽은 뒤에). 콤보는 기술 카탈로그의 것이라 판을 여는 컴포넌트가 봅니다. */
         [[nodiscard]] bool validateRogues( ValidationContext& context ) const;
         /** @brief 조각을 붙이는 방마다 묶음에 조각이 있고 줄 수와 이음 열이 맞는지 봅니다(어느 씨앗에서도 막힌 방이 나오지 않게). */

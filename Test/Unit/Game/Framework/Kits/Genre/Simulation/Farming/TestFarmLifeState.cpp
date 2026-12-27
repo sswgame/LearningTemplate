@@ -295,7 +295,7 @@ SW_TEST_CASE( FarmLifeTest, HarvestQualityOnTheStackPicksTheRecipeAndTheGiftPoin
     SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 160, 0 ) );
     SW_EXPECT_EQUAL( bag.getItemCount( product ), 2 );
 
-    // 선물은 가장 좋은 묶음(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
+    // 선물은 점수를 더 받는 묶음(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
     SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
     SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
     SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
@@ -324,6 +324,40 @@ SW_TEST_CASE( FarmLifeTest, GiftHandsOverTheBestQualityStack )
     SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
     SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() );
     SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+}
+
+/**
+ * @brief [FarmLifeTest] 결함: 선물이 품질이 가장 높은 묶음을 건네, 품질을 읽지 않는 취향에도 좋은 묶음이 먼저 나갔다. 같은 점수를 받는 묶음 가운데 품질이 가장 낮은 것을 건넨다
+ * @details 변이: `ReputationState::findGiftSlot` 이 품질이 가장 높은 칸을 고르면 정어리(아이템을 적은 취향 — 품질을 읽지 않는다)의 품질 2 묶음이 나가 0 번 칸 단언이 지고,
+ *          달걀(태그 취향 — 품질 1 이상이면 같은 점수)은 품질 2 묶음이 나가 4 번 칸 단언이 진다. 품질이 가장 낮은 칸만 고르면 보통 달걀이 나가 호감이 활동 점수에 그친다(22 가 아니라 20).
+ */
+SW_TEST_CASE( FarmLifeTest, GiftKeepsTheStackBetterThanTheTasteReads )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 6 );
+    const hashed_string fish( "sardine" );
+    const hashed_string egg( "egg" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( fish, 1 );    // 0 번 칸: 보통 정어리
+    (void)bag.addItem( fish, 1, 2 ); // 1 번 칸: 품질 2 정어리
+    (void)bag.addItem( egg, 1 );     // 2 번 칸: 보통 달걀
+    (void)bag.addItem( egg, 1, 2 );  // 3 번 칸: 품질 2 달걀
+    (void)bag.addItem( egg, 1, 1 );  // 4 번 칸: 품질 1 달걀
+    SW_REQUIRE_EQUAL( bag.getSlot( 4 )._quality, 1 );
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, fish, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 12 );
+    SW_EXPECT_TRUE( bag.getSlot( 0 ).isEmpty() ); // 보통 정어리가 나갔다
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+
+    SW_REQUIRE_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 2 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 22 );
+    SW_EXPECT_TRUE( bag.getSlot( 4 ).isEmpty() ); // 취향에 닿는 가장 낮은 품질(1)이 나갔다
+    SW_EXPECT_EQUAL( bag.getSlot( 2 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 3 )._count, 1 );
 }
 
 /**
@@ -524,6 +558,27 @@ SW_TEST_CASE( FarmLifeTest, FairJudgesTheBestStackOfTheEntry )
     (void)full.addItem( produce, 2, 1 );
     SW_EXPECT_TRUE( FarmLifeState::enterFair( *pFair, produce, full, spring, 13, 10 ) == FarmFairResult::Refused );
     SW_EXPECT_EQUAL( full.getItemCount( produce ), 2 );
+}
+
+/**
+ * @brief [FarmLifeTest] 품평회에는 붙는 묶음 가운데 품질이 가장 낮은 것이 나간다 — 붙는 데 필요 없는 더 좋은 묶음은 남는다
+ * @details 변이: `FarmLifeState::enterFair` 가 품질이 가장 높은 칸을 내면 품질 2 자두가 나가 1 번 칸에 상품이 들어오고 품질 단언이 진다.
+ */
+SW_TEST_CASE( FarmLifeTest, FairKeepsTheStackBetterThanItNeeds )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    const FarmFairDef* pFair = data._life.findFair( hashed_string( "fair" ) );
+    SW_REQUIRE_TRUE( pFair != nullptr );
+    Inventory           bag( data._items, 4 );
+    const hashed_string produce( "plum" );
+    (void)bag.addItem( produce, 1, 1 ); // 0 번 칸: 품질 1(붙는 하한)
+    (void)bag.addItem( produce, 1, 2 ); // 1 번 칸: 품질 2
+
+    SW_REQUIRE_TRUE( FarmLifeState::enterFair( *pFair, produce, bag, hashed_string( "Spring" ), 13, 10 ) == FarmFairResult::Won );
+    SW_EXPECT_EQUAL( bag.getItemCount( produce ), 1 );
+    SW_EXPECT_TRUE( bag.getSlot( 1 )._itemID == produce );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._quality, 2 );
 }
 
 SW_TEST_FILE_END()

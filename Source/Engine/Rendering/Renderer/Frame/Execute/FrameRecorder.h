@@ -52,6 +52,8 @@ namespace sw
     struct RHISurfaceRotation;
     class SharedConstantBufferTable;
     struct ViewPassExecuteContext;
+    template <typename TPass>
+    struct PassExecutorBody;
     enum class EngineConstantBuffer : uint8;
     enum class RHISurfaceTransform : uint8;
 
@@ -236,7 +238,9 @@ namespace sw
 
     private:
         friend class ExtensionPassContext;
-        friend struct ViewPassExecuteContext; ///< 제 파일에 사는 실행 원형에게 기록 면을 전달한다(PassExecutorRegistration.h)
+        /// @brief 실행 원형의 몸통(`<원형>PassExecutor.cpp` 의 특수화 — PassExecutorRegistration.h)만 아래 기록 면을 쓴다. 원형을 더해도 이 헤더는 고치지 않는다.
+        template <typename TPass>
+        friend struct PassExecutorBody;
 
         /** @brief 주 출력에 그리는 패스(Present, Canvas)의 대상입니다. 지금 뷰가 정하며 `resolvePresentTarget` 이 구합니다. */
         struct PresentTarget
@@ -256,8 +260,6 @@ namespace sw
             /** @brief 대상의 회전과 논리 크기입니다. 렌더 영역은 `getPhysicalExtent()`, 뷰포트 · 가위는 `mapLogicalRect` 를 거친다. */
             RHISurfaceRotation getRotation() const;
         };
-        /** @brief 이 파일(FrameRecorder.cpp)에 남은 실행 원형(멤버 함수)의 등록 줄입니다. 안쪽 형식이라 private 멤버 이름을 적는다. 원형을 제 파일로 떼면 줄도 함께 나간다. */
-        struct MemberExecutor;
         /// @brief 드로우 루트 상수에서 그림자 타일 원소가 시작하는 칸입니다(binding.hlsli 의 g_SwMaterialCount 다음 g_SwShadowTileEntry · g_SwShadowTileFirstSlot).
         static constexpr uint32 kShadowTileRootConstantOffset = static_cast<uint32>( offsetof( DrawRootConstants, _shadowTileEntry ) / sizeof( uint32 ) );
         /** @brief 그림자 패스가 그리는 타일 하나 — 그 타일(칸 · 행렬), 그 타일이 그리는 컬링 슬롯, 그림자 타일 표(`FrameRenderState::_shadowTileViews`)의 원소입니다. */
@@ -371,12 +373,6 @@ namespace sw
          */
         FUNCTION( DevOnly )
         static PassExecutor findPassExecutor( hashed_string type );
-        /** @brief 그림자 패스입니다. 깊이 첨부의 역할이 그릴 타일을 고른다(ShadowMap 이면 방향광 캐스케이드, LocalShadowMap 이면 점광 · 스폿 타일). */
-        void executeShadowPass( const ViewPassExecuteContext& input );
-        /** @brief 깊이 프리패스입니다. 그린 프레임은 뒤 불투명 패스가 깊이 쓰기 없는 슬롯으로 그린다(`_bHasExecutedDepthPrepass`). */
-        void executeDepthPrepass( const ViewPassExecuteContext& input );
-        /** @brief 2 단계 가림의 뒤 단계입니다(`FramePassRecorder::recordLateOcclusion`). */
-        void executeLateOcclusionPass( const ViewPassExecuteContext& input );
         /** @brief 첨부의 이번 프레임 첫 사용이면 Clear, 아니면 Load 입니다(`markAttachmentCleared`). */
         RHIRenderPassLoadOp getColorLoadFor( const hashed_string& name );
         /**
@@ -384,8 +380,6 @@ namespace sw
          * @param pNamedTextureSRV 이름 바인딩 패스가 머티리얼 칸 띠에 차례로 거는 SRV(`shaderslot::kMaterialTextureCount` 개, `bindForDraw` 의 머티리얼 칸 인자). 없으면 nullptr.
          */
         void executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV = nullptr );
-        /** @brief @p targetName 의 열 묶음 @p slice(폭을 @p sliceCount 로 나눈 것) 하나에만 풀스크린 삼각형을 그립니다. 첨부는 Load 라 나머지 열은 남습니다. */
-        void executeFullscreenColumnSlice( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, uint32 slice, uint32 sliceCount );
         /**
          * @brief 출력 위에 그리는 풀스크린 패스(안개 · 화면 공간 반사 · 왜곡 적용 · TAA)의 뼈대입니다. 선언 입력을 걸고 첫 컬러 출력을 열어 삼각형 하나를 그립니다.
          * @details PSO 가 없으면 입력도 걸지 않고 패스도 열지 않아 출력은 앞 패스의 그림 그대로다. `executeFullscreenInto` 는 PSO 가 없어도 첫 사용의 Clear 로 출력을 비우므로
@@ -398,76 +392,21 @@ namespace sw
          * @return 부른 쪽이 첫 컬러 출력에 그리면 true 입니다. false 면 이 패스의 일은 끝났다(빠졌거나 컴퓨트 구현이 돌았다).
          */
         [[nodiscard]] bool prepareGenericFullscreenPass( const ViewPassExecuteContext& input );
-        /** @brief 톤맵 패스입니다. 일반 풀스크린과 같고, 톤맵이 화면에 바로 그릴 수 있는 뷰(`FrameViewTarget::_bTonemapToOutput`)는 주 출력에 그립니다(`drawTonemapToOutput`). */
-        void executeTonemapPass( const ViewPassExecuteContext& input );
-        /** @brief 디퍼드 조명 패스입니다. 타일 분류를 쓸 수 있으면 타일로(`executeTiledLighting`), 아니면 일반 풀스크린 한 장으로 그립니다. */
-        void executeLightingPass( const ViewPassExecuteContext& input );
-        /** @brief 먼 구름 맵 굽기입니다. 일반 풀스크린과 같고, 맵이 이미 있는 프레임은 이번 열 묶음만 가위로 칠합니다(`executeFullscreenColumnSlice`). */
-        void executeCloudFarBakePass( const ViewPassExecuteContext& input );
         /**
          * @brief 일반 풀스크린 패스의 컴퓨트 구현(`_implementation="Compute"` — 블룸 다운샘플 · 피사계 심도)입니다. 원본 · 깊이를 bindless SRV 로, 출력을 RW 로 묶고 8x8 그룹으로 디스패치합니다.
          * @details 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)은 엔진 상수에서 루트 상수로 옮긴다 — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다. 네이티브 bindless 에서만 부른다.
          */
         void executeComputeImplementation( const ViewPassExecuteContext& input );
-        /**
-         * @brief 디퍼드 조명을 타일 분류로 그립니다(언리얼 Substrate 타일 · 유니티 HDRP 디퍼드 타일). 분류 컴퓨트가 8² 타일마다 종류를 골라 목록 · 간접 인자를 쓰고,
-         *        렌더 패스를 열어 종류마다 그 종류의 엽만 컴파일한 PSO 로 타일 사각형을 간접 그리기 한다. 그린 것이 없는 타일은 어느 목록에도 없다.
-         * @return 타일로 그렸으면 true 입니다. 분류를 쓸 수 없으면(에뮬 백엔드 · 버퍼 · PSO 없음) false 이고 부르는 쪽이 풀스크린 한 장(모든 엽 — 같은 그림)으로 그린다.
-         */
-        [[nodiscard]] bool executeTiledLighting( const ViewPassExecuteContext& input, const hashed_string& target );
         /** @brief @p view 의 디퍼드 조명을 타일 분류로 그릴 수 있으면 true 입니다(네이티브 bindless · 버퍼 · 분류와 종류마다의 PSO) — 뷰 자원 등록이 본다. */
         bool isTiledLightingReady( const FrameViewTarget& view ) const;
-        /** @brief 파이프라인 컴퓨트 패스입니다. 첨부를 RW 텍스처로 묶고 출력 크기만큼 디스패치합니다(`compute_pass.hlsli` 의 루트 상수). */
-        void executeComputePass( const ViewPassExecuteContext& input );
-        /** @brief ForwardOpaque · ForwardOnlyOpaque 입니다. 그림자 맵 입력을 바인딩하고 선언한 첫 컬러 출력에 그립니다. */
-        void executeForwardOpaquePass( const ViewPassExecuteContext& input );
-        /** @brief G버퍼(알베도 · 노멀 MRT)입니다. 노멀 출력이 없거나 PSO 가 없으면 그리지 않습니다. */
-        void executeGBufferPass( const ViewPassExecuteContext& input );
-        /** @brief 투명 큐(메시 투명 배치와 입자)입니다. */
-        void executeTransparentPass( const ViewPassExecuteContext& input );
         /** @brief 모듈 확장 패스의 읽기를 역할 이름으로 걸고 컬러(와 깊이) 타깃을 엽니다(`drawModuleFullscreen` · `drawExtensionElements`). 열지 못하면 false 입니다. */
         bool beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass );
         /** @brief 패스 자원 표를 비우고 패스 종류와 상관없는 프레임 자원(라이트 · 표면 변형 층 · 비 가림)을 겁니다 — XML 패스와 모듈 패스가 함께 부른다. */
         void preparePassBindings( FramePassContext& context );
         /** @brief 첨부 @p source 를 @p destination 으로 통째로 복사하고 대상을 이번 프레임에 칠한 것으로 적습니다. 둘 중 하나가 이번 프레임에 없으면 false 입니다. */
         bool copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination );
-        /** @brief 인버티드 헐 외곽선입니다. 와이어프레임 · 표면 값 보기에서는 빠집니다. */
-        void executeMeshOutlinePass( const ViewPassExecuteContext& input );
-        /** @brief 외곽선 껍질의 깊이만 단일 샘플 장면 깊이에 씁니다(외곽선을 멀티샘플에 그리는 파이프라인). 빠지는 보기 모드는 외곽선과 같습니다. */
-        void executeMeshOutlineDepthPass( const ViewPassExecuteContext& input );
-        /** @brief 인스턴스 강조 패스(HighlightOutline · HighlightSense · 실루엣 HighlightOccludedMask · HighlightOccluded)를 실행합니다. 패스의 강조 방식이 있는 배치만 그리고, 그 안에서 그 방식의 인스턴스만 정점이 남습니다. */
-        void executeHighlightPass( const ViewPassExecuteContext& input );
-        /** @brief 하늘입니다. 씬에 하늘이 없거나 뎁스 · 컬러 출력이 없으면 그리지 않습니다. */
-        void executeSkyPass( const ViewPassExecuteContext& input );
-        /** @brief 볼륨 구름입니다 — 뷰의 기록을 걸고 저해상도 출력에 걸은 뒤 출력을 기록에 복사합니다. 종류의 줄이 이 원형을 고른다(`executor( "VolumetricClouds" )`). */
-        void executeVolumetricCloudsPass( const ViewPassExecuteContext& input );
-        /** @brief 볼륨 안개의 froxel 주입입니다 — 기록 비율 · 그림자 표본 수를 상수로 걸고 지역 안개 볼륨 버퍼를 건다. 누적 단계는 일반 풀스크린 원형으로 돈다. */
-        void executeVolumetricFogPass( const ViewPassExecuteContext& input );
-        /** @brief 안개 패스(`Fog`)를 실행합니다. 안개가 없거나 표면 값 보기에서는 그리지 않습니다. 안개 상수는 `FrameFog` 가, 볼륨은 선언한 FogVolume 입력이 준다. */
-        void executeFogPass( const ViewPassExecuteContext& input );
-        /** @brief 화면 왜곡 누적 — 왜곡 머티리얼의 반투명 배치가 오프셋을 선언한 출력에 더한다. 왜곡이 없는 뷰는 기록하지 않는다. */
-        void executeDistortionPass( const ViewPassExecuteContext& input );
         /** @brief 패스가 선언한 컬러 출력을 모두 선언 차례의 타깃으로 묶어 깊이와 함께 렌더 패스를 엽니다. 이미 쓴 첨부는 불러옵니다. */
         [[nodiscard]] bool beginDeclaredColorPass( const ViewPassExecuteContext& input );
-        /** @brief 화면 공간 반사 패스입니다 — 세기가 있는 후처리 뷰에서만 장면 색 위에 반사를 블렌드합니다. */
-        void executeScreenSpaceReflectionPass( const ViewPassExecuteContext& input );
-        /**
-         * @brief 후처리 머티리얼 패스입니다 — 지금 뷰의 그 자리 블렌더블을 목록 차례로 원본 위에 무게만큼 그립니다(머티리얼마다 풀스크린 하나, 원소 버퍼를 g_SwMaterials 로).
-         * @details 톤맵 앞 · 뒤 자리는 원본을 출력에 복사한 뒤 그리고(그릴 것이 없는 뷰는 셋업이 출력을 원본에 이어 기록하지 않는다), 톤맵 대신 자리는 톤맵 출력 위에 바로 그린다.
-         *          같은 자리의 둘째 머티리얼부터는 앞 결과의 사본을 원본으로 읽는다(언리얼처럼 이어 읽는다 — `FramePostProcessMaterials::prepareChain`).
-         */
-        void executePostProcessMaterialPass( const ViewPassExecuteContext& input );
-        /**
-         * @brief DBuffer 데칼 패스입니다 — DBufferA · B · C 를 지우고 이번 프레임 데칼(`FrameRenderState::_listFrameDecalDraw`, 그리는 차례)마다 상자 뒷면을 그려 프리멀티플라이로 쌓습니다.
-         * @details 베이스 패스(G버퍼 · 포워드 불투명)가 셋을 읽어 셰이딩 전에 표면에 섞는다(언리얼 DBuffer). 데칼이 없는 뷰 · 표면 값 보기는 뷰 패스 고르기가 이 패스를 뺀다.
-         */
-        void executeDecalPass( const ViewPassExecuteContext& input );
-        /** @brief 렌즈 플레어 패스(`LensFlare`)를 실행합니다. 주 시점이 아니거나 스프라이트가 없으면 그리지 않습니다. 스프라이트는 `LensFlareSpriteBuffer` 가 기록 전에 올렸다. */
-        void executeLensFlarePass( const ViewPassExecuteContext& input );
-        /** @brief 최종 출력(백버퍼 · 캡처 · 렌더 텍스처)으로의 블릿입니다. 화면 사각형 · 정수 업스케일 뷰포트를 적용합니다. */
-        void executePresentPass( const ViewPassExecuteContext& input );
-        /** @brief 화면 2D 를 주 출력에 그립니다. 주 출력에 마지막으로 그리는 뷰만 그립니다. */
-        void executeCanvasPass( const ViewPassExecuteContext& input );
         /**
          * @brief 개발 겹치기 목록(`CanvasFrameData::getDevOverlay` — 디버그 HUD · 디버그 드로우)을 사진 캡처를 읽은 뒤 화면에 나가는 대상에 그립니다. 주 출력의 마지막 쓰기 패스 끝에서만 부른다.
          * @details 캡처 실행이면 캡처를 화면에 낸 뒤 화면 대상(`resolveScreenTarget`)에, 아니면 출력(백버퍼)에 그린다 — 캡처 텍스처에는 쓰지 않으므로 스크린샷 · `<ExpectImage>` 골든에 들지 않는다.
@@ -496,8 +435,6 @@ namespace sw
          * @details 기록을 버리는 프레임은 기록 칸에 이번 원본(SourceColor 입력)을 건다. 원본 입력이 없으면 걸지 않고 셰이더가 무효 번호를 본다.
          */
         void bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 이름 바인딩 컴퓨트 패스(`RenderPassInputBinding::Name`)를 돌립니다 — 루트 상수를 선언 차례로 채워 출력 크기만큼 디스패치한다(`executeComputePass` 가 부른다). */
-        void executeNamedComputePass( const ViewPassExecuteContext& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output );
         /** @brief 컴퓨트로 그리는 패스(파이프라인 컴퓨트 · 일반 풀스크린의 컴퓨트 구현)의 PSO 와 RW 출력(첫 컬러 출력)을 찾습니다. 둘 중 하나가 없으면 오류를 한 번 남기고 false 입니다. */
         [[nodiscard]] bool tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput );
         /**
@@ -505,8 +442,6 @@ namespace sw
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
          */
         RHITextureSRVIndex transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
-        /** @brief 이름 바인딩 풀스크린 패스(`Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
-        void executeFullscreenPass( const ViewPassExecuteContext& input );
         /** @brief 패스 @p passDesc 의 첫 컬러 출력의 기록입니다(시간 누적 패스가 자기 지난 출력을 읽는다). 기록이 없으면 nullptr 입니다. */
         const FrameViewHistory* findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const;
         /**
@@ -588,8 +523,6 @@ namespace sw
          *          뷰 자원 등록(`registerViewResources`)이 한 번 정해 `FrameViewTarget::_bTonemapToOutput` 에 둔다 — 병렬 기록하는 두 패스가 같은 답을 본다.
          */
         bool canDrawTonemapToOutput( const FrameViewTarget& view ) const;
-        /** @brief Tonemap 패스의 그리기를 주 출력(캡처를 미리 돌린 화면에 내는 프레임은 화면에도 한 번 더)에 합니다. 입력은 부른 쪽이 걸었습니다. */
-        void drawTonemapToOutput( const ViewPassExecuteContext& input );
         /** @brief @p view 에 자리 @p location 의 그릴 후처리 머티리얼이 있으면 true 입니다(후처리를 끈 뷰는 false). */
         static bool hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location );
         /**
@@ -701,10 +634,6 @@ namespace sw
          * @return 입자 상태를 걸었으면 true 입니다(그릴 것이 없거나 PSO 가 없으면 false — 상태도 그대로다)
          */
         bool drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot );
-        /** @brief 주 시점의 불투명 메시 뒤에 가닥 머리카락을 그립니다(`StrandHairRenderer`). PSO 나 그룸이 없으면 아무것도 하지 않습니다. */
-        void drawStrandHair( FramePassContext& context );
-        /** @brief 열린 그림자 패스의 타일마다 가닥을 그립니다(@p bLocalShadow 면 점광 · 스폿 타일, 아니면 캐스케이드). */
-        void drawStrandHairShadows( FramePassContext& context, bool bLocalShadow );
         /** @brief 지금 패스의 가닥 깊이 PSO 로 그립니다. @p shadowTexelNdc 는 그림자 타일 텍셀의 NDC 폭이고 0 이면 카메라입니다. 그렸으면 true 입니다. */
         [[nodiscard]] bool drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc );
         /**

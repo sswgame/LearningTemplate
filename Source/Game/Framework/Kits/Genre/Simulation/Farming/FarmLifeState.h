@@ -229,7 +229,7 @@ namespace sw
         bool                                 isProjectDone( const FarmProjectDef& project ) const;
         int32                                getDonated( const hashed_string& project, const hashed_string& item ) const;
 
-        /** @brief 꽃다발은 사귀기, 반지는 결혼, 그 밖은 호감도 선물입니다. 받지 않으면 아이템을 남깁니다. */
+        /** @brief 꽃다발은 사귀기, 반지는 결혼, 그 밖은 호감도 선물입니다. 받지 않으면 아이템을 남깁니다. 품질이 다른 묶음이 여럿이면 건넬 묶음은 `ReputationState::findGiftSlot` 이 고릅니다. */
         [[nodiscard]] FarmGiftResult give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day );
         void                         advanceFamily( const FarmFamilyDef& family, const ReputationState& reputation, int32 day );
 
@@ -246,7 +246,7 @@ namespace sw
         /** @brief 와 있는 첫 편지를 읽고 동봉한 것을 가방에 넣습니다. 읽은 편지 id 를 돌려주고, 온 편지가 없거나 담을 자리가 없으면 빈 값이고 편지는 남습니다. */
         [[nodiscard]] optional<hashed_string> readLetter( const FarmLifeCatalog& catalog, const GameFlags& flags, Inventory& bag );
 
-        /** @brief 품평회에 @p item 가운데 품질이 가장 높은 하나를 냅니다. 붙으면 물건을 내고 상품을 받습니다. 떨어지거나 상품을 담을 자리가 없으면 물건은 가방에 남습니다. */
+        /** @brief 품평회에 @p item 가운데 붙는 품질의 하나를 냅니다(붙는 묶음이 여럿이면 품질이 가장 낮은 것). 붙으면 물건을 내고 상품을 받습니다. 떨어지거나 상품을 담을 자리가 없으면 물건은 가방에 남습니다. */
         [[nodiscard]] static FarmFairResult enterFair( const FarmFairDef& fair, const hashed_string& item, Inventory& bag, const hashed_string& season, int32 dayOfSeason, int32 hour );
     };
 } // namespace sw

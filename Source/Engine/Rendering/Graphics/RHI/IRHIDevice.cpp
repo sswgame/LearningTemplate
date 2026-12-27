@@ -755,6 +755,7 @@ namespace sw
         const bool bBindless = kind == RHIHandleKind::BindlessResource || kind == RHIHandleKind::BindlessTexture;
         if ( packed == 0 && bBindless == false )
             return;
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 미룬 해제 줄 · 해제 큐 · 백엔드의 빈 번호 목록은 놓는 쪽(에셋 언로드)의 것이 아니다
         // 미루는 기준은 "지금 든 프레임" 이 아니라 "이 해제 전에 만든 패킷" 이다. 게임 스레드가 짓고 아직 넘기지 않은 패킷도 옛 인덱스를 값으로 들고 있다
         // (GPUScene 배치의 머티리얼 텍스처 SRV). 그래서 다음에 넘길 프레임(넘긴 수 + 1)이 끝난 뒤에 내린다 — 렌더 스레드가 쉬고 있어도 그렇다.
         const uint64 queuedFrameCount = _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire );
@@ -1003,6 +1004,7 @@ namespace sw
 
     IRHISwapChain* IRHIDevice::createSwapChain( const RHISwapChainDesc& desc )
     {
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 창 스왑체인은 백엔드가 든다 — 창을 연 쪽(에디터)의 태그로 세지 않는다
         waitIdle( RHIWaitIdleReason::WindowSwapChain );
         ScopedThreadRoleBorrow borrow{ _renderThread }; // 렌더 스레드가 쉬는 동안 프레임 진행 상태(스왑체인 목록 · 프레임 펜스)를 이 스레드가 빌려 만진다(resize 와 같다)
         IRHISwapChain* const   pSwapChain = createSwapChainInternal( desc );
@@ -1016,6 +1018,7 @@ namespace sw
         const bool bUnchanged = extent.isEmpty() || extent == swapChain.getLogicalExtent();
         if ( bUnchanged )
             return;
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 다시 만든 이미지 뷰 목록도 백엔드의 것이다(`createSwapChain`)
         waitIdle( RHIWaitIdleReason::WindowSwapChain );
         ScopedThreadRoleBorrow borrow{ _renderThread };
         resizeSwapChainInternal( swapChain, extent );
@@ -1447,15 +1450,17 @@ namespace sw
     {
         if ( texture == nullptr || pName == nullptr )
             return;
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 추적기가 드는 이름 글은 텍스처마다 남는다
         if ( _bResourceFrontBound != SW_FALSE )
             getMemoryTracker().setLabel( RHIMemoryKey::makeTexture( texture ), pName );
         setTextureDebugNameNative( texture, pName );
     }
 
-    void IRHIDevice::requireRegistryMutable( const utf8* pCaller ) const
+    ScopedRHIDeviceMemoryTag IRHIDevice::requireRegistryMutable( const utf8* pCaller ) const
     {
         if ( _bResourceFrontBound != SW_FALSE )
             requireRegistryMutableNow( pCaller );
+        return ScopedRHIDeviceMemoryTag{};
     }
 
     RHIFormat IRHIDevice::getTextureFormat( RHITextureHandle texture ) const
@@ -1498,7 +1503,7 @@ namespace sw
 
     RHITextureSRVIndex IRHIDevice::registerBindlessTexture( RHITextureHandle texture )
     {
-        requireRegistryMutable( "registerBindlessTexture" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessTexture" );
         if ( validateBindlessTexture( texture, "registerBindlessTexture" ) == false )
             return kInvalidDescriptorIndex;
         return IRHIDeviceInternal::validateIndex( registerBindlessTextureNative( texture ), "registerBindlessTexture", texture.getPacked() );
@@ -1506,7 +1511,7 @@ namespace sw
 
     bool IRHIDevice::rebindBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        requireRegistryMutable( "rebindBindlessTexture" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "rebindBindlessTexture" );
         return validateBindlessTexture( texture, "rebindBindlessTexture" ) && rebindBindlessTextureNative( index, texture );
     }
 
@@ -1517,7 +1522,7 @@ namespace sw
 
     bool IRHIDevice::activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture )
     {
-        requireRegistryMutable( "activateReservedBindlessTexture" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "activateReservedBindlessTexture" );
         return validateBindlessTexture( texture, "activateReservedBindlessTexture" ) && activateReservedBindlessTextureNative( index, texture );
     }
 
@@ -1529,13 +1534,13 @@ namespace sw
 
     void IRHIDevice::unregisterBindlessTexture( RHITextureSRVIndex index )
     {
-        requireRegistryMutable( "unregisterBindlessTexture" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "unregisterBindlessTexture" );
         IRHIDeviceInternal::reportIndexNotOwned( unregisterBindlessTextureNative( index ), "unregisterBindlessTexture", index.getValue() );
     }
 
     RHIBufferSRVIndex IRHIDevice::registerBindlessBufferSRV( RHIBufferHandle buffer )
     {
-        requireRegistryMutable( "registerBindlessBufferSRV" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessBufferSRV" );
         // 읽기 자리는 구조 버퍼(t)와 상수 버퍼(b)가 같은 표를 쓴다. 정점 버퍼를 SRV 로 거는 곳은 없다(RHIStructuredBuffer · RHIConstantBuffer 만 부른다).
         if ( validateBufferKind( buffer, { RHIBufferKind::Structured, RHIBufferKind::Constant }, "registerBindlessBufferSRV" ) == false )
             return kInvalidDescriptorIndex;
@@ -1544,7 +1549,7 @@ namespace sw
 
     RHIBufferSRVIndex IRHIDevice::registerBindlessBufferSRV( const RHIBufferSlice& slice )
     {
-        requireRegistryMutable( "registerBindlessBufferSRV(slice)" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessBufferSRV(slice)" );
         // 구간은 256 B 배수에서 시작하고 페이지(프레임 칸 하나) 안이다: DX12 CBV 주소 · Vulkan minUniformBufferOffsetAlignment 상한 · DX11 16 상수 · GL · WebGPU 균일 버퍼 오프셋이 모두 256 을 받는다.
         // 상수 버퍼가 아니면 페이지 바이트가 0 이라 여기서 함께 거절한다.
         const uint32 pageBytes = findConstantPageBytes( slice._buffer );
@@ -1563,13 +1568,13 @@ namespace sw
 
     void IRHIDevice::unregisterBindlessResource( RHIBufferSRVIndex index )
     {
-        requireRegistryMutable( "unregisterBindlessResource" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "unregisterBindlessResource" );
         IRHIDeviceInternal::reportIndexNotOwned( unregisterBindlessResourceNative( index ), "unregisterBindlessResource", index.getValue() );
     }
 
     RHIUnorderedAccessIndex IRHIDevice::registerBindlessBufferUAV( RHIBufferHandle buffer )
     {
-        requireRegistryMutable( "registerBindlessBufferUAV" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessBufferUAV" );
         // 쓰기 자리에 거는 곳은 RHIStructuredBuffer 하나다. Vulkan 정점 버퍼에는 STORAGE 용도가 없다.
         if ( validateBufferKind( buffer, { RHIBufferKind::Structured }, "registerBindlessBufferUAV" ) == false )
             return kInvalidDescriptorIndex;
@@ -1578,8 +1583,8 @@ namespace sw
 
     RHIUnorderedAccessIndex IRHIDevice::registerBindlessTextureUAV( RHITextureHandle texture )
     {
-        requireRegistryMutable( "registerBindlessTextureUAV" );
-        RHITextureInfo info{};
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "registerBindlessTextureUAV" );
+        RHITextureInfo                 info{};
         if ( describeTexture( texture, info ) == false )
         {
             SW_LOG_ERROR_ID( "RHI.BindlessTextureUnknown", "%#: %# is not a live texture", "registerBindlessTextureUAV", texture.getPacked() );
@@ -1595,7 +1600,7 @@ namespace sw
 
     void IRHIDevice::unregisterBindlessUAV( RHIUnorderedAccessIndex index )
     {
-        requireRegistryMutable( "unregisterBindlessUAV" );
+        const ScopedRHIDeviceMemoryTag memoryScope = requireRegistryMutable( "unregisterBindlessUAV" );
         IRHIDeviceInternal::reportIndexNotOwned( unregisterBindlessUAVNative( index ), "unregisterBindlessUAV", index.getValue() );
     }
 
@@ -1776,6 +1781,7 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureUpload( RHITextureHandle texture, const RHITextureUploadDesc& desc )
     {
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 올린 텍스처 집합과 백엔드의 전송 표 · 스테이징은 올린 쪽(텍스처 로더)의 것이 아니다
         if ( acceptTextureTransfer( texture, "submitTextureUpload" ) == false || acceptTextureUpload( texture, "submitTextureUpload" ) == false )
             return RHITransferSubmit::makeRejected();
         RHITextureInfo                info{};
@@ -1785,6 +1791,7 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureRegionUpload( RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
     {
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // `submitTextureUpload` 와 같다
         if ( acceptTextureTransfer( texture, "submitTextureRegionUpload" ) == false || acceptTextureUpload( texture, "submitTextureRegionUpload" ) == false )
             return RHITransferSubmit::makeRejected();
         RHITextureInfo                      info{};
@@ -1835,6 +1842,7 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )
     {
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // 되읽기 대기 표와 스테이징은 백엔드가 든다(결과 바이트는 `takeTextureReadback` 이 부른 쪽 배열에 준다)
         if ( acceptTextureTransfer( texture, "submitTextureReadback" ) == false )
             return RHITransferSubmit::makeRejected();
         if ( _bResourceFrontBound != SW_FALSE && acceptTextureReadback( texture, "submitTextureReadback" ) == false )

@@ -66,6 +66,8 @@ class Stage(abc.ABC):
     inputs: tuple[Prerequisite, ...] = ()           # 앞 단계가 만든 것 가운데 있어야 하는 것. 만드는 앞 단계가 없으면 실행기가 시작에서 멈춘다
     steps: tuple[Prerequisite | Job, ...] = ()      # 차례 — 입력은 앞에서 마련하고 갈래는 뒤에서 띄운다(단계 끝에서 모두 합류). 여기 적은 것이 이 단계가 만드는 것이다
     standing_jobs: tuple[Job, ...] = ()             # 통과 기록으로 건너뛰는 단계여도 도는 갈래
+    # 이 단계가 코드 밖에서 실행하는 검증 스크립트(경로 줄 — `/` 로 끝나면 폴더). 코드가 이름 · 명령으로 부르는 것은 적지 않는다(`verify_record._read_stage_scripts` 가 읽는다)
+    script_inputs: tuple[str, ...] = ()
 
     def run(self, shell: StageContext) -> None:
         """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""

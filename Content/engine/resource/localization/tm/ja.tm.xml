@@ -70,6 +70,7 @@
 		<entry source="Base" text="基本値" />
 		<entry source="Base Color" text="ベースカラー" />
 		<entry source="Base preset" text="基準プリセット" />
+		<entry source="Better armor in the bag - wear it" text="バッグにより良い防具がある — 着る" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}" />
 		<entry source="Blackboard key" text="ブラックボードキー" />
@@ -171,6 +172,7 @@
 		<entry source="Drop how many?" text="いくつ捨てますか?" />
 		<entry source="Drop this placement override and use the preset again."
 		       text="この配置の上書きを削除してプリセットを再び使います。" />
+		<entry source="Drop {name}" text="{name}を捨てる" />
 		<entry source="Dropped: {dropped}" text="除外: {dropped}" />
 		<entry source="Duplicate" text="複製" />
 		<entry source="Duplicate row" text="行を複製" />
@@ -200,6 +202,8 @@
 		<entry source="Export as World Warp" text="ワールドワープとして書き出す" />
 		<entry source="Export data preset" text="データプリセットを書き出す" />
 		<entry source="Exposure False Color" text="露出フォールスカラー" />
+		<entry source="Extracted - the bag went to the stash" text="脱出した — バッグは保管庫に入った" />
+		<entry source="Extracting - hold on" text="脱出中 — 持ちこたえろ" />
 		<entry source="FXAA" text="FXAA" />
 		<entry source="Face" text="顔" />
 		<entry source="Field of View" text="視野角" />
@@ -242,6 +246,8 @@
 		<entry source="HDR Paper White" text="HDR ペーパーホワイト" />
 		<entry source="HDR Peak Brightness" text="HDR 最大輝度" />
 		<entry source="HDR10" text="HDR10" />
+		<entry source="HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
+		       text="HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}" />
 		<entry source="Head Bob" text="頭の揺れ" />
 		<entry source="Headphones (3D)" text="ヘッドホン (3D)" />
 		<entry source="Height ratio (0 = pelvis)" text="高さ比(0 = 骨盤)" />
@@ -275,6 +281,7 @@
 		<entry source="Keep these display settings?" text="この表示設定を維持しますか?" />
 		<entry source="Keep these settings? Reverting in {seconds, plural, one {# second} other {# seconds}}."
 		       text="この設定を維持しますか? {seconds} 秒後に元に戻ります。" />
+		<entry source="Kept {kept}  Lost {lost}" text="保管 {kept}個  喪失 {lost}個" />
 		<entry source="Keyboard &amp; Mouse" text="キーボードとマウス" />
 		<entry source="Kind" text="種類" />
 		<entry source="Kits" text="キット" />
@@ -623,6 +630,8 @@
 		<entry source="Start in process" text="インプロセスで開始" />
 		<entry source="Start maintenance" text="メンテナンス開始" />
 		<entry source="Started" text="開始" />
+		<entry source="Stash {count}" text="保管庫 {count}個" />
+		<entry source="Stash {count}  Selected {item} x{amount}" text="保管庫 {count}個  選択 {item} x{amount}" />
 		<entry source="Stereo" text="ステレオ" />
 		<entry source="Stick Dead Zone" text="スティックのデッドゾーン" />
 		<entry source="Stop" text="停止" />
@@ -637,6 +646,10 @@
 		<entry source="Swap" text="入れ替え" />
 		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="タグ" />
+		<entry source="Take - Store - Next slot - Wear armor. Leave the base to deploy"
+		       text="取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃" />
+		<entry source="Take - Store - Next slot. Leave the base to deploy"
+		       text="取り出す · しまう · 次の枠 — 基地を出ると出撃" />
 		<entry source="Target bones" text="ターゲットボーン" />
 		<entry source="Target object" text="対象オブジェクト" />
 		<entry source="Target yaw" text="ターゲットのヨー" />
@@ -688,6 +701,8 @@
 		<entry source="Ticket" text="料金" />
 		<entry source="Time" text="時刻" />
 		<entry source="Time (s)" text="時間(秒)" />
+		<entry source="Time {time}  Rounds {rounds}  Visible {visible}"
+		       text="残り時間 {time}  弾 {rounds}  見える敵 {visible}" />
 		<entry source="To" text="宛先" />
 		<entry source="Toggle" text="切り替え" />
 		<entry source="Too fast, try again soon" text="速すぎます。少し待ってください" />
@@ -766,6 +781,7 @@
 		<entry source="You are muted ({seconds} s left)" text="チャットが禁止されています(残り{seconds}秒)" />
 		<entry source="You cannot buy this any more." text="これ以上購入できません。" />
 		<entry source="You cannot equip this there." text="そこには装備できません。" />
+		<entry source="You did not make it back - the bag is lost" text="戻れなかった — バッグを失った" />
 		<entry source="You have changes that are not applied." text="適用していない変更があります。" />
 		<entry source="You have not joined this channel" text="このチャンネルに参加していません" />
 		<entry source="Your bag is full." text="バッグがいっぱいです。" />
@@ -820,10 +836,13 @@
 		<entry source="{issueCount} problems" text="問題 {issueCount} 個" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
+		<entry source="{name} (cursed for {rooms} rooms)" text="{name}({rooms}部屋のあいだ呪い)" />
+		<entry source="{name} ({price} gold)" text="{name}(金貨 {price})" />
 		<entry source="{name} - {nodesCount, plural, one {# node} other {# nodes}}, {wiresCount, plural, one {# wire} other {# wires}}, {issueCount, plural, one {# problem} other {# problems}}"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
 		<entry source="{name} - {nodesCount} nodes, {wiresCount} wires, {issueCount} problems"
 		       text="{name} - ノード {nodesCount} 個、ワイヤー {wiresCount} 本、問題 {issueCount} 個" />
+		<entry source="{name} x{count}" text="{name} x{count}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: カット {cutTriangleCount}/{triangleCount}({cutRatio}%)、頂点 {movedVertexCount} 個移動、最大押し出し {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -840,6 +859,7 @@
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="スロット {slotsCount} 個、セット {setsCount} 個、プリセット {presetsCount} 個" />
+		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"

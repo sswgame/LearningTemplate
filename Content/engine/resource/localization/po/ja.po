@@ -14,6 +14,31 @@ msgctxt "-1s"
 msgid "-1s"
 msgstr "-1秒"
 
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceCursed"
+msgid "{name} (cursed for {rooms} rooms)"
+msgstr "{name}({rooms}部屋のあいだ呪い)"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoiceDrop"
+msgid "Drop {name}"
+msgstr "{name}を捨てる"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionRogueRun.cpp
+msgctxt "ActionPlatformer.ChoicePrice"
+msgid "{name} ({price} gold)"
+msgstr "{name}(金貨 {price})"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.ChoiceSlot"
+msgid "{slot}. {choice}"
+msgstr "{slot}. {choice}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ActionPlatformer/Client/ActionPlatformerHUDViewModel.cpp
+msgctxt "ActionPlatformer.FoodCount"
+msgid "{name} x{count}"
+msgstr "{name} x{count}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/key_rebind.ui.xml
 msgctxt "Already used by"
@@ -414,6 +439,56 @@ msgstr "区間の間に表示する字幕行のローカライズキー(Namespac
 msgctxt "Enum.Unknown"
 msgid "unknown"
 msgstr "不明"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.BasePrompt"
+msgid "Take - Store - Next slot - Wear armor. Leave the base to deploy"
+msgstr "取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.EquipPrompt"
+msgid "Better armor in the bag - wear it"
+msgstr "バッグにより良い防具がある — 着る"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracted"
+msgid "Extracted - the bag went to the stash"
+msgstr "脱出した — バッグは保管庫に入った"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Extracting"
+msgid "Extracting - hold on"
+msgstr "脱出中 — 持ちこたえろ"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Lost"
+msgid "You did not make it back - the bag is lost"
+msgstr "戻れなかった — バッグを失った"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Raid"
+msgid "Time {time}  Rounds {rounds}  Visible {visible}"
+msgstr "残り時間 {time}  弾 {rounds}  見える敵 {visible}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Settled"
+msgid "Kept {kept}  Lost {lost}"
+msgstr "保管 {kept}個  喪失 {lost}個"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Stash"
+msgid "Stash {count}"
+msgstr "保管庫 {count}個"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.StashSelected"
+msgid "Stash {count}  Selected {item} x{amount}"
+msgstr "保管庫 {count}個  選択 {item} x{amount}"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.Status"
+msgid "HP {health}  Bleed {bleed}  Armor {armor}  Bag {bag}"
+msgstr "HP {health}  出血 {bleed}  防具 {armor}  バッグ {bag}"
 
 #. Context: TextWidget._text
 #: engine/ui/screens/replay_bar.ui.xml

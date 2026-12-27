@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOVariantManager.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
@@ -243,14 +242,10 @@ namespace sw
                     desc._pixelEntryPoint = string( ShaderStageInfo::resolveEntryPoint( string_view{}, ShaderStage::Pixel ) );
                 bChanged = true;
             }
-            // 같은 이름은 머티리얼 값으로 바꾼다(패스의 MATERIAL_TEXTURE_COUNT=0 → 머티리얼 칸 수) — 쿠커와 같은 함수(MaterialPermutation::mergeDefine).
-            for ( const string& defineString : pPermutation->_listDefine )
-            {
-                if ( VectorUtil::contains( desc._listShaderDefine, defineString ) )
-                    continue;
-                MaterialPermutation::mergeDefine( desc._listShaderDefine, defineString );
+            // 머티리얼 셰이더로 그리는 배치만 머티리얼 define 을 모두 받는다(패스의 MATERIAL_TEXTURE_COUNT=0 → 머티리얼 칸 수). 패스 셰이더로 그리는 배치는 깊이 패스의 등장 디더뿐이라
+            // 머티리얼마다 같은 셰이더를 다시 요청하지 않고, 렌더 상태도 같으면 아래에서 패스 PSO 를 그대로 쓴다 — 쿠커와 같은 함수다.
+            if ( passInfo.mergeMaterialDefines( pPermutation->_listDefine, desc._listShaderDefine ) )
                 bChanged = true;
-            }
         }
 
         // 메시 정점 형식이 다르면 입력 레이아웃만 다른 PSO 다(지형의 Full 형식).

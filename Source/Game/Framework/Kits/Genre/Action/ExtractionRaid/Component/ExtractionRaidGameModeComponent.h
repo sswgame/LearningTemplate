@@ -5,6 +5,7 @@
  *          보관함만 진행 파일(씬 칸 `_progressFile` — 없으면 판을 열지 않는다)로 남기고, 쓰는 때는 둘뿐이다: 기지를 나선 걸음(가방이 보관함을 떠났다)과 정산이 끝난 걸음.
  *          그래서 출격 중에 꺼진 판은 가방을 잃고, 기지에서 나가기만 한 판은 보관함이 그대로다. 읽지 못한 파일은 덮어쓰지 않는다.
  *          입력 · 모습 · HUD 는 클라이언트 모듈(`Game_Client_ExtractionRaid` 의 `ExtractionRaidViewComponent`)이 이 디렉터의 명령 · 읽기 API 로만 다룬다.
+ *          자동 플레이(`isAutoPlayOn`)가 켜지면 플레이어 입력 대신 `ExtractionRaidRun::makeBotCommand` 의 명령으로 돈다.
  *          시나리오: `dev/game/automation/scrap_run/`.
  */
 #pragma once
@@ -45,7 +46,7 @@ namespace sw
         void setCommand( const ExtractionRaidCommand& command ) { _command = command; }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false; }
+        bool isAcceptingInput() const override { return isStarted() && isMatchEnded() == false && isAutoPlayOn() == false; }
         /** @brief 열린 판의 규칙 상태입니다. 열린 판에서만 부른다(클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다. */
         const ExtractionRaidRun&     getRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         const ExtractionRaidCatalog* findCatalog() const { return _pCatalog.get(); }
@@ -62,7 +63,7 @@ namespace sw
         optional<float32> findPlayerZ() const;
         FUNCTION( Watch = "ExtractionRaid.BleedCount", Tooltip = "Bleed stacks on the player" )
         optional<int32> findBleedCount() const;
-        FUNCTION( Watch = "ExtractionRaid.ArmorTier", Tooltip = "Highest armor tier carried in the bag (0: none)" )
+        FUNCTION( Watch = "ExtractionRaid.ArmorTier", Tooltip = "Tier of the armor worn in the equipment slot (0: none)" )
         optional<int32> findArmorTier() const { return _run.transform( &ExtractionRaidRun::computeArmorTier ); }
         FUNCTION( Watch = "ExtractionRaid.BagItems", Tooltip = "Items carried in the raid bag" )
         optional<int32> findBagItemCount() const;

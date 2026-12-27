@@ -31,6 +31,8 @@
   <Data kind="rtsunits" owner="frontiertown" asset="76d4b3db0b1f18238f653be840042028"/>
   <Data kind="flags" owner="ghosthunt" asset="26719f839fd891613adfe18bd2d6c48b"/>
   <Data kind="ghosts" owner="ghosthunt" asset="4a25d6ca496e4a39bfbc4c15f0586d03"/>
+  <Data kind="law" owner="harborrunner" asset="1407c6ba210e4a05892f0002db6d41d7"/>
+  <Data kind="quests" owner="harborrunner" asset="0a57bde837fa487b8f1f53ef99dc23cb"/>
   <Data kind="crops" owner="harvestvalley" asset="9c2564bf5a22995137a67e7208dcda89"/>
   <Data kind="estate" owner="harvestvalley" asset="f4aedeab23ba4512882d4dfb9495f963"/>
   <Data kind="farmlife" owner="harvestvalley" asset="9e4b7c1a2f5d4860b3a7c9d0e1f26b85"/>
@@ -44,6 +46,7 @@
   <Data kind="flags" owner="lanterndeep" asset="d24418ffa4c848129d467da7f68d166e"/>
   <Data kind="metroidvania" owner="lanterndeep" asset="3018a836443f42fe9c11ccd14f72001b"/>
   <Data kind="western" owner="lastcamp" asset="4d59586ca74b46fd97af9a964c25c025"/>
+  <Data kind="actionplatformer" owner="maskrelay" asset="b925c66927b53f54f54058ca9afe8e2b"/>
   <Data kind="creatures" owner="meadowvillage" asset="d2b7d1327fdd49fcf0b2b71c9ee267e2"/>
   <Data kind="crops" owner="meadowvillage" asset="5efbe5ce055cfd4987645616fe67011c"/>
   <Data kind="flags" owner="meadowvillage" asset="dd0f71b4a7d2d846c888031bc72974e6"/>

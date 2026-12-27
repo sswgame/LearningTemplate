@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  가면 릴레이 미니게임(maps/mask_relay) — 문 닫은 극장을 지나 무대의 프롬프터를 쓰러뜨리는 판. 가면 둘을 들고 바꿔 쓰며, 바꾸는 순간 새 가면의 교대 기술이 나간다.
+  가면마다 콤보 · 주문 · 교대 기술 · 능력치가 다르다(<Rogue> 의 <Mask>). 의상실(Wardrobe)을 지나면 들지 않은 가면 가운데 하나를 고르고, 두 칸이 차 있으면 셋 가운데 하나를 버린다.
+  방은 글자 하나가 1 m 이고 31 x 10 칸이 화면 하나다. 서 있는 몸의 가운데는 딛는 면 + 0.45 라 적의 y 도 그 값이다(적은 떨어지지 않는다).
+  축복 · 영구 강화는 mask_relay.runupgrades.xml, 콤보와 바꿔 쓰기의 재사용 대기(switchCooldown)는 mask_relay.moves.xml 이다.
+-->
+<ActionPlatformer>
+	<!-- 공중에서 한 번 더 뛰고 한 번 돌진한다 -->
+	<Motor halfExtents="0.35,0.45" runSpeed="7.5" groundAcceleration="75" airAcceleration="50" jumpHeight="3" timeToApex="0.36" fallGravityScale="1.7" jumpCutRatio="0.45" maxFallSpeed="19" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="19" dashDuration="0.14" dashCooldown="0.35" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="1" airDashCount="1" wallJump="true"/>
+	<Grading time="1" hits="1" collect="0">
+		<Grade id="S" min="85"/>
+		<Grade id="A" min="60"/>
+		<Grade id="B" min="0"/>
+	</Grading>
+	<Stage id="playhouse" name="Shuttered Playhouse" parTime="480" lives="1" hitTolerance="12">
+		<Respawn>
+			<Policy kind="NearestSpawnPoint"/>
+		</Respawn>
+	</Stage>
+	<!-- 적 패턴. moveX 는 플레이어 쪽이 양수, 60 프레임이 1 초다. 때리기 전에 멈칫하는 상태(brace · wind)가 피하거나 가면을 바꿀 틈이다 -->
+	<Pattern id="sandbag" start="hang">
+		<State id="hang"/>
+	</Pattern>
+	<Pattern id="stagehand" start="doze">
+		<State id="doze" near="8" onNear="shuffle"/>
+		<State id="shuffle" moveX="0.9" near="1.1" onNear="brace" onHit="reel"/>
+		<State id="brace" frames="22" next="shove" onHit="reel"/>
+		<State id="shove" attack="true" frames="12" next="pant"/>
+		<State id="pant" frames="40" next="shuffle" onHit="reel"/>
+		<State id="reel" moveX="-0.7" frames="14" next="shuffle"/>
+	</Pattern>
+	<Pattern id="usher" start="wait">
+		<State id="wait" near="12" onNear="wind"/>
+		<State id="wind" frames="40" next="fling" onHit="duck"/>
+		<State id="fling" fire="true" fireSpeed="7.5" frames="75" next="wind" onHit="duck"/>
+		<State id="duck" frames="22" next="wind"/>
+	</Pattern>
+	<!-- 날아다니는 것은 놓인 높이에 떠서 옆으로만 움직인다 -->
+	<Pattern id="dust_moth" start="cling">
+		<State id="cling" near="7" onNear="flutter"/>
+		<State id="flutter" moveX="1" near="1" onNear="brush" onHit="scatter"/>
+		<State id="brush" attack="true" frames="10" next="drift"/>
+		<State id="drift" moveX="-1" frames="45" next="flutter" onHit="scatter"/>
+		<State id="scatter" moveX="-1" frames="18" next="flutter"/>
+	</Pattern>
+	<Pattern id="marionette" start="slack">
+		<State id="slack" near="9" onNear="jerk"/>
+		<State id="jerk" moveX="0.55" near="1.15" onNear="wind"/>
+		<State id="wind" frames="34" next="drop"/>
+		<State id="drop" attack="true" frames="14" next="tangle"/>
+		<State id="tangle" frames="65" next="jerk"/>
+	</Pattern>
+	<!-- 무대의 프롬프터. 걸어와 치고 → 대본을 던지며 물러서고 → 마지막에는 쉬지 않고 몰아친다 -->
+	<Pattern id="prompter" start="hush">
+		<State id="hush" near="18" onNear="pace"/>
+		<State id="pace" moveX="0.75" frames="110" next="cue" near="1.15" onNear="wind"/>
+		<State id="wind" frames="28" next="rap"/>
+		<State id="rap" attack="true" frames="14" next="mutter"/>
+		<State id="mutter" frames="50" next="pace"/>
+		<State id="cue" fire="true" fireSpeed="7.5" frames="45" next="pace"/>
+		<State id="back_off" moveX="-0.8" frames="36" next="page_low"/>
+		<State id="page_low" fire="true" fireSpeed="6" frames="22" next="page_high"/>
+		<State id="page_high" fire="true" fireSpeed="10" frames="38" next="rush"/>
+		<State id="rush" moveX="1" frames="65" next="back_off" near="1.15" onNear="quick_wind"/>
+		<State id="quick_wind" frames="16" next="quick_rap"/>
+		<State id="quick_rap" attack="true" frames="14" next="back_off"/>
+		<State id="rant" moveX="1" frames="38" next="torn_page" near="1.15" onNear="last_wind"/>
+		<State id="last_wind" frames="13" next="last_rap"/>
+		<State id="last_rap" attack="true" frames="12" next="torn_page"/>
+		<State id="torn_page" fire="true" fireSpeed="9" frames="24" next="rant"/>
+		<Phase below="0.65" start="back_off"/>
+		<Phase below="0.3" start="rant"/>
+	</Pattern>
+	<!-- 가면의 주문과 교대 기술. 교대 기술은 바꿔 쓰는 순간 마나 없이 나가므로 mana 를 0 으로 적는다 -->
+	<Spell id="paper_dart" name="Paper Dart" kind="Bolt" damage="2" mana="2" range="10"/>
+	<Spell id="confetti_burst" name="Confetti Burst" kind="Nova" damage="1" mana="0" range="3.5"/>
+	<Spell id="stomp" name="Stomp" kind="Nova" damage="2" mana="3" range="4"/>
+	<Spell id="bellow" name="Bellow" kind="Nova" damage="2" mana="0" range="5"/>
+	<Spell id="long_beak" name="Long Beak" kind="Bolt" damage="3" mana="3" range="14"/>
+	<Spell id="wing_gust" name="Wing Gust" kind="Bolt" damage="3" mana="0" range="8"/>
+	<Spell id="veil" name="Veil" kind="Nova" damage="1" mana="1" range="3"/>
+	<Spell id="last_word" name="Last Word" kind="Bolt" damage="4" mana="0" range="6"/>
+	<!-- 첫 방: 눈앞의 모래주머니를 쳐 보고 안쪽의 무대 일꾼과 싸운다 -->
+	<Room id="foyer" kind="Foyer" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#..............-----..........#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="sandbag" x="5" y="1.45" health="1"/>
+		<Enemy pattern="stagehand" x="22" y="1.45" health="3"/>
+	</Room>
+	<!-- 의상실: 지나면 가면 하나를 고른다(<Rogue> 의 maskRooms). 들머리의 모래주머니는 교대 기술 넷이 모두 닿는 거리(2.5 m)라 가면을 바꿔 써 보는 자리다 -->
+	<Room id="wardrobe_racks" kind="Wardrobe" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.......-----.....-----.......#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#............#####............#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="sandbag" x="4" y="1.45" health="9"/>
+		<Enemy pattern="stagehand" x="11" y="1.45" health="2"/>
+		<Enemy pattern="usher" x="20.5" y="4.45" health="2"/>
+	</Room>
+	<Room id="wardrobe_trunks" kind="Wardrobe" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#........###.........###......#"/>
+		<Row tiles="#.......#####.......#####.....#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="sandbag" x="4" y="1.45" health="9"/>
+		<Enemy pattern="dust_moth" x="16.5" y="2.4" health="2"/>
+		<Enemy pattern="marionette" x="26.5" y="1.45" health="4"/>
+	</Room>
+	<Room id="gallery_boxes" kind="Gallery" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#..........---------..........#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#....------.........------....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="usher" x="15.5" y="7.45" health="3"/>
+		<Enemy pattern="stagehand" x="13" y="1.45" health="3"/>
+		<Enemy pattern="dust_moth" x="23" y="5.2" health="2"/>
+	</Room>
+	<Room id="gallery_aisle" kind="Gallery" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.........-----------.........#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#......##.............##......#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="marionette" x="15" y="1.45" health="4"/>
+		<Enemy pattern="usher" x="23.5" y="2.45" health="2"/>
+		<Enemy pattern="stagehand" x="26" y="1.45" health="3"/>
+	</Room>
+	<Room id="understage" kind="Trapdoor" startX="1.5" startY="1.6">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.....-----.........-----.....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............####............#"/>
+		<Row tiles="#............######...........#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="dust_moth" x="8" y="6.2" health="2"/>
+		<Enemy pattern="dust_moth" x="22" y="6.2" health="2"/>
+		<Enemy pattern="marionette" x="24" y="1.45" health="5"/>
+	</Room>
+	<Room id="main_stage" kind="Stage" startX="1.5" startY="1.6" cutscene="prompter_speaks">
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#............-----............#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#....-----...........-----....#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="#.............................#"/>
+		<Row tiles="###############################"/>
+		<Enemy pattern="prompter" x="23" y="1.45" health="20"/>
+	</Room>
+	<!-- 도트 컷신: 무대에 들어서면 보인다(공격 키로 건너뛴다) -->
+	<Cutscene id="prompter_speaks">
+		<Ink key="c" color="0.55,0.12,0.16,1"/>
+		<Ink key="k" color="0.16,0.15,0.2,1"/>
+		<Ink key="w" color="0.92,0.9,0.82,1"/>
+		<Panel text="The curtain never fell on the last play." time="2">
+			<Row tiles="cccccccccccc"/>
+			<Row tiles="cc........cc"/>
+			<Row tiles="c..........c"/>
+			<Row tiles="c..........c"/>
+			<Row tiles="c..........c"/>
+			<Row tiles="c..........c"/>
+		</Panel>
+		<Panel text="The Prompter still feeds lines to an empty house." time="2.5">
+			<Row tiles="cccccccccccc"/>
+			<Row tiles="cc........cc"/>
+			<Row tiles="c....kk....c"/>
+			<Row tiles="c...kwwk...c"/>
+			<Row tiles="c...kkkk...c"/>
+			<Row tiles="c..kkkkkk..c"/>
+		</Panel>
+	</Cutscene>
+	<!-- 가면을 쓰고 시작하므로 콤보 · 주문을 뽑지 않는다. 쓰러지면 판을 지고(endsOnDeath) 금화와 산 강화만 남는다 -->
+	<Rogue id="playhouse" startMask="motley" maskRooms="Wardrobe" health="8" mana="6" manaPerKill="1" gold="12" endsOnDeath="true">
+		<Chapter floors="6" columns="2" paths="2">
+			<Node kind="Gallery" weight="2"/>
+			<Node kind="Trapdoor" weight="1"/>
+			<Floor index="0" kind="Foyer"/>
+			<Floor index="1" kind="Wardrobe"/>
+			<Floor index="4" kind="Wardrobe"/>
+			<Floor index="-1" kind="Stage"/>
+		</Chapter>
+		<!-- 어릿광대: 빠른 세 번. 떡대: 느린 두 번과 체력. 왜가리: 긴 찌르기와 주문. 미망인: 센 두 번, 대신 더 아프게 맞는다 -->
+		<Mask id="motley" name="Motley Mask" combo="motley" spell="paper_dart" swapSpell="confetti_burst"/>
+		<Mask id="ogre" name="Ogre Mask" combo="ogre" spell="stomp" swapSpell="bellow">
+			<Stats health="4" melee="1"/>
+		</Mask>
+		<Mask id="heron" name="Heron Mask" combo="heron" spell="long_beak" swapSpell="wing_gust">
+			<Stats mana="3" spell="1"/>
+		</Mask>
+		<Mask id="widow" name="Widow Mask" combo="widow" spell="veil" swapSpell="last_word">
+			<Stats melee="2" taken="1"/>
+		</Mask>
+	</Rogue>
+</ActionPlatformer>

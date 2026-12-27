@@ -155,7 +155,7 @@ namespace sw
         bool hasDLC() const;
         /**
          * @brief 규칙의 패턴(항상 담기 `PackAlwaysCookRule` · 씬 청크 `PackSplitSettings::_listScenePattern`)에 맞춰 볼 id 입니다. 파는 DLC 팩(`dlc/<이름>`)의 파일은 같은 상대 경로의 게임 id(`game/<아래>`)이고 나머지는 그대로다.
-         * @details DLC 뿌리는 게임 뿌리와 같은 상대 경로를 쓴다(FolderLayout "게임 여러 개 구조"). 게임 규칙(`game/maps/**`)을 DLC 마다 다시 적지 않고 DLC 의 맵 · 정의 · 입력이 같은 규칙을 따른다
+         * @details DLC 뿌리는 게임 뿌리와 같은 상대 경로를 쓴다(FolderLayout "게임 여러 개 구조"). 게임 규칙(`game/maps/` 아래 전부)을 DLC 마다 다시 적지 않고 DLC 의 맵 · 정의 · 입력이 같은 규칙을 따른다
          *          (언리얼 Asset Manager 의 스캔 규칙이 플러그인 콘텐츠에도 같은 폴더 규칙으로 닿는 자리, 기억에 의존). 규칙이 닿는 팩(`PackRuleScope`)은 원래 id 로 본다.
          */
         [[nodiscard]] static string makeRuleMatchID( string_view assetID );

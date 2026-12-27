@@ -9,11 +9,12 @@ Scripts/verify/verify_record.py
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
   일부 단계만 읽지 않는 파일(부하 예산 표)은 `_stageNonInputPaths` 에 경로마다 건너뛸 단계를 적는다. push 게이트는 이 표를 보지 않는다.
+  검증 스크립트(`Scripts/verify` 의 .py 와 그 테스트 `Test/Scripts/verify`)는 적지 않는다. 단계가 실행하는 것을 단계 표의 코드에서 읽어(`_read_stage_scripts`), 그 단계가 쓰는 정의가 그대로인 파일은 입력에서 뺀다.
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/setup.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests · passed_items · load_groups)은 `_update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `_read_record` 가 까닭을 찍고 멈춘다.
-- `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로)}.
+- `build/Verify/failed_tests.json`: 기록 칸(`changed` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 이름(`changed` 는 못 끝낸 몫을 고른 파일 경로), `gpu-release` 는 통과가 유효한 체인 단계도}.
   다음 실행이 같은 단계에서 이어 돈다(`find_resume_point`): 진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이고 이 커밋의 조상이면 진 이름과 진 커밋 뒤 바뀐 것만 돈다.
   소스가 바뀌어도 통과한 항목은 다시 돌지 않는다(사용자 결정 2026-11-30: 묶음마다 전체를 돌지 않는다, 바뀐 소스가 깨뜨린 통과 항목은 다음 묶음의 증분 빌드 · 단위가 드러낸다).
   통과하면 칸을 지운다. 단계 하나가 지면 뒤 단계는 돌지 않으므로 그 단계의 통과한 하위 일은 진 커밋의 통과 기록으로 건너뛴다(`preflight_run._is_step_covered`).
@@ -46,10 +47,11 @@ from typing import Iterable, Mapping, Sequence, Callable
 
 from common.key_tables import ReportKey, ReportKind, StaleReportError, require_test_report
 from common.config_file import require_table, require_value, read_json
-from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, run_git
+from common.git import run_git_or_raise, get_main_working_tree, list_changed_files, read_blobs, run_git
 from common.content_layout import SCENARIO_NAME
 from common.project_constants import DIR_STATE
-from common.script_command import CommandError
+from common.project_paths import SCRIPT_TEST_ROOT
+from common.script_command import COMMANDS, CommandError
 from common.app_run import PASSED_RESULTS, SKIP_EXIT_LABELS, UNFINISHED_RESULT, AppExitLabel, StageRun, read_json_object, read_stage_runs, to_stage_report, find_dump_path
 from common.run_process import ExitCode
 from common.file_store import lock_shared_file, replace_text_atomically
@@ -516,10 +518,14 @@ def format_progress_line(label: str, text: str) -> str:
     return f"[{time.strftime('%H:%M:%S')}] [{label}] {text}" if label else f"[{time.strftime('%H:%M:%S')}] {text}"
 
 
+def _is_listed_path(path: str, list_prefix: Sequence[str]) -> bool:
+    """@p path 가 경로 줄 @p list_prefix 에 드나 — 줄은 `/` 로 끝나면 폴더, `*` 가 있으면 글롭, 아니면 파일 하나다."""
+    return any(fnmatch.fnmatchcase(path, prefix) if "*" in prefix else path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in list_prefix)
+
+
 def is_non_input(path: str, list_prefix: Sequence[str]) -> bool:
-    """`.md` 는 어느 폴더든 입력이 아니다(사용자 결정 2026-12-22: 문서는 검증 없이 push). `list_prefix` 의 줄은 `/` 로 끝나면 폴더, `*` 가 있으면 글롭, 아니면 파일 하나다."""
-    return path.endswith(".md") or any(
-        fnmatch.fnmatchcase(path, prefix) if "*" in prefix else path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in list_prefix)
+    """`.md` 는 어느 폴더든 입력이 아니다(사용자 결정 2026-12-22: 문서는 검증 없이 push). 나머지는 `list_prefix` 에 든 경로다(`_is_listed_path`)."""
+    return path.endswith(".md") or _is_listed_path(path, list_prefix)
 
 
 def find_input_changes(list_changed: Iterable[str], list_prefix: Sequence[str]) -> list[str]:
@@ -621,11 +627,24 @@ def find_resume_point(project_root: Path, sha: str, record: str, floor: str) -> 
     return list_resume_records(project_root, sha, record, floor).get(record)
 
 
-def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str]) -> int:
-    """기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과)."""
+def read_passed_stages(project_root: Path, record: str, failed_sha: str) -> tuple[str, ...]:
+    """
+    기록 칸 @p record 가 @p failed_sha 에서 진 실행의 것이면 그때까지 통과가 유효한 체인 단계(`write_failed_tests`), 다른 커밋의 기록이면 빈 것이다.
+    이어 돌 수 있는 커밋인지는 `find_resume_point` 가 먼저 본다 — 그 진 커밋을 넘긴다.
+    """
+    failure = read_failed_tests(get_main_working_tree(project_root)).get(record, {})
+    return tuple(failure.get("passed_stages", ())) if failure.get("sha") == failed_sha else ()
+
+
+def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_passed_stage: Sequence[str] = ()) -> int:
+    """
+    기록 칸의 진 테스트 이름을 적는다. 이름이 비면 그 칸을 지운다(통과).
+    @p list_passed_stage 는 이 커밋까지 통과가 유효한 체인 단계(시나리오 경로)다 — 진 실행이 통과를 확인했거나, 앞선 통과가 덮어 그 실행의 범위에서 뺀 단계.
+    진 이름과 같은 커밋에 묶여, 다음 실행이 진 체인에서 나머지 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(`stage_scope.merge_pending`).
+    """
     def change(map_failure: dict) -> None:
         if list_test:
-            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test))}
+            map_failure[stage] = {"sha": sha, "tests": sorted(set(list_test)), **({"passed_stages": sorted(set(list_passed_stage))} if list_passed_stage else {})}
         else:
             map_failure.pop(stage, None)
 
@@ -701,16 +720,101 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
     return ExitCode.FAILURE if list_problem else ExitCode.PASSED
 
 
-def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
-    """단계 @p stage 의 입력이 아닌 경로 — `_nonInputPaths` 에 `_stageNonInputPaths` 가운데 그 단계의 것을 더한 것."""
+VERIFY_SCRIPT_FOLDER = "Scripts/verify/"
+VERIFY_TEST_FOLDER = f"{SCRIPT_TEST_ROOT}verify/"   # 검증 스크립트의 자체 테스트 — 어느 단계의 코드도 쓰지 않고, 띄우는 단계가 `Stage.script_inputs` 로 적는다
+COMMAND_LITERAL = re.compile(r"Constant\(value='([a-z-]+)'\)")   # 정의의 코드(`ast.dump`)에 든 글자 리터럴 가운데 명령 이름 꼴
+
+
+@functools.lru_cache(maxsize=None)
+def _read_stage_scripts(stage: str) -> tuple[Mapping[str, frozenset[str]], tuple[str, ...]] | None:
+    """
+    단계 @p stage(통과 기록 이름)가 실행하는 검증 스크립트 — (파일 → 그 파일에서 쓰는 최상위 정의 이름, 코드 밖에서 실행하는 경로 `Stage.script_inputs`).
+    그 기록의 단계가 없으면 None 이다(가리지 않는다). 손으로 적는 목록이 없다. 단계가 부르는 것을 고치면 판정이 따라온다(Bazel 이 액션의 입력을 규칙에서 읽는 자리).
+    뿌리는 묶음 검증 명령의 모듈과 그 단계의 클래스이고, 거기서 이름으로 닿는 최상위 정의를 따라간다(`lint_rule.find_used_definitions` — 린트가 규칙마다 제 코드를 가르는 장치).
+    자식으로 띄우는 검증 명령은 인자 목록의 글자 리터럴(`[*SCRIPTS, "load-budget", …]`)에서 찾아 그 명령의 모듈을 뿌리에 더한다.
+    `VERIFY_SCRIPT_FOLDER` 만 가린다: 이 폴더는 import 차례의 끝이라(FolderLayout 3 절, 린트 `python-style`) 빌드 · ctest 가 부르는 다른 폴더의 명령이 이 폴더를 실행하지 못한다.
+    다른 폴더의 스크립트는 빌드 · ctest 가 어느 것을 부르는지 여기서 알 수 없어 모든 단계의 입력으로 남는다.
+    shortcut: 문장에 끼운 명령 이름(`f"… Scripts {name}"`)과 글로 찾는 이름(`getattr`)은 보지 못한다, 단계가 스크립트를 그렇게 부르게 되면 올린다.
+    """
+    from common.repo_index import get_module_file
+    from lint.lint_rule import find_used_definitions
+    from verify.preflight_stages import list_stages   # 단계 표가 이 모듈을 import 한다
+
+    list_stage = [item for item in list_stages() if item.record == stage]
+    if not list_stage:
+        return None
+    find_file = functools.cache(get_module_file)
+    set_root = {(COMMANDS["preflight"].module, "*"), *((type(item).__module__, type(item).__name__) for item in list_stage)}
+    while True:
+        map_used = find_used_definitions(set_root)
+        set_command = {(COMMANDS[name].module, "*") for (module, _), definition in map_used.items() if find_file(module).startswith(VERIFY_SCRIPT_FOLDER)
+                       for name in COMMAND_LITERAL.findall(definition.code) if name in COMMANDS}
+        if set_command <= set_root:
+            break
+        set_root |= set_command
+    map_name: dict[str, set[str]] = {}
+    for module, name in map_used:
+        map_name.setdefault(find_file(module), set()).add(name)
+    return ({path: frozenset(set_name) for path, set_name in map_name.items() if path.startswith(VERIFY_SCRIPT_FOLDER)},
+            tuple(path for item in list_stage for path in item.script_inputs))
+
+
+def _is_stage_script(path: str) -> bool:
+    """단계마다 실행하는지 가리는 파일인가(검증 스크립트와 그 자체 테스트). 패키지 표지(`__init__.py`)는 폴더의 import 를 바꾸므로 늘 입력이다."""
+    return path.startswith((VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER)) and path.endswith(".py") and not path.endswith("/__init__.py")
+
+
+def _list_unused_scripts(stage: str, list_path: Iterable[str]) -> list[str]:
+    """@p list_path 가운데 단계 @p stage 가 정의 하나도 쓰지 않고 코드 밖에서도 실행하지 않는 검증 스크립트."""
+    scripts = _read_stage_scripts(stage)
+    return [] if scripts is None else [path for path in list_path if _is_stage_script(path) and path not in scripts[0] and not _is_listed_path(path, scripts[1])]
+
+
+def _list_unchanged_scripts(project_root: Path, stage: str, recorded: str, sha: str, list_changed: Sequence[str]) -> list[str]:
+    """
+    @p list_changed 가운데 단계 @p stage 가 쓰는 정의가 @p recorded 와 @p sha 사이 그대로인 검증 스크립트 — 파일은 바뀌었어도 이 단계의 명령 · 판정은 같다
+    (`preflight_stages.py` 의 load 단계만 고친 커밋은 build · cpu · gpu-release 를 다시 돌지 않는다). 어느 판이든 읽지 못한 파일은 바뀐 것으로 둔다.
+    """
+    scripts = _read_stage_scripts(stage)
+    list_path = [] if scripts is None else [path for path in list_changed if _is_stage_script(path) and path in scripts[0]]
+    if not list_path:
+        return []
+    from lint.lint_rule import read_definitions
+
+    map_blob = read_blobs(project_root, [f"{commit}:{path}" for path in list_path for commit in (recorded, sha)])
+
+    def read_codes(commit: str, path: str) -> dict[str, str] | None:
+        blob = map_blob[f"{commit}:{path}"]
+        try:
+            return None if blob is None else {name: definition.code for name, definition in read_definitions(path.removeprefix("Scripts/").removesuffix(".py").replace("/", "."), blob.decode("utf-8")).items()}
+        except (SyntaxError, UnicodeDecodeError):
+            return None
+
+    list_same: list[str] = []
+    for path in list_path:
+        old, new = read_codes(recorded, path), read_codes(sha, path)
+        if old is not None and new is not None and all(name in old and name in new and old[name] == new[name] for name in scripts[0][path]):
+            list_same.append(path)
+    return list_same
+
+
+def _read_listed_non_inputs(project_root: Path, stage: str) -> list[str]:
+    """`_nonInputPaths` 에 `_stageNonInputPaths` 가운데 단계 @p stage 의 것을 더한 것."""
     map_stage_path = read_verify_list_table("_stageNonInputPaths", project_root)
     return [*read_verify_list("_nonInputPaths", project_root), *(path for path, list_stage in map_stage_path.items() if stage in list_stage)]
+
+
+def read_non_input_paths(project_root: Path, stage: str) -> list[str]:
+    """단계 @p stage 의 입력이 아닌 경로 — Scripts/verify/Verify.json 의 두 표와, 그 단계가 실행하지 않는 검증 스크립트 파일(`_read_stage_scripts`)."""
+    list_script = [path.relative_to(project_root).as_posix() for folder in (VERIFY_SCRIPT_FOLDER, VERIFY_TEST_FOLDER) for path in sorted((project_root / folder).rglob("*.py"))]
+    return [*_read_listed_non_inputs(project_root, stage), *_list_unused_scripts(stage, list_script)]
 
 
 def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
     """
     `decide_skip` 을 기록 파일 · git · Scripts/verify/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
-    입력이 아닌 경로는 `read_non_input_paths` 다(`build.shipping` 은 build 의 것).
+    입력이 아닌 경로는 `read_non_input_paths` 와, 바뀐 검증 스크립트 가운데 이 단계가 쓰는 정의가 그대로인 것이다(`build.shipping` 은 build 의 것).
+    스크립트를 가르는 일(`_read_stage_scripts`, 처음에 몇 초)은 검증 스크립트가 바뀐 때만 한다.
     """
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
@@ -721,7 +825,11 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    return decide_skip(stage, sha, map_stage, list_changed, read_non_input_paths(project_root, stage.partition(".")[0]))
+    owner = stage.partition(".")[0]
+    list_prefix = _read_listed_non_inputs(project_root, owner)
+    if recorded and list_changed and any(_is_stage_script(path) for path in list_changed):
+        list_prefix += [*_list_unused_scripts(owner, list_changed), *_list_unchanged_scripts(project_root, owner, recorded, sha, list_changed)]
+    return decide_skip(stage, sha, map_stage, list_changed, list_prefix)
 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:

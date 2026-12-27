@@ -515,7 +515,7 @@ namespace sw
             Element::of<&Internal::ParseContext::parseAnimationList>( Internal::kAnimationListElement ),
             kRootWidget,
         };
-        (void)XMLElementReadResult::readChildren( context, root, issues, kArrElement, context._source ); // 오류는 모두 issues 에 있다
+        XMLElementReadResult::readChildren( context, root, issues, kArrElement, context._source ).relayTo( issues );
         if ( kRootWidget.findFrom( root.findChild() ).isValid() == false )
             context.fail( issues, root, "UIDocument has no root widget" );
         if ( issues.hasError() )

@@ -631,19 +631,27 @@ def _read_module_definitions(module: str) -> dict[str, Definition]:
     return read_definitions(module, (RULES_FOLDER.parents[1] / f"{module.replace('.', '/')}.py").read_text(encoding="utf-8"))
 
 
-@functools.cache
-def _list_used_definitions(module: str, name: str = "*") -> frozenset[tuple[str, str]]:
-    """모듈(@p name 을 주면 그 모듈의 최상위 정의 하나 — 규칙 클래스)이 거쳐서라도 쓰는 최상위 정의의 (파일, 이름) — `list_imported_module_files` 를 파일보다 잘게 본 것이다."""
-    set_seen: set[tuple[str, str]] = set()
-    list_pending = [(module, name)]
+def find_used_definitions(list_root: Iterable[tuple[str, str]]) -> dict[tuple[str, str], Definition]:
+    """
+    @p list_root 의 (모듈, 이름 — `*` 는 모듈 전부)이 거쳐서라도 쓰는 최상위 정의((모듈, 이름) → 정의). 닿은 모듈의 import 할 때 도는 문장(이름 `""`)도 든다.
+    묶음 검증이 단계마다 실행하는 검증 스크립트를 가를 때도 쓴다(`verify_record._read_stage_scripts`).
+    """
+    map_seen: dict[tuple[str, str], Definition] = {}
+    list_pending = list(list_root)
     while list_pending:
         owner, name = list_pending.pop()
         map_definition = _read_module_definitions(owner)
         for used in map_definition if name == "*" else {name, ""} & map_definition.keys():
-            if (owner, used) not in set_seen:
-                set_seen.add((owner, used))
+            if (owner, used) not in map_seen:
+                map_seen[owner, used] = map_definition[used]
                 list_pending.extend(map_definition[used].set_reference)
-    return frozenset((get_module_file(owner), name) for owner, name in set_seen)
+    return map_seen
+
+
+@functools.cache
+def _list_used_definitions(module: str, name: str = "*") -> frozenset[tuple[str, str]]:
+    """모듈(@p name 을 주면 그 모듈의 최상위 정의 하나 — 규칙 클래스)이 거쳐서라도 쓰는 최상위 정의의 (파일, 이름) — `list_imported_module_files` 를 파일보다 잘게 본 것이다."""
+    return frozenset((get_module_file(owner), used) for owner, used in find_used_definitions([(module, name)]))
 
 
 @functools.cache

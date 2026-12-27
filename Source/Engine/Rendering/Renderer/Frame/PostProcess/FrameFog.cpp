@@ -1,6 +1,6 @@
 /**
  * @file FrameFog.cpp
- * @brief 안개 상수와 볼륨 안개(froxel)의 상태 · 상수입니다. 안개 패스와 froxel 패스 둘은 렌더러의 패스 실행이 그린다(`FrameRecorder::executeFogPass` · `executeVolumetricFogPass`).
+ * @brief 안개 상수와 볼륨 안개(froxel)의 상태 · 상수입니다. 안개 패스와 froxel 패스 둘은 렌더러의 패스 실행이 그린다(`executeFogPass`(FogPassExecutor.cpp) · `executeVolumetricFogPass`).
  * @details 안개는 장면 깊이로 시선 위 광학 두께를 구해 이미 칠한 색 위에 블렌드한다(fog.hlsl). 볼륨 안개를 켜면 주 시점의 뷰 그래프에서 그림자 패스 뒤에
  *          froxel 주입(volumetric_fog.hlsl)이 froxel 마다 빛 산란을 구해 지난 기록과 섞고, 누적 패스가 깊이 방향으로 더해 고정 크기 첨부(FogVolume)에 쓴다. 안개 패스가 그것을 읽는다.
  */

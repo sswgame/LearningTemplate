@@ -13,6 +13,9 @@ Scripts/verify/stage_scope.py
           그대로인 항목 · 시나리오도 이 sha 의 기록에 이어 적는다(changed_tests.accumulate_passed).
   뺀 단계 같은 sha 에서 changed 가 통과시킨 시나리오(체인의 나누기 이상으로 돌았다) — changed 가 돈 것을 gpu-release 가 다시 돌지 않는다. changed 의 닿음 상한
           (`_changedReachPerFile` · `_changedReachTotal`)을 넘은 시나리오만 여기서 처음 돈다.
+  진 체인 통과가 유효한 단계를 진 이름과 함께 진 커밋에 적는다(`verify_record.write_failed_tests`): 진 체인의 부모 보고가 통과를 확인한 단계(`list_stage_results`)와,
+          앞선 통과가 덮어 이번 범위에서 뺀 단계다. 다음 실행은 그 체인에서 진 단계 · 돌지 못한 단계와 진 커밋 뒤 바뀐 것이 닿는 단계만 돈다(`merge_pending`). 앞 단계가 남긴 상태 때문에 지는 단계
+          (체인에서만 진다)는 이 실행이 보지 못한다. 그것은 `scenario-bisect --rerun-failed` 가 앞 단계를 붙여 가른다.
 
 묶음 검증의 load 단계가 이번에 돌 부하 항목(ctest 라벨 load). 모두 돌면 단계 시한을 넘을 수 있다. 규모는 줄이지 않고 첫 측정 몫
 (`Config/Dev/TimeLimits.json` 의 `_preflightLoadFirstPassSeconds`)에 드는 묶음만 돌고, 나머지는 다음 실행으로 미룬다. gpu-release 가 바뀐 것만 도는 것과 같은
@@ -38,22 +41,24 @@ import statistics
 from typing import AbstractSet, Callable, Mapping, Sequence, Iterable
 
 from common.config_file import read_json
-from common.app_run import read_value
+from common.app_run import CRASH_RESULT, PASSED_RESULTS, read_json_object, read_value
 from common.git import get_main_working_tree, list_changed_files, list_tracked_files
 from common.content_layout import find_golden_scenario
+from common.key_tables import ReportKey
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list, read_verify_number
 from assets.asset_guid import CONTENT_FOLDER, find_asset_id
 from verify.affected_tests import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
 from verify.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, list_evaluated_items, parse_ctest_items, read_pair_scenarios, select_scenarios, LOAD_LABEL
-from verify.verify_record import find_input_changes, LoadGroupRecord
+from verify.verify_record import PARENT_REPORT_NAME, PASSED_RESULT, BackendRun, LoadGroupRecord, find_input_changes, read_parent_report, read_passed_stages
 
 
 # ------------------------------------------------------------------------------
 # gpu-release 단계가 돌 ctest 항목
 # ------------------------------------------------------------------------------
 SCENARIO_LABELS = frozenset({"hostgpu", "net"})   # 시나리오를 띄우는 항목 — 범위면 닿는 것만 돈다. 나머지(nogpu · import)는 늘 돈다
+GPU_RELEASE_RECORD = "gpu-release"   # 통과 기록 · 이어 돌기 기록의 칸 — 묶음 검증의 `GpuReleaseStage` 가 이 상수를 제 기록 이름으로 쓴다(`changed_tests.CHANGED_RECORD` 와 같은 자리)
 
 
 @dataclass(frozen=True)
@@ -76,7 +81,7 @@ class GpuPlan:
     list_run: tuple[str, ...] | None
     list_excluded: tuple[str, ...]
     reason: str
-    list_skip_scenario: tuple[str, ...] = ()   # 체인에서 뺄 시나리오(Content 기준, `-scenario=` 철자)
+    list_skip_scenario: tuple[str, ...] = ()   # 체인에서 뺄 시나리오(Content 기준, `-scenario=` 철자) — 앞선 통과가 덮는 단계라, 이번에 지면 통과가 유효한 단계로 이어 적는다
 
     def describe(self) -> str:
         """끝 줄 · 단계 시간 표의 한 칸 — `전체 · 뺀 항목 m` 또는 `범위(n 항목) · 뺀 항목 m`, 뺀 단계가 있으면 `· 뺀 단계 k` 를 붙인다."""
@@ -207,25 +212,92 @@ def read_scope_inputs(project_root: Path, sha: str, base: str) -> tuple[list[str
 
 
 def merge_pending(list_run: Sequence[str], list_skip: Sequence[str], list_pending: Sequence[str], list_item: Sequence[CtestItem],
-                  map_net_test: Mapping[str, Sequence[str]], set_passed_scenario: AbstractSet[str] = frozenset()) -> tuple[list[str], list[str], list[str]]:
+                  map_net_test: Mapping[str, Sequence[str]], set_passed_scenario: AbstractSet[str] = frozenset(),
+                  set_passed_stage: AbstractSet[str] = frozenset()) -> tuple[list[str], list[str], list[str]]:
     """
-    (돌 항목, 체인에서 뺄 단계, 지금 없는 진 이름). 진 항목은 통째로 돈다 — 그 항목의 단계는 뺄 단계에서 지운다(앞 실행이 어느 단계에서 졌는지 모른다).
-    같은 sha 에서 changed 가 통과시킨 단계(@p set_passed_scenario)는 뺀 채로 둔다.
+    (돌 항목, 체인에서 뺄 단계, 지금 없는 진 이름). 진 체인은 진 단계 · 돌지 못한 단계와 진 커밋 뒤 바뀐 것이 닿는 단계(@p list_run 에 든 체인에서 @p list_skip 에 없는 것)만 돈다.
+    빼는 것은 진 커밋까지 통과가 유효하다고 적힌 단계(@p set_passed_stage)와 같은 sha 에서 changed 가 통과시킨 단계(@p set_passed_scenario)뿐이다.
+    통과 기록이 없는 체인과 단계를 나누지 않는 항목(쌍 · 여러 프로세스 · 단위)은 통째로 돈다.
     """
     map_item = {item.name: item for item in list_item}
     list_known = [name for name in list_pending if name in map_item]
-    set_whole = {scenario for name in list_known for scenario in (_list_item_scenarios(map_item[name], map_net_test) or [])} - set_passed_scenario
-    set_passed_whole = {scenario for name in list_known if read_value(map_item[name].command, "scenario")
-                        for scenario in (_list_item_scenarios(map_item[name], map_net_test) or []) if scenario in set_passed_scenario}
-    list_kept = [scenario for scenario in list_skip if scenario not in set_whole]
-    return list(dict.fromkeys([*list_run, *list_known])), list(dict.fromkeys([*list_kept, *sorted(set_passed_whole)])), [name for name in list_pending if name not in map_item]
+    set_skip = set(list_skip)
+    set_pending_stage: set[str] = set()
+    list_pending_skip: list[str] = []
+    for name in list_known:
+        list_scenario = _list_item_scenarios(map_item[name], map_net_test) or []
+        set_pending_stage.update(list_scenario)
+        if not read_value(map_item[name].command, "scenario"):
+            continue
+        set_wanted = set(list_scenario) - set_skip if name in list_run else set()
+        list_pending_skip += [scenario for scenario in list_scenario
+                              if scenario in set_passed_scenario or (scenario in set_passed_stage and scenario not in set_wanted)]
+    list_kept = [scenario for scenario in list_skip if scenario not in set_pending_stage]
+    return list(dict.fromkeys([*list_run, *list_known])), list(dict.fromkeys([*list_kept, *list_pending_skip])), [name for name in list_pending if name not in map_item]
+
+
+def list_stage_results(list_run: Sequence[BackendRun], list_mismatch: Sequence[str] = ()) -> dict[str, bool]:
+    """
+    체인 실행 하나(부모 보고의 백엔드 자식들 `history_store.read_parent_report`)의 단계(시나리오 경로) → 통과했나.
+    참이면 다음 실행이 그 단계를 다시 돌지 않으므로 확인한 것만 참이다: 맡은 백엔드가 모두 통과 · 건너뜀 보고를 냈고 하나 이상은 `Passed` 다.
+    보고가 없거나(크래시 · 끊김 · 돌지 못함) 백엔드 사이 기록이 다른 단계(@p list_mismatch 의 `<경로>: <까닭>` 줄)는 거짓이다.
+    끝 단계의 지은 `Crash` 말고 진 단계가 없는 자식은 맡은 단계가 모두 거짓이다 — 종료 중에 진 것(오류 줄 · 누수)이면 어느 단계 탓인지 모른다.
+    """
+    set_passed: set[str] = set()
+    set_failed: set[str] = set()
+    for run in list_run:
+        if run.is_skipped():
+            continue
+        list_result = [None if stage.report is None else stage.report.get(ReportKey.result) for stage in run.stages]
+        is_unblamed = bool(list_result) and list_result[-1] == CRASH_RESULT and all(result in PASSED_RESULTS for result in list_result[:-1])
+        for stage, result in zip(run.stages, list_result, strict=True):
+            if is_unblamed or result not in PASSED_RESULTS:
+                set_failed.add(stage.path)
+            elif result == PASSED_RESULT:
+                set_passed.add(stage.path)
+    set_seen = {stage.path for run in list_run for stage in run.stages}
+    for line in list_mismatch:
+        list_named = [path for path in set_seen if line.startswith(f"{path}: ")]
+        set_failed.update(list_named or set_seen)   # 어느 단계의 줄인지 못 읽으면 모두 진 것으로 둔다
+    return {path: path in set_passed and path not in set_failed for path in set_seen}
+
+
+def read_failed_chain_stages(automation_dir: Path, since: float) -> dict[str, bool]:
+    """
+    @p since(ctest 시작 표지의 수정 시각) 뒤에 쓰인 체인 부모 보고(`<Automation>/<시나리오>/per-backend-<pid>/parent.json`) 가운데 진 단계가 있는 것의 단계 → 통과했나(`list_stage_results`).
+    통과한 체인은 다음 실행이 다시 돌지 않아 싣지 않는다. 보고를 못 읽었거나 진 단계를 짚지 못한 체인(모든 단계가 참)도 싣지 않아, 그 체인이 지면 이번에 돈 단계를 모두 다시 돈다.
+    두 보고에 나온 단계는 하나라도 거짓이면 거짓이다.
+    """
+    map_result: dict[str, bool] = {}
+    for parent_path in automation_dir.glob(f"*/per-backend-*/{PARENT_REPORT_NAME}"):
+        try:
+            if parent_path.stat().st_mtime < since:
+                continue
+            list_run = read_parent_report(parent_path)
+        except (OSError, ValueError, KeyError):   # 쓰는 중이거나 옛 앱의 보고 — 통과로 읽지 않는다
+            continue
+        document = read_json_object(parent_path) or {}
+        map_stage = list_stage_results(list_run, document.get(ReportKey.run, {}).get(ReportKey.recordMismatches, []))
+        if all(map_stage.values()):
+            continue
+        for path, passed in map_stage.items():
+            map_result[path] = passed and map_result.get(path, True)
+    return map_result
+
+
+def _describe_pending_chains(list_pending: Sequence[str], list_item: Sequence[CtestItem], list_skip: Sequence[str]) -> str:
+    """진 체인마다 `<항목> <돌 단계>/<전체> 단계` — 범위 줄에 붙여 진 단계만 고른 것을 보인다(뺀 첫 단계는 App 이 그래도 돈다)."""
+    set_skip = set(list_skip)
+    list_note = [f"{item.name} {sum(scenario not in set_skip for scenario in listed.split(','))}/{len(listed.split(','))} 단계"
+                 for item in list_item if item.name in list_pending and (listed := read_value(item.command, "scenario"))]
+    return f"({', '.join(list_note)})" if list_note else ""
 
 
 def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
     """
     `decide_scope` · `apply_changed_passed` 를 git · 빌드 폴더 · Scripts/verify/Verify.json 으로 부른다. @p base 가 None 이면 전체(`--full`)다. 읽지 못하면 RuntimeError.
     @p list_pending 은 앞 실행이 진 항목이다: 비어 있지 않으면 @p base 는 그 진 커밋이고, 이번 범위는 그 뒤 바뀐 것이 닿는 시나리오 항목 + 진 항목뿐이다
-    (단위 · 임포트 항목은 진 것만 다시 돈다).
+    (단위 · 임포트 항목은 진 것만 다시 돈다). 진 체인은 그 진 커밋의 기록에 통과가 유효하다고 적힌 단계(`verify_record.read_passed_stages`)를 뺀다.
     빌드 폴더는 메인 작업 폴더의 것이다(빌드는 그 폴더에서만 한다) — 워크트리의 `--dry-run` 도 같은 항목으로 찍는다.
     """
     build_dir = get_build_dir(preset, get_main_working_tree(project_root))
@@ -238,8 +310,10 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
     list_item = _read_ctest_items(build_dir)
     list_run, list_skip, reason = decide_scope(list_changed, lambda golden: find_golden_scenario(project_root, golden), map_reference, list_item, map_net_test, list_passed_scenario, include_plain=not list_pending)
     if list_pending:
-        list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test, set(list_passed_scenario))
-        reason += f" · 앞 실행의 진 항목 {len(list_pending) - len(list_gone)} 개 더함" + (f"(없어진 {len(list_gone)} 개는 뺌)" if list_gone else "")
+        list_run, list_skip, list_gone = merge_pending(list_run, list_skip, list_pending, list_item, map_net_test, set(list_passed_scenario),
+                                                       set(read_passed_stages(project_root, GPU_RELEASE_RECORD, base)))
+        reason += (f" · 앞 실행의 진 항목 {len(list_pending) - len(list_gone)} 개 더함{_describe_pending_chains(list_pending, list_item, list_skip)}"
+                   + (f"(없어진 {len(list_gone)} 개는 뺌)" if list_gone else ""))
     return apply_changed_passed(list_run, list_passed, f"{base[:10]} 뒤 {reason}", list_skip)
 
 

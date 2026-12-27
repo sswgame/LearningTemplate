@@ -2,7 +2,7 @@
 Scripts/verify/preflight_stages.py
 
 묶음 검증의 단계 — 클래스 하나가 단계 하나이고 적은 차례가 도는 차례다. 단계를 더하고 빼는 일은 클래스 하나를 더하고 빼는 일이다(목록 · 번호가 따로 없다).
-단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름이 모두 여기서 나온다.
+단계 표는 `list_stages()` 하나다: `--from` 선택지 · `--help` 의 단계 목록 · 떼어 띄우는 단계의 하위 명령(`preflight <이름> --sha`) · 시한 칸 · 통과 기록 이름 · 단계마다 실행하는 검증 스크립트(`verify_record._read_stage_scripts`)가 모두 여기서 나온다.
 단계가 앞 단계에서 받는 것은 `inputs`, 스스로 마련하는 것과 겹쳐 도는 갈래는 `steps` 에만 적는다(만드는 쪽과 받는 쪽을 따로 적는 표가 없다 — 실행기가 `steps` 에서 읽는다).
 차례 · 겹침 · 기록 · 실패 처리는 `preflight_run.py`. 시간 판정이 CPU 경합에 흔들리는 일과 그렇지 않은 일을 가른다 — 시나리오는 벽시계 시한 · 프레임에 걸린 그림을
 판정하므로 GPU 단계는 혼자 돈다.
@@ -17,12 +17,12 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from verify.changed_tests import CHANGED_RECORD, CHANGED_STAGE, FAILED_ROW_HEAD, LOAD_LABEL, MEASURE_LABEL_REGEX, PERIODIC_RECORD
-from verify.stage_scope import GpuPlan
+from verify.stage_scope import GPU_RELEASE_RECORD, GpuPlan
 from verify.verify_record import make_ctest_name_regex
 from verify.stage_scope import LoadPlan, mark_passed
 from verify.preflight_run import BackgroundStage, Job, Prerequisite, Stage
 from verify.stage_context import SCRIPTS, StageContext, StageFailedError, read_lines
-from verify.verify_record import VERIFY_FOLDER
+from verify.verify_record import VERIFY_FOLDER, VERIFY_TEST_FOLDER
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
@@ -368,13 +368,18 @@ class GpuReleaseStage(Stage):
     기본은 바뀐 것만이다: 마지막 gpu-release 통과 커밋 뒤 바뀐 파일에서 단위 · 임포트 항목과, 바뀐 시나리오 · 골든 · 에셋이 닿는 시나리오의 체인 단계만 돈다(stage_scope.py,
     changed 와 같은 선택 장치). 같은 sha 에서 changed 가 통과시킨 항목 · 시나리오와 체인의 닿지 않은 단계는 뺀다(SW_SCENARIO_SKIP_FILE, 체인의 첫 단계는 남는다).
     --full 이면 전체를 돈다. 진 ctest 이름을 build/Verify/failed_tests.json 의 gpu-release 칸에 적는다. 다음 실행은 그 진 커밋이 이 범위 기준의 자손이면
-    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point)."""
+    진 이름과 그 커밋 뒤 바뀐 것이 닿는 시나리오 항목만 돈다(소스가 바뀌어도 통과한 항목을 다시 돌지 않는다, verify_record.py find_resume_point).
+    진 체인은 통과가 유효한 단계(보고가 통과를 확인했거나 앞선 통과가 덮어 뺀 단계)를 같은 칸에 적어, 다음 실행이 진 단계 · 돌지 못한 단계와 그 뒤 바뀐 것이 닿는 단계만 돈다(stage_scope.py merge_pending).
+    범위로 도는 실행은 못 끝낸 항목을 시작에서 적고 항목이 통과할 때마다 줄여, 단계 시한에 끊기거나 묶음 검증이 죽어도 다음 실행이 통과한 항목을 다시 돌지 않는다."""
 
     name = "gpu-release"
     time_limit = "_preflightGpuReleaseSeconds"
     last_start = "gpu-release"
-    record = "gpu-release"
+    record = GPU_RELEASE_RECORD
     inputs = (RELEASE,)
+    # ctest 의 `Scripts.*` 항목이 이 파일들을 띄운다(Test/Integration/CMakeLists.txt). 테스트가 import 하는 모듈은 적지 않는다 — 그 모듈만 고친 커밋의 자체 테스트는
+    # 다음에 이 단계가 돌 때 돈다(훅 · 린트 표와 같은 자리다, Verify.json `_nonInputPaths`). 적으면 검증 스크립트를 고칠 때마다 C++ 단위 테스트까지 다시 돈다.
+    script_inputs = (VERIFY_TEST_FOLDER,)
 
     def run(self, shell: StageContext) -> None:
         options = shell.options
@@ -397,8 +402,18 @@ class GpuReleaseStage(Stage):
         filters = ("-LE", MEASURE_LABEL_REGEX) if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", MEASURE_LABEL_REGEX)
         exclude = (*(plan.list_excluded if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
         skip_scenarios = plan.list_skip_scenario
-        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios)
-        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed)
+        list_left = None if plan.list_run is None else [name for name in plan.list_run if name not in exclude]
+
+        def record_left(passed_test: str = "") -> None:
+            """못 끝낸 항목을 지금까지로 적는다. 묶음 검증이 도중에 죽어도 다음 실행이 통과한 항목을 다시 돌지 않는다(범위를 모르는 전체 실행은 적지 못한다)."""
+            if list_left is not None:
+                if passed_test in list_left:
+                    list_left.remove(passed_test)
+                shell.record_failed_tests(self.record, list_left, skip_scenarios)
+
+        record_left()
+        passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios, on_passed=record_left)
+        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed, list_left, skip_scenarios)
         if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
 

@@ -1,0 +1,50 @@
+<UIDocument _schemaVersion="0">
+	<!-- 항구 심부름꾼 HUD(HarborRunnerHUDViewModel) — 위 가운데에 지금 심부름(퀘스트 단계의 글 — 현지화 키), 왼쪽에 남은 시간 · 수배 · 남은 다시 하기, 가운데에 미행 경고 · 다시 하기 알림 · 승패. -->
+	<UIScreenDef _layer="HUD" _bTakesFocus="false" _bShowCursor="false" />
+	<SafeZonePanel _visibility="SelfHitTestInvisible">
+		<CanvasPanel _visibility="SelfHitTestInvisible">
+			<TextWidget _name="Objective" _text="{bind:_objective}" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0.5,0" _anchorMax="0.5,0" _offsetMin="-480,32" _offsetMax="480,68" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="TimeLabel" _text="Time left" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,40" _offsetMax="208,76" />
+			</TextWidget>
+			<TextWidget _name="Time" _text="{bind:_timeLeft}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,40" _offsetMax="296,76" />
+			</TextWidget>
+			<TextWidget _name="WantedLabel" _text="Wanted" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,80" _offsetMax="208,116" />
+			</TextWidget>
+			<TextWidget _name="Wanted" _text="{bind:_wantedLevel}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,80" _offsetMax="296,116" />
+			</TextWidget>
+			<TextWidget _name="RetriesLabel" _text="Second chances" _styleClass="hud" _visibility="HitTestInvisible">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="48,120" _offsetMax="208,156" />
+			</TextWidget>
+			<TextWidget _name="Retries" _text="{bind:_retriesLeft}" _styleClass="hud" _visibility="HitTestInvisible" _bLocalized="false">
+				<_slot _anchorMin="0,0" _anchorMax="0,0" _offsetMin="216,120" _offsetMax="296,156" />
+			</TextWidget>
+			<TextWidget _name="TooCloseText" _text="Too close - he will notice you" _styleClass="hud" _visibility="{bind:_tooCloseVisibility}">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-400,-140" _offsetMax="400,-104" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="TooFarText" _text="Too far - you are losing him" _styleClass="hud" _visibility="{bind:_tooFarVisibility}">
+				<_slot _anchorMin="0.5,1" _anchorMax="0.5,1" _offsetMin="-400,-140" _offsetMax="400,-104" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="RetryText" _text="Errand blown - back to where it began" _styleClass="hud" _visibility="{bind:_retryVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="WinText" _text="Every errand run - the harbor owes you one" _styleClass="hud" _visibility="{bind:_winVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+			<TextWidget _name="LoseText" _text="The errands slipped away - the harbor moves on without you" _styleClass="hud" _visibility="{bind:_loseVisibility}">
+				<_slot _anchorMin="0.5,0.5" _anchorMax="0.5,0.5" _offsetMin="-400,-40" _offsetMax="400,20" />
+				<_style _alignment="Center" />
+			</TextWidget>
+		</CanvasPanel>
+	</SafeZonePanel>
+</UIDocument>
