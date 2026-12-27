@@ -84,6 +84,7 @@ namespace sw
         , _tooltip{}
         , _color{}
         , _unit{}
+        , _text{}
         , _listCustomMeta{}
         , _bHidden{ SW_FALSE }
         , _reserved{ 0 }

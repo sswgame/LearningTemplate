@@ -59,16 +59,16 @@ namespace sw
         uint8  _minorDigitCount{ 2 }; ///< 소수 자리 수(KRW · JPY 0, USD · EUR 2). 표의 `digits` 는 필수다
     };
 
-    /** @brief CLDR 복수형 범주입니다. 이름은 ICU MessageFormat 의 키워드(`zero`, `one`, `two`, `few`, `many`, `other`)와 같습니다. */
+    /** @brief CLDR 복수형 범주입니다. 열거자 옆 글(`Text`)은 ICU MessageFormat 의 키워드입니다(`CultureInfo::getPluralKeyword` · `tryParsePluralKeyword`). */
     ENUM()
     enum class PluralCategory : uint8
     {
-        Zero = 0,
-        One,
-        Two,
-        Few,
-        Many,
-        Other,
+        Zero  ENUMERATOR( Text = "zero" ) = 0,
+        One   ENUMERATOR( Text = "one" ),
+        Two   ENUMERATOR( Text = "two" ),
+        Few   ENUMERATOR( Text = "few" ),
+        Many  ENUMERATOR( Text = "many" ),
+        Other ENUMERATOR( Text = "other" ),
         Count,
     };
 

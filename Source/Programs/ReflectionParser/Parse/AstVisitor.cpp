@@ -545,7 +545,9 @@ namespace sw
             enumInfo._countEnumerator = CursorReader::resolveCountEnumerator( enumInfo._countEnumerator, enumInfo._listEnumerator, enumInfo._bIsBitFlag != SW_FALSE );
             if ( enumInfo._countEnumerator.empty() == false && enumInfo._invalidEnumerator.empty() )
                 enumInfo._invalidEnumerator = enumInfo._countEnumerator;
-            if ( DeclarationValidator::validateEnumeratorRedirects( enumInfo ) == false )
+            const bool bRedirectsValid = DeclarationValidator::validateEnumeratorRedirects( enumInfo );
+            const bool bTextsValid     = DeclarationValidator::validateEnumeratorTexts( enumInfo );
+            if ( bRedirectsValid == false || bTextsValid == false )
             {
                 markHeaderError( outHeader );
                 return;

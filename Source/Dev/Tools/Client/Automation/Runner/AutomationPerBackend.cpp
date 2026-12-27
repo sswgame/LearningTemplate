@@ -365,7 +365,7 @@ namespace sw
             {
                 string           json;
                 JSONWriter       writer{ json, 2 };
-                TestReportWriter report{ writer, TestReportType::ScenarioParent };
+                TestReportWriter report{ writer, &TestReportTypes::_pScenarioParent };
                 writer.key( AutomationReportKey::kScenario );
                 writer.valueString( params._scenarioPath );
                 writer.key( AutomationReportKey::kExitCode );

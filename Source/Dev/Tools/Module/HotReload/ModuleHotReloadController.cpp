@@ -213,12 +213,12 @@ namespace sw
     void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostType hostType )
     {
         // 디버그 키는 개발 계층(`DevToolsModule::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
-        if ( debugKeys.wasActionTriggered( DebugKeyAction::ReloadGame ) )
+        if ( debugKeys.wasActionTriggered( &DebugKeyActionNames::_pReloadGame ) )
         {
             requestReload( config::kTargetGameModule );
             SW_LOG_INFO_ID( "App.ForceSWGameReload", "%#: force SWGame reload", DefaultInputActions::kReloadGame );
         }
-        if ( hostType == HostType::Editor && debugKeys.wasActionTriggered( DebugKeyAction::ReloadEditor ) ) // 에디터를 올리는 App 만 — 배포본엔 리로드가 없다
+        if ( hostType == HostType::Editor && debugKeys.wasActionTriggered( &DebugKeyActionNames::_pReloadEditor ) ) // 에디터를 올리는 App 만 — 배포본엔 리로드가 없다
         {
             requestReload( config::kTargetEditorModule );
             SW_LOG_INFO_ID( "App.ForceEditorModuleReload", "%#: force EditorModule reload", DefaultInputActions::kReloadEditor );

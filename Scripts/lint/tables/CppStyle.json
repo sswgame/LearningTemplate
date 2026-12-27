@@ -73,6 +73,8 @@
         "Source/Engine/Rendering/Renderer/Graph/RenderGraph.h|findRenderGraphTextureState": "딸린 형식이 없는 열거만의 함수다(CppStyle.md Helpers 예외 1). 열거가 다른 헤더에 있어 판정이 못 본다",
         "Source/Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h|findSceneSubsystem": "서비스 창구다. `engine::` · `editor::` · `game::` 이름공간의 getSubsystem/findSubsystem 과 그 창구를 잇고 끊는 함수는 자유 함수다(CppStyle.md 서비스)",
         "Source/Foundation/Reflection/EnumNameCache.h|getEnumName": "형식 인자로 부르는 열거만의 함수다(CppStyle.md Helpers 예외 1)",
+        "Source/Foundation/Reflection/EnumNameCache.h|getEnumText": "형식 인자로 부르는 열거만의 함수다(CppStyle.md Helpers 예외 1)",
+        "Source/Foundation/Reflection/EnumNameCache.h|tryParseEnumText": "형식 인자로 부르는 열거만의 함수다(CppStyle.md Helpers 예외 1)",
         "Source/Foundation/Reflection/EnumNameCache.h|tryParseEnum": "형식 인자로 부르는 열거만의 함수다(CppStyle.md Helpers 예외 1)",
         "Source/Foundation/Reflection/HasStaticType.h|castTo": "형식 인자로 부르는 언어 시설이다(dynamic_cast 자리)",
         "Source/Foundation/Reflection/HasStaticType.h|isA": "형식 인자로 부르는 언어 시설이다(dynamic_cast 자리)",

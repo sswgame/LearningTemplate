@@ -16,19 +16,15 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
     {
         struct AbilityCatalogEditModelInternal
         {
-            /** @brief 종류마다 원소 이름 · 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). */
-            static constexpr auto kArrElementName   = EnumArray<AbilityEntryType, const utf8*>::makeKeyed( {
-                {      AbilityEntryType::Effect, "AbilityEffect"},
-                {     AbilityEntryType::Ability,       "Ability"},
-                {  AbilityEntryType::AbilitySet,    "AbilitySet"},
-                {AbilityEntryType::Presentation,    "AbilityCue"},
-            } );
+            /** @brief 종류마다 이름 칸입니다(`AbilityCatalog::loadRoot` 가 읽는 이름). 원소 이름은 열거자 옆 글이다(`AbilityEntryType`). */
             static constexpr auto kArrNameAttribute = EnumArray<AbilityEntryType, const utf8*>::makeKeyed( {
                 {      AbilityEntryType::Effect,  "id"},
                 {     AbilityEntryType::Ability,  "id"},
@@ -98,7 +94,7 @@ namespace sw::editor
 
     const utf8* AbilityCatalogEditModel::getElementName( AbilityEntryType type )
     {
-        return type == AbilityEntryType::Count ? "" : AbilityCatalogEditModelInternal::kArrElementName[type];
+        return type == AbilityEntryType::Count ? "" : getEnumText( type );
     }
 
     void AbilityCatalogEditModel::rebuild()
@@ -125,7 +121,7 @@ namespace sw::editor
             const CatalogXMLElement& row = parsed.getElement( element );
             for ( const AbilityEntryType type : EnumRange<AbilityEntryType>{} )
             {
-                if ( row._name != AbilityCatalogEditModelInternal::kArrElementName[type] )
+                if ( row._name != getElementName( type ) )
                     continue;
                 const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[type] );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, type } );

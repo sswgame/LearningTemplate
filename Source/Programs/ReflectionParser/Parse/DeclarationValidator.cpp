@@ -347,6 +347,39 @@ namespace sw
         return bValid;
     }
 
+    bool DeclarationValidator::validateEnumeratorTexts( const ParsedEnumInfo& enumInfo )
+    {
+        const bool bAnyText = ContainerUtil::containsIf( enumInfo._listEnumerator, []( const ParsedEnumeratorInfo& enumerator )
+        { return enumerator._text.empty() == false; } );
+        if ( bAnyText == false )
+            return true;
+        bool                bValid = true;
+        vector<string_view> listSeenText{};
+        for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
+        {
+            const bool bEndMarker = enumerator._name == enumInfo._countEnumerator;
+            if ( bEndMarker && enumerator._text.empty() )
+                continue;
+            if ( bEndMarker || enumerator._text.empty() )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORTextMissing", enumInfo._site,
+                                        "'%#::%#': when one enumerator has ENUMERATOR( Text = … ), every enumerator except the end marker needs a non-empty one and the end marker has none.",
+                                        enumInfo._fullyQualifiedName, enumerator._name );
+                bValid = false;
+                continue;
+            }
+            // 글은 철자 그대로 견준다(`tryParseEnumText`). 같은 글이 둘이면 되읽을 열거자가 정해지지 않는다.
+            if ( VectorUtil::contains( listSeenText, string_view( enumerator._text ) ) )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORTextRepeated", enumInfo._site, "'%#' gives the text '%#' to two enumerators - ENUMERATOR( Text ) is one spelling per enumerator.",
+                                        enumInfo._fullyQualifiedName, enumerator._text );
+                bValid = false;
+            }
+            listSeenText.push_back( enumerator._text );
+        }
+        return bValid;
+    }
+
     bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view site, const string_view owner )
     {
         // `Meta` 의 `Units` 는 철자 검사를 받지 않으므로 표에 없는 글자(`HP`)만 받는다 — 표에 있는 단위는 `Units = …` 로 적는다.

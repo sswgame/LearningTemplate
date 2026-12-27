@@ -3,7 +3,6 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -144,13 +143,13 @@ namespace sw
         outName                                         = step._type;
         const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
         if ( pRegistration == nullptr )
-            return AutomationStepDependency::StepType;
+            return &AutomationStepDependencies::_pStepType;
 
         const expected<AutomationRecordParams> watch = step.readPart<AutomationRecordParams>();
         if ( watch.has_value() && AutomationWatchRegistry::find( watch->_watch ) == nullptr )
         {
             outName = watch->_watch;
-            return AutomationStepDependency::Watch;
+            return &AutomationStepDependencies::_pWatch;
         }
 
         // 전역 변수를 가리키는 단계(`Variable`)의 검사 함수가 `name` 을 전역 변수 관리자에 묻는다. 엔진 서비스가 묶이지 않았으면 묻지 못하므로 모르는 것으로 센다.
@@ -162,7 +161,7 @@ namespace sw
             if ( variable.has_value() && bFound == false )
             {
                 outName = variable->_name;
-                return AutomationStepDependency::GlobalVariable;
+                return &AutomationStepDependencies::_pGlobalVariable;
             }
         }
 
@@ -171,7 +170,7 @@ namespace sw
         if ( slot.has_value() && engine::isEveryEngineSubsystemBound() == false )
         {
             outName = slot->_slot;
-            return AutomationStepDependency::InputKey;
+            return &AutomationStepDependencies::_pInputKey;
         }
 
         if ( pRegistration->_reference == AutomationStepReference::DevCommandLine )
@@ -181,11 +180,11 @@ namespace sw
             if ( listToken.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] ) == nullptr )
             {
                 outName = listToken[0];
-                return AutomationStepDependency::DevCommand;
+                return &AutomationStepDependencies::_pDevCommand;
             }
         }
         outName = step._type;
-        return AutomationStepDependency::Resolved;
+        return &AutomationStepDependencies::_pResolved;
     }
 
     expected<void> AutomationStepValidation::validateDesktopSteps( const AutomationScenario& scenario )
@@ -301,15 +300,7 @@ namespace sw
 
     const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
     {
-        static constexpr auto kArrLabel = EnumArray<AutomationStepDependency, const utf8*>::makeKeyed( {
-            {      AutomationStepDependency::Resolved,                                                 "resolved"},
-            {      AutomationStepDependency::StepType,                 "step kind not registered in this process"},
-            {         AutomationStepDependency::Watch,                     "watch not registered in this process"},
-            {AutomationStepDependency::GlobalVariable,           "global variable not registered in this process"},
-            {    AutomationStepDependency::DevCommand,               "dev command not registered in this process"},
-            {      AutomationStepDependency::InputKey, "input slot names need the engine services (TypeRegistry)"},
-        } );
-        return dependency < AutomationStepDependency::Count ? kArrLabel[dependency] : "unknown";
+        return AutomationStepDependencies{}.*dependency; // 멤버 기본값은 글 상수라 임시 값에서 읽어도 주소가 산다
     }
 } // namespace sw
 

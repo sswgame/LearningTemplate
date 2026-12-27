@@ -252,15 +252,18 @@ namespace sw
         int64 _amount{ 1 };
     };
 
-    /** @brief 작업장이 장비 개체에 하는 일입니다. 와이어 값이라 순서를 바꾸지 않고 새 값은 `Count` 앞에만 더합니다. */
+    /**
+     * @brief 작업장이 장비 개체에 하는 일입니다. 와이어 값이라 순서를 바꾸지 않고 새 값은 `Count` 앞에만 더합니다.
+     * @details 열거자 옆 글(`Text`)은 그 일의 분개 사유다. 모두 `LedgerStore::kWorkshopReasonPrefix` 로 시작해 운영 롤백이 값만 되돌리지 못한다(마모는 값이 없어 분개를 쓰지 않는다).
+     */
     ENUM()
     enum class EconomyWorkshopAction : uint8
     {
-        Enhance = 0, ///< 강화. 재료 · 값은 아이템 카탈로그의 강화 표가, 성패는 서버 난수가 정한다
-        Evolve,      ///< `_targetID` 로 진화. 조건은 서버의 강화 단계로 본다
-        Devolve,     ///< 앞 형태로 되돌리기. 재료는 돌려주지 않는다
-        Wear,        ///< `_wear` 만큼 닳았다는 보고. 내구도를 줄이기만 한다
-        Repair,      ///< 값을 치르고 내구도를 끝까지 채운다
+        Enhance ENUMERATOR( Text = "item.enhance" ) = 0, ///< 강화. 재료 · 값은 아이템 카탈로그의 강화 표가, 성패는 서버 난수가 정한다
+        Evolve  ENUMERATOR( Text = "item.evolve" ),      ///< `_targetID` 로 진화. 조건은 서버의 강화 단계로 본다
+        Devolve ENUMERATOR( Text = "item.devolve" ),     ///< 앞 형태로 되돌리기. 재료는 돌려주지 않는다
+        Wear    ENUMERATOR( Text = "item.wear" ),        ///< `_wear` 만큼 닳았다는 보고. 내구도를 줄이기만 한다
+        Repair  ENUMERATOR( Text = "item.repair" ),      ///< 값을 치르고 내구도를 끝까지 채운다
         Count,
     };
 

@@ -14,11 +14,16 @@ namespace sw
     struct EnumInfoDesc;
     struct EnumeratorEditorMetadata;
 
-    /** @brief 열거자 하나(이름 · 값)입니다. `EnumInfo::_listEnumerator` 의 원소입니다. */
+    /** @brief 열거자 하나(이름 · 값 · 고정 글)입니다. `EnumInfo::_listEnumerator` 의 원소입니다. */
     struct EnumeratorInfo
     {
         hashed_string _name;
         int64         _value{ 0 };
+        /**
+         * @brief 열거자 이름과 철자가 다른 고정 글(`ENUMERATOR( Text = "viewer" )`)입니다. 적지 않은 열거형은 비어 있습니다.
+         * @details 이름처럼 intern 하지 않고 값으로 든다. `hashed_string` 은 대소문자를 가리지 않아 `"viewer"` 가 먼저 올라온 `"Viewer"` 의 철자로 읽힌다.
+         */
+        string _text{};
     };
 
     /// @brief 등록된 enum 의 정보입니다. 이름과 값의 대응, Flags 여부, Invalid 와 Count 센티널을 담습니다.
@@ -279,6 +284,34 @@ namespace sw
             }
             const auto iter = _mapValueToName.find( value );
             return iter != _mapValueToName.end() ? iter->second.toString().data() : nullptr;
+        }
+
+        /**
+         * @brief 값 @p value 의 고정 글(`ENUMERATOR( Text = … )`)입니다. 글을 적지 않은 열거형이거나 선언된 열거자가 아니면 nullptr 입니다.
+         * @details 글은 이 `EnumInfo` 가 든다 — 그 열거형의 모듈을 다시 올리기 전까지 유효하다(오래 들 값은 복사한다). 열거자가 수십 개라 목록을 그대로 훑는다.
+         */
+        [[nodiscard]] const utf8* findTextByValue( int64 value ) const noexcept
+        {
+            for ( const EnumeratorInfo& enumerator : _listEnumerator )
+            {
+                if ( enumerator._value == value )
+                    return enumerator._text.empty() ? nullptr : enumerator._text.c_str();
+            }
+            return nullptr;
+        }
+
+        /** @brief 고정 글 @p text(철자 그대로)의 열거자 값을 @p outValue 에 씁니다. 그런 글이 없으면 false 이고 @p outValue 는 그대로입니다. 열거자 이름은 받지 않는다(`tryParse`). */
+        [[nodiscard]] bool tryParseDeclaredText( string_view text, int64& outValue ) const noexcept
+        {
+            for ( const EnumeratorInfo& enumerator : _listEnumerator )
+            {
+                if ( enumerator._text.empty() == false && string_view( enumerator._text ) == text )
+                {
+                    outValue = enumerator._value;
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** @brief 이름을 값으로 바꿉니다. 철자는 열거자 이름 그대로여야 하고(대소문자가 다르면 모르는 이름), 비트플래그는 `A|B` 도 허용합니다. */

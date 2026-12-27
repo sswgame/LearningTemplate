@@ -1052,7 +1052,7 @@ namespace sw
             ShaderMacroDefine                       maskDefine;
             StringBuilder<constant::buffer::kMax32> maskValueBuilder;
             maskValueBuilder.appendFormat( "%#u", LightTypeTable::computeTypeMask( ability ) );
-            maskDefine._name  = LightTypeTable::kArrMaskMacroName[ability];
+            maskDefine._name  = getEnumText( ability ); // 매크로 이름은 열거자 옆 글이다(`LightFeatureFlags`)
             maskDefine._value = maskValueBuilder.toString();
             inoutList.push_back( std::move( maskDefine ) );
         }

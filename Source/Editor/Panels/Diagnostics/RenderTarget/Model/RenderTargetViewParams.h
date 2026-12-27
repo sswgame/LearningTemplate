@@ -23,11 +23,11 @@ namespace sw::editor
     ENUM()
     enum class RenderTargetChannel : uint8
     {
-        RGBA = 0, ///< 색 그대로 보여 준다. 알파는 무시한다
-        Red,
-        Green,
-        Blue,
-        Alpha,
+        RGBA  ENUMERATOR( Text = "RGBA" ) = 0, ///< 색 그대로 보여 준다. 알파는 무시한다. 글은 채널 단추의 표지다(`getChannelLabel`)
+        Red   ENUMERATOR( Text = "R" ),
+        Green ENUMERATOR( Text = "G" ),
+        Blue  ENUMERATOR( Text = "B" ),
+        Alpha ENUMERATOR( Text = "A" ),
         Count,
     };
 

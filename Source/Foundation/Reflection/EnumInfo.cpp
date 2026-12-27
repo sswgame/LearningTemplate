@@ -98,6 +98,15 @@ namespace sw
             if ( index != countIndex )
                 info._listEnumerator.push_back( EnumeratorInfo{ listName[index], desc._listEntry[index]._value } );
         }
+        // 고정 글은 값으로 열거자에 단다. 같은 값의 별명 열거자는 저마다 제 글을 적었으므로(생성기가 본다) 아직 글이 없는 첫 열거자에 단다.
+        for ( const NamedValue<int64>& text : desc._listText )
+        {
+            EnumeratorInfo* const pEnumerator = VectorUtil::findIf( info._listEnumerator, [&text]( const EnumeratorInfo& enumerator )
+            { return enumerator._value == text._value && enumerator._text.empty(); } );
+            if ( pEnumerator == nullptr )
+                reportFatalError( "Enum %# gives the text '%#' to a value that is not one of its enumerators - the reflection parser checks this", desc._pFullyQualifiedName, text._pName );
+            pEnumerator->_text = text._pName;
+        }
 
         // 값이 곧 인덱스인 이름 목록 — 값은 컴파일러가 계산한 값이라 그대로 믿는다.
         if ( info._bIsBitFlag == SW_FALSE )

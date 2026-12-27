@@ -56,27 +56,6 @@ namespace sw
         Hand        ENUMERATOR( DisplayName = "Hand" ),         ///< 거두기.
     };
 
-    /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kArrButtonName` 이고, 입력 맵 묶음(팩 `*.gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
-    enum class FarmButton : uint8
-    {
-        Tool1 = 0, ///< 괭이
-        Tool2,     ///< 물뿌리개
-        Tool3,     ///< 씨앗
-        Tool4,     ///< 손
-        SeedPrevious,
-        SeedNext,
-        Use,      ///< 바라보는 타일에 도구를 쓴다.
-        Ship,     ///< 출하함에 수확물을 모두 넣는다.
-        Buy,      ///< 가게에서 고른 씨앗을 하나 산다.
-        Sleep,    ///< 하루를 끝낸다.
-        Talk,     ///< 가까운 마을 사람에게 말을 건다(`FarmVillageGameModeComponent::talkToVillager`).
-        Status,   ///< 상태 로그
-        Interact, ///< 가까운 지점(채집 · 낚시 · 광산 · 장치 · 가축 · 복구 · 가판대)을 쓴다(`FarmLifeGameModeComponent`)
-        Gift,     ///< 가까운 마을 사람에게 든 것을 준다.
-        ItemNext, ///< 손에 든 것을 가방의 다음 것으로 바꾼다.
-        Count,
-    };
-
     /**
      * @class FarmGameModeComponent
      * @brief 농장 한 판을 진행합니다. 플레이가 시작되면 작물 카탈로그를 읽고 밭, 달력, 인벤토리를 새로 만듭니다(봄 1일, 첫 씨앗 10개).
@@ -91,7 +70,6 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr int32 kBagSlotCount = 24; ///< 플레이어 가방 슬롯 수(공유 상태).
-        static constexpr int32 kButtonCount  = static_cast<int32>( FarmButton::Count );
 
         explicit FarmGameModeComponent( GameObject& owner );
         ~FarmGameModeComponent() override;
@@ -295,7 +273,7 @@ namespace sw
         PROPERTY( Transient )
         vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
         PROPERTY( Transient )
-        hashed_string _arrButtonName[kButtonCount]; ///< `FarmButton` 순서의 폰 버튼 해시 이름. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
+        vector<hashed_string> _listButtonName; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )

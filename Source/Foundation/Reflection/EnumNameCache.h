@@ -3,7 +3,8 @@
  * @brief 리플렉션 `ENUM()` 열거자의 이름을 읽고(`getEnumName`), 이름 글을 열거자로 되돌립니다(`tryParseEnum`).
  * @details 열거형마다 이름 배열과 `toString` 을 손으로 두지 않습니다. `ENUM()` 을 붙이면 코드 생성기가 이름을 등록하고, 이 함수가 그 이름을 돌려줍니다.
  *          언리얼 `UEnum::GetValueAsString`, Godot 의 `VARIANT_ENUM_CAST` + ClassDB 열거 상수와 같은 자리입니다.
- *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`, 지표 라벨)은 이 함수가 아니라 그 형식의 이름 표가 기준입니다.
+ *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`)은 열거자 옆 `ENUMERATOR( Text = "viewer" )` 에 적고 `getEnumText` · `tryParseEnumText` 로 읽습니다(열거 + 손 이름 표를 두지 않는다).
+ *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글을 못 읽어 제 표를 둡니다.
  *          레지스트리는 엔진 범위의 `TypeRegistry` 이므로 Engine 밖(GameFramework · Editor · 게임)에서도 범위를 몰라도 씁니다.
  *
  *          템플릿 `getEnumName<E>` 는 찾은 `EnumInfo` 를 열거형마다 함수 지역 캐시(`EnumNameCache`)에 둡니다. 호출마다 잠금과 해시 맵 조회를 하지 않습니다.
@@ -45,6 +46,12 @@ namespace sw
          * @details 글 읽기는 TypeRegistry 가 묶인 호스트에서만 된다. 묶지 않은 도구가 데이터를 읽으면 모든 값이 "모르는 이름" 으로 지는데, 그 알림만으로는 데이터 탓으로 보인다.
          */
         static void reportMissing( const hashed_string& enumTypeFqn );
+
+        /**
+         * @brief @p pInfo 의 값 @p value 에 적은 고정 글(`ENUMERATOR( Text = … )`)입니다. 정보가 없거나 선언된 열거자가 아니거나 글을 적지 않은 열거형이면 치명 오류로 멈춥니다. 템플릿 `getEnumText` 를 씁니다.
+         * @details 글은 와이어 · 데이터에 나가는 값이라 대신 쓸 글이 없다(`getEnumName` 의 `"Unknown"` 같은 표시용 대체를 두면 그 글이 저장 · 전송된다).
+         */
+        static const utf8* requireEnumText( const EnumInfo* pInfo, int64 value, const hashed_string& enumTypeFqn );
 
         /** @brief 열거형 @p E 의 EnumInfo 입니다. `ENUM()` 이 없거나 엔진 서비스가 없으면 nullptr 입니다. 캐시는 열거형마다 이 함수에 하나이고 아래 템플릿이 함께 쓴다. */
         template <typename E>
@@ -92,6 +99,32 @@ namespace sw
             return nullopt;
         }
         if ( pInfo->tryParse( text, value ) == false )
+            return nullopt;
+        return static_cast<E>( value );
+    }
+
+    /**
+     * @brief @p value 에 적은 고정 글(`Viewer ENUMERATOR( Text = "viewer" )`)입니다. 열거자 이름과 철자가 다른 와이어 · 데이터 · 표준 글을 열거자 옆 한 줄에 둔다(열거 + 손 이름 표 대신).
+     * @details `ENUM()` 이 없거나 엔진 서비스(TypeRegistry)가 없거나 선언된 열거자가 아니면 치명 오류다. 돌려준 글은 그 열거형의 모듈을 다시 올리기 전까지 유효하다.
+     */
+    template <typename E>
+    const utf8* getEnumText( E value )
+    {
+        return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), typeFqn<E>() );
+    }
+
+    /** @brief 고정 글(`ENUMERATOR( Text = … )`, 철자 그대로)을 값으로 읽습니다. 모르는 글 · 등록되지 않은 열거형이면 빈 값입니다(뒤쪽은 `EnumNameCache::reportMissing` 오류도 남긴다). 열거자 이름은 받지 않는다. */
+    template <typename E>
+    [[nodiscard]] optional<E> tryParseEnumText( string_view text )
+    {
+        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
+        int64           value{ 0 };
+        if ( pInfo == nullptr )
+        {
+            EnumNameCache::reportMissing( typeFqn<E>() );
+            return nullopt;
+        }
+        if ( pInfo->tryParseDeclaredText( text, value ) == false )
             return nullopt;
         return static_cast<E>( value );
     }

@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -22,6 +21,7 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Text/Localization/TimeZoneInfo.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -36,15 +36,6 @@ namespace sw
 
             /** @brief 통화 패턴에서 통화 기호 자리를 가리키는 `¤`(U+00A4) 의 UTF-8 입니다. */
             static constexpr const utf8* kCurrencySign = "\xC2\xA4";
-
-            static constexpr auto kArrCategoryName = EnumArray<PluralCategory, const utf8*>::makeKeyed( {
-                { PluralCategory::Zero,  "zero"},
-                {  PluralCategory::One,   "one"},
-                {  PluralCategory::Two,   "two"},
-                {  PluralCategory::Few,   "few"},
-                { PluralCategory::Many,  "many"},
-                {PluralCategory::Other, "other"},
-            } );
 
             /** @brief 표 읽기 오류의 로그 id 입니다. 공개 읽기는 오류를 모두 모아 `ValidationContext::toExpected` 로 돌려준다. */
             static constexpr const utf8* kLogID = "CultureTable.Invalid";
@@ -270,13 +261,15 @@ namespace sw
 
     const utf8* CultureInfo::getPluralKeyword( PluralCategory category )
     {
-        return category < PluralCategory::Count ? CultureInfoInternal::kArrCategoryName[category] : "other";
+        return category < PluralCategory::Count ? getEnumText( category ) : getEnumText( PluralCategory::Other );
     }
 
     bool CultureInfo::tryParsePluralKeyword( string_view keyword, PluralCategory& outCategory )
     {
-        return EnumTableUtil::tryGetEnumIf( [keyword]( PluralCategory category )
-        { return keyword == CultureInfoInternal::kArrCategoryName[category]; }, outCategory );
+        const optional<PluralCategory> category = tryParseEnumText<PluralCategory>( keyword );
+        if ( category.has_value() )
+            outCategory = *category;
+        return category.has_value();
     }
 
     CultureInfo::CultureInfo()

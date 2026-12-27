@@ -24,22 +24,23 @@ namespace sw
     /**
      * @brief 빛 종류가 받는 처리 하나입니다. 종류마다 어느 처리를 받는지는 `LightTypeTable` 한 곳이 정하고, 빛을 종류로 거르는 곳(C++ · 셰이더)은 모두 그 표를 읽는다.
      * @details 셰이더는 처리마다 종류 비트 마스크 `SW_LIGHT_TYPE_<처리>_MASK` 를 받는다(`ShaderCompiler::appendEngineDefines`, 셰이더 쪽은 light_data.hlsli LightTypeMask).
+     *          그 매크로 이름이 열거자 옆 글(`Text`, `getEnumText`)이다 — 처리를 더할 때 고치는 곳은 열거자 한 줄과 그 처리를 받는 종류의 줄(`LightTypeTable`)이다.
      *          예전에는 거르는 곳마다 "점광 · 스폿" 을 손으로 적어(`<= SPOT` 등) 새 종류(면광원)가 조용히 빠졌다.
      */
     ENUM()
     enum class LightFeatureFlags : uint8
     {
-        Lit,           ///< PBR 조명 고리(lighting.hlsli SurfaceBRDF::shadeLights — 포워드 · 디퍼드 · 셰이딩 모델)가 셰이딩한다
-        Punctual,      ///< 한 방향 · 감쇠 하나로 줄여 받는다(LightData::computeIncidence — 툰 toon.hlsl · 머리카락 hair_shading.hlsli · PBR 의 점 빛)
-        ProbeBake,     ///< 에디터 라이트 프로브 베이크가 직접광으로 넣는다(LightProbeBakeInput::computeLightIncidence)
-        RealtimeProbe, ///< 실시간 프로브 갱신이 광선이 닿은 면의 직접광으로 넣는다(RealtimeProbeUpdater · probe_update.hlsl)
-        VolumetricFog, ///< 볼륨 안개가 빛 목록에서 산란을 받는다(volumetric_fog.hlsl). 방향광은 해 칸(g_FogParams)으로 따로 받아 여기 없다
-        LocalShadow,   ///< 점광 · 스폿 그림자 아틀라스의 칸을 받을 수 있다(FrameShadowData::populateLocalShadows). 방향광은 캐스케이드로 따로다
-        ContactShadow, ///< 접촉 그림자 채널을 받을 수 있다(FrameShadowData::populateContactShadows · LightData::computeShadow)
-        LensFlare,     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
-        AreaLTC,       ///< 면광원 LTC 표 자리를 `_params.w` 에 받는다(collectSceneLights · LightProbeElementBuilder::appendLTCTable). 점광 · 스폿은 그 칸이 그림자 타일 번호다
-        Extension,     ///< 빛 확장 원소(`GPULightExtension` — 조명 채널 · 쿠키 · IES)를 받는다. 머리 원소의 `_extra.w` 가 그 원소 번호다(collectSceneLights · GPULightBuffer::cullLightsToLimit)
-        LightProfile,  ///< IES 광도 표를 받는다(collectSceneLights · LightData::computeRadiance). 언리얼도 IES 는 점광 · 스폿 · 면광원만 받는다. 면광원은 LTC 적분에 곱할 자리가 아직 없어 뺀다
+        Lit           ENUMERATOR( Text = "SW_LIGHT_TYPE_LIT_MASK" ),            ///< PBR 조명 고리(lighting.hlsli SurfaceBRDF::shadeLights — 포워드 · 디퍼드 · 셰이딩 모델)가 셰이딩한다
+        Punctual      ENUMERATOR( Text = "SW_LIGHT_TYPE_PUNCTUAL_MASK" ),       ///< 한 방향 · 감쇠 하나로 줄여 받는다(LightData::computeIncidence — 툰 toon.hlsl · 머리카락 hair_shading.hlsli · PBR 의 점 빛)
+        ProbeBake     ENUMERATOR( Text = "SW_LIGHT_TYPE_PROBE_BAKE_MASK" ),     ///< 에디터 라이트 프로브 베이크가 직접광으로 넣는다(LightProbeBakeInput::computeLightIncidence)
+        RealtimeProbe ENUMERATOR( Text = "SW_LIGHT_TYPE_REALTIME_PROBE_MASK" ), ///< 실시간 프로브 갱신이 광선이 닿은 면의 직접광으로 넣는다(RealtimeProbeUpdater · probe_update.hlsl)
+        VolumetricFog ENUMERATOR( Text = "SW_LIGHT_TYPE_VOLUMETRIC_FOG_MASK" ), ///< 볼륨 안개가 빛 목록에서 산란을 받는다(volumetric_fog.hlsl). 방향광은 해 칸(g_FogParams)으로 따로 받아 여기 없다
+        LocalShadow   ENUMERATOR( Text = "SW_LIGHT_TYPE_LOCAL_SHADOW_MASK" ),   ///< 점광 · 스폿 그림자 아틀라스의 칸을 받을 수 있다(FrameShadowData::populateLocalShadows). 방향광은 캐스케이드로 따로다
+        ContactShadow ENUMERATOR( Text = "SW_LIGHT_TYPE_CONTACT_SHADOW_MASK" ), ///< 접촉 그림자 채널을 받을 수 있다(FrameShadowData::populateContactShadows · LightData::computeShadow)
+        LensFlare     ENUMERATOR( Text = "SW_LIGHT_TYPE_LENS_FLARE_MASK" ),     ///< 렌즈 플레어를 그린다(RenderPacketSceneCollector::collectLensFlares)
+        AreaLTC       ENUMERATOR( Text = "SW_LIGHT_TYPE_AREA_LTC_MASK" ),       ///< 면광원 LTC 표 자리를 `_params.w` 에 받는다(collectSceneLights · LightProbeElementBuilder::appendLTCTable). 점광 · 스폿은 그 칸이 그림자 타일 번호다
+        Extension     ENUMERATOR( Text = "SW_LIGHT_TYPE_EXTENSION_MASK" ),      ///< 빛 확장 원소(`GPULightExtension` — 조명 채널 · 쿠키 · IES)를 받는다. 머리 원소의 `_extra.w` 가 그 원소 번호다(collectSceneLights · GPULightBuffer::cullLightsToLimit)
+        LightProfile  ENUMERATOR( Text = "SW_LIGHT_TYPE_LIGHT_PROFILE_MASK" ),  ///< IES 광도 표를 받는다(collectSceneLights · LightData::computeRadiance). 언리얼도 IES 는 점광 · 스폿 · 면광원만 받는다. 면광원은 LTC 적분에 곱할 자리가 아직 없어 뺀다
         Count,
     };
 
@@ -56,21 +57,6 @@ namespace sw
 
         /** @brief 종류마다의 처리 비트입니다. 정의는 이 구조체 뒤다 — 클래스 안 초기화는 아직 정의되지 않은 `makeFeatureBit` 를 상수식으로 부를 수 없다. */
         static const EnumArray<LightType, uint32> kArrFeatureBits;
-
-        /** @brief 셰이더가 처리마다 받는 종류 마스크 매크로 이름입니다(`ShaderCompiler::appendEngineDefines`). */
-        static constexpr EnumArray<LightFeatureFlags, const utf8*> kArrMaskMacroName = EnumArray<LightFeatureFlags, const utf8*>::makeKeyed( {
-            {          LightFeatureFlags::Lit,            "SW_LIGHT_TYPE_LIT_MASK"},
-            {     LightFeatureFlags::Punctual,       "SW_LIGHT_TYPE_PUNCTUAL_MASK"},
-            {    LightFeatureFlags::ProbeBake,     "SW_LIGHT_TYPE_PROBE_BAKE_MASK"},
-            {LightFeatureFlags::RealtimeProbe, "SW_LIGHT_TYPE_REALTIME_PROBE_MASK"},
-            {LightFeatureFlags::VolumetricFog, "SW_LIGHT_TYPE_VOLUMETRIC_FOG_MASK"},
-            {  LightFeatureFlags::LocalShadow,   "SW_LIGHT_TYPE_LOCAL_SHADOW_MASK"},
-            {LightFeatureFlags::ContactShadow, "SW_LIGHT_TYPE_CONTACT_SHADOW_MASK"},
-            {    LightFeatureFlags::LensFlare,     "SW_LIGHT_TYPE_LENS_FLARE_MASK"},
-            {      LightFeatureFlags::AreaLTC,       "SW_LIGHT_TYPE_AREA_LTC_MASK"},
-            {    LightFeatureFlags::Extension,      "SW_LIGHT_TYPE_EXTENSION_MASK"},
-            { LightFeatureFlags::LightProfile,  "SW_LIGHT_TYPE_LIGHT_PROFILE_MASK"},
-        } );
 
         /** @brief 종류 @p type 가 처리 @p ability 를 받으면 true 입니다. */
         static constexpr bool hasFeature( LightType type, LightFeatureFlags ability ) { return ( kArrFeatureBits[type] & makeFeatureBit( ability ) ) != 0u; }

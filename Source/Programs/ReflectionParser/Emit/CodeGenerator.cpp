@@ -880,6 +880,21 @@ namespace sw
             } );
         }
 
+        // 열거자 고정 글(`ENUMERATOR( Text = … )`)은 글 → 값 표로 낸다. 모두 적었는지 · 겹치지 않는지는 `DeclarationValidator::validateEnumeratorTexts` 가 이미 봤다.
+        const bool bHasText = ContainerUtil::containsIf( enumInfo._listEnumerator, []( const ParsedEnumeratorInfo& en )
+        { return en._text.empty() == false; } );
+        if ( bHasText )
+        {
+            emitTable( "kArrText", [&]()
+            {
+                for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
+                {
+                    if ( en._text.empty() == false )
+                        tableEmit.linef( "{ %#, static_cast<int64>( E::%# ) },", CodeEmit::quoted( en._text ), en._name );
+                }
+            } );
+        }
+
         StringBuilder<constant::buffer::kMax64> aliases;
         const vector<string>                    listAlias = CodeGeneratorInternal::makeAliasList( enumInfo._listAlias, enumInfo._fullyQualifiedName );
         if ( listAlias.empty() == false )
@@ -887,6 +902,9 @@ namespace sw
             tableEmit.textTable( "kEnumAliases", listAlias );
             aliases.appendFormat( ", kEnumAliases, %#u", static_cast<uint32>( listAlias.size() ) );
         }
+        // `_listText` 는 별칭 칸 뒤의 끝 칸이다. 별칭이 없어도 자리를 채워야 닿는다.
+        if ( bHasText )
+            aliases.append( listAlias.empty() ? ", nullptr, 0, kArrText" : ", kArrText" );
 
         // 열거형의 커스텀 메타는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`makeEditorMetadataText`).
         string       keyDeclaration;
