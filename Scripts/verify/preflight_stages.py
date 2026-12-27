@@ -26,7 +26,7 @@ from verify.verify_record import VERIFY_FOLDER
 from common.app_run import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION, LOAD_FAILED_LINE, OVER_BUDGET_LINE, flag, option
 from common.key_tables import ReportKey, ReportKind, read_script_time_limit, read_test_report
 from common.git import list_tree_changes, read_head_commit
-from common.verify_config import get_machine_slots
+from common.verify_config import get_machine_slots, read_verify_number
 from common.project_constants import DEBUG_PRESET, FILE_ASSET_REFERENCE_FIELD_TABLE, RELEASE_PRESET, SHIPPING_CLIENT_PRESET, WINDOWS_RELEASE_SERVER_PRESET, WINDOWS_SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
@@ -430,7 +430,16 @@ class LoadStage(Stage):
         started = time.monotonic()
         with slots.hold_all():
             shell.write_line(f"[load] 기계 CPU 토큰 {slots.count} 개를 모두 쥐었다({time.monotonic() - started:.0f} 초 기다림) - 측정이 끝날 때까지 토큰을 쓰는 도구가 기다린다")
+            self._run_and_check(shell)
+
+    def _run_and_check(self, shell: StageContext) -> None:
+        """`_loadBlocksPush` 가 0 이면 예산 판정이 져도 경고만 남기고 지나간다(사용자 지시 2026-12-27: 리팩토링 뒤 성능 측정 차례까지). 진 묶음은 load_groups.json 에 남는다."""
+        try:
             self._measure(shell)
+        except StageFailedError as error:
+            if read_verify_number("_loadBlocksPush", shell.root) != 0:
+                raise
+            shell.write_line(f"[load] 경고: push 를 막지 않는다(_loadBlocksPush 0) - {error}")
 
     def _plan(self, shell: StageContext) -> LoadPlan:
         try:
