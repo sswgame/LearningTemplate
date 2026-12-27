@@ -21,7 +21,7 @@ namespace sw::editor
         Standalone      ENUMERATOR( DisplayName = "Standalone" ) = 0,   ///< 에디터 안에서 재생한다. 이 세션을 쓰지 않으며 `start` 가 false 를 반환한다
         DedicatedServer ENUMERATOR( DisplayName = "Dedicated Server" ), ///< `Server` 하나와 `App` 클라이언트 N 개
         /// 첫 `App` 이 리슨 호스트이고 나머지가 `App` 클라이언트이다. 플레이어 수에 호스트가 포함된다
-        ListenHost ENUMERATOR( DisplayName = "Listen Host" )
+        ListenHost ENUMERATOR( DisplayName = "Listen Host" ),
     };
 
     /**

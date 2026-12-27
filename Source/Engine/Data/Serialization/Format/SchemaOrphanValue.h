@@ -257,7 +257,7 @@ namespace sw
     enum class SchemaOrphanPolicy : uint8
     {
         Ignore, ///< orphan 은 버리고(경고하고) 성공으로 봅니다. XML 과 JSON 이 쓰며, 사람이 고치는 저작 파일입니다.
-        Reject  ///< orphan 이 있으면 실패합니다. 바이너리가 쓰며, 스키마가 바뀐 것이 확실합니다.
+        Reject, ///< orphan 이 있으면 실패합니다. 바이너리가 쓰며, 스키마가 바뀐 것이 확실합니다.
     };
 
     /** @brief JSON/XML 루트에 기록하는 스키마 버전 키입니다. */
@@ -270,8 +270,8 @@ namespace sw
     ENUM()
     enum class SchemaVersionSource : uint8
     {
-        Stream, ///< 본문 앞에서 따로 읽어 옵니다(Binary). 공통 절차에 들어올 때 이미 채워져 있습니다.
-        Payload ///< 본문 안의 필드입니다(JSON/XML 의 `_schemaVersion`). soft 역직렬화가 알려 줍니다.
+        Stream,  ///< 본문 앞에서 따로 읽어 옵니다(Binary). 공통 절차에 들어올 때 이미 채워져 있습니다.
+        Payload, ///< 본문 안의 필드입니다(JSON/XML 의 `_schemaVersion`). soft 역직렬화가 알려 줍니다.
     };
 
     /**

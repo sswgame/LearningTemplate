@@ -34,7 +34,7 @@ namespace sw
         NoRoom,
         NoEnergy,
         NoKnowledge,
-        NotTalking
+        NotTalking,
     };
 
     /** @brief 고용한 일꾼 하나입니다. */

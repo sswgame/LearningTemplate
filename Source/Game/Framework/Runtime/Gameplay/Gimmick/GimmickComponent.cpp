@@ -112,7 +112,7 @@ namespace sw
                     return;
                 const TComponentHandle<LightComponent> light{ pLight };
                 GameObjectManager*                     pManager = &manager;
-                manager.executeOrDeferPostTick( [pManager, light, intensity]()
+                manager.executeOrDeferPostTick( [pManager, light, intensity]
                 {
                     LightComponent* pResolved = pManager->resolveComponent( light );
                     if ( pResolved != nullptr )
@@ -128,7 +128,7 @@ namespace sw
                     return;
                 const GameObjectHandle object   = target.getHandle();
                 GameObjectManager*     pManager = &manager;
-                manager.executeOrDeferPostTick( [pManager, object, bEnabled]()
+                manager.executeOrDeferPostTick( [pManager, object, bEnabled]
                 {
                     GameObject* pResolved = pManager->resolveGameObject( object );
                     if ( pResolved != nullptr )
@@ -146,7 +146,7 @@ namespace sw
                 const float3       position = pScene->getWorldPosition() + circuit.getParamVector( offsetParam );
                 GameObjectManager* pManager = &manager;
                 // id 를 값으로 캡처하면 인라인 버퍼(40 B)를 넘는다 — 공유 사본 하나로 넘긴다.
-                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]()
+                manager.executeOrDeferPostTick( [pManager, pPrefab = sw::make_shared<const AssetID>( prefab ), position]
                 {
                     GameObject*     pSpawned      = PrefabCache::spawnInScene( *pManager, pPrefab->view(), SpawnLifetime::Persistent );
                     SceneComponent* pSpawnedScene = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
@@ -161,7 +161,7 @@ namespace sw
                 const AssetID& sound = circuit.getParamAsset( soundParam );
                 if ( sound.isEmpty() )
                     return;
-                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]()
+                manager.executeOrDeferPostTick( [pSound = sw::make_shared<const AssetID>( sound )]
                 { (void)GameSound::play( *pSound ); } );
             }
         };

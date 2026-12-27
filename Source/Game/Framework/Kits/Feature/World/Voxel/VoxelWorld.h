@@ -35,7 +35,7 @@ namespace sw
         /** @brief 청크 안 블록 (@p localX, @p y, @p localZ) 의 인덱스 `(y × size + z) × size + x` 입니다. 생성 · 메싱 · 월드가 같은 식을 쓴다. */
         static constexpr size_t computeLocalIndex( int32 localX, int32 y, int32 localZ )
         {
-            return static_cast<size_t>( ( y * kVoxelChunkSize + localZ ) * kVoxelChunkSize + localX );
+            return ( static_cast<size_t>( y ) * kVoxelChunkSize + static_cast<size_t>( localZ ) ) * kVoxelChunkSize + static_cast<size_t>( localX );
         }
 
         vector<VoxelBlockIndex> _listBlock{};

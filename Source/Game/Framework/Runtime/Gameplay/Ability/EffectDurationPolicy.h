@@ -32,7 +32,7 @@ namespace sw
         Add = 0,  ///< 더하기(음수이면 빼기)
         Multiply, ///< 곱하기(1 이면 그대로)
         Divide,   ///< 나누기(1 이면 그대로, 0 은 무시)
-        Override  ///< 덮어쓰기
+        Override, ///< 덮어쓰기
     };
 
     /** @brief 이펙트가 얼마나 걸려 있는지 나타냅니다(언리얼의 `EGameplayEffectDurationType` 에 해당). */
@@ -41,23 +41,23 @@ namespace sw
     {
         Instant = 0, ///< base 를 바로 바꾸고 끝난다(피해, 회복, 비용)
         HasDuration, ///< 정한 시간 동안 걸려 있다(버프, 쿨다운, 도트 대미지)
-        Infinite     ///< 지울 때까지 걸려 있다(장비, 패시브)
+        Infinite,    ///< 지울 때까지 걸려 있다(장비, 패시브)
     };
 
     /** @brief 같은 이펙트가 다시 걸릴 때 어떻게 쌓을지 나타냅니다(언리얼의 `EGameplayEffectStackingType` 에 해당). */
     ENUM()
     enum class EffectStackingPolicy : uint8
     {
-        None = 0,         ///< 적용할 때마다 새 인스턴스를 만든다(서로 독립)
-        AggregateByTarget ///< 대상에 하나만 두고 스택 수를 올린다(상한은 `_stackLimit`)
+        None = 0,          ///< 적용할 때마다 새 인스턴스를 만든다(서로 독립)
+        AggregateByTarget, ///< 대상에 하나만 두고 스택 수를 올린다(상한은 `_stackLimit`)
     };
 
     /** @brief 쌓인 이펙트의 시간이 다 됐을 때 무엇을 지울지 나타냅니다(언리얼의 `EGameplayEffectStackingExpirationPolicy` 에 해당). */
     ENUM()
     enum class EffectStackExpirationPolicy : uint8
     {
-        ClearEntireStack = 0,               ///< 스택을 통째로 지운다
-        RemoveSingleStackAndRefreshDuration ///< 스택 하나만 줄이고 시간을 다시 채운다
+        ClearEntireStack = 0,                ///< 스택을 통째로 지운다
+        RemoveSingleStackAndRefreshDuration, ///< 스택 하나만 줄이고 시간을 다시 채운다
     };
 
     /**
@@ -69,7 +69,7 @@ namespace sw
     {
         ScalableFloat = 0, ///< 데이터에 적은 수(레벨에 따라 늘 수 있다)
         AttributeBased,    ///< 쏜 쪽이나 맞는 쪽 어트리뷰트에 계수를 곱하고 값을 더한다
-        SetByCaller        ///< 스펙을 만든 코드가 이름으로 넣는 수(`AbilityEffectSpec::setSetByCallerMagnitude`)
+        SetByCaller,       ///< 스펙을 만든 코드가 이름으로 넣는 수(`AbilityEffectSpec::setSetByCallerMagnitude`)
     };
 
     /** @brief 게임플레이 큐가 어떤 순간에 발생했는지 나타냅니다(언리얼의 `EGameplayCueEvent` 에 해당). */
@@ -77,6 +77,6 @@ namespace sw
     {
         Executed = 0, ///< 즉시 실행이나 주기 실행(피격 섬광, 피해 숫자)
         Added,        ///< 지속 이펙트가 걸렸다(불타는 오라 시작)
-        Removed       ///< 지속 이펙트가 해제됐다(오라 끝)
+        Removed,      ///< 지속 이펙트가 해제됐다(오라 끝)
     };
 } // namespace sw

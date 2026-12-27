@@ -111,7 +111,7 @@ namespace sw
         NotLinked,           ///< 연동 해제에서 이 계정에 그 제공자가 연동돼 있지 않다
         NotSanctioned,       ///< 이의 신청에서 그 종류의 제재가 걸려 있지 않다
         AppealLimitReached,  ///< 이 제재의 이의 신청 횟수를 다 썼다
-        Count
+        Count,
     };
 
     /**
@@ -131,7 +131,7 @@ namespace sw
         LoggedOut,
         Administrative, ///< 운영자나 게임이 끊었다(`revokeAccountSessions`)
         Sanctioned,     ///< 정지 또는 영구 정지가 걸렸다
-        AccountDeleted  ///< 계정 삭제를 요청했다
+        AccountDeleted, ///< 계정 삭제를 요청했다
     };
 
     /** @brief 계정이 스스로 조회하는 걸린 제재 하나입니다. */

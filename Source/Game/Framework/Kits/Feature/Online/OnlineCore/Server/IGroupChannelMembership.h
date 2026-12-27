@@ -20,7 +20,7 @@ namespace sw
     {
         Guild = 0,
         Party,
-        Channel ///< 게임 채널. 그룹 id 는 채널 번호다
+        Channel, ///< 게임 채널. 그룹 id 는 채널 번호다
     };
 
     /**

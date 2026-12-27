@@ -32,7 +32,7 @@ namespace sw
     enum class DebugHUDLineStyle : uint8
     {
         Neutral,
-        Warning
+        Warning,
     };
 
     /** @brief HUD 섹션 한 줄입니다(이름 · 값 · 값의 색 갈래). */

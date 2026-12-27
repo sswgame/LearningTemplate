@@ -33,7 +33,7 @@ namespace sw
         Text = 0,
         Integer,
         Decimal,
-        DateTime
+        DateTime,
     };
 
     /** @brief 이름 붙은 인자 하나입니다. */

@@ -235,7 +235,7 @@ namespace sw
         void attachNow()
         {
             const StaticAutoRegisterSite* const pPreviousSite = beginRegistration();
-            const ScopeExit                     restoreSite{ [pPreviousSite]()
+            const ScopeExit                     restoreSite{ [pPreviousSite]
             { endRegistration( pPreviousSite ); } };
             _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받고, 대입이 앞 등록을 내린다
             _subscription = _pSubscribe( _item );

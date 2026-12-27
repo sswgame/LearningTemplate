@@ -73,7 +73,7 @@ namespace sw
         enum class Decision : uint8
         {
             Done = 0,
-            NeedKey
+            NeedKey,
         };
 
         void startJWKSFetch( UnixMilliseconds now );

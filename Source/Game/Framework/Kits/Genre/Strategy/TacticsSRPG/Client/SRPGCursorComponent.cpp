@@ -138,7 +138,7 @@ namespace sw
             for ( const int2& threatCell : _listThreat )
             {
                 if ( field.isInside( threatCell ) )
-                    _listThreatMark[static_cast<size_t>( threatCell._y * field.getWidth() + threatCell._x )] = SW_TRUE;
+                    _listThreatMark[MathUtil::multiplySize( threatCell._y, field.getWidth() ) + static_cast<size_t>( threatCell._x )] = SW_TRUE;
             }
             _threatUnit     = cursorUnit;
             _threatRevision = field.getRevision();
@@ -149,7 +149,7 @@ namespace sw
         {
             for ( int32 x = 0; x < width; ++x )
             {
-                const bool      bThreat = _listThreatMark[static_cast<size_t>( y * width + x )] != SW_FALSE;
+                const bool      bThreat = _listThreatMark[MathUtil::multiplySize( y, width ) + static_cast<size_t>( x )] != SW_FALSE;
                 const SRGBColor color   = field.isBurning( int2{ x, y } ) ? _burningColor : ( bThreat ? _threatColor : _tileColor );
                 const float32   lift    = static_cast<float32>( field.computeHeight( int2{ x, y } ) ) * _heightStep;
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), lift - _tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f, color );

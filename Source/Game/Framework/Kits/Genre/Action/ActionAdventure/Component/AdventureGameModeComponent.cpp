@@ -999,13 +999,13 @@ namespace sw
             return;
         // 판 진행 · 자리 · 입력 · 방향 · 지역 · 전투 · 쓰러진 수 · 요리 상태 · 누름은 상태 칸이다(`GameModeComponent::serializeState`). 풀밭 격자는 리플렉션 밖 값이라 여기서 싣는다.
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 격자가 없어 어느 쪽이든 거절이다.
-        if ( io.optionalValue( _elements, [this]()
+        if ( io.optionalValue( _elements, [this]
         { return makeElementGrid(); } ) == false )
             return;
         // 탑 · 사당 · 던전 진행은 같은 카탈로그로 새로 만들어 읽고, 방 그래프는 방문 · 발견한 방 id 로 싣는다(열린 상자 · 장치 플래그는 판 상태의 깃발이 싣는다).
-        const bool bWorldRead = io.optionalValue( _worldMap, [this]()
+        const bool bWorldRead = io.optionalValue( _worldMap, [this]
         { return makeWorldMap(); } );
-        if ( bWorldRead == false || io.optionalValue( _dungeonState, [this]()
+        if ( bWorldRead == false || io.optionalValue( _dungeonState, [this]
         { return makeDungeonState(); } ) == false )
             return;
         AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다

@@ -512,8 +512,8 @@ namespace sw
         inoutList.push_back( levels );
 
         // 페이지 표: (레벨, 창 안 y, x) → 풀 칸 + 1. 0 은 없음이다.
-        array<float32, ( kElementCount - kHeaderElements ) * kFloatsPerElement> arrEntry{};
-        const int32                                                             windowPages = static_cast<int32>( kWindowPages );
+        array<float32, size_t{ kElementCount - kHeaderElements } * kFloatsPerElement> arrEntry{};
+        const int32                                                                   windowPages = static_cast<int32>( kWindowPages );
         for ( uint32 slotIndex = 0; slotIndex < kPoolSlotCount; ++slotIndex )
         {
             const PoolSlot& slot = _arrSlot[slotIndex];

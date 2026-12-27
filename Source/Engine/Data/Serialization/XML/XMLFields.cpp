@@ -328,7 +328,7 @@ namespace sw
                 outbWritten                                      = child.isValid();
                 if ( outbWritten == false )
                     return true;
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::kRepeatedElement ) )
+                if ( pSequence != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::kRepeatedElement ) )
                     return readElementRows( node, name.c_str(), prop, *pSequence, pInstance, serializeContext, context );
                 if ( child.findNextSibling( name.c_str() ).isValid() )
                 {

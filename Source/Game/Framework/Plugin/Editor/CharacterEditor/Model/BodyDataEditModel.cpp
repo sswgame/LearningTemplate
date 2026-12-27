@@ -42,7 +42,7 @@ namespace sw::editor
     template <typename TMutate>
     void BodyDataEditModel::commitEdit( string_view label, TMutate&& mutate )
     {
-        (void)_state.getEditRecorder().edit( label, [this, &mutate]()
+        (void)_state.getEditRecorder().edit( label, [this, &mutate]
         {
             mutate();
             _bTextStale = SW_TRUE;
@@ -179,7 +179,7 @@ namespace sw::editor
         const bool    bHasAttribute = existing.isValid() && existing.hasAttribute( pAttribute );
         if ( bHasAttribute && StringUtil::equals( existing.getAttributeText( pAttribute ), value ) )
             return false;
-        commitEdit( "Edit Body Data", [this, path, pAttribute, value]()
+        commitEdit( "Edit Body Data", [this, path, pAttribute, value]
         { findElement( path, true ).setAttribute( pAttribute, value ); } );
         return true;
     }
@@ -196,7 +196,7 @@ namespace sw::editor
         }
         if ( bChange == false )
             return false;
-        commitEdit( "Edit Body Data", [this, path, listAttribute]()
+        commitEdit( "Edit Body Data", [this, path, listAttribute]
         {
             const XMLNode node = findElement( path, true );
             for ( const BodyDataAttribute& attribute : listAttribute )
@@ -212,7 +212,7 @@ namespace sw::editor
         const bool bValidPath = isOpen() && path.empty() == false;
         if ( bValidPath == false || findElement( path, false ).isValid() )
             return false;
-        commitEdit( "Add Body Data Element", [this, path]()
+        commitEdit( "Add Body Data Element", [this, path]
         { (void)findElement( path, true ); } );
         return true;
     }

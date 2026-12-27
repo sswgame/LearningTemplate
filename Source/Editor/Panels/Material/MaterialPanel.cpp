@@ -391,7 +391,7 @@ namespace sw::editor
         {
             _previewInputs = inputs;
             _listPreviewVertex.clear();
-            _listPreviewVertex.reserve( static_cast<size_t>( 1 + kRingCount * kSegmentCount ) );
+            _listPreviewVertex.reserve( 1 + MathUtil::multiplySize( kRingCount, kSegmentCount ) );
             const auto addVertex = [&]( float32 nx, float32 ny )
             {
                 const float3 color = MaterialPreviewInputs::shadePoint( inputs, nx, ny );

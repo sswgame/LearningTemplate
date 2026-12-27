@@ -308,7 +308,7 @@ namespace sw
         // 이번 프레임에 샘플한 게임 뷰 · 씬 뷰 RT 는 이 인스턴스가 가진 텍스처다. 리로드는 샘플(`updateHostModuleUI`) 뒤 · 엔진 갱신 앞에 일어나므로,
         // 비우지 않으면 같은 프레임의 `Engine::update` 가 부서진 핸들에 그린다(포맷 Unknown — 출력 PSO 조회가 멈춘다). 새 인스턴스는 다음 샘플에서 채운다.
         _loop.getMutableViews() = FrameViewports{};
-        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]()
+        ModuleInstanceUtil::destroyInstance( _editorAPI, _editor, bReleaseAPITable, [this]
         { _reloadManager.unregisterModuleTypes( sw::config::kTargetEditorModule ); } );
     }
 
@@ -319,7 +319,7 @@ namespace sw
             RHI* const pRHI = _loop.getRHI();
             return _editorAPI.initialize( pHandle, _loop.getWindow(), pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr );
         };
-        const auto linkEditorSubsystemSlots = [this]()
+        const auto linkEditorSubsystemSlots = [this]
         { relinkEditorSubsystems(); };
         const bool bCreated   = ModuleInstanceUtil::createInstance( _editorAPI, _editor, linkEditorSubsystemSlots, initializeEditor, _loop.getRHI(), true, "Editor" );
         _bFreshEditorInstance = bCreated ? SW_TRUE : SW_FALSE;

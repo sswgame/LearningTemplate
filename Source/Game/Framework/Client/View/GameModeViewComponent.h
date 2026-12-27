@@ -142,8 +142,8 @@ namespace sw
     /** @brief 입력 함수를 부르는 사람입니다. */
     enum class GameModeInputUser : uint8
     {
-        Primary,  ///< 첫 사람의 입력 맵 한 번
-        EachLocal ///< 로컬 사용자마다 그 사람의 입력 맵으로 한 번씩(`GameModeInput::getLocalUser`)
+        Primary,   ///< 첫 사람의 입력 맵 한 번
+        EachLocal, ///< 로컬 사용자마다 그 사람의 입력 맵으로 한 번씩(`GameModeInput::getLocalUser`)
     };
 
     /**

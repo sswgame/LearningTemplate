@@ -1070,7 +1070,7 @@ namespace sw
         const MinigameDef* const        pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         GameObjectManager* const        pManager   = getOwner().getMutableManager();
         ShooterGameModeComponent* const pGameMode  = pManager != nullptr ? player.findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
-        const bool                      bMatchRun  = pGameMode != nullptr && isMatchServer();
+        const bool                      bMatchRun  = pFlow != nullptr && pGameMode != nullptr && isMatchServer();
         const bool                      bCanReport = accountID != 0 && pawn._bScoreReported != SW_TRUE;
         if ( bMatchRun == false || bCanReport == false )
             return;                                             // 매치 서버가 아니거나(개발 접속 포함) 이 사람의 판을 이미 냈다

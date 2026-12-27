@@ -25,7 +25,7 @@ namespace sw
     enum class SortOrder : uint8
     {
         Ascending = 0,
-        Descending ///< 큰 것부터("마지막 N 개" · 표의 큰 값 위)
+        Descending, ///< 큰 것부터("마지막 N 개" · 표의 큰 값 위)
     };
 
     /** @brief 정렬이 같은 원소의 원래 순서를 지킬지입니다(`VectorUtil::sort` · `sortRange` 의 템플릿 인자). */

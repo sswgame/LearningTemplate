@@ -28,7 +28,7 @@ namespace sw::editor
         B,
         X,
         Y,
-        Count
+        Count,
     };
 
     /**

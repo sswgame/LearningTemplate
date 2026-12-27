@@ -38,7 +38,7 @@ namespace sw
         Vitality,
         Intellect,
         Luck,
-        Count
+        Count,
     };
 
     /** @brief 능력치 수입니다. */
@@ -75,7 +75,7 @@ namespace sw
     {
         Damage = 0,
         Heal,
-        Revive
+        Revive,
     };
 
     /** @brief 대상 범위입니다. */
@@ -83,7 +83,7 @@ namespace sw
     enum class JRPGTargetKind : uint8
     {
         One = 0,
-        All
+        All,
     };
 
     /** @brief 주인공이 NPC 에게 쓰는 필드 커맨드입니다(옥토패스의 패스 액션). */
@@ -92,7 +92,7 @@ namespace sw
     {
         None = 0,
         Challenge, ///< 겨루기: NPC 의 상대와 전투
-        Ask        ///< 캐묻기: NPC 가 돈 · 물건을 내준다
+        Ask,       ///< 캐묻기: NPC 가 돈 · 물건을 내준다
     };
 
     /** @brief 직업 레벨에 배우는 주문 하나입니다. */
@@ -200,7 +200,7 @@ namespace sw
     enum class JRPGPassiveEffect : uint8
     {
         FollowUp = 0, ///< 제 차례에 적의 실드를 깨면 `_value` 비율의 추가 공격을 한 번 더 한다(붕괴 스타레일의 추가 공격)
-        BoostStart    ///< 전투를 부스트 점수 `_value` 만큼 더 가지고 시작한다(옥토패스 서포트 어빌리티)
+        BoostStart,   ///< 전투를 부스트 점수 `_value` 만큼 더 가지고 시작한다(옥토패스 서포트 어빌리티)
     };
 
     /**
@@ -260,7 +260,7 @@ namespace sw
     enum class JRPGHitKind : uint8
     {
         Strike = 0, ///< 패리(피해 없음 · 반격 조건)나 회피(넉넉한 창)로 받는다
-        Sweep       ///< 바닥을 쓰는 공격이라 점프로만 받는다
+        Sweep,      ///< 바닥을 쓰는 공격이라 점프로만 받는다
     };
 
     /** @brief 적 연속 공격의 한 타입니다. 피해는 같은 적의 보통 공격 × `_scale` 입니다. */

@@ -54,7 +54,7 @@ namespace sw
     {
         Drop = 0, ///< 비행기에서 내려 땅에 닿기까지(모두 닿으면 전투)
         Battle,   ///< 구역이 좁아지는 전투
-        Ended     ///< 판이 끝났거나 플레이어 분대가 전멸했다
+        Ended,    ///< 판이 끝났거나 플레이어 분대가 전멸했다
     };
 
     /** @brief 플레이어가 어디까지 내렸는지입니다(감시 값 `BattleRoyale.PlayerDropStage` 가 이름을 읽는다). */
@@ -63,7 +63,7 @@ namespace sw
     {
         OnPlane = 0, ///< 아직 비행기에서 내리지 않았다
         Falling,     ///< 낙하 중이다
-        Landed       ///< 땅에 닿았다
+        Landed,      ///< 땅에 닿았다
     };
 
     /** @brief 서버가 허용하는 시점입니다(PUBG 의 1인칭 전용 서버). */
@@ -72,7 +72,7 @@ namespace sw
     {
         Any = 0,   ///< 플레이어가 바꾼다(3인칭으로 시작)
         FirstOnly, ///< 1인칭 고정
-        ThirdOnly  ///< 3인칭 고정
+        ThirdOnly, ///< 3인칭 고정
     };
 
     /** @brief 이번 프레임의 플레이어 입력입니다. `Held` 는 마지막 값이 남고, `Pressed` 는 다음 걸음이 쓸 때까지 모입니다. */

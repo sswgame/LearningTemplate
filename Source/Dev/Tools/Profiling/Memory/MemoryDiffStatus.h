@@ -18,6 +18,6 @@ namespace sw
         Grown,  ///< 크기 칸이 늘었다
         Shrunk, ///< 크기 칸이 줄었다
         Gone,   ///< 앞 스냅숏에만 있다
-        Same    ///< 같다
+        Same,   ///< 같다
     };
 } // namespace sw

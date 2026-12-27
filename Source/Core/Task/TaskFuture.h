@@ -197,14 +197,14 @@ namespace sw
             /** @brief 값을 복사해 넣고 완료로 표시합니다. */
             void setValue( const T& value )
             {
-                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]
                 { sw_placement_new( &_storage ) T( value ); } ) );
             }
 
             /** @brief 값을 옮겨 넣고 완료로 표시합니다. */
             void setValue( T&& value )
             {
-                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
+                callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]
                 { sw_placement_new( &_storage ) T( std::move( value ) ); } ) );
             }
 
@@ -258,7 +258,7 @@ namespace sw
             /** @brief 완료로 표시합니다 (보관할 값이 없습니다). */
             void setValue()
             {
-                const vector<Continuation> listContinuation = markReadyAndTakeContinuationList( _listContinuation, []() {} );
+                const vector<Continuation> listContinuation = markReadyAndTakeContinuationList( _listContinuation, [] {} );
                 for ( const Continuation& continuation : listContinuation )
                 {
                     continuation._call();

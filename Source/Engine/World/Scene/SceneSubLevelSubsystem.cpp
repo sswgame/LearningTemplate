@@ -135,7 +135,7 @@ namespace sw
     {
         SubLevel* const pSubLevel = findSubLevel( name );
         const bool      bFailed   = pSubLevel != nullptr && pSubLevel->_state == SubLevelState::Failed;
-        if ( removeSubLevel( name ) == false )
+        if ( removeSubLevel( name ) == false || pSubLevel == nullptr ) // 없는 이름은 `removeSubLevel` 이 알리고 거절했다
             return false;
         pSubLevel->_bHold     = bFailed == false;
         pSubLevel->_timeScale = timeScale;

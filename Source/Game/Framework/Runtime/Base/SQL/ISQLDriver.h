@@ -31,7 +31,7 @@ namespace sw
         Busy,                 ///< 락을 시한 안에 얻지 못했다(SQLite busy_timeout)
         ConnectionLost,       ///< 연결이 끊겼다. 트랜잭션 안이었으면 결과를 알 수 없다
         Error,                ///< 문법, 타입, 그 밖의 오류이다(`getLastErrorText`)
-        Count
+        Count,
     };
 
     /** @brief 값 하나의 종류입니다. */
@@ -40,7 +40,7 @@ namespace sw
         Null = 0,
         Int64,
         Text,
-        Blob
+        Blob,
     };
 
     /**

@@ -33,7 +33,7 @@ namespace sw
     {
         Boolean = 0, ///< 디지털 버튼 / On-Off
         Axis1D,      ///< 1차원 아날로그 축 [-1.0, +1.0]
-        Axis2D       ///< 2차원 평면 이동/시점 벡터
+        Axis2D,      ///< 2차원 평면 이동/시점 벡터
     };
 
     /**
@@ -78,7 +78,7 @@ namespace sw
     enum class BindingKind : uint8
     {
         SW_BINDING_KIND_LIST( SW_BINDING_KIND_ENUMERATOR )
-        Count ///< 종류 개수. 저장하지 않는다.
+        Count, ///< 종류 개수. 저장하지 않는다.
     };
 #undef SW_BINDING_KIND_ENUMERATOR
 
@@ -140,9 +140,9 @@ namespace sw
     ENUM()
     enum class ConflictResolution : uint8
     {
-        Swap = 0,    ///< 기존 액션과 새 액션의 키를 서로 맞바꾼다.
-        Override,    ///< 기존 액션에서 그 키를 쓰는 바인딩을 통째로 지우고 새 액션에만 할당한다(슬롯만 비우면 저장할 수 없는 `Unknown` 이 남는다).
-        AddSecondary ///< 기존 액션은 그대로 두고 새 액션에 바인딩을 하나 더한다(기본 목록에도 들어가 되돌리기가 지우지 않는다).
+        Swap = 0,     ///< 기존 액션과 새 액션의 키를 서로 맞바꾼다.
+        Override,     ///< 기존 액션에서 그 키를 쓰는 바인딩을 통째로 지우고 새 액션에만 할당한다(슬롯만 비우면 저장할 수 없는 `Unknown` 이 남는다).
+        AddSecondary, ///< 기존 액션은 그대로 두고 새 액션에 바인딩을 하나 더한다(기본 목록에도 들어가 되돌리기가 지우지 않는다).
     };
 
     ENUM( Invalid = Count )
@@ -165,7 +165,7 @@ namespace sw
         Click,
         /** @brief 누른 채 포인터가 끌기 문턱을 처음 넘은 프레임에 한 번 발화한다(끌기 시작). 끄는 동안은 `isActionDown` 으로 읽는다. 포인터가 없는 슬롯은 발화하지 않는다. */
         Drag,
-        Count
+        Count,
     };
 
     ENUM()
@@ -176,14 +176,14 @@ namespace sw
         Ongoing,   ///< 입력이 이어지며 트리거를 기다린다(Hold 진행 중).
         Triggered, ///< 트리거 조건을 만족한 순간 발화한다(Performed).
         Completed, ///< 트리거가 발화한 뒤 입력이 정상적으로 해제됐다.
-        Canceled   ///< 트리거 조건을 채우기 전에 입력이 해제됐다(예: Hold 시간 미달).
+        Canceled,  ///< 트리거 조건을 채우기 전에 입력이 해제됐다(예: Hold 시간 미달).
     };
 
     ENUM()
     enum class GamepadStick : uint8
     {
         Left  = 0,
-        Right = 1
+        Right = 1,
     };
 
     /**

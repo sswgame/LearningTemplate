@@ -165,7 +165,7 @@ namespace sw::editor
 
     bool SequenceEditModel::renameBinding( uint32 bindingID, string_view name )
     {
-        return getEditRecorder().edit( "Rename Sequence Binding", [&]()
+        return getEditRecorder().edit( "Rename Sequence Binding", [&]
         {
             if ( name.empty() )
                 return false;
@@ -182,7 +182,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeBinding( uint32 bindingID )
     {
-        return getEditRecorder().edit( "Delete Sequence Binding", [&]()
+        return getEditRecorder().edit( "Delete Sequence Binding", [&]
         {
             if ( _asset.findBinding( bindingID ) == nullptr || _asset.countBindingUses( bindingID ) > 0 )
                 return false;
@@ -281,7 +281,7 @@ namespace sw::editor
 
     bool SequenceEditModel::commitItemEdit()
     {
-        return getEditRecorder().edit( "Edit Sequence Item", [&]()
+        return getEditRecorder().edit( "Edit Sequence Item", [&]
         {
             if ( isDraftingItem() || hasSelectedItem() == false )
                 return false;
@@ -387,7 +387,7 @@ namespace sw::editor
 
     bool SequenceEditModel::addTrack( SequenceTrackKind kind )
     {
-        return getEditRecorder().edit( "Add Sequence Track", [&]()
+        return getEditRecorder().edit( "Add Sequence Track", [&]
         {
             if ( _asset.findBinding( _selectedBinding ) == nullptr || SequenceKeyTrack::getChannelCount( kind ) == 0 )
                 return false;
@@ -404,7 +404,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeSelectedTrack()
     {
-        return getEditRecorder().edit( "Delete Sequence Track", [&]()
+        return getEditRecorder().edit( "Delete Sequence Track", [&]
         {
             if ( findSelectedTrack() == nullptr )
                 return false;
@@ -495,7 +495,7 @@ namespace sw::editor
 
     bool SequenceEditModel::moveSelectedKeys( int32 frameDelta )
     {
-        return getEditRecorder().edit( "Move Sequence Keys", [&]()
+        return getEditRecorder().edit( "Move Sequence Keys", [&]
         {
             if ( frameDelta == 0 || _listSelectedKey.empty() )
                 return false;
@@ -524,7 +524,7 @@ namespace sw::editor
 
     uint32 SequenceEditModel::removeSelectedKeys()
     {
-        return getEditRecorder().edit( "Delete Sequence Keys", [&]()
+        return getEditRecorder().edit( "Delete Sequence Keys", [&]
         {
             uint32 removedCount = 0;
             for ( const SequenceKeyRef& key : _listSelectedKey )
@@ -658,7 +658,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeCameraCut( int32 itemIndex )
     {
-        return getEditRecorder().edit( "Delete Camera Cut", [&]()
+        return getEditRecorder().edit( "Delete Camera Cut", [&]
         {
             const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false )
@@ -682,7 +682,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setCutCamera( int32 itemIndex, uint32 bindingID )
     {
-        return getEditRecorder().edit( "Set Camera Cut Camera", [&]()
+        return getEditRecorder().edit( "Set Camera Cut Camera", [&]
         {
             const bool bInRange = VectorUtil::isValidIndex( _asset._listItem, itemIndex );
             if ( bInRange == false || _asset.findBinding( bindingID ) == nullptr )
@@ -698,7 +698,7 @@ namespace sw::editor
 
     bool SequenceEditModel::moveTrack( int32 fromIndex, int32 toIndex )
     {
-        return getEditRecorder().edit( "Move Sequence Track", [&]()
+        return getEditRecorder().edit( "Move Sequence Track", [&]
         {
             const int32 count  = static_cast<int32>( _asset._listTrack.size() );
             const bool  bValid = 0 <= fromIndex && fromIndex < count && 0 <= toIndex && toIndex < count && fromIndex != toIndex;
@@ -921,7 +921,7 @@ namespace sw::editor
 
     bool SequenceEditModel::removeKeysAt( SequenceKeyTrack& track, float32 frame )
     {
-        return getEditRecorder().edit( "Delete Sequence Key", [&]()
+        return getEditRecorder().edit( "Delete Sequence Key", [&]
         {
             if ( track.removeKeysAt( frame ) == false )
                 return false;
@@ -932,7 +932,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setPropertyChannelCount( SequenceKeyTrack& track, uint32 channelCount )
     {
-        return getEditRecorder().edit( "Edit Sequence Track", [&]()
+        return getEditRecorder().edit( "Edit Sequence Track", [&]
         {
             if ( SequenceKeyTrack::supportsChannelCount( track._kind, channelCount ) == false || track._listChannel.size() == channelCount )
                 return false;
@@ -944,7 +944,7 @@ namespace sw::editor
 
     bool SequenceEditModel::setChannelValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue )
     {
-        return getEditRecorder().edit( "Edit Sequence Key", [&]()
+        return getEditRecorder().edit( "Edit Sequence Key", [&]
         { return setChannelDisplayValue( track, channelIndex, frame, displayValue ); } );
     }
 

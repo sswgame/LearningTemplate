@@ -362,7 +362,7 @@ namespace sw
                 if ( bShown == false )
                 {
                     const GameObjectHandle handle = spawned._object;
-                    pManager->executeOrDeferPostTick( [pManager, handle]()
+                    pManager->executeOrDeferPostTick( [pManager, handle]
                     {
                         GameObject* pSpawnedObject = pManager->resolveGameObject( handle );
                         if ( pSpawnedObject != nullptr )

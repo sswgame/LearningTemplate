@@ -32,7 +32,7 @@ namespace sw
         NoSocket,      ///< 탈것 외형에 좌석 소켓이 없거나 붙일 수 없다
         NotPossessed,  ///< 운전석인데 탑승자를 쥔 조종자가 없다. 넘겨줄 빙의가 없는 경우이다
         NoVehiclePawn, ///< 운전석인데 탈것에 폰이 없다
-        NotAllowed     ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
+        NotAllowed,    ///< 다른 탑승자에게 내준 좌석이다(`setReservedRider`)
     };
 
     struct GameObjectUnloadInfo;

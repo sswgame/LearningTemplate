@@ -62,10 +62,10 @@ namespace sw
     enum class AccountLinkResult : uint8
     {
         Linked = 0,
-        ConnectionGone,           ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
-        InvalidAccount,           ///< `kInvalidAccountID`
-        AccountLinkedElsewhere,   ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
-        ConnectionHasOtherAccount ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
+        ConnectionGone,            ///< 연결이 이미 닫혔다(로그인이 끝나기 전에 끊겼다). 다른 연결을 건드릴 까닭이 없다
+        InvalidAccount,            ///< `kInvalidAccountID`
+        AccountLinkedElsewhere,    ///< 그 계정이 이 프로세스의 다른 연결에 붙어 있다(중복 로그인)
+        ConnectionHasOtherAccount, ///< 이 연결에 이미 다른 계정이 붙어 있다(한 연결에 계정 하나)
     };
 
     /** @brief 서비스가 요청 하나를 받을 때의 문맥입니다. 콜백 동안만 유효하므로, 나중에 답할 요청은 `_token` 을 복사해 두어야 합니다. */

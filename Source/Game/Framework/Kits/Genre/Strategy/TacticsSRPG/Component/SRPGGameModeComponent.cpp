@@ -538,8 +538,11 @@ namespace sw
             if ( io.isOk() == false )
                 return;
             const SRPGMissionLayout* const pLayout = findMissionLayout( restoredCampaign );
-            if ( io.validate( pLayout != nullptr ) == false )
+            if ( pLayout == nullptr )
+            {
+                io.fail();
                 return;
+            }
             // 같은 카탈로그 · 같은 크기로 새로 지은 전장에 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             // 꺼내기 표는 대입이 옮기지 않아 이 디렉터의 표가 그대로다. 고른 유닛 · 결과는 상태 칸이다(`GameModeComponent::serializeState`).
             optional<SRPGBattlefield> restored;

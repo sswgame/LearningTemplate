@@ -37,7 +37,7 @@ namespace sw
     {
         Once = 0, ///< 돌아가지 않는다(칭호 · 업적)
         Daily,
-        Weekly
+        Weekly,
     };
 
     /** @brief 주기마다 다시 차는 횟수 하나입니다. */

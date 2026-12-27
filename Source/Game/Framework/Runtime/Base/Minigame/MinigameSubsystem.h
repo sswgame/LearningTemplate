@@ -232,8 +232,8 @@ namespace sw
         ENUM()
         enum class ActivationRole : uint8
         {
-            Player,  ///< 이 피어의 플레이어가 들었다 — 기능 · 카탈로그 · 입력 문맥 · UI
-            Observer ///< 서버의 것을 본다 — 기능 · 카탈로그만
+            Player,   ///< 이 피어의 플레이어가 들었다 — 기능 · 카탈로그 · 입력 문맥 · UI
+            Observer, ///< 서버의 것을 본다 — 기능 · 카탈로그만
         };
 
         /** @brief 클라이언트 — 서버가 들어간 하위 레벨 하나를 이 피어에 세운 것입니다(아래부터 위로, 맨 위만 켜져 있다). */

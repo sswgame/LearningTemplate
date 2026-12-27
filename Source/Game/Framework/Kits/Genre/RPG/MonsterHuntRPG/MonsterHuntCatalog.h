@@ -33,7 +33,7 @@ namespace sw
     {
         Oil = 0,
         Bomb,
-        Sign
+        Sign,
     };
 
     /** @brief 도감에 적힌 약점 하나입니다. */
@@ -82,7 +82,7 @@ namespace sw
         Potion = 0,
         Decoction, ///< 변이 혼합물이다. 오래 가고 독성이 효과 동안 묶인다
         Oil,
-        Bomb
+        Bomb,
     };
 
     /**

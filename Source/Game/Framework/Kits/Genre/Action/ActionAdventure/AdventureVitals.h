@@ -73,7 +73,7 @@ namespace sw
         Climb,
         Sprint,
         Glide,
-        Swim
+        Swim,
     };
 
     /** @brief 스태미나 한 틱의 결과입니다. 게임이 그 행동을 어떻게 끝낼지 알려 줍니다. */
@@ -81,9 +81,9 @@ namespace sw
     enum class AdventureStaminaResult : uint8
     {
         Continue = 0,
-        Stop, ///< 질주가 걷기로 바뀐다
-        Fall, ///< 오르기나 활공 중 바닥나서 떨어진다
-        Drown ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
+        Stop,  ///< 질주가 걷기로 바뀐다
+        Fall,  ///< 오르기나 활공 중 바닥나서 떨어진다
+        Drown, ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
     };
 
     /**

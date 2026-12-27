@@ -1504,7 +1504,7 @@ namespace sw
         // 차 있으면 펜스를 한 번 모아 본다(되읽기는 버린 읽기의 구간만 워터마크로 돌아온다. 가져갈 되읽기의 구간은 take 가 free 로 놓는다). 컨텍스트를 못 빌리면 모으지 못해 다시 보지 않는다.
         // 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 세 백엔드가 같이 쓰는 한 곳이다 — 장치를 잃었으면(펜스 확인이 GL_WAIT_FAILED) 링이 다시 비지 않으므로 Full 도 Rejected 다(계약 2).
         // Busy 는 앞선 전송이 끝나거나 앞선 되읽기를 가져가면 비므로 호출자가 다시 제출한다.
-        const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( ring._allocator, _transferSerials, sizeBytes, "GL", pCaller, [this]()
+        const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( ring._allocator, _transferSerials, sizeBytes, "GL", pCaller, [this]
         { return tryRetireFinishedTransfers(); }, outSpan );
         if ( submitResult != RHISubmitResult::Accepted || outSpan.isDedicated() == false )
             return submitResult;

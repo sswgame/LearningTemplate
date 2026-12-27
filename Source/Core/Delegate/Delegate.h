@@ -39,7 +39,7 @@ namespace sw
         {
             Copy,
             Move,
-            Destroy
+            Destroy,
         };
 
         using manager_function = void* ( * )( DelegateManagerOp, void*, const void* );
@@ -216,6 +216,7 @@ namespace sw
             } );
             sw_placement_new( &newDelegate._inlineBuffer ) Lambda( lambdaFunc );
             newDelegate._pInstance = &newDelegate._inlineBuffer;
+            // NOLINTNEXTLINE(clang-analyzer-core.StackAddressEscape): 돌려줄 때 이동 생성자(`moveFrom`)가 `_pInstance` 를 받는 쪽 버퍼로 다시 맞춘다(NRVO 면 같은 객체다)
             return newDelegate;
         }
 

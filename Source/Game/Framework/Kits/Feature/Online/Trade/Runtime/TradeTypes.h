@@ -39,7 +39,7 @@ namespace sw
         Open,        ///< 제시, 잠금, 확정을 진행 중이다
         Settled,     ///< 정산했다. 분개 하나로 처리한다
         Failed,      ///< 정산할 때 잔액이 모자라거나 상한을 넘었거나 넘길 수 없는 장비가 있었다. 아무것도 움직이지 않았다
-        Cancelled    ///< 취소, 거절, 떠남, 시한, 재시작으로 닫혔다. 아무것도 움직이지 않았다
+        Cancelled,   ///< 취소, 거절, 떠남, 시한, 재시작으로 닫혔다. 아무것도 움직이지 않았다
     };
 
     /** @brief 거래가 닫힌 이유입니다. 와이어와 저장에 쓰는 값입니다. */
@@ -55,7 +55,7 @@ namespace sw
         Sanctioned,
         InsufficientFunds,
         CapExceeded,
-        NotTradable ///< 올린 뒤 장비의 이전 횟수가 바닥났다
+        NotTradable, ///< 올린 뒤 장비의 이전 횟수가 바닥났다
     };
 
     /** @brief 거래 호출의 결과입니다. 와이어 값입니다. */
@@ -72,7 +72,7 @@ namespace sw
         NotTradable, ///< 거래할 수 없는 자산이다
         TooManyLegs,
         YouBlocked, ///< 신청한 쪽이 상대를 막았다(친구 키트의 차단). 상대가 신청한 쪽을 막았으면 막음을 드러내지 않고 PeerOffline 이다
-        Count
+        Count,
     };
 
     /**

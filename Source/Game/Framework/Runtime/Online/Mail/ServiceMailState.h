@@ -22,7 +22,7 @@ namespace sw
         Unread = 0,
         Read,
         Claimed, ///< 첨부를 받았다(첨부가 없는 우편은 읽음과 같다)
-        Count
+        Count,
     };
 
     /** @brief 우편의 상한 값들입니다. */

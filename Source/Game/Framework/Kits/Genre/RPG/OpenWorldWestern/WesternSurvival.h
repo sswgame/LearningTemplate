@@ -32,7 +32,7 @@ namespace sw
         Health = 0,
         Stamina,
         SlowAim,
-        Count
+        Count,
     };
 
     /**

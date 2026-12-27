@@ -28,7 +28,7 @@ namespace sw::editor
         LogRow,     ///< 콘솔 로그 행(id 는 행 번호)
         Property,   ///< 속성 행(id 는 속성 경로 해시)
         CurveKey,   ///< 커브 키(id 는 키 번호)
-        Count
+        Count,
     };
 
     /**

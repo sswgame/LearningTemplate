@@ -33,12 +33,12 @@ namespace sw
     ENUM()
     enum class CityBuildingKind : uint8
     {
-        House = 0, ///< 사람이 산다. 서비스와 물자를 받으면 단계가 오른다
-        Service,   ///< 서비스를 낸다(걸어 다니는 일꾼이나 반경으로 전달한다)
-        Producer,  ///< 물자를 만든다(농장, 공방). 만든 물자는 수레가 창고로 나른다
-        Storage,   ///< 물자를 쌓아 둔다(곡물 창고, 저장 마당)
-        Market,    ///< 창고에서 물자를 사 와서 상인이 집집마다 판다(바자)
-        Decoration ///< 매력도만 높인다(정원, 조각)
+        House = 0,  ///< 사람이 산다. 서비스와 물자를 받으면 단계가 오른다
+        Service,    ///< 서비스를 낸다(걸어 다니는 일꾼이나 반경으로 전달한다)
+        Producer,   ///< 물자를 만든다(농장, 공방). 만든 물자는 수레가 창고로 나른다
+        Storage,    ///< 물자를 쌓아 둔다(곡물 창고, 저장 마당)
+        Market,     ///< 창고에서 물자를 사 와서 상인이 집집마다 판다(바자)
+        Decoration, ///< 매력도만 높인다(정원, 조각)
     };
 
     /** @brief 서비스를 전달하는 방법입니다. */
@@ -46,7 +46,7 @@ namespace sw
     enum class CityDelivery : uint8
     {
         Walker = 0, ///< 일꾼이 도로를 돌아다니며 지나는 집에 전달한다(파라오의 순회 일꾼)
-        Radius      ///< 반경 안의 집에 항상 전달한다(우물)
+        Radius,     ///< 반경 안의 집에 항상 전달한다(우물)
     };
 
     /**
@@ -113,7 +113,7 @@ namespace sw
     enum class CityTradeDirection : uint8
     {
         Export = 0, ///< 창고의 재고를 팔고 돈을 받는다
-        Import      ///< 돈을 내고 창고에 받는다
+        Import,     ///< 돈을 내고 창고에 받는다
     };
 
     /** @brief 이웃 도시와의 거래 하나입니다(심시티의 이웃 거래 · 파라오의 무역로). 연 거래만 달 결산에서 움직입니다. */
@@ -142,7 +142,7 @@ namespace sw
     {
         Residential = 0, ///< 일자리 + base − 일할 수 있는 사람
         Commercial,      ///< 인구 + base − 상업 건물 수 × perBuilding
-        Industrial       ///< 일할 수 있는 사람 + base − 일자리
+        Industrial,      ///< 일할 수 있는 사람 + base − 일자리
     };
 
     /** @brief 구역 한 종류입니다(`<Zone>` 행). 수요가 있으면 칠한 땅에 `building` 이 저절로 섭니다 — 짓는 값은 시가 아니라 민간이 냅니다. */

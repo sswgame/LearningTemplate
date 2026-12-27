@@ -44,7 +44,7 @@ namespace sw::editor
             ResetChildOrder,
             ClearChildGroup,
             InheritChildGroup,
-            OverrideChildGroup
+            OverrideChildGroup,
         };
 
         Kind             _kind{ Kind::None };

@@ -37,7 +37,7 @@ namespace sw
         Collector = 0, ///< 주운 사람(개인 전리품)
         TakeTurns,     ///< 사람이 앉은 자리를 차례로
         Roll,          ///< 사람이 앉은 자리 가운데 서버가 굴려서
-        Count
+        Count,
     };
 
     /** @brief 팀이 함께 보는 표식 하나입니다. 대상 핸들은 이 월드의 것이고, 넷 메시지에는 네트 번호(`NetObjectTableSubsystem`)로 싣습니다. */

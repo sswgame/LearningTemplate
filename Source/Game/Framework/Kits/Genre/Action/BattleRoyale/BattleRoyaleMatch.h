@@ -87,7 +87,7 @@ namespace sw
         TeamEliminated,    ///< _team 이 전멸했다. _value 는 순위
         SupplyDropLanded,  ///< _value 는 보급 상자 번호, _position 은 착지 위치
         MatchEnded,        ///< _team 이 이긴 팀(없으면 무승부)
-        Count
+        Count,
     };
 
     /** @brief 판에서 생긴 일(킬 피드, 화면 알림)입니다. */

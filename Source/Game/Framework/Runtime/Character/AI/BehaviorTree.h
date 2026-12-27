@@ -65,7 +65,7 @@ namespace sw
     {
         Composite = 0, ///< 자식 하나 이상(선택 · 순서)
         Decorator,     ///< 자식 정확히 하나
-        Leaf           ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
+        Leaf,          ///< 자식 없음(작업 · 조건 · 대기 · 이동 · 하위 트리)
     };
 
     /**
@@ -80,7 +80,7 @@ namespace sw
         None = 0,
         Self,
         LowerPriority,
-        Both
+        Both,
     };
 
     struct BehaviorContext;
@@ -127,10 +127,10 @@ namespace sw
     /** @brief 동작 칸 하나가 부르는 블랙보드 키에 바라는 종류입니다. */
     enum class BlackboardKeyRequirement : uint8
     {
-        Any = 0,        ///< 선언만 돼 있으면 된다
-        Number,         ///< 실수 · 정수 · 참거짓
-        Vector,         ///< 위치
-        SameKindAsFirst ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
+        Any = 0,         ///< 선언만 돼 있으면 된다
+        Number,          ///< 실수 · 정수 · 참거짓
+        Vector,          ///< 위치
+        SameKindAsFirst, ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
     };
 
     /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */

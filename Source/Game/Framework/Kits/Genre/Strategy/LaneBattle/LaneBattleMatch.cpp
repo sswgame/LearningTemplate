@@ -131,7 +131,7 @@ namespace sw
             }
             pLane->_listPoint.push_back( float2{ place._x, place._y } );
         }
-        _listChampion.resize( static_cast<size_t>( rules._teamSize * kTeamCount ) );
+        _listChampion.resize( MathUtil::multiplySize( rules._teamSize, kTeamCount ) );
         for ( int32 index = 0; index < static_cast<int32>( _listChampion.size() ); ++index )
         {
             _listChampion[static_cast<size_t>( index )]._team = index < rules._teamSize ? 0 : 1;

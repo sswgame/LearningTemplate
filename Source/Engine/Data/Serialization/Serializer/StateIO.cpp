@@ -855,7 +855,7 @@ namespace sw
         constexpr uint8     kBitsPerByte = 8;
         const PropertyInfo* arrBitRun[kBitsPerByte]{};
         uint8               bitRunCount = 0;
-        auto                flushBitRun = [&]()
+        auto                flushBitRun = [&]
         {
             if ( bitRunCount == 0 )
                 return;

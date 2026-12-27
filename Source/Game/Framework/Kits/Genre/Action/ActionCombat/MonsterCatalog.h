@@ -54,7 +54,7 @@ namespace sw
         MeleePatrol = 0,
         RangedShooter,
         FlyingPursuer,
-        ChargerRush
+        ChargerRush,
     };
 
     /**

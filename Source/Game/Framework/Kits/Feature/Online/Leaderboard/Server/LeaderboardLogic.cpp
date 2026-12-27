@@ -368,8 +368,8 @@ namespace sw
             ENUM()
             enum class Kind : uint8
             {
-                Score = 0,   ///< `<보드>/<기간 16 진 16>/<계정 16 진>`
-                SeasonResult ///< `<보드>/<시즌 16 진 8>/<계정 16 진>`
+                Score = 0,    ///< `<보드>/<기간 16 진 16>/<계정 16 진>`
+                SeasonResult, ///< `<보드>/<시즌 16 진 8>/<계정 16 진>`
             };
 
             LeaderboardBackfillSource( vector<LeaderboardDef> listBoard, Kind kind )

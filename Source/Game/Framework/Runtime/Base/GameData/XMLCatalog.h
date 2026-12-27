@@ -43,7 +43,7 @@ namespace sw
         enum class CookedRowCheck : uint8
         {
             Skip,
-            Require
+            Require,
         };
 
         /** @brief 에셋 경로의 XML 을 열어 @p pRootName 루트를 `readAndValidate` 로 읽습니다. */

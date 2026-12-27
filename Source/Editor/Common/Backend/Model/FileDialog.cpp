@@ -49,7 +49,7 @@ namespace sw
         s_pOpenDialog                 = make_unique<OpenFileDialog>();
         s_pOpenDialog->_delegate      = std::move( onSuccess );
         OpenFileDialog* const pDialog = s_pOpenDialog.get();
-        pDialog->_thread              = thread( EditorThreadAccess::getKey(), "FileDialog", [pDialog, params]()
+        pDialog->_thread              = thread( EditorThreadAccess::getKey(), "FileDialog", [pDialog, params]
         {
             vector<string> listResult;
             bool           bSuccess{ false };

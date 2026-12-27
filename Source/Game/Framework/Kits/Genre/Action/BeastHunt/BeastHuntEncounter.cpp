@@ -966,15 +966,17 @@ namespace sw
     {
         using Internal = BeastHuntEncounterInternal;
 
-        BeastHuntCommand command;
-        if ( _pCatalog == nullptr )
+        BeastHuntCommand                 command;
+        const BeastHuntMonsterDef* const pMonster = findMonster();
+        const BeastHuntWeaponDef* const  pWeapon  = findWeapon();
+        if ( pMonster == nullptr || pWeapon == nullptr ) // 카탈로그가 없거나 판이 열리지 않았다
             return command;
-        const BeastHuntWeaponDef& weapon = *findWeapon();
-        const float32             reach  = _heavyAmmo > 0 ? findMonster()->_heavy._reach : weapon._reach;
+        const BeastHuntWeaponDef& weapon = *pWeapon;
+        const float32             reach  = _heavyAmmo > 0 ? pMonster->_heavy._reach : weapon._reach;
         const float2              goal   = _quarryPosition - _quarryFacing * ( Internal::kQuarryRadius + Internal::kStandMargin );
         if ( _stage == BeastHuntPhase::Carve )
         {
-            const bool bTail = _strike.findCarvePart( findMonster()->_strike, false ).has_value();
+            const bool bTail = _strike.findCarvePart( pMonster->_strike, false ).has_value();
             command._move    = ( ( bTail ? _tailPosition : goal ) - _hunterPosition ).normalizedOr( float2::Zero, Internal::kArriveDistance );
             command._bCarve  = true;
             return command;

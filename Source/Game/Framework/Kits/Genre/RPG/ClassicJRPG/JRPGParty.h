@@ -98,7 +98,7 @@ namespace sw
         LevelTooLow,
         MissingItem,
         Dead,
-        MissingRequirement ///< 직업의 선행 직업 레벨이 모자란다
+        MissingRequirement, ///< 직업의 선행 직업 레벨이 모자란다
     };
 
     /** @brief 파티에서 일어난 일입니다. */
@@ -113,7 +113,7 @@ namespace sw
             ClassChanged,      ///< `_id` 는 새 직업
             ExpGained,         ///< `_value` 는 받은 경험치
             Rested,            ///< 여관에서 쉬었다. `_value` 는 낸 돈
-            Revived            ///< 교회에서 부활했다. `_value` 는 낸 돈
+            Revived,           ///< 교회에서 부활했다. `_value` 는 낸 돈
         };
         hashed_string   _id{};
         optional<int32> _memberIndex{};

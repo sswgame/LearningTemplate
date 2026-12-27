@@ -28,7 +28,7 @@ namespace sw
         enum class Kind : uint8
         {
             KnowledgeRaised = 0, ///< _value 는 새 단계
-            WeaknessRevealed     ///< _weaknessID 가 공개되었다
+            WeaknessRevealed,    ///< _weaknessID 가 공개되었다
         };
         hashed_string _monsterID{};
         hashed_string _weaknessID{};

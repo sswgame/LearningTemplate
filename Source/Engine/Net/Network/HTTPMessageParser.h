@@ -32,7 +32,7 @@ namespace sw
     enum class HTTPMethod : uint8
     {
         Get = 0,
-        Post
+        Post,
     };
 
     SW_API const utf8* toString( HTTPMethod method );
@@ -117,7 +117,7 @@ namespace sw
         RetryLater,          ///< 408 · 425. 서버가 이번 요청을 처리하지 않았고 같은 요청을 다시 보내면 된다(RFC 9110 15.5.9, RFC 8470 5.2)
         ServerError,         ///< 5xx
         Unexpected,          ///< 1xx · 3xx. 요청에 대한 판단이 없다. 클라이언트가 리다이렉트를 따라가지 않으므로 주소나 중간 장비의 상태다
-        Refused              ///< 그 밖의 4xx. 요청이 거절됐고 다시 보내도 같다
+        Refused,             ///< 그 밖의 4xx. 요청이 거절됐고 다시 보내도 같다
     };
 
     /** @brief 받은 응답 하나입니다. 전송이 실패하면(연결, TLS, 시한, 상한) 갈래가 `TransportFailed` 이고 상태 코드는 0 입니다. */
@@ -198,7 +198,7 @@ namespace sw
     enum class HTTPProtocolMode : uint8
     {
         Negotiated = 0, ///< TLS 의 ALPN 이 고른 것을 쓴다. 서버가 `h2` 를 고르면 HTTP/2, 고르지 않으면 HTTP/1.1 이다
-        RequireHTTP2    ///< `h2` 가 협상되지 않으면 보내지 않고 전송 실패다(HTTP/2 만 받는 APNs). 평문 주소도 전송 실패다
+        RequireHTTP2,   ///< `h2` 가 협상되지 않으면 보내지 않고 전송 실패다(HTTP/2 만 받는 APNs). 평문 주소도 전송 실패다
     };
 
     /** @brief 나가는 요청 하나입니다. */
@@ -269,7 +269,7 @@ namespace sw
             ChunkDataEnd,
             Trailer,
             UntilClose,
-            Done
+            Done,
         };
 
         StreamParseResult fail( const utf8* pReason, int32 failureStatus = HTTPConstant::kStatusBadRequest );

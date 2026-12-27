@@ -28,7 +28,7 @@ namespace sw
     enum class NetClockSide : uint8
     {
         Authority = 0, ///< 서버 — 흐른 시간이 시각이다
-        Replica        ///< 클라이언트 — 받은 틱에서 추정한다
+        Replica,       ///< 클라이언트 — 받은 틱에서 추정한다
     };
 
     /**

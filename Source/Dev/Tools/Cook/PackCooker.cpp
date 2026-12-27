@@ -2229,7 +2229,7 @@ namespace sw
                 const string outputID   = makeRecordID( desc._target, params._cookedDir.str(), packName );
                 CookJobDesc  partDesc   = desc;
                 partDesc._settingsHash  = PackCookerInternal::computePartHash( selectionHash, part, pBlockDigestProvider, manifestHash, domainPlan._dlcAppID );
-                const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]()
+                const CookResult result = cookCache.cookStreamedFile( partDesc, outputID, packName, outputPath, [&]
                 { return PackCookerInternal::cookDomainPack( config, params, selection, domainPlan, outputPath, part, listManifestItem, pBlockDigestProvider, timing ); } );
                 if ( result == CookResult::Failed )
                 {

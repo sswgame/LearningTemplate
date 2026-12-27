@@ -298,7 +298,7 @@ namespace sw
         inoutDesc._blendPreset       = rootParams._blendPreset;
 
         bool       bValid = true;
-        const auto fail   = [&bValid]()
+        const auto fail   = [&bValid]
         { bValid = false; };
         // 깊이 테스트는 첨부와 함께 움직인다 — 패스의 PSO 깊이 형식과 렌더 패스가 어긋난다.
         if ( stateOverride.hasDepthTestField() )

@@ -53,7 +53,7 @@ namespace sw
 #define SW_TAMER_ACTION_ENUMERATOR( id, buttonField ) id,
             SW_TAMER_ACTION_LIST( SW_TAMER_ACTION_ENUMERATOR )
 #undef SW_TAMER_ACTION_ENUMERATOR
-            Count
+            Count,
         };
 
         /** @brief 틱 뒤에 눌린 것을 실행합니다. */

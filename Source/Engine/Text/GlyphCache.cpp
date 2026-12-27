@@ -92,7 +92,7 @@ namespace sw
         const uint64          key = makeKey( face, glyphIndex );
         // 같은 면 · 글리프 · 래스터 인자로 다시 해도 같은 실패다. 사각형 없는 항목으로 남겨 프레임마다 다시 굽고 경고하지 않게 한다
         // (사각형이 없어 페이지 비우기 · 압축은 건드리지 않고, 면을 닫는 `removeFace` 만 지운다).
-        const auto rememberFailure = [this, key]()
+        const auto rememberFailure = [this, key]
         {
             CachedGlyph failed{};
             failed._bFailed = SW_TRUE;

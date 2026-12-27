@@ -68,7 +68,7 @@ namespace sw
         Early    = 0,   ///< 선행 연산 (데이터 준비, 물리 전처리)
         Normal   = 64,  ///< 기본 연산 (일반 게임플레이)
         Late     = 128, ///< 후행 연산 (래그돌 합성, 소켓 어태치먼트)
-        Finalize = 192  ///< 최종 연산 (GPU 버퍼 업로드, LOD 계산)
+        Finalize = 192, ///< 최종 연산 (GPU 버퍼 업로드, LOD 계산)
     };
 
     /** @brief 서브틱 우선순위의 상한입니다. 넘으면 이 값으로 제한하며, 단계(64 간격)를 넘어 다음 단계로 가지 않습니다. */
@@ -139,7 +139,7 @@ namespace sw
     enum class AttachRule : uint8
     {
         KeepRelative,
-        KeepWorld
+        KeepWorld,
     };
 
     /**

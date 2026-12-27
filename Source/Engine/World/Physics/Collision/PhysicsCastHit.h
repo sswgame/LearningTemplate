@@ -54,7 +54,7 @@ namespace sw
         static uint32 keepNearestPerBody( vector<PhysicsCastHit>& inoutListHit, size_t firstIndex )
         {
             // 시작 반복자는 erase 뒤 무효라 쓸 때마다 번호에서 다시 잡는다.
-            const auto first = [&inoutListHit, firstIndex]()
+            const auto first = [&inoutListHit, firstIndex]
             { return inoutListHit.begin() + static_cast<ptrdiff_t>( firstIndex ); };
             VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body ? lhs._fraction < rhs._fraction : lhs._body < rhs._body; } );

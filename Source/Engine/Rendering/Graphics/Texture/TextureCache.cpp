@@ -227,7 +227,7 @@ namespace sw
             Uploaded,
             Retry,
             RetryBusy,
-            Dropped
+            Dropped,
         };
 
         /** @brief 구간 갱신 하나를 CPU 원본 또는 GPU 텍스처에 냅니다(`flushRegionUpdates` 의 요청 하나 내기). `Busy` · `Rejected` 규칙은 그 함수 머리 주석에 있다. */

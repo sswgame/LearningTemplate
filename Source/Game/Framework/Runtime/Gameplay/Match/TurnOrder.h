@@ -28,7 +28,7 @@ namespace sw
     enum class TurnOrderMode : uint8
     {
         Rounds = 0, ///< 한 라운드에 모두 한 번씩 행동한다
-        Timeline    ///< 빠른 쪽이 여러 번 행동한다. 행동할 때마다 다음 차례까지의 시간이 다시 찬다
+        Timeline,   ///< 빠른 쪽이 여러 번 행동한다. 행동할 때마다 다음 차례까지의 시간이 다시 찬다
     };
 
     /** @brief `TurnOrder` 의 행위자 하나입니다. 리플렉션 구조체 — `TurnOrder` 의 상태 칸(`vector`)이 원소로 싣는다. */

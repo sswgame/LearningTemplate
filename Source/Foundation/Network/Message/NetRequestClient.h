@@ -51,7 +51,7 @@ namespace sw
         Malformed        = 6, ///< 요청 헤더가 깨졌다.
         Overloaded       = 7, ///< 서버의 진행 중 요청이 상한을 넘었다.
         TooLarge         = 8, ///< 요청이나 응답이 프레임 상한(`StreamEndpointDesc::_maxFrameBodySize`)을 넘어 보내지 못했다. 연결은 그대로다.
-        Count
+        Count,
     };
 
     struct NetRequestParams

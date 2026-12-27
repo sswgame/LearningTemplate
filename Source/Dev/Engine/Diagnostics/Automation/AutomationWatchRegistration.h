@@ -121,7 +121,7 @@ namespace sw
     {
         None = 0, ///< 견줄 오브젝트가 없다(아무것도 가리키지 않았다 · 선택이 없다)
         Same,     ///< 기준 오브젝트다
-        Other     ///< 다른 오브젝트다
+        Other,    ///< 다른 오브젝트다
     };
 
     /** @struct AutomationWatchRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. 세 함수 중 하나만 있습니다. */

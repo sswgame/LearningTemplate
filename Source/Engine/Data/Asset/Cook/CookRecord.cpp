@@ -179,7 +179,7 @@ namespace sw
             template <typename AppendPayloadFn>
             [[nodiscard]] static bool writeEntry( const AbsolutePath& path, string_view keyDescription, uint64 payloadHash, AppendPayloadFn&& appendPayload )
             {
-                const auto isSameEntry = [&]()
+                const auto isSameEntry = [&]
                 {
                     uint64 existingHash = 0;
                     return scanEntry( path, keyDescription, []( const uint8*, size_t )

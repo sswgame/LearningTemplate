@@ -34,7 +34,7 @@ namespace sw
         Yellow,
         Green,
         Blue,
-        Wild ///< 와일드 카드의 색이거나 "고르지 않음" 을 뜻한다
+        Wild, ///< 와일드 카드의 색이거나 "고르지 않음" 을 뜻한다
     };
 
     /** @brief 값입니다(0..9 는 숫자 그대로입니다). */
@@ -46,7 +46,7 @@ namespace sw
         Reverse,
         DrawTwo,
         Wild,
-        WildDrawFour
+        WildDrawFour,
     };
 
     /**
@@ -74,7 +74,7 @@ namespace sw
     {
         Play = 0, ///< `_cardID` 는 낼 카드이고, 와일드이면 `_targetID` 가 고른 색이다. `_amount` 가 0 이 아니면 셰딩 카드 게임 선언이다
         Draw,
-        CallLastCard
+        CallLastCard,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
@@ -91,7 +91,7 @@ namespace sw
             LastCardDeclared,
             LastCardPenalty, ///< `_player` 는 벌칙을 받은 사람이고 `_value` 는 장수이다
             Reshuffled,
-            Won
+            Won,
         };
         optional<int32> _player{};
         int32           _value{ 0 };

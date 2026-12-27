@@ -33,7 +33,7 @@ namespace sw
         NotOwned,
         AlreadyEquipped,
         NotEquipped,
-        NotEnoughNotches
+        NotEnoughNotches,
     };
 
     /**

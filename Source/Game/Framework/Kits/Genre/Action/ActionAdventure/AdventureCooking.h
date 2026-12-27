@@ -112,7 +112,7 @@ namespace sw
         UnknownIngredient,  ///< 아이템이 없거나 `AdventureIngredient` 조각이 없다
         UndeclaredEffect,   ///< 재료 조각의 효과가 요리 카탈로그의 `<Effect>` 에 없다(데이터 오류)
         MissingIngredients, ///< 인벤토리에 재료가 없다
-        NoRoom
+        NoRoom,
     };
 
     /**

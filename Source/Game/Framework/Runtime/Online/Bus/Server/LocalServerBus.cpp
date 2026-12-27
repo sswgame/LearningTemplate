@@ -20,7 +20,7 @@ namespace sw
         if ( validateMessage( topic, pData, size ) == false )
             return;
         const ServerBusMessage message( vector<uint8>( pData, pData + size ), string{ topic }, _serverID, _sequenceAllocator.allocate() );
-        (void)_pBroker->deliver( message.getTopic(), [&message]()
+        (void)_pBroker->deliver( message.getTopic(), [&message]
         { return message; } ); // 받는 버스마다 제 사본
     }
 

@@ -83,7 +83,7 @@ namespace sw
         Alive = 0, ///< 살아 있다(흐름이 쉰다)
         Waiting,   ///< 죽었고 대기 중이다
         Selection, ///< 플레이어 고르기(`PlayerChoice`) — 요청이나 시한을 기다린다
-        Search     ///< 자리를 고르는 중이거나 고른 자리가 준비되기를 기다린다
+        Search,    ///< 자리를 고르는 중이거나 고른 자리가 준비되기를 기다린다
     };
 
     /** @brief 부활 요청(`request`)의 판정입니다. 값은 원격 호출 결과(`RespawnRemoteTarget::receiveRespawnResult`)이기도 합니다. */
@@ -97,7 +97,7 @@ namespace sw
         CannotAfford,     ///< 비용을 낼 통화가 모자라다(지갑이 없다)
         UsesExhausted,    ///< 그 정책의 횟수를 다 썼다
         NoLocation,       ///< 그 정책이 자리를 내지 못했다(체크포인트 없음 · 안전 지점 없음 · 팀 거점 없음)
-        Count
+        Count,
     };
 
     /** @brief 스폰 한 번의 결과입니다. 게임은 몸을 `_position` · `_yaw` 에 세우고, 경험치 · 내구도 벌칙은 그 체계를 가진 게임이 적용합니다. */

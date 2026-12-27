@@ -17,7 +17,7 @@ namespace sw::editor
         None = 0,
         Save,
         Discard,
-        Cancel
+        Cancel,
     };
 
     /** @brief 미저장 확인 뒤에 이어서 할 씬이나 세션 동작입니다. */
@@ -26,7 +26,7 @@ namespace sw::editor
         None = 0,
         Load,
         New,
-        Quit
+        Quit,
     };
 
     /**

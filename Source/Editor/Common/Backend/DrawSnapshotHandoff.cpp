@@ -54,7 +54,7 @@ namespace sw::editor
     uint32 DrawSnapshotHandoff::waitForWriteSlot() const
     {
         uint32 writeSlot = kInvalidSlot;
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this, &writeSlot]()
+        DrawSnapshotHandoffInternal::waitForRenderThread( [this, &writeSlot]
         {
             ScopedLock<mutex> lock{ _mutex };
             // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 렌더 스레드는 게시 슬롯만 집으므로 이 슬롯을 새로 집지 않는다.
@@ -66,7 +66,7 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::publish( uint32 slot )
     {
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this, slot]()
+        DrawSnapshotHandoffInternal::waitForRenderThread( [this, slot]
         {
             ScopedLock<mutex> lock{ _mutex };
             if ( _bPublishedPending )
@@ -79,7 +79,7 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::waitForIdle() const
     {
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this]()
+        DrawSnapshotHandoffInternal::waitForRenderThread( [this]
         { return isIdle(); }, "waitForIdle" );
     }
 

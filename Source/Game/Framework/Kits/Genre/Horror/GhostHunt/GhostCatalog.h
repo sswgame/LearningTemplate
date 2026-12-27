@@ -121,7 +121,7 @@ namespace sw
     enum class GhostSearchMode : uint8
     {
         Vacuum = 0, ///< 빨아들이기이다(커튼, 식탁보)
-        Shake       ///< 흔들기와 살피기이다(서랍, 옷장)
+        Shake,      ///< 흔들기와 살피기이다(서랍, 옷장)
     };
 
     /** @brief 가구 하나입니다. */

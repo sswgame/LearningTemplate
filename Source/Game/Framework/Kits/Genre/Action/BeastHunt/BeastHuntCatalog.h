@@ -37,7 +37,7 @@ namespace sw
     {
         Burn = 0, ///< 초당 `_strength` 피해
         Slow,     ///< 빠르기를 `_strength` 비율만큼 늦춘다
-        Stun      ///< 지속 동안 아무것도 못 한다
+        Stun,     ///< 지속 동안 아무것도 못 한다
     };
 
     /** @brief 속성 하나입니다(`<Element id="fire" effect="Burn" …/>`). 원거리 무기의 탄과 인계선이 씁니다. */
@@ -124,7 +124,7 @@ namespace sw
     {
         Combo = 0, ///< 땅 위 연속 동작의 한 마디
         Jump,      ///< 점프 입력이 내는 공격(위를 친다)
-        Focus      ///< 집중 모드에서 열린 상처를 겨눠 터뜨리는 공격
+        Focus,     ///< 집중 모드에서 열린 상처를 겨눠 터뜨리는 공격
     };
 
     /** @brief 무기 동작 하나입니다. */
@@ -219,7 +219,7 @@ namespace sw
         Sharpness,  ///< 예리도 비율
         Trapper,    ///< 덫 비율
         Health,     ///< 최대 체력
-        Carve       ///< 갈무리 횟수
+        Carve,      ///< 갈무리 횟수
     };
 
     /** @brief 방어구 스킬 하나입니다(`<Skill id="attack" effect="Attack" …/>`). 포인트 `perLevel` 마다 한 단계, 효과는 단계 × `value` 입니다. */

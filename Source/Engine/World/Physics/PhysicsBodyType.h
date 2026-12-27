@@ -71,7 +71,7 @@ namespace sw
         Body = 0,
         Joint,
         Character,
-        Count
+        Count,
     };
 
     /**

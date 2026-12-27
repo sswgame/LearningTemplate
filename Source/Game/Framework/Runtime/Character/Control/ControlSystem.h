@@ -39,7 +39,7 @@ namespace sw
         None = 0, ///< 아무도 쥐지 않았다
         Player,   ///< 플레이어 조종자(`PlayerControllerComponent`)
         AI,       ///< AI 조종자(`AIControllerComponent`, 자동 플레이 포함)
-        Other     ///< 그 밖의 조종자(컷신 · 재생 등)
+        Other,    ///< 그 밖의 조종자(컷신 · 재생 등)
     };
 
     /**

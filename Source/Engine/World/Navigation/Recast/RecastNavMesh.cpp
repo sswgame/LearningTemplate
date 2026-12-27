@@ -85,7 +85,7 @@ namespace sw
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
             static void installAllocators()
             {
-                [[maybe_unused]] static const bool s_bRouted = []()
+                [[maybe_unused]] static const bool s_bRouted = []
                 {
                     rcAllocSetCustom( &RecastNavMeshInternal::allocate, &RecastNavMeshInternal::free );
                     dtAllocSetCustom( &RecastNavMeshInternal::allocateDetour, &RecastNavMeshInternal::free );

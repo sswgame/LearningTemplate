@@ -127,7 +127,7 @@ namespace sw
         { sendEnd( sessionID ); },
             [this, pSystem]( uint32 sessionID )
         { return writeJoinState( pSystem, sessionID ); },
-            [this, pSystem]()
+            [this, pSystem]
         {
             if ( pSystem != nullptr )
                 sendNewSessions( *pSystem );

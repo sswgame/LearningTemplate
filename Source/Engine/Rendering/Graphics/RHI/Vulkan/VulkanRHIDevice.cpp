@@ -2819,7 +2819,7 @@ namespace sw
         // 제출 직후 리스트 객체가 사라져도 GPU 는 아직 이 버퍼를 읽고 있다. 이번 프레임 세대가
         // 끝났다고 확인된 뒤에야 재사용 풀로 돌려보낸다(대기 없음). 대리자는 복사되므로 이동 전용 쌍은 `shared_ptr` 로 든다(`releaseAfterFence` 와 같다).
         const shared_ptr<VulkanCommandListEntry> pEntry    = make_shared<VulkanCommandListEntry>( std::move( entry ) );
-        auto                                     recycleCb = [this, pEntry]()
+        auto                                     recycleCb = [this, pEntry]
         {
             ScopedLock<mutex> lock{ _commandListPoolMutex };
             _listFreeCmdListEntry.push_back( std::move( *pEntry ) );
@@ -3128,7 +3128,7 @@ namespace sw
         if ( batch._buffer == VK_NULL_HANDLE && batch._listBlock.empty() )
             return;
         // 블록 목록은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]()
+        auto retireCb = [this, pRetired = make_shared<const UploadBatch>( std::move( batch ) )]
         { retireUploadBatch( *pRetired ); };
         enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, retireCb ) );
     }
@@ -3465,7 +3465,7 @@ namespace sw
     RHISubmitResult VulkanRHIDevice::allocateStagingSpan( VulkanStagingRing& ring, uint64 sizeBytes, uint32 usageFlags, const utf8* pCaller, RHIStagingSpan& outSpan )
     {
         return ring.allocate(
-            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]()
+            sizeBytes, _transferSerials, "Vulkan", pCaller, [this]
         { retireFinishedTransfers(); },
             [this, usageFlags]( uint64 soloBytes, VulkanStagingBuffer& outBuffer )
         { return createMappedStagingBuffer( soloBytes, usageFlags, "single transfer", outBuffer ); },

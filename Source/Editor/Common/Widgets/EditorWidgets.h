@@ -358,7 +358,7 @@ namespace sw::editor
             Menu = 0,    ///< `EndMenu`
             MainMenuBar, ///< `EndMainMenuBar`
             Combo,       ///< `EndCombo`
-            ListBox      ///< `EndListBox`
+            ListBox,     ///< `EndListBox`
         };
         ScopedEditorMenu( bool bOpen, Kind kind )
             : _kind( kind )
@@ -866,7 +866,7 @@ namespace sw::editor
         {
             None,
             Confirm,
-            Cancel
+            Cancel,
         };
         /** @brief 확인 · 취소 줄 하나의 글과 자동화 표지입니다. */
         struct ConfirmCancelDesc

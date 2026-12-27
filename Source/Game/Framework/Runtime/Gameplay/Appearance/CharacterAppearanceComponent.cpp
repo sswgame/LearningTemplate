@@ -740,8 +740,11 @@ namespace sw
         AppearanceSelection selection;
         if ( bSelection == SW_TRUE )
         {
-            if ( io.validate( pDatabase != nullptr ) == false )
+            if ( pDatabase == nullptr )
+            {
+                io.fail();
                 return;
+            }
             const expected<void> decoded = AppearanceSelection::decode( code, *pDatabase, selection );
             if ( decoded.has_value() == false )
             {

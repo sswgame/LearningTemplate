@@ -2680,7 +2680,7 @@ namespace sw
     {
         const D3D12_HEAP_TYPE heapType = &ring == &_readbackRing ? D3D12_HEAP_TYPE_READBACK : D3D12_HEAP_TYPE_UPLOAD; // 단독 버퍼도 링과 같은 힙이다
         return ring.allocate(
-            sizeBytes, _transferSerials, "D3D12", pCaller, [this]()
+            sizeBytes, _transferSerials, "D3D12", pCaller, [this]
         { retireCompletedTransfers(); },
             [this, heapType]( uint64 soloBytes, D3D12StagingBuffer& outBuffer )
         { return createMappedStagingBuffer( heapType, soloBytes, outBuffer ); },

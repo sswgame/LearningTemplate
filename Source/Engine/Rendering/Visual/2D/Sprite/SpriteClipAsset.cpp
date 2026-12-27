@@ -241,9 +241,6 @@ namespace sw
 
     bool SpriteClipAsset::sampleTransformKey( float32 clipTime, SpriteClipKey& outKey ) const
     {
-        if ( _listKey.empty() )
-            return false;
-
         // 앞 키 = 시각이 clipTime 이하인 것 중 가장 늦은 것, 뒤 키 = clipTime 보다 늦은 것 중 가장 이른 것. 순서가 없는 목록이라 한 번 훑는다.
         const SpriteClipKey* pBefore = nullptr;
         const SpriteClipKey* pAfter  = nullptr;
@@ -260,6 +257,8 @@ namespace sw
             }
         }
 
+        if ( pBefore == nullptr && pAfter == nullptr )
+            return false; // 키가 없다
         if ( pBefore == nullptr || pAfter == nullptr )
         {
             outKey = ( pBefore != nullptr ) ? *pBefore : *pAfter;

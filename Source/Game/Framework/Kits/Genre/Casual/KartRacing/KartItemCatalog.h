@@ -33,12 +33,12 @@ namespace sw
     ENUM()
     enum class KartItemKind : uint8
     {
-        Banana = 0, ///< 뒤에 놓는 함정이며 멈춰 있다
-        GreenShell, ///< 앞으로 곧게 날아간다
-        RedShell,   ///< 바로 앞 순위의 차를 따라간다(없으면 곧게 간다)
-        Booster,    ///< 부스트를 건다
-        Shield,     ///< 다음 한 번의 피격을 막는다
-        LeaderShell ///< 1등을 쫓아가 터진다(파란 껍질). 터질 때 둘레의 차도 맞는다
+        Banana = 0,  ///< 뒤에 놓는 함정이며 멈춰 있다
+        GreenShell,  ///< 앞으로 곧게 날아간다
+        RedShell,    ///< 바로 앞 순위의 차를 따라간다(없으면 곧게 간다)
+        Booster,     ///< 부스트를 건다
+        Shield,      ///< 다음 한 번의 피격을 막는다
+        LeaderShell, ///< 1등을 쫓아가 터진다(파란 껍질). 터질 때 둘레의 차도 맞는다
     };
 
     /**

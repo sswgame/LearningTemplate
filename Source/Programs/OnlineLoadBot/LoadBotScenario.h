@@ -31,7 +31,7 @@ namespace sw
     {
         Closed = 0, ///< 응답을 받은 뒤부터 기다림을 센다
         Open,       ///< 보내려던 시각부터 기다림을 센다 — 지연은 보내려던 시각 기준
-        Count
+        Count,
     };
 
     /**
@@ -121,7 +121,7 @@ namespace sw
         GuildDeposit,      ///< 길드 창고에 맡기기(`_asset` `_amount`)
         GuildWithdraw,     ///< 길드 공용 창고에서 꺼내기(`_asset` `_amount`)
         LeaderboardSubmit, ///< 점수 제출(`_board` `_amount`) — 보드의 `clientSubmit` 이 켜져 있어야 한다
-        Count
+        Count,
     };
 
     const utf8* toString( LoadBotAction action );
@@ -326,7 +326,7 @@ namespace sw
     {
         PerUserIterations = 0, ///< `per_vu_iterations` — 봇 `_load._clients` 개를 늘리는 시간 동안 고르게 띄우고 봇마다 한 바퀴(동시 사용자 수가 정해진 닫힌 모델)
         ConstantArrivalRate,   ///< `constant_arrival_rate` — 길이 동안 초당 `_arrivalRatePerSecond` 개씩 띄운다. `_load._clients` 는 봇 풀이고 모자라면 그 도착은 버린다(k6 `dropped_iterations`)
-        Count
+        Count,
     };
 
     /** @brief 시나리오 · 보고서의 철자입니다(`closed` · `open`, `per_vu_iterations` · `constant_arrival_rate`). 읽기와 쓰기가 같은 표를 쓴다. */

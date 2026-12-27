@@ -39,7 +39,7 @@ namespace sw
         SetOffer,
         Lock,
         Confirm,
-        Cancel
+        Cancel,
     };
 
     /** @brief 명령 하나입니다. */

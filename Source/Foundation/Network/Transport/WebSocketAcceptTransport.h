@@ -47,7 +47,7 @@ namespace sw
             Handshake, ///< `GET ` 을 봤다 — 머리 끝(빈 줄)을 기다린다
             WebSocket, ///< 업그레이드했다 — 받기는 프레임을 풀고 보내기는 이진 프레임으로 싼다
             Raw,       ///< 원시 스트림 — 그대로 통과
-            Rejected   ///< 업그레이드를 거절했거나 Close 를 받아 닫는 중이다 — 받은 바이트는 버리고(더 오면 끊는다) 보내기는 Closed
+            Rejected,  ///< 업그레이드를 거절했거나 Close 를 받아 닫는 중이다 — 받은 바이트는 버리고(더 오면 끊는다) 보내기는 Closed
         };
 
         /// 받은 Ping 의 빈도 상한 — 몰아서 4 번, 그 뒤로 250 ms 에 하나(초당 4 번, `StreamEndpointDesc::_maxPingsPerSecond` 의 기본과 같다). 넘으면 끊는다.

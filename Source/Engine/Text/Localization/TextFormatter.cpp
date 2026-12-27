@@ -23,7 +23,7 @@ namespace sw
         {
             Format = 0, ///< 고른 분기만 풀어 씁니다.
             Validate,   ///< 쓰지 않고 구문만 봅니다.
-            Rebuild     ///< 구문은 그대로 두고 텍스트 조각만 바꿔 모든 분기를 다시 씁니다.
+            Rebuild,    ///< 구문은 그대로 두고 텍스트 조각만 바꿔 모든 분기를 다시 씁니다.
         };
 
         /** @brief 분기를 고르는 인자의 종류입니다. */
@@ -31,7 +31,7 @@ namespace sw
         {
             Select = 0, ///< 값(글)과 같은 이름의 분기
             Plural,     ///< 복수형 범주(`one` …)와 `=N`
-            Ordinal     ///< 서수 범주(`selectordinal`). `=N` 은 되지만 offset 은 없다
+            Ordinal,    ///< 서수 범주(`selectordinal`). `=N` 은 되지만 offset 은 없다
         };
 
         /**

@@ -35,7 +35,7 @@ namespace sw
     {
         Linear,    ///< 점 둘
         Quadratic, ///< 점 셋(TrueType 곡선)
-        Cubic      ///< 점 넷(PostScript 곡선)
+        Cubic,     ///< 점 넷(PostScript 곡선)
     };
 
     /** @brief 윤곽의 간선 하나입니다. 점은 시작에서 끝 순서이고, 쓰는 점 수는 종류가 정한다. */

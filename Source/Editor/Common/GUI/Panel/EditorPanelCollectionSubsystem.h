@@ -28,7 +28,7 @@ namespace sw::editor
     {
         Core = 0, // Hierarchy, Inspector, Scene, Game, Console, Profiler, ContentBrowser
         Tool,     // Sequencer, AnimationGraph, DialogueGraph, Prefab, TileMap, SpriteClip
-        Custom    // 게임/플러그인 커스텀 패널
+        Custom,   // 게임/플러그인 커스텀 패널
     };
 
     /**

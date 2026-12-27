@@ -268,7 +268,7 @@ namespace sw
         None = 0,   ///< 보이는지와 상관없다
         Refraction, ///< 굴절 머티리얼(`MATERIAL_REFRACTION`: 물 · 유리) 배치. 반투명 패스의 장면 사본 입력이 이것에 달렸다
         Distortion, ///< 왜곡 머티리얼(`MATERIAL_DISTORTION`) 배치
-        Count
+        Count,
     };
 
     /**

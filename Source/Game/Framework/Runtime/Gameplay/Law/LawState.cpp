@@ -160,10 +160,15 @@ namespace sw
                                     const ILawWitnessSight& sight )
     {
         const LawPursuitDef* const pPursuit = findPursuit( regionID );
-        vector<const LawWitness*>  listLawman;
+        if ( pPursuit == nullptr )
+        {
+            setSeenByLaw( regionID, false );
+            return;
+        }
+        vector<const LawWitness*> listLawman;
         for ( const LawWitness& witness : listCandidate )
         {
-            if ( pPursuit != nullptr && witness._bLawman != SW_FALSE )
+            if ( witness._bLawman != SW_FALSE )
                 listLawman.push_back( &witness );
         }
         // 번호 순으로 고르면 멀리 선 순찰이 자리를 차지해, 새로 보낸 보안관이 눈앞에 있어도 보지 못한 것이 된다

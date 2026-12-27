@@ -154,7 +154,7 @@ namespace sw
         {
             _weatherMaterial.close();
             _weatherScene.close( findMutableManager() );
-            _restore.rebind( *this, [this, &catalog]()
+            _restore.rebind( *this, [this, &catalog]
             { _weather.initialize( &catalog, _weatherSeed, _clock.getSeasonName() ); } );
             _weatherMaterial.open( &catalog );
             _weatherScene.open( &catalog );

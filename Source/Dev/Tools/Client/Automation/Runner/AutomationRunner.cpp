@@ -1120,11 +1120,11 @@ namespace sw
             }
         }
         const expected<void> scenarioChecked = AutomationStepValidation::validateDesktopSteps( _scenario )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateScreenshotFiles( _scenario ); } )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateStepPhaseOrder( _scenario ); } )
-                                                   .and_then( [&]()
+                                                   .and_then( [&]
         { return AutomationStepValidation::validateComparedScreenshotStability( _scenario ); } );
         if ( scenarioChecked.has_value() == false )
             return unexpected( toString( scenarioChecked.error() ) );
@@ -1267,7 +1267,7 @@ namespace sw
         const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
         const string_view watchName      = params._watch;
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(그리지 않는 대기의 첫 프레임에 한 번, 시한에 닿았을 때 두 번).
-        const auto readValueText = [&]()
+        const auto readValueText = [&]
         {
             AutomationWatchValue value{};
             string               reason;

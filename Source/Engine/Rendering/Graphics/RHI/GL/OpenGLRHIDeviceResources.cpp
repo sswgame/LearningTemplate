@@ -301,7 +301,7 @@ namespace sw
         _bindless.releaseOwnedBy( buffer );
 
         OpenGLRHIDevice* pDevice   = this;
-        auto             releaseCb = [glBuffer = glName, pDevice]()
+        auto             releaseCb = [glBuffer = glName, pDevice]
         {
             GLuint name = glBuffer;
             glDeleteBuffers( 1, &name );
@@ -470,7 +470,7 @@ namespace sw
     AsyncLoadState OpenGLRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
         // 컨텍스트를 기다리며 빌리지 않는다(계약 4) — 이미 쥐었거나 비어 있을 때만 펜스를 본다. 다른 스레드가 쥐었으면 그쪽이 올린 워터마크를 다음 폴링이 본다.
-        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]()
+        return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         { return tryRetireFinishedTransfers(); } );
     }
 
@@ -699,7 +699,7 @@ namespace sw
 
         _bindless.releaseOwnedBy( texture );
 
-        auto releaseCb = [fboName, textureName]()
+        auto releaseCb = [fboName, textureName]
         { deleteTextureNames( fboName, textureName ); };
         outReleased._release = SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, releaseCb );
         return true;
@@ -961,7 +961,7 @@ namespace sw
         if ( program == 0 && vao == 0 )
             return true;
 
-        auto releaseCb = [program, vao]()
+        auto releaseCb = [program, vao]
         {
             if ( program != 0 )
             {

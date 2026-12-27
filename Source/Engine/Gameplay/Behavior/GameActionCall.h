@@ -28,7 +28,7 @@ namespace sw
     {
         Succeeded = 0,
         Failed,
-        Running
+        Running,
     };
 
     /** @brief 동작 함수가 받는 문맥입니다. 세계는 칸(`_world`)이고, 나머지는 시간을 쓰는 실행기(행동 트리)가 채웁니다. */

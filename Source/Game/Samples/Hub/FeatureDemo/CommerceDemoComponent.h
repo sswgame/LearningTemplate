@@ -82,7 +82,7 @@ namespace sw
     enum class CommerceOp : uint8
     {
         SW_COMMERCE_OP_LIST( SW_COMMERCE_OP_ENUMERATOR )
-        Count ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
+        Count, ///< 명령 종류 수. 기록된 명령은 이 값보다 작아야 읽는다
     };
 #undef SW_COMMERCE_OP_ENUMERATOR
 

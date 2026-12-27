@@ -37,7 +37,7 @@ namespace sw
             {
                 None,
                 Allowed,
-                Mandatory
+                Mandatory,
             };
 
             static bool isSpace( uint32 codepoint ) { return codepoint == 0x20u || codepoint == 0x09u || codepoint == 0x3000u; }

@@ -24,7 +24,7 @@ namespace sw
         Decline,
         Remove,
         Block,
-        Unblock
+        Unblock,
     };
 
     /**

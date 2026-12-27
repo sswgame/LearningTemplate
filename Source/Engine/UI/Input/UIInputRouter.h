@@ -36,8 +36,8 @@ namespace sw
     ENUM()
     enum class UIInputMode : uint8
     {
-        Pointer,   ///< 마우스, 터치
-        Navigation ///< 키보드, 게임패드
+        Pointer,    ///< 마우스, 터치
+        Navigation, ///< 키보드, 게임패드
     };
 
     /** @brief 이번 프레임에 `processPointer` 가 보낸 포인터 이벤트 하나와, 그 점 아래에 화면 위젯이 있었는지 나타냅니다. World 위젯 입력이 화면 위젯 아래가 아닌 이벤트만 가져간다. */

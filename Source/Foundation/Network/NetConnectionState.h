@@ -19,7 +19,7 @@ namespace sw
     enum class NetPeerRole : uint8
     {
         Server = 0,
-        Client
+        Client,
     };
 
     /** @brief 연결 상태입니다. */
@@ -29,7 +29,7 @@ namespace sw
         Disconnected = 0,
         Connecting, ///< 클라이언트가 요청과 챌린지 응답을 보내는 중이다.
         Connected,
-        Disconnecting ///< 닫는 중이다 — 확인되지 않은 신뢰 메시지만 비운다(`NetLinger`). 새로 보내지도 받지도 않는다
+        Disconnecting, ///< 닫는 중이다 — 확인되지 않은 신뢰 메시지만 비운다(`NetLinger`). 새로 보내지도 받지도 않는다
     };
 
     /**
@@ -73,6 +73,6 @@ namespace sw
         ReceiveOverflow      = 9,  ///< 신뢰 채널의 받은 큐가 `NetConnection::kMaxPendingReceiveBytes` 를 넘었다(게임이 꺼내는 속도보다 상대가 빨리 넣는다).
         ReliableOverflow     = 10, ///< 신뢰 창이 차 신뢰 메시지를 넣지 못했다(상대가 확인하지 않는다). 버리면 받는 쪽의 순서가 영영 끊기므로 닫는다(언리얼은 신뢰 버퍼가 넘치면 연결을 닫는다).
         ReliableTimeout      = 11, ///< 신뢰 메시지를 보냈는데 `NetEndpointDesc::_reliableTimeout` 안에 확인이 없다(상대가 확인하지 않는 연결을 시한으로 닫는다).
-        Count                      ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`NetSessionSubsystem`).
+        Count,                     ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`NetSessionSubsystem`).
     };
 } // namespace sw

@@ -217,7 +217,7 @@ namespace sw
     {
         if ( _pStore == nullptr )
             return;
-        _pStore->flushUntilIdle( [this]()
+        _pStore->flushUntilIdle( [this]
         { return getPendingCount() == 0; } );
     }
 

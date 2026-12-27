@@ -101,7 +101,7 @@ namespace sw
         CheckIn,          ///< 하루 한 번 출석
         Donate,           ///< 재화를 태워 길드 경험치 · 자금 · 퀘스트 · 전쟁 점수를 올린다
         ActivateBuff,     ///< 길드 자금으로 버프를 켠다
-        ClaimBase         ///< 빈 거점은 점령, 남의 거점은 선전포고
+        ClaimBase,        ///< 빈 거점은 점령, 남의 거점은 선전포고
     };
 
     /** @brief 게임 조립이 받는 이벤트입니다. 채팅 길드 채널의 멤버를 맞추는 데 씁니다. */
@@ -112,7 +112,7 @@ namespace sw
         {
             Joined = 0,
             Left,
-            MemberAttached
+            MemberAttached,
         };
 
         AccountID        _accountID{ kInvalidAccountID };

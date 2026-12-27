@@ -22,7 +22,7 @@ namespace sw
         Idle = 0, ///< 아직 로그인을 보내지 않았다(연결이 Ready 가 되기 전이거나 `attach` 전)
         LoggingIn,
         LoggedIn,
-        Failed ///< 서버가 거절했거나 전송 오류다. `getFailureText` 가 이유를 적는다. 다시 시도하려면 `setCredentials` 부터
+        Failed, ///< 서버가 거절했거나 전송 오류다. `getFailureText` 가 이유를 적는다. 다시 시도하려면 `setCredentials` 부터
     };
 
     /**

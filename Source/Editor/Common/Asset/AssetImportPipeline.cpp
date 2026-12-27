@@ -465,7 +465,7 @@ namespace sw::editor
                 EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "restore imported files" };
                 if ( transaction.begin() == false )
                     return false;
-                const auto abandon = [&transaction]()
+                const auto abandon = [&transaction]
                 {
                     (void)transaction.finish( false ); // 되돌리지 못한 것은 finish 가 알리고 저널이 남아 다음 기동이 다시 한다
                     return false;
@@ -628,7 +628,7 @@ namespace sw::editor
                             outResult._problem = problemBuilder.toString();
                             return;
                         }
-                        if ( cacheKeyDescription.empty() == false )
+                        if ( _pDerivedDataCache != nullptr && cacheKeyDescription.empty() == false )
                             storeInCache( *_pImporter, *_pDerivedDataCache, file, cacheKeyDescription );
                     }
 

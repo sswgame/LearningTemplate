@@ -37,7 +37,7 @@ namespace sw
     {
         Village = 0, ///< 일꾼과 건물 슬롯을 준다
         Outpost,     ///< 작은 수입을 주는 전진 기지이다
-        Fortress     ///< 성문, 성벽, 주둔군이 있다
+        Fortress,    ///< 성문, 성벽, 주둔군이 있다
     };
 
     /** @brief 병종의 공성 역할입니다. */
@@ -45,8 +45,8 @@ namespace sw
     enum class ConquestSiegeRole : uint8
     {
         None = 0,
-        Ram,   ///< 성문을 크게 때리고, 성문이 부서지면 성벽을 때린다
-        Ladder ///< 성벽에 걸치면 성문을 부수지 않고 넘어간다. 싸우지 않는다
+        Ram,    ///< 성문을 크게 때리고, 성문이 부서지면 성벽을 때린다
+        Ladder, ///< 성벽에 걸치면 성문을 부수지 않고 넘어간다. 싸우지 않는다
     };
 
     /** @brief 건물 하나입니다. */

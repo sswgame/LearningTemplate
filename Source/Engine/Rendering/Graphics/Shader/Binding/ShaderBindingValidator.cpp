@@ -41,7 +41,7 @@ namespace sw
                 UnorderedAccess, // u
                 Sampler,         // s
                 Other,
-                Count
+                Count,
             };
 
             /// @brief GL 이름공간입니다. GL 은 set 을 버리고 binding 만 보므로 종류별로 번호 공간이 갈립니다.
@@ -52,7 +52,7 @@ namespace sw
                 StorageBuffer,
                 Image,
                 Other,
-                Count
+                Count,
             };
 
             /** @brief 리소스 종류 하나의 DX 레지스터 종류와 GL 이름공간입니다. */

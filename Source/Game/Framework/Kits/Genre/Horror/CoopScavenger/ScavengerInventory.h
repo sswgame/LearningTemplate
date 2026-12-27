@@ -25,9 +25,9 @@ namespace sw
     {
         Ok = 0,
         SlotsFull,
-        HandsFull,  ///< 양손 아이템을 들고 있다
-        NotFound,   ///< 그 방에 없다
-        Unavailable ///< 죽었거나 내리지 않았다
+        HandsFull,   ///< 양손 아이템을 들고 있다
+        NotFound,    ///< 그 방에 없다
+        Unavailable, ///< 죽었거나 내리지 않았다
     };
 
     /**

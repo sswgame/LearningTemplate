@@ -36,7 +36,7 @@ namespace sw
         Weapon = 0,
         Loadout,
         Meal,
-        Allies
+        Allies,
     };
 
     /**

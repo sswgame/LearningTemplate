@@ -33,7 +33,7 @@ namespace sw
     {
         None = 0,
         Cleared,
-        Defeated
+        Defeated,
     };
 
     /** @class ActionCombatRoomHUDComponent @brief 파일 머리말 참고. 이벤트는 게임 스레드에서 받고 HUD 는 틱 뒤 게임 스레드에서 쓴다. */

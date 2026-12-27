@@ -512,7 +512,7 @@ namespace sw
                             bEnclosed = false; // 열린 곳으로 샌다 — 끝까지 채워 같은 덩어리를 다시 보지 않는다
                             continue;
                         }
-                        const size_t slot = static_cast<size_t>( next._y * sizeX + next._x );
+                        const size_t slot = MathUtil::multiplySize( next._y, sizeX ) + static_cast<size_t>( next._x );
                         if ( listVisited[slot] == SW_FALSE )
                         {
                             listVisited[slot] = SW_TRUE;

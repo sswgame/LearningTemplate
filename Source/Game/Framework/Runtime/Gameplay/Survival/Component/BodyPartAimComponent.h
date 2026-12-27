@@ -25,7 +25,7 @@ namespace sw
     {
         Torso = 0,
         Head,
-        Legs
+        Legs,
     };
 
     /**

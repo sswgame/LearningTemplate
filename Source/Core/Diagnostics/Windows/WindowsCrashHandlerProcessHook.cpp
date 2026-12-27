@@ -252,7 +252,7 @@ namespace sw
                     return false;
 
                 // 다른 스레드가 보고 중이면 그 차례가 놓일 때 깬다. 세대를 먼저 읽고 차례를 다시 보므로, 그 사이에 놓이면 세대가 올라 아래 대기가 바로 돌아온다.
-                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []()
+                if ( CrashHandlerProcessHook::tryClaimReport( GetCurrentThreadId(), []
                 {
                     const uint32 epoch = s_reportReleaseEpoch.load();
                     if ( CrashHandlerProcessHook::isReportClaimed() )

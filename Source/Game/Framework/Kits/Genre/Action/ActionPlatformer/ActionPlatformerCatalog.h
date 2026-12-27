@@ -257,7 +257,7 @@ namespace sw
     enum class ActionSpellKind : uint8
     {
         Bolt = 0, ///< 눈앞의 가장 가까운 적 하나
-        Nova      ///< 범위 안의 적 모두
+        Nova,     ///< 범위 안의 적 모두
     };
 
     /** @brief 주문 하나(`<Spell>`)입니다. 마나를 내고 그 자리에서 맞힙니다. */

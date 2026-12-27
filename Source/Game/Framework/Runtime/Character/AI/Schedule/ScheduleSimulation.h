@@ -53,7 +53,7 @@ namespace sw
     enum class ScheduleLOD : uint8
     {
         Near = 0, ///< 화면 안. 고운 경로 위 위치를 쓴다
-        Far       ///< 화면 밖이거나 로드되지 않음. 지역 단위로 다루고 상태 사건은 굵은 시간 간격으로 낸다
+        Far,      ///< 화면 밖이거나 로드되지 않음. 지역 단위로 다루고 상태 사건은 굵은 시간 간격으로 낸다
     };
 
     /** @brief NPC 가 지금 하는 일입니다. */
@@ -62,7 +62,7 @@ namespace sw
     {
         Traveling = 0, ///< 다음 블록의 위치로 가는 중
         Performing,    ///< 블록의 위치에서 활동 중
-        Interrupted    ///< 끼어들기(말 걸기, 전투, 경보) 중. 일정 시계는 그대로 흐른다
+        Interrupted,   ///< 끼어들기(말 걸기, 전투, 경보) 중. 일정 시계는 그대로 흐른다
     };
 
     /** @brief 계획 구간의 출처입니다. 진단 글의 이름은 `getEnumName` 입니다. */
@@ -72,7 +72,7 @@ namespace sw
         Idle = 0, ///< 어느 블록도 없는 시간. NPC 의 `idle` 활동(집)을 한다
         Routine,
         Event,
-        Appointment
+        Appointment,
     };
 
     /** @brief 그날 계획의 구간 하나입니다. 시각은 그날의 분입니다. */
@@ -127,7 +127,7 @@ namespace sw
             Resumed,           ///< 끼어들기가 모두 끝나 일정으로 돌아갔다
             AppointmentMet,    ///< 약속의 참가자가 모두 모였다(`_sourceID` = 약속 id, NPC 는 마지막에 온 이)
             AppointmentBroken, ///< 기다려도 모두 오지 않아 그날 약속이 깨졌다
-            Snapped            ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
+            Snapped,           ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
         };
         hashed_string _activity{};
         hashed_string _animation{};

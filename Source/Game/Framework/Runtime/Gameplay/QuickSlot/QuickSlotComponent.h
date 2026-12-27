@@ -27,7 +27,7 @@ namespace sw
         Ok,
         EmptySlot,   ///< 빈 칸
         Unavailable, ///< 그 아이템 · 어빌리티 · 매크로가 지금 없다
-        Refused      ///< 있지만 지금은 못 쓴다(쿨다운 · 비용 · 쓰임 없음)
+        Refused,     ///< 있지만 지금은 못 쓴다(쿨다운 · 비용 · 쓰임 없음)
     };
 
     /**

@@ -34,7 +34,7 @@ namespace sw::editor
         enum class KeyFilter : uint8
         {
             Any,
-            NonModifier ///< 수정 키(`toImGuiModifier` 가 짝을 주는 키)는 건너뛴다
+            NonModifier, ///< 수정 키(`toImGuiModifier` 가 짝을 주는 키)는 건너뛴다
         };
         /** @brief 이번 프레임에 새로 눌린 키(자동 반복 제외) 하나를 돌려줍니다. 없으면 `Key::Unknown` 입니다. */
         [[nodiscard]] static Key findPressedKey( KeyFilter filter = KeyFilter::Any );

@@ -23,7 +23,7 @@ namespace sw
     enum class NetChannelPolicy : uint8
     {
         Descriptor = 0, ///< 서술자의 채널(`kChannel`)로만 나간다
-        SenderChooses   ///< 보내는 쪽이 상태에 따라 고른다(원격 호출의 신뢰 여부, 멈춘 자세) — `kChannel` 은 평소 채널이다
+        SenderChooses,  ///< 보내는 쪽이 상태에 따라 고른다(원격 호출의 신뢰 여부, 멈춘 자세) — `kChannel` 은 평소 채널이다
     };
 
     /**
@@ -98,7 +98,7 @@ namespace sw
         {
             Raw = 0, ///< `begin` — 표 밖 종류. 채널을 받는 `sendRaw` 로만 보낸다
             Typed,   ///< `writeMessage` 성공 — 서술자에 묶인 채널로만 보낸다
-            Failed   ///< `writeMessage` 실패 — 쓰다 만 바이트라 보내지 않는다
+            Failed,  ///< `writeMessage` 실패 — 쓰다 만 바이트라 보내지 않는다
         };
 
         [[nodiscard]] bool allowsCallerChannel() const;

@@ -32,7 +32,7 @@ namespace sw
     {
         Collider = 0, ///< 맞은 셰이프의 물리 재질
         TerrainLayer, ///< 지형의 가장 무거운 레이어가 적은 물리 재질
-        Water         ///< 물속(표의 물 종류)
+        Water,        ///< 물속(표의 물 종류)
     };
 
     /** @brief 표면 질의 한 번의 결과입니다. */

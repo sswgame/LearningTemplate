@@ -135,10 +135,10 @@ namespace sw
         ENUM()
         enum class [[nodiscard]] OpenResult : uint8
         {
-            Opened = 0,          ///< 열었다. 평문은 `getOpened`.
-            Malformed,           ///< 본문이 헤더와 태그보다 짧다.
-            Replayed,            ///< 재전송 방지 윈도우가 거절했거나 예약 번호(`kKeyConfirmPacketNumber`)다.
-            AuthenticationFailed ///< 태그가 맞지 않는다(변조나 다른 키).
+            Opened = 0,           ///< 열었다. 평문은 `getOpened`.
+            Malformed,            ///< 본문이 헤더와 태그보다 짧다.
+            Replayed,             ///< 재전송 방지 윈도우가 거절했거나 예약 번호(`kKeyConfirmPacketNumber`)다.
+            AuthenticationFailed, ///< 태그가 맞지 않는다(변조나 다른 키).
         };
 
         NetPacketSealer();

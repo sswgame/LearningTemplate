@@ -288,7 +288,7 @@ namespace sw
         }
         size_t dropCount{ 0 };
         // 가장 새 명령 하나는 남긴다 — 그 하나가 바이트 한도보다 커도 방금 한 편집은 되돌릴 수 있어야 한다.
-        const auto isOverLimit = [&]()
+        const auto isOverLimit = [&]
         { return inoutListCommand.size() - dropCount > _limit._maxCommandCount || totalBytes > _limit._maxBytes; };
         while ( inoutListCommand.size() - dropCount > 1 && isOverLimit() )
         {

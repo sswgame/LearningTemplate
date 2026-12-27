@@ -39,7 +39,7 @@ namespace sw
         Standing = 0,
         Crouching,
         Airborne, ///< 점프 중
-        Stance    ///< 캐릭터 고유 자세(`FighterMove::_stance` 로 이름을 정한다)
+        Stance,   ///< 캐릭터 고유 자세(`FighterMove::_stance` 로 이름을 정한다)
     };
 
     /** @brief 캐릭터의 기술 하나입니다. 프레임 데이터, 기술을 내는 방법, 맞았을 때의 콤보 성질을 담습니다. */

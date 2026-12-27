@@ -317,7 +317,7 @@ namespace sw
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;
         // 자동 농부는 빙의 전에 따를 디렉터를 받는다(세운 자리에서).
-        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]()
+        (void)_autoPlay.sync( manager, *pPawn, isAutoPlayOn(), [this, &manager]
         {
             GameObject* const                pObject = spawnPrefab( manager, _autoFarmerPrefab, SpawnedChildKey::make( 0, 0 ), "FarmAutoFarmer" ); // 한 번에 하나라 열쇠 하나
             FarmAutoFarmerAIComponent* const pFarmer = pObject != nullptr ? pObject->getComponent<FarmAutoFarmerAIComponent>() : nullptr;

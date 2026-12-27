@@ -37,7 +37,7 @@ namespace sw
     {
         Impulse = 0, ///< `addSignal( 양 )` 한 번에 양 × scale 이 더해진다(입은 피해, 가까이서 쓰러뜨림)
         Rate,        ///< `setSignal( 값 )` 이 유지되는 동안 초마다 값 × scale 이 더해진다(가까운 적 수)
-        Level        ///< 긴장도의 하한이다. 긴장도는 Σ 값 × scale(각각 max 까지) 아래로 내려가지 않는다(자원 부족)
+        Level,       ///< 긴장도의 하한이다. 긴장도는 Σ 값 × scale(각각 max 까지) 아래로 내려가지 않는다(자원 부족)
     };
 
     /** @brief 긴장도 신호 하나(`<Signal>`)입니다. */
@@ -118,7 +118,7 @@ namespace sw
     enum class AIDirectorPoolKind : uint8
     {
         Encounter = 0, ///< 조우나 사건(호드, 매복, 길가의 낯선 이)
-        Reward         ///< 보상이나 보급(탄약, 회복, 상자). 예산 풀은 단계의 rewardScale 만큼 쌓인다
+        Reward,        ///< 보상이나 보급(탄약, 회복, 상자). 예산 풀은 단계의 rewardScale 만큼 쌓인다
     };
 
     /** @brief 풀이 항목을 고르는 때입니다. */
@@ -127,7 +127,7 @@ namespace sw
     {
         PhaseEnter = 0, ///< 단계(`phase`)에 들어설 때 `picks` 번
         Interval,       ///< `interval` 초마다 `chance` 확률로 한 번
-        Budget          ///< 예산이 `perMinute` × 단계 배율 × (1 + needScale × 필요 신호) 로 쌓이고, 고른 것의 `cost` 에 닿으면 낸다
+        Budget,         ///< 예산이 `perMinute` × 단계 배율 × (1 + needScale × 필요 신호) 로 쌓이고, 고른 것의 `cost` 에 닿으면 낸다
     };
 
     /** @brief 풀의 항목 하나(`<Encounter>`)입니다. 조우, 이벤트, 보상 중 하나이며 id 의 뜻은 게임이 압니다. 일정 조건 속성은 손으로 읽습니다. */

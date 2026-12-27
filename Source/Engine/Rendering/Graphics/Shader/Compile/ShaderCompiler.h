@@ -34,7 +34,7 @@ namespace sw
         Geometry, ///< 지오메트리 셰이더 (GS)
         Hull,     ///< 헐/테셀레이션 제어 셰이더 (HS/TCS)
         Domain,   ///< 도메인/테셀레이션 평가 셰이더 (DS/TES)
-        Count     // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
+        Count,    // 메시 · 앰플리피케이션 단계는 메시 셰이더 PSO 를 들일 때 표와 함께 더한다
     };
 
     /**
@@ -53,7 +53,7 @@ namespace sw
         Domain   = BitUtil::bit( 5 ),
 
         AllGraphics = Vertex | Pixel | Geometry | Hull | Domain,
-        All         = AllGraphics | Compute
+        All         = AllGraphics | Compute,
     };
 
     /**
@@ -212,7 +212,7 @@ namespace sw
             AutoExposureHighPercent,
             AutoExposureHistogramLogMin,
             AutoExposureHistogramLogMax,
-            Count
+            Count,
         };
 
         EnumArray<Value, float32> _arrValue;

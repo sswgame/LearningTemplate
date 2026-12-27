@@ -44,7 +44,7 @@ namespace sw::editor
     {
         Object = 0,     ///< 게임 오브젝트(id 는 오브젝트 id)
         SceneComponent, ///< 씬 컴포넌트(id 는 컴포넌트 id, 자식 씬 컴포넌트를 펼친다)
-        Component       ///< 씬 컴포넌트가 아닌 컴포넌트(id 는 컴포넌트 id, 잎)
+        Component,      ///< 씬 컴포넌트가 아닌 컴포넌트(id 는 컴포넌트 id, 잎)
     };
 
     /**

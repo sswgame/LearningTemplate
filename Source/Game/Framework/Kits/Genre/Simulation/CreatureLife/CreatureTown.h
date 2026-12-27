@@ -39,7 +39,7 @@ namespace sw
         Ok = 0,
         UnknownCreature, ///< 마을에 살지 않는다
         LimitReached,    ///< 그 활동의 하루 · 주 횟수나 하루 상한을 채웠다(호감도 데이터 `<Activity>`)
-        MissingItem      ///< 줄 아이템이 없다
+        MissingItem,     ///< 줄 아이템이 없다
     };
 
     /** @brief 부탁 받기의 결과입니다. */
@@ -50,7 +50,7 @@ namespace sw
         UnknownCreature,
         NotOffered,    ///< 그 생물이 하는 부탁이 아니다
         AlreadyActive, ///< 이미 받았다
-        Unavailable    ///< 퀘스트 조건(선행, 호감도 단계, 반복)이 맞지 않는다
+        Unavailable,   ///< 퀘스트 조건(선행, 호감도 단계, 반복)이 맞지 않는다
     };
 
     /** @brief 능력 쓰기의 결과입니다. */
@@ -64,7 +64,7 @@ namespace sw
         OutOfBounds,
         NoRule,    ///< 그 셀의 오브젝트에 맞는 규칙이 없다(물 위에 나무 심기)
         LandTaken, ///< 그 셀의 공유 땅을 다른 키트가 쓴다
-        BagFull    ///< 산출물이 가방에 다 들어가지 않는다(횟수 · 셀을 쓰지 않는다)
+        BagFull,   ///< 산출물이 가방에 다 들어가지 않는다(횟수 · 셀을 쓰지 않는다)
     };
 
     /** @brief 집 배정의 결과입니다. */
@@ -74,7 +74,7 @@ namespace sw
         Ok = 0,
         UnknownCreature,
         UnknownHouse,
-        HouseFull
+        HouseFull,
     };
 
     /** @brief 격자 위에 생긴 서식지 하나입니다. */
@@ -140,7 +140,7 @@ namespace sw
         RequestCompleted,      ///< `_id` 는 종, `_detail` 은 퀘스트이다
         AbilityUsed,           ///< `_id` 는 종, `_detail` 은 얻은 아이템(없으면 비어 있다), `_value` 는 셀이다
         AppealTierChanged,     ///< `_detail` 은 새 단계, `_value` 는 단계 번호이다
-        Count
+        Count,
     };
 
     /** @brief 마을에서 일어난 일을 알리는 이벤트입니다. */
@@ -259,7 +259,7 @@ namespace sw
         {
             Refused,
             Unchanged,
-            Changed
+            Changed,
         };
         /** @brief 서식지를 다시 맞추지 않고 셀만 놓습니다(`setObject` · `setObjects` 의 몸). */
         PlaceResult placeObject( int32 x, int32 y, const hashed_string& object );

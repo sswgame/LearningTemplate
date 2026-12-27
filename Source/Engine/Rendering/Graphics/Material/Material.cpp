@@ -222,7 +222,7 @@ namespace sw
         // 결과가 정해지기 전에는 그릴 수 없다. 어느 실패 경로로 나가든 마지막 값은 아래 `finishInitState` 가 정한다.
         setInitState( AsyncLoadState::Pending );
         bool            bSucceeded = false;
-        const ScopeExit finishInitState{ [this, &bSucceeded]()
+        const ScopeExit finishInitState{ [this, &bSucceeded]
         { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
 
         _pRHIDevice  = pRHI;

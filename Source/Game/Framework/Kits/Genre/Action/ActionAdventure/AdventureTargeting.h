@@ -27,14 +27,14 @@ namespace sw
     ENUM()
     enum class AdventureTargetingState : uint8
     {
-        Free = 0,    ///< 주목하지 않는다
-        Parallel,    ///< 버튼은 누르고 있지만 대상이 없다. 카메라가 앞을 본다(옆걸음은 된다)
-        Locked,      ///< 대상을 보고 선다
-        StrafeLeft,  ///< 대상을 왼쪽으로 돈다
-        StrafeRight, ///< 대상을 오른쪽으로 돈다
-        Backflip,    ///< 뒤로 공중제비(회피)
-        SideHopLeft, ///< 왼쪽 옆 뛰기(회피)
-        SideHopRight ///< 오른쪽 옆 뛰기(회피)
+        Free = 0,     ///< 주목하지 않는다
+        Parallel,     ///< 버튼은 누르고 있지만 대상이 없다. 카메라가 앞을 본다(옆걸음은 된다)
+        Locked,       ///< 대상을 보고 선다
+        StrafeLeft,   ///< 대상을 왼쪽으로 돈다
+        StrafeRight,  ///< 대상을 오른쪽으로 돈다
+        Backflip,     ///< 뒤로 공중제비(회피)
+        SideHopLeft,  ///< 왼쪽 옆 뛰기(회피)
+        SideHopRight, ///< 오른쪽 옆 뛰기(회피)
     };
 
     /** @brief 주목 설정입니다. 시간 단위는 초입니다. 값은 데이터에 있고 코드에는 기본값이 없다(록온 거리 · 각은 `LockOnRules` 의 몫). */

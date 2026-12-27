@@ -37,7 +37,7 @@ namespace sw
         Fight = 0,
         Gimmick,
         Cleared,
-        Wiped
+        Wiped,
     };
 
     /** @brief 플레이어(공격대 0 번)의 이번 걸음 명령입니다. */

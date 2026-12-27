@@ -24,7 +24,7 @@ namespace sw
         GPUResources,    ///< GPU 자원(텍스처 · 버퍼 · 렌더 타깃 — 이름 · 포맷 · 크기 · 밉 · 바이트)
         Types,           ///< 오브젝트 · 컴포넌트 형식별 수 · 바이트(리플렉션 형식 이름)
         Caches,          ///< 캐시 계수(항목 · 적중 · 실패 · 비우기)
-        Count
+        Count,
     };
 
     /** @brief 칸의 값 종류입니다. */
@@ -32,14 +32,14 @@ namespace sw
     {
         Text,  ///< 글(이름 · 경로 · 포맷)
         Bytes, ///< 바이트(CSV 는 원값과 MB 칸 둘)
-        Count  ///< 수
+        Count, ///< 수
     };
 
     /** @brief 칸의 쓰임입니다. 키 칸들의 글이 한 줄의 정체다(비교가 두 스냅숏의 줄을 맞춘다). */
     enum class MemoryColumnRole : uint8
     {
         Value, ///< 값
-        Key    ///< 줄의 정체(글 칸만)
+        Key,   ///< 줄의 정체(글 칸만)
     };
 
     /** @brief 칸 하나의 서술입니다. */

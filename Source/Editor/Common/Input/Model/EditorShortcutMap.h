@@ -38,7 +38,7 @@ namespace sw::editor
         Middle,
         Back,    ///< 뒤로 단추(X1)
         Forward, ///< 앞으로 단추(X2)
-        Count
+        Count,
     };
 
     /**

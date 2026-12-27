@@ -400,7 +400,7 @@ namespace sw
         _packetNumber = static_cast<uint8>( ( _packetNumber + 1 ) & Internal::kNibbleMask );
         for ( uint32 side = 0; side < 2; ++side )
         {
-            uint8* pMotor = outBytes.data() + Internal::kMotorOffset + side * Internal::kMotorSize;
+            uint8* pMotor = outBytes.data() + Internal::kMotorOffset + static_cast<size_t>( side ) * Internal::kMotorSize;
             for ( uint32 byteIndex = 0; byteIndex < Internal::kMotorSize; ++byteIndex )
             {
                 pMotor[byteIndex] = Internal::kArrMotorIdle[byteIndex];
@@ -501,7 +501,7 @@ namespace sw
     {
         using Internal = SwitchPadProtocolInternal;
         uint32 arrValue[6]{};
-        for ( uint32 pairIndex = 0; pairIndex < 3; ++pairIndex )
+        for ( size_t pairIndex = 0; pairIndex < 3; ++pairIndex )
         {
             Internal::unpackPair( pData + pairIndex * 3, arrValue[pairIndex * 2], arrValue[pairIndex * 2 + 1] );
         }
@@ -526,7 +526,7 @@ namespace sw
         using Internal = SwitchPadProtocolInternal;
         for ( uint32 stickIndex = 0; stickIndex < 2; ++stickIndex )
         {
-            const uint8* pBlock = pData + stickIndex * Internal::kUserStickBlockSize;
+            const uint8* pBlock = pData + static_cast<size_t>( stickIndex ) * Internal::kUserStickBlockSize;
             if ( pBlock[0] == Internal::kArrUserMagic[0] && pBlock[1] == Internal::kArrUserMagic[1] )
                 readStick( stickIndex, pBlock + Internal::kMagicSize );
         }
@@ -665,7 +665,7 @@ namespace sw
         const uint32 bits     = static_cast<uint32>( pButtons[0] ) | ( static_cast<uint32>( pButtons[1] ) << 8 ) | ( static_cast<uint32>( pButtons[2] ) << 16 );
 
         float32 arrAxis[4];
-        for ( uint32 stickIndex = 0; stickIndex < 2; ++stickIndex )
+        for ( size_t stickIndex = 0; stickIndex < 2; ++stickIndex )
         {
             uint32 rawX = 0;
             uint32 rawY = 0;
@@ -697,7 +697,7 @@ namespace sw
         float3 sum{};
         for ( uint32 sampleIndex = 0; sampleIndex < Internal::kMotionSampleCount; ++sampleIndex )
         {
-            const float3 raw = Internal::readInt16Vector( report.data() + Internal::kMotionOffset + sampleIndex * Internal::kMotionSampleSize + Internal::kMotionGyroOffset );
+            const float3 raw = Internal::readInt16Vector( report.data() + Internal::kMotionOffset + static_cast<size_t>( sampleIndex ) * Internal::kMotionSampleSize + Internal::kMotionGyroOffset );
             sum._x += ( raw._x - _gyroOffset._x ) * _gyroScale._x;
             sum._y += ( raw._y - _gyroOffset._y ) * _gyroScale._y;
             sum._z += ( raw._z - _gyroOffset._z ) * _gyroScale._z;

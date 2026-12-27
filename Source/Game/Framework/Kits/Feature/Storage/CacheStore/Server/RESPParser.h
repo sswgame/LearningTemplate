@@ -28,7 +28,7 @@ namespace sw
         Integer,
         BulkString,
         Array,
-        Null
+        Null,
     };
 
     /** @brief RESP2 값 하나입니다. */

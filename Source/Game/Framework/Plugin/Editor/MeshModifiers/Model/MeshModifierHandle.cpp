@@ -313,7 +313,7 @@ namespace sw::editor
                         MeshModifier::setComponent( center, handle._axis, MeshModifier::getComponent( center, handle._axis ) + ( parameter - _startParameter ) / baseScale );
                         if ( ( center - gizmo._center ).getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        session.applyEdit( [&gizmo, &center]()
+                        session.applyEdit( [&gizmo, &center]
                         { gizmo._center = center; } );
                         break;
                     }
@@ -327,7 +327,7 @@ namespace sw::editor
                         const float3 rotation = ModifierGizmoMath::applyRotationDelta( _startRotation, handle._axis, angle );
                         if ( ( rotation - gizmo._rotationDegree ).getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        session.applyEdit( [&gizmo, &rotation]()
+                        session.applyEdit( [&gizmo, &rotation]
                         { gizmo._rotationDegree = rotation; } );
                         break;
                     }
@@ -346,7 +346,7 @@ namespace sw::editor
                         const float3 increment = total - _appliedDelta;
                         if ( increment.getLengthSquared() <= MathUtil::kEpsilonSquared )
                             return;
-                        session.applyEdit( [this, &set, &session, &increment]()
+                        session.applyEdit( [this, &set, &session, &increment]
                         { set.movePoint( session, _pointIndex, increment ); } );
                         _appliedDelta = total;
                         break;

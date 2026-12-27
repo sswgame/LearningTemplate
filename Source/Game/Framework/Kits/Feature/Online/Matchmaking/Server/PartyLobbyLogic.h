@@ -78,7 +78,7 @@ namespace sw
         LobbyStart,
         LobbyReopen, ///< 배정에 실패했을 때 쓰며 완료는 없다
         LobbyKick,
-        LobbyVoteKick
+        LobbyVoteKick,
     };
 
     /** @brief 요청 하나의 완료입니다. 요청 태그가 0인 요청도 오며, 계정이 떠나서 서버가 낸 요청이 그렇습니다. */
@@ -241,7 +241,7 @@ namespace sw
             InviteRead,       ///< 초대 키를 읽는다. 수락에서 쓴다
             PartyRead,        ///< 파티를 읽는다. 찾기에서 쓴다
             ListRange,        ///< 로비 목록 정렬 집합을 읽는다
-            ListGet           ///< 목록의 로비 하나를 읽는다
+            ListGet,          ///< 목록의 로비 하나를 읽는다
         };
 
         struct PendingStep

@@ -45,7 +45,7 @@ namespace sw::editor
         Left,
         Top,
         Right,
-        Bottom
+        Bottom,
     };
 
     /**
@@ -67,7 +67,7 @@ namespace sw::editor
         StretchHorizontal ENUMERATOR( DisplayName = "Stretch Horizontal" ),
         StretchVertical   ENUMERATOR( DisplayName = "Stretch Vertical" ),
         StretchAll        ENUMERATOR( DisplayName = "Stretch All" ),
-        Count
+        Count,
     };
 
     /** @brief 앵커 프리셋 하나의 앵커 값입니다(부모 크기 비율, 0~1). */

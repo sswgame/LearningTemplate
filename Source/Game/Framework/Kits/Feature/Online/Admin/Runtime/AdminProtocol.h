@@ -65,7 +65,7 @@ namespace sw
         Support,  ///< Viewer 권한에 채팅 금지와 신고 처리가 더해진다
         Operator, ///< Support 권한에 지급, 회수, 정지, 매칭 제한, 우편이 더해진다
         Super,    ///< Operator 권한에 영구 정지, 일괄 지급, 전체 우편, 권한 부여가 더해진다
-        Count
+        Count,
     };
 
     SW_KIT_API const utf8* toString( AdminRole role );
@@ -81,7 +81,7 @@ namespace sw
         Ok = 0, ///< 0 이어야 한다 — 멱등 기록이 결과 한 바이트(`Ok`)를 저장소에 남긴다(`AdminStoreLogic::execute`)
         UnknownAccount,
         PreviewChanged, ///< 롤백 미리 보기 뒤 대상 분개가 바뀌었다 — 다시 미리 본다
-        Count
+        Count,
     };
 
     /** @brief 롤백 대상 분개 하나의 상태입니다. */
@@ -98,7 +98,7 @@ namespace sw
         ProtectedTarget,   ///< 자산이 줄어드는 계정의 GM 등급이 같거나 높다
         InsufficientFunds, ///< 이미 써서 잔액이 모자란다(빚을 만들지 않는다)
         CapExceeded,       ///< 돌려주면 계정 상한을 넘는다
-        Failed             ///< 원장이 거절했다(탈퇴한 상대 계정 등)
+        Failed,            ///< 원장이 거절했다(탈퇴한 상대 계정 등)
     };
 
     /**

@@ -122,7 +122,7 @@ namespace sw
     enum class ProjectileHitKind : uint8
     {
         Target = 0, ///< 쓰는 쪽의 대상(조종사 · 차 · 적). `_other` 가 그 번호다
-        Surface     ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
+        Surface,    ///< 벽 · 바닥 · 판 밖. 튕길 수 있다
     };
 
     /**
@@ -159,7 +159,7 @@ namespace sw
         {
             Hit = 0, ///< 맞았다(`_hit`). `_projectile._bAlive` 가 거짓이면 여기서 끝났다
             Bounced, ///< 표면에서 튕겼다
-            Expired  ///< 사거리 · 수명이 다했다
+            Expired, ///< 사거리 · 수명이 다했다
         };
         ProjectileState _projectile{};
         ProjectileHit   _hit{};

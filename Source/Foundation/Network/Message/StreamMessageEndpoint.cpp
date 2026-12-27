@@ -27,7 +27,7 @@ namespace sw
         {
             Opened = 0,
             Frame,
-            Closed
+            Closed,
         };
 
         struct StreamMessageEndpointInternal

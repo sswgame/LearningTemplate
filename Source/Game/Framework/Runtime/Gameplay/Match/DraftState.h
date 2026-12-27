@@ -42,9 +42,9 @@ namespace sw
         Ok = 0,
         Finished, ///< 이미 끝났다
         NotYourTurn,
-        Unknown, ///< 후보에 없다
-        Taken,   ///< 금지됐거나 이미 골랐다
-        TeamFull ///< 그 팀의 자리가 찼다(블라인드)
+        Unknown,  ///< 후보에 없다
+        Taken,    ///< 금지됐거나 이미 골랐다
+        TeamFull, ///< 그 팀의 자리가 찼다(블라인드)
     };
 
     /** @brief 밴픽 한 번의 상태입니다. */

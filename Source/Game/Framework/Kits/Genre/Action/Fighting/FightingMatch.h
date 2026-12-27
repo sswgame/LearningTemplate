@@ -122,7 +122,7 @@ namespace sw
         Wakeup,      ///< 기상(무적)
         Throwing,    ///< 잡은 쪽
         ThrowBreak,  ///< 잡힌 쪽, 잡기 풀기 입력을 받는 중
-        Knockout
+        Knockout,
     };
 
     /** @brief `FightingEvent` 의 종류입니다(`FightingEvent::Kind`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -147,7 +147,7 @@ namespace sw
         RoundEnd,       ///< `_value` 는 이긴 쪽(`FightingMatch::kDraw` 면 무승부)
         MatchEnd,       ///< `_value` 는 이긴 쪽
         WeaponSwitched, ///< `_value` 는 새 장비 인덱스, `_moveID` 는 장비 콤보 id
-        Count
+        Count,
     };
 
     /** @brief 대전 중에 일어난 일입니다. `pollEvents` 로 가져갑니다. 상태 저장에는 포함되지 않으며, 롤백으로 다시 돌릴 때 중복 이벤트는 게임이 걸러야 합니다. */

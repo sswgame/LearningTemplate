@@ -791,7 +791,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "no traceEvents array" } );
         ProfilerLoadedTrace  trace;
         TraceParseState      state;
-        const expected<void> read = Internal::readMeta( root, trace._meta ).and_then( [&]()
+        const expected<void> read = Internal::readMeta( root, trace._meta ).and_then( [&]
         { return Internal::readEvents( events, state, trace ); } );
         if ( read.has_value() == false )
             return unexpected( read.error() );

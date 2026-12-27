@@ -140,9 +140,9 @@ namespace sw
     enum class TrampolinePlayerState : uint8
     {
         Air = 0,
-        Contact,   ///< 면에 눌려 있다
-        Falling,   ///< 트램펄린 밖으로 떨어지는 중이다
-        Respawning ///< 탈락해서 부활을 기다린다
+        Contact,    ///< 면에 눌려 있다
+        Falling,    ///< 트램펄린 밖으로 떨어지는 중이다
+        Respawning, ///< 탈락해서 부활을 기다린다
     };
 
     /** @brief 사람 한 명입니다. */
@@ -188,7 +188,7 @@ namespace sw
         RingOut,       ///< `_player` 는 떨어진 쪽, `_other` 는 점수를 받은 쪽이다(없으면 스스로 떨어졌다)
         Respawned,
         ItemPicked, ///< `_itemID` 를 쓴다
-        Count
+        Count,
     };
 
     /** @brief 아레나에서 일어난 일을 알리는 이벤트입니다. */

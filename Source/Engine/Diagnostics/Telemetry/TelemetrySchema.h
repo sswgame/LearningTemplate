@@ -29,7 +29,7 @@ namespace sw
         Bool = 0,
         Int,
         Float,
-        String
+        String,
     };
 
     /** @brief 스키마 파일 루트(`<TelemetrySchema version>`)의 칸입니다. 적지 않으면 첫 판(0)이다. */

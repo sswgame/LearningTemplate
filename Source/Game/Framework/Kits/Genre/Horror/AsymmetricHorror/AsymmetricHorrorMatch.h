@@ -54,7 +54,7 @@ namespace sw
         Carried, ///< 살인마가 들고 있다(몸부림)
         Hooked,  ///< 갈고리에 걸렸다(`_hookStage` 1 은 버티기, 2 는 몸부림)
         Sacrificed,
-        Escaped
+        Escaped,
     };
 
     /** @brief 생존자가 하고 있는 일입니다. */
@@ -66,7 +66,7 @@ namespace sw
         Healing,     ///< `_activityTarget` 은 치료받는 생존자이다
         OpeningGate, ///< `_activityTarget` 은 탈출구이다
         Vaulting,    ///< `_activityTarget` 은 창틀이다
-        InLocker     ///< `_activityTarget` 은 사물함이다
+        InLocker,    ///< `_activityTarget` 은 사물함이다
     };
 
     /** @brief 판자의 상태입니다. */
@@ -74,16 +74,16 @@ namespace sw
     {
         Upright = 0,
         Dropped,
-        Broken
+        Broken,
     };
 
     /** @brief 살인마 공격의 결과입니다. */
     enum class KillerAttackResult : uint8
     {
-        Hit = 0, ///< 건강에서 부상이 되었다
-        Downed,  ///< 부상에서 빈사가 되었다
-        Missed,  ///< 헛방이다(헛방 쿨다운이 걸린다)
-        NotReady ///< 쿨다운, 기절, 다른 일 중, 들고 있는 상태 중 하나라서 공격할 수 없다
+        Hit = 0,  ///< 건강에서 부상이 되었다
+        Downed,   ///< 부상에서 빈사가 되었다
+        Missed,   ///< 헛방이다(헛방 쿨다운이 걸린다)
+        NotReady, ///< 쿨다운, 기절, 다른 일 중, 들고 있는 상태 중 하나라서 공격할 수 없다
     };
 
     /** @brief 생존자 하나입니다. */
@@ -227,7 +227,7 @@ namespace sw
         WindowBlocked,
         LockerGrab,
         KillerAbilityUsed, ///< `_value` 는 능력이 이어지는 시간이다
-        Count
+        Count,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. 생존자 번호는 0부터이고 살인마는 -1 로 적습니다. */

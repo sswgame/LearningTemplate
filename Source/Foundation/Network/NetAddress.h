@@ -18,7 +18,7 @@ namespace sw
     enum class NetAddressFamily : uint8
     {
         Ipv4 = 0,
-        Ipv6
+        Ipv6,
     };
 
     /** @brief `host[:port]` 글을 가른 결과입니다(`NetAddress::splitHostPort`). 보기는 원래 글을 가리킵니다. */
@@ -236,7 +236,7 @@ namespace sw
     enum class TransportProtection : uint8
     {
         Plaintext = 0,
-        VerifiedTLS ///< 신뢰 체인과 서버 이름(또는 고정한 인증서)을 확인한다
+        VerifiedTLS, ///< 신뢰 체인과 서버 이름(또는 고정한 인증서)을 확인한다
     };
 
     /**

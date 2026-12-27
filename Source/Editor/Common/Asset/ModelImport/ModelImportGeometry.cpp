@@ -35,7 +35,7 @@ namespace sw::editor
     {
         // meshoptimizer 를 정적으로 링크하면 이 모듈의 사본이 따로 있어 여기서도 건다. DLL 하나를 나눠 쓰면 엔진이 건 것과 같은 Core 함수를 다시 적는다(에디터를 내려도 남는 주소다).
         // 출처: https://github.com/zeux/meshoptimizer/blob/v1.3/src/meshoptimizer.h
-        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []()
+        [[maybe_unused]] const bool s_bLibraryAllocatorRouted = []
         {
             meshopt_setAllocator( &Memory::allocate, &Memory::free );
             return true;

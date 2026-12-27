@@ -80,7 +80,7 @@ namespace sw
     {
         None = 0,
         Hall,
-        Boss
+        Boss,
     };
 
     /** @brief 한 프레임의 플레이어 입력입니다(위치, 방향, 공격과 대시). */

@@ -39,7 +39,7 @@ namespace sw
         SpecialAttack,
         SpecialDefense,
         Speed,
-        Count
+        Count,
     };
 
     /** @brief 능력치 수입니다. */
@@ -51,7 +51,7 @@ namespace sw
     {
         Fast = 0,
         Medium,
-        Slow
+        Slow,
     };
 
     /** @brief 기술 분류입니다. 물리는 공격과 방어, 특수는 특공과 특방을 쓰고, 변화는 피해가 없습니다. */
@@ -60,7 +60,7 @@ namespace sw
     {
         Physical = 0,
         Special,
-        Status
+        Status,
     };
 
     /** @brief 상태이상입니다(한 번에 하나만 걸립니다). */
@@ -73,7 +73,7 @@ namespace sw
         Burn,      ///< 턴 끝마다 1/16 을 잃고 물리 피해가 절반이 된다
         Paralysis, ///< 스피드가 절반이 되고 25% 확률로 행동하지 못한다
         Sleep,     ///< 1~3턴 동안 행동하지 못한다
-        Freeze     ///< 행동하지 못하고, 매 턴 20% 확률로 녹는다
+        Freeze,    ///< 행동하지 못하고, 매 턴 20% 확률로 녹는다
     };
 
     /** @brief 능력 변화가 누구에게 걸리는지 나타냅니다. */
@@ -81,7 +81,7 @@ namespace sw
     enum class MonsterEffectTarget : uint8
     {
         Foe = 0,
-        Self
+        Self,
     };
 
     /** @brief 레벨에 배우는 기술 하나입니다. */
@@ -104,7 +104,7 @@ namespace sw
         TypeImmunity,    ///< `type` 기술을 받지 않는다
         EnterStatChange, ///< 나설 때 서 있는 상대의 `stat` 을 `stages` 만큼 바꾼다
         EndOfRoundHeal,  ///< 라운드 끝에 최대 HP 의 1/`value` 를 회복한다
-        LowHPHeal        ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
+        LowHPHeal,       ///< HP 가 절반 이하가 되면 최대 HP 의 1/`value` 를 회복하고 사라진다(지닌 물건만)
     };
 
     /** @brief 특성(종이 타고남) 또는 지닌 물건(`item="true"`, 개체가 듦) 하나입니다. 둘은 같은 효과 표를 씁니다(언리얼 GameplayEffect 처럼 출처만 다르다). */

@@ -77,7 +77,7 @@ namespace sw
             CopySource,      ///< 블릿 원본
             CopyDestination, ///< 블릿 도착
             Present,         ///< 스왑체인 이미지. 렌더 패스가 컬러 첨부로 써서 이 레이아웃으로 끝낸다
-            Count
+            Count,
         };
         /** @brief 이미지 쓰임 하나의 레이아웃 · 단계 · 접근입니다. */
         struct ImageUseRow
