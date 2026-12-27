@@ -9,7 +9,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"

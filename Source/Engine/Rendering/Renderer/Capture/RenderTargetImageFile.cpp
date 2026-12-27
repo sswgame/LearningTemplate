@@ -12,7 +12,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
-#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 namespace sw

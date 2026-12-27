@@ -14,7 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"

@@ -24,7 +24,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
-#include "Engine/Rendering/Graphics/Debug/GPUBreadcrumbs.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"

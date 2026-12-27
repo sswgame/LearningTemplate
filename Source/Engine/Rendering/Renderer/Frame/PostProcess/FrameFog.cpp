@@ -16,7 +16,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"

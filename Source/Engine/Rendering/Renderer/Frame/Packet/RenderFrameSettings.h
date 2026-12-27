@@ -13,7 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/View/DisplayOutputDesc.h"
 #include "Engine/Rendering/Renderer/Frame/FrameMeshDeformState.h"
 

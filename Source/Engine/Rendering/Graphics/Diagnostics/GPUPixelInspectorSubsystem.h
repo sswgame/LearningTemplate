@@ -15,7 +15,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
 
 namespace sw
 {

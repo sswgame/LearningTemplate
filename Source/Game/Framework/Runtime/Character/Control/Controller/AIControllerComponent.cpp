@@ -10,7 +10,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Rendering/Graphics/Debug/IVisualLogger.h"
+#include "Engine/Rendering/Graphics/Diagnostics/IVisualLogger.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"

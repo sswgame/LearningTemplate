@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/PackedValues.h"

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
 
 #include "Core/Container/vector.h"
 

@@ -9,7 +9,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h"
 #include "Engine/Rendering/Graphics/RHI/IRHISwapChain.h"

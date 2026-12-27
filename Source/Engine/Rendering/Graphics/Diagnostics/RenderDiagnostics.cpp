@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 
 #include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Registry/RegistrationSlot.h"

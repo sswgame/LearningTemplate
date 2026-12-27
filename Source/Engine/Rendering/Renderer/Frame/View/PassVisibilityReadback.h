@@ -19,7 +19,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
-#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"

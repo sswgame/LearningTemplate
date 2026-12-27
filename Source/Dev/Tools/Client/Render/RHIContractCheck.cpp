@@ -13,7 +13,7 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {

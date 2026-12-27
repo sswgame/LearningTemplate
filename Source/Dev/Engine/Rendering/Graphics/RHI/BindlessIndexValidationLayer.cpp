@@ -7,7 +7,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"

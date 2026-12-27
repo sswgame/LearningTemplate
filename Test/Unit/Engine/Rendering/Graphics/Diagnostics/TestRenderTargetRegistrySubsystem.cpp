@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 #include "Framework/TestCaseRegistration.h"

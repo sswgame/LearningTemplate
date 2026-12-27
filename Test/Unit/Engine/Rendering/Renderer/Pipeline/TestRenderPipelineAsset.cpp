@@ -16,7 +16,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
-#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"

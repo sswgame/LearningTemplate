@@ -2,7 +2,7 @@
  * gpu_message.hlsli — 셰이더 메시지 채널: 출력 · 로그 · assert (언리얼 ShaderPrint · ShaderDebug, 유니티 셰이더 printf 와 같은 자리).
  *
  * 셰이더가 (메시지 번호, 호출한 곳, 인자 넷)을 UAV 링에 원자적으로 적는다. CPU 가 몇 프레임 뒤 비동기 되읽기로 읽어 번호의 글로 풀어 로그로 낸다
- * (C++: Source/Engine/Rendering/Graphics/Debug/GPUMessageChannel.h `GPUMessageChannel`). 버퍼 배치는 gpu_message_ids.hlsli.
+ * (C++: Source/Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h `GPUMessageChannel`). 버퍼 배치는 gpu_message_ids.hlsli.
  *
  * 글은 셰이더에 그대로 쓴다. HLSL 에는 문자열 형식이 없어 매크로가 글을 `SW_GPU_TEXT_ID( 심각도, "글" )` 로 펼치고, 셰이더 컴파일이 전처리한 글에서 그 자리를 번호로 바꾼다
  * (C++ `ShaderMessageText`). 글을 따로 등록하지 않는다. 서식은 %f(실수) · %d(정수) · %u(부호 없는 정수) · %x(16 진) · %% 이고 최대 네 자리다. 틀린 서식은 컴파일 오류다.

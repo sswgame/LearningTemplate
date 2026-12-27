@@ -4,7 +4,7 @@
  */
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

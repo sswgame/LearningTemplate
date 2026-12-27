@@ -29,7 +29,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 namespace sw

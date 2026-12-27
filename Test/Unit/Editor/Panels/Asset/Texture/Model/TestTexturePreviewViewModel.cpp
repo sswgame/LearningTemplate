@@ -13,7 +13,7 @@
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
-#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

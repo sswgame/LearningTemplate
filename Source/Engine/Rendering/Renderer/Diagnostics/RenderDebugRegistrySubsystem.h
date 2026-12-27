@@ -22,8 +22,8 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
 
-#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
-#include "Engine/Rendering/Renderer/Debug/RenderBufferEntry.h"
+#include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderBufferEntry.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphSnapshot.h"
 
 namespace sw

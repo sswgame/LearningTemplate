@@ -11,7 +11,7 @@
 #include "Core/Base/expected.h"
 
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
-#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {

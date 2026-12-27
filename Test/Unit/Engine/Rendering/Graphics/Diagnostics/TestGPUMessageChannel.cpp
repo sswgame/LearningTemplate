@@ -6,9 +6,9 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/Debug/GPUMessageChannel.h"
-#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
-#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
+#include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
