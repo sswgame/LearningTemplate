@@ -5811,6 +5811,11 @@
 				<item>game/ui/battle_royale/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="[action=Stranger.Ping] Signal" source="[action=Stranger.Ping] Signal" context="TextWidget._text">
+			<origins>
+				<item>game/ui/shooter_3d/stranger_road.ui.xml</item>
+			</origins>
+		</entry>
 		<entry key="destroy the enemy Command Center"
 		       source="destroy the enemy Command Center"
 		       context="SkirmishTrigger._message">

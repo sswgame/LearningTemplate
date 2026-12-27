@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Runtime/Gameplay/Progression/Collection/CollectionCodex.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
@@ -25,7 +27,9 @@ SW_TEST_CASE( AdventureTomeTest, RecordsOnceAndCompletesTheRegionOnTheLastOne )
     SW_EXPECT_TRUE( tome.record( stats, seedA, region ) );
     SW_EXPECT_FALSE( tome.record( stats, seedA, region ) ); // 같은 것은 다시 세지 않는다
     SW_EXPECT_EQUAL( int64( 1 ), stats.getCount( region ) );
-    SW_EXPECT_TRUE( tome.composePage( stats, "마을" ) == "마을 1/2  우물  ???" );
+    // 쪽 글은 풀지 않은 현지화 메시지다: 지역 줄(이름은 키) + 찾은 이름(키) + 가린 칸(풀지 않는 글). 이어 붙인 한 글이면 언어를 바꿔도 원문 그대로다.
+    const string regionLine = SW_LOCALIZED_MESSAGE( "CollectionCodex", "RegionCount" ).addKey( "region", "마을" ).addInteger( "found", 1 ).addInteger( "total", 2 ).str();
+    SW_EXPECT_TRUE( tome.composePage( stats, "마을" ) == LocalizedMessage::join( "  ", { regionLine, string( "우물" ), LocalizedMessage::literal( CollectionCodex::kHiddenName ) } ) );
 
     SW_EXPECT_TRUE( tome.record( stats, seedB, region ) );
     SW_EXPECT_EQUAL( int64( 2 ), stats.getCount( region ) );

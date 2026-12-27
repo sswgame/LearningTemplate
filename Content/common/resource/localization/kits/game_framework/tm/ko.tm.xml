@@ -10,6 +10,7 @@
 		<entry source="A purchase is still in progress." text="구매가 아직 진행 중입니다." />
 		<entry source="Achievements {unlocked}/{total}" text="업적 {unlocked}/{total}" />
 		<entry source="Add {entry}" text="추가: {entry}" />
+		<entry source="Adventure Tome" text="모험 도감" />
 		<entry source="Age check: enter your birth date" text="연령 확인: 생년월일을 입력하세요" />
 		<entry source="Age confirmed." text="연령을 확인했습니다." />
 		<entry source="Already hired." text="이미 고용했습니다." />
@@ -250,6 +251,7 @@
 		<entry source="{name}   {percent}/100   {description}" text="{name}   {percent}/100   {description}" />
 		<entry source="{name} ({channel})" text="{name} ({channel})" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{region} {found}/{total}" text="{region} {found}/{total}" />
 		<entry source="{skill}   revert {form}" text="{skill}   되돌리기 {form}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stage} G{generation}  NO JOB" text="{stage} {generation}세대  무직" />

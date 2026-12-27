@@ -6562,6 +6562,12 @@ msgctxt "Zone"
 msgid "Zone"
 msgstr "구역"
 
+#. Context: TextWidget._text
+#: game/ui/shooter_3d/stranger_road.ui.xml
+msgctxt "[action=Stranger.Ping] Signal"
+msgid "[action=Stranger.Ping] Signal"
+msgstr "[action=Stranger.Ping] 신호"
+
 #. Context: SkirmishTrigger._message
 #: game/maps/star_skirmish/skirmish.scene.xml
 msgctxt "destroy the enemy Command Center"

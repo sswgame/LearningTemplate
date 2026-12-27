@@ -1209,6 +1209,7 @@
 		       text="등불이 꺼졌습니다 - 불씨는 쓰러진 자리에 남았습니다" />
 		<entry source="Your squad is out" text="분대가 탈락했습니다" />
 		<entry source="Zone" text="구역" />
+		<entry source="[action=Stranger.Ping] Signal" text="[action=Stranger.Ping] 신호" />
 		<entry source="active" text="적용 중" />
 		<entry source="closed" text="닫힘" />
 		<entry source="crowded" text="혼잡" />

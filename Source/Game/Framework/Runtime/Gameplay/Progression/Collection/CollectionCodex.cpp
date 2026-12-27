@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Progression/Collection/CollectionCodex.h"
 
-#include "Core/String/StringBuilder.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStats.h"
 
@@ -32,18 +32,25 @@ namespace sw
         return true;
     }
 
+    string_view CollectionCodex::getSpeakerKey()
+    {
+        return SW_LOCKEYREF( "CollectionCodex", "Speaker" );
+    }
+
     string CollectionCodex::composePage( const PlayerStats& stats, string_view regionName ) const
     {
-        StringBuilder page;
-        page.append( regionName ).append( ' ' ).append( countFound( stats ) ).append( '/' ).append( static_cast<uint32>( _listEntry.size() ) );
+        // 지역 · 수집품 이름은 데이터의 현지화 원문(키)이다. 한 글로 이어 붙이면 키가 아니게 되어 풀리지 않으므로 메시지와 `join` 으로 넣는다.
+        vector<string> listText;
+        listText.reserve( _listEntry.size() + 1 );
+        listText.push_back( SW_LOCALIZED_MESSAGE( "CollectionCodex", "RegionCount" )
+                                .addKey( "region", regionName )
+                                .addInteger( "found", countFound( stats ) )
+                                .addInteger( "total", static_cast<int64>( _listEntry.size() ) )
+                                .str() );
         for ( const CodexEntry& entry : _listEntry )
         {
-            page.append( "  " );
-            if ( isFound( stats, entry._statID ) )
-                page.append( entry._name.c_str() );
-            else
-                page.append( "???" );
+            listText.push_back( isFound( stats, entry._statID ) ? entry._name : LocalizedMessage::literal( kHiddenName ) );
         }
-        return page.toString();
+        return LocalizedMessage::join( "  ", listText );
     }
 } // namespace sw

@@ -54,7 +54,7 @@ namespace sw
         hideVisuals();
         SW_LOG_INFO_ID( "Collectible.Found", "모험 도감에 적었습니다: %#", _displayName.c_str() );
         if ( ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>() )
-            (void)pSubtitles->postSubtitle( "모험 도감", _displayName, Duration::zero() );
+            (void)pSubtitles->postSubtitle( CollectionCodex::getSpeakerKey(), _displayName, Duration::zero() );
         return true;
     }
 
