@@ -74,10 +74,11 @@
 #include "common/normal_map.hlsli"
 #include "lighting/lighting.hlsli"
 
-// 에뮬 백엔드는 머티리얼 변형이 가진 텍스처 칸만 읽는다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines)나 씬 메시 패스 define(0 — 머티리얼 없는 배치)이 낸다.
-// 둘 다 없는 컴파일은 쿠킹 요청의 결함이다 — 기본 칸 수로 대신하지 않는다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
+// 에뮬 백엔드는 머티리얼 변형이 가진 텍스처 칸만 읽는다 — 칸 수(MATERIAL_TEXTURE_COUNT)는 머티리얼 정의(Material::computeShaderDefines),
+// 머티리얼 레이아웃 리플렉션(Material::getShaderLayoutDefines), 씬 메시 패스 define(0 — 머티리얼 없는 배치) 가운데 하나가 낸다.
+// 셋 다 없는 컴파일은 쿠킹 요청의 결함이다 — 기본 칸 수로 대신하지 않는다(binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
 #if !SW_MATERIAL_TEXTURE_SLOTS_DECLARED
-    #error "material shader for a slot-bound backend compiled without MATERIAL_TEXTURE_COUNT - the material defines (Material::computeShaderDefines) or the scene-mesh pass define (RenderPassKindInfo::selectShader) must provide it"
+    #error "material shader for a slot-bound backend compiled without MATERIAL_TEXTURE_COUNT - the material defines (Material::computeShaderDefines), the layout reflection defines (Material::getShaderLayoutDefines) or the scene-mesh pass define (RenderPassKindInfo::selectShader) must provide it"
 #endif
 
 // ------------------------------------------------------------------------------

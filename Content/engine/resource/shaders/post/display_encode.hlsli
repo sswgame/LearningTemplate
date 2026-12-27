@@ -98,7 +98,7 @@ static float3 DisplayEncode::applyToneCurve( float3 exposed )
 
 /**
  * @brief LUT 곡선의 LUT 출력(선형)을 sRGB 신호로 부호화합니다. 다른 곡선은 applyToneCurve 가 이미 신호를 내서 그대로 둡니다. LUT 바로 뒤에 부른다.
- * @details 톤 LUT 는 sRGB 텍스처라(`lut_tone_*`, 텍스처 가져오기 규칙 Tone_Curve_Luts) GPU 가 풀고 나서 보간한다. Tony McMapface 원본처럼 선형 출력을 선형으로 보간하는 셈이다.
+ * @details 톤 LUT 는 sRGB 텍스처라(`lut_tone_*`, 원본 `.meta` 의 `kind` LUT · `sRGB` true) GPU 가 풀고 나서 보간한다. Tony McMapface 원본처럼 선형 출력을 선형으로 보간하는 셈이다.
  *          LUT 가 없거나(읽는 중 · 후처리 끈 뷰) 세기가 1 보다 작으면 남는 몫이 선형 `x / (x + 어깨)` 라 Reinhard 로 섞인다.
  */
 static float3 DisplayEncode::finishToneCurve( float3 mapped )
