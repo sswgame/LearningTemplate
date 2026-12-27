@@ -113,7 +113,6 @@ namespace
             sw::Archive written;
             sw::StateBytesTestUtil::appendHeader( written, facility );
             ScavengerStateBytes::writeScraps( written, { scrap } );
-            written << static_cast<uint32>( 0 ); // 잠금 해제 목록
             sw::StateIO::writeName( written, "rust" );
             written << seed;
             written << nextUid;
@@ -559,11 +558,11 @@ SW_TEST_CASE_F( ScavengerFacilityTest, GroundScrapRules )
 }
 
 /**
- * @brief [ScavengerFacilityTest] 잠긴 문은 플래그로 연다. 안 잠긴 문 · 이미 연 문은 열리지 않는다. 하루가 끝나면 이 시설이 둔 플래그만 지운다
+ * @brief [ScavengerFacilityTest] 잠긴 문은 플래그로 연다. 안 잠긴 문 · 이미 연 문은 열리지 않는다. 하루가 끝나면 판 수명(`Run`) 플래그만 지우고 영구 플래그는 남긴다
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
 {
-    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" } );
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" }, sw::FlagLifetime::Run );
     sw::ScavengerCatalog locked;
     SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
     sw::GameFlags flags;
@@ -578,21 +577,60 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_TRUE( facility.unlockDoor( "room1" ) );
     SW_EXPECT_TRUE( facility.canTraverse( "entrance", "room1" ) );
     SW_EXPECT_FALSE( facility.unlockDoor( "room1" ) );                                              // 이미 열었다
-    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
-    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
+    const sw::FlagName room1 = sw::test::declareTestFlag( "scavengerTest.unlocked.room1", sw::FlagLifetime::Run );
+    const sw::FlagName room2 = sw::test::declareTestFlag( "scavengerTest.unlocked.room2", sw::FlagLifetime::Run );
+    SW_EXPECT_TRUE( flags.hasFlag( room1 ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
+    SW_EXPECT_FALSE( flags.hasFlag( room2 ) );
+    SW_EXPECT_EQUAL( 1, facility.getOpenDoorCount() );
 
     facility.clear();
-    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( room1 ) );
+    SW_EXPECT_EQUAL( 0, facility.getOpenDoorCount() );
     SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "story.beat" ) ) );
 }
 
 /**
+ * @brief [ScavengerFacilityTest] 결함: 상태를 읽은 뒤 지도를 다시 만들 때 빌린 플래그로 임시 시설을 지으면 방금 읽은 문 잠금 해제(판 수명 플래그)를 지운다.
+ *        주인이 플래그를 먼저 읽은 뒤 시설을 읽어도 연 문은 열린 채다
+ */
+SW_TEST_CASE_F( ScavengerFacilityTest, ReadStateKeepsUnlockedDoors )
+{
+    const sw::FlagName room1 = sw::test::declareTestFlag( "scavengerTest.unlocked.room1", sw::FlagLifetime::Run );
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room2" }, sw::FlagLifetime::Run );
+    sw::ScavengerCatalog locked;
+    SW_REQUIRE_TRUE( locked.loadFromDetachedText( kScavengerLockedXML, "ScavengerTest" ) );
+    sw::GameFlags         flags;
+    sw::ScavengerFacility facility{ locked, flags };
+    SW_REQUIRE_TRUE( facility.createLayout( *locked.findMoon( "rust" ), 7u, 1.0f ) );
+    SW_REQUIRE_TRUE( facility.unlockDoor( "room1" ) );
+    sw::Archive written;
+    facility.writeState( written );
+
+    sw::GameFlags restoredFlags; // 주인(`ScavengerGameModeComponent::serializeState`)이 플래그를 시설보다 먼저 읽는다
+    restoredFlags.setFlag( room1 );
+    sw::ScavengerFacility restored{ locked, restoredFlags };
+    sw::Archive           reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_TRUE( restoredFlags.hasFlag( room1 ) );
+    SW_EXPECT_EQUAL( 1, restored.getOpenDoorCount() );
+    SW_EXPECT_TRUE( restored.canTraverse( "entrance", "room1" ) );
+}
+
+/**
  * @brief [ScavengerCatalogUnlockFlagsTest] 결함: 잠긴 문의 플래그를 코드가 방 id 에 접두를 이어 지어(`unlocked.<방>`) 선언 표와 대조하지 않았다.
- *        잠길 수 있는 방마다 선언된 플래그를 데이터가 적어야 하고, 모자라거나 선언되지 않은 이름은 로드 오류다
+ *        잠길 수 있는 방마다 선언된 플래그를 데이터가 적어야 하고, 모자라거나 선언되지 않은 이름은 로드 오류다.
+ *        판 수명(`Run`)이 아닌 플래그도 로드 오류다 — 하루가 끝날 때 시설이 수명으로 지우므로 영구 플래그로 연 문은 다음 날에도 열려 있다
  */
 SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagForEveryRoom )
 {
-    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1" } );
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1" }, sw::FlagLifetime::Run );
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.permanent" } );
+    SW_EXPECT_LOG( "ScavengerCatalog.UnlockFlagNotRun" );
+    sw::ScavengerCatalog permanent;
+    SW_EXPECT_FALSE( permanent.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="2" roomsMax="2" lockedChance="0.5" unlockFlags="scavengerTest.unlocked.permanent"/>
+  <Moon id="rust" name="Rust"/></ScavengerCatalog>)",
+                                                     "ScavengerPermanent" ) );
+
     SW_EXPECT_LOG( "ScavengerCatalog.FacilityUnlockFlagsMissing" );
     sw::ScavengerCatalog shortList;
     SW_EXPECT_FALSE( shortList.loadFromDetachedText( R"(<ScavengerCatalog><Facility rooms="3" roomsMax="3" lockedChance="0.5" unlockFlags="scavengerTest.unlocked.room1"/>
@@ -615,7 +653,7 @@ SW_TEST_CASE( ScavengerCatalogUnlockFlagsTest, LockedFacilityNeedsDeclaredFlagFo
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, RemoteDoorToggle )
 {
-    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" } );
+    sw::test::declareTestFlags( { "scavengerTest.unlocked.room1", "scavengerTest.unlocked.room2" }, sw::FlagLifetime::Run );
     sw::ScavengerCatalog locked;
     SW_REQUIRE_TRUE( locked.loadFromDetachedText( R"(<ScavengerCatalog>
   <Facility rooms="3" roomsMax="3" lockedChance="0.000001" lockOne="true" loopChance="0" fireExits="0" unlockFlags="scavengerTest.unlocked.room1,scavengerTest.unlocked.room2"/>
@@ -632,7 +670,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, RemoteDoorToggle )
     SW_EXPECT_EQUAL( 1, facility.getOpenDoorCount() );
     SW_EXPECT_TRUE( facility.toggleDoor( "room2" ) );
     SW_EXPECT_EQUAL( 0, facility.getOpenDoorCount() );
-    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
+    SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2", sw::FlagLifetime::Run ) ) );
 }
 
 /**

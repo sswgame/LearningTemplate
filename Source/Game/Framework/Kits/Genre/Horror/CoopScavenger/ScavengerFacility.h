@@ -75,7 +75,11 @@ namespace sw
 
         /** @brief 지도를 만들고 고철을 놓습니다. 회사 위성이면 바깥과 우주선만 있습니다. 지도를 읽다 실패하면 false 를 반환합니다. */
         [[nodiscard]] bool createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
-        void               clear();
+        /**
+         * @brief 하루를 끝냅니다. 바닥 고철을 비우고 빌린 플래그에서 판 수명(`<Flag lifetime="Run">`) 플래그를 지웁니다 — 문 잠금 해제가 다음 날의 시설로 넘어가지 않는다.
+         * @details 지울 플래그를 목록으로 들지 않고 선언의 수명으로 가린다(`GameFlags::clearLifetime`). 잠금 해제 플래그가 `Run` 인지는 카탈로그가 읽을 때 본다.
+         */
+        void clear();
 
         // 자리 id 는 틱마다 비교한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다. 그래프를 짓는 쪽이 id 의 주인이다.
         /** @brief 우주선 자리 id(`ship`)입니다. */
@@ -90,8 +94,8 @@ namespace sw
         bool isSecurityDoor( const hashed_string& roomID ) const;
         /** @brief 만든 순서의 첫 보안 문이 있는 방입니다. 없으면 빈 이름입니다. */
         hashed_string getFirstSecurityDoor() const;
-        /** @brief 지금 열려 있는 보안 문의 수입니다. */
-        int32 getOpenDoorCount() const { return static_cast<int32>( _listUnlockedFlag.size() ); }
+        /** @brief 지금 열려 있는 보안 문의 수입니다(잠긴 채 생성된 문 가운데 잠금 해제 플래그가 선 것). */
+        int32 getOpenDoorCount() const;
         bool  canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
         /** @brief 열린 길로 몇 걸음인지입니다(같은 곳이면 0). 길이 없으면 값이 없다. */
         [[nodiscard]] optional<int32> computeStepDistance( const hashed_string& fromID, const hashed_string& toID ) const;
@@ -115,8 +119,8 @@ namespace sw
         int32 computeGroundValue() const;
 
         /**
-         * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 빌린 플래그에 둔 잠금 해제 목록, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).
-         *        그래프는 위성과 시드로 다시 만들 수 있으므로 저장하지 않고, 빌린 플래그 자체도 저장하지 않습니다(주인이 저장합니다).
+         * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).
+         *        그래프는 위성과 시드로 다시 만들 수 있으므로 저장하지 않고, 문 잠금 해제가 든 빌린 플래그도 저장하지 않습니다(주인이 저장합니다).
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다(`rebuildLayoutAfterRead`). 데이터가 깨졌거나
          *        카탈로그에 없는 위성이면 false 를 반환하고 상태는 그대로입니다(`validateRead`). 원정의 상태 칸으로 실릴 때도 같은 검사와 다시 만들기가 돈다.
          */
@@ -140,8 +144,6 @@ namespace sw
         vector<LockedDoor> _listLockedDoor{};
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listGroundScrap{};
-        PROPERTY( RuntimeState )
-        vector<FlagName> _listUnlockedFlag{}; ///< 이 시설이 빌린 플래그에 둔 것이다(하루가 끝나면 이것만 지운다). 상태는 표 철자로 싣는다(`FlagName::serializeState`)
         PROPERTY( RuntimeState )
         hashed_string           _layoutMoonID{}; ///< 그래프를 만든 위성이다(비어 있으면 만든 적이 없다. `clear` 뒤에도 그래프와 함께 남는다)
         GameFlags*              _pFlags;         ///< 빌린 플래그(생성 때 정해져 늘 있다)

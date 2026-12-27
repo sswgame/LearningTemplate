@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -91,6 +92,13 @@ namespace sw
         {
             context.addError( "ScavengerCatalog.FacilityUnlockFlagsMissing", "<Facility lockedChance> is above 0 but unlockFlags lists %# flags for %# lockable rooms (rooms 1..roomsMax-1)",
                               static_cast<uint64>( _facility._listUnlockFlag.size() ), _facility._maxRooms - 1 );
+        }
+        // 하루가 끝나면 시설이 판 수명 플래그를 지운다(`ScavengerFacility::clear`). 다른 수명의 플래그로 연 문은 다음 날의 새 시설에서도 열린 채 남는다.
+        for ( const FlagName& flag : _facility._listUnlockFlag )
+        {
+            const optional<FlagLifetime> lifetime = FlagRegistry::findLifetime( flag );
+            if ( lifetime.has_value() == false || *lifetime != FlagLifetime::Run )
+                context.addError( "ScavengerCatalog.UnlockFlagNotRun", "<Facility unlockFlags> 의 플래그 '%#' 는 플래그 표에 lifetime 을 Run 으로 선언해야 합니다(아니면 하루가 끝나도 문이 열린 채 남는다)", flag.getString() );
         }
         return result;
     }
