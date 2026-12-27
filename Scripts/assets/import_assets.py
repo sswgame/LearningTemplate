@@ -1,34 +1,42 @@
 """
 Scripts/assets/import_assets.py
 
-App 으로 원본을 임포트한다(`--import-textures` · `--import-models` · `--import-heightfields`, `-unattended`). 임포트가 손 에셋을 덮게 되면 사람에게 묻는다.
-
-  py -3 -m Scripts import-assets              # 세 종류 모두
-  py -3 -m Scripts import-assets --models     # 고른 종류만
-
-App 은 묻지 않는다. 언리얼 ImportAssets 커맨드릿 · Godot `--import` 처럼 명령줄 임포트에는 대화가 없고, Windows App 은 GUI 서브시스템이라 콘솔 입력도 없다.
-App 은 덮게 될 파일(자기 정체성을 든 손 에셋)을 로그 id `AssetImportEntry.OverwriteTarget` 줄로 남기고(본문은 절대 경로) 그 원본을 임포트하지 않는다.
-이 명령이 그 목록을 보이고 덮을지 묻는다. 허락하면 보인 파일과 곁 `.meta` 만 지우고 한 번 더 돌린다. 그 실행에서 새로 겹친 파일은 묻지 않고 실패로 남긴다.
-표준 입력이 터미널이 아니면(답할 사람이 없다) 목록만 대고 실패한다. 기다리지 않는다. Git Bash(mintty)는 터미널로 보이지 않아 PowerShell · cmd 에서 돌리거나 `winpty` 를 붙인다.
+App 으로 원본을 임포트하는 명령(`import-assets`)과 임포트 산출물 표의 어긋남 찾기(`import-outputs`). 둘 다 지우거나 덮기 전에 터미널에서 묻는다.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Sequence
 
 from common.app_run import flag, option, parse_log, read_log
-from assets.console_prompt import ask
 from common.content_layout import AUTHORED, DEVELOPMENT
-from common.script_command import Command, ScriptContext
-from common.run_process import ExitCode, run_process
 from common.host_platform import executable_name
-from common.project_paths import get_bin_dir
 from common.project_constants import RELEASE_PRESET
-from assets.asset_guid import LAYOUT
+from common.project_paths import get_bin_dir
+from common.run_process import ExitCode, run_process
+from common.script_command import Command, ScriptContext
+from assets.asset_guid import (LAYOUT, META_EXTENSION, Rules, SIDECAR, SOURCE, classify, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text,
+                               make_output_id, make_source_disk_path, parse_meta, read_worktree_texts)
 
+
+# ------------------------------------------------------------------------------
+# 터미널에서 예 · 아니오를 묻는다. 답할 사람이 있는지(`sys.stdin.isatty()`)는 부르는 쪽이 먼저 본다.
+# ------------------------------------------------------------------------------
+def _ask(question: str) -> bool:
+    """`y` · `yes` 만 참이다. 입력이 닫혔으면 거짓."""
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+# ------------------------------------------------------------------------------
+# App 으로 원본을 임포트한다(`ImportAssetsCommand`)
+# ------------------------------------------------------------------------------
 OVERWRITE_TARGET_ID = "AssetImportEntry.OverwriteTarget"
 KINDS = ("textures", "models", "heightfields")
 
@@ -59,7 +67,7 @@ def _remove_targets(list_target: list[str]) -> None:
         Path(target).unlink(missing_ok=True)
 
 
-def import_with_question(run_import: Callable[[], tuple[int, list[str]]], interactive: bool, list_allowed_root: Sequence[Path], answer: Callable[[str], bool] = ask) -> int:
+def import_with_question(run_import: Callable[[], tuple[int, list[str]]], interactive: bool, list_allowed_root: Sequence[Path], answer: Callable[[str], bool] = _ask) -> int:
     """
     임포트하고, 덮게 될 파일이 있으면 묻고 허락받은 파일만 지운 뒤 한 번 더 돈다. @p run_import 는 (종료 코드, 덮게 될 파일).
     덮게 될 파일이 하나라도 @p list_allowed_root(산출물이 놓이는 종류 폴더들) 밖이면 묻지도 지우지도 않고 실패한다.
@@ -89,6 +97,18 @@ def import_with_question(run_import: Callable[[], tuple[int, list[str]]], intera
 
 
 class ImportAssetsCommand(Command):
+    """
+    App 으로 원본을 임포트한다(`--import-textures` · `--import-models` · `--import-heightfields`, `-unattended`). 임포트가 손 에셋을 덮게 되면 사람에게 묻는다.
+
+      py -3 -m Scripts import-assets              # 세 종류 모두
+      py -3 -m Scripts import-assets --models     # 고른 종류만
+
+    App 은 묻지 않는다. 언리얼 ImportAssets 커맨드릿 · Godot `--import` 처럼 명령줄 임포트에는 대화가 없고, Windows App 은 GUI 서브시스템이라 콘솔 입력도 없다.
+    App 은 덮게 될 파일(자기 정체성을 든 손 에셋)을 로그 id `AssetImportEntry.OverwriteTarget` 줄로 남기고(본문은 절대 경로) 그 원본을 임포트하지 않는다.
+    이 명령이 그 목록을 보이고 덮을지 묻는다. 허락하면 보인 파일과 곁 `.meta` 만 지우고 한 번 더 돌린다. 그 실행에서 새로 겹친 파일은 묻지 않고 실패로 남긴다.
+    표준 입력이 터미널이 아니면(답할 사람이 없다) 목록만 대고 실패한다. 기다리지 않는다. Git Bash(mintty)는 터미널로 보이지 않아 PowerShell · cmd 에서 돌리거나 `winpty` 를 붙인다.
+    """
+
     name = "import-assets"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
@@ -116,3 +136,104 @@ class ImportAssetsCommand(Command):
         # 임포트 산출물과 그것이 덮는 손 에셋은 배포 · 개발 전용 폴더에 있다(원본 폴더 `raw` 는 임포트가 쓰지 않는다)
         list_allowed_root = [context.root / folder for folder in LAYOUT.list_kind_folders(context.root, AUTHORED, DEVELOPMENT)]
         return import_with_question(run_import, sys.stdin.isatty(), list_allowed_root)
+
+
+# ------------------------------------------------------------------------------
+# 임포트 산출물과 원본 `.meta` 산출물 표의 어긋남을 찾는다: 원본이 없는 산출물, 표에 있는데 파일이 없는 줄, 표에 없는 산출물(`ImportOutputsCommand`)
+# ------------------------------------------------------------------------------
+@dataclass
+class Mismatches:
+    list_orphan: list[str] = field(default_factory=list)                    # 원본 후보가 하나도 없는 산출물 id
+    map_missing_row: dict[str, list[str]] = field(default_factory=dict)     # 원본 id → 파일이 없는 산출물 표 줄 이름
+    list_unlisted: list[str] = field(default_factory=list)                  # .meta 가 있는 가장 가까운 원본의 표에 이름이 없는 산출물 id
+
+
+def _has_own_identity(asset_id: str, set_present: set[str], rules: Rules) -> bool:
+    """곁 .meta 를 든 파일과 건너뛰는 파일이다. 산출물 후보가 아니다."""
+    return classify(asset_id, rules) != SOURCE or (asset_id + META_EXTENSION).lower() in set_present
+
+
+def find_mismatches(map_text: dict[str, str | None], rules: Rules) -> Mismatches:
+    """`map_text` 는 작업 트리의 에셋 id → 글(.meta · 리다이렉트 표만, 나머지는 빈 글)이다(`read_worktree_texts`)."""
+    set_present = {asset_id.lower() for asset_id in map_text}
+    map_meta = {}   # 원본 id(소문자) → (원본 id, 읽은 .meta)
+    for asset_id, text in map_text.items():
+        source_id = asset_id[:-len(META_EXTENSION)]
+        if classify(asset_id, rules) == SIDECAR and classify(source_id, rules) == SOURCE and text and (meta := parse_meta(text)):
+            map_meta[source_id.lower()] = (source_id, meta)
+    found = Mismatches()
+    for asset_id in sorted(map_text):
+        list_source = [] if _has_own_identity(asset_id, set_present, rules) else list(iterate_imported_sources(asset_id, rules.list_imported))
+        if not list_source:
+            continue
+        nearest = next(((map_meta[source_id][1], name) for source_id, name in list_source if source_id in map_meta), None)
+        if nearest is not None:
+            if nearest[1] not in {name.lower() for name, _ in nearest[0][3]}:
+                found.list_unlisted.append(asset_id)
+        elif not any(source_id in set_present for source_id, _ in list_source):   # 원본 파일만 있고 .meta 가 없으면 `asset-ids` 가 본다
+            found.list_orphan.append(asset_id)
+    for source_id, meta in sorted(map_meta.values()):
+        list_name = [name for name, _ in meta[3] if (output_id := make_output_id(source_id, name, rules.list_imported)) is not None and output_id not in set_present]
+        if list_name:
+            found.map_missing_row[source_id] = list_name
+    return found
+
+
+def make_meta_without_rows(source_id: str, text: str, list_name: list[str]) -> str:
+    """원본 .meta 글에서 산출물 표 줄 @p list_name 만 뺀 글. 정체성 · 내용 주소 · 임포트 예외 · 리맵은 그대로다."""
+    meta = parse_meta(text)
+    if meta is None:
+        raise ValueError(f"{make_source_disk_path(source_id + META_EXTENSION)}: .meta 를 읽지 못했다")
+    kept = tuple(row for row in meta[3] if row[0] not in list_name)
+    return make_meta_text(source_id, meta[0], meta[2], meta[1], outputs=kept, remaps=meta[4])
+
+
+class ImportOutputsCommand(Command):
+    """
+    임포트 산출물과 원본 `.meta` 산출물 표의 어긋남을 찾는다: 원본이 없는 산출물, 표에 있는데 파일이 없는 줄, 표에 없는 산출물.
+
+      py -3 -m Scripts import-outputs     # 목록을 보이고 갈래마다 지울지 묻는다. 표준 입력이 터미널이 아니면(답할 사람이 없다) 알리기만 한다
+
+    임포터는 같은 원본을 다시 임포트할 때 제 옛 산출물을 거둔다. 이 명령은 그 밖의 어긋남을 본다: 원본을 지웠거나 옮겼다, 산출물이나 원본 `.meta` 를 손으로 지우거나 고쳤다,
+    산출물과 표 가운데 하나만 커밋했다. 산출물 판정은 `asset_guid.evaluate_identities` 와 같다(자기 정체성이 없고 `iterate_imported_sources` 의 원본 후보가 있는 파일).
+    묻지 않고는 지우지 않는다(언리얼 리디렉터 정리 · 유니티 고아 .meta 정리도 확인을 받는다).
+    """
+
+    name = "import-outputs"
+
+    def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        root = context.root
+        rules = load_rules(root)
+        map_text = read_worktree_texts(root, list_worktree_ids(root), rules)
+        found = find_mismatches(map_text, rules)
+        interactive = sys.stdin.isatty()
+
+        def remove_files(list_id: list[str]) -> None:
+            for asset_id in list_id:
+                (root / make_source_disk_path(asset_id)).unlink()
+
+        def remove_rows() -> None:
+            for source_id, list_name in found.map_missing_row.items():
+                meta_id = source_id + META_EXTENSION
+                (root / make_source_disk_path(meta_id)).write_text(make_meta_without_rows(source_id, map_text[meta_id] or "", list_name), encoding="utf-8", newline="\n")
+
+        list_group = [
+            ("원본이 없는 산출물(원본을 지웠거나 옮겼다)", [make_source_disk_path(asset_id) for asset_id in found.list_orphan], lambda: remove_files(found.list_orphan)),
+            ("표에 있는데 파일이 없는 산출물 줄(지우면 표에서 뺀다)",
+             [f"{make_source_disk_path(source_id + META_EXTENSION)}: {name}" for source_id, list_name in found.map_missing_row.items() for name in list_name], remove_rows),
+            ("원본 .meta 표에 없는 산출물(임포터가 더는 내지 않는 옛 산출물이면 지운다. 표만 빠졌으면 지우지 말고 App --import-* 로 표를 쓴다)",
+             [make_source_disk_path(asset_id) for asset_id in found.list_unlisted], lambda: remove_files(found.list_unlisted)),
+        ]
+        left = 0
+        for title, list_line, remove in list_group:
+            if not list_line:
+                continue
+            print(f"[import-outputs] {title} {len(list_line)}건")
+            for line in list_line:
+                print(f"  - {line}")
+            if interactive and _ask("지울까?"):
+                remove()
+            else:
+                left += len(list_line)
+        print(f"[import-outputs] {'FAIL' if left else 'OK'} — 남은 어긋남 {left}건" + ("" if interactive or not left else " (터미널이 아니라 묻지 않았다)"))
+        return ExitCode.FAILURE if left else ExitCode.PASSED

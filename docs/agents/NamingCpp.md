@@ -188,7 +188,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 |
 | 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 |
 | 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` |
-| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/assets/require_content_modules.py`) |
+| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/assets/pack_files.py`) |
 | 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` |
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |

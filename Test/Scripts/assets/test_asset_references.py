@@ -1,30 +1,128 @@
 """
-move-asset 회귀 검사 — 시나리오를 옮기면 골든 파일 이름 · 시나리오 이름을 함께 바꾸고, 원본과 산출물 자리는 함께 옮긴다.
+Test/Scripts/assets/test_asset_references.py
 
-실행: python -X utf8 Test/Scripts/assets/test_move_asset.py (CTest `Scripts.MoveAsset`). 저장소를 읽지 않는다(산출물 옮기기는 임시 폴더의 git 저장소에서 본다).
+에셋 정체성 · 참조 · 옮기기 · 임포트(`asset_guid.py` · `asset_reference_scan.py` · `move_asset.py` · `import_assets.py`) 검사 — C++ 과 같은 판정 사례, 옮길 때의 참조 고치기, 임포트가 덮는 손 에셋, 산출물 표의 어긋남.
+
+실행: python -X utf8 Test/Scripts/assets/test_asset_references.py (CTest `Scripts.AssetReferences`).
 """
 
 from __future__ import annotations
 
+import json
+import shutil
 import struct
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
-from assets.asset_guid import make_extracted_source_guid, make_meta_text  # noqa: E402
-from assets.asset_reference_scan import FieldConfig, load_config  # noqa: E402
-from common.git import run_git  # noqa: E402
 from common.content_layout import GOLDEN_ROOT  # noqa: E402
+from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
+from common.git import run_git  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from assets.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_files_leaving_lfs, make_plan, get_scenario_rename,  # noqa: E402
-                                 is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,
-                                 rewrite_code_literals, rewrite_golden_meta_scenario, make_scenario_name_rewrite, to_asset_id)
+from common.run_process import ExitCode  # noqa: E402
+from assets.asset_guid import (RULES_PATH, evaluate_identities, find_staged_asset_guid_problems, load_rules, make_extracted_source_guid, make_meta_text,
+                               make_redirect_table_id, parse_meta)  # noqa: E402
+from assets.asset_reference_scan import (AssetSet, FieldConfig, extract_references, find_undeclared_path_values, find_unmatched_patterns, is_referrer, load_config,
+                                         rewrite_config_patterns)  # noqa: E402
+from assets.import_assets import find_mismatches, import_with_question, make_meta_without_rows, read_overwrite_targets  # noqa: E402
+from assets.move_asset import (ScenarioRename, apply_file_moves, find_files_leaving_lfs, find_gltf_problems, find_leftover, get_scenario_rename,
+                               is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, make_plan,
+                               make_scenario_name_rewrite, rewrite_code_literals, rewrite_gltf_sources, rewrite_golden_meta_scenario, rewrite_tracked_files, to_asset_id)  # noqa: E402
 
 
+# ------------------------------------------------------------------------------
+# 에셋 정체성 공통 사례(`Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`) — 파이썬 판정(`asset_guid.evaluate_identities`)이 C++ `AssetDatabase::build` 와 같은 사례 파일에서
+# 같은 결함 · GUID 표를 내는지 본다(C++ 쪽은 `AssetIdentityProjectRulesTest.SharedCasesMatchThePythonTool`). 규칙은 프로젝트 정책 `Config/Dev/AssetIdentity.json` 이다.
+# ------------------------------------------------------------------------------
+IDENTITY_CASES_PATH = Path("Test/Unit/Engine/Data/Asset/AssetIdentityCases.json")
+
+
+class AssetIdentityCasesTest(unittest.TestCase):
+    def test_every_case_gives_the_expected_issues_and_identities(self) -> None:
+        root = get_project_root()
+        rules = load_rules(root)
+        document = json.loads((root / IDENTITY_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listCase"])
+        for case in document["_listCase"]:
+            with self.subTest(case=case["_name"]):
+                map_text = {entry["_assetID"]: entry["_text"] for entry in case["_listFile"]}
+                list_issue, map_guid = evaluate_identities(map_text, rules)
+                actual = sorted((issue.kind, issue.asset_id, issue.other) for issue in list_issue)
+                expected = sorted((entry["_kind"], entry["_assetID"], entry["_otherAssetID"]) for entry in case["_listIssue"])
+                self.assertEqual(actual, expected)
+                self.assertEqual({guid: path.lower() for guid, path in map_guid.items()}, {guid: path.lower() for guid, path in case["_mapGUID"].items()})
+
+    def test_redirect_table_id(self) -> None:
+        document = json.loads((get_project_root() / IDENTITY_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listRedirectTableCase"])
+        for case in document["_listRedirectTableCase"]:
+            self.assertEqual(make_redirect_table_id(case["_assetID"]), case["_tableID"], case["_assetID"])
+
+
+# ------------------------------------------------------------------------------
+# 에셋 참조 칸 추출 공통 사례(`Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json`) — 파이썬 `extract_references` 가 C++ `AssetReferenceFields::extract` 와
+# 같은 사례 파일에서 같은 참조(칸 · 줄 · 자리 · 길이 · 경로)를 내는지 본다(C++ 쪽은 `AssetReferenceFieldsTest.SharedCasesMatchThePythonTool`).
+# ------------------------------------------------------------------------------
+REFERENCE_CASES_PATH = Path("Test/Unit/Dev/Engine/Data/Asset/Reference/AssetReferenceCases.json")
+
+
+class AssetReferenceCasesTest(unittest.TestCase):
+    def test_every_case_gives_the_expected_references(self) -> None:
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listCase"])
+        for case in document["_listCase"]:
+            with self.subTest(syntax=case["_syntax"]):
+                actual = [(ref.line, ref.field, ref.start, ref.end - ref.start, ref.path) for ref in extract_references(case["_path"], case["_text"], config)]
+                expected = [(ref["_line"], ref["_field"], ref["_offset"], ref["_length"], ref["_path"]) for ref in case["_listReference"]]
+                self.assertEqual(actual, expected)
+
+    def test_config_patterns_matching_no_asset_are_reported(self) -> None:
+        """음성 대조: 옛 자리를 가리키는 설정의 뺄 패턴이 걸린다(C++ `AssetReferenceFieldsTest.SharedPatternCasesMatchThePythonTool` 과 같은 사례)."""
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listPatternCase"])
+        for case in document["_listPatternCase"]:
+            with self.subTest(path=case["_path"]):
+                actual = find_unmatched_patterns(case["_path"], case["_text"], AssetSet(case["_listAsset"]), config)
+                self.assertEqual(actual, [(miss["_keyPath"], miss["_pattern"]) for miss in case["_listMiss"]])
+        # 설정 파일도 경로 칸을 훑는다 — 산출물 자리를 옮긴 뒤 스플래시 텍스처 경로가 옛 자리를 가리켰다(8bc0cd635e)
+        self.assertTrue(is_referrer("Config/Engine/EngineConfig.json", config))
+        self.assertTrue(is_referrer("Config/Game/Hub.json", config))
+        self.assertFalse(is_referrer("Config/Dev/AssetReferenceFields.json", config))
+
+    def test_moves_rewrite_config_patterns(self) -> None:
+        """옮기기(move-asset)가 설정의 에셋 id 패턴을 고쳐 쓴다(C++ `SharedPatternRewriteCasesMatchThePythonTool` 과 같은 사례)."""
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listPatternRewriteCase"])
+        for case in document["_listPatternRewriteCase"]:
+            with self.subTest(comment=case["_comment"]):
+                text, count = rewrite_config_patterns(case["_path"], case["_text"], [tuple(rule) for rule in case["_listRule"]], config)
+                self.assertEqual((text, count), (case["_expectedText"], case["_rewriteCount"]))
+
+    def test_undeclared_path_shaped_config_values_are_reported(self) -> None:
+        """선언 밖 칸에 에셋 경로 · 패턴 모양 값이 생기면 걸린다(C++ `SharedUndeclaredCasesMatchThePythonTool` 과 같은 사례)."""
+        root = get_project_root()
+        config = load_config(root)
+        document = json.loads((root / REFERENCE_CASES_PATH).read_text(encoding="utf-8"))
+        self.assertTrue(document["_listUndeclaredCase"])
+        for case in document["_listUndeclaredCase"]:
+            with self.subTest(path=case["_path"]):
+                actual = find_undeclared_path_values(case["_path"], case["_text"], config)
+                self.assertEqual(actual, [(value["_keyPath"], value["_value"]) for value in case["_listValue"]])
+
+
+# ------------------------------------------------------------------------------
+# move-asset 회귀 검사 — 시나리오를 옮기면 골든 파일 이름 · 시나리오 이름을 함께 바꾸고, 원본과 산출물 자리는 함께 옮긴다.
+# ------------------------------------------------------------------------------
 def _find_pairs_problem(root: Path, config: FieldConfig, list_pair: list[tuple[str, str]], resume: bool) -> str | None:
     """표를 옮길 수 없는 까닭(옮길 수 있으면 None)."""
     try:
@@ -313,6 +411,144 @@ class MoveAssetTableTest(unittest.TestCase):
         self.assertTrue(find_leftover("see content/game/x/maps/a.scene.xml", {"game/x"}))
         self.assertTrue(find_leftover("game.x.boat.gallop", {"game.x.boat"}))
         self.assertFalse(find_leftover("mygame/x game/xy", {"game/x"}))
+
+
+# ------------------------------------------------------------------------------
+# import-assets 회귀 검사. App 로그에서 덮게 될 파일을 읽고, 답할 사람이 없으면 다시 돌지도 지우지도 않고 실패하며, 허락받은 파일만 지운 뒤 한 번 더 도는지 본다.
+# ------------------------------------------------------------------------------
+LOG = """[2026-12-11 17:41:21.700] [Editor] [Error] - [id:AssetImportEntry.ImportProblem] raw/game/x/models/rock.glb: 제 산출물이 아닌 파일 1 개를 덮게 되어 임포트하지 않았습니다
+[2026-12-11 17:41:21.701] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand.out
+ -> D:/p/Source/Editor/Common/Asset/EditorHeadlessEntry.cpp:120
+[2026-12-11 17:41:21.702] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand two.out
+[2026-12-11 17:41:21.703] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand.out
+[2026-12-11 17:41:21.767] [Editor] [Info] - [id:AssetImportEntry.SourcesImportedProblems] Model import: 2 sources, 0 imported, 1 problems.
+"""
+
+
+class ImportAssetsTest(unittest.TestCase):
+    def test_reads_targets_once_in_order(self) -> None:
+        self.assertEqual(read_overwrite_targets(LOG), ["D:/p/Content/game/x/models/rock/hand.out", "D:/p/Content/game/x/models/rock/hand two.out"])
+        self.assertEqual(read_overwrite_targets(""), [])
+
+    def test_without_a_terminal_it_fails_without_rerun_or_deletion(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "hand.out"
+            target.write_text("hand", encoding="utf-8")
+            list_call: list[int] = []
+
+            def run_import() -> tuple[int, list[str]]:
+                list_call.append(1)
+                return ExitCode.FAILURE, [str(target)]
+
+            def answer(_question: str) -> bool:
+                raise AssertionError("터미널이 아니면 묻지 않는다")
+
+            self.assertEqual(import_with_question(run_import, False, [Path(folder)], answer), ExitCode.FAILURE)
+            self.assertEqual(len(list_call), 1)
+            self.assertTrue(target.is_file())
+
+    def test_yes_clears_only_the_listed_files_and_runs_again(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "hand.out"
+            meta = Path(folder) / "hand.out.meta"
+            other = Path(folder) / "other.out"
+            for path in (target, meta, other):
+                path.write_text("hand", encoding="utf-8")
+            list_result = [(ExitCode.FAILURE, [str(target)]), (ExitCode.PASSED, [])]
+            self.assertEqual(import_with_question(lambda: list_result.pop(0), True, [Path(folder)], lambda _question: True), ExitCode.PASSED)
+            self.assertFalse(target.exists())
+            self.assertFalse(meta.exists())
+            self.assertTrue(other.is_file())
+            self.assertEqual(list_result, [])
+
+    def test_no_keeps_files_and_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "hand.out"
+            target.write_text("hand", encoding="utf-8")
+            self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, [str(target)]), True, [Path(folder)], lambda _question: False), ExitCode.FAILURE)
+            self.assertTrue(target.is_file())
+
+    def test_targets_outside_the_content_root_are_never_removed(self) -> None:
+        """로그가 적은 대상이 콘텐츠 뿌리 밖(`..` 로 벗어난 경로 · 뿌리 자신 · 폴더)이면 묻지도 지우지도 않고 진다. 하나라도 밖이면 안쪽 대상도 지우지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "Content"
+            (root / "sub").mkdir(parents=True)
+            inside = root / "hand.out"
+            outside = Path(folder) / "outside.out"
+            for path in (inside, outside):
+                path.write_text("hand", encoding="utf-8")
+            escaped = str(root / ".." / "outside.out")
+
+            def answer(_question: str) -> bool:
+                raise AssertionError("밖의 대상이 있으면 묻지 않는다")
+
+            for list_target in ([str(inside), escaped], [str(outside)], [str(root)], [str(root / "sub")]):
+                with self.subTest(list_target=list_target):
+                    self.assertEqual(import_with_question(lambda: (ExitCode.FAILURE, list_target), True, [root], answer), ExitCode.FAILURE)
+                    self.assertTrue(inside.is_file() and outside.is_file())
+
+
+# ------------------------------------------------------------------------------
+# import-outputs 회귀 검사. 원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물을 가르고, 정체성을 든 손 파일과 .meta 없는 원본의 산출물은 건드리지 않는다.
+# ------------------------------------------------------------------------------
+SOURCE = "raw/game/x/models/rock.glb"
+SOURCE_GUID = "0123456789abcdef0123456789abcdef"
+META = make_meta_text(SOURCE, SOURCE_GUID, (("scale", "2"),), outputs=(("/rock.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
+
+
+class ImportOutputsTest(unittest.TestCase):
+    def test_three_kinds_are_separated(self) -> None:
+        map_text: dict[str, str | None] = {
+            SOURCE: "", SOURCE + ".meta": META,
+            "game/x/models/rock/rock.mesh": "",                        # 표에 있다
+            "game/x/models/rock/old.mesh": "",                         # 표에 없다
+            "game/x/models/lost/lost.mesh": "",                        # 원본 후보가 없다
+            "game/x/models/hand.prefab.xml": "", "game/x/models/hand.prefab.xml.meta": make_meta_text("hand.prefab.xml", "3" * 32),   # .meta 를 든 손 에셋
+            "game/x/models/rock/rock.mirrortable.xml": "<Mirror/>",    # 원본에서 나오지 않는 종류(.meta 가 빠진 것은 asset-ids 몫)
+            "raw/game/x/models/bare.glb": "", "game/x/models/bare/bare.mesh": "",   # .meta 없는 원본(asset-ids 몫)
+        }
+        found = find_mismatches(map_text, load_rules(get_project_root()))
+        self.assertEqual(found.list_orphan, ["game/x/models/lost/lost.mesh"])
+        self.assertEqual(found.list_unlisted, ["game/x/models/rock/old.mesh"])
+        self.assertEqual(found.map_missing_row, {SOURCE: ["/gone.mesh"]})
+
+    def test_dropping_rows_keeps_the_rest_of_the_meta(self) -> None:
+        meta = parse_meta(make_meta_without_rows(SOURCE, META, ["/gone.mesh"]))
+        self.assertIsNotNone(meta)
+        self.assertEqual(meta[0], SOURCE_GUID)
+        self.assertEqual(meta[2], (("scale", "2"),))
+        self.assertEqual(meta[3], (("/rock.mesh", "11111111111111111111111111111111"),))
+
+
+# ------------------------------------------------------------------------------
+# 커밋 전 정체성 검사(`asset_guid.find_staged_asset_guid_problems`)가 스테이지한 임포트 산출물을 산출물로 보는지 본다. 산출물은 자기 정체성이 없고 정체성은 스테이지 밖
+# 원본 .meta 의 산출물 표라, 그 원본 짝을 인덱스에서 함께 읽지 않으면 산출물마다 머리 · .meta 없음으로 걸려 통합 담당의 산출물 커밋이 막힌다.
+# ------------------------------------------------------------------------------
+class StagedOutputTest(unittest.TestCase):
+    def find_staged_problems(self, map_staged: dict[str, str]) -> list[str]:
+        """원본 · .meta 를 커밋한 임시 저장소에 @p map_staged 를 스테이지하고 커밋 전 검사의 결함을 돌려준다(인덱스 읽기가 저장소마다 캐시돼 경우마다 새 저장소다)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            (root / RULES_PATH).parent.mkdir(parents=True)
+            shutil.copyfile(get_project_root() / RULES_PATH, root / RULES_PATH)
+            write_fixture_file(root / "Content/game/hub/raw/x/models/rock.glb", "glb")
+            write_fixture_file(root / "Content/game/hub/raw/x/models/rock.glb.meta", make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef",
+                                                                                                outputs=(("/rock.mesh", "11111111111111111111111111111111"),)))
+            run_fixture_git(root, "init", "-q")
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-q", "-m", "원본")
+            for path, text in map_staged.items():
+                write_fixture_file(root / path, text)
+            run_fixture_git(root, "add", ".")
+            return find_staged_asset_guid_problems(root) or []
+
+    def test_outputs_resolve_through_the_unstaged_source_meta(self) -> None:
+        self.assertEqual(self.find_staged_problems({"Content/game/hub/resource/x/models/rock/rock.mesh": "mesh",                       # 표에 있는 산출물
+                                     "Content/game/hub/resource/x/materials/rock/a.material": "<Material/>"}), [])   # 표에 아직 없는 머리 없는 글 산출물
+
+    def test_outputs_without_sources_are_still_caught(self) -> None:
+        self.assertEqual(len(self.find_staged_problems({"Content/game/hub/resource/x/models/lost/lost.mesh": "mesh"})), 1)
 
 
 if __name__ == "__main__":

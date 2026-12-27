@@ -1,57 +1,98 @@
 """
-에셋 파일 · 폴더를 옮기고(이름 바꾸기 포함) 그것을 가리키는 참조를 한 번에 고친다 — 언리얼 Fix Up Redirectors 를 옮기면서 바로 하는 것과 같다.
+Scripts/assets/move_asset.py
 
-  py -3 -m Scripts move-asset common/prefabs/props/bow.prefab.xml common/prefabs/weapons/bow.prefab.xml [--dry-run]
-  py -3 -m Scripts move-asset game/materials/hub game/materials/lobby
-  py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로. 명령줄에 안 들어가면 --table <표 파일>
-
-모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
-
-경로는 에셋 id(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 로 적어도 된다. 개발 전용은 `dev/<도메인>/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>`)로 옮기고,
-콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
-  1. 파일 옮기기(색인에 함께 올린다. 새 자리가 `.gitattributes` 의 LFS 패턴을 벗어나면 옮기기 전에 멈춘다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
-     모델 원본이면 그 모델이 꺼낸 이미지 원본(`raw/<x>/textures/<모델>/`)과 그 산출물도 따라 옮긴다. 꺼낸 이미지의 GUID 만 새 경로에서 다시 짓고(그 GUID 가 꺼낸 이미지의 표지다) 산출물 표는 그대로라 DDS 의 GUID 가 이어진다.
-     원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
-  2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
-     에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
-     코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
-     칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
-  3. 시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디(`game.<팩>.`)는 새 묶음 폴더
-     (`dev/<도메인>/automation/<팩>/`)이고, 그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
-     그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
-     콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
-     어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
-  4. glTF 원본(`.gltf` · `.glb` · `.vrm`) 안의 곁 파일 상대 `uri` 를 옮긴 자리로 고친다(원본의 바이트가 바뀌므로 다음 임포트가 그 모델을 다시 임포트한다).
-  5. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
-`--resume` 은 파일 옮기기와 4 를 건너뛰고 나머지만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
-산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
+에셋 파일 · 폴더 옮기기(`move-asset`)와 glTF 원본의 곁 파일 `uri` 읽기 · 고치기.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
+import struct
 import tempfile
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
+from urllib.parse import quote, unquote
 
-from common.script_command import Command, ScriptContext
-from common.content_layout import (DEVELOPMENT, GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder,
-                                   read_golden_scenario_id, read_scenario_name_text)
+from common.content_layout import (DEVELOPMENT, GOLDEN_ROOT, IMAGE_SUFFIX, META_SUFFIX, SCENARIO_SUFFIX, is_golden_path, make_golden_folder, read_golden_scenario_id,
+                                   read_scenario_name_text)
 from common.cpp_text import CPP_TOKEN
-from common.run_process import ExitCode
 from common.git import list_tracked_files, run_git, run_git_bytes_or_raise
-from common.project_constants import CPP_TEXT_SUFFIXES
 from common.key_tables import GoldenMetaKey
-from assets.asset_guid import (CONTENT_FOLDER, LAYOUT, META_EXTENSION, ImportedFolder, find_asset_id, find_import_source_content_id, is_extracted_source, make_extracted_image_folder,
-                               make_extracted_source_guid, make_import_source_id, make_meta_text, make_output_id, make_source_disk_path, parse_meta)
-from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
-from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
-                                         rewrite_asset_path, rewrite_config_patterns)
+from common.project_constants import CPP_TEXT_SUFFIXES
+from common.run_process import ExitCode
+from common.script_command import Command, ScriptContext
+from assets.asset_guid import (CONTENT_FOLDER, ImportedFolder, LAYOUT, META_EXTENSION, find_asset_id, find_import_source_content_id, is_extracted_source,
+                               make_extracted_image_folder, make_extracted_source_guid, make_import_source_id, make_meta_text, make_output_id, make_source_disk_path,
+                               parse_meta)
+from assets.asset_reference_scan import (FieldConfig, REDIRECT_FILE_NAME, RewriteRules, extract_references, find_working_tree_reference_problems, is_referrer,
+                                         load_config, rewrite_asset_path, rewrite_config_patterns)
 
+
+# ------------------------------------------------------------------------------
+# glTF 원본(`.gltf` · `.glb` · `.vrm`)이 곁 파일(버퍼 · 이미지)을 가리키는 상대 `uri` 를 읽고 고친다 — `move-asset` 이 원본을 옮길 때 쓴다.
+#
+# 경로 칸 표(`Config/Dev/AssetReferenceFields.json`)는 에셋 id 를 적는 글 에셋의 것이라 glTF 의 상대 경로를 모른다.
+# ------------------------------------------------------------------------------
+GLTF_SUFFIXES = (".gltf", ".glb", ".vrm")
+GLB_MAGIC = b"glTF"
+GLB_HEADER_SIZE = 12
+GLB_CHUNK_HEADER_SIZE = 8
+# `uri` 는 images · buffers 에만 있다. JSON 이스케이프가 든 값은 고치지 않는다(`_find_missing_targets` 도 보지 않는다).
+URI_FIELD = re.compile(rb'(?P<head>"uri"\s*:\s*")(?P<uri>[^"\\]*)(?P<tail>")')
+
+
+def _split_document(data: bytes) -> tuple[bytes, bytes]:
+    """(JSON 글, 그 뒤의 이진 덩어리). `.gltf` 는 뒤가 비어 있다."""
+    if not data.startswith(GLB_MAGIC):
+        return data, b""
+    size = struct.unpack_from("<I", data, GLB_HEADER_SIZE)[0]
+    start = GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE
+    return data[start:start + size], data[start + size:]
+
+
+def _resolve_uri(folder: str, raw_uri: bytes) -> str | None:
+    """원본 폴더 @p folder 의 `uri` 가 가리키는 경로. 파일 안에 담긴 것(`data:`)이면 None."""
+    uri = unquote(raw_uri.decode("utf-8"))
+    return None if not uri or uri.startswith("data:") else posixpath.normpath(posixpath.join(folder, uri))
+
+
+def _find_missing_targets(path: str, data: bytes, exists: Callable[[str], bool]) -> list[str]:
+    """원본 @p path(저장소 기준)가 가리키는데 없는 파일의 경로."""
+    folder = posixpath.dirname(path)
+    list_target = [_resolve_uri(folder, match.group("uri")) for match in URI_FIELD.finditer(_split_document(data)[0])]
+    return [target for target in list_target if target is not None and not exists(target)]
+
+
+def _rewrite_links(old_path: str, new_path: str, data: bytes, map_moved: dict[str, str]) -> bytes:
+    """@p old_path 에 있던 원본 글 @p data 의 `uri` 가 @p new_path 에서 옮긴 자리(@p map_moved: 옛 경로 → 새 경로)를 가리키게 고친다. 고칠 것이 없으면 그대로다."""
+    old_folder, new_folder = posixpath.dirname(old_path), posixpath.dirname(new_path)
+
+    def replace(match: re.Match[bytes]) -> bytes:
+        target = _resolve_uri(old_folder, match.group("uri"))
+        if target is None or (target not in map_moved and new_folder == old_folder):
+            return match.group(0)
+        relative = posixpath.relpath(map_moved.get(target, target), new_folder)
+        return match.group("head") + quote(relative).encode("utf-8") + match.group("tail")
+
+    document, tail = _split_document(data)
+    rewritten = URI_FIELD.sub(replace, document)
+    if rewritten == document or not data.startswith(GLB_MAGIC):
+        return rewritten if rewritten != document else data
+    rewritten = rewritten.rstrip(b" ")
+    rewritten += b" " * (-len(rewritten) % 4)   # GLB 덩어리는 4 바이트 경계에서 끝난다(JSON 은 빈칸으로 채운다)
+    chunk_type = data[GLB_HEADER_SIZE + 4:GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE]
+    total = GLB_HEADER_SIZE + GLB_CHUNK_HEADER_SIZE + len(rewritten) + len(tail)
+    return data[:8] + struct.pack("<II", total, len(rewritten)) + chunk_type + rewritten + tail
+
+
+# ------------------------------------------------------------------------------
+# 에셋 파일 · 폴더를 옮기고(`MoveAssetCommand`)
+# ------------------------------------------------------------------------------
 NAME_CHARACTERS = set("abcdefghijklmnopqrstuvwxyz0123456789_.-/")
 # 옮긴 뒤 옛 경로가 칸 밖에 남았는지 훑는 글 파일 — 경로 칸의 글 에셋 · 문서 · 출처 표 · 테스트 CMake.
 AUTOMATION_FOLDER = "automation"   # 개발 전용 도메인 폴더 아래 시나리오 묶음 폴더들의 부모
@@ -497,7 +538,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
         if not path.endswith(GLTF_SUFFIXES):
             continue
         data = (root / path).read_bytes()
-        rewritten = rewrite_links(map_origin.get(path, path), path, data, map_moved)
+        rewritten = _rewrite_links(map_origin.get(path, path), path, data, map_moved)
         if rewritten != data:
             (root / path).write_bytes(rewritten)
             print(f"  [glTF uri] {path}")
@@ -506,7 +547,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
 def find_gltf_problems(root: Path) -> list[str]:
     """곁 파일이 없는 glTF 원본."""
     return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
-            for target in find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
+            for target in _find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
 
 
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
@@ -586,6 +627,35 @@ def _read_pair_table(table_path: Path) -> list[str]:
 
 
 class MoveAssetCommand(Command):
+    """
+    에셋 파일 · 폴더를 옮기고(이름 바꾸기 포함) 그것을 가리키는 참조를 한 번에 고친다 — 언리얼 Fix Up Redirectors 를 옮기면서 바로 하는 것과 같다.
+
+      py -3 -m Scripts move-asset common/prefabs/props/bow.prefab.xml common/prefabs/weapons/bow.prefab.xml [--dry-run]
+      py -3 -m Scripts move-asset game/materials/hub game/materials/lobby
+      py -3 -m Scripts move-asset <옛1> <새1> <옛2> <새2> …   # 여러 쌍을 차례로. 명령줄에 안 들어가면 --table <표 파일>
+
+    모든 쌍을 가상 배치에 먼저 옮겨 보고(하나라도 안 되면 아무것도 옮기지 않는다), 파일을 한 번에 옮긴 뒤 추적 파일을 한 번만 돌며 고친다.
+
+    경로는 에셋 id(저장소 경로 `Content/<도메인>/<종류 폴더>/…` 로 적어도 된다. 개발 전용은 `dev/<도메인>/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>`)로 옮기고,
+    콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
+      1. 파일 옮기기(색인에 함께 올린다. 새 자리가 `.gitattributes` 의 LFS 패턴을 벗어나면 옮기기 전에 멈춘다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
+         모델 원본이면 그 모델이 꺼낸 이미지 원본(`raw/<x>/textures/<모델>/`)과 그 산출물도 따라 옮긴다. 꺼낸 이미지의 GUID 만 새 경로에서 다시 짓고(그 GUID 가 꺼낸 이미지의 표지다) 산출물 표는 그대로라 DDS 의 GUID 가 이어진다.
+         원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
+      2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
+         에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
+         코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
+         칸 밖의 글(주석 · 문서 · 출처 표)은 고치지 않는다 — 끝에 남은 옛 경로를 찍는다.
+      3. 시나리오 파일 하나를 옮기면(`….scenario.xml` → `….scenario.xml`) 이름이 파일을 따라간다: `<Scenario name>` 의 끝 마디는 새 파일 이름, 팩 마디(`game.<팩>.`)는 새 묶음 폴더
+         (`dev/<도메인>/automation/<팩>/`)이고, 그 시나리오의 골든(`Test/Integration/Scenario/Fixtures/golden/<폴더>/<이름>.<골든>.<백엔드>…`)과 글 속 그 이름도 함께 바꾼다(골든은 이름만 — 그림은 다시 찍지 않는다).
+         그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
+         콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
+         어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
+      4. glTF 원본(`.gltf` · `.glb` · `.vrm`) 안의 곁 파일 상대 `uri` 를 옮긴 자리로 고친다(원본의 바이트가 바뀌므로 다음 임포트가 그 모델을 다시 임포트한다).
+      5. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
+    `--resume` 은 파일 옮기기와 4 를 건너뛰고 나머지만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
+    산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
+    """
+
     name = "move-asset"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:

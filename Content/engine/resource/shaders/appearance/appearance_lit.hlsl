@@ -115,7 +115,7 @@ SW_MATERIAL_BEGIN
     uint  _wetMask;
     uint  _residueMask;
     uint  _skinLayerSurfaceMap; ///< 피부 층 굽기의 표면 덮어쓰기(SkinLayerBakeBinding — R 거칠기 값 · G 그 무게 · B 금속 값 · A 그 무게, 프리멀티플라이).
-    uint  _dyeMask;             ///< 염색 마스크(bake_dye_masks.py) — R 천 · G 가죽 · B 금속, A 명암(0.5 = 그 영역의 평균 밝기). 없으면 염색하지 않는다
+    uint  _dyeMask;             ///< 염색 마스크(bake_assets.py) — R 천 · G 가죽 · B 금속, A 명암(0.5 = 그 영역의 평균 밝기). 없으면 염색하지 않는다
     SW_MATERIAL_PADDING( 0 );   // 원소(StructuredBuffer)는 16 의 배수
     SW_MATERIAL_PADDING( 1 );
 }

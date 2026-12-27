@@ -27,7 +27,7 @@ from assets.asset_guid import (
 from common.content_layout import AUTHORED, DEVELOPMENT, SOURCE, AssetIDParts
 from common.cpp_text import get_line_of
 from common.project_constants import CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET
-from assets.pack_manifest import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
+from assets.pack_files import MANIFEST_SUFFIX, read_data_rows, sort_data_lines
 from assets.asset_reference_scan import (CONFIG_PATH, MISSING_TABLE_MESSAGE, FieldConfig, Reference, collect_pattern_problems, collect_reference_problems, collect_undeclared_problems,
                                          extract_config_patterns, extract_references, find_path_reference_problems, find_undeclared_path_values, is_checked_path, is_config_referrer, list_pattern_files,
                                          find_field_table, list_referrers, load_config, make_asset_set, read_staged_texts, needs_guid_reference, rewrite_path_references)

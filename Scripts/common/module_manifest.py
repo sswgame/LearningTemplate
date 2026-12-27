@@ -3,7 +3,7 @@ Scripts/common/module_manifest.py
 
 모듈 매니페스트(`Source/**/<이름>.module.json`) 읽기 · 검사와 `_listDependency` 따라가기 — 파이썬 쪽 매니페스트 모델은 이것 하나다(언리얼 UBT 가 `.Build.cs` 한 모델에서
 링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
-타깃 · 모듈 include 경계(`common/layer_rules.py`), 콘텐츠 모듈 검사(`assets/require_content_modules.py`).
+타깃 · 모듈 include 경계(`common/layer_rules.py`), 콘텐츠 모듈 검사(`assets/pack_files.py`).
 
 종류 · 대상 낱말은 런타임 열거형(`Source/Engine/System/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
 종류 칸을 그 이름으로 읽는다. 매니페스트를 읽는 코드는 여기뿐이고 런타임은 빌드가 쓴 모듈 표만 읽는다. 형식이 틀리면 `ConfigError` 로 멈춘다.
