@@ -191,6 +191,35 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
 }
 
 /**
+ * @brief [ShaderCacheTest] 작업 도메인 항목을 빼면 같은 자리의 깨진 소스가 앞 사본의 성공 판으로 그려지지 않고, 콘텐츠 셰이더의 항목은 남는다
+ * @details 시나리오가 한 프로세스에서 이어 돌 때 앞 실행의 사본이 고친 판을 남겨, 깨진 셰이더를 보는 둘째 실행이 졌다.
+ */
+SW_TEST_CASE( ShaderCacheTest, RemovedScratchEntryIsNotKeptAsLastGood )
+{
+    ShaderCacheSubsystem             cache;
+    unique_ptr<EditableFakeProvider> pOwnedProvider = make_unique<EditableFakeProvider>();
+    EditableFakeProvider* const      pProvider      = pOwnedProvider.get();
+    SW_REQUIRE_TRUE( cache.initializeWithProvider( std::move( pOwnedProvider ) ) );
+
+    const ShaderCompileDesc content = makeDesc( "PSMain" );
+    ShaderCompileDesc       scratch = makeDesc( "PSMain" );
+    scratch._source                 = ShaderSourceID{ "scratch/shaders/glow.hlsl" };
+    SW_REQUIRE_TRUE( cache.getOrCompile( content )->_bSuccess );
+    SW_REQUIRE_TRUE( cache.getOrCompile( scratch )->_bSuccess );
+
+    cache.removeScratchEntries();
+    pProvider->_revision = 2;
+    pProvider->_bBroken  = SW_TRUE;
+    SW_EXPECT_FALSE( cache.getOrCompile( scratch )->_bSuccess );
+    SW_EXPECT_LOG( "ShaderCacheSubsystem.KeptLastGoodShader" );
+    SW_EXPECT_TRUE( cache.getOrCompile( content )->_bSuccess );
+
+    // 진 요청도 뺀다 — 거둔 사본이 수동 리로드 목록에 남지 않는다.
+    cache.removeScratchEntries();
+    SW_EXPECT_FALSE( cache.findCompileFailure( scratch._source.str() ).has_value() );
+}
+
+/**
  * @brief [ShaderCacheTest] 처음부터 진 셰이더도 수동 리로드 목록에 남고, 새 바이트를 받으면 항목 하나가 된다
  * @details 예전에는 목록이 캐시 항목과 진행 중인 로드뿐이라, 처음부터 틀린 셰이더는 고친 뒤 Ctrl+F8 을 눌러도 다시 컴파일되지 않았다.
  */

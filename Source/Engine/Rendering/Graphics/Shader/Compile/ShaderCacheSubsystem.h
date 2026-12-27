@@ -155,6 +155,11 @@ namespace sw
         [[nodiscard]] shared_ptr<const ShaderReflectionData> acquireReflection( const ShaderCompileDesc& desc );
         /** @brief 컴파일 캐시를 비웁니다. */
         void clearCache();
+        /**
+         * @brief 작업 도메인(`scratch/`) 소스의 항목을 뺍니다. 사본 폴더를 거둘 때 부른다.
+         * @details 남기면 다음에 같은 자리에 뜬 다른 사본이 앞 사본의 마지막 성공 판으로 그려진다.
+         */
+        void removeScratchEntries();
 
         /**
          * @brief 지금까지 컴파일한 셰이더들의 요청을 모읍니다.
