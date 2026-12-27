@@ -12,9 +12,10 @@ import sqlite3
 import sys
 import tempfile
 import threading
-import time
+from concurrent.futures import wait
 from pathlib import Path
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
@@ -24,9 +25,10 @@ from common.fixture_files import write_fixture_json  # noqa: E402
 from common.content_layout import GoldenMetaError, find_golden_scenario, make_meta_path  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
+from verify import changed_tests  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ScenarioBatch, collect_pending_paths, narrow_to_dirty, ChangedRun, CtestItem, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, list_passed_batch_scenarios, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, run_in_slots, select_editor_files, select_scenarios, select_unit_tests  # noqa: E402
 from verify.affected_tests import UnitReach  # noqa: E402
-from verify.verify_record import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
+from verify.verify_record import QuarantineEntry, SCHEMA, compute_costs, compute_percentile, compute_stats, decide_flaky, find_flaky, format_costs, ingest, make_ctest_exclude, parse_scenario_renames, read_parent_report, read_reports, record_stage, resolve_name  # noqa: E402
 
 
 def _make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -447,19 +449,33 @@ class VerifyHistoryTest(unittest.TestCase):
         def run(list_item: list[CtestItem], slot_count: int) -> tuple[set[frozenset[str]], int]:
             """(함께 돈 이름 쌍, 함께 돈 최대 슬롯)."""
             lock, list_running, list_seen, set_pair, peak = threading.Lock(), [], [], set(), [0]
+            # 한 차례에 띄운 실행은 모두 시작한 뒤에 함께 놓아 준다. 잠(0.05 초)으로 겹침을 기다리면 부하가 걸린 기계에서 먼저 띄운 실행이 끝난 뒤에야 다음 실행이 시작해 겹친 쌍이 빠졌다.
+            registered, list_release, set_launched = threading.Semaphore(0), [threading.Event()], set()
 
             def execute(job: int) -> None:
                 with lock:
+                    release = list_release[-1]
                     item = list_item[job]
                     list_seen.append(job)
                     set_pair.update(frozenset((item.name, other.name)) for other in list_running)
                     list_running.append(item)
                     peak[0] = max(peak[0], sum(other.slots for other in list_running))
-                time.sleep(0.05)
+                registered.release()
+                release.wait()
                 with lock:
                     list_running.remove(item)
 
-            run_in_slots(range(len(list_item)), list_item.__getitem__, slot_count, execute)
+            def wait_after_start(map_running: dict, return_when: str) -> object:
+                for future in map_running.keys() - set_launched:
+                    set_launched.add(future)
+                    registered.acquire()
+                with lock:
+                    list_release[-1].set()
+                    list_release.append(threading.Event())
+                return wait(map_running, return_when=return_when)
+
+            with mock.patch.object(changed_tests, "wait", wait_after_start):
+                run_in_slots(range(len(list_item)), list_item.__getitem__, slot_count, execute)
             assert sorted(list_seen) == list(range(len(list_item))), "빠지거나 두 번 돈 것이 없다"
             return set_pair, peak[0]
 
@@ -611,6 +627,26 @@ class VerifyHistoryTest(unittest.TestCase):
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.1) == 1.0
         assert compute_percentile(list(range(1, 101)), 0.07) == 7.0, "부동소수 꼬리(7.000000000000001)로 한 칸 올라가지 않는다"
         assert make_ctest_exclude([QuarantineEntry("Scenario.a.b", "r", datetime.date(2030, 1, 1))]) == r"^Scenario\.a\.b$"
+
+    def test_scenario_costs(self) -> None:
+        """시나리오의 검증 비용 = 백엔드마다 통과한 실행의 p50 을 더한 값. 진 실행 · 손 실행 · 창 밖 커밋은 뺀다."""
+        connection = sqlite3.connect(":memory:")
+        connection.executescript(SCHEMA)
+
+        def make_runs(name: str, backend: str, started: int, list_wall: list[int], result: str = "Passed") -> list[dict]:
+            return [{"name": name, "result": result, "startedAtUnixMs": started + index, "milliseconds": wall, "backend": backend} for index, wall in enumerate(list_wall)]
+
+        ingest(connection, make_runs("long", "dx12", 0, [900000, 900000, 900000]), "old", "verify")   # 창 밖(가장 오래된 커밋) — 창을 보이며 돈 실행처럼 몇 배 느린 값
+        ingest(connection, make_runs("long", "dx12", 100, [60000, 62000, 61000]) + make_runs("long", "vk", 200, [59000]) + make_runs("short", "dx12", 300, [3000]), "c1", "verify")
+        ingest(connection, make_runs("long", "vk", 400, [4], "Failed") + make_runs("short", "vk", 500, [2000]), "c2", "verify")
+        ingest(connection, make_runs("short", "dx12", 600, [500000]), "", "manual")
+        list_cost = compute_costs(connection, 2)
+        assert [(cost.name, cost.backends, cost.milliseconds) for cost in list_cost] == [("long", 2, 61000.0 + 59000.0), ("short", 2, 3000.0 + 2000.0)], list_cost
+        assert compute_costs(connection, 3)[0].milliseconds == 62000.0 + 59000.0, "창을 넓히면 옛 커밋의 값이 p50 에 든다(여섯 값의 셋째)"
+        list_line = format_costs(list_cost, 1)
+        assert len(list_line) == 2 and list_line[0].endswith("long") and "x2" in list_line[0] and "96.0%" in list_line[0], list_line
+        assert list_line[1] == "COST 합 2.1 분 · 시나리오 2 · 여러 백엔드 2 개 2.1 분 · 백엔드 하나 0 개 0.0 분", list_line
+        assert format_costs([], 5) == ["COST 합 0.0 분 · 시나리오 0 · 여러 백엔드 0 개 0.0 분 · 백엔드 하나 0 개 0.0 분"]
 
 
 if __name__ == "__main__":

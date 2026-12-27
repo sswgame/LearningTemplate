@@ -129,6 +129,8 @@
 - 게임 체인에서 떼어 백엔드를 차례로 도는 무거운 시나리오와 체인 맨 뒤에 둘 시나리오(모듈 리로드)는 `Config/Verify/ScenarioChains.json` 에 적는다. 시나리오 이름 · 접두로 고르지 않는다.
 - 항목은 프로세스 인자가 다를 때만 나눈다. 단계마다 다시 걸 수 있는 값(전역 변수 · 첫 씬 · 부하 규모)은 `<Launch>` · `<Load>` 에 적고 같은 체인에 둔다.
 - 체인 하나가 시나리오 모두를 `-scenario=a,b,c -scenario-keep-going` 으로 돌리고, `-scenario-backends=all` 이 백엔드마다 자식 App 하나를 띄운다(창은 2×2 바둑판). 단계마다 세션이 빈 씬 → 전역 변수 되돌리기 → `<Launch>` → 게임 인스턴스를 새로 세운다(`AutomationSessionSubsystem::startStage`). 단계별 결과는 `Testing/Logs/<체인 이름>.<백엔드>.log` 의 `chain stage i/n`.
+- 게임 · 편집기 체인은 `-scenario-backend-split=independent` 로 돈다: 판정이 백엔드에 달린 시나리오만 모든 백엔드에서 돌고 나머지는 날마다 돌아가며 하나에서 돈다(전부 × 모든 백엔드는 주기 검증). 달린 것은 `<ExpectImage>` · `<ExpectImagesDiffer>` · `<Record>`, `everyBackend="true"`, 렌더 감시 값(`Render` 로 등록한 값과 `RHI.*` · `GPU.*` · `Render.*` · `RenderView.*` · `VFX.*` · `Texture.*` · `Display.*` · `Shader.*` · `Window.*`)을 읽는 단계다. `<WaitUntil watch="Assets.Pending">` 은 준비라 세지 않는다(`AutomationPerBackend::assignScenarios`).
+- 렌더 판정 한 줄이 시나리오 전체를 네 번 돌린다. 긴 게임 규칙 시나리오에는 넣지 않고 작은 시나리오로 뗀다(`hub_portals` 의 자막 글꼴 두 줄이 백엔드당 107 초를 네 번 돌렸다 → `hub/minigame_theme`).
 - 무거운 장면 체인은 `-scenario-backend-slots=1`(이 폴더 `CMakeLists.txt` 의 `sw_add_scenario_chain_internal( … SLOTS 1 )`)로 차례로 돈다.
 - 넷 시나리오: 값 판정은 클라이언트 시나리오의 `<Expect>` · `<WaitUntil watch>`, 두 프로세스 비교는 `<Record>`, 서버 사건은 로그 id 의 수다. 로그 글을 정규식으로 판정하지 않는다(`Scripts/common/app_run.py` 가 id · 수준 · JSON 본문만 낸다). 주소는 개발 명령 줄이 `{gv_onlineServerAddress}` · `{gv_gameServerAddress}` 로 받는다.
 - 보이는 실행(`--show` · `SW_SHOW_WINDOWS=1`)은 디버그 HUD 맨 위에 Scenario 섹션을 그린다(`gv_debugHUDScenario` 로 끈다). 감시 값 `DebugHUDSubsystem.Shown` · `SectionCount` 는 사용자 HUD 만 센다.

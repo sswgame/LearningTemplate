@@ -333,6 +333,45 @@ def compute_stats(connection: sqlite3.Connection, min_runs: int, map_rename: Map
 
 
 @dataclass(frozen=True)
+class ScenarioCost:
+    """시나리오 하나가 검증 한 번에 쓰는 시간 — 백엔드마다 통과한 실행의 p50 을 더한 값과 돈 백엔드 수."""
+    name: str
+    backends: int
+    milliseconds: float
+
+
+def compute_costs(connection: sqlite3.Connection, commit_window: int, map_rename: Mapping[str, str] | None = None) -> list[ScenarioCost]:
+    """
+    (지금 이름)마다 검증 한 번에 드는 시간, 큰 것부터. 최근 검증 커밋 `commit_window` 개에서 통과한 실행의 (이름, 백엔드) p50 을 백엔드에 걸쳐 더한다.
+    실행 하나의 값은 그때의 부하 · 창 표시로 몇 배씩 다르다(창을 보이며 돈 2026-12-27 전체 실행은 숨긴 실행의 3.45 배였다). 그래서 한 실행이 아니라 창의 p50 으로 본다.
+    백엔드 수가 1 보다 크면 판정이 백엔드에 달린 시나리오다(`-scenario-backend-split=independent`) — 긴 시나리오가 그 줄에 있으면 렌더 판정을 작은 시나리오로 뗀다.
+    """
+    list_commit = [row[0] for row in connection.execute(
+        "SELECT commitSha FROM run WHERE runKind = 'verify' AND commitSha != '' GROUP BY commitSha ORDER BY MAX(startedAtUnixMs) DESC LIMIT ?", (commit_window,))]
+    groups: dict[str, dict[str, list[float]]] = {}
+    for name, backend, wall in connection.execute(
+            f"SELECT name, backend, wallMilliseconds FROM run WHERE runKind = 'verify' AND result = ? AND commitSha IN ({','.join('?' * len(list_commit))})", (PASSED_RESULT, *list_commit)):
+        groups.setdefault(resolve_name(map_rename or {}, name), {}).setdefault(backend, []).append(float(wall))
+    list_cost = [ScenarioCost(name, len(map_backend), sum(compute_percentile(list_wall, 0.5) for list_wall in map_backend.values())) for name, map_backend in groups.items()]
+    return sorted(list_cost, key=lambda cost: (-cost.milliseconds, cost.name))
+
+
+def format_costs(list_cost: Sequence[ScenarioCost], top: int) -> list[str]:
+    """`verify-history cost` 의 줄 — 상위 @p top 개(시간 · 백엔드 수 · 비율 · 누적 비율)와 끝 줄(합, 여러 백엔드에서 도는 몫과 하나에서 도는 몫)."""
+    total = sum(cost.milliseconds for cost in list_cost) or 1.0   # 이력이 비면 비율은 0 이다
+    list_line: list[str] = []
+    accumulated = 0.0
+    for cost in list_cost[:top]:
+        accumulated += cost.milliseconds
+        list_line.append(f"  {cost.milliseconds / 1000:7.1f} 초 x{cost.backends} {cost.milliseconds / total:6.1%} (누적 {accumulated / total:6.1%}) {cost.name}")
+    list_every = [cost for cost in list_cost if cost.backends > 1]
+    every_time = sum(cost.milliseconds for cost in list_every)
+    list_line.append(f"COST 합 {total / 60000:.1f} 분 · 시나리오 {len(list_cost)} · 여러 백엔드 {len(list_every)} 개 {every_time / 60000:.1f} 분 · "
+                     f"백엔드 하나 {len(list_cost) - len(list_every)} 개 {(total - every_time) / 60000:.1f} 분")
+    return list_line
+
+
+@dataclass(frozen=True)
 class QuarantineEntry:
     test: str
     reason: str
