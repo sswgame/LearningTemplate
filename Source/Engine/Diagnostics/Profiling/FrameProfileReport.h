@@ -62,6 +62,18 @@ namespace sw
         int64 _slopeBlocksPerRound{ 0 }; ///< 회차마다 늘어난 블록 수
     };
 
+    /** @brief 히치 문턱 하나와 그보다 긴 프레임 수입니다. 문턱의 정본은 재는 쪽(`FrameProfileSessionSubsystem::kArrHitchThresholdMicro`)이고 보고는 그 값을 함께 싣는다. */
+    REFLECT()
+    struct SW_API FrameProfileHitchCount
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        int64 _thresholdMicro{ 0 };
+        PROPERTY()
+        int64 _frameCount{ 0 }; ///< 프레임 간격이 문턱보다 긴 프레임 수
+    };
+
     /** @brief 측정 한 회분의 보고 본문입니다. 출시 전이라 칸이 바뀌어도 판은 0 이다(읽는 스크립트는 칸 이름으로 읽고 없는 칸은 오류로 멈춘다). */
     REFLECT()
     struct SW_API FrameProfileReport
@@ -96,11 +108,7 @@ namespace sw
         PROPERTY()
         vector<int64> _listWorstFrameMicro; ///< 가장 긴 프레임 간격(큰 순)
         PROPERTY()
-        int64 _over16ms{ 0 };
-        PROPERTY()
-        int64 _over33ms{ 0 };
-        PROPERTY()
-        int64 _over100ms{ 0 };
+        vector<FrameProfileHitchCount> _listHitchCount; ///< 히치 문턱마다(작은 문턱부터)
         PROPERTY()
         int64 _pacingMedianMicro{ 0 };
         PROPERTY()

@@ -44,7 +44,7 @@ namespace sw
 
         /** @brief 히치 꼬리에 남기는 최악 프레임 수입니다. */
         static constexpr uint32 kWorstFrameCount = 5;
-        /** @brief 히치로 세는 프레임 간격 임계값(마이크로초) — 60 Hz 한 주기 · 두 주기 · 100 ms 입니다. */
+        /** @brief 히치로 세는 프레임 간격 임계값(마이크로초) — 60 Hz 한 주기 · 두 주기 · 100 ms 입니다. 보고(`FrameProfileReport::_listHitchCount`)와 로그 줄이 이 배열을 돌아, 임계값을 더하면 여기 한 곳이다. */
         static constexpr int64 kArrHitchThresholdMicro[] = { 16667, 33333, 100000 };
 
         /** @brief 프레임 간격 히스토그램의 고운 칸 너비(마이크로초)입니다. 165 Hz 한 주기(6.06 ms)를 60 칸으로 나눌 만큼 잘다. */

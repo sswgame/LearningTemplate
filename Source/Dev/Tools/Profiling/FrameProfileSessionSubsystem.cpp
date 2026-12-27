@@ -316,10 +316,13 @@ namespace sw
         report._elapsedMicro       = elapsedMicro;
         report._microPerFrame      = elapsedMicro / static_cast<int64>( frames == 0 ? 1 : frames );
         report._listWorstFrameMicro.assign( std::begin( _window._arrWorstFrameMicro ), std::end( _window._arrWorstFrameMicro ) );
-        static_assert( SW_COUNT_OF( kArrHitchThresholdMicro ) == 3, "보고 칸(_over16ms · _over33ms · _over100ms)은 임계값 셋에 맞춘다" );
-        report._over16ms             = _window._arrHitchCount[0];
-        report._over33ms             = _window._arrHitchCount[1];
-        report._over100ms            = _window._arrHitchCount[2];
+        for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
+        {
+            FrameProfileHitchCount hitch{};
+            hitch._thresholdMicro = kArrHitchThresholdMicro[index];
+            hitch._frameCount     = _window._arrHitchCount[index];
+            report._listHitchCount.push_back( hitch );
+        }
         const FramePacing pacing     = computePacing( _window._arrPacingBin, kPacingBinCount );
         report._pacingMedianMicro    = pacing._medianMicro;
         report._pacingOverOneAndHalf = pacing._overOneAndHalfMedian;
@@ -437,7 +440,12 @@ namespace sw
         {
             worst.appendFormat( "%# ", micro );
         }
-        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver16ms", "[Profile] hitch  worst %#us  over16ms %#  over33ms %#  over100ms %#", worst.view(), _report._over16ms, _report._over33ms, _report._over100ms );
+        StringBuilder<constant::buffer::kMax256> over;
+        for ( const FrameProfileHitchCount& hitch : _report._listHitchCount )
+        {
+            over.appendFormat( "  over%#us %#", hitch._thresholdMicro, hitch._frameCount );
+        }
+        SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.HitchWorstUsOver", "[Profile] hitch  worst %#us%#", worst.view(), over.view() );
         // VSync 를 켠 실행이면 중앙 간격이 화면 주기라 over1.5x 가 주기를 하나 이상 놓친 프레임 수다.
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.PacingMedianUsOver1", "[Profile] pacing  median %# us  over1.5x %#  over2.5x %#", _report._pacingMedianMicro, _report._pacingOverOneAndHalf, _report._pacingOverTwoAndHalf );
     }
