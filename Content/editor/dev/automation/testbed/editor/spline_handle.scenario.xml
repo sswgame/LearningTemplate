@@ -6,7 +6,6 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/testbed/editor/spline_handle.scenario.xml -unattended
 -->
 <Scenario name="editor.spline_handle" fixedDelta="0.0166667" timeoutFrames="900" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<DevCommand line="scene.open guid:b3f0b7c25d0a4d8f9b0f6a27c1e84d35"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>

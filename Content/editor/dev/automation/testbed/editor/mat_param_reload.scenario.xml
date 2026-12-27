@@ -6,7 +6,6 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/testbed/editor/mat_param_reload.scenario.xml -unattended
 -->
 <Scenario name="editor.mat_param_reload" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/editor/automation/testbed/editor/mat_param_reload" as="scratch/matparamreload"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/matparamreload/mat_param_reload.scene.xml"/>

@@ -6,7 +6,6 @@
   실행: App -EnableEditor -scenario=dev/editor/automation/testbed/editor/catalog_shared.scenario.xml -unattended
 -->
 <Scenario name="editor.catalog_shared" fixedDelta="0.0166667" timeoutFrames="1800" startAfter="Immediately" input="exclusive">
-	<Launch variable="gv_firstScene" value="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Scratch from="dev/editor/automation/testbed/editor/catalog_shared" as="scratch/catalogshared"/>
 	<EditorWaitStable/>
 	<DevCommand line="scene.open scratch/catalogshared/catalog_shared.scene.xml"/>
