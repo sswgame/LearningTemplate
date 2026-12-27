@@ -257,7 +257,7 @@
     {
       "_comment": "파일 이름의 낱말은 대소문자를 가려 낱말 머리에서만 본다. 글자 조각으로 보면 CatalogInheritance(login) · Authored(auth) 가 걸린다.",
       "name": "online",
-      "path": "(?i:/(?:Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(?:Online|Server)|Dev/Game/Online|Dev/Engine/Net/HTTP|Host/Server|Engine/(?:Net/(?:Network|Server)|System/Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(?:Source|Test|Mods|Scripts|Config)/(?:.*/)?[^/]*(?:Auth(?!or)|Login|OIDC|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(?:auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
+      "path": "(?i:/(?:Kits/Feature/Online|Runtime/Online|Kits/Feature/Storage/\\w+/Server|Samples/\\w+/(?:Online|Server)|Dev/Game/Online|Dev/Engine/Net/HTTP|Host/Server|Engine/(?:Net/(?:HTTP|Session|Server)|System/Config/Server)|Foundation/Network|Programs/OnlineLoadBot|Integration/Fuzz|Config/Server)/)|/(?:Source|Test|Mods|Scripts|Config)/(?:.*/)?[^/]*(?:Auth(?!or)|Login|OIDC|Pkce|Credential|Secret|Password|Receipt|Purchase|Crypto|Cipher|TLS|Tls|SSL|Ssl|HTTP|Http|RateLimit|Throttl|(?<![A-Za-z])(?:auth(?!or)|oauth|login|credential|secret|password|receipt|purchase|crypto|cipher|tls|ssl|https?|rate_?limit|throttl))[^/]*$",
       "names": ["skill:security-and-hardening"]
     },
     {
