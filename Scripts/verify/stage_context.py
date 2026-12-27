@@ -138,6 +138,7 @@ class PreflightParams:
     no_linux: bool = False
     record: bool = False   # --record
     full: bool = False     # --full: 앞 실행의 진 기록을 잇지 않고 gpu-release 는 Release ctest 전부, load 는 부하 항목 전부, changed 는 모두 네 백엔드에서 돈다
+    until: str | None = None   # --until: 이 단계까지만 돌고 멈춘다. push 표지(build/Verify/ok) · WINDOWS_OK 를 남기지 않는다
 
 
 class StageContext:
