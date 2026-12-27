@@ -13,10 +13,10 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 - `read_enum_names`(`Scripts/common/module_manifest.py`): 매니페스트 낱말을 `ModuleCatalog.h` 의 열거자 이름에서 읽는다.
   열거자 뒤의 리플렉션 메타 `ENUMERATOR( ... )` · 값 · 줄 주석을 건너뛰고, 실제 헤더에서 CMake 가 쓰는 낱말(Editor · Kit · RHI · Android · Dev · Client …)이 나온다
   — 메타를 붙이자 이름을 하나도 못 읽어 모든 구성이 선 회귀.
-- 쿠킹 표(`Config/Build/CookContract.json` rhi_backends → `Scripts/generators/cook_contract_header.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
+- 쿠킹 표(`Config/Build/CookContract.json` rhi_backends → `Scripts/generators/config_headers.py` 가 쓴 CookContract.cmake → cmake/Modules/Build/RHIBackends.cmake):
   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
-- `Scripts/generators/project_constants_cmake.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
+- `Scripts/generators/cmake_tables.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
 - 배포 빌드의 굽기 끄기(`SW_COOK_PACKS` — cmake/Modules/Build/HostTools.cmake · CookTargets.cmake): 끄면 호스트 개발 빌드 없이 지나가고 굽기 타깃을 만들지 않는다. 교차 빌드는 끌 수 없다.
   배포 프리셋은 켠 값을 적는다 — `build-package --packs` 가 끈 캐시를 다음 `cmake --preset` 이 되돌린다.
 - arm64 의 `char` 부호(cmake/Toolchain/Architecture.cmake): GNU 드라이버에 `-fsigned-char` 를 주고, 반사 파서도 같은 옵션을 libclang 에 넘긴다(Config/Environment/ParserConfig.json).
@@ -41,9 +41,9 @@ from common.project_paths import get_project_root  # noqa: E402
 from common.script_command import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.key_tables import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
-from generators import source_scan  # noqa: E402
-from generators.project_constants_cmake import generate_cmake_constants  # noqa: E402
-from generators.cook_contract_header import generate_cook_contract  # noqa: E402
+from generators import cmake_tables  # noqa: E402
+from generators.cmake_tables import generate_cmake_constants  # noqa: E402
+from generators.config_headers import generate_cook_contract  # noqa: E402
 from generators.generator_output import format_cmake_set  # noqa: E402
 
 PROJECT_ROOT = get_project_root()
@@ -543,7 +543,7 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
 
 
 class SourceLineScanTest(unittest.TestCase):
-    """줄 판정 — 표(`generators/source_scan.py`)와 직접 읽기(`sw_filter_files_with_line`)가 같은 답을 낸다."""
+    """줄 판정 — 표(`generators/cmake_tables.py`)와 직접 읽기(`sw_filter_files_with_line`)가 같은 답을 낸다."""
 
     FILES = {
         "Source/A.h": "// 한글 뒤 REFLECT(\n  ENUM( Flags )\nenum class E {};\n",
@@ -557,7 +557,7 @@ class SourceLineScanTest(unittest.TestCase):
             for name, text in self.FILES.items():
                 (root / name).parent.mkdir(exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8")
-            _, cache, matches = source_scan.scan(root, {})
+            _, cache, matches = cmake_tables.scan(root, {})
             every_file = " ".join(f'"{(root / name).as_posix()}"' for name in self.FILES)
 
             def filter_files(rule: str, files: str, table: str = "") -> list[str]:
@@ -566,13 +566,13 @@ class SourceLineScanTest(unittest.TestCase):
                     f'set(CMAKE_SOURCE_DIR "{root.as_posix()}")',
                     f'include("{(PROJECT_ROOT / "cmake/Modules/Build/SourceLineScan.cmake").as_posix()}")',
                     table,
-                    f"set(SW_{rule} [==[{source_scan.RULES[rule]}]==])",
+                    f"set(SW_{rule} [==[{cmake_tables.RULES[rule]}]==])",
                     f"sw_filter_files_with_line(found {rule} {files})",
                     'message(NOTICE "found=[${found}]")',
                 ]) + "\n")["found"]
                 return [Path(item).relative_to(root).as_posix() for item in found.split(";") if item]
 
-            for rule in source_scan.RULES:
+            for rule in cmake_tables.RULES:
                 self.assertEqual(filter_files(rule, every_file), matches[rule], rule)
             self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Source/B.cpp"])
 
@@ -580,13 +580,13 @@ class SourceLineScanTest(unittest.TestCase):
             outside = root / "ThirdParty/x/Source/D.h"
             outside.parent.mkdir(parents=True)
             outside.write_text("REFLECT()\n", encoding="utf-8")
-            (root / "Table.cmake").write_text(source_scan.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": ["Source/B.cpp"]}), encoding="utf-8")
+            (root / "Table.cmake").write_text(cmake_tables.make_table_text({"REFLECTION_MACRO_LINE_PATTERN": ["Source/B.cpp"]}), encoding="utf-8")
             found = filter_files("REFLECTION_MACRO_LINE_PATTERN", f'"{outside.as_posix()}" {every_file}', f'include("{(root / "Table.cmake").as_posix()}")')
             self.assertEqual(found, ["ThirdParty/x/Source/D.h", "Source/B.cpp"])
 
             (root / "Test/C.h").write_text("REFLECT()\n", encoding="utf-8")
             (root / "Source/B.cpp").unlink()
-            _, _, matches = source_scan.scan(root, cache)
+            _, _, matches = cmake_tables.scan(root, cache)
             self.assertEqual(matches["REFLECTION_MACRO_LINE_PATTERN"], ["Source/A.h", "Test/C.h"])
 
     def test_tree_table_lists_every_file_by_folder(self) -> None:
@@ -595,8 +595,8 @@ class SourceLineScanTest(unittest.TestCase):
             for name in ("Source/A.h", "Source/x/y/B.cpp", "Source/x/notes.md", "Test/C.h"):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text("", encoding="utf-8")
-            list_file, _, _ = source_scan.scan(root, {})
-            (root / "Table.cmake").write_text(source_scan.make_tree_table_text(list_file).replace("${CMAKE_SOURCE_DIR}", "R"), encoding="utf-8")
+            list_file, _, _ = cmake_tables.scan(root, {})
+            (root / "Table.cmake").write_text(cmake_tables.make_tree_table_text(list_file).replace("${CMAKE_SOURCE_DIR}", "R"), encoding="utf-8")
             names = ("SW_TREE_FILES:R/Source", "SW_TREE_FOLDERS:R/Source", "SW_TREE_FILES:R/Source/x",
                      "SW_TREE_FOLDERS:R/Source/x", "SW_TREE_FILES:R/Source/x/y", "SW_TREE_TABLE_COUNT:R/Source")
             lines = ["cmake_minimum_required(VERSION 3.24)", f'include("{(root / "Table.cmake").as_posix()}")']

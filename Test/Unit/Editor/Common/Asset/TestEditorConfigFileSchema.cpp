@@ -137,9 +137,9 @@ namespace
             {                     "Config/Dev/DevConfig.json",                                                                           "",           &loadDevConfig},
             {                 "Config/Dev/AssetIdentity.json",                      "AssetIdentityProjectRules::load (AssetIdentityProjectRulesTest reads it)",                  nullptr},
             {          "Config/Dev/AssetReferenceFields.json",                     "AssetReferenceFieldsTest reads it with the field rules",                  nullptr},
-            {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/report_keys_header.py (configure) and Scripts read it",                  nullptr},
-            {                "Config/Dev/ScriptReadKeys.json", "Scripts/generators/script_read_keys_header.py (configure) and Scripts read it",                  nullptr},
-            {                    "Config/Dev/TimeLimits.json", "Scripts/generators/time_limits_header.py (configure) and Scripts read it",                  nullptr},
+            {          "Config/Dev/AutomationReportKeys.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
+            {                "Config/Dev/ScriptReadKeys.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
+            {                    "Config/Dev/TimeLimits.json", "Scripts/generators/config_headers.py (configure) and Scripts read it",                  nullptr},
         };
     };
 } // namespace

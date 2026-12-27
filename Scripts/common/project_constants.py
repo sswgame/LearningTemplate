@@ -104,7 +104,7 @@ DIR_SOURCE_GAMES = "Source/Game/Samples"
 FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<FQN>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
-# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
+# 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/build_steps.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
 # 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
 FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_CACHE + "/AssetReferenceFields.generated.json"

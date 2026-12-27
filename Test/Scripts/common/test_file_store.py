@@ -22,7 +22,7 @@ from common.file_store import MANIFEST_ENTRY_LIMIT, FileDigestCache, ResultCache
 from common.fixture_files import write_fixture_file as write  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
 from common.project_constants import DIR_BUILD_ENV, FILE_TOOLCHAIN_CONFIG  # noqa: E402
-from generators.engine_abi_digest import drop_comments  # noqa: E402
+from generators.build_steps import drop_comments  # noqa: E402
 
 
 # file_store 의 회귀 검사: 원자 교체가 원본 파일의 권한을 지키고, 툴체인 캐시 갱신(`update_toolchain_config`)이 갱신 잠금 안에서 읽고 쓴다.

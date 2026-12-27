@@ -29,7 +29,7 @@ from common.key_tables import GoldenMetaKey
 #   Content/game/<게임>/resource/x       game/x                    게임 폴더 이름은 `GAME_NAME` 의 소문자이고 id 에는 나오지 않는다(언리얼 `/Game/`)
 #   Content/game/<게임>/dlc/<이름>/resource/x   dlc/<이름>/x
 #
-# C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/content_roots.py`)와 같은 표 · 같은 규칙이다.
+# C++ `AssetPaths`(생성 헤더 `ContentRoots.gen.h`, `generators/config_headers.py`)와 같은 표 · 같은 규칙이다.
 # ------------------------------------------------------------------------------
 AUTHORED, SOURCE, DEVELOPMENT = "authored", "source", "development"
 KINDS = (AUTHORED, SOURCE, DEVELOPMENT)   # 줄 순서 = C++ `ContentRootKind` 열거 값

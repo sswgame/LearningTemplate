@@ -162,7 +162,7 @@ namespace
             {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
             {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
             {              "Config/Build/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
-            {          "Config/Build/ProcessExitCodes.json",                                       "Scripts/generators/exit_codes_header.py (configure)",                          nullptr},
+            {          "Config/Build/ProcessExitCodes.json",                                       "Scripts/generators/config_headers.py (configure)",                          nullptr},
             {                             "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
             {                                 "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
             {          "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},

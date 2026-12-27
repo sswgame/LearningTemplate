@@ -1,4 +1,4 @@
-# 에디터 층 표 — 읽는 곳은 Scripts/generators/editor_layers.py(→ EditorLayers.cmake)와 린트 `layers`. include 방향은 린트 `layers` 가 include 그래프를 끝까지
+# 에디터 층 표 — 읽는 곳은 Scripts/generators/cmake_tables.py(→ EditorLayers.cmake)와 린트 `layers`. include 방향은 린트 `layers` 가 include 그래프를 끝까지
 # 따라가 판정한다(헤더를 거쳐 닿는 전이 include 도 진다).
 
 # ------------------------------------------------------------------------------

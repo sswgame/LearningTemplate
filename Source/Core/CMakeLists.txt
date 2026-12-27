@@ -42,7 +42,7 @@ if(NOT SW_SHIPPING_BUILD)
 endif()
 
 # ------------------------------------------------------------------------------
-# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/module_layers.py`)가 `Config/Build/Layers/CoreLayers.toml` 의
+# 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generators/cmake_tables.py`)가 `Config/Build/Layers/CoreLayers.toml` 의
 #    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_rules.py` 의
 #    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).

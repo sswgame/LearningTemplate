@@ -12,7 +12,7 @@ from common.cpp_text import DEV_COMMAND, DEV_HUD, DEV_WATCH, find_dev_registrati
 from common.host_platform import executable_name
 from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS
 from common.project_paths import get_bin_dir, is_test_path
-from generators.dev_source_folders import is_dev_kind_path, load_tables
+from generators.config_headers import is_dev_kind_path, load_tables
 from verify.shipping_result import SmokeResult
 
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.

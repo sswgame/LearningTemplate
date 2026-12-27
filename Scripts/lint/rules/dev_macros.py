@@ -26,7 +26,7 @@ from typing import Mapping
 
 from common.project_constants import DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT
-from generators.dev_source_folders import is_dev_kind_path, load_tables
+from generators.config_headers import is_dev_kind_path, load_tables
 from lint.lint_rule import LintRule, SourceFile
 from common.repo_index import LintScope, read_staged_renames
 from lint.rule_tables import Baseline

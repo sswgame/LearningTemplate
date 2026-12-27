@@ -647,7 +647,7 @@ function(sw_add_asset_reference_field_list)
 		INPUT_LIST "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldInputs.list"
 		STAMP "${SW_INTERMEDIATE_DIR}/Reflection/AssetReferenceFieldList.stamp"
 		COMMAND_NAME asset-reference-field-list
-		SCRIPT generators/asset_reference_field_list.py
+		SCRIPT generators/build_steps.py
 		COMMENT "[Reflection] Collecting asset reference fields"
 		EXTRA_ARG --output "${table_file}" ${merge_option}
 		BYPRODUCTS "${table_file}"

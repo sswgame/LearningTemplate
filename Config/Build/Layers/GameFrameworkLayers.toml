@@ -1,4 +1,4 @@
-# GameFramework 런타임 층 표 — 읽는 곳은 Scripts/generators/module_layers.py(→ GameFrameworkLayers.cmake). 엔진 층 표(EngineLayers.toml)와 같은 틀이다:
+# GameFramework 런타임 층 표 — 읽는 곳은 Scripts/generators/cmake_tables.py(→ GameFrameworkLayers.cmake). 엔진 층 표(EngineLayers.toml)와 같은 틀이다:
 # include 방향은 린트 `layers` 가 include 그래프를 끝까지
 # 따라가 판정한다(헤더를 거쳐 닿는 전이 include 도 진다).
 # 범위는 Source/Game/Framework/Runtime 뿐이다 — Client · Kits · Plugin(그리고 서버 조립)은 Runtime 위라 이 표가 다루지 않는다(Kits 경계는 TargetLayers.toml).

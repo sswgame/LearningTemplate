@@ -38,7 +38,7 @@ function(sw_define_engine_abi_digest)
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" engine-abi-digest
 			--root "${CMAKE_SOURCE_DIR}" --out "${SW_ENGINE_ABI_DIGEST_HEADER}"
 			--cache "${SW_INTERMEDIATE_DIR}/EngineABI/EngineABIDigest.cache.json" # 파일 지문 캐시 — 바뀐 헤더만 다시 읽는다
-		DEPENDS ${engine_abi_headers} "${CMAKE_SOURCE_DIR}/Scripts/generators/engine_abi_digest.py"
+		DEPENDS ${engine_abi_headers} "${CMAKE_SOURCE_DIR}/Scripts/generators/build_steps.py"
 		COMMENT "Hashing Core/Engine headers for the hot reload ABI digest"
 		VERBATIM
 	)

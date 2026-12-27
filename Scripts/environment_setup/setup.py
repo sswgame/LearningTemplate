@@ -38,8 +38,7 @@ from common.project_paths import get_project_root, normalize_path
 from common.host_platform import host_machine, is_windows_host, HOST
 from environment_setup.tool_search import get_or_find_cached, is_vcpkg_root
 from common.run_process import ExitCode  # noqa: E402
-from generators.generator_output import write_generated_file
-from generators.toolchain_cmake_variables import generate_toolchain_cmake
+from generators.generator_output import generate_toolchain_cmake, write_generated_file
 from environment_setup.toolchain_detect import (
     find_manifest_tool_path,
     find_windows_sdk_path,
@@ -186,7 +185,7 @@ class SetupCommand(Command):
         parser.add_argument("--install", action="store_true", help="LLVM · vcpkg · RenderDoc(Windows) · numpy 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
         parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 SearchPaths.defaults.json)")
         # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — run-generators 가 이 인자를 붙여 부르고 DetectToolchain.cmake 가 그 파일을 읽는다.
-        parser.add_argument("--cmake-vars", type=Path, help="ToolchainConfig.json 을 CMake set() 목록으로도 쓴다(generators/toolchain_cmake_variables.py)")
+        parser.add_argument("--cmake-vars", type=Path, help="ToolchainConfig.json 을 CMake set() 목록으로도 쓴다(generators/generator_output.py)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         logging.basicConfig(level=logging.INFO, format="%(message)s")
