@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameCatalog.h"
 
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 

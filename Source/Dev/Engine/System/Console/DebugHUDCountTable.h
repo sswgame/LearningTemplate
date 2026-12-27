@@ -7,7 +7,7 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 
 namespace sw
 {

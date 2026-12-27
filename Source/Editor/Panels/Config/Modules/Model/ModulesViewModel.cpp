@@ -265,6 +265,6 @@ namespace sw::editor
 
     bool ModulesViewModel::requestBuildAll()
     {
-        return editor::getSubsystem<EditorCommandSubsystem>().execute( editorcommand::kBuildCompileAll, EditorCommandTarget::none() );
+        return editor::getSubsystem<EditorCommandSubsystem>().execute( EditorCommandIDs::kBuildCompileAll, EditorCommandTarget::none() );
     }
 } // namespace sw::editor

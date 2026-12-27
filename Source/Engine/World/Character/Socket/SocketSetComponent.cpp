@@ -4,7 +4,6 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/World/Character/Socket/SocketSet.h"

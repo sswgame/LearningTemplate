@@ -13,7 +13,6 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

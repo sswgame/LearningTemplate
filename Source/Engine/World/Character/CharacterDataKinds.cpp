@@ -1,7 +1,5 @@
 #include "pch.h"
 
-#include "Engine/World/Character/CharacterDataCache.h"
-
 #include "Core/Log/LogOnce.h"
 #include "Core/Memory/Memory.h"
 
@@ -17,7 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct CharacterDataCacheInternal
+        struct CharacterDataKindsInternal
         {
             /**
              * @brief 소켓 세트 하나를 엔진 기본 소켓 종류 표로 검사하며 읽습니다. 종류 표를 읽지 못하면 내주지 않습니다(종류 검사를 건너뛴 반쪽 소켓을 내주지 않는다).
@@ -42,12 +40,12 @@ namespace sw
         };
     } // namespace
 
-    SW_SHARED_ASSET_CACHE( SocketSet, SocketSet, SocketSet::kAssetType.withLoader( AssetTypeLoader::with<SocketSet, &CharacterDataCacheInternal::loadSocketSet>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SocketSet, SocketSet, SocketSet::kAssetType.withLoader( AssetTypeLoader::with<SocketSet, &CharacterDataKindsInternal::loadSocketSet>( MemoryTag::Animation ) ) );
     SW_SHARED_ASSET_CACHE( BodyShapeSet, BodyShapeSet,
                            BodyShapeSet::kAssetType.withLoader( AssetTypeLoader::of<BodyShapeSet>( MemoryTag::Animation ) ) );
     /** 돌고 있는 세션이 옛 에셋의 역할 인덱스를 읽으므로 제자리에서 바꾸지 않고 떼어 낸다. */
     SW_SHARED_ASSET_CACHE( PairedAnimationDef, PairedAnimationDef,
                            PairedAnimationDef::kAssetType.withLoader( AssetTypeLoader::of<PairedAnimationDef>( MemoryTag::Animation ) ) );
-    SW_SHARED_ASSET_CACHE( FitTables, FitTables, FitTables::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<FitTables, &CharacterDataCacheInternal::loadFitTables>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( FitTables, FitTables, FitTables::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::with<FitTables, &CharacterDataKindsInternal::loadFitTables>( MemoryTag::Animation ) ) );
     SW_SHARED_ASSET_CACHE( FitPartDef, FitPartDef, FitPartDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<FitPartDef>( MemoryTag::Animation ) ) );
 } // namespace sw

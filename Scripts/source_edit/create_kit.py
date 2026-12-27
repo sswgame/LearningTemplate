@@ -573,7 +573,7 @@ namespace sw
 
 #include "{include}/{name}Catalog.h"
 
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 

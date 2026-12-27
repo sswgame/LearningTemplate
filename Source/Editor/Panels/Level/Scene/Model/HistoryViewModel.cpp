@@ -53,12 +53,12 @@ namespace sw::editor
 
     void HistoryViewModel::undo()
     {
-        (void)getInEditorScope<EditorCommandSubsystem>().request( editorcommand::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
+        (void)getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
     }
 
     void HistoryViewModel::redo()
     {
-        (void)getInEditorScope<EditorCommandSubsystem>().request( editorcommand::kEditRedo, EditorCommandTarget::none() );
+        (void)getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditRedo, EditorCommandTarget::none() );
     }
 
     void HistoryViewModel::clear()

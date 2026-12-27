@@ -10,7 +10,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/EditorSubsystem.h"
-#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"

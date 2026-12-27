@@ -34,6 +34,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -177,7 +178,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
-        /** @brief 이 데이터 종류입니다(등록은 `CharacterDataCache.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<BodyShapeSet>` 는 경로 규칙으로 가른다. */
+        /** @brief 이 데이터 종류입니다(등록은 `CharacterDataKinds.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<BodyShapeSet>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "bodyshape", AssetPathRule{ {}, {}, ".bodyshape.xml" }, {} );
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성이나 원소, 겹친 축은 오류입니다. */
@@ -220,4 +221,7 @@ namespace sw
         vector<hashed_string> _listUnsupported; ///< 이 스켈레톤이 받지 않는다고 선언한 채널
         BodyShapeSetParams    _params;
     };
+
+    /** @brief 체형 축 데이터(`*.bodyshape.xml`)를 나눠 줍니다("bodyshape" — 데이터 파일 종류의 이름). 다시 읽으면 새 판을 넣고(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다), 외형 컴포넌트는 다시 읽은 횟수가 바뀌면 다시 조립합니다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, BodyShapeSet );
 } // namespace sw

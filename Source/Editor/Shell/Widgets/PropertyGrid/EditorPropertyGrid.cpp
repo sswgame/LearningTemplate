@@ -564,8 +564,8 @@ namespace sw::editor
         const string              assetPath = row._kind == PropertyRowKind::Text ? row._valueText : _model.formatPropertyText( row._rowID );
         const EditorCommandTarget target    = EditorCommandSubsystem::makeAssetTarget( assetPath ); // 디스크에 없는 에셋이면 명령의 켜짐 판정(`hasFileTarget`)이 끈다
         ImGui::Separator();
-        (void)EditorCommandGUI::drawCommandMenuItem( editorcommand::kAssetBrowseTo, target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
-        (void)EditorCommandGUI::drawCommandMenuItem( editorcommand::kAssetFindReferences, target ); // 위와 같다
+        (void)EditorCommandGUI::drawCommandMenuItem( EditorCommandIDs::kAssetBrowseTo, target );       // 눌렀는지는 쓰지 않는다 — 다음 프레임에 돈다
+        (void)EditorCommandGUI::drawCommandMenuItem( EditorCommandIDs::kAssetFindReferences, target ); // 위와 같다
     }
 
     bool EditorPropertyGrid::canResetRow( const PropertyValueRow& row )

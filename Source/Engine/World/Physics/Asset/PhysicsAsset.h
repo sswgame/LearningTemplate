@@ -126,7 +126,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<PhysicsAsset>` 가 접미사로 가른다. */
+        /** @brief 이 에셋 종류입니다(등록은 `PhysicsAsset.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<PhysicsAsset>` 가 접미사로 가른다. */
         static constexpr AssetTypeDesc kAssetType{ "PhysicsAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         PROPERTY( DefaultName, Tooltip = "Collision layer of bodies that do not name one" )
@@ -167,7 +167,7 @@ namespace sw
 
     /**
      * @brief 물리 에셋을 나눠 줍니다("PhysicsAsset"). 제자리에서 다시 읽고, 래그돌은 다시 읽은 횟수가 바뀌면 다시 짓습니다.
-     * @details 캐시는 에셋과 같은 물리 층에 둔다 — 캐릭터 층(`CharacterDataCache`)에 두면 물리 · 애니메이션 층 코드가 이 선언을 볼 수 없다.
+     * @details 캐시는 에셋과 같은 물리 층에 둔다 — 캐릭터 층에 두면 물리 · 애니메이션 층 코드가 이 선언을 볼 수 없다.
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, PhysicsAsset );
 } // namespace sw

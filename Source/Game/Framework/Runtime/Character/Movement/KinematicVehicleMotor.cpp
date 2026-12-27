@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/SerializePostReadEntry.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
-#include "Engine/System/Module/ModuleSharedAssetCache.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 #include "Game/Framework/Runtime/World/Spline/SplinePath.h"

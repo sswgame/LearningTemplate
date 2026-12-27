@@ -1,5 +1,5 @@
 /**
- * @file BitwiseRelocatable.h
+ * @file is_bitwise_relocatable.h
  * @brief "옮긴 뒤 원본을 소멸시키는 일" 을 바이트 복사 한 번으로 할 수 있는 형식인지 판정합니다 — `vector` · `deque` 의 키우기 · 밀기가 씁니다.
  * @details 언리얼 `TArray` 는 모든 원소를 `memmove` 로 옮긴다(`TIsBitwiseRelocatable` 이 기본 참). 우리는 자기 주소를 든 형식(`small_vector` · 침입형 목록 노드 · 구독)이
  *          있어 기본을 "복사에도 소멸에도 사용자 코드가 없는 형식" 으로 두고, 소유 포인터뿐인 형식만 특수화로 올린다 — 올리지 않은 형식은 원소마다 이동 생성 · 소멸이다.

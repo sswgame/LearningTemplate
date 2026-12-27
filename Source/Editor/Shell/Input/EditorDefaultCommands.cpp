@@ -395,22 +395,22 @@ namespace sw::editor
 
     // 기본 명령도 확장 · 다른 파일과 같은 등록 줄(`SW_EDITOR_COMMAND`)로 올린다. 언리얼 `FUICommandInfo` 처럼 명령을 정의하는 길은 하나다.
     // 툴팁 · 메뉴에 단축키를 손으로 적지 않는다(`drawCommandItem` 이 입력 맵 바인딩으로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
-    SW_EDITOR_COMMAND( DefaultSceneNew, editorcommand::kSceneNew, &EditorDefaultCommandsInternal::runNewScene, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultSceneOpen, editorcommand::kSceneOpen, &EditorDefaultCommandsInternal::runOpenScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneNew, EditorCommandIDs::kSceneNew, &EditorDefaultCommandsInternal::runNewScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneOpen, EditorCommandIDs::kSceneOpen, &EditorDefaultCommandsInternal::runOpenScene, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultSceneSave, "scene.saveScene", &EditorSceneFileCommands::saveActiveSceneOrPrompt, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", &QuickSearchPopup::toggleMode<QuickSearchMode::QuickOpen>, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", &QuickSearchPopup::toggleMode<QuickSearchMode::CommandPalette>, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultExit, "editor.exit", &EditorSceneFileCommands::requestExit, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultUndo, editorcommand::kEditUndo, &EditorDefaultCommandsInternal::runUndo, nullptr, History, nullptr );
-    SW_EDITOR_COMMAND( DefaultRedo, editorcommand::kEditRedo, &EditorDefaultCommandsInternal::runRedo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultUndo, EditorCommandIDs::kEditUndo, &EditorDefaultCommandsInternal::runUndo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultRedo, EditorCommandIDs::kEditRedo, &EditorDefaultCommandsInternal::runRedo, nullptr, History, nullptr );
     SW_EDITOR_COMMAND( DefaultThemeSettings, "editor.themeSettings", &EditorMenuBar::openThemeDialog, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCompileGame, "build.compileGame", &EditorDefaultCommandsInternal::runCompileGame, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", &EditorDefaultCommandsInternal::runCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCompileAll, editorcommand::kBuildCompileAll, &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileAll, EditorCommandIDs::kBuildCompileAll, &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
     SW_AUTOMATION_WATCH( editorModuleCompiling, "Editor.ModuleCompiling", "1 while a module build started by the editor runs", &EditorDefaultCommandsInternal::tryGetModuleCompiling, Simulation );
-    SW_EDITOR_COMMAND( DefaultPlayStart, editorcommand::kPlayStart, &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultPlayStart, EditorCommandIDs::kPlayStart, &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultLoadComponentPreset, "preset.loadComponent", &EditorDefaultCommandsInternal::runLoadComponentPreset, nullptr, SceneUnrecorded, nullptr ); // 파일 창을 열고, 고르면 그때 기록한다

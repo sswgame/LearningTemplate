@@ -30,7 +30,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widgets/EditorVirtualList.h"
 #include "Editor/Shell/Widgets/EditorWidgets.h"
 #include "Editor/Shell/Widgets/Model/EditorListFilter.h"

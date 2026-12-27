@@ -9,7 +9,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"

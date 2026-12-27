@@ -22,7 +22,7 @@
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
-#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/Fit/CharacterLODSettings.h"
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"

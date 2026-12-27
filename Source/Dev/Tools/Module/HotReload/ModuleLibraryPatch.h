@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/Module/EngineABIDigestMarker.h"
+#include "Engine/Base/Module/EngineABIDigestMacros.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -39,7 +39,7 @@ namespace sw
             Load,  ///< 일반 import(IMAGE_DIRECTORY_ENTRY_IMPORT). 로더가 로드할 때 바인딩한다
             Delay, ///< 지연 import(IMAGE_DIRECTORY_ENTRY_DELAY_IMPORT). 첫 호출이 썽크를 지나 바인딩한다
         };
-        /** @brief 엔진 ABI 다이제스트 문자열의 머리입니다. 뒤에 SHA-1 16진 40 글자가 옵니다(정본 `EngineABIDigestMarker.h`). */
+        /** @brief 엔진 ABI 다이제스트 문자열의 머리입니다. 뒤에 SHA-1 16진 40 글자가 옵니다(정본 `EngineABIDigestMacros.h`). */
         static constexpr const utf8* kEngineABIDigestMarker = SW_ENGINE_ABI_DIGEST_MARKER;
         static constexpr uint32      kEngineABIDigestDigits = 40;
 

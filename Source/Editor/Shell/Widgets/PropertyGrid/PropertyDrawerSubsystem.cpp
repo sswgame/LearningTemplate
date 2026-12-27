@@ -236,7 +236,7 @@ namespace sw::editor
                     {
                         const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
                         if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
-                            (void)EditorCommandSubsystem::executeOnAsset( editorcommand::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
+                            (void)EditorCommandSubsystem::executeOnAsset( EditorCommandIDs::kAssetBrowseTo, currentPath ); // 창은 그 명령이 연다(이 그리드는 패널을 모른다). 디스크에 없는 에셋이면 명령이 꺼져 있다
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 

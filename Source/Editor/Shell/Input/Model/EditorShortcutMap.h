@@ -17,7 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/EditorExtensionRegistration.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/Map/InputMap.h"

@@ -28,6 +28,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -207,7 +208,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<SocketSet>` 가 접미사로 가른다. */
+        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataKinds.cpp` 의 공유 캐시 줄). 타입 있는 참조 `AssetRef<SocketSet>` 가 접미사로 가른다. */
         static constexpr AssetTypeDesc kAssetType{ "SocketSet", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /**
@@ -304,4 +305,7 @@ namespace sw
         vector<VirtualBoneDef> _listVirtualBone;
         string                 _baseID; ///< 읽은 파일의 `_base`. `saveToFile` 이 차이로 쓴다
     };
+
+    /** @brief 소켓 에셋을 엔진 기본 소켓 종류 테이블로 읽어 나눠 줍니다("SocketSet"). 모르는 필드나 종류는 오류를 남기고 nullptr 입니다. 다시 읽으면 새 판을 넣습니다(멤버로 쥐는 쪽은 `SharedAssetRef` 로 새 판을 본다). */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SocketSet );
 } // namespace sw

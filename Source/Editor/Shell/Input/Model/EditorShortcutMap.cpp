@@ -15,7 +15,7 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/InputSubsystem.h"

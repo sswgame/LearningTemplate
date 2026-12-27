@@ -6,7 +6,7 @@
 
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Panels/Level/Scene/Model/PropertyShapeViewModel.h"
+#include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"

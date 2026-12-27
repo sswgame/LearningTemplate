@@ -30,6 +30,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 
@@ -228,4 +229,11 @@ namespace sw
         string                    _sourcePath;
         uint32                    _anchorRoleIndex;
     };
+
+    /**
+     * @brief 페어드 애니메이션 에셋을 나눠 줍니다("PairedAnimationDef").
+     * @details 다시 읽기는 제자리에서 바꾸지 않고 새 판을 넣는다 — 돌고 있는 세션은 `shared_ptr` 스냅숏으로 쥐어 역할 인덱스로 옛 에셋을 읽으므로 끝까지
+     *          옛 객체를 쥔다. 쓰는 쪽(`PairedAnimationComponent`)은 다시 읽은 횟수가 바뀌면 다음 시작 전에 다시 `acquire` 한다.
+     */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, PairedAnimationDef );
 } // namespace sw

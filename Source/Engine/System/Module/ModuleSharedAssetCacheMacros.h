@@ -1,5 +1,5 @@
 /**
- * @file ModuleSharedAssetCache.h
+ * @file ModuleSharedAssetCacheMacros.h
  * @brief 모듈 종류의 공유 캐시를 모듈 서브시스템으로 올리는 매크로입니다. 모듈 서브시스템 등록자(맨 위 층)를 쓰므로 낮은 층이 보는 `SharedAssetCacheSubsystem.h` 와 나눈다.
  */
 #pragma once

@@ -15,7 +15,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Localization/EditorDataLocalization.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Shell/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Shell/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"

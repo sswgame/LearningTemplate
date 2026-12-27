@@ -14,7 +14,6 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/World/Character/CharacterDataCache.h"
 #include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"

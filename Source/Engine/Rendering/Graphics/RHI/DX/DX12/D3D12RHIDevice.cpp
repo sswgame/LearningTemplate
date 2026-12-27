@@ -30,7 +30,7 @@
     #include "Engine/Base/Subsystem/EngineSubsystems.h"
     #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
     #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
-    #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapter.h"
+    #include "Engine/Rendering/Graphics/RHI/DX/DXGIAdapterUtil.h"
     #include "Engine/Rendering/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
     #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
@@ -827,7 +827,7 @@ namespace sw
         }
 
         // 하드웨어는 고성능 순서의 첫 어댑터다 — nullptr(기본 어댑터)은 하이브리드 노트북에서 내장 GPU 다(RHIDxgiAdapter.h).
-        const Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter = softwareAdapter != nullptr ? softwareAdapter : findDXGIPreferredAdapter( factory.Get(), deviceDesc._bPreferMinimumPower );
+        const Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter = softwareAdapter != nullptr ? softwareAdapter : DXGIAdapterUtil::findPreferredAdapter( factory.Get(), deviceDesc._bPreferMinimumPower );
         if ( adapter == nullptr )
         {
             SW_LOG_ERROR_ID( "D3D12.NoHardwareAdapter", "No hardware DXGI adapter (IDXGIFactory6 high-performance enumeration found none)" );

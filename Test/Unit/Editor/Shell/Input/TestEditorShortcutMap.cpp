@@ -9,7 +9,7 @@
 #include "Core/String/FormatString.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
-#include "Editor/Shell/Input/Model/EditorInputActionNames.h"
+#include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"

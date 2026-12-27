@@ -24,6 +24,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -115,7 +116,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".partfit.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataCache.cpp` 의 줄이 로더를 더한다). */
+        /** @brief 이 에셋 종류입니다(등록은 `CharacterDataKinds.cpp` 의 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "FitPartDef", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
         /** @brief XML 텍스트에서 읽습니다. 모르는 속성 · 원소와 빠진 값은 오류입니다. 겹 · 프로필 · 영역 이름은 피팅 표와 만나는 곳에서 `validateNames` 로 대조합니다. */
@@ -163,4 +164,7 @@ namespace sw
         hashed_string            _layer;
         hashed_string            _profile;
     };
+
+    /** @brief 부품 피팅 데이터(`*.partfit.xml`)를 나눠 줍니다("FitPartDef"). 표와 따로 읽고 이름은 조립이 대조합니다(`FitPartDef::validateNames`). */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, FitPartDef );
 } // namespace sw
