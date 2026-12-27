@@ -22,6 +22,8 @@ namespace sw::editor
     {
         struct UserSettingsPanelInternal
         {
+            static constexpr float32 kNameColumnWidth = 240.0f; ///< 논리 px
+
             /// 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄). 85 칸은 범주 탭 아홉 개 중 뒤쪽(debug)을 스크롤 화살표 뒤로 숨겨 엔진 범주가 한 줄에 드는 폭으로 연다.
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 125.0f, 28.0f );
         };
@@ -66,7 +68,7 @@ namespace sw::editor
                 continue;
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ 240.0f }
+                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ UserSettingsPanelInternal::kNameColumnWidth }
                                                                                                           ) ),
                                                                                                        { "Value", ImGuiTableColumnFlags_WidthStretch }
             },

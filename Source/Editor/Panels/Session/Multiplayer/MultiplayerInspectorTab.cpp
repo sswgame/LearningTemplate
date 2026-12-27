@@ -18,6 +18,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr int32 kFocusPreviousItem = -1; ///< `ImGui::SetKeyboardFocusHere` 의 자리 — 바로 앞 위젯
+    } // namespace
+
     /**
      * @class MultiplayerInspectorTab
      * @brief Inspector 탭 — 전용 서버의 하이어라키(`scene.tree`) · 컴포넌트 값(`object.dump`)을 보이고 개발 명령 입력줄을 디버그 채널로 보냅니다(서버 디버깅 S3).
@@ -208,7 +213,7 @@ namespace sw::editor
             _viewModel.execute( _commandLine.c_str() ); // 결과(오류 포함)는 결과 줄에 남는다 — 다음 프레임에 모은다
             _commandLine.clear();
             _bScrollConsoleToEnd = SW_TRUE;
-            ImGui::SetKeyboardFocusHere( -1 );
+            ImGui::SetKeyboardFocusHere( kFocusPreviousItem );
         }
     }
 

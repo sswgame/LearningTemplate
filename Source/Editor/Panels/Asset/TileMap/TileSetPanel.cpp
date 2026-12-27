@@ -33,8 +33,11 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr int32 kTileRuleRowIDBase  = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
-        constexpr int32 kTileNeighborIDBase = 2000;
+        constexpr float32 kBrushColumnWeight  = 0.45f; ///< 브러시 목록과 아틀라스가 나눠 갖는 폭
+        constexpr float32 kAtlasColumnWeight  = 0.55f;
+        constexpr int32   kMoveUp             = -1;   ///< 규칙 목록에서 한 칸 위로
+        constexpr int32   kTileRuleRowIDBase  = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
+        constexpr int32   kTileNeighborIDBase = 2000;
     } // namespace
 
     /**
@@ -194,7 +197,7 @@ namespace sw::editor
 
         drawAtlasRows();
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##TileSetSplit", { EditorTableColumn::stretch( "##Brushes", 0.45f ), EditorTableColumn::stretch( "##Atlas", 0.55f ) },
+        if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##TileSetSplit", { EditorTableColumn::stretch( "##Brushes", kBrushColumnWeight ), EditorTableColumn::stretch( "##Atlas", kAtlasColumnWeight ) },
                                                                         kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fillLeaving( ImGui::GetFrameHeightWithSpacing() ) } ) )
         {
             ImGui::TableNextColumn();
@@ -354,7 +357,7 @@ namespace sw::editor
                     (void)_model.removeSelectedRule(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
                 EditorAutomationTags::record( "tileSet.removeRule" );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##ruleUp", ImGuiDir_Up ) ) )
-                    (void)_model.moveSelectedRule( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                    (void)_model.moveSelectedRule( kMoveUp ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##ruleDown", ImGuiDir_Down ) ) )
                     (void)_model.moveSelectedRule( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
             }

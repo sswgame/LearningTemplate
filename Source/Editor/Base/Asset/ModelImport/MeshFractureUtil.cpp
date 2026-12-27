@@ -24,9 +24,16 @@ namespace sw::editor
     {
         struct MeshFractureUtilInternal
         {
-            static constexpr int32   kClipOutputSlack = 16;
-            static constexpr float32 kCollinearOffset = 1.0e-5f; ///< 이웃 두 점을 잇는 선에서 이만큼 안이면 한 줄 위의 점이다
-            static constexpr float64 kMinVolume6      = 1.0e-18;
+            static constexpr uint64  kEdgeKeySalt             = 0x632BE59BD9B4E019ull; ///< 방향 있는 간선 키에 더해 섞는 값
+            static constexpr float32 kGoldenAngleBase         = 3.0f;                  ///< 황금각 π(3 − √5) 의 두 수
+            static constexpr float32 kGoldenAngleRadicand     = 5.0f;
+            static constexpr float32 kHalfDistanceSquareScale = 0.25f; ///< (d / 2)² = d² / 4 — 이등분 평면까지 거리의 제곱
+            static constexpr float32 kTetrahedronCornerWeight = 0.25f; ///< 사면체 네 꼭짓점의 평균
+            static constexpr float64 kCentroidMomentDivisor   = 4.0;   ///< 사면체 무게중심 = 모멘트 / (4 · 6V)
+            static constexpr float64 kSignedVolumeDivisor     = 6.0;   ///< 사면체 부피 = 삼중곱 / 6
+            static constexpr int32   kClipOutputSlack         = 16;
+            static constexpr float32 kCollinearOffset         = 1.0e-5f; ///< 이웃 두 점을 잇는 선에서 이만큼 안이면 한 줄 위의 점이다
+            static constexpr float64 kMinVolume6              = 1.0e-18;
 
             static constexpr int32   kOuterTag     = -1;
             static constexpr int32   kSurfaceTag   = -2;      ///< 대리 부피를 쪼갤 때의 원래 겉면 태그다(막지 않고 자른다).
@@ -60,7 +67,7 @@ namespace sw::editor
             // 성분 해시는 -0 과 +0 을 맞춘다. 비트를 그대로 섞으면 `isSamePoint` 가 같다고 보는 두 점이 다른 키가 되어 선분이 고리로 이어지지 않는다.
             static uint64 makePointKey( const float3& point ) { return Hasher{}.add( point ).finish(); }
 
-            static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * RandomMix::kGoldenRatio64 ^ ( to + 0x632BE59BD9B4E019ull + ( from << 6 ) + ( from >> 2 ) ); }
+            static uint64 makeEdgeKey( uint64 from, uint64 to ) { return from * RandomMix::kGoldenRatio64 ^ ( to + kEdgeKeySalt + ( from << 6 ) + ( from >> 2 ) ); }
 
             /**
              * @brief 허용 오차(`PositionWelder::kDefaultTolerance`) 안의 위치를 처음 본 위치로 맞춥니다.
@@ -429,7 +436,7 @@ namespace sw::editor
                     return;
                 }
                 vector<uint8> listPicked( listUnique.size(), 0 );
-                const float32 goldenAngle = MathUtil::kPi * ( 3.0f - MathUtil::sqrt( 5.0f ) );
+                const float32 goldenAngle = MathUtil::kPi * ( kGoldenAngleBase - MathUtil::sqrt( kGoldenAngleRadicand ) );
                 for ( uint32 direction = 0; direction < maxPoint; ++direction )
                 {
                     const float32 y      = 1.0f - 2.0f * ( static_cast<float32>( direction ) + 0.5f ) / static_cast<float32>( maxPoint );
@@ -1180,7 +1187,7 @@ namespace sw::editor
                     for ( const pair<float32, uint32>& entry : inoutListOrder )
                     {
                         // 이등분 평면까지의 거리는 시드 거리 / 2 다. 조각 반경보다 멀면 이 평면도, 뒤의 평면도 닿지 않는다.
-                        if ( entry.first * 0.25f > radiusSquared )
+                        if ( entry.first * kHalfDistanceSquareScale > radiusSquared )
                             break;
                         const float3  delta       = listSite[entry.second] - listSite[site];
                         const float3  normal      = delta / MathUtil::sqrt( entry.first );
@@ -1265,7 +1272,7 @@ namespace sw::editor
             return;
 
         vector<MeshFractureUtilInternal::Face> listFace;
-        const float3                           inside = ( listPoint[arrStart[0]] + listPoint[arrStart[1]] + listPoint[arrStart[2]] + listPoint[arrStart[3]] ) * 0.25f;
+        const float3                           inside = ( listPoint[arrStart[0]] + listPoint[arrStart[1]] + listPoint[arrStart[2]] + listPoint[arrStart[3]] ) * MeshFractureUtilInternal::kTetrahedronCornerWeight;
         MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[2] );
         MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[1], arrStart[3] );
         MeshFractureUtilInternal::addFaceOutward( listFace, listPoint, inside, arrStart[0], arrStart[2], arrStart[3] );
@@ -1358,9 +1365,9 @@ namespace sw::editor
                 outCentroid /= static_cast<float32>( listVertex.size() );
             return 0.0f;
         }
-        outCentroid = float3{ static_cast<float32>( arrMoment[0] / ( 4.0 * volume6 ) ), static_cast<float32>( arrMoment[1] / ( 4.0 * volume6 ) ),
-                              static_cast<float32>( arrMoment[2] / ( 4.0 * volume6 ) ) };
-        return static_cast<float32>( MathUtil::abs( volume6 ) / 6.0 );
+        outCentroid = float3{ static_cast<float32>( arrMoment[0] / ( MeshFractureUtilInternal::kCentroidMomentDivisor * volume6 ) ), static_cast<float32>( arrMoment[1] / ( MeshFractureUtilInternal::kCentroidMomentDivisor * volume6 ) ),
+                              static_cast<float32>( arrMoment[2] / ( MeshFractureUtilInternal::kCentroidMomentDivisor * volume6 ) ) };
+        return static_cast<float32>( MathUtil::abs( volume6 ) / MeshFractureUtilInternal::kSignedVolumeDivisor );
     }
 
     bool MeshFractureUtil::isPointInside( vector_reference<const MeshVertex> listVertex, const float3& point )
@@ -1381,7 +1388,7 @@ namespace sw::editor
             const float64 denom   = lengthA * lengthB * lengthC + dotAb * lengthC + dotBc * lengthA + dotCa * lengthB;
             solidAngle += 2.0 * MathUtil::atan2( numer, denom );
         }
-        const float64 winding = solidAngle / ( 4.0 * MathUtil::kPi64 );
+        const float64 winding = solidAngle / MathUtil::kSphereSolidAngle64;
         return MathUtil::abs( winding ) > 0.5;
     }
 

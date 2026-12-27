@@ -43,6 +43,11 @@ namespace sw
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kPageListColumns = 29.0f; ///< 글자 칸 수
+    } // namespace
+
     /**
      * @class ProjectSettingsPanel
      * @brief 언리얼 Project Settings · 유니티 Project Settings 에 해당합니다. 왼쪽은 설정 파일 목록, 오른쪽은 고른 파일의 그리드입니다.
@@ -409,7 +414,7 @@ namespace sw::editor
             return;
         }
 
-        const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 29.0f, 0.0f ) ).x;
+        const float32 listWidth = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kPageListColumns, 0.0f ) ).x;
         // 처음 열면 쓸 수 있는 첫 페이지를 연다 — 빈 오른쪽 칸에 "왼쪽에서 고르라" 는 글만 있던 첫 화면을 없앤다(언리얼 Project Settings 도 첫 항목을 연다).
         for ( const unique_ptr<Page>& pPage : _listPage )
         {

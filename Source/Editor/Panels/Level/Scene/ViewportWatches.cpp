@@ -30,6 +30,8 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float64 kCollapsedWatchValue = 10.0; ///< 감시 값의 십의 자리 — 접힘(일의 자리는 보임)
+
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
@@ -303,7 +305,7 @@ namespace sw::editor
             const EditorOverlayBarInstance* pInstance = nullptr;
             if ( tryGetWatchedOverlay( state, pInstance ) == false )
                 return false;
-            outValue = ( state._bVisible ? 1.0 : 0.0 ) + ( state._bCollapsed ? 10.0 : 0.0 );
+            outValue = ( state._bVisible ? 1.0 : 0.0 ) + ( state._bCollapsed ? kCollapsedWatchValue : 0.0 );
             return true;
         }
 

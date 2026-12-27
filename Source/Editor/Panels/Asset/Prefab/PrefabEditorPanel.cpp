@@ -21,7 +21,8 @@ namespace sw::editor
     {
         struct PrefabEditorPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kPreviewHeightRatio = 0.55f;                                   ///< 미리보기가 남은 높이에서 차지하는 비
+            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 문서를 열 때 카메라가 겨누는 반지름(미터)입니다 — 프리팹 크기를 모르므로 원점 주변 고정값이다. */
             static constexpr float32 kFrameRadius = 2.0f;
             /// @brief 뷰포트의 최소 한 변(96 DPI 기준 픽셀)입니다.
@@ -162,7 +163,7 @@ namespace sw::editor
         const float32 side   = PrefabEditorPanelInternal::kMinViewportSide;
         const ImVec2  avail  = ImGui::GetContentRegionAvail();
         const float32 width  = MathUtil::max( avail.x, side );
-        const float32 height = MathUtil::max( avail.y * 0.55f, side );
+        const float32 height = MathUtil::max( avail.y * PrefabEditorPanelInternal::kPreviewHeightRatio, side );
         drawPreviewViewport( float2{ width, height }, _gizmo.hasMouse() );
         _gizmo.draw( *this );
 

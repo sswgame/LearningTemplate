@@ -34,6 +34,8 @@ namespace sw::editor
     {
         struct HierarchyPanelInternal
         {
+            static constexpr float32 kRenameInputColumns = 21.0f; ///< 글자 칸 수
+
             /** @brief 행 · 빈 곳에 놓으면 스폰하는 에셋의 확장자입니다(`EditorAssetCommands::spawnPrefab` 이 프리팹만 읽는다 — `PrefabAsset` 의 쿠킹 원본 접미사). */
             static constexpr const utf8* kPrefabAssetExtension = ".prefab.xml";
 
@@ -456,7 +458,7 @@ namespace sw::editor
             return;
 
         ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( HierarchyPanelInternal::kRenameInputColumns );
         if ( _bFocusRenameInput != 0 )
         {
             ImGui::SetKeyboardFocusHere();

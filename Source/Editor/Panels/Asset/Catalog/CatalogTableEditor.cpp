@@ -25,7 +25,13 @@ namespace sw::editor
     {
         struct CatalogTableEditorInternal
         {
-            static constexpr float32 kRowShadeAlpha = 0.12f;
+            static constexpr float32 kActionButtonGapCount = 3.0f;   ///< 행 단추 넷 사이의 틈 수
+            static constexpr float32 kChildPopupColumns    = 100.0f; ///< 글자 칸 · 줄 수
+            static constexpr float32 kChildPopupLines      = 30.0f;
+            static constexpr float32 kCurvePreviewLines    = 3.0f;
+            static constexpr float32 kCurvePopupColumns    = 75.0f;
+            static constexpr float32 kCurvePopupLines      = 40.0f;
+            static constexpr float32 kRowShadeAlpha        = 0.12f;
 
             static constexpr EditorPx kColumnWidth{ 130.0f };            ///< 96 DPI 기준입니다
             static constexpr float32  kCurveKeyFieldColumns = 16.0f;     ///< 곡선 키 줄의 칸 폭(글자 칸 수)
@@ -138,7 +144,7 @@ namespace sw::editor
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
         const float32             spacing     = ImGui::GetStyle().ItemSpacing.x;
         const float32             actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
-                                                EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * 3.0f;
+                                                EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * CatalogTableEditorInternal::kActionButtonGapCount;
         vector<EditorTableColumn> listTableColumn;
         listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
         listTableColumn.push_back( EditorTableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
@@ -343,7 +349,7 @@ namespace sw::editor
     {
         constexpr const utf8* kPopupName = "Children##catalogChildren";
         _openChildPopup.openIfRequested( kPopupName );
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 100.0f, 30.0f ), EditorSizeCond::Appearing );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( CatalogTableEditorInternal::kChildPopupColumns, CatalogTableEditorInternal::kChildPopupLines ), EditorSizeCond::Appearing );
         bool                    bOpen      = true;
         const ScopedEditorPopup popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
         if ( popupScope.isOpen() == false )
@@ -580,7 +586,7 @@ namespace sw::editor
         const FloatCurve preview = CatalogCurve::makeFloatCurve( curve );
         if ( preview._listKey.empty() == false )
         {
-            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( 3.0f ) ) )
+            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( CatalogTableEditorInternal::kCurvePreviewLines ) ) )
             {
                 _graphCurveLabel         = curve._label; // 보기 상태 — 문서는 그래프를 놓을 때 바뀐다
                 _graphState              = EditorCurveEditorState{};
@@ -642,7 +648,7 @@ namespace sw::editor
     {
         constexpr const utf8* kPopupName = "Curves##catalogCurves";
         _openCurvePopup.openIfRequested( kPopupName );
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 75.0f, 40.0f ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( CatalogTableEditorInternal::kCurvePopupColumns, CatalogTableEditorInternal::kCurvePopupLines ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
         bool                    bOpen      = true;
         const ScopedEditorPopup popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
         if ( popupScope.isOpen() == false )

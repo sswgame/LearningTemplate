@@ -32,6 +32,11 @@ namespace sw::editor
     {
         struct MapCheckPanelInternal
         {
+            static constexpr float32 kSeverityColumnWidth  = 24.0f; ///< 논리 px
+            static constexpr float32 kFixColumnWidth       = 48.0f;
+            static constexpr float32 kPropertyColumnWeight = 0.8f;
+            static constexpr float32 kMessageColumnWeight  = 2.4f;
+
             /** @brief 상태줄의 맵 검사 수 — 오류가 있으면 빨강, 경고만 있으면 주황, 없으면 흐리게. 누르면 Map Check 창. */
             static void drawStatusItem()
             {
@@ -159,12 +164,12 @@ namespace sw::editor
         uint32 fixRowIndex = MathUtil::kMaxUInt32;                                                                                                                                       // 이번 그리기에 누른 고침 줄 — 그린 뒤에 적용한다(적용이 줄 목록을 바꾼다)
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##mapcheck_rows",
-                                                                             { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ 24.0f } ) ),
+                                                                             { EditorTableColumn::fixed( "", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kSeverityColumnWidth } ) ),
                                                                                EditorTableColumn::stretch( "Object", 1.0f ),
                                                                                EditorTableColumn::stretch( "Type", 1.0f ),
-                                                                               EditorTableColumn::stretch( "Property", 0.8f ),
-                                                                               EditorTableColumn::stretch( "Message", 2.4f ),
-                                                                               EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ 48.0f } ) ) },
+                                                                               EditorTableColumn::stretch( "Property", MapCheckPanelInternal::kPropertyColumnWeight ),
+                                                                               EditorTableColumn::stretch( "Message", MapCheckPanelInternal::kMessageColumnWeight ),
+                                                                               EditorTableColumn::fixed( "Fix", EditorWidth::px( EditorPx{ MapCheckPanelInternal::kFixColumnWidth } ) ) },
                                                                              kTableFlags, EditorSize::fill() );
             if ( table.isOpen() == false )
                 return;

@@ -14,7 +14,9 @@ namespace sw::editor
     {
         struct EditorCurveViewInternal
         {
-            static constexpr float32 kMinSpan = EditorCurveView::kMinSpan;
+            static constexpr float32 kGridBase            = 10.0f;                       ///< 눈금 간격은 십진 자릿수를 따른다
+            static constexpr float32 kArrGridMultiplier[] = { 1.0f, 2.0f, 5.0f, 10.0f }; ///< 한 자릿수 안의 눈금 간격 1 · 2 · 5 · 10
+            static constexpr float32 kMinSpan             = EditorCurveView::kMinSpan;
             /** @brief 값 범위 계산이 키 사이 곡선의 넘침을 잡는 표본 수입니다. */
             static constexpr uint32 kRangeSampleCount = 64;
 
@@ -167,13 +169,13 @@ namespace sw::editor
         if ( bInvalidGridInputs )
             return 1.0f;
         const float32 rawStep = span * minPixels / pixels;
-        const float32 power   = MathUtil::pow( 10.0f, MathUtil::floor( std::log10( rawStep ) ) );
-        for ( const float32 multiplier : { 1.0f, 2.0f, 5.0f, 10.0f } )
+        const float32 power   = MathUtil::pow( EditorCurveViewInternal::kGridBase, MathUtil::floor( std::log10( rawStep ) ) );
+        for ( const float32 multiplier : EditorCurveViewInternal::kArrGridMultiplier )
         {
             if ( power * multiplier >= rawStep )
                 return power * multiplier;
         }
-        return power * 10.0f;
+        return power * EditorCurveViewInternal::kGridBase;
     }
 
     void EditorCurveView::collectGridTicks( float32 rangeMin, float32 rangeMax, float32 step, vector<float32>& outListTick )

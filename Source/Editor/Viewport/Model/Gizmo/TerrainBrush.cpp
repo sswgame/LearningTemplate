@@ -109,12 +109,12 @@ namespace sw::editor
             {
                 float32 sum{ 0.0f };
                 uint32  count{ 0 };
-                for ( int32 dz = -1; dz <= 1; ++dz )
+                for ( int32 offsetZ = -1; offsetZ <= 1; ++offsetZ )
                 {
-                    for ( int32 dx = -1; dx <= 1; ++dx )
+                    for ( int32 offsetX = -1; offsetX <= 1; ++offsetX )
                     {
-                        const int64 x        = static_cast<int64>( sample._sampleX ) + dx;
-                        const int64 z        = static_cast<int64>( sample._sampleZ ) + dz;
+                        const int64 x        = static_cast<int64>( sample._sampleX ) + offsetX;
+                        const int64 z        = static_cast<int64>( sample._sampleZ ) + offsetZ;
                         const bool  bOutside = x < 0 || z < 0 || x >= resolution || z >= resolution;
                         if ( bOutside )
                             continue;

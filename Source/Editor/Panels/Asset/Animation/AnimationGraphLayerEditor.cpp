@@ -34,6 +34,8 @@ namespace sw::editor
     {
         struct AnimationGraphLayerEditorInternal
         {
+            static constexpr int32   kMoveUp               = -1; ///< 레이어 목록에서 한 칸 위로
+            static constexpr float32 kBoneColumnWeight     = 3.0f;
             static constexpr float32 kWeightBarTopRatio    = 0.2f;
             static constexpr float32 kWeightBarBottomRatio = 0.8f;
 
@@ -136,7 +138,7 @@ namespace sw::editor
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
-                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), -1 ) );
+                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), AnimationGraphLayerEditorInternal::kMoveUp ) );
                     pEdit = "Reorder Animation Layers";
                 }
             }
@@ -336,7 +338,7 @@ namespace sw::editor
             size_t                   removeIndex = inoutMask._listEntry.size();
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                   {
-                                                                                      EditorTableColumn::stretch( "Bone", 3.0f ),
+                                                                                      EditorTableColumn::stretch( "Bone", AnimationGraphLayerEditorInternal::kBoneColumnWeight ),
                                                                                       EditorTableColumn::stretch( "Weight", 2.0f ),
                                                                                       {"Children", ImGuiTableColumnFlags_WidthFixed},
                                                                                       {"##remove", ImGuiTableColumnFlags_WidthFixed}

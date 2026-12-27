@@ -26,6 +26,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kOutputFolderColumns = 43.0f; ///< 글자 칸 수
+    } // namespace
+
     /** @brief 배포 패키지를 만드는 도구 창입니다. 진행은 진입점의 `[package]` 줄로 읽습니다. */
     class PackagingPanel : public EditorPanel
     {
@@ -141,7 +146,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "RHIBackend" ) );
 
-            EditorChrome::setNextItemWidthColumns( 43.0f );
+            EditorChrome::setNextItemWidthColumns( kOutputFolderColumns );
             (void)EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "OutputFolder" ), "Output Folder" ), _model.editOutputFolder() ); // 바뀐 값은 다음 Package 가 쓴다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
 

@@ -15,6 +15,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kMaxLossPercent = 100.0f;
+    } // namespace
+
     /**
      * @class MultiplayerConditionsTab
      * @brief Conditions 탭 — 고른 대상 프로세스의 회선 흉내를 실행 중에 바꿉니다(서버 디버깅 S4, 언리얼 Net Emulation · 유니티 Network Simulator 에 해당합니다).
@@ -62,7 +67,7 @@ namespace sw::editor
             bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Jitterms" ), &inoutEmulationParams._jitterMilliseconds, 0.0f, EditorNetEmulationParams::kMaxJitterMilliseconds, "%.0f" );
             outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Loss" ) );
-            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationParams._lossPercent, 0.0f, 100.0f, "%.1f" );
+            bChanged |= EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Loss" ), &inoutEmulationParams._lossPercent, 0.0f, kMaxLossPercent, "%.1f" );
             outbReleased |= ImGui::IsItemDeactivatedAfterEdit();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "BandwidthKBS" ) );
             bChanged |= EditorWidgets::sliderInt( SW_WIDGET_ID( "##BandwidthKBs" ), &inoutEmulationParams._bandwidthKilobytesPerSecond, 0, EditorNetEmulationParams::kMaxBandwidthKilobytesPerSecond, "%d" );

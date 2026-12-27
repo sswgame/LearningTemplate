@@ -54,6 +54,8 @@ namespace sw::editor
 
         struct SequencerPanelInternal
         {
+            static constexpr float32 kValueDragSpeed = 0.05f;
+
             /** @brief 트랙 이름 필드의 폭(픽셀, DPI 전)입니다. 나머지 폭이 키 띠다. */
             static constexpr float32 kTrackLabelColumns = 26.0f;
             /** @brief 커브 편집기 구역의 높이(픽셀, DPI 전)입니다. */
@@ -1028,7 +1030,7 @@ namespace sw::editor
             const utf8* const pCurve = SW_LOCKEY( "EditorSequencer", "CurveButton" );
             EditorWidgets::drawPropertyRowLabel( track.getChannelName( channelIndex ) );
             EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pCurve ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
-            const float32 speed = bRotation ? PropertyGridLayout::kAngleDragSpeed : 0.05f;
+            const float32 speed = bRotation ? PropertyGridLayout::kAngleDragSpeed : SequencerPanelInternal::kValueDragSpeed;
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, speed, 0.0f, 0.0f, bRotation ? "%.2f deg" : "%.3f" ) )
             {
                 (void)_document.setChannelValue( track, channelIndex, frame, value ); // 끄는 동안의 알림은 상호작용 구간 하나 — 되돌리기 한 단계

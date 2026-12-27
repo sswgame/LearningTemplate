@@ -34,8 +34,12 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr int32 kSpriteKeyRowIDBase       = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
-        constexpr int32 kSpriteAnimationRowIDBase = 2000;
+        constexpr int32   kMoveEarlier              = -1;    ///< 프레임 목록에서 한 칸 앞으로
+        constexpr float32 kSliceCountDigits         = 4.0f;  ///< 칸 · 줄 수 입력이 보이는 자릿수
+        constexpr float32 kEdgeGrabFontRatio        = 0.25f; ///< 가장자리를 잡는 폭(글자 높이 대비)
+        constexpr float32 kSelectionOutlineWidth    = 1.5f;
+        constexpr int32   kSpriteKeyRowIDBase       = 1000; ///< 목록마다 겹치지 않는 ImGui id 구간
+        constexpr int32   kSpriteAnimationRowIDBase = 2000;
     } // namespace
 
     /**
@@ -237,7 +241,7 @@ namespace sw::editor
             (void)_model.duplicateSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorAutomationTags::record( "spriteClip.duplicateFrame" );
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlierTip" ) ) ) )
-            (void)_model.moveSelectedFrame( -1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+            (void)_model.moveSelectedFrame( kMoveEarlier ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonKind::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameLater" ), SW_LOCKEY( "EditorSpriteClip", "MoveFrameLaterTip" ) ) ) )
             (void)_model.moveSelectedFrame( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
@@ -260,13 +264,13 @@ namespace sw::editor
         SpriteClipFrame* pFrame = _model.editSelectedFrame();
         if ( pFrame == nullptr )
             return;
-        if ( drawEditedDragFloat( "u", &pFrame->_uvRect._x, 0.01f, SW_LOCKEY( "EditorSpriteClip", "FrameUTip" ) ) )
+        if ( drawEditedDragFloat( "u", &pFrame->_uvRect._x, EditorWidgets::kFineDragSpeed, SW_LOCKEY( "EditorSpriteClip", "FrameUTip" ) ) )
             _model.commitFrameEdit();
-        if ( drawEditedDragFloat( "v", &pFrame->_uvRect._y, 0.01f, SW_LOCKEY( "EditorSpriteClip", "FrameVTip" ) ) )
+        if ( drawEditedDragFloat( "v", &pFrame->_uvRect._y, EditorWidgets::kFineDragSpeed, SW_LOCKEY( "EditorSpriteClip", "FrameVTip" ) ) )
             _model.commitFrameEdit();
-        if ( drawEditedDragFloat( "w", &pFrame->_uvRect._z, 0.01f, SW_LOCKEY( "EditorSpriteClip", "FrameWTip" ) ) )
+        if ( drawEditedDragFloat( "w", &pFrame->_uvRect._z, EditorWidgets::kFineDragSpeed, SW_LOCKEY( "EditorSpriteClip", "FrameWTip" ) ) )
             _model.commitFrameEdit();
-        if ( drawEditedDragFloat( "h", &pFrame->_uvRect._w, 0.01f, SW_LOCKEY( "EditorSpriteClip", "FrameHTip" ) ) )
+        if ( drawEditedDragFloat( "h", &pFrame->_uvRect._w, EditorWidgets::kFineDragSpeed, SW_LOCKEY( "EditorSpriteClip", "FrameHTip" ) ) )
             _model.commitFrameEdit();
         EditorWidgets::drawPropertyRowLabel( "durationMs" );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##durationMs" ), &pFrame->_durationMs );
@@ -344,11 +348,11 @@ namespace sw::editor
         SpriteClipKey* pKey = _model.editSelectedKey();
         if ( pKey == nullptr )
             return;
-        if ( drawEditedDragFloat( "time", &pKey->_time, 0.01f, SW_LOCKEY( "EditorSpriteClip", "KeyTimeTip" ) ) )
+        if ( drawEditedDragFloat( "time", &pKey->_time, EditorWidgets::kFineDragSpeed, SW_LOCKEY( "EditorSpriteClip", "KeyTimeTip" ) ) )
             _model.commitKeyEdit();
-        if ( drawEditedDragFloat( "x", &pKey->_position._x, 0.1f, nullptr ) )
+        if ( drawEditedDragFloat( "x", &pKey->_position._x, EditorWidgets::kDefaultDragSpeed, nullptr ) )
             _model.commitKeyEdit();
-        if ( drawEditedDragFloat( "y", &pKey->_position._y, 0.1f, nullptr ) )
+        if ( drawEditedDragFloat( "y", &pKey->_position._y, EditorWidgets::kDefaultDragSpeed, nullptr ) )
             _model.commitKeyEdit();
         // 키는 각 형식(`Radians`)으로 담고 편집은 도로 한다.
         float32 angleDeg = pKey->_angle.degrees();
@@ -371,11 +375,11 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AtlasCellsClickSelectedFrameShiftClickNew" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorSpriteClip", "AtlasDragTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Columns" ) );
-        EditorWidth::measured( EditorChrome::measureStepperInput( 4.0f ) ).applyToNextItem();
+        EditorWidth::measured( EditorChrome::measureStepperInput( kSliceCountDigits ) ).applyToNextItem();
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Columns" ), &_model.editSliceColumns() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceColumnsTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Rows" ) );
-        EditorWidth::measured( EditorChrome::measureStepperInput( 4.0f ) ).applyToNextItem();
+        EditorWidth::measured( EditorChrome::measureStepperInput( kSliceCountDigits ) ).applyToNextItem();
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Rows" ), &_model.editSliceRows() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceRowsTip" ) );
         _model.clampSliceGrid();
@@ -438,7 +442,7 @@ namespace sw::editor
         const float32 middleX = ( left + right ) * 0.5f;
         const float32 middleY = ( top + bottom ) * 0.5f;
         // 잡는 폭은 글자 높이의 1/4 이다(DPI 를 따른다). 표시는 가장자리 가운데 작은 사각형이다.
-        const float32 reach            = ImGui::GetFontSize() * 0.25f;
+        const float32 reach            = ImGui::GetFontSize() * kEdgeGrabFontRatio;
         const float2  arrEdgeCenter[4] = {
             float2{   left, middleY},
             float2{middleX,     top},
@@ -494,7 +498,7 @@ namespace sw::editor
             const float32 toX   = imageMin._x + MathUtil::saturate( uv._x ) * side;
             const float32 toY   = imageMin._y + MathUtil::saturate( uv._y ) * side;
             ImGui::GetWindowDrawList()->AddRect( ImVec2( MathUtil::min( fromX, toX ), MathUtil::min( fromY, toY ) ), ImVec2( MathUtil::max( fromX, toX ), MathUtil::max( fromY, toY ) ),
-                                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 0.0f, 0, 1.5f );
+                                                 EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ), 0.0f, 0, kSelectionOutlineWidth );
         }
         if ( pointer.wasReleased( EditorMouseButton::Left ) == false )
             return;

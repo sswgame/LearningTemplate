@@ -28,7 +28,7 @@ namespace sw::editor
             /** @brief 선형 피크를 dB 로 바꿉니다. 0 이면 바닥 아래 값입니다. */
             static float32 toDecibel( float32 linear )
             {
-                return linear > MathUtil::kEpsilon ? 20.0f * ::log10f( linear ) : AudioMixerViewModel::kMeterFloorDb - 1.0f;
+                return linear > MathUtil::kEpsilon ? AudioMath::kAmplitudeDbScale * ::log10f( linear ) : AudioMixerViewModel::kMeterFloorDb - 1.0f;
             }
         };
     } // namespace

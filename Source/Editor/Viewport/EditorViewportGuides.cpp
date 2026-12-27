@@ -28,6 +28,7 @@ namespace sw::editor
     {
         struct EditorViewportGuidesInternal
         {
+            static constexpr int32   kProjectionWElement       = 15; ///< 열 우선 투영 행렬의 마지막 원소 — 직교면 1, 원근이면 0
             static constexpr float32 kMajorLinePhaseTolerance  = 0.001f;
             static constexpr float32 kOrientationCubeInset     = 45.0f; ///< 캔버스 오른쪽 위 모서리에서 잰 방향 큐브의 중심
             static constexpr float32 kOrientationHandleReach   = 0.78f;
@@ -260,7 +261,7 @@ namespace sw::editor
 
         // 격자 평면의 두 축(u, v)과 평면까지의 거리다. 2D 는 XY 평면(직교 뷰이며 보이는 반 높이로 단계를 고른다), 3D 는 XZ 바닥이다.
         const bool    b2D        = dimension == ViewDimension::Flat2D;
-        const bool    bOrtho     = MathUtil::abs( pProj[15] - 1.0f ) < EditorViewportGuidesInternal::kOrthoProjectionEpsilon;
+        const bool    bOrtho     = MathUtil::abs( pProj[EditorViewportGuidesInternal::kProjectionWElement] - 1.0f ) < EditorViewportGuidesInternal::kOrthoProjectionEpsilon;
         const float32 centerU    = cameraPosition._x;
         const float32 centerV    = b2D ? cameraPosition._y : cameraPosition._z;
         const float32 viewHeight = bOrtho && MathUtil::abs( pProj[5] ) > MathUtil::kEpsilon ? 2.0f / MathUtil::abs( pProj[5] ) : ( b2D ? cameraPosition._z : cameraPosition._y );

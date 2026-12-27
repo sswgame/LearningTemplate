@@ -89,7 +89,7 @@ namespace sw
         {
             _listDirection.push_back( SH9Color::makeUniformSphereDirection( random ) );
         }
-        _weight       = 4.0f * MathUtil::kPi / static_cast<float32>( input._sampleCount );
+        _weight       = MathUtil::kSphereSolidAngle / static_cast<float32>( input._sampleCount );
         _grid._layout = layout;
         _grid._listProbe.assign( layout.getProbeCount(), SH9Color{} );
         _nextProbeIndex = 0;

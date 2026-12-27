@@ -18,8 +18,37 @@ namespace sw::editor
         class ViewportInputOverlayFrame
         {
         public:
-            static constexpr float32 kBoxWidth  = 260.0f; ///< 배율 1 의 상자 너비(픽셀)
-            static constexpr float32 kBoxHeight = 130.0f;
+            static constexpr float32 kBoxWidth               = 260.0f; ///< 배율 1 의 상자 너비(픽셀)
+            static constexpr float32 kBoxHeight              = 130.0f;
+            static constexpr float32 kBoxRounding            = 8.0f; ///< 아래 자리 · 치수는 배율 1 의 상자 안 좌표(픽셀)다
+            static constexpr float32 kBorderWidth            = 1.5f;
+            static constexpr float32 kTitleOffsetX           = 10.0f;
+            static constexpr float32 kTitleOffsetY           = 6.0f;
+            static constexpr float32 kStickRadius            = 24.0f;
+            static constexpr float32 kLeftStickX             = 40.0f;
+            static constexpr float32 kLeftStickY             = 55.0f;
+            static constexpr float32 kLeftStickDotRadius     = 4.0f;
+            static constexpr float32 kRightStickX            = 105.0f;
+            static constexpr float32 kRightStickY            = 75.0f;
+            static constexpr float32 kRightStickScale        = 0.8f; ///< 오른쪽 스틱은 왼쪽보다 작게 그린다
+            static constexpr float32 kRightStickDotRadius    = 3.5f;
+            static constexpr float32 kTriggerLeft            = 10.0f;
+            static constexpr float32 kTriggerTop             = 100.0f;
+            static constexpr float32 kTriggerBottom          = 110.0f;
+            static constexpr float32 kLeftTriggerRight       = 70.0f;
+            static constexpr float32 kRightTriggerLeft       = 80.0f;
+            static constexpr float32 kRightTriggerRight      = 140.0f;
+            static constexpr float32 kFaceCenterX            = 200.0f;
+            static constexpr float32 kFaceCenterY            = 60.0f;
+            static constexpr float32 kFaceButtonDistance     = 18.0f;
+            static constexpr float32 kFaceButtonRadius       = 7.0f;
+            static constexpr float32 kFaceLabelOffsetX       = 3.0f;
+            static constexpr float32 kFaceLabelOffsetY       = 6.0f;
+            static constexpr float32 kActionListX            = 150.0f;
+            static constexpr float32 kActionListTop          = 100.0f;
+            static constexpr float32 kActionLineHeight       = 14.0f;
+            static constexpr float32 kActionListBottomMargin = 10.0f;
+            static constexpr int32   kStickRingSegmentCount  = 16;
 
             /** @brief 설정의 모서리 · 배율 · 불투명도로 상자 자리를 정합니다. */
             ViewportInputOverlayFrame( ImDrawList* pDrawList, const ViewportInputOverlayConfig& config, const ImVec2& viewportScreenPosition, const ImVec2& viewportSize )
@@ -34,35 +63,35 @@ namespace sw::editor
             void drawBackground() const
             {
                 const ImVec2 boxMax = ImVec2( _boxMin.x + kBoxWidth * _scale, _boxMin.y + kBoxHeight * _scale );
-                _pDrawList->AddRectFilled( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Background" ) ), 8.0f );
-                _pDrawList->AddRect( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Border" ) ), 8.0f, 0, 1.5f );
-                _pDrawList->AddText( ImVec2( _boxMin.x + 10.0f, _boxMin.y + 6.0f ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Title" ) ), "INPUT OVERLAY" );
+                _pDrawList->AddRectFilled( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Background" ) ), kBoxRounding );
+                _pDrawList->AddRect( _boxMin, boxMax, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Border" ) ), kBoxRounding, 0, kBorderWidth );
+                _pDrawList->AddText( ImVec2( _boxMin.x + kTitleOffsetX, _boxMin.y + kTitleOffsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "Title" ) ), "INPUT OVERLAY" );
             }
 
             /** @brief 양쪽 스틱과 두 트리거를 그립니다. 패드가 없으면 모두 가운데 · 0 입니다. */
             void drawSticksAndTriggers( const ViewportInputOverlayState& state ) const
             {
-                const float32 stickRadius = 24.0f * _scale;
-                drawStick( at( 40.0f, 55.0f ), stickRadius, state._leftStick, 4.0f );
-                drawStick( at( 105.0f, 75.0f ), stickRadius * 0.8f, state._rightStick, 3.5f );
+                const float32 stickRadius = kStickRadius * _scale;
+                drawStick( at( kLeftStickX, kLeftStickY ), stickRadius, state._leftStick, kLeftStickDotRadius );
+                drawStick( at( kRightStickX, kRightStickY ), stickRadius * kRightStickScale, state._rightStick, kRightStickDotRadius );
 
-                const ImVec2 ltBarMin = ImVec2( _boxMin.x + 10.0f, at( 0.0f, 100.0f ).y );
-                drawTrigger( ltBarMin, at( 70.0f, 110.0f ), state._leftTrigger );
-                drawTrigger( at( 80.0f, 100.0f ), at( 140.0f, 110.0f ), state._rightTrigger );
+                const ImVec2 ltBarMin = ImVec2( _boxMin.x + kTriggerLeft, at( 0.0f, kTriggerTop ).y );
+                drawTrigger( ltBarMin, at( kLeftTriggerRight, kTriggerBottom ), state._leftTrigger );
+                drawTrigger( at( kRightTriggerLeft, kTriggerTop ), at( kRightTriggerRight, kTriggerBottom ), state._rightTrigger );
             }
 
             /** @brief 페이스 버튼 다이아몬드(A · B · X · Y)를 그립니다(`kArrFaceButton`). */
             void drawFaceButtons( const ViewportInputOverlayState& state ) const
             {
-                const ImVec2  faceCenter = at( 200.0f, 60.0f );
-                const float32 btnDist    = 18.0f * _scale;
-                const float32 btnRadius  = 7.0f * _scale;
+                const ImVec2  faceCenter = at( kFaceCenterX, kFaceCenterY );
+                const float32 btnDist    = kFaceButtonDistance * _scale;
+                const float32 btnRadius  = kFaceButtonRadius * _scale;
                 for ( const FaceButton& face : kArrFaceButton )
                 {
                     const bool   bDown    = state.isFaceButtonDown( face._button );
                     const ImVec2 position = ImVec2( faceCenter.x + face._offsetX * btnDist, faceCenter.y + face._offsetY * btnDist );
                     _pDrawList->AddCircleFilled( position, btnRadius, makeOverlayColor( EditorThemeUtil::findColor( bDown ? face._downColorKey : face._upColorKey ) ) );
-                    _pDrawList->AddText( ImVec2( position.x - 3.0f, position.y - 6.0f ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
+                    _pDrawList->AddText( ImVec2( position.x - kFaceLabelOffsetX, position.y - kFaceLabelOffsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ButtonLabel" ) ), face._pLabel );
                 }
             }
 
@@ -70,12 +99,12 @@ namespace sw::editor
             void drawActiveActions( const ViewportInputOverlayState& state ) const
             {
                 const float32 boxH    = kBoxHeight * _scale;
-                float32       offsetY = 100.0f * _scale;
+                float32       offsetY = kActionListTop * _scale;
                 for ( const string& text : state._listActiveAction )
                 {
-                    _pDrawList->AddText( ImVec2( at( 150.0f, 0.0f ).x, _boxMin.y + offsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ActiveAction" ) ), text.c_str() );
-                    offsetY += 14.0f;
-                    if ( offsetY > boxH - 10.0f )
+                    _pDrawList->AddText( ImVec2( at( kActionListX, 0.0f ).x, _boxMin.y + offsetY ), makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "ActiveAction" ) ), text.c_str() );
+                    offsetY += kActionLineHeight;
+                    if ( offsetY > boxH - kActionListBottomMargin )
                         break;
                 }
             }
@@ -122,7 +151,7 @@ namespace sw::editor
             void drawStick( const ImVec2& center, const float32 radius, const float2& stick, const float32 dotRadius ) const
             {
                 _pDrawList->AddCircleFilled( center, radius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickBase" ) ) );
-                _pDrawList->AddCircle( center, radius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ), 16, 1.0f );
+                _pDrawList->AddCircle( center, radius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickRing" ) ), kStickRingSegmentCount, 1.0f );
                 const ImVec2 dot = ImVec2( center.x + stick._x * radius, center.y - stick._y * radius );
                 _pDrawList->AddCircleFilled( dot, dotRadius, makeOverlayColor( SW_THEME_COLOR( "InputOverlay", "StickDot" ) ) );
             }

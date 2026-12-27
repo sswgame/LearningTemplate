@@ -35,12 +35,13 @@ namespace sw::editor
     {
         struct EditorNodeGraphInternal
         {
-            static constexpr float32 kAccentWashAlpha          = 0.16f;
-            static constexpr float32 kSearchFieldColumns       = 29.0f;
-            static constexpr float32 kMinimapNodeAlpha         = 0.55f;
-            static constexpr float32 kPinDotRatio              = 0.3f;
-            static constexpr float32 kPinRingThickness         = 1.5f;
-            static constexpr float32 kSelectionBorderThickness = 3.0f;
+            static constexpr Duration kContentFitDuration       = Duration::fromMilliseconds( 100 ); ///< 내용 맞추기의 전환 시간(imgui-node-editor 는 초 실수로 받는다)
+            static constexpr float32  kAccentWashAlpha          = 0.16f;
+            static constexpr float32  kSearchFieldColumns       = 29.0f;
+            static constexpr float32  kMinimapNodeAlpha         = 0.55f;
+            static constexpr float32  kPinDotRatio              = 0.3f;
+            static constexpr float32  kPinRingThickness         = 1.5f;
+            static constexpr float32  kSelectionBorderThickness = 3.0f;
 
             /** @brief 노드를 놓을 캔버스 위치입니다 — 노드 편집기는 노드 위치를 정수로 내려 든다. 내리지 않은 위치를 데이터에 실으면 다음 프레임에 편집기 위치와 달라 "옮기기" 편집이 하나 더 쌓였다(되돌리기가 추가 대신 그것을 되돌렸다). */
             static float2 toNodePosition( const ImVec2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint.x ), MathUtil::floor( canvasPoint.y ) }; }
@@ -976,7 +977,7 @@ namespace sw::editor
         if ( isCanvasSizeStable( _previousCanvasSize, _canvasSize ) == false )
             return; // 크기가 정해진 다음 프레임에 맞춘다(노드 위치 시드도 그때까지 매 프레임 같은 값으로 걸린다)
 
-        ed::NavigateToContent( 0.1f, 1.0f ); // 작은 그래프는 1:1 에서 가운데로 — 맞추기가 노드를 화면 가득 키우지 않는다(오버레이 포트 패치)
+        ed::NavigateToContent( EditorNodeGraphInternal::kContentFitDuration.toSecondsFloat32(), 1.0f ); // 작은 그래프는 1:1 에서 가운데로 — 맞추기가 노드를 화면 가득 키우지 않는다(오버레이 포트 패치)
         _bNeedsContentFit = SW_FALSE;
     }
 

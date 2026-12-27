@@ -27,6 +27,11 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kHistoryTableLines = 10.0f;
+    } // namespace
+
     /** @brief 컷씬 디버거 창입니다(읽기 전용). */
     class SequenceDebuggerPanel : public EditorPanel
     {
@@ -173,7 +178,7 @@ namespace sw::editor
         }
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##sequence_history", { { "Frame" }, { "Kind" }, { "What" } }, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_ScrollY,
-                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 10.0f ) } );
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kHistoryTableLines ) } );
             if ( table.isOpen() == false )
                 return;
             for ( const SequenceDebuggerHistoryRow& row : _viewState._listHistory )
