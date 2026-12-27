@@ -52,31 +52,43 @@ namespace sw
         RightStick, ///< 오른쪽 스틱이 커서를 움직인다
     };
 
+    // 바인딩 종류의 목록이다. 열거자(`BindingKind`)와 종류 표(`BindingKinds`, `ActionBinding.cpp`)가 여기서 나온다 — 종류를 더하면 여기 한 줄이고,
+    // 그 종류를 평가하고(`InputMap::evaluateBindingDown`) 읽고 쓰는(`InputRemapSerializer.cpp`) 일은 각자의 갈래에 적는다.
+    // 칸은 이름, 입력 맵 XML 의 바인딩 원소 이름(단축키는 `<bind modifier=…>` 라 단일 슬롯과 같다), 키 충돌 검사가 훑을 슬롯 수(0 이면 특정 키를 점유하지 않는다),
+    // 키 하나로 다시 잡을 때 바뀌는 슬롯(`kNoRebind` 면 키 하나로는 못 바꾼다), 이번 프레임의 이동량인지(`BindingKinds::isRelative`), 슬롯이 받는 장치(`kAnyDevice` 면 아무 장치)다.
+    // `kNoRebind` · `kAnyDevice` 는 표를 펼치는 `ActionBinding.cpp` 의 이름이다. 키보드 · 마우스 전용 칸은 파일 형식(`<chord>` · `<vector2d>` · `<virtualJoystick>`)이 슬롯을 키 · 마우스 버튼 이름으로만 적어서다.
+    // clang-format off
+#define SW_BINDING_KIND_LIST( X )                                                                                                                                                         \
+    X( SingleSlot,        "bind",            1, 0,         false, kAnyDevice )                /* 단일 Key / MouseButton / GamepadButton */                                               \
+    X( Axis1DComposite,   "axis1d",          2, kNoRebind, false, kAnyDevice )                /* 1D 축 합성 (Negative Slot: -1.0, Positive Slot: +1.0) */                                \
+    X( Vector2DComposite, "vector2d",        4, kNoRebind, false, InputDeviceKind::Keyboard ) /* 2D 벡터 합성 (Up, Down, Left, Right 4방향) */                                           \
+    X( GamepadStick2D,    "stick",           0, kNoRebind, false, kAnyDevice )                /* 게임패드 아날로그 스틱 (Left / Right) */                                                \
+    X( Chord,             "chord",           2, 1,         false, InputDeviceKind::Keyboard ) /* 조합 키 (Modifier Slot + Trigger Slot) */                                               \
+    X( MouseDelta2D,      "mouseDelta",      0, kNoRebind, true,  kAnyDevice )                /* 마우스 2D 센서 델타 (FPS/TPS 룩 벡터) */                                                \
+    X( Shortcut,          "bind",            1, 0,         false, InputDeviceKind::Keyboard ) /* 다중 수정자 마스크 + 키 조합 (Ctrl + Shift + Key) */                                    \
+    X( AnyKey,            "anyKey",          0, kNoRebind, false, kAnyDevice )                /* 임의의 키/버튼 입력 ("Press Any Key") */                                                \
+    X( VirtualJoystick2D, "virtualJoystick", 1, kNoRebind, false, InputDeviceKind::Mouse )    /* 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용) */                \
+    X( MouseWheel1D,      "mouseWheel",      0, kNoRebind, true,  kAnyDevice )                /* 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다. */ \
+    X( GamepadGyro2D,     "gyro",            0, kNoRebind, true,  InputDeviceKind::Gamepad )  /* 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_holdAction` 이 있으면 조준 중 판정에 씁니다. */
+    // clang-format on
+
+#define SW_BINDING_KIND_ENUMERATOR( id, xmlName, conflictSlotCount, rebindSlotIndex, bRelative, slotDevice ) id,
+    /** @brief 바인딩 종류입니다(`SW_BINDING_KIND_LIST`). */
     ENUM()
     enum class BindingKind : uint8
     {
-        SingleSlot = 0,    ///< 단일 Key / MouseButton / GamepadButton
-        Axis1DComposite,   ///< 1D 축 합성 (Negative Slot: -1.0, Positive Slot: +1.0)
-        Vector2DComposite, ///< 2D 벡터 합성 (Up, Down, Left, Right 4방향)
-        GamepadStick2D,    ///< 게임패드 아날로그 스틱 (Left / Right)
-        Chord,             ///< 조합 키 (Modifier Slot + Trigger Slot)
-        MouseDelta2D,      ///< 마우스 2D 센서 델타 (FPS/TPS 룩 벡터)
-        Shortcut,          ///< 다중 수정자 마스크 + 키 조합 (Ctrl + Shift + Key)
-        AnyKey,            ///< 임의의 키/버튼 입력 ("Press Any Key")
-        VirtualJoystick2D, ///< 마우스 드래그 기반 가상 조이스틱(온스크린 스틱 프로토타이핑/테스트용)
-        MouseWheel1D,      ///< 마우스 휠 이번 프레임 이동량(한 칸 = 1, 위가 +)을 읽는 1D 축. 핫바 넘기기와 확대에 쓴다.
-        GamepadGyro2D,     ///< 패드 자이로가 이번 프레임에 돈 각(도). x = 오른쪽, y = 아래(마우스 이동과 같은 부호). `_holdAction` 이 있으면 조준 중 판정에 씁니다.
-        Count              ///< 종류 개수. 저장하지 않으며, `kArrBindingKindInfo` 의 크기를 컴파일 시점에 맞추는 데만 쓴다.
+        SW_BINDING_KIND_LIST( SW_BINDING_KIND_ENUMERATOR )
+        Count ///< 종류 개수. 저장하지 않는다.
     };
+#undef SW_BINDING_KIND_ENUMERATOR
 
     /**
      * @struct BindingKinds
-     * @brief `BindingKind` 하나에 딸린 값을 모아 둔 테이블입니다. 종류를 늘릴 때 고칠 곳은 이 테이블의 한 줄뿐입니다.
+     * @brief `BindingKind` 하나에 딸린 값을 모아 둔 테이블입니다. 줄은 열거자와 같은 목록(`SW_BINDING_KIND_LIST`)에서 나온다.
      *
      * [왜 테이블인가]
      * 종류마다 딸린 값(충돌 검사의 슬롯 수, 저장과 로드에 쓰는 이름)을 switch 여러 곳에 흩어 두면
-     * 종류를 늘릴 때 고칠 곳이 흩어지고 값끼리 어긋납니다. 그래서 테이블을 기준으로 두고,
-     * `Count` 와의 `static_assert` 가 빠진 줄을 컴파일 오류로 만듭니다.
+     * 종류를 늘릴 때 고칠 곳이 흩어지고 값끼리 어긋납니다. 그래서 목록을 기준으로 두고 열거자와 표의 줄을 함께 냅니다.
      *
      * [왜 리플렉션을 쓰지 않는가]
      * 키 이름은 `getEnumName`(리플렉션 레지스트리)으로 얻지만, 여기서는 쓰지 않습니다.

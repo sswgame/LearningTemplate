@@ -390,19 +390,10 @@ namespace sw
                             writeTextStep( writer, event, outResult );
                             break;
                         }
-                        case RawInputEventKind::None:
-                        case RawInputEventKind::GamepadConnectionChanged:
-                        case RawInputEventKind::TextComposition:
-                        case RawInputEventKind::FocusGained:
-                        case RawInputEventKind::FocusLost:
-                        case RawInputEventKind::PointerEntered:
-                        case RawInputEventKind::PointerLeft:
-                        case RawInputEventKind::TouchDown: // 시나리오에 터치 단계가 없다
-                        case RawInputEventKind::TouchMove:
-                        case RawInputEventKind::TouchUp:
+                        default:
                         {
-                            // 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은 창과 장치의 상태라
-                            // 시나리오 단계로 낼 뜻이 없다(실행기는 창을 가진 채 입력만 넣는다).
+                            // 시나리오 단계가 없는 종류는 못 쓴 이벤트로 센다. 조합 중 글자는 확정 뒤 TextInput 으로 다시 오고, 포커스 · 포인터 출입 · 패드 연결은
+                            // 창과 장치의 상태라 단계로 낼 뜻이 없으며(실행기는 창을 가진 채 입력만 넣는다), 시나리오에 터치 단계가 없다.
                             ++outResult._skippedEventCount;
                             break;
                         }

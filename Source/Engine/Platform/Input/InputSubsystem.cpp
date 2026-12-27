@@ -1438,20 +1438,9 @@ namespace sw
                 postWindowStateEvent( RawInputEvent::makePointerCrossing( input._kind == PlatformInputKind::PointerEnter ) );
                 break;
             }
-            case PlatformInputKind::KeyDown:
-            case PlatformInputKind::KeyUp:
-            case PlatformInputKind::TouchDown:
-            case PlatformInputKind::TouchMove:
-            case PlatformInputKind::TouchUp:
-            case PlatformInputKind::GamepadKeyDown:
-            case PlatformInputKind::GamepadKeyUp:
-            case PlatformInputKind::GamepadAxis:
-            case PlatformInputKind::GamepadConnected:
-            case PlatformInputKind::GamepadDisconnected:
-            case PlatformInputKind::DeviceGyro:
-            case PlatformInputKind::GamepadGyro:
+            default:
             {
-                break; // 부르는 쪽이 맡는다
+                break; // 포인터 · 창 상태가 아닌 종류(키 · 손가락 · 패드 · 자이로)는 부르는 쪽이 맡는다
             }
         }
     }

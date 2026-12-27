@@ -36,36 +36,14 @@ namespace sw
 
     hashed_string WesternInteractionComponent::findKindID() const
     {
+        // 종류마다 싣는 칸은 목록(`SW_WESTERN_INTERACTION_KIND_LIST`)의 둘째 칸이다.
         switch ( _kind )
         {
-            case WesternInteractionKind::Crime:
-                return _crime.key();
-            case WesternInteractionKind::HonorAction:
-            case WesternInteractionKind::SilenceWitness:
-                return _honorAction.key();
-            case WesternInteractionKind::Hunt:
-                return _animal.key();
-            case WesternInteractionKind::Eat:
-                return _food.key();
-            case WesternInteractionKind::ChangeClothes:
-                return _clothing.key();
-            case WesternInteractionKind::Skin:
-            case WesternInteractionKind::SellPelts:
-            case WesternInteractionKind::SellCarcasses:
-            case WesternInteractionKind::PayBounty:
-            case WesternInteractionKind::Surrender:
-            case WesternInteractionKind::ServeSentence:
-            case WesternInteractionKind::PayBail:
-            case WesternInteractionKind::Escape:
-            case WesternInteractionKind::ReturnGoods:
-            case WesternInteractionKind::Checkout:
-            case WesternInteractionKind::Cargo:
-            case WesternInteractionKind::CleanWeapon:
-                return hashed_string{};
-            case WesternInteractionKind::BuyProperty:
-                return _business.key();
-            case WesternInteractionKind::PickGoods:
-                return _goods.key();
+#define SW_WESTERN_INTERACTION_KIND_ID( id, componentID, bAllowedInCell ) \
+    case WesternInteractionKind::id:                                      \
+        return componentID;
+            SW_WESTERN_INTERACTION_KIND_LIST( SW_WESTERN_INTERACTION_KIND_ID )
+#undef SW_WESTERN_INTERACTION_KIND_ID
         }
         return hashed_string{}; // 열거자는 위가 전부다(covered-switch) — 닿지 않는다
     }
