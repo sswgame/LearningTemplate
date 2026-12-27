@@ -325,7 +325,7 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
+                if ( pFlow->requestJoinHub( *pSession, address ) == false )
                     return DevCommandFailure::make( "hub.online: joining the hub is refused" );
                 return DevCommandReply::ok( "hub.online: hub ticket sent" );
             }

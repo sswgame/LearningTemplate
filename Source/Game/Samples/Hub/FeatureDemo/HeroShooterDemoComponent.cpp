@@ -347,7 +347,7 @@ namespace sw
         {
             const HeroSeat* pSeat   = _roster.findSeat( seatIndex );
             const float32   percent = _roster.getUltimateFill( _rosterRules, seatIndex ) * Internal::kPercent;
-            seats.appendFormat( "%#%#:%#", seatIndex > 0 ? " " : "", pSeat->_hero.empty() ? "-" : pSeat->_hero.c_str(), static_cast<int32>( percent + 0.5f ) );
+            seats.appendFormat( "%#%#:%#", seatIndex > 0 ? " " : "", pSeat->_hero.empty() ? "-" : pSeat->_hero.c_str(), MathUtil::roundToInt<int32>( percent ) );
         }
         _heroText = seats.toString();
 

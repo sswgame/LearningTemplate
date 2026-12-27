@@ -370,8 +370,9 @@ namespace sw
             const ItemDef* const       pItem  = pPiece != nullptr ? bag.getCatalog().find( pPiece->_itemID ) : nullptr;
             if ( pItem == nullptr || pItem->_bBound )
                 continue;
-            const int32 start = pItem->_value > 0 ? pItem->_value : 1;
-            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", start * 2 ).str(), "auctionList", slot, start, start * 2 );
+            const int32 start  = pItem->_value > 0 ? pItem->_value : 1;
+            const int32 buyout = start * 2;
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", buyout ).str(), "auctionList", slot, start, buyout );
         }
         if ( countAuctionMail() > 0 )
             addCommandRow( SW_LOCKEYREF( "Commerce", "ClaimMail" ), "auctionClaim" );
@@ -529,7 +530,7 @@ namespace sw
 
     int32 CommerceDemoComponent::getCargoPercent() const
     {
-        return _contract.isActive() ? static_cast<int32>( _contract.getCondition() * CommerceDemoComponentInternal::kPercent + 0.5f ) : 0;
+        return _contract.isActive() ? MathUtil::roundToInt<int32>( _contract.getCondition() * CommerceDemoComponentInternal::kPercent ) : 0;
     }
 
     bool CommerceDemoComponent::submitCommand( const CommerceCommand& command )

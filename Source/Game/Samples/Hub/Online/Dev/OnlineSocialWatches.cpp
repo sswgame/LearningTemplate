@@ -191,7 +191,7 @@ namespace sw
                 }
                 else if ( listArgument[0] == "list" && listArgument.size() == 1 )
                 {
-                    if ( ( pFlow->getFriends().refresh() ) == false )
+                    if ( pFlow->getFriends().refresh() == false )
                         return DevCommandFailure::make( "hub.online.friend: the list is busy" );
                     return DevCommandReply::ok( "hub.online.friend: list sent" );
                 }
@@ -294,7 +294,7 @@ namespace sw
                 {
                     const Inventory* const pBag     = findServerBag();
                     const vector<int32>    listSlot = pBag != nullptr ? collectServerSlots( *pBag, listArgument[2] ) : vector<int32>{};
-                    if ( listSlot.empty() )
+                    if ( pBag == nullptr || listSlot.empty() )
                         return DevCommandFailure::make( "hub.online.trade: no such equipment in the inventory (run hub.online.wallet first)" );
                     vector<LedgerAssetAmount> listLeg;
                     if ( ( TradeClient::makeLegs( *pBag, { listSlot.front() }, &tryMakeItemAssetID, listLeg ) == TradeResult::Ok ) == false )
