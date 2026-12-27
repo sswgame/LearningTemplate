@@ -139,7 +139,7 @@ namespace sw
             return isEndMarker( value ) == false;
         }
 
-        /** @brief @p value 가 끝 표식(`Count`)이거나 그 뒤인지입니다. 표식이 없는 열거형은 늘 false 입니다. 끝 표식은 열거 크기 표의 칸 수라 글 읽기(`tryParse` · `tryParseText`)가 값으로 받지 않습니다. */
+        /** @brief @p value 가 끝 표식(`Count`)이거나 그 뒤인지입니다. 표식이 없는 열거형은 늘 false 입니다. 끝 표식은 열거 크기 표의 칸 수라 글 읽기(`tryParse` · `tryParseText`)와 바이너리 읽기(`ValueSerializer`)가 값으로 받지 않습니다. */
         [[nodiscard]] bool isEndMarker( int64 value ) const noexcept
         {
             return _bHasCount != SW_FALSE && value >= _countValue;
@@ -245,7 +245,8 @@ namespace sw
         /**
          * @brief 이름 해시로 열거자 값을 찾습니다. 지금 이름의 해시가 옛 이름(리다이렉트)의 해시보다 먼저입니다.
          * @details 바이너리는 열거자를 이 해시로 저장한다. 값이 아니라 이름이 열거자의 정체성이기 때문이다.
-         *          표식 값(`Invalid`, `Count`)도 받으며, 이 규칙은 `tryParseText` 와 같다. 필드에 들어 있는 값을 적힌 그대로 읽는다.
+         *          표식 값(`Invalid` · `Count`)도 표에 있는 대로 돌려준다. 끝 표식 거절은 읽는 쪽(`ValueSerializer` 의 열거 바이너리 읽기)이 한다.
+         *          읽기 실패 되돌리기는 끝 표식도 돌려놓아야 해서, 거절은 읽기 문맥을 아는 쪽에 둔다.
          *          이름 해시는 대소문자를 구분하지 않는다(`hashed_string` 이 그렇다). 바이너리는 엔진이 쓴 해시라 철자가 갈릴 일이 없고, 텍스트 읽기는 철자 그대로 견준다.
          *          옛 이름(`ValueAlias` · `Removed`)은 실제 게임 데이터가 생긴 뒤 이름을 바꾸거나 지울 때 쓰는 수단이고, 그 전에는 데이터를 새 이름으로 다시 쓴다.
          */
