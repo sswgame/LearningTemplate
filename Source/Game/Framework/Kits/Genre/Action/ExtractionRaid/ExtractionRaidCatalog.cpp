@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/Ray.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -29,6 +30,28 @@ namespace sw
         }
     } // namespace
 
+    bool ExtractionRaidWallDef::isCrossedBy( const float2& from, const float2& to ) const
+    {
+        // 축마다의 슬랩 판정(`Ray::clipSlab`)에 방향 대신 선분 그대로를 넣어, 거리 구간 [0, 1] 이 선분의 처음과 끝이 된다.
+        const float2  span      = to - from;
+        const float32 halfX     = _sizeX * 0.5f;
+        const float32 halfZ     = _sizeZ * 0.5f;
+        float32       nearRatio = 0.0f;
+        float32       farRatio  = 1.0f;
+        const bool    bInX      = Ray::clipSlab( from._x, span._x, _x - halfX, _x + halfX, nearRatio, farRatio );
+        return bInX && Ray::clipSlab( from._y, span._y, _z - halfZ, _z + halfZ, nearRatio, farRatio );
+    }
+
+    void ExtractionRaidWallDef::appendCorners( float32 margin, vector<float2>& inoutListCorner ) const
+    {
+        const float32 halfX = _sizeX * 0.5f + margin;
+        const float32 halfZ = _sizeZ * 0.5f + margin;
+        inoutListCorner.push_back( float2{ _x - halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z - halfZ } );
+        inoutListCorner.push_back( float2{ _x + halfX, _z + halfZ } );
+        inoutListCorner.push_back( float2{ _x - halfX, _z + halfZ } );
+    }
+
     ExtractionRaidCatalog::ExtractionRaidCatalog()
         : _rules{}
         , _base{}
@@ -37,6 +60,7 @@ namespace sw
         , _healCatalog{}
         , _listSupply{}
         , _exitCatalog{}
+        , _listWall{}
         , _crateCatalog{}
         , _botCatalog{}
     {
@@ -47,6 +71,25 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> builder;
         builder.appendFormat( "raid.%#.stash", _rules._stash.c_str() );
         return builder.toString();
+    }
+
+    bool ExtractionRaidCatalog::isBlocked( const float2& from, const float2& to ) const
+    {
+        for ( const ExtractionRaidWallDef& wall : _listWall )
+        {
+            if ( wall.isCrossedBy( from, to ) )
+                return true;
+        }
+        return false;
+    }
+
+    bool ExtractionRaidCatalog::validateOutsideWall( ValidationContext& context, const utf8* pElement, const utf8* pID, float32 x, float32 z ) const
+    {
+        const float2 point{ x, z };
+        if ( isBlocked( point, point ) == false )
+            return true;
+        context.addError( "ExtractionRaidCatalog.InsideWall", "<%#> '%#' 의 자리 (%#, %#)가 <Wall> 안입니다(닿을 수도 볼 수도 없습니다)", pElement, pID, x, z );
+        return false;
     }
 
     XMLElementReadResult ExtractionRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -61,6 +104,7 @@ namespace sw
             Element::of<&ExtractionRaidCatalog::_healCatalog>( "Heal" ),
             Element::of<&ExtractionRaidCatalog::_listSupply>( "Supply" ),
             Element::of<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ),
+            Element::of<&ExtractionRaidCatalog::_listWall>( "Wall" ),
             Element::of<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ),
             Element::of<&ExtractionRaidCatalog::_botCatalog>( "Bot" ),
         };
@@ -79,6 +123,19 @@ namespace sw
         {
             context.addError( "ExtractionRaidCatalog.StashNotFileName", "<Rules stash=\"%#\"> 는 진행 파일 이름이 되므로 소문자 · 숫자 · '_' · '-' 로 짧게 적습니다", _rules._stash.c_str() );
             bValid = false;
+        }
+        bValid = validateOutsideWall( context, "Base", "", _base._x, _base._z ) && bValid;
+        for ( const ExtractionRaidExitDef& exit : _exitCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Exit", exit._id.c_str(), exit._x, exit._z ) && bValid;
+        }
+        for ( const ExtractionRaidCrateDef& crate : _crateCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Crate", crate._id.c_str(), crate._x, crate._z ) && bValid;
+        }
+        for ( const ExtractionRaidBotDef& bot : _botCatalog.getAll() )
+        {
+            bValid = validateOutsideWall( context, "Bot", bot._id.c_str(), bot._x, bot._z ) && bValid;
         }
         return bValid ? result : XMLElementReadResult::makeFailed();
     }

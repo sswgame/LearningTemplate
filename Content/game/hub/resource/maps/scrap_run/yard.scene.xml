@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="ScrapRunYard">
-	<!-- 고철 원정 무대(탑다운 익스트랙션) — 기지 · 탈출구 · 상자 · 봇과 규칙은 definitions/scrap_run/yard.extractionraid.xml, 아이템은 scrap_run.items.xml.
-	     땅 · 기지 · 탈출구 · 상자 · 봇은 Raid 오브젝트의 뷰가 규칙 상태에서 그린다(씬에 따로 놓지 않는다). -->
+	<!-- 고철 원정 무대(탑다운 익스트랙션) — 기지 · 탈출구 · 벽 · 상자 · 봇과 규칙은 definitions/scrap_run/yard.extractionraid.xml, 아이템은 scrap_run.items.xml.
+	     땅 · 기지 · 탈출구 · 벽 · 상자 · 봇은 Raid 오브젝트의 뷰가 규칙 상태에서 그린다(씬에 따로 놓지 않는다). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -69,6 +69,7 @@
 					                             _groundColor="0.33,0.3,0.27,1"
 					                             _baseColor="0.25,0.5,0.6,1"
 					                             _exitColor="0.35,0.75,0.4,1"
+					                             _wallColor="0.45,0.42,0.4,1"
 					                             _crateColor="0.75,0.6,0.25,1"
 					                             _playerColor="0.95,0.85,0.45,1"
 					                             _botColor="0.6,0.35,0.3,1"

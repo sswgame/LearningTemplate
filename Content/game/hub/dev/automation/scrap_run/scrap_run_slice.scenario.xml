@@ -9,6 +9,7 @@
 -->
 <Scenario name="game.scrap_run.scrap_run_slice" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="scraprun"/>
+	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="ExtractionRaid.Phase" is="Base" timeoutFrames="120"/>
 	<!-- 앞 실행의 보관함을 지운다. 보급(탄 24 · 붕대 2)만 남는다 -->
 	<DevCommand line="extractionraid.reset_stash Raid"/>

@@ -109,6 +109,27 @@
 		       text="구간 동안 보일 자막 줄의 현지화 키(Namespace.Key)입니다."
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="알 수 없음" sourceHash="498865c7bd1f3959" />
+		<entry key="ExtractionRaid.BasePrompt"
+		       text="꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격"
+		       sourceHash="f5561478431201f7" />
+		<entry key="ExtractionRaid.Extracted"
+		       text="탈출했다 — 가방이 보관함으로 갔다"
+		       sourceHash="9b9b9b003ad46418" />
+		<entry key="ExtractionRaid.Extracting" text="탈출하는 중 — 버텨라" sourceHash="cd5ca4f3bc4edf1f" />
+		<entry key="ExtractionRaid.Lost"
+		       text="돌아오지 못했다 — 가방을 잃었다"
+		       sourceHash="0f271dec20c1d466" />
+		<entry key="ExtractionRaid.Raid"
+		       text="남은 시간 {time}  탄 {rounds}  보이는 적 {visible}"
+		       sourceHash="4479d710c45cc1d1" />
+		<entry key="ExtractionRaid.Settled" text="보관 {kept}개  잃음 {lost}개" sourceHash="0a6c83092cb6fff5" />
+		<entry key="ExtractionRaid.Stash" text="보관함 {count}개" sourceHash="ec0999d14cf94ef9" />
+		<entry key="ExtractionRaid.StashSelected"
+		       text="보관함 {count}개  고른 칸 {item} x{amount}"
+		       sourceHash="bcc96e06802b62e1" />
+		<entry key="ExtractionRaid.Status"
+		       text="HP {health}  출혈 {bleed}  방어 {armor}  가방 {bag}"
+		       sourceHash="ab92ba26f4d16e43" />
 		<entry key="Free camera" text="자유 카메라" sourceHash="260c1e98eef465ca" />
 		<entry key="Game Rules" text="게임 규칙" sourceHash="4bb06bc21bd22200" />
 		<entry key="Keep" text="유지" sourceHash="d60a7dde73859828" />

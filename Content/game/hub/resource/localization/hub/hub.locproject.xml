@@ -154,6 +154,12 @@
 				<item>Enemy</item>
 			</elements>
 		</rule>
+		<rule files=".extractionraid.xml" attribute="name" kind="Text" context="Extraction raid name">
+			<elements>
+				<item>Bot</item>
+				<item>Exit</item>
+			</elements>
+		</rule>
 		<rule files=".fighters.xml" attribute="name" kind="Text" context="Fighter name">
 			<elements>
 				<item>Fighter</item>
