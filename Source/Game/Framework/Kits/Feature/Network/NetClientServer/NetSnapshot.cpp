@@ -239,6 +239,23 @@ namespace sw
         }
         if ( bAppended )
             VectorUtil::sort( listWritten, Ascending<&NetSentObject::_netObjectID>{} );
+
+        // 기록(받는 쪽이 가질 목록)이 관련 복제 객체를 모두 담았는지 알린다 — 둘 다 id 오름차순이라 나란히 걷는다. 받는 쪽은 이 값으로 기준 없는 본문에서 못 실린 것을 지우지 않고 이어 둔다.
+        // 받는 쪽이 읽지 않는 크기의 복제 객체는 영영 실리지 않으니 세지 않는다(세면 그것이 관련 있는 동안 이어 둔 것을 거두지 못한다).
+        size_t writtenCursor = 0;
+        bool   bComplete     = true;
+        for ( const uint32 worldIndex : listRelevant )
+        {
+            const NetObjectState& netObject = listWorld[worldIndex];
+            while ( writtenCursor < listWritten.size() && listWritten[writtenCursor]._netObjectID < netObject._netObjectID )
+            {
+                ++writtenCursor;
+            }
+            const bool bRecorded   = writtenCursor < listWritten.size() && listWritten[writtenCursor]._netObjectID == netObject._netObjectID;
+            const bool bNeverSends = static_cast<int32>( netObject._buffer.size() ) > kMaxNetObjectBytes;
+            bComplete              = bComplete && ( bRecorded || bNeverSends );
+        }
+        outBody._bComplete = bComplete;
     }
 
     NetSnapshot::ReadResult NetSnapshot::readDelta( const NetSnapshotBody& body, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot )
@@ -251,11 +268,20 @@ namespace sw
         outSnapshot._ownerState            = body._ownerState;
         outSnapshot._firstMissingInputTick = body._firstMissingInputTick;
         // 기준에서 시작한다. 벡터 복사 대입은 이미 있는 원소에 대입하므로 @p outSnapshot 의 복제 객체 버퍼 용량을 재사용한다.
+        // 기준 없는 본문이 다 싣지 못했으면 지난 스냅샷의 복제 객체를 이어 두고 표시한다 — 지우면 못 실린 것이 사라졌다가 뒤 델타에 다시 서고, 그 사이 받는 쪽의 몸이 거둬진다.
         vector<NetObjectState>& listNetObject = outSnapshot._listNetObject;
-        if ( body._bHasBaseline )
+        const bool              bCarry        = body._bHasBaseline == false && body._bComplete == false && pBaseline != nullptr;
+        if ( body._bHasBaseline || bCarry )
             listNetObject = pBaseline->_listNetObject;
         else
             listNetObject.clear();
+        if ( bCarry )
+        {
+            for ( NetObjectState& netObject : listNetObject )
+            {
+                netObject._bCarried = true;
+            }
+        }
         if ( body._listRemoved.empty() == false )
         {
             vector<uint32> listRemoved = body._listRemoved;
@@ -285,9 +311,15 @@ namespace sw
             NetObjectState* pNetObject = NetSnapshotInternal::findSorted( listNetObject, baselineCount, full._netObjectID );
             if ( pNetObject == nullptr )
                 pNetObject = &listNetObject.emplace_back( NetObjectState{ {}, full._netObjectID, *typeID } );
-            pNetObject->_typeID = *typeID;
-            pNetObject->_buffer = full._state;
+            pNetObject->_typeID   = *typeID;
+            pNetObject->_buffer   = full._state;
+            pNetObject->_bCarried = false; // 서버가 다시 실었다
         }
+        // 서버가 가져야 할 것을 다 실었다 — 아직 이어 둔 채인 것은 서버가 더는 보내지 않는 복제 객체다(기록에 없어 사라짐으로도 오지 않는다).
+        const auto isCarried = []( const NetObjectState& netObject )
+        { return netObject._bCarried; };
+        if ( body._bComplete )
+            VectorUtil::removeIf( listNetObject, isCarried );
         outSnapshot.sortNetObjects();
         // 한 메시지가 새 복제 객체 하나를 두 번 실으면 같은 id 가 둘 남아 이분 탐색이 어느 쪽인지 모른 채 고른다. 서버는 그런 메시지를 만들지 않는다.
         const bool bDuplicated = std::adjacent_find( listNetObject.begin(), listNetObject.end(), []( const NetObjectState& lhs, const NetObjectState& rhs )
