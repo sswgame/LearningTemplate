@@ -85,7 +85,12 @@ namespace sw
     {
         CookRecord record;
         if ( _derivedDataCache.readRecord( makeActionKey( desc, outputID ), record ) == false )
+        {
+            // 기록이 없으면 이 키로는 처음 굽는 것이다. 키의 값을 남긴다 — 없으면 "재사용 0" 을 캐시 결함과 가를 수 없다(대상 · 코드 지문 · 설정 가운데 무엇이 바뀌었는지 앞 로그와 견준다).
+            SW_LOG_INFO_ID( "CookCache.CookNoRecordForKey", "쿠킹: '%#' 는 이 키의 기록이 없어 굽는다 - 대상 '%#' · 쿠커 코드 지문 %# · 설정 %# 으로는 처음이다", outputID, desc._target,
+                            desc.getCodeDigest(), desc._settingsHash );
             return false;
+        }
         // `isFresh` 를 부른 뒤 이유를 찾으면 입력 파일을 두 번 해시한다 — 바뀐 입력을 한 번 찾아 판정과 이유에 함께 쓴다.
         const CookInput* const pChanged = record.findChangedInput();
         if ( pChanged != nullptr || record.isKeyCurrent( desc ) == false )
