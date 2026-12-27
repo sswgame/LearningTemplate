@@ -229,9 +229,10 @@ namespace sw
         const hashed_string giftActivity{ BondRules::kGiftActivity };
         if ( _pReputation->canPerform( CreatureTownInternal::makeFactionID( speciesID ), giftActivity, getDay() ) != BondResult::Ok )
             return CreatureInteractResult::LimitReached;
-        if ( inventory.consumeItem( itemID, 1 ) == false )
+        vector<InventorySlot> listGift; // 취향이 건넨 조각의 품질을 본다
+        if ( inventory.takeItem( itemID, 1, listGift ) == false )
             return CreatureInteractResult::MissingItem;
-        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ) ); // 위에서 Ok 를 확인했다
+        (void)performActivity( speciesID, BondRules::kGiftActivity, inventory.getCatalog().find( itemID ), listGift.back()._quality ); // 위에서 Ok 를 확인했다
         return CreatureInteractResult::Ok;
     }
 
@@ -606,11 +607,11 @@ namespace sw
         }
     }
 
-    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift )
+    bool CreatureTown::performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift, int32 giftQuality )
     {
         const hashed_string   factionID  = CreatureTownInternal::makeFactionID( speciesID );
         const optional<int32> tierBefore = _pReputation->getTierIndex( factionID );
-        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), pGift ) != BondResult::Ok )
+        if ( _pReputation->perform( factionID, hashed_string( pActivityID ), getDay(), pGift, giftQuality ) != BondResult::Ok )
             return false;
         if ( _pReputation->getTierIndex( factionID ) != tierBefore )
             _eventBuffer.push( CreatureTownEvent{ speciesID, _pReputation->getTierName( factionID ), _pReputation->getValue( factionID ), CreatureTownEvent::Kind::FriendshipTierChanged } );

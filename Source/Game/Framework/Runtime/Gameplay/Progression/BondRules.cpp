@@ -21,13 +21,13 @@ namespace sw
         return VectorUtil::findBy<&BondActivityDef::_id>( _listActivity, activityID );
     }
 
-    const BondTasteDef* BondRules::findTaste( const ItemDef& gift ) const
+    const BondTasteDef* BondRules::findTaste( const ItemDef& gift, int32 giftQuality ) const
     {
         const BondTasteDef* pByItem = VectorUtil::findBy<&BondTasteDef::_itemID>( _listTaste, CatalogKey<ItemDef>{ gift._id } );
         if ( pByItem != nullptr )
             return pByItem;
-        return VectorUtil::findIf( _listTaste, [&gift]( const BondTasteDef& taste )
-        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality ); } );
+        return VectorUtil::findIf( _listTaste, [&gift, giftQuality]( const BondTasteDef& taste )
+        { return taste._tag.isValid() && gift.matchesTag( taste._tag, taste._minQuality, giftQuality ); } );
     }
 
     optional<int32> BondRules::computeTierIndex( int32 value ) const
@@ -65,7 +65,7 @@ namespace sw
         return bRaises && bFullToday ? BondResult::DailyCap : BondResult::Ok;
     }
 
-    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32& outPoints ) const
+    BondResult BondRules::consume( BondValue& bond, const hashed_string& activityID, int32 day, const ItemDef* pGift, int32 giftQuality, int32& outPoints ) const
     {
         outPoints               = 0;
         const BondResult result = canPerform( bond, activityID, day );
@@ -90,7 +90,7 @@ namespace sw
         ++pUse->_weekCount;
         bond._bActive = true;
 
-        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift ) : nullptr;
+        const BondTasteDef* pTaste = pGift != nullptr ? findTaste( *pGift, giftQuality ) : nullptr;
         outPoints                  = pTaste != nullptr ? pTaste->_points : findActivity( activityID )->_points;
         const bool bBirthdayGift   = pGift != nullptr && day % _yearDays == _birthday;
         if ( bBirthdayGift )

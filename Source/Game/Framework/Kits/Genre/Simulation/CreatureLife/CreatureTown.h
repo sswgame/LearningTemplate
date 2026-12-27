@@ -271,8 +271,8 @@ namespace sw
         [[nodiscard]] optional<int32> findCreatureIndex( const hashed_string& speciesID ) const;
         bool                          hasRoom( const HabitatInstance& instance ) const;
         void                          notifyHabitatObjectives();
-        /** @brief 호감도 활동을 하고 단계가 바뀌었으면 알립니다(빌린 평판의 이벤트는 꺼내지 않고, 앞뒤 단계를 비교합니다). 횟수를 채웠으면 아무것도 바꾸지 않고 false 입니다. */
-        bool performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift = nullptr );
+        /** @brief 호감도 활동을 하고 단계가 바뀌었으면 알립니다(빌린 평판의 이벤트는 꺼내지 않고, 앞뒤 단계를 비교합니다). 횟수를 채웠으면 아무것도 바꾸지 않고 false 입니다. @p giftQuality 는 건넨 조각의 품질입니다. */
+        bool performActivity( const hashed_string& speciesID, const utf8* pActivityID, const ItemDef* pGift = nullptr, int32 giftQuality = 0 );
         /** @brief 받은 부탁 중 끝난 것에 보상하고 목록에서 뺍니다(실패와 포기는 보상 없이 뺍니다). 일지 이벤트는 꺼내지 않습니다. */
         void collectCompletedRequests();
         /** @brief 부탁 @p questID 를 하는(마을에 사는) 생물에게 호감도를 줍니다. 준 생물이 있으면 true 를 반환합니다. */

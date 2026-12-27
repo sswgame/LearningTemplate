@@ -165,6 +165,8 @@ SW_TEST_CASE( BondTest, TasteMatchesTagAndQuality )
     SW_EXPECT_EQUAL( 110, state.getValue( cook ) );
     SW_REQUIRE_TRUE( state.perform( cook, kGift, 0, items.find( "rock" ) ) == BondResult::Ok ); // 태그가 없으면 활동 점수
     SW_EXPECT_EQUAL( 111, state.getValue( cook ) );
+    SW_REQUIRE_TRUE( state.perform( cook, kGift, 0, items.find( "egg" ), 2 ) == BondResult::Ok ); // 건넨 묶음의 품질 2 는 첫 줄
+    SW_EXPECT_EQUAL( 211, state.getValue( cook ) );
 
     SW_REQUIRE_TRUE( state.perform( guard, kGift, 0, items.find( "egg" ) ) == BondResult::Ok );
     SW_EXPECT_EQUAL( 495, state.getValue( guard ) );

@@ -339,9 +339,16 @@ namespace sw
                 result      = FarmGiftResult::Married;
             }
         }
-        else if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ) ) == BondResult::Ok )
+        else
         {
-            result = FarmGiftResult::Gifted;
+            // 건넬 조각을 먼저 꺼낸다 — 취향이 그 조각의 품질을 본다. 받지 않으면 돌려놓는다(`Inventory::consumeForAction` 과 같은 차례)
+            vector<InventorySlot> listGift;
+            if ( bag.takeItem( item, 1, listGift ) == false )
+                return FarmGiftResult::Refused;
+            if ( reputation.performRequired( npc, BondRules::kGiftActivity, day, bag.getCatalog().find( item ), listGift.back()._quality ) == BondResult::Ok )
+                return FarmGiftResult::Gifted;
+            (void)bag.addStack( listGift.back() ); // 방금 뺀 자리라 들어간다
+            return FarmGiftResult::Refused;
         }
         if ( result != FarmGiftResult::Refused )
             (void)bag.consumeItem( item, 1 ); // 위에서 개수를 봤다

@@ -62,19 +62,19 @@ namespace sw
                 int32 _quality{ 0 };
             };
 
-            /** @brief 태그 재료 @p input 에 아이템 @p pDef 가 맞으면 true 입니다. 카탈로그에 없는 아이템(nullptr)은 맞지 않습니다. */
-            static bool matchesInput( const RecipeTagInputDef& input, const ItemDef* pDef )
+            /** @brief 태그 재료 @p input 에 칸 @p slot(아이템 정의 @p pDef)이 맞으면 true 입니다. 품질은 그 칸의 것이고, 카탈로그에 없는 아이템(nullptr)은 맞지 않습니다. */
+            static bool matchesInput( const RecipeTagInputDef& input, const InventorySlot& slot, const ItemDef* pDef )
             {
-                return pDef != nullptr && pDef->matchesTag( input._tag, input._minQuality );
+                return pDef != nullptr && pDef->matchesTag( input._tag, input._minQuality, slot._quality );
             }
 
-            /** @brief 아이템 @p itemID 가 맞는 @p recipe 의 재료 줄(id · 태그) 수입니다. */
-            static int32 countMatchingLines( const RecipeDef& recipe, const hashed_string& itemID, const ItemDef* pDef )
+            /** @brief 칸 @p slot 이 맞는 @p recipe 의 재료 줄(id · 태그) 수입니다. */
+            static int32 countMatchingLines( const RecipeDef& recipe, const InventorySlot& slot, const ItemDef* pDef )
             {
-                int32 lineCount = recipe._inputs.hasItem( itemID ) ? 1 : 0;
+                int32 lineCount = recipe._inputs.hasItem( slot._itemID ) ? 1 : 0;
                 for ( const RecipeTagInputDef& input : recipe._listTagInput )
                 {
-                    lineCount += matchesInput( input, pDef ) ? 1 : 0;
+                    lineCount += matchesInput( input, slot, pDef ) ? 1 : 0;
                 }
                 return lineCount;
             }
@@ -94,7 +94,7 @@ namespace sw
                         continue;
                     const ItemDef* pDef = inoutInventory.getCatalog().find( pSlot->_itemID );
                     if ( matches( *pSlot, pDef ) )
-                        listMaterial.push_back( MaterialSlot{ slot, countMatchingLines( recipe, pSlot->_itemID, pDef ), pDef != nullptr ? pDef->_quality : 0 } );
+                        listMaterial.push_back( MaterialSlot{ slot, countMatchingLines( recipe, *pSlot, pDef ), pDef != nullptr ? pDef->computeQuality( pSlot->_quality ) : pSlot->_quality } );
                 }
                 VectorUtil::sort<SortStability::Stable>( listMaterial, [&recipe, &inoutInventory]( const MaterialSlot& lhs, const MaterialSlot& rhs )
                 {
@@ -222,8 +222,8 @@ namespace sw
         for ( const RecipeTagInputDef& input : _listTagInput )
         {
             const bool bTaken = RecipeCatalogInternal::takePieces(
-                inoutInventory, *this, input._count, [&input]( const InventorySlot&, const ItemDef* pDef )
-            { return RecipeCatalogInternal::matchesInput( input, pDef ); }, outListTaken );
+                inoutInventory, *this, input._count, [&input]( const InventorySlot& slot, const ItemDef* pDef )
+            { return RecipeCatalogInternal::matchesInput( input, slot, pDef ); }, outListTaken );
             if ( bTaken == false )
                 return false;
         }

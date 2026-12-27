@@ -267,6 +267,37 @@ SW_TEST_CASE( FarmLifeTest, QualityPicksTheRecipeAndTheGiftPoints )
     SW_EXPECT_EQUAL( bag.getItemCount( product ), 3 );
 }
 
+/** @brief [FarmLifeTest] 품질 1 로 거둔 보통 달걀(칸의 품질)은 큰 달걀처럼 품질 레시피와 태그 취향에 맞는다. 품질 없이 거둔 달걀은 활동 점수만 받는다 */
+SW_TEST_CASE( FarmLifeTest, HarvestQualityOnTheStackPicksTheRecipeAndTheGiftPoints )
+{
+    const FarmLifeStateTestInternal data;
+    SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
+    FarmLifeState       state;
+    ReputationState     reputation( data._reputation );
+    Inventory           bag( data._items, 12 );
+    const hashed_string station( "whisk" );
+    const hashed_string egg( "egg" );
+    const hashed_string product( "jam" );
+    const hashed_string neighbor( "neighbor" );
+    (void)bag.addItem( egg, 1 );
+    (void)bag.addItem( egg, 2, 1 ); // 품질 1 로 거둔 둘은 보통 달걀과 다른 칸이다
+    SW_REQUIRE_EQUAL( bag.getSlot( 1 )._quality, 1 );
+
+    SW_REQUIRE_TRUE( state.startMachine( data._recipes, station, bag, 100 ) ); // 먼저 적은 품질 레시피가 품질 1 달걀만 쓴다
+    SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
+    SW_EXPECT_EQUAL( bag.getSlot( 1 )._count, 1 );
+    SW_REQUIRE_TRUE( state.collectMachine( data._recipes, station, bag, 160, 0 ) );
+    SW_EXPECT_EQUAL( bag.getItemCount( product ), 2 );
+
+    // 선물은 뒤쪽 칸(품질 1)부터 나가 태그 취향 점수를 받고, 다음 날 건넨 보통 달걀은 활동 점수다
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 1 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 10 );
+    SW_EXPECT_EQUAL( bag.getSlot( 0 )._count, 1 );
+    SW_EXPECT_TRUE( state.give( data._life.getFamily(), neighbor, egg, reputation, bag, 2 ) == FarmGiftResult::Gifted );
+    SW_EXPECT_EQUAL( reputation.getValue( neighbor ), 18 );
+    SW_EXPECT_EQUAL( bag.getItemCount( egg ), 0 );
+}
+
 SW_TEST_CASE( FarmLifeTest, EatingFoodConsumesOneAndReturnsStamina )
 {
     const FarmLifeStateTestInternal data;

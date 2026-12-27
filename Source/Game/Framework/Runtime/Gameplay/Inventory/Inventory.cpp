@@ -168,9 +168,10 @@ namespace sw
         return MathUtil::clamp( static_cast<int32>( ( room + MathUtil::kLooseEpsilon ) / weight ), 0, count );
     }
 
-    int32 Inventory::addItem( const hashed_string& itemID, int32 count )
+    int32 Inventory::addItem( const hashed_string& itemID, int32 count, int32 quality )
     {
-        if ( itemID.empty() || count <= 0 )
+        const bool bNothingToAdd = itemID.empty() || count <= 0;
+        if ( bNothingToAdd || quality < 0 )
             return 0;
         const ItemDef* pDef     = _pCatalog->find( itemID );
         const int32    maxStack = pDef != nullptr ? pDef->_maxStack : 1;
@@ -180,7 +181,7 @@ namespace sw
         {
             if ( left <= 0 )
                 break;
-            const bool bSkipStack = slot.isEmpty() || slot._itemID != itemID || slot._count >= maxStack || slot.hasInstanceState();
+            const bool bSkipStack = slot.isEmpty() || slot._count >= maxStack || slot.isStackOf( itemID, quality ) == false;
             if ( bSkipStack )
                 continue;
             const int32 moved = MathUtil::min( left, maxStack - slot._count );
@@ -196,6 +197,7 @@ namespace sw
             const int32 moved = MathUtil::min( left, maxStack );
             slot._itemID      = itemID;
             slot._count       = moved;
+            slot._quality     = quality;
             slot._durability  = pDef != nullptr ? pDef->_maxDurability : 0.0f;
             left -= moved;
         }
@@ -204,6 +206,7 @@ namespace sw
             InventorySlot slot{};
             slot._itemID     = itemID;
             slot._count      = MathUtil::min( left, MathUtil::max( 1, maxStack ) );
+            slot._quality    = quality;
             slot._durability = pDef != nullptr ? pDef->_maxDurability : 0.0f;
             left -= slot._count;
             _listSlot.push_back( std::move( slot ) );
@@ -222,9 +225,9 @@ namespace sw
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
         {
-            if ( hasRoomFor( stack._itemID, stack._count ) == false )
+            if ( hasRoomFor( stack._itemID, stack._count, stack._quality ) == false )
                 return false;
-            return addItem( stack._itemID, stack._count ) == stack._count;
+            return addItem( stack._itemID, stack._count, stack._quality ) == stack._count;
         }
         // 닳는 아이템과 인스턴스 상태가 있는 아이템은 그 상태를 유지한 채 빈 슬롯에만 넣는다(같은 id 의 다른 칸과 겹치지 않는다). 모두 들어갈 때만 넣는다.
         const int32 maxStack    = MathUtil::max( 1, pDef != nullptr ? pDef->_maxStack : 1 );
@@ -304,7 +307,15 @@ namespace sw
         const ItemDef* pDef          = _pCatalog->find( stack._itemID );
         const bool     bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
         if ( bNoDurability && stack.hasInstanceState() == false )
-            return consumeItem( stack._itemID, stack._count );
+        {
+            // 품질이 같은 칸에서만 뺀다 — 넣은 것과 다른 품질을 빼면 되돌린 뒤 품질이 바뀐다
+            return takeMatching(
+                stack._count, [&stack]( const InventorySlot& slot )
+            {
+                const bool bSameKey = slot._itemID == stack._itemID && slot._quality == stack._quality;
+                return bSameKey && slot.isServerItem() == false;
+            }, nullptr );
+        }
         // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
         InventorySlot wanted = stack;
         if ( bNoDurability == false && stack._durability <= 0.0f )
@@ -374,7 +385,7 @@ namespace sw
         if ( source.isEmpty() )
             return false;
         const int32 maxStack         = _pCatalog->getMaxStack( source._itemID );
-        const bool  bStackIntoTarget = target.isEmpty() == false && target._itemID == source._itemID && maxStack > 1 && source.hasInstanceState() == false && target.hasInstanceState() == false;
+        const bool  bStackIntoTarget = target.isEmpty() == false && maxStack > 1 && target.canStackWith( source );
         if ( bStackIntoTarget )
         {
             const int32 moved = MathUtil::min( source._count, maxStack - target._count );
@@ -431,8 +442,8 @@ namespace sw
             int32       left     = slot._count;
             for ( InventorySlot& merged : listStack )
             {
-                const bool bMergeIntoStack =
-                    left > 0 && maxStack > 1 && merged._itemID == slot._itemID && merged._count < maxStack && slot.hasInstanceState() == false && merged.hasInstanceState() == false;
+                const bool bHasRoom        = left > 0 && maxStack > 1 && merged._count < maxStack;
+                const bool bMergeIntoStack = bHasRoom && merged.canStackWith( slot );
                 if ( bMergeIntoStack )
                 {
                     const int32 moved = MathUtil::min( left, maxStack - merged._count );
@@ -576,7 +587,7 @@ namespace sw
         return true;
     }
 
-    bool Inventory::hasRoomFor( const hashed_string& itemID, int32 count ) const
+    bool Inventory::hasRoomFor( const hashed_string& itemID, int32 count, int32 quality ) const
     {
         if ( computeWeightRoom( itemID, count ) < count )
             return false;
@@ -588,7 +599,7 @@ namespace sw
         {
             if ( slot.isEmpty() )
                 room += maxStack;
-            else if ( slot._itemID == itemID && slot.hasInstanceState() == false ) // `addItem` 이 쌓는 칸만 센다
+            else if ( slot.isStackOf( itemID, quality ) ) // `addItem` 이 쌓는 칸만 센다
                 room += MathUtil::max( 0, maxStack - slot._count );
             if ( room >= count )
                 return true;
@@ -675,6 +686,7 @@ namespace sw
             slot = InventorySlot{};
         io.value( slot._itemID );
         io.value( slot._count );
+        io.value( slot._quality );
         io.value( slot._durability );
         io.value( slot._damage );
         CustomizationValueSet values        = slot.getCustomization();
@@ -710,6 +722,7 @@ namespace sw
         }
         (void)io.validate( 0 <= slot._enhanceLevel && 0 <= slot._enhanceFailCount && slot._listSocketed.size() <= InventorySlot::kMaxSockets );
         (void)io.validate( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
+        (void)io.validate( 0 <= slot._quality );
     }
 
 } // namespace sw

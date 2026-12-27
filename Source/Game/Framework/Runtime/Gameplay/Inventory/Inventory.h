@@ -29,6 +29,8 @@ namespace sw
      * @brief 슬롯 하나에 담긴 내용입니다.
      * @details 인스턴스 상태(꾸미기 값, 피해, 떨어져 나간 부품)는 그 아이템 하나를 따라다닌다. 세이브와 네트워크도 이 슬롯을 그대로 싣는다.
      *          인스턴스 상태가 있는 아이템은 같은 id 와 겹치지 않는다(`hasInstanceState`).
+     *          겹침 키는 id 와 품질이다(`isStackOf`). 스타듀 밸리는 같은 작물도 품질이 다르면 다른 칸에 쌓고 언리얼 Lyra 는 아이템 인스턴스마다 값을 들어 인스턴스 단위로 가른다 —
+     *          수확 등급은 묶음 전체가 같은 값이라 개체 상태로 두면 한 칸에 하나씩만 들어가므로 키에 넣어 같은 품질끼리만 겹친다.
      */
     struct InventorySlot
     {
@@ -40,6 +42,7 @@ namespace sw
         vector<RolledOption>  _listOption{};       ///< 굴려 붙은 부옵션(`ItemDef::_listOption`). id 가 능력치 이름이다
         hashed_string         _itemID{};
         int32                 _count{ 0 };
+        int32                 _quality{ 0 };          ///< 이 묶음의 품질(수확 등급, 0 은 보통). 조건이 읽는 값은 아이템 정의의 하한과 견준 `ItemDef::computeQuality` 다
         EvolutionRecord       _evolution{};           ///< 진화를 되돌릴 앞 아이템 id. 뗀 채로는 겹치지 않는다
         int32                 _enhanceLevel{ 0 };     ///< 강화 단계(0 은 강화 전)
         int32                 _enhanceFailCount{ 0 }; ///< 지난 성공 뒤로 강화에 실패한 수(`EnhanceLevelDef::computeChance`)
@@ -52,13 +55,18 @@ namespace sw
         bool isServerItem() const { return _instanceID != 0; }
         /** @brief 겹치면 잃게 되는 인스턴스 상태가 있으면 true 입니다. */
         bool hasInstanceState() const { return _instanceID != 0 || _customization.isEmpty() == false || _listDetachedPart.empty() == false || _listSocketed.empty() == false || _enhanceLevel > 0 || _enhanceFailCount > 0 || _damage > 0.0f || _listOption.empty() == false || _evolution.canRevert(); }
-        /** @brief id · 개수 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
+        /** @brief 아이템 @p itemID 의 품질 @p quality 묶음을 더 쌓을 수 있는 칸이면 true 입니다. 넣기 · 옮기기 · 정렬 · 자리 판정이 이 겹침 규칙 하나를 봅니다(개수 상한은 부르는 쪽). */
+        bool isStackOf( const hashed_string& itemID, int32 quality ) const { return _itemID == itemID && _quality == quality && hasInstanceState() == false; }
+        /** @brief @p other 와 한 칸으로 합칠 수 있으면 true 입니다(`isStackOf`). */
+        bool canStackWith( const InventorySlot& other ) const { return other.hasInstanceState() == false && isStackOf( other._itemID, other._quality ); }
+        /** @brief id · 개수 · 품질 · 개체 상태가 모두 같으면 true 입니다. 칸을 더하면 이것과 `copyInstanceState` 를 함께 고친다(바깥에서 칸을 나열하지 않는다). */
         bool isSameContent( const InventorySlot& other ) const
         {
-            return _itemID == other._itemID && _count == other._count && _instanceID == other._instanceID && _enhanceLevel == other._enhanceLevel && _enhanceFailCount == other._enhanceFailCount && _durability == other._durability && _damage == other._damage &&
-                   _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _listOption == other._listOption && _customization.isEquivalent( other._customization );
+            return _itemID == other._itemID && _count == other._count && _quality == other._quality && _instanceID == other._instanceID && _enhanceLevel == other._enhanceLevel && _enhanceFailCount == other._enhanceFailCount && _durability == other._durability &&
+                   _damage == other._damage && _evolution._listPastForm == other._evolution._listPastForm && _listDetachedPart == other._listDetachedPart && _listSocketed == other._listSocketed && _listOption == other._listOption &&
+                   _customization.isEquivalent( other._customization );
         }
-        /** @brief id · 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 단계 · 실패 누적 · 부옵션 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
+        /** @brief 겹침 키(id · 품질)와 개수는 두고 개체 상태(내구도 · 피해 · 뗀 부품 · 끼운 것 · 강화 단계 · 실패 누적 · 부옵션 · 진화 기록 · 꾸미기)만 @p source 에서 옮깁니다. */
         void copyInstanceState( const InventorySlot& source )
         {
             _listDetachedPart = source._listDetachedPart;
@@ -153,8 +161,8 @@ namespace sw
         /** @brief 빈 칸 @p slot 에 @p item 을 그대로 둡니다(`takeFromSlot` 으로 잠깐 뺀 것을 같은 자리에 되돌릴 때). 칸이 없거나 차 있으면 false 입니다. */
         [[nodiscard]] bool restoreSlot( int32 slot, const InventorySlot& item );
 
-        /** @brief 넣고, 넣은 개수를 반환합니다. 슬롯이나 무게가 모자라면 일부만 넣습니다. */
-        int32 addItem( const hashed_string& itemID, int32 count );
+        /** @brief 넣고, 넣은 개수를 반환합니다. 슬롯이나 무게가 모자라면 일부만 넣습니다. @p quality(0 이상)는 이 묶음의 품질이고 품질이 다른 칸에는 쌓지 않습니다. */
+        int32 addItem( const hashed_string& itemID, int32 count, int32 quality = 0 );
         /** @brief 슬롯 하나(내구도 포함)를 통째로 넣습니다. 모두 들어갔으면 true 입니다. */
         [[nodiscard]] bool addStack( const InventorySlot& stack );
         /**
@@ -176,7 +184,7 @@ namespace sw
         [[nodiscard]] bool takeItem( const hashed_string& itemID, int32 count, vector<InventorySlot>& outListTaken );
         /**
          * @brief `addStack` 으로 넣은 조각 @p stack 을 도로 뺍니다(넣기를 되돌릴 때). 내용이 같은 것이 그 수만큼 없으면 아무것도 빼지 않고 false 입니다.
-         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 같은 id 를 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
+         * @details 겹치는 아이템(닳지 않고 개체 상태가 없다)은 id 와 품질이 같은 것을 수만큼 뺀다. 닳는 아이템과 개체 상태가 있는 것은 상태까지 같은 칸에서만 뺀다 —
          *          같은 id 의 다른 개체(닳은 정도 · 강화가 다른 것)를 빼지 않고, 넣은 뒤 닳았거나 바뀐 것은 이미 쓴 것으로 본다. 서버 개체는 빼지 않는다.
          */
         [[nodiscard]] bool removeStack( const InventorySlot& stack );
@@ -216,8 +224,8 @@ namespace sw
         int32 getItemCount( const hashed_string& itemID ) const;
         bool  hasItem( const hashed_string& itemID, int32 count = 1 ) const { return getItemCount( itemID ) >= count; }
         bool  hasItems( const ItemStackList& items ) const;
-        /** @brief @p count 개가 모두 들어갈 공간(슬롯과 무게)이 있는지 판정합니다. */
-        bool hasRoomFor( const hashed_string& itemID, int32 count ) const;
+        /** @brief 품질 @p quality 인 @p count 개가 모두 들어갈 공간(슬롯과 무게)이 있는지 판정합니다. */
+        bool hasRoomFor( const hashed_string& itemID, int32 count, int32 quality = 0 ) const;
         /** @brief 그 아이템이 든 첫 슬롯입니다. 없으면 비어 있습니다. */
         optional<int32>      findFirstSlot( const hashed_string& itemID ) const;
         int32                countEmptySlots() const;
@@ -243,13 +251,13 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
         /**
-         * @brief 슬롯 하나의 상태(이름 · 개수 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 실패 누적 · 어빌리티 칸 · 진화 기록 · 부옵션)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
+         * @brief 슬롯 하나의 상태(이름 · 개수 · 품질 · 내구도 · 피해 · 꾸미기 스키마 판 · 꾸미기 · 뗀 부품 · 강화 단계 · 실패 누적 · 어빌리티 칸 · 진화 기록 · 부옵션)입니다. 인벤토리 · 장비 · 제작 대기열의 꺼낸 재료 · 가게의 되사기 · 바닥의 아이템이 같은 형식을 쓴다.
          *        읽다 깨지면 io 가 거절 상태다. 꾸미기 값은 쓴 판 그대로 싣고, 스키마를 아는 쪽(외형 해석 · 염색)이 지금 판으로 올린다(`CustomizationSchemaDef::migrate`).
          * @details 이 모양을 바꾸면 이것이나 `Inventory` 를 품은 상태 형식(INVT · CEQP · AUCT · DLVB · DLVJ · STAL · CRFT · SHOP · STVT · HPLT 와 가방을 든 키트의 게임 모드 상태 · VXSV)이 모두 바뀐다. 배포 뒤에는 그 형식마다 올리기 단계를 더한다(`StateFormatDesc`).
          */
         static void serializeSlot( StateIO& io, InventorySlot& inoutSlot );
-        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 내구도 · 피해(12) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 서버 개체 id(8) + 끼운 것 수 · 진화 기록 수 · 부옵션 수(12). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
-        static constexpr uint32 kSlotStateMinBytes = 56;
+        /** @brief `serializeSlot` 하나의 최소 바이트입니다 — 이름(4) + 개수 · 품질 · 내구도 · 피해(16) + 꾸미기 판(4) + 꾸미기 수 · 부품 수(8) + 강화 단계 · 실패 누적(8) + 서버 개체 id(8) + 끼운 것 수 · 진화 기록 수 · 부옵션 수(12). 담은 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
+        static constexpr uint32 kSlotStateMinBytes = 60;
 
     private:
         /** @brief 사본 · 대입마다 새 토큰을 받는 정체성입니다(옮김은 토큰을 가져간다). */

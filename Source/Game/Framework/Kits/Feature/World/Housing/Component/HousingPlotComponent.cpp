@@ -292,15 +292,18 @@ namespace sw
         ReputationState& reputation = pReputation->requireReputation();
         if ( reputation.canPerform( residentID, activityID, *today ) != BondResult::Ok )
             return finishUse( HousingUseResult::Refused );
-        const ItemDef* pGift = nullptr;
+        const ItemDef* pGift       = nullptr;
+        int32          giftQuality = 0;
         if ( giftItemID.empty() == false )
         {
-            Inventory* const pBag = findMaterialBag();
-            if ( pBag == nullptr || pBag->consumeItem( giftItemID, 1 ) == false )
+            Inventory* const      pBag = findMaterialBag();
+            vector<InventorySlot> listGift; // 취향이 건넨 조각의 품질을 본다
+            if ( pBag == nullptr || pBag->takeItem( giftItemID, 1, listGift ) == false )
                 return finishUse( HousingUseResult::Refused );
-            pGift = pBag->getCatalog().find( giftItemID );
+            pGift       = pBag->getCatalog().find( giftItemID );
+            giftQuality = listGift.back()._quality;
         }
-        (void)reputation.perform( residentID, activityID, *today, pGift ); // 위에서 Ok 를 확인했다
+        (void)reputation.perform( residentID, activityID, *today, pGift, giftQuality ); // 위에서 Ok 를 확인했다
         const int32 restBonus = getRestedDays() > 0 ? _pCatalog->getRoot()._restAffinity : 0;
         if ( restBonus != 0 )
             (void)reputation.changeValue( residentID, restBonus ); // 범위에 잘린 양은 쓰지 않는다
