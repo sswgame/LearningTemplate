@@ -81,9 +81,7 @@ namespace sw
                         return ArgumentKind::Integer;
                     return builtinIndex == ReflectBuiltinIndex::kfloat64 ? ArgumentKind::Float64 : ArgumentKind::Float32;
                 }
-                case ReflectBuiltinKind::None:
-                case ReflectBuiltinKind::Other:
-                case ReflectBuiltinKind::Count:
+                default: // 그 밖의 갈래는 인자로 싣지 않는다
                 {
                     break;
                 }
