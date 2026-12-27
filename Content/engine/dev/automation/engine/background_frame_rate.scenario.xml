@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  엔진 시나리오 — 배경 창의 프레임 상한(gv_backgroundFrameRate). 무인 실행은 창을 띄우지 않아 초점이 없으므로, 자동화 전속만 끄면(gv_framePacing=WindowState) 배경 상태다.
+  엔진 시나리오 — 배경 창의 프레임 상한(gv_backgroundFrameRate). 포커스를 잃는 사건(KillFocus)을 보내고 자동화 전속을 끄면(gv_framePacing=WindowState) 배경 상태다.
+  띄우지 않은 창은 처음부터 포커스가 없지만 화면에 보이는 창(SW_SHOW_WINDOWS=1 · -unattended 없음)은 포커스를 쥐고 있어, 창 상태에 기대지 않고 사건으로 맞춘다.
+  포커스는 돌려놓지 않는다 — 띄우지 않은 창의 평소 상태이고, 사람이 창을 누르면 OS 가 다시 알린다. Wayland 는 자기 창에 포커스 사건을 보낼 길이 없어 건너뜀으로 끝난다.
   상한이 배경에서만 걸리고, 0 이면 풀리고, 자동화 전속으로 돌아오면 사라지는지 본다. 마감 시각 계산은 단위 테스트(FramePacer)가 본다.
   실행: App -scenario=dev/engine/automation/engine/background_frame_rate.scenario.xml -unattended
 -->
@@ -8,6 +10,7 @@
 	<Expect watch="Engine.FramePacingState" is="Automation"/>
 	<Expect watch="Engine.FrameRateLimit" equals="0"/>
 	<Variable name="gv_backgroundFrameRate" value="20"/>
+	<PostWindowMessage message="KillFocus"/>
 	<Variable name="gv_framePacing" value="WindowState"/>
 	<WaitUntil watch="Engine.FramePacingState" is="Background" timeoutFrames="10"/>
 	<Expect watch="Engine.FrameRateLimit" equals="20"/>

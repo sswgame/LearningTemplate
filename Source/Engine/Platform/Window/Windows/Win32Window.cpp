@@ -251,6 +251,10 @@ namespace sw
     {
         if ( _hWnd == nullptr )
             return false;
+        // 다른 앱의 창이 전경을 가져갈 때 OS 는 창 포커스(WM_KILLFOCUS)와 함께 앱 활성 통보(WM_ACTIVATEAPP)를 보낸다 — `hasFocus` 는 뒤의 것으로 바뀐다(`trackActivityMessage`).
+        // 창 포커스만 보내면 X11(FocusOut 하나가 `hasFocus` 를 바꾼다)과 달리 이 호출 뒤에도 `hasFocus` 가 그대로였다.
+        // 근거(learn.microsoft.com/windows/win32/winmsg/wm-activateapp): wParam 은 활성화면 TRUE · 비활성화면 FALSE, lParam 은 상대 스레드 id(보내는 상대가 없어 0).
+        SendMessageW( _hWnd, WM_ACTIVATEAPP, bFocused ? TRUE : FALSE, 0 );
         SendMessageW( _hWnd, bFocused ? WM_SETFOCUS : WM_KILLFOCUS, 0, 0 );
         return true;
     }
