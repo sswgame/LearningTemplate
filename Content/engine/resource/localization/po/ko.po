@@ -88,6 +88,356 @@ msgctxt "AreaSurvival.Status"
 msgid "HP {health}/{maxHealth}  Alive {alive}  Closed {closed}/{areas}"
 msgstr "HP {health}/{maxHealth}  생존 {alive}  폐쇄 {closed}/{areas}"
 
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.BoardHelp"
+msgid "Attack: pick / place  Dodge: end turn  Potion: close"
+msgstr "공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.BoardLost"
+msgid "You lost"
+msgstr "졌다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.BoardScore"
+msgid "Me {hunter} : Beast {beast}  (first to {victory})"
+msgstr "나 {hunter} : 괴물 {beast}  (먼저 {victory}점)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.BoardTitle"
+msgid "Board game"
+msgstr "말판 놀이"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.BoardWon"
+msgid "You won"
+msgstr "이겼다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.Breath"
+msgid "Breath {breath}"
+msgstr "숨 {breath}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PrepareGear"
+msgid "Weapon {weapon}  Armor {armor}"
+msgstr "무기 {weapon}  방어구 {armor}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PrepareNeedsCooking"
+msgid "(needs cooking)"
+msgstr "(요리 필요)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PrepareParty"
+msgid "Meal {meal}  Helpers {allies}"
+msgstr "식사 {meal}  동행 {allies}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PrepareTitle"
+msgid "Getting ready (potion button: board game)"
+msgstr "출발 준비 (회복약 버튼: 말판 놀이)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptCaptured"
+msgid "Capture complete"
+msgstr "포획 성공"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptCarve"
+msgid "Carve it"
+msgstr "갈무리하라"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptEnraged"
+msgid "Enraged"
+msgstr "분노"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptFailed"
+msgid "Hunt failed"
+msgstr "사냥 실패"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptFlee"
+msgid "It limps back to its nest"
+msgstr "절뚝이며 둥지로 달아난다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptMounted"
+msgid "Mounted: strike, and hold on when it thrashes"
+msgstr "올라탔다: 때리고, 흔들 때 버텨라"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptSlain"
+msgid "Hunt complete"
+msgstr "토벌 성공"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptSleep"
+msgid "Asleep: the first hit lands hard"
+msgstr "자는 중: 첫 타격이 크다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptTrapped"
+msgid "Caught in the trap"
+msgstr "함정에 걸렸다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptTurfWar"
+msgid "Turf war"
+msgstr "영역 다툼"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.PromptWindUp"
+msgid "An attack is coming"
+msgstr "공격이 온다"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.Status"
+msgid "{monster} {percent}%  HP {health}  Faints {faints}/{limit}"
+msgstr "{monster} {percent}%  HP {health}  쓰러짐 {faints}/{limit}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.Stun"
+msgid "Stunned {seconds}"
+msgstr "기절 {seconds}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.SupplyAmmo"
+msgid "Rounds {ammo}/{reserve}"
+msgstr "탄 {ammo}/{reserve}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.SupplyElement"
+msgid "{element} rounds {ammo}/{reserve} buildup {gauge}/{threshold}"
+msgstr "{element}탄 {ammo}/{reserve} 누적 {gauge}/{threshold}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.SupplyHeavy"
+msgid "{name} {ammo}"
+msgstr "{name} {ammo}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.SupplyItems"
+msgid "Traps {traps}  Tranq {tranq}  Potions {potions}  Wires {wires}  Loot {loot}"
+msgstr "함정 {traps}  마취 {tranq}  회복약 {potions}  인계선 {wires}  전리품 {loot}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.SupplySharpness"
+msgid "Sharpness {sharpness}"
+msgstr "예리도 {sharpness}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.WeakPart"
+msgid "{part} {percent}"
+msgstr "{part} {percent}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.WeakPartSever"
+msgid "{part} {percent}(sever)"
+msgstr "{part} {percent}(절단)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BeastHunt/Client/BeastHuntViewComponent.cpp
+msgctxt "BeastHunt.Weakness"
+msgid "Weak points"
+msgstr "약점"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.ColorBlue"
+msgid "E (blue)"
+msgstr "동(파랑)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.ColorGreen"
+msgid "S (green)"
+msgstr "남(초록)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.ColorRed"
+msgid "N (red)"
+msgstr "북(빨강)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.CounterWindow"
+msgid "The boss glows: counter at the head"
+msgstr "보스가 빛난다: 머리에서 카운터"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.Enraged"
+msgid "Berserk"
+msgstr "광폭화"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.GemCooldown"
+msgid "Crimson Flame (cooldown)"
+msgstr "홍염(재사용)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.GemDamage"
+msgid "Annihilation (damage)"
+msgstr "멸화(피해)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.GimmickColor"
+msgid "To the pillar of your color: {color}"
+msgstr "네 색의 기둥으로: {color}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.GimmickOrder"
+msgid "Step in order: {order}"
+msgstr "순서대로 밟아라: {order}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.GimmickPosition"
+msgid "Gather at the glowing pillar"
+msgstr "빛나는 기둥으로 모여라"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.GimmickStagger"
+msgid "Stagger the boss"
+msgstr "무력화시켜라"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.GimmickTimed"
+msgid "{prompt}  {seconds}"
+msgstr "{prompt}  {seconds}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.MemberAlly1"
+msgid "Ally 1"
+msgstr "동료 1"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.MemberAlly2"
+msgid "Ally 2"
+msgstr "동료 2"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.MemberAlly3"
+msgid "Ally 3"
+msgstr "동료 3"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.MemberPlayer"
+msgid "Player"
+msgstr "플레이어"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.None"
+msgid "None"
+msgstr "없음"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PillarEast"
+msgid "E"
+msgstr "동"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PillarNorth"
+msgid "N"
+msgstr "북"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PillarSouth"
+msgid "S"
+msgstr "남"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PillarWest"
+msgid "W"
+msgstr "서"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PrepareRow"
+msgid "{row}/{count}  {label}"
+msgstr "{row}/{count}  {label}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.PrepareTitle"
+msgid "Raid setup: up/down picks a row, left/right changes it"
+msgstr "출정 준비: 위아래로 칸, 좌우로 변경"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.ResultCleared"
+msgid "Raid cleared  MVP {mvp}"
+msgstr "토벌 성공  최우수 {mvp}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.ResultRank"
+msgid "{rank}. {member} {damage}"
+msgstr "{rank}위 {member} {damage}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.ResultWiped"
+msgid "Wiped out  MVP {mvp}"
+msgstr "전멸  최우수 {mvp}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowClass"
+msgid "Class {name}"
+msgstr "직업 {name}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowEngraving"
+msgid "Engraving {name} {level}"
+msgstr "각인 {name} {level}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowGate"
+msgid "Gate {name}"
+msgstr "관문 {name}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowGateCleared"
+msgid "Gate {name} (weekly reward claimed)"
+msgstr "관문 {name} (이번 주 보상 받음)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowGateItemLevel"
+msgid "Gate {name} (needs item level {level})"
+msgstr "관문 {name} (아이템 레벨 {level} 필요)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowGatePrevious"
+msgid "Gate {name} (clear the previous gate first)"
+msgstr "관문 {name} (앞 관문을 먼저)"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowGem"
+msgid "Gem {skill} {gem}"
+msgstr "보석 {skill} {gem}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowStart"
+msgid "Set out"
+msgstr "출정"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Component/BossRaidGameModeComponent.cpp
+msgctxt "BossRaid.RowTripod"
+msgid "{skill} [{group}] {choice}"
+msgstr "{skill} [{group}] {choice}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.Skill"
+msgid "{slot}:{name}"
+msgstr "{slot}:{name}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.SkillCooling"
+msgid "{slot}:{name}({seconds})"
+msgstr "{slot}:{name}({seconds})"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.Status"
+msgid "{gate}  Boss {boss}%  Stagger {poise}  HP {health}  Class {identity}%  Summon {summon}%  Potions {potions} Flash {flash} Bombs {bombs}  Revives {revives}"
+msgstr "{gate}  보스 {boss}%  무력화 {poise}  HP {health}  직업 {identity}%  소환 {summon}%  물약 {potions} 섬광 {flash} 폭탄 {bombs}  부활 {revives}"
+
+#: Source/Game/Framework/Kits/Genre/Action/BossRaid/Client/BossRaidViewComponent.cpp
+msgctxt "BossRaid.Wallet"
+msgid "Item level {level}  Gold {gold}"
+msgstr "아이템 레벨 {level}  골드 {gold}"
+
 #. Context: TextWidget._text
 #: engine/ui/screens/confirm_unsaved.ui.xml
 #: engine/ui/screens/key_rebind.ui.xml
@@ -1077,6 +1427,46 @@ msgstr "되돌리기"
 msgctxt "Reverting in"
 msgid "Reverting in"
 msgstr "되돌리기까지"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.BossWindUp"
+msgid "The giant strikes down"
+msgstr "거인이 내려친다"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.CueFeint"
+msgid "Feint"
+msgstr "헛동작"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.CueReady"
+msgid "Sheathe your blade and wait"
+msgstr "칼을 거두고 기다려라"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.CueStrike"
+msgid "Now!"
+msgstr "지금!"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.PrepareGear"
+msgid "Gear {gear}  Roll {load}"
+msgstr "장비 {gear}  구르기 {load}"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.PrepareTitle"
+msgid "Trial setup"
+msgstr "시련 준비"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.Status"
+msgid "HP {health}  Stamina {stamina}  Focus {focus}  Ash {ash}"
+msgstr "HP {health}  기력 {stamina}  정신력 {focus}  재 {ash}"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
+msgctxt "RuinTrial.Supply"
+msgid "Stance {stance}  Flasks {flasks}  Message {phrase} {word}"
+msgstr "자세 {stance}  물약 {flasks}  메시지 {phrase} {word}"
 
 #: Source/Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGBattleHUDViewModel.cpp
 msgctxt "SRPG.DevelopLocked"

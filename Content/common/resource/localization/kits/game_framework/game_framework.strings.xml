@@ -1,5 +1,35 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Achievement.After" source="(after {previous})">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Achievement.Claim" source="    Claim reward: {item} x{count}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Achievement.Claimed" source="[reward claimed]">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Achievement.Count" source="Achievements {unlocked}/{total}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Achievement.Hidden" source="???   Hidden achievement">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Achievement.Row" source="{name}   {percent}/100   {description}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/AchievementScreenComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Case.Analyze" source="Analyze  {name}">
 			<origins>
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
@@ -135,6 +165,111 @@
 				<item>Source/Game/Framework/Client/Dialogue/CaseViewComponent.cpp</item>
 			</origins>
 		</entry>
+		<entry key="ContentRules.AgeCheck" source="Age check: enter your birth date">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.AgeConfirmed" source="Age confirmed.">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.Cancel" source="Cancel">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.ChangePin" source="Change parental PIN">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.Confirm" source="OK">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.DateInvalid" source="That date is not valid.">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.Done" source="Done.">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.EntryBirthMonth" source="Birth month: {digits}">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.EntryBirthYear" source="Birth year: {digits}">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.EntryOldPin" source="Current PIN: {digits}">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.EntryPin" source="PIN: {digits}">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.Erase" source="Erase">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.ExtendPlayTime" source="Extend play time (PIN)">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.ParentalLimit" source="Parental limit: {age} (PIN)">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.ParentalLimitNone" source="Parental limit: none (PIN)">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.PinRejected" source="PIN rejected.">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.PlayTimeOver" source="Play time is over for today.">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.ResetAge" source="Reset age check (PIN)">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.Rule" source="{category}   {name}: {value}">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.RuleLimited" source="{category}   {name}: {value}   (age limit {age})">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ContentRules.SetPin" source="Set parental PIN">
+			<origins>
+				<item>Source/Game/Framework/Client/ContentRule/ContentRulesScreenComponent.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Customization.Apply" source="Apply" />
 		<entry key="Customization.Cancel" source="Cancel" />
 		<entry key="Customization.Channel" source="{name} ({channel})">
@@ -249,6 +384,16 @@
 		<entry key="Enum.ForensicKind.Voice" source="Voice">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Deduction/ForensicComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.GameMacroRunMode.Priority" source="Priority">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Macro/GameMacro.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.GameMacroRunMode.Sequence" source="Sequence">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Macro/GameMacro.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.HeistHireResult.AlreadyHired" source="Already hired.">
@@ -410,6 +555,176 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified" source="The purchase reply did not match; your wallet was refreshed.">
 			<origins>
 				<item>Source/Game/Framework/Runtime/Gameplay/Inventory/Shop/IShopPurchaseProvider.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.GroupTaken" source="Group already taken">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.LevelTooLow" source="Level too low">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.MaxRank" source="Max rank">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.NotEnoughPoints" source="Not enough points">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.Ok" source="Available">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.RequiredByOther" source="Required by another skill">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.RequirementMissing" source="Requires">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.TierLocked" source="Tier locked">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.SkillResult.UnknownSkill" source="Unknown skill">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.Busy" source="Busy with another drill">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.NoTrainer" source="No trainer nearby">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.NoTrialDummy" source="No training dummy">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.NotEnoughMoney" source="Not enough money">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.RankTooLow" source="Rank too low">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.Started" source="Started">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.Tired" source="Too tired">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TrainingResult.UnknownDrill" source="Unknown drill">
+			<origins>
+				<item>Source/Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.AddStep" source="Add {entry}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.AssignQuickSlot" source="Put on quick slot">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.DelayLonger" source="Delay +">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.DelayShorter" source="Delay -">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.Mode" source="Mode: {mode}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.Name" source="Macro {name}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.NewFrom" source="New macro from {entry}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.Next" source="Next macro">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.None" source="No macro">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.RemoveStep" source="Remove step">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.Repeat" source="Repeat: {count}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.Step" source="{marker} {index}. {entry}   delay {delay} s">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.StepAttribute" source="Step only with {attribute} >= {value}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.StepDown" source="Step down">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.StepHealth" source="Step only at HP &lt;= {ratio}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.StepUp" source="Step up">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="GameMacro.StopHealth" source="Stop macro below HP {ratio}">
+			<origins>
+				<item>Source/Game/Framework/Client/Macro/GameMacroEditorComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Heist.HireJobDone" source="The job is already over.">
@@ -576,6 +891,86 @@
 		<entry key="Shop.Purchasing" source="Purchasing...">
 			<origins>
 				<item>Source/Game/Framework/Client/Shop/ShopScreen.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.LoadPreset" source="Load preset {slot}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.Reset" source="Reset {tree}   cost {cost}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.Revert" source="{skill}   revert {form}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.SavePreset" source="Save preset {slot}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.Skill" source="{indent}{skill}   {rank}/{max}   cost {cost}{detail}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.SkillRefused" source="{indent}{skill}   {rank}/{max}   cost {cost}   [{reason}]{detail}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="SkillTree.Summary" source="points {points}   level {level}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/SkillTreeComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Active" source="training {drill} ({seconds}s left)">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Cancel" source="Cancel drill">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Drill" source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.DrillRefused" source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s   [{reason}]">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Offline" source="{count} drills done while away">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Record" source="    hits {hits}   best combo {combo}   damage {damage}   dps {dps}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.RepeatOff" source="Repeat (idle training): off">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.RepeatOn" source="Repeat (idle training): on">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Training.Status" source="rank {rank}   fatigue {fatigue}/{max}">
+			<origins>
+				<item>Source/Game/Framework/Client/Progression/TrainingPanelComponent.cpp</item>
 			</origins>
 		</entry>
 	</entries>

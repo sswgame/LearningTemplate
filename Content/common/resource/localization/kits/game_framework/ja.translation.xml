@@ -1,5 +1,11 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Achievement.After" text="({previous} の後)" sourceHash="f96d5d789a8a5195" />
+		<entry key="Achievement.Claim" text="    報酬を受け取る: {item} x{count}" sourceHash="7df6efc8750e36fc" />
+		<entry key="Achievement.Claimed" text="[報酬受取済み]" sourceHash="e01cf9585d0c33ef" />
+		<entry key="Achievement.Count" text="実績 {unlocked}/{total}" sourceHash="958a93bc5ec12c9b" />
+		<entry key="Achievement.Hidden" text="???   隠し実績" sourceHash="2d181e30ee6114ef" />
+		<entry key="Achievement.Row" text="{name}   {percent}/100   {description}" sourceHash="c7ee7cec36d6b4a9" />
 		<entry key="Case.Analyze" text="鑑定  {name}" sourceHash="22c539d5745aceca" />
 		<entry key="Case.Auto" text="オート" sourceHash="db73788b3c975f16" />
 		<entry key="Case.Back" text="&lt; 戻る" sourceHash="37727f6e2b6b000e" />
@@ -27,6 +33,37 @@
 		<entry key="Case.Tilt" text="傾ける" sourceHash="48de89fb300c23a6" />
 		<entry key="Case.TurnSideways" text="横に回す" sourceHash="9c6a358b0dc199bd" />
 		<entry key="Case.WatchForTic" text="癖を見抜く" sourceHash="ebec6a58f4c815a8" />
+		<entry key="ContentRules.AgeCheck"
+		       text="年齢確認: 生年月日を入力してください"
+		       sourceHash="1fec60e0ec02917a" />
+		<entry key="ContentRules.AgeConfirmed" text="年齢を確認しました。" sourceHash="7588e0a56b3c4389" />
+		<entry key="ContentRules.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
+		<entry key="ContentRules.ChangePin" text="保護者PINを変更" sourceHash="72abe5cf427d4f65" />
+		<entry key="ContentRules.Confirm" text="OK" sourceHash="091d3d07b5b3076f" />
+		<entry key="ContentRules.DateInvalid"
+		       text="その日付は正しくありません。"
+		       sourceHash="1e86daa64f88e6cb" />
+		<entry key="ContentRules.Done" text="完了しました。" sourceHash="7301570d0bb8fc6d" />
+		<entry key="ContentRules.EntryBirthMonth" text="生まれた月: {digits}" sourceHash="9b42ec41991d8f8c" />
+		<entry key="ContentRules.EntryBirthYear" text="生まれた年: {digits}" sourceHash="f3b420e8c9bcf8e3" />
+		<entry key="ContentRules.EntryOldPin" text="現在のPIN: {digits}" sourceHash="e2bef757fb47fb39" />
+		<entry key="ContentRules.EntryPin" text="PIN: {digits}" sourceHash="4817d2c6913eb2d4" />
+		<entry key="ContentRules.Erase" text="消去" sourceHash="02014a4443a02bd5" />
+		<entry key="ContentRules.ExtendPlayTime" text="プレイ時間を延長 (PIN)" sourceHash="398345b49e42a690" />
+		<entry key="ContentRules.ParentalLimit" text="保護者による制限: {age} (PIN)" sourceHash="8f161a8790e99f6e" />
+		<entry key="ContentRules.ParentalLimitNone"
+		       text="保護者による制限: なし (PIN)"
+		       sourceHash="7feec87a02d3f64d" />
+		<entry key="ContentRules.PinRejected" text="PINが正しくありません。" sourceHash="684a0130c55f8fd8" />
+		<entry key="ContentRules.PlayTimeOver"
+		       text="本日のプレイ時間は終了しました。"
+		       sourceHash="5a6e79d50b685dca" />
+		<entry key="ContentRules.ResetAge" text="年齢確認をやり直す (PIN)" sourceHash="7b3822eb05eb0c19" />
+		<entry key="ContentRules.Rule" text="{category}   {name}: {value}" sourceHash="c9908c19a7efd74d" />
+		<entry key="ContentRules.RuleLimited"
+		       text="{category}   {name}: {value}   (年齢制限 {age})"
+		       sourceHash="66c933fcca6362a3" />
+		<entry key="ContentRules.SetPin" text="保護者PINを設定" sourceHash="ee9df95afb3dd7c3" />
 		<entry key="Customization.Apply" text="適用" sourceHash="b8f855b49234b81b" />
 		<entry key="Customization.Cancel" text="キャンセル" sourceHash="2ceb11be2290bb1b" />
 		<entry key="Customization.Channel" text="{name}（{channel}）" sourceHash="500949dc60409416" />
@@ -103,6 +140,8 @@
 		<entry key="Enum.ForensicKind.Prints" text="指紋" sourceHash="4c40422e90628ac1" />
 		<entry key="Enum.ForensicKind.Video" text="映像" sourceHash="85186a61e0d55bac" />
 		<entry key="Enum.ForensicKind.Voice" text="声" sourceHash="47a9f592c61daa59" />
+		<entry key="Enum.GameMacroRunMode.Priority" text="優先順位" sourceHash="a4e407b3a0fe4669" />
+		<entry key="Enum.GameMacroRunMode.Sequence" text="順番に" sourceHash="5eb9c175b78abf88" />
 		<entry key="Enum.HeistHireResult.AlreadyHired" text="すでに雇っています。" sourceHash="5512fdf913413725" />
 		<entry key="Enum.HeistHireResult.Hired" text="雇いました。" sourceHash="a70a7c3a5f7fe5b5" />
 		<entry key="Enum.HeistHireResult.NotEnoughMoney"
@@ -163,6 +202,42 @@
 		<entry key="Enum.ShopPurchaseStatus.Unverified"
 		       text="購入の応答が一致しなかったため、ウォレットを更新しました。"
 		       sourceHash="ccfce3ecd112ddfe" />
+		<entry key="Enum.SkillResult.GroupTaken" text="同グループ選択済み" sourceHash="8d8b73c07c249cf7" />
+		<entry key="Enum.SkillResult.LevelTooLow" text="レベル不足" sourceHash="4e1443ecc3f4c181" />
+		<entry key="Enum.SkillResult.MaxRank" text="最大ランク" sourceHash="234ea9d411beefa1" />
+		<entry key="Enum.SkillResult.NotEnoughPoints" text="ポイント不足" sourceHash="4adceb8503d642c5" />
+		<entry key="Enum.SkillResult.Ok" text="習得可能" sourceHash="d158a5fc0f062f18" />
+		<entry key="Enum.SkillResult.RequiredByOther" text="他スキルの前提" sourceHash="7453c74fd3141a73" />
+		<entry key="Enum.SkillResult.RequirementMissing" text="前提が必要" sourceHash="ae5d9ee99fe0a8f5" />
+		<entry key="Enum.SkillResult.TierLocked" text="段階ロック" sourceHash="687fd0d283568c55" />
+		<entry key="Enum.SkillResult.UnknownSkill" text="不明なスキル" sourceHash="08c4320f5a5da638" />
+		<entry key="Enum.TrainingResult.Busy" text="別の訓練中" sourceHash="691960b337f80e0a" />
+		<entry key="Enum.TrainingResult.NoTrainer" text="近くに師匠がいない" sourceHash="57c5925e6040455e" />
+		<entry key="Enum.TrainingResult.NoTrialDummy" text="訓練用の的がない" sourceHash="3ac51152f9c80360" />
+		<entry key="Enum.TrainingResult.NotEnoughMoney" text="お金が足りない" sourceHash="2eb54ac1f71f510a" />
+		<entry key="Enum.TrainingResult.RankTooLow" text="ランク不足" sourceHash="ac9991c7f3c11453" />
+		<entry key="Enum.TrainingResult.Started" text="開始" sourceHash="3fd6bd99e3f6a5be" />
+		<entry key="Enum.TrainingResult.Tired" text="疲労" sourceHash="e6c01c4172c93723" />
+		<entry key="Enum.TrainingResult.UnknownDrill" text="不明な訓練" sourceHash="8b4fc58acc2ce8e4" />
+		<entry key="GameMacro.AddStep" text="追加: {entry}" sourceHash="c00631705bcd0caa" />
+		<entry key="GameMacro.AssignQuickSlot" text="クイックスロットに登録" sourceHash="5b1aee0649cd0adc" />
+		<entry key="GameMacro.DelayLonger" text="遅延 +" sourceHash="ce664a7a3fb71299" />
+		<entry key="GameMacro.DelayShorter" text="遅延 -" sourceHash="ce664c7a3fb715ff" />
+		<entry key="GameMacro.Mode" text="モード: {mode}" sourceHash="b5d01170bfbdcbc1" />
+		<entry key="GameMacro.Name" text="マクロ {name}" sourceHash="000c1ed5ca7bf718" />
+		<entry key="GameMacro.NewFrom" text="新規マクロ: {entry}" sourceHash="745628488da4d72d" />
+		<entry key="GameMacro.Next" text="次のマクロ" sourceHash="d79328e76990fd7c" />
+		<entry key="GameMacro.None" text="マクロなし" sourceHash="559042788cfa6922" />
+		<entry key="GameMacro.RemoveStep" text="ステップを削除" sourceHash="4597fa3a7fadb415" />
+		<entry key="GameMacro.Repeat" text="繰り返し: {count}" sourceHash="3793385cc619af2f" />
+		<entry key="GameMacro.Step" text="{marker} {index}. {entry}   遅延 {delay}秒" sourceHash="b8bb467063ec2906" />
+		<entry key="GameMacro.StepAttribute"
+		       text="{attribute} が {value} 以上のときだけ実行"
+		       sourceHash="acd18759f9232c8d" />
+		<entry key="GameMacro.StepDown" text="ステップを下へ" sourceHash="078cac19db271b0d" />
+		<entry key="GameMacro.StepHealth" text="HP {ratio} 以下のときだけ実行" sourceHash="dcb31f1fdafb9c90" />
+		<entry key="GameMacro.StepUp" text="ステップを上へ" sourceHash="efa2cd5631cae9d8" />
+		<entry key="GameMacro.StopHealth" text="HP {ratio} 未満でマクロを停止" sourceHash="69df63dc8465e3db" />
 		<entry key="Heist.HireJobDone" text="この仕事はもう終わっています。" sourceHash="525eb422cd972d75" />
 		<entry key="Inventory.DisassembleAccept" text="分解する" sourceHash="5599ca84202a31af" />
 		<entry key="Inventory.DisassembleCancel" text="やめる" sourceHash="d60a7dde73859828" />
@@ -208,5 +283,31 @@
 		<entry key="Shop.OfferRow" text="{item}  {price} {currency}" sourceHash="fb8403757162871e" />
 		<entry key="Shop.OfferRowStock" text="{offer}  ({stock})" sourceHash="97981f7eb4dc983a" />
 		<entry key="Shop.Purchasing" text="購入中..." sourceHash="4c1549e91d83c479" />
+		<entry key="SkillTree.LoadPreset" text="プリセット {slot} を読み込む" sourceHash="37ce7312f4334bac" />
+		<entry key="SkillTree.Reset" text="{tree} をリセット   コスト {cost}" sourceHash="0dc1da92fc7fec78" />
+		<entry key="SkillTree.Revert" text="{skill}   元に戻す {form}" sourceHash="3b10c83b4dd0136a" />
+		<entry key="SkillTree.SavePreset" text="プリセット {slot} を保存" sourceHash="b4ab9cfb423466b9" />
+		<entry key="SkillTree.Skill"
+		       text="{indent}{skill}   {rank}/{max}   コスト {cost}{detail}"
+		       sourceHash="8829ad16f8a70756" />
+		<entry key="SkillTree.SkillRefused"
+		       text="{indent}{skill}   {rank}/{max}   コスト {cost}   [{reason}]{detail}"
+		       sourceHash="5d07da1af3030548" />
+		<entry key="SkillTree.Summary" text="ポイント {points}   レベル {level}" sourceHash="295b254cfcae7e8d" />
+		<entry key="Training.Active" text="訓練中 {drill} (残り{seconds}秒)" sourceHash="b933baea7136e464" />
+		<entry key="Training.Cancel" text="訓練を中止" sourceHash="95b1c5e5439d06ca" />
+		<entry key="Training.Drill"
+		       text="{drill}   費用 {cost}   疲労 {fatigue}   {seconds}秒"
+		       sourceHash="ce67465e97afc8d8" />
+		<entry key="Training.DrillRefused"
+		       text="{drill}   費用 {cost}   疲労 {fatigue}   {seconds}秒   [{reason}]"
+		       sourceHash="f4a5a9b07c76e100" />
+		<entry key="Training.Offline" text="不在中に訓練を{count}回完了" sourceHash="4cb48c9927eaaa33" />
+		<entry key="Training.Record"
+		       text="    ヒット {hits}   最大コンボ {combo}   ダメージ {damage}   DPS {dps}"
+		       sourceHash="05148df2d84dabfd" />
+		<entry key="Training.RepeatOff" text="繰り返し (放置訓練): オフ" sourceHash="c36b72aa0577fc58" />
+		<entry key="Training.RepeatOn" text="繰り返し (放置訓練): オン" sourceHash="ddad8d941b156896" />
+		<entry key="Training.Status" text="ランク {rank}   疲労 {fatigue}/{max}" sourceHash="d14ad7d3f7be6a6c" />
 	</entries>
 </TranslationTable>

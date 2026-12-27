@@ -1,24 +1,39 @@
 <TranslationMemory culture="ko">
 	<entries>
+		<entry source="    Claim reward: {item} x{count}" text="    보상 받기: {item} x{count}" />
+		<entry source="    hits {hits}   best combo {combo}   damage {damage}   dps {dps}"
+		       text="    적중 {hits}   최고 콤보 {combo}   피해 {damage}   초당 피해 {dps}" />
 		<entry source="    {label}" text="    {label}" />
+		<entry source="(after {previous})" text="({previous} 다음)" />
 		<entry source="&lt; Back" text="&lt; 뒤로" />
+		<entry source="???   Hidden achievement" text="???   숨겨진 업적" />
 		<entry source="A purchase is still in progress." text="구매가 아직 진행 중입니다." />
+		<entry source="Achievements {unlocked}/{total}" text="업적 {unlocked}/{total}" />
+		<entry source="Add {entry}" text="추가: {entry}" />
+		<entry source="Age check: enter your birth date" text="연령 확인: 생년월일을 입력하세요" />
+		<entry source="Age confirmed." text="연령을 확인했습니다." />
 		<entry source="Already hired." text="이미 고용했습니다." />
 		<entry source="Analyze  {name}" text="감식  {name}" />
 		<entry source="Apply" text="적용" />
 		<entry source="Arm length" text="팔 길이" />
 		<entry source="Auto" text="자동" />
+		<entry source="Available" text="가능" />
 		<entry source="Bearded" text="수염" />
+		<entry source="Birth month: {digits}" text="태어난 달: {digits}" />
+		<entry source="Birth year: {digits}" text="태어난 해: {digits}" />
 		<entry source="Bloodstain" text="혈흔" />
 		<entry source="Boot dye" text="신발 염색" />
 		<entry source="Bought." text="구매했습니다." />
 		<entry source="Bright" text="밝은 목소리" />
 		<entry source="Buns" text="쪽머리" />
+		<entry source="Busy with another drill" text="다른 훈련 중" />
 		<entry source="Buy" text="구매" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}을(를) {price} {currency}에 구매할까요?" />
 		<entry source="Buzzed" text="삭발" />
 		<entry source="Cancel" text="취소" />
+		<entry source="Cancel drill" text="훈련 취소" />
 		<entry source="Canter" text="구보" />
+		<entry source="Change parental PIN" text="보호자 PIN 변경" />
 		<entry source="Choose where to put it." text="놓을 곳을 고르세요." />
 		<entry source="Cloth dye" text="천 염색" />
 		<entry source="Color {index} of {count}" text="색 {index} / {count}" />
@@ -28,8 +43,11 @@
 		<entry source="Could not reach the store. The wallet shows what the server holds."
 		       text="상점에 연결하지 못했습니다. 지갑에는 서버가 가진 값이 보입니다." />
 		<entry source="Court record" text="법정 기록" />
+		<entry source="Current PIN: {digits}" text="현재 PIN: {digits}" />
 		<entry source="Deep" text="낮은 목소리" />
 		<entry source="Default" text="기본" />
+		<entry source="Delay +" text="지연 +" />
+		<entry source="Delay -" text="지연 -" />
 		<entry source="Disassemble" text="분해" />
 		<entry source="Disassemble item?" text="아이템을 분해할까요?" />
 		<entry source="Done." text="완료했습니다." />
@@ -41,13 +59,16 @@
 		<entry source="Enhancement failed. The level is unchanged."
 		       text="강화에 실패했습니다. 단계는 그대로입니다." />
 		<entry source="Enhancement succeeded." text="강화에 성공했습니다." />
+		<entry source="Erase" text="지우기" />
 		<entry source="Examine  {name}" text="조사  {name}" />
 		<entry source="Examine (done)  {name}" text="조사 (완료)  {name}" />
 		<entry source="Examine in 3D" text="3D 로 살피기" />
+		<entry source="Extend play time (PIN)" text="이용 시간 연장 (PIN)" />
 		<entry source="Eye color" text="눈 색 방식" />
 		<entry source="Gallop" text="질주" />
 		<entry source="Game saved" text="게임을 저장했습니다" />
 		<entry source="Go to  {name}" text="이동  {name}" />
+		<entry source="Group already taken" text="같은 그룹 선택됨" />
 		<entry source="Hair length" text="머리 길이" />
 		<entry source="Hairstyle" text="머리 모양" />
 		<entry source="Heterochromia" text="오드아이" />
@@ -64,48 +85,80 @@
 		<entry source="Leather dye" text="가죽 염색" />
 		<entry source="Leg length" text="다리 길이" />
 		<entry source="Legwear dye" text="하의 염색" />
+		<entry source="Level too low" text="레벨 부족" />
 		<entry source="Load Failed" text="불러오기 실패" />
+		<entry source="Load preset {slot}" text="프리셋 {slot} 불러오기" />
 		<entry source="Loading Failed" text="불러오기 실패" />
 		<entry source="Log" text="기록" />
 		<entry source="Long" text="긴 머리" />
 		<entry source="Look closer" text="자세히 보기" />
+		<entry source="Macro {name}" text="매크로 {name}" />
 		<entry source="Mark angle" text="각도" />
 		<entry source="Mark position across" text="가로 위치" />
 		<entry source="Mark position down" text="세로 위치" />
 		<entry source="Mark size" text="크기" />
 		<entry source="Match  {name}" text="대조  {name}" />
+		<entry source="Max rank" text="최대 랭크" />
 		<entry source="Metal dye" text="금속 염색" />
+		<entry source="Mode: {mode}" text="방식: {mode}" />
 		<entry source="Name" text="이름" />
 		<entry source="Natural" text="원래 색" />
+		<entry source="New macro from {entry}" text="새 매크로: {entry}" />
 		<entry source="Next" text="다음" />
+		<entry source="Next macro" text="다음 매크로" />
 		<entry source="No enhancement yet." text="강화한 적이 없습니다." />
 		<entry source="No hood" text="두건 없음" />
+		<entry source="No macro" text="매크로 없음" />
+		<entry source="No trainer nearby" text="가까이에 스승 없음" />
+		<entry source="No training dummy" text="훈련 표적 없음" />
 		<entry source="None" text="없음" />
 		<entry source="Not available for your age." text="연령 제한으로 이용할 수 없습니다." />
+		<entry source="Not enough money" text="돈 부족" />
 		<entry source="Not enough money to hire." text="고용할 돈이 모자랍니다." />
 		<entry source="Not enough money." text="돈이 부족합니다." />
+		<entry source="Not enough points" text="포인트 부족" />
+		<entry source="OK" text="확인" />
 		<entry source="Off" text="끔" />
 		<entry source="On" text="켬" />
 		<entry source="Outfit" text="옷" />
+		<entry source="PIN rejected." text="PIN 이 맞지 않습니다." />
+		<entry source="PIN: {digits}" text="PIN: {digits}" />
+		<entry source="Parental limit: none (PIN)" text="보호자 제한: 없음 (PIN)" />
+		<entry source="Parental limit: {age} (PIN)" text="보호자 제한: {age} (PIN)" />
 		<entry source="Pause" text="일시정지" />
 		<entry source="Peasant clothes" text="평민 옷" />
 		<entry source="Play" text="재생" />
+		<entry source="Play time is over for today." text="오늘의 이용 시간이 끝났습니다." />
 		<entry source="Pointed" text="뾰족한 귀" />
 		<entry source="Present  {name}" text="제시  {name}" />
 		<entry source="Press" text="추궁" />
 		<entry source="Previous statement" text="앞 증언" />
 		<entry source="Prints" text="지문" />
+		<entry source="Priority" text="우선순위" />
 		<entry source="Purchasing..." text="구매 중..." />
+		<entry source="Put on quick slot" text="퀵슬롯에 등록" />
 		<entry source="Ranger gear" text="레인저 장비" />
+		<entry source="Rank too low" text="등급 부족" />
 		<entry source="Reload" text="다시 불러오기" />
 		<entry source="Remove" text="지우기" />
+		<entry source="Remove step" text="단계 삭제" />
+		<entry source="Repeat (idle training): off" text="반복 (방치 훈련): 끔" />
+		<entry source="Repeat (idle training): on" text="반복 (방치 훈련): 켬" />
+		<entry source="Repeat: {count}" text="반복: {count}" />
+		<entry source="Required by another skill" text="다른 스킬의 선행" />
+		<entry source="Requires" text="선행 필요" />
+		<entry source="Reset age check (PIN)" text="연령 확인 다시 하기 (PIN)" />
+		<entry source="Reset {tree}   cost {cost}" text="{tree} 초기화   비용 {cost}" />
 		<entry source="Right iris color" text="오른눈 색" />
 		<entry source="Root color" text="뿌리 색" />
 		<entry source="Rough" text="거친 목소리" />
 		<entry source="Round" text="둥근 귀" />
 		<entry source="Save" text="저장" />
 		<entry source="Save Failed" text="저장 실패" />
+		<entry source="Save preset {slot}" text="프리셋 {slot} 저장" />
 		<entry source="Scar" text="흉터" />
+		<entry source="Sequence" text="순서대로" />
+		<entry source="Set parental PIN" text="보호자 PIN 설정" />
 		<entry source="Shoulder width" text="어깨 너비" />
 		<entry source="Show  {spot}  {evidence}" text="보여 주기  {spot}  {evidence}" />
 		<entry source="Side part" text="가르마" />
@@ -113,11 +166,18 @@
 		<entry source="Sold out." text="품절입니다." />
 		<entry source="Split how many?" text="몇 개를 나눌까요?" />
 		<entry source="Standing" text="서 있음" />
+		<entry source="Started" text="시작함" />
+		<entry source="Step down" text="단계 아래로" />
+		<entry source="Step only at HP &lt;= {ratio}" text="HP {ratio} 이하일 때만 실행" />
+		<entry source="Step only with {attribute} >= {value}" text="{attribute} {value} 이상일 때만 실행" />
+		<entry source="Step up" text="단계 위로" />
+		<entry source="Stop macro below HP {ratio}" text="HP {ratio} 아래면 매크로 중지" />
 		<entry source="Straight" text="곧은 뿔" />
 		<entry source="Swept" text="뒤로 휜 뿔" />
 		<entry source="Tail" text="꼬리" />
 		<entry source="Tattoo" text="문신" />
 		<entry source="That amount is not possible." text="그 수량은 안 됩니다." />
+		<entry source="That date is not valid." text="올바른 날짜가 아닙니다." />
 		<entry source="That member is not part of this job." text="이 일에 없는 동료입니다." />
 		<entry source="That role is already filled." text="그 역할은 이미 찼습니다." />
 		<entry source="That slot cannot take it." text="그 칸에는 넣을 수 없습니다." />
@@ -140,14 +200,18 @@
 		<entry source="Thin" text="가는 꼬리" />
 		<entry source="This cannot be bought now." text="지금은 구매할 수 없습니다." />
 		<entry source="This cannot be used." text="사용할 수 없습니다." />
+		<entry source="Tier locked" text="단계 잠김" />
 		<entry source="Tilt" text="기울이기" />
 		<entry source="Tinted" text="색 바꿈" />
 		<entry source="Tip color" text="끝 색" />
+		<entry source="Too tired" text="피로 누적" />
 		<entry source="Top dye" text="상의 염색" />
 		<entry source="Trim dye" text="장식 염색" />
 		<entry source="Trot" text="속보" />
 		<entry source="Try Again" text="다시 시도" />
 		<entry source="Turn sideways" text="옆으로 돌리기" />
+		<entry source="Unknown drill" text="알 수 없는 훈련" />
+		<entry source="Unknown skill" text="알 수 없는 스킬" />
 		<entry source="Video" text="영상" />
 		<entry source="Voice" text="목소리" />
 		<entry source="Walk" text="평보" />
@@ -157,17 +221,36 @@
 		<entry source="You cannot buy this any more." text="더 이상 구매할 수 없습니다." />
 		<entry source="You cannot equip this there." text="그 자리에는 장착할 수 없습니다." />
 		<entry source="Your bag is full." text="가방이 가득 찼습니다." />
+		<entry source="[reward claimed]" text="[보상 받음]" />
 		<entry source="draining" text="비우는 중" />
 		<entry source="maintenance" text="점검 중" />
 		<entry source="open" text="열림" />
+		<entry source="points {points}   level {level}" text="포인트 {points}   레벨 {level}" />
+		<entry source="rank {rank}   fatigue {fatigue}/{max}" text="등급 {rank}   피로 {fatigue}/{max}" />
 		<entry source="starting" text="시작 중" />
+		<entry source="training {drill} ({seconds}s left)" text="훈련 중 {drill} ({seconds}초 남음)" />
 		<entry source="{amount} {currency}" text="{amount} {currency}" />
+		<entry source="{category}   {name}: {value}" text="{category}   {name}: {value}" />
+		<entry source="{category}   {name}: {value}   (age limit {age})"
+		       text="{category}   {name}: {value}   (연령 제한 {age})" />
+		<entry source="{count} drills done while away" text="자리를 비운 동안 훈련 {count}회 완료" />
+		<entry source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s"
+		       text="{drill}   비용 {cost}   피로 {fatigue}   {seconds}초" />
+		<entry source="{drill}   cost {cost}   fatigue {fatigue}   {seconds}s   [{reason}]"
+		       text="{drill}   비용 {cost}   피로 {fatigue}   {seconds}초   [{reason}]" />
+		<entry source="{indent}{skill}   {rank}/{max}   cost {cost}   [{reason}]{detail}"
+		       text="{indent}{skill}   {rank}/{max}   비용 {cost}   [{reason}]{detail}" />
+		<entry source="{indent}{skill}   {rank}/{max}   cost {cost}{detail}"
+		       text="{indent}{skill}   {rank}/{max}   비용 {cost}{detail}" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
 		<entry source="{kind} {x},{y}" text="{kind} {x},{y}" />
 		<entry source="{kind} {x},{y}  *" text="{kind} {x},{y}  *" />
+		<entry source="{marker} {index}. {entry}   delay {delay} s" text="{marker} {index}. {entry}   지연 {delay}초" />
+		<entry source="{name}   {percent}/100   {description}" text="{name}   {percent}/100   {description}" />
 		<entry source="{name} ({channel})" text="{name} ({channel})" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{skill}   revert {form}" text="{skill}   되돌리기 {form}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
 		<entry source="{stage} G{generation}  NO JOB" text="{stage} {generation}세대  무직" />
 		<entry source="{stage} G{generation}  {career} Lv{level} {performance}/{full}"

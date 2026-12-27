@@ -24,6 +24,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -57,6 +58,7 @@ namespace sw
         struct CommerceDemoComponentInternal
         {
             static constexpr StateFormatDesc kStateFormat{ "CMDM" };
+            static constexpr uint32          kOddsDigits         = 1; ///< 상자 확률을 보이는 소수 자리
             static constexpr int32           kMaxNameBytes       = 64;
             static constexpr float32         kPercent            = 100.0f;
             static constexpr const utf8*     kPaperBagName       = "PaperBag";
@@ -235,37 +237,28 @@ namespace sw
             if ( picked <= 0 )
                 continue;
             total += price.has_value() ? static_cast<int64>( *price ) * picked : 0;
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "In basket: %# x %#", itemID.c_str(), picked );
-            addCommandRow( string( line.view() ), CommerceOp::ReturnItem, itemID, 1, 0, 0 );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "InBasket" ).addText( "item", itemID.c_str() ).addInteger( "count", picked ).str(), CommerceOp::ReturnItem, itemID, 1, 0, 0 );
         }
         if ( _basket->getItems().isEmpty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Checkout   total %#", total );
-            addCommandRow( string( line.view() ), CommerceOp::Checkout, hashed_string{}, 0, 0, 0 );
-        }
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Checkout" ).addInteger( "total", total ).str(), CommerceOp::Checkout, hashed_string{}, 0, 0, 0 );
     }
 
     void CommerceDemoComponent::collectStorageKioskRows( const Inventory& bag )
     {
-        constexpr int32                          kStep = CommerceDemoComponentInternal::kBankStep;
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "Savings %#   Debt %#", getSavings(), getDebt() );
-        addHeaderRow( string( line.view() ) );
-        addCommandRow( "Deposit 10", CommerceOp::Deposit, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Withdraw 10", CommerceOp::Withdraw, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Borrow 10", CommerceOp::Borrow, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Repay 10", CommerceOp::Repay, hashed_string{}, kStep, 0, 0 );
-        addCommandRow( "Buy storage tab", CommerceOp::BuyTab, hashed_string{}, 0, 0, 0 );
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 아이템 · 도착지는 데이터의 id 그대로다.
+        constexpr int32 kStep = CommerceDemoComponentInternal::kBankStep;
+        addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "Bank" ).addInteger( "savings", getSavings() ).addInteger( "debt", getDebt() ).str() );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Deposit" ).addInteger( "amount", kStep ).str(), CommerceOp::Deposit, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Withdraw" ).addInteger( "amount", kStep ).str(), CommerceOp::Withdraw, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Borrow" ).addInteger( "amount", kStep ).str(), CommerceOp::Borrow, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Repay" ).addInteger( "amount", kStep ).str(), CommerceOp::Repay, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( SW_LOCKEYREF( "Commerce", "BuyTab" ), CommerceOp::BuyTab, hashed_string{}, 0, 0, 0 );
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
             const InventorySlot* const pPiece = bag.findFilledSlot( slot );
             if ( pPiece == nullptr )
                 continue;
-            line.clear();
-            line.appendFormat( "Store: %# x %#", pPiece->_itemID.c_str(), pPiece->_count );
-            addCommandRow( string( line.view() ), CommerceOp::StoreItem, pPiece->_itemID, slot, pPiece->_count, 0 );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Store" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).str(), CommerceOp::StoreItem, pPiece->_itemID, slot, pPiece->_count, 0 );
         }
         for ( int32 tab = 0; tab < _vault->getTabCount(); ++tab )
         {
@@ -275,61 +268,48 @@ namespace sw
                 const InventorySlot* const pPiece = content.findFilledSlot( slot );
                 if ( pPiece == nullptr )
                     continue;
-                line.clear();
-                line.appendFormat( "Take (tab %#): %# x %#", tab, pPiece->_itemID.c_str(), pPiece->_count );
-                addCommandRow( string( line.view() ), CommerceOp::TakeItem, pPiece->_itemID, tab, slot, pPiece->_count );
+                const string label = SW_LOCALIZED_MESSAGE( "Commerce", "Take" ).addInteger( "tab", tab ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).str();
+                addCommandRow( label, CommerceOp::TakeItem, pPiece->_itemID, tab, slot, pPiece->_count );
             }
         }
         // 송금 줄은 맨 뒤에 둔다(앞줄의 번호가 유지된다)
-        line.clear();
-        line.appendFormat( "Transfer 10 to partner   partner savings %#", getPartnerSavings() );
-        addCommandRow( string( line.view() ), CommerceOp::Transfer, hashed_string{}, kStep, 0, 0 );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Transfer" ).addInteger( "amount", kStep ).addInteger( "savings", getPartnerSavings() ).str(), CommerceOp::Transfer, hashed_string{}, kStep, 0, 0 );
     }
 
     void CommerceDemoComponent::collectPostKioskRows( const Inventory& bag )
     {
-        StringBuilder<constant::buffer::kMax256> line;
         for ( const DeliveryParcel& parcel : _board->getParcels() )
         {
-            line.clear();
-            line.appendFormat( "Parcel %# to %#   days %#   due %#%#", parcel._id, parcel._destination.c_str(), parcel._daysLeft, parcel._feeDue,
-                               parcel._bReturned == SW_TRUE ? "   returned" : "" );
-            addCommandRow( string( line.view() ), CommerceOp::ClaimParcel, _counterPlace, parcel._id, 0, 0 ); // 도착지가 아니면 `NotHere` 다
+            LocalizedMessage label = parcel._bReturned == SW_TRUE ? SW_LOCALIZED_MESSAGE( "Commerce", "ParcelReturned" ) : SW_LOCALIZED_MESSAGE( "Commerce", "Parcel" );
+            label.addInteger( "id", parcel._id ).addText( "destination", parcel._destination.c_str() ).addInteger( "days", parcel._daysLeft ).addInteger( "fee", parcel._feeDue );
+            addCommandRow( label.str(), CommerceOp::ClaimParcel, _counterPlace, parcel._id, 0, 0 ); // 도착지가 아니면 `NotHere` 다
         }
         if ( _contract.isActive() )
         {
             // 적재 표시: 동료가 지는 화물의 상태 · 남은 날
-            line.clear();
-            line.appendFormat( "Cargo %# percent on carrier   days left %#   to %#", getCargoPercent(), _contract.getDaysLeft(), _contract.getJob()._destination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
+            const string cargo = SW_LOCALIZED_MESSAGE( "Commerce", "Cargo" ).addInteger( "percent", getCargoPercent() ).addInteger( "days", _contract.getDaysLeft() ).addText( "destination", _contract.getJob()._destination.c_str() ).str();
+            addCommandRow( cargo, CommerceOp::CompleteJob, _counterPlace, 0, 0, 0 );
             if ( _contract.isLoaded() )
             {
-                line.clear();
-                line.appendFormat( "Walk %#   route %# percent", _contract.getCarrier()._name.c_str(), getCargoProgress() );
-                addCommandRow( string( line.view() ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
-                addCommandRow( "Run (damages cargo)", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
-                addCommandRow( "Stop", CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
+                const string walk = SW_LOCALIZED_MESSAGE( "Commerce", "Walk" ).addText( "carrier", _contract.getCarrier()._name.c_str() ).addInteger( "percent", getCargoProgress() ).str();
+                addCommandRow( walk, CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Walk ), 0, 0 );
+                addCommandRow( SW_LOCKEYREF( "Commerce", "Run" ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Run ), 0, 0 );
+                addCommandRow( SW_LOCKEYREF( "Commerce", "Stop" ), CommerceOp::MoveCargo, hashed_string{}, static_cast<int32>( DeliveryMovement::Stop ), 0, 0 );
             }
             else
             {
                 for ( const hashed_string& carrierName : { _companionName, _cartName } )
                 {
-                    line.clear();
-                    line.appendFormat( "Load cargo on %#", carrierName.c_str() );
-                    addCommandRow( string( line.view() ), CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
+                    addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "LoadCargo" ).addText( "carrier", carrierName.c_str() ).str(), CommerceOp::LoadCargo, carrierName, 0, 0, 0 );
                 }
             }
         }
         else
         {
-            addCommandRow( "Take delivery job", CommerceOp::AcceptJob, hashed_string{}, 0, 0, 0 );
+            addCommandRow( SW_LOCKEYREF( "Commerce", "TakeJob" ), CommerceOp::AcceptJob, hashed_string{}, 0, 0, 0 );
         }
         if ( countAuctionMail() > 0 )
-        {
-            line.clear();
-            line.appendFormat( "Claim %# auction mail", countAuctionMail() );
-            addCommandRow( string( line.view() ), CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
-        }
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "ClaimAuctionMail" ).addInteger( "count", countAuctionMail() ).str(), CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
         if ( _counterPlace != _depotName )
             return; // 소포는 발송지 창구에서만 부친다
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
@@ -337,28 +317,32 @@ namespace sw
             const InventorySlot* const pPiece = bag.findFilledSlot( slot );
             if ( pPiece == nullptr )
                 continue;
-            line.clear();
-            line.appendFormat( "Send %# x %# to %#", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 0 );
-            line.clear();
-            line.appendFormat( "Send %# x %# to %#   collect on delivery", pPiece->_itemID.c_str(), pPiece->_count, _jobDestination.c_str() );
-            addCommandRow( string( line.view() ), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, 1 );
+            for ( const int32 cashOnDelivery : { 0, 1 } )
+            {
+                LocalizedMessage label = cashOnDelivery != 0 ? SW_LOCALIZED_MESSAGE( "Commerce", "SendParcelCod" ) : SW_LOCALIZED_MESSAGE( "Commerce", "SendParcel" );
+                label.addText( "item", pPiece->_itemID.c_str() ).addInteger( "count", pPiece->_count ).addText( "destination", _jobDestination.c_str() );
+                addCommandRow( label.str(), CommerceOp::SendParcel, _jobDestination, slot, pPiece->_count, cashOnDelivery );
+            }
         }
     }
 
     void CommerceDemoComponent::collectAuctionKioskRows( const Inventory& bag )
     {
-        StringBuilder<constant::buffer::kMax256> line;
-        const hashed_string                      player( CommerceDemoComponentInternal::kPlayerName );
+        const hashed_string player( CommerceDemoComponentInternal::kPlayerName );
         for ( const AuctionListing& listing : _auction->getListings() )
         {
-            line.clear();
-            line.appendFormat( "%# x %#   bid %#   buyout %#   avg %#   days %#", listing._piece._itemID.c_str(), listing._piece._count, listing._bid, listing._buyoutPrice,
-                               _auction->computeAveragePrice( listing._piece._itemID ), listing._daysLeft );
+            const string label = SW_LOCALIZED_MESSAGE( "Commerce", "Listing" )
+                                     .addText( "item", listing._piece._itemID.c_str() )
+                                     .addInteger( "count", listing._piece._count )
+                                     .addInteger( "bid", listing._bid )
+                                     .addInteger( "buyout", listing._buyoutPrice )
+                                     .addInteger( "average", _auction->computeAveragePrice( listing._piece._itemID ) )
+                                     .addInteger( "days", listing._daysLeft )
+                                     .str();
             if ( listing._seller == player )
-                addCommandRow( string( line.view() ), CommerceOp::AuctionCancel, listing._piece._itemID, listing._id, 0, 0 );
+                addCommandRow( label, CommerceOp::AuctionCancel, listing._piece._itemID, listing._id, 0, 0 );
             else
-                addCommandRow( string( line.view() ), CommerceOp::AuctionBid, player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ), 0 );
+                addCommandRow( label, CommerceOp::AuctionBid, player, listing._id, static_cast<int32>( _auction->computeMinBid( listing ) ), 0 );
         }
         for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
         {
@@ -367,12 +351,10 @@ namespace sw
             if ( pItem == nullptr || pItem->_bBound )
                 continue;
             const int32 start = pItem->_value > 0 ? pItem->_value : 1;
-            line.clear();
-            line.appendFormat( "Sell %#   start %#   buyout %#", pPiece->_itemID.c_str(), start, start * 2 );
-            addCommandRow( string( line.view() ), CommerceOp::AuctionList, pPiece->_itemID, slot, start, start * 2 );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Sell" ).addText( "item", pPiece->_itemID.c_str() ).addInteger( "start", start ).addInteger( "buyout", start * 2 ).str(), CommerceOp::AuctionList, pPiece->_itemID, slot, start, start * 2 );
         }
         if ( countAuctionMail() > 0 )
-            addCommandRow( "Claim mail", CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
+            addCommandRow( SW_LOCKEYREF( "Commerce", "ClaimMail" ), CommerceOp::AuctionClaim, hashed_string{}, 0, 0, 0 );
     }
 
     void CommerceDemoComponent::collectGuildKioskRows()
@@ -380,17 +362,17 @@ namespace sw
         const NPCGuildRules& rules = _guild->getRules();
         if ( _guild->isMember() == false )
         {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "Join the guild   fee %#", rules._joinFee );
-            addCommandRow( string( line.view() ), CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
+            addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildJoin" ).addInteger( "fee", rules._joinFee ).str(), CommerceOp::GuildJoin, hashed_string{}, 0, 0, 0 );
             return;
         }
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "Rank %#/%#   reputation %#   shop discount %# percent", _guild->getRank(), rules._maxRank, _guild->getReputation(), _guild->getDiscountPercent() );
-        addHeaderRow( string( line.view() ) );
-        line.clear();
-        line.appendFormat( "Commission: bring %# x %#   reward %#", rules._commissionItem.c_str(), rules._commissionCount, rules._commissionReward );
-        addCommandRow( string( line.view() ), CommerceOp::GuildTurnIn, rules._commissionItem, 0, 0, 0 );
+        addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildStatus" )
+                          .addInteger( "rank", _guild->getRank() )
+                          .addInteger( "max", rules._maxRank )
+                          .addInteger( "reputation", _guild->getReputation() )
+                          .addInteger( "discount", _guild->getDiscountPercent() )
+                          .str() );
+        const string commission = SW_LOCALIZED_MESSAGE( "Commerce", "Commission" ).addText( "item", rules._commissionItem.c_str() ).addInteger( "count", rules._commissionCount ).addInteger( "reward", rules._commissionReward ).str();
+        addCommandRow( commission, CommerceOp::GuildTurnIn, rules._commissionItem, 0, 0, 0 );
     }
 
     void CommerceDemoComponent::collectBoxKioskRows()
@@ -401,13 +383,9 @@ namespace sw
         // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
         for ( const LootEntry& entry : pTable->_listEntry )
         {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#   %# percent", entry._itemID.c_str(), getBoxOdds( entry._itemID ) );
-            addHeaderRow( string( line.view() ) );
+            addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), CommerceDemoComponentInternal::kOddsDigits ).str() );
         }
-        StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "Open box   price %#   today %#/%#", _boxPrice, _boxesToday, _boxDailyLimit );
-        addCommandRow( string( line.view() ), CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
+        addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "OpenBox" ).addInteger( "price", _boxPrice ).addInteger( "today", _boxesToday ).addInteger( "limit", _boxDailyLimit ).str(), CommerceOp::OpenBox, hashed_string{}, 0, 0, 0 );
     }
 
     bool CommerceDemoComponent::startGame()

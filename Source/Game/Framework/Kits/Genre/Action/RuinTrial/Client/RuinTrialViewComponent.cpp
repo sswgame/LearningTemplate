@@ -1,13 +1,14 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -27,21 +28,21 @@ namespace sw
 {
     namespace
     {
-        /** @brief 지금 큐에 맞는 안내 글입니다. 큐가 없으면 거인의 예고만 알리고, 그것도 없으면 빈 글입니다. */
+        /** @brief 지금 큐에 맞는 안내 글의 현지화 키입니다. 큐가 없으면 거인의 예고만 알리고, 그것도 없으면 빈 글입니다. */
         const utf8* findCueText( const RuinTrialEncounter& encounter )
         {
             switch ( encounter.getCue() )
             {
                 case RuinTrialCue::Ready:
-                    return "칼을 거두고 기다려라";
+                    return SW_LOCKEYREF( "RuinTrial", "CueReady" );
                 case RuinTrialCue::Feint:
-                    return "헛동작";
+                    return SW_LOCKEYREF( "RuinTrial", "CueFeint" );
                 case RuinTrialCue::Strike:
-                    return "지금!";
+                    return SW_LOCKEYREF( "RuinTrial", "CueStrike" );
                 case RuinTrialCue::None:
                     break;
             }
-            return encounter.isBossWindingUp() ? "거인이 내려친다" : "";
+            return encounter.isBossWindingUp() ? SW_LOCKEYREF( "RuinTrial", "BossWindUp" ) : "";
         }
     } // namespace
 
@@ -286,23 +287,25 @@ namespace sw
         {
             const RuinTrialGearDef& gear = pCatalog->getGear()[static_cast<size_t>( director.getGear() )];
             const RuinTrialLoadDef& load = pCatalog->findLoad( gear._weight / pCatalog->getRules()._capacity );
-            StringBuilder           line;
-            line.append( "장비 " ).append( gear._name.c_str() ).append( "  구르기 " ).append( load._name.c_str() );
-            hud.setLines( string{ "시련 준비" }, line.toString(), string{} );
+            // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다.
+            const string line = SW_LOCALIZED_MESSAGE( "RuinTrial", "PrepareGear" ).addKey( "gear", gear._name.c_str() ).addKey( "load", load._name.c_str() ).str();
+            hud.setLines( string{ SW_LOCKEYREF( "RuinTrial", "PrepareTitle" ) }, line, string{} );
             return;
         }
         const RuinTrialEncounter& encounter = director.getEncounter();
-        StringBuilder             status;
-        status.append( "HP " ).append( static_cast<int32>( encounter.getPlayerHealth().getHealth() ) );
-        status.append( "  기력 " ).append( static_cast<int32>( encounter.getStamina().getValue() ) );
-        status.append( "  정신력 " ).append( static_cast<int32>( encounter.getFocus() ) );
-        status.append( "  재 " ).append( encounter.getAsh() );
-        StringBuilder supply;
-        supply.append( "자세 " ).append( pCatalog->getStances()[static_cast<size_t>( encounter.getStance() )]._name.c_str() );
-        supply.append( "  물약 " ).append( encounter.getFlasks() );
-        supply.append( "  메시지 " ).append( pCatalog->getPhrases()[static_cast<size_t>( encounter.getPhrase() )]._text.c_str() );
-        supply.append( ' ' ).append( pCatalog->getWords()[static_cast<size_t>( encounter.getWord() )]._text.c_str() );
-        hud.setLines( status.toString(), supply.toString(), string{ findCueText( encounter ) } );
+        const string              status    = SW_LOCALIZED_MESSAGE( "RuinTrial", "Status" )
+                                                  .addInteger( "health", static_cast<int32>( encounter.getPlayerHealth().getHealth() ) )
+                                                  .addInteger( "stamina", static_cast<int32>( encounter.getStamina().getValue() ) )
+                                                  .addInteger( "focus", static_cast<int32>( encounter.getFocus() ) )
+                                                  .addInteger( "ash", encounter.getAsh() )
+                                                  .str();
+        const string              supply    = SW_LOCALIZED_MESSAGE( "RuinTrial", "Supply" )
+                                                  .addKey( "stance", pCatalog->getStances()[static_cast<size_t>( encounter.getStance() )]._name.c_str() )
+                                                  .addInteger( "flasks", encounter.getFlasks() )
+                                                  .addKey( "phrase", pCatalog->getPhrases()[static_cast<size_t>( encounter.getPhrase() )]._text.c_str() )
+                                                  .addKey( "word", pCatalog->getWords()[static_cast<size_t>( encounter.getWord() )]._text.c_str() )
+                                                  .str();
+        hud.setLines( status, supply, string{ findCueText( encounter ) } );
     }
 } // namespace sw
 

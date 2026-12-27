@@ -5,6 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -97,22 +98,23 @@ namespace sw
             populateKeypadRows( outListRow );
             return;
         }
-        const bool                               bCanEdit = pRules->hasWorldAuthority(); // 온라인 클라이언트의 줄은 눌리지 않는다
-        StringBuilder<constant::buffer::kMax512> builder;
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 분류와 고른 값은 데이터의 글 그대로다.
+        const bool bCanEdit = pRules->hasWorldAuthority(); // 온라인 클라이언트의 줄은 눌리지 않는다
         for ( const ContentRuleDef& rule : pRules->getRules() )
         {
-            const int32  value  = pRules->getEffectiveValue( rule );
-            const size_t choice = static_cast<size_t>( value - rule._minValue );
-            builder.clear();
-            builder.appendFormat( "%#   %#: ", rule._category.c_str(), rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
+            const int32      value    = pRules->getEffectiveValue( rule );
+            const size_t     choice   = static_cast<size_t>( value - rule._minValue );
+            const bool       bLimited = value != pRules->getChosenValue( rule );
+            LocalizedMessage label    = bLimited ? SW_LOCALIZED_MESSAGE( "ContentRules", "RuleLimited" ) : SW_LOCALIZED_MESSAGE( "ContentRules", "Rule" );
+            label.addText( "category", rule._category.c_str() ).addKey( "name", rule._name.empty() ? rule._id.c_str() : rule._name.c_str() );
             if ( choice < rule._listChoice.size() )
-                builder.append( string_view( rule._listChoice[choice] ) );
+                label.addText( "value", string_view( rule._listChoice[choice] ) );
             else
-                builder.append( value );
-            if ( value != pRules->getChosenValue( rule ) )
-                builder.appendFormat( "   (age limit %#)", pRules->getAllowedAge() );
+                label.addInteger( "value", value );
+            if ( bLimited )
+                label.addInteger( "age", pRules->getAllowedAge() );
             // `_command` 0 은 누를 수 없는 머리 줄이라 1 을 준다
-            outListRow.push_back( PanelRow{ string( builder.view() ), rule._id, 1, 0, bCanEdit } );
+            outListRow.push_back( PanelRow{ label.str(), rule._id, 1, 0, bCanEdit } );
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
@@ -122,50 +124,43 @@ namespace sw
         const ContentAgeProfile& profile   = pRating->getProfile();
         const bool               bAnswered = profile._band != ContentAgeProfile::kUnknown;
         const bool               bHasPin   = profile.hasPin();
-        const auto               addRow    = [&outListRow]( const utf8* pLabel, Command verb, bool bEnabled )
-        { outListRow.push_back( PanelRow{ string( pLabel ), hashed_string{}, static_cast<int32>( verb ), 0, bEnabled } ); };
-        addRow( bAnswered ? "Reset age check (PIN)" : "Age check: enter your birth date", bAnswered ? Command::ResetAge : Command::AgeCheck, bAnswered == false || bHasPin );
-        addRow( bHasPin ? "Change parental PIN" : "Set parental PIN", Command::SetPin, true );
-        builder.clear();
-        builder.append( "Parental limit: " );
+        const auto               addRow    = [&outListRow]( string label, Command verb, bool bEnabled )
+        { outListRow.push_back( PanelRow{ std::move( label ), hashed_string{}, static_cast<int32>( verb ), 0, bEnabled } ); };
+        addRow( bAnswered ? SW_LOCKEYREF( "ContentRules", "ResetAge" ) : SW_LOCKEYREF( "ContentRules", "AgeCheck" ), bAnswered ? Command::ResetAge : Command::AgeCheck, bAnswered == false || bHasPin );
+        addRow( bHasPin ? SW_LOCKEYREF( "ContentRules", "ChangePin" ) : SW_LOCKEYREF( "ContentRules", "SetPin" ), Command::SetPin, true );
         if ( profile._lockAge == ContentAgeProfile::kUnknown )
-            builder.append( "none (PIN)" );
+            addRow( SW_LOCKEYREF( "ContentRules", "ParentalLimitNone" ), Command::ParentalLimit, bHasPin );
         else
-            builder.appendFormat( "%# (PIN)", profile._lockAge );
-        addRow( builder.c_str(), Command::ParentalLimit, bHasPin );
-        addRow( "Extend play time (PIN)", Command::ExtendPlayTime, bHasPin && pRating->isPlayTimeExceeded() );
+            addRow( SW_LOCALIZED_MESSAGE( "ContentRules", "ParentalLimit" ).addInteger( "age", profile._lockAge ).str(), Command::ParentalLimit, bHasPin );
+        addRow( SW_LOCKEYREF( "ContentRules", "ExtendPlayTime" ), Command::ExtendPlayTime, bHasPin && pRating->isPlayTimeExceeded() );
         if ( pRating->isPlayTimeExceeded() )
-            outListRow.push_back( PanelRow{ string( "Play time is over for today." ) } );
+            outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "PlayTimeOver" ) ) } );
         if ( _status.empty() == false )
             outListRow.push_back( PanelRow{ _status } );
     }
 
     void ContentRulesScreenComponent::populateKeypadRows( vector<PanelRow>& outListRow ) const
     {
-        const utf8* pTitle = "PIN";
+        const utf8* pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryPin" );
         if ( _entry == Entry::BirthYear )
-            pTitle = "Birth year";
+            pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryBirthYear" );
         else if ( _entry == Entry::BirthMonth )
-            pTitle = "Birth month";
+            pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryBirthMonth" );
         else if ( _entry == Entry::OldPin )
-            pTitle = "Current PIN";
-        const bool                              bSecret = _entry == Entry::Pin || _entry == Entry::OldPin;
+            pTitleKey = SW_LOCKEYREF( "ContentRules", "EntryOldPin" );
+        const bool   bSecret = _entry == Entry::Pin || _entry == Entry::OldPin;
+        const string shown   = bSecret ? string( _digits.size(), '*' ) : _digits;
+        outListRow.push_back( PanelRow{ LocalizedMessage( pTitleKey ).addText( "digits", shown ).str() } );
         StringBuilder<constant::buffer::kMax64> builder;
-        builder.appendFormat( "%#: ", pTitle );
-        for ( const utf8 digit : _digits )
-        {
-            builder.append( bSecret ? '*' : digit );
-        }
-        outListRow.push_back( PanelRow{ string( builder.view() ) } );
         for ( int32 digit = 0; digit <= 9; ++digit )
         {
             builder.clear();
             builder.append( digit );
             outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, static_cast<int32>( Command::Digit ), digit } );
         }
-        outListRow.push_back( PanelRow{ string( "Erase" ), hashed_string{}, static_cast<int32>( Command::Clear ) } );
-        outListRow.push_back( PanelRow{ string( "OK" ), hashed_string{}, static_cast<int32>( Command::Confirm ) } );
-        outListRow.push_back( PanelRow{ string( "Cancel" ), hashed_string{}, static_cast<int32>( Command::Cancel ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Erase" ) ), hashed_string{}, static_cast<int32>( Command::Clear ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Confirm" ) ), hashed_string{}, static_cast<int32>( Command::Confirm ) } );
+        outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "ContentRules", "Cancel" ) ), hashed_string{}, static_cast<int32>( Command::Cancel ) } );
     }
 
     bool ContentRulesScreenComponent::pickRatingRow( const PanelRow& row )
@@ -243,7 +238,7 @@ namespace sw
             int32      month = 0;
             const bool bSet  = StringUtil::parseInt( digits, month ) && pRating->submitBirthDate( _birthYear, month );
             _birthYear       = 0; // 생년월일은 남기지 않는다
-            _status          = bSet ? "Age confirmed." : "That date is not valid.";
+            _status          = bSet ? SW_LOCKEYREF( "ContentRules", "AgeConfirmed" ) : SW_LOCKEYREF( "ContentRules", "DateInvalid" );
             return;
         }
         if ( entry == Entry::OldPin )
@@ -275,7 +270,7 @@ namespace sw
             bDone                            = pRating->setParentalLimit( digits, next );
         }
         _oldPin.clear();
-        _status = bDone ? "Done." : "PIN rejected.";
+        _status = bDone ? SW_LOCKEYREF( "ContentRules", "Done" ) : SW_LOCKEYREF( "ContentRules", "PinRejected" );
     }
 
     bool ContentRulesScreenComponent::pickRuleRow( int32 row )

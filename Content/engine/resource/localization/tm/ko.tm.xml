@@ -5,6 +5,7 @@
 		<entry source="${amount}" text="${amount}" />
 		<entry source="(CPU only)" text="(CPU 전용)" />
 		<entry source="(None)" text="(없음)" />
+		<entry source="(needs cooking)" text="(요리 필요)" />
 		<entry source="(none)" text="(없음)" />
 		<entry source="-1s" text="-1초" />
 		<entry source="-> {name}  (unit Lv {level}, locked)" text="-> {name}  (기체 Lv {level}, 잠김)" />
@@ -44,12 +45,16 @@
 		<entry source="Add slot" text="칸 추가" />
 		<entry source="Aim" text="조준" />
 		<entry source="Alias" text="별칭" />
+		<entry source="Ally 1" text="동료 1" />
+		<entry source="Ally 2" text="동료 2" />
+		<entry source="Ally 3" text="동료 3" />
 		<entry source="Already used by" text="이미 사용 중:" />
 		<entry source="Always" text="항상" />
 		<entry source="Ambient Occlusion" text="앰비언트 오클루전" />
 		<entry source="Ambient Volume" text="환경음 음량" />
 		<entry source="Amount" text="양" />
 		<entry source="An animal is on the loose" text="동물이 탈출했다" />
+		<entry source="An attack is coming" text="공격이 온다" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요." />
 		<entry source="Anchor" text="기준" />
@@ -59,12 +64,16 @@
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 리소스 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
 		<entry source="Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser."
 		       text="구간 동안 바인딩된 오브젝트의 애니메이션 위에 섞을 애니메이션 클립입니다. 에셋 id 를 치거나 콘텐츠 브라우저에서 끌어다 놓습니다." />
+		<entry source="Annihilation (damage)" text="멸화(피해)" />
 		<entry source="Anti-Aliasing" text="안티에일리어싱" />
 		<entry source="Appearance" text="외형" />
 		<entry source="Apply" text="적용" />
 		<entry source="Apply sanction" text="제재 적용" />
 		<entry source="Ask Each Time" text="매번 묻기" />
+		<entry source="Asleep: the first hit lands hard" text="자는 중: 첫 타격이 크다" />
 		<entry source="Asset id" text="에셋 id" />
+		<entry source="Attack: pick / place  Dodge: end turn  Potion: close"
+		       text="공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기" />
 		<entry source="Attributes" text="어트리뷰트" />
 		<entry source="Audio" text="오디오" />
 		<entry source="Audio event posted when the start frame is crossed and stopped when the span ends."
@@ -85,12 +94,14 @@
 		<entry source="Base" text="기본값" />
 		<entry source="Base Color" text="베이스 컬러" />
 		<entry source="Base preset" text="기준 프리셋" />
+		<entry source="Berserk" text="광폭화" />
 		<entry source="Better armor in the bag - wear it" text="가방에 더 나은 방어구가 있다 — 끼기" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}" />
 		<entry source="Blackboard key" text="블랙보드 키" />
 		<entry source="Blind pick {seconds}s (Q)" text="블라인드 픽 {seconds}초 (Q)" />
 		<entry source="Block" text="막기" />
+		<entry source="Board game" text="말판 놀이" />
 		<entry source="Body" text="몸" />
 		<entry source="Body channels" text="몸 채널" />
 		<entry source="Body data has unsaved edits" text="몸 데이터에 저장하지 않은 편집이 있습니다" />
@@ -107,6 +118,7 @@
 		<entry source="Bounds and cells of every housing plot in the scene, with its id and size"
 		       text="씬의 하우징 부지마다 경계와 칸, id 와 크기" />
 		<entry source="Bounty ${amount}" text="현상금 ${amount}" />
+		<entry source="Breath {breath}" text="숨 {breath}" />
 		<entry source="Buy" text="구매" />
 		<entry source="Buy {item} for {price} {currency}?" text="{item}을(를) {price} {currency}에 구매할까요?" />
 		<entry source="CPU only (Recompute Normals)" text="CPU 전용(법선 다시 계산)" />
@@ -118,8 +130,11 @@
 		<entry source="Cancel" text="취소" />
 		<entry source="Canter" text="구보" />
 		<entry source="Capacity" text="정원" />
+		<entry source="Capture complete" text="포획 성공" />
 		<entry source="Carcasses {count}" text="사체 {count}" />
 		<entry source="Cartridge" text="카트리지" />
+		<entry source="Carve it" text="갈무리하라" />
+		<entry source="Caught in the trap" text="함정에 걸렸다" />
 		<entry source="Center" text="중심" />
 		<entry source="Chains" text="체인" />
 		<entry source="Chat failed" text="채팅을 보내지 못했습니다" />
@@ -127,6 +142,7 @@
 		<entry source="Check" text="검사" />
 		<entry source="Choose where to put it." text="놓을 곳을 고르세요." />
 		<entry source="Clamped to range: {clamped}" text="범위로 자름: {clamped}" />
+		<entry source="Class {name}" text="직업 {name}" />
 		<entry source="Clear smears" text="번짐 지우기" />
 		<entry source="Clear target" text="대상 지우기" />
 		<entry source="Click a node to edit it" text="노드를 누르면 편집합니다" />
@@ -160,6 +176,7 @@
 		<entry source="Count (0 = until it fails)" text="횟수(0 = 실패할 때까지)" />
 		<entry source="Crash Reports" text="크래시 보고" />
 		<entry source="Crew" text="시민" />
+		<entry source="Crimson Flame (cooldown)" text="홍염(재사용)" />
 		<entry source="Crouch" text="앉기" />
 		<entry source="Cue presentations" text="큐 연출" />
 		<entry source="Current" text="현재값" />
@@ -207,6 +224,8 @@
 		<entry source="Dye channels" text="염색 채널" />
 		<entry source="Dye sections" text="염색 구간" />
 		<entry source="Dyeable" text="염색" />
+		<entry source="E" text="동" />
+		<entry source="E (blue)" text="동(파랑)" />
 		<entry source="ENEMY {health}" text="적 {health}" />
 		<entry source="Edit" text="편집" />
 		<entry source="Edit this group's nested stack" text="이 묶음의 하위 스택 편집" />
@@ -219,6 +238,8 @@
 		<entry source="Empty - add modifiers to group them." text="비어 있음 - 모디파이어를 더해 묶습니다." />
 		<entry source="Empty drawer" text="빈 서랍" />
 		<entry source="End maintenance" text="점검 끝내기" />
+		<entry source="Engraving {name} {level}" text="각인 {name} {level}" />
+		<entry source="Enraged" text="분노" />
 		<entry source="Enter / exit blend (s)" text="들어감 · 나감 섞기(초)" />
 		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
 		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요." />
@@ -237,6 +258,7 @@
 		<entry source="Face" text="얼굴" />
 		<entry source="Farthest distance the camera draws. Geometry beyond this is clipped."
 		       text="카메라가 그리는 가장 먼 거리입니다. 이보다 먼 지오메트리는 잘려 나갑니다." />
+		<entry source="Feint" text="헛동작" />
 		<entry source="Field of View" text="시야각" />
 		<entry source="Fight: 1/2 moves, Enter=Move0, Esc=Run" text="싸운다: 1/2 기술, Enter=기술0, Esc=도망" />
 		<entry source="File" text="파일" />
@@ -265,6 +287,14 @@
 		<entry source="GameFramework" text="GameFramework" />
 		<entry source="Gamepad Sensitivity" text="게임패드 감도" />
 		<entry source="Gameplay" text="게임플레이" />
+		<entry source="Gate {name}" text="관문 {name}" />
+		<entry source="Gate {name} (clear the previous gate first)" text="관문 {name} (앞 관문을 먼저)" />
+		<entry source="Gate {name} (needs item level {level})" text="관문 {name} (아이템 레벨 {level} 필요)" />
+		<entry source="Gate {name} (weekly reward claimed)" text="관문 {name} (이번 주 보상 받음)" />
+		<entry source="Gather at the glowing pillar" text="빛나는 기둥으로 모여라" />
+		<entry source="Gear {gear}  Roll {load}" text="장비 {gear}  구르기 {load}" />
+		<entry source="Gem {skill} {gem}" text="보석 {skill} {gem}" />
+		<entry source="Getting ready (potion button: board game)" text="출발 준비 (회복약 버튼: 말판 놀이)" />
 		<entry source="Go" text="가기" />
 		<entry source="Gore" text="신체 훼손 표현" />
 		<entry source="Got away safely!" text="무사히 도망쳤다!" />
@@ -288,6 +318,8 @@
 		<entry source="HP {health}  DECK {deck}" text="HP {health}  덱 {deck}" />
 		<entry source="HP {health}  HULL {hull}%  WATER {water}%  ENEMY {enemy}%  G {gold}"
 		       text="HP {health}  선체 {hull}%  침수 {water}%  적함 {enemy}%  G {gold}" />
+		<entry source="HP {health}  Stamina {stamina}  Focus {focus}  Ash {ash}"
+		       text="HP {health}  기력 {stamina}  정신력 {focus}  재 {ash}" />
 		<entry source="HP {health}/{maxHealth}  Alive {alive}  Closed {closed}/{areas}"
 		       text="HP {health}/{maxHealth}  생존 {alive}  폐쇄 {closed}/{areas}" />
 		<entry source="HP {health}/{maxHealth}  LV {level}  KILL {kills}  G {gold}"
@@ -310,6 +342,8 @@
 		<entry source="How the curve moves from this key to the next: Constant holds the value, Linear is a straight line, Cubic is a smooth spline."
 		       text="이 키에서 다음 키까지 곡선이 움직이는 방식입니다. Constant 는 값을 유지하고, Linear 는 직선, Cubic 은 부드러운 스플라인입니다." />
 		<entry source="Hungry" text="배고픔" />
+		<entry source="Hunt complete" text="토벌 성공" />
+		<entry source="Hunt failed" text="사냥 실패" />
 		<entry source="I am tired" text="지쳤다" />
 		<entry source="I feel sick" text="멀미가 난다" />
 		<entry source="I have run out of money" text="돈이 다 떨어졌다" />
@@ -326,6 +360,8 @@
 		<entry source="Invert" text="반전" />
 		<entry source="Invert Vertical Look" text="상하 시점 반전" />
 		<entry source="Island save slot {slot} of {count}" text="섬 저장 칸 {slot} / {count}" />
+		<entry source="It limps back to its nest" text="절뚝이며 둥지로 달아난다" />
+		<entry source="Item level {level}  Gold {gold}" text="아이템 레벨 {level}  골드 {gold}" />
 		<entry source="Jiggle" text="지글" />
 		<entry source="Jiggle (m)" text="흔들림(m)" />
 		<entry source="Keep" text="유지" />
@@ -395,6 +431,9 @@
 		<entry source="Marker Slots" text="표지 칸" />
 		<entry source="Mask" text="가면" />
 		<entry source="Master Volume" text="전체 음량" />
+		<entry source="Me {hunter} : Beast {beast}  (first to {victory})"
+		       text="나 {hunter} : 괴물 {beast}  (먼저 {victory}점)" />
+		<entry source="Meal {meal}  Helpers {allies}" text="식사 {meal}  동행 {allies}" />
 		<entry source="Medium" text="중간" />
 		<entry source="Memo (ticket)" text="메모(티켓)" />
 		<entry source="Message is empty or not valid" text="메시지가 비었거나 올바르지 않습니다" />
@@ -411,6 +450,7 @@
 		       text="작전 {mission}  턴 {turn}  자금 {funds}  속도 x{speed}" />
 		<entry source="Modifiers" text="모디파이어" />
 		<entry source="Motion Blur" text="모션 블러" />
+		<entry source="Mounted: strike, and hold on when it thrashes" text="올라탔다: 때리고, 흔들 때 버텨라" />
 		<entry source="Mouse Sensitivity" text="마우스 감도" />
 		<entry source="Move row down" text="행을 아래로" />
 		<entry source="Move row up" text="행을 위로" />
@@ -418,6 +458,8 @@
 		       text="씬 뷰 카메라를 공원 정문으로 옮깁니다" />
 		<entry source="Music Volume" text="음악 음량" />
 		<entry source="Mute All" text="음소거" />
+		<entry source="N" text="북" />
+		<entry source="N (red)" text="북(빨강)" />
 		<entry source="NPCs" text="NPC 목록" />
 		<entry source="Name" text="이름" />
 		<entry source="Nested Stack" text="하위 스택" />
@@ -457,12 +499,14 @@
 		       text="피부 층이 없습니다. 위 목록에서 화장이나 문신을 더하세요." />
 		<entry source="No target" text="대상 없음" />
 		<entry source="Nobody was voted out" text="아무도 추방되지 않았다" />
+		<entry source="None" text="없음" />
 		<entry source="Normals" text="노멀" />
 		<entry source="Not enough money." text="돈이 부족합니다." />
 		<entry source="Nothing" text="없음" />
 		<entry source="Notice id" text="공지 id" />
 		<entry source="Notice seconds (0 = until removed)" text="공지 초(0 = 지울 때까지)" />
 		<entry source="Notice text" text="공지 글" />
+		<entry source="Now!" text="지금!" />
 		<entry source="OK" text="확인" />
 		<entry source="Off" text="끔" />
 		<entry source="Offset" text="위치" />
@@ -514,6 +558,7 @@
 		<entry source="Place in Preview" text="미리보기에서 배치" />
 		<entry source="Play" text="재생" />
 		<entry source="PlayStation Gamepad" text="PlayStation 게임패드" />
+		<entry source="Player" text="플레이어" />
 		<entry source="Plots" text="부지" />
 		<entry source="Point" text="점" />
 		<entry source="Position" text="위치" />
@@ -554,6 +599,9 @@
 		<entry source="Quit the game?" text="게임을 끝낼까요?" />
 		<entry source="RHI backends" text="RHI 백엔드" />
 		<entry source="RUN {run}" text="여정 {run}" />
+		<entry source="Raid cleared  MVP {mvp}" text="토벌 성공  최우수 {mvp}" />
+		<entry source="Raid setup: up/down picks a row, left/right changes it"
+		       text="출정 준비: 위아래로 칸, 좌우로 변경" />
 		<entry source="Random" text="무작위" />
 		<entry source="Rank {rank}" text="순위 {rank}" />
 		<entry source="Raw timeline" text="타임라인 원문" />
@@ -616,8 +664,11 @@
 		<entry source="Rotation" text="회전" />
 		<entry source="Rotation of the layer in degrees" text="층의 회전(도)" />
 		<entry source="Roughness" text="거칠기" />
+		<entry source="Rounds {ammo}/{reserve}" text="탄 {ammo}/{reserve}" />
 		<entry source="Runtime ability state exists only during play. Press Play to inspect it."
 		       text="어빌리티 런타임 상태는 플레이 중에만 있습니다. 플레이를 눌러 확인하세요." />
+		<entry source="S" text="남" />
+		<entry source="S (green)" text="남(초록)" />
 		<entry source="STAMINA {stamina}  {tool}" text="기력 {stamina}  {tool}" />
 		<entry source="Safe" text="금고" />
 		<entry source="Same id as {name}" text="{name}와 id 가 같음" />
@@ -655,6 +706,7 @@
 		<entry source="Send Automatically" text="자동으로 보내기" />
 		<entry source="Send usage data to help improve the game."
 		       text="게임 개선에 쓰도록 사용 데이터를 보냅니다." />
+		<entry source="Set out" text="출정" />
 		<entry source="Set the source and target skeletons to see them overlaid here."
 		       text="원본 · 대상 스켈레톤을 정하면 여기서 겹쳐 보입니다." />
 		<entry source="Shade the target mesh with the stack result. Runs on a compute shader when every enabled modifier supports it, otherwise the CPU result is uploaded as vertices. Off leaves the original mesh and the wire preview."
@@ -670,6 +722,8 @@
 		<entry source="Shared timeline time - every role follows the anchor clock"
 		       text="공유 타임라인 시간 — 모든 역할이 기준 시계를 따릅니다" />
 		<entry source="Sharp" text="선명하게" />
+		<entry source="Sharpness {sharpness}" text="예리도 {sharpness}" />
+		<entry source="Sheathe your blade and wait" text="칼을 거두고 기다려라" />
 		<entry source="Sheriff" text="보안관" />
 		<entry source="Shop (Q next, W buy, E sell, recommended {recommended}):{items}"
 		       text="상점 (Q 다음, W 구매, E 판매, 추천 {recommended}):{items}" />
@@ -707,6 +761,9 @@
 		<entry source="Sprint" text="달리기" />
 		<entry source="Stacks" text="스택" />
 		<entry source="Stage" text="단계" />
+		<entry source="Stagger the boss" text="무력화시켜라" />
+		<entry source="Stance {stance}  Flasks {flasks}  Message {phrase} {word}"
+		       text="자세 {stance}  물약 {flasks}  메시지 {phrase} {word}" />
 		<entry source="Standing" text="서 있음" />
 		<entry source="Start (s)" text="시작(초)" />
 		<entry source="Start Game" text="게임 시작" />
@@ -717,6 +774,7 @@
 		<entry source="Started" text="시작" />
 		<entry source="Stash {count}" text="보관함 {count}개" />
 		<entry source="Stash {count}  Selected {item} x{amount}" text="보관함 {count}개  고른 칸 {item} x{amount}" />
+		<entry source="Step in order: {order}" text="순서대로 밟아라: {order}" />
 		<entry source="Stereo" text="스테레오" />
 		<entry source="Stick Dead Zone" text="스틱 데드존" />
 		<entry source="Stop" text="정지" />
@@ -724,6 +782,7 @@
 		<entry source="Stopped" text="멈춤" />
 		<entry source="Stores the Preview tab's picture in the user data slot of the preset of this name (save the preset first)"
 		       text="미리보기 탭의 그림을 이 이름 프리셋의 사용자 데이터 칸에 담습니다(프리셋을 먼저 저장하세요)" />
+		<entry source="Stunned {seconds}" text="기절 {seconds}" />
 		<entry source="Subject prefix" text="주체 접두어" />
 		<entry source="Subtitle Background" text="자막 배경" />
 		<entry source="Subtitle Size" text="자막 크기" />
@@ -757,6 +816,7 @@
 		<entry source="That ride looks too tame" text="저건 너무 시시하다" />
 		<entry source="That ride was great" text="정말 신나게 탔다" />
 		<entry source="That slot cannot take it." text="그 칸에는 넣을 수 없습니다." />
+		<entry source="The boss glows: counter at the head" text="보스가 빛난다: 머리에서 카운터" />
 		<entry source="The camera is under water. Underwater fog has no volume."
 		       text="카메라가 물속입니다. 물속 안개에는 볼륨이 없습니다." />
 		<entry source="The catalog file the game reads. Edits keep its comments and layout."
@@ -764,6 +824,7 @@
 		<entry source="The curve's value at this key." text="이 키에서 곡선이 가지는 값입니다." />
 		<entry source="The game could not be saved. Try again, or keep playing without saving."
 		       text="게임을 저장하지 못했습니다. 다시 시도하거나 저장하지 않고 계속하세요." />
+		<entry source="The giant strikes down" text="거인이 내려친다" />
 		<entry source="The lights are back" text="불이 다시 켜졌다" />
 		<entry source="The lights are out" text="불이 꺼졌다" />
 		<entry source="The node editor could not be created" text="노드 편집기를 만들지 못했습니다" />
@@ -805,6 +866,7 @@
 		<entry source="Time {time}  Rounds {rounds}  Visible {visible}"
 		       text="남은 시간 {time}  탄 {rounds}  보이는 적 {visible}" />
 		<entry source="To" text="받는 곳" />
+		<entry source="To the pillar of your color: {color}" text="네 색의 기둥으로: {color}" />
 		<entry source="Toggle" text="전환" />
 		<entry source="Too fast, try again soon" text="너무 빠릅니다. 잠시 뒤에 다시 시도하세요" />
 		<entry source="Too fast, wait {milliseconds} ms" text="너무 빠릅니다. {milliseconds}ms 기다리세요" />
@@ -812,10 +874,14 @@
 		<entry source="Total cost {cost}  ·  starting cash {cash}  ·  entry fee {fee}  ·  layout issues {issues}"
 		       text="총 비용 {cost}  ·  시작 자금 {cash}  ·  입장료 {fee}  ·  배치 문제 {issues}" />
 		<entry source="Translation" text="이동" />
+		<entry source="Traps {traps}  Tranq {tranq}  Potions {potions}  Wires {wires}  Loot {loot}"
+		       text="함정 {traps}  마취 {tranq}  회복약 {potions}  인계선 {wires}  전리품 {loot}" />
 		<entry source="Travel" text="이동" />
+		<entry source="Trial setup" text="시련 준비" />
 		<entry source="Tritanopia" text="청색약" />
 		<entry source="Trot" text="속보" />
 		<entry source="Try Again" text="다시 시도" />
+		<entry source="Turf war" text="영역 다툼" />
 		<entry source="Turn a target bone in its parent space (degrees) so the target reference matches the source reference, e.g. lower the arms of a T-pose source onto an A-pose target"
 		       text="대상 기준 자세가 원본 기준 자세와 맞게 대상 뼈를 부모 공간에서 돌립니다(도) — 예: T 자세 원본을 A 자세 대상에 맞게 팔을 내린다" />
 		<entry source="UI Scale" text="UI 배율" />
@@ -866,11 +932,13 @@
 		<entry source="Vote: P{seat}" text="투표: P{seat}" />
 		<entry source="Vote: skip" text="투표: 건너뛰기" />
 		<entry source="Vulture" text="독수리" />
+		<entry source="W" text="서" />
 		<entry source="Walk" text="평보" />
 		<entry source="Wanted {level}" text="수배 {level}" />
 		<entry source="Warp File (.mfwarp)" text="워프 파일(.mfwarp)" />
 		<entry source="Warp end (s)" text="워프 끝(초)" />
 		<entry source="Watering can" text="물뿌리개" />
+		<entry source="Weak points" text="약점" />
 		<entry source="Weapon {weapon}  Armor {armor}" text="무기 {weapon}  방어구 {armor}" />
 		<entry source="Wearing {slot} on base preset ''{basePresetID}'' (assembled {appearance} times)"
 		       text="기준 프리셋 ''{basePresetID}'' 위에 {slot} 착용(조립 {appearance}번)" />
@@ -887,6 +955,7 @@
 		<entry source="Why this activity now" text="지금 왜 이 행동인가" />
 		<entry source="Window Mode" text="창 모드" />
 		<entry source="Windowed" text="창" />
+		<entry source="Wiped out  MVP {mvp}" text="전멸  최우수 {mvp}" />
 		<entry source="Wireframe" text="와이어프레임" />
 		<entry source="Wires" text="선" />
 		<entry source="Won" text="클리어" />
@@ -904,6 +973,8 @@
 		<entry source="You did not make it back - the bag is lost" text="돌아오지 못했다 — 가방을 잃었다" />
 		<entry source="You have changes that are not applied." text="적용하지 않은 변경이 있습니다." />
 		<entry source="You have not joined this channel" text="참여하지 않은 채널입니다" />
+		<entry source="You lost" text="졌다" />
+		<entry source="You won" text="이겼다" />
 		<entry source="Your" text="내" />
 		<entry source="Your bag is full." text="가방이 가득 찼습니다." />
 		<entry source="Zone modules" text="지역 모듈" />
@@ -957,14 +1028,20 @@
 		<entry source="{displayName}  (id {accountID})  {presence, select, online {online} other {offline}}"
 		       text="{displayName}  (id {accountID})  {presence, select, online {접속 중} other {접속 안 함}}" />
 		<entry source="{displayName}  (id {accountID})  {sW_TRUE}" text="{displayName}  (id {accountID})  {sW_TRUE}" />
+		<entry source="{element} rounds {ammo}/{reserve} buildup {gauge}/{threshold}"
+		       text="{element}탄 {ammo}/{reserve} 누적 {gauge}/{threshold}" />
 		<entry source="{focused}Client {worldIndex}" text="{focused}클라이언트 {worldIndex}" />
 		<entry source="{focused}Server" text="{focused}서버" />
+		<entry source="{gate}  Boss {boss}%  Stagger {poise}  HP {health}  Class {identity}%  Summon {summon}%  Potions {potions} Flash {flash} Bombs {bombs}  Revives {revives}"
+		       text="{gate}  보스 {boss}%  무력화 {poise}  HP {health}  직업 {identity}%  소환 {summon}%  물약 {potions} 섬광 {flash} 폭탄 {bombs}  부활 {revives}" />
 		<entry source="{issueCount, plural, one {# problem} other {# problems}}" text="문제 {issueCount}개" />
 		<entry source="{issueCount} problems" text="문제 {issueCount}개" />
 		<entry source="{item}  {price} {currency}" text="{item}  {price} {currency}" />
 		<entry source="{item} x{count}" text="{item} x{count}" />
 		<entry source="{item}: atk {attack} hp {health} owned {owned}"
 		       text="{item}: 공격 {attack} 체력 {health} 보유 {owned}" />
+		<entry source="{monster} {percent}%  HP {health}  Faints {faints}/{limit}"
+		       text="{monster} {percent}%  HP {health}  쓰러짐 {faints}/{limit}" />
 		<entry source="{moves} LOSE" text="{moves} 패배" />
 		<entry source="{moves} WIN" text="{moves} 승리" />
 		<entry source="{name}  HP {hp}/{maxHp}  EN {en}  Morale {morale} (tier {tier})"
@@ -983,6 +1060,7 @@
 		<entry source="{name} used {move}!" text="{name}의 {move}!" />
 		<entry source="{name} used {move}! ({damage} dmg)" text="{name}의 {move}! ({damage} 피해)" />
 		<entry source="{name} x{count}" text="{name} x{count}" />
+		<entry source="{name} {ammo}" text="{name} {ammo}" />
 		<entry source="{name}: cut {cutTriangleCount}/{triangleCount} ({cutRatio}%), {movedVertexCount} verts moved, max push {maxDelta}"
 		       text="{name}: 자름 {cutTriangleCount}/{triangleCount}({cutRatio}%), 정점 {movedVertexCount}개 옮김, 최대 밀기 {maxDelta}" />
 		<entry source="{name}: source {sourceLength} m, target {targetLength} m (x{ratio})"
@@ -991,21 +1069,29 @@
 		       text="노드 {nodeCount}개 | 문제 {issueCount}개" />
 		<entry source="{nodeCount} nodes | {issueCount} problems" text="노드 {nodeCount}개 | 문제 {issueCount}개" />
 		<entry source="{offer}  ({stock})" text="{offer}  ({stock})" />
+		<entry source="{part} {percent}" text="{part} {percent}" />
+		<entry source="{part} {percent}(sever)" text="{part} {percent}(절단)" />
 		<entry source="{phase}  HP {health}  Mana {mana}  Gold {gold}  {combo} {spell}"
 		       text="{phase}  HP {health}  마나 {mana}  골드 {gold}  {combo} {spell}" />
+		<entry source="{prompt}  {seconds}" text="{prompt}  {seconds}" />
+		<entry source="{rank}. {member} {damage}" text="{rank}위 {member} {damage}" />
 		<entry source="{region}  {fill}%  {state}" text="{region}  {fill}%  {state}" />
 		<entry source="{role, select, anchor {anchor} required {required} other {optional}}  clip {clip}  {stage} {clipSeconds} s{clipLength, select, unknown {  (clip length unknown - pick a prefab)} other {}}"
 		       text="{role, select, anchor {기준} required {필수} other {선택}}  클립 {clip}  {stage} {clipSeconds}초{clipLength, select, unknown {  (클립 길이 모름 - 프리팹을 고르세요)} other {}}" />
 		<entry source="{role}  TASKS {done}/{total}  ALIVE {alive}" text="{role}  임무 {done}/{total}  생존 {alive}" />
+		<entry source="{row}/{count}  {label}" text="{row}/{count}  {label}" />
 		<entry source="{side} {action} {seconds}s: &lt; {choice} >  Bans:{bans}"
 		       text="{side} {action} {seconds}초: &lt; {choice} >  밴:{bans}" />
 		<entry source="{site}  {bearing} deg  {distance} m" text="{site}  {bearing}도  {distance} m" />
+		<entry source="{skill} [{group}] {choice}" text="{skill} [{group}] {choice}" />
 		<entry source="{slotsCount, plural, one {# slot} other {# slots}}, {setsCount, plural, one {# set} other {# sets}}, {presetsCount, plural, one {# preset} other {# presets}}"
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
 		<entry source="{slotsCount} slots, {setsCount} sets, {presetsCount} presets"
 		       text="칸 {slotsCount}개, 세트 {setsCount}개, 프리셋 {presetsCount}개" />
 		<entry source="{slot}. {choice}" text="{slot}. {choice}" />
 		<entry source="{slot}: {item}" text="{slot}: {item}" />
+		<entry source="{slot}:{name}" text="{slot}:{name}" />
+		<entry source="{slot}:{name}({seconds})" text="{slot}:{name}({seconds})" />
 		<entry source="{stat} {value}" text="{stat} {value}" />
 		<entry source="{title}  ({count, plural, one {# pending request} other {# pending requests}})"
 		       text="{title}  (받은 요청 {count}건)" />

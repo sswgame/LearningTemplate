@@ -177,6 +177,58 @@
 		<entry key="Come back later" text="나중에 다시 온다" sourceHash="552c3a821a638a3e" />
 		<entry key="Command Center" text="사령부" sourceHash="ad06663b1aabe5bb" />
 		<entry key="Commander" text="지휘관" sourceHash="86f5c914f970d605" />
+		<entry key="Commerce.Bank" text="예금 {savings}   빚 {debt}" sourceHash="4263ad0e4d5b5f47" />
+		<entry key="Commerce.Borrow" text="대출 {amount}" sourceHash="76c089ad8c2d7990" />
+		<entry key="Commerce.BoxOdds" text="{item}   {percent}%" sourceHash="20482a98b0ce1564" />
+		<entry key="Commerce.BuyTab" text="보관함 탭 구매" sourceHash="09fada58a4624f2d" />
+		<entry key="Commerce.Cargo"
+		       text="화물 상태 {percent}%   남은 날 {days}   도착지 {destination}"
+		       sourceHash="33ad3e826ad657a4" />
+		<entry key="Commerce.Checkout" text="계산   합계 {total}" sourceHash="4c41f94e57f751bf" />
+		<entry key="Commerce.ClaimAuctionMail" text="거래소 우편 {count}통 받기" sourceHash="f435b38b6bebec24" />
+		<entry key="Commerce.ClaimMail" text="우편 받기" sourceHash="3ea2a838ca952c56" />
+		<entry key="Commerce.Commission"
+		       text="의뢰: {item} x {count} 가져오기   보상 {reward}"
+		       sourceHash="c0039f4dfbe3f6a4" />
+		<entry key="Commerce.Deposit" text="입금 {amount}" sourceHash="1d8b2290584fd277" />
+		<entry key="Commerce.GuildJoin" text="길드 가입   가입비 {fee}" sourceHash="65d41349d0212183" />
+		<entry key="Commerce.GuildStatus"
+		       text="등급 {rank}/{max}   평판 {reputation}   상점 할인 {discount}%"
+		       sourceHash="cf317dd50052c035" />
+		<entry key="Commerce.InBasket" text="장바구니: {item} x {count}" sourceHash="1b10d5a768b0d770" />
+		<entry key="Commerce.Listing"
+		       text="{item} x {count}   입찰 {bid}   즉시 구매 {buyout}   평균 {average}   남은 날 {days}"
+		       sourceHash="639a14f040df1cb8" />
+		<entry key="Commerce.LoadCargo" text="{carrier}에 화물 싣기" sourceHash="6d21928de167f11c" />
+		<entry key="Commerce.OpenBox"
+		       text="상자 열기   가격 {price}   오늘 {today}/{limit}"
+		       sourceHash="fb1a656e04028c70" />
+		<entry key="Commerce.Parcel"
+		       text="소포 {id} 도착지 {destination}   남은 날 {days}   낼 돈 {fee}"
+		       sourceHash="873bd441bcaea156" />
+		<entry key="Commerce.ParcelReturned"
+		       text="소포 {id} 도착지 {destination}   남은 날 {days}   낼 돈 {fee}   반송됨"
+		       sourceHash="e2f06c3e32b9bd4d" />
+		<entry key="Commerce.Repay" text="상환 {amount}" sourceHash="817fc5c00b7b55de" />
+		<entry key="Commerce.Run" text="달리기 (화물이 상한다)" sourceHash="b402a09582eba27b" />
+		<entry key="Commerce.Sell"
+		       text="판매 {item}   시작가 {start}   즉시 구매 {buyout}"
+		       sourceHash="7372ccbad300f8cc" />
+		<entry key="Commerce.SendParcel"
+		       text="보내기 {item} x {count} 도착지 {destination}"
+		       sourceHash="766ca7409ccd7032" />
+		<entry key="Commerce.SendParcelCod"
+		       text="보내기 {item} x {count} 도착지 {destination}   착불"
+		       sourceHash="3d926f3309615acb" />
+		<entry key="Commerce.Stop" text="멈추기" sourceHash="d9ad53251f2330a5" />
+		<entry key="Commerce.Store" text="맡기기: {item} x {count}" sourceHash="4e99926141f80196" />
+		<entry key="Commerce.Take" text="꺼내기 (탭 {tab}): {item} x {count}" sourceHash="22806ccf2e95a69d" />
+		<entry key="Commerce.TakeJob" text="배달 일 받기" sourceHash="12212bbec41e5b11" />
+		<entry key="Commerce.Transfer"
+		       text="상대에게 {amount} 송금   상대 예금 {savings}"
+		       sourceHash="280181253a3dcd13" />
+		<entry key="Commerce.Walk" text="걷기 {carrier}   경로 {percent}%" sourceHash="0320582722ecf08f" />
+		<entry key="Commerce.Withdraw" text="출금 {amount}" sourceHash="dacc52ef10dba9c1" />
 		<entry key="Commercial" text="상업" sourceHash="7ae1784dd2efa783" />
 		<entry key="Common Shanty" text="평범한 판잣집" sourceHash="6465e45754db29e3" />
 		<entry key="Common Soul Gem" text="평범한 영혼석" sourceHash="76bb6ab57e3d7594" />
@@ -301,6 +353,23 @@
 		       text="심부름 실패 - 시작한 자리로 돌아갑니다"
 		       sourceHash="90b19f89fafef8a5" />
 		<entry key="Escaped" text="탈출했습니다" sourceHash="c586f95cd0c57d26" />
+		<entry key="Estate.Connect" text="연결 {node}   (비용 {cost})" sourceHash="4e2cd72b19b0a200" />
+		<entry key="Estate.Disconnect" text="연결 끊기 {node}   (비용 {cost})" sourceHash="2c53873cf4834526" />
+		<entry key="Estate.Dismiss" text="    {worker} 해고" sourceHash="b8f05ffdf0b6392f" />
+		<entry key="Estate.Feed" text="    {food} 먹이기" sourceHash="6d1ccae5e8d8e757" />
+		<entry key="Estate.Header" text="영지   공헌도 {used}/{total}" sourceHash="4224f0a6278b90a7" />
+		<entry key="Estate.Hire" text="    {worker} 고용 {price}G" sourceHash="df03a1b7e5934dc6" />
+		<entry key="Estate.Job" text="일 {job}   (기력 {energy})" sourceHash="d4d3739b89cdeb74" />
+		<entry key="Estate.Sell" text="    하나 팔기 {price}G" sourceHash="871be0e7936df170" />
+		<entry key="Estate.Ship" text="    모두 보내기: {town}" sourceHash="97766cac2bf06e47" />
+		<entry key="Estate.Store" text="{town} 창고에 {item} x{count} 맡기기" sourceHash="7c830060226b4de7" />
+		<entry key="Estate.TakeAll" text="    모두 꺼내기" sourceHash="3e88fef775968189" />
+		<entry key="Estate.Talk" text="대화 {person}   호감도 {affinity}" sourceHash="96592432513f7cfb" />
+		<entry key="Estate.Topic"
+		       text="    화제 {topic}   ({turns}번 남음, 관심 {interest})"
+		       sourceHash="809dc4d32ca0097f" />
+		<entry key="Estate.Warehouse" text="창고 {town}   {item} x{count}" sourceHash="a935a6ebe1f79ecc" />
+		<entry key="Estate.Worker" text="{worker} · {node}   기력 {stamina}" sourceHash="cbf394884fa7546c" />
 		<entry key="Every errand run - the harbor owes you one"
 		       text="심부름 완수 - 항구가 한 번 빚졌습니다"
 		       sourceHash="171bcd3090087a96" />
@@ -478,6 +547,79 @@
 		<entry key="HubIsland.Removed" text="공유한 섬을 내렸습니다" sourceHash="89a870cd3f0c97a1" />
 		<entry key="HubIsland.Reported" text="섬을 신고했습니다" sourceHash="84263e10691043a7" />
 		<entry key="HubIsland.Shared" text="섬을 온라인에 공유했습니다" sourceHash="b8e5ccfcb672e944" />
+		<entry key="HubKiosk.Announcement" text="공지: {text}" sourceHash="b60edfc1045a5ffd" />
+		<entry key="HubKiosk.Apply" text="{name} 가입 신청 ({members}명)" sourceHash="0a6e5052a5669266" />
+		<entry key="HubKiosk.Approve" text="가입 신청 승인 {account}" sourceHash="a3a3bb0fdd2d0a23" />
+		<entry key="HubKiosk.Base"
+		       text="{tier} {id}   +{percent}%   비용 {cost}   소유 {owner}"
+		       sourceHash="93d66c0e064c4365" />
+		<entry key="HubKiosk.BaseTierBase" text="기지" sourceHash="c1a4e2a7a8e20d58" />
+		<entry key="HubKiosk.BaseTierCastle" text="성" sourceHash="1889925a4bc65bd9" />
+		<entry key="HubKiosk.BaseWar"
+		       text="전쟁 {owner} ({ownerScore}) 대 {attacker} ({attackerScore})"
+		       sourceHash="492a6b8b038c8c60" />
+		<entry key="HubKiosk.BaseWarEnded" text="종료 (새로 고쳐 정산)" sourceHash="1636c76d74237451" />
+		<entry key="HubKiosk.Buff"
+		       text="버프 {id}   +{percent}%   비용 {cost}   레벨 {level}"
+		       sourceHash="84257d56f191ce44" />
+		<entry key="HubKiosk.BuffActive" text="적용 중" sourceHash="6580790b036f0c6f" />
+		<entry key="HubKiosk.Channel"
+		       text="채널 {number} {name}   {level}   경험치 {experience}%"
+		       sourceHash="5cf08554cafc79e3" />
+		<entry key="HubKiosk.ChannelClosed" text="닫힘" sourceHash="85530f5090e836c5" />
+		<entry key="HubKiosk.ChannelHere" text="(현재)" sourceHash="77799f4030a46258" />
+		<entry key="HubKiosk.ChannelPlayerKill" text="PK 가능" sourceHash="85ae24cbfd0ff4c0" />
+		<entry key="HubKiosk.CheckIn" text="출석" sourceHash="1895d1fc2cb2c21e" />
+		<entry key="HubKiosk.ClaimParcel" text="{sender} 의 소포 받기" sourceHash="2de5eb848a10f3ef" />
+		<entry key="HubKiosk.CloseApplications" text="가입 신청 닫기" sourceHash="0138a856f0c51056" />
+		<entry key="HubKiosk.CreateGuild" text="길드 만들기 {name}" sourceHash="9f4b69ccb3ff4903" />
+		<entry key="HubKiosk.Demote" text="강등 {account}" sourceHash="9a81d68ff04c04c6" />
+		<entry key="HubKiosk.Donate" text="기부 {amount}" sourceHash="a1535d9ed8c1f762" />
+		<entry key="HubKiosk.Grant"
+		       text="{account} 에게 {asset} {limit} 까지 꺼내기 허용"
+		       sourceHash="7eb7f71018c87daf" />
+		<entry key="HubKiosk.GuildStatus"
+		       text="{name}   레벨 {level}   자금 {funds}   경험치 {experience}   기부 {donated} / {limit}"
+		       sourceHash="94ed023fcda155d6" />
+		<entry key="HubKiosk.Invite" text="입력한 계정 이름 초대하기" sourceHash="7c9bf218182271cf" />
+		<entry key="HubKiosk.JoinInvited" text="{name} 가입 (초대받음, {members}명)" sourceHash="0e8b1233fea08b6a" />
+		<entry key="HubKiosk.LeaveGuild" text="길드 탈퇴" sourceHash="d6825ea24d6f82d4" />
+		<entry key="HubKiosk.LevelCrowded" text="혼잡" sourceHash="66e04c2b53bf4ccf" />
+		<entry key="HubKiosk.LevelNormal" text="보통" sourceHash="61053f0e3ebbd272" />
+		<entry key="HubKiosk.LevelSmooth" text="쾌적" sourceHash="6f3396e03f7b650f" />
+		<entry key="HubKiosk.Member" text="멤버 {account}   {role}" sourceHash="09d6f74c5bf36134" />
+		<entry key="HubKiosk.OpenApplications" text="가입 신청 열기" sourceHash="f6c19c284cb6c928" />
+		<entry key="HubKiosk.ParcelFee" text="요금 {fee}" sourceHash="533b1566d74a0807" />
+		<entry key="HubKiosk.Promote" text="승급 {account}" sourceHash="07ee92b2e26f9fc4" />
+		<entry key="HubKiosk.Quest" text="퀘스트 {id}   {progress} / {target}" sourceHash="f90a2f0bafe2aea7" />
+		<entry key="HubKiosk.RefreshChannels" text="채널 새로 고침" sourceHash="d744a0aafd897224" />
+		<entry key="HubKiosk.RefreshGuild" text="길드 새로 고침" sourceHash="e121f627c46a52a7" />
+		<entry key="HubKiosk.RefreshMail" text="우편 새로 고침" sourceHash="860fa986169eff63" />
+		<entry key="HubKiosk.RefreshStash" text="보관함 새로 고침" sourceHash="472c02e619299ead" />
+		<entry key="HubKiosk.Reject" text="가입 신청 거절 {account}" sourceHash="de65c730f86570c7" />
+		<entry key="HubKiosk.Remove" text="추방 {account}" sourceHash="fe866b72842bb812" />
+		<entry key="HubKiosk.ReturnParcel" text="{sender} 에게 소포 돌려보내기" sourceHash="d8b02df76ce50084" />
+		<entry key="HubKiosk.Revoke"
+		       text="{account} 의 {asset} 꺼내기 중지 (남은 {remaining})"
+		       sourceHash="582dd62b74e59c52" />
+		<entry key="HubKiosk.RoleMaster" text="길드장" sourceHash="d7ef73341f974cd3" />
+		<entry key="HubKiosk.RoleMember" text="멤버" sourceHash="751678adb0aa2b23" />
+		<entry key="HubKiosk.RoleOfficer" text="간부" sourceHash="2877090d69bf4e19" />
+		<entry key="HubKiosk.Send" text="{name} 에게 {amount} 보내기" sourceHash="27d54c296a3070c7" />
+		<entry key="HubKiosk.SendCod" text="{name} 에게 {amount} 보내기   착불" sourceHash="a4e190f19ad4904a" />
+		<entry key="HubKiosk.SetAnnouncement"
+		       text="입력한 글을 길드 공지로 올리기"
+		       sourceHash="af0ac66460e03044" />
+		<entry key="HubKiosk.StashExpand" text="보관함 확장" sourceHash="0ae952a79793092f" />
+		<entry key="HubKiosk.StashPut" text="보관함에 {amount} 넣기" sourceHash="5b217420e820f69a" />
+		<entry key="HubKiosk.StashStatus"
+		       text="지갑 {wallet}   공유 보관함 {stash}   칸 {slots}"
+		       sourceHash="54f530163f4ace90" />
+		<entry key="HubKiosk.StashTake" text="보관함에서 {amount} 꺼내기" sourceHash="d2b45ad7483854cc" />
+		<entry key="HubKiosk.StoragePut" text="길드 창고에 {asset} {amount} 넣기" sourceHash="149f9cda9dabfbbb" />
+		<entry key="HubKiosk.StorageTake"
+		       text="길드 창고에서 {asset} {amount} 꺼내기 (보유 {held})"
+		       sourceHash="48a387c2b2ed2b45" />
 		<entry key="HubShop.Buy" text="구매 {item}   {price} {currency}" sourceHash="d1842fd9140ec51a" />
 		<entry key="HubShop.BuyListing" text="구매 {item} x{amount}   {price} {currency}" sourceHash="e7da42bfa71430e2" />
 		<entry key="HubShop.ClaimMail" text="선물 · 우편 첨부 받기" sourceHash="b448c6b86234e1a9" />
@@ -951,6 +1093,11 @@
 		<entry key="Stonefruit Sapling" text="돌열매 묘목" sourceHash="d149896aab74788c" />
 		<entry key="Storage Yard" text="야적장" sourceHash="70672ee0fa8041a6" />
 		<entry key="Stranger" text="낯선 사이" sourceHash="e3b49ebf61862247" />
+		<entry key="StrangerRoad.Paired"
+		       text="낯선 사람과 동행  내 에너지 {mine}  상대 {partner}"
+		       sourceHash="5c86a1a535049fbd" />
+		<entry key="StrangerRoad.Pings" text="주고받은 신호 {count}" sourceHash="5cb31733b58d7232" />
+		<entry key="StrangerRoad.Waiting" text="동행을 기다리는 중" sourceHash="a5ac21b7ba344226" />
 		<entry key="Strawberry" text="딸기" sourceHash="ff90ae9d44b84d9c" />
 		<entry key="Strike" text="타격" sourceHash="58a3c1ecd4dd06cf" />
 		<entry key="Strong Arm" text="억센 팔" sourceHash="5c1eb139cc1a81d0" />

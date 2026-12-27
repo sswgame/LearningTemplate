@@ -1,16 +1,17 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -285,15 +286,17 @@ namespace sw
 
     void BossRaidViewComponent::updateHUD( const BossRaidGameModeComponent& director )
     {
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다.
         RunHUDViewModel& hud = ensureHUDViewModel<RunHUDViewModel>();
         if ( director.isPreparing() )
         {
-            StringBuilder row;
-            row.append( director.getRow() + 1 ).append( '/' ).append( static_cast<int32>( director.collectRows().size() ) ).append( "  " );
-            row.append( director.findRowLabel( director.getRow() ).c_str() );
-            StringBuilder wallet;
-            wallet.append( "아이템 레벨 " ).append( director.findItemLevel().value_or( 0 ) ).append( "  골드 " ).append( director.findGold().value_or( 0 ) );
-            hud.setLines( string{ "출정 준비: 위아래로 칸, 좌우로 변경" }, row.toString(), wallet.toString() );
+            const string row    = SW_LOCALIZED_MESSAGE( "BossRaid", "PrepareRow" )
+                                      .addInteger( "row", director.getRow() + 1 )
+                                      .addInteger( "count", static_cast<int32>( director.collectRows().size() ) )
+                                      .addKey( "label", director.findRowLabel( director.getRow() ) )
+                                      .str();
+            const string wallet = SW_LOCALIZED_MESSAGE( "BossRaid", "Wallet" ).addInteger( "level", director.findItemLevel().value_or( 0 ) ).addInteger( "gold", director.findGold().value_or( 0 ) ).str();
+            hud.setLines( string{ SW_LOCKEYREF( "BossRaid", "PrepareTitle" ) }, row, wallet );
             return;
         }
 
@@ -302,70 +305,79 @@ namespace sw
         const BossRaidGateDef&    gate      = *encounter.findGate();
         const BossRaidClassDef&   classDef  = director.findCatalog()->getClasses()[static_cast<size_t>( player._classIndex )];
         const HealthStateMachine& boss      = encounter.getBossHealth();
-        StringBuilder             status;
-        status.append( gate._name.c_str() ).append( "  보스 " ).append( static_cast<int32>( boss.getHealthRatio() * kPercent ) ).append( '%' );
-        status.append( "  무력화 " ).append( static_cast<int32>( boss.getPoise() ) );
-        status.append( "  HP " ).append( static_cast<int32>( player._health.getHealth() ) );
-        status.append( "  직업 " ).append( static_cast<int32>( player._identity.getFill( classDef._identity ) * kPercent ) ).append( '%' );
-        status.append( "  소환 " ).append( static_cast<int32>( encounter.getSummonRatio() * kPercent ) ).append( '%' );
-        status.append( "  물약 " ).append( encounter.getPotionCount() ).append( " 섬광 " ).append( encounter.getGrenadeCount() ).append( " 폭탄 " ).append( encounter.getBombCount() );
-        status.append( "  부활 " ).append( encounter.getRevivesLeft() );
+        const string              status    = SW_LOCALIZED_MESSAGE( "BossRaid", "Status" )
+                                                  .addKey( "gate", gate._name.c_str() )
+                                                  .addInteger( "boss", static_cast<int32>( boss.getHealthRatio() * kPercent ) )
+                                                  .addInteger( "poise", static_cast<int32>( boss.getPoise() ) )
+                                                  .addInteger( "health", static_cast<int32>( player._health.getHealth() ) )
+                                                  .addInteger( "identity", static_cast<int32>( player._identity.getFill( classDef._identity ) * kPercent ) )
+                                                  .addInteger( "summon", static_cast<int32>( encounter.getSummonRatio() * kPercent ) )
+                                                  .addInteger( "potions", encounter.getPotionCount() )
+                                                  .addInteger( "flash", encounter.getGrenadeCount() )
+                                                  .addInteger( "bombs", encounter.getBombCount() )
+                                                  .addInteger( "revives", encounter.getRevivesLeft() )
+                                                  .str();
 
-        StringBuilder skillLine;
+        vector<string> listSkill;
         for ( int32 slot = 0; slot < static_cast<int32>( player._listCooldown.size() ); ++slot )
         {
-            const float32 remaining = player._listCooldown[static_cast<size_t>( slot )].getRemaining();
-            skillLine.append( slot + 1 ).append( ':' ).append( classDef._listSkill[static_cast<size_t>( slot )]._name.c_str() );
+            const float32    remaining = player._listCooldown[static_cast<size_t>( slot )].getRemaining();
+            LocalizedMessage skill     = remaining > 0.0f ? SW_LOCALIZED_MESSAGE( "BossRaid", "SkillCooling" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "Skill" );
+            skill.addInteger( "slot", slot + 1 ).addKey( "name", classDef._listSkill[static_cast<size_t>( slot )]._name.c_str() );
             if ( remaining > 0.0f )
-                skillLine.append( '(' ).append( static_cast<int32>( remaining ) + 1 ).append( ')' );
-            skillLine.append( "  " );
+                skill.addInteger( "seconds", static_cast<int32>( remaining ) + 1 );
+            listSkill.push_back( skill.str() );
         }
 
-        static constexpr const utf8*     kArrPillarName[BossRaidEncounter::kPillarCount] = { "북", "동", "남", "서" };
-        static constexpr const utf8*     kArrColorName[BossRaidEncounter::kColorCount]   = { "북(빨강)", "동(파랑)", "남(초록)" };
-        StringBuilder                    prompt;
+        static constexpr const utf8*     kArrPillarName[BossRaidEncounter::kPillarCount] = { SW_LOCKEYREF( "BossRaid", "PillarNorth" ), SW_LOCKEYREF( "BossRaid", "PillarEast" ),
+                                                                                             SW_LOCKEYREF( "BossRaid", "PillarSouth" ), SW_LOCKEYREF( "BossRaid", "PillarWest" ) };
+        static constexpr const utf8*     kArrColorName[BossRaidEncounter::kColorCount]   = { SW_LOCKEYREF( "BossRaid", "ColorRed" ), SW_LOCKEYREF( "BossRaid", "ColorBlue" ),
+                                                                                             SW_LOCKEYREF( "BossRaid", "ColorGreen" ) };
+        string                           prompt;
         const BossRaidMechanicDef* const pGimmick = encounter.findGimmick();
         if ( pGimmick != nullptr )
         {
+            string gimmick;
             switch ( pGimmick->_kind )
             {
                 case BossRaidMechanicKind::Position:
                 {
-                    prompt.append( "빛나는 기둥으로 모여라" );
+                    gimmick = SW_LOCKEYREF( "BossRaid", "GimmickPosition" );
                     break;
                 }
                 case BossRaidMechanicKind::Order:
                 {
-                    prompt.append( "순서대로 밟아라:" );
+                    vector<string> listPillar;
                     for ( const int32 pillar : encounter.getOrder() )
                     {
-                        prompt.append( ' ' ).append( kArrPillarName[pillar] );
+                        listPillar.push_back( kArrPillarName[pillar] );
                     }
+                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickOrder" ).addKey( "order", LocalizedMessage::join( " ", listPillar ) ).str();
                     break;
                 }
                 case BossRaidMechanicKind::Color:
                 {
-                    prompt.append( "네 색의 기둥으로: " ).append( kArrColorName[player._color] );
+                    gimmick = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickColor" ).addKey( "color", kArrColorName[player._color] ).str();
                     break;
                 }
                 case BossRaidMechanicKind::Stagger:
                 {
-                    prompt.append( "무력화시켜라" );
+                    gimmick = SW_LOCKEYREF( "BossRaid", "GimmickStagger" );
                     break;
                 }
             }
-            prompt.append( "  " ).append( static_cast<int32>( encounter.getGimmickRemaining() ) + 1 );
+            prompt = SW_LOCALIZED_MESSAGE( "BossRaid", "GimmickTimed" ).addKey( "prompt", gimmick ).addInteger( "seconds", static_cast<int32>( encounter.getGimmickRemaining() ) + 1 ).str();
         }
         else if ( encounter.isCounterWindow() )
         {
-            prompt.append( "보스가 빛난다: 머리에서 카운터" );
+            prompt = SW_LOCKEYREF( "BossRaid", "CounterWindow" );
         }
         else if ( encounter.isEnraged() )
         {
-            prompt.append( "광폭화" );
+            prompt = SW_LOCKEYREF( "BossRaid", "Enraged" );
         }
         const string result = director.findResultLine();
-        hud.setLines( status.toString(), skillLine.toString(), result.empty() ? prompt.toString() : result );
+        hud.setLines( status, LocalizedMessage::join( "  ", listSkill ), result.empty() ? prompt : result );
     }
 } // namespace sw
 

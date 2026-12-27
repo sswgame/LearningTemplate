@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -106,8 +107,8 @@ namespace sw
             return;
 
         StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "points %#   level %#", pGrowth->getSkillPoints(), pGrowth->getLevel() );
-        outListRow.push_back( PanelRow{ string( builder.view() ) } );
+        // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 스킬 · 트리 · 능력치는 데이터의 id 그대로다.
+        outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "Summary" ).addInteger( "points", pGrowth->getSkillPoints() ).addInteger( "level", pGrowth->getLevel() ).str() } );
         const int32 treeCount = pGrowth->getSkillTreeCount();
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
         {
@@ -121,13 +122,16 @@ namespace sw
             {
                 const int32       rank   = state->getRank( skill._id );
                 const SkillResult result = state->evaluateRankUp( skill._id, pGrowth->getLevel() );
+                // 연결선 · 미리보기 · 모자란 선행(기호와 id)은 글 그대로 메시지의 앞뒤 인자로 싣는다
                 builder.clear();
                 SkillTreeComponentInternal::appendConnector( builder, tree, skill );
-                builder.appendFormat( "%#   %#/%#   cost %#", skill._id.c_str(), rank, skill._maxRank, skill._cost );
+                LocalizedMessage label = result == SkillResult::Ok ? SW_LOCALIZED_MESSAGE( "SkillTree", "Skill" ) : SW_LOCALIZED_MESSAGE( "SkillTree", "SkillRefused" );
+                label.addText( "indent", builder.view() ).addText( "skill", skill._id.c_str() ).addInteger( "rank", rank ).addInteger( "max", skill._maxRank ).addInteger( "cost", skill._cost );
+                builder.clear();
                 if ( result == SkillResult::Ok )
                     SkillTreeComponentInternal::appendPreview( builder, skill, SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ), rank );
                 else
-                    builder.appendFormat( "   [%#]", getEnumName( result ) );
+                    label.addKey( "reason", LocalizedText::makeEnumKey( result ) );
                 if ( result == SkillResult::RequirementMissing )
                 {
                     for ( const SkillRequirement& requirement : skill._listRequirement )
@@ -136,26 +140,22 @@ namespace sw
                             builder.appendFormat( " %#:%#", requirement._skillID.c_str(), requirement._rank );
                     }
                 }
-                outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankUp, 0, result == SkillResult::Ok } );
+                outListRow.push_back( PanelRow{ label.addText( "detail", builder.view() ).str(), skill._id, kRankUp, 0, result == SkillResult::Ok } );
                 if ( rank == 0 || tree._resetCost > 0 ) // 되돌리기에 값을 받는 트리는 한 랭크씩 거저 내리지 못한다
                     continue;
                 builder.clear();
                 builder.appendFormat( "    %#  -1", skill._id.c_str() );
                 outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kRankDown } );
             }
-            builder.clear();
-            builder.appendFormat( "Reset %#   cost %#", tree._id.c_str(), tree._resetCost );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kReset, treeIndex, state->getSpentPoints() > 0 } );
+            const string reset = SW_LOCALIZED_MESSAGE( "SkillTree", "Reset" ).addText( "tree", tree._id.c_str() ).addInteger( "cost", tree._resetCost ).str();
+            outListRow.push_back( PanelRow{ reset, hashed_string{}, kReset, treeIndex, state->getSpentPoints() > 0 } );
         }
         for ( int32 slot = 0; slot < kPresetSlotCount; ++slot )
         {
-            const bool bSaved = VectorUtil::containsBy<&GrowthSkillPreset::_slot>( pGrowth->getState()._listSkillPreset, slot );
-            builder.clear();
-            builder.appendFormat( "Save preset %#", slot + 1 );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kSavePreset, slot, pGrowth->getState()._listSkillRank.empty() == false } );
-            builder.clear();
-            builder.appendFormat( "Load preset %#", slot + 1 );
-            outListRow.push_back( PanelRow{ string( builder.view() ), hashed_string{}, kLoadPreset, slot, bSaved } );
+            const bool   bSaved = VectorUtil::containsBy<&GrowthSkillPreset::_slot>( pGrowth->getState()._listSkillPreset, slot );
+            const string save   = SW_LOCALIZED_MESSAGE( "SkillTree", "SavePreset" ).addInteger( "slot", slot + 1 ).str();
+            outListRow.push_back( PanelRow{ save, hashed_string{}, kSavePreset, slot, pGrowth->getState()._listSkillRank.empty() == false } );
+            outListRow.push_back( PanelRow{ SW_LOCALIZED_MESSAGE( "SkillTree", "LoadPreset" ).addInteger( "slot", slot + 1 ).str(), hashed_string{}, kLoadPreset, slot, bSaved } );
         }
         vector<hashed_string> listMet;
         for ( int32 treeIndex = 0; treeIndex < treeCount; ++treeIndex )
@@ -169,9 +169,8 @@ namespace sw
                     continue;
                 if ( pGrowth->canDevolveSkill( skill._id ) )
                 {
-                    builder.clear();
-                    builder.appendFormat( "%#   revert %#", skill._id.c_str(), SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ).c_str() );
-                    outListRow.push_back( PanelRow{ string( builder.view() ), skill._id, kDevolve } );
+                    const string revert = SW_LOCALIZED_MESSAGE( "SkillTree", "Revert" ).addText( "skill", skill._id.c_str() ).addText( "form", SkillForm::findAbility( pGrowth->getState()._listSkillForm, skill ).c_str() ).str();
+                    outListRow.push_back( PanelRow{ revert, skill._id, kDevolve } );
                     continue;
                 }
                 if ( VectorUtil::containsBy<&SkillForm::_skillID>( pGrowth->getState()._listSkillForm, skill._id ) )

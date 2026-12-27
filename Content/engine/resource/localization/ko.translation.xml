@@ -21,6 +21,98 @@
 		<entry key="AreaSurvival.Status"
 		       text="HP {health}/{maxHealth}  생존 {alive}  폐쇄 {closed}/{areas}"
 		       sourceHash="e57d72b62b8f663f" />
+		<entry key="BeastHunt.BoardHelp"
+		       text="공격: 고르기 · 두기  회피: 차례 넘기기  회복약: 덮기"
+		       sourceHash="865dde77f9d7a6e4" />
+		<entry key="BeastHunt.BoardLost" text="졌다" sourceHash="d052d16ce4204a62" />
+		<entry key="BeastHunt.BoardScore"
+		       text="나 {hunter} : 괴물 {beast}  (먼저 {victory}점)"
+		       sourceHash="478eb40a83ab2ddf" />
+		<entry key="BeastHunt.BoardTitle" text="말판 놀이" sourceHash="7c415181aaa42f1b" />
+		<entry key="BeastHunt.BoardWon" text="이겼다" sourceHash="55adc746795f7f24" />
+		<entry key="BeastHunt.Breath" text="숨 {breath}" sourceHash="3f4456bdd850e603" />
+		<entry key="BeastHunt.PrepareGear" text="무기 {weapon}  방어구 {armor}" sourceHash="1f1b490807047ef1" />
+		<entry key="BeastHunt.PrepareNeedsCooking" text="(요리 필요)" sourceHash="0d9a06501b96864f" />
+		<entry key="BeastHunt.PrepareParty" text="식사 {meal}  동행 {allies}" sourceHash="702ac26cdbfb3506" />
+		<entry key="BeastHunt.PrepareTitle"
+		       text="출발 준비 (회복약 버튼: 말판 놀이)"
+		       sourceHash="54a5b10896591d54" />
+		<entry key="BeastHunt.PromptCaptured" text="포획 성공" sourceHash="bc775e09c1119f30" />
+		<entry key="BeastHunt.PromptCarve" text="갈무리하라" sourceHash="5b14b5731699fa9d" />
+		<entry key="BeastHunt.PromptEnraged" text="분노" sourceHash="9cb6e645957d22b5" />
+		<entry key="BeastHunt.PromptFailed" text="사냥 실패" sourceHash="883d5a73d6338e21" />
+		<entry key="BeastHunt.PromptFlee" text="절뚝이며 둥지로 달아난다" sourceHash="b43c85f09aaa0631" />
+		<entry key="BeastHunt.PromptMounted"
+		       text="올라탔다: 때리고, 흔들 때 버텨라"
+		       sourceHash="e216472a3c98e583" />
+		<entry key="BeastHunt.PromptSlain" text="토벌 성공" sourceHash="96288f10d3c7c503" />
+		<entry key="BeastHunt.PromptSleep" text="자는 중: 첫 타격이 크다" sourceHash="760fd151ea6c2aa2" />
+		<entry key="BeastHunt.PromptTrapped" text="함정에 걸렸다" sourceHash="0e585b936a6ae38a" />
+		<entry key="BeastHunt.PromptTurfWar" text="영역 다툼" sourceHash="9d93bba281e05d1c" />
+		<entry key="BeastHunt.PromptWindUp" text="공격이 온다" sourceHash="77e5bc53d321e085" />
+		<entry key="BeastHunt.Status"
+		       text="{monster} {percent}%  HP {health}  쓰러짐 {faints}/{limit}"
+		       sourceHash="3600757c03de2833" />
+		<entry key="BeastHunt.Stun" text="기절 {seconds}" sourceHash="65173e5ee0542285" />
+		<entry key="BeastHunt.SupplyAmmo" text="탄 {ammo}/{reserve}" sourceHash="c009eea23bef10eb" />
+		<entry key="BeastHunt.SupplyElement"
+		       text="{element}탄 {ammo}/{reserve} 누적 {gauge}/{threshold}"
+		       sourceHash="5e61618ee11daf63" />
+		<entry key="BeastHunt.SupplyHeavy" text="{name} {ammo}" sourceHash="29affdc409136376" />
+		<entry key="BeastHunt.SupplyItems"
+		       text="함정 {traps}  마취 {tranq}  회복약 {potions}  인계선 {wires}  전리품 {loot}"
+		       sourceHash="d0a4e6e111ba7c7b" />
+		<entry key="BeastHunt.SupplySharpness" text="예리도 {sharpness}" sourceHash="a9d19140adf747fb" />
+		<entry key="BeastHunt.WeakPart" text="{part} {percent}" sourceHash="a674a16c05ecb103" />
+		<entry key="BeastHunt.WeakPartSever" text="{part} {percent}(절단)" sourceHash="1fa325dc99fa9705" />
+		<entry key="BeastHunt.Weakness" text="약점" sourceHash="1677a4c7942eed20" />
+		<entry key="BossRaid.ColorBlue" text="동(파랑)" sourceHash="f83d4f00377c7a77" />
+		<entry key="BossRaid.ColorGreen" text="남(초록)" sourceHash="a9f1c4fc08979c6c" />
+		<entry key="BossRaid.ColorRed" text="북(빨강)" sourceHash="6735a394b19b04db" />
+		<entry key="BossRaid.CounterWindow"
+		       text="보스가 빛난다: 머리에서 카운터"
+		       sourceHash="c19acc4106856a2f" />
+		<entry key="BossRaid.Enraged" text="광폭화" sourceHash="5c693a8ba90502ed" />
+		<entry key="BossRaid.GemCooldown" text="홍염(재사용)" sourceHash="be4ef387d9495fa3" />
+		<entry key="BossRaid.GemDamage" text="멸화(피해)" sourceHash="e1bcedee281abfd7" />
+		<entry key="BossRaid.GimmickColor" text="네 색의 기둥으로: {color}" sourceHash="33a57d98be8f6d97" />
+		<entry key="BossRaid.GimmickOrder" text="순서대로 밟아라: {order}" sourceHash="e31498a028b6324a" />
+		<entry key="BossRaid.GimmickPosition" text="빛나는 기둥으로 모여라" sourceHash="93fa1ca98eb3a069" />
+		<entry key="BossRaid.GimmickStagger" text="무력화시켜라" sourceHash="0838b60e1adcedcc" />
+		<entry key="BossRaid.GimmickTimed" text="{prompt}  {seconds}" sourceHash="1d594a2a5925525c" />
+		<entry key="BossRaid.MemberAlly1" text="동료 1" sourceHash="5c8eb51c8a92c17c" />
+		<entry key="BossRaid.MemberAlly2" text="동료 2" sourceHash="5c8eb81c8a92c695" />
+		<entry key="BossRaid.MemberAlly3" text="동료 3" sourceHash="5c8eb71c8a92c4e2" />
+		<entry key="BossRaid.MemberPlayer" text="플레이어" sourceHash="333dc56ddffd8ea0" />
+		<entry key="BossRaid.None" text="없음" sourceHash="669b18c6d2d9c95b" />
+		<entry key="BossRaid.PillarEast" text="동" sourceHash="af63f84c86021c20" />
+		<entry key="BossRaid.PillarNorth" text="북" sourceHash="af64034c86022ed1" />
+		<entry key="BossRaid.PillarSouth" text="남" sourceHash="af640e4c86024182" />
+		<entry key="BossRaid.PillarWest" text="서" sourceHash="af640a4c86023ab6" />
+		<entry key="BossRaid.PrepareRow" text="{row}/{count}  {label}" sourceHash="b3c222ee8821b2f7" />
+		<entry key="BossRaid.PrepareTitle"
+		       text="출정 준비: 위아래로 칸, 좌우로 변경"
+		       sourceHash="1b20e2bd1de5fae5" />
+		<entry key="BossRaid.ResultCleared" text="토벌 성공  최우수 {mvp}" sourceHash="cfebe4e55ea6bda3" />
+		<entry key="BossRaid.ResultRank" text="{rank}위 {member} {damage}" sourceHash="27e8d98f5fccbd72" />
+		<entry key="BossRaid.ResultWiped" text="전멸  최우수 {mvp}" sourceHash="b9bbe1d4557364ca" />
+		<entry key="BossRaid.RowClass" text="직업 {name}" sourceHash="8f054e4ee0b86cfc" />
+		<entry key="BossRaid.RowEngraving" text="각인 {name} {level}" sourceHash="f7613e389c787f09" />
+		<entry key="BossRaid.RowGate" text="관문 {name}" sourceHash="27dae71c0854fa2b" />
+		<entry key="BossRaid.RowGateCleared" text="관문 {name} (이번 주 보상 받음)" sourceHash="c91d2047af4146d1" />
+		<entry key="BossRaid.RowGateItemLevel"
+		       text="관문 {name} (아이템 레벨 {level} 필요)"
+		       sourceHash="f2cac488a074c0d0" />
+		<entry key="BossRaid.RowGatePrevious" text="관문 {name} (앞 관문을 먼저)" sourceHash="d17e41c56fda8298" />
+		<entry key="BossRaid.RowGem" text="보석 {skill} {gem}" sourceHash="36278a1df45c13be" />
+		<entry key="BossRaid.RowStart" text="출정" sourceHash="ec8de8e638994253" />
+		<entry key="BossRaid.RowTripod" text="{skill} [{group}] {choice}" sourceHash="2ffe09e4f6eebc22" />
+		<entry key="BossRaid.Skill" text="{slot}:{name}" sourceHash="ed53bcb6b4648288" />
+		<entry key="BossRaid.SkillCooling" text="{slot}:{name}({seconds})" sourceHash="11a1dfd922aa63e0" />
+		<entry key="BossRaid.Status"
+		       text="{gate}  보스 {boss}%  무력화 {poise}  HP {health}  직업 {identity}%  소환 {summon}%  물약 {potions} 섬광 {flash} 폭탄 {bombs}  부활 {revives}"
+		       sourceHash="453a09ebfd44d42e" />
+		<entry key="BossRaid.Wallet" text="아이템 레벨 {level}  골드 {gold}" sourceHash="54015a06a4bd6068" />
 		<entry key="Cancel" text="취소" sourceHash="2ceb11be2290bb1b" />
 		<entry key="CardRun.Enemy" text="적 {health}" sourceHash="b4e37e04f9115233" />
 		<entry key="CardRun.Heal" text="회복" sourceHash="351c1bd86108da7b" />
@@ -277,6 +369,18 @@
 		<entry key="Return to Title" text="타이틀로 돌아가기" sourceHash="6769de3e1eac7922" />
 		<entry key="Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="되돌리기까지" sourceHash="9cef80c4c43e7e14" />
+		<entry key="RuinTrial.BossWindUp" text="거인이 내려친다" sourceHash="9e642b7ad59ccfda" />
+		<entry key="RuinTrial.CueFeint" text="헛동작" sourceHash="0f96cc46d74b844d" />
+		<entry key="RuinTrial.CueReady" text="칼을 거두고 기다려라" sourceHash="f079d2a359901a56" />
+		<entry key="RuinTrial.CueStrike" text="지금!" sourceHash="668350c6d2c596a2" />
+		<entry key="RuinTrial.PrepareGear" text="장비 {gear}  구르기 {load}" sourceHash="ebee9d30e8261d44" />
+		<entry key="RuinTrial.PrepareTitle" text="시련 준비" sourceHash="c8dc219ced13390a" />
+		<entry key="RuinTrial.Status"
+		       text="HP {health}  기력 {stamina}  정신력 {focus}  재 {ash}"
+		       sourceHash="d5282dbb7c63403f" />
+		<entry key="RuinTrial.Supply"
+		       text="자세 {stance}  물약 {flasks}  메시지 {phrase} {word}"
+		       sourceHash="bd4d4fbf6e189d55" />
 		<entry key="SRPG.DevelopLocked" text="-> {name}  (기체 Lv {level}, 잠김)" sourceHash="f0f51b22be71cf30" />
 		<entry key="SRPG.DevelopReady" text="-> {name}  (기체 Lv {level}, 가능)" sourceHash="4236db893e20fbc5" />
 		<entry key="SRPG.DevelopUnit" text="{name}  기체 Lv {level}" sourceHash="1675055b3591e0cc" />

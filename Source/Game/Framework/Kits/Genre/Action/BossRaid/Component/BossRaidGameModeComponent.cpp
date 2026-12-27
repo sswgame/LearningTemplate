@@ -12,6 +12,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
@@ -35,9 +36,11 @@ namespace sw
 
             static int32 wrap( int32 value, int32 count ) { return count > 0 ? MathUtil::wrapIndex( value, count ) : 0; }
 
+            /** @brief 공격대원 이름의 현지화 키입니다. */
             static const utf8* findMemberName( int32 index )
             {
-                static constexpr const utf8* kArrName[BossRaidEncounter::kPartySize] = { "플레이어", "동료 1", "동료 2", "동료 3" };
+                static constexpr const utf8* kArrName[BossRaidEncounter::kPartySize] = { SW_LOCKEYREF( "BossRaid", "MemberPlayer" ), SW_LOCKEYREF( "BossRaid", "MemberAlly1" ),
+                                                                                         SW_LOCKEYREF( "BossRaid", "MemberAlly2" ), SW_LOCKEYREF( "BossRaid", "MemberAlly3" ) };
                 return 0 <= index && index < BossRaidEncounter::kPartySize ? kArrName[index] : "";
             }
         };
@@ -143,37 +146,33 @@ namespace sw
             return string{};
         const BossRaidRow&      entry    = listRow[static_cast<size_t>( row )];
         const BossRaidClassDef& classDef = _pCatalog->getClasses()[static_cast<size_t>( _build.getClassIndex() )];
-        StringBuilder           label;
+        // 글은 현지화 키 · 메시지로 돌려주고 글 위젯이 그릴 때 푼다.
         switch ( entry._kind )
         {
             case BossRaidRowKind::Gate:
             {
                 const BossRaidGateDef& gate = _pCatalog->getGates()[static_cast<size_t>( _gateIndex )];
-                label.append( "관문 " ).append( gate._name.c_str() );
                 switch ( _progress.getEntry( *_pCatalog, _gateIndex ) )
                 {
                     case BossRaidEntryResult::Open:
                     {
-                        label.append( _progress.isCleared( _gateIndex ) ? " (이번 주 보상 받음)" : "" );
-                        break;
+                        LocalizedMessage label = _progress.isCleared( _gateIndex ) ? SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateCleared" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "RowGate" );
+                        return label.addKey( "name", gate._name.c_str() ).str();
                     }
                     case BossRaidEntryResult::ItemLevelTooLow:
                     {
-                        label.append( " (아이템 레벨 " ).append( gate._requiredItemLevel ).append( " 필요)" );
-                        break;
+                        return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGateItemLevel" ).addKey( "name", gate._name.c_str() ).addInteger( "level", gate._requiredItemLevel ).str();
                     }
                     case BossRaidEntryResult::PreviousGateNotCleared:
                     {
-                        label.append( " (앞 관문을 먼저)" );
-                        break;
+                        return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGatePrevious" ).addKey( "name", gate._name.c_str() ).str();
                     }
                 }
                 break;
             }
             case BossRaidRowKind::Class:
             {
-                label.append( "직업 " ).append( classDef._name.c_str() );
-                break;
+                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowClass" ).addKey( "name", classDef._name.c_str() ).str();
             }
             case BossRaidRowKind::Tripod:
             {
@@ -181,30 +180,30 @@ namespace sw
                 const SkillTreeDef* const pTree  = _pTrees->find( classDef._tripodTree );
                 const hashed_string       picked = _build.findSelectedSkillModifier( skill, *pTree, entry._group );
                 const SkillDef* const     pNode  = picked.empty() ? nullptr : pTree->findSkill( picked );
-                label.append( skill._name.c_str() ).append( " [" ).append( entry._group.c_str() ).append( "] " );
-                label.append( pNode == nullptr ? "없음" : ( pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str() ) );
-                break;
+                const utf8*               pPick  = SW_LOCKEYREF( "BossRaid", "None" );
+                if ( pNode != nullptr )
+                    pPick = pNode->_name.empty() ? pNode->_id.c_str() : pNode->_name.c_str();
+                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowTripod" ).addKey( "skill", skill._name.c_str() ).addText( "group", entry._group.c_str() ).addKey( "choice", pPick ).str();
             }
             case BossRaidRowKind::Engraving:
             {
                 const BossRaidEngravingDef& engraving = _pCatalog->getEngravings()[static_cast<size_t>( entry._index )];
-                label.append( "각인 " ).append( engraving._name.c_str() ).append( ' ' ).append( _build.getEngravingLevel( entry._index ) );
-                break;
+                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowEngraving" ).addKey( "name", engraving._name.c_str() ).addInteger( "level", _build.getEngravingLevel( entry._index ) ).str();
             }
             case BossRaidRowKind::Gem:
             {
-                const BossRaidGemKind gem = _build.getGem( entry._index );
-                label.append( "보석 " ).append( classDef._listSkill[static_cast<size_t>( entry._index )]._name.c_str() ).append( ' ' );
-                label.append( gem == BossRaidGemKind::None ? "없음" : ( gem == BossRaidGemKind::Damage ? "멸화(피해)" : "홍염(재사용)" ) );
-                break;
+                const BossRaidGemKind gem  = _build.getGem( entry._index );
+                const utf8*           pGem = SW_LOCKEYREF( "BossRaid", "None" );
+                if ( gem != BossRaidGemKind::None )
+                    pGem = gem == BossRaidGemKind::Damage ? SW_LOCKEYREF( "BossRaid", "GemDamage" ) : SW_LOCKEYREF( "BossRaid", "GemCooldown" );
+                return SW_LOCALIZED_MESSAGE( "BossRaid", "RowGem" ).addKey( "skill", classDef._listSkill[static_cast<size_t>( entry._index )]._name.c_str() ).addKey( "gem", pGem ).str();
             }
             case BossRaidRowKind::Start:
             {
-                label.append( "출정" );
-                break;
+                return string{ SW_LOCKEYREF( "BossRaid", "RowStart" ) };
             }
         }
-        return label.toString();
+        return string{};
     }
 
     void BossRaidGameModeComponent::moveRow( int32 step )
@@ -332,17 +331,19 @@ namespace sw
         const bool          bOver = stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped;
         if ( _bPreparing == SW_TRUE || bOver == false )
             return string{};
-        const int32   mvp = _encounter.findMvpIndex();
-        StringBuilder line;
-        line.append( stage == BossRaidPhase::Cleared ? "토벌 성공" : "전멸" );
-        line.append( "  최우수 " ).append( BossRaidGameModeComponentInternal::findMemberName( mvp ) );
+        vector<string>   listPart;
+        LocalizedMessage summary = stage == BossRaidPhase::Cleared ? SW_LOCALIZED_MESSAGE( "BossRaid", "ResultCleared" ) : SW_LOCALIZED_MESSAGE( "BossRaid", "ResultWiped" );
+        listPart.push_back( summary.addKey( "mvp", BossRaidGameModeComponentInternal::findMemberName( _encounter.findMvpIndex() ) ).str() );
         for ( int32 index = 0; index < static_cast<int32>( _encounter.getMembers().size() ); ++index )
         {
             const BossRaidMember& member = _encounter.getMembers()[static_cast<size_t>( index )];
-            line.append( "  " ).append( _encounter.computeDamageRank( index ) ).append( "위 " ).append( BossRaidGameModeComponentInternal::findMemberName( index ) );
-            line.append( ' ' ).append( static_cast<int32>( member._damage ) );
+            listPart.push_back( SW_LOCALIZED_MESSAGE( "BossRaid", "ResultRank" )
+                                    .addInteger( "rank", _encounter.computeDamageRank( index ) )
+                                    .addKey( "member", BossRaidGameModeComponentInternal::findMemberName( index ) )
+                                    .addInteger( "damage", static_cast<int32>( member._damage ) )
+                                    .str() );
         }
-        return line.toString();
+        return LocalizedMessage::join( "  ", listPart );
     }
 
     void BossRaidGameModeComponent::updateMatch( GameSeconds frameTime )
@@ -379,7 +380,7 @@ namespace sw
         // 걸음 밖에서(개발 명령) 끝난 관문도 여기서 끝낸다. 끝난 판은 `updateMatch` 가 다시 돌지 않는다
         if ( stage == BossRaidPhase::Cleared || stage == BossRaidPhase::Wiped )
         {
-            SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", findResultLine().c_str() );
+            SW_LOG_INFO_ID( "BossRaid.Result", "[BossRaid] %#", LocalizedText::resolveNow( findResultLine() ).c_str() );
             // 호스트가 연 관문에 따라 들어온 사람도 제 입장 조건이 되어야 이번 주 보상을 받는다(혼자 하는 판은 출정에서 이미 봤다)
             const bool bFoughtClear = stage == BossRaidPhase::Cleared && _bSpectator == SW_FALSE;
             const bool bRewarded    = bFoughtClear && _progress.getEntry( *_pCatalog, _gateIndex ) == BossRaidEntryResult::Open;

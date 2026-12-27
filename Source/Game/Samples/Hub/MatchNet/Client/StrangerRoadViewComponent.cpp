@@ -1,11 +1,12 @@
 #include "pch.h"
 
+#include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -88,19 +89,14 @@ namespace sw
         if ( IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( getOwner(), _viewModel.get() );
 
-        const bool    bPaired = pSession->getPaired() != 0;
-        StringBuilder status;
-        StringBuilder pingLine;
-        if ( bPaired )
+        // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다.
+        if ( pSession->getPaired() == 0 )
         {
-            status.append( "낯선 사람과 동행  내 에너지 " ).append( pSession->getMyEnergy() ).append( "  상대 " ).append( pSession->getPartnerEnergy() );
-            pingLine.append( "주고받은 신호 " ).append( pSession->getPingCount() );
+            _viewModel->setLines( string{ SW_LOCKEYREF( "StrangerRoad", "Waiting" ) }, string{}, string{} );
+            return;
         }
-        else
-        {
-            status.append( "동행을 기다리는 중" );
-        }
-        _viewModel->setLines( status.toString(), pingLine.toString(), string{} );
+        _viewModel->setLines( SW_LOCALIZED_MESSAGE( "StrangerRoad", "Paired" ).addInteger( "mine", pSession->getMyEnergy() ).addInteger( "partner", pSession->getPartnerEnergy() ).str(),
+                              SW_LOCALIZED_MESSAGE( "StrangerRoad", "Pings" ).addInteger( "count", pSession->getPingCount() ).str(), string{} );
     }
 } // namespace sw
 
