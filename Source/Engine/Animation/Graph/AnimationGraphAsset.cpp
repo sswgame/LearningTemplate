@@ -353,11 +353,11 @@ namespace sw
     bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
     {
         bool bValid = true;
-        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        for ( const AnimationGraphNode& node : _listNode )
         {
-            if ( findNode( _listNode[nodeIndex]._id ) == &_listNode[nodeIndex] )
+            if ( findNode( node._id ) == &node )
                 continue;
-            context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", _listNode[nodeIndex]._name.c_str(), _listNode[nodeIndex]._id );
+            context.addError( "AnimationGraphAsset.NodeIDRepeats", "node '%#' repeats id %#", node._name.c_str(), node._id );
             bValid = false;
         }
         for ( const AnimationStateTransition& link : _listLink )

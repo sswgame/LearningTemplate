@@ -364,9 +364,8 @@ namespace sw
         const uint32 entryTotal = static_cast<uint32>( _listInstanceEntry.size() );
         const uint32 meshRegion = static_cast<uint32>( _listPrimitive.size() );
         size_t       keepCount  = 0;
-        for ( size_t batchIndex = 0; batchIndex < _listInstanceBatch.size(); ++batchIndex )
+        for ( const BatchSlot batch : _listInstanceBatch ) // 사본으로 읽는다 — 남길 것은 아래에서 앞 칸에 다시 쓴다
         {
-            const BatchSlot batch  = _listInstanceBatch[batchIndex];
             PrimitiveBatch* pBatch = batch._pBase;
             if ( pBatch->_pRegistry == this )
             {

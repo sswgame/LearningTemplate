@@ -34,7 +34,9 @@ namespace sw
     class IAudioOutputDevice
     {
     public:
-        virtual ~IAudioOutputDevice() = default;
+        virtual ~IAudioOutputDevice()                              = default;
+        IAudioOutputDevice( const IAudioOutputDevice& )            = delete;
+        IAudioOutputDevice& operator=( const IAudioOutputDevice& ) = delete;
 
         /**
          * @brief 출력 장치를 열고 그 형식(채널 수 · 마스크)을 @p outDevice 에 적습니다. 아직 엔진을 당기지 않습니다.
@@ -54,8 +56,6 @@ namespace sw
         virtual uint64 getUnderrunCount() const = 0;
 
     protected:
-        IAudioOutputDevice()                                       = default;
-        IAudioOutputDevice( const IAudioOutputDevice& )            = delete;
-        IAudioOutputDevice& operator=( const IAudioOutputDevice& ) = delete;
+        IAudioOutputDevice() = default;
     };
 } // namespace sw

@@ -86,9 +86,8 @@ namespace sw
             _drift = _drift + windVelocity * ( _windDrift * deltaTime );
 
         uint32 keepCount = 0;
-        for ( uint32 index = 0; index < static_cast<uint32>( _listHole.size() ); ++index )
+        for ( SmokeHole hole : _listHole ) // 사본을 늙힌 뒤 살아 있으면 앞 칸에 다시 쓴다
         {
-            SmokeHole hole = _listHole[index];
             hole._age += deltaTime;
             if ( hole.isExpired() == false )
                 _listHole[keepCount++] = hole;

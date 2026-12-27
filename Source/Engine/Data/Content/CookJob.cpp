@@ -105,8 +105,8 @@ namespace sw
         return CookJobDesc{ CookerID::Shader, toolchainDigest, target, settingsHash };
     }
 
-    CookJob::CookJob( const CookJobDesc& desc )
-        : _desc{ desc }
+    CookJob::CookJob( CookJobDesc desc )
+        : _desc{ std::move( desc ) }
         , _listInput{}
         , _pOuter{ CookJobInternal::_t_pCurrent }
     {

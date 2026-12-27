@@ -46,8 +46,8 @@ namespace sw
         };
     } // namespace
 
-    HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint )
-        : _endpoint{ endpoint }
+    HTTPCrashReportUploader::HTTPCrashReportUploader( IHTTPClient& client, SecureURL endpoint )
+        : _endpoint{ std::move( endpoint ) }
         , _pClient{ &client }
     {
     }

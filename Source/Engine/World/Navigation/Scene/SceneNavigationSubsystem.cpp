@@ -1338,9 +1338,9 @@ namespace sw
             { return pLhs->computeCrowdRestoreOrder() < pRhs->computeCrowdRestoreOrder(); } );
         }
         const vector<NavMeshAgentComponent*>& listSync = bRestoredSlot ? listRestoreOrder : _listAgent;
-        for ( size_t agentIndex = 0; agentIndex < listSync.size(); ++agentIndex )
+        for ( NavMeshAgentComponent* const pAgent : listSync )
         {
-            NavMeshAgentComponent& agent = *listSync[agentIndex];
+            NavMeshAgentComponent& agent = *pAgent;
             if ( NavMeshState::isLive( agent ) == false )
             {
                 releaseAgent( &agent );

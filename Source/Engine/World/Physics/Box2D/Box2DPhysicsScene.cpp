@@ -326,8 +326,8 @@ namespace sw
         };
     } // namespace
 
-    Box2DPhysicsScene::Box2DPhysicsScene( const PhysicsSettings& settings, const ThreadCreationKey& threadKey )
-        : _settings{ settings }
+    Box2DPhysicsScene::Box2DPhysicsScene( PhysicsSettings settings, const ThreadCreationKey& threadKey )
+        : _settings{ std::move( settings ) }
         , _layers{}
         , _pWorkerPool{}
         , _worldID{}

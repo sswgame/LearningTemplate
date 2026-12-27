@@ -40,10 +40,10 @@ namespace sw
         return FileServeContentSourceInternal::getMountSlot().bind( pMount, "Fileserve mount" );
     }
 
-    FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
+    FileServeContentSource::FileServeContentSource( IHTTPClient& client, SecureURL baseURL, DiskPath mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
-        , _baseURL{ baseURL }
-        , _mountRoot{ mountRoot }
+        , _baseURL{ std::move( baseURL ) }
+        , _mountRoot{ std::move( mountRoot ) }
         , _mirrorRoot{ mirrorRoot.join( {} ) }
         , _disk{}
     {

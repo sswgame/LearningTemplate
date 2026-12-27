@@ -117,7 +117,7 @@ namespace sw
         vector<Internal::OpenNode> listOpen;
         listCost[start] = 0.0f;
         listOpen.push_back( Internal::OpenNode{ float3::getDistance( _listCluster[start]._center, goalCenter ), start } );
-        const std::greater<Internal::OpenNode> compare{};
+        const std::greater<> compare{};
         while ( listOpen.empty() == false )
         {
             std::pop_heap( listOpen.begin(), listOpen.end(), compare );

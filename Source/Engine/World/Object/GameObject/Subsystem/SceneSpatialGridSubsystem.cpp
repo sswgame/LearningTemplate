@@ -324,9 +324,8 @@ namespace sw
             change._bRemove    = SW_TRUE;
             _listChange.push_back( change );
         }
-        for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
+        for ( Layer& layer : _listLayer )
         {
-            Layer& layer        = _listLayer[layerIndex];
             layer._bRebuildBack = SW_FALSE;
             if ( layer.needsGrid() == false )
                 continue;

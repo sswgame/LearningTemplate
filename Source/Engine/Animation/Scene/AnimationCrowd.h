@@ -149,7 +149,7 @@ namespace sw
     {
     public:
         /** @brief @p nextClip 이 있으면 섞기 묶음입니다(@p clip 에서 @p nextClip 으로). */
-        AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
+        AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
                               shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh );
         AnimationCrowdBucket( const AnimationCrowdBucket& )            = delete;
         AnimationCrowdBucket& operator=( const AnimationCrowdBucket& ) = delete;

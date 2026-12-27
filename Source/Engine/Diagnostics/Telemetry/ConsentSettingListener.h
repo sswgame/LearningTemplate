@@ -60,10 +60,10 @@ namespace sw
         using Parser   = bool ( * )( string_view text, TConsent& outConsent );
         using Listener = Delegate<void( TConsent consent )>;
 
-        ConsentSettingListener( const utf8* pSettingID, Parser parser, TConsent defaultConsent, const Listener& listener )
+        ConsentSettingListener( const utf8* pSettingID, Parser parser, TConsent defaultConsent, Listener listener )
             : AppliedSettingListener{ pSettingID }
             , _parser{ parser }
-            , _listener{ listener }
+            , _listener{ std::move( listener ) }
             , _defaultConsent{ defaultConsent }
         {
         }

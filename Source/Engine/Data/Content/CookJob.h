@@ -189,7 +189,7 @@ namespace sw
     class SW_API CookJob
     {
     public:
-        explicit CookJob( const CookJobDesc& desc );
+        explicit CookJob( CookJobDesc desc );
         ~CookJob();
         CookJob( const CookJob& )                = delete;
         CookJob&     operator=( const CookJob& ) = delete;

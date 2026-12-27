@@ -78,12 +78,12 @@ namespace sw
         const vector<MeshSkinVertex>& listSkin      = skinMesh.getSkinVertices();
         for ( const MeshSkinVertex& skin : listSkin )
         {
-            for ( uint32 influence = 0; influence < 4; ++influence )
+            for ( const uint16 joint : skin._arrJoint )
             {
-                if ( static_cast<size_t>( skin._arrJoint[influence] ) >= bindBoneCount )
+                if ( static_cast<size_t>( joint ) >= bindBoneCount )
                 {
                     SW_LOG_ERROR_ID( "MeshVertexAnimationBaker.JointOutsideBinding", "Vertex animation bake of clip '%#' refused: joint %# is outside the %# bound bones", clip.getName().c_str(),
-                                     static_cast<uint32>( skin._arrJoint[influence] ), static_cast<uint32>( bindBoneCount ) );
+                                     static_cast<uint32>( joint ), static_cast<uint32>( bindBoneCount ) );
                     return false;
                 }
             }

@@ -53,7 +53,7 @@ namespace sw
         static constexpr Duration kUploadTimeout = Duration::fromSeconds( 60 );
 
         /** @param endpoint 기동이 설정 글을 한 번 읽어 담은 주소입니다(`SecureURL::parseFromConfig` — 평문은 개발 빌드의 루프백만). */
-        HTTPCrashReportUploader( IHTTPClient& client, const SecureURL& endpoint );
+        HTTPCrashReportUploader( IHTTPClient& client, SecureURL endpoint );
 
         TelemetryUploadResult upload( const CrashReportPayload& payload ) override;
 

@@ -42,7 +42,7 @@ namespace sw
     template <typename... TStages>
     class BakeStepList
     {
-        static_assert( ( std::is_same<decltype( TStages::kBakeVersion ), const uint32>::value && ... ), "a bake stage declares static constexpr uint32 kBakeVersion" );
+        static_assert( ( std::is_same_v<decltype( TStages::kBakeVersion ), const uint32> && ... ), "a bake stage declares static constexpr uint32 kBakeVersion" );
 
     public:
         /**
@@ -66,7 +66,7 @@ namespace sw
         template <typename TStage>
         [[nodiscard]] BakeStepKey<TStage> makeKey() const
         {
-            static_assert( ( std::is_same<TStage, TStages>::value || ... ), "add the stage to the importer's BakeStepList so its version is mixed into the source hash" );
+            static_assert( ( std::is_same_v<TStage, TStages> || ... ), "add the stage to the importer's BakeStepList so its version is mixed into the source hash" );
             return BakeStepKey<TStage>{};
         }
 

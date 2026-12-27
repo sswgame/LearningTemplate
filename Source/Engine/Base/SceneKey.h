@@ -47,5 +47,5 @@ namespace sw
         uint32 _previewKey{ 0 }; ///< 0 이면 활성 씬
     };
 
-    static_assert( std::is_trivially_copyable<SceneKey>::value && sizeof( SceneKey ) == sizeof( uint32 ), "SceneKey crosses the editor ABI as one uint32" );
+    static_assert( std::is_trivially_copyable_v<SceneKey> && sizeof( SceneKey ) == sizeof( uint32 ), "SceneKey crosses the editor ABI as one uint32" );
 } // namespace sw

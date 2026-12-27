@@ -2657,9 +2657,8 @@ namespace sw
         vector<hashed_string> listExpected;
         string                actionToken;
 
-        for ( size_t index = 0; index < patternText.size(); ++index )
+        for ( const utf8 character : patternText )
         {
-            const utf8 character = patternText[index];
             if ( character == '2' )
                 listExpected.push_back( "Down" );
             else if ( character == '3' )

@@ -64,7 +64,9 @@ namespace sw
     class ISceneFrameSystem
     {
     public:
-        virtual ~ISceneFrameSystem() = default;
+        virtual ~ISceneFrameSystem()                             = default;
+        ISceneFrameSystem( const ISceneFrameSystem& )            = delete;
+        ISceneFrameSystem& operator=( const ISceneFrameSystem& ) = delete;
 
         /**
          * @brief 시스템이 읽고 쓰는 씬 데이터의 종류입니다. 기본값이 없어 구현체가 반드시 적습니다(건드리지 않으면 빈 집합으로 적는다).
@@ -78,9 +80,7 @@ namespace sw
         virtual void runMain( GameObjectManager& manager, GameSeconds deltaTime ) = 0;
 
     protected:
-        ISceneFrameSystem()                                      = default;
-        ISceneFrameSystem( const ISceneFrameSystem& )            = delete;
-        ISceneFrameSystem& operator=( const ISceneFrameSystem& ) = delete;
+        ISceneFrameSystem() = default;
     };
 
     /** @class ISceneMainFrameSystem @brief 게임 스레드 시스템입니다 — `runMain` 을 구현합니다. */

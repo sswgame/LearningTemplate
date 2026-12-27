@@ -83,9 +83,9 @@ namespace sw
         return ReflectedXMLFile::loadDesc( assetID, *this );
     }
 
-    AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
+    AnimationCrowdBucket::AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,
                                                 shared_ptr<const AnimationClip> nextClip, shared_ptr<Mesh> mesh )
-        : _key{ key }
+        : _key{ std::move( key ) }
         , _skeleton{ std::move( skeleton ) }
         , _clip{ std::move( clip ) }
         , _nextClip{ std::move( nextClip ) }

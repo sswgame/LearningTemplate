@@ -326,6 +326,7 @@ namespace sw
         // 애니메이션: 문서 애니메이션과 트윈이 프로퍼티를 쓴다(스타일과 레이아웃 앞이라, 쓴 필드의 무효화를 이번 프레임에 처리한다). 실제 프레임 시간을 쓴다(일시정지 메뉴도 움직인다).
         {
             SW_PROFILE_SCOPE( "GT.UI.Animate" );
+            // NOLINTNEXTLINE(modernize-loop-convert): 화면 열기는 그 자리에서 목록에 끼운다(`UIScreenStack`) — 애니메이션이 부른 코드가 화면을 열어 목록이 자라도 색인은 유효하다
             for ( size_t index = 0; index < _screens->getScreens().size(); ++index )
             {
                 _screens->getScreens()[index]->_animationPlayer.update( deltaSeconds );

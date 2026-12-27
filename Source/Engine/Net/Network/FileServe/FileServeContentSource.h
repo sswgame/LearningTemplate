@@ -52,7 +52,7 @@ namespace sw
          * @param mountRoot 엔진이 묻는 폴더 경로(`ProcessRoots::_packs`)입니다.
          * @param mirrorRoot 받은 파일을 둘 쓰기 가능한 폴더(앱 전용 폴더 아래)입니다.
          */
-        FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot );
+        FileServeContentSource( IHTTPClient& client, SecureURL baseURL, DiskPath mountRoot, const AbsolutePath& mirrorRoot );
 
         AsyncFileHandle open( const DiskPath& path ) const override;
         bool            isFile( const DiskPath& path ) const override;
