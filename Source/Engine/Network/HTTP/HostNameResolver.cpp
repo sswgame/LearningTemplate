@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/HostNameResolver.h"
+#include "Engine/Network/HTTP/HostNameResolver.h"
 
-#include "Game/Framework/Runtime/Base/GameFrameworkThreadAccess.h"
+#include "Engine/Base/EngineThreadAccess.h"
 
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 
@@ -23,7 +23,7 @@ namespace sw
     bool HostNameResolver::submit( uint64 ticket, string_view host, uint16 port )
     {
         if ( _worker.isRunning() == false )
-            _worker.start( GameFrameworkThreadAccess::getKey(), _pThreadName, SW_DELEGATE_METHOD( DedicatedWorker<Job>::ProcessDelegate, &HostNameResolver::resolveJob, this ) );
+            _worker.start( EngineThreadAccess::getKey(), _pThreadName, SW_DELEGATE_METHOD( DedicatedWorker<Job>::ProcessDelegate, &HostNameResolver::resolveJob, this ) );
         Job job;
         job._host   = string( host );
         job._ticket = ticket;

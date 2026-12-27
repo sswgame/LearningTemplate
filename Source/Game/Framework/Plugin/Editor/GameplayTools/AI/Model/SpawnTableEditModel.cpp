@@ -28,16 +28,10 @@ namespace sw::editor
     } // namespace
 
     SpawnTableEditModel::SpawnTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, SpawnTable::kAssetType, std::move( readInteraction ) }
-        , _table{}
+        : CatalogRuntimeEditModel<SpawnTable>{ stack, std::move( readInteraction ) }
         , _listEntryElement{}
         , _listKeyElement{}
     {
-    }
-
-    bool SpawnTableEditModel::loadRuntime( string_view text )
-    {
-        return _table.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SpawnTableEditModel::rebuildRows()
@@ -50,7 +44,7 @@ namespace sw::editor
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listEntry;
         collectChildren( parsed.getRootIndex(), Internal::kEntryElement, listEntry );
-        if ( matchRuntimeCount( listEntry.size(), _table.getEntries().size() ) == false )
+        if ( matchRuntimeCount( listEntry.size(), _runtime.getEntries().size() ) == false )
             return;
 
         // `<Curve>` 가 둘 이상이면 마지막 것이 표의 곡선이다(로더가 앞 키를 비우고 읽는다). 런타임은 키를 시각 순으로 세우므로 원소도 그 순서로 든다.
@@ -59,7 +53,7 @@ namespace sw::editor
         collectChildren( parsed.getRootIndex(), Internal::kCurveElement, listCurve );
         if ( listCurve.empty() == false )
             collectChildren( listCurve.back(), Internal::kKeyElement, listKey );
-        if ( matchRuntimeCount( listKey.size(), _table.getCurve()._listKey.size() ) == false )
+        if ( matchRuntimeCount( listKey.size(), _runtime.getCurve()._listKey.size() ) == false )
             return;
         VectorUtil::sort<SortStability::Stable>( listKey, [&parsed]( int32 left, int32 right )
         { return findNumber( parsed.getElement( left ), Internal::kTimeAttribute ).value_or( 0.0f ) < findNumber( parsed.getElement( right ), Internal::kTimeAttribute ).value_or( 0.0f ); } );
@@ -70,14 +64,14 @@ namespace sw::editor
     SpawnTableRootParams SpawnTableEditModel::makeRootParams() const
     {
         SpawnTableRootParams params;
-        params._pacing          = _table.getPacing();
-        params._budgetPerMinute = _table.getBudgetPerMinute();
-        params._maxBudget       = _table.getMaxBudget();
-        params._startBudget     = _table.getStartBudget();
-        params._bRefund         = _table.isRefundOnDespawn();
-        params._minInterval     = _table.getMinInterval();
-        params._maxInterval     = _table.getMaxInterval();
-        params._maxAlive        = _table.getMaxAlive();
+        params._pacing          = _runtime.getPacing();
+        params._budgetPerMinute = _runtime.getBudgetPerMinute();
+        params._maxBudget       = _runtime.getMaxBudget();
+        params._startBudget     = _runtime.getStartBudget();
+        params._bRefund         = _runtime.isRefundOnDespawn();
+        params._minInterval     = _runtime.getMinInterval();
+        params._maxInterval     = _runtime.getMaxInterval();
+        params._maxAlive        = _runtime.getMaxAlive();
         return params;
     }
 
@@ -85,11 +79,11 @@ namespace sw::editor
     {
         using Internal = SpawnTableEditModelInternal;
         float32 last   = 0.0f;
-        for ( const SpawnEntryDef& entry : _table.getEntries() )
+        for ( const SpawnEntryDef& entry : _runtime.getEntries() )
         {
             last = MathUtil::max( last, entry._minTime.toSecondsFloat32() );
         }
-        for ( const FloatCurveKey& key : _table.getCurve()._listKey )
+        for ( const FloatCurveKey& key : _runtime.getCurve()._listKey )
         {
             last = MathUtil::max( last, key._time );
         }
@@ -101,7 +95,7 @@ namespace sw::editor
         using Internal = SpawnTableEditModelInternal;
         if ( entry >= _listEntryElement.size() )
             return false;
-        const float32 current = _table.getEntries()[entry]._minTime.toSecondsFloat32();
+        const float32 current = _runtime.getEntries()[entry]._minTime.toSecondsFloat32();
         const float32 moved   = Internal::moveTime( current, delta );
         return moved != current && setAttributes( _listEntryElement[entry], { makeNumber( Internal::kMinTimeAttribute, moved ) } );
     }
@@ -111,7 +105,7 @@ namespace sw::editor
         using Internal = SpawnTableEditModelInternal;
         if ( key >= _listKeyElement.size() )
             return false;
-        const float32 current = _table.getCurve()._listKey[key]._time;
+        const float32 current = _runtime.getCurve()._listKey[key]._time;
         const float32 moved   = Internal::moveTime( current, delta );
         return moved != current && setAttributes( _listKeyElement[key], { makeNumber( Internal::kTimeAttribute, moved ) } );
     }

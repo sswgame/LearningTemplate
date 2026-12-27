@@ -103,7 +103,7 @@ namespace sw
                 const bool bRole = 0 <= argument && argument <= static_cast<int32>( HiddenRoleRole::Vulture );
                 if ( bRole == false || before != HiddenRolePhase::Lobby )
                     return false;
-                if ( _round.start( _rules, static_cast<HiddenRoleRole>( argument ), _seed, seat ) == false )
+                if ( _round.start( _rules, static_cast<HiddenRoleRole>( argument ), getSeed(), seat ) == false )
                 {
                     SW_LOG_ERROR_ID( "HiddenRole.BadRules", "[HiddenRole] 판을 열 수 없습니다. 임무 자리는 1 인당 임무 수 이상 32 이하이고 특수 역할을 빼고 시민이 남아야 합니다" );
                     return false;
@@ -255,12 +255,6 @@ namespace sw
     {
         const HiddenRoleNetSessionComponent* pSession = getOwner().getComponent<HiddenRoleNetSessionComponent>();
         return pSession != nullptr && pSession->isReplica();
-    }
-
-    bool HiddenRoleGameModeComponent::freezeBots( float32 on )
-    {
-        _round.setBotsFrozen( on != 0.0f );
-        return true;
     }
 
     bool HiddenRoleGameModeComponent::downCrew()
@@ -482,7 +476,7 @@ namespace sw
         _round.setHumanMask( _remoteMask );
         if ( before == HiddenRolePhase::Lobby )
         {
-            if ( bAutoLocal && _round.start( _rules, HiddenRoleRole::Random, _seed ) )
+            if ( bAutoLocal && _round.start( _rules, HiddenRoleRole::Random, getSeed() ) )
                 getSoundQueue().queueEvent( _chooseSound );
             return;
         }
@@ -493,6 +487,7 @@ namespace sw
             if ( ( _remoteMask & ( 1u << seat ) ) != 0 )
                 _round.move( _rules, seat, _listRemoteMove[static_cast<size_t>( seat )], frameTime );
         }
+        _round.setBotsFrozen( isBotHeld() ); // 개발 명령 `gamemode.holdbots` — 봇을 세워 둔다
         _round.update( _rules, frameTime, bAutoLocal );
         // 자동 진행 중인 사람은 투표를 건너뛴다
         if ( bAutoLocal && _round.isVotingOpen() )

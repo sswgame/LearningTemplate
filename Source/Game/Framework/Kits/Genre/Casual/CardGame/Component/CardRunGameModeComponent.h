@@ -120,8 +120,6 @@ namespace sw
         vector<CatalogKey<CardRunDef>> _listOtherRun{};
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Energy, draw and hand limit; player HP comes from the run" )
         CardBattleRules _battleSettings{};
-        PROPERTY( Category = "Run", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Run", DisplayName = "Genre Minigames", Tooltip = "Minigames the safe cartridge switches to, one per play in this order" )
         vector<hashed_string> _listGenreMinigame{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )

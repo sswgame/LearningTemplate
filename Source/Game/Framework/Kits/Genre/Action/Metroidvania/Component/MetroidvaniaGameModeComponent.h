@@ -535,8 +535,6 @@ namespace sw
         Duration _enemyInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Category = "Result", DisplayName = "Respawn Delay", Min = 0.05, Units = s )
         Duration _respawnDelayDuration{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Category = "Result", DisplayName = "Seed", Tooltip = "Seed of the loot rolls (not 0)", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( Required, Category = "Sound", DisplayName = "MetroidvaniaDeathRestEventType Sounds", Tooltip = "Sound event per MetroidvaniaDeathRestEventType; an empty value is silent (every key must be written)" )
         EnumArray<MetroidvaniaDeathRestEventType, hashed_string> _arrEventSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Swing Sound" )

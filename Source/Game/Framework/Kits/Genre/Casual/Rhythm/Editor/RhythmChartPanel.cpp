@@ -68,9 +68,9 @@ namespace sw::editor
         /** @brief 노트를 끌어 놓은 결과입니다. */
         struct NoteDrag
         {
-            uint32         _note{ 0 };
-            float32        _deltaBeat{ 0.0f };
-            RhythmNoteEdge _edge{ RhythmNoteEdge::Span };
+            uint32                   _note{ 0 };
+            float32                  _deltaBeat{ 0.0f };
+            EditorTimelineDragTarget _target{ EditorTimelineDragTarget::Section };
         };
 
         /**
@@ -197,12 +197,7 @@ namespace sw::editor
                 const bool bSection = 0 <= sectionIndex && static_cast<size_t>( sectionIndex ) < _listRowSectionNote.size();
                 if ( bSection == false )
                     return;
-                RhythmNoteEdge edge = RhythmNoteEdge::Span;
-                if ( target == EditorTimelineDragTarget::SectionBegin )
-                    edge = RhythmNoteEdge::Start;
-                else if ( target == EditorTimelineDragTarget::SectionEnd )
-                    edge = RhythmNoteEdge::End;
-                _drag = NoteDrag{ _listRowSectionNote[static_cast<size_t>( sectionIndex )], static_cast<float32>( delta ), edge };
+                _drag = NoteDrag{ _listRowSectionNote[static_cast<size_t>( sectionIndex )], static_cast<float32>( delta ), target };
             }
 
             void recordRowMark( int32 row ) const override { EditorAutomationTags::recordFormat( "rhythmChart.lane.%#", row ); }
@@ -431,12 +426,12 @@ namespace sw::editor
         const bool bKeysMoved = track._keysDelta != 0.0f && _selectedNote.has_value();
         if ( bKeysMoved )
         {
-            reportEdit( _model.moveNoteEdge( *_selectedNote, RhythmNoteEdge::Span, track._keysDelta, getSnapBeats() ) );
+            reportEdit( _model.moveNoteEdge( *_selectedNote, EditorTimelineDragTarget::Keys, track._keysDelta, getSnapBeats() ) );
         }
         else if ( track._drag.has_value() )
         {
             _selectedNote = track._drag->_note;
-            reportEdit( _model.moveNoteEdge( track._drag->_note, track._drag->_edge, track._drag->_deltaBeat, getSnapBeats() ) );
+            reportEdit( _model.moveNoteEdge( track._drag->_note, track._drag->_target, track._drag->_deltaBeat, getSnapBeats() ) );
         }
     }
 } // namespace sw::editor

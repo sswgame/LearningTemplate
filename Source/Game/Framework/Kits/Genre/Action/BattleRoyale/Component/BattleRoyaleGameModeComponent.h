@@ -126,8 +126,6 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "br.hurt", Tooltip = "Damage a person from another person (-1 = the environment)" ) bool hurtPerson( int32 victim, int32 attacker, float32 damage );
         [[nodiscard]] FUNCTION( DevCommand = "br.bomb", Tooltip = "Start a bombing zone at a map position" ) bool startBombing( float32 x, float32 y );
         [[nodiscard]] FUNCTION( DevCommand = "br.park", Tooltip = "Move a vehicle to a map position (may be outside the safe zone)" ) bool parkVehicle( int32 vehicle, float32 x, float32 y );
-        FUNCTION( DevCommand = "br.hold", Tooltip = "1 keeps every computer person still and silent" )
-        void holdBots( int32 bHeld ) { _bBotHeld = bHeld != 0 ? SW_TRUE : SW_FALSE; }
         [[nodiscard]] FUNCTION( DevCommand = "br.view_policy", Tooltip = "Change the view the match allows: 0 any, 1 first person only, 2 third person only" ) bool setViewPolicy( int32 policy );
 
         FUNCTION( Watch = "BattleRoyale.PlayerHealth", Tooltip = "Player health ratio, 0 to 1 (0 while downed)" )
@@ -378,10 +376,8 @@ namespace sw
         int32 _squadCount{ 3 };
         PROPERTY( Category = "Squads", DisplayName = "Squad Size", Min = 1 )
         int32 _squadSize{ 2 };
-        PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of the zone, the flight, the loot and the computer people (not 0)", Min = 1 )
-        uint32 _seed{ 7 };
         PROPERTY( RuntimeState )
-        uint32 _matchSeed{ 1 }; ///< 이 판의 씨앗(`startGame` 이 `_seed` 에서 정한다 — 서버 월드는 난수라 싣는다: 다시 읽은 판이 같은 비행 경로 · 구역으로 열린다)
+        uint32 _matchSeed{ 1 }; ///< 이 판의 씨앗(`startGame` 이 `getSeed()` 에서 정한다 — 서버 월드는 난수라 싣는다: 다시 읽은 판이 같은 비행 경로 · 구역으로 열린다)
         PROPERTY( Category = "Match", DisplayName = "Ground Height", Units = m )
         float32 _groundHeight{ 0.0f };
         PROPERTY( Category = "People", DisplayName = "Player Speed", Min = 0.1, Units = "m/s" )
@@ -512,10 +508,8 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bFirstPerson : 1;
         PROPERTY( Transient )
-        uint8 _bHeardShot : 1;
-        PROPERTY( Transient )
-        uint8                  _bBotHeld : 1; ///< 시나리오가 컴퓨터를 세워 둔다(`br.hold`)
-        [[maybe_unused]] uint8 _reserved : 4;
+        uint8                  _bHeardShot : 1;
+        [[maybe_unused]] uint8 _reserved   : 5;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

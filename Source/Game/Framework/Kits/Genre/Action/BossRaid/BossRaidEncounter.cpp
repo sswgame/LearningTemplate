@@ -86,8 +86,7 @@ namespace sw
             member._backScale = engraving.getValue( hashed_string( BossRaidStat::kBack ) );
             member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidStat::kHealth ) ) );
 
-            HealthRules rules;
-            rules._maxHealth = member._maxHealth;
+            HealthRules rules = HealthRules::fromMaxHealth( member._maxHealth );
             if ( member._health.initialize( rules ) == false )
                 return false;
 
@@ -170,8 +169,7 @@ namespace sw
             const bool bClassValid = 0 <= member._classIndex && member._classIndex < static_cast<int32>( catalog.getClasses().size() );
             if ( bClassValid == false || member._listSkill.size() != catalog.getClasses()[static_cast<size_t>( member._classIndex )]._listSkill.size() )
                 return false;
-            HealthRules rules;
-            rules._maxHealth = member._maxHealth;
+            HealthRules rules = HealthRules::fromMaxHealth( member._maxHealth );
             if ( member._listCooldown.size() != member._listSkill.size() || member._health.replaceSettings( rules ) == false )
                 return false;
         }

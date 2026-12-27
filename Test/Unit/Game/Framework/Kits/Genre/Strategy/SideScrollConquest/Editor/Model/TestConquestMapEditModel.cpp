@@ -85,7 +85,7 @@ SW_TEST_CASE( ConquestMapEditModelTest, NeutralSiteWithGarrisonIsRefused )
     SW_EXPECT_FALSE( model.commitField( model.getSiteElements()[kKeep], *pOwner, "-1" ) );
     SW_EXPECT_EQUAL( string( kConquestXML ), model.getDocument().getText() );
     SW_REQUIRE_TRUE( model.commitField( model.getSiteElements()[kKeep], *pOwner, "0" ) );
-    SW_EXPECT_EQUAL( kConquestPlayerTeam, model.getCatalog().getSites()[kKeep]._owner );
+    SW_EXPECT_EQUAL( kPlayerTeam, model.getCatalog().getSites()[kKeep]._owner );
 }
 
 SW_TEST_FILE_END()

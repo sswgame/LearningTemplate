@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -134,7 +135,7 @@ namespace sw
     /**
      * @class MonsterBattle
      * @brief 두 편(0은 플레이어, 1은 상대)의 파티를 복사해서 가지고 싸웁니다. 전투가 끝나면 `getParty` 로 HP, PP, 경험치를 돌려받습니다.
-     * @details 개체가 서는 곳은 "자리"(`computePosition( 편, 편 안의 순서 )`)다. 첫 자리는 편 번호와 같아서 1:1 전투는 `kPlayerTeam` · `kFoeTeam` 을 그대로 자리로 쓴다.
+     * @details 개체가 서는 곳은 "자리"(`computePosition( 편, 편 안의 순서 )`)다. 첫 자리는 편 번호와 같아서 1:1 전투는 `kPlayerTeam` · `kEnemyTeam` 을 그대로 자리로 쓴다.
      *          2:2(트레이너전)는 편마다 두 자리를 쓰고, 채울 개체가 없는 자리는 비운다(나선 개체 −1). 한 라운드는 양쪽이 `setAction` 을 호출한 뒤 `resolveRound` 를 호출하는 순서다. 교체, 볼, 도망은 기술보다 먼저 처리하고(우선도 +7), 기술끼리는 우선도, 스피드(능력 변화와 마비 반영), 시드 난수 순으로 정한다.
      *          쓰러진 개체의 남은 행동은 버린다. 라운드 끝에 날씨 피해, 상태이상 피해, 날씨 턴 감소 순서로 처리한다.
      */
@@ -144,9 +145,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        // 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 편마다 칸이 있어 팀 없음은 받지 않는다.
-        static constexpr int32 kPlayerTeam      = 0;
-        static constexpr int32 kFoeTeam         = 1;
+        // 두 편은 판의 int32 팀 번호다(`TeamAttitude.h` 의 `kPlayerTeam` · `kEnemyTeam`). 편마다 칸이 있어 팀 없음은 받지 않는다.
         static constexpr int32 kTeamCount       = 2;
         static constexpr int32 kMaxSlotCount    = 2; ///< 편마다 나서는 자리의 최대(2:2)
         static constexpr int32 kPositionCount   = kTeamCount * kMaxSlotCount;

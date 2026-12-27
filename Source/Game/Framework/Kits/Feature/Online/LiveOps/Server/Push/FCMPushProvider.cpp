@@ -7,10 +7,10 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/URLTextUtil.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 namespace sw
 {

@@ -2,7 +2,7 @@
  * @file HostNameResolver.h
  * @brief 호스트 이름을 주소로 푸는 전용 스레드 하나입니다(`PlatformSocketUtil::resolveAddress`, getaddrinfo). HTTP 클라이언트(`HTTPClient`)와 키트의 HTTP/2 클라이언트가 같이 쓴다.
  * @details DNS 왕복은 OS 에서 막히는 호출이라 요청 경로(주인 스레드 · 잠금)와 TaskSubsystem 워커에서 하지 않는다. libcurl 의 스레드 해석기 자리다.
- *          스레드 열쇠(`GameFrameworkThreadAccess`)의 친구는 이 해석기다. 이름을 푸는 클라이언트는 열쇠 없이 이 형식을 멤버로 둔다(키트 이름이 런타임 열쇠 목록에 오르지 않는다).
+ *          스레드 열쇠(`EngineThreadAccess`)의 친구는 이 해석기다. 이름을 푸는 클라이언트는 열쇠 없이 이 형식을 멤버로 둔다(키트 이름이 엔진 열쇠 목록에 오르지 않는다).
  *          받는 일은 호스트 글과 포트뿐이라 이 스레드에서 다른 코드는 결과 알림 하나만 돈다. 결과는 해석 스레드에서 `ResolvedDelegate` 로 알린다.
  */
 #pragma once
@@ -20,7 +20,7 @@ namespace sw
      * @class HostNameResolver
      * @brief 맡긴 이름을 받은 순서대로 하나씩 풉니다. 처음 이름을 받을 때 스레드를 띄우고, 주인이 `stop` 을 부릅니다.
      */
-    class SW_GAME_API HostNameResolver
+    class SW_API HostNameResolver
     {
     public:
         /** @brief 해석 결과입니다(해석 스레드). @p bResolved 가 거짓이면 @p address 는 맡긴 포트의 빈 주소입니다. */

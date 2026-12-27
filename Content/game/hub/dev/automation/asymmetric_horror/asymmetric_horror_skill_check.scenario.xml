@@ -10,7 +10,7 @@
 	<Launch variable="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerX" near="-16" tolerance="0.01" timeoutFrames="120"/>
 	<DevCommand line="asymhorror.freezekiller Match 1"/>
-	<DevCommand line="asymhorror.freezebots Match 1"/>
+	<DevCommand line="gamemode.holdbots Match 1"/>
 	<!-- 제때 누른다 -->
 	<DevCommand line="asymhorror.place Match 0 16 7"/>
 	<Action name="AsymmetricHorror.Use"/>

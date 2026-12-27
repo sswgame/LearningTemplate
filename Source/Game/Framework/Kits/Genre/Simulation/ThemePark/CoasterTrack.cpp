@@ -6,11 +6,11 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Curve/ArcLengthSpan.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/World/Spline/ArcLengthSpan.h"
 
 namespace sw
 {

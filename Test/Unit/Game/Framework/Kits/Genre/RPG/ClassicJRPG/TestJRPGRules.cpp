@@ -254,7 +254,7 @@ namespace
             sw::vector<int32> listDamage;
             for ( const sw::JRPGBattleEvent& event : _listBattleEvent )
             {
-                if ( event._type == sw::JRPGBattleEvent::Type::Damage && event._combatantTeam == sw::kJRPGPartyTeam )
+                if ( event._type == sw::JRPGBattleEvent::Type::Damage && event._combatantTeam == sw::kPlayerTeam )
                     listDamage.push_back( event._value );
             }
             return listDamage;

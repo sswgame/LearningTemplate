@@ -55,14 +55,14 @@ namespace sw
     void MonsterBattle::start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount )
     {
         _arrTeam[kPlayerTeam] = TeamState{};
-        _arrTeam[kFoeTeam]    = TeamState{};
+        _arrTeam[kEnemyTeam]  = TeamState{};
         for ( PositionState& entry : _arrPosition )
         {
             entry = PositionState{};
         }
         _slotCount                         = MathUtil::clamp( slotCount, 1, kMaxSlotCount );
         _arrTeam[kPlayerTeam]._listMonster = listPlayer;
-        _arrTeam[kFoeTeam]._listMonster    = listFoe;
+        _arrTeam[kEnemyTeam]._listMonster  = listFoe;
         _bWild                             = bWild ? SW_TRUE : SW_FALSE;
         _result                            = MatchResult::Ongoing;
         _escapeAttempts                    = 0;
@@ -183,7 +183,7 @@ namespace sw
 
     bool MonsterBattle::isInProgress() const
     {
-        return _result == MatchResult::Ongoing && _arrTeam[kPlayerTeam]._listMonster.empty() == false && _arrTeam[kFoeTeam]._listMonster.empty() == false;
+        return _result == MatchResult::Ongoing && _arrTeam[kPlayerTeam]._listMonster.empty() == false && _arrTeam[kEnemyTeam]._listMonster.empty() == false;
     }
 
     bool MonsterBattle::setAction( int32 position, const MonsterAction& action )
@@ -276,7 +276,7 @@ namespace sw
     {
         if ( isInProgress() == false )
             return;
-        if ( findSwitchPosition( kPlayerTeam ).has_value() || findSwitchPosition( kFoeTeam ).has_value() )
+        if ( findSwitchPosition( kPlayerTeam ).has_value() || findSwitchPosition( kEnemyTeam ).has_value() )
             return;
 
         const int32 positionCount = kTeamCount * _slotCount;
@@ -479,21 +479,21 @@ namespace sw
 
     void MonsterBattle::executeBall( float32 ballMultiplier )
     {
-        MonsterInstance&           target   = getActiveMutable( kFoeTeam );
+        MonsterInstance&           target   = getActiveMutable( kEnemyTeam );
         const MonsterSpeciesDef*   pSpecies = _pCatalog->findSpecies( target._speciesID );
         const int32                rate     = pSpecies != nullptr ? pSpecies->_catchRate : 1;
         const MonsterCaptureResult result   = computeCapture( getRules(), target.getMaxHP(), target._hp, rate, ballMultiplier, target._status, _random );
         for ( int32 shake = 1; shake <= result._shakes; ++shake )
         {
-            pushEvent( MonsterBattleEvent::Type::CaptureShake, kFoeTeam, shake, target._speciesID );
+            pushEvent( MonsterBattleEvent::Type::CaptureShake, kEnemyTeam, shake, target._speciesID );
         }
         if ( result._bCaught == false )
         {
-            pushEvent( MonsterBattleEvent::Type::BrokeFree, kFoeTeam, result._shakes, target._speciesID );
+            pushEvent( MonsterBattleEvent::Type::BrokeFree, kEnemyTeam, result._shakes, target._speciesID );
             return;
         }
         _captured = target;
-        pushEvent( MonsterBattleEvent::Type::Captured, kFoeTeam, 0, target._speciesID );
+        pushEvent( MonsterBattleEvent::Type::Captured, kEnemyTeam, 0, target._speciesID );
         _result = MatchResult::Win;
     }
 
@@ -502,7 +502,7 @@ namespace sw
         // 3세대 도망 공식이다. 내 스피드가 상대 이상이면 반드시 도망치고, 아니면 F = ⌊A × 128 / B⌋ + 30 × 시도 횟수 를 0..255 와 비교한다(수치는 `<Rules>`).
         const MonsterBattleRules& rules       = getRules();
         const int32               playerSpeed = MathUtil::max( 1, getActive( kPlayerTeam ).getStat( MonsterStat::Speed ) );
-        const int32               foeSpeed    = MathUtil::max( 1, getActive( kFoeTeam ).getStat( MonsterStat::Speed ) );
+        const int32               foeSpeed    = MathUtil::max( 1, getActive( kEnemyTeam ).getStat( MonsterStat::Speed ) );
         ++_escapeAttempts;
         bool bEscaped = playerSpeed >= foeSpeed;
         if ( bEscaped == false )
@@ -641,7 +641,7 @@ namespace sw
         const int32            team    = computeTeam( position );
         const MonsterInstance& fainted = getActive( position );
         pushEvent( MonsterBattleEvent::Type::Fainted, position, 0, fainted._speciesID );
-        if ( team == kFoeTeam )
+        if ( team == kEnemyTeam )
         {
             // 서 있는 자리마다 온전한 몫을 준다(6 세대 이후의 경험치 분배).
             for ( int32 slot = 0; slot < _slotCount; ++slot )

@@ -61,7 +61,7 @@ namespace sw::editor
      * @class QuestFlowEditModel
      * @brief 파일 머리말 참고.
      */
-    class QuestFlowEditModel final : public CatalogDomainEditModel
+    class QuestFlowEditModel final : public CatalogRuntimeEditModel<QuestCatalog>
     {
     public:
         explicit QuestFlowEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
@@ -100,7 +100,6 @@ namespace sw::editor
         [[nodiscard]] bool setStageCheckpoint( uint32 quest, uint32 stage, bool bCheckpoint );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 첫 단계에서 흐름을 따라 걸으며 단계마다의 걸음 수를 채웁니다. */
         static void computeDepth( QuestRow& quest );
@@ -108,7 +107,6 @@ namespace sw::editor
         [[nodiscard]] bool setStageFlag( uint32 quest, uint32 stage, string_view attribute, bool bValue );
 
     private:
-        QuestCatalog     _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<QuestRow> _listQuest; ///< 퀘스트(문서 순서)
     };
 } // namespace sw::editor

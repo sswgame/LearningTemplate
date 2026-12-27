@@ -39,10 +39,10 @@ namespace sw
     {
         if ( field.getTurn() <= 0 )
             return MatchResult::Ongoing;
-        if ( field.countAlive( kSRPGPlayerTeam ) == 0 )
+        if ( field.countAlive( kPlayerTeam ) == 0 )
             return MatchResult::Lose;
         bool bPlayerHasCommander = false;
-        if ( rule._bLoseOnCommander == SW_TRUE && isCommanderLost( field, kSRPGPlayerTeam, bPlayerHasCommander ) )
+        if ( rule._bLoseOnCommander == SW_TRUE && isCommanderLost( field, kPlayerTeam, bPlayerHasCommander ) )
             return MatchResult::Lose;
         const bool bOverTurnLimit = rule._turnLimit > 0 && field.getTurn() > rule._turnLimit;
         if ( bOverTurnLimit && rule._objective != SRPGObjective::SurviveTurns )
@@ -52,21 +52,21 @@ namespace sw
         {
             case SRPGObjective::DefeatAll:
             {
-                return field.countAlive( kSRPGEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing;
+                return field.countAlive( kEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::DefeatCommander:
             {
                 bool       bEnemyHasCommander = false;
-                const bool bLost              = isCommanderLost( field, kSRPGEnemyTeam, bEnemyHasCommander );
+                const bool bLost              = isCommanderLost( field, kEnemyTeam, bEnemyHasCommander );
                 if ( bEnemyHasCommander == false )
-                    return field.countAlive( kSRPGEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
+                    return field.countAlive( kEnemyTeam ) == 0 ? MatchResult::Win : MatchResult::Ongoing; // 지휘관이 없으면 전멸로 판정한다
                 return bLost ? MatchResult::Win : MatchResult::Ongoing;
             }
             case SRPGObjective::ReachCell:
             {
                 for ( const SRPGUnit& unit : field.getUnits() )
                 {
-                    if ( unit._team != kSRPGPlayerTeam || unit._bAlive == SW_FALSE )
+                    if ( unit._team != kPlayerTeam || unit._bAlive == SW_FALSE )
                         continue;
                     if ( VectorUtil::contains( rule._listGoalCell, unit._cell ) )
                         return MatchResult::Win;
@@ -89,9 +89,9 @@ namespace sw
                 return field.getTurn() <= _value;
             case SRPGChallengeType::NoUnitLost:
                 return ContainerUtil::containsIf( field.getUnits(), []( const SRPGUnit& unit )
-                { return unit._team == kSRPGPlayerTeam && unit._bAlive == SW_FALSE; } ) == false;
+                { return unit._team == kPlayerTeam && unit._bAlive == SW_FALSE; } ) == false;
             case SRPGChallengeType::DefeatAll:
-                return field.countAlive( kSRPGEnemyTeam ) == 0;
+                return field.countAlive( kEnemyTeam ) == 0;
         }
         return false;
     }
@@ -145,7 +145,7 @@ namespace sw
             const SRPGRosterEntry& entry = _listRoster[rosterIndex];
             if ( entry._bLost == SW_TRUE )
                 continue;
-            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, kSRPGPlayerTeam, listCell[cellIndex], entry._pilotLevel.getLevel() );
+            const expected<int32> unitIndex = field.addUnit( entry._unitID, entry._pilotID, kPlayerTeam, listCell[cellIndex], entry._pilotLevel.getLevel() );
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
@@ -175,7 +175,7 @@ namespace sw
         // 노획한 유닛은 전장의 레벨 그대로 명단 끝에 든다. 지휘관 표시는 옮기지 않는다(아군 지휘관 상실 규칙이 노획한 유닛을 보지 않게).
         for ( const SRPGUnit& unit : field.getUnits() )
         {
-            if ( unit._team != kSRPGEnemyTeam || unit._bAlive == SW_FALSE )
+            if ( unit._team != kEnemyTeam || unit._bAlive == SW_FALSE )
                 continue;
             SRPGRosterEntry entry;
             entry._unitID     = unit._pDef->_id;

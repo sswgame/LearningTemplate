@@ -35,10 +35,10 @@ namespace sw
         public:
             LeaderboardOnlineServerKit()
                 : _pCatalog{}
+                , _logic{}
                 , _service{}
-                , _server{}
-                , _scoreSink{ _service }
-                , _accountDeletionHook{ &_service }
+                , _scoreSink{ _logic }
+                , _accountDeletionHook{ &_logic }
             {
             }
 
@@ -61,12 +61,12 @@ namespace sw
                 ServiceTTLRule resultRule                     = LeaderboardLogic::makeSeasonResultTTLRule( kitConfig._seasonResultTTL.getExpireAfter() );
                 resultRule._pBackfillSource                   = LeaderboardLogic::makeSeasonResultBackfillSource( listCatalogBoard );
                 resultRule._backfillVersion                   = 0;
-                _service.setReadPolicy( kitConfig._maxAroundRadius, kitConfig._nameCacheTTL );
-                _service.setPastScoreRetention( kitConfig._pastScoreTTL.getExpireAfter() ); // 탈퇴 정리가 지울 지난 기간 — TTL 규칙과 같은 값
+                _logic.setReadPolicy( kitConfig._maxAroundRadius, kitConfig._nameCacheTTL );
+                _logic.setPastScoreRetention( kitConfig._pastScoreTTL.getExpireAfter() ); // 탈퇴 정리가 지울 지난 기간 — TTL 규칙과 같은 값
                 // 매칭 키트가 실력 모드의 통계를 읽는다. 접속한 계정의 통계만 메모리에 있다.
-                return registerServerService( context, entry, &_server )
+                return registerServerService( context, entry, &_service )
                     .and_then( [&]
-                { return exposeInterface<IAccountStatSource>( context, entry, _service ); } )
+                { return exposeInterface<IAccountStatSource>( context, entry, _logic ); } )
                     .and_then( [&]
                 { return exposeInterface<ILeaderboardScoreSink>( context, entry, _scoreSink ); } ) // 전용 서버의 게임이 판의 점수를 낸다
                     .and_then( [&]
@@ -86,14 +86,14 @@ namespace sw
                 dependencies._pRouter    = context._pRouter;
                 dependencies._pScheduler = context._pScheduler; // 보드 등록 전 — 시즌 보드의 정산 작업이 예약 테이블에 걸린다
                 dependencies._pNameIndex = interfaces.find<const IAccountNameIndex>();
-                _service.initialize( dependencies );
+                _logic.initialize( dependencies );
                 expected<void> definitions = registerDefinitions();
                 if ( definitions.has_value() == false )
                 {
-                    _service.shutdown(); // 실패한 start 는 `stop` · `shutdown` 이 보지 않으므로 세운 서비스를 여기서 내린다
+                    _logic.shutdown(); // 실패한 start 는 `stop` · `shutdown` 이 보지 않으므로 세운 서비스를 여기서 내린다
                     return definitions;
                 }
-                _server.initialize( &_service, interfaces.find<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
+                _service.initialize( &_logic, interfaces.find<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._metricRegistry );
                 return {};
             }
 
@@ -101,19 +101,19 @@ namespace sw
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 기록 쓰기. */
-            int32 getOpenJobCount() const override { return _service.getPendingCount(); }
+            int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
 
             void stop() override
             {
                 if ( isStarted() )
-                    _server.shutdown();
+                    _service.shutdown();
             }
 
             void shutdown() override
             {
                 // 순위표 로직은 맡긴 저장 일을 회수한 뒤(저장소를 종료한 뒤) 종료한다 — 서비스 계약.
                 if ( isStarted() )
-                    _service.shutdown();
+                    _logic.shutdown();
             }
 
         private:
@@ -126,12 +126,12 @@ namespace sw
                 const vector<OnlineAchievementDef>& listAchievement = _pCatalog != nullptr ? _pCatalog->getAchievements() : listNoAchievement;
                 for ( const LeaderboardDef& board : listBoard )
                 {
-                    if ( _service.registerBoard( board ) == false )
+                    if ( _logic.registerBoard( board ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "the leaderboard breaks a board rule (see the error above)", board._boardID } );
                 }
                 for ( const OnlineAchievementDef& achievement : listAchievement )
                 {
-                    if ( _service.registerAchievement( achievement ) == false )
+                    if ( _logic.registerAchievement( achievement ) == false )
                         return unexpected( Error{ ErrorType::InvalidArgument, "the achievement breaks an achievement rule (see the error above)", achievement._achievementID } );
                 }
                 return {};
@@ -139,10 +139,10 @@ namespace sw
 
         private:
             SharedAssetRef<LeaderboardCatalog>                                                                                 _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            LeaderboardLogic                                                                                                   _service;
-            LeaderboardService                                                                                                 _server;
-            LeaderboardScoreSink                                                                                               _scoreSink;           ///< `_service` 를 빌린다(뒤에 선언)
-            AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_service` 를 빌린다(뒤에 선언)
+            LeaderboardLogic                                                                                                   _logic;
+            LeaderboardService                                                                                                 _service;
+            LeaderboardScoreSink                                                                                               _scoreSink;           ///< `_logic` 를 빌린다(뒤에 선언)
+            AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_logic` 를 빌린다(뒤에 선언)
         };
     } // namespace
 

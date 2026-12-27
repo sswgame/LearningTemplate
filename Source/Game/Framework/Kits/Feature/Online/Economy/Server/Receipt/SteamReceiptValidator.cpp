@@ -9,8 +9,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
-
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

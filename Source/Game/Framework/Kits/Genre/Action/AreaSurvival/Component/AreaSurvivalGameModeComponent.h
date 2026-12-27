@@ -70,7 +70,7 @@ namespace sw
         /** @brief 넷 디렉터가 서버 명령을 다시 넣는 판입니다. */
         AreaSurvivalMatch& getMutableMatch() { return _match; }
         /** @brief 같은 카탈로그 · 씨앗으로 판을 처음부터 다시 엽니다. */
-        [[nodiscard]] bool restartMatch() { return _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, _seed ); }
+        [[nodiscard]] bool restartMatch() { return _match.initialize( *_pCatalog, *_pRecipes, *_pLoot, getSeed() ); }
 
     private:
         /** @brief 플레이어 생존자를 봇이 모는지를 설정 · 자동 플레이에 맞춥니다. 판이 거절하면 false 입니다. */
@@ -83,8 +83,6 @@ namespace sw
         AssetRef<RecipeCatalog> _recipePath{};
         PROPERTY( Required, Category = "Data", DisplayName = "Loot Tables", Tooltip = "Loot tables of the chests and wild animals" )
         AssetRef<LootCatalog> _lootPath{};
-        PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of the chest placement and the loot (not 0)", Min = 1 )
-        uint32 _seed{ 11 };
         PROPERTY( Category = "Match", DisplayName = "Player Bot", Tooltip = "The computer also plays survivor 0" )
         uint8 _bPlayerBot{ 0 };
 

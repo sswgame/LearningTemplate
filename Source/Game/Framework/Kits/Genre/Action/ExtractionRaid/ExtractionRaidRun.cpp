@@ -12,17 +12,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 최대 체력만 정한 체력 설정입니다. 실드 · 재생 · 기절이 없는 몸이다(회복은 치료 아이템뿐). */
-        HealthRules makeHealthRules( float32 maxHealth )
-        {
-            HealthRules rules;
-            rules._maxHealth = maxHealth;
-            return rules;
-        }
-    } // namespace
-
     void ExtractionRaidBody::takeHit( const ExtractionRaidRules& rules, const ExtractionRaidHit& hit, bool bBleed )
     {
         (void)_health.applyDamage( hit._damage );
@@ -66,7 +55,7 @@ namespace sw
             return nullopt;
         ExtractionRaidRun          run{ catalog, std::move( stash ) };
         const ExtractionRaidRules& rules = catalog.getRules();
-        if ( run._player._health.initialize( makeHealthRules( rules._playerHealth ) ) == false )
+        if ( run._player._health.initialize( HealthRules::fromMaxHealth( rules._playerHealth ) ) == false )
             return nullopt;
         for ( const ExtractionRaidBotDef& def : catalog.getBots() )
         {
@@ -77,7 +66,7 @@ namespace sw
                 return nullopt;
             }
             ExtractionRaidBotState bot;
-            if ( bot._body._health.initialize( makeHealthRules( def._health ) ) == false )
+            if ( bot._body._health.initialize( HealthRules::fromMaxHealth( def._health ) ) == false )
                 return nullopt;
             bot._position = float2{ def._x, def._z };
             bot._facing   = float2{ def._facingX, def._facingZ }.normalizedOr( bot._facing, MathUtil::kEpsilon );
@@ -607,11 +596,11 @@ namespace sw
         if ( io.validate( bSameShape ) == false )
             return;
         // 체력 설정은 상태 칸이 아니다. 목록을 읽으며 새로 만든 봇에는 설정이 없어 카탈로그의 것을 다시 건다.
-        if ( io.validate( _player._health.replaceSettings( makeHealthRules( _pCatalog->getRules()._playerHealth ) ) ) == false )
+        if ( io.validate( _player._health.replaceSettings( HealthRules::fromMaxHealth( _pCatalog->getRules()._playerHealth ) ) ) == false )
             return;
         for ( size_t index = 0; index < _listBot.size(); ++index )
         {
-            if ( io.validate( _listBot[index]._body._health.replaceSettings( makeHealthRules( listBotDef[index]._health ) ) ) == false )
+            if ( io.validate( _listBot[index]._body._health.replaceSettings( HealthRules::fromMaxHealth( listBotDef[index]._health ) ) ) == false )
                 return;
         }
         (void)io.validate( _position.isFinite() && _facing.isFinite() );

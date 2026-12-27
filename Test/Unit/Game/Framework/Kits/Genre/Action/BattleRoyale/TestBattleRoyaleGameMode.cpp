@@ -354,7 +354,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    test._pGameMode->holdBots( 1 );
+    test._pGameMode->setBotsHeld( 1 );
     BattleRoyaleCommand command;
     command._bAimHeld = true;
     (void)holdAim( test, command, kBattleRoyaleAimFrames );

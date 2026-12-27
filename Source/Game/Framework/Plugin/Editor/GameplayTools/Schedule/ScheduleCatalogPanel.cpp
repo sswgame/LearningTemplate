@@ -55,9 +55,9 @@ namespace sw::editor
         /** @brief 시간축에서 칸을 끌어 놓은 결과입니다. 시간축을 다 그린 뒤 명령으로 넘긴다(그리는 중에 행을 다시 짓지 않는다). */
         struct BlockDrag
         {
-            ScheduleBlockRef  _block{};
-            int32             _minutes{ 0 };
-            ScheduleBlockEdge _edge{ ScheduleBlockEdge::Span };
+            ScheduleBlockRef         _block{};
+            int32                    _minutes{ 0 };
+            EditorTimelineDragTarget _target{ EditorTimelineDragTarget::Section };
         };
 
         /** @brief 고른 주인의 하루 시간축 행입니다 — 루틴마다 한 행이고 칸이 구간이다. 자정을 넘는 칸은 저녁 쪽과 새벽 쪽 두 구간으로 그린다. */
@@ -167,29 +167,16 @@ namespace sw::editor
                 if ( sectionBlock.has_value() == false )
                     return;
                 // 자정을 넘는 칸은 저녁 쪽의 시작과 새벽 쪽의 끝만 끈다. 그 밖의 칸은 가장자리가 그 끝을, 안쪽이 칸을 통째로 옮긴다.
-                const bool        bOvernight = getBlocks( row )[sectionBlock->_block]._bOvernight;
-                const bool        bBegin     = target == EditorTimelineDragTarget::SectionBegin;
-                const bool        bEnd       = target == EditorTimelineDragTarget::SectionEnd;
-                ScheduleBlockEdge edge       = ScheduleBlockEdge::Span;
-                if ( bOvernight )
+                if ( getBlocks( row )[sectionBlock->_block]._bOvernight )
                 {
-                    const bool bHeadStart = sectionBlock->_bTail == false && bBegin;
-                    const bool bTailEnd   = sectionBlock->_bTail && bEnd;
+                    const bool bHeadStart = sectionBlock->_bTail == false && target == EditorTimelineDragTarget::SectionBegin;
+                    const bool bTailEnd   = sectionBlock->_bTail && target == EditorTimelineDragTarget::SectionEnd;
                     if ( bHeadStart == false && bTailEnd == false )
                         return;
-                    edge = bHeadStart ? ScheduleBlockEdge::Start : ScheduleBlockEdge::End;
-                }
-                else if ( bBegin )
-                {
-                    edge = ScheduleBlockEdge::Start;
-                }
-                else if ( bEnd )
-                {
-                    edge = ScheduleBlockEdge::End;
                 }
                 _drag = BlockDrag{
                     ScheduleBlockRef{ _ownerIndex, static_cast<uint32>( row ), sectionBlock->_block },
-                    MathUtil::roundToInt<int32>( delta ), edge
+                    MathUtil::roundToInt<int32>( delta ), target
                 };
             }
 
@@ -381,7 +368,7 @@ namespace sw::editor
         if ( result._bTimeChanged != SW_FALSE )
             _previewMinute = result._time; // 보기만 바꾼다 — 기록하지 않는다
         if ( track._drag.has_value() )
-            reportEdit( _model.moveBlockEdge( track._drag->_block, track._drag->_edge, track._drag->_minutes ) );
+            reportEdit( _model.moveBlockEdge( track._drag->_block, track._drag->_target, track._drag->_minutes ) );
     }
 
     void ScheduleCatalogPanel::drawBlockDetail( uint32 owner )

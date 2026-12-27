@@ -38,13 +38,13 @@ namespace sw::editor
      * @class LootTableEditModel
      * @brief 파일 머리말 참고. 줄 번호는 그 테이블의 `_listEntry` 번호다.
      */
-    class LootTableEditModel final : public CatalogDomainEditModel
+    class LootTableEditModel final : public CatalogRuntimeEditModel<LootCatalog>
     {
     public:
         explicit LootTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 테이블입니다. `getTableRows` 가 비었으면(읽지 못한 문서) 보지 않는다. */
-        const LootCatalog&          getCatalog() const { return _catalog; }
+        const LootCatalog&          getCatalog() const { return _runtime; }
         const vector<LootTableRow>& getTableRows() const { return _listTable; }
 
         /** @brief 줄의 가중치(`<Entry>`)나 확률(`<Always>`)을 적습니다. 지금 값과 같으면 단계를 남기지 않고 false 입니다. */
@@ -53,11 +53,9 @@ namespace sw::editor
         [[nodiscard]] bool setNoneWeight( uint32 table, float32 weight );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        LootCatalog          _catalog;   ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<LootTableRow> _listTable; ///< 테이블(카탈로그 순서 = 문서 순서)
     };
 } // namespace sw::editor

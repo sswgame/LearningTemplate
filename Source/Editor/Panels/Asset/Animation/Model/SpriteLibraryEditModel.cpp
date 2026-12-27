@@ -106,15 +106,9 @@ namespace sw::editor
     } // namespace
 
     SpriteLibraryEditModel::SpriteLibraryEditModel( CommandStack& stack )
-        : CatalogDomainEditModel{ stack, SpriteLibrary::kAssetType, {}, CatalogFieldNaming::Member }
-        , _library{}
+        : CatalogRuntimeEditModel<SpriteLibrary>{ stack, {}, CatalogFieldNaming::Member }
         , _listRow{}
     {
-    }
-
-    bool SpriteLibraryEditModel::loadRuntime( string_view text )
-    {
-        return _library.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SpriteLibraryEditModel::rebuildRows()
@@ -123,12 +117,12 @@ namespace sw::editor
         _listRow.clear();
         if ( isRuntimeLoaded() == false )
         {
-            _library.clear();
+            _runtime.clear();
             return;
         }
-        for ( uint32 category = 0; category < static_cast<uint32>( _library._listCategory.size() ); ++category )
+        for ( uint32 category = 0; category < static_cast<uint32>( _runtime._listCategory.size() ); ++category )
         {
-            for ( uint32 label = 0; label < static_cast<uint32>( _library._listCategory[category]._listLabel.size() ); ++label )
+            for ( uint32 label = 0; label < static_cast<uint32>( _runtime._listCategory[category]._listLabel.size() ); ++label )
             {
                 _listRow.push_back( SpriteLibraryRow{ category, label, nullopt } );
             }
@@ -228,8 +222,8 @@ namespace sw::editor
     {
         using Internal = SpriteLibraryEditModelInternal;
         vector<string_view> listUsed;
-        listUsed.reserve( _library._listCategory.size() );
-        for ( const SpriteLibraryCategory& category : _library._listCategory )
+        listUsed.reserve( _runtime._listCategory.size() );
+        for ( const SpriteLibraryCategory& category : _runtime._listCategory )
         {
             listUsed.push_back( category._name );
         }

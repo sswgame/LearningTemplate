@@ -84,22 +84,15 @@ namespace sw
     bool CityCatalog::loadTrade( const XMLNode& node, ValidationContext& context )
     {
         auto [trade, bValid] = XMLFields::readProperties<CityTradeDef>( node, context );
-        if ( bValid && _goodCatalog.find( trade._good ) == nullptr )
-        {
-            context.addError( "CityCatalog.TradeNeedsUnknownGood", "trade '%#' needs an unknown good '%#'", trade._id.c_str(), trade._good.c_str() );
-            bValid = false;
-        }
+        // 없는 id 의 까닭은 참조 표(`data_catalog_references.xml` 의 CityCatalog 줄, `XMLCatalog.UnknownReference`)가 남긴다. 여기서는 그 행을 넣지 않는다(아래 읽기 함수도 같다).
+        bValid = bValid && _goodCatalog.find( trade._good ) != nullptr;
         return bValid && GameDataXML::addUnique( trade, context, _tradeCatalog );
     }
 
     bool CityCatalog::loadZone( const XMLNode& node, ValidationContext& context )
     {
         auto [zone, bValid] = XMLFields::readProperties<CityZoneDef>( node, context );
-        if ( bValid && _buildingCatalog.find( zone._building ) == nullptr )
-        {
-            context.addError( "CityCatalog.ZoneNeedsUnknownBuilding", "zone '%#' grows an unknown building '%#'", zone._id.c_str(), zone._building.c_str() );
-            bValid = false;
-        }
+        bValid              = bValid && _buildingCatalog.find( zone._building ) != nullptr;
         return bValid && GameDataXML::addUnique( zone, context, _zoneCatalog );
     }
 
@@ -108,12 +101,8 @@ namespace sw
         auto [disaster, bValid] = XMLFields::readProperties<CityDisasterDef>( node, context );
         if ( bValid && disaster._preventedBy.empty() == false )
         {
-            const optional<int32> service = _serviceCatalog.findIndex( disaster._preventedBy );
-            if ( service.has_value() == false )
-            {
-                context.addError( "CityCatalog.DisasterNeedsUnknownService", "disaster '%#' is prevented by an unknown service '%#'", disaster._id.c_str(), disaster._preventedBy.c_str() );
-                bValid = false;
-            }
+            const optional<int32> service   = _serviceCatalog.findIndex( disaster._preventedBy );
+            bValid                          = service.has_value();
             disaster._preventedServiceIndex = service.value_or( constant::invalid_index::kInt32 );
         }
         return bValid && GameDataXML::addUnique( disaster, context, _disasterCatalog );
@@ -126,32 +115,20 @@ namespace sw
         if ( building._requiredTerrain.empty() == false )
         {
             const optional<int32> terrain = _terrainCatalog.findIndex( building._requiredTerrain );
-            if ( terrain.has_value() == false )
-            {
-                context.addError( "CityCatalog.BuildingNeedsUnknownTerrain", "building '%#' needs an unknown terrain '%#'", building._id.c_str(), building._requiredTerrain.c_str() );
-                bValid = false;
-            }
-            building._terrainIndex = terrain.value_or( constant::invalid_index::kInt32 );
+            bValid                        = bValid && terrain.has_value();
+            building._terrainIndex        = terrain.value_or( constant::invalid_index::kInt32 );
         }
         if ( building._service.empty() == false )
         {
             const optional<int32> service = _serviceCatalog.findIndex( building._service );
-            if ( service.has_value() == false )
-            {
-                context.addError( "CityCatalog.BuildingGivesUnknownService", "building '%#' gives an unknown service '%#'", building._id.c_str(), building._service.c_str() );
-                bValid = false;
-            }
-            building._serviceIndex = service.value_or( constant::invalid_index::kInt32 );
+            bValid                        = bValid && service.has_value();
+            building._serviceIndex        = service.value_or( constant::invalid_index::kInt32 );
         }
         if ( building._utility.empty() == false )
         {
             const optional<int32> utility = _utilityCatalog.findIndex( building._utility );
-            if ( utility.has_value() == false )
-            {
-                context.addError( "CityCatalog.BuildingSuppliesUnknownUtility", "building '%#' supplies an unknown utility '%#'", building._id.c_str(), building._utility.c_str() );
-                bValid = false;
-            }
-            building._utilityIndex = utility.value_or( constant::invalid_index::kInt32 );
+            bValid                        = bValid && utility.has_value();
+            building._utilityIndex        = utility.value_or( constant::invalid_index::kInt32 );
         }
         const bool bServiceWithoutService = building._type == CityBuildingType::Service && building._service.empty();
         if ( bServiceWithoutService )
@@ -168,26 +145,16 @@ namespace sw
         for ( const hashed_string& serviceID : level._listRequiredService )
         {
             if ( const optional<int32> service = _serviceCatalog.findIndex( serviceID ) )
-            {
                 level._listServiceIndex.push_back( *service );
-            }
             else
-            {
-                context.addError( "CityCatalog.HouseLevelNeedsUnknown", "house level '%#' needs an unknown service '%#'", level._name.c_str(), serviceID.c_str() );
                 bValid = false;
-            }
         }
         for ( const hashed_string& utilityID : level._listRequiredUtility )
         {
             if ( const optional<int32> utility = _utilityCatalog.findIndex( utilityID ) )
-            {
                 level._listUtilityIndex.push_back( *utility );
-            }
             else
-            {
-                context.addError( "CityCatalog.HouseLevelNeedsUnknownUtility", "house level '%#' needs an unknown utility '%#'", level._name.c_str(), utilityID.c_str() );
                 bValid = false;
-            }
         }
         if ( bValid )
             _listHouseLevel.push_back( level ); // 적힌 순서가 단계다(0 = 처음 짓는 집)

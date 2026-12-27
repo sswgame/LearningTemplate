@@ -76,11 +76,11 @@ namespace sw
         {
         public:
             LiveOpsOnlineServerKit()
-                : _service{}
-                , _server{}
+                : _logic{}
+                , _service{}
                 , _dispatcher{}
                 , _offlinePush{ &_dispatcher }
-                , _eventQuery{ &_service }
+                , _eventQuery{ &_logic }
                 , _providerSet{}
                 , _accountDeletionHook{ &_dispatcher }
             {
@@ -97,11 +97,11 @@ namespace sw
                 // 오프라인 푸시는 우편함 키트가 접속하지 않은 계정의 새 우편에, 이벤트 운영은 GM 키트가 쓴다. 부르는 것은 모든 키트가 시작한 뒤다.
                 expected<void> assembled = createPushProviders( entry, context, kitConfig )
                                                .and_then( [&]
-                { return registerServerService( context, entry, &_server ); } )
+                { return registerServerService( context, entry, &_service ); } )
                                                .and_then( [&]
                 { return exposeInterface<IOfflinePushSink>( context, entry, _offlinePush ); } )
                                                .and_then( [&]
-                { return exposeInterface<ILiveEventControl>( context, entry, _service ); } )
+                { return exposeInterface<ILiveEventControl>( context, entry, _logic ); } )
                                                .and_then( [&]
                 { return exposeInterface<ILiveEventQuery>( context, entry, _eventQuery ); } )
                                                .and_then( [&]
@@ -120,9 +120,9 @@ namespace sw
                 dependencies._pStore        = context._pStore;
                 dependencies._pBus          = context._pBus;
                 dependencies._pRemoteConfig = context._pRemoteConfig;
-                _service.initialize( dependencies );
+                _logic.initialize( dependencies );
                 _eventQuery.setRegion( context._serverDescriptor._region );
-                _server.initialize( &_service, &_dispatcher, context._metricRegistry );
+                _service.initialize( &_logic, &_dispatcher, context._metricRegistry );
                 return {};
             }
 
@@ -130,14 +130,14 @@ namespace sw
             const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 요청. */
-            int32 getOpenJobCount() const override { return _service.getPendingCount(); }
+            int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
 
             void stop() override
             {
                 if ( isStarted() == false )
                     return;
-                _server.shutdown();
                 _service.shutdown();
+                _logic.shutdown();
                 _dispatcher.detachCache();
             }
 
@@ -163,8 +163,8 @@ namespace sw
             }
 
         private:
-            LiveOpsLogic                                                                                                                                         _service;
-            LiveOpsService                                                                                                                                       _server;
+            LiveOpsLogic                                                                                                                                         _logic;
+            LiveOpsService                                                                                                                                       _service;
             PushNotificationDispatcher                                                                                                                           _dispatcher;
             LiveOpsOfflinePush                                                                                                                                   _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
             LiveOpsEventQuery                                                                                                                                    _eventQuery;

@@ -40,7 +40,7 @@ namespace sw::editor
      * @class LeaderboardEditModel
      * @brief 파일 머리말 참고. 보드 · 업적 번호는 `getCatalog()` 의 목록 번호이자 문서 순서다(새 항목은 끝에 붙는다).
      */
-    class LeaderboardEditModel final : public CatalogDomainEditModel
+    class LeaderboardEditModel final : public CatalogRuntimeEditModel<LeaderboardCatalog>
     {
     public:
         /** @brief 첫 시즌의 길이입니다. 뒤 시즌은 앞 시즌의 길이를 잇는다. */
@@ -49,7 +49,7 @@ namespace sw::editor
         explicit LeaderboardEditModel( CommandStack& stack );
 
         /** @brief 런타임 로더가 읽은 카탈로그입니다. 읽지 못한 문서면 비어 있다. */
-        const LeaderboardCatalog&          getCatalog() const { return _catalog; }
+        const LeaderboardCatalog&          getCatalog() const { return _runtime; }
         const vector<LeaderboardBoardRow>& getBoardRows() const { return _listBoard; }
         const vector<int32>&               getAchievementElements() const { return _listAchievementElement; }
 
@@ -73,7 +73,6 @@ namespace sw::editor
         [[nodiscard]] static CalendarDate toDate( UnixMilliseconds time );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
         /** @brief 보드의 초기화를 Season 이 아닌 값으로 바꾸면 시즌 목록도 함께 뺀다(남으면 로더가 거절한다). */
         bool setField( int32 element, string_view name, string_view text ) override;
@@ -81,7 +80,6 @@ namespace sw::editor
         const LeaderboardSeasonRow* findSeason( uint32 board, uint32 season ) const;
 
     private:
-        LeaderboardCatalog          _catalog;                ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<LeaderboardBoardRow> _listBoard;              ///< 보드(문서 순서)
         vector<int32>               _listAchievementElement; ///< `<Achievement>` 원소 번호(문서 순서)
     };

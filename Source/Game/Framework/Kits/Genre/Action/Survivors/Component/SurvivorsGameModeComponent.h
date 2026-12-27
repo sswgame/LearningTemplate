@@ -123,8 +123,6 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Run", DisplayName = "Rules" )
         SurvivorsRules _rules{};
-        PROPERTY( Category = "Run", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Level Up Sound" )

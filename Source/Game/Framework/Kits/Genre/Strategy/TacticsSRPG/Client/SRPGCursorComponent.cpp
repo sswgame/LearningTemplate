@@ -73,7 +73,7 @@ namespace sw
             // 첫 아군 유닛 칸에서 시작한다(디렉터는 아군을 먼저 놓는다).
             for ( const SRPGUnit& unit : director.getField().getUnits() )
             {
-                if ( unit._team == kSRPGPlayerTeam )
+                if ( unit._team == kPlayerTeam )
                 {
                     _cursor = unit._cell;
                     break;
@@ -89,15 +89,15 @@ namespace sw
     void SRPGCursorComponent::submitInput( const GameModeInput& input, SRPGGameModeComponent& director )
     {
         // 자동 전투 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받는다. 액션을 적지 않은 씬은 그 입력이 없다.
-        if ( _autoAction.empty() == false && input.wasActionTriggered( _autoAction ) )
+        if ( input.wasActionTriggered( _autoAction ) )
             (void)director.toggleAutoBattle();
-        if ( _skipAction.empty() == false && input.wasActionTriggered( _skipAction ) )
+        if ( input.wasActionTriggered( _skipAction ) )
             (void)director.skipAIPhase();
         const bool bSpeedActions = _pauseAction.empty() == false && _fasterAction.empty() == false && _slowerAction.empty() == false;
         if ( bSpeedActions )
             input.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         // 화면(계통도 · 뽑기)은 보기만 하므로 언제든 넘긴다.
-        if ( _screenAction.empty() == false && input.wasActionTriggered( _screenAction ) )
+        if ( input.wasActionTriggered( _screenAction ) )
             _screen = static_cast<SRPGBattleHUDScreen>( ( static_cast<uint8>( _screen ) + 1 ) % static_cast<uint8>( SRPGBattleHUDScreen::Count ) );
         // 커서와 유닛 명령은 사람이 모는 아군 페이즈에만 받는다.
         if ( director.isAwaitingCommand() == false )
@@ -171,7 +171,7 @@ namespace sw
 
     SRGBColor SRPGCursorComponent::findUnitColor( int32 team, bool bSelected ) const
     {
-        if ( team == kSRPGPlayerTeam )
+        if ( team == kPlayerTeam )
             return bSelected ? _selectedColor : _playerColor;
         return team == kSRPGThirdTeam ? _thirdColor : _enemyColor;
     }

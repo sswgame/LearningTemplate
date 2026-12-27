@@ -45,6 +45,8 @@ namespace sw
         , _progress{}
         , _commandMove{ 0.0f, 0.0f }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     JRPGGameModeComponent::~JRPGGameModeComponent() = default;
@@ -642,7 +644,7 @@ namespace sw
         _runFieldGold = 0;
         if ( _startGold > 0 )
             _wallet.add( _pCatalog->getCurrency(), _startGold );
-        _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
+        _run.emplace( std::move( *party ), JRPGRandomEncounter{ *_pCatalog, getSeed() }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, getSeed() } );
         _run->_walker.restartGrace(); // 첫 걸음에 조우하지 않는다
         // 장소가 있는 판은 첫 장소의 도착 자리에서 연다
         _placeID        = _listPlace.empty() ? hashed_string{} : _listPlace.front()._id;
@@ -990,7 +992,7 @@ namespace sw
         _message.clear();
         ++_battleCount;
         JRPGGameState& run = requireRun();
-        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _battleCount ) ) };
+        run._battle        = JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, DeterministicRandom32::deriveSeed( getSeed(), static_cast<uint32>( _battleCount ) ) };
         if ( run._battle.start( run._party, listEnemyID ) == false )
             return; // 까닭은 전투가 남겼다
         _bBossBattle   = bBoss ? SW_TRUE : SW_FALSE;
@@ -1002,9 +1004,9 @@ namespace sw
 
     void JRPGGameModeComponent::queueBattleSound( const JRPGBattleEvent& event )
     {
-        getSoundQueue().queueEvent( event._type == JRPGBattleEvent::Type::Damage && event._combatantTeam == kJRPGEnemyTeam ? _hurtSound : _arrEventSound[event._type] );
+        getSoundQueue().queueEvent( event._type == JRPGBattleEvent::Type::Damage && event._combatantTeam == kEnemyTeam ? _hurtSound : _arrEventSound[event._type] );
         hashed_string techniqueSound;
-        const bool    bPartyAttack = event._type == JRPGBattleEvent::Type::Attack && event._combatantTeam == kJRPGPartyTeam;
+        const bool    bPartyAttack = event._type == JRPGBattleEvent::Type::Attack && event._combatantTeam == kPlayerTeam;
         if ( bPartyAttack && event._combatant.has_value() )
         {
             const JRPGClassDef* const pClass = _pCatalog->findClass( getParty().getMember( *event._combatant )._classID );
@@ -1231,7 +1233,7 @@ namespace sw
         {
             // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다).
             optional<JRPGGameState> made;
-            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGRandomEncounter{ *_pCatalog, _seed }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, _seed } );
+            made.emplace( JRPGParty{ *_pCatalog, *_pItemCatalog, *_bag, _wallet }, JRPGRandomEncounter{ *_pCatalog, getSeed() }, JRPGBattle{ *_pCatalog, *_pChart, _judge, _battleSettings, getSeed() } );
             io.value( made->_party );
             io.value( made->_walker );
             if ( bInBattle )

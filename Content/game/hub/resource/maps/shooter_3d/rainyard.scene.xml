@@ -13,7 +13,7 @@
 		<node id="51" name="ShooterGameMode">
 			<GameObject _schemaVersion="0" _name="ShooterGameMode" _bActive="true">
 				<_listComponent>
-					<ShooterGameModeComponent _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
+					<ShooterGameModeComponent _statusLogInterval="5" _localID="13246353635651928858" _componentName="ShooterGameModeComponent"
 					                          _bActive="true"
 					                          _effectPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e"
 					                          _tracerPrefab="guid:30703977e33786c7530db23759979f13"

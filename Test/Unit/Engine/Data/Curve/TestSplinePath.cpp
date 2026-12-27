@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
+#include "Engine/Data/Curve/SplinePath.h"
 
 #include "Framework/TestCaseRegistration.h"
 

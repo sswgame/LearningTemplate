@@ -13,11 +13,11 @@
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
 					<!-- 월드 상태(GameStateComponent)를 두지 않는다 — 이 씬은 하위 레벨로 허브 · 스테이지 위에 얹히고 월드 상태는 씬에 하나라 바탕 씬의 것을 쓴다(공유 땅도 그 상태의 땅) -->
-						<ParkGameModeComponent _localID="7846510615290749096" _componentName="ParkGameModeComponent"
+						<ParkGameModeComponent _statusLogInterval="10" _localID="7846510615290749096" _componentName="ParkGameModeComponent"
 					                       _bActive="true"
 					                       _parkDataPath="guid:edf477625ea916a60fcc891d2f6c940f"
 					                       _gate="4"
-					                       _autoBuildInterval="20"
+					                       _autoPlayInterval="20"
 					                       _walkCellSize="1"
 					                       _walkClearance="1.2"
 					                       _bAutoPlay="false" _blockedSound="ParkBlocked" _builtSound="ParkBuilt">

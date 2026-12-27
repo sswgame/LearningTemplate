@@ -8,11 +8,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

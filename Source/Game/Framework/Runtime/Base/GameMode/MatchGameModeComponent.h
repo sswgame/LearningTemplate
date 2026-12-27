@@ -7,6 +7,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -56,6 +57,8 @@ namespace sw
          */
         FUNCTION( Watch = "Match.Result", Tooltip = "MatchResult name of the active match director (Ongoing until finishMatch)" )
         MatchResult getMatchResult() const { return _matchResult; }
+        /** @brief 이 판의 난수 씨앗(씬 칸 `_seed`)입니다. 규칙 객체는 씨앗을 인자로 받고, 키트는 씨앗 칸을 따로 두지 않는다. 같은 씨앗은 같은 판을 다시 연다. */
+        uint32 getSeed() const { return _seed; }
         /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
         static const utf8* findResultName( MatchResult result );
         /**
@@ -67,6 +70,9 @@ namespace sw
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
         explicit MatchGameModeComponent( GameObject& owner, Duration resultHoldSeconds );
+
+        /** @brief 씨앗을 바꿉니다. 기본 씨앗이 다른 키트의 생성자(씬이 적으면 그 값이 덮는다)와 씨앗을 바꾸는 개발 명령이 부른다. 연 판은 다음에 열 때 새 씨앗을 쓴다. */
+        void setSeed( uint32 seed ) { _seed = seed; }
 
         /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
         virtual void collectExtraResult( vector<MinigameResultValue>& /*outListValue*/ ) const {}
@@ -93,6 +99,8 @@ namespace sw
     private:
         PROPERTY( Category = "Match", DisplayName = "Result Hold", Tooltip = "Seconds the result stays on screen before the minigame finishes", Min = 0.0, Units = s )
         Duration _resultHold;
+        PROPERTY( Category = "Match", DisplayName = "Seed", Tooltip = "Seed of this match's random rolls (not 0); the same seed replays the same match", Min = 1 )
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Win Reward", Tooltip = "Result value 'money' reported on victory (0 reports nothing)", Min = 0 )
         int32 _winReward{ 0 };
         // 판 끝 소리를 내지 않는 디렉터(전략 · 리듬 · 슈터)가 있어 Required 가 아니다. 빈 값은 데이터가 정한 소리 없음이다(`GameSoundQueue::queueEvent` 계약).

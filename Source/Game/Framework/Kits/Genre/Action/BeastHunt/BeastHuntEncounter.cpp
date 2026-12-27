@@ -93,8 +93,7 @@ namespace sw
 
         HealthRules quarryRules = pDef->_health;
         quarryRules._maxHealth *= *healthScale;
-        HealthRules hunterRules;
-        hunterRules._maxHealth = rules._hunterHealth + _effects._health;
+        HealthRules hunterRules = HealthRules::fromMaxHealth( rules._hunterHealth + _effects._health );
         if ( _quarry.initialize( quarryRules ) == false || _hunter.initialize( hunterRules ) == false )
             return false;
         _strike.reset( pDef->_strike );
@@ -116,8 +115,7 @@ namespace sw
             _listElementProcCount.push_back( 0 );
         }
 
-        HealthRules allyRules;
-        allyRules._maxHealth = rules._allyHealth;
+        HealthRules allyRules = HealthRules::fromMaxHealth( rules._allyHealth );
         for ( int32 index = 0; index < build._allies; ++index )
         {
             BeastHuntAlly ally;
@@ -161,10 +159,8 @@ namespace sw
 
         HealthRules quarryRules = pDef->_health;
         quarryRules._maxHealth *= *healthScale;
-        HealthRules hunterRules;
-        hunterRules._maxHealth = catalog.getRules()._hunterHealth + _effects._health;
-        HealthRules allyRules;
-        allyRules._maxHealth = catalog.getRules()._allyHealth;
+        HealthRules hunterRules = HealthRules::fromMaxHealth( catalog.getRules()._hunterHealth + _effects._health );
+        HealthRules allyRules   = HealthRules::fromMaxHealth( catalog.getRules()._allyHealth );
         if ( _quarry.replaceSettings( quarryRules ) == false || _hunter.replaceSettings( hunterRules ) == false )
             return false;
         for ( BeastHuntAlly& ally : _listAlly )

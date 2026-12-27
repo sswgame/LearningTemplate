@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 namespace sw
 {

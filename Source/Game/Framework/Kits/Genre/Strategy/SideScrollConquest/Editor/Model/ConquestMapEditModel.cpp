@@ -17,15 +17,9 @@ namespace sw::editor
     } // namespace
 
     ConquestMapEditModel::ConquestMapEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, ConquestCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<ConquestCatalog>{ stack, std::move( readInteraction ) }
         , _listSiteElement{}
     {
-    }
-
-    bool ConquestMapEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void ConquestMapEditModel::rebuildRows()
@@ -34,13 +28,13 @@ namespace sw::editor
         if ( isRuntimeLoaded() == false )
             return;
         collectChildren( getDocument().getParsed().getRootIndex(), ConquestMapEditModelInternal::kSiteElement, _listSiteElement );
-        if ( matchRuntimeCount( _listSiteElement.size(), _catalog.getSites().size() ) == false )
+        if ( matchRuntimeCount( _listSiteElement.size(), _runtime.getSites().size() ) == false )
             _listSiteElement.clear();
     }
 
     float2 ConquestMapEditModel::computeFrontRange() const
     {
-        const vector<ConquestSiteDef>& listSite = _catalog.getSites();
+        const vector<ConquestSiteDef>& listSite = _runtime.getSites();
         if ( listSite.empty() )
             return float2{ 0.0f, 0.0f };
         float2 range{ listSite.front()._x, listSite.front()._x };
@@ -54,7 +48,7 @@ namespace sw::editor
 
     bool ConquestMapEditModel::setSitePosition( uint32 site, float32 x )
     {
-        if ( site >= _listSiteElement.size() || x == _catalog.getSites()[site]._x )
+        if ( site >= _listSiteElement.size() || x == _runtime.getSites()[site]._x )
             return false;
         return setAttributes( _listSiteElement[site], { makeNumber( ConquestMapEditModelInternal::kXAttribute, x ) } );
     }

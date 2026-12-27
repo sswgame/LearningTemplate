@@ -26,16 +26,10 @@ namespace sw::editor
     } // namespace
 
     LensFlareEditModel::LensFlareEditModel( CommandStack& stack )
-        : CatalogDomainEditModel{ stack, LensFlareAsset::kAssetType, {}, CatalogFieldNaming::Member }
-        , _flare{}
+        : CatalogRuntimeEditModel<LensFlareAsset>{ stack, {}, CatalogFieldNaming::Member }
         , _listFlareElement{}
         , _listSoloFlare{}
     {
-    }
-
-    bool LensFlareEditModel::loadRuntime( string_view text )
-    {
-        return _flare.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void LensFlareEditModel::rebuildRows()
@@ -44,19 +38,19 @@ namespace sw::editor
         _listSoloFlare.clear();
         if ( isRuntimeLoaded() == false )
         {
-            _flare = LensFlareAsset{};
+            _runtime = LensFlareAsset{};
             return;
         }
         collectItems( getDocument().getParsed().getRootIndex(), LensFlareEditModelInternal::kElementContainer, _listFlareElement );
-        if ( matchRuntimeCount( _listFlareElement.size(), _flare._listElement.size() ) == false )
+        if ( matchRuntimeCount( _listFlareElement.size(), _runtime._listElement.size() ) == false )
         {
             _listFlareElement.clear();
             return;
         }
-        _listSoloFlare.reserve( _flare._listElement.size() );
-        for ( const LensFlareElement& element : _flare._listElement )
+        _listSoloFlare.reserve( _runtime._listElement.size() );
+        for ( const LensFlareElement& element : _runtime._listElement )
         {
-            shared_ptr<LensFlareAsset> pSolo = make_shared<LensFlareAsset>( _flare );
+            shared_ptr<LensFlareAsset> pSolo = make_shared<LensFlareAsset>( _runtime );
             pSolo->_listElement.clear();
             pSolo->_listElement.push_back( element );
             _listSoloFlare.push_back( std::move( pSolo ) );
@@ -74,7 +68,7 @@ namespace sw::editor
     {
         if ( index >= _listFlareElement.size() )
             return false;
-        return duplicateElement( _listFlareElement[index], { makeNumber( LensFlareEditModelInternal::kAxisAttribute, _flare._listElement[index]._axisPosition + kNewElementAxisStep ) } );
+        return duplicateElement( _listFlareElement[index], { makeNumber( LensFlareEditModelInternal::kAxisAttribute, _runtime._listElement[index]._axisPosition + kNewElementAxisStep ) } );
     }
 
     bool LensFlareEditModel::removeFlareElement( uint32 index )

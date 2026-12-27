@@ -18,8 +18,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTP/HTTP2Connection.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 

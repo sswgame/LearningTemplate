@@ -127,6 +127,11 @@
 		<Reference owner="Building" attribute="terrain" target="Terrain"/>
 		<Reference owner="HouseLevel" attribute="services" target="Service"/>
 		<Reference owner="HouseLevel" attribute="goods" target="Good"/>
+		<Reference owner="HouseLevel" attribute="utilities" target="Utility"/>
+		<Reference owner="Building" attribute="utility" target="Utility"/>
+		<Reference owner="Trade" attribute="good" target="Good"/>
+		<Reference owner="Zone" attribute="building" target="Building"/>
+		<Reference owner="Disaster" attribute="preventedBy" target="Service"/>
 	</Catalog>
 	<Catalog root="ConquestCatalog">
 		<Reference owner="Rules" attribute="waveUnit" target="Unit"/>

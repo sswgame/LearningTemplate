@@ -31,6 +31,8 @@ namespace sw
         , _match{}
         , _listEvent{}
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     AsymmetricHorrorGameModeComponent::~AsymmetricHorrorGameModeComponent() = default;
@@ -40,7 +42,7 @@ namespace sw
         AsymmetricHorrorMatchRules settings;
         settings._killerID  = _killer.key();
         settings._fixedStep = _fixedStep;
-        settings._seed      = _seed;
+        settings._seed      = getSeed();
         return settings;
     }
 
@@ -186,7 +188,9 @@ namespace sw
             AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
             if ( isHuman( survivor ) )
                 applyCommand( survivor, pending, deltaTime );
-            else if ( _bSurvivorBotsFrozen == SW_FALSE )
+            else if ( isBotHeld() )
+                match.stopActivity( survivor ); // 세워 둔 생존자 봇(`gamemode.holdbots`)은 하던 수리 · 치료에서도 손을 뗀다. 걸음만 멈추면 붙잡은 발전기가 계속 돈다
+            else
                 applyCommand( survivor, _bot.decideSurvivor( match, _stage, survivor ), deltaTime );
             pending._bUseTriggered = SW_FALSE; // 쓴 누름이다(봇이 움직인 걸음의 누름은 버린다)
         }
@@ -343,20 +347,6 @@ namespace sw
         _bKillerFrozen = on != 0.0f ? SW_TRUE : SW_FALSE;
         if ( _bKillerFrozen == SW_FALSE )
             _killerRelease.clear();
-        return true;
-    }
-
-    bool AsymmetricHorrorGameModeComponent::freezeSurvivorBots( float32 on )
-    {
-        _bSurvivorBotsFrozen = on != 0.0f ? SW_TRUE : SW_FALSE;
-        if ( _bSurvivorBotsFrozen == SW_FALSE || _match.has_value() == false )
-            return true;
-        // 하던 수리 · 치료에서도 손을 떼야 멈춘 것이다. 걸음만 멈추면 붙잡은 발전기가 계속 돈다.
-        for ( int32 survivor = 0; survivor < _match->getSurvivorCount(); ++survivor )
-        {
-            if ( isHuman( survivor ) == false )
-                _match->stopActivity( survivor );
-        }
         return true;
     }
 

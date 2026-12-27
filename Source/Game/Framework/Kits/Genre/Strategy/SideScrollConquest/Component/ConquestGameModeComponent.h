@@ -107,7 +107,7 @@ namespace sw
         optional<int32> findEnemyCount() const
         {
             return _simulation.transform( []( const ConquestSimulation& world )
-            { return world.computeUnitCount( kConquestEnemyTeam ); } );
+            { return world.computeUnitCount( kEnemyTeam ); } );
         }
         FUNCTION( Watch = "Conquest.CommanderDown", Tooltip = "1 while the commander waits to respawn" )
         optional<bool> findCommanderDown() const

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
+#include "Engine/Network/HTTP/HPACKDecoder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/SecretBuffer.h"

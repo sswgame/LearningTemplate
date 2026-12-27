@@ -259,11 +259,11 @@ namespace sw
             if ( pRaising != nullptr && input.wasActionTriggered( raisingInput._action ) )
                 (void)pRaising->perform( raisingInput._activity ); // 거절은 상태로 보인다(칸 · 부상)
         }
-        const bool bInherit = _inheritAction.empty() == false && input.wasActionTriggered( _inheritAction );
+        const bool bInherit = input.wasActionTriggered( _inheritAction );
         if ( pRaising != nullptr && bInherit )
             (void)pRaising->inheritByName( _inheritPartner ); // 상대가 없으면 아무 일도 없다
         PartyComponent* const pParty  = pPlayer->getComponent<PartyComponent>();
-        const bool            bInvite = _inviteAction.empty() == false && input.wasActionTriggered( _inviteAction );
+        const bool            bInvite = input.wasActionTriggered( _inviteAction );
         if ( pParty != nullptr && bInvite )
             (void)pParty->recruitNext();
     }

@@ -105,8 +105,6 @@ namespace sw
     private:
         PROPERTY( Category = "Klondike", DisplayName = "Rules", Tooltip = "Cards drawn at a time and how many times the waste turns over" )
         KlondikeRules _rules{};
-        PROPERTY( Category = "Klondike", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Sound", DisplayName = "Move Sound" )
         hashed_string _moveSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Draw Sound" )

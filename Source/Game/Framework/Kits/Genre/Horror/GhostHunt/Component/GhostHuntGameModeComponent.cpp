@@ -46,6 +46,8 @@ namespace sw
         , _listGhostEvent{}
         , _listMansionEvent{}
     {
+        constexpr uint32 kKitDefaultSeed = 5; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     GhostHuntGameModeComponent::~GhostHuntGameModeComponent() = default;
@@ -58,7 +60,7 @@ namespace sw
         _flags.clear();
         _wallet.clear();
         _bag.emplace( *_pItemCatalog, _bagSlotCount ); // 저택은 위에서 비워 빌린 주소가 없다. 슬롯 수의 범위는 `PROPERTY( Min )` 가 거른다
-        optional<GhostMansion> made = GhostMansion::make( *_pCatalog, *_pLoot, _graph, _flags, *_bag, _wallet, _seed );
+        optional<GhostMansion> made = GhostMansion::make( *_pCatalog, *_pLoot, _graph, _flags, *_bag, _wallet, getSeed() );
         if ( made.has_value() == false )
             return false;
         _mansion.emplace( std::move( *made ) );

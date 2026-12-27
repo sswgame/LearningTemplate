@@ -68,35 +68,30 @@ namespace sw
         {
         public:
             ServerDirectoryOnlineServerKit()
-                : _service{}
-                , _server{}
-                , _experienceRate{ &_server }
-                , _channelRules{ &_server }
+                : _logic{}
+                , _service{}
+                , _experienceRate{ &_service }
+                , _channelRules{ &_service }
                 , _settings{}
-                , _channelSettings{}
             {
             }
 
             [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                ServerDirectoryKitConfig kitConfig;
-                expected<void>           result = entry.readSettings( kitConfig );
+                expected<void> result = entry.readSettings<ServerDirectoryKitConfig>( _settings );
                 if ( result.has_value() == false )
                     return result;
-                static_cast<ServerDirectorySettings&>( _settings ) = kitConfig._refresh;
-                _settings._listServerType                          = std::move( kitConfig._listServerType );
-                _channelSettings                                   = std::move( kitConfig._channel );
                 // 점검 · 공지 창은 GM 키트가 `start` 에서 읽는다(GM 키트의 선택 의존). 점검 받아들이기 정책은 같은 서버의 `gameConnect` 가 게임 포트에 건다.
-                const ServiceTTLConfig& announcementTTL = kitConfig._endedAnnouncementTTL;
-                return registerServerService( context, entry, &_server )
+                const ServiceTTLConfig& announcementTTL = _settings._endedAnnouncementTTL;
+                return registerServerService( context, entry, &_service )
                     .and_then( [&]
-                { return exposeInterface<IServerDirectoryControl>( context, entry, _service ); } )
+                { return exposeInterface<IServerDirectoryControl>( context, entry, _logic ); } )
                     .and_then( [&]
                 { return exposeInterface<IExperienceRateSource>( context, entry, _experienceRate ); } )
                     .and_then( [&]
                 { return exposeInterface<IChannelRules>( context, entry, _channelRules ); } )
                     .and_then( [&]
-                { return exposeInterface<IConnectAdmission>( context, entry, _service.getConnectAdmission() ); } )
+                { return exposeInterface<IConnectAdmission>( context, entry, _logic.getConnectAdmission() ); } )
                     .and_then( [&]
                 { return addTTLRule( context, entry, ServerDirectoryLogic::makeAnnouncementTTLRule( announcementTTL.getExpireAfter() ), announcementTTL ); } )
                     .and_then( [&]
@@ -113,14 +108,14 @@ namespace sw
                 dependencies._pBus            = context._pBus;
                 _settings._seatReservationTTL = context._pConfig->_seatReservation;
                 _settings._connectType        = context._serverDescriptor._type;
-                _service.initialize( dependencies, _settings );
+                _logic.initialize( dependencies, _settings );
                 // 게임 포트의 점검 정책은 표를 읽은 뒤에만 선다. 못 읽으면 모르는 채로 받거나 모두 거절하는 서버가 되므로 기동을 멈춘다(폴백 없음)
-                if ( _service.loadNow( context._now, Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) ) == false )
+                if ( _logic.loadNow( context._now, Deadline::after( ClockReference::realTime(), ServiceStore::kStopDrain ) ) == false )
                 {
-                    _service.shutdown();
+                    _logic.shutdown();
                     return unexpected( Error{ ErrorType::ExternalFailure, "the server directory could not read its maintenance and notice tables at startup" } );
                 }
-                _server.initialize( &_service, context._metricRegistry );
+                _service.initialize( &_logic, context._metricRegistry );
                 ChannelDependencies channel;
                 channel._pStore         = context._pStore;
                 channel._pStats         = unordered.find<IAccountStatSource>();
@@ -130,18 +125,18 @@ namespace sw
                 channel._pEvents        = unordered.find<const ILiveEventQuery>();
                 channel._serverID       = context._serverID;
                 channel._pBus           = context._pBus;
-                expected<void> channels = _server.initializeChannels( _channelSettings, channel );
+                expected<void> channels = _service.initializeChannels( _settings._channel, channel );
                 // 실패한 시작은 stop 이 거두지 않는다
                 if ( channels.has_value() == false )
                 {
-                    _server.shutdown();
                     _service.shutdown();
+                    _logic.shutdown();
                 }
                 return channels;
             }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 서버 등록 · 배정 요청. */
-            int32 getOpenJobCount() const override { return _service.getPendingCount() + _server.getOpenJobCount(); }
+            int32 getOpenJobCount() const override { return _logic.getPendingCount() + _service.getOpenJobCount(); }
 
             /** @brief 서버 목록 · 점검 공지 표에는 계정이 없다. */
             const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
@@ -150,19 +145,18 @@ namespace sw
             {
                 if ( isStarted() == false )
                     return;
-                _server.shutdown();
                 _service.shutdown();
+                _logic.shutdown();
             }
 
         private:
-            ServerDirectoryLogic        _service;
-            ServerDirectoryService      _server;
+            ServerDirectoryLogic        _logic;
+            ServerDirectoryService      _service;
             ChannelExperienceRateSource _experienceRate;
             ChannelRules                _channelRules;
             ServerDirectoryLogicDesc    _settings;
-            ChannelSettings             _channelSettings;
         };
     } // namespace
 
-    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kFolder );
+    SW_GAME_REGISTER_ONLINE_SERVER_KIT( ServerDirectoryOnlineServerKit, OnlineServerKitName::kServerDirectory );
 } // namespace sw

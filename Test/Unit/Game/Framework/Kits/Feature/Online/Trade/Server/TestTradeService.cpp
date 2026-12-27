@@ -210,7 +210,7 @@ namespace
         explicit TradeServiceFixture( bool bWithPresence = false, bool bWithRemoteConfig = false )
         {
             _pRig = make_unique<test::OnlineTestFixture>( false );
-            TradeLogicDesc settings;
+            TradeSessionSettings settings;
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _tradeLogic.initialize( _pRig->_server._store, _policy, test::OpenLedgerPolicy::get(), kServerID, settings ); // 정책 규칙은 TradeLogicTest 가 본다

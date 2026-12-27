@@ -39,7 +39,7 @@ namespace
 {
     constexpr AccountID        kPlayer = 22;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
-    constexpr Duration         kClaimedRetention = Duration::fromMilliseconds( 1000000 ); ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
+    constexpr int32            kClaimedRetentionDays = 1; ///< 받은 우편을 남기는 기간(키트 설정의 가장 짧은 값)
 
     /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 정책 규칙은 MailboxStoreLogicTest 가 본다. */
     const ILedgerPolicy& getOpenLedgerPolicy()
@@ -140,11 +140,11 @@ namespace
         {
             MailboxServiceDesc settings;
             settings._sweepInterval          = Duration::fromMilliseconds( 60000 );
-            settings._campaignRefresh        = Duration::fromMilliseconds( 60000 );
-            settings._sweepBatchCount        = 256;
-            settings._notificationBatchCount = 32;
-            settings._notificationInterval   = Duration::zero();
-            settings._claimedRetention       = kClaimedRetention;
+            settings._delivery._campaignRefresh        = Duration::fromMilliseconds( 60000 );
+            settings._delivery._sweepBatchCount        = 256;
+            settings._delivery._notificationBatchCount = 32;
+            settings._delivery._notificationInterval   = Duration::zero();
+            settings._claimedRetentionDays   = kClaimedRetentionDays;
             settings._maxClaimAllCount       = 16;
             settings._maxClaimAllScanCount   = 500;
             settings._parcel._deliveryDelay  = Duration::zero();
@@ -296,7 +296,7 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
 {
     SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
     MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._campaignRefresh   = Duration::fromMilliseconds( 1000 );
+    settings._delivery._campaignRefresh = Duration::fromMilliseconds( 1000 );
     MailboxFixture rig( settings );
 
     ServiceMailCampaign campaign;
@@ -372,7 +372,7 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
     MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
-    settings._claimedRetention     = Duration::zero();
+    settings._claimedRetentionDays = 0;
     MetricRegistry metricRegistry;
     MailboxService service;
     SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), settings, metricRegistry ) );
@@ -406,7 +406,7 @@ SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
     rig.update( kNow + Duration::fromMilliseconds( 11 ) );
     SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
     MailboxServiceTestAccess::requestSweep( rig._service );
-    rig.update( kNow + kClaimedRetention );
+    rig.update( kNow + Duration::fromDays( kClaimedRetentionDays ) );
     SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMailStore::getMailTable() ) );
     SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
 }
@@ -438,7 +438,7 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
 SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 {
     MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationInterval = Duration::fromMilliseconds( 1 );
+    settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     MailboxFixture rig( settings );
     const string   mailKey = rig.sendMail( 5 );
     rig.update( kNow + Duration::fromMilliseconds( 10 ) );
@@ -456,7 +456,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 {
     FakeOfflinePush    offlinePush;
     MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationInterval = Duration::fromMilliseconds( 1 );
+    settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
     MailboxFixture rig( settings, false );
     (void)rig.sendMail( 5 );
@@ -474,7 +474,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
     FakeOfflinePush    offlinePush;
     FakeMailPresence   presence;
     MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
-    settings._notificationInterval = Duration::fromMilliseconds( 1 );
+    settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
     settings._pPresence            = &presence;
     MailboxFixture rig( settings, false );

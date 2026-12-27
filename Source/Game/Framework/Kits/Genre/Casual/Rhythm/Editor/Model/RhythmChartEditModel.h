@@ -18,15 +18,6 @@
 
 namespace sw::editor
 {
-    /** @brief 노트에서 끄는 자리입니다. 탭 노트는 통째로만 옮긴다. */
-    ENUM()
-    enum class RhythmNoteEdge : uint8
-    {
-        Start, ///< 롱노트의 시작(끝은 그대로)
-        End,   ///< 롱노트의 끝
-        Span,  ///< 노트 통째(길이는 그대로)
-    };
-
     /** @brief 채보의 노트 하나입니다(`<Note lane beat [endBeat]>` — 문서 순서). */
     struct RhythmNoteRow
     {
@@ -56,7 +47,7 @@ namespace sw::editor
      * @class RhythmChartEditModel
      * @brief 파일 머리말 참고. 노트 번호는 `getNoteRows()` 의 번호다(문서 순서 — 새 노트는 끝에 붙는다).
      */
-    class RhythmChartEditModel final : public CatalogDomainEditModel
+    class RhythmChartEditModel final : public CatalogRuntimeEditModel<RhythmChart>
     {
     public:
         /** @brief 탭 노트를 롱노트로 바꿀 때의 길이(박)입니다. */
@@ -65,10 +56,10 @@ namespace sw::editor
         explicit RhythmChartEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 채보입니다(마디선 · 판정 수 · 곡 길이). `getLaneCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
-        const RhythmChart&           getChart() const { return _chart; }
+        const RhythmChart&           getChart() const { return _runtime; }
         const vector<RhythmNoteRow>& getNoteRows() const { return _listNote; }
         /** @brief 레인 수입니다. 읽지 못한 문서는 0 입니다. */
-        int32  getLaneCount() const { return isRuntimeLoaded() ? _chart.getLaneCount() : 0; }
+        int32  getLaneCount() const { return isRuntimeLoaded() ? _runtime.getLaneCount() : 0; }
         uint32 getLongNoteCount() const;
         /** @brief 마지막 노트(롱노트는 끝)의 박입니다. 노트가 없으면 0 입니다. */
         float32 getEndBeat() const;
@@ -86,16 +77,14 @@ namespace sw::editor
          * @brief 노트의 @p edge 를 @p deltaBeat 만큼 끕니다. 박 0 앞으로는 가지 않고, 롱노트는 @p minLengthBeats 보다 짧아지지 않는다.
          * @details 탭 노트는 통째로만 옮긴다(가장자리는 false). 같은 레인의 다른 노트와 겹치면 로더가 거절해 넣지 않는다. 바뀐 것이 없으면 false 입니다.
          */
-        [[nodiscard]] bool moveNoteEdge( uint32 note, RhythmNoteEdge edge, float32 deltaBeat, float32 minLengthBeats );
+        [[nodiscard]] bool moveNoteEdge( uint32 note, EditorTimelineDragTarget target, float32 deltaBeat, float32 minLengthBeats );
         /** @brief 탭 노트를 `kNewLongNoteBeats` 길이의 롱노트로(@p bLong), 롱노트를 탭 노트로 바꿉니다. 이미 그 꼴이면 false 입니다. */
         [[nodiscard]] bool setLongNote( uint32 note, bool bLong );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        RhythmChart           _chart;    ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<RhythmNoteRow> _listNote; ///< 노트(문서 순서)
     };
 } // namespace sw::editor

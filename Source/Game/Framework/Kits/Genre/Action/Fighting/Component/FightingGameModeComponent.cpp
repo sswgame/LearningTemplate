@@ -73,6 +73,8 @@ namespace sw
         , _commandDirection{ FightingGameModeComponentInternal::kNeutral }
         , _heldOpponentDirection{ 0 }
     {
+        constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     FightingGameModeComponent::~FightingGameModeComponent() = default;
@@ -83,14 +85,14 @@ namespace sw
         _setup.cancel();
         if ( acquireBoundCatalog( _pCatalog ) == false )
             return false;
-        if ( _setup.start( *_pCatalog, _rules, _playerFighter.key(), _opponentFighter.key(), _stageTurns, _draftTurns, _draftTime, _seed ) == false )
+        if ( _setup.start( *_pCatalog, _rules, _playerFighter.key(), _opponentFighter.key(), _stageTurns, _draftTurns, _draftTime, getSeed() ) == false )
             return false;
         FightingMatch opened;
         if ( _setup.initializeMatch( opened ) == false )
             return false;
         _match.emplace( std::move( opened ) );
         _timer.reset();
-        _random = DeterministicRandom32( _seed );
+        _random = DeterministicRandom32( getSeed() );
         for ( FightingAIState& hand : _arrAIState )
         {
             hand = FightingAIState{};

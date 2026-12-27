@@ -27,7 +27,7 @@ namespace sw
     optional<KlondikeGame> KlondikeGameModeComponent::makeGame() const
     {
         KlondikeGame game;
-        if ( game.initialize( _rules, _seed ) == false )
+        if ( game.initialize( _rules, getSeed() ) == false )
             return nullopt; // 범위 밖 설정은 `initialize` 가 오류를 남겼다
         return optional<KlondikeGame>( std::move( game ) );
     }

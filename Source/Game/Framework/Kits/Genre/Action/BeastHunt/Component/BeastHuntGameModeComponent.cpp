@@ -147,7 +147,7 @@ namespace sw
         }
         _build._season   = _camp.findSeasonIndex( *_pCatalog );
         _build._mealTime = _camp.findMealTime( meal );
-        if ( _encounter.start( *_pCatalog, *_pLoot, _monster, _build, _seed ) == false )
+        if ( _encounter.start( *_pCatalog, *_pLoot, _monster, _build, getSeed() ) == false )
         {
             SW_LOG_ERROR_ID( "BeastHunt.HuntRefused", "[BeastHunt] 괴물 '%#' 사냥을 열지 못했다(데이터 확인)", _monster.c_str() );
             return;
@@ -229,7 +229,7 @@ namespace sw
         const bool bWon = stage == BeastHuntPhase::Slain || stage == BeastHuntPhase::Captured;
         if ( bWon == false && stage != BeastHuntPhase::Failed )
             return;
-        _camp.settleHunt( *_pCatalog, *_pLoot, _pCatalog->getMeals()[static_cast<size_t>( _build._meal )], _encounter.getMealTimeLeft(), _encounter.getHaul(), bWon, _seed );
+        _camp.settleHunt( *_pCatalog, *_pLoot, _pCatalog->getMeals()[static_cast<size_t>( _build._meal )], _encounter.getMealTimeLeft(), _encounter.getHaul(), bWon, getSeed() );
         saveCamp();
         SW_LOG_INFO_ID( "BeastHunt.Result", "[BeastHunt] 단계 %# · 전리품 %# · 쓰러짐 %#", static_cast<int32>( stage ), static_cast<int32>( _encounter.getHaul().size() ), _encounter.getFaints() );
         finishMatch( bWon ? MatchResult::Win : MatchResult::Lose );

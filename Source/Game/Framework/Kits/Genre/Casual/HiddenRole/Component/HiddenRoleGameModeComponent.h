@@ -134,7 +134,6 @@ namespace sw
         optional<int32> findKnownSpecialRoleCount() const;
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
-        [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.freeze", Tooltip = "Stop (1) or run (0) the bots" ) bool freezeBots( float32 on );
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.downcrew", Tooltip = "Down the first living crew bot where it stands" ) bool downCrew();
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.downself", Tooltip = "Turn the local player into a ghost" ) bool downSelf();
         [[nodiscard]] FUNCTION( DevCommand = "hiddenrole.gototask", Tooltip = "Put the local player on the next unfinished task" ) bool goToTask();
@@ -165,8 +164,6 @@ namespace sw
     private:
         PROPERTY( Required, Category = "Round", DisplayName = "Rules" )
         HiddenRoleRules _rules{};
-        PROPERTY( Category = "Round", DisplayName = "Seed" )
-        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Required, Category = "Sound", DisplayName = "Choose Sound" )
         hashed_string _chooseSound;
         PROPERTY( Required, Category = "Sound", DisplayName = "Meeting Sound" )

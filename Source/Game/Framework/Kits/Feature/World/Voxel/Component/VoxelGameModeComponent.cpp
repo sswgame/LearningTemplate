@@ -372,7 +372,6 @@ namespace sw
             return false;
         }
         _mobs.initialize( *_pSpawnTable, _mobRules, _terrain._seed );
-        startStatusLog( _statusLogInterval );
         return true;
     }
 

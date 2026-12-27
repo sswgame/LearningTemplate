@@ -21,6 +21,8 @@ namespace sw
     AreaSurvivalGameModeComponent::AreaSurvivalGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
     {
+        constexpr uint32 kKitDefaultSeed = 11; // 씬이 `_seed` 를 적으면 그 값이다
+        setSeed( kKitDefaultSeed );
     }
 
     AreaSurvivalGameModeComponent::~AreaSurvivalGameModeComponent() = default;

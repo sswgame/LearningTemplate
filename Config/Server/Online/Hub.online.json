@@ -181,8 +181,7 @@
             "_listTradableDefinitionID": [ "cur.gold" ],
             "_listTradableType": [ "ItemInstance" ],
             "_closedSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 1000 },
-            "_inviteTimeout": 30000,
-            "_idleTimeout": 120000
+            "_session": { "_inviteTimeout": 30000, "_idleTimeout": 120000 }
         },
         "usercontent": {
             "_listType": [ "voxel_island" ],

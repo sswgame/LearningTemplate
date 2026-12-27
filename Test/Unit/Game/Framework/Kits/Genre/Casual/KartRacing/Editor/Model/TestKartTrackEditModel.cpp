@@ -133,16 +133,16 @@ SW_TEST_CASE( KartTrackEditModelTest, SurfaceEdgesStayInsideTheLap )
     SW_REQUIRE_TRUE( model.load( kTrackXML ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.findTrack( kSquare )->_listSurface.size() );
 
-    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::End, 0.05f, kMinSpan ) );
+    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, EditorTimelineDragTarget::SectionEnd, 0.05f, kMinSpan ) );
     SW_EXPECT_NEAR( 0.75f, model.findTrack( kSquare )->_listSurface[0]._to, kTolerance );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "to=\"0.75\"" ) != string::npos );
-    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Start, 1.0f, kMinSpan ) ); // 끝을 넘지 않는다
+    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, EditorTimelineDragTarget::SectionBegin, 1.0f, kMinSpan ) ); // 끝을 넘지 않는다
     SW_EXPECT_NEAR( 0.75f - kMinSpan, model.findTrack( kSquare )->_listSurface[0]._from, kTolerance );
-    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Span, 1.0f, kMinSpan ) ); // 한 바퀴 끝에서 멈춘다
+    SW_REQUIRE_TRUE( model.moveSurfaceEdge( kSquare, 0, EditorTimelineDragTarget::Section, 1.0f, kMinSpan ) ); // 한 바퀴 끝에서 멈춘다
     SW_EXPECT_NEAR( 1.0f, model.findTrack( kSquare )->_listSurface[0]._to, kTolerance );
     SW_EXPECT_NEAR( 1.0f - kMinSpan, model.findTrack( kSquare )->_listSurface[0]._from, kTolerance );
-    SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 0, KartSurfaceEdge::Span, 1.0f, kMinSpan ) );
-    SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 3, KartSurfaceEdge::End, 0.1f, kMinSpan ) ); // 없는 구간
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 0, EditorTimelineDragTarget::Section, 1.0f, kMinSpan ) );
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( kSquare, 3, EditorTimelineDragTarget::SectionEnd, 0.1f, kMinSpan ) ); // 없는 구간
 
     KartTrackCatalog reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( model.getDocument().getText(), "KartTrackEditModelTest" ) );
@@ -164,12 +164,12 @@ SW_TEST_CASE( KartTrackEditModelTest, DragsFromOutsideTheLimitsNeverJumpBack )
     KartTrackEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kTightXML ) );
 
-    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::Start, 0.01f, kMinSpan ) );
-    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::End, -0.01f, kMinSpan ) );
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, EditorTimelineDragTarget::SectionBegin, 0.01f, kMinSpan ) );
+    SW_EXPECT_FALSE( model.moveSurfaceEdge( 0, 0, EditorTimelineDragTarget::SectionEnd, -0.01f, kMinSpan ) );
     SW_EXPECT_FALSE( model.moveMarker( 0, 0, 0.002f ) );
     SW_EXPECT_EQUAL( string( kTightXML ), model.getDocument().getText() );
 
-    SW_REQUIRE_TRUE( model.moveSurfaceEdge( 0, 0, KartSurfaceEdge::Start, -0.01f, kMinSpan ) );
+    SW_REQUIRE_TRUE( model.moveSurfaceEdge( 0, 0, EditorTimelineDragTarget::SectionBegin, -0.01f, kMinSpan ) );
     SW_EXPECT_NEAR( 0.59f, model.findTrack( 0 )->_listSurface[0]._from, kTolerance );
     SW_REQUIRE_TRUE( model.moveMarker( 0, 0, -0.1f ) );
     SW_EXPECT_NEAR( 0.895f, model.findTrack( 0 )->_listMarker[0]._at, kTolerance );

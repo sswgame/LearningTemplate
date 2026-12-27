@@ -1,10 +1,10 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
+#include "Engine/Data/Curve/SplinePath.h"
 
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/World/Spline/ArcLengthSpan.h"
+#include "Engine/Data/Curve/ArcLengthSpan.h"
 
 namespace sw
 {

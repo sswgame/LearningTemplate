@@ -231,8 +231,6 @@ namespace sw
         VoxelRailCart _cart;
         PROPERTY( Transient )
         VoxelBlockIndex _railIndex{ kVoxelAirBlock };
-        PROPERTY( Category = "Debug", DisplayName = "Status Log Interval", Tooltip = "Seconds between status log lines", Min = 0.1, Units = s )
-        Duration _statusLogInterval{ Duration::fromSeconds( 5 ) };
 
         PROPERTY( Interface = ITimeOfDaySource )
         TimeOfDayPort<VoxelGameModeComponent> _timeOfDayPort{ *this };

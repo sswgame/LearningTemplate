@@ -18,13 +18,13 @@ namespace sw::editor
      * @class SpawnTableEditModel
      * @brief 파일 머리말 참고. 항목 번호는 `SpawnTable::getEntries`, 키 번호는 `SpawnTable::getCurve` 의 번호다. 시각은 초다.
      */
-    class SpawnTableEditModel final : public CatalogDomainEditModel
+    class SpawnTableEditModel final : public CatalogRuntimeEditModel<SpawnTable>
     {
     public:
         explicit SpawnTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 표입니다. 읽지 못한 문서면(`isRuntimeLoaded` 가 false) 보지 않는다. */
-        const SpawnTable& getTable() const { return _table; }
+        const SpawnTable& getTable() const { return _runtime; }
         /** @brief 항목의 `<Entry>` 원소 번호입니다. 읽지 못한 문서면 비어 있다. */
         const vector<int32>& getEntryElements() const { return _listEntryElement; }
         /** @brief 예산 곡선 키의 `<Key>` 원소 번호(시각 순)입니다. 곡선이 없으면 비어 있다. */
@@ -32,7 +32,7 @@ namespace sw::editor
         /** @brief 표 루트의 칸 값입니다(창이 반사 칸으로 그린다). */
         SpawnTableRootParams makeRootParams() const;
         /** @brief 시각 @p time 에 1 분 동안 쌓이는 예산입니다. */
-        float32 computeBudgetRate( float32 time ) const { return _table.getBudgetPerMinute() * _table.computeScale( time ); }
+        float32 computeBudgetRate( float32 time ) const { return _runtime.getBudgetPerMinute() * _runtime.computeScale( time ); }
         /** @brief 시간축이 보일 끝(초)입니다 — 가장 늦은 시작 시각 · 키 뒤에 끌어 옮길 여유를 둔다. */
         float32 computeViewEnd() const;
 
@@ -42,11 +42,9 @@ namespace sw::editor
         [[nodiscard]] bool moveCurveKey( uint32 key, float32 delta );
 
     private:
-        bool loadRuntime( string_view text ) override;
         void rebuildRows() override;
 
     private:
-        SpawnTable    _table;            ///< 지금 원문을 런타임 로더로 읽은 사본
         vector<int32> _listEntryElement; ///< `<Entry>` 원소(문서 순서)
         vector<int32> _listKeyElement;   ///< `<Curve>` 의 `<Key>` 원소(시각 순)
     };

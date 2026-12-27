@@ -21,15 +21,9 @@ namespace sw::editor
     } // namespace
 
     HapticEffectEditModel::HapticEffectEditModel( CommandStack& stack )
-        : CatalogDomainEditModel{ stack, HapticEffectDef::kAssetType, {}, CatalogFieldNaming::Member }
-        , _effect{}
+        : CatalogRuntimeEditModel<HapticEffectDef>{ stack, {}, CatalogFieldNaming::Member }
         , _listKeyElement{}
     {
-    }
-
-    bool HapticEffectEditModel::loadRuntime( string_view text )
-    {
-        return _effect.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void HapticEffectEditModel::rebuildRows()
@@ -37,11 +31,11 @@ namespace sw::editor
         _listKeyElement.clear();
         if ( isRuntimeLoaded() == false )
         {
-            _effect = HapticEffectDef{};
+            _runtime = HapticEffectDef{};
             return;
         }
         collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _listKeyElement );
-        if ( matchRuntimeCount( _listKeyElement.size(), _effect._listKey.size() ) == false )
+        if ( matchRuntimeCount( _listKeyElement.size(), _runtime._listKey.size() ) == false )
             _listKeyElement.clear();
     }
 
@@ -50,10 +44,10 @@ namespace sw::editor
         using Internal = HapticEffectEditModelInternal;
         if ( key >= _listKeyElement.size() )
             return false;
-        HapticKeyDef added = _effect._listKey[key];
-        if ( key + 1 < _effect._listKey.size() )
+        HapticKeyDef added = _runtime._listKey[key];
+        if ( key + 1 < _runtime._listKey.size() )
         {
-            const HapticKeyDef& next = _effect._listKey[key + 1];
+            const HapticKeyDef& next = _runtime._listKey[key + 1];
             added._time              = MathUtil::lerp( added._time, next._time, Internal::kMiddle );
             added._low               = MathUtil::lerp( added._low, next._low, Internal::kMiddle );
             added._high              = MathUtil::lerp( added._high, next._high, Internal::kMiddle );
@@ -84,11 +78,11 @@ namespace sw::editor
     {
         outListLow.clear();
         outListHigh.clear();
-        if ( sampleCount < 2 || _effect._listKey.empty() )
+        if ( sampleCount < 2 || _runtime._listKey.empty() )
             return;
         outListLow.reserve( sampleCount );
         outListHigh.reserve( sampleCount );
-        HapticEffectDef once = _effect; // 반복하는 효과는 끝 시각이 0 초로 감긴다 — 곡선은 한 번의 재생이다
+        HapticEffectDef once = _runtime; // 반복하는 효과는 끝 시각이 0 초로 감긴다 — 곡선은 한 번의 재생이다
         once._loopMode       = LoopMode::Once;
         const float32 step   = once.getDuration().toSecondsFloat32() / static_cast<float32>( sampleCount - 1 );
         for ( uint32 sample = 0; sample < sampleCount; ++sample )

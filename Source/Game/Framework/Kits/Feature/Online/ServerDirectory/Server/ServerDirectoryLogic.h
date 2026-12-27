@@ -46,12 +46,11 @@ namespace sw
     class ServiceRecordTable;
     class ServerBus;
 
-    /** @brief 서버 디렉터리 설정입니다. */
-    struct ServerDirectoryLogicDesc : ServerDirectorySettings
+    /** @brief 서버 디렉터리 설정입니다. 키트 설정 그대로에 서버 조립이 아는 값을 더합니다. */
+    struct ServerDirectoryLogicDesc : ServerDirectoryKitConfig
     {
-        vector<string> _listServerType{};     ///< 배정과 목록을 받는 서버 종류이다(예: "game")
-        string         _connectType{};        ///< 이 서버의 종류(온라인 설정 `_serverType`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
-        Duration       _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
+        string   _connectType{};        ///< 이 서버의 종류(온라인 설정 `_serverType`)이다. 게임 포트의 받아들이기 정책이 이 종류에 걸린 점검을 본다
+        Duration _seatReservationTTL{}; ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`)
     };
 
     /**

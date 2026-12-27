@@ -1,7 +1,7 @@
 /**
  * @file BlockingHTTPClient.h
- * @brief 엔진의 블로킹 HTTP API(`IHTTPClient`, 텔레메트리와 크래시 보고)를 GameFramework 의 HTTP 클라이언트(`HTTPClient`)로 보내는 어댑터입니다.
- * @details - Engine 은 GameFramework 를 모르므로 엔진은 `IHTTPClient` 계약만 갖고, 실제 전송은 이 어댑터를 게임이 끼워 넣어 얻습니다.
+ * @brief 엔진의 블로킹 HTTP API(`IHTTPClient`, 텔레메트리와 크래시 보고)를 TLS 컨텍스트를 쥔 HTTP 클라이언트 묶음(`OwnedHTTPClient`)으로 보내는 어댑터입니다.
+ * @details - 암호 제공자(OpenSSL)는 GameFramework 가 들어 엔진의 업로더는 `IHTTPClient` 계약만 보고, 실제 전송은 이 어댑터를 게임이 끼워 넣어 얻습니다.
  *            게임은 `initialize` 한 어댑터를 업로더(`HTTPTelemetryUploader`, `HTTPCrashReportUploader`)에 넘깁니다.
  *          - `send` 는 부른 스레드에서 응답이 올 때까지 막습니다. 안에서 `HTTPClient` 를 직접 돌리므로(`update`, `pollResponses`)
  *            다른 스레드가 같은 `HTTPClient` 를 돌리면 안 됩니다. 그래서 플랫폼 전송 · TLS 컨텍스트와 함께(`OwnedHTTPClient`) 이 객체가 소유하고 밖에 내놓지 않습니다.

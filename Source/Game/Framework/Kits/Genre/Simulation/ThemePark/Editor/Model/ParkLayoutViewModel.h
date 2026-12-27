@@ -22,7 +22,7 @@ namespace sw::editor
 {
     class EditorListFilter;
 
-    struct EditorVisualizerLine;
+    struct EditorVisualizerDrawList;
 
     /** @brief 배치 검사가 찾은 문제의 종류입니다(언리얼 Map Check 처럼 저장 전에 눈으로 본다). */
     enum class ParkRideIssueType : uint8
@@ -145,8 +145,8 @@ namespace sw::editor
         // --- 씬 뷰 ---------------------------------------------------------------
         /** @brief 바닥 평면에서 @p position 에 가장 가까운 놀이기구 번호입니다. 없으면 `kNoRide` 입니다. 거리는 @p outDistance 에 담습니다. */
         uint32 findNearestRide( const float3& position, float32& outDistance ) const;
-        /** @brief 놀이기구 영역, 줄 입구, 입구 십자, 코스터 트랙의 월드 선분을 @p outListLine 뒤에 붙입니다. 고른 놀이기구는 고른 색입니다. */
-        void appendSegments( const ParkLayoutColors& colors, vector<EditorVisualizerLine>& outListLine ) const;
+        /** @brief 놀이기구 영역, 줄 입구, 입구 십자, 코스터 트랙의 월드 선분을 @p outDrawList 에 더합니다. 고른 놀이기구는 고른 색입니다. */
+        void appendSegments( const ParkLayoutColors& colors, EditorVisualizerDrawList& outDrawList ) const;
 
     private:
         /** @brief 읽은 배치로 놀이기구 목록을 다시 짓습니다. 고름은 같은 id · 이름의 놀이기구로 이어 갑니다. */

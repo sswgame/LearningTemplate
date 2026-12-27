@@ -18,7 +18,7 @@ namespace
         view._position = AbsolutePosition{
             float3{ x, 0.0f, 0.0f }
         };
-        view._team   = ArenaUnitSnapshot::kEnemyTeam;
+        view._team   = kEnemyTeam;
         view._type   = ArenaUnitType::Grunt;
         view._bAlive = SW_TRUE;
         return view;
@@ -32,7 +32,7 @@ namespace
 SW_TEST_CASE( ArenaProjectileQueryTest, PierceMemoryFollowsUnitIDNotSnapshotIndex )
 {
     ProjectileState bullet;
-    bullet._team = ArenaUnitSnapshot::kPlayerTeam;
+    bullet._team = kPlayerTeam;
     bullet.rememberHit( ProjectileTargetID{ 2 } ); // 지난 프레임에 B(번호 2)를 꿰뚫었다. 그때 스냅샷은 A(1) B(2) C(3)
 
     const vector<ArenaUnitSnapshot> listView{ makeGrunt( 2, 2.0f ), makeGrunt( 3, 4.0f ) }; // A 가 정리되어 B C 만 남았다

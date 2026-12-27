@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
@@ -268,11 +269,7 @@ namespace sw
         Count,
     };
 
-    // 전투의 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리).
-    static constexpr int32 kJRPGPartyTeam = 0;
-    static constexpr int32 kJRPGEnemyTeam = 1;
-
-    /** @brief 전투에서 일어난 일입니다. `_combatantTeam` 이 `kJRPGEnemyTeam` 이면 `_combatant` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상은 반대편입니다). */
+    /** @brief 전투에서 일어난 일입니다. `_combatantTeam` 이 `kEnemyTeam` 이면 `_combatant` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상은 반대편입니다). */
     struct JRPGBattleEvent
     {
         using Type = JRPGBattleEventType; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `JRPGBattleEventType` 이다
@@ -281,7 +278,7 @@ namespace sw
         optional<int32> _target{};    ///< 없으면 대상이 없는 일
         int32           _value{ 0 };
         Type            _type{ Type::Attack };
-        int32           _combatantTeam{ kJRPGPartyTeam };
+        int32           _combatantTeam{ kPlayerTeam };
     };
 
     /**

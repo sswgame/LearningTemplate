@@ -10,7 +10,7 @@
 #include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPKCELoginClient.h"
-#include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"

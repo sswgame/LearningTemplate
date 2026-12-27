@@ -640,6 +640,11 @@ namespace sw
         return true;
     }
 
+    bool Inventory::tryAddItem( const hashed_string& itemID, int32 count, int32 quality )
+    {
+        return hasRoomFor( itemID, count, quality ) && addItem( itemID, count, quality ) == count;
+    }
+
     bool Inventory::hasRoomFor( const hashed_string& itemID, int32 count, int32 quality ) const
     {
         if ( computeWeightRoom( itemID, count ) < count )

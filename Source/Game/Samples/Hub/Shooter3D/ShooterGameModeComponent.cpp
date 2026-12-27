@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
@@ -149,7 +150,6 @@ namespace sw
 
     ShooterGameModeComponent::ShooterGameModeComponent( GameObject& owner )
         : MatchGameModeComponent( owner, Duration::zero() ) // 결과를 보이지 않고 바로 끝낸다 — 매치 결과는 돌아간 맵이 보인다
-        , _statusLogInterval{ Duration::fromSeconds( 5 ) }
         , _listBox{}
         , _listFloor{}
         , _floorStepStartSeconds{ 0.0 }
@@ -195,8 +195,7 @@ namespace sw
         {
             startPacing();
             if ( getDeferredStateRestore().hasHeldBytes() == false )
-                requestBoss();                    // 이어 할 상태를 들고 있으면 보스가 섰는지 · 쓰러졌는지는 그 상태가 정한다
-            startStatusLog( _statusLogInterval ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
+                requestBoss(); // 이어 할 상태를 들고 있으면 보스가 섰는지 · 쓰러졌는지는 그 상태가 정한다
         }
         _killCount = 0;
         _listPlayerView.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
@@ -1253,6 +1252,8 @@ namespace sw
 
     void ShooterGameModeComponent::logStatus() const
     {
+        if ( _bReplica == SW_TRUE )
+            return; // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
         const ShooterPlayerComponent* pPlayer = findOn<ShooterPlayerComponent>( _player );
         if ( pPlayer == nullptr )
             return;

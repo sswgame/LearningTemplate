@@ -166,7 +166,6 @@ namespace sw
             SW_LOG_ERROR_ID( "ArenaGameMode.MonsterRowMissing", "[Arena] the monster table has no row for the grunt '%#' or the caster '%#' - the arena cannot start", _gruntMonster.c_str(), _casterMonster.c_str() );
             return false;
         }
-        startStatusLog( _statusLogInterval );
         return true;
     }
 
@@ -721,7 +720,7 @@ namespace sw
         cargo._projectileID  = _projectiles.spawn( projectile );
         cargo._shooterUnitID = request._shooterUnitID;
         _listProjectilePayload.push_back( cargo );
-        if ( request._team == ArenaUnitSnapshot::kPlayerTeam )
+        if ( request._team == kPlayerTeam )
             ++_playerShotCount;
     }
 
@@ -950,9 +949,9 @@ namespace sw
             view._type     = unit._type;
             view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
             if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( playerTeamTag ) )
-                view._team = ArenaUnitSnapshot::kPlayerTeam;
+                view._team = kPlayerTeam;
             else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( enemyTeamTag ) )
-                view._team = ArenaUnitSnapshot::kEnemyTeam;
+                view._team = kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._type == ArenaUnitType::Player && bFocusSet == false )
             {

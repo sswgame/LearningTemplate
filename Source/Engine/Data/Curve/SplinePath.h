@@ -69,7 +69,7 @@ namespace sw
      * @class SplinePath
      * @brief 조절점 목록으로 만든 곡선과 그 호 길이 표입니다. 좌표계는 넣은 점의 것 그대로이며 로컬이든 월드든 상관없습니다.
      */
-    class SW_GAME_API SplinePath
+    class SW_API SplinePath
     {
     public:
         static constexpr int32 kDefaultSamplesPerSegment = 16;

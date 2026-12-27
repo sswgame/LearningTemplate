@@ -6,6 +6,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -13,7 +14,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
-#include "Game/Framework/Runtime/World/Spline/SplinePath.h"
 
 namespace sw
 {

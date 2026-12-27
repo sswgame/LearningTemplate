@@ -46,7 +46,7 @@ namespace
         test::TradeTestPolicy _policy;
         const ILedgerPolicy&  _ledgerPolicy;
         TradeLogic            _service;
-        TradeLogicDesc        _settings;
+        TradeSessionSettings        _settings;
         UnixMilliseconds      _now{ kNow };
         uint64                _nextTag{ 1 };
 

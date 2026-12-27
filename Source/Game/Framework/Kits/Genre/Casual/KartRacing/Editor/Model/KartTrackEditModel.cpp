@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/Editor/Model/KartTrackEditModel.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -27,8 +28,6 @@ namespace sw::editor
             /** @brief 한 바퀴 비율은 이 분의 1 단위로 적는다(끌기가 긴 소수를 남기지 않게). */
             static constexpr float32 kAtPrecision = 1000.0f;
 
-            static constexpr KartMarkerType kArrMarkerType[] = { KartMarkerType::Checkpoint, KartMarkerType::Coin, KartMarkerType::ItemBox, KartMarkerType::BoostPad };
-
             static float32 roundAt( float32 at ) { return MathUtil::round( at * kAtPrecision ) / kAtPrecision; }
 
             /** @brief 종류 @p type 의 표지가 결승선에서 떨어져야 하는 한 바퀴 비율입니다. */
@@ -44,15 +43,9 @@ namespace sw::editor
     } // namespace
 
     KartTrackEditModel::KartTrackEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, KartTrackCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<KartTrackCatalog>{ stack, std::move( readInteraction ) }
         , _listTrack{}
     {
-    }
-
-    bool KartTrackEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void KartTrackEditModel::rebuildRows()
@@ -64,13 +57,13 @@ namespace sw::editor
         vector<int32> listTrack;
         collectChildren( getDocument().getParsed().getRootIndex(), Internal::kTrackElement, listTrack );
         // 로더는 `<Track>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
-        if ( matchRuntimeCount( listTrack.size(), _catalog.getCount() ) == false )
+        if ( matchRuntimeCount( listTrack.size(), _runtime.getCount() ) == false )
             return;
         _listTrack.resize( listTrack.size() );
         for ( size_t index = 0; index < listTrack.size(); ++index )
         {
             KartTrackRow&       row = _listTrack[index];
-            const KartTrackDef& def = _catalog.getAt( index );
+            const KartTrackDef& def = _runtime.getAt( index );
             row._element            = listTrack[index];
             collectChildren( row._element, Internal::kPointElement, row._listPoint );
             if ( matchRuntimeCount( row._listPoint.size(), def._listControlPoint.size() ) == false )
@@ -92,7 +85,7 @@ namespace sw::editor
         outRow._listSurface.clear();
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listElement;
-        for ( const KartMarkerType type : Internal::kArrMarkerType )
+        for ( const KartMarkerType type : EnumRange<KartMarkerType>{} )
         {
             collectChildren( trackElement, getEnumName( type ), listElement );
             for ( const int32 element : listElement )
@@ -148,7 +141,7 @@ namespace sw::editor
         if ( pTrack == nullptr || pTrack->_listPoint.size() < kMinPointCount )
             return false;
         // 새 `<Point>` 는 트랙의 마지막 자식이라 조절점 순서의 끝이다 — 마지막 점과 첫 점을 잇는 닫는 구간의 가운데에 놓는다.
-        const vector<float3>&          listPoint = _catalog.getAt( track )._listControlPoint;
+        const vector<float3>&          listPoint = _runtime.getAt( track )._listControlPoint;
         const float3                   middle    = ( listPoint.back() + listPoint.front() ) * 0.5f;
         vector<CatalogXMLNewAttribute> listAttribute;
         listAttribute.push_back( makeNumber( Internal::kXAttribute, middle._x ) );
@@ -204,7 +197,7 @@ namespace sw::editor
         return pTrack != nullptr && marker < pTrack->_listMarker.size() && removeElement( pTrack->_listMarker[marker]._element );
     }
 
-    bool KartTrackEditModel::moveSurfaceEdge( uint32 track, uint32 surface, KartSurfaceEdge edge, float32 deltaAt, float32 minLength )
+    bool KartTrackEditModel::moveSurfaceEdge( uint32 track, uint32 surface, EditorTimelineDragTarget target, float32 deltaAt, float32 minLength )
     {
         using Internal             = KartTrackEditModelInternal;
         const KartTrackRow* pTrack = findTrack( track );
@@ -213,26 +206,12 @@ namespace sw::editor
         const KartSurfaceRow& row  = pTrack->_listSurface[surface];
         float32               from = row._from;
         float32               to   = row._to;
-        switch ( edge )
-        {
-            case KartSurfaceEdge::Start:
-            {
-                from = Internal::dragAt( from, deltaAt, 0.0f, to - minLength );
-                break;
-            }
-            case KartSurfaceEdge::End:
-            {
-                to = Internal::dragAt( to, deltaAt, from + minLength, 1.0f );
-                break;
-            }
-            case KartSurfaceEdge::Span:
-            {
-                const float32 shift = MathUtil::clamp( deltaAt, -from, 1.0f - to );
-                from                = Internal::roundAt( from + shift );
-                to                  = Internal::roundAt( to + shift );
-                break;
-            }
-        }
+        dragSpan( from, to, target, deltaAt, 0.0f, 1.0f, minLength );
+        // 움직인 끝만 적는 단위에 맞춘다(긴 소수로 적힌 값을 맞추다 반대로 옮기지 않는다)
+        if ( from != row._from )
+            from = Internal::roundAt( from );
+        if ( to != row._to )
+            to = Internal::roundAt( to );
         // 바뀐 칸만 적는다(더한 뒤에 단위에 맞춰 긴 소수를 남기지 않는다)
         vector<CatalogXMLNewAttribute> listAttribute;
         if ( from != row._from )

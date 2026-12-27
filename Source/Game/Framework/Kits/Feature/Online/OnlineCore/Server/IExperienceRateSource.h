@@ -18,8 +18,8 @@ namespace sw
     class IExperienceRateSource
     {
     public:
-        static constexpr const utf8* kProviderKit = OnlineServerKitName::kFolder; ///< 이 인터페이스를 내는 키트다(`OnlineServerKit`)
-        static constexpr int32       kBasePercent = 100;                          ///< 배율이 없을 때의 값(%)
+        static constexpr const utf8* kProviderKit = OnlineServerKitName::kServerDirectory; ///< 이 인터페이스를 내는 키트다(`OnlineServerKit`)
+        static constexpr int32       kBasePercent = 100;                                   ///< 배율이 없을 때의 값(%)
 
         IExperienceRateSource()          = default;
         virtual ~IExperienceRateSource() = default;

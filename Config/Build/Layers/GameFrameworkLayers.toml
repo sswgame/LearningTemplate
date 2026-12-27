@@ -14,7 +14,7 @@ Base = 0
 # 로컬 저장 계약 테스트(단위 테스트 짝 Test/Unit/Game/Framework/Runtime 에만 있는 키)는 봉인 케이스가 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처로 든다
 "Base/Save/Local/TestLocalStore.cpp" = 1
 "Base/Save/Local/LocalStoreContract.h" = 1
-# 1 — 온라인: 세션 · HTTP · 보안 제공자(Base 만 본다)
+# 1 — 온라인: 세션 · 보안 제공자(OpenSSL) · TLS 컨텍스트를 쥔 HTTP 클라이언트 묶음(Base 만 본다. HTTP 프로토콜은 Engine/Network/HTTP)
 Online = 1
 # 2 — 월드: 땅 · 환경(시계 · 날씨 값) · 월드 질의
 World = 2

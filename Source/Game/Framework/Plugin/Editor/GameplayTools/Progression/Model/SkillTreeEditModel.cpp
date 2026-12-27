@@ -34,15 +34,9 @@ namespace sw::editor
     }
 
     SkillTreeEditModel::SkillTreeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
-        : CatalogDomainEditModel{ stack, SkillTreeCatalog::kAssetType, std::move( readInteraction ) }
-        , _catalog{}
+        : CatalogRuntimeEditModel<SkillTreeCatalog>{ stack, std::move( readInteraction ) }
         , _listTree{}
     {
-    }
-
-    bool SkillTreeEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void SkillTreeEditModel::rebuildRows()
@@ -59,7 +53,7 @@ namespace sw::editor
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
             const string_view   treeID = parsed.getElement( treeElement ).getAttributeValue( Internal::kIDAttribute );
-            const SkillTreeDef* pTree  = _catalog.find( hashed_string( treeID ) );
+            const SkillTreeDef* pTree  = _runtime.find( hashed_string( treeID ) );
             if ( pTree == nullptr )
                 continue;
             SkillTreeRow tree;

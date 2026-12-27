@@ -40,16 +40,10 @@ namespace sw::editor
     } // namespace
 
     LeaderboardEditModel::LeaderboardEditModel( CommandStack& stack )
-        : CatalogDomainEditModel{ stack, LeaderboardCatalog::kAssetType, {} }
-        , _catalog{}
+        : CatalogRuntimeEditModel<LeaderboardCatalog>{ stack, {} }
         , _listBoard{}
         , _listAchievementElement{}
     {
-    }
-
-    bool LeaderboardEditModel::loadRuntime( string_view text )
-    {
-        return _catalog.loadFromDetachedText( text, getSession().getTypeLabel() );
     }
 
     void LeaderboardEditModel::rebuildRows()
@@ -59,16 +53,16 @@ namespace sw::editor
         _listAchievementElement.clear();
         if ( isRuntimeLoaded() == false )
         {
-            _catalog = LeaderboardCatalog{};
+            _runtime = LeaderboardCatalog{};
             return;
         }
-        const vector<LeaderboardDef>& listBoard = _catalog.getBoards();
+        const vector<LeaderboardDef>& listBoard = _runtime.getBoards();
         const int32                   root      = getDocument().getParsed().getRootIndex();
         vector<int32>                 listBoardElement;
         vector<int32>                 listSeasonElement;
         collectChildren( root, Internal::kBoardElement, listBoardElement );
         collectChildren( root, Internal::kAchievementElement, _listAchievementElement );
-        bool bMatched = matchRuntimeCount( listBoardElement.size(), listBoard.size() ) && matchRuntimeCount( _listAchievementElement.size(), _catalog.getAchievements().size() );
+        bool bMatched = matchRuntimeCount( listBoardElement.size(), listBoard.size() ) && matchRuntimeCount( _listAchievementElement.size(), _runtime.getAchievements().size() );
         _listBoard.reserve( listBoardElement.size() );
         for ( size_t boardIndex = 0; bMatched && boardIndex < listBoardElement.size(); ++boardIndex )
         {
@@ -150,7 +144,7 @@ namespace sw::editor
         uint32           seasonID = 0;
         UnixMilliseconds start    = now;
         Duration         length   = kDefaultSeasonLength;
-        for ( const LeaderboardSeason& season : _catalog.getBoards()[board]._listSeason )
+        for ( const LeaderboardSeason& season : _runtime.getBoards()[board]._listSeason )
         {
             if ( seasonID == 0 || season._end > start )
             {
@@ -179,7 +173,7 @@ namespace sw::editor
         const LeaderboardSeasonRow* pSeason = findSeason( board, season );
         if ( pSeason == nullptr )
             return false;
-        const vector<LeaderboardRewardTier>& listTier  = _catalog.getBoards()[board]._listSeason[season]._listRewardTier;
+        const vector<LeaderboardRewardTier>& listTier  = _runtime.getBoards()[board]._listSeason[season]._listRewardTier;
         int64                                rank      = 1;
         int64                                amount    = 1;
         string                               asset     = Internal::kNewAsset;
@@ -214,7 +208,7 @@ namespace sw::editor
         using Internal = LeaderboardEditModelInternal;
         if ( isRuntimeLoaded() == false )
             return false;
-        const vector<OnlineAchievementDef>& listAchievement = _catalog.getAchievements();
+        const vector<OnlineAchievementDef>& listAchievement = _runtime.getAchievements();
         return addElement( getDocument().getParsed().getRootIndex(), Internal::kAchievementElement,
                            {
                                CatalogXMLNewAttribute{ Internal::kIDAttribute, makeUniqueText( _listAchievementElement, Internal::kIDAttribute, Internal::kNewAchievementID ) },

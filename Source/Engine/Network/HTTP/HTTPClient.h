@@ -35,10 +35,9 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Network/HTTP/HTTP2Connection.h"
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
-
-#include "Game/Framework/Runtime/Online/HTTP/HTTP2Connection.h"
-#include "Game/Framework/Runtime/Online/HTTP/HostNameResolver.h"
+#include "Engine/Network/HTTP/HostNameResolver.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
@@ -55,7 +54,7 @@ namespace sw
      * @brief HTTP 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `update`, `waitForProgress` 는 한 스레드(주인)에서 부른다.
      */
     REFLECT( DevOnly )
-    class SW_GAME_API HTTPClient final : public IStreamHandler
+    class SW_API HTTPClient final : public IStreamHandler
     {
     public:
         REFLECT_BODY( DevOnly );
