@@ -21,7 +21,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
 	<WaitUntil watch="Appearance.PartRigOutput" target="Twin" key="Hair.Hair.speed" atMost="0.05" timeoutFrames="300"/> <!-- 리그가 묶여 사슬이 쉰다 -->
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="hair_long.ppm"/>
 	<ExpectImage file="hair_long.ppm" golden="hair_long"/>
 
@@ -30,7 +29,6 @@
 	<WaitUntil watch="Appearance.Value" target="Twin" key="Hair" is="Buns" timeoutFrames="2"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Appearance.Idle" target="Twin" equals="1" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="hair_buns.ppm"/>
 	<ExpectImagesDiffer first="hair_long.ppm" second="hair_buns.ppm" region="0.42,0.28,0.58,0.46" minDiffering="0.01"/>
 	<DevCommand line="exec Twin applyOptionValue Hair Long"/>
@@ -45,7 +43,6 @@
 	<AdvanceSimulation frames="2"/> <!-- 프레임마다 머리카락 속도 상한을 본다(프레임마다가 내용) -->
 	<Expect watch="Appearance.PartRigOutput" target="Twin" key="Hair.Hair.speed" atMost="0.5"/>
 	<WaitUntil watch="Appearance.PartRigOutput" target="Twin" key="Hair.Hair.speed" atMost="0.05" timeoutFrames="300"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Screenshot file="hair_long_again.ppm"/>
 	<ExpectImagesDiffer first="hair_long.ppm" second="hair_long_again.ppm" minDiffering="0" maxDiffering="0.002"/> <!-- 새 바인드 포즈에서 시작해 처음 모습으로 쉰다 -->
 
