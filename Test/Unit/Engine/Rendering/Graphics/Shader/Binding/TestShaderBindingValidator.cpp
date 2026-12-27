@@ -3,7 +3,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"

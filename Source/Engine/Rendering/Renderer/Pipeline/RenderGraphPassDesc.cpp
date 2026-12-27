@@ -8,9 +8,9 @@
 
 #include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 

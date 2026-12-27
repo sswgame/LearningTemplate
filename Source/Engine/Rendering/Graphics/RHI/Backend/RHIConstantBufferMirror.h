@@ -9,9 +9,9 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 
 namespace sw
 {

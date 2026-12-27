@@ -10,7 +10,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 
 namespace sw
 {

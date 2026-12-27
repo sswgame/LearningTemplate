@@ -6,7 +6,7 @@
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 

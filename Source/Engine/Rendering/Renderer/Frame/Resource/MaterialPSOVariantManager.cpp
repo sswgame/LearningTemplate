@@ -17,7 +17,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"

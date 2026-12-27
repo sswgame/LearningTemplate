@@ -311,7 +311,7 @@
 | 셰이더 멤버 형식 | `ShaderVariableInfo` 의 `_scalar` · `_rows` · `_columns`(표시만 `describeType`) | Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h | 형식 이름 글로 가르기 |
 | GPU 만들기 · 업로드 결과와 실패 기억 | `RHISubmitResult`(`Accepted` · `Busy` · `Rejected`, `mergeSubmitResults`), `RHIRejectedRequestCache<열쇠>` · `RHIBusyRetry`, 장치를 놓으면 `reset`. 재시도는 `canAttempt` · `consumeRetry` | Engine/Rendering/Graphics/Core/RHIFormat.h | `bool` 결과, 손 재시도 표시, `Rejected` 를 프레임마다 다시 |
 | 수면을 누른 물결 | 한 번 고리(발 · 탄 · 강체)는 `SurfaceDeformSubsystem::applyRipple`(CPU), 지나가는 항적 · 거품은 `WaterWakeComponent`(`WaterRippleRenderer` 컴퓨트) | Engine/World/Environment/Surface · Engine/World/Environment/Water | 물 · 키트마다 파동 격자 |
-| GPU 버퍼 되읽기에 요청 때 값 짝짓기 | `AsyncBufferReadbackWithMeta<TMeta>` | Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h | 손 메타 고리(덮인 칸의 옛 메타와 새 바이트가 짝지어진다) |
+| GPU 버퍼 되읽기에 요청 때 값 짝짓기 | `AsyncBufferReadbackWithMeta<TMeta>` | Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h | 손 메타 고리(덮인 칸의 옛 메타와 새 바이트가 짝지어진다) |
 | bindless 등록표 칸 값(버퍼 · 텍스처 · CB 구간) | `RHIBindlessResourceEntry`(`RHIBindlessRegistry<…>`), 잠금 · 표는 `RHIBindlessState`. 뷰 핸들 칸은 이 값을 든다(`BindlessResourceRecord` · `UAVEntry`) | Engine/Rendering/Graphics/RHI/Backend/RHIBindlessRegistry.h | 백엔드마다 칸 구조체, `getBindlessOwner` 다시 적기 |
 | 엔진 CB 의 bindless 번호 칸 판정 · 키 | `shaderslot::BindlessIndexField::tryParse`(셰이더는 목록 `engine_texture_roles.hlsli` · `engine_structured_buffers.hlsli` 로 편다) | Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h | `endsWith( "Index" )`, 손 `g_<이름>Index` |
 | 엔진 상수 버퍼(FrameCB · ViewCB · PassCB)의 칸 — 셰이더 필드 · 열거자 · 드는 버퍼 | 목록 `engine_constants.hlsli` 의 `X( 형식, 이름 )` 한 줄(`EngineConstant` · `shaderslot::kEngineConstants` · `binding.hlsli` 버퍼 몸통이 펴진다) | Content/engine/resource/shaders/shared/binding/engine_constants.hlsli | 버퍼 몸통의 손 필드, 열거자 · 이름 · 버퍼를 따로 적은 표 |
@@ -320,7 +320,7 @@
 | 엔진 구조 버퍼 — 열거자 · 선언 이름 `g_Sw<이름>` · 칸 · 원소 크기 · PassCB 번호 칸 | 목록 `engine_structured_buffers.hlsli` 의 `X( 이름, 칸, C++ 원소 바이트 )` 한 줄(`EngineStructuredBuffer` · `kEngineStructuredBufferNames` · `kEngineStructuredBufferSlots` · `kGPUStructSizes` 의 줄 · 굽기 검사의 예약 자리 · `binding.hlsli` 의 `g_Sw<이름>Index` 가 펴진다) | Content/engine/resource/shaders/shared/binding/engine_structured_buffers.hlsli | 열거자 · 이름 · 칸 별칭(`k…Buffer`) · 예약 줄 · 크기 줄을 따로 적은 표, 컴파일러가 넣는 번호 칸 매크로 |
 | C++ 테스트 · 엔진 · 셰이더가 함께 읽는 식 | 두 언어 공유 헤더(`shading_math.hlsli` `ShadingMath`, `post_grade_math.hlsli` `PostGradeMath`), 테스트는 공유 식을 바로 부른다 | Content/engine/resource/shaders/shared/**/*_math.hlsli | C++ 로 옮겨 적은 함수 · 테스트 기준 사본 |
 | 그래픽스 PSO 스테이지 구성 | `RHIGraphicsStageShape`(요청이 한 번 판정, `RHICompiledGraphicsStages` 는 RT 수만)(요청 `RHIGraphicsShaderRequest`) | Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h | 같은 칸 두 벌, 백엔드 재판정 |
-| 버퍼 안 한 자리 열쇠(버퍼 + 오프셋) | `RHIBufferOffsetKey` | Engine/Rendering/Graphics/RHI/RHIBufferSlice.h | 손 열쇠 구조체 |
+| 버퍼 안 한 자리 열쇠(버퍼 + 오프셋) | `RHIBufferOffsetKey` | Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h | 손 열쇠 구조체 |
 | 번호 칸(64 초과 가능) 켜짐 표시 · 켜진 칸 돌기 | `RHISlotMask<SlotCount>`(`set` · `reset` · `any` · `forEachSet`), 리소스 칸은 `RHIShaderSlots::Mask` | Engine/Rendering/Graphics/RHI/RHISlotMask.h | `uint64` 마스크 |
 | 펜스 지나 놀고 있는 전송 작업 재사용(DX12 · Vulkan) | `RHITransferJobPool<Job>`(잎 뮤텍스, 회수 콜백에서도 `release`) | Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h | 백엔드 빈 목록 · 잠금 |
 | 간접 드로우를 내는 길 | `RHIIndirectDrawPathInfo::select` → `RHIIndirectDrawPath` | Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h | 백엔드마다 지원 분기 |

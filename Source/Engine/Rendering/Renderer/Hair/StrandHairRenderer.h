@@ -11,9 +11,9 @@
 #include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Visual/Component/StrandHairComponent.h"
 
 #include "shared/scene/scene_compute_params.hlsli"

@@ -18,9 +18,9 @@
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITrackedState.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransition.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/RHIShaderRequest.h"
 
 #include "Framework/TestCaseRegistration.h"

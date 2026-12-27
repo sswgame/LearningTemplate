@@ -9,8 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 SW_TEST_FILE_BEGIN( TestSharedTransientTexturePool )
 

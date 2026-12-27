@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
 namespace sw
 {

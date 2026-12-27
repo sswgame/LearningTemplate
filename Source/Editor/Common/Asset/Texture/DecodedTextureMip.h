@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 namespace sw
 {

@@ -7,13 +7,13 @@
 
 #include "Core/Base/atomic.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureBlit.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"

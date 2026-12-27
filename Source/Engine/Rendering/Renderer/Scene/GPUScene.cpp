@@ -18,7 +18,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshletSet.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"

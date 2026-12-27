@@ -11,7 +11,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"

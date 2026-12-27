@@ -11,9 +11,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

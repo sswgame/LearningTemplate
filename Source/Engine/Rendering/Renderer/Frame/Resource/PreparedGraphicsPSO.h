@@ -9,8 +9,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineState.h"
 
 namespace sw
 {

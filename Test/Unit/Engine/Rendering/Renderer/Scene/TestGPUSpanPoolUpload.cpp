@@ -15,7 +15,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Rendering/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"

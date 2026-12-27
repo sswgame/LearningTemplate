@@ -6,7 +6,7 @@
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 
 namespace sw
 {

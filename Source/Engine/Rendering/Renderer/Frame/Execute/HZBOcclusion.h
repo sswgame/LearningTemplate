@@ -14,9 +14,9 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 

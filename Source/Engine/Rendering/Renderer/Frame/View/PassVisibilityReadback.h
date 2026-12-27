@@ -18,7 +18,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
 #include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"

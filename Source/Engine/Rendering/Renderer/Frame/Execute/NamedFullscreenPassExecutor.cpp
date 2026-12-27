@@ -9,9 +9,9 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureParameter.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"

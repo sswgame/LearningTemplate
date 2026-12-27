@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
-#include "Engine/Rendering/Graphics/RHI/RHICheckedBufferWrite.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"

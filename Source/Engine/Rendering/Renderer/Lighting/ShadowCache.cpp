@@ -4,7 +4,7 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 
 namespace sw

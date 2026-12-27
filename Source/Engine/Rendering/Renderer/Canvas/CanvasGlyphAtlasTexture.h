@@ -10,7 +10,7 @@
 
 #include "Engine/Base/RHIDescriptorIndex.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 #include "Engine/Text/GlyphAtlas.h"
 
 namespace sw

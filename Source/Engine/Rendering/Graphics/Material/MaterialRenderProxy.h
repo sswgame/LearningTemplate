@@ -16,8 +16,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
-#include "Engine/Rendering/Graphics/RHI/ConstantBufferPoolSlice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/ConstantBufferPoolSlice.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw

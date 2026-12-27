@@ -13,7 +13,7 @@
 
 #include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 
 namespace sw::editor

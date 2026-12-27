@@ -18,9 +18,9 @@
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 #include "Engine/System/Config/RHIBackend.h"

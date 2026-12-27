@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Lighting/VirtualShadowClipmap.h"
 

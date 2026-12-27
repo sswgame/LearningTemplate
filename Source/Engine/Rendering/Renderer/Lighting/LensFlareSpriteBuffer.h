@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Lighting/LensFlareAsset.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 
 #include "shared/binding/binding_slots.hlsli"
 #include "shared/post/lens_flare_sprite.hlsli"

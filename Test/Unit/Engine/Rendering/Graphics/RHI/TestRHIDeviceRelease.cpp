@@ -5,7 +5,7 @@
 #include "pch.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Rendering/Graphics/RHI/RHIGeometryBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"

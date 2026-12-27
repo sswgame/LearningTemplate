@@ -10,7 +10,7 @@
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
-#include "Engine/Rendering/Graphics/RHI/RHIViewport.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIViewport.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

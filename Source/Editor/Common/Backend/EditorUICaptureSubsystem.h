@@ -31,8 +31,8 @@
 #include "Editor/Common/EditorSubsystem.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 
 struct ImDrawData;
 

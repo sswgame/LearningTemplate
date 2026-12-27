@@ -22,9 +22,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Task/DedicatedWorker.h"
 
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PreparedGraphicsPSO.h"
 
 namespace sw

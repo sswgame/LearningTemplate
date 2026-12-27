@@ -15,7 +15,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/ContentHash.h"
-#include "Engine/Rendering/Graphics/RHI/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 
 namespace sw
 {

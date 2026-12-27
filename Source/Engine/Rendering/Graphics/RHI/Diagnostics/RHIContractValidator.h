@@ -14,8 +14,8 @@
 #include "Core/Container/unordered_set.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIUploadLog.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

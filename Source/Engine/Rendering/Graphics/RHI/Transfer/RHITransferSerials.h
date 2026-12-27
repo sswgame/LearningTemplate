@@ -13,7 +13,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHITransferTicket.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferTicket.h"
 
 namespace sw
 {

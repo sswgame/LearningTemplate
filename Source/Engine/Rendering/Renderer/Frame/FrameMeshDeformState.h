@@ -9,7 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIConstantBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
 #include "Engine/Rendering/Renderer/Scene/GPUDeformPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUVertexAnimationPool.h"
 

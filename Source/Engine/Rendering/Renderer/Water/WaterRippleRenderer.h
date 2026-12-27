@@ -19,8 +19,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHITextureSlot.h"
 #include "Engine/World/Environment/Water/WaterWakeComponent.h"
 
 #include "shared/common/root_constant_blocks.hlsli"

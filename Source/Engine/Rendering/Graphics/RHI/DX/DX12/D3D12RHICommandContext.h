@@ -3,8 +3,8 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
 

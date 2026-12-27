@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/StaticAutoRegister.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 
 namespace sw

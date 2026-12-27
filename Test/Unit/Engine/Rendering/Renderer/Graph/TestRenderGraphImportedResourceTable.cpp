@@ -5,8 +5,8 @@
  */
 #include "pch.h"
 
-#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include "Framework/TestCaseRegistration.h"

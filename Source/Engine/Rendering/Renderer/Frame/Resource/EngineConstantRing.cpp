@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
 
 namespace sw
 {

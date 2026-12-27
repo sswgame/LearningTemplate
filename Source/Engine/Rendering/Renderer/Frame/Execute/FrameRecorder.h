@@ -17,7 +17,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHIBufferTransitionBatch.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransitionBatch.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"

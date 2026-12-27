@@ -31,7 +31,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
-#include "Engine/Rendering/Graphics/RHI/RHIMeshVertexStreams.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 
 #include "shared/surface/impostor_math.hlsli"
 

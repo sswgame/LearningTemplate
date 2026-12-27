@@ -13,9 +13,9 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDrawIndexedIndirectCommand.h"
-#include "Engine/Rendering/Graphics/RHI/RHIGeometryBuffer.h"
-#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIGeometryBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
