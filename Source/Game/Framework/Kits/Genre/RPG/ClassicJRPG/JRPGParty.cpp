@@ -22,6 +22,8 @@ namespace sw
         /** @brief 틱마다 쓰는 이름입니다. 리터럴을 매번 intern 하지 않도록 한 번만 만듭니다. */
         struct JRPGPartyInternal
         {
+            static constexpr int32 kNoProficiency = -1; ///< 비급을 막 얻었을 때의 '이전 숙련도' — 숙련도 0 에 풀리는 기술도 새로 푼 것으로 알린다
+
             static const hashed_string& getAttackName()
             {
                 static const hashed_string s_name{ JRPGGearStat::kAttack };
@@ -325,7 +327,7 @@ namespace sw
         if ( member.findProficiency( manualID ).has_value() )
             return;
         member._listManual.push_back( JRPGSkillBookProgress{ manualID, 0 } );
-        pushUnlockedTechniques( memberIndex, *_pCatalog->findSkillBook( manualID ), -1, 0 );
+        pushUnlockedTechniques( memberIndex, *_pCatalog->findSkillBook( manualID ), JRPGPartyInternal::kNoProficiency, 0 );
     }
 
     void JRPGParty::addProficiency( int32 memberIndex, const hashed_string& manualID, int32 amount )

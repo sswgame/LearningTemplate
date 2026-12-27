@@ -64,8 +64,9 @@ namespace sw
 
         struct MechArenaSimulationInternal
         {
-            static constexpr float32 kMinModifier      = 0.01f;
-            static constexpr int32   kMaxCountedSkills = 32;
+            static constexpr uint32  kMinPilotStateBytes = 72; ///< 조종사마다 덱 개수(4) + 기체 이름(4) + 스킬 개수(4) + 위치 · 정수 · 상태 슬롯(60)
+            static constexpr float32 kMinModifier        = 0.01f;
+            static constexpr int32   kMaxCountedSkills   = 32;
 
             static constexpr float32 kTiny      = 1.0e-5f;
             static constexpr int32   kCycleLeft = -1; ///< `LockOnSelector::cycle` 의 왼쪽
@@ -1038,7 +1039,7 @@ namespace sw
             return;
         uint32 pilotCount = static_cast<uint32>( _listPilot.size() );
         // 조종사마다 적어도 덱 개수(4) + 기체 이름(4) + 스킬 개수(4) + 위치, 정수, 상태 슬롯(60) 바이트
-        io.count( 72, pilotCount );
+        io.count( MechArenaSimulationInternal::kMinPilotStateBytes, pilotCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

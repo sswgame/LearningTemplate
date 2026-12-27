@@ -41,6 +41,13 @@ namespace sw::editor
 {
     namespace
     {
+        constexpr float32 kDocumentPathColumns    = 48.0f; ///< 글자 칸 수
+        constexpr float32 kNameInputColumns       = 21.0f;
+        constexpr float32 kTranslationModeColumns = 27.0f;
+        constexpr float32 kHeightRatioColumns     = 16.0f;
+        constexpr float32 kPairBoneColumns        = 19.0f;
+        constexpr float32 kMaxHeightRatio         = 10.0f;
+
         /** @brief 프로필의 표 @p shown 을 그대로 읽어 그리고, 고치는 순간(`edit`)에만 사본을 만듭니다(그리기마다 표를 복사하지 않는다). */
         template <typename T>
         class RetargetListEdit
@@ -368,7 +375,7 @@ namespace sw::editor
 
     void RetargetPanel::drawNewDocumentRow()
     {
-        EditorChrome::setNextItemWidthColumns( 48.0f );
+        EditorChrome::setNextItemWidthColumns( kDocumentPathColumns );
         (void)EditorWidgets::drawHintField( "##NewRetargetPath", _newDocumentPath, "<asset id>.retarget.xml", "retarget.newPath" );
         ImGui::SameLine();
         const bool bPathValid = canAcceptDocumentPath( _newDocumentPath );
@@ -453,7 +460,7 @@ namespace sw::editor
         {
             const ScopedEditorID idScope( static_cast<int32>( index ) );
             EditorWidgets::drawInlineLabel( arrLabel[index] ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-            EditorChrome::setNextItemWidthColumns( 21.0f );
+            EditorChrome::setNextItemWidthColumns( kNameInputColumns );
             EditorWidgets::inputText( SW_WIDGET_ID( "##bone" ), _arrPairName[index] );
             bChanged = ImGui::IsItemDeactivatedAfterEdit() || bChanged;
             if ( index % 2 == 0 )
@@ -470,7 +477,7 @@ namespace sw::editor
     {
         RetargetTranslationMode mode = _model.getProfile().getTranslationMode();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Translation" ) );
-        EditorChrome::setNextItemWidthColumns( 27.0f );
+        EditorChrome::setNextItemWidthColumns( kTranslationModeColumns );
         if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##Translation" ), mode ) )
         {
             _model.setTranslationMode( mode );
@@ -486,8 +493,8 @@ namespace sw::editor
         ImGui::SameLine();
         float32 heightRatio = _model.getProfile().getHeightRatioOverride();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "HeightRatio0Pelvis" ) );
-        EditorChrome::setNextItemWidthColumns( 16.0f );
-        EditorWidgets::dragFloat( SW_WIDGET_ID( "##Heightratio0pelvis" ), &heightRatio, 0.01f, 0.0f, 10.0f, "%.3f" );
+        EditorChrome::setNextItemWidthColumns( kHeightRatioColumns );
+        EditorWidgets::dragFloat( SW_WIDGET_ID( "##Heightratio0pelvis" ), &heightRatio, EditorWidgets::kFineDragSpeed, 0.0f, kMaxHeightRatio, "%.3f" );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
             _model.setHeightRatioOverride( heightRatio );
@@ -573,7 +580,7 @@ namespace sw::editor
 
         ImGui::SeparatorText( SW_LOCKEY( "EdPlugin", "AddChain" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "Name" ) );
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( kNameInputColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewChain" ), _newChainName );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "SourceBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainSource", _newChainSource, EditorWidth::fill() );
@@ -636,7 +643,7 @@ namespace sw::editor
             VectorUtil::removeAt( list.edit(), removeIndex );
             bChanged = true;
         }
-        EditorChrome::setNextItemWidthColumns( 21.0f );
+        EditorChrome::setNextItemWidthColumns( kNameInputColumns );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewPoseBone" ), "target bone", _newPoseBone );
         EditorAutomationTags::record( "retarget.targetPose.newBone" );
         ImGui::SameLine();
@@ -685,10 +692,10 @@ namespace sw::editor
             VectorUtil::removeAt( list.edit(), removeIndex );
             bChanged = true;
         }
-        EditorChrome::setNextItemWidthColumns( 19.0f );
+        EditorChrome::setNextItemWidthColumns( kPairBoneColumns );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairSource" ), "source bone", _newPairSource );
         ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( 19.0f );
+        EditorChrome::setNextItemWidthColumns( kPairBoneColumns );
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##PairTarget" ), "target bone", _newPairTarget );
         ImGui::SameLine();
         const hashed_string newSource( _newPairSource.c_str() );

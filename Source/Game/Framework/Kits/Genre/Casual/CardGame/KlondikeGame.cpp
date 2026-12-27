@@ -16,6 +16,8 @@ namespace sw
     {
         struct KlondikeGameInternal
         {
+            static constexpr uint32 kMinBoardStateBytes = 88; ///< 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개 · 스톡 · 웨이스트(더미 4) + 되돌린 수 · 옮긴 수(8)
+
             static void serializeBoard( StateIO& io, const KlondikeRules& settings, KlondikeState& state )
             {
                 for ( int32 column = 0; column < KlondikeState::kColumnCount; ++column )
@@ -326,7 +328,7 @@ namespace sw
         ++_revision; // 읽으면 판이 바뀐다(쓰기에서 올려도 값만 더해질 뿐 틀리지 않는다)
         KlondikeGameInternal::serializeBoard( io, _settings, _state );
         // 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개, 스톡, 웨이스트(더미 4) + 되돌린 수, 옮긴 수(8)
-        io.list( _listHistory, 88, [&]( KlondikeState& history )
+        io.list( _listHistory, KlondikeGameInternal::kMinBoardStateBytes, [&]( KlondikeState& history )
         { KlondikeGameInternal::serializeBoard( io, _settings, history ); } );
     }
 

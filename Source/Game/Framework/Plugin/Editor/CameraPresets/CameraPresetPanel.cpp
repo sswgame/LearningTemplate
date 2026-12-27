@@ -39,6 +39,11 @@ namespace sw
 
 namespace sw::editor
 {
+    namespace
+    {
+        constexpr float32 kMaxTargetYawDegrees = 180.0f; ///< 대상 요 슬라이더의 범위(±, 도)
+    } // namespace
+
     /**
      * @class CameraPresetPanel
      * @brief 연 프리셋 파일의 프리셋 하나를 골라, 미리보기 씬의 대상(원점 위 캡슐)에 대해 그 프리셋이 놓는 카메라를 자유 카메라로 보이고 시점 칸(거리 · 피벗 높이 · 피치 · 요)을 고칩니다.
@@ -188,7 +193,7 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "OrthographicPresetThePreviewDrawsItInPerspective" ) );
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetYaw" ) );
             ScopedEditorChrome resetGroup = EditorWidgets::beginResetToDefaultGroup();
-            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Targetyaw" ), &_model.getMutableTargetYawDegrees(), -180.0f, 180.0f, "%.0f deg" ) )
+            if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Targetyaw" ), &_model.getMutableTargetYawDegrees(), -kMaxTargetYawDegrees, kMaxTargetYawDegrees, "%.0f deg" ) )
                 _model.markViewportDirty();
             bool       bHovered  = false;
             const bool bResetYaw = resetGroup.finishResetToDefaultGroup( _model.getMutableTargetYawDegrees() != CameraPresetViewModel::kDefaultTargetYawDegrees, bHovered ); // R10 — 휠클릭은 기본 요로

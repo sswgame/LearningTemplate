@@ -22,20 +22,21 @@ namespace sw
 
     VoxelCoord VoxelCoord::getFaceOffset( VoxelFace face )
     {
+        constexpr int32 kBack = -1; // 음의 축 쪽으로 한 칸
         switch ( face )
         {
             case VoxelFace::PositiveX:
                 return VoxelCoord{ 1, 0, 0 };
             case VoxelFace::NegativeX:
-                return VoxelCoord{ -1, 0, 0 };
+                return VoxelCoord{ kBack, 0, 0 };
             case VoxelFace::PositiveY:
                 return VoxelCoord{ 0, 1, 0 };
             case VoxelFace::NegativeY:
-                return VoxelCoord{ 0, -1, 0 };
+                return VoxelCoord{ 0, kBack, 0 };
             case VoxelFace::PositiveZ:
                 return VoxelCoord{ 0, 0, 1 };
             case VoxelFace::NegativeZ:
-                return VoxelCoord{ 0, 0, -1 };
+                return VoxelCoord{ 0, 0, kBack };
         }
         return VoxelCoord{};
     }

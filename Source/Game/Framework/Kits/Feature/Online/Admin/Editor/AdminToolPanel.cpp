@@ -34,10 +34,14 @@ namespace sw::editor
     {
         struct AdminToolPanelInternal
         {
-            static constexpr EditorPanelSize kInitialSize            = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr int64           kDefaultAmount          = 100;
-            static constexpr int64           kDefaultSanctionSeconds = constant::time::kSecondsPerHour;
-            static constexpr int64           kDefaultWindowSeconds   = constant::time::kSecondsPerHour;
+            static constexpr float32         kNarrowFieldColumns      = 19.0f; ///< 글자 칸 · 줄 수
+            static constexpr float32         kAuditTableLines         = 6.0f;
+            static constexpr float32         kReportTableLines        = 7.0f;
+            static constexpr float32         kSmallNumberFieldColumns = 16.0f;
+            static constexpr EditorPanelSize kInitialSize             = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr int64           kDefaultAmount           = 100;
+            static constexpr int64           kDefaultSanctionSeconds  = constant::time::kSecondsPerHour;
+            static constexpr int64           kDefaultWindowSeconds    = constant::time::kSecondsPerHour;
             /** @brief 글 칸 너비(글자 칸 수)입니다. */
             static constexpr float32 kShortFieldColumns        = 23.0f;
             static constexpr float32 kNumberFieldColumns       = 21.0f;
@@ -110,7 +114,7 @@ namespace sw::editor
             // 메모리 제공자일 때만 보내는 GM 의 등급을 고른다. 서버에서는 계정의 등급을 서버가 읽는다.
             FakeAdminProvider&  fake       = session.getFakeProvider();
             constexpr AdminRole kArrRole[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
-            EditorChrome::setNextItemWidthColumns( 19.0f );
+            EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNarrowFieldColumns );
             if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
             {
                 for ( const AdminRole role : kArrRole )
@@ -126,7 +130,7 @@ namespace sw::editor
         EditorWidgets::drawTextField( "GM port (host:port)", _gmAddressText, EditorWidth::columns( AdminToolPanelInternal::kMediumFieldColumns ) );
         EditorWidgets::drawTextField( "GM account", _loginNameText, EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "GMPassword" ) );
-        EditorChrome::setNextItemWidthColumns( 19.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNarrowFieldColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##GMpassword" ), _arrPassword, kPasswordCapacity, ImGuiInputTextFlags_Password );
         // 실패한 연결도 다시 걸 수 있다 - 예전에는 Failed 를 연결된 것으로 보아 Connect 단추가 사라져 Disconnect 를 먼저 눌러야 했다.
         const bool bCanOpen = session.getConnection().canOpen();
@@ -337,7 +341,7 @@ namespace sw::editor
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingStretchProp;
         const ScopedEditorTable   table       = EditorWidgets::beginHeaderTable( "##AdminAudit", { { "Time (UTC)" }, { "Action" }, { "Subject" }, { "Change" }, { "Memo" } }, kTableFlags,
-                                                                                 EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 6.0f ) } );
+                                                                                 EditorSize{ EditorWidth::inherit(), EditorHeight::lines( AdminToolPanelInternal::kAuditTableLines ) } );
         if ( table.isOpen() == false )
             return;
         const vector<ServiceAuditEntry>& listAudit = session.getAuditRows();
@@ -379,7 +383,7 @@ namespace sw::editor
         ServiceReportStatus resolveStatus = ServiceReportStatus::Resolved;
         {
             const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##AdminReport", { { "Time (UTC)" }, { "Reason" }, { "Target" }, { "Reported line" }, { "Action" } }, kTableFlags,
-                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
+                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( AdminToolPanelInternal::kReportTableLines ) } );
             if ( table.isOpen() == false )
                 return;
             const vector<ServiceReport>& listReport = session.getReports();
@@ -449,10 +453,10 @@ namespace sw::editor
         }
 
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "AnnouncementId" ) );
-        EditorChrome::setNextItemWidthColumns( 16.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kSmallNumberFieldColumns );
         EditorWidgets::inputScalar( SW_WIDGET_ID( "##Noticeid" ), ImGuiDataType_S64, &_announcementID );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "Priority" ) );
-        EditorChrome::setNextItemWidthColumns( 16.0f );
+        EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kSmallNumberFieldColumns );
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Priority" ), &_announcementPriority );
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "AnnouncementSeconds0UntilRemoved" ) );
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );

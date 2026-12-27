@@ -45,8 +45,9 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
-            static constexpr float32 kMaxStepTime = 0.1f; ///< 긴 프레임을 자른다
-            static constexpr float32 kSpawnSpread = 1.2f;
+            static constexpr uint32  kSpawnSeedStride = 7919u; ///< 판 씨앗마다 스폰 순번 구간이 겹치지 않게 벌리는 소수
+            static constexpr float32 kMaxStepTime     = 0.1f;  ///< 긴 프레임을 자른다
+            static constexpr float32 kSpawnSpread     = 1.2f;
 
             static constexpr StateFormatDesc kStateFormat{ "SHOT" };
             /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 보기 표시). */
@@ -899,7 +900,7 @@ namespace sw
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )
     {
         // 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
-        const uint32 seed = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
+        const uint32 seed = static_cast<uint32>( _pacingSeed ) * ShooterGameModeComponentInternal::kSpawnSeedStride + request._slot;
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
         if ( _listSpawnPoint.empty() == false )

@@ -31,7 +31,21 @@ namespace sw::editor
     {
         struct MeshModifiersVisualizerInternal
         {
-            static constexpr float32 kHelperAxisSwitchDot = 0.9f;
+            static constexpr float32 kMinArrowPixels           = 4.0f; ///< 이보다 짧은 화살표는 그리지 않는다(화면 px)
+            static constexpr float32 kMaxArrowHeadPixels       = 10.0f;
+            static constexpr float32 kArrowHeadRatio           = 0.3f; ///< 화살촉 길이(화살표 길이 대비)
+            static constexpr float32 kCrossHalfPixels          = 6.0f; ///< 십자 표시의 반 길이
+            static constexpr float32 kCircleThickness          = 1.5f;
+            static constexpr float32 kHighlightCircleThickness = 2.5f;
+            static constexpr float32 kHighlightArrowThickness  = 3.0f;
+            static constexpr float32 kHandleTipRatio           = 0.9f; ///< 손잡이 화살표에서 집는 점의 자리(끝 가까이)
+            static constexpr float32 kSelectedPointRadius      = 6.0f;
+            static constexpr float32 kSelectedRingRadius       = 8.0f;
+            static constexpr float32 kSelectedRingThickness    = 1.5f;
+            static constexpr float32 kHoveredPointRadius       = 5.0f;
+            static constexpr float32 kPointRadius              = 3.5f;
+            static constexpr float32 kCenterRingRadius         = 6.0f;
+            static constexpr float32 kHelperAxisSwitchDot      = 0.9f;
 
             static constexpr float32 kMarkHalfSize = 4.0f;
 
@@ -68,11 +82,11 @@ namespace sw::editor
                 const float32 dx     = screenTo.x - screenFrom.x;
                 const float32 dy     = screenTo.y - screenFrom.y;
                 const float32 length = MathUtil::sqrt( dx * dx + dy * dy );
-                if ( length < 4.0f )
+                if ( length < kMinArrowPixels )
                     return;
                 const float32 unitX = dx / length;
                 const float32 unitY = dy / length;
-                const float32 head  = MathUtil::min( 10.0f, length * 0.3f );
+                const float32 head  = MathUtil::min( kMaxArrowHeadPixels, length * kArrowHeadRatio );
                 const ImVec2  left{ screenTo.x - unitX * head - unitY * head * 0.5f, screenTo.y - unitY * head + unitX * head * 0.5f };
                 const ImVec2  right{ screenTo.x - unitX * head + unitY * head * 0.5f, screenTo.y - unitY * head - unitX * head * 0.5f };
                 args._pDrawList->AddTriangleFilled( screenTo, left, right, color );
@@ -96,8 +110,8 @@ namespace sw::editor
                 ImVec2 screen;
                 if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, point, args._canvasPosition, args._canvasSize, screen ) == false )
                     return;
-                args._pDrawList->AddLine( ImVec2{ screen.x - 6.0f, screen.y }, ImVec2{ screen.x + 6.0f, screen.y }, color, thickness );
-                args._pDrawList->AddLine( ImVec2{ screen.x, screen.y - 6.0f }, ImVec2{ screen.x, screen.y + 6.0f }, color, thickness );
+                args._pDrawList->AddLine( ImVec2{ screen.x - kCrossHalfPixels, screen.y }, ImVec2{ screen.x + kCrossHalfPixels, screen.y }, color, thickness );
+                args._pDrawList->AddLine( ImVec2{ screen.x, screen.y - kCrossHalfPixels }, ImVec2{ screen.x, screen.y + kCrossHalfPixels }, color, thickness );
             }
 
             /** @brief 범위 도형을 그립니다. */
@@ -131,10 +145,10 @@ namespace sw::editor
                     const float3 helper = MathUtil::abs( handle._direction._y ) < kHelperAxisSwitchDot ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
                     const float3 axisU  = handle._direction.cross( helper ).normalized();
                     const float3 axisV  = handle._direction.cross( axisU ).normalized();
-                    drawCircle( args, handle._origin, axisU, axisV, handle._radius, color, bHighlight ? 2.5f : 1.5f );
+                    drawCircle( args, handle._origin, axisU, axisV, handle._radius, color, bHighlight ? kHighlightCircleThickness : kCircleThickness );
                     return;
                 }
-                drawArrow( args, handle._origin, handle._origin + handle._direction, color, bHighlight ? 3.0f : 2.0f );
+                drawArrow( args, handle._origin, handle._origin + handle._direction, color, bHighlight ? kHighlightArrowThickness : 2.0f );
             }
 
             /**
@@ -150,7 +164,7 @@ namespace sw::editor
                     ImVec2 screen;
                     if ( handle._kind != MeshModifierHandleKind::GizmoMove )
                         continue;
-                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * 0.9f, args._canvasPosition, args._canvasSize, screen ) == false )
+                    if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, handle._origin + handle._direction * kHandleTipRatio, args._canvasPosition, args._canvasSize, screen ) == false )
                         continue;
                     EditorAutomationTags::recordRectFormat( float2{ screen.x - kMarkHalfSize, screen.y - kMarkHalfSize }, float2{ screen.x + kMarkHalfSize, screen.y + kMarkHalfSize },
                                                             "meshmodifiers.handle.move.%#", handle._axis );
@@ -183,13 +197,13 @@ namespace sw::editor
                                 continue;
                             if ( index == selectedPoint )
                             {
-                                args._pDrawList->AddCircleFilled( screen, 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeSelected" ) ) );
-                                args._pDrawList->AddCircle( screen, 8.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ), 0, 1.5f );
+                                args._pDrawList->AddCircleFilled( screen, kSelectedPointRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticeSelected" ) ) );
+                                args._pDrawList->AddCircle( screen, kSelectedRingRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ), 0, kSelectedRingThickness );
                             }
                             else
                             {
                                 const bool bHovered = hoveredPoint == index;
-                                args._pDrawList->AddCircleFilled( screen, bHovered ? 5.0f : 3.5f,
+                                args._pDrawList->AddCircleFilled( screen, bHovered ? kHoveredPointRadius : kPointRadius,
                                                                   bHovered ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierHover" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "LatticePoint" ) ) );
                             }
                         }
@@ -246,7 +260,7 @@ namespace sw::editor
                 recordMarks( args, state._listHandle );
                 ImVec2 centerScreen;
                 if ( EditorViewportProjectionUtil::projectPoint( *args._pViewProj, state._centerWorld, args._canvasPosition, args._canvasSize, centerScreen ) )
-                    args._pDrawList->AddCircle( centerScreen, 6.0f, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );
+                    args._pDrawList->AddCircle( centerScreen, kCenterRingRadius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "ModifierAxis" ) ), 0, 2.0f );
             }
         };
     } // namespace

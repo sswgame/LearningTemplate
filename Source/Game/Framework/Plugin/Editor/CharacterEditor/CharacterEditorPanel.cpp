@@ -52,14 +52,19 @@ namespace sw::editor
     {
         struct CharacterEditorPanelInternal
         {
-            static constexpr float32  kDragSpeed            = 0.005f;
-            static constexpr float32  kRotationDragSpeed    = 0.5f;
-            static constexpr int32    kLayerUp              = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
-            static constexpr int32    kLayerDown            = -1; ///< 피부 층 한 칸 아래
-            static constexpr float32  kPathButtonsColumns   = 32.0f;
-            static constexpr float32  kBoneTreeLines        = 10.0f;
-            static constexpr float32  kPresetListLines      = 5.0f;
-            static constexpr float32  kExplanationListLines = 7.0f;
+            static constexpr float32  kGizmoCenterFontRatio     = 0.25f; ///< 기즈모 가운데 자리의 반 폭(글자 높이 대비)
+            static constexpr float32  kPreviewClipComboColumns  = 32.0f; ///< 글자 칸 수
+            static constexpr float32  kNameInputColumns         = 24.0f;
+            static constexpr float32  kSocketListColumnWeight   = 0.35f; ///< 소켓 목록과 상세가 나눠 갖는 폭
+            static constexpr float32  kSocketDetailColumnWeight = 0.65f;
+            static constexpr float32  kDragSpeed                = 0.005f;
+            static constexpr float32  kRotationDragSpeed        = 0.5f;
+            static constexpr int32    kLayerUp                  = 1;  ///< 피부 층 한 칸 위(목록 뒤가 위다)
+            static constexpr int32    kLayerDown                = -1; ///< 피부 층 한 칸 아래
+            static constexpr float32  kPathButtonsColumns       = 32.0f;
+            static constexpr float32  kBoneTreeLines            = 10.0f;
+            static constexpr float32  kPresetListLines          = 5.0f;
+            static constexpr float32  kExplanationListLines     = 7.0f;
             static constexpr EditorPx kPreviewHeight{ 260.0f };        ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
             static constexpr EditorPx kCustomizationReserve{ 150.0f }; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
             static constexpr float32  kUVDragSpeed = 0.002f;           ///< 체액 경로 점을 끄는 빠르기(UV)
@@ -299,7 +304,7 @@ namespace sw::editor
         ImVec2 screen{};
         if ( EditorViewportProjectionUtil::projectPoint( viewProjection, _preview.getGizmoPosition(), position, size, screen ) == false )
             return;
-        const float32 half = ImGui::GetFontSize() * 0.25f;
+        const float32 half = ImGui::GetFontSize() * CharacterEditorPanelInternal::kGizmoCenterFontRatio;
         EditorAutomationTags::recordRect( "charactereditor.gizmoCenter", float2{ screen.x - half, screen.y - half }, float2{ screen.x + half, screen.y + half } );
     }
 
@@ -312,7 +317,7 @@ namespace sw::editor
             return;
         }
         const hashed_string selectedClip = _document.getSelectedClip();
-        EditorChrome::setNextItemWidthColumns( 32.0f );
+        EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kPreviewClipComboColumns );
         if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##PreviewClip", selectedClip.empty() ? "(select a clip)" : selectedClip.c_str() ) )
         {
             bool bFirst = true;
@@ -385,7 +390,7 @@ namespace sw::editor
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
         // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(ui_audit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
-        const ScopedEditorTable   table       = EditorWidgets::beginTable( "##SocketSplit", { EditorTableColumn::stretch( "##List", 0.35f ), EditorTableColumn::stretch( "##Detail", 0.65f ) },
+        const ScopedEditorTable   table       = EditorWidgets::beginTable( "##SocketSplit", { EditorTableColumn::stretch( "##List", CharacterEditorPanelInternal::kSocketListColumnWeight ), EditorTableColumn::stretch( "##Detail", CharacterEditorPanelInternal::kSocketDetailColumnWeight ) },
                                                                            kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fill() } );
         if ( table.isOpen() == false )
             return;
@@ -447,7 +452,7 @@ namespace sw::editor
         const hashed_string name    = socket._name;
         SocketEditModel&    sockets = _document.getSocketModel();
 
-        EditorChrome::setNextItemWidthColumns( 24.0f );
+        EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kNameInputColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##Rename" ), _renameBuffer );
         if ( EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Rename" ) } ) )
             _document.renameSocket( name, CharacterEditorPanelInternal::makeName( _renameBuffer.c_str() ) );
@@ -1419,7 +1424,7 @@ namespace sw::editor
         CharacterEditorPaths& paths = _document.getMutablePaths();
         if ( EditorWidgets::drawButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "LoadPresets" ) } ) )
             _document.loadPresets();
-        EditorChrome::setNextItemWidthColumns( 24.0f );
+        EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kNameInputColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##PresetName" ), paths._presetName );
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
@@ -1460,7 +1465,7 @@ namespace sw::editor
         CharacterEditorPaths& paths = _document.getMutablePaths();
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder );
         EditorAutomationTags::record( "charactereditor.exportFolder" );
-        EditorChrome::setNextItemWidthColumns( 24.0f );
+        EditorChrome::setNextItemWidthColumns( CharacterEditorPanelInternal::kNameInputColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID );
         EditorAutomationTags::record( "charactereditor.exportID" );
         {

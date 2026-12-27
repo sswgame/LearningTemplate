@@ -41,6 +41,20 @@ namespace sw
     class UIStressTestScreen final : public UIScreen
     {
     private:
+        static constexpr float4  kCellBaseColor{ 0.12f, 0.14f, 0.2f, 0.9f }; ///< 칸 바탕 — 붉은 성분만 칸 번호로 조금씩 달라진다
+        static constexpr float32 kCellColorStep = 0.02f;
+        static constexpr float32 kCellRounding  = 6.0f;
+        static constexpr float4  kCellPadding{ 6.0f, 4.0f, 6.0f, 4.0f };
+        static constexpr float32 kRowSpacing = 6.0f;
+        static constexpr float4  kIconBaseColor{ 0.3f, 0.6f, 0.9f, 1.0f }; ///< 아이콘 상자 — 붉은 성분만 칸 번호로 달라진다
+        static constexpr float32 kIconColorStep  = 0.1f;
+        static constexpr float32 kIconRounding   = 4.0f;
+        static constexpr float32 kIconSize       = 24.0f;
+        static constexpr float32 kTextWidthInset = 48.0f; ///< 칸 폭에서 아이콘 · 여백을 뺀 글 폭
+        static constexpr float32 kTextHeight     = 24.0f;
+        static constexpr float32 kScreenMargin   = 16.0f;
+        static constexpr float32 kGridSpacing    = 4.0f;
+
         static void setFixedSize( Widget& widget, float32 width, float32 height )
         {
             WidgetLayoutSlot slot   = widget.getLayoutSlot();
@@ -53,20 +67,20 @@ namespace sw
         static unique_ptr<BorderPanel> makeCell( uint32 index, WidgetID& outTextID )
         {
             unique_ptr<BorderPanel> cell = make_unique<BorderPanel>();
-            cell->setBackground( UIBrush::makeSolid( float4{ 0.12f + 0.02f * static_cast<float32>( index % 4 ), 0.14f, 0.2f, 0.9f }, 6.0f ) );
-            cell->setContentPadding( float4{ 6.0f, 4.0f, 6.0f, 4.0f } );
+            cell->setBackground( UIBrush::makeSolid( float4{ kCellBaseColor._x + kCellColorStep * static_cast<float32>( index % 4 ), kCellBaseColor._y, kCellBaseColor._z, kCellBaseColor._w }, kCellRounding ) );
+            cell->setContentPadding( kCellPadding );
             setFixedSize( *cell, UIStressTestScreen::kCellWidth, UIStressTestScreen::kCellHeight );
             unique_ptr<BoxPanel> row = make_unique<BoxPanel>();
-            row->setSpacing( 6.0f );
+            row->setSpacing( kRowSpacing );
             unique_ptr<ImageWidget> icon = make_unique<ImageWidget>();
-            icon->setBrush( UIBrush::makeSolid( float4{ 0.3f + 0.1f * static_cast<float32>( index % 5 ), 0.6f, 0.9f, 1.0f }, 4.0f ) );
-            setFixedSize( *icon, 24.0f, 24.0f );
+            icon->setBrush( UIBrush::makeSolid( float4{ kIconBaseColor._x + kIconColorStep * static_cast<float32>( index % 5 ), kIconBaseColor._y, kIconBaseColor._z, kIconBaseColor._w }, kIconRounding ) );
+            setFixedSize( *icon, kIconSize, kIconSize );
             (void)row->addChild( std::move( icon ) );
             unique_ptr<TextWidget>                   text = make_unique<TextWidget>();
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "Cell %#", index );
             text->setText( textBuilder.toString() );
-            setFixedSize( *text, UIStressTestScreen::kCellWidth - 48.0f, 24.0f );
+            setFixedSize( *text, UIStressTestScreen::kCellWidth - kTextWidthInset, kTextHeight );
             outTextID = text->getID();
             (void)row->addChild( std::move( text ) );
             (void)cell->addChild( std::move( row ) );
@@ -116,13 +130,13 @@ namespace sw
         WidgetLayoutSlot        slot   = scroll->getLayoutSlot();
         slot._anchorMin                = float2{ 0.0f, 0.0f };
         slot._anchorMax                = float2{ 1.0f, 1.0f };
-        slot._offsetMin                = float2{ 16.0f, 16.0f };
-        slot._offsetMax                = float2{ -16.0f, -16.0f };
+        slot._offsetMin                = float2{ kScreenMargin, kScreenMargin };
+        slot._offsetMax                = float2{ -kScreenMargin, -kScreenMargin };
         scroll->setLayoutSlot( slot );
         scroll->setScrollAxes( false, true );
         unique_ptr<WrapPanel> grid = make_unique<WrapPanel>();
-        grid->setItemSpacing( 4.0f );
-        grid->setLineSpacing( 4.0f );
+        grid->setItemSpacing( kGridSpacing );
+        grid->setLineSpacing( kGridSpacing );
         vector<WidgetID> listCellText;
         listCellText.reserve( cellCount );
         for ( uint32 index = 0; index < cellCount; ++index )

@@ -38,6 +38,7 @@ namespace sw::editor
     {
         struct BehaviorTreePanelInternal
         {
+            static constexpr int32           kMoveUp             = -1;                                       ///< 자식 목록에서 한 칸 위로
             static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr const utf8*     kCanvasID           = "BehaviorTreeCanvas";
             static constexpr string_view     kClipboardKind      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
@@ -256,7 +257,7 @@ namespace sw::editor
                 const bool bDelete       = EditorWidgets::drawInlineButton( { EditorButtonKind::Text, SW_LOCKEY( "EdPlugin", "Delete" ) } );
                 if ( bHasSelection )
                 {
-                    if ( bMoveUp && _model.moveChild( _selectedID, -1 ) )
+                    if ( bMoveUp && _model.moveChild( _selectedID, BehaviorTreePanelInternal::kMoveUp ) )
                         markStructureChanged();
                     if ( bMoveDown && _model.moveChild( _selectedID, 1 ) )
                         markStructureChanged();

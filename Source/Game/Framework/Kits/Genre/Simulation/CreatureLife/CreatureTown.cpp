@@ -27,7 +27,10 @@ namespace sw
     {
         struct CreatureTownInternal
         {
-            static constexpr int32 kHoursPerDay = 24;
+            static constexpr uint32 kSpeciesSaltStride    = 977u; ///< 종 번호와 자리 열쇠를 굴림 소금 하나로 펴는 서로소 걸음
+            static constexpr uint32 kPlaceSaltStride      = 31u;
+            static constexpr uint32 kMinHabitatStateBytes = 24; ///< 서식지마다 이름(4) + 위치(8) + 번호(4) + 회전(4) + 셀 수(4)
+            static constexpr int32  kHoursPerDay          = 24;
 
             /** @brief 종의 호감도 세력 id 를 반환합니다. 공유 평판에서 키트 접두어로 다른 키트의 세력과 구분하며, 문자열 이어 붙이기는 여기 한 곳에서만 합니다. */
             static hashed_string makeFactionID( const hashed_string& speciesID )
@@ -191,7 +194,7 @@ namespace sw
                     continue;
                 // 서식지 번호가 아니라 위치로 섞는다. 같은 배치면 지어 온 순서와 상관없이 같은 답이 나온다.
                 const uint32  placeKey = static_cast<uint32>( _topology.toIndex( instance._origin ) ) * 4u + static_cast<uint32>( instance._rotation );
-                const uint32  salt     = static_cast<uint32>( speciesIndex ) * 977u + placeKey * 31u;
+                const uint32  salt     = static_cast<uint32>( speciesIndex ) * CreatureTownInternal::kSpeciesSaltStride + placeKey * CreatureTownInternal::kPlaceSaltStride;
                 const float32 roll     = RandomMix::toUnitFloat( RandomMix::hashCoord( attractKey, static_cast<int32>( salt ), _settings._randomSeed ) );
                 if ( roll >= species._chance && species._chance < 1.0f )
                     continue;
@@ -694,7 +697,7 @@ namespace sw
             []( const hashed_string& object )
         { return object.empty(); } );
         // 서식지마다 이름(4) + 위치(8) + 번호(4) + 회전(4) + 셀 수(4) 이상
-        io.list( _listHabitat, 24, [&]( HabitatInstance& habitat )
+        io.list( _listHabitat, CreatureTownInternal::kMinHabitatStateBytes, [&]( HabitatInstance& habitat )
         {
             io.value( habitat._habitatID );
             io.value( habitat._origin );

@@ -27,6 +27,7 @@ namespace sw
     {
         struct RestaurantSimulationInternal
         {
+            static constexpr float32 kStarSpan          = 4.0f; ///< 별점 1 ~ 5 의 폭 — 만족도 평균(0 ~ 1)을 여기에 편다
             static constexpr float32 kMaxRating         = 5.0f;
             static constexpr float32 kMinDemandScale    = 0.1f;
             static constexpr float32 kMinMarketModifier = 0.1f;
@@ -482,7 +483,7 @@ namespace sw
         {
             total += satisfaction;
         }
-        return 1.0f + 4.0f * total / static_cast<float32>( _listSatisfaction.size() );
+        return 1.0f + RestaurantSimulationInternal::kStarSpan * total / static_cast<float32>( _listSatisfaction.size() );
     }
 
     int32 RestaurantSimulation::countCooking() const

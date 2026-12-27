@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    struct StressTestSceneSettings;
+
     /**
      * @class StressTestMoverComponent
      * @brief 틱마다 같은 오브젝트의 씬 컴포넌트에 위치·스케일 세터를 부릅니다.
@@ -31,8 +33,11 @@ namespace sw
         explicit StressTestMoverComponent( GameObject& owner );
         ~StressTestMoverComponent() override = default;
 
-        /** @brief 움직일 대상과 격자 자리(기준 위치)·위상을 정합니다. 쓰지 않는 무버는 틱만 돈다. */
-        void setTarget( SceneComponent* pTarget, const float3& basePosition, float32 phase, bool bWritesTransform );
+        /**
+         * @brief 움직일 대상과 격자 자리(기준 위치)·위상을 정합니다. 쓰지 않는 무버는 틱만 돈다.
+         * @details 사인파의 높이 · 배율은 씬의 배치 쓰기가 읽는 @p settings 의 값이다(두 경로가 같은 그림을 만들어야 견줄 수 있다).
+         */
+        void setTarget( SceneComponent* pTarget, const float3& basePosition, float32 phase, const StressTestSceneSettings& settings, bool bWritesTransform );
 
         void onTick( TickContext& context ) override;
 
@@ -45,6 +50,12 @@ namespace sw
         float32 _phase;
         PROPERTY( Transient )
         float32 _elapsed;
+        PROPERTY( Transient )
+        float32 _waveHeight;
+        PROPERTY( Transient )
+        float32 _waveScaleMin;
+        PROPERTY( Transient )
+        float32 _waveScaleRange;
         PROPERTY( Transient )
         uint8                  _bWritesTransform : 1;
         [[maybe_unused]] uint8 _reserved         : 7;

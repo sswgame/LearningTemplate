@@ -46,6 +46,8 @@ namespace sw::editor
     class DisplaceRenderTargetModifier final : public MeshModifier
     {
     public:
+        static constexpr float32 kDefaultChannel = 4.0f; ///< 높이로 읽는 채널의 기본값 — 4 는 밝기
+
         DisplaceRenderTargetModifier()
             : MeshModifier()
             , _textureParam{
@@ -55,7 +57,7 @@ namespace sw::editor
         },
             _amountParam{ addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Displace", "Distance moved along the normal per unit height", "m" ) ) },
             _midLevelParam{ addParam( MeshModifierParamDef{ "Mid Level", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Displace", "Texture value that causes no displacement" ) ) },
-            _channelParam{ addParam( MeshModifierParamDef{ "Channel", MeshModifierParamKind::Int, kTextureChannelRange, float3{ 4.0f, 0.0f, 0.0f }, 1, "0 R 1 G 2 B 3 A 4 luminance" }.withLayout( "Displace", "Texture channel used as height (0 R, 1 G, 2 B, 3 A, 4 luminance)" ) ) },
+            _channelParam{ addParam( MeshModifierParamDef{ "Channel", MeshModifierParamKind::Int, kTextureChannelRange, float3{ kDefaultChannel, 0.0f, 0.0f }, 1, "0 R 1 G 2 B 3 A 4 luminance" }.withLayout( "Displace", "Texture channel used as height (0 R, 1 G, 2 B, 3 A, 4 luminance)" ) ) },
             _tilingParam{ addParam( MeshModifierParamDef{ "Tiling", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 1.0f, 1.0f, 0.0f }, 1, "u v (z unused)" }.withLayout( "Mapping", "UV repeat count (z unused)" ) ) },
             _offsetParam{ addParam( MeshModifierParamDef{ "Offset", MeshModifierParamKind::Vector3, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, 1, "u v (z unused)" }.withLayout( "Mapping", "UV offset (z unused)" ) ) }
         {

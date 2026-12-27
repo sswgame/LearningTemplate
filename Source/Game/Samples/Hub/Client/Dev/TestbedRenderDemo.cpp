@@ -15,6 +15,11 @@ namespace sw
 {
     namespace
     {
+        constexpr float4 kTintColor{ 1.0f, 0.25f, 0.25f, 0.15f }; ///< 붉은 막과 그 블렌드 비율(알파)
+        constexpr float4 kRedCubeColor{ 0.9f, 0.3f, 0.2f, 1.0f }; ///< 시연 큐브 셋의 색
+        constexpr float4 kGreenCubeColor{ 0.2f, 0.8f, 0.3f, 1.0f };
+        constexpr float4 kBlueCubeColor{ 0.2f, 0.4f, 0.9f, 1.0f };
+
         /// @brief 틴트 셰이더는 PassCB 칸 `g_OutlineColor` 를 틴트 색으로 빌린다(셰이더 머리 주석).
         constexpr const utf8* kColorConstant = "g_OutlineColor";
 
@@ -62,7 +67,7 @@ namespace sw
                                                       []( ExtensionPassContext& context )
         {
             const ExtensionConstant arrConstant[] = {
-                ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), float4{ 1.0f, 0.25f, 0.25f, 0.15f } ) };
+                ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), kTintColor ) };
             (void)context.drawFullscreen( vector_reference<const ExtensionConstant>( arrConstant ) );
         } ) );
     }
@@ -80,9 +85,9 @@ namespace sw
     {
         // 게임 스레드가 값을 만들어 프록시 갱신으로 올린다. 렌더 스레드가 다음 프레임 시작에 적용한다(프록시를 읽는 동안 게임 스레드가 쓰는 일이 없다).
         vector<ExtensionDrawElement> listCube;
-        listCube.push_back( makeCube( -2.0f, 0.5f, 0.0f, float4{ 0.9f, 0.3f, 0.2f, 1.0f }, 1 ) );
-        listCube.push_back( makeCube( 0.0f, 0.5f, 0.0f, float4{ 0.2f, 0.8f, 0.3f, 1.0f }, 1 ) );
-        listCube.push_back( makeCube( 2.0f, 0.5f, 2.0f, float4{ 0.2f, 0.4f, 0.9f, 1.0f }, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
+        listCube.push_back( makeCube( -2.0f, 0.5f, 0.0f, kRedCubeColor, 1 ) );
+        listCube.push_back( makeCube( 0.0f, 0.5f, 0.0f, kGreenCubeColor, 1 ) );
+        listCube.push_back( makeCube( 2.0f, 0.5f, 2.0f, kBlueCubeColor, 3 ) ); // 인스턴스 셋 — 셰이더가 X 로 펼친다
         // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         (void)_proxyRegistration.update(
             ExtensionProxyUpdateFunction( [pListCube = make_shared<const vector<ExtensionDrawElement>>( std::move( listCube ) )]( IExtensionSceneProxy& proxy )

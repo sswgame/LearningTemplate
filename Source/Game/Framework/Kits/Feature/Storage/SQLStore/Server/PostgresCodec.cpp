@@ -11,6 +11,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr int32 kValueBits = 64; ///< 값을 담는 int64 의 비트 수
+    } // namespace
+
     string PostgresCodec::convertPlaceholders( string_view sql, int32& outParamCount )
     {
         string text;
@@ -149,7 +154,7 @@ namespace sw
             {
                 raw = ( raw << 8 ) | pData[byteIndex];
             }
-            const int32 shift = 64 - size * 8; // 부호는 크기만큼 확장한다
+            const int32 shift = kValueBits - size * 8; // 부호는 크기만큼 확장한다
             outValue._type    = SQLValueType::Int64;
             outValue._integer = shift > 0 ? static_cast<int64>( raw << shift ) >> shift : static_cast<int64>( raw );
             return {};

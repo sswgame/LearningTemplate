@@ -12,19 +12,23 @@ namespace sw
     {
         struct SplinePathInternal
         {
-            static constexpr float32 kMinTangentLengthSq = 1.0e-12f;
+            static constexpr float32 kCatmullRomSquareP1   = 5.0f; ///< 캣멀-롬 ½(2p1 + (p2 − p0)t + (2p0 − 5p1 + 4p2 − p3)t² + (−p0 + 3p1 − 3p2 + p3)t³) 의 계수
+            static constexpr float32 kCatmullRomSquareP2   = 4.0f;
+            static constexpr float32 kCatmullRomCubeInner  = 3.0f;
+            static constexpr float32 kCubicDerivativeScale = 3.0f; ///< 3 차 항의 도함수 계수(t³ → 3t², 베지에 도함수의 3)
+            static constexpr float32 kMinTangentLengthSq   = 1.0e-12f;
             /** @brief 수평 접선을 낼 수 있는 구간의 수평 길이 하한(m)입니다. 이보다 짧으면(수직 구간) 접선은 +Z 다. */
             static constexpr float32 kMinFlatLength = MathUtil::kLooseEpsilon;
 
             static float3 evaluateCatmullRomDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
             {
-                return ( ( p2 - p0 ) + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * ( 2.0f * t ) + ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * ( 3.0f * t * t ) ) * 0.5f;
+                return ( ( p2 - p0 ) + ( p0 * 2.0f - p1 * kCatmullRomSquareP1 + p2 * kCatmullRomSquareP2 - p3 ) * ( 2.0f * t ) + ( p1 * kCatmullRomCubeInner - p0 - p2 * kCatmullRomCubeInner + p3 ) * ( kCubicDerivativeScale * t * t ) ) * 0.5f;
             }
 
             static float3 evaluateBezierDerivative( const float3& p0, const float3& p1, const float3& p2, const float3& p3, float32 t )
             {
                 const float32 u = 1.0f - t;
-                return ( p1 - p0 ) * ( 3.0f * u * u ) + ( p2 - p1 ) * ( 6.0f * u * t ) + ( p3 - p2 ) * ( 3.0f * t * t );
+                return ( p1 - p0 ) * ( kCubicDerivativeScale * u * u ) + ( p2 - p1 ) * ( 2.0f * kCubicDerivativeScale * u * t ) + ( p3 - p2 ) * ( kCubicDerivativeScale * t * t );
             }
         };
     } // namespace

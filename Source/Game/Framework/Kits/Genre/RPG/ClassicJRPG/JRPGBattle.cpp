@@ -26,6 +26,8 @@ namespace sw
     {
         struct JRPGBattleInternal
         {
+            static constexpr uint32 kTurnOrderSeedSalt = 0x27d4eb2fu; ///< 차례 정하기 난수 갈래를 가르는 값
+
             static int32 applyVariance( int32 value, int32 minPermille, int32 maxPermille, DeterministicRandom32& random )
             {
                 return static_cast<int32>( static_cast<int64>( value ) * random.nextInt( minPermille, maxPermille ) / constant::ratio::kPermille<int64> );
@@ -48,7 +50,7 @@ namespace sw
         , _pParty{ nullptr }
     {
         _random.setSeed( seed );
-        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, 0x27d4eb2fu ) );
+        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, JRPGBattleInternal::kTurnOrderSeedSalt ) );
     }
 
     bool JRPGBattle::start( JRPGParty& party, const vector<hashed_string>& listEnemyID )

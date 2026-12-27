@@ -23,6 +23,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr uint32 kMansionSeedSalt = 0xB00B00u; ///< 저택 난수 갈래를 가르는 값
+    } // namespace
+
     GhostMansion::GhostMansion( GhostEncounter&& encounter, const GhostCatalog& catalog, const LootCatalog& loot, AreaGraph& areaGraph, GameFlags& flags, Inventory& inventory, Wallet& wallet, uint32 seed )
         : _encounter{ std::move( encounter ) }
         , _eventBuffer{}
@@ -35,7 +40,7 @@ namespace sw
         , _pWallet{ &wallet }
         , _seed{ seed }
     {
-        _random.setSeed( DeterministicRandom32::deriveSeed( seed, 0xB00B00u ) );
+        _random.setSeed( DeterministicRandom32::deriveSeed( seed, kMansionSeedSalt ) );
         for ( const HidingGhostDef& boo : catalog.getHidingGhosts() )
         {
             HidingGhostInstance instance;

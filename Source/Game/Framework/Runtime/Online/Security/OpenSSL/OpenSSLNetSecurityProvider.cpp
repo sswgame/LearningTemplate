@@ -35,6 +35,15 @@ namespace sw
     {
         struct OpenSSLNetSecurityProviderInternal
         {
+            static constexpr uint8  kUncompressedPointTag = 0x04; ///< 압축하지 않은 타원 곡선 점의 첫 바이트(SEC 1)
+            static constexpr int32  kSearchFromStart      = -1;   ///< `X509_get_ext_by_OBJ` 의 lastpos — 처음부터 찾는다
+            static constexpr int32  kNullTerminatedLength = -1;   ///< OpenSSL 의 길이 인자 — 널 종료까지 읽는다
+            static constexpr int32  kAppendLocation       = -1;   ///< OpenSSL 의 loc 인자 — 끝에 더한다
+            static constexpr int32  kSerialBytes          = 16;   ///< 인증서 일련번호의 바이트 수
+            static constexpr uint8  kPositiveSerialMask   = 0x7F; ///< 일련번호의 부호 비트를 지워 양수로 만든다
+            static constexpr int32  kNotBeforeMargin      = 60;   ///< 유효 시작을 이만큼(초) 앞당겨 시계가 조금 느린 상대도 받는다
+            static constexpr uint32 kSHA256DigestBytes    = 32;
+
             /** @brief 자체 서명 인증서에 붙이는 확장 하나입니다. */
             struct ExtensionRow
             {
@@ -173,7 +182,7 @@ namespace sw
                     const bool bSizeOk = static_cast<int32>( publicKey._x.size() ) == kEcCoordinateSize && static_cast<int32>( publicKey._y.size() ) == kEcCoordinateSize;
                     if ( bSizeOk )
                     {
-                        pointBytes.push_back( 0x04 ); // 압축하지 않은 점
+                        pointBytes.push_back( kUncompressedPointTag ); // 압축하지 않은 점
                         pointBytes.insert( pointBytes.end(), publicKey._x.begin(), publicKey._x.end() );
                         pointBytes.insert( pointBytes.end(), publicKey._y.begin(), publicKey._y.end() );
                     }
@@ -249,7 +258,7 @@ namespace sw
             {
                 const string name( oid );
                 ASN1_OBJECT* pObject = OBJ_txt2obj( name.c_str(), 1 );
-                const bool   bHas    = pObject != nullptr && X509_get_ext_by_OBJ( pCertificate, pObject, -1 ) >= 0;
+                const bool   bHas    = pObject != nullptr && X509_get_ext_by_OBJ( pCertificate, pObject, kSearchFromStart ) >= 0;
                 ASN1_OBJECT_free( pObject );
                 return bHas;
             }
@@ -282,7 +291,7 @@ namespace sw
                 uint8      arrPoint[1 + kEcCoordinateSize * 2];
                 size_t     pointSize = 0;
                 const bool bRead     = EVP_PKEY_get_octet_string_param( pKey, OSSL_PKEY_PARAM_ENCODED_PUBLIC_KEY, arrPoint, sizeof( arrPoint ), &pointSize ) == 1 &&
-                                       pointSize == sizeof( arrPoint ) && arrPoint[0] == 0x04;
+                                       pointSize == sizeof( arrPoint ) && arrPoint[0] == kUncompressedPointTag;
                 if ( bRead == false )
                     return false;
                 outPublicKey._x.assign( arrPoint + 1, arrPoint + 1 + kEcCoordinateSize );
@@ -306,19 +315,19 @@ namespace sw
                 }
                 X509* pCertificate = X509_new();
                 bool  bMade        = pCertificate != nullptr && X509_set_version( pCertificate, X509_VERSION_3 ) == 1;
-                uint8 arrSerial[16]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
+                uint8 arrSerial[kSerialBytes]{}; // 앞 단계가 지면 RAND_bytes 를 건너뛰고도 아래 줄이 첫 바이트를 고친다
                 bMade = bMade && RAND_bytes( arrSerial, static_cast<int32>( sizeof( arrSerial ) ) ) == 1;
-                arrSerial[0] &= 0x7F; // 양수
+                arrSerial[0] &= kPositiveSerialMask; // 양수
                 BIGNUM* pSerial = bMade ? BN_bin2bn( arrSerial, static_cast<int32>( sizeof( arrSerial ) ), nullptr ) : nullptr;
                 bMade           = bMade && pSerial != nullptr && BN_to_ASN1_INTEGER( pSerial, X509_get_serialNumber( pCertificate ) ) != nullptr;
                 BN_free( pSerial );
-                bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -60 ) != nullptr &&
+                bMade = bMade && X509_gmtime_adj( X509_getm_notBefore( pCertificate ), -kNotBeforeMargin ) != nullptr &&
                         X509_gmtime_adj( X509_getm_notAfter( pCertificate ), static_cast<long>( validDays * constant::time::kSecondsPerDay ) ) != nullptr && // NOLINT(google-runtime-int): OpenSSL `X509_gmtime_adj` 의 인자 형식이 long 이다
                         X509_set_pubkey( pCertificate, pSubjectKey ) == 1;
                 // OpenSSL 4 의 `X509_get_subject_name` 은 const 라 이름을 따로 만들어 넣는다(`X509_set_subject_name` 은 복사한다).
                 X509_NAME* pName = bMade ? X509_NAME_new() : nullptr;
                 bMade            = bMade && pName != nullptr &&
-                                   X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), -1, -1, 0 ) == 1 &&
+                                   X509_NAME_add_entry_by_txt( pName, "CN", MBSTRING_UTF8, reinterpret_cast<const uint8*>( pCommonName ), kNullTerminatedLength, kAppendLocation, 0 ) == 1 &&
                                    X509_set_subject_name( pCertificate, pName ) == 1 &&
                                    X509_set_issuer_name( pCertificate, pIssuer == nullptr ? pName : X509_get_subject_name( pIssuer ) ) == 1;
                 X509_NAME_free( pName );
@@ -329,7 +338,7 @@ namespace sw
                     for ( const ExtensionRow& row : listExtension )
                     {
                         X509_EXTENSION* pExtension = X509V3_EXT_conf_nid( nullptr, &extensionContext, row._nid, row._pValue );
-                        bMade                      = bMade && pExtension != nullptr && X509_add_ext( pCertificate, pExtension, -1 ) == 1;
+                        bMade                      = bMade && pExtension != nullptr && X509_add_ext( pCertificate, pExtension, kAppendLocation ) == 1;
                         X509_EXTENSION_free( pExtension );
                     }
                 }
@@ -338,11 +347,11 @@ namespace sw
                     const string       oidText( oid );
                     ASN1_OBJECT*       pObject = OBJ_txt2obj( oidText.c_str(), 1 );
                     ASN1_OCTET_STRING* pValue  = ASN1_OCTET_STRING_new();
-                    const uint8        arrNull[2]{ 0x05, 0x00 };
-                    X509_EXTENSION*    pExtension = pObject != nullptr && pValue != nullptr && ASN1_OCTET_STRING_set( pValue, arrNull, sizeof( arrNull ) ) == 1
+                    constexpr uint8    kArrNullValue[2]{ 0x05, 0x00 }; // ASN.1 NULL 의 DER 인코딩
+                    X509_EXTENSION*    pExtension = pObject != nullptr && pValue != nullptr && ASN1_OCTET_STRING_set( pValue, kArrNullValue, sizeof( kArrNullValue ) ) == 1
                                                       ? X509_EXTENSION_create_by_OBJ( nullptr, pObject, 0, pValue )
                                                       : nullptr;
-                    bMade                         = pExtension != nullptr && X509_add_ext( pCertificate, pExtension, -1 ) == 1;
+                    bMade                         = pExtension != nullptr && X509_add_ext( pCertificate, pExtension, kAppendLocation ) == 1;
                     X509_EXTENSION_free( pExtension );
                     ASN1_OCTET_STRING_free( pValue );
                     ASN1_OBJECT_free( pObject );
@@ -907,7 +916,7 @@ namespace sw
         if ( bInvalidDigestArguments )
             return false;
         uint32 digestSize = 0;
-        return EVP_Digest( pData, static_cast<size_t>( dataSize ), pOutDigest, &digestSize, EVP_sha256(), nullptr ) == 1 && digestSize == 32;
+        return EVP_Digest( pData, static_cast<size_t>( dataSize ), pOutDigest, &digestSize, EVP_sha256(), nullptr ) == 1 && digestSize == OpenSSLNetSecurityProviderInternal::kSHA256DigestBytes;
     }
 
     bool OpenSSLNetSecurityProvider::verifySignature( const NetPublicKey& publicKey, const uint8* pData, int32 dataSize, const uint8* pSignature, int32 signatureSize )

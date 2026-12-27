@@ -26,7 +26,23 @@ namespace sw
     {
         struct StressTestCombatComponentInternal
         {
-            static constexpr const utf8* kHandSocket = "handslot.r";
+            static constexpr float32     kFloorHalfSize      = 10.0f; ///< 벤치 장면의 치수(m) — 바닥 콜라이더의 반 크기와 그 위 평면 메시
+            static constexpr int32       kFloorPlaneSegments = 16;
+            static constexpr float32     kFloorMeshScale     = 12.0f;
+            static constexpr float3      kBladeHalfExtents{ 0.08f, 0.62f, 0.04f }; ///< 칼날 콜라이더
+            static constexpr float32     kBladeCenterHeight  = 0.42f;
+            static constexpr float32     kAimRaise           = 0.15f; ///< 뼈는 바디의 아래 끝에 있어 바디 가운데를 맞히려고 올려 쏜다
+            static constexpr float32     kShotReach          = 10.0f; ///< 쏘는 광선의 길이
+            static constexpr float32     kShotDamage         = 20.0f; ///< 맞히기만 하는 사격의 피해와 충격
+            static constexpr float32     kShotImpulse        = 40.0f;
+            static constexpr float32     kFatalDamage        = 100.0f; ///< 쓰러뜨리는 사격의 피해와 충격
+            static constexpr float32     kFatalImpulse       = 180.0f;
+            static constexpr int32       kHeadShotFrame      = 60; ///< 단계가 넘어가는 프레임 — 머리 · 가슴 · 치명 사격, 그 뒤 래그돌이 일어나는지 본다
+            static constexpr int32       kChestShotFrame     = 120;
+            static constexpr int32       kFatalShotFrame     = 180;
+            static constexpr int32       kGetUpFrame         = 900;
+            static constexpr float32     kSwordReleaseSpeedX = 1.2f; ///< 손에서 놓은 칼에 주는 속도의 x
+            static constexpr const utf8* kHandSocket         = "handslot.r";
         };
     } // namespace
 
@@ -84,14 +100,14 @@ namespace sw
         RigidBodyComponent* pFloorBody = pFloor->addComponent<RigidBodyComponent>();
         MeshComponent*      pFloorMesh = pFloor->addComponent<MeshComponent>();
         PhysicsShapeDesc3D  floorBox;
-        floorBox._halfExtents   = float3{ 10.0f, 0.5f, 10.0f };
+        floorBox._halfExtents   = float3{ StressTestCombatComponentInternal::kFloorHalfSize, 0.5f, StressTestCombatComponentInternal::kFloorHalfSize };
         floorBox._localPosition = float3{ 0.0f, -0.5f, 0.0f };
         pFloorBody->setShape( floorBox );
         pFloorBody->setBodyType( PhysicsBodyType::Static );
         pFloorBody->setLayer( hashed_string( "Static" ) );
         pFloorBody->setMaterial( hashed_string( "Stone" ) );
-        pFloorMesh->setMesh( PrimitiveMeshBuilder::createBuiltinPlane( 16 ) );
-        pFloorMesh->setLocalScale( float3{ 12.0f, 1.0f, 12.0f } );
+        pFloorMesh->setMesh( PrimitiveMeshBuilder::createBuiltinPlane( StressTestCombatComponentInternal::kFloorPlaneSegments ) );
+        pFloorMesh->setLocalScale( float3{ StressTestCombatComponentInternal::kFloorMeshScale, 1.0f, StressTestCombatComponentInternal::kFloorMeshScale } );
         outListObject.push_back( pFloor->getHandle() );
 
         GameObject* pEnemy = spawnEnemy( *pObjects, settings, hashed_string( "CombatEnemy" ), float3{} );
@@ -105,8 +121,8 @@ namespace sw
         MeshComponent*      pSwordMesh = pSword->addComponent<MeshComponent>();
         pSword->addComponent<SocketAttachmentComponent>();
         PhysicsShapeDesc3D blade;
-        blade._halfExtents   = float3{ 0.08f, 0.62f, 0.04f };
-        blade._localPosition = float3{ 0.0f, 0.42f, 0.0f };
+        blade._halfExtents   = StressTestCombatComponentInternal::kBladeHalfExtents;
+        blade._localPosition = float3{ 0.0f, StressTestCombatComponentInternal::kBladeCenterHeight, 0.0f };
         pSwordBody->setShape( blade );
         pSwordBody->setBodyType( PhysicsBodyType::Kinematic );
         pSwordBody->setLayer( hashed_string( "Debris" ) );
@@ -144,12 +160,12 @@ namespace sw
         float3 target{};
         (void)SocketSetComponent::findSocketWorldPosition( enemy, hashed_string( pBone ), target ); // 벤치 — 없으면 원점을 쏠 뿐이다
         // 머리와 가슴 뼈는 해당 바디의 아래쪽 끝에 있습니다. 바디 가운데 높이에 맞도록 조금 올려서 쏩니다.
-        target._y += 0.15f;
+        target._y += StressTestCombatComponentInternal::kAimRaise;
         const float3 muzzle = target + float3{ 0.0f, 0.0f, -_shooterRange };
         HitInfo      hit;
         if ( bFatal == false )
         {
-            if ( CharacterHitResult::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, &getOwner(), 20.0f, 40.0f, false, hit ) )
+            if ( CharacterHitResult::traceWeaponHit( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, 0xFFFFFFFFu, &getOwner(), StressTestCombatComponentInternal::kShotDamage, StressTestCombatComponentInternal::kShotImpulse, false, hit ) )
             {
                 SW_LOG_INFO_ID( "StressTestCombat.THitZoneX", "[StressTestCombat] t=%# hit '%#' zone '%#' x%# (body %#)", _elapsed, pBone, hit._zone.c_str(), hit._damageMultiplier,
                                 hit._bodyIndex.has_value() ? to_string( *hit._bodyIndex ).c_str() : "none" );
@@ -157,15 +173,15 @@ namespace sw
             return;
         }
         CharacterHitResult rayHit;
-        if ( CharacterHitResult::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, 10.0f, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
+        if ( CharacterHitResult::raycast3D( manager, muzzle, float3{ 0.0f, 0.0f, 1.0f }, StressTestCombatComponentInternal::kShotReach, 0xFFFFFFFFu, 0, rayHit ) == false || rayHit._pObject == nullptr )
             return;
         hit._pInstigator = &getOwner();
         hit._body        = rayHit._body;
         hit._point       = rayHit._point;
         hit._normal      = rayHit._normal;
         hit._direction   = float3{ 0.0f, 0.0f, 1.0f };
-        hit._damage      = 100.0f;
-        hit._impulse     = 180.0f;
+        hit._damage      = StressTestCombatComponentInternal::kFatalDamage;
+        hit._impulse     = StressTestCombatComponentInternal::kFatalImpulse;
         CharacterHitResult::resolveHitZone( *rayHit._pObject, rayHit._body, hit );
         CharacterHitResult::deliverFatalHit( *rayHit._pObject, hit );
         // 맞음 사건 없이 쓰러뜨리니 충격은 래그돌에 직접 준다(치명 사건은 충격을 주지 않는다). 벤치 기록이 바뀌지 않게 바디 가운데에 준다.
@@ -195,25 +211,25 @@ namespace sw
             combat.logFootstep( *pEnemyObject );
             combat.logEverySecond( *pEnemyObject, *pSwordObject );
             combat.followHandSocket( *pEnemyObject, *pSwordObject );
-            if ( combat._stage == 0 && combat._frame >= 60 )
+            if ( combat._stage == 0 && combat._frame >= StressTestCombatComponentInternal::kHeadShotFrame )
             {
                 combat.shootAt( manager, *pEnemyObject, "head", false );
                 combat._stage = 1;
             }
-            else if ( combat._stage == 1 && combat._frame >= 120 )
+            else if ( combat._stage == 1 && combat._frame >= StressTestCombatComponentInternal::kChestShotFrame )
             {
                 combat.shootAt( manager, *pEnemyObject, "chest", false );
                 combat._stage = 2;
             }
-            else if ( combat._stage == 2 && combat._frame >= 180 )
+            else if ( combat._stage == 2 && combat._frame >= StressTestCombatComponentInternal::kFatalShotFrame )
             {
                 combat.shootAt( manager, *pEnemyObject, "chest", true );
                 SocketAttachmentComponent* pBinding = pSwordObject->getComponent<SocketAttachmentComponent>();
-                if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, float3{ 1.2f, 2.0f, -1.0f } ) )
+                if ( pBinding != nullptr && pBinding->release( SocketReleaseMode::Physics, float3{ StressTestCombatComponentInternal::kSwordReleaseSpeedX, 2.0f, -1.0f } ) )
                     SW_LOG_INFO_ID( "StressTestCombat.TSwordReleasedPhysics", "[StressTestCombat] t=%# sword released from '%#' to physics", combat._elapsed, StressTestCombatComponentInternal::kHandSocket );
                 combat._stage = 3;
             }
-            else if ( combat._stage == 3 && combat._frame >= 900 )
+            else if ( combat._stage == 3 && combat._frame >= StressTestCombatComponentInternal::kGetUpFrame )
             {
                 RagdollComponent* pRagdoll        = pEnemyObject->getComponent<RagdollComponent>();
                 const bool        bRagdollSettled = pRagdoll != nullptr && pRagdoll->isSleeping() && pRagdoll->startGetUp();

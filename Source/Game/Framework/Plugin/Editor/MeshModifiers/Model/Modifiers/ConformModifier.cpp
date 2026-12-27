@@ -178,7 +178,8 @@ namespace sw::editor
             Multiple, ///< 참조 목록 "Targets"(최대 kMaxTargetCount 개)
         };
 
-        static constexpr float32 kMaxTargetCount = 16.0f; ///< "Targets" 목록의 항목 수 상한
+        static constexpr float32 kMaxTargetCount     = 16.0f;   ///< "Targets" 목록의 항목 수 상한
+        static constexpr float32 kDefaultMaxDistance = 1000.0f; ///< "Max Distance" 의 기본값(m)
 
         explicit ConformModifier( TargetCount targetCount = TargetCount::Single )
             : MeshModifier()
@@ -188,7 +189,7 @@ namespace sw::editor
             , _targetParam{ addParam( makeTargetParam( targetCount ) ) }
             , _modeParam{ addParam( MeshModifierParamDef{ "Mode", MeshModifierParamKind::Int, { static_cast<float32>( ConformMode::Closest ), static_cast<float32>( ConformMode::Normal ) }, float3{ 0.0f, 0.0f, 0.0f }, 1, "0 closest, 1 axis, 2 normal" }.withLayout( "Projection", "Projection mode: 0 closest point, 1 along the negative main axis, 2 along the negative normal" ) ) },
             _offsetParam{ addParam( MeshModifierParamDef{ "Offset", MeshModifierParamKind::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Projection", "Distance kept above the target surface", "m" ) ) },
-            _maxDistanceParam{ addParam( MeshModifierParamDef{ "Max Distance", MeshModifierParamKind::Float, kFarDistanceRange, float3{ 1000.0f, 0.0f, 0.0f } }.withLayout( "Projection", "Points farther than this from the target are left in place", "m" ) ) },
+            _maxDistanceParam{ addParam( MeshModifierParamDef{ "Max Distance", MeshModifierParamKind::Float, kFarDistanceRange, float3{ kDefaultMaxDistance, 0.0f, 0.0f } }.withLayout( "Projection", "Points farther than this from the target are left in place", "m" ) ) },
             _amountParam{ addParam( MeshModifierParamDef{ "Amount", MeshModifierParamKind::Float, { 0.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f } }.withLayout( "Projection", "Blend between the original shape (0) and the conformed shape (1)" ) ) }
         {
         }

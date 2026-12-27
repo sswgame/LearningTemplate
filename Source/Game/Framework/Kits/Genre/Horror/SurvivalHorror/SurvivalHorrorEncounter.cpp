@@ -15,6 +15,11 @@
 
 namespace sw
 {
+    namespace
+    {
+        constexpr uint32 kTurnOrderSeedSalt = 0x5bd1e995u; ///< 차례 정하기 난수 갈래를 가르는 값
+    } // namespace
+
     SurvivalHorrorEncounter::SurvivalHorrorEncounter()
         : _monster{}
         , _successFace{ 5 }
@@ -53,7 +58,7 @@ namespace sw
         _turnCount        = 0;
         _state            = MatchResult::Ongoing;
         _random.setSeed( seed );
-        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, 0x5bd1e995u ) );
+        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, kTurnOrderSeedSalt ) );
         for ( SurvivalHorrorInvestigator& investigator : _listInvestigator )
         {
             investigator._bDefeated = SW_FALSE;

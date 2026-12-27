@@ -51,7 +51,7 @@ namespace sw
         }
         else
         {
-            const float32 discriminant = b * b - 4.0f * a * c;
+            const float32 discriminant = MathUtil::computeDiscriminant( a, b, c );
             if ( discriminant >= 0.0f )
             {
                 const float32 root  = MathUtil::sqrt( discriminant );

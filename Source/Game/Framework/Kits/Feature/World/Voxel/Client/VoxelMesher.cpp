@@ -46,7 +46,10 @@ namespace sw
 
         struct VoxelMesherInternal
         {
-            static constexpr float32 kOpaqueAlpha = 0.999f;
+            static constexpr float32 kBottomFaceShade    = 0.6f; ///< 면 방향마다의 가짜 음영(윗면이 1)
+            static constexpr float32 kFrontBackFaceShade = 0.85f;
+            static constexpr float32 kSideFaceShade      = 0.75f;
+            static constexpr float32 kOpaqueAlpha        = 0.999f;
 
             static constexpr VoxelFaceFrame kArrFaceFrame[kVoxelFaceCount] = {
                 {{ 1, 0, 0 }, 0, 1, 2}, // +X : Y × Z = X
@@ -332,13 +335,13 @@ namespace sw
             case VoxelFace::PositiveY:
                 return 1.0f;
             case VoxelFace::NegativeY:
-                return 0.6f;
+                return VoxelMesherInternal::kBottomFaceShade;
             case VoxelFace::PositiveZ:
             case VoxelFace::NegativeZ:
-                return 0.85f;
+                return VoxelMesherInternal::kFrontBackFaceShade;
             case VoxelFace::PositiveX:
             case VoxelFace::NegativeX:
-                return 0.75f;
+                return VoxelMesherInternal::kSideFaceShade;
         }
         return 1.0f;
     }

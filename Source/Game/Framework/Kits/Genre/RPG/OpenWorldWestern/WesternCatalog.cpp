@@ -23,6 +23,8 @@ namespace sw
     {
         struct WesternCatalogInternal
         {
+            static constexpr float32 kArrDefaultGradeScale[] = { 0.0f, 0.3f, 0.6f, 1.0f }; ///< 등급별 배율의 기본값(카탈로그 데이터가 덮는다)
+
             /** @brief `_level` 이 낮은 쪽이 앞인지 반환합니다(유대 · 데드아이 단계표 정렬용). */
             template <typename TDef>
             [[nodiscard]] static bool isLowerLevel( const TDef& lhs, const TDef& rhs )
@@ -90,7 +92,7 @@ namespace sw
         , _law{} // 화폐는 루트 `currency` 가 필수다(WesternCatalogRootDef)
         , _extraHitPenalty{ 1 }
     {
-        _listGradeScale = { 0.0f, 0.3f, 0.6f, 1.0f };
+        _listGradeScale.assign( std::begin( WesternCatalogInternal::kArrDefaultGradeScale ), std::end( WesternCatalogInternal::kArrDefaultGradeScale ) );
     }
 
     const WesternHonorTierDef* WesternCatalog::findHonorTier( const hashed_string& name ) const
