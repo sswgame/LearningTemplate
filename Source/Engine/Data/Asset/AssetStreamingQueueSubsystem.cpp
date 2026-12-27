@@ -14,7 +14,7 @@
 #include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Content/AssetIO.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

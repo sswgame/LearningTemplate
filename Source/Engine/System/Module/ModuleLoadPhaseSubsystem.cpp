@@ -17,8 +17,8 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

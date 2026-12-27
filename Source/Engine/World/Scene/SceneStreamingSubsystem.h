@@ -91,7 +91,7 @@
 #include "Engine/World/Scene/SceneSettings.h"
 #include "Engine/World/Scene/StreamingCellGrid.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

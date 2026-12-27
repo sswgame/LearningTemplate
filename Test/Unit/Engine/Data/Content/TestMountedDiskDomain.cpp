@@ -10,7 +10,7 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"

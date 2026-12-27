@@ -11,7 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 
 namespace sw
 {

@@ -8624,7 +8624,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8638,7 +8638,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8651,7 +8651,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8664,7 +8664,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8677,7 +8677,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8690,7 +8690,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"
@@ -8703,7 +8703,7 @@
         "Source/Engine/World/Physics",
         "Source/Engine/World/Character",
         "Source/Core/File",
-        "Source/Foundation/File",
+        "Source/Foundation/AsyncFile",
         "Source/Core/Diagnostics"
       ],
       "hint": "걷기(게임 · 물리) · 디렉터리 걷기(Python os.walk · Go filepath.Walk) · 스택 워크(Win32 StackWalk64)만 — 씬 · 그래프 순회는 iterate · traverse(언리얼 TActorIterator), 재귀 방문은 visit, 글 해석은 parse"

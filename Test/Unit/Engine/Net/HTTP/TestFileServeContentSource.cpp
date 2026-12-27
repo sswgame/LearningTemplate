@@ -13,7 +13,7 @@
 #include "Engine/Net/HTTP/HTTPMessageParser.h"
 #include "Engine/Net/HTTP/IHTTPClient.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestFileServeContentSource )

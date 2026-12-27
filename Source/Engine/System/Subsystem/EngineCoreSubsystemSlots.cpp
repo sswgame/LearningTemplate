@@ -14,8 +14,8 @@
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Data/Compression/CompressionCodecInfo.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
 
 namespace sw
 {

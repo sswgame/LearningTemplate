@@ -28,7 +28,7 @@
 #include "sw/config/ContentRoots.gen.h"
 #include "sw/config/CookContract.gen.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 
 namespace sw
 {

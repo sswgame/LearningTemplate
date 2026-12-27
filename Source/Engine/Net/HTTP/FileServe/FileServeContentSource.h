@@ -24,7 +24,7 @@
 
 #include "Engine/Net/HTTP/SecureURL.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

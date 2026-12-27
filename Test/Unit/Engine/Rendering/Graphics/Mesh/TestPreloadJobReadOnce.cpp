@@ -10,7 +10,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"

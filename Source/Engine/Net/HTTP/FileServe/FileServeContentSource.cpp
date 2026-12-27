@@ -14,8 +14,8 @@
 #include "Engine/Net/HTTP/HTTPMessageParser.h"
 #include "Engine/Net/HTTP/IHTTPClient.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/BundledContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/BundledContentFileSource.h"
 
 namespace sw
 {

@@ -14,10 +14,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Concurrency/thread.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/BundledContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/BundledContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/File/RootedTestPath.h"
+#include "Unit/Foundation/AsyncFile/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestBundledContentFileSource )
 

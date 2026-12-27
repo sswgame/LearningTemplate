@@ -39,8 +39,8 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/File/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw

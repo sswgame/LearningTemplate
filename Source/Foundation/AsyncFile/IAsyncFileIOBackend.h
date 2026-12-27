@@ -17,7 +17,7 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/Task/TaskHandle.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

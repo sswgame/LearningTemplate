@@ -10,7 +10,7 @@
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 

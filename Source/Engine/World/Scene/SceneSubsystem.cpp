@@ -39,7 +39,7 @@
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

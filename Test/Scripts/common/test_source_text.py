@@ -287,7 +287,7 @@ class LayerGridTest(unittest.TestCase):
             "Core/Math/Vec3.h": "Core.Runtime",
             "Programs/ReflectionParser/Main.cpp": "Core.Runtime",
             "Foundation/Network/Socket.h": "Foundation.Runtime",
-            "Foundation/File/AsyncFileIOSubsystem.h": "Foundation.Runtime",
+            "Foundation/AsyncFile/AsyncFileIOSubsystem.h": "Foundation.Runtime",
             "Core/File/FileUtil.h": "Core.Runtime",
             "Foundation/Reflection/TypeInfo.h": "Foundation.Runtime",
             "Engine/System/Module/ReflectionSubsystem.h": "Engine.Runtime",

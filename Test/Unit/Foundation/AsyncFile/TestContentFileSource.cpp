@@ -2,10 +2,10 @@
 
 #include "Core/File/FileUtil.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
-#include "Foundation/File/IContentFileSource.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/File/RootedTestPath.h"
+#include "Unit/Foundation/AsyncFile/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestContentFileSource )
 

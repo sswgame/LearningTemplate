@@ -7,7 +7,7 @@
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Module/ModuleAutoRegisterHeads.h"
 
-#include "Foundation/File/AsyncFileIOSubsystem.h"
+#include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw

@@ -14,10 +14,10 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 
+#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-#include "Foundation/File/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
