@@ -1,5 +1,5 @@
 {
-    "_comment": "시나리오 체인 구성의 선언(Content 기준 경로). _sequentialChains 는 게임 체인에서 떼어 제 체인 Scenario.<팩>.<name> 으로 백엔드를 차례로 도는 시나리오다(GPU 가 무거운 미니게임이라 넷을 함께 돌리면 프레임이 느려져 시한에 닿는다. 프로세스 인자가 같으므로 묶음은 하나다). _runLast 는 체인의 맨 뒤에 두는 시나리오다(모듈 리로드는 코드 이미지를 갈아 끼우므로 그 단계가 남긴 것이 다른 단계에 닿지 않게). failing_new 는 아직 지는 새 시나리오를 모은 체인이라 격리 표에 통째로 적는다(고친 것은 여기서 빼면 게임 체인으로 돌아간다). _soak 는 긴 부하 실행(라벨 soak, `py -3 -m Scripts load-budget soak`)을 더 세울 부하 시나리오이고 _soakFrames 는 그 실행이 재는 프레임 수다(36000 = 게임 시간 10 분. 묶음 검증에는 없고 메모리 기울기 · 로그만 본다. 언리얼 Gauntlet 의 장시간 테스트 자리). 시나리오 이름 · 접두로 고르지 않는다. 가리키는 시나리오가 없거나 그 체인이 줍는 시나리오가 아니면 구성이 선다(Test/Integration/Scenario/CMakeLists.txt).",
+    "_comment": "시나리오 체인 구성의 선언(Content 기준 경로). _sequentialChains 는 게임 체인에서 떼어 제 체인 Scenario.<팩>.<name> 으로 백엔드를 차례로 도는 시나리오다(GPU 가 무거운 미니게임이라 넷을 함께 돌리면 프레임이 느려져 시한에 닿는다. 프로세스 인자가 같으므로 묶음은 하나다). _runLast 는 체인의 맨 뒤에 두는 시나리오다(모듈 리로드는 코드 이미지를 갈아 끼우므로 그 단계가 남긴 것이 다른 단계에 닿지 않게). _soak 는 긴 부하 실행(라벨 soak, `py -3 -m Scripts load-budget soak`)을 더 세울 부하 시나리오이고 _soakFrames 는 그 실행이 재는 프레임 수다(36000 = 게임 시간 10 분. 묶음 검증에는 없고 메모리 기울기 · 로그만 본다. 언리얼 Gauntlet 의 장시간 테스트 자리). 시나리오 이름 · 접두로 고르지 않는다. 가리키는 시나리오가 없거나 그 체인이 줍는 시나리오가 아니면 구성이 선다(Test/Integration/Scenario/CMakeLists.txt).",
     "_sequentialChains": [
         {
             "name": "shooter3d",
@@ -23,6 +23,7 @@
                 "dev/game/automation/shooter_3d/shooter_3d_dismemberment.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_effect_pool.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_enemy_death.scenario.xml",
+                "dev/game/automation/shooter_3d/shooter_3d_environment.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_fire_look.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_foot_placement.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_gun_handling.scenario.xml",
@@ -47,52 +48,13 @@
                 "dev/game/automation/shooter_3d/shooter_3d_stride_warping.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_ward.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_weapon_switch.scenario.xml",
+                "dev/game/automation/shooter_3d/shooter_3d_xray.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_cross_backend.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_free_camera.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_killcam.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_killcam_play.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_round_trip.scenario.xml",
                 "dev/game/automation/shooter_3d/shooter_3d_replay_seek.scenario.xml"
-            ]
-        },
-        {
-            "name": "failing_new",
-            "scenarios": [
-                "dev/game/automation/boss_raid/ember_keep_raid.scenario.xml",
-                "dev/game/automation/ghost_hunt/ghost_hunt_vhs.scenario.xml",
-                "dev/game/automation/hidden_role/hidden_role.scenario.xml",
-                "dev/game/automation/hub/bomb_mission.scenario.xml",
-                "dev/game/automation/metroidvania/metroidvania_screen_look.scenario.xml",
-                "dev/game/automation/parallel_world/parallel_world.scenario.xml",
-                "dev/game/automation/pixel_town/pixel_town_crt.scenario.xml",
-                "dev/game/automation/sea_voyage/board.scenario.xml",
-                "dev/game/automation/shooter_3d/shooter_3d_leaking_pane.scenario.xml",
-                "dev/game/automation/shooter_3d/shooter_3d_lens_blood.scenario.xml",
-                "dev/game/automation/shooter_3d/shooter_3d_lens_water.scenario.xml",
-                "dev/game/automation/gameplay/action_adventure.scenario.xml",
-                "dev/game/automation/gameplay/cash_shop.scenario.xml",
-                "dev/game/automation/avatar/character_surface.scenario.xml",
-                "dev/game/automation/gameplay/debug_stats.scenario.xml",
-                "dev/game/automation/simulation/force_field.scenario.xml",
-                "dev/game/automation/hollow_ward/hollow_ward.scenario.xml",
-                "dev/game/automation/gameplay/online_guild.scenario.xml",
-                "dev/game/automation/simulation/portal_gun.scenario.xml",
-                "dev/game/automation/world/scene_link.scenario.xml",
-                "dev/game/automation/world/scene_link_world.scenario.xml",
-                "dev/game/automation/shooter_3d/shooter_3d_environment.scenario.xml",
-                "dev/game/automation/shooter_3d/shooter_3d_xray.scenario.xml",
-                "dev/game/automation/gameplay/squad_battle.scenario.xml",
-                "dev/game/automation/gameplay/stealth.scenario.xml",
-                "dev/game/automation/survival_horde/survival_actions.scenario.xml",
-                "dev/game/automation/survival_horde/survival_minigame.scenario.xml",
-                "dev/game/automation/gameplay/survival_siege.scenario.xml",
-                "dev/game/automation/gameplay/taming.scenario.xml",
-                "dev/game/automation/gameplay/taming_growth.scenario.xml",
-                "dev/game/automation/motion/traversal.scenario.xml",
-                "dev/game/automation/velmora/velmora_hero.scenario.xml",
-                "dev/game/automation/voxel_craft/voxel_craft_sandbox.scenario.xml",
-                "dev/game/automation/voxel_craft/voxel_craft_survival.scenario.xml",
-                "dev/game/automation/wild_west/wild_west_store.scenario.xml"
             ]
         }
     ],
