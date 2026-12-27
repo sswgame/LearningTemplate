@@ -172,7 +172,7 @@ namespace sw
         RemovedExpired,     ///< 지속 시간이 끝났다(스택 하나씩 줄어드는 정책의 마지막 스택 포함)
         RemovedByTag,       ///< 태그로 지웠다(다른 이펙트의 `_removeEffectsWithTags` · 코드)
         RemovedExplicitly,  ///< 핸들로 지웠다(영역 이탈 · 상호작용 끝 · 코드)
-        RemovedUnloaded     ///< 실행 계산을 담은 모듈을 내렸다
+        RemovedUnloaded,    ///< 실행 계산을 담은 모듈을 내렸다
     };
 
     /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */

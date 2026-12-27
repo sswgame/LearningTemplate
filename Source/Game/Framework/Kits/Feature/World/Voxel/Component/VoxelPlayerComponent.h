@@ -138,7 +138,7 @@ namespace sw
             Board,
             Dismount, ///< 내려서 옆 칸에 선다
             Abandon,  ///< 죽어서 수레만 비운다
-            PickUp
+            PickUp,
         };
 
         /** @brief 바꿀 블록 하나입니다. 틱이 끝난 뒤 디렉터가 월드에 반영합니다. */

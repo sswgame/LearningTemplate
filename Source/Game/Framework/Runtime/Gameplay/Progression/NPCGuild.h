@@ -27,7 +27,7 @@ namespace sw
         AlreadyMember,
         NotEnoughMoney,
         MissingItem, ///< 의뢰 물건이 모자라다
-        Count
+        Count,
     };
 
     /** @brief 길드의 규칙입니다. */

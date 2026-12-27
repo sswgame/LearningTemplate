@@ -95,7 +95,7 @@ namespace sw
     ENUM()
     enum class RawInputEventKind : uint8
     {
-        SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_KIND_ENUMERATOR )
+        SW_RAW_INPUT_EVENT_KIND_LIST( SW_RAW_INPUT_EVENT_KIND_ENUMERATOR ),
     };
 #undef SW_RAW_INPUT_EVENT_KIND_ENUMERATOR
 

@@ -40,7 +40,7 @@ namespace sw
     enum class CustomizationScreenCommand : uint8
     {
         Apply = 0,
-        Cancel
+        Cancel,
     };
 
     REFLECT( Abstract )

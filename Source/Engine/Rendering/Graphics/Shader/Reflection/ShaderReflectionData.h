@@ -28,7 +28,7 @@ namespace sw
         RwStructuredBuffer,
         RwTexture,
         Unknown,
-        Count
+        Count,
     };
 
     /**
@@ -55,7 +55,7 @@ namespace sw
         Int,
         Uint,
         Bool,
-        Count
+        Count,
     };
 
     /**

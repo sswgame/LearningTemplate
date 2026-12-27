@@ -43,7 +43,7 @@ namespace sw
         RefusedByDependent, ///< 이 변화가 다른 장비의 조건을 깨는데 그 장비가 벗기를 거부한다(`EquipBreakPolicy::RefuseUnequip`)
         EmptySlot,          ///< 벗을 것이 없다
         Excluded,           ///< 다른 칸의 장비와 함께 낄 수 없는 조합이다(`<Exclusive>`)
-        Count
+        Count,
     };
 
     /**

@@ -88,7 +88,7 @@ namespace sw
     {
         Cook = 0,
         Server,
-        Cashier ///< 없으면 쉬는 서버가 계산한다
+        Cashier, ///< 없으면 쉬는 서버가 계산한다
     };
 
     /** @brief 직원 하나입니다. */
@@ -122,7 +122,7 @@ namespace sw
         Eating,
         WaitingCheckout,
         Paid,
-        Left ///< 기다리다 떠났거나 고를 요리가 없었다
+        Left, ///< 기다리다 떠났거나 고를 요리가 없었다
     };
 
     /** @brief 손님 하나입니다. */
@@ -235,7 +235,7 @@ namespace sw
         CustomerLeft,        ///< `_id` 는 성향이다
         StaffLevelUp,        ///< `_id` 는 직원 이름, `_value` 는 새 레벨이다
         IngredientSpoiled,   ///< `_id` 는 재료, `_value` 는 개수이다
-        Count
+        Count,
     };
 
     /** @brief 식당에서 일어난 일을 알리는 이벤트입니다. */

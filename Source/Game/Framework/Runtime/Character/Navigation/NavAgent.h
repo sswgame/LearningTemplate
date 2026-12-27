@@ -39,7 +39,7 @@ namespace sw
         FollowingPath,
         FollowingFlow,
         Arrived,
-        Stuck ///< 오래 못 움직였다. 게임이 다시 경로를 구하거나 포기한다
+        Stuck, ///< 오래 못 움직였다. 게임이 다시 경로를 구하거나 포기한다
     };
 
     /**

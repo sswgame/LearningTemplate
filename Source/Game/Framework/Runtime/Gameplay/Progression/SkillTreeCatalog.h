@@ -163,9 +163,9 @@ namespace sw
         NotEnoughPoints,
         LevelTooLow,
         RequirementMissing,
-        TierLocked,     ///< 트리에 쓴 점수가 모자란다
-        GroupTaken,     ///< 같은 그룹의 다른 스킬을 배웠다
-        RequiredByOther ///< 내리기에서 쓴다. 다른 스킬이 이 랭크를 요구한다
+        TierLocked,      ///< 트리에 쓴 점수가 모자란다
+        GroupTaken,      ///< 같은 그룹의 다른 스킬을 배웠다
+        RequiredByOther, ///< 내리기에서 쓴다. 다른 스킬이 이 랭크를 요구한다
     };
 
     /**

@@ -118,7 +118,7 @@ namespace sw
         Build,      ///< 일꾼이 그 위치에 건물을 짓는다. 이미 놓인 건물이면 이어서 짓는다
         Hold,       ///< 제자리를 지키며 사거리 안의 적만 공격한다
         Patrol,     ///< 두 지점을 공격 이동으로 오간다(끝나지 않는다)
-        Enter       ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
+        Enter,      ///< 건물 · 수송에 탄다. 공병 · 첩보원이면 적 건물에 들어가 일한다
     };
 
     /** @brief 유닛의 태세입니다(AoE 의 공격 · 방어 · 공격 안 함). 제자리 지키기는 `RTSOrderKind::Hold` 다. */
@@ -127,7 +127,7 @@ namespace sw
     {
         Aggressive = 0, ///< 시야 안의 적을 쫓는다
         Defensive,      ///< 사거리 안의 적만 친다(쫓지 않는다)
-        Passive         ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
+        Passive,        ///< 스스로 고르거나 반격하지 않는다(명령한 공격은 한다)
     };
 
     /** @brief 명령 하나입니다. */
@@ -155,7 +155,7 @@ namespace sw
         NotEnoughSupply,
         TechRequired,
         QueueFull,
-        InvalidPlacement
+        InvalidPlacement,
     };
 
     /** @brief 일꾼의 채취 단계입니다. */
@@ -164,7 +164,7 @@ namespace sw
         ToResource = 0,
         Waiting, ///< 다른 일꾼이 캐는 중이라 기다린다
         Harvesting,
-        Returning
+        Returning,
     };
 
     /** @brief 유닛 하나에 듣는 연구 · 진영 보너스의 합입니다(`RTSUnitDef` 의 Research 칸). */
@@ -275,7 +275,7 @@ namespace sw
             SuperweaponReady,    ///< 초무기 충전이 끝났다(모두에게 알린다)
             SuperweaponLaunched, ///< 초무기를 쐈다. `_position` 이 착탄점이다(모두에게 알린다)
             Captured,            ///< 건물을 빼앗겼다. `_player` 는 빼앗긴 쪽, `_unit` 은 건물
-            Infiltrated          ///< 첩보원이 일했다. `_player` 는 당한 쪽, `_value` 는 훔친 광물
+            Infiltrated,         ///< 첩보원이 일했다. `_player` 는 당한 쪽, `_value` 는 훔친 광물
         };
         hashed_string   _defID{};
         float3          _position{};

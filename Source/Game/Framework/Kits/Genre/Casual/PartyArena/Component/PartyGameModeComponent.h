@@ -39,7 +39,7 @@ namespace sw
     {
         Round = 0,    ///< 라운드를 겨루는 중
         Intermission, ///< 라운드 사이에 쉰다
-        Finished      ///< 우승자가 정해졌다(무승부면 우승자가 없다)
+        Finished,     ///< 우승자가 정해졌다(무승부면 우승자가 없다)
     };
 
     /**

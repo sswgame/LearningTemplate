@@ -75,7 +75,7 @@ namespace sw::editor
     {
         None = 0,
         Passed,
-        Failed
+        Failed,
     };
 
     /** @brief 읽기 단계가 채우는 파일 하나입니다(`CatalogFileSession::readDocument`). */

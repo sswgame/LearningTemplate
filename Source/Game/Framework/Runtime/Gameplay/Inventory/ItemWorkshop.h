@@ -32,7 +32,7 @@ namespace sw
         Success    ENUMERATOR( DisplayName = "Enhancement succeeded." ),                      ///< 한 단계 올랐다
         Kept       ENUMERATOR( DisplayName = "Enhancement failed. The level is unchanged." ), ///< 실패했고 단계는 그대로다
         Downgraded ENUMERATOR( DisplayName = "Enhancement failed and the level dropped." ),   ///< 실패해 한 단계 내려갔다
-        Destroyed  ENUMERATOR( DisplayName = "The item was destroyed." )                      ///< 실패해 장비가 사라졌다
+        Destroyed  ENUMERATOR( DisplayName = "The item was destroyed." ),                     ///< 실패해 장비가 사라졌다
     };
 
     /**

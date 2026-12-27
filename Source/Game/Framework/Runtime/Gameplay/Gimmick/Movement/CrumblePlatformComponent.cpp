@@ -23,7 +23,7 @@ namespace sw
     {
         Solid = 0, ///< 서 있을 수 있다
         Shaking,   ///< 누군가 올라섰다. `_crumbleDelay` 뒤에 무너진다
-        Fallen     ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
+        Fallen,    ///< 몸이 꺼졌다. `_respawnDelay` 뒤에 복원되며, 0 이면 복원되지 않는다
     };
 
     /** @class CrumblePlatformComponent */

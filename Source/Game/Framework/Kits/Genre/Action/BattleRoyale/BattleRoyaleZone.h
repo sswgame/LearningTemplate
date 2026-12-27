@@ -43,7 +43,7 @@ namespace sw
     {
         Waiting = 0, ///< 다음 원이 드러나 있고 아직 줄지 않는다
         Shrinking,   ///< 지금 원이 다음 원으로 보간되는 중이다
-        Final        ///< 마지막 원이다(더 줄지 않는다)
+        Final,       ///< 마지막 원이다(더 줄지 않는다)
     };
 
     /** @brief 자기장에서 생긴 일입니다. */
@@ -54,7 +54,7 @@ namespace sw
         {
             NextZoneRevealed = 0, ///< _phase 단계의 다음 원이 정해졌다(앞 단계가 다 줄었다)
             ShrinkStarted,
-            FinalZone ///< 마지막 단계까지 다 줄었다
+            FinalZone, ///< 마지막 단계까지 다 줄었다
         };
         float2  _center{};
         float32 _radius{ 0.0f };

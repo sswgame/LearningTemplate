@@ -34,7 +34,7 @@ namespace sw
         NoRoom,
         Nothing, ///< 받을 돈 · 물건이 없다
         Bound,   ///< 귀속 아이템이다
-        Count
+        Count,
     };
 
     /** @brief 노점의 규칙입니다. */

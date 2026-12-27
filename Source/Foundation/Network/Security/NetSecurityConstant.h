@@ -31,8 +31,8 @@ namespace sw
     ENUM()
     enum class NetAEADAlgorithm : uint8
     {
-        AES256Gcm = 0,   ///< AES-NI 가 있는 x64 의 기본값.
-        ChaCha20Poly1305 ///< AES 가속이 없는 장치.
+        AES256Gcm = 0,    ///< AES-NI 가 있는 x64 의 기본값.
+        ChaCha20Poly1305, ///< AES 가속이 없는 장치.
     };
 
     /** @brief TLS 버전입니다. 서비스 스트림은 1.3 만 쓰며, 1.2 는 다운그레이드 거절 테스트에만 씁니다. */
@@ -40,7 +40,7 @@ namespace sw
     enum class TLSVersion : uint8
     {
         TLS12 = 0,
-        TLS13
+        TLS13,
     };
 
     /** @brief TLS 세션의 상태입니다. */
@@ -50,7 +50,7 @@ namespace sw
         Handshaking = 0, ///< 핸드셰이크 중이다. 쓴 평문은 모아 둔다.
         Established,     ///< 평문을 주고받는다.
         Failed,          ///< 핸드셰이크나 레코드 검증에 실패했다(변조, 신뢰 실패, 버전 불일치). 연결을 끊는다.
-        Closed           ///< close_notify 를 보냈거나 받았다.
+        Closed,          ///< close_notify 를 보냈거나 받았다.
     };
 
     /** @brief X25519 키 쌍입니다. 비밀 키는 다 쓰면 `secureZero` 로 지웁니다. */
@@ -68,7 +68,7 @@ namespace sw
     enum class NetSignatureAlgorithm : uint8
     {
         RsaPkcs1SHA256 = 0, ///< RS256. RSASSA-PKCS1-v1_5와 SHA-256.
-        EcdsaP256Sha256     ///< ES256. P-256과 SHA-256이며, 서명은 r과 s를 이은 값이다(각 32바이트, JWS 형식이고 DER 이 아니다).
+        EcdsaP256Sha256,    ///< ES256. P-256과 SHA-256이며, 서명은 r과 s를 이은 값이다(각 32바이트, JWS 형식이고 DER 이 아니다).
     };
 
     /** @brief 공개 키의 구성 요소입니다(JWK 의 n, e 또는 x, y). 모두 빅 엔디언 바이트입니다. */

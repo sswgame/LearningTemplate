@@ -73,7 +73,7 @@ namespace sw
         Glide,      ///< 우산을 펴서 떨어지는 속도 상한과 중력이 줄어든다
         Grapple,    ///< 갈고리 진자 운동
         Drill,      ///< 흙 속 굴착
-        WallRun     ///< 벽을 타고 달려 오른다
+        WallRun,    ///< 벽을 타고 달려 오른다
     };
 
     /** @brief 한 틱의 입력입니다. */

@@ -42,7 +42,7 @@ namespace sw
                 Water,
                 Sow,
                 Till,
-                Count
+                Count,
             };
             static constexpr auto kArrTileKey = EnumArray<TileJob, BlackboardKey<float3>>::makeKeyed( {
                 {TileJob::Harvest, "HarvestTile"},

@@ -77,7 +77,7 @@ namespace sw
             HoldBroken, ///< 롱노트를 끝 창보다 먼저 뗐다(끝 놓침의 `Judged` 에 이어 온다)
             EmptyPress, ///< 칠 노트가 없거나 너무 이른 누름이며 소리만 낸다
             Cleared,
-            Failed
+            Failed,
         };
         hashed_string   _grade{};
         float32         _offset{ 0.0f }; ///< 누른 시각에서 판정 시각을 뺀 값이다(Miss 는 0)

@@ -129,7 +129,7 @@ namespace sw::editor
             Popup = 0,  ///< `EndPopup`
             Tooltip,    ///< `EndTooltip`
             DragSource, ///< `EndDragDropSource`
-            DragTarget  ///< `EndDragDropTarget`
+            DragTarget, ///< `EndDragDropTarget`
         };
         ScopedEditorPopup( bool bOpen, Kind kind )
             : _kind( kind )

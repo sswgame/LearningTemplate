@@ -171,7 +171,7 @@ namespace sw
         Current,     ///< 지금 원문의 번역이며 화면에 나옵니다.
         Stale,       ///< 원문이 바뀐 뒤의 번역입니다.
         Review,      ///< 검토 표시가 있습니다.
-        Orphan       ///< 원문 테이블에 없는 키의 번역입니다.
+        Orphan,      ///< 원문 테이블에 없는 키의 번역입니다.
     };
 
     /**
@@ -208,7 +208,7 @@ namespace sw
     enum class LocalizationAssetValueKind : uint8
     {
         Text = 0, ///< 키이거나 텍스트 그대로 — 텍스트면 원문 표에 넣는다
-        Key       ///< 키 참조 — 원문 표에 있어야 한다
+        Key,      ///< 키 참조 — 원문 표에 있어야 한다
     };
 
     /**

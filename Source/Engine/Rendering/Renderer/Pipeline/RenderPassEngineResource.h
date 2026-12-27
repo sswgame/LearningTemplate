@@ -34,7 +34,7 @@ namespace sw
         CullLODState,                  ///< 컬링의 LOD 상태
         OccludedOrders,                ///< 앞 단계에서 가려진 차례(2 단계 가림)
         SceneDepthAttachment,          ///< 장면 깊이 첨부의 깊이 쓰기 — 첨부라 뷰 그래프 자원이 아니다(부르는 쪽이 첨부 접근으로 더한다)
-        Count
+        Count,
     };
     static_assert( static_cast<uint32>( RenderPassEngineResource::Count ) <= std::numeric_limits<uint32>::digits, "엔진 자원 칸은 uint32 비트 집합이다" );
 } // namespace sw

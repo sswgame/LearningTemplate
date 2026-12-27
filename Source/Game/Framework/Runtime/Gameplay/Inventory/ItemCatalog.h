@@ -126,7 +126,7 @@ namespace sw
     {
         Keep,      ///< 재료 · 비용만 잃는다
         Downgrade, ///< 한 단계 내려간다
-        Destroy    ///< 장비가 사라진다(끼운 것은 가방으로 돌아온다)
+        Destroy,   ///< 장비가 사라진다(끼운 것은 가방으로 돌아온다)
     };
 
     /** @brief 강화 한 단계(`<Level success gold fail><Stats/><Material item count/><Salvage item count/></Level>`)입니다. N 번째 줄이 +N 이다. */

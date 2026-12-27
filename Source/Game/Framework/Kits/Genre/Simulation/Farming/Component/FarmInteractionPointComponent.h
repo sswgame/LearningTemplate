@@ -25,7 +25,7 @@ namespace sw
         Animal,  ///< 가축. id 는 가축 id
         Project, ///< 마을 복구 게시판. id 는 사업 id
         Stall,   ///< 가판대. id 는 파는 아이템
-        Kitchen  ///< 부엌. 가공 장치와 같되 요리 레벨이 오른다
+        Kitchen, ///< 부엌. 가공 장치와 같되 요리 레벨이 오른다
     };
 
     /**

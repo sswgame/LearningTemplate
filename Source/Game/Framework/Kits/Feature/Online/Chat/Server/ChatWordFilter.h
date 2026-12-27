@@ -50,7 +50,7 @@ namespace sw
     enum class ChatFilterMode : uint8
     {
         Mask = 0, ///< 걸린 코드 포인트를 '*' 로 가린다
-        Reject    ///< 걸리면 글 전체를 거절한다
+        Reject,   ///< 걸리면 글 전체를 거절한다
     };
 
     /** @brief 필터링 판정 결과입니다. */
@@ -59,7 +59,7 @@ namespace sw
         Clean = 0,
         Masked,
         Rejected,
-        InvalidText ///< 잘못된 UTF-8 이다
+        InvalidText, ///< 잘못된 UTF-8 이다
     };
 
     /**

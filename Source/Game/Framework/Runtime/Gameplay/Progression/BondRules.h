@@ -26,7 +26,7 @@ namespace sw
         UnknownActivity, ///< 규칙에 없는 활동
         DailyLimit,      ///< 그 활동을 오늘 더 못 한다
         WeeklyLimit,     ///< 그 활동을 이번 주에 더 못 한다
-        DailyCap         ///< 오늘 오를 수 있는 양을 다 채웠다
+        DailyCap,        ///< 오늘 오를 수 있는 양을 다 채웠다
     };
 
     /** @brief 단계 하나입니다. 값이 `_minValue` 이상이면 이 단계입니다. */

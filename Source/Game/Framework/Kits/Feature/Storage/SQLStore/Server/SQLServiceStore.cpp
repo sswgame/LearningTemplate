@@ -64,7 +64,7 @@ namespace sw
             {
                 ReadWrite = 0, ///< 호출마다 그때를 읽고, 커밋은 쓰기 트랜잭션이다
                 SnapshotRead,  ///< 연 읽기 전용 트랜잭션 안에서 읽는다 — 커밋은 Invalid
-                Unusable       ///< 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable(시점이 섞인 읽기로 대신하지 않는다)
+                Unusable,      ///< 스냅샷 트랜잭션을 열지 못했다 — 모든 호출이 Unavailable(시점이 섞인 읽기로 대신하지 않는다)
             };
 
             /** @brief 워커의 SQL 연결을 일 하나가 도는 동안 `IServiceStoreConnection` 으로 보이게 합니다. */

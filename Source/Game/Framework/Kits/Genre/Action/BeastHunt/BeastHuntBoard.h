@@ -22,7 +22,7 @@ namespace sw
     enum class BeastHuntBoardSide : uint8
     {
         Hunter = 0, ///< 플레이어
-        Beast
+        Beast,
     };
 
     /** @brief 판의 결과입니다(플레이어 기준). */
@@ -31,7 +31,7 @@ namespace sw
     {
         Playing = 0,
         Won,
-        Lost
+        Lost,
     };
 
     /** @brief 말 종류 하나입니다(`<Piece/>`). */

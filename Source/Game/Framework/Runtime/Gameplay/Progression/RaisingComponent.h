@@ -34,7 +34,7 @@ namespace sw
         Resting,         ///< 다쳐서 피로가 드는 활동은 못 한다
         ConditionFailed, ///< 활동 조건(`_requires`)이 거짓
         NoMaterial,      ///< 먹이 · 재료(`_cost`)가 같은 오브젝트의 인벤토리에 없다
-        Count
+        Count,
     };
 
     /** @brief 활동이 올리는 능력치 하나입니다. */

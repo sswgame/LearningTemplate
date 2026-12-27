@@ -39,7 +39,7 @@ namespace sw
         Checkpoint,   ///< 체크포인트에 닿았다(되돌리기의 기준)
         BeforeBoss,   ///< 보스 방 · 큰 싸움 앞
         Quit,         ///< 게임을 끈다
-        Manual        ///< 게임 코드가 직접 불렀다
+        Manual,       ///< 게임 코드가 직접 불렀다
     };
 
     /**

@@ -28,7 +28,7 @@ namespace sw
         OverLoanLimit,
         NoDebt,
         Overflow, ///< 받는 쪽 잔액이 int64 를 넘는다
-        Count
+        Count,
     };
 
     /** @brief 계좌의 통화 · 이율 · 대출 한도입니다. 이율은 하루 만분율(100 = 1%)입니다. */

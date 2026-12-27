@@ -17,7 +17,7 @@ namespace sw::editor
     enum class EditorPlaySessionKind : uint8
     {
         Play = 0,
-        Simulate
+        Simulate,
     };
 
     /** @brief 재생 단추 뒤의 묶음입니다. 줄에 들지 않는 묶음부터 끝까지 넘침 펼침으로 옮긴다. */
@@ -25,7 +25,7 @@ namespace sw::editor
     {
         SessionParams = 0, ///< 카메라에서 시작 · 시간 배율 · 자동 플레이
         RenderDoc,
-        Count
+        Count,
     };
 
     /** @brief 툴바가 프레임 사이에 기억하는 보기 값입니다(기록하지 않는다). */

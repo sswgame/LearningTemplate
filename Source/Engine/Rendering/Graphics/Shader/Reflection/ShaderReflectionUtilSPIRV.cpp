@@ -30,8 +30,8 @@ namespace sw
                     Image,
                     Sampler,
                     SampledImage,
-                    Array,       ///< OpTypeArray. _subTypeID 원소, _count 길이(상수 id 를 풀어 둔 값), _arrayStride
-                    RuntimeArray ///< OpTypeRuntimeArray. 무제한 배열(bindless `T name[]`)
+                    Array,        ///< OpTypeArray. _subTypeID 원소, _count 길이(상수 id 를 풀어 둔 값), _arrayStride
+                    RuntimeArray, ///< OpTypeRuntimeArray. 무제한 배열(bindless `T name[]`)
                 };
 
                 Kind              _kind  = Kind::Unknown;

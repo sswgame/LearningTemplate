@@ -16,7 +16,7 @@ namespace sw
     {
         Friendly = 0, ///< 같은 팀
         Neutral,      ///< 어느 한쪽이 팀 없음
-        Hostile       ///< 다른 팀
+        Hostile,      ///< 다른 팀
     };
 
     inline constexpr int32 kNoTeam = constant::invalid_index::kInt32; ///< 팀 없음. 누구와도 중립이다

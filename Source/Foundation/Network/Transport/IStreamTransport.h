@@ -221,7 +221,7 @@ namespace sw
     {
         Deliver = 0, ///< 멈추지 않았고 든 것이 없다 — 받은 바이트를 바로 위 층에 넘긴다
         Held,        ///< 들었다(멈췄거나, 먼저 든 것이 아직 넘어가지 않아 순서를 지킨다)
-        Overflow     ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
+        Overflow,    ///< 상한을 넘었다 — 들지 않았다, 연결을 닫는다
     };
 
     class SW_API StreamReceiveHold

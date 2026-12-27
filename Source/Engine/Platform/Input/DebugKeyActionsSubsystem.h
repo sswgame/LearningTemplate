@@ -33,7 +33,7 @@ namespace sw
         ReloadShaders = 0, ///< `InputMapDefaults::kReloadShadersAction`
         ReloadGame,        ///< `InputMapDefaults::kReloadGameAction`
         ReloadEditor,      ///< `InputMapDefaults::kReloadEditorAction`(에디터 모드만)
-        Count
+        Count,
     };
 
     /**

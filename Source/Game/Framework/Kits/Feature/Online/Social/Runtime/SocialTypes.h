@@ -49,7 +49,7 @@ namespace sw
         BaseProtected,    ///< 전쟁 직후 보호 기간이다
         WarInProgress,    ///< 그 거점은 이미 전쟁 중이다
         NodeRequired,     ///< 성은 거점(Node)을 가진 길드만 노린다
-        Count
+        Count,
     };
 
     /**
@@ -68,7 +68,7 @@ namespace sw
         Outgoing, ///< 내가 신청했다
         Incoming, ///< 신청을 받았다
         Blocked,  ///< 내가 막았다
-        Count
+        Count,
     };
 
     /** @brief 관계 한 줄입니다. 응답(`SocialLinksReply`)에 스키마 결합형으로 실립니다. */
@@ -93,7 +93,7 @@ namespace sw
         Away    ENUMERATOR( DisplayName = "away" ),
         Busy    ENUMERATOR( DisplayName = "busy" ),
         InGame  ENUMERATOR( DisplayName = "in game" ),
-        Count
+        Count,
     };
 
     /**
@@ -124,7 +124,7 @@ namespace sw
         PresenceChanged, ///< 친구의 접속 상태가 바뀌었다
         GuildInvited,    ///< 길드 초대이다. 상대는 초대한 사람이고 길드는 `_guildID` 이다
         GuildChanged,    ///< 멤버, 역할, 공지가 바뀌었다. 다시 조회해야 하며, 내보내졌다면 조회 결과가 NotInGuild 이다
-        Count
+        Count,
     };
 
     /** @brief 알림 하나입니다. 알림(`SocialMethod::Notification`)의 본문입니다. 받는 사람(`_recipientID`)은 `PROPERTY` 가 아니어서 와이어에 싣지 않으며, 서버가 고른 연결로 전달됩니다. */
@@ -159,7 +159,7 @@ namespace sw
         Member = 0,
         Officer, ///< 초대, 공지, 멤버 내보내기를 할 수 있다
         Master,  ///< 길드에 하나뿐이다. 역할 바꾸기와 길드장 넘기기를 할 수 있고, 혼자일 때만 떠날 수 있으며 그러면 길드가 해산된다
-        Count
+        Count,
     };
 
     /** @brief 길드 멤버 하나입니다. */
@@ -268,7 +268,7 @@ namespace sw
         ExperienceBonus = 0, ///< 납품 · 출석 · 퀘스트의 길드 경험치
         FundsBonus,          ///< 납품 · 출석 · 퀘스트의 길드 자금
         WarScoreBonus,       ///< 거점 전쟁 점수
-        Count
+        Count,
     };
 
     /** @brief 길드 퀘스트가 세는 일입니다. 서버가 스스로 아는 일만 있습니다. */
@@ -277,7 +277,7 @@ namespace sw
     {
         Donation = 0, ///< 납품한 재화
         CheckIn,      ///< 출석한 사람 · 날
-        Count
+        Count,
     };
 
     /** @brief 이번 기간의 길드 퀘스트 하나입니다. */
@@ -320,7 +320,7 @@ namespace sw
     {
         Node = 0, ///< 거점전의 대상
         Castle,   ///< 공성전의 대상. 거점을 가진 길드만 노린다
-        Count
+        Count,
     };
 
     /** @brief 거점 하나의 정의와 점유 · 전쟁 상태입니다. */

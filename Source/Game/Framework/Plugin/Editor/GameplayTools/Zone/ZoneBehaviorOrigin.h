@@ -19,7 +19,7 @@ namespace sw::editor
         Changed   ENUMERATOR( DisplayName = "changed here" ),  ///< 이 자리가 칸 몇 개를 바꿨다
         Replaced  ENUMERATOR( DisplayName = "replaced here" ), ///< 이 자리가 통째로 바꿨다
         Added     ENUMERATOR( DisplayName = "added here" ),    ///< 이 자리가 더했다
-        Removed   ENUMERATOR( DisplayName = "removed here" )   ///< 이 자리가 뺐다
+        Removed   ENUMERATOR( DisplayName = "removed here" ),  ///< 이 자리가 뺐다
     };
 
     /** @brief 모듈 줄의 출처를 가르는 규칙입니다. */

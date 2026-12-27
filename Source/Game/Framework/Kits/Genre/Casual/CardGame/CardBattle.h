@@ -37,7 +37,7 @@ namespace sw
         Damage = 0, ///< 상대의 방어를 먼저 깎고, 남은 만큼 체력을 깎는다
         Block,      ///< 내 방어를 올린다(내 다음 턴이 시작되면 사라진다)
         Draw,
-        Energy
+        Energy,
     };
 
     /** @brief 효과 하나입니다. 데이터는 `종류:양` 이다(`effects="Damage:6,Block:4"`). */

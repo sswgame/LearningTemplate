@@ -195,7 +195,7 @@ namespace sw
 #define SW_TILE_FLAG_LAYER_ENUMERATOR( id, xmlAttribute, onColorRGB, offColorRGB, defaultValue ) id,
         SW_TILE_FLAG_LAYER_LIST( SW_TILE_FLAG_LAYER_ENUMERATOR )
 #undef SW_TILE_FLAG_LAYER_ENUMERATOR
-        Count /**< 개수를 세는 용도입니다. 레이어가 아닙니다. */
+        Count, /**< 개수를 세는 용도입니다. 레이어가 아닙니다. */
     };
 
     /** @brief 플래그 레이어 수입니다. */

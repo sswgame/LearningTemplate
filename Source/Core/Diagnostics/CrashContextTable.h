@@ -37,7 +37,7 @@ namespace sw
         GPULastPass,          ///< 장치 소실 때 GPU 가 시작한 마지막 패스
         GPULastRecordedPass,  ///< 장치 소실 때 마지막으로 기록한 패스
         GPULostBackend,       ///< 장치를 잃은 백엔드
-        Count
+        Count,
     };
 
     /**

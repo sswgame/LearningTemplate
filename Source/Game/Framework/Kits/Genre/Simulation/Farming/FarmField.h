@@ -69,7 +69,7 @@ namespace sw
         NotReady,       ///< 아직 덜 자랐다(거두기)
         UnknownSeed,    ///< 카탈로그에 없는 씨앗이다
         OutOfSeason,    ///< 지금 계절에 자라지 않는 씨앗이다
-        BagFull         ///< 거둔 것을 다 담을 자리가 가방에 없다(거두기)
+        BagFull,        ///< 거둔 것을 다 담을 자리가 가방에 없다(거두기)
     };
 
     /** @brief 흙 모습입니다. 밭 뷰 둘(`FarmFieldViewComponent` · `FarmPlotViewComponent`)이 같은 판정(`FarmTile::getSoilState`)을 쓴다. */
@@ -78,7 +78,7 @@ namespace sw
         Grass = 0, ///< 갈지 않았다
         Tilled,    ///< 갈았다
         Watered,   ///< 갈고 오늘 물을 받았다
-        Count
+        Count,
     };
 
     /** @brief 밭 타일 하나입니다. */

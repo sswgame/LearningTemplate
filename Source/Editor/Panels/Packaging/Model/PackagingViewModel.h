@@ -29,7 +29,7 @@ namespace sw::editor
         Idle = 0,
         Running,
         Succeeded,
-        Failed
+        Failed,
     };
 
     /** @brief 출력에서 읽은 진행입니다. */

@@ -44,7 +44,7 @@ namespace sw
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE
         kCount,
-        kNone ///< 내장 타입이 아니다(열거형 · 구조체)
+        kNone, ///< 내장 타입이 아니다(열거형 · 구조체)
     };
 
     /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
@@ -146,7 +146,7 @@ namespace sw
 #define SW_REFLECT_BUILTIN_KIND_ENUMERATOR( id ) id,
         SW_REFLECT_BUILTIN_KIND_LIST( SW_REFLECT_BUILTIN_KIND_ENUMERATOR )
 #undef SW_REFLECT_BUILTIN_KIND_ENUMERATOR
-        Count ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
+        Count, ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
 
     /**

@@ -81,7 +81,7 @@ namespace sw::editor
         {
             None,
             Commit, ///< 입력 칸을 떠날 때 값이 바뀌었다(`outCommitted`)
-            Unset   ///< 휠클릭 되돌리기나 맥락 메뉴의 Unset
+            Unset,  ///< 휠클릭 되돌리기나 맥락 메뉴의 Unset
         };
         /**
          * @brief 고칠 수 있는 칸 하나와 그 휠클릭 되돌리기(EditorUI R10) · Unset 맥락 메뉴를 그립니다. 행 칸과 자식 칸이 함께 쓴다.

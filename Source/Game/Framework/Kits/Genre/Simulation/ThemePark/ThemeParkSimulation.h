@@ -122,7 +122,7 @@ namespace sw
         Queuing,     ///< 줄 서 있다
         Riding,      ///< 타고 있다
         Leaving,     ///< 정문으로 걷는다
-        Left         ///< 공원을 떠났다(다음 갱신에 목록에서 빠진다)
+        Left,        ///< 공원을 떠났다(다음 갱신에 목록에서 빠진다)
     };
 
     /** @brief 손님의 마지막 생각입니다. 롤러코스터 타이쿤의 "생각" 말풍선에 해당하며, 게임이 세어서 보여 줍니다. */
@@ -142,7 +142,7 @@ namespace sw
         DirtyPaths,    ///< 길이 더럽다
         Accident,      ///< 사고를 당했다
         AnimalLoose,   ///< 동물이 탈출했다
-        Count
+        Count,
     };
 
     /** @brief 손님 한 명입니다. */

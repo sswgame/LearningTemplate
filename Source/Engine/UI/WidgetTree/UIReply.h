@@ -22,7 +22,7 @@ namespace sw
     enum class UIRoutePhase : uint8
     {
         Tunnel,
-        Bubble
+        Bubble,
     };
 
     /** @brief 포인터 이벤트의 종류입니다. Enter 와 Leave 는 경로를 타지 않는 알림(`Widget::onHoverChanged`)이라 여기에 없습니다. */
@@ -32,7 +32,7 @@ namespace sw
         Down,
         Up,
         Move,
-        Wheel
+        Wheel,
     };
 
     /**

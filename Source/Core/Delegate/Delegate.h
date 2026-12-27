@@ -39,7 +39,7 @@ namespace sw
         {
             Copy,
             Move,
-            Destroy
+            Destroy,
         };
 
         using manager_function = void* ( * )( DelegateManagerOp, void*, const void* );

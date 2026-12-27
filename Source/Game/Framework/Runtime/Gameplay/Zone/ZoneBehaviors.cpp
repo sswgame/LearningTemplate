@@ -44,7 +44,7 @@ namespace sw
         Stay,      ///< 머무는 동안 `interval` 초마다(0 = 매 프레임)
         Exit,      ///< 나가는 순간
         Became,    ///< 조건이 `delay` 초 이어서 참이 된 순간 한 번
-        Lost       ///< 참이던 조건이 거짓이 되거나 나가는 순간 한 번
+        Lost,      ///< 참이던 조건이 거짓이 되거나 나가는 순간 한 번
     };
 
     /** @brief 물리 필드 모듈(`PhysicsField`)의 방향 종류입니다(칸 `direction`). */
@@ -54,15 +54,15 @@ namespace sw
         Uniform = 0, ///< 축(`axis`) 한 방향
         ToCenter,    ///< 당김 중심으로(수평)
         Swirl,       ///< 중심 둘레의 접선(위에서 보면 시계 반대)
-        Flow         ///< 대상 자리의 흐름 방향
+        Flow,        ///< 대상 자리의 흐름 방향
     };
 
     /** @brief 지역이 정하는 중력의 위 방향입니다. */
     ENUM()
     enum class ZoneGravityUp : uint8
     {
-        Scene = 0, ///< 장면 중력 그대로(월드 위)
-        FromCenter ///< 지역 중심에서 바깥 — 행성 · 둥근 지형. 캐릭터 · 강체가 중심 쪽으로 떨어지고 표면을 걷는다
+        Scene = 0,  ///< 장면 중력 그대로(월드 위)
+        FromCenter, ///< 지역 중심에서 바깥 — 행성 · 둥근 지형. 캐릭터 · 강체가 중심 쪽으로 떨어지고 표면을 걷는다
     };
 
     /** @brief 표면 도장 모듈(`SurfaceStamp`)이 찍는 자리입니다(칸 `at`). */
@@ -70,7 +70,7 @@ namespace sw
     enum class ZoneStampAnchor : uint8
     {
         Target = 0, ///< 대상의 발
-        Center      ///< 당김 중심
+        Center,     ///< 당김 중심
     };
 
     namespace
@@ -175,7 +175,7 @@ namespace sw
                 Interval,
                 Delay,
                 Do,
-                SlotCount
+                SlotCount,
             };
 
             static ZoneActionEvent readOn( const ZoneEventContext& context ) { return context._pModule->getEnum<ZoneActionEvent>( On ); }
@@ -308,7 +308,7 @@ namespace sw
                 FluidDensity,
                 Friction,
                 Up,
-                SlotCount
+                SlotCount,
             };
 
             /** @brief 대상 자리의 방향(단위)입니다. 정할 수 없으면(중심 위 · 축 0 · 흐름 없음) 0 입니다. */
@@ -368,7 +368,7 @@ namespace sw
             {
                 Key = 0,
                 Value,
-                SlotCount
+                SlotCount,
             };
 
             static void write( const ZoneEventContext& context, float32 value )
@@ -423,7 +423,7 @@ namespace sw
             {
                 Key = 0,
                 Value,
-                SlotCount
+                SlotCount,
             };
 
             /**
@@ -489,7 +489,7 @@ namespace sw
                 Agents,
                 Cost,
                 Blocked,
-                SlotCount
+                SlotCount,
             };
         };
 
@@ -529,7 +529,7 @@ namespace sw
             {
                 Channel = 0,
                 Rate,
-                SlotCount
+                SlotCount,
             };
         };
 
@@ -614,7 +614,7 @@ namespace sw
                 ArmCount,
                 At,
                 Interval,
-                SlotCount
+                SlotCount,
             };
 
             /** @brief 칸 사이 규칙에 드는 칸(`SurfaceStampDef::validate` · `isSet`) 중 문맥을 읽는 것이 있으면 true 입니다 — 규칙을 찍을 때 본다. */

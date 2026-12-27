@@ -48,8 +48,8 @@ namespace sw
     ENUM()
     enum class ElementStatusKind : uint8
     {
-        Age = 0,  ///< 붙은 뒤 지난 스텝 수. 0 부터 늘어나고 255 에서 멈춘다. 타는 중 상태에 쓴다
-        Countdown ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
+        Age = 0,   ///< 붙은 뒤 지난 스텝 수. 0 부터 늘어나고 255 에서 멈춘다. 타는 중 상태에 쓴다
+        Countdown, ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
     };
 
     /** @brief 스텝 규칙의 종류입니다. 테이블에 적힌 순서대로 같은 스텝 시작 상태를 보고 모은 뒤, 같은 순서로 적용합니다. */
@@ -57,7 +57,7 @@ namespace sw
     {
         Expire = 0, ///< 상태가 재질 수치(`stepsParam`)만큼 오래되면 셀을 비우고 재질을 바꾼다(다 타서 맨땅이 됨)
         Convert,    ///< 상태가 있는 셀의 네 이웃 중 `neighbor` 재질을 다른 재질로 바꾼다(열이 얼음을 녹임)
-        Spread      ///< 상태가 `after` 스텝 지난 셀에서 이웃의 `to` 플래그 재질로 상태를 옮긴다(불이 번짐)
+        Spread,     ///< 상태가 `after` 스텝 지난 셀에서 이웃의 `to` 플래그 재질로 상태를 옮긴다(불이 번짐)
     };
 
     /** @brief 번짐 형태입니다. */
@@ -65,7 +65,7 @@ namespace sw
     enum class ElementSpreadPattern : uint8
     {
         Neighbors4 = 0, ///< 항상 네 이웃
-        Wind            ///< 바람이 있으면 바람 쪽 한 셀(대각 포함, `crosswind` 이면 바람의 양옆도), 없으면 네 이웃
+        Wind,           ///< 바람이 있으면 바람 쪽 한 셀(대각 포함, `crosswind` 이면 바람의 양옆도), 없으면 네 이웃
     };
 
     /** @brief 재질의 이름 붙은 수치 하나입니다. */

@@ -76,7 +76,7 @@ namespace sw
         Achievements,
         SeasonResult,
         ScoresOf,
-        AchievementProgress
+        AchievementProgress,
     };
 
     /** @brief 로직의 결과입니다. 업무 결과(`LeaderboardResult`) 또는 공통 범주(`OnlineError` — 범위 밖 요청 · 일시 장애 · 경합)입니다. */

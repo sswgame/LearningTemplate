@@ -30,7 +30,7 @@ namespace sw
         enum class Alignment : uint8
         {
             Right,
-            Left
+            Left,
         };
 
         /** @brief 정수의 기수입니다. HexUpper 는 대문자 A-F 입니다. */
@@ -40,14 +40,14 @@ namespace sw
             Octal    = 8,
             Decimal  = 10,
             Hex      = 16,
-            HexUpper = 17
+            HexUpper = 17,
         };
 
         /** @brief 너비를 채울 문자입니다. */
         enum class Padding : uint8
         {
             Space,
-            Zero
+            Zero,
         };
 
     private:

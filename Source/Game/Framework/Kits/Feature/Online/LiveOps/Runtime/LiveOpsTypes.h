@@ -27,7 +27,7 @@ namespace sw
     enum class LiveOpsResult : uint8
     {
         Ok = 0,
-        Count
+        Count,
     };
 
     /** @brief 서버 로직의 결과입니다. 업무 결과(`LiveOpsResult`) 또는 공통 범주(`OnlineError` — 없는 이벤트 · 기기는 `kNotFound`, 범위 밖 요청 · 일시 장애)입니다. */
@@ -42,7 +42,7 @@ namespace sw
         Once = 0,
         Daily,
         Weekly,
-        Count
+        Count,
     };
 
     /** @brief 이벤트 매개변수 한 줄입니다. 값이 '@' 로 시작하면 원격 설정 키이며 서버가 해석해 줍니다. 상한은 `LiveOpsLimit` 와 같은 값입니다. */

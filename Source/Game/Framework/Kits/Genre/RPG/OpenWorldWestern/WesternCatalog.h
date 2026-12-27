@@ -256,7 +256,7 @@ namespace sw
     {
         Small = 0,
         Medium,
-        Large
+        Large,
     };
 
     /** @brief 동물 한 종입니다. */

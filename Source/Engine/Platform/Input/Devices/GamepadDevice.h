@@ -27,7 +27,7 @@ namespace sw
         Wired,
         Alkaline,
         Nimh,
-        Unknown
+        Unknown,
     };
 
     ENUM()
@@ -36,7 +36,7 @@ namespace sw
         Empty  ENUMERATOR( DisplayName = "Empty" ) = 0,
         Low    ENUMERATOR( DisplayName = "Low" ),
         Medium ENUMERATOR( DisplayName = "Medium" ),
-        Full   ENUMERATOR( DisplayName = "Full (100%)" )
+        Full   ENUMERATOR( DisplayName = "Full (100%)" ),
     };
 
     struct GamepadBatteryInfo

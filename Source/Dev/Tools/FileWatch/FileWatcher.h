@@ -30,7 +30,7 @@ namespace sw
         Removed,
         Modified,
         RenamedOldName,
-        RenamedNewName
+        RenamedNewName,
     };
 
     /** @brief 파일 · 폴더의 변경 하나입니다. */

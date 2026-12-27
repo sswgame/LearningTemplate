@@ -24,9 +24,9 @@ namespace sw
     /** @brief 모은 텍스트가 어디서 왔는지 나타냅니다. 합치는 규칙이 다릅니다. */
     enum class GatheredTextKind : uint8
     {
-        Keyed = 0,   ///< 코드이며 키와 원문이 함께 있습니다.
-        TextOrKey,   ///< 데이터이며 키이거나 텍스트 그대로입니다.
-        KeyReference ///< 데이터이며 키만 가리킵니다.
+        Keyed = 0,    ///< 코드이며 키와 원문이 함께 있습니다.
+        TextOrKey,    ///< 데이터이며 키이거나 텍스트 그대로입니다.
+        KeyReference, ///< 데이터이며 키만 가리킵니다.
     };
 
     /** @brief 모은 텍스트 하나입니다(같은 키는 하나로 합치고 위치만 늘어납니다). */

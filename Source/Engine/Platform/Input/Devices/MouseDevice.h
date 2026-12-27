@@ -22,7 +22,7 @@ namespace sw
     {
         None = 0,
         ConfinedToWindow,
-        LockedInCenter
+        LockedInCenter,
     };
 
     /**

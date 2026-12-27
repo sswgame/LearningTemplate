@@ -68,7 +68,7 @@ namespace sw
 #define SW_BATTLE_COMMAND_BUTTON_ENUMERATOR( id, action ) id,
             SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ENUMERATOR )
 #undef SW_BATTLE_COMMAND_BUTTON_ENUMERATOR
-            Count
+            Count,
         };
         static constexpr int32 kButtonCount = static_cast<int32>( Button::Count );
         /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */

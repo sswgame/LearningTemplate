@@ -48,8 +48,8 @@ namespace sw
     ENUM()
     enum class FillMode : uint8
     {
-        Solid,    ///< 일반 채우기
-        Wireframe ///< 와이어프레임
+        Solid,     ///< 일반 채우기
+        Wireframe, ///< 와이어프레임
     };
 
     /**
@@ -62,7 +62,7 @@ namespace sw
         None,  ///< 컬링 없음(양면)
         Front, ///< 전면 컬링
         Back,  ///< 후면 컬링
-        Count  ///< 열거자 수(백엔드 변환 표의 크기)
+        Count, ///< 열거자 수(백엔드 변환 표의 크기)
     };
 
     /**

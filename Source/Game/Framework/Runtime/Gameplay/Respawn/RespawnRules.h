@@ -33,7 +33,7 @@ namespace sw
         NearestSpawnPoint,  ///< 죽은 자리에서 가장 가까운 스폰 지점(내 팀 또는 모든 팀 지점)
         TeamBase,           ///< 내 팀의 첫 스폰 지점(팀 거점 · 본진)
         PlayerChoice,       ///< 플레이어가 켠 체크포인트 · 스폰 지점 하나를 고른다(서버가 판정). 시한이 지나면 다음 정책으로 넘어간다
-        Count
+        Count,
     };
 
     /** @brief 정책 하나와 그 정책의 횟수 · 비용 · 범위입니다. `<Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6"/>`. */

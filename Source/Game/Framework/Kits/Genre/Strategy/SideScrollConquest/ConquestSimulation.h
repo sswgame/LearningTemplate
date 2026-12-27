@@ -37,7 +37,7 @@ namespace sw
     {
         Follow = 0, ///< 지휘관 뒤의 진형 슬롯에 서서, 지휘관에게서 끈 길이 안의 적만 쫓는다
         Hold,       ///< 명령한 위치에서 진형을 유지하고, 사거리 안의 적만 때린다
-        Charge      ///< 가장 가까운 적에게 가고, 적이 없으면 앞쪽의 가장 가까운 남의 거점으로 가서 점령한다
+        Charge,     ///< 가장 가까운 적에게 가고, 적이 없으면 앞쪽의 가장 가까운 남의 거점으로 가서 점령한다
     };
 
     /** @brief 건설, 배정, 훈련의 결과입니다. */
@@ -52,7 +52,7 @@ namespace sw
         NotEnoughResources,
         PopulationCap,
         CannotTrainHere,
-        NoFreeWorkers
+        NoFreeWorkers,
     };
 
     /** @brief 거점의 현재 상태입니다. */
@@ -133,7 +133,7 @@ namespace sw
         CommanderRespawned,
         Victory,
         Defeat,
-        Count
+        Count,
     };
 
     /** @brief 한 판에서 일어난 일을 알리는 이벤트입니다. */

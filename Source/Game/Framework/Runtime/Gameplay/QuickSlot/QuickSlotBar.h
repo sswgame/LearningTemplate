@@ -20,7 +20,7 @@ namespace sw
         Empty = 0,
         Item,    ///< 가방의 아이템(id). 쓰면 하나를 소비한다
         Ability, ///< 어빌리티(id)
-        Macro    ///< 매크로(이름)
+        Macro,   ///< 매크로(이름)
     };
 
     /** @struct QuickSlotEntry @brief 칸 하나입니다. */

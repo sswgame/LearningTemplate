@@ -119,7 +119,7 @@ namespace sw
             ParticipantEliminated,
             TeamEliminated, ///< _team 은 팀이고, _value 는 순위이다
             ScoreChanged,   ///< _team 은 팀이고, _value 는 새 점수이다
-            MatchEnded      ///< _team 은 이긴 팀이다(없으면 무승부)
+            MatchEnded,     ///< _team 은 이긴 팀이다(없으면 무승부)
         };
         optional<int32> _participant{};
         optional<int32> _other{};

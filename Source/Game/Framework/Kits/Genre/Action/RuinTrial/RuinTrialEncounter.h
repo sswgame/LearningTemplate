@@ -31,7 +31,7 @@ namespace sw
     {
         Explore = 0,
         Cleared,
-        Failed
+        Failed,
     };
 
     /** @brief 일기토의 신호입니다. */
@@ -41,7 +41,7 @@ namespace sw
         None = 0, ///< 일기토 중이 아니다
         Ready,    ///< 칼을 거두고 기다린다
         Feint,    ///< 헛동작(베면 진다)
-        Strike    ///< 지금 베면 이긴다
+        Strike,   ///< 지금 베면 이긴다
     };
 
     /** @brief 이번 걸음의 명령입니다. 누름(`_b...`)은 한 걸음에만 씁니다. */

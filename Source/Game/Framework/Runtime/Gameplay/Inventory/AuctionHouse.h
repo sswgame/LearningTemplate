@@ -39,7 +39,7 @@ namespace sw
         NotSeller,
         NoRoom,
         Nothing, ///< 받을 우편이 없다
-        Count
+        Count,
     };
 
     /** @brief 거래소의 규칙입니다. */

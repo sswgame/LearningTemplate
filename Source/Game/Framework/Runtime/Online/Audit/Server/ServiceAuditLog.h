@@ -114,7 +114,7 @@ namespace sw
         Forbidden,   ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
         Busy,        ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
         Unavailable, ///< 저장소에 닿지 못했다(적용됐는지 모른다)
-        Count        ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
+        Count,       ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
     };
 
     /**

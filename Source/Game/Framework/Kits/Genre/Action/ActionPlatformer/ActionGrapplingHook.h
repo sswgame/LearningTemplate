@@ -22,7 +22,7 @@ namespace sw
     {
         None = 0,
         Enemy,
-        Shot
+        Shot,
     };
 
     /** @brief 던져진 적의 한 틱입니다. */

@@ -32,7 +32,7 @@ namespace sw
         Nothing,
         Collected,
         Petted,
-        Fed
+        Fed,
     };
 
     /** @brief 선물 한 번의 결과입니다. */
@@ -42,7 +42,7 @@ namespace sw
         Refused,
         Gifted,
         Dating,
-        Married
+        Married,
     };
 
     /** @brief 채집 지점에서 마지막으로 딴 날입니다. */

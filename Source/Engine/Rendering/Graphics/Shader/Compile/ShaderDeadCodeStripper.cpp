@@ -22,7 +22,7 @@ namespace sw
                 Number,
                 String,
                 Directive, ///< `#line` 이 아닌 전처리 지시 한 줄(`#pragma`)
-                Punctuation
+                Punctuation,
             };
 
             struct Token

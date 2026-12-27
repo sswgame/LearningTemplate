@@ -121,16 +121,16 @@ namespace sw
         UnknownDoor,
         NeedSmallKey,
         NeedBossKey,
-        ConditionNotMet
+        ConditionNotMet,
     };
 
     /** @brief 던전 알림 종류입니다. */
     enum class AdventureDungeonEventKind : uint8
     {
         DoorOpened = 0,
-        TreasureOpened,   ///< `_item` 과 `_count` 가 나온 것
-        DeviceActivated,  ///< 회로의 `Flag` 노드가 켜졌다(플래그 1)
-        DeviceDeactivated ///< `Flag` 노드가 꺼졌다(눌림판에서 내려왔거나 시간이 다 됐다)
+        TreasureOpened,    ///< `_item` 과 `_count` 가 나온 것
+        DeviceActivated,   ///< 회로의 `Flag` 노드가 켜졌다(플래그 1)
+        DeviceDeactivated, ///< `Flag` 노드가 꺼졌다(눌림판에서 내려왔거나 시간이 다 됐다)
     };
 
     /** @brief 던전 알림 하나입니다. */

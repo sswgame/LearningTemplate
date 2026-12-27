@@ -90,7 +90,7 @@ namespace sw
     enum class MetroidvaniaPhase : uint8
     {
         Explore = 0, ///< 탐험 · 전투
-        Dead         ///< 죽어 되살아나기를 기다린다
+        Dead,        ///< 죽어 되살아나기를 기다린다
     };
 
     /** @brief 한 프레임의 플레이어 입력입니다. 누름(`…Pressed`)은 이번 프레임에 눌렀다는 뜻이고 디렉터가 다음 걸음까지 모은다. */

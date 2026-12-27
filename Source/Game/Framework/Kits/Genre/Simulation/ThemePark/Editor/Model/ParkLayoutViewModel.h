@@ -29,7 +29,7 @@ namespace sw::editor
     {
         Overlap = 0,             ///< 다른 놀이기구와 바닥 영역이 겹친다
         EntranceInsideFootprint, ///< 줄 입구가 자기 바닥 영역 안이다
-        DuplicateID              ///< 다른 놀이기구와 id 가 같다
+        DuplicateID,             ///< 다른 놀이기구와 id 가 같다
     };
 
     /** @brief 놀이기구 하나에 달린 문제입니다. */
@@ -47,7 +47,7 @@ namespace sw::editor
         BuildCost,
         Capacity,
         Time,
-        Price
+        Price,
     };
 
     /** @brief 배치 파일을 읽은 결과입니다. */
@@ -56,7 +56,7 @@ namespace sw::editor
         Unread = 0, ///< 아직 읽지 않았다
         Loaded,     ///< 놀이기구가 읽혔다
         Missing,    ///< 활성 팩에 배치 파일이 없다(이 게임은 공원 배치 데이터가 없다)
-        Failed      ///< 파일이 있지만 읽지 못했거나 틀렸다
+        Failed,     ///< 파일이 있지만 읽지 못했거나 틀렸다
     };
 
     /** @brief 겹쳐 그릴 선분의 색입니다. 부르는 쪽이 테마 토큰에서 풀어 넘깁니다. */

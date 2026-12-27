@@ -54,9 +54,9 @@ namespace sw
     ENUM()
     enum class TeleportType : uint8
     {
-        TeleportPhysics, ///< 경로를 쓸지 않고 옮긴다 — 속도는 잇는다(리스폰 뒤에도 떨어지던 몸은 계속 떨어진다)
-        ResetPhysics,    ///< 옮기고 운동(강체 속도 · 캐릭터 이동 상태)도 지운다 — "그 자리에 멈춰 놓기"
-        WorldOriginShift ///< 월드 원점이 옮겨져 좌표만 바뀌었다(`Scene::shiftWorldOrigin`) — 물리 · 화면 속도는 순간이동처럼 잇지 않고, 나타나기 · 지난 자리 지우기 같은 게임의 순간이동 처리는 하지 않는다
+        TeleportPhysics,  ///< 경로를 쓸지 않고 옮긴다 — 속도는 잇는다(리스폰 뒤에도 떨어지던 몸은 계속 떨어진다)
+        ResetPhysics,     ///< 옮기고 운동(강체 속도 · 캐릭터 이동 상태)도 지운다 — "그 자리에 멈춰 놓기"
+        WorldOriginShift, ///< 월드 원점이 옮겨져 좌표만 바뀌었다(`Scene::shiftWorldOrigin`) — 물리 · 화면 속도는 순간이동처럼 잇지 않고, 나타나기 · 지난 자리 지우기 같은 게임의 순간이동 처리는 하지 않는다
     };
 
     /**

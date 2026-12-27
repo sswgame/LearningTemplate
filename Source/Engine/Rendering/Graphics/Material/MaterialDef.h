@@ -111,7 +111,7 @@ namespace sw
     enum class MaterialPropertyKind : uint8
     {
         SW_MATERIAL_PROPERTY_KIND_LIST( SW_MATERIAL_PROPERTY_KIND_ENUMERATOR )
-        Count ///< 종류 수(종류 표 크기). 파일에 적지 않는다
+        Count, ///< 종류 수(종류 표 크기). 파일에 적지 않는다
     };
 #undef SW_MATERIAL_PROPERTY_KIND_ENUMERATOR
 

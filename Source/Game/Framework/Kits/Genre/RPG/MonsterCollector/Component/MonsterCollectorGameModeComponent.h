@@ -43,7 +43,7 @@ namespace sw
     enum class MonsterCollectorPhase : uint8
     {
         Explore = 0, ///< 풀밭을 걷는다
-        Battle       ///< 야생 전투 명령을 기다린다
+        Battle,      ///< 야생 전투 명령을 기다린다
     };
 
     /** @brief 슬롯이 차 못 배운 기술 하나입니다(디렉터의 상태 칸). */

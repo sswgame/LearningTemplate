@@ -80,7 +80,7 @@ namespace sw
     {
         Uninitialized = 0, ///< initialize 를 아직 부르지 않았다.
         Ready,             ///< 파이프라인을 로드했고 그래프가 준비되었다.
-        Failed             ///< initialize 나 selectPipeline 이 실패했다(getStatusMessage 참고).
+        Failed,            ///< initialize 나 selectPipeline 이 실패했다(getStatusMessage 참고).
     };
 
     /**

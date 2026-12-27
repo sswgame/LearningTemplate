@@ -45,7 +45,7 @@ namespace sw
         End,
         Statement, /**< 증언 한 문장입니다. 추궁(Press)하거나 증거를 내밀(Present) 수 있습니다. */
         Check,     /**< 주사위 판정입니다. d20 + 능력치 플래그 >= 난이도면 참 핀으로 갑니다. */
-        Count      /**< 표식입니다. 노드 타입이 아닙니다. */
+        Count,     /**< 표식입니다. 노드 타입이 아닙니다. */
     };
 
     /** @brief 주사위 판정의 유리 · 불리입니다(주사위를 두 번 굴려 하나를 고른다). */
@@ -53,8 +53,8 @@ namespace sw
     enum class DialogueRollMode : uint8
     {
         Normal = 0,
-        Advantage,   /**< 큰 눈 */
-        Disadvantage /**< 작은 눈 */
+        Advantage,    /**< 큰 눈 */
+        Disadvantage, /**< 작은 눈 */
     };
 
     /** @brief 노드가 다음으로 넘어가려면 필요한 조건입니다. 런타임 러너와 에디터 미리보기가 같은 값을 봅니다. */
@@ -65,18 +65,18 @@ namespace sw
         WaitAdvance, /**< 대사를 보이고 진행 입력을 기다립니다. */
         WaitChoice,  /**< 선택지를 보이고 고를 때까지 기다립니다. */
         Condition,   /**< 조건식 결과로 다음 노드를 고릅니다. 러너는 식을 평가하고, 미리보기에서는 사용자가 참이나 거짓을 고릅니다. */
-        Finish       /**< 대화가 끝납니다. */
+        Finish,      /**< 대화가 끝납니다. */
     };
 
     /** @brief 노드의 출력 핀 형태입니다. `DialogueCursor::step` 이 다음 노드를 찾는 규칙도 이 값으로 정해집니다. */
     ENUM()
     enum class DialogueNodeOutput : uint8
     {
-        None,     /**< 출력 핀이 없습니다. 다음 노드는 없습니다. */
-        Next,     /**< 기본 출력 핀(`kPinOffsetOut`) 하나입니다. */
-        Branch,   /**< 참 핀과 거짓 핀이 있습니다. 연결되지 않은 쪽은 기본 출력 핀으로 갑니다. */
-        Choice,   /**< 선택지마다 핀이 하나씩 있습니다. 연결되지 않은 선택지는 기본 출력 핀으로 갑니다. */
-        Testimony /**< 기본 출력(다음 문장) · 추궁 · 제시 성공 핀입니다. 추궁 · 제시 핀은 연결되지 않으면 그 행동이 없습니다. */
+        None,      /**< 출력 핀이 없습니다. 다음 노드는 없습니다. */
+        Next,      /**< 기본 출력 핀(`kPinOffsetOut`) 하나입니다. */
+        Branch,    /**< 참 핀과 거짓 핀이 있습니다. 연결되지 않은 쪽은 기본 출력 핀으로 갑니다. */
+        Choice,    /**< 선택지마다 핀이 하나씩 있습니다. 연결되지 않은 선택지는 기본 출력 핀으로 갑니다. */
+        Testimony, /**< 기본 출력(다음 문장) · 추궁 · 제시 성공 핀입니다. 추궁 · 제시 핀은 연결되지 않으면 그 행동이 없습니다. */
     };
 
     /** @brief 노드가 편집하는 본문 필드입니다. */
@@ -86,7 +86,7 @@ namespace sw
         None,      /**< 본문이 없습니다. */
         Text,      /**< `_text` 입니다. 대사나 선택지 질문이 들어갑니다. */
         Condition, /**< `_condition` 입니다. Branch 노드의 조건식(`ConditionExpr`)이 들어갑니다. */
-        Action     /**< `_actionCommand` 입니다. 부를 동작(`GameActionCall` 글)이 들어갑니다. */
+        Action,    /**< `_actionCommand` 입니다. 부를 동작(`GameActionCall` 글)이 들어갑니다. */
     };
 
     /** @brief 노드 종류 하나의 특성입니다. 이름, 핀, 진행 방식, 편집 필드, 기본값이 모두 이 항목에 있습니다. */

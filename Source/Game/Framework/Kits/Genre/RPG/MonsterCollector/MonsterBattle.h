@@ -35,7 +35,7 @@ namespace sw
         Move,   ///< `_index` 는 기술 슬롯
         Switch, ///< `_index` 는 파티 인덱스
         Ball,   ///< 야생전에서만 쓸 수 있고 `_ballMultiplier` 가 볼 배율이다
-        Run     ///< 야생전에서만 쓸 수 있다
+        Run,    ///< 야생전에서만 쓸 수 있다
     };
 
     /** @brief 한 라운드의 행동입니다. 전투 자리의 상태 칸(`MonsterBattle::PositionState::_action`)으로 실린다. */
@@ -116,7 +116,7 @@ namespace sw
         Escaped,
         EscapeFailed,
         TraitTriggered, ///< `_id` 는 특성 · 지닌 물건, `_value` 는 회복량
-        Count
+        Count,
     };
 
     /** @brief 전투에서 일어난 일입니다. */

@@ -28,7 +28,7 @@ namespace sw::editor
         Ability      ENUMERATOR( DisplayName = "Abilities" ),         ///< `<Ability id class>`
         AbilitySet   ENUMERATOR( DisplayName = "Ability sets" ),      ///< `<AbilitySet id>`
         Presentation ENUMERATOR( DisplayName = "Cue presentations" ), ///< `<AbilityCue tag>`
-        Count
+        Count,
     };
 
     /** @brief 항목 하나입니다. */

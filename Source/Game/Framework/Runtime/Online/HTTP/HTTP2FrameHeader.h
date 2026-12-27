@@ -27,7 +27,7 @@ namespace sw
         Ping         = 6,
         GoAway       = 7,
         WindowUpdate = 8,
-        Continuation = 9
+        Continuation = 9,
     };
 
     struct HTTP2Setting;

@@ -59,7 +59,7 @@ namespace sw
         Near = 0,
         Mid,
         Far,
-        Count ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
+        Count, ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
     };
 
     /** @brief 무기 슬롯의 종류입니다. */
@@ -68,7 +68,7 @@ namespace sw
     {
         Shot = 0, ///< 주무기이며 기반 `WeaponDef`(탄창, 재장전, 연사)를 쓴다
         Melee,    ///< 근접이며 `MoveCatalog` 콤보의 기술이 콤보 단이 된다(1단, 2단, ...)
-        Special   ///< 특수기이며 슬롯의 탄(`ProjectileCatalog`)을 쿨다운마다 한 발 쏜다
+        Special,  ///< 특수기이며 슬롯의 탄(`ProjectileCatalog`)을 쿨다운마다 한 발 쏜다
     };
 
     /** @brief 스킬이 켜지는 조건입니다. */
@@ -78,7 +78,7 @@ namespace sw
         Manual = 0,  ///< 버튼으로 켠다
         HealthBelow, ///< 체력 비율이 `_threshold` 아래로 내려가면 켠다(한 목숨에 한 번)
         OnDown,      ///< 다운되면 켠다
-        OnRespawn    ///< 다시 나올 때 켠다
+        OnRespawn,   ///< 다시 나올 때 켠다
     };
 
     /**

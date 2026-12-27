@@ -84,7 +84,7 @@ namespace sw::build
 #define SW_BUILD_PLATFORM_ENUMERATOR( id, text ) id,
         SW_BUILD_PLATFORM_LIST( SW_BUILD_PLATFORM_ENUMERATOR )
 #undef SW_BUILD_PLATFORM_ENUMERATOR
-        Count
+        Count,
     };
     /** @brief 데이터에 적는 플랫폼 이름입니다(에셋 태그 `platform` 축 · 계정 서버). `kPlatformName` 의 소문자이고 `Platform` 순서다. */
     inline constexpr const utf8* kArrPlatformID[] = {

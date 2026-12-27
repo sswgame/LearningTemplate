@@ -41,7 +41,7 @@ namespace sw::editor
          * 고른 오브젝트는 적용할 때(게임 틱 시작) 읽는다 — UI 가 보낸 프레임과 적용 사이에 씬이 틱하지 않는다(UI 프레임 뒤 · 씬 틱 앞).
          */
         KeepSelectedChanges,
-        Count
+        Count,
     };
 
     /** @brief UI 명령 하나입니다 — 값만 든다(포인터 없음). 종류마다 쓰는 칸은 `EditorUICommandKind` 에 적었다. */

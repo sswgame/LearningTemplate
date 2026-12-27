@@ -60,7 +60,7 @@ namespace sw
         /// 서버는 성공이라 했지만 답이 요청과 맞지 않았다(가격 · 자산 · 범위). 지갑을 서버에서 다시 받는다
         Unverified    ENUMERATOR( DisplayName = "The purchase reply did not match; your wallet was refreshed." ),
         Busy          ENUMERATOR( DisplayName = "A purchase is still in progress." ), ///< 앞 구매의 답을 기다리는 중이다(중복 누름)
-        AgeRestricted ENUMERATOR( DisplayName = "Not available for your age." )       ///< 아이템의 연령 규칙(`ItemDef::_contentRule`)이 꺼져 있다
+        AgeRestricted ENUMERATOR( DisplayName = "Not available for your age." ),      ///< 아이템의 연령 규칙(`ItemDef::_contentRule`)이 꺼져 있다
     };
 
     /** @brief 구매 하나의 결과(영수증)입니다. */

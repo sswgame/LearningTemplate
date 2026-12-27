@@ -46,7 +46,7 @@ namespace sw
         Defeat = 0, ///< 쓰러뜨린 대상의 태그로 센다(`tag` 를 적는다)
         Interact,   ///< 상호작용 이름으로 센다
         Cue,        ///< 연출 신호 이름으로 센다
-        Count
+        Count,
     };
 
     /**
@@ -142,7 +142,7 @@ namespace sw
         Immediate = 0, ///< 바로 다시 받는다
         Delayed,       ///< `retryDelay` 가 지난 뒤
         Checkpoint,    ///< 바로 받되 마지막 `checkpoint` 단계부터
-        Never          ///< 다시 받지 못한다
+        Never,         ///< 다시 받지 못한다
     };
 
     /** @brief 퀘스트 하나입니다. 첫 단계에서 시작합니다. */

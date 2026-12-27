@@ -83,7 +83,7 @@ namespace sw
     {
         Alive = 0,
         Downed, ///< 기절이나 빈사. 출혈 체력이 줄고 부활을 기다린다
-        Dead
+        Dead,
     };
 
     /** @brief 체력 알림(이벤트)의 종류입니다. */
@@ -100,7 +100,7 @@ namespace sw
         Died,              ///< `_instigatorID` = 마지막으로 때린 쪽(출혈사면 기절시킨 쪽)
         PoiseBroken,       ///< 경직 붕괴. 게임이 비틀거림이나 다운 애니메이션을 재생한다
         PoiseRecovered,    ///< 붕괴가 끝나 게이지가 가득 찼다
-        Count
+        Count,
     };
 
     /** @brief 체력 알림 하나입니다. */

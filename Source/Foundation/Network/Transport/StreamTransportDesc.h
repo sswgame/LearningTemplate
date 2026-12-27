@@ -66,7 +66,7 @@ namespace sw
         HandshakeTimeout,  ///< 받은 연결이 `_handshakeTimeout` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)
         SendStalled,       ///< 보낼 줄이 남았는데 `_sendStallTimeout` 동안 한 바이트도 나가지 않았다(읽지 않는 상대)
         ReceiveOverflow,   ///< 모든 연결의 받은 줄 합이 단단한 상한에 닿아 이 연결의 프레임을 쌓지 못했다(메시지 층이 닫았다)
-        Count
+        Count,
     };
 
     /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
@@ -74,7 +74,7 @@ namespace sw
     enum class StreamOpenOrigin : uint8
     {
         Connected = 0, ///< 이쪽이 `connect` 로 건 연결
-        Accepted       ///< 리슨 소켓이 받은 연결
+        Accepted,      ///< 리슨 소켓이 받은 연결
     };
 
     /** @brief 닫는 방식입니다. */
@@ -82,7 +82,7 @@ namespace sw
     enum class StreamCloseMode : uint8
     {
         Graceful = 0, ///< 쌓인 것을 다 보내고 FIN, 저쪽 FIN(또는 `_closeLinger`)을 기다린다
-        Abort         ///< 바로 RST — 쌓인 것은 버린다
+        Abort,        ///< 바로 RST — 쌓인 것은 버린다
     };
 
     /** @brief `send` 의 결과입니다. */
@@ -93,7 +93,7 @@ namespace sw
         QueuedAboveHighWatermark, ///< 쌓았지만 줄이 높은 물금을 넘었다 — `onStreamWritable` 까지 큰 것은 미룬다
         QueueFull,                ///< 쌓지 않았다(`_maxQueuedSendBytes`) — 위 층은 보통 닫는다(SendQueueOverflow)
         TooLarge,                 ///< 프레임 상한을 넘어 보내지 않았다(메시지 층). 연결은 그대로다 — 줄이 찬 것과 달리 닫을 까닭이 아니다
-        Closed                    ///< 없는 · 닫히는 연결
+        Closed,                   ///< 없는 · 닫히는 연결
     };
 
     /** @brief 바이트를 쌓았으면(물금을 넘었어도) true 입니다. 보내기의 성공 판정은 이것 하나로 한다. */
@@ -167,7 +167,7 @@ namespace sw
         SendCallCount,           ///< 완료된 쓰기 수
         RejectedAtCapacityCount, ///< 연결 상한(`_maxConnections`)이나 슬롯 표가 차서 위로 알리지 않고 닫은 수락
         RejectedPerRemoteCount,  ///< 주소당 상한(`_maxConnectionsPerRemote`)을 넘어 위로 알리지 않고 닫은 수락
-        Count
+        Count,
     };
 
     /** @brief 전송 통계(누계)입니다. */

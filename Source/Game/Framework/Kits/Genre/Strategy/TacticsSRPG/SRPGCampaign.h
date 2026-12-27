@@ -31,7 +31,7 @@ namespace sw
         DefeatAll = 0,   ///< 적 팀 전멸이다(제3세력은 세지 않는다)
         DefeatCommander, ///< 적 지휘관을 격파한다
         ReachCell,       ///< 아군이 목표 셀 중 하나에 선다
-        SurviveTurns     ///< 턴 제한까지 버틴다
+        SurviveTurns,    ///< 턴 제한까지 버틴다
     };
 
     /** @brief 도전 조건의 종류입니다. */
@@ -40,7 +40,7 @@ namespace sw
     {
         WithinTurns = 0, ///< `_value` 턴 안에 이긴다
         NoUnitLost,      ///< 아군을 하나도 잃지 않고 이긴다
-        DefeatAll        ///< 적을 모두 격파하고 이긴다(지휘관만 격파해 남은 적을 노획하는 길과 갈린다)
+        DefeatAll,       ///< 적을 모두 격파하고 이긴다(지휘관만 격파해 남은 적을 노획하는 길과 갈린다)
     };
 
     /** @brief 작전의 도전 조건 하나입니다. 이긴 작전에서 조건이 맞으면 `_reward` 만큼 자금(게임 안 재화)을 받습니다. */

@@ -104,7 +104,7 @@ namespace sw
         enum class Kind : uint8
         {
             Clip,
-            Event
+            Event,
         };
 
         /** @brief 쌓인 소리 하나입니다. */

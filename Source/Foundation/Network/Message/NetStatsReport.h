@@ -66,7 +66,7 @@ namespace sw
     enum class NetStatsKindDirection : uint8
     {
         Received = 0, ///< 라우터가 꺼낸 메시지(`kinds=`)
-        Sent          ///< 엔드포인트가 보내기 큐에 넣은 메시지(`sentKinds=`)
+        Sent,         ///< 엔드포인트가 보내기 큐에 넣은 메시지(`sentKinds=`)
     };
 
     /**

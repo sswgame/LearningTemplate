@@ -31,7 +31,7 @@ namespace sw
         Pending, ///< 아직 처리하지 않았다
         Written, ///< 파일을 썼다(바이트 요청이면 PNG 바이트를 만들어 표에 두었다 — `takePNGBytes`)
         Failed,  ///< 처리했지만 쓰지 못했다(읽기 · 쓰기 실패, 줄이 넘쳤다)
-        Unknown  ///< 받은 적이 없거나 결과 기록 창(`kResultHistoryCount`)을 벗어났다
+        Unknown, ///< 받은 적이 없거나 결과 기록 창(`kResultHistoryCount`)을 벗어났다
     };
 
     /** @brief 요청한 사진을 어디로 내는지입니다. */
@@ -62,7 +62,7 @@ namespace sw
     {
         AsDrawn, ///< 그 프레임의 노출 그대로다(적응 중이면 적응 중인 그림)
         /// 그 프레임의 측정값으로 바로 맞춘다(노출 기록만 버린다, `RenderViewSettings::_bInstantExposure`). 렌더 정착 사진은 이것이라, 앞서 적응해 온 길(에셋이 언제 왔는지)이 사진에 남지 않는다
-        Instant
+        Instant,
     };
 
     /** @brief 다음 패킷에 맡기는 사진 하나입니다(`ScreenshotRequestQueueSubsystem::requestForNextPacket`). */

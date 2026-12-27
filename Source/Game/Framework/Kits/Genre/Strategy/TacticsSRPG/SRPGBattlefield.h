@@ -50,7 +50,7 @@ namespace sw
         NotAfterMove, ///< 이동한 뒤에는 쓸 수 없는 무기이다
         CannotAct,    ///< 그 유닛의 차례가 아니거나 이미 공격했다
         OutOfRange,
-        InvalidTarget
+        InvalidTarget,
     };
 
     /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
@@ -101,7 +101,7 @@ namespace sw
         ExtraAction,      ///< `_unit` 이 격파로 추가 행동을 얻었고 `_value` 는 이번 차례에 얻은 수이다
         MoraleTier,       ///< `_unit` 의 사기 단계가 `_value` 로 바뀌었다(0 은 단계 없음)
         Supported,        ///< 지원 유닛 `_unit` 이 이웃한 아군 `_other` 를 고치고 채웠으며 `_value` 는 고친 HP 이다
-        Count
+        Count,
     };
 
     /** @brief 전장의 이벤트입니다. */

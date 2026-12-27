@@ -47,7 +47,7 @@ namespace sw
     enum class ScavengerPhase : uint8
     {
         InOrbit = 0, ///< 궤도에 있다. 위성을 고르고 상점에서 산다
-        Landed       ///< 위성에 내렸다. 하루가 흐른다
+        Landed,      ///< 위성에 내렸다. 하루가 흐른다
     };
 
     /** @brief 명령의 결과입니다. */
@@ -62,7 +62,7 @@ namespace sw
         Blocked,       ///< 이어지지 않았거나 문이 잠겼다
         NotCompany,    ///< 회사 위성에서만 팔 수 있다
         InvalidItem,   ///< 그 사람이 들고 있지 않은 물건이다
-        NotOnShip      ///< 우주선 안에서만 할 수 있다
+        NotOnShip,     ///< 우주선 안에서만 할 수 있다
     };
 
     /** @brief 사람 하나입니다. */
@@ -98,7 +98,7 @@ namespace sw
         ScrapSold,     ///< `_value` 는 받은 크레딧이다
         QuotaMet,      ///< `_value` 는 새 할당량이다
         QuotaMissed,   ///< 마감에 할당량을 못 채웠다. `_value` 는 채운 양이다
-        Count
+        Count,
     };
 
     /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */

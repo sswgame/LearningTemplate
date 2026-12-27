@@ -383,7 +383,7 @@ namespace sw::editor
         {
             None,
             ReadOnly,
-            Locked
+            Locked,
         };
         /** @brief 항목의 표지를 돌려줍니다. 글을 짓지 않아 보이는 카드마다 프레임마다 불러도 된다(폴더는 `None`). */
         static SourceControlBadge getSourceControlBadge( const AssetEntry& entry );

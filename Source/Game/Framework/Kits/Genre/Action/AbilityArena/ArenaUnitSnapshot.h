@@ -34,7 +34,7 @@ namespace sw
 #define SW_ARENA_UNIT_KIND_ENUMERATOR( id ) id,
         SW_ARENA_UNIT_KIND_LIST( SW_ARENA_UNIT_KIND_ENUMERATOR )
 #undef SW_ARENA_UNIT_KIND_ENUMERATOR
-        Count
+        Count,
     };
 
     /** @brief 종류마다 스폰한 오브젝트의 이름입니다(`ArenaPlayer` · `ArenaGrunt` …). 시나리오가 이 이름으로 유닛을 찾는다. */

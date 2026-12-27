@@ -35,7 +35,7 @@ namespace sw
         NotStarted = 0,
         Active,
         Completed,
-        Failed
+        Failed,
     };
 
     /** @brief 받기의 결과입니다. */
@@ -48,8 +48,8 @@ namespace sw
         AlreadyDone, ///< 반복할 수 없는데 이미 끝냈다
         RequirementMissing,
         LevelTooLow,
-        RetryPending,  ///< 실패했고 재도전 대기 시간이 남았다
-        RetryForbidden ///< 실패했고 재도전할 수 없는 퀘스트다
+        RetryPending,   ///< 실패했고 재도전 대기 시간이 남았다
+        RetryForbidden, ///< 실패했고 재도전할 수 없는 퀘스트다
     };
 
     /** @brief 진행 중이거나 끝난 퀘스트 하나입니다. 리플렉션 구조체 — 일지의 상태 칸(`vector`)이 원소로 싣는다. */
@@ -93,7 +93,7 @@ namespace sw
             AwaitingChoice,
             Completed,
             Failed,
-            Abandoned
+            Abandoned,
         };
         hashed_string      _questID{};
         hashed_string      _stageID{};

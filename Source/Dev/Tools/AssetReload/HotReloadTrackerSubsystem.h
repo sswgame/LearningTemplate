@@ -90,7 +90,7 @@ namespace sw
     enum class HotReloadReportFilter : uint8
     {
         All = 0,
-        StaleOnly ///< 낡은 경로만(`reload.status stale`)
+        StaleOnly, ///< 낡은 경로만(`reload.status stale`)
     };
 
     /**

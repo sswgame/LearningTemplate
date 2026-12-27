@@ -34,7 +34,7 @@ namespace sw::editor
         Load     ENUMERATOR( DisplayName = "Load" ),   ///< 로딩 반경 안 — 올린다
         Keep     ENUMERATOR( DisplayName = "Keep" ),   ///< 반경 밖, 반경 + 여유 안 — 올라 있으면 둔다
         Unload   ENUMERATOR( DisplayName = "Unload" ), ///< 반경 + 여유 밖 — 내린다
-        NoCamera ENUMERATOR( DisplayName = "-" )
+        NoCamera ENUMERATOR( DisplayName = "-" ),
     };
 
     /** @brief 창이 그릴 내용의 종류입니다. */
@@ -46,7 +46,7 @@ namespace sw::editor
         NoPreview,         ///< 아직 나눠 보지 않았다
         Violations,        ///< 셀을 넘는 참조가 있다(쿠킹이 실패한다)
         Cells,             ///< 셀 표
-        GridInvalid        ///< 미리보기가 선 뒤 격자 설정을 고쳐 격자를 만들 수 없다(오류는 로그에)
+        GridInvalid,       ///< 미리보기가 선 뒤 격자 설정을 고쳐 격자를 만들 수 없다(오류는 로그에)
     };
 
     /** @brief 셀을 넘는 참조 한 줄입니다(값만). */

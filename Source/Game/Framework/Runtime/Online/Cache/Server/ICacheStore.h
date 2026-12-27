@@ -89,8 +89,8 @@ namespace sw
     enum class CacheCondition : uint8
     {
         Always = 0,
-        IfAbsent, ///< 없을 때만(임대 얻기)
-        IfPresent ///< 있을 때만
+        IfAbsent,  ///< 없을 때만(임대 얻기)
+        IfPresent, ///< 있을 때만
     };
 
     /** @brief 연산 종류입니다. */
@@ -108,7 +108,7 @@ namespace sw
         ScoreRemove,
         ScoreRank,  ///< 큰 것부터 0 기준 순위(_integer)와 점수(_score). 없으면 NotFound
         ScoreRange, ///< 큰 것부터 [_offset, _offset + _count) 의 멤버 · 점수(_listMember)
-        Publish     ///< 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다
+        Publish,    ///< 채널 _key 에 _value 를 발행한다. 받은 구독자 수(_integer, 서버 전체)를 돌려준다
     };
 
     /** @brief 요청 하나입니다. `make*` 로 만듭니다. */

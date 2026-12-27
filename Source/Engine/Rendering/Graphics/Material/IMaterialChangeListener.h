@@ -23,7 +23,7 @@ namespace sw
         Texture,       ///< 텍스처 경로
         Permutation,   ///< 정적 스위치 · 키워드 — 셰이더 변형(PSO)이 바뀐다
         Material,      ///< 메시가 쓰는 머티리얼 · 머티리얼 인스턴스
-        Count
+        Count,
     };
 
     /** @brief 변경 하나입니다. 글은 `recordMaterialChange` 가 도는 동안만 살아 있다. */

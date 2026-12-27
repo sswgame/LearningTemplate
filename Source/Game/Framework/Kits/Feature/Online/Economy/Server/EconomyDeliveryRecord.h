@@ -21,12 +21,12 @@ namespace sw
     ENUM()
     enum class EconomyReceiptState : uint8
     {
-        None = 0,          ///< 레코드가 없다 — 지급도 환불도 오지 않았다
-        Redeemed,          ///< 지급했다(받은 계정은 지급 분개의 다리에만 있다)
-        RefundedFirst,     ///< 지급 전에 환불이 왔다 — 뒤에 온 지급을 막는다
-        Revoked,           ///< 지급 뒤 환불로 모두 회수했다
-        Withdrawn,         ///< 청약철회로 돌려받았다
-        PartialRefundFirst ///< 지급 전에 부분 환불이 왔다. 줄에 돌려준 수만 있고, 뒤에 온 지급이 그 수를 빼고 준다
+        None = 0,           ///< 레코드가 없다 — 지급도 환불도 오지 않았다
+        Redeemed,           ///< 지급했다(받은 계정은 지급 분개의 다리에만 있다)
+        RefundedFirst,      ///< 지급 전에 환불이 왔다 — 뒤에 온 지급을 막는다
+        Revoked,            ///< 지급 뒤 환불로 모두 회수했다
+        Withdrawn,          ///< 청약철회로 돌려받았다
+        PartialRefundFirst, ///< 지급 전에 부분 환불이 왔다. 줄에 돌려준 수만 있고, 뒤에 온 지급이 그 수를 빼고 준다
     };
 
     /** @brief 처리한 부분 환불 하나입니다(`ReceiptRefundNotification::_refundID`). */

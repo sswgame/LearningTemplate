@@ -97,8 +97,8 @@ namespace sw
         LevelTooLow,
         MissingInputs,
         MissingTools,
-        NoRoom,      ///< 결과를 넣을 공간이 없다
-        InvalidCount ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
+        NoRoom,       ///< 결과를 넣을 공간이 없다
+        InvalidCount, ///< 횟수가 1 ~ `Crafter::kMaxBatch` 밖이거나, 결과 개수 × 횟수가 int32 를 넘는다
     };
 
     /**

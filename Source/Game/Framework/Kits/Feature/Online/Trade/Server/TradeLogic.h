@@ -38,7 +38,7 @@ namespace sw
         Cancel,
         Expire,
         Leave,
-        Recover
+        Recover,
     };
 
     /** @brief 끝난 요청 하나입니다. */

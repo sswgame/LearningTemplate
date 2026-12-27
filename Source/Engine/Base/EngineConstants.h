@@ -145,7 +145,7 @@ namespace sw
     enum class TextDirection : uint8
     {
         LeftToRight,
-        RightToLeft
+        RightToLeft,
     };
 
     // ------------------------------------------------------------------------------

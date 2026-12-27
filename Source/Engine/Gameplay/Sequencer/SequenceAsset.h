@@ -61,7 +61,7 @@ namespace sw
         Animation   = 6, /**< 구간 동안 대상 애니메이터의 시퀀서 슬롯에 클립 `_clip` 을 구간 시작부터의 시간으로 섞습니다(언리얼 Skeletal Animation 트랙). 세기는 `_amplitude`(0..1)입니다. */
         Audio       = 7, /**< 시작 프레임을 지날 때 대상(또는 바인딩이 없으면 화면 소리) 에미터에서 이벤트 `_sound` 를 내고, 구간이 끝나면 그 소리를 멈춥니다(언리얼 Audio 트랙). */
         Subtitle    = 8, /**< 시작 프레임을 지날 때 자막 `_text`(현지화 키 `Namespace.Key`)를 구간 길이만큼 올립니다. 화자는 바인딩의 표시 이름(`SequenceBinding::_name`, 현지화 키 또는 글)입니다 — 씬 오브젝트 이름이 아니다(`ISubtitleSink`). */
-        Count            /**< 표식입니다. 종류가 아닙니다. */
+        Count,           /**< 표식입니다. 종류가 아닙니다. */
     };
 
     /** @brief 항목의 칸 하나입니다(`SequenceItemKindInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
@@ -74,7 +74,7 @@ namespace sw
         Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
         Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
         Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
-        Count
+        Count,
     };
 
     /** @brief 칸 하나의 비트입니다. */
@@ -115,7 +115,7 @@ namespace sw
         Property   = 1, /**< 대상 컴포넌트의 숫자 프로퍼티 하나입니다(내장 타입 표의 Number 갈래 — 정수 · 실수 · 성분이 하나인 압축 타입). */
         RigSlot    = 2, /**< 대상 `PoseModifierComponent` 의 리그 슬롯 가중치 하나입니다(`_propertyPath` 가 슬롯 이름, 값은 0..1 로 자른다). */
         CameraLens = 3, /**< 대상 `CameraComponent` 의 렌즈 다섯 채널입니다 — 세로 화각(라디안), 초점 거리(m), 조리개 f 값, 렌즈 시프트 x · y(언리얼 CineCamera 의 Current Focal Length · Focus · Aperture 키). */
-        Count           /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
+        Count,          /**< 개수를 세는 용도입니다. 종류가 아닙니다. */
     };
 
     /**
@@ -162,7 +162,7 @@ namespace sw
 #define SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR( id, text ) id,
         SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR )
 #undef SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR
-        Count
+        Count,
     };
     /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓴다. */
 #define SW_SEQUENCE_LENS_CHANNEL_INDEX( id, text ) constexpr uint32 kSequenceLens##id = static_cast<uint32>( SequenceLensChannel::id );

@@ -67,9 +67,9 @@ namespace sw
     ENUM()
     enum class UserSettingApplyTiming : uint8
     {
-        Immediate,   ///< 보류 값을 넣는 즉시 대상에 미리 적용합니다(볼륨 슬라이더). `revertPending` 이 되돌립니다.
-        OnConfirm,   ///< `applyPending` 때 적용합니다.
-        NeedsRestart ///< `applyPending` 때 저장만 하고, 다음 실행의 기동 적용에서 닿습니다(`isRestartRequired`).
+        Immediate,    ///< 보류 값을 넣는 즉시 대상에 미리 적용합니다(볼륨 슬라이더). `revertPending` 이 되돌립니다.
+        OnConfirm,    ///< `applyPending` 때 적용합니다.
+        NeedsRestart, ///< `applyPending` 때 저장만 하고, 다음 실행의 기동 적용에서 닿습니다(`isRestartRequired`).
     };
 
     /** @brief 값을 받는 대상의 종류입니다. */
@@ -100,7 +100,7 @@ namespace sw
     {
 #define SW_USER_SETTING_PLATFORM_ENUMERATOR( id, text ) id,
         SW_BUILD_PLATFORM_LIST( SW_USER_SETTING_PLATFORM_ENUMERATOR )
-#undef SW_USER_SETTING_PLATFORM_ENUMERATOR
+#undef SW_USER_SETTING_PLATFORM_ENUMERATOR,
     };
 
     /** @brief `<EnabledWhen setting value notEqual>` 조건 하나 — "설정 @p _settingID 의 값이 @p _value 와 같다(다르다)" 입니다. 값은 어떤 글이든 된다(구분자 문법이 없다). */
