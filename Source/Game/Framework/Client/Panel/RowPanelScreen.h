@@ -17,14 +17,23 @@
 
 namespace sw
 {
+    class Component;
     class UISubsystem;
 
-    /** @struct PanelRow @brief 화면의 한 줄입니다. `_command` · `_argument` · `_id` 는 줄을 만든 쪽이 눌림을 풀 때 씁니다. */
+    /**
+     * @struct PanelRow
+     * @brief 화면의 한 줄입니다. `_command` 는 누르면 부를 함수의 이름이고 `_id` · `_argument` 가 그 인자입니다(`RowPanelScreen::runCommand`).
+     * @details 명령 하나는 줄을 만든 컴포넌트의 반사 함수 하나(`FUNCTION() bool 이름( const hashed_string& id, int32 argument )`)다. 번호 상수 · 열거 · `switch` 를 두지 않는다 —
+     *          명령을 더할 때 쓰는 것은 그 함수 하나이고, 줄 · 자동화 · 리플레이는 함수 이름을 싣는다(번호는 끼워 넣으면 뜻이 바뀐다). 언리얼의 `UFUNCTION` 이름 호출 자리다.
+     */
     struct PanelRow
     {
+        /** @brief 줄 번호로 눌림을 푸는 화면(선택지 · 연락처 · 창구)이 누를 수 있는 줄에 싣는 표식입니다. 함수 이름이 아닙니다. */
+        static constexpr const utf8* kIndexed = "Indexed";
+
         string        _label{};
         hashed_string _id{};
-        int32         _command{ 0 }; ///< 0 은 누를 수 없는 머리 줄입니다
+        hashed_string _command{}; ///< 비면 누를 수 없는 머리 줄입니다
         int32         _argument{ 0 };
         bool          _bEnabled{ true };
         string        _iconPath{}; ///< 줄 앞의 그림(텍스처 참조). 비면 그림 칸을 접는다
@@ -58,8 +67,14 @@ namespace sw
         bool onCommand( const hashed_string& command, Widget& source ) override;
         void onTick( float32 deltaSeconds ) override;
 
-        /** @brief @p listRow 에서 동사가 @p verb 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
-        static optional<int32> findNthRow( const vector<PanelRow>& listRow, int32 verb, int32 nth );
+        /** @brief @p listRow 에서 명령이 @p command 인 줄 가운데 @p nth 번째(0 부터)의 자리입니다. 없으면 nullopt 입니다(자동화가 줄을 고를 때 씁니다). */
+        static optional<int32> findNthRow( const vector<PanelRow>& listRow, const hashed_string& command, int32 nth );
+        /**
+         * @brief 줄을 만든 컴포넌트 @p owner 의 반사 함수 @p command 를 `( id, argument )` 로 부르고 그 답을 돌려줍니다.
+         * @details 받는 것은 `bool 이름( const hashed_string&, int32 )` 꼴의 `FUNCTION()` 뿐이다 — 그 형식에 없는 이름 · 다른 꼴이면 오류를 남기고 false 다
+         *          (리플레이 바이트의 이름으로 다른 반사 함수를 부르지 못한다).
+         */
+        [[nodiscard]] static bool runCommand( Component& owner, const hashed_string& command, const hashed_string& id, int32 argument );
 
         /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
         string getInputText() const;

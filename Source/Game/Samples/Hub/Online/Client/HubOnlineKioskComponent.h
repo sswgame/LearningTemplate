@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool openPanel();
         /** @brief 화면의 @p row 번째 줄 단추와 같은 길입니다. 머리 줄 · 없는 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );
-        /** @brief @p action(`Command` 이름)의 @p nth 번째 줄을 누릅니다. 줄 차례가 데이터에 따라 달라지는 길드 창을 시나리오가 누릅니다. 없으면 false 입니다. */
+        /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 줄 차례가 데이터에 따라 달라지는 길드 창을 시나리오가 누릅니다. 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸에 @p text 를 넣습니다(초대할 이름 · 공지). 화면이나 글 칸이 없으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool typeText( const string& text );
@@ -57,41 +57,66 @@ namespace sw
         FUNCTION( Watch = "Hub.OnlinePanelRows", Tooltip = "Rows of the online counter as last built" )
         int32 countPanelRows() const { return static_cast<int32>( _listRow.size() ); }
 
-        /** @brief 줄을 눌렀을 때 내는 요청입니다. `pickAction` 이 이 이름을 받습니다(생성 코드가 이름을 등록해 public 이다). */
-        ENUM()
-        enum class Command : uint8
-        {
-            None = 0,
-            Refresh,
-            ClaimParcel,
-            ReturnParcel,
-            Send,
-            SendCashOnDelivery,
-            StashAdd,
-            StashTake,
-            StashExpand,
-            GuildCreate,
-            GuildAccept,
-            GuildApply,
-            GuildLeave,
-            GuildApprove,
-            GuildReject,
-            GuildPromote,
-            GuildDemote,
-            GuildKick,
-            GuildOpen,
-            GuildDeposit,
-            GuildWithdraw,
-            GuildCheckIn,
-            GuildDonate,
-            GuildBuff,
-            GuildBase,
-            GuildInvite,
-            GuildAnnounce,
-            GuildGrant,
-            GuildRevoke,
-            ChannelMove
-        };
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // `pickAction` 이 이 이름을 받는다. @p argument 는 마지막에 만든 줄이 가리키는 소포 · 받는 이 · 길드 대상의 자리(`_listShown*`)이거나 채널 번호다. 로그인한 세션 · 대상이 없으면 false 이고, 요청의 결과는 서버 답이 알린다.
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Request the lists of this counter again" )
+        bool refresh( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Claim the shown parcel of index argument" )
+        bool claimParcel( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Return the shown parcel of index argument" )
+        bool returnParcel( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Send the amount to the shown recipient of index argument" )
+        bool send( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Send the amount to the shown recipient of index argument, collected on delivery" )
+        bool sendCashOnDelivery( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Put the amount into the shared stash" )
+        bool stashAdd( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Take the amount from the shared stash" )
+        bool stashTake( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Expand the shared stash" )
+        bool stashExpand( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Create the guild named by the counter" )
+        bool guildCreate( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Accept the invite of the shown guild" )
+        bool guildAccept( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Apply to the shown guild" )
+        bool guildApply( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Leave the guild" )
+        bool guildLeave( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Approve the shown application" )
+        bool guildApprove( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Reject the shown application" )
+        bool guildReject( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Promote the shown member" )
+        bool guildPromote( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Demote the shown member" )
+        bool guildDemote( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Remove the shown member" )
+        bool guildKick( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Open (argument 1) or close (argument 0) applications" )
+        bool guildOpen( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Put the amount of the shown asset into the guild storage" )
+        bool guildDeposit( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Take the amount of the shown asset from the guild storage" )
+        bool guildWithdraw( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Check in to the guild" )
+        bool guildCheckIn( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Donate the amount to the guild" )
+        bool guildDonate( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Activate the shown guild buff" )
+        bool guildBuff( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Claim the shown guild base" )
+        bool guildBase( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Invite the typed account name" )
+        bool guildInvite( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Set the typed text as the guild announcement" )
+        bool guildAnnounce( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Let the shown member take the shown asset" )
+        bool guildGrant( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Take the withdrawal grant back" )
+        bool guildRevoke( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Online Counter Row", Tooltip = "Move to the channel of number argument" )
+        bool channelMove( const hashed_string& id, int32 argument );
 
     private:
         void handleUsed( const GameObject& user );
@@ -101,10 +126,14 @@ namespace sw
         void populateStashRows( OnlineSessionSubsystem& session );
         void populateChannelRows( OnlineSessionSubsystem& session );
         void populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model );
-        void handleGuildRow( OnlineSessionSubsystem& session, HubGuildModel& model, Command verb, size_t argument );
-        void addRow( string label, Command verb, int32 argument );
+        /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
+        void addRow( string label, const utf8* pCommand, int32 argument );
+        /** @brief 길드 줄의 @p argument 자리가 가리키는 길드 · 계정입니다. 없는 자리면 0 입니다. */
+        uint64 findShownID( int32 argument ) const;
+        /** @brief 길드 줄의 @p argument 자리가 가리키는 버프 · 거점 · 자산 id 입니다. 없는 자리면 빈 글입니다. */
+        string findShownName( int32 argument ) const;
         /** @brief 누르면 @p id · @p name 을 쓰는 길드 줄을 붙입니다. 줄의 `_argument` 는 그 둘의 자리입니다. */
-        void               addTargetRow( string label, Command verb, uint64 id, string name = string{} );
+        void               addTargetRow( string label, const utf8* pCommand, uint64 id, string name = string{} );
         string             getTypedText() const; ///< 열린 화면의 글 칸. 화면이 없으면 빈 글
         uint64             computeRevision() const;
         void               requestRefresh( OnlineSessionSubsystem& session, HubOnlineFlow& flow ) const;

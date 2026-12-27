@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
+#include "Core/Log/Logger.h"
+
 #include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/UISubsystem.h"
@@ -11,6 +13,11 @@
 #include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextInputWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/World/Object/Component/Component.h"
+
+#include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/ReflectedValue.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {
@@ -36,6 +43,20 @@ namespace sw
                 (void)button->addChild( std::move( box ) );
                 return button;
             }
+
+            /** @brief @p type 이 내장 타입 @p T 이면 true 입니다. */
+            template <typename T>
+            static bool isBuiltin( const ReflectTypeOps* pType )
+            {
+                return pType != nullptr && pType->_builtinIndex == ReflectBuiltinOf<T>::kIndex;
+            }
+
+            /** @brief @p function 이 줄 명령의 꼴(`bool ( hashed_string, int32 )`)이면 true 입니다. 꼴이 다른 반사 함수는 인자를 잘못 읽으므로 부르지 않는다. */
+            static bool isRowCommand( const FunctionInfo& function )
+            {
+                const bool bTwoArguments = function._invoker.isBound() && function.getParameterCount() == 2;
+                return bTwoArguments && isBuiltin<bool>( function._pReturnType ) && isBuiltin<hashed_string>( function._listParameter[0]._pType ) && isBuiltin<int32>( function._listParameter[1]._pType );
+            }
         };
     } // namespace
 
@@ -51,15 +72,31 @@ namespace sw
 
     RowPanelScreen::~RowPanelScreen() = default;
 
-    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& listRow, int32 verb, int32 nth )
+    optional<int32> RowPanelScreen::findNthRow( const vector<PanelRow>& listRow, const hashed_string& command, int32 nth )
     {
         int32 seen = 0;
         for ( int32 row = 0; row < static_cast<int32>( listRow.size() ); ++row )
         {
-            if ( listRow[static_cast<size_t>( row )]._command == verb && seen++ == nth )
+            if ( listRow[static_cast<size_t>( row )]._command == command && seen++ == nth )
                 return row;
         }
         return nullopt;
+    }
+
+    bool RowPanelScreen::runCommand( Component& owner, const hashed_string& command, const hashed_string& id, int32 argument )
+    {
+        const TypeInfo* const     pType     = owner.getCachedTypeInfo();
+        const FunctionInfo* const pFunction = pType != nullptr && command.empty() == false ? pType->findMethod( command ) : nullptr;
+        if ( pFunction == nullptr || RowPanelScreenInternal::isRowCommand( *pFunction ) == false )
+        {
+            SW_LOG_ERROR_ID( "RowPanel.CommandUnknown", "'%#' 에 줄 명령 '%#' 이 없습니다 — `FUNCTION() bool 이름( const hashed_string& id, int32 argument )` 꼴의 함수만 줄 명령입니다", owner.getOwnerName().c_str(),
+                             command.c_str() );
+            return false;
+        }
+        // 컴포넌트는 기반이 하나라 기반 주소가 객체 주소다(반사 호출기는 `void*` 를 그 형식으로 읽는다).
+        const TaskValue   result = pFunction->_invoker( &owner, TaskArgs{ id, argument } );
+        const bool* const pDone  = result.getPointer<bool>();
+        return pDone != nullptr && *pDone;
     }
 
     UIScreenHandle RowPanelScreen::open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action )
@@ -98,7 +135,7 @@ namespace sw
                 return;
             const PanelRow& panelRow = _listRow[itemIndex];
             ButtonWidget&   button   = static_cast<ButtonWidget&>( row );
-            button.setEnabled( panelRow._bEnabled && panelRow._command != 0 );
+            button.setEnabled( panelRow._bEnabled && panelRow._command.empty() == false );
             BoxPanel&    box   = static_cast<BoxPanel&>( *button.getChild( 0 ) );
             ImageWidget& image = static_cast<ImageWidget&>( *box.getChild( 0 ) );
             image.setImagePath( panelRow._iconPath );

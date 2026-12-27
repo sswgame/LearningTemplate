@@ -22,27 +22,6 @@ namespace sw
     class GameMacroComponent;
     struct GameMacro;
 
-    /** @brief 편집 화면 줄의 동작입니다(`PanelRow::_command`). */
-    enum class GameMacroEditorCommand : int32
-    {
-        None = 0,
-        NextMacro,
-        NewMacro, ///< `_argument` 는 첫 단계가 될 퀵슬롯 번호
-        ToggleMode,
-        CycleRepeat,
-        SelectStep, ///< `_argument` 는 단계 번호. 아래 동작은 고른 단계에 한다
-        MoveUp,
-        MoveDown,
-        DelayShorter,
-        DelayLonger,
-        RemoveStep,
-        AddStep, ///< `_argument` 는 퀵슬롯 번호
-        AssignQuickSlot,
-        CycleStepHealth,
-        CycleStopHealth,
-        CycleStepAttribute,
-    };
-
     /**
      * @class GameMacroEditorComponent
      * @brief 매크로 하나를 골라 방식 · 반복 · 단계(순서 · 지연 · 삭제 · 추가)를 고치고 퀵슬롯에 올립니다.
@@ -68,6 +47,39 @@ namespace sw
 
         FUNCTION( Watch = "GameMacroEditor.Open", Tooltip = "Whether the macro editor screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
+
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // 고른 매크로 · 고른 단계에 한다. @p argument 는 단계 번호(`selectStep`) · 퀵슬롯 번호(`newMacro` · `addStep`)다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Select the next macro" )
+        bool nextMacro( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Make a macro whose first step is the quick slot argument" )
+        bool newMacro( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Toggle the mode of the macro" )
+        bool toggleMode( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the repeat count to its next value" )
+        bool cycleRepeat( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Select the step of index argument" )
+        bool selectStep( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the selected step up" )
+        bool moveStepUp( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the selected step down" )
+        bool moveStepDown( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Shorten the delay of the selected step" )
+        bool decreaseDelay( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Lengthen the delay of the selected step" )
+        bool increaseDelay( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Remove the selected step" )
+        bool removeStep( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Add a step from the quick slot argument" )
+        bool addStep( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Put the macro on an empty quick slot" )
+        bool assignQuickSlot( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the health condition of the selected step to its next value" )
+        bool cycleStepHealth( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the health limit that stops the macro to its next value" )
+        bool cycleStopHealth( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Macro Editor Row", Tooltip = "Move the attribute condition of the selected step to its next value" )
+        bool cycleStepAttribute( const hashed_string& id, int32 argument );
 
     private:
         void handleRow( int32 row );

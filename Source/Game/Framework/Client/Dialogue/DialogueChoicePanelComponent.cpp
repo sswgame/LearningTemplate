@@ -101,7 +101,7 @@ namespace sw
             return;
         for ( const string& choice : pRunner->getCurrentChoices() )
         {
-            outListRow.push_back( PanelRow{ LocalizedText::resolveNow( choice ), hashed_string{}, 1 } );
+            outListRow.push_back( PanelRow{ LocalizedText::resolveNow( choice ), hashed_string{}, hashed_string( PanelRow::kIndexed ) } );
         }
     }
 

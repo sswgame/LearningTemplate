@@ -85,7 +85,7 @@ namespace sw
         outListRow.clear();
         for ( const PhoneContact& contact : _listContact )
         {
-            PanelRow row{ contact._name };
+            PanelRow row{ contact._name, hashed_string{}, hashed_string( PanelRow::kIndexed ) }; // 표식이 없으면 줄 단추가 꺼진 채라 눌리지 않는다
             row._bEnabled = isAvailable( contact );
             outListRow.push_back( std::move( row ) );
         }

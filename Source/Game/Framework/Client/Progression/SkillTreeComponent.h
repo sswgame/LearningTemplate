@@ -30,14 +30,7 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SkillTreeComponent );
 
-        static constexpr int32 kRankUp          = 1;
-        static constexpr int32 kRankDown        = 2;
-        static constexpr int32 kReset           = 3;
-        static constexpr int32 kSavePreset      = 4;
-        static constexpr int32 kLoadPreset      = 5;
         static constexpr int32 kPresetSlotCount = 2;
-        static constexpr int32 kEvolve          = 6;
-        static constexpr int32 kDevolve         = 7;
 
         explicit SkillTreeComponent( GameObject& owner );
         ~SkillTreeComponent() override;
@@ -55,6 +48,23 @@ namespace sw
 
         FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
+
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 스킬 id, @p argument 는 트리 · 프리셋 칸 · 진화 갈래 번호다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Raise the skill id by one rank" )
+        bool rankUp( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Lower the skill id by one rank" )
+        bool rankDown( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Reset the skill tree of index argument" )
+        bool resetTree( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Save the skill ranks to the preset slot argument" )
+        bool savePreset( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Apply the preset slot argument" )
+        bool loadPreset( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Evolve the skill id along the branch of index argument" )
+        bool evolve( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Skill Tree Row", Tooltip = "Revert the evolved skill id" )
+        bool devolve( const hashed_string& id, int32 argument );
 
     private:
         void handleRow( int32 row );

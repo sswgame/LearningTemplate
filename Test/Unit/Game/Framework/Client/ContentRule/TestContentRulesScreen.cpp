@@ -15,7 +15,7 @@ SW_TEST_FILE_BEGIN( TestContentRulesScreen )
 
 using namespace sw;
 
-/** @brief [ContentRulesScreenTest] 규칙 줄은 머리 줄(`_command` 0)이 아니라 누를 수 있는 줄이다 */
+/** @brief [ContentRulesScreenTest] 규칙 줄은 머리 줄(빈 `_command`)이 아니라 누를 수 있는 줄이고, 누르면 줄에 실린 함수 이름(`cycleRule`)으로 값이 넘어간다 */
 SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
 {
     GameObjectManager      manager;
@@ -25,14 +25,19 @@ SW_TEST_CASE( ContentRulesScreenTest, RuleRowsArePressableWithAuthority )
     ContentRulesScreenComponent* const pScreen = pObject->addComponent<ContentRulesScreenComponent>();
     SW_REQUIRE_NOT_NULL( pScreen );
     ContentRuleDef rule;
-    rule._id = hashed_string( "auto_play" );
+    rule._id       = hashed_string( "auto_play" );
+    rule._maxValue = 1;
     test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
 
     vector<PanelRow> listRow;
     pScreen->populateRows( listRow );
     SW_REQUIRE_EQUAL( size_t( 1 ), listRow.size() );
-    SW_EXPECT_TRUE( listRow[0]._command != 0 );
+    SW_EXPECT_TRUE( listRow[0]._command == hashed_string( "cycleRule" ) );
     SW_EXPECT_TRUE( listRow[0]._bEnabled );
+    const int32 before = pRules->getChosenValue( pRules->getRules()[0] );
+    SW_EXPECT_TRUE( pScreen->pickRuleRow( 0 ) );
+    SW_EXPECT_TRUE( pRules->getChosenValue( pRules->getRules()[0] ) != before );
+    SW_EXPECT_FALSE( pScreen->pickRuleRow( 1 ) ); // 없는 줄
 }
 
 /** @brief [ContentRulesScreenTest] 서버의 월드(클라이언트 사본)에서는 줄이 잠기고 눌러도 값이 그대로다 */

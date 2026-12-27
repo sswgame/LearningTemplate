@@ -55,6 +55,29 @@ namespace sw
         FUNCTION( Watch = "ContentRulesScreen.Open", Tooltip = "Whether the content rule screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
 
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 규칙 id, @p argument 는 숫자판의 숫자다. PIN 을 받는 명령은 처음 불리면 숫자판을 열고, PIN 을 받은 뒤 다시 불려 일을 마친다.
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Move the rule id to its next value" )
+        bool cycleRule( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Ask the birth date of the device owner" )
+        bool beginAgeCheck( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Reset the age answer (parental PIN)" )
+        bool resetAge( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Set or change the parental PIN" )
+        bool setPin( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Move the parental age limit to its next step (parental PIN)" )
+        bool cycleParentalLimit( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Extend the play time of today (parental PIN)" )
+        bool extendPlayTime( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Type the digit argument on the keypad" )
+        bool pressDigit( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Erase the typed digits" )
+        bool clearDigits( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Accept the typed digits" )
+        bool confirmEntry( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Content Rules Row", Tooltip = "Close the keypad" )
+        bool cancelEntry( const hashed_string& id, int32 argument );
+
     private:
         /** @brief 숫자판이 받는 값입니다. `None` 이면 규칙 줄을 보입니다. */
         enum class Entry : uint8
@@ -64,25 +87,12 @@ namespace sw
             BirthMonth,
             OldPin,
             Pin,
-        };
-
-        /** @brief 보호자 줄이 하는 일입니다(`PanelRow::_command`, 0 은 머리 줄 · 1 은 규칙 줄). */
-        enum class Command : int32
-        {
-            AgeCheck = 2,
-            SetPin,
-            ParentalLimit,
-            ResetAge,
-            ExtendPlayTime,
-            Digit,
-            Clear,
-            Confirm,
-            Cancel,
+            PinEntered, ///< PIN 을 받았다 — 기다리던 줄 명령(`_pendingCommand`)이 다시 불려 `_digits` 의 PIN 으로 일을 마친다
         };
 
         void populateKeypadRows( vector<PanelRow>& outListRow ) const;
-        bool pickRatingRow( const PanelRow& row );
-        void confirmEntry();
+        /** @brief 숫자판을 열어 @p entry 를 받습니다. PIN 을 다 받으면 줄 명령 @p pCommand 가 다시 불립니다. 늘 true 입니다. */
+        bool beginEntry( const utf8* pCommand, Entry entry );
         void handleRow( int32 row );
         void handleOpenCommand( const hashed_string& command, Widget& source );
 
@@ -109,7 +119,7 @@ namespace sw
         PROPERTY( Transient )
         Entry _entry{ Entry::None };
         PROPERTY( Transient )
-        Command _pendingVerb{ Command::Cancel }; ///< PIN 을 받은 뒤 할 일
+        hashed_string _pendingCommand{}; ///< PIN 을 받은 뒤 다시 부를 줄 명령(함수 이름)
         PROPERTY( Transient )
         uint8 _bPlayTimeShown : 1; ///< 이용 시간 초과 안내를 이미 열었다
     };

@@ -117,6 +117,20 @@ namespace
             return entry.releaseBytes();
         }
 
+        /** @brief 오브젝트 @p targetName 에게 간 추리 메뉴 명령(함수 이름 @p command · 인자 @p argument · 빈 id) 하나의 트랙 바이트입니다. */
+        static vector<uint8> makeCaseCommand( string_view targetName, string_view command, int32 argument )
+        {
+            BitWriter body;
+            body.writeBlob( reinterpret_cast<const uint8*>( command.data() ), static_cast<int32>( command.size() ) );
+            body.writeVarInt( argument );
+            body.writeBlob( nullptr, 0 );
+            const vector<uint8> bodyBytes = body.releaseBytes();
+            BitWriter           entry;
+            entry.writeBlob( reinterpret_cast<const uint8*>( targetName.data() ), static_cast<int32>( targetName.size() ) );
+            entry.writeBlob( bodyBytes.data(), static_cast<int32>( bodyBytes.size() ) );
+            return entry.releaseBytes();
+        }
+
         [[nodiscard]] static bool assignPanel( DialogueChoicePanelComponent& panel, const utf8* pPath )
         {
             return test::ReflectedFieldRead::edit<AssetRef<UIDocumentAsset>>( panel, "_panelDocument" ).assign( pPath );
@@ -224,6 +238,20 @@ SW_TEST_CASE( DialogueScreensTest, CaseMenuRowsAreRecordedAndReplayed )
     SW_EXPECT_EQUAL( Internal::kStayNode, replay._pRunner->getCurrentNodeID() );
     SW_EXPECT_TRUE( replay._pView->getPage() == CaseViewPage::Log );
     live._manager.endPlay();
+}
+
+/** @brief [DialogueScreensTest] 기록된 메뉴 명령은 함수 이름으로 불리고, 줄 명령 꼴이 아닌 반사 함수(`pickRow`)의 이름은 알리고 건너뛴다(기록이 다른 함수를 부르지 못한다) */
+SW_TEST_CASE( DialogueScreensTest, RecordedCaseCommandCallsOnlyRowCommands )
+{
+    using Internal = DialogueScreensTestInternal;
+    SW_EXPECT_LOG( "RowPanel.CommandUnknown" );
+    Internal::World<CaseViewComponent> replay;
+    SW_REQUIRE_TRUE( replay.build() );
+    SW_REQUIRE_TRUE( replay._pRunner->startDialogue() );
+    ControlSystem::replayCommands( replay._manager, Internal::makeCaseCommand( "Guide", "pickRow", 3 ), 0 );
+    SW_EXPECT_TRUE( replay._pRunner->getState() == DialogueRunnerState::WaitingForChoice );
+    ControlSystem::replayCommands( replay._manager, Internal::makeCaseCommand( "Guide", "choose", 1 ), 0 );
+    SW_EXPECT_EQUAL( Internal::kStayNode, replay._pRunner->getCurrentNodeID() );
 }
 
 SW_TEST_FILE_END()
