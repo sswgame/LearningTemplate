@@ -89,6 +89,25 @@ SW_TEST_CASE( WebSocketProtocolTest, AcceptKeyAndUpgradeRequest )
     string withHost = "GET / HTTP/1.1\r\nHost: a.test\r\n";
     withHost.append( kRest.data(), kRest.size() );
     SW_EXPECT_TRUE( WebSocketProtocol::parseUpgradeRequest( withHost, clientKey ) ); // 음성 대조: 같은 요청에 Host 만 있으면 받는다
+
+    // Host 값은 `uri-host [ ":" port ]` 꼴이어야 한다(RFC 9112 3.2). 변이: 비었는지만 보면 아래 거절 줄이 모두 통과한다.
+    for ( const string_view hostValue : { string_view{ "a.test:8080" }, string_view{ "[::1]:9000" }, string_view{ "127.0.0.1" }, string_view{ "a.test:" } } )
+    {
+        string request = "GET / HTTP/1.1\r\nHost: ";
+        request.append( hostValue.data(), hostValue.size() );
+        request.append( "\r\n" );
+        request.append( kRest.data(), kRest.size() );
+        SW_EXPECT_TRUE_MSG( WebSocketProtocol::parseUpgradeRequest( request, clientKey ), request.c_str() );
+    }
+    for ( const string_view hostValue : { string_view{ "a.test/path" }, string_view{ "user@a.test" }, string_view{ "a b.test" }, string_view{ "a.test:80x" }, string_view{ "a.test:123456" },
+                                          string_view{ "[::1" }, string_view{ "[::1]x" }, string_view{ "[g::1]" }, string_view{ ":80" } } )
+    {
+        string request = "GET / HTTP/1.1\r\nHost: ";
+        request.append( hostValue.data(), hostValue.size() );
+        request.append( "\r\n" );
+        request.append( kRest.data(), kRest.size() );
+        SW_EXPECT_TRUE_MSG( WebSocketProtocol::parseUpgradeRequest( request, clientKey ) == false, request.c_str() );
+    }
 }
 
 /** @brief [WebSocketProtocolTest] 해독기는 가리지 않은 클라이언트 프레임 · 조각난 제어 프레임 · 상한을 넘는 길이를 거절하고, 둘로 나뉘어 온 프레임은 기다렸다 읽는다. */

@@ -223,6 +223,28 @@ namespace sw
                 outReply._integer = next;
                 break;
             }
+            case CacheOperation::DecrementClamped:
+            {
+                if ( pValue == nullptr )
+                {
+                    // 없는 키는 만들지 않는다(음수 셈이 생기지 않는다). 정렬 집합 키는 `Increment` 와 같이 Invalid 다
+                    outReply._result = findScoreSet( request._key, now ) != nullptr ? ServiceStoreResult::Invalid : ServiceStoreResult::NotFound;
+                    break;
+                }
+                int64 current = 0;
+                if ( MemoryCacheStoreInternal::parseInteger( pValue->_bytes.reveal(), current ) == false )
+                {
+                    outReply._result = ServiceStoreResult::Invalid;
+                    break;
+                }
+                int64 next = current; // 이미 0 이하인 셈은 건드리지 않는다
+                if ( current > 0 )
+                    next = current > request._delta ? current - request._delta : 0;
+                if ( next != current )
+                    pValue->_bytes = MemoryCacheStoreInternal::makeIntegerText( next ); // 만료는 그대로다(RESP `INCRBY` 와 같다)
+                outReply._integer = next;
+                break;
+            }
             case CacheOperation::Expire:
             {
                 ScoreSetEntry* pScoreSet = findScoreSet( request._key, now );

@@ -199,24 +199,18 @@ namespace sw::editor
                 const IMapContainerWrapper& mapWrapper = *pMapWrapper;
                 const SerializeContext&     context    = SerializeContext::getDefault( SerializePurpose::Authoring );
                 // 키를 키 타입으로 읽어 본다. 같은 키(텍스트가 같다)가 이미 있으면 값을 덮어쓰지 않는다.
-                const MemoryBlock keyBlock   = MemoryBlock::allocateAligned( mapWrapper.getKeySize(), alignof( std::max_align_t ) );
-                const MemoryBlock valueBlock = MemoryBlock::allocateAligned( mapWrapper.getValueSize(), alignof( std::max_align_t ) );
-                void* const       pKey       = keyBlock.get();
-                void* const       pValue     = valueBlock.get();
-                mapWrapper.defaultConstructKey( pKey );
-                mapWrapper.defaultConstructValue( pValue );
-                bool bInserted = false;
+                const StagedMapEntry entry{ mapWrapper };
+                void* const          pKey      = entry.getKey();
+                bool                 bInserted = false;
                 if ( ValueSerializer::parseTextValue( MutableValueAddress{ pKey }, prop._container._keyTypeName, keyText, context ) )
                 {
                     const string stagedText = ValueSerializer::formatValueText( ValueAddress{ pKey }, prop._container._keyTypeName, context );
                     if ( findMapEntry( prop, mapWrapper, pContainer, stagedText )._pValue == nullptr )
                     {
-                        mapWrapper.insertKeyValue( pContainer, pKey, pValue );
+                        mapWrapper.insertKeyValue( pContainer, pKey, entry.getValue() );
                         bInserted = true;
                     }
                 }
-                mapWrapper.destroyKey( pKey );
-                mapWrapper.destroyValue( pValue );
                 return bInserted;
             }
 

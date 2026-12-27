@@ -135,24 +135,20 @@ namespace sw
                 const ContainerElementPlan& _plan;
                 IContainerReader&           _reader;
                 const SerializeContext&     _context;
-                vector<uint8>&              _keyBytes;
-                vector<uint8>&              _valueBytes;
+                StagedMapEntry&             _entry; ///< 읽어 채우는 항목 — 원소마다 기본값으로 되돌린다
 
                 ContainerReadResult readElement( size_t /*elementIndex*/ )
                 {
-                    _map.defaultConstructKey( _keyBytes.data() );
-                    _map.defaultConstructValue( _valueBytes.data() );
-                    const ContainerReadResult keyResult = _reader.readMapKey( MutableValueAddress{ _keyBytes.data() }, _nested._keyTypeName );
+                    const ContainerReadResult keyResult = _reader.readMapKey( MutableValueAddress{ _entry.getKey() }, _nested._keyTypeName );
                     // 키를 못 읽어도 자리를 알면 값을 읽는다 — 바이너리는 값을 지나야 다음 항목 자리에 선다.
                     ContainerReadResult valueResult{ ContainerReadResult::StreamBroken };
                     if ( ContainerVisitor::shouldStopReading( keyResult ) == false )
-                        valueResult = readElementValue( _valueBytes.data(), _nested, _plan, ContainerSlot::MapValue, _reader, _context );
+                        valueResult = readElementValue( _entry.getValue(), _nested, _plan, ContainerSlot::MapValue, _reader, _context );
 
                     const bool bInsert = keyResult == ContainerReadResult::Read && valueResult == ContainerReadResult::Read;
                     if ( bInsert )
-                        _map.insertKeyValue( _pContainer, _keyBytes.data(), _valueBytes.data() );
-                    _map.destroyKey( _keyBytes.data() );
-                    _map.destroyValue( _valueBytes.data() );
+                        _map.insertKeyValue( _pContainer, _entry.getKey(), _entry.getValue() );
+                    _entry.reset();
                     if ( bInsert )
                         return ContainerReadResult::Read;
                     return ContainerVisitor::mergeResult( ContainerVisitor::mergeResult( keyResult, valueResult ), ContainerReadResult::FieldFailed );
@@ -169,9 +165,8 @@ namespace sw
 
                 map.clear( pContainer );
                 const ContainerElementPlan plan = ContainerElementPlan::make( nested, ContainerSlot::MapValue, context );
-                vector<uint8>              keyBytes( map.getKeySize() );
-                vector<uint8>              valueBytes( map.getValueSize() );
-                MapElementReader           elementReader{ pContainer, map, nested, plan, reader, context, keyBytes, valueBytes };
+                StagedMapEntry             entry{ map };
+                MapElementReader           elementReader{ pContainer, map, nested, plan, reader, context, entry };
                 return reader.forEachElement( SW_DELEGATE_METHOD( ContainerElementVisitDelegate, &MapElementReader::readElement, &elementReader ) );
             }
         };

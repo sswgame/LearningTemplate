@@ -434,26 +434,22 @@ namespace sw
         }
         const SerializeContext& context     = SerializeContext::getDefault( SerializePurpose::Authoring );
         const hashed_string&    keyTypeName = prop._container._keyTypeName;
-        vector<uint8>           keyBytes( map.getKeySize(), uint8{ 0 } );
-        vector<uint8>           valueBytes( map.getValueSize(), uint8{ 0 } );
+        StagedMapEntry          entry{ map };
         bool                    bOk = true;
         for ( const string& key : field.getMemberNames() )
         {
-            map.defaultConstructKey( keyBytes.data() );
-            map.defaultConstructValue( valueBytes.data() );
             StringBuilder<constant::buffer::kMax256> valueName;
             valueName.appendFormat( "%#.%#", fieldName, key );
-            const bool bKeyRead = SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ keyBytes.data() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
+            const bool bKeyRead = SchemaReadUtil::parseTextValueCoerced( MutableValueAddress{ entry.getKey() }, keyTypeName, prop._container.findBinding( keyTypeName ), key, context );
             if ( bKeyRead == false )
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: the key cannot be read as %#", valueName.view(), keyTypeName.c_str() );
             // 키가 틀려도 값의 오류를 함께 알린다.
-            const bool bValueRead = readKeys( field.get( key ), valueBytes.data(), nullptr, valueType, valueName.view(), {}, pOutListIgnoredKey );
+            const bool bValueRead = readKeys( field.get( key ), entry.getValue(), nullptr, valueType, valueName.view(), {}, pOutListIgnoredKey );
             if ( bKeyRead && bValueRead )
-                map.insertKeyValue( pContainer, keyBytes.data(), valueBytes.data() );
+                map.insertKeyValue( pContainer, entry.getKey(), entry.getValue() );
             else
                 bOk = false;
-            map.destroyKey( keyBytes.data() );
-            map.destroyValue( valueBytes.data() );
+            entry.reset();
         }
         return bOk;
     }

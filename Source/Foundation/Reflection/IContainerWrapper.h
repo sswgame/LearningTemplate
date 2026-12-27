@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Memory/MemoryBlock.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 
 namespace sw
@@ -151,6 +152,10 @@ namespace sw
         virtual size_t getKeySize() const = 0;
         /** @brief 값 타입의 바이트 크기입니다. */
         virtual size_t getValueSize() const = 0;
+        /** @brief 키 타입의 정렬(`alignof`)입니다. 키 · 값을 컨테이너 밖에 잠시 만들 때 이 정렬로 잡는다(`StagedMapEntry`). */
+        virtual size_t getKeyAlignment() const = 0;
+        /** @brief 값 타입의 정렬(`alignof`)입니다. */
+        virtual size_t getValueAlignment() const = 0;
         /** @brief 키를 기본 생성합니다. */
         virtual void defaultConstructKey( void* pPointer ) const = 0;
         /** @brief 값을 기본 생성합니다. */
@@ -170,6 +175,53 @@ namespace sw
 
     protected:
         ~IMapContainerWrapper() = default; // 기반(`IContainerWrapper`)과 같다 — 기반 포인터로 지우지 않는 상수 정적 객체다
+    };
+
+    /**
+     * @class StagedMapEntry
+     * @brief 맵에 넣기 전에 읽어 채우는 임시 항목(키 · 값) 하나입니다. 키 · 값 형식의 크기와 정렬로 잡아 기본 생성하고, 사라질 때 파괴합니다.
+     * @details 부르는 쪽마다 바이트 버퍼를 잡고 정렬을 어림하던 자리다(`max_align_t` · `vector<uint8>`). 그보다 정렬이 큰 형식은 어긋난 주소에 생성됐다.
+     */
+    class StagedMapEntry
+    {
+    public:
+        explicit StagedMapEntry( const IMapContainerWrapper& map )
+            : _map{ map }
+            , _keyBlock{ MemoryBlock::allocateAligned( map.getKeySize(), map.getKeyAlignment() ) }
+            , _valueBlock{ MemoryBlock::allocateAligned( map.getValueSize(), map.getValueAlignment() ) }
+        {
+            construct();
+        }
+        ~StagedMapEntry() { destroy(); }
+
+        StagedMapEntry( const StagedMapEntry& )            = delete;
+        StagedMapEntry& operator=( const StagedMapEntry& ) = delete;
+
+        void* getKey() const { return _keyBlock.get(); }
+        void* getValue() const { return _valueBlock.get(); }
+        /** @brief 채운 항목을 파괴하고 기본값으로 다시 만듭니다(다음 항목을 읽기 전에). */
+        void reset()
+        {
+            destroy();
+            construct();
+        }
+
+    private:
+        void construct()
+        {
+            _map.defaultConstructKey( _keyBlock.get() );
+            _map.defaultConstructValue( _valueBlock.get() );
+        }
+        void destroy()
+        {
+            _map.destroyKey( _keyBlock.get() );
+            _map.destroyValue( _valueBlock.get() );
+        }
+
+    private:
+        const IMapContainerWrapper& _map;
+        MemoryBlock                 _keyBlock;
+        MemoryBlock                 _valueBlock;
     };
 
     inline const ISequenceContainerWrapper* IContainerWrapper::asSequence() const
@@ -248,6 +300,8 @@ namespace sw
 
         size_t             getKeySize() const override { return sizeof( KeyType ); }
         size_t             getValueSize() const override { return sizeof( ValueType ); }
+        size_t             getKeyAlignment() const override { return alignof( KeyType ); }
+        size_t             getValueAlignment() const override { return alignof( ValueType ); }
         void               defaultConstructKey( void* pPointer ) const override { sw_placement_new( pPointer ) KeyType{}; }
         void               defaultConstructValue( void* pPointer ) const override { sw_placement_new( pPointer ) ValueType{}; }
         void               destroyKey( void* pPointer ) const override { static_cast<KeyType*>( pPointer )->~KeyType(); } // 열거 키는 의사 소멸자 호출이라 하는 일이 없다

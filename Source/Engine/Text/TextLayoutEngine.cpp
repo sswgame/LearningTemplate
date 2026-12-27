@@ -517,6 +517,7 @@ namespace sw
         , _listGlyphLevelScratch{}
         , _listLineLevelScratch{}
         , _listVisualScratch{}
+        , _shapingLanguage{}
         , _measureCache{ TextLayoutEngineInternal::kMeasureCacheCapacity, TextLayoutEngineInternal::kMeasureCacheStatsName }
         , _measureScratch{}
     {
@@ -547,7 +548,7 @@ namespace sw
         for ( ShapingRun& run : _listRunScratch )
         {
             run._byteOffset += static_cast<uint32>( segmentStart ); // 클러스터를 전체 텍스트 기준으로 맞춘다
-            run._language = style._language;
+            run._language = _shapingLanguage;
             _pShaper->shape( rasterizer, run, _listShapedScratch );
         }
         for ( size_t index = firstGlyph; index < _listShapedScratch.size(); ++index )
@@ -653,6 +654,8 @@ namespace sw
         outResult._bTruncated = SW_FALSE;
         if ( text.empty() || chain._faceCount == 0 )
             return;
+        // 스타일이 언어를 적지 않았으면 지금 문화권이다 — 비워 두면 `und` 로 셰이핑돼 CJK 의 언어별 글리프(`locl`)가 골라지지 않는다
+        _shapingLanguage = style._language.empty() ? _fontService.getCurrentLanguage() : style._language;
         shapeText( text, style, chain, pListSpan );
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
@@ -731,6 +734,11 @@ namespace sw
         // 글 밖에서 결과를 정하는 입력이 문맥이다. 글은 키가 따로 훑고 글 사본으로 확인한다(`TextMeasureKey` — 해시만으로는 부딪힘이 다른 글의 크기를 돌려준다).
         uint64 context = Internal::hashStyle( style );
         context        = Internal::hashFloat( context, maxWidth );
+        if ( style._language.empty() ) // 지금 문화권으로 셰이핑한다(`layout`) — 면 연쇄가 같은 두 문화권도 글리프가 다를 수 있어 키에 넣는다
+        {
+            const string language = _fontService.getCurrentLanguage();
+            context               = Hash::compute<HashAlgorithm::Local>( context, Hash::compute( language.data(), language.size(), TextCase::IgnoreCase ) );
+        }
         for ( uint32 index = 0; index < chain._faceCount; ++index )
         {
             context = Hash::compute<HashAlgorithm::Local>( context, chain._arrFace[index].getValue() );

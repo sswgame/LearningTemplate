@@ -189,7 +189,7 @@
 | 모듈 오르내림 알림 | `ModuleRegistrationHostSubsystem::subscribeModulePhase` · `publishModulePhase`(`ModulePhasePublishKey`), 단계 `ModulePhase` | Engine/Base/Module/ModuleRegistrationHostSubsystem.h | 단계마다 함수 쌍 |
 | 등록 줄 거절 판정과 사유 로그 | `RegistrationUtil::validate` · `validateUnnamed` | Core/Registry/StaticAutoRegister.h | 손 조건, 로그 없는 `return false`, 손 `isNullOrEmpty` 조건 · `RegistrationUtil::reportRejected` |
 | 다른 스레드가 쓰는 값 한 벌을 찢기지 않게 읽기 | `SeqlockCell<T, SeqlockWriters>`(읽기 `readRetrying`, 처음부터 값이 있는 칸을 기본값 없이 받으면 `readWaiting`, 마지막 값이 남아야 하는 여러 쓰기는 `writeRetrying`, 버려도 되는 캐시만 `tryWrite`) | Core/Concurrency/SeqlockCell.h | 칸마다 원자 읽기, 손 `tryRead` 재시도, 쓰기 결과 버리기(`[[maybe_unused]]`) |
-| 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `BoundedLockedSwapQueue`(차면 false). `push` · `pushOrAssign` | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
+| 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `BoundedLockedSwapQueue`(차면 false). `push`. 같은 대상의 갱신을 하나로 접을 때는 큐를 훑지 않고 키 → 자리 표를 곁에 둔다(`FractureNetworkSync::queueDriveTarget`) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
 | 관찰자 칸 하나 · 구독자 여럿 | `ObserverSlot`(잠금 없이 읽는 층 0) · `DelegateSlot`(같은 스레드) · `SubscriptionList` | Core/Base/ObserverSlot.h · Core/Delegate/DelegateSlot.h · Core/Delegate/SubscriptionList.h | 손 콜백 · 구독 목록 |
 | 런타임 구현 앞에 개발 기능(검증 · 계측) 끼우기 | `DecoratorChain<T>`(프레임 경계 `applyAtFrameBoundary`) | Core/Delegate/DecoratorChain.h | 런타임 안 `#if !SW_SHIPPING`, 프레임 도중 사슬 바꾸기 |
 | 프로세스 안 주제 발행 · 구독(구독자마다 큐) | `MessageBroker<TMessage>`(잎 잠금). `registerSubscriber` · `deliver` · `takeMessages` | Core/Event/MessageBroker.h | 손 `Inbox` 맵 |

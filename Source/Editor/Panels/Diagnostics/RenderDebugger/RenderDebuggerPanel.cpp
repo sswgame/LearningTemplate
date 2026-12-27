@@ -268,13 +268,20 @@ namespace sw::editor
         {
             const RenderGraphSnapshotPass& pass = graph._listPass[node._pass];
             _nodeGraph.beginNode( RenderGraphLayout::getNodeID( node._pass ) );
-            ImGui::TextUnformatted( pass._name.c_str() );
+            // 이번 실행 계획에서 빠진 패스는 흐리게 쓰고 줄에 적는다(언리얼 RDG Insights 가 컬링된 패스를 가려 보이는 자리) — 선언한 접근의 선은 그대로 둔다
+            const bool bSkipped = pass._bSkipped != SW_FALSE;
+            if ( bSkipped )
+                ImGui::TextDisabled( "%s", pass._name.c_str() );
+            else
+                ImGui::TextUnformatted( pass._name.c_str() );
             _nodeGraph.beginPin( RenderGraphLayout::makeInputPinID( node._pass ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, true );
             _nodeGraph.endPin();
             ImGui::SameLine();
             const bool bAsync = pass._queue == RHIQueueKind::AsyncCompute;
-            if ( bAsync )
+            if ( bSkipped )
+                ImGui::TextDisabled( "L%u  skipped", pass._level );
+            else if ( bAsync )
                 ImGui::TextDisabled( "L%u  async", pass._level );
             else
                 ImGui::TextDisabled( "L%u", pass._level );

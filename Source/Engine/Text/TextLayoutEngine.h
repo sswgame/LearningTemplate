@@ -74,8 +74,9 @@ namespace sw
         /** @brief 문단 방향입니다. 스타일 데이터가 아니라 위젯이 자기 흐름 방향(`Widget::getResolvedFlowDirection`)으로 채웁니다. 정렬 Start 와 End, 양방향 수준이 이를 따릅니다. */
         TextDirection _paragraphDirection{ TextDirection::LeftToRight };
         /**
-         * @brief 셰이핑 언어(BCP 47, 예 "ko" · "ja")입니다. 비면 언어별 글리프(OpenType `locl`)를 고르지 않습니다. 스타일 데이터가 아니라 부르는 쪽이 채웁니다.
-         * @details 셰이퍼가 기계의 로캘로 언어를 짐작하지 않게 입력으로 받는다(같은 입력이면 어느 기계에서든 같은 글리프다). 측정 캐시 키에 들어간다.
+         * @brief 셰이핑 언어(BCP 47, 예 "ko" · "ja")입니다. 비면 지금 문화권(`FontSubsystem::getCurrentLanguage`)으로 셰이핑합니다(Godot `Control.language` 와 같다).
+         *        스타일 데이터가 아니라, 화면 언어와 다른 언어의 글(다른 나라 플레이어 이름)을 그리는 쪽이 채웁니다.
+         * @details 셰이퍼가 기계의 로캘로 언어를 짐작하지 않게 입력으로 받는다(같은 입력이면 어느 기계에서든 같은 글리프다). 실제로 쓴 언어가 측정 캐시 키에 들어간다.
          */
         string _language{};
     };
@@ -120,9 +121,11 @@ namespace sw
      * @details 줄 바꿈은 그리디 방식(상용 엔진의 기본)이다. 넘치면 마지막 기회에서 끊고, 기회가 없으면(한 단어가 줄보다 길다) 그 위치에서 강제로 끊는다
      *          (CSS `overflow-wrap: anywhere` 와 같으며, 닫는 부호를 줄 머리로 보내지 않게 한 글자 앞으로 물린다). 줄 높이는 그 줄의 가장 큰 면 메트릭이다.
      */
+    REFLECT( DevOnly )
     class SW_API TextLayoutEngine
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 다시 쓰는 스크래치 배열과 측정 결과를 세는 용도입니다(측정 캐시와 같은 줄). 배열은 여러 호출자가 돌려 쓴다 — 처음 긴 글을 배치한 쪽의 용도로 세지 않는다. */
         static constexpr MemoryTag kMemoryTag = TextMeasureCache::kMemoryTag;
 
@@ -180,7 +183,9 @@ namespace sw
         vector<uint8>           _listGlyphLevelScratch; ///< 글리프마다의 양방향 수준입니다.
         vector<uint8>           _listLineLevelScratch;  ///< 한 줄의 수준입니다(줄 끝 공백은 문단 수준이고 줄임표도 포함합니다).
         vector<uint32>          _listVisualScratch;     ///< 한 줄의 눈에 보이는 순서(줄 안 논리 번호)
-        TextMeasureCache        _measureCache;          ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).
-        TextLayoutResult        _measureScratch;        ///< 측정이 쓰는 배치 결과(재사용)
+        PROPERTY( Transient )
+        string           _shapingLanguage; ///< 지금 배치의 셰이핑 언어(스타일이 비웠으면 지금 문화권). 런이 이 글을 가리킨다. 테스트만 개발 구성 칸으로 읽는다
+        TextMeasureCache _measureCache;    ///< 측정 캐시입니다(LRU, 파일 `TextMeasureCache.h`).
+        TextLayoutResult _measureScratch;  ///< 측정이 쓰는 배치 결과(재사용)
     };
 } // namespace sw

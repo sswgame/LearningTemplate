@@ -51,7 +51,12 @@ namespace sw
      */
     struct FontFallbackChain
     {
-        static constexpr uint32 kMaxFaceCount = 8; ///< 사슬에 담는 면 수 상한. 대체 목록이 더 길면 대체의 뒤를 버리고, 마지막 칸은 기본 패밀리에 남긴다.
+        /**
+         * @brief 사슬에 담는 면 수 상한입니다. 대체 목록이 더 길면 대체의 뒤를 버리고(경고 `Text.FontFallbackOverflow`), 마지막 칸은 기본 패밀리에 남긴다.
+         * @details 고른 가족 1 + 문화권 표의 대체 목록(가장 긴 줄 5) + 카탈로그 전역 대체 4 + 기본 1 = 11 을 담는다. 8 일 때는 일본어 · 중국어 화면에서
+         *          Windows 가 문화권 가족을 모두 열면 전역 대체의 끝(아랍 문자)이 말없이 빠졌다.
+         */
+        static constexpr uint32 kMaxFaceCount = 12;
 
         FontFaceID _arrFace[kMaxFaceCount]{};       ///< 앞이 먼저입니다. 쓰지 않는 슬롯은 kInvalidFontFaceID 입니다.
         uint8      _arrFauxBold[kMaxFaceCount]{};   ///< 그 면의 가족에 굵은 면이 없어 일반 면을 굵게 그린다(SDF 임계값 이동)
@@ -125,6 +130,8 @@ namespace sw
 
         /** @brief 그 폰트로 코드 포인트를 그릴 면 연쇄입니다. 지금 문화권의 대체 목록을 씁니다. 시작 전이면 빈 연쇄입니다. */
         FontFallbackChain getFallbackChain( const FontDesc& desc );
+        /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 대체 연쇄와 셰이핑 언어(`TextLayoutEngine`)가 같은 값을 씁니다. */
+        string getCurrentLanguage() const;
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.
          * @details 어디에도 없으면 사슬 첫 면 + 글리프 0(두부)이고, 코드 포인트마다 처음 한 번 경고합니다. 빈 사슬이면 kInvalidFontFaceID.

@@ -462,12 +462,11 @@ namespace sw
         /** @brief 잎 키는 제자리에서 고칠 수 없다. 값을 밖에 복사해 두고, 비운 뒤 옮긴 키로 다시 넣습니다. */
         bool reinsertLeafKeys( void* pContainer, const IMapContainerWrapper& map )
         {
-            constexpr size_t kAlignment  = 64;
-            const size_t     valueStride = ( map.getValueSize() + kAlignment - 1 ) / kAlignment * kAlignment;
-            const size_t     entryCount  = map.getSize( pContainer );
+            const size_t valueStride = map.getValueSize(); // `sizeof` 는 정렬의 배수다 — 형식의 정렬로 잡은 블록에 그대로 늘어놓는다
+            const size_t entryCount  = map.getSize( pContainer );
             if ( entryCount == 0 )
                 return true;
-            const MemoryBlock valueBlock  = MemoryBlock::allocateAligned( valueStride * entryCount, kAlignment );
+            const MemoryBlock valueBlock  = MemoryBlock::allocateAligned( valueStride * entryCount, map.getValueAlignment() );
             uint8* const      pValueBlock = valueBlock.getAs<uint8>();
             vector<TLeaf>     listKey;
             listKey.reserve( entryCount );

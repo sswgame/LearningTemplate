@@ -51,7 +51,7 @@ namespace sw
 
         static constexpr StateFormatDesc kStateFormat{ "WALT" };
 
-        /** @brief @p amount 를 더하고 true 를 반환합니다. 0 이하이거나 통화가 비었거나 잔액이 int64 를 넘으면(오류 로그) 그대로 두고 false 입니다. */
+        /** @brief @p amount 를 더하고 true 를 반환합니다. 0 이하이면 그대로 두고 false 이고, 통화가 비었거나 잔액이 int64 를 넘으면 오류 로그를 남기고 false 입니다(반환값을 보지 않는 부르는 쪽도 지급이 버려진 것을 안다). */
         bool add( const hashed_string& currency, int64 amount );
         /** @brief 잔액이 @p amount 이상이면 빼고 true 를 반환합니다. 모자라면 그대로 두고 false 를 반환합니다. */
         [[nodiscard]] bool trySpend( const hashed_string& currency, int64 amount );

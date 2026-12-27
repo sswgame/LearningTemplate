@@ -63,4 +63,27 @@ SW_TEST_CASE( LandRegistryTest, OwnerCountIsCapped )
     SW_EXPECT_FALSE( other.readState( reading ) );
 }
 
+/**
+ * @brief [LandRegistryTest] 읽기가 지면 그 사이 등록한 주인 이름도 되돌린다
+ * @details 변이: 되돌리지 않으면 거절된 상태 바이트의 이름이 등록에 남아, 새 주인이 받을 번호가 밀린다.
+ */
+SW_TEST_CASE( LandRegistryTest, FailedReadDropsTheOwnersItRegistered )
+{
+    LandRegistry land;
+    land.initialize( 4, 4, 1.0f, AbsolutePosition{} );
+    for ( int32 index = 0; index < LandRegistry::kMaxOwnerCount; ++index )
+    {
+        SW_REQUIRE_TRUE( land.registerOwner( makeOwnerName( index ) ) != LandRegistry::kNoOwner );
+    }
+    Archive written;
+    land.writeState( written );
+
+    LandRegistry other;
+    other.initialize( 4, 4, 1.0f, AbsolutePosition{} );
+    SW_REQUIRE_EQUAL( uint16( 1 ), other.registerOwner( hashed_string( "outsider" ) ) );
+    Archive reading( written.getData(), written.getSize() );
+    SW_EXPECT_FALSE( other.readState( reading ) ); // 상한을 넘는 마지막 이름에서 진다 — 그 앞 이름들은 이미 등록됐다
+    SW_EXPECT_EQUAL( uint16( 2 ), other.registerOwner( hashed_string( "next" ) ) );
+}
+
 SW_TEST_FILE_END()

@@ -11,7 +11,9 @@ namespace sw
     static_assert( FractureNetworkSync::kMaxDriveTargets == FractureSettings::kMaxPieceCount, "a fracture has at most one group per piece" );
 
     FractureNetworkSync::FractureNetworkSync()
-        : _pendingDrive{ kMaxDriveTargets }
+        : _driveMutex{}
+        , _listPendingDrive{}
+        , _mapPendingDriveSlot{}
         , _listRecentHash{}
     {
     }
@@ -35,14 +37,26 @@ namespace sw
 
     bool FractureNetworkSync::queueDriveTarget( const FractureGroupPose& target )
     {
-        return _pendingDrive.pushOrAssign( target, [&target]( const FractureGroupPose& existing )
-        { return existing._groupID == target._groupID; } );
+        ScopedLock<mutex> lock{ _driveMutex };
+        const auto        slotIt = _mapPendingDriveSlot.find( target._groupID );
+        if ( slotIt != _mapPendingDriveSlot.end() )
+        {
+            _listPendingDrive[slotIt->second] = target; // 같은 그룹의 목표는 자리를 지켜 바꾼다(용량을 쓰지 않는다)
+            return true;
+        }
+        if ( _listPendingDrive.size() >= kMaxDriveTargets )
+            return false;
+        _mapPendingDriveSlot.emplace( target._groupID, static_cast<uint32>( _listPendingDrive.size() ) );
+        _listPendingDrive.push_back( target );
+        return true;
     }
 
     void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outListTarget )
     {
         outListTarget.clear();
-        (void)_pendingDrive.takeAll( outListTarget );
+        ScopedLock<mutex> lock{ _driveMutex };
+        outListTarget.swap( _listPendingDrive ); // 꺼내는 쪽이 준 버퍼의 용량을 다음 쌓기가 쓴다
+        _mapPendingDriveSlot.clear();
     }
 
     void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes )

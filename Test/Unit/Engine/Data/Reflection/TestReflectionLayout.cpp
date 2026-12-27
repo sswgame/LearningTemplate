@@ -249,6 +249,28 @@ SW_TEST_CASE( ReflectionContainersTest, AdditionalContainerWrappers )
 }
 
 /**
+ * @brief [ReflectionContainersTest] 맵에 넣기 전의 임시 항목은 키 · 값 형식의 정렬로 잡혀 기본 생성되고, 다시 쓸 때 기본값으로 돌아간다
+ * @details 변이: 임시 항목을 `max_align_t` 나 `vector<uint8>` 로 잡으면 정렬이 64 인 값이 어긋난 주소에 놓일 수 있다.
+ */
+SW_TEST_CASE( ReflectionContainersTest, StagedMapEntryUsesTheTypeAlignment )
+{
+    struct alignas( 64 ) WideValue
+    {
+        int32 _value{ 7 };
+    };
+    sw::UnorderedMapWrapper<sw::unordered_map<int32, WideValue>> wrapper;
+    SW_EXPECT_EQUAL( alignof( int32 ), wrapper.getKeyAlignment() );
+    SW_EXPECT_EQUAL( size_t( 64 ), wrapper.getValueAlignment() );
+
+    sw::StagedMapEntry entry{ wrapper };
+    SW_EXPECT_EQUAL( size_t( 0 ), static_cast<size_t>( reinterpret_cast<uintptr_t>( entry.getValue() ) % 64 ) );
+    SW_EXPECT_EQUAL( 7, static_cast<WideValue*>( entry.getValue() )->_value );
+    static_cast<WideValue*>( entry.getValue() )->_value = 9;
+    entry.reset();
+    SW_EXPECT_EQUAL( 7, static_cast<WideValue*>( entry.getValue() )->_value );
+}
+
+/**
  * @brief [ReflectionInnerTypesTest] 외부 구조체 조회
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )

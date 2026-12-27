@@ -136,6 +136,8 @@ namespace sw
         , _texelSize{ 0.0f }
         , _originCellX{ 0 }
         , _originCellZ{ 0 }
+        , _offsetRemainderX{ 0.0f }
+        , _offsetRemainderZ{ 0.0f }
         , _listActiveTile{}
         , _listDirtyTile{}
         , _listStoredTile{}
@@ -154,9 +156,11 @@ namespace sw
         _extent     = extent;
         _texelSize  = extent / static_cast<float32>( resolution );
         _listTexel.assign( static_cast<size_t>( resolution ) * resolution, Texel{} );
-        const int32 half = static_cast<int32>( resolution / 2 );
-        _originCellX     = toWorldCell( centerX ) - half;
-        _originCellZ     = toWorldCell( centerZ ) - half;
+        const int32 half  = static_cast<int32>( resolution / 2 );
+        _originCellX      = toWorldCell( centerX ) - half;
+        _originCellZ      = toWorldCell( centerZ ) - half;
+        _offsetRemainderX = 0.0f;
+        _offsetRemainderZ = 0.0f;
         _listActiveTile.assign( static_cast<size_t>( getTileCount() ) * getTileCount(), SW_FALSE );
         _listDirtyTile.assign( static_cast<size_t>( getTileCount() ) * getTileCount(), SW_TRUE );
         _listStoredTile.clear();
@@ -719,8 +723,13 @@ namespace sw
     {
         if ( isReady() == false )
             return;
-        const int32 cellX = MathUtil::roundToInt<int32>( deltaX / _texelSize );
-        const int32 cellZ = MathUtil::roundToInt<int32>( deltaZ / _texelSize );
+        // 반올림이 버린 나머지를 다음 이동에 얹는다 — 버리면 칸의 배수가 아닌 이동이 거듭될 때 자국이 월드에서 한쪽으로 밀려 간다
+        const float32 exactX = deltaX / _texelSize + _offsetRemainderX;
+        const float32 exactZ = deltaZ / _texelSize + _offsetRemainderZ;
+        const int32   cellX  = MathUtil::roundToInt<int32>( exactX );
+        const int32   cellZ  = MathUtil::roundToInt<int32>( exactZ );
+        _offsetRemainderX    = exactX - static_cast<float32>( cellX );
+        _offsetRemainderZ    = exactZ - static_cast<float32>( cellZ );
         _originCellX += cellX;
         _originCellZ += cellZ;
         _storeShiftX += cellX;
