@@ -32,7 +32,7 @@ namespace sw
 
     void FarmField::serializeState( StateIO& io )
     {
-        // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1)
+        // 밭 크기는 설정이 정한다 — 저장된 크기로 읽어 같은 좌표에 옮기고, 줄어 밖에 남은 밭이 있으면 거절한다(감사 A-6). 칸마다 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
         const GridTopology savedTopology = GridTopologyIO::serializeSize( io, _topology );
         GridTopologyIO::serializeCells( io, _topology, savedTopology, _listTile, kTileStateMinBytes, [this]( StateIO& tileIO, FarmTile& tile )
         { serializeTile( tileIO, tile ); },
@@ -70,6 +70,7 @@ namespace sw
         uint8 flags = static_cast<uint8>( ( tile._bTilled != SW_FALSE ? 1u : 0u ) | ( tile._bWatered != SW_FALSE ? 2u : 0u ) |
                                           ( tile._bReady != SW_FALSE ? 4u : 0u ) | ( tile._bWithered != SW_FALSE ? 8u : 0u ) );
         io.value( flags );
+        io.value( tile._dryDays );
         if ( io.validate( flags <= 15u && 0 <= tile._growth ) == false )
             return;
         if ( io.isReading() )
@@ -89,7 +90,10 @@ namespace sw
         if ( tile._bWatered == SW_TRUE && tile._bTilled == SW_FALSE )
             return false;
         if ( tile.hasCrop() == false )
-            return tile._growth == 0 && tile._bReady == SW_FALSE && tile._bWithered == SW_FALSE;
+        {
+            const bool bNoMarks = tile._bReady == SW_FALSE && tile._bWithered == SW_FALSE;
+            return bNoMarks && tile._growth == 0 && tile._dryDays == 0;
+        }
         // 모르는 작물은 `advanceDay` 가 건너뛰고 `harvest` 가 거절해 타일이 영영 막힌다. 다 자란 표시는 자란 날로 번다.
         const CropDef* pCrop       = findCropDef( tile );
         const bool     bTilledCrop = pCrop != nullptr && tile._bTilled != SW_FALSE;
@@ -168,7 +172,7 @@ namespace sw
         const CropDef* pCrop = findCropDef( *pTile );
         if ( pCrop == nullptr )
             return FarmActionResult::UnknownSeed;
-        if ( pBag != nullptr && pBag->hasRoomFor( pCrop->_produceItem, pCrop->_harvestCount ) == false )
+        if ( pBag != nullptr && pBag->hasRoomFor( pCrop->_produceItem, pCrop->_harvestCount, _pCatalog->findHarvestQuality( pTile->_dryDays ) ) == false )
             return FarmActionResult::BagFull;
         outProduceItem = pCrop->_produceItem;
         outCount       = pCrop->_harvestCount;
@@ -176,14 +180,21 @@ namespace sw
         if ( pCrop->_regrowDays > 0 )
         {
             // 다시 자라는 작물은 남는다. `_regrowDays` 만큼 다시 물을 받아 자라면 또 거둘 수 있다.
-            pTile->_growth = MathUtil::max( 0, pCrop->_growthDays - pCrop->_regrowDays );
-            pTile->_bReady = SW_FALSE;
+            pTile->_growth  = MathUtil::max( 0, pCrop->_growthDays - pCrop->_regrowDays );
+            pTile->_bReady  = SW_FALSE;
+            pTile->_dryDays = 0; // 다음 열매의 품질은 다시 자라는 동안만 본다
         }
         else
         {
             pTile->clearCrop();
         }
         return FarmActionResult::Done;
+    }
+
+    int32 FarmField::computeHarvestQuality( int32 x, int32 y ) const
+    {
+        const FarmTile* pTile = findTile( x, y );
+        return pTile != nullptr && pTile->_bReady == SW_TRUE ? _pCatalog->findHarvestQuality( pTile->_dryDays ) : 0;
     }
 
     void FarmField::advanceDay( const hashed_string& newSeason, bool bRain )
@@ -193,12 +204,16 @@ namespace sw
             const CropDef* pCrop = tile.hasCrop() ? findCropDef( tile ) : nullptr;
             if ( pCrop != nullptr && tile._bWithered == SW_FALSE )
             {
-                // 1) 자람: 어제 물을 받았으면 하루 자란다.
-                if ( tile._bWatered == SW_TRUE && tile._bReady == SW_FALSE )
+                // 1) 자람: 어제 물을 받았으면 하루 자란다. 받지 못한 날은 수확 품질을 깎는 거른 날로 센다.
+                if ( tile._bReady == SW_FALSE && tile._bWatered == SW_TRUE )
                 {
                     ++tile._growth;
                     if ( tile._growth >= pCrop->_growthDays )
                         tile._bReady = SW_TRUE;
+                }
+                else if ( tile._bReady == SW_FALSE && tile._dryDays < FarmTile::kMaxDryDays )
+                {
+                    ++tile._dryDays;
                 }
                 // 2) 시듦: 새 계절에 자라지 않으면 시든다(다 자란 것도 마찬가지이다).
                 if ( pCrop->canGrowIn( newSeason ) == false )

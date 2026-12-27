@@ -67,6 +67,22 @@ namespace sw
         bool canGrowIn( const hashed_string& season ) const { return VectorUtil::contains( _listSeason, season ); }
     };
 
+    /**
+     * @brief 수확 품질 한 단계입니다(`<HarvestQuality quality="2" maxDryDays="0"/>`). 자라는 동안 물을 거른 날이 `_maxDryDays` 이하면 이 품질로 거둡니다.
+     * @details 줄이 없으면 규칙이 꺼져 모두 보통(0)으로 거둔다. 스타듀 밸리는 비료와 농사 레벨로 굴리고 목장 이야기는 돌본 정도로 정한다.
+     *          굴림은 시나리오가 단언할 수 없어 거른 날 수로 정했다.
+     */
+    REFLECT()
+    struct CropQualityTier
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1 )
+        int32 _quality{ 1 };
+        PROPERTY( Min = 0 )
+        int32 _maxDryDays{ 0 };
+    };
+
     /** @brief `<CropCatalog>` 루트의 속성입니다. */
     REFLECT()
     struct CropCatalogRootParams
@@ -109,6 +125,8 @@ namespace sw
          */
         int32                  findSellPrice( const hashed_string& itemID ) const;
         const vector<CropDef>& getCrops() const { return _catalog.getAll(); }
+        /** @brief 물을 @p dryDays 번 거른 작물의 수확 품질입니다. 맞는 단계 가운데 가장 높은 것이고, 단계가 없으면 0 입니다. */
+        int32 findHarvestQuality( int32 dryDays ) const;
         /** @brief 가격이 매겨진 통화입니다(루트 `currency`). 출하 정산 · 씨앗 값 · 시작 돈이 같은 통화를 쓴다. */
         const hashed_string& getCurrency() const { return _currency; }
 
@@ -131,6 +149,7 @@ namespace sw
         unordered_map<hashed_string, uint32> _mapProduceIndex; ///< 수확물 아이템에서 index 로 가는 맵
         vector<hashed_string>                _listKnownSeason; ///< 읽을 때 검사하는 계절 이름이다(루트 `seasons`, 비어 있으면 검사하지 않는다)
         hashed_string                        _currency;        ///< 루트 `currency`(`getCurrency`)
+        vector<CropQualityTier>              _listQualityTier; ///< `<HarvestQuality>` 줄. 비면 수확 품질 규칙이 꺼진다
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<CropCatalog>::acquire` 로 한 벌을 받습니다. */

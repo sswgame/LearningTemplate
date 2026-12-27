@@ -90,6 +90,9 @@ namespace sw
         uint8         _bWatered{ SW_FALSE };  ///< 오늘 물을 받았다(비 포함)
         uint8         _bReady{ SW_FALSE };    ///< 거둘 수 있다
         uint8         _bWithered{ SW_FALSE }; ///< 계절이 지나 시들었다(거두면 치워진다)
+        uint8         _dryDays{ 0 };          ///< 자라는 동안 물을 받지 못하고 넘긴 날 수(`CropCatalog::findHarvestQuality`). `kMaxDryDays` 에서 멈춘다
+
+        static constexpr uint8 kMaxDryDays = 0xFF;
 
         bool          hasCrop() const { return _cropID.empty() == false; }
         FarmSoilState getSoilState() const
@@ -105,6 +108,7 @@ namespace sw
             _growth    = 0;
             _bReady    = SW_FALSE;
             _bWithered = SW_FALSE;
+            _dryDays   = 0;
         }
     };
 
@@ -137,8 +141,11 @@ namespace sw
          * @brief 거둡니다. 다 자랐으면 @p outProduceItem 과 @p outCount 에 받은 것을 적습니다. 시든 작물은 치우고 `Done` 을 반환하지만 받는 것은 없습니다(개수 0).
          * @details 다시 자라는 작물은 남고, `_regrowDays` 만큼 다시 자라야 한다.
          * @param pBag 거둔 것을 담을 가방입니다. 다 담을 자리가 없으면 작물을 밭에 두고 `BagFull` 입니다(넣는 것은 부르는 쪽). 가방에 담지 않으면 nullptr 입니다.
+         *             자리는 `computeHarvestQuality` 의 품질로 봅니다.
          */
         FarmActionResult harvest( int32 x, int32 y, hashed_string& outProduceItem, int32& outCount, const Inventory* pBag = nullptr );
+        /** @brief 그 타일을 지금 거두면 받을 품질입니다(거른 날 수와 카탈로그의 `<HarvestQuality>`). 거둘 것이 없으면 0 입니다. 거두면 타일이 비므로 `harvest` 앞에 읽습니다. */
+        int32 computeHarvestQuality( int32 x, int32 y ) const;
         /** @brief 하루를 넘깁니다. 자람, 시듦(새 계절 @p newSeason 은 시계의 계절 이름), 물 마름과 비(@p bRain) 순서로 처리합니다. */
         void advanceDay( const hashed_string& newSeason, bool bRain );
 
@@ -171,7 +178,7 @@ namespace sw
         static void serializeSection( StateIO& io, optional<FarmField>& inoutField, int32 width, int32 height, const CropCatalog& catalog );
 
     private:
-        static constexpr uint32 kTileStateMinBytes = 9; ///< 칸 하나의 상태 최소 바이트 — 이름(4) + 자람(4) + 깃발(1)
+        static constexpr uint32 kTileStateMinBytes = 10; ///< 칸 하나의 상태 최소 바이트 — 이름(4) + 자람(4) + 깃발(1) + 거른 날(1)
         FarmTile*               findTileMutable( int32 x, int32 y );
         /** @brief 읽은 타일이 규칙으로 나올 수 있는 타일인지 반환합니다. 작물은 카탈로그에 있고, 자람은 다 자란 날을 넘지 않습니다. */
         [[nodiscard]] bool isTileValid( const FarmTile& tile ) const;

@@ -17,11 +17,13 @@
 namespace sw
 {
     class FarmLifeCatalog;
+    class GameFlags;
     class Inventory;
     class RecipeCatalog;
     class ReputationState;
     struct FarmAnimalDef;
     struct FarmFamilyDef;
+    struct FarmFairDef;
     struct FarmMineDef;
     struct FarmProjectDef;
 
@@ -103,6 +105,31 @@ namespace sw
         int32 _count{ 0 };
     };
 
+    /** @brief 품평회에 낸 결과입니다. */
+    ENUM()
+    enum class FarmFairResult : uint8
+    {
+        Closed,  ///< 축제 날 · 시간이 아니다
+        Refused, ///< 낼 것이 없거나 품질이 모자라다(물건은 남는다)
+        Won
+    };
+
+    /** @brief 과수 자리 하나에 선 나무입니다. */
+    REFLECT()
+    struct FarmOrchardTreeState
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _spot{};
+        PROPERTY()
+        hashed_string _tree{};
+        PROPERTY()
+        int32 _ageDays{ 0 };
+        PROPERTY()
+        int32 _produceCount{ 0 }; ///< 달려 있는 열매 수
+    };
+
     /** @brief 바위 하나를 깬 결과입니다. */
     struct FarmRockHit
     {
@@ -110,7 +137,7 @@ namespace sw
         bool          _bLadderFound{ false };
     };
 
-    /** @brief 채집 · 낚시 · 광산 · 가공 · 목축 · 마을 복구 · 가족의 진행입니다. */
+    /** @brief 채집 · 낚시 · 광산 · 가공 · 목축 · 마을 복구 · 가족 · 과수 · 편지의 진행입니다. */
     REFLECT()
     struct SW_KIT_API FarmLifeState
     {
@@ -127,6 +154,10 @@ namespace sw
         vector<FarmAnimalState> _listAnimal{};
         PROPERTY()
         vector<FarmDonation> _listDonation{};
+        PROPERTY()
+        vector<FarmOrchardTreeState> _listTree{};
+        PROPERTY()
+        vector<hashed_string> _listReadLetter{}; ///< 읽은 편지 id
         PROPERTY()
         hashed_string _fish{}; ///< 걸릴 물고기
         PROPERTY()
@@ -201,5 +232,21 @@ namespace sw
         /** @brief 꽃다발은 사귀기, 반지는 결혼, 그 밖은 호감도 선물입니다. 받지 않으면 아이템을 남깁니다. */
         [[nodiscard]] FarmGiftResult give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day );
         void                         advanceFamily( const FarmFamilyDef& family, const ReputationState& reputation, int32 day );
+
+        const FarmOrchardTreeState* findTree( const hashed_string& spot ) const;
+        /** @brief 빈 과수 자리에 가방의 묘목 하나를 심습니다. 나무가 이미 있거나 묘목이 없으면 false 입니다. */
+        [[nodiscard]] bool plantTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag );
+        /** @brief @p days 일을 넘깁니다. 나무가 그만큼 자라고, 다 자란 나무는 제철(@p season)이면 하루 하나씩 `_maxProduce` 까지 열매를 답니다. */
+        void advanceTrees( const FarmLifeCatalog& catalog, const hashed_string& season, int32 days );
+        /** @brief 달린 열매를 모두 따 가방에 넣고 딴 수를 돌려줍니다. 품질은 나무의 나이가 정합니다. 열매가 없거나 다 담을 자리가 없으면 0 이고 열매는 그대로입니다. */
+        [[nodiscard]] int32 harvestTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag );
+
+        /** @brief 와 있는데 아직 읽지 않은 편지 수입니다. 도착은 편지의 깃발이 정합니다. */
+        int32 countUnreadLetters( const FarmLifeCatalog& catalog, const GameFlags& flags ) const;
+        /** @brief 와 있는 첫 편지를 읽고 동봉한 것을 가방에 넣습니다. 읽은 편지 id 를 돌려주고, 온 편지가 없거나 담을 자리가 없으면 빈 값이고 편지는 남습니다. */
+        [[nodiscard]] optional<hashed_string> readLetter( const FarmLifeCatalog& catalog, const GameFlags& flags, Inventory& bag );
+
+        /** @brief 품평회에 @p item 가운데 품질이 가장 높은 하나를 냅니다. 붙으면 물건을 내고 상품을 받습니다. 떨어지거나 상품을 담을 자리가 없으면 물건은 가방에 남습니다. */
+        [[nodiscard]] static FarmFairResult enterFair( const FarmFairDef& fair, const hashed_string& item, Inventory& bag, const hashed_string& season, int32 dayOfSeason, int32 hour );
     };
 } // namespace sw

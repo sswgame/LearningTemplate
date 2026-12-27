@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/FarmLifeCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -361,5 +362,106 @@ namespace sw
         const bool bChildDue = bNoChild && day - _weddingDay >= family._childDays;
         if ( bChildDue && reputation.getValue( _spouse ) >= family._marriageAffinity )
             _childCount = 1;
+    }
+
+    const FarmOrchardTreeState* FarmLifeState::findTree( const hashed_string& spot ) const
+    {
+        return VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _listTree, spot );
+    }
+
+    bool FarmLifeState::plantTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag )
+    {
+        if ( findTree( spot ) != nullptr )
+            return false;
+        for ( const FarmOrchardTreeDef& tree : catalog.getOrchardTrees() )
+        {
+            if ( bag.consumeItem( tree._seed.key(), 1 ) == false )
+                continue;
+            _listTree.push_back( FarmOrchardTreeState{ spot, tree._id } );
+            return true;
+        }
+        return false;
+    }
+
+    void FarmLifeState::advanceTrees( const FarmLifeCatalog& catalog, const hashed_string& season, int32 days )
+    {
+        for ( FarmOrchardTreeState& state : _listTree )
+        {
+            const FarmOrchardTreeDef* pTree = catalog.findOrchardTree( state._tree );
+            if ( pTree == nullptr || days <= 0 )
+                continue;
+            // 넘긴 날 가운데 다 자란 뒤의 날만 열매가 된다
+            const int32 yieldDays = MathUtil::min( days, state._ageDays + days - pTree->_growthDays + 1 );
+            state._ageDays += days;
+            if ( yieldDays > 0 && FarmLifeStateInternal::matchesSeason( pTree->_season, season ) )
+                state._produceCount = MathUtil::min( pTree->_maxProduce, state._produceCount + yieldDays );
+        }
+    }
+
+    int32 FarmLifeState::harvestTree( const FarmLifeCatalog& catalog, const hashed_string& spot, Inventory& bag )
+    {
+        FarmOrchardTreeState* const     pState = VectorUtil::findBy<&FarmOrchardTreeState::_spot>( _listTree, spot );
+        const FarmOrchardTreeDef* const pTree  = pState != nullptr ? catalog.findOrchardTree( pState->_tree ) : nullptr;
+        if ( pTree == nullptr || pState->_produceCount <= 0 )
+            return 0;
+        const int32 agedSteps = pTree->_qualityDays > 0 ? ( pState->_ageDays - pTree->_growthDays ) / pTree->_qualityDays : 0;
+        const int32 quality   = MathUtil::clamp( agedSteps, 0, pTree->_maxQuality );
+        const int32 count     = pState->_produceCount;
+        if ( bag.hasRoomFor( pTree->_produce.key(), count, quality ) == false )
+            return 0;
+        (void)bag.addItem( pTree->_produce.key(), count, quality ); // 위에서 자리를 봤다
+        pState->_produceCount = 0;
+        return count;
+    }
+
+    int32 FarmLifeState::countUnreadLetters( const FarmLifeCatalog& catalog, const GameFlags& flags ) const
+    {
+        int32 count = 0;
+        for ( const FarmLetterDef& letter : catalog.getLetters() )
+        {
+            count += flags.hasFlag( letter._flag ) && VectorUtil::contains( _listReadLetter, letter._id ) == false ? 1 : 0;
+        }
+        return count;
+    }
+
+    optional<hashed_string> FarmLifeState::readLetter( const FarmLifeCatalog& catalog, const GameFlags& flags, Inventory& bag )
+    {
+        for ( const FarmLetterDef& letter : catalog.getLetters() )
+        {
+            const bool bUnread = flags.hasFlag( letter._flag ) && VectorUtil::contains( _listReadLetter, letter._id ) == false;
+            if ( bUnread == false )
+                continue;
+            if ( bag.hasRoomFor( letter._item.key(), letter._count, letter._quality ) == false )
+                return nullopt;
+            (void)bag.addItem( letter._item.key(), letter._count, letter._quality ); // 위에서 자리를 봤다
+            _listReadLetter.push_back( letter._id );
+            return letter._id;
+        }
+        return nullopt;
+    }
+
+    FarmFairResult FarmLifeState::enterFair( const FarmFairDef& fair, const hashed_string& item, Inventory& bag, const hashed_string& season, int32 dayOfSeason, int32 hour )
+    {
+        if ( fair.isOpen( season, dayOfSeason, hour ) == false )
+            return FarmFairResult::Closed;
+        // 같은 물건이 품질별로 여러 칸이면 가장 좋은 칸의 하나를 낸다 — 뒤쪽 칸부터 꺼내면 보통 조각이 좋은 조각을 가린다
+        const ItemDef* const pItem = bag.getCatalog().find( item );
+        InventorySlot        entry;
+        for ( int32 slot = 0; pItem != nullptr && slot < bag.getSlotCount(); ++slot )
+        {
+            const InventorySlot& stack   = bag.getSlot( slot );
+            const bool           bWanted = stack.isEmpty() == false && stack._itemID == item;
+            const bool           bBetter = entry.isEmpty() || stack._quality > entry._quality;
+            if ( bWanted && bBetter )
+                entry = stack;
+        }
+        if ( entry.isEmpty() || pItem->computeQuality( entry._quality ) < fair._minQuality )
+            return FarmFairResult::Refused;
+        entry._count = 1;
+        // 상품 자리는 출품작을 빼기 전에 본다 — 가방이 꽉 차 있으면 내지 않는다
+        if ( bag.hasRoomFor( fair._reward.key(), fair._rewardCount ) == false || bag.removeStack( entry ) == false )
+            return FarmFairResult::Refused;
+        (void)bag.addItem( fair._reward.key(), fair._rewardCount ); // 위에서 자리를 봤다
+        return FarmFairResult::Won;
     }
 } // namespace sw

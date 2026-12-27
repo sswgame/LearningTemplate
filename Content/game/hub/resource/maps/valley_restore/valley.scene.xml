@@ -1,0 +1,289 @@
+<Scene formatVersion="0" _base="guid:b9575a0d56eec95a98d8322f327bcf9e" name="ValleyRestore">
+	<!-- 골짜기 복구(미니게임 valleyrestore, 시나리오 automation/valley_restore/valley_restore_slice) — 허브 농장 맵(maps/harvest_valley/farm)을 물려받아 골짜기의 데이터와 승 · 패 조건을 얹는다.
+	     첫 계절(봄 28 일) 안에 복구 셋(다리 · 물뿌리개 · 곡괭이)의 깃발이 모두 서면 이기고, 여름이 되면 진다(MatchGoalGameModeComponent).
+	     여기 적은 오브젝트는 부모의 같은 id 를 덮는다 — 컴포넌트는 통째로 바뀌므로 바꾸지 않은 칸도 농장 맵과 같게 적는다. 새 지점은 id 60 부터다(과수 자리 둘 · 편지함 · 품평회 단). -->
+	<gameObjects>
+		<!-- 플레이어 상태 — 호감도 표가 골짜기 이웃이고, 편지의 도착 일정(DelayedResultComponent)을 든다: 품평회에서 입상한 다음 날 목수의 널빤지와 잡화상의 묘목 편지가 온다. -->
+		<node id="40" name="PlayerController">
+			<GameObject _schemaVersion="0" _name="PlayerController" _bActive="true">
+				<_listComponent>
+					<PlayerControllerComponent _localID="4811566279812111972" _playerIndex="0" />
+					<WalletComponent _localID="7202751467146875245" _componentName="WalletComponent" _bActive="true" _currency="Gold" />
+					<InventoryComponent _localID="6041785841110900339" _componentName="InventoryComponent" _bActive="true" />
+					<ReputationComponent _localID="5830174926618450237" _componentName="ReputationComponent" _bActive="true" _bOpenAtBeginPlay="true" _catalogPath="guid:05642bb9d20a4e9ba85f108972c5886b" />
+					<LifeSkillComponent _localID="5830174926618450238" _componentName="LifeSkillComponent" _bActive="true" />
+					<NeedsComponent _localID="5830174926618450240" _catalog="guid:ea876f123a294ca79202b584f8fecc20" _secondsPerUnit="6" />
+					<LifeCareerComponent _localID="5830174926618450239" _componentName="LifeCareerComponent" _bActive="true" _joinAction="Farm.Career" _shiftAction="Farm.Shift" _shiftNeedAction="work.shift" _dawnNeedAction="day.rest">
+						<_listStage>
+							<LifeStageDef _id="YoungAdult" _days="3" />
+							<LifeStageDef _id="Adult" _days="56" />
+							<LifeStageDef _id="Elder" _days="28" _bEmployable="false" />
+						</_listStage>
+						<_listCareer>
+							<LifeCareerDef _id="forager">
+								<levels>
+									<LifeCareerLevelDef _pay="40" />
+									<LifeCareerLevelDef _pay="70" />
+									<LifeCareerLevelDef _pay="120" _skillLevel="3" />
+								</levels>
+							</LifeCareerDef>
+							<LifeCareerDef _id="angler">
+								<levels>
+									<LifeCareerLevelDef _pay="50" _skill="Fishing" />
+									<LifeCareerLevelDef _pay="90" _skill="Fishing" _skillLevel="2" />
+								</levels>
+							</LifeCareerDef>
+						</_listCareer>
+					</LifeCareerComponent>
+					<DelayedResultComponent _localID="7812340559001220030" _componentName="DelayedResultComponent" _bActive="true">
+						<_listResult>
+							<DelayedResultEntry _trigger="valleyFairWon" _state="valleyLetterTimberDue" _delayDays="1" _actions="flag.set(valleyLetterTimber)" />
+							<DelayedResultEntry _trigger="valleyFairWon" _state="valleyLetterSaplingDue" _delayDays="1" _actions="flag.set(valleyLetterSapling)" />
+						</_listResult>
+					</DelayedResultComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 디렉터 — 농장 맵의 차례(판 상태 → 밭 → 밭 뷰 → 이웃 일과 → 농장 생활 → 거점) 뒤에 목표 디렉터가 붙고 HUD 가 맨 뒤다. 데이터 경로와 복구 깃발만 골짜기 것이다. -->
+		<node id="35" name="FarmGameMode">
+			<GameObject _schemaVersion="0" _name="FarmGameMode" _bActive="true">
+				<_listComponent>
+					<GameStateComponent _localID="6673597520240684436" _componentName="GameStateComponent" _bActive="true" />
+					<FarmGameModeComponent _localID="12488349250694271848" _componentName="FarmGameModeComponent"
+					                       _bActive="true"
+					                       _playerState="40"
+					                       _cropDataPath="guid:099afdb442af41b2b679cf4a9b2b7335"
+					                       _goodsDataPath="guid:4249b2a807824d43afc1cb6a5b1a42ce"
+					                       _weatherPath="guid:12f4e84e144fb052f53afb7c899c79ae"
+					                       _fieldWidth="12"
+					                       _fieldHeight="8"
+					                       _shippingBin="5"
+					                       _shop="6"
+					                       _farmer="33"
+					                       _autoFarmerPrefab="guid:d364a28c2d0555ef306c1a5c42fbae52"
+					                       _playerStart="6,0,-1.2"
+					                       _wideWateringFlag="valleyCanMended"
+					                       _bAutoPlay="false" _toolSelectSound="FarmToolSelect" _plantSound="FarmPlant" _harvestSound="FarmHarvest" _shipSound="FarmShip">
+						<_stateSettings>
+							<_clock _dayLength="144" _startHour="6" _daysPerSeason="28">
+								<_listSeason>
+									<item>Spring</item>
+									<item>Summer</item>
+									<item>Fall</item>
+									<item>Winter</item>
+								</_listSeason>
+							</_clock>
+						</_stateSettings>
+					</FarmGameModeComponent>
+					<FarmFieldViewComponent _localID="362370289443144604" _componentName="FarmFieldViewComponent"
+					                        _bActive="true"
+					                        _soilPrefab="guid:b8ad9e5a7b9f3e0046a12bf228c4fda4"
+					                        _cropPrefab="guid:cf42249762124e01c35eb8fd4a5d0254"
+					                        _grassSoilColor="0.4,0.62,0.28,1"
+					                        _tilledSoilColor="0.58,0.4,0.24,1"
+					                        _wateredSoilColor="0.33,0.22,0.13,1"
+					                        _witheredCropColor="0.55,0.4,0.22,1"
+					                        _cameraRig="1">
+						<!-- 골짜기 작물의 전용 모델은 없다 — 이미 든 작물 모델을 모양이 가까운 것끼리 잇는다 -->
+						<_listCropModel>
+							<FarmCropModel _cropID="dewroot" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />
+							<FarmCropModel _cropID="emberleaf" _readyModel="guid:ecb6be71d2c788b70c4a4d5d2e7414b9" />
+							<FarmCropModel _cropID="sunmelon" _readyModel="guid:fea2c8c7f627888b8a490bc52434a597" />
+							<FarmCropModel _cropID="marsh_bean" _readyModel="guid:651e5d557727b26cf46d08c55cc3e88c">
+								<_listGrowingModel>
+									<item>guid:1119bc802bf29d57726ac7dc1590365a</item>
+									<item>guid:1e5a3592bc1770f496d66214dfc8b8d0</item>
+									<item>guid:ab56eb7cdb133844265c796a613abb9f</item>
+								</_listGrowingModel>
+							</FarmCropModel>
+						</_listCropModel>
+						<_listDefaultGrowingModel>
+							<item>guid:5837a347d86e0ccf4f26819276b80bf9</item>
+							<item>guid:b12627123e55388688bd548f22de15f9</item>
+						</_listDefaultGrowingModel>
+					</FarmFieldViewComponent>
+					<FarmVillageGameModeComponent _localID="1365981938186610330" _componentName="FarmVillageGameModeComponent"
+					                              _bActive="true"
+					                              _playerState="40"
+					                              _scheduleDataPath="guid:48612d23f3bc4ea09896613742490110"
+					                              _villagerPrefab="guid:a9e8a957e56c90ae636299fce2a53cf5"
+					                              _navOrigin="-10,0,-8"
+					                              _navWidth="48"
+					                              _navHeight="42"
+					                              _navCellSize="1"
+					                              _navObstacleNames="FarmHouse, ShippingBin, SeedShop, Fence, Tree, Log, Stump"
+					                              _navObstacleClearance="0.4"
+					                              _bodyCatchUpScale="1.5"
+					                              _bodySnapDistance="3"
+					                              _bAutoPlay="false">
+						<_listVillagerPreset>
+							<item>TownsfolkMale</item>
+							<item>TownsfolkFemale</item>
+						</_listVillagerPreset>
+						<_villagerSignificance _hysteresis="3">
+							<_listTier>
+								<SignificanceTier _maxDistance="40" _framePeriod="1" />
+								<SignificanceTier _maxDistance="80" _framePeriod="4" />
+								<SignificanceTier _framePeriod="15" />
+							</_listTier>
+						</_villagerSignificance>
+					</FarmVillageGameModeComponent>
+					<FarmLifeGameModeComponent _localID="1365981938186610501" _componentName="FarmLifeGameModeComponent"
+					                           _bActive="true"
+					                           _playerState="40"
+					                           _lifeDataPath="guid:619ff2448134425caf9d3739c06160f4"
+					                           _recipeDataPath="guid:8f8805135b37441e8f157e78b93232d2"
+					                           _sharpPickaxeFlag="valleyPickaxeMended"
+					                           _bAutoPlay="false">
+						<_listSpot>
+							<item>41</item>
+							<item>42</item>
+							<item>43</item>
+							<item>44</item>
+							<item>45</item>
+							<item>46</item>
+							<item>47</item>
+							<item>48</item>
+							<item>49</item>
+							<item>50</item>
+							<item>51</item>
+							<item>52</item>
+							<item>53</item>
+							<item>54</item>
+							<item>55</item>
+							<item>56</item>
+							<item>60</item>
+							<item>61</item>
+							<item>62</item>
+							<item>63</item>
+						</_listSpot>
+					</FarmLifeGameModeComponent>
+					<EstateGameModeComponent _localID="9031557264418830562" _componentName="EstateGameModeComponent"
+					                         _bActive="true"
+					                         _playerState="40"
+					                         _estateDataPath="guid:f1915dd3627e4ce49bde288f0e89aa82" />
+					<MatchGoalGameModeComponent _localID="4169608954724604251" _componentName="MatchGoalGameModeComponent"
+					                            _bActive="true"
+					                            _playerState="40"
+					                            _resultHold="1.5"
+					                            _winReward="60"
+					                            _winWhen="valleyBridgeMended &amp;&amp; valleyCanMended &amp;&amp; valleyPickaxeMended"
+					                            _loseWhen="date(fromSeason=Summer, fromDay=1)" />
+					<HUDControllerComponent _localID="17122754535480611078" _componentName="HUDControllerComponent"
+					                        _bActive="true"
+					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 광산 입구 — 골짜기의 다리 깃발이 연다(농장 맵은 농장의 깃발을 본다) -->
+		<node id="44" name="MineEntrance">
+			<GameObject _schemaVersion="0" _name="MineEntrance" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="15.5,0.2,8.5" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="0.015,-0.2,0.062"
+					               _localRotation="0,0,0"
+					               _localScale="1.042,1.042,1.042"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="#ae80bcb72e918025"
+					               _meshID="guid:009bb4a52efed7875c8acbf9b4e1be2b"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.732"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000044" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Mine" _spotID="mine" _requiredFlag="valleyBridgeMended" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 과수 자리 둘 — 밭 서쪽 풀밭. 묘목을 들고 Farm.Interact 로 심고, 나무가 서면 같은 키로 열매를 딴다. 전용 나무 모델은 없어 흙 자리만 보인다 -->
+		<node id="60" name="OrchardPlotNorth">
+			<GameObject _schemaVersion="0" _name="OrchardPlotNorth" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-2.2,0.02,7.6"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:d9ea7b4532d71f5600b5548c74c88afc"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000060" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Orchard" _spotID="orchard_north" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="61" name="OrchardPlotSouth">
+			<GameObject _schemaVersion="0" _name="OrchardPlotSouth" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="-2.2,0.02,2.2"
+					               _localRotation="0,0,0"
+					               _localScale="1,1,1"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:d9ea7b4532d71f5600b5548c74c88afc"
+					               _materialPath="guid:0e23c2ee4018be638b51655cf03239d2"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000061" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Orchard" _spotID="orchard_south" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 편지함 — 집 앞. 온 편지를 Farm.Interact 로 한 통씩 읽고 동봉한 것을 받는다(출하함 모델을 작게 쓴다) -->
+		<node id="62" name="Mailbox">
+			<GameObject _schemaVersion="0" _name="Mailbox" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="4.6,0,-2.2"
+					               _localRotation="0,0,0"
+					               _localScale="0.6,0.9,0.6"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:435a04dd99c124bff6bd531a837d1dc0"
+					               _materialPath="guid:2beb61c1485660ca589cdbd85874fcfc"
+					               _boundsRadius="0.659"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000062" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Mailbox" _spotID="mailbox" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 품평회 단 — 광산 입구 북쪽, 이웃들이 축제 날 모이는 마당(일정의 fair_green) 어귀. id 가 farmlife 의 <Fair> id 다 -->
+		<node id="63" name="FairStand">
+			<GameObject _schemaVersion="0" _name="FairStand" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _componentName="MeshComponent"
+					               _bActive="true"
+					               _localPosition="15.5,0,11"
+					               _localRotation="0,0,0"
+					               _localScale="0.889,0.889,0.889"
+					               _attachOwner="None"
+					               _attachOwnerID="0"
+					               _attachComponent="None"
+					               _meshID="guid:e40ab2f62fdcaa897bee6c2236a4f4e1"
+					               _materialPath="guid:407602a47206e37eafa06b574ff724fa"
+					               _boundsRadius="1.509"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+					<FarmInteractionPointComponent _localID="7400000000000000063" _componentName="FarmInteractionPointComponent"
+					                   _bActive="true" _kind="Fair" _spotID="sprout_fair" />
+				</_listComponent>
+			</GameObject>
+		</node>
+	</gameObjects>
+</Scene>
