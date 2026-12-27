@@ -15,6 +15,33 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/ScriptArgs.cmak
 sw_require_script_args(SCRIPT RunStaleModuleOutputs NON_EMPTY WORK_DIR)
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Build/ModuleOutputs.cmake")
 
+# 매니페스트가 없는 라이브러리의 명단은 손으로 적은 목록이 아니라 선언 줄에서 읽힌다. 가짜 트리에 선언을 적어 본다: 더한 선언이 명단에 들고, `Source/Dev/` 의 것은 Dev 쪽이고,
+# 호스트 실행 파일은 `<이름>Main` 이고, 주석 줄과 이름을 변수로 적은 줄은 들지 않는다.
+set(declaration_tree "${WORK_DIR}/DeclarationTree")
+file(REMOVE_RECURSE "${declaration_tree}")
+file(WRITE "${declaration_tree}/Source/Engine/CMakeLists.txt" "sw_add_engine_library(Engine\n\tEXPORTS ENGINE)\n# sw_add_engine_library(Commented\n")
+file(WRITE "${declaration_tree}/Source/Dev/Probe/CMakeLists.txt" "\tsw_add_engine_library( ProbeDev EXPORTS DEV_TOOLS)\nsw_set_module_bin_output(\${target})\n")
+file(WRITE "${declaration_tree}/Source/Host/Probe/CMakeLists.txt" "sw_add_host_executable(ProbeHost probe_code Main.cpp)\n")
+file(WRITE "${declaration_tree}/Test/Integration/Probe/CMakeLists.txt" "sw_set_module_bin_output(ProbeCore) # 프로그램 모듈\n")
+sw_read_declared_libraries("${declaration_tree}" list_program_module list_dev_engine_library list_engine_library)
+if(NOT "${list_program_module}|${list_dev_engine_library}|${list_engine_library}" STREQUAL "ProbeCore|ProbeDev|Engine;ProbeHostMain")
+	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: declared libraries differ\n  got:      ${list_program_module}|${list_dev_engine_library}|${list_engine_library}\n  expected: ProbeCore|ProbeDev|Engine;ProbeHostMain")
+endif()
+# 이 트리의 선언: 구성이 선언하지 않는 것(테스트 전용 FuzzSaveHeaderCore · 개발 전용 DevTools)도 든다.
+foreach(expected IN ITEMS "SW_PROGRAM_MODULE_NAMES:FuzzSaveHeaderCore" "SW_DEV_ENGINE_LIBRARY_NAMES:DevTools" "SW_ENGINE_LIBRARY_NAMES:AppMain" "SW_ENGINE_LIBRARY_NAMES:DevTools")
+	string(REPLACE ":" ";" expected "${expected}")
+	list(GET expected 0 list_name)
+	list(GET expected 1 library)
+	if(NOT library IN_LIST ${list_name})
+		sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: ${library} is not in ${list_name} (${${list_name}}) - the declaration lines of this tree were not read")
+	endif()
+endforeach()
+sw_get_module_group(EngineDev engine_dev_group)
+sw_get_module_group(GameHost game_host_group)
+if(NOT engine_dev_group STREQUAL "Dev" OR NOT game_host_group STREQUAL "Engine")
+	sw_log(Test FATAL_ERROR "RunStaleModuleOutputs: output group differs - EngineDev '${engine_dev_group}' (Dev), GameHost '${game_host_group}' (Engine)")
+endif()
+
 set(CMAKE_BINARY_DIR "${WORK_DIR}")
 set(bin "${WORK_DIR}/Bin")
 set_property(GLOBAL PROPERTY SW_MODULE_NAMES "Game_On;Game_Off;RHI_Off;GameFramework")

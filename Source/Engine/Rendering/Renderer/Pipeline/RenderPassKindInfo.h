@@ -39,7 +39,7 @@ namespace sw
     class DataPath;
     class EngineDefaultAssetsSubsystem;
     struct EngineDefaultAssets;
-    struct ComputeShaderParameterInfo;
+    struct ComputeShaderParameter;
     struct ComputeShaderParameterTable;
     enum class ShaderStage : uint8; // ShaderCompiler.h — 스테이지 목록(`RenderPassShaderStage`)만 쓰므로 컴파일러 헤더를 끌어오지 않는다
 
@@ -459,7 +459,7 @@ namespace sw
          */
         hashed_string getTargetSourceKind() const { return _targetSourceKind; }
         /**
-         * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 `kParameters`, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
+         * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 칸들, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
          * @details 줄이 형식 이름(`_computeShader`)으로 적고 로드가 등록부(`ComputeShaderRegistration`)에서 푼다. 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 —
          *          셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다.
          */
@@ -822,15 +822,15 @@ namespace sw
         vector<RenderPassRule> _listRule; ///< 파이프라인 로드가 이 종류의 패스에 거는 규칙입니다(`hasRule`). 뷰 패스만 적는다
 
         // 아래는 읽은 뒤 단계(`RenderPassKindTable::postLoad`)가 위 칸에서 한 번 푼 값이다(직렬화 대상이 아니다). 프레임마다 도는 질의가 목록 · 글을 다시 훑지 않는다.
-        RenderPassInputSignature          _inputContract{};
-        MaterialPassFilter                _defaultMaterialFilter{};
-        const ComputeShaderParameterInfo* _pComputeParameters{ nullptr };
-        uint32                            _computeParameterCount{ 0 };
-        uint32                            _engineResourceMask{ 0 };
-        uint32                            _ruleMask{ 0 };
-        hashed_string                     _depthPrimedSlot{};
-        uint32                            _index{ 0 };
-        uint8                             _highlightStyleMask{ 0 };
+        RenderPassInputSignature      _inputContract{};
+        MaterialPassFilter            _defaultMaterialFilter{};
+        const ComputeShaderParameter* _pComputeParameters{ nullptr };
+        uint32                        _computeParameterCount{ 0 };
+        uint32                        _engineResourceMask{ 0 };
+        uint32                        _ruleMask{ 0 };
+        hashed_string                 _depthPrimedSlot{};
+        uint32                        _index{ 0 };
+        uint8                         _highlightStyleMask{ 0 };
     };
 
     /**

@@ -39,10 +39,10 @@ namespace sw
                                   RHIUnorderedAccessIndex state, RHIUnorderedAccessIndex density, uint32 threadCount )
             {
                 ComputeShaderParameters<StrandHairSimulateShader> parameters;
-                parameters.set( StrandHairSimulateShader::StrandHairParams, paramsCb );
-                parameters.set( StrandHairSimulateShader::RestPoints, rest );
-                parameters.set( StrandHairSimulateShader::State, state );
-                parameters.set( StrandHairSimulateShader::Density, density );
+                parameters._strandHairParams = paramsCb;
+                parameters._restPoints       = rest;
+                parameters._state            = state;
+                parameters._density          = density;
                 if ( parameters.apply( cmd, pipeline ) == false )
                     return false;
                 cmd.dispatchThreads( threadCount, 1, 1 );

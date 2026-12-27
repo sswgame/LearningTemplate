@@ -114,9 +114,9 @@ namespace sw
         // 앵커 원소는 사각형 버퍼의 맨 앞이다. 쓰기 앞 UAV · 캔버스 그리기 앞 셰이더 읽기 · 인스턴스 버퍼 읽기는 프레임 그래프가 낸다
         // (`CanvasMarkers` · `InstanceBuffer` — `FramePassRecorder::beginFrame` 이 등록한다. 인스턴스 버퍼는 쓰는 패스가 없는 프레임에 셰이더 읽기로 쉰다).
         ComputeShaderParameters<CanvasMarkerShader> parameters;
-        parameters.set( CanvasMarkerShader::MarkerRows, _markerRowBuffer._srv );
-        parameters.set( CanvasMarkerShader::MarkerInstances, _bMarkerReadsInstances ? instanceSRV : placeholderSRV );
-        parameters.set( CanvasMarkerShader::Quads, quads._uav );
+        parameters._markerRows      = _markerRowBuffer._srv;
+        parameters._markerInstances = _bMarkerReadsInstances ? instanceSRV : placeholderSRV;
+        parameters._quads           = quads._uav;
         if ( parameters.apply( cmd, pipeline ) == false )
             return;
         // 루트 상수 하나(canvas_marker.hlsl g_MarkerDebugMode) — 1 이면 앵커의 네 번째 값에 인스턴스 칸 유무 코드를 쓴다(보기 모드 MarkerSlots).

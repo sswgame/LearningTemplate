@@ -22,26 +22,15 @@ namespace
     /** @brief 시험용 셰이더 형식 — 읽기 버퍼 둘 · 쓰기 하나 · 이 변형이 읽지 않는 이름 하나. */
     struct TestComputeShader
     {
-        enum Parameter : uint8
-        {
-            Input,
-            Extra,
-            Output,
-            Unused,
-            Count
-        };
-        static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( {
-            { Input, { "g_Input", ComputeShaderParameterKind::Buffer } },
-            { Extra, { "g_Extra", ComputeShaderParameterKind::Buffer } },
-            { Output, { "g_OutputRW",    ComputeShaderParameterKind::UAV } },
-            { Unused, { "g_NotInThisVariant",    ComputeShaderParameterKind::UAV } },
-        } );
+        ComputeShaderBuffer _input{ "g_Input" };
+        ComputeShaderBuffer _extra{ "g_Extra" };
+        ComputeShaderUAV    _output{ "g_OutputRW" };
+        ComputeShaderUAV    _unused{ "g_NotInThisVariant" };
     };
 
-    /** @brief `TestComputeShader` 의 표를 다른 주소에 둔 사본 — 다른 DLL 이 같은 헤더에서 얻는 표와 같다. */
+    /** @brief `TestComputeShader` 와 칸이 같은 다른 형식 — 선언이 다른 주소에 선다. 다른 DLL 이 같은 헤더에서 얻는 선언과 같다. */
     struct TestComputeShaderInAnotherModule : TestComputeShader
     {
-        static constexpr auto kParameters = TestComputeShader::kParameters;
     };
 
     struct ComputeShaderParametersTestUtil
@@ -68,6 +57,30 @@ namespace
     };
 } // namespace
 
+/**
+ * @brief [ComputeShaderParametersTest] 매개변수 구조체의 칸이 선언 순서의 줄(이름 · 종류)로 보이고, 넣은 값이 그 줄에 실린다
+ * @details 서수 열거와 이름 표를 따로 두던 때는 표가 줄 수 · 순서를 맞췄다. 지금은 칸 선언이 곧 줄이다. 변이: 줄 수를 구조체 크기에서 세지 않으면 끝 칸이 빠진다.
+ */
+SW_TEST_CASE( ComputeShaderParametersTest, StructMembersAreTheTableRows )
+{
+    const ComputeShaderParameterTable declaration = ComputeShaderParameterTable::ofType<TestComputeShader>();
+    SW_REQUIRE_EQUAL( 4u, declaration._count );
+    SW_EXPECT_EQUAL( string_view( "g_Input" ), string_view( declaration._pParameter[0]._pName ) );
+    SW_EXPECT_EQUAL( string_view( "g_Extra" ), string_view( declaration._pParameter[1]._pName ) );
+    SW_EXPECT_EQUAL( string_view( "g_OutputRW" ), string_view( declaration._pParameter[2]._pName ) );
+    SW_EXPECT_EQUAL( string_view( "g_NotInThisVariant" ), string_view( declaration._pParameter[3]._pName ) );
+    SW_EXPECT_TRUE( declaration._pParameter[1]._kind == ComputeShaderParameterKind::Buffer );
+    SW_EXPECT_TRUE( declaration._pParameter[2]._kind == ComputeShaderParameterKind::UAV );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kInvalidDescriptorIndex ), declaration._pParameter[2]._value ); // 선언은 값을 채우지 않는다
+
+    ComputeShaderParameters<TestComputeShader> parameters;
+    parameters._output = RHIUnorderedAccessIndex{ 7 };
+    const TestComputeShader&          values = parameters;
+    const ComputeShaderParameterTable filled = ComputeShaderParameterTable::of( values );
+    SW_EXPECT_EQUAL( 7u, filled._pParameter[2]._value );
+    SW_EXPECT_EQUAL( static_cast<uint32>( kInvalidDescriptorIndex ), filled._pParameter[0]._value );
+}
+
 /** @brief [ComputeShaderParametersTest] 이름을 리플렉션 레지스터로 풀어 그 번호에 건다 — 표의 순서와 레지스터 순서가 달라도. 변이: 서수를 번호로 쓰면 칸이 어긋난다. */
 SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
 {
@@ -75,7 +88,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
     const ShaderBindingLayout layout = Util::makeLayout( false );
     ComputePipeline           pipeline{};
     pipeline._pso = RHIPipelineStateHandle{ 40 };
-    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", pipeline._bindings ) );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
 
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
@@ -83,9 +96,9 @@ SW_TEST_CASE( ComputeShaderParametersTest, BindsByReflectedRegister )
     log.setEnabled( true );
 
     ComputeShaderParameters<TestComputeShader> parameters;
-    parameters.set( TestComputeShader::Input, RHIBufferSRVIndex{ 21 } );
-    parameters.set( TestComputeShader::Output, RHIUnorderedAccessIndex{ 22 } );
-    parameters.set( TestComputeShader::Unused, RHIUnorderedAccessIndex{ 23 } ); // 이 변형의 셰이더가 읽지 않는다 — 걸지 않는다
+    parameters._input  = RHIBufferSRVIndex{ 21 };
+    parameters._output = RHIUnorderedAccessIndex{ 22 };
+    parameters._unused = RHIUnorderedAccessIndex{ 23 }; // 이 변형의 셰이더가 읽지 않는다 — 걸지 않는다
     SW_REQUIRE_TRUE( parameters.apply( context, pipeline ) );
     context.dispatchCompute( 1, 1, 1 );
 
@@ -107,7 +120,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, UndeclaredShaderResourceFailsResolve 
     const ShaderBindingLayout layout = Util::makeLayout( true );
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.UndeclaredParameter" );
-    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /**
@@ -127,7 +140,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, EmulatedRwSlotsOutsideTheTableResolve
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
-    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 셰이더 메시지 링은 표에 없어도 푼다. 링은 컨텍스트가 PSO 를 걸 때 건다. 변이: 링을 모르는 자원으로 보면 메시지를 쓰는 컴퓨트마다 표에 줄이 필요하다. */
@@ -141,7 +154,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, MessageRingOutsideTheTableResolves )
     listStage.push_back( { ShaderStage::Compute, &reflection } );
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
-    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+    SW_EXPECT_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 표의 한 서수에 이름이 같은 자원 둘(RW 버퍼 u2, RW 텍스처 u5)이 오면 풀지 않는다. 변이: 검사를 빼면 뒤 레지스터가 앞을 덮고 풀린다. */
@@ -158,7 +171,7 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameNameAtTwoRegistersFailsResolve )
     const ShaderBindingLayout layout = ShaderBindingLayout::make( listStage );
     ComputeShaderBindings     bindings;
     SW_EXPECT_LOG( "ComputeShaderBindings.DuplicateParameter" );
-    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", bindings ) );
+    SW_EXPECT_FALSE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", bindings ) );
 }
 
 /** @brief [ComputeShaderParametersTest] 다른 모듈의 같은 표로 푼 PSO 에도 건다. 결함이면 엔진이 푼 PSO 를 DevTools(GPU NaN 검사)가 걸지 못해 검사가 조용히 멈춘다 */
@@ -168,8 +181,8 @@ SW_TEST_CASE( ComputeShaderParametersTest, SameTableAtAnotherAddressIsApplied )
     const ShaderBindingLayout layout = Util::makeLayout( false );
     ComputePipeline           pipeline{};
     pipeline._pso = RHIPipelineStateHandle{ 42 };
-    SW_REQUIRE_TRUE( TestComputeShader::kParameters.data() != TestComputeShaderInAnotherModule::kParameters.data() );
-    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, TestComputeShader::kParameters, "test.hlsl", pipeline._bindings ) );
+    SW_REQUIRE_TRUE( ComputeShaderParameterTable::ofType<TestComputeShader>()._pParameter != ComputeShaderParameterTable::ofType<TestComputeShaderInAnotherModule>()._pParameter );
+    SW_REQUIRE_TRUE( ComputeShaderBindings::resolve( layout, ComputeShaderParameterTable::ofType<TestComputeShader>(), "test.hlsl", pipeline._bindings ) );
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     SW_EXPECT_TRUE( ComputeShaderParameters<TestComputeShaderInAnotherModule>{}.apply( context, pipeline ) );

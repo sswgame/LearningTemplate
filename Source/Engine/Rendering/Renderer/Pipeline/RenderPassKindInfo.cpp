@@ -415,7 +415,7 @@ namespace sw
             row._defaultMaterialFilter = MaterialPassFilter{ row._requiredMaterialDefine, row._excludedMaterialDefine };
 
             const ComputeShaderRegistration* const pComputeShader = row._computeShader.empty() ? nullptr : NamedEntryRegistry<ComputeShaderRegistration>::find( string_view( row._computeShader ) );
-            row._pComputeParameters                               = pComputeShader != nullptr ? pComputeShader->_parameters._pInfo : nullptr;
+            row._pComputeParameters                               = pComputeShader != nullptr ? pComputeShader->_parameters._pParameter : nullptr;
             row._computeParameterCount                            = pComputeShader != nullptr ? pComputeShader->_parameters._count : 0;
 
             // G버퍼 MRT 의 고정 포맷은 명세에서 슬롯 차례로 뽑는다 — 첨부 수가 바뀌어도 고칠 목록이 없다.

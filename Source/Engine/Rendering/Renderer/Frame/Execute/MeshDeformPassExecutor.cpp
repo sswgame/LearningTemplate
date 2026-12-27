@@ -69,8 +69,8 @@ namespace sw
             animationParams._instanceCount = instanceCount;
             recorder._state._deform._instanceAnimationCb.update( cmd, &animationParams, sizeof( animationParams ) );
             ComputeShaderParameters<InstanceAnimationShader> parameters;
-            parameters.set( InstanceAnimationShader::AnimationParams, recorder._state._deform._instanceAnimationCb._index );
-            parameters.set( InstanceAnimationShader::Instances, recorder._state._gpuScene.getInstanceBuffer()._uav );
+            parameters._animationParams = recorder._state._deform._instanceAnimationCb._index;
+            parameters._instances       = recorder._state._gpuScene.getInstanceBuffer()._uav;
             if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "InstanceAnimation" ) ) )
                 cmd.dispatchThreads( instanceCount, 1, 1 );
         }
@@ -108,10 +108,10 @@ namespace sw
                 return;
             recorder._state._deform._meshMorphCb.update( cmd, &morphParams, sizeof( morphParams ) );
             ComputeShaderParameters<MeshMorphShader> parameters;
-            parameters.set( MeshMorphShader::MorphParams, recorder._state._deform._meshMorphCb._index );
-            parameters.set( MeshMorphShader::RestVertices, recorder._state._deform._meshMorphPool.getRestBuffer()._srv );
-            parameters.set( MeshMorphShader::DeformPrograms, programSRV ); // 칸 표 + 변형 프로그램
-            parameters.set( MeshMorphShader::MorphVertices, recorder._state._deform._meshMorphPool.getMorphBuffer()._uav );
+            parameters._morphParams    = recorder._state._deform._meshMorphCb._index;
+            parameters._restVertices   = recorder._state._deform._meshMorphPool.getRestBuffer()._srv;
+            parameters._deformPrograms = programSRV; // 칸 표 + 변형 프로그램
+            parameters._morphVertices  = recorder._state._deform._meshMorphPool.getMorphBuffer()._uav;
             if ( parameters.apply( cmd, morphPipeline ) )
                 cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
         }
@@ -146,12 +146,12 @@ namespace sw
             recorder._state._deform._meshSkinCb.update( cmd, &skinParams, sizeof( skinParams ) );
 
             ComputeShaderParameters<MeshSkinShader> parameters;
-            parameters.set( MeshSkinShader::SkinParams, recorder._state._deform._meshSkinCb._index );
-            parameters.set( MeshSkinShader::RestVertices, recorder._state._deform._meshMorphPool.getSkinRestBuffer()._srv ); // 원본 레스트
-            parameters.set( MeshSkinShader::SkinWeights, recorder._state._deform._meshMorphPool.getSkinWeightBuffer()._srv );
-            parameters.set( MeshSkinShader::SkinPalette, recorder._state._deform._meshMorphPool.getSkinPaletteBuffer()._srv );
-            parameters.set( MeshSkinShader::SkinInstances, recorder._state._deform._meshMorphPool.getSkinInstanceBuffer()._srv );
-            parameters.set( MeshSkinShader::MorphVertices, recorder._state._deform._meshMorphPool.getMorphBuffer()._uav );
+            parameters._skinParams    = recorder._state._deform._meshSkinCb._index;
+            parameters._restVertices  = recorder._state._deform._meshMorphPool.getSkinRestBuffer()._srv; // 원본 레스트
+            parameters._skinWeights   = recorder._state._deform._meshMorphPool.getSkinWeightBuffer()._srv;
+            parameters._skinPalette   = recorder._state._deform._meshMorphPool.getSkinPaletteBuffer()._srv;
+            parameters._skinInstances = recorder._state._deform._meshMorphPool.getSkinInstanceBuffer()._srv;
+            parameters._morphVertices = recorder._state._deform._meshMorphPool.getMorphBuffer()._uav;
             if ( parameters.apply( cmd, skinPipeline ) == false )
                 return;
             cmd.dispatchThreads( skinParams._skinVertexCount, 1, 1 );

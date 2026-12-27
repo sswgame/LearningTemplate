@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -1261,6 +1262,23 @@ namespace sw
         };
 
         /**
+         * @brief 발 디딤 노드(`RigFootPlacementNode`)의 출력 핀입니다. 멤버 하나가 핀 하나이고 선언 순서가 `readOutput` 이 받는 핀 번호다(`StructRows`).
+         * @details 원소 있는 핀(`_footOffset`)은 끝에 둔다 — 그 앞의 핀마다 게임 스레드 사본 칸(`_arrOutput`)이 하나씩 있다.
+         *          노드 클래스 안에 두지 않는다: 안긴 형식의 멤버 기본값은 감싼 클래스가 끝나기 전에는 상수(`kOutputPins`)로 만들 수 없다.
+         */
+        struct RigFootPlacementOutputPins
+        {
+            RigOutputPin _pelvisOffset{ "pelvis_offset" };
+            RigOutputPin _footLift{ "foot_lift" };
+            RigOutputPin _groundHits{ "ground_hits" };
+            RigOutputPin _legLift{ "leg_lift" };
+            RigOutputPin _restLegLift{ "rest_leg_lift" };
+            RigOutputPin _soleGap{ "sole_gap" };
+            RigOutputPin _soleGapPeak{ "sole_gap_peak" };
+            RigOutputPin _footOffset{ "foot_offset", true };
+        };
+
+        /**
          * @brief 발 디딤(Foot Placement)입니다. 키는 `pelvis`, `feet`(`[{ "root", "mid", "end" }]`), `trace_up`, `trace_down`, `max_pelvis_drop`, `max_raise`,
          *        `interp_speed`(초당 따라잡는 비율), `align_to_normal`, `max_align_degrees`, `high_step_gain`, `bend_direction` · `soft_ratio`(`RigLimbSolveParams`)입니다.
          *        몸 입력의 눌린 깊이만큼 발 기준면이 낮아집니다.
@@ -1309,18 +1327,18 @@ namespace sw
                 float4x4 modelFromWorld{};
                 bool     bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
-                getOutputValue( OutputPin::PelvisOffset ) = _pelvisOffset;
-                getOutputValue( OutputPin::FootLift )     = _footLift;
-                getOutputValue( OutputPin::LegLift )      = _legLift;
-                getOutputValue( OutputPin::RestLegLift )  = _restLegLift;
-                getOutputValue( OutputPin::SoleGap )      = _soleGap;
-                getOutputValue( OutputPin::SoleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
-                uint32 hitCount                           = 0;
+                getOutputValue( &OutputPins::_pelvisOffset ) = _pelvisOffset;
+                getOutputValue( &OutputPins::_footLift )     = _footLift;
+                getOutputValue( &OutputPins::_legLift )      = _legLift;
+                getOutputValue( &OutputPins::_restLegLift )  = _restLegLift;
+                getOutputValue( &OutputPins::_soleGap )      = _soleGap;
+                getOutputValue( &OutputPins::_soleGapPeak )  = MathUtil::max( _soleGapPeak, _soleGapPeakPrevious );
+                uint32 hitCount                              = 0;
                 for ( const Foot& foot : _listFoot )
                 {
                     hitCount += foot._bHit == SW_TRUE ? 1u : 0u;
                 }
-                getOutputValue( OutputPin::GroundHits ) = static_cast<float32>( hitCount );
+                getOutputValue( &OutputPins::_groundHits ) = static_cast<float32>( hitCount );
                 for ( Foot& foot : _listFoot )
                 {
                     foot._outputOffset = foot._offset;
@@ -1435,11 +1453,11 @@ namespace sw
              *        `foot_offset_<번호>`(`feet` 순서의 발 높이 보정), `ground_hits`(땅에 닿은 발 수), `leg_lift`(체형의 다리 길이로 골반을 옮긴 높이), `rest_leg_lift`(같은 비를 쉬는 자세 엉덩 높이에 건 값 — 흔들리지 않는다, 1인칭 눈높이),
              *        `sole_gap`(가장 낮은 발목 - (땅 + 레퍼런스 발목 높이 + 굽), 미터, 음수면 땅에 묻힘), `sole_gap_peak`(최근 1 ~ 2 초 `sole_gap` 절댓값의 최댓값으로 걷기 한 주기를 덮는다).
              */
-            span<const RigOutputPin> getOutputPins() const override { return span<const RigOutputPin>{ kArrOutputPin.data(), kArrOutputPin.size() }; }
+            span<const RigOutputPin> getOutputPins() const override { return OutputPinRows::view( kOutputPins ); }
 
             bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
-                if ( static_cast<OutputPin>( ref._pin ) == OutputPin::FootOffset )
+                if ( ref._pin == OutputPinRows::getIndex( kOutputPins, &OutputPins::_footOffset ) )
                 {
                     if ( ref._element >= _listFoot.size() )
                         return false;
@@ -1476,36 +1494,14 @@ namespace sw
                 _soleGapPeak = MathUtil::max( _soleGapPeak, MathUtil::abs( _soleGap ) );
             }
 
-            /** @brief 출력 핀 번호입니다(`readOutput` 이 받는 번호). */
-            ENUM()
-            enum class OutputPin : uint32
-            {
-                PelvisOffset,
-                FootLift,
-                GroundHits,
-                LegLift,
-                RestLegLift,
-                SoleGap,
-                SoleGapPeak,
-                FootOffset,
-                Count,
-            };
+            using OutputPins    = RigFootPlacementOutputPins;
+            using OutputPinRows = StructRows<OutputPins, RigOutputPin>;
+            static constexpr OutputPins kOutputPins{};
 
             /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
-            float32& getOutputValue( OutputPin pin ) { return _arrOutput[static_cast<uint32>( pin )]; }
+            float32& getOutputValue( RigOutputPin OutputPins::* pPin ) { return _arrOutput[OutputPinRows::getIndex( kOutputPins, pPin )]; }
 
         private:
-            static constexpr auto kArrOutputPin = EnumArray<OutputPin, RigOutputPin>::makeKeyed( {
-                {OutputPin::PelvisOffset,     { "pelvis_offset" }},
-                {    OutputPin::FootLift,         { "foot_lift" }},
-                {  OutputPin::GroundHits,       { "ground_hits" }},
-                {     OutputPin::LegLift,          { "leg_lift" }},
-                { OutputPin::RestLegLift,     { "rest_leg_lift" }},
-                {     OutputPin::SoleGap,          { "sole_gap" }},
-                { OutputPin::SoleGapPeak,     { "sole_gap_peak" }},
-                {  OutputPin::FootOffset, { "foot_offset", true }},
-            } );
-
             RigFootPlacementParams _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
             RigLimbSolveParams     _solveParams{}; ///< 같은 요소의 풀이 칸(묶을 때 발마다 `_solve` 로 옮긴다)
             struct Foot : RigIKNodesInternal::LimbBones
@@ -1523,8 +1519,8 @@ namespace sw
             };
 
             vector<Foot> _listFoot{};
-            /// 원소 없는 핀(`FootOffset` 앞 줄)의 게임 스레드 사본. `ground_hits` 는 땅에 닿은 발 수, `sole_gap_peak` 는 두 칸의 최댓값이다
-            float32 _arrOutput[static_cast<uint32>( OutputPin::FootOffset )]{};
+            /// 원소 없는 핀(끝 핀 `_footOffset` 앞의 것)의 게임 스레드 사본. `ground_hits` 는 땅에 닿은 발 수, `sole_gap_peak` 는 두 칸의 최댓값이다
+            float32 _arrOutput[OutputPinRows::kCount - 1]{};
             float32 _maxAlignAngle{ 0.5f };
             float32 _modelPerWorld{ 1.0f }; ///< 월드 1 m 가 모델 공간에서 몇인지(준비 단계)
             float32 _pelvisOffset{ 0.0f };

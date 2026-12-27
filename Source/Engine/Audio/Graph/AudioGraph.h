@@ -13,6 +13,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -34,11 +35,11 @@ namespace sw
     /** @brief 노드 종류 하나입니다(종류 표의 한 줄). */
     struct AudioGraphNodeKindInfo
     {
-        const utf8*                     _pName{ nullptr };
-        const AudioEffectParameterInfo* _pParameter{ nullptr };
-        uint32                          _parameterCount{ 0 };
-        bool                            _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
-        bool                            _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
+        const utf8* _pName{ nullptr };
+        /** @brief 이 종류의 값 서술(이름 · 기본값 · 범위)을 선언 순서로 돌려주는 함수입니다. 값은 종류마다의 값 구조체 멤버다(AudioGraph.cpp). */
+        span<const AudioEffectParameterInfo> ( *_pGetParameters )(){ nullptr };
+        bool _bSource{ false };    ///< 입력을 받지 않고 소리를 만든다(오실레이터 · 노이즈 · 그래뉼러).
+        bool _bNeedsClip{ false }; ///< 클립(`AudioGraphNodeDef::_clip`)이 필수다(그래뉼러).
     };
 
     /** @brief 노드 종류 표입니다. 종류(`AudioGraphNodeKind`)마다 한 줄이고, 값 이름 · 범위 · 기본값을 담습니다. */

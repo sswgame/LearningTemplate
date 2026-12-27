@@ -69,7 +69,7 @@ function(sw_add_bin_library TARGET_NAME LIB_TYPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · EngineDev · DevTools · GameHost — `SW_ENGINE_LIBRARY_NAMES`).
+# sw_add_engine_library — 매니페스트가 없는 엔진 계열 라이브러리 하나(Engine · EngineDev · DevTools · GameHost). 이름은 이 선언 줄에서 `SW_ENGINE_LIBRARY_NAMES` 로 읽힌다(ModuleOutputs.cmake) — 글자로 적는다.
 #   동적 모듈 구성은 SHARED(정적 등록 · 상태가 이미지 하나에 한 벌), 정적 모듈 구성(SW_STATIC_MODULES)은 STATIC 이다.
 #   유니티 묶음 · 리플렉션은 소스가 다 붙은 뒤 부르는 쪽이 건다(`sw_set_unity_build` · `sw_add_reflection_step`).
 #

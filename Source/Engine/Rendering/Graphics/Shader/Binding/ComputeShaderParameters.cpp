@@ -43,7 +43,7 @@ namespace sw
     SW_DEFINE_REGISTRATION_LIST( ComputeShaderRegistration::getEntries, const ComputeShaderRegistration, "ComputeShaderRegistry", RegistrationOrder::Insertion )
 
     ComputeShaderBindings::ComputeShaderBindings()
-        : _pInfo{ nullptr }
+        : _pParameter{ nullptr }
         , _count{ 0 }
         , _arrSlot{}
     {
@@ -69,7 +69,7 @@ namespace sw
             uint32 found = table._count;
             for ( uint32 index = 0; index < table._count; ++index )
             {
-                if ( slot._name.view() == string_view( table._pInfo[index]._pName ) )
+                if ( slot._name.view() == string_view( table._pParameter[index]._pName ) )
                 {
                     found = index;
                     break;
@@ -89,7 +89,7 @@ namespace sw
                 bResolved = false;
                 continue;
             }
-            if ( isAcceptedBindingKind( table._pInfo[found]._kind, slot._kind ) == false || slot._registerIndex >= kAbsentSlot )
+            if ( isAcceptedBindingKind( table._pParameter[found]._kind, slot._kind ) == false || slot._registerIndex >= kAbsentSlot )
             {
                 SW_LOG_ERROR_ID( "ComputeShaderBindings.ParameterKindMismatch", "Compute shader '%#' declares '%#' as kind %# register %# - the C++ parameter table disagrees, the PSO is not used",
                                  label, slot._name.c_str(), static_cast<uint32>( slot._kind ), slot._registerIndex );
@@ -111,30 +111,30 @@ namespace sw
             outBindings = ComputeShaderBindings{};
             return false;
         }
-        outBindings._pInfo = table._pInfo;
-        outBindings._count = table._count;
+        outBindings._pParameter = table._pParameter;
+        outBindings._count      = table._count;
         return true;
     }
 
     bool ComputeShaderBindings::isResolvedFor( const ComputeShaderParameterTable& table ) const
     {
-        if ( _pInfo == table._pInfo )
+        if ( _pParameter == table._pParameter )
             return true;
-        const bool bBothFilled = _pInfo != nullptr && table._pInfo != nullptr;
+        const bool bBothFilled = _pParameter != nullptr && table._pParameter != nullptr;
         if ( bBothFilled == false || _count != table._count )
             return false;
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
-            const bool bSameRow = _pInfo[ordinal]._kind == table._pInfo[ordinal]._kind && string_view( _pInfo[ordinal]._pName ) == string_view( table._pInfo[ordinal]._pName );
+            const bool bSameRow = _pParameter[ordinal]._kind == table._pParameter[ordinal]._kind && string_view( _pParameter[ordinal]._pName ) == string_view( table._pParameter[ordinal]._pName );
             if ( bSameRow == false )
                 return false;
         }
         return true;
     }
 
-    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const
+    bool ComputeShaderBindings::apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& declaration, const ComputeShaderParameter* pValue ) const
     {
-        if ( pso == nullptr || isResolvedFor( table ) == false )
+        if ( pso == nullptr || isResolvedFor( declaration ) == false )
         {
             SW_LOG_ERROR_ID( "ComputeShaderBindings.PipelineTableMismatch", "A compute pipeline was applied with another shader's parameter table (or without a PSO) - the dispatch is skipped" );
             return false;
@@ -143,10 +143,10 @@ namespace sw
         for ( uint32 ordinal = 0; ordinal < _count; ++ordinal )
         {
             const uint8  slot  = _arrSlot[ordinal];
-            const uint32 value = pValues[ordinal];
+            const uint32 value = pValue[ordinal]._value;
             if ( slot == kAbsentSlot || value == static_cast<uint32>( kInvalidDescriptorIndex ) )
                 continue;
-            switch ( _pInfo[ordinal]._kind )
+            switch ( _pParameter[ordinal]._kind )
             {
                 case ComputeShaderParameterKind::ConstantBuffer:
                     commands.bindComputeConstantBuffer( RHIBufferSRVIndex{ value }, slot );

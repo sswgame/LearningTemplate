@@ -1,16 +1,16 @@
 /**
  * @file ComputeShaderParameters.h
  * @brief 컴퓨트 셰이더 매개변수 구조체 — 셰이더가 선언한 자원을 이름으로 적고, PSO 를 만들 때 이름 → 레지스터 표를 한 번 풀어 둡니다.
- * @details 패스 몸통은 레지스터 번호를 적지 않는다(`IRHIPassCommandList` 의 번호 걸기는 비공개다). 셰이더 형식 하나가 매개변수 서수(enum)와
- *          이름 · 종류 표(`kParameters`)를 두고, PSO 생성이 리플렉션 레이아웃에서 그 표를 풀어 `ComputeShaderBindings` 로 PSO 옆에 둔다.
- *          기록은 서수로 값을 채우고(`ComputeShaderParameters::set`) 풀어 둔 번호로 건다 — 기록 중 이름 찾기 · 맵 조회가 없다.
- *          셰이더가 선언했는데 표에 없는 자원은 PSO 를 만들 때 오류로 멈춘다(그 PSO 는 만들지 않는다). 표에 있는데 셰이더(이 변형)가 읽지 않는 이름은 걸지 않는다.
+ * @details 패스 몸통은 레지스터 번호를 적지 않는다(`IRHIPassCommandList` 의 번호 걸기는 비공개다). 셰이더 형식 하나가 매개변수 칸(`ComputeShaderBuffer` 류)만 멤버로 둔
+ *          구조체이고, PSO 생성이 리플렉션 레이아웃에서 그 칸들의 이름을 풀어 `ComputeShaderBindings` 로 PSO 옆에 둔다.
+ *          기록은 칸에 값을 넣고(`parameters._instances = srv`) 풀어 둔 번호로 건다 — 기록 중 이름 찾기 · 맵 조회가 없다.
+ *          셰이더가 선언했는데 구조체에 없는 자원은 PSO 를 만들 때 오류로 멈춘다(그 PSO 는 만들지 않는다). 구조체에 있는데 셰이더(이 변형)가 읽지 않는 이름은 걸지 않는다.
  *          언리얼 셰이더 매개변수 구조체(`BEGIN_SHADER_PARAMETER_STRUCT` + `FShaderParameterBindings`)와 같은 자리다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/EnumArray.h"
+#include "Core/Container/StructRows.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
@@ -32,30 +32,66 @@ namespace sw
         UAV,            ///< `RWStructuredBuffer` · `RWByteAddressBuffer` · `RWTexture2D` (u#)
     };
 
-    /** @brief 셰이더 형식의 매개변수 표 한 줄입니다. 표는 그 형식의 `Parameter` 를 열쇠로 `EnumArray::makeKeyed` 가 짓는다(줄 순서가 어긋나면 컴파일이 멈춘다). */
-    struct ComputeShaderParameterInfo
+    /**
+     * @struct ComputeShaderParameter
+     * @brief 셰이더 매개변수 구조체의 칸 하나입니다 — 셰이더의 선언 이름(리플렉션 이름) · 종류와 이번 디스패치에 걸 번호.
+     * @details 셰이더 형식은 이 칸(`ComputeShaderConstantBuffer` · `ComputeShaderBuffer` · `ComputeShaderUAV`)만 멤버로 둔 구조체다. 칸 선언 한 줄이 이름 · 종류 · 값 자리를 함께 내므로
+     *          매개변수를 더할 때 고치는 곳은 그 한 줄이다(서수 열거와 이름 표를 따로 적지 않는다).
+     */
+    struct ComputeShaderParameter
     {
         const utf8*                _pName; ///< 셰이더의 선언 이름(리플렉션 이름)
         ComputeShaderParameterKind _kind;
+        uint32                     _value; ///< 걸 디스크립터 번호(무효 번호는 걸지 않는다)
     };
 
-    /** @brief 셰이더 형식 하나의 매개변수 표입니다(그 형식의 `kParameters`). 표가 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
+    /** @brief 종류 @p Kind 의 칸입니다. 값은 그 종류의 번호 형식 @p TIndex 로만 채운다 — 읽기 칸에 UAV 번호를 넣는 코드는 컴파일되지 않는다. */
+    template <ComputeShaderParameterKind Kind, typename TIndex>
+    struct ComputeShaderParameterOf : ComputeShaderParameter
+    {
+        constexpr explicit ComputeShaderParameterOf( const utf8* pName ) noexcept
+            : ComputeShaderParameter{ pName, Kind, static_cast<uint32>( kInvalidDescriptorIndex ) }
+        {
+        }
+
+        ComputeShaderParameterOf& operator=( TIndex value ) noexcept
+        {
+            _value = static_cast<uint32>( value );
+            return *this;
+        }
+    };
+
+    using ComputeShaderConstantBuffer = ComputeShaderParameterOf<ComputeShaderParameterKind::ConstantBuffer, RHIBufferSRVIndex>;
+    using ComputeShaderBuffer         = ComputeShaderParameterOf<ComputeShaderParameterKind::Buffer, RHIBufferSRVIndex>;
+    using ComputeShaderUAV            = ComputeShaderParameterOf<ComputeShaderParameterKind::UAV, RHIUnorderedAccessIndex>;
+
+    /** @brief 셰이더 형식 하나의 매개변수 칸들을 줄로 본 것입니다(소유하지 않는다). 칸이 없는 셰이더(루트 상수 · bindless 만 읽는다)는 빈 표입니다. */
     struct ComputeShaderParameterTable
     {
-        const ComputeShaderParameterInfo* _pInfo{ nullptr };
-        uint32                            _count{ 0 };
+        const ComputeShaderParameter* _pParameter{ nullptr };
+        uint32                        _count{ 0 };
 
         constexpr ComputeShaderParameterTable() = default;
-        constexpr ComputeShaderParameterTable( const ComputeShaderParameterInfo* pInfo, uint32 count )
-            : _pInfo{ pInfo }
+        constexpr ComputeShaderParameterTable( const ComputeShaderParameter* pParameter, uint32 count )
+            : _pParameter{ pParameter }
             , _count{ count }
         {
         }
-        template <typename E>
-        constexpr ComputeShaderParameterTable( const EnumArray<E, ComputeShaderParameterInfo>& arrInfo ) // NOLINT(misc-explicit-constructor) — 셰이더 형식의 `kParameters` 를 표 인자에 그대로 넘긴다(`span` 이 배열을 받는 것과 같은 보기 변환)
-            : _pInfo{ arrInfo.data() }
-            , _count{ static_cast<uint32>( arrInfo.size() ) }
+
+        /** @brief 매개변수 구조체 @p shader 의 칸들을 선언 순서의 줄로 봅니다. 칸이 아닌 멤버를 섞은 구조체는 컴파일이 멈춘다(`StructRows`). */
+        template <class TShader>
+        [[nodiscard]] static ComputeShaderParameterTable of( const TShader& shader ) noexcept
         {
+            const span<const ComputeShaderParameter> listParameter = StructRows<TShader, ComputeShaderParameter>::view( shader );
+            return ComputeShaderParameterTable{ listParameter.data(), static_cast<uint32>( listParameter.size() ) };
+        }
+
+        /** @brief 셰이더 형식 @p TShader 의 선언(값을 채우지 않은 칸들)입니다. PSO 를 풀 때와 등록에 쓴다. 헤더의 상수라 DLL 마다 사본이 있다. */
+        template <class TShader>
+        [[nodiscard]] static ComputeShaderParameterTable ofType() noexcept
+        {
+            static const TShader s_declaration{};
+            return of( s_declaration );
         }
     };
 
@@ -103,10 +139,10 @@ namespace sw
 
     private:
         /**
-         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValues(서수 순, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p table 로 풀리지 않았으면 오류를 남기고 false 입니다.
+         * @brief @p pso 를 걸고 풀어 둔 번호로 @p pValue(선언 순서의 칸, 무효 번호는 걸지 않는다)를 겁니다. 이 표가 @p declaration 으로 풀리지 않았으면 오류를 남기고 false 입니다.
          * @details 템플릿이 아닌 몸통이다 — 셰이더 형식마다 명령 면 헤더를 끌지 않는다.
          */
-        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& table, const uint32* pValues ) const;
+        [[nodiscard]] bool apply( IRHIPassCommandList& commands, RHIPipelineStateHandle pso, const ComputeShaderParameterTable& declaration, const ComputeShaderParameter* pValue ) const;
 
         /** @brief @p table 이 풀 때 쓴 표와 같은지입니다. 표는 헤더의 상수라 DLL 마다 사본이 있다 — 주소가 다르면 줄을 견준다. */
         bool isResolvedFor( const ComputeShaderParameterTable& table ) const;
@@ -115,9 +151,9 @@ namespace sw
         template <class TShader>
         friend class ComputeShaderParameters;
 
-        const ComputeShaderParameterInfo* _pInfo{ nullptr };
-        uint32                            _count{ 0 };
-        uint8                             _arrSlot[kMaxParameters]; ///< 서수 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
+        const ComputeShaderParameter* _pParameter{ nullptr };
+        uint32                        _count{ 0 };
+        uint8                         _arrSlot[kMaxParameters]; ///< 선언 순서 → 레지스터(`kAbsentSlot` 은 걸지 않는다)
     };
 
     /**
@@ -134,49 +170,25 @@ namespace sw
 
     /**
      * @class ComputeShaderParameters
-     * @brief 셰이더 형식 @p TShader 의 매개변수 값입니다 — 서수로 채우고 `apply` 가 PSO 를 걸고 풀어 둔 번호로 겁니다.
-     * @details @p TShader 는 `enum Parameter : uint8 { …, Count }` 와 `static constexpr auto kParameters = EnumArray<Parameter, ComputeShaderParameterInfo>::makeKeyed( … )` 를 둔다.
-     *          채우지 않은 서수는 걸지 않는다(셰이더가 그 칸을 읽지 않는 실행 · 자리표가 필요 없는 칸).
+     * @brief 셰이더 형식 @p TShader 의 매개변수 값입니다 — 칸에 값을 넣고 `apply` 가 PSO 를 걸고 풀어 둔 번호로 겁니다.
+     * @details @p TShader 는 매개변수 칸만 멤버로 둔 구조체다(GPUCullShader.h). 채우지 않은 칸은 걸지 않는다(셰이더가 그 칸을 읽지 않는 실행 · 자리표가 필요 없는 칸).
      */
     template <class TShader>
-    class ComputeShaderParameters
+    class ComputeShaderParameters : public TShader
     {
     public:
-        using Parameter = typename TShader::Parameter;
-        static_assert( TShader::Count <= ComputeShaderBindings::kMaxParameters, "compute shader parameter table is larger than ComputeShaderBindings::kMaxParameters" );
-
-        ComputeShaderParameters()
-        {
-            for ( uint32& value : _arrValue )
-            {
-                value = static_cast<uint32>( kInvalidDescriptorIndex );
-            }
-        }
-
-        /** @brief 상수 버퍼 · 읽기 버퍼 매개변수를 채웁니다. */
-        void set( Parameter parameter, RHIBufferSRVIndex value )
-        {
-            SW_ASSERT( TShader::kParameters[parameter]._kind != ComputeShaderParameterKind::UAV );
-            _arrValue[parameter] = static_cast<uint32>( value );
-        }
-        /** @brief 쓰기(UAV) 매개변수를 채웁니다. */
-        void set( Parameter parameter, RHIUnorderedAccessIndex value )
-        {
-            SW_ASSERT( TShader::kParameters[parameter]._kind == ComputeShaderParameterKind::UAV );
-            _arrValue[parameter] = static_cast<uint32>( value );
-        }
+        static_assert( ( StructRows<TShader, ComputeShaderParameter>::kCount ) <= ComputeShaderBindings::kMaxParameters,
+                       "compute shader parameter struct is larger than ComputeShaderBindings::kMaxParameters" );
 
         /**
-         * @brief @p pipeline 의 PSO 를 걸고 채운 매개변수를 겁니다(같은 PSO 를 다시 걸면 슬롯은 그대로다). PSO 가 이 셰이더 형식의 표로 풀리지 않았으면 오류로 걸지 않습니다.
+         * @brief @p pipeline 의 PSO 를 걸고 채운 매개변수를 겁니다(같은 PSO 를 다시 걸면 슬롯은 그대로다). PSO 가 이 셰이더 형식의 선언으로 풀리지 않았으면 오류로 걸지 않습니다.
          * @return 걸었으면 true — false 면 디스패치하지 않는다.
          */
         [[nodiscard]] bool apply( IRHIPassCommandList& commands, const ComputePipeline& pipeline ) const
         {
-            return pipeline._bindings.apply( commands, pipeline._pso, TShader::kParameters, _arrValue );
+            const TShader& values = *this;
+            return pipeline._bindings.apply( commands, pipeline._pso, ComputeShaderParameterTable::ofType<TShader>(), ComputeShaderParameterTable::of( values )._pParameter );
         }
-
-    private:
-        uint32 _arrValue[TShader::Count]{}; ///< 서수 순 값(무효 번호는 걸지 않는다)
     };
 } // namespace sw
 
@@ -188,4 +200,4 @@ namespace sw
  */
 #define SW_COMPUTE_SHADER( ShaderType )                                                                                               \
     SW_STATIC_REGISTRATION( computeShader, ::sw::ComputeShaderRegistration, ::sw::ComputeShaderAutoRegister, ShaderType, #ShaderType, \
-                            ::sw::ComputeShaderParameterTable{ ::sw::ShaderType::kParameters } )
+                            ::sw::ComputeShaderParameterTable::ofType<::sw::ShaderType>() )

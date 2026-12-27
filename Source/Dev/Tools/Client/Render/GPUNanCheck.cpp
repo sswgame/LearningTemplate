@@ -112,7 +112,7 @@ namespace sw
         shadermath::NanCheckRootConstants constants{ srv, width, height, slot };
         commands.transitionBuffer( _buffer._buffer, RHIBufferState::UnorderedAccess );
         ComputeShaderParameters<GPUNanCheckShader> parameters;
-        parameters.set( GPUNanCheckShader::Counts, _buffer._uav );
+        parameters._counts = _buffer._uav;
         if ( parameters.apply( commands, pipeline ) == false )
             return;
         constants._textureIndex = commands.bindComputeTextureParameter( EngineTextureRole::SourceColor, srv ); // gpu_nan_check.hlsl 이 SourceColor 칸으로 읽는다
