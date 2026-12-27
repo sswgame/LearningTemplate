@@ -74,6 +74,7 @@
 		<entry source="Base" text="기본값" />
 		<entry source="Base Color" text="베이스 컬러" />
 		<entry source="Base preset" text="기준 프리셋" />
+		<entry source="Better armor in the bag - wear it" text="가방에 더 나은 방어구가 있다 — 끼기" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="묶음: 대상 본 {targetBoneCount}개 중 {mappedTargetBoneCount}개가 원본을 따름, 키 비율 {heightRatio}" />
 		<entry source="Blackboard key" text="블랙보드 키" />
@@ -653,6 +654,8 @@
 		<entry source="Swap" text="맞바꾸기" />
 		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="태그" />
+		<entry source="Take - Store - Next slot - Wear armor. Leave the base to deploy"
+		       text="꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격" />
 		<entry source="Take - Store - Next slot. Leave the base to deploy"
 		       text="꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격" />
 		<entry source="Target bones" text="대상 뼈" />

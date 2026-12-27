@@ -70,6 +70,7 @@
 		<entry source="Base" text="基本値" />
 		<entry source="Base Color" text="ベースカラー" />
 		<entry source="Base preset" text="基準プリセット" />
+		<entry source="Better armor in the bag - wear it" text="バッグにより良い防具がある — 着る" />
 		<entry source="Binds: {mappedTargetBoneCount} of {targetBoneCount} target bones follow the source, height ratio {heightRatio}"
 		       text="バインド: ターゲットボーン {targetBoneCount} 個中 {mappedTargetBoneCount} 個がソースに追従、身長比 {heightRatio}" />
 		<entry source="Blackboard key" text="ブラックボードキー" />
@@ -645,6 +646,8 @@
 		<entry source="Swap" text="入れ替え" />
 		<entry source="TAA" text="TAA" />
 		<entry source="Tag" text="タグ" />
+		<entry source="Take - Store - Next slot - Wear armor. Leave the base to deploy"
+		       text="取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃" />
 		<entry source="Take - Store - Next slot. Leave the base to deploy"
 		       text="取り出す · しまう · 次の枠 — 基地を出ると出撃" />
 		<entry source="Target bones" text="ターゲットボーン" />

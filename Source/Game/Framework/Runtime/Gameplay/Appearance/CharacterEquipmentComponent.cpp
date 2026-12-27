@@ -698,23 +698,10 @@ namespace sw
         if ( _restore.writeBeforeOpen( io ) )
             return; // 시작 전에는 받아 둔 바이트만 쓴다(가방이 아직 없다)
         io.header( kStateFormat );
-        // 낀 칸마다 칸 이름 + 인스턴스(`Inventory::serializeSlot` — 가방 · 판 상태의 인벤토리와 같은 바이트)
-        constexpr uint32 kWornMinBytes = 4 + Inventory::kSlotStateMinBytes;
+        vector<EquipmentSlot> listWorn; // 낀 칸마다 칸 이름 + 인스턴스(`Equipment::serializeWorn`)
         if ( io.isWriting() )
         {
-            vector<EquipmentSlot> listWorn;
-            for ( const EquipmentSlot& slot : _equipment->getSlots() )
-            {
-                if ( slot._item.isEmpty() == false )
-                    listWorn.push_back( slot );
-            }
-            uint32 count = static_cast<uint32>( listWorn.size() );
-            io.count( kWornMinBytes, count );
-            for ( EquipmentSlot& slot : listWorn )
-            {
-                io.value( slot._name );
-                Inventory::serializeSlot( io, slot._item );
-            }
+            _equipment->serializeWorn( io, listWorn );
             if ( io.validateFilled( _bag ) )
                 io.value( *_bag );
             io.value( _enhanceRandom );
@@ -723,15 +710,8 @@ namespace sw
         // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
         if ( io.validate( _bStarted == SW_TRUE ) == false )
             return;
-        uint32 count = 0;
-        io.count( kWornMinBytes, count );
-        vector<EquipmentSlot> listWorn( count );
-        for ( EquipmentSlot& slot : listWorn )
-        {
-            io.value( slot._name );
-            Inventory::serializeSlot( io, slot._item );
-        }
-        Inventory bag = *_bag; // `_bStarted` 가 가방을 보장한다
+        _equipment->serializeWorn( io, listWorn ); // `_bStarted` 가 장비와 가방을 보장한다
+        Inventory bag = *_bag;
         io.value( bag );
         DeterministicRandom32 enhanceRandom = _enhanceRandom;
         io.value( enhanceRandom );

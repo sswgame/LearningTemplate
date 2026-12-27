@@ -107,6 +107,8 @@ namespace sw
             _facing = move.normalized();
             walk( move * ( _pCatalog->getRules()._playerSpeed * frameTime.count() ) );
         }
+        if ( command._bEquip )
+            (void)tryEquip(); // 가방과 장비 칸 사이라 기지 · 출격을 가리지 않는다. 바뀐 것이 없으면 그대로다
         if ( _phase == ExtractionRaidPhase::Raid )
         {
             updateRaid( frameTime, command );
@@ -201,16 +203,39 @@ namespace sw
 
     int32 ExtractionRaidRun::computeArmorTier() const
     {
-        const Inventory& bag  = _stash.getBag();
-        int32            tier = 0;
-        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        int32 tier = 0;
+        for ( const EquipmentSlot& worn : _stash.getEquipment().getSlots() )
         {
-            const InventorySlot&          piece  = bag.getSlot( slot );
-            const ExtractionRaidArmorDef* pArmor = piece.isEmpty() ? nullptr : _pCatalog->findArmor( piece._itemID );
+            const bool                    bWorn  = worn._item.isEmpty() == false && worn._bSuppressed == SW_FALSE;
+            const ExtractionRaidArmorDef* pArmor = bWorn ? _pCatalog->findArmor( worn._item._itemID ) : nullptr;
             if ( pArmor != nullptr )
                 tier = MathUtil::max( tier, pArmor->_tier );
         }
         return tier;
+    }
+
+    optional<int32> ExtractionRaidRun::findBetterArmorSlot() const
+    {
+        const Inventory& bag      = _stash.getBag();
+        int32            bestTier = computeArmorTier();
+        optional<int32>  best;
+        for ( int32 slot = 0; slot < bag.getSlotCount(); ++slot )
+        {
+            const InventorySlot&          piece  = bag.getSlot( slot );
+            const ExtractionRaidArmorDef* pArmor = piece.isEmpty() ? nullptr : _pCatalog->findArmor( piece._itemID );
+            if ( pArmor != nullptr && pArmor->_tier > bestTier )
+            {
+                bestTier = pArmor->_tier;
+                best     = slot;
+            }
+        }
+        return best;
+    }
+
+    bool ExtractionRaidRun::tryEquip()
+    {
+        const optional<int32> better = findBetterArmorSlot();
+        return better.has_value() ? _stash.equip( *better ) : _stash.unequip();
     }
 
     const ExtractionRaidAmmoDef* ExtractionRaidRun::findLoadedAmmo() const
@@ -524,6 +549,7 @@ namespace sw
         if ( _phase == ExtractionRaidPhase::Settled )
             return command;
         const ExtractionRaidRules& rules = _pCatalog->getRules();
+        command._bEquip                  = findBetterArmorSlot().has_value(); // 꺼냈거나 주운 방어구는 다음 걸음에 낀다. 나은 것이 없을 때 누르면 벗으므로 누르지 않는다
         if ( _phase == ExtractionRaidPhase::Base )
         {
             // 고른 칸이 꺼낼 것이면 꺼내고, 다른 칸에 있으면 커서를 넘긴다(커서는 찬 칸을 차례로 돌아 그 칸에 닿는다). 다 꺼냈으면 아래에서 걸어 나선다.

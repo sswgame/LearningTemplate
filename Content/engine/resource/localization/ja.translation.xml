@@ -123,8 +123,11 @@
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="不明" sourceHash="498865c7bd1f3959" />
 		<entry key="ExtractionRaid.BasePrompt"
-		       text="取り出す · しまう · 次の枠 — 基地を出ると出撃"
-		       sourceHash="f5561478431201f7" />
+		       text="取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃"
+		       sourceHash="4ec168002b956cc6" />
+		<entry key="ExtractionRaid.EquipPrompt"
+		       text="バッグにより良い防具がある — 着る"
+		       sourceHash="b09d8a629b106a95" />
 		<entry key="ExtractionRaid.Extracted"
 		       text="脱出した — バッグは保管庫に入った"
 		       sourceHash="9b9b9b003ad46418" />

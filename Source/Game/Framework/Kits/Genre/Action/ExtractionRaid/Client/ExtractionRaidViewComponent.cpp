@@ -74,6 +74,8 @@ namespace sw
         hashed_string _storeAction{};
         PROPERTY( Required, Category = "Input", DisplayName = "Cursor Action", Tooltip = "Base: select the next filled stash slot" )
         hashed_string _cursorAction{};
+        PROPERTY( Required, Category = "Input", DisplayName = "Equip Action", Tooltip = "Wear the best armor in the bag, or take the worn armor off when the bag holds none better" )
+        hashed_string _equipAction{};
         PROPERTY( Category = "View", DisplayName = "Fighter Prefab", Required )
         AssetRef<PrefabAsset> _fighterPrefab{};
         PROPERTY( Category = "View", DisplayName = "Block Prefab", Required )
@@ -144,6 +146,7 @@ namespace sw
         command._bHeal     = input.wasActionTriggered( _healAction );
         command._bStore    = input.wasActionTriggered( _storeAction );
         command._bCursor   = input.wasActionTriggered( _cursorAction );
+        command._bEquip    = input.wasActionTriggered( _equipAction );
         director.setCommand( command );
     }
 
@@ -246,6 +249,8 @@ namespace sw
                 choice = raid.str();
                 if ( run.getExtractTimeLeft() > 0.0f )
                     prompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
+                else if ( run.findBetterArmorSlot().has_value() ) // 주운 방어구는 껴야 막는다
+                    prompt = SW_LOCKEYREF( "ExtractionRaid", "EquipPrompt" );
                 break;
             }
             case ExtractionRaidPhase::Settled:

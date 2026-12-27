@@ -4,9 +4,10 @@
   자리는 수평면(x, z)이고 기지가 원점이다. 북문은 용접공이 지키고, 서쪽 배수구는 멀지만 비어 있다.
   벽(고철 더미)은 시야와 탄, 걸음을 막는다: 기지에서 북쪽으로 오르는 길을 고물지기에게서 가리는 더미, 북문을 용접공에게서 가리는 더미, 배수구를 순찰꾼에게서 가리는 더미.
   탄 · 방어구 · 치료의 id 와 보급 · 상자 · 봇 전리품의 아이템은 같은 폴더 scrap_run.items.xml 의 id 다.
+  방어구는 장비 칸(armorSlot, 아이템의 slot 과 같은 종류)에 낀 동안만 막는다. 조끼는 보급에 없고 서쪽 선반(plate_rack)에서 주워 낀다.
 -->
 <ExtractionRaidCatalog>
-	<Rules raidTime="150" playerHealth="100" playerSpeed="5" bagSlots="8" stashSlots="24"
+	<Rules raidTime="150" playerHealth="100" playerSpeed="5" bagSlots="8" stashSlots="24" armorSlot="Body"
 	       visionRange="16" visionHalfAngle="55" visionNearRadius="2.5" fireRange="12" fireInterval="0.4" interactRange="1.6" extractTime="3"
 	       bluntScale="0.35" tierFalloff="0.5" bleedDamage="2" bleedInterval="1" maxBleedCount="3"/>
 	<Base x="0" z="0" radius="5"/>

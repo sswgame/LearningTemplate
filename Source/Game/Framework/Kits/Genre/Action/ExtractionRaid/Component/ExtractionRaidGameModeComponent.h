@@ -63,7 +63,7 @@ namespace sw
         optional<float32> findPlayerZ() const;
         FUNCTION( Watch = "ExtractionRaid.BleedCount", Tooltip = "Bleed stacks on the player" )
         optional<int32> findBleedCount() const;
-        FUNCTION( Watch = "ExtractionRaid.ArmorTier", Tooltip = "Highest armor tier carried in the bag (0: none)" )
+        FUNCTION( Watch = "ExtractionRaid.ArmorTier", Tooltip = "Tier of the armor worn in the equipment slot (0: none)" )
         optional<int32> findArmorTier() const { return _run.transform( &ExtractionRaidRun::computeArmorTier ); }
         FUNCTION( Watch = "ExtractionRaid.BagItems", Tooltip = "Items carried in the raid bag" )
         optional<int32> findBagItemCount() const;

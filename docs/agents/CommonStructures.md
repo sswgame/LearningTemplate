@@ -241,6 +241,7 @@
 | 오브젝트 월드 위치(주 씬이 없을 수 있음) · 메시 함께 감추기 | `GameObject::findWorldPosition` · `MeshComponent::setVisibleOnObject` | Engine/World/Object/GameObject/GameObject.h · Engine/Rendering/Visual/Component/MeshComponent.h | 널 검사 뒤 위치, 메시 루프(`getPrimarySceneComponent()`) |
 | 기다림 뒤 열린 동안 제때 누르기(낚시 입질 · 반응 단계) | `TimedReaction`(`start` · `updateWithPress` / `update` + `press`, `getPhase` · `getOpenRatio`) | Game/Framework/Runtime/Gameplay/Interaction/TimedReaction.h | `Waiting` · `Bite` 열거 · 깃발 |
 | 쓰는 이의 가방 | `InventoryComponent::findForUser`. 지갑은 조종자 먼저라 `WalletComponent::findForObject` | Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h | 손으로 뒤지기(차례가 갈린다) |
+| 낀 장비(칸 이름 + 아이템 인스턴스)를 상태 바이트로 싣기 | `Equipment::serializeWorn` 으로 목록을 쓰고 읽은 뒤, 끝까지 맞으면 `restoreWorn`(낄 수 없는 것은 넘긴 가방으로) | Game/Framework/Runtime/Gameplay/Inventory/Equipment.h | 주인마다 칸 이름 · `Inventory::serializeSlot` 반복을 손으로 적기 |
 | 이름으로 고른 버튼이 이번 프레임에 눌렸나 | `PawnComponent::wasNamedButtonTriggered` | Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h | 번호 찾아 `wasButtonTriggered` |
 | 카탈로그 루트 자식을 칸 · 목록에 읽기 | `XMLCatalogElement` 표 줄에 칸 포인터(`GameDataXML::readInto`) | Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h | 원소마다 읽기 함수(`readDef`) |
 | "N 개 이상 모으면" 효과 단계(장비 세트 · 태그 · 각인 · 방어구 세트) | 단계 정의는 `CountTierDef` 를 물려받아 개수 칸 `count` 를 얻는다. 고르기 `CountTierUtil::forEachReached`, 읽기 검사(못 채우는 개수 · 같은 개수) `forEachProblem` | Game/Framework/Runtime/Base/GameData/CountTierUtil.h | 단계 정의에 개수 칸을 다시 선언, 손 `if ( pieces >= … )` 반복, 같은 개수를 따로 검사 |

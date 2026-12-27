@@ -442,8 +442,13 @@ msgstr "不明"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.BasePrompt"
-msgid "Take - Store - Next slot. Leave the base to deploy"
-msgstr "取り出す · しまう · 次の枠 — 基地を出ると出撃"
+msgid "Take - Store - Next slot - Wear armor. Leave the base to deploy"
+msgstr "取り出す · しまう · 次の枠 · 防具を着る — 基地を出ると出撃"
+
+#: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
+msgctxt "ExtractionRaid.EquipPrompt"
+msgid "Better armor in the bag - wear it"
+msgstr "バッグにより良い防具がある — 着る"
 
 #: Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp
 msgctxt "ExtractionRaid.Extracted"

@@ -432,7 +432,12 @@
 				<item>Source/Engine/Text/Localization/LocalizedText.cpp</item>
 			</origins>
 		</entry>
-		<entry key="ExtractionRaid.BasePrompt" source="Take - Store - Next slot. Leave the base to deploy">
+		<entry key="ExtractionRaid.BasePrompt" source="Take - Store - Next slot - Wear armor. Leave the base to deploy">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
+			</origins>
+		</entry>
+		<entry key="ExtractionRaid.EquipPrompt" source="Better armor in the bag - wear it">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Action/ExtractionRaid/Client/ExtractionRaidViewComponent.cpp</item>
 			</origins>

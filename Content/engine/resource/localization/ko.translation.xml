@@ -111,8 +111,11 @@
 		       sourceHash="46adf64e038e3eed" />
 		<entry key="Enum.Unknown" text="알 수 없음" sourceHash="498865c7bd1f3959" />
 		<entry key="ExtractionRaid.BasePrompt"
-		       text="꺼내기 · 넣기 · 다음 칸 — 기지를 나서면 출격"
-		       sourceHash="f5561478431201f7" />
+		       text="꺼내기 · 넣기 · 다음 칸 · 방어구 끼기 — 기지를 나서면 출격"
+		       sourceHash="4ec168002b956cc6" />
+		<entry key="ExtractionRaid.EquipPrompt"
+		       text="가방에 더 나은 방어구가 있다 — 끼기"
+		       sourceHash="b09d8a629b106a95" />
 		<entry key="ExtractionRaid.Extracted"
 		       text="탈출했다 — 가방이 보관함으로 갔다"
 		       sourceHash="9b9b9b003ad46418" />

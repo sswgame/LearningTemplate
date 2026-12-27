@@ -10,6 +10,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 
 namespace sw
@@ -128,9 +129,21 @@ namespace sw
         {
             bValid = validateItem( items, "Ammo", ammo._id, ammo._id ) && bValid;
         }
+        // 방어구는 장비 칸에 껴야 판정에 든다. 그 칸이 받지 않는 방어구는 주워도 쓸 수 없어 읽을 때 알린다(칸 판정은 판이 쓰는 `Equipment` 그대로다).
+        const Equipment equipment{ items, _rules._armorSlot.view(), nullptr, nullptr };
         for ( const ExtractionRaidArmorDef& armor : _armorCatalog.getAll() )
         {
-            bValid = validateItem( items, "Armor", armor._id, armor._id ) && bValid;
+            if ( validateItem( items, "Armor", armor._id, armor._id ) == false )
+            {
+                bValid = false;
+                continue;
+            }
+            if ( equipment.canEquip( _rules._armorSlot, armor._id ) == false )
+            {
+                SW_LOG_ERROR_ID( "ExtractionRaidCatalog.ArmorNotWearable", "ExtractionRaidCatalog: <Armor> '%#' 를 장비 칸 '%#'(<Rules armorSlot>)에 낄 수 없습니다 - 아이템의 slot 이 그 칸의 종류여야 합니다", armor._id.c_str(),
+                                 _rules._armorSlot.c_str() );
+                bValid = false;
+            }
         }
         for ( const ExtractionRaidHealDef& heal : _healCatalog.getAll() )
         {
