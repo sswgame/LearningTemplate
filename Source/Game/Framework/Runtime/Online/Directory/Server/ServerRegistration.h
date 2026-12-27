@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Time/IClock.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
@@ -38,15 +37,11 @@ namespace sw
         [[nodiscard]] static bool decode( const CacheReply& reply, ServerStatus& outStatus );
 
         /** @brief 종류 · 지역 이름이 규칙 밖이거나 서버 id 가 0 이거나 주소가 길거나 게임 포트 수가 1 ~ `kMaxPortCount` 밖(또는 끝 포트가 65535 를 넘으면)이면 오류 로그와 함께 false 입니다. 첫 기록은 다음 `update` 에. */
-        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor, ClockReference ttlClock = ClockReference::realTime() );
+        [[nodiscard]] bool initialize( CacheStoreRouter* pRouter, const ServerDescriptor& descriptor );
         /** @brief 기록과 색인을 지웁니다. 정상 종료 때 불러 다른 서버의 목록에서 바로 사라지게 합니다. */
         void shutdown();
 
-        /**
-         * @brief 하트비트 주기가 됐거나 상태 · 부하가 바뀌었으면 다시 씁니다.
-         * @details 주기는 @p now 와 `ttlClock` 둘 중 먼저 찬 쪽이다. 기록의 시한은 캐시가 실제 시간으로 재는데 @p now 는 서버 시각이라, 고정 스텝으로 느리게 도는
-         *          서버(자동화의 프레임 장벽)는 @p now 만 보면 갱신하기 전에 기록이 사라진다. 배포 서버에서는 두 시계가 같이 간다.
-         */
+        /** @brief 하트비트 주기가 됐거나 상태 · 부하가 바뀌었으면 다시 씁니다. */
         void update( UnixMilliseconds now );
 
         void setState( ServerState state );
@@ -67,11 +62,9 @@ namespace sw
         void writeRecord( UnixMilliseconds now );
 
     private:
-        ServerStatus         _status;
-        CacheStoreRouter*    _pRouter;
-        ClockReference       _ttlClock;
-        MonotonicNanoseconds _lastWrittenAt; ///< `_ttlClock` 의 시각
-        UnixMilliseconds     _lastWrittenMs;
-        uint8                _bDirty;
+        ServerStatus      _status;
+        CacheStoreRouter* _pRouter;
+        UnixMilliseconds  _lastWrittenMs;
+        uint8             _bDirty;
     };
 } // namespace sw
