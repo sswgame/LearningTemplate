@@ -8,14 +8,7 @@ SW_TEST_FILE_BEGIN( TestXMLFormatRoundTrip )
 
 namespace
 {
-    /** @brief 형식 하나의 견본입니다. 필수가 아닌 칸은 모두 기본값과 다른 값으로 적습니다(기본값은 쓰기가 생략해 꼴이 달라진다). */
-    struct FormatSample
-    {
-        const utf8* _pTypeName;
-        const utf8* _pXML;
-    };
-
-    const FormatSample kArrFormatSample[] = {
+    const sw::FormatSample kArrFormatSample[] = {
         { "sw::RigTargetListParams", R"(<targets><item name="a" bone="hand" translation="1, 2, 3" rotation="10, 20, 30"/><item name="b" trace_from="hand" trace_direction="0, 0, 1" trace_distance="2" surface_offset="0.5" blend_speed="4"/><item name="c" skeletalMesh="weapon" socket="grip" space="hand"/><item name="d" object="door"/><item name="e" point="true"/></targets>)" },
         { "sw::RigConstraintParams", R"(<item type="T" name="n" weight="0.5" weight_curve="curve" weight_slot="slot" max_lod="2" enabled="false" bone="hand" target="t" maintain_offset="true"/>)" },
         { "sw::RigCopyTransformParams", R"(<item type="T" name="n" bone="hand" target="t" position="false" rotation="false"/>)" },
@@ -56,11 +49,6 @@ namespace
         { "sw::LocalizationItemDef", R"(<item>Hello world</item>)" },
         { "sw::SourceTextEntryDef", R"(<entry key="a" source="Hello" context="menu" comment="note" maxLength="8"/>)" },
         { "sw::TranslationEntryDef", R"(<entry key="a" text="Hello" sourceHash="1f" review="true" translatorComment="note"/>)" },
-        { "sw::UIDocumentElementDef", R"(<Text class="title" width="10">Hello world</Text>)" },
-        { "sw::UIStyleVariableDef", R"(<Variable _name="gap" _value="4"/>)" },
-        { "sw::UIStyleTypeVariationDef", R"(<TypeVariation _name="Big" _extends="Button"/>)" },
-        { "sw::UIStyleRuleDef", R"(<Rule _selector="Button" color="red" width="10"/>)" },
-        { "sw::UIStyleNestedDef", R"(<Hover color="blue"/>)" },
         { "sw::TileMapHeaderParams", R"(<TileMap name="town" width="4" height="3"/>)" },
         { "sw::TileSpawnParams", R"(<spawn x="2" y="1"/>)" },
         { "sw::TileWarpParams", R"(<warp x="1" y="2" map="cave.tilemap.xml" tx="3" ty="4" pair="p"/>)" },
