@@ -553,19 +553,279 @@ namespace sw::editor
                 }
             }
 
-            /** @brief `simplifyCaps` 가 단계마다 넘겨 쓰는 값입니다. 안쪽 면 삼각형을 태그(평면)마다 그룹으로 묶어 둡니다. */
-            struct CapState
+            /** @brief `simplifyCaps` 의 단계와 그 사이 값입니다. 안쪽 면 삼각형을 태그(평면)마다 그룹으로 묶어 둡니다. */
+            class CapState
             {
-                vector<int32>                  _listTag;           ///< 그룹마다 태그
-                vector<vector<uint32>>         _listGroupTriangle; ///< 그룹마다 삼각형 번호
-                unordered_map<uint64, uint8>   _mapSurfaceUse;     ///< 점마다 겉면이 쓰는지
-                unordered_map<uint64, float3>  _mapPoint;
-                vector<vector<vector<uint64>>> _listGroupLoop; ///< 그룹마다 경계 고리(점 키)
-                unordered_map<uint64, uint8>   _mapKeep;       ///< 빼면 안 되는 점
-                vector<uint8>                  _listRebuild;   ///< 다시 만들 그룹
+            public:
+                /** @brief 안쪽 면(태그가 0 이상) 삼각형을 태그마다 그룹으로 묶습니다. */
+                void groupCapTriangles( const vector<Triangle>& listTriangle )
+                {
+                    for ( uint32 index = 0; index < static_cast<uint32>( listTriangle.size() ); ++index )
+                    {
+                        const int32 tag = listTriangle[index]._tag;
+                        if ( tag < 0 )
+                            continue;
+                        size_t group = 0;
+                        while ( group < _listTag.size() && _listTag[group] != tag )
+                        {
+                            ++group;
+                        }
+                        if ( group == _listTag.size() )
+                        {
+                            _listTag.push_back( tag );
+                            _listGroupTriangle.push_back( vector<uint32>{} );
+                        }
+                        _listGroupTriangle[group].push_back( index );
+                    }
+                }
+
+                /** @brief 점의 위치를 키로 모으고, 겉면 삼각형이 쓰는 점을 기록합니다. */
+                void recordPoints( const vector<Triangle>& listTriangle )
+                {
+                    for ( const Triangle& triangle : listTriangle )
+                    {
+                        for ( const MeshVertex& vertex : triangle._arrVertex )
+                        {
+                            const float3 point = vertex.getPosition();
+                            const uint64 key   = makePointKey( point );
+                            _mapPoint.emplace( key, point );
+                            uint8& bOuter = _mapSurfaceUse[key];
+                            if ( triangle._tag < 0 )
+                                bOuter = SW_TRUE;
+                        }
+                    }
+                }
+
+                /** @brief 그룹마다 경계 고리를 만듭니다. `groupCapTriangles` 뒤에 부른다. */
+                void makeGroupLoops( const vector<Triangle>& listTriangle )
+                {
+                    _listGroupLoop.resize( _listTag.size() );
+                    for ( size_t group = 0; group < _listTag.size(); ++group )
+                    {
+                        makeGroupLoop( listTriangle, group );
+                    }
+                }
+
+                /** @brief 고리를 못 만든 그룹의 점과, 고리에서 일직선이 아닌 점을 남길 점으로 표시합니다. */
+                void markKeptPoints( const vector<Triangle>& listTriangle )
+                {
+                    for ( size_t group = 0; group < _listTag.size(); ++group )
+                    {
+                        if ( _listGroupLoop[group].empty() )
+                        {
+                            keepGroupPoints( listTriangle, group );
+                            continue;
+                        }
+                        for ( const vector<uint64>& listLoop : _listGroupLoop[group] )
+                        {
+                            const size_t count = listLoop.size();
+                            for ( size_t index = 0; index < count; ++index )
+                            {
+                                const float3& previous     = _mapPoint[listLoop[( index + count - 1 ) % count]];
+                                const float3& currentPoint = _mapPoint[listLoop[index]];
+                                const float3& next         = _mapPoint[listLoop[( index + 1 ) % count]];
+                                const float32 span         = ( next - previous ).getLength();
+                                const float32 offset       = span > 0.0f ? ( currentPoint - previous ).cross( next - previous ).getLength() / span : 1.0f;
+                                const bool    bLine        = offset <= 1.0e-5f && ( currentPoint - previous ).dot( next - currentPoint ) > 0.0f;
+                                if ( bLine == false )
+                                    _mapKeep[listLoop[index]] = SW_TRUE;
+                            }
+                        }
+                    }
+                }
+
+                /** @brief 다시 만들 그룹을 정합니다. 고리에 없고 삼각형에만 있는 점(그룹 안쪽 점)이 있는 그룹은 다시 만들지 않고 점을 모두 남깁니다. */
+                void markRebuildGroups( const vector<Triangle>& listTriangle )
+                {
+                    _listRebuild.assign( _listTag.size(), SW_FALSE );
+                    for ( size_t group = 0; group < _listTag.size(); ++group )
+                    {
+                        if ( _listGroupLoop[group].empty() )
+                            continue;
+                        unordered_map<uint64, uint8> mapOnLoop;
+                        for ( const vector<uint64>& listLoop : _listGroupLoop[group] )
+                        {
+                            for ( const uint64 key : listLoop )
+                            {
+                                mapOnLoop[key] = SW_TRUE;
+                            }
+                        }
+                        bool bInnerPoint = false;
+                        for ( const uint32 index : _listGroupTriangle[group] )
+                        {
+                            for ( const MeshVertex& vertex : listTriangle[index]._arrVertex )
+                            {
+                                bInnerPoint = bInnerPoint || mapOnLoop.find( makePointKey( vertex.getPosition() ) ) == mapOnLoop.end();
+                            }
+                        }
+                        if ( bInnerPoint )
+                        {
+                            keepGroupPoints( listTriangle, group );
+                            _listGroupLoop[group].clear();
+                            continue;
+                        }
+                        _listRebuild[group] = SW_TRUE;
+                    }
+                }
+
+                /** @brief 다시 만들 고리 중에 뺄 점이 하나라도 있는지 반환합니다. */
+                bool hasRemovablePoint() const
+                {
+                    bool bAnyRemoved = false;
+                    for ( size_t group = 0; group < _listTag.size(); ++group )
+                    {
+                        for ( const vector<uint64>& listLoop : _listGroupLoop[group] )
+                        {
+                            for ( const uint64 key : listLoop )
+                            {
+                                bAnyRemoved = bAnyRemoved || isRemovable( key );
+                            }
+                        }
+                    }
+                    return bAnyRemoved;
+                }
+
+                /**
+                 * @brief 그룹 하나를 다시 만듭니다. 고리에서 뺄 점을 빼고 평면 기준 축으로 귀 자르기를 합니다.
+                 * @return 귀 자르기가 막히면 그 그룹의 점을 모두 남길 점으로 돌리고 false 입니다(호출한 쪽이 처음부터 다시 합니다).
+                 */
+                [[nodiscard]] bool rebuildGroup( const vector<Triangle>& listTriangle, size_t group, const FractureSettings& fractureSettings, vector<uint8>& inoutListDrop, vector<Triangle>& inoutListNew )
+                {
+                    const Triangle& sample = listTriangle[_listGroupTriangle[group][0]];
+                    const float3    normal = sample._arrVertex[0].getNormal();
+                    float3          axisU{};
+                    float3          axisV{};
+                    float3::makeTangentBasis( normal, axisU, axisV );
+                    vector<float3>         listPoint3;
+                    vector<float2>         listPoint2;
+                    vector<vector<uint32>> listLoopIndex;
+                    for ( const vector<uint64>& listLoop : _listGroupLoop[group] )
+                    {
+                        vector<uint32> listLoopCorner;
+                        for ( const uint64 key : listLoop )
+                        {
+                            if ( isRemovable( key ) )
+                                continue;
+                            const float3& point = _mapPoint[key];
+                            listLoopCorner.push_back( static_cast<uint32>( listPoint3.size() ) );
+                            listPoint3.push_back( point );
+                            listPoint2.push_back( float2{ point.dot( axisU ), point.dot( axisV ) } );
+                        }
+                        listLoopIndex.push_back( std::move( listLoopCorner ) );
+                    }
+                    vector<uint32> listIndex;
+                    if ( PolygonTriangulationUtil::triangulate( listPoint2, listLoopIndex, listIndex ) == false )
+                    {
+                        for ( const vector<uint64>& listLoop : _listGroupLoop[group] )
+                        {
+                            for ( const uint64 key : listLoop )
+                            {
+                                _mapKeep[key] = SW_TRUE;
+                            }
+                        }
+                        _listRebuild[group] = SW_FALSE;
+                        return false;
+                    }
+                    for ( const uint32 index : _listGroupTriangle[group] )
+                    {
+                        inoutListDrop[index] = 1;
+                    }
+                    for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
+                    {
+                        Triangle cap{};
+                        cap._tag = _listTag[group];
+                        for ( uint32 corner = 0; corner < 3; ++corner )
+                        {
+                            const uint32 pointIndex = listIndex[index + corner];
+                            MeshVertex&  vertex     = cap._arrVertex[corner];
+                            vertex                  = sample._arrVertex[0];
+                            vertex.setPosition( listPoint3[pointIndex] );
+                            vertex.setUV( listPoint2[pointIndex] * fractureSettings._interiorUvScale );
+                        }
+                        if ( hasDistinctCorners( cap ) )
+                            inoutListNew.push_back( cap );
+                    }
+                    return true;
+                }
+
+                size_t getGroupCount() const { return _listTag.size(); }
+                /** @brief @p group 이 다시 만들 그룹인지 반환합니다. `markRebuildGroups` 가 정하고 `rebuildGroup` 이 막히면 끈다. */
+                bool isRebuildGroup( size_t group ) const { return _listRebuild[group] != SW_FALSE; }
+
+            private:
+                /**
+                 * @brief 그룹의 경계 고리(점 키)를 만듭니다. 그룹 안에서 반대 방향이 없는 모서리를 잇습니다.
+                 * @details 경계가 갈라지거나(한 점에서 나가는 경계가 둘 이상) 닫히지 않으면 이 그룹의 고리는 비워 둔다(건드리지 않는다).
+                 */
+                void makeGroupLoop( const vector<Triangle>& listTriangle, size_t group )
+                {
+                    unordered_map<uint64, uint32> mapEdge;
+                    for ( const uint32 index : _listGroupTriangle[group] )
+                    {
+                        for ( uint32 corner = 0; corner < 3; ++corner )
+                        {
+                            const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
+                            const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
+                            ++mapEdge[makeEdgeKey( from, to )];
+                        }
+                    }
+                    unordered_map<uint64, vector<uint64>> mapNext;
+                    for ( const uint32 index : _listGroupTriangle[group] )
+                    {
+                        for ( uint32 corner = 0; corner < 3; ++corner )
+                        {
+                            const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
+                            const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
+                            if ( mapEdge.find( makeEdgeKey( to, from ) ) == mapEdge.end() )
+                                mapNext[from].push_back( to );
+                        }
+                    }
+                    // 분기(한 점에서 나가는 경계가 둘 이상)가 있으면 이 그룹은 건드리지 않는다.
+                    bool bSimple = true;
+                    for ( const auto& [key, listTo] : mapNext )
+                    {
+                        bSimple = bSimple && listTo.size() == 1;
+                    }
+                    if ( bSimple == false )
+                        return;
+                    unordered_map<uint64, uint8> mapUsed;
+                    for ( const auto& [start, listTo] : mapNext )
+                    {
+                        if ( mapUsed.find( start ) != mapUsed.end() )
+                            continue;
+                        vector<uint64> listLoopKey;
+                        uint64         current = start;
+                        bool           bClosed = false;
+                        for ( size_t guard = 0; guard <= mapNext.size(); ++guard )
+                        {
+                            mapUsed[current] = SW_TRUE;
+                            listLoopKey.push_back( current );
+                            const auto iter = mapNext.find( current );
+                            if ( iter == mapNext.end() )
+                                break;
+                            current = iter->second[0];
+                            if ( current == start )
+                            {
+                                bClosed = true;
+                                break;
+                            }
+                        }
+                        if ( bClosed == false )
+                        {
+                            _listGroupLoop[group].clear();
+                            return;
+                        }
+                        _listGroupLoop[group].push_back( std::move( listLoopKey ) );
+                    }
+                }
 
                 /** @brief 점을 뺄 수 있는지 반환합니다. 겉면이 쓰지 않고 남길 점으로 표시되지 않은 점만 뺍니다. */
-                bool isRemovable( uint64 key ) { return _mapKeep.find( key ) == _mapKeep.end() && _mapSurfaceUse[key] == SW_FALSE; }
+                bool isRemovable( uint64 key ) const
+                {
+                    const auto iterSurfaceUse = _mapSurfaceUse.find( key );
+                    const bool bSurfaceUses   = iterSurfaceUse != _mapSurfaceUse.end() && iterSurfaceUse->second != SW_FALSE;
+                    return _mapKeep.find( key ) == _mapKeep.end() && bSurfaceUses == false;
+                }
 
                 /** @brief 그룹 삼각형이 쓰는 점을 모두 남길 점으로 표시합니다. */
                 void keepGroupPoints( const vector<Triangle>& listTriangle, size_t group )
@@ -578,255 +838,16 @@ namespace sw::editor
                         }
                     }
                 }
+
+            private:
+                vector<int32>                  _listTag;           ///< 그룹마다 태그
+                vector<vector<uint32>>         _listGroupTriangle; ///< 그룹마다 삼각형 번호
+                unordered_map<uint64, uint8>   _mapSurfaceUse;     ///< 점마다 겉면이 쓰는지
+                unordered_map<uint64, float3>  _mapPoint;
+                vector<vector<vector<uint64>>> _listGroupLoop; ///< 그룹마다 경계 고리(점 키)
+                unordered_map<uint64, uint8>   _mapKeep;       ///< 빼면 안 되는 점
+                vector<uint8>                  _listRebuild;   ///< 다시 만들 그룹
             };
-
-            /** @brief 안쪽 면(태그가 0 이상) 삼각형을 태그마다 그룹으로 묶습니다. */
-            static void groupCapTriangles( const vector<Triangle>& listTriangle, CapState& outState )
-            {
-                for ( uint32 index = 0; index < static_cast<uint32>( listTriangle.size() ); ++index )
-                {
-                    const int32 tag = listTriangle[index]._tag;
-                    if ( tag < 0 )
-                        continue;
-                    size_t group = 0;
-                    while ( group < outState._listTag.size() && outState._listTag[group] != tag )
-                    {
-                        ++group;
-                    }
-                    if ( group == outState._listTag.size() )
-                    {
-                        outState._listTag.push_back( tag );
-                        outState._listGroupTriangle.push_back( vector<uint32>{} );
-                    }
-                    outState._listGroupTriangle[group].push_back( index );
-                }
-            }
-
-            /** @brief 점의 위치를 키로 모으고, 겉면 삼각형이 쓰는 점을 기록합니다. */
-            static void recordPoints( const vector<Triangle>& listTriangle, CapState& outState )
-            {
-                for ( const Triangle& triangle : listTriangle )
-                {
-                    for ( const MeshVertex& vertex : triangle._arrVertex )
-                    {
-                        const float3 point = vertex.getPosition();
-                        const uint64 key   = makePointKey( point );
-                        outState._mapPoint.emplace( key, point );
-                        uint8& bOuter = outState._mapSurfaceUse[key];
-                        if ( triangle._tag < 0 )
-                            bOuter = SW_TRUE;
-                    }
-                }
-            }
-
-            /**
-             * @brief 그룹의 경계 고리(점 키)를 만듭니다. 그룹 안에서 반대 방향이 없는 모서리를 잇습니다.
-             * @details 경계가 갈라지거나(한 점에서 나가는 경계가 둘 이상) 닫히지 않으면 이 그룹의 고리는 비워 둔다(건드리지 않는다).
-             */
-            static void makeGroupLoops( const vector<Triangle>& listTriangle, size_t group, CapState& inoutState )
-            {
-                unordered_map<uint64, uint32> mapEdge;
-                for ( const uint32 index : inoutState._listGroupTriangle[group] )
-                {
-                    for ( uint32 corner = 0; corner < 3; ++corner )
-                    {
-                        const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
-                        const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
-                        ++mapEdge[makeEdgeKey( from, to )];
-                    }
-                }
-                unordered_map<uint64, vector<uint64>> mapNext;
-                for ( const uint32 index : inoutState._listGroupTriangle[group] )
-                {
-                    for ( uint32 corner = 0; corner < 3; ++corner )
-                    {
-                        const uint64 from = makePointKey( listTriangle[index]._arrVertex[corner].getPosition() );
-                        const uint64 to   = makePointKey( listTriangle[index]._arrVertex[( corner + 1 ) % 3].getPosition() );
-                        if ( mapEdge.find( makeEdgeKey( to, from ) ) == mapEdge.end() )
-                            mapNext[from].push_back( to );
-                    }
-                }
-                // 분기(한 점에서 나가는 경계가 둘 이상)가 있으면 이 그룹은 건드리지 않는다.
-                bool bSimple = true;
-                for ( const auto& [key, listTo] : mapNext )
-                {
-                    bSimple = bSimple && listTo.size() == 1;
-                }
-                if ( bSimple == false )
-                    return;
-                unordered_map<uint64, uint8> mapUsed;
-                for ( const auto& [start, listTo] : mapNext )
-                {
-                    if ( mapUsed.find( start ) != mapUsed.end() )
-                        continue;
-                    vector<uint64> listLoopKey;
-                    uint64         current = start;
-                    bool           bClosed = false;
-                    for ( size_t guard = 0; guard <= mapNext.size(); ++guard )
-                    {
-                        mapUsed[current] = SW_TRUE;
-                        listLoopKey.push_back( current );
-                        const auto iter = mapNext.find( current );
-                        if ( iter == mapNext.end() )
-                            break;
-                        current = iter->second[0];
-                        if ( current == start )
-                        {
-                            bClosed = true;
-                            break;
-                        }
-                    }
-                    if ( bClosed == false )
-                    {
-                        inoutState._listGroupLoop[group].clear();
-                        return;
-                    }
-                    inoutState._listGroupLoop[group].push_back( std::move( listLoopKey ) );
-                }
-            }
-
-            /** @brief 고리를 못 만든 그룹의 점과, 고리에서 일직선이 아닌 점을 남길 점으로 표시합니다. */
-            static void markKeptPoints( const vector<Triangle>& listTriangle, CapState& inoutState )
-            {
-                for ( size_t group = 0; group < inoutState._listTag.size(); ++group )
-                {
-                    if ( inoutState._listGroupLoop[group].empty() )
-                    {
-                        inoutState.keepGroupPoints( listTriangle, group );
-                        continue;
-                    }
-                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
-                    {
-                        const size_t count = listLoop.size();
-                        for ( size_t index = 0; index < count; ++index )
-                        {
-                            const float3& previous     = inoutState._mapPoint[listLoop[( index + count - 1 ) % count]];
-                            const float3& currentPoint = inoutState._mapPoint[listLoop[index]];
-                            const float3& next         = inoutState._mapPoint[listLoop[( index + 1 ) % count]];
-                            const float32 span         = ( next - previous ).getLength();
-                            const float32 offset       = span > 0.0f ? ( currentPoint - previous ).cross( next - previous ).getLength() / span : 1.0f;
-                            const bool    bLine        = offset <= 1.0e-5f && ( currentPoint - previous ).dot( next - currentPoint ) > 0.0f;
-                            if ( bLine == false )
-                                inoutState._mapKeep[listLoop[index]] = SW_TRUE;
-                        }
-                    }
-                }
-            }
-
-            /** @brief 다시 만들 그룹을 정합니다. 고리에 없고 삼각형에만 있는 점(그룹 안쪽 점)이 있는 그룹은 다시 만들지 않고 점을 모두 남깁니다. */
-            static void markRebuildGroups( const vector<Triangle>& listTriangle, CapState& inoutState )
-            {
-                inoutState._listRebuild.assign( inoutState._listTag.size(), SW_FALSE );
-                for ( size_t group = 0; group < inoutState._listTag.size(); ++group )
-                {
-                    if ( inoutState._listGroupLoop[group].empty() )
-                        continue;
-                    unordered_map<uint64, uint8> mapOnLoop;
-                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
-                    {
-                        for ( const uint64 key : listLoop )
-                        {
-                            mapOnLoop[key] = SW_TRUE;
-                        }
-                    }
-                    bool bInnerPoint = false;
-                    for ( const uint32 index : inoutState._listGroupTriangle[group] )
-                    {
-                        for ( const MeshVertex& vertex : listTriangle[index]._arrVertex )
-                        {
-                            bInnerPoint = bInnerPoint || mapOnLoop.find( makePointKey( vertex.getPosition() ) ) == mapOnLoop.end();
-                        }
-                    }
-                    if ( bInnerPoint )
-                    {
-                        inoutState.keepGroupPoints( listTriangle, group );
-                        inoutState._listGroupLoop[group].clear();
-                        continue;
-                    }
-                    inoutState._listRebuild[group] = SW_TRUE;
-                }
-            }
-
-            /** @brief 다시 만들 고리 중에 뺄 점이 하나라도 있는지 반환합니다. */
-            static bool hasRemovablePoint( CapState& inoutState )
-            {
-                bool bAnyRemoved = false;
-                for ( size_t group = 0; group < inoutState._listTag.size(); ++group )
-                {
-                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
-                    {
-                        for ( const uint64 key : listLoop )
-                        {
-                            bAnyRemoved = bAnyRemoved || inoutState.isRemovable( key );
-                        }
-                    }
-                }
-                return bAnyRemoved;
-            }
-
-            /**
-             * @brief 그룹 하나를 다시 만듭니다. 고리에서 뺄 점을 빼고 평면 기준 축으로 귀 자르기를 합니다.
-             * @return 귀 자르기가 막히면 그 그룹의 점을 모두 남길 점으로 돌리고 false 입니다(호출한 쪽이 처음부터 다시 합니다).
-             */
-            static bool rebuildGroup( const vector<Triangle>& listTriangle, size_t group, const FractureSettings& fractureSettings, CapState& inoutState, vector<uint8>& inoutListDrop,
-                                      vector<Triangle>& inoutListNew )
-            {
-                const Triangle& sample = listTriangle[inoutState._listGroupTriangle[group][0]];
-                const float3    normal = sample._arrVertex[0].getNormal();
-                float3          axisU{};
-                float3          axisV{};
-                float3::makeTangentBasis( normal, axisU, axisV );
-                vector<float3>         listPoint3;
-                vector<float2>         listPoint2;
-                vector<vector<uint32>> listLoopIndex;
-                for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
-                {
-                    vector<uint32> listLoopCorner;
-                    for ( const uint64 key : listLoop )
-                    {
-                        if ( inoutState.isRemovable( key ) )
-                            continue;
-                        const float3& point = inoutState._mapPoint[key];
-                        listLoopCorner.push_back( static_cast<uint32>( listPoint3.size() ) );
-                        listPoint3.push_back( point );
-                        listPoint2.push_back( float2{ point.dot( axisU ), point.dot( axisV ) } );
-                    }
-                    listLoopIndex.push_back( std::move( listLoopCorner ) );
-                }
-                vector<uint32> listIndex;
-                if ( PolygonTriangulationUtil::triangulate( listPoint2, listLoopIndex, listIndex ) == false )
-                {
-                    for ( const vector<uint64>& listLoop : inoutState._listGroupLoop[group] )
-                    {
-                        for ( const uint64 key : listLoop )
-                        {
-                            inoutState._mapKeep[key] = SW_TRUE;
-                        }
-                    }
-                    inoutState._listRebuild[group] = SW_FALSE;
-                    return false;
-                }
-                for ( const uint32 index : inoutState._listGroupTriangle[group] )
-                {
-                    inoutListDrop[index] = 1;
-                }
-                for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
-                {
-                    Triangle cap{};
-                    cap._tag = inoutState._listTag[group];
-                    for ( uint32 corner = 0; corner < 3; ++corner )
-                    {
-                        const uint32 pointIndex = listIndex[index + corner];
-                        MeshVertex&  vertex     = cap._arrVertex[corner];
-                        vertex                  = sample._arrVertex[0];
-                        vertex.setPosition( listPoint3[pointIndex] );
-                        vertex.setUV( listPoint2[pointIndex] * fractureSettings._interiorUvScale );
-                    }
-                    if ( hasDistinctCorners( cap ) )
-                        inoutListNew.push_back( cap );
-                }
-                return true;
-            }
 
             /**
              * @brief 안쪽 면(평면마다 한 그룹)의 삼각형을 다시 만듭니다. 그룹 경계 고리에서 일직선 위의 점을 빼고 귀 자르기로 다시 나눕니다.
@@ -838,19 +859,15 @@ namespace sw::editor
             static void simplifyCaps( vector<Triangle>& inoutListTriangle, const FractureSettings& fractureSettings )
             {
                 CapState state;
-                groupCapTriangles( inoutListTriangle, state );
-                if ( state._listTag.empty() )
+                state.groupCapTriangles( inoutListTriangle );
+                if ( state.getGroupCount() == 0 )
                     return;
-                recordPoints( inoutListTriangle, state );
-                state._listGroupLoop.resize( state._listTag.size() );
-                for ( size_t group = 0; group < state._listTag.size(); ++group )
-                {
-                    makeGroupLoops( inoutListTriangle, group, state );
-                }
+                state.recordPoints( inoutListTriangle );
+                state.makeGroupLoops( inoutListTriangle );
                 // 뺄 점은 겉면이 쓰지 않고, 그 점이 있는 모든 고리에서 일직선이고, 모든 그룹이 고리를 만든 점이다.
-                markKeptPoints( inoutListTriangle, state );
-                markRebuildGroups( inoutListTriangle, state );
-                if ( hasRemovablePoint( state ) == false )
+                state.markKeptPoints( inoutListTriangle );
+                state.markRebuildGroups( inoutListTriangle );
+                if ( state.hasRemovablePoint() == false )
                     return;
 
                 // 다시 만들기: 한 그룹이라도 막히면 그 그룹의 점을 모두 남기고 처음부터 다시 한다
@@ -862,11 +879,11 @@ namespace sw::editor
                     listDrop.assign( inoutListTriangle.size(), 0 );
                     listNew.clear();
                     bool bFailed = false;
-                    for ( size_t group = 0; group < state._listTag.size() && bFailed == false; ++group )
+                    for ( size_t group = 0; group < state.getGroupCount() && bFailed == false; ++group )
                     {
-                        if ( state._listRebuild[group] == SW_FALSE )
+                        if ( state.isRebuildGroup( group ) == false )
                             continue;
-                        bFailed = rebuildGroup( inoutListTriangle, group, fractureSettings, state, listDrop, listNew ) == false;
+                        bFailed = state.rebuildGroup( inoutListTriangle, group, fractureSettings, listDrop, listNew ) == false;
                     }
                     if ( bFailed == false )
                         break;

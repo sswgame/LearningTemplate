@@ -106,28 +106,6 @@ namespace sw
             static float32          computeBakeBorder( const NavAgentTypeDef& agentType ) { return static_cast<float32>( computeBakeBorderCells( agentType ) ) * agentType._cellSize; }
             static constexpr uint32 kLinkArcSegmentCount = 8;
 
-            /** @brief 베이크 중간 결과를 보관하고 끝에서 해제합니다(실패로 빠져나가도 해제합니다). */
-            struct BuildScratch
-            {
-                rcHeightfield*        _pSolid{ nullptr };
-                rcCompactHeightfield* _pCompact{ nullptr };
-                rcContourSet*         _pContour{ nullptr };
-                rcPolyMesh*           _pPolyMesh{ nullptr };
-                rcPolyMeshDetail*     _pDetail{ nullptr };
-
-                BuildScratch()                                 = default;
-                BuildScratch( const BuildScratch& )            = delete;
-                BuildScratch& operator=( const BuildScratch& ) = delete;
-                ~BuildScratch()
-                {
-                    rcFreeHeightField( _pSolid );
-                    rcFreeCompactHeightfield( _pCompact );
-                    rcFreeContourSet( _pContour );
-                    rcFreePolyMesh( _pPolyMesh );
-                    rcFreePolyMeshDetail( _pDetail );
-                }
-            };
-
             /** @brief 시작 · 끝 · 레이캐스트가 모두 이 함수로 붙으므로 상자 밖 점에 붙는 길이 없다(규칙은 `RecastUtil::findPolyInBox`). */
             static dtPolyRef findPolyInBox( const dtNavMeshQuery* pQuery, const float3& position, const float3& searchExtent, const dtQueryFilter& filter, float32* pOutNearest )
             {
@@ -170,94 +148,6 @@ namespace sw
                 return config;
             }
 
-            /**
-             * @brief 타일에 닿는 삼각형을 복셀화하고 걸을 수 있는 영역을 깎아 압축 높이장(`scratch._pCompact`)을 만듭니다. 실패하면 false 입니다.
-             * @details 타일에 닿는 삼각형만 번호와 영역을 모아 한 번에 복셀화한다. 경사가 걸을 수 없는 삼각형은 영역을 지운다(막기는 한다).
-             */
-            [[nodiscard]] static bool buildCompactHeightfield( rcContext& context, const NavMeshGeometry& geometry, const vector<uint32>& listTriangle, const rcConfig& config, BuildScratch& scratch )
-            {
-                const vector<float3>& listVertex = geometry.getVertices();
-                const vector<uint32>& listIndex  = geometry.getIndices();
-                const vector<uint8>&  listArea   = geometry.getTriangleAreas();
-                static_assert( sizeof( float3 ) == sizeof( float32 ) * 3, "float3 must be three packed floats for Recast" );
-                const float32* pVertex     = reinterpret_cast<const float32*>( listVertex.data() );
-                const int32    vertexCount = static_cast<int32>( listVertex.size() );
-
-                scratch._pSolid = rcAllocHeightfield();
-                if ( scratch._pSolid == nullptr || rcCreateHeightfield( &context, *scratch._pSolid, config.width, config.height, config.bmin, config.bmax, config.cs, config.ch ) == false )
-                    return false;
-
-                vector<int32> listTriangleIndex( listTriangle.size() * 3 );
-                vector<uint8> listTriangleArea( listTriangle.size() );
-                for ( size_t slot = 0; slot < listTriangle.size(); ++slot )
-                {
-                    const uint32 triangleIndex      = listTriangle[slot];
-                    listTriangleIndex[slot * 3 + 0] = static_cast<int32>( listIndex[triangleIndex * 3 + 0] );
-                    listTriangleIndex[slot * 3 + 1] = static_cast<int32>( listIndex[triangleIndex * 3 + 1] );
-                    listTriangleIndex[slot * 3 + 2] = static_cast<int32>( listIndex[triangleIndex * 3 + 2] );
-                    listTriangleArea[slot]          = RecastUtil::toRecastArea( listArea[triangleIndex] );
-                }
-                const int32 triangleCount = static_cast<int32>( listTriangle.size() );
-                rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, listTriangleIndex.data(), triangleCount, listTriangleArea.data() );
-                if ( rcRasterizeTriangles( &context, pVertex, vertexCount, listTriangleIndex.data(), listTriangleArea.data(), triangleCount, *scratch._pSolid, config.walkableClimb ) == false )
-                    return false;
-
-                rcFilterLowHangingWalkableObstacles( &context, config.walkableClimb, *scratch._pSolid );
-                rcFilterLedgeSpans( &context, config.walkableHeight, config.walkableClimb, *scratch._pSolid );
-                rcFilterWalkableLowHeightSpans( &context, config.walkableHeight, *scratch._pSolid );
-
-                scratch._pCompact = rcAllocCompactHeightfield();
-                if ( scratch._pCompact == nullptr || rcBuildCompactHeightfield( &context, config.walkableHeight, config.walkableClimb, *scratch._pSolid, *scratch._pCompact ) == false )
-                    return false;
-                rcFreeHeightField( scratch._pSolid );
-                scratch._pSolid = nullptr;
-                return rcErodeWalkableArea( &context, config.walkableRadius, *scratch._pCompact );
-            }
-
-            /** @brief 볼록 부피를 칠합니다. 깎은 뒤에 칠하므로, 뚫는 부피(장애물)는 몸 반지름만큼 넓혀서 칠한다(유니티 Carve 와 같은 결과다). */
-            static void markConvexVolumes( rcContext& context, const vector<NavConvexVolume>& listVolume, float32 agentRadius, const rcConfig& config, BuildScratch& scratch )
-            {
-                vector<float32> listVolumePoint;
-                vector<float32> listOffsetPoint;
-                for ( const NavConvexVolume& volume : listVolume )
-                {
-                    if ( volume.isValid() == false )
-                    {
-                        // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
-                        SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._listPoint.size() ) );
-                        continue;
-                    }
-                    const AABB volumeBounds = volume.computeBounds();
-                    const bool bOverlaps    = volumeBounds._min._x <= config.bmax[0] && config.bmin[0] <= volumeBounds._max._x && volumeBounds._min._z <= config.bmax[2] &&
-                                              config.bmin[2] <= volumeBounds._max._z;
-                    if ( bOverlaps == false )
-                        continue;
-                    listVolumePoint.clear();
-                    for ( const float3& point : volume._listPoint )
-                    {
-                        listVolumePoint.push_back( point._x );
-                        listVolumePoint.push_back( volume._minY );
-                        listVolumePoint.push_back( point._z );
-                    }
-                    const uint8    recastArea  = RecastUtil::toRecastArea( volume._area );
-                    const int32    pointCount  = static_cast<int32>( volume._listPoint.size() );
-                    const float32* pPolygon    = listVolumePoint.data();
-                    int32          polygonSize = pointCount;
-                    if ( recastArea == RC_NULL_AREA && agentRadius > 0.0f )
-                    {
-                        const int32 maxOffsetPoint = pointCount * 4 + 8;
-                        listOffsetPoint.assign( static_cast<size_t>( maxOffsetPoint ) * 3, 0.0f );
-                        const int32 offsetCount = rcOffsetPoly( listVolumePoint.data(), pointCount, agentRadius, listOffsetPoint.data(), maxOffsetPoint );
-                        if ( offsetCount >= 3 )
-                        {
-                            pPolygon    = listOffsetPoint.data();
-                            polygonSize = offsetCount;
-                        }
-                    }
-                    rcMarkConvexPolyArea( &context, pPolygon, polygonSize, volume._minY, volume._maxY, recastArea, *scratch._pCompact );
-                }
-            }
-
             /** @brief 시작점이 이 타일에 포함된 오프 메시 링크만 모읍니다(Detour 는 바깥에서 시작하는 링크를 버린다). 끝은 이웃 타일이 끼워질 때 연결된다. */
             static vector<NavOffMeshLink> collectLinksInTile( const NavMeshGeometry& geometry, const AABB& tileBounds )
             {
@@ -283,75 +173,190 @@ namespace sw
                 return listLinkInTile;
             }
 
-            /**
-             * @brief 압축 높이장에서 영역 · 윤곽 · 폴리곤 메시 · 상세 메시를 짓고 Detour 타일 바이트(`outTile._bytes`)로 만듭니다.
-             * @return 짓다 실패하면 false 입니다. 윤곽이나 폴리곤이 없는 타일은 true 이며 바이트가 비어 있습니다.
-             */
-            [[nodiscard]] static bool buildTileData( rcContext& context, const NavMeshGeometry& geometry, const NavAgentTypeDef& agent, const rcConfig& config, const AABB& tileBounds, int32 tileX,
-                                                     int32 tileZ, BuildScratch& scratch, NavTileData& outTile )
+            /** @brief 타일 베이크의 중간 결과를 들고 단계(복셀화 → 부피 칠하기 → 타일 바이트)를 차례로 돌립니다. 끝에서 해제합니다(실패로 빠져나가도 해제합니다). */
+            class BuildScratch
             {
-                if ( rcBuildDistanceField( &context, *scratch._pCompact ) == false ||
-                     rcBuildRegions( &context, *scratch._pCompact, config.borderSize, config.minRegionArea, config.mergeRegionArea ) == false )
-                    return false;
-                scratch._pContour = rcAllocContourSet();
-                if ( scratch._pContour == nullptr || rcBuildContours( &context, *scratch._pCompact, config.maxSimplificationError, config.maxEdgeLen, *scratch._pContour ) == false )
-                    return false;
-                if ( scratch._pContour->nconts == 0 )
-                    return true;
-                scratch._pPolyMesh = rcAllocPolyMesh();
-                if ( scratch._pPolyMesh == nullptr || rcBuildPolyMesh( &context, *scratch._pContour, config.maxVertsPerPoly, *scratch._pPolyMesh ) == false )
-                    return false;
-                scratch._pDetail = rcAllocPolyMeshDetail();
-                if ( scratch._pDetail == nullptr ||
-                     rcBuildPolyMeshDetail( &context, *scratch._pPolyMesh, *scratch._pCompact, config.detailSampleDist, config.detailSampleMaxError, *scratch._pDetail ) == false )
-                    return false;
-                rcPolyMesh& polyMesh = *scratch._pPolyMesh;
-                if ( polyMesh.npolys == 0 )
-                    return true;
-                if ( polyMesh.nverts >= 0xffff )
+            public:
+                BuildScratch()                                 = default;
+                BuildScratch( const BuildScratch& )            = delete;
+                BuildScratch& operator=( const BuildScratch& ) = delete;
+                ~BuildScratch()
                 {
-                    SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTileVerticesRaise", "Navmesh '%#' tile (%#, %#) has %# vertices - raise the cell size or lower the tile size", agent._name.c_str(), tileX, tileZ, polyMesh.nverts );
-                    return false;
+                    rcFreeHeightField( _pSolid );
+                    rcFreeCompactHeightfield( _pCompact );
+                    rcFreeContourSet( _pContour );
+                    rcFreePolyMesh( _pPolyMesh );
+                    rcFreePolyMeshDetail( _pDetail );
                 }
-                // 영역 → 표시 비트(거름의 영역 비트와 같다).
-                RecastUtil::applyPolyFlags( polyMesh.areas, polyMesh.flags, polyMesh.npolys );
-                // 오프 메시 링크 — 시작점이 이 타일에 포함된 것만 싣는다.
-                RecastLinkArrays links;
-                links.assign( collectLinksInTile( geometry, tileBounds ) );
 
-                dtNavMeshCreateParams params{};
-                params.verts            = polyMesh.verts;
-                params.vertCount        = polyMesh.nverts;
-                params.polys            = polyMesh.polys;
-                params.polyAreas        = polyMesh.areas;
-                params.polyFlags        = polyMesh.flags;
-                params.polyCount        = polyMesh.npolys;
-                params.nvp              = polyMesh.nvp;
-                params.detailMeshes     = scratch._pDetail->meshes;
-                params.detailVerts      = scratch._pDetail->verts;
-                params.detailVertsCount = scratch._pDetail->nverts;
-                params.detailTris       = scratch._pDetail->tris;
-                params.detailTriCount   = scratch._pDetail->ntris;
-                links.applyTo( params );
-                params.walkableHeight = agent._height;
-                params.walkableRadius = agent._radius;
-                params.walkableClimb  = agent._maxClimb;
-                params.tileX          = tileX;
-                params.tileY          = tileZ;
-                params.tileLayer      = 0;
-                rcVcopy( params.bmin, polyMesh.bmin );
-                rcVcopy( params.bmax, polyMesh.bmax );
-                params.cs          = config.cs;
-                params.ch          = config.ch;
-                params.buildBvTree = true;
-                uint8* pData       = nullptr;
-                int32  dataSize    = 0;
-                if ( dtCreateNavMeshData( &params, &pData, &dataSize ) == false )
-                    return false;
-                outTile._bytes.assign( pData, pData + dataSize );
-                dtFree( pData );
-                return true;
-            }
+                /**
+                 * @brief 타일에 닿는 삼각형을 복셀화하고 걸을 수 있는 영역을 깎아 압축 높이장(`getCompact`)을 만듭니다. 실패하면 false 입니다.
+                 * @details 타일에 닿는 삼각형만 번호와 영역을 모아 한 번에 복셀화한다. 경사가 걸을 수 없는 삼각형은 영역을 지운다(막기는 한다).
+                 */
+                [[nodiscard]] bool buildCompactHeightfield( rcContext& context, const NavMeshGeometry& geometry, const vector<uint32>& listTriangle, const rcConfig& config )
+                {
+                    const vector<float3>& listVertex = geometry.getVertices();
+                    const vector<uint32>& listIndex  = geometry.getIndices();
+                    const vector<uint8>&  listArea   = geometry.getTriangleAreas();
+                    static_assert( sizeof( float3 ) == sizeof( float32 ) * 3, "float3 must be three packed floats for Recast" );
+                    const float32* pVertex     = reinterpret_cast<const float32*>( listVertex.data() );
+                    const int32    vertexCount = static_cast<int32>( listVertex.size() );
+
+                    _pSolid = rcAllocHeightfield();
+                    if ( _pSolid == nullptr || rcCreateHeightfield( &context, *_pSolid, config.width, config.height, config.bmin, config.bmax, config.cs, config.ch ) == false )
+                        return false;
+
+                    vector<int32> listTriangleIndex( listTriangle.size() * 3 );
+                    vector<uint8> listTriangleArea( listTriangle.size() );
+                    for ( size_t slot = 0; slot < listTriangle.size(); ++slot )
+                    {
+                        const uint32 triangleIndex      = listTriangle[slot];
+                        listTriangleIndex[slot * 3 + 0] = static_cast<int32>( listIndex[triangleIndex * 3 + 0] );
+                        listTriangleIndex[slot * 3 + 1] = static_cast<int32>( listIndex[triangleIndex * 3 + 1] );
+                        listTriangleIndex[slot * 3 + 2] = static_cast<int32>( listIndex[triangleIndex * 3 + 2] );
+                        listTriangleArea[slot]          = RecastUtil::toRecastArea( listArea[triangleIndex] );
+                    }
+                    const int32 triangleCount = static_cast<int32>( listTriangle.size() );
+                    rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, listTriangleIndex.data(), triangleCount, listTriangleArea.data() );
+                    if ( rcRasterizeTriangles( &context, pVertex, vertexCount, listTriangleIndex.data(), listTriangleArea.data(), triangleCount, *_pSolid, config.walkableClimb ) == false )
+                        return false;
+
+                    rcFilterLowHangingWalkableObstacles( &context, config.walkableClimb, *_pSolid );
+                    rcFilterLedgeSpans( &context, config.walkableHeight, config.walkableClimb, *_pSolid );
+                    rcFilterWalkableLowHeightSpans( &context, config.walkableHeight, *_pSolid );
+
+                    _pCompact = rcAllocCompactHeightfield();
+                    if ( _pCompact == nullptr || rcBuildCompactHeightfield( &context, config.walkableHeight, config.walkableClimb, *_pSolid, *_pCompact ) == false )
+                        return false;
+                    rcFreeHeightField( _pSolid );
+                    _pSolid = nullptr;
+                    return rcErodeWalkableArea( &context, config.walkableRadius, *_pCompact );
+                }
+
+                /** @brief 볼록 부피를 칠합니다. 깎은 뒤에 칠하므로, 뚫는 부피(장애물)는 몸 반지름만큼 넓혀서 칠한다(유니티 Carve 와 같은 결과다). */
+                void markConvexVolumes( rcContext& context, const vector<NavConvexVolume>& listVolume, float32 agentRadius, const rcConfig& config )
+                {
+                    vector<float32> listVolumePoint;
+                    vector<float32> listOffsetPoint;
+                    for ( const NavConvexVolume& volume : listVolume )
+                    {
+                        if ( volume.isValid() == false )
+                        {
+                            // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
+                            SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshVolumeInvalid", "Navmesh volume has %# points or a non-finite point or height - the volume is left out", static_cast<uint32>( volume._listPoint.size() ) );
+                            continue;
+                        }
+                        const AABB volumeBounds = volume.computeBounds();
+                        const bool bOverlaps    = volumeBounds._min._x <= config.bmax[0] && config.bmin[0] <= volumeBounds._max._x && volumeBounds._min._z <= config.bmax[2] &&
+                                                  config.bmin[2] <= volumeBounds._max._z;
+                        if ( bOverlaps == false )
+                            continue;
+                        listVolumePoint.clear();
+                        for ( const float3& point : volume._listPoint )
+                        {
+                            listVolumePoint.push_back( point._x );
+                            listVolumePoint.push_back( volume._minY );
+                            listVolumePoint.push_back( point._z );
+                        }
+                        const uint8    recastArea  = RecastUtil::toRecastArea( volume._area );
+                        const int32    pointCount  = static_cast<int32>( volume._listPoint.size() );
+                        const float32* pPolygon    = listVolumePoint.data();
+                        int32          polygonSize = pointCount;
+                        if ( recastArea == RC_NULL_AREA && agentRadius > 0.0f )
+                        {
+                            const int32 maxOffsetPoint = pointCount * 4 + 8;
+                            listOffsetPoint.assign( static_cast<size_t>( maxOffsetPoint ) * 3, 0.0f );
+                            const int32 offsetCount = rcOffsetPoly( listVolumePoint.data(), pointCount, agentRadius, listOffsetPoint.data(), maxOffsetPoint );
+                            if ( offsetCount >= 3 )
+                            {
+                                pPolygon    = listOffsetPoint.data();
+                                polygonSize = offsetCount;
+                            }
+                        }
+                        rcMarkConvexPolyArea( &context, pPolygon, polygonSize, volume._minY, volume._maxY, recastArea, *_pCompact );
+                    }
+                }
+
+                /**
+                 * @brief 압축 높이장에서 영역 · 윤곽 · 폴리곤 메시 · 상세 메시를 짓고 Detour 타일 바이트(`outTile._bytes`)로 만듭니다.
+                 * @return 짓다 실패하면 false 입니다. 윤곽이나 폴리곤이 없는 타일은 true 이며 바이트가 비어 있습니다.
+                 */
+                [[nodiscard]] bool buildTileData( rcContext& context, const NavMeshGeometry& geometry, const NavAgentTypeDef& agent, const rcConfig& config, const AABB& tileBounds, int32 tileX,
+                                                  int32 tileZ, NavTileData& outTile )
+                {
+                    if ( rcBuildDistanceField( &context, *_pCompact ) == false ||
+                         rcBuildRegions( &context, *_pCompact, config.borderSize, config.minRegionArea, config.mergeRegionArea ) == false )
+                        return false;
+                    _pContour = rcAllocContourSet();
+                    if ( _pContour == nullptr || rcBuildContours( &context, *_pCompact, config.maxSimplificationError, config.maxEdgeLen, *_pContour ) == false )
+                        return false;
+                    if ( _pContour->nconts == 0 )
+                        return true;
+                    _pPolyMesh = rcAllocPolyMesh();
+                    if ( _pPolyMesh == nullptr || rcBuildPolyMesh( &context, *_pContour, config.maxVertsPerPoly, *_pPolyMesh ) == false )
+                        return false;
+                    _pDetail = rcAllocPolyMeshDetail();
+                    if ( _pDetail == nullptr ||
+                         rcBuildPolyMeshDetail( &context, *_pPolyMesh, *_pCompact, config.detailSampleDist, config.detailSampleMaxError, *_pDetail ) == false )
+                        return false;
+                    rcPolyMesh& polyMesh = *_pPolyMesh;
+                    if ( polyMesh.npolys == 0 )
+                        return true;
+                    if ( polyMesh.nverts >= 0xffff )
+                    {
+                        SW_LOG_ERROR_ID( "RecastNavMesh.NavmeshTileVerticesRaise", "Navmesh '%#' tile (%#, %#) has %# vertices - raise the cell size or lower the tile size", agent._name.c_str(), tileX, tileZ, polyMesh.nverts );
+                        return false;
+                    }
+                    // 영역 → 표시 비트(거름의 영역 비트와 같다).
+                    RecastUtil::applyPolyFlags( polyMesh.areas, polyMesh.flags, polyMesh.npolys );
+                    // 오프 메시 링크 — 시작점이 이 타일에 포함된 것만 싣는다.
+                    RecastLinkArrays links;
+                    links.assign( collectLinksInTile( geometry, tileBounds ) );
+
+                    dtNavMeshCreateParams params{};
+                    params.verts            = polyMesh.verts;
+                    params.vertCount        = polyMesh.nverts;
+                    params.polys            = polyMesh.polys;
+                    params.polyAreas        = polyMesh.areas;
+                    params.polyFlags        = polyMesh.flags;
+                    params.polyCount        = polyMesh.npolys;
+                    params.nvp              = polyMesh.nvp;
+                    params.detailMeshes     = _pDetail->meshes;
+                    params.detailVerts      = _pDetail->verts;
+                    params.detailVertsCount = _pDetail->nverts;
+                    params.detailTris       = _pDetail->tris;
+                    params.detailTriCount   = _pDetail->ntris;
+                    links.applyTo( params );
+                    params.walkableHeight = agent._height;
+                    params.walkableRadius = agent._radius;
+                    params.walkableClimb  = agent._maxClimb;
+                    params.tileX          = tileX;
+                    params.tileY          = tileZ;
+                    params.tileLayer      = 0;
+                    rcVcopy( params.bmin, polyMesh.bmin );
+                    rcVcopy( params.bmax, polyMesh.bmax );
+                    params.cs          = config.cs;
+                    params.ch          = config.ch;
+                    params.buildBvTree = true;
+                    uint8* pData       = nullptr;
+                    int32  dataSize    = 0;
+                    if ( dtCreateNavMeshData( &params, &pData, &dataSize ) == false )
+                        return false;
+                    outTile._bytes.assign( pData, pData + dataSize );
+                    dtFree( pData );
+                    return true;
+                }
+
+                /** @brief 깎고 칠한 압축 높이장입니다. `buildCompactHeightfield` 가 참을 돌려준 뒤에만 부른다. */
+                rcCompactHeightfield& getCompact() { return *_pCompact; }
+
+            private:
+                rcHeightfield*        _pSolid{ nullptr };
+                rcCompactHeightfield* _pCompact{ nullptr };
+                rcContourSet*         _pContour{ nullptr };
+                rcPolyMesh*           _pPolyMesh{ nullptr };
+                rcPolyMeshDetail*     _pDetail{ nullptr };
+            };
         };
     } // namespace
 
@@ -538,16 +543,16 @@ namespace sw
 
         rcContext              context( false );
         Internal::BuildScratch scratch;
-        if ( Internal::buildCompactHeightfield( context, geometry, listTriangle, config, scratch ) == false )
+        if ( scratch.buildCompactHeightfield( context, geometry, listTriangle, config ) == false )
             return false;
         if ( pExtraVolume != nullptr )
-            Internal::markConvexVolumes( context, *pExtraVolume, _agentType._radius, config, scratch );
+            scratch.markConvexVolumes( context, *pExtraVolume, _agentType._radius, config );
 
         // 장애물 캐시 — 여기까지(복셀화 · 깎기 · 정적 부피 칠하기)가 층에 남는 정적 몫이다. 층으로 나눠 묶음으로 낸다. 폴리곤은 끼울 때 · 장애물이 바뀔 때 캐시가 짓는다.
         if ( _pTileCache != nullptr )
-            return RecastTileCache::makeLayerPack( context, *scratch._pCompact, config, tileX, tileZ, Internal::collectLinksInTile( geometry, tileBounds ), outTile._bytes );
+            return RecastTileCache::makeLayerPack( context, scratch.getCompact(), config, tileX, tileZ, Internal::collectLinksInTile( geometry, tileBounds ), outTile._bytes );
 
-        return Internal::buildTileData( context, geometry, _agentType, config, tileBounds, tileX, tileZ, scratch, outTile );
+        return scratch.buildTileData( context, geometry, _agentType, config, tileBounds, tileX, tileZ, outTile );
     }
 
     bool RecastNavMesh::replaceTile( const NavTileData& tile )

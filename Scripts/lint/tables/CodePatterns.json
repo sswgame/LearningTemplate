@@ -125,9 +125,7 @@
         "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.cpp|SkinLayerCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다",
         "Source/Game/Framework/Runtime/Gameplay/Appearance/Catalog/SlotCatalog.cpp|SlotCatalog::load": "외형 데이터의 섹션 하나를 바꿔 읽는다. 틀린 항목만 빼고 남겨 finishLoad 가 이어서 대조한다(오류를 한 번에 모은다). 쓰던 데이터는 AppearanceDatabase::loadFromFolder · reloadFromFolder 가 새 데이터베이스에 읽어 지킨다"
     },
-    "_exemptions": {
-        "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
-    },
+    "_exemptions": {},
     "_statics": {
         "Source/Core/File/ProcessRoots.cpp|s_pToolSourceRoot": "빌드 도구(ReflectionParser)가 `ProcessRoots::get()` 첫 호출 전에 한 번 적는 소스 트리다. 루트 표 자체가 프로세스 바닥이라 주인 객체가 없다.",
         "Source/Game/Samples/Hub/Online/Dev/OnlineRequestDevCommands.cpp|s_state": "개발 명령(hub.online.talk · peer · party …)이 받은 답과 알림을 감시 값이 읽는다. 개발 전용 파일이고 명령 · 감시 등록은 문맥이 없는 함수라 주인 객체가 없다(OnlineSocialWatches.cpp 의 s_billing 과 같은 까닭).",

@@ -147,10 +147,10 @@ namespace sw
             /** @brief 명령줄 인자(`-gv_*`)로 등록합니다. */
             void ( *_addCommandLineArgument )( CommandLine& commandLine, const GlobalVariableInfo& info );
             /**
-             * @brief 명령줄 인자 값을 씁니다. 썼으면 true 입니다.
-             * @param outPendingText 지금 읽을 수 없어 나중에 다시 적용할 글입니다(enum 이름은 파서가 걸린 뒤에 읽는다). 없으면 비워 둡니다.
+             * @brief 명령줄 인자 값을 씁니다. 썼으면 true, 인자가 없거나 거절했으면 false 입니다.
+             * @return 오류 쪽은 지금 읽을 수 없어 나중에 다시 적용할 글입니다(enum 이름은 파서가 걸린 뒤에 읽는다).
              */
-            bool ( *_readCommandLineArgument )( const CommandLine& commandLine, GlobalVariableInfo& info, string& outPendingText );
+            expected<bool, string> ( *_readCommandLineArgument )( const CommandLine& commandLine, GlobalVariableInfo& info );
         };
 
         /** @brief bool · int32 · float32 처럼 변수에 그대로 저장하는 타입의 처리입니다. */
@@ -204,7 +204,7 @@ namespace sw
                 commandLine.addArgument<T>( { info._name }, defaultValue );
             }
 
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& /*outPendingText*/ )
+            [[nodiscard]] static expected<bool, string> readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info )
             {
                 T value{};
                 if ( commandLine.getArgument( info._name, value ) == false )
@@ -255,7 +255,7 @@ namespace sw
                 commandLine.addArgument<string>( { info._name }, std::move( defaultValue ) );
             }
 
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& /*outPendingText*/ )
+            [[nodiscard]] static expected<bool, string> readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info )
             {
                 string value;
                 if ( commandLine.getArgument( info._name, value ) == false )
@@ -361,7 +361,7 @@ namespace sw
                 commandLine.addArgument<string>( { info._name }, string{} );
             }
 
-            [[nodiscard]] static bool readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info, string& outPendingText )
+            [[nodiscard]] static expected<bool, string> readCommandLineArgument( const CommandLine& commandLine, GlobalVariableInfo& info )
             {
                 // 이름은 파서가 있으면 바로 적용하고, 아직 없으면 `applyPendingEnumText` 까지 받아 둔다. 숫자는 적용하지 않고 같은 길로 보내
                 // `setValueFromCommandLine` 이 거절 이유와 함께 알린다(명령줄은 열거자 이름만 받는다).
@@ -371,8 +371,7 @@ namespace sw
                 int32 number{ 0 };
                 if ( StringUtil::parseInt( text, number ) == false && parseValue( info, text ) )
                     return true;
-                outPendingText = std::move( text );
-                return false;
+                return unexpected( std::move( text ) );
             }
         };
 
@@ -654,11 +653,11 @@ namespace sw
         vector<pair<string, string>> listPendingText;
         for ( GlobalVariableInfo* const pInfo : listInfo )
         {
-            string pendingText;
-            if ( GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo, pendingText ) )
+            expected<bool, string> applied = GlobalVariableTypeTable::getRow( pInfo->_type )._readCommandLineArgument( *pCommandLineManager, *pInfo );
+            if ( applied.has_value() == false )
+                listPendingText.emplace_back( pInfo->_name, std::move( applied ).error() );
+            else if ( *applied )
                 pInfo->notifyValueChanged();
-            else if ( pendingText.empty() == false )
-                listPendingText.emplace_back( pInfo->_name, std::move( pendingText ) );
         }
         if ( listPendingText.empty() )
             return;

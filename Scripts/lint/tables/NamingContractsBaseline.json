@@ -32,7 +32,6 @@
     "Source/Dev/Tools/Profiling/Memory/MemorySnapshot.h": {"try-out": 1},
     "Source/Editor/Automation/EditorWorkspaceWatches.cpp": {"try-out": 2},
     "Source/Editor/Base/Asset/LipSyncImporter.cpp": {"mutable-query": 1},
-    "Source/Editor/Base/Asset/ModelImport/MeshFractureUtil.cpp": {"mutable-query": 1},
     "Source/Editor/Base/Asset/ModelImport/ModelImportGeometry.cpp": {"try-out": 1},
     "Source/Editor/Base/Asset/ModelImport/ModelImportGeometry.h": {"try-out": 1},
     "Source/Editor/Base/Asset/ModelImport/ModelImportMaterial.h": {"try-out": 1},
