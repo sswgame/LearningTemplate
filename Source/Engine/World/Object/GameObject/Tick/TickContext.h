@@ -82,7 +82,7 @@ namespace sw
         const I* readOtherInterface( GameObjectHandle object ) const;
 
         /**
-         * @brief 컴포넌트 @p self 에 대한 일을 틱 뒤로 미룹니다(`GameObjectManager::deferPostTickOnComponent` 와 같은 길 — 몸체는 `GameObjectManager.inl`).
+         * @brief 컴포넌트 @p self 에 대한 일을 틱 뒤로 미룹니다(`GameObjectManager::deferPostTickOnComponent` 와 같은 길 — 몸체는 `GameObjectManagerResolve.inl`).
          * @details 늘 큐로 간다(`deferPostTick` 과 같은 까닭). 돌 때 핸들로 다시 찾고, 사라졌거나 삭제 대기면 부르지 않는다. @p func 는 붙잡은 값이 없는
          *          람다로 `func( TComponent& )` 또는 `func( TComponent&, GameObjectManager& )` 다 — 틱 뒤라 쓰기 가능한 매니저를 받는다.
          */
