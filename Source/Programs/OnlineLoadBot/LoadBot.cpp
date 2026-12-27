@@ -10,7 +10,7 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/NetSendThrottleSettings.h"
 
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"

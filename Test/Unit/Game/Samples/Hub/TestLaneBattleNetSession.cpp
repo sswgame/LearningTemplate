@@ -5,7 +5,7 @@
 #include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLaneBattleNetSession )
 

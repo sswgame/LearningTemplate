@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"

@@ -9,8 +9,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
-#include "Engine/Net/Network/HTTP1MessageHead.h"
-#include "Engine/Net/Network/SecureURL.h"
+#include "Engine/Net/HTTP/HTTP1MessageHead.h"
+#include "Engine/Net/HTTP/SecureURL.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
 
 #include "Foundation/Network/NetAddress.h"

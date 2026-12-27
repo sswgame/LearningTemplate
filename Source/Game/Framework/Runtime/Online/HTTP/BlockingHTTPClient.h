@@ -17,7 +17,7 @@
 #include "Core/Container/string.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Net/Network/IHTTPClient.h"
+#include "Engine/Net/HTTP/IHTTPClient.h"
 
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 

@@ -36,7 +36,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
 #include "Engine/World/Destruction/DestructionDamageEvent.h"
 #include "Engine/World/Destruction/Fracture/FractureBaseComponent.h"
 

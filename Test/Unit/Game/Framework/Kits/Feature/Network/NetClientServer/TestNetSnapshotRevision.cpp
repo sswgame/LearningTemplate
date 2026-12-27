@@ -6,7 +6,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestRig.h"
 
 #include <type_traits>

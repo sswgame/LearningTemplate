@@ -8,7 +8,7 @@
 #include "Engine/System/Config/ServerConfig.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
+#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )

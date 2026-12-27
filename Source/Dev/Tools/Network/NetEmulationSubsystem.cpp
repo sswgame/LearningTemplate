@@ -13,7 +13,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/NetEmulationPresetTable.h"
 

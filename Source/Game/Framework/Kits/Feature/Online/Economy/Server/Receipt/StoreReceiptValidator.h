@@ -23,7 +23,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 
-#include "Engine/Net/Network/HTTPMessageParser.h"
+#include "Engine/Net/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 

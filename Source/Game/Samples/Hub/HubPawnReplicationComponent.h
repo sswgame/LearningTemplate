@@ -26,7 +26,7 @@
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"

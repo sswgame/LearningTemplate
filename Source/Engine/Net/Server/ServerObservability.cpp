@@ -14,10 +14,10 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"
 #include "Engine/Net/Server/ServerFrameHistory.h"
 #include "Engine/Net/Server/ServiceHealthRegistry.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"

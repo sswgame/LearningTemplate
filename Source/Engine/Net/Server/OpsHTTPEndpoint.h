@@ -17,7 +17,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Net/Network/HTTPServer.h"
+#include "Engine/Net/HTTP/HTTPServer.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"

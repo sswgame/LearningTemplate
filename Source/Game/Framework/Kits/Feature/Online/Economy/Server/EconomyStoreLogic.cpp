@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Net/Network/HTTPMessageParser.h"
+#include "Engine/Net/HTTP/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/CurrencyCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"

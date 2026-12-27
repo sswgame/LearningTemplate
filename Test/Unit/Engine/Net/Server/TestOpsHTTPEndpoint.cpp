@@ -10,7 +10,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Net/Server/OpsHTTPEndpoint.h"

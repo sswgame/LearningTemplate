@@ -35,7 +35,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
 

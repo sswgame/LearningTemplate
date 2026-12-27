@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Net/Network/HTTP1MessageHead.h"
+#include "Engine/Net/HTTP/HTTP1MessageHead.h"
 
 #include <algorithm>
 

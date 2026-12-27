@@ -43,8 +43,8 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
-#include "Engine/Net/Network/NetTableID.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetTableID.h"
 #include "Engine/World/Scene/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"

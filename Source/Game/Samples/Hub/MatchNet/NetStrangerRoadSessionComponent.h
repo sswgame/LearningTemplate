@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/StrangerBond.h"

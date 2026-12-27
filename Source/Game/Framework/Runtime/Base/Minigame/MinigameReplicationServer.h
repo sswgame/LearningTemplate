@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
 #include "Engine/World/Scene/SubLevelSnapshot.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"

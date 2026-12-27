@@ -14,7 +14,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TokenBucket.h"
 
-#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"

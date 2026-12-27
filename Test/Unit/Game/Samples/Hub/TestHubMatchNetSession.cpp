@@ -6,15 +6,15 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/MatchNet/HubMatchNetSession.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Net/Network/LoopbackServerConfig.h"
-#include "Unit/Engine/Net/Network/NetBodyTestUtil.h"
+#include "Unit/Engine/Net/Session/LoopbackServerConfig.h"
+#include "Unit/Engine/Net/Session/NetBodyTestUtil.h"
 
 #include <limits>
 

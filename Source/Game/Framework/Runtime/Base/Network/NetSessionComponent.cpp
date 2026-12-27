@@ -5,7 +5,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Session/NetSessionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"

@@ -31,7 +31,7 @@
         "World": "Object · Scene · TileMap · Environment · Destruction · Navigation · Replay · Physics(Physics/Cloth) · Character · Significance · Link(링크 너머 세계의 읽기 · 놓기)",
         "Gameplay": "Behavior · Dialogue · Sequencer · Time · UserSettings",
         "Diagnostics": "Profiling · Observability · Telemetry · Automation",
-        "Net": "Network · Server"
+        "Net": "HTTP · Session · Server"
     },
     "_parallelFolderSuffixes": [
         "Core",

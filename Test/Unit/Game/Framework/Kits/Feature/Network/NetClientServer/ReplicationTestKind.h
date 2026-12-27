@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Net/Network/NetTableID.h"
+#include "Engine/Net/Session/NetTableID.h"
 
 namespace sw::test
 {

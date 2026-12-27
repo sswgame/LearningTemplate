@@ -11,7 +11,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
-#include "Engine/Net/Network/SecureURL.h"
+#include "Engine/Net/HTTP/SecureURL.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

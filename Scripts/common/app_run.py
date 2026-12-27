@@ -42,7 +42,7 @@ ARGUMENT_TABLES = (
     (ARGUMENT_TABLE, 'All'),
     (Path('Source/Engine/System/Subsystem/EngineDevArgumentList.xxx'), 'Dev'),
     (Path('Source/Dev/Tools/DevToolsArgumentList.xxx'), 'Dev'),
-    (Path('Source/Dev/Engine/Net/Network/FileServeArgumentList.xxx'), 'AndroidDev'),
+    (Path('Source/Dev/Engine/Net/HTTP/FileServeArgumentList.xxx'), 'AndroidDev'),
     (Path('Source/Host/Server/ServerArgumentList.xxx'), 'Server'),
 )
 # 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineRunKind::… | , CommandLineTextRule::…] )`.

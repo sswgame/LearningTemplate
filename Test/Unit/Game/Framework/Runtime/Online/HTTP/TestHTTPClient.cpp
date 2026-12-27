@@ -6,7 +6,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Net/Network/HTTPServer.h"
+#include "Engine/Net/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
