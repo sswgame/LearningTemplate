@@ -200,6 +200,41 @@ SW_TEST_CASE( TextLayoutTest, MixedFaceLineUsesTallestMetrics )
     SW_EXPECT_NEAR( 10.0f, latinOnly._listLine[0]._height, 1e-4f );
 }
 
+/** @brief [TextLayoutTest] 연 연쇄를 받은 배치는 스타일로 연쇄를 다시 찾지 않는다 — 나눠 도는 배치 본문이 글꼴 서비스의 표 · 문화권 잠금에 닿지 않는 근거 */
+SW_TEST_CASE( TextLayoutTest, OpenedChainLayoutDoesNotLookUpTheStyle )
+{
+    TextLayoutTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bInitialized );
+    const utf8* const   pMixed = "a\xEA\xB0\x80"; // "a가"
+    sw::TextLayoutStyle style  = TextLayoutTestFixture::tryMakeStyle();
+    style._font._family        = "Tall"; // 사슬 = [Tall(한글만), Latin]
+    const sw::FontFallbackChain tallChain = fixture._layout.openFaces( style, nullptr );
+    SW_REQUIRE_TRUE( tallChain._faceCount >= 2 );
+
+    sw::TextLayoutResult byStyle{};
+    fixture._layout.layout( pMixed, style, 0.0f, byStyle );
+    sw::TextLayoutResult byChain{};
+    fixture._layout.layout( pMixed, style, tallChain, 0.0f, byChain );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( byChain._listGlyph.size() ) );
+    SW_REQUIRE_EQUAL( static_cast<uint32>( byStyle._listGlyph.size() ), static_cast<uint32>( byChain._listGlyph.size() ) );
+    SW_EXPECT_EQUAL( byStyle._listGlyph[0]._face, byChain._listGlyph[0]._face );
+    SW_EXPECT_EQUAL( byStyle._listGlyph[1]._face, byChain._listGlyph[1]._face );
+    SW_EXPECT_NEAR( byStyle._listLine[0]._height, byChain._listLine[0]._height, 1e-4f );
+    SW_EXPECT_NEAR( byStyle._size._x, byChain._size._x, 1e-4f );
+
+    // 스타일은 Latin 인데 받은 연쇄는 Tall 의 것이다 — 스타일로 다시 찾았다면 두 글자 모두 Latin 면이라 줄 높이가 10 이다.
+    style._font._family = "Latin";
+    sw::TextLayoutResult mismatched{};
+    fixture._layout.layout( pMixed, style, tallChain, 0.0f, mismatched );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mismatched._listLine.size() ) );
+    SW_EXPECT_NEAR( 12.0f, mismatched._listLine[0]._height, 1e-4f );
+
+    // 빈 연쇄(초기화 전의 서비스가 준다)는 아무것도 내지 않는다.
+    sw::TextLayoutResult empty{};
+    fixture._layout.layout( pMixed, style, sw::FontFallbackChain{}, 0.0f, empty );
+    SW_EXPECT_TRUE( empty._listGlyph.empty() );
+}
+
 /** @brief [TextLayoutTest] 측정은 배치의 크기와 같다 — 캐시 적중 뒤에도, 너비가 달라지면 다시 측정한다 */
 SW_TEST_CASE( TextLayoutTest, MeasureMatchesLayoutSize )
 {

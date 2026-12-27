@@ -522,15 +522,16 @@ namespace sw
     {
     }
 
-    void TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
+    FontFallbackChain TextLayoutEngine::openFaces( const TextLayoutStyle& style, const vector<RichTextSpan>* pListSpan )
     {
-        (void)_fontService.getFallbackChain( style._font ); // 연쇄는 서비스가 들고 있다 — 다음 조회는 읽기만 한다
+        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
         if ( pListSpan == nullptr )
-            return;
+            return chain;
         for ( const RichTextSpan& span : *pListSpan )
         {
-            (void)_fontService.getFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) );
+            (void)_fontService.getFallbackChain( TextLayoutEngineInternal::makeSpanFont( style._font, span ) ); // 연쇄는 서비스가 들고 있다 — 구간의 조회는 읽기만 한다
         }
+        return chain;
     }
 
     void TextLayoutEngine::shapeSegment( string_view text, size_t segmentStart, size_t segmentEnd, const TextLayoutStyle& style, const FontFallbackChain& chain,
@@ -638,16 +639,19 @@ namespace sw
 
     void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, float32 maxWidth, TextLayoutResult& outResult, const vector<RichTextSpan>* pListSpan )
     {
+        // 빈 글은 연쇄를 찾지 않는다. 초기화 전의 서비스는 빈 연쇄를 준다.
+        layout( text, style, text.empty() ? FontFallbackChain{} : _fontService.getFallbackChain( style._font ), maxWidth, outResult, pListSpan );
+    }
+
+    void TextLayoutEngine::layout( string_view text, const TextLayoutStyle& style, const FontFallbackChain& chain, float32 maxWidth, TextLayoutResult& outResult,
+                                   const vector<RichTextSpan>* pListSpan )
+    {
         using Internal = TextLayoutEngineInternal;
         outResult._listGlyph.clear();
         outResult._listLine.clear();
         outResult._size       = float2{};
         outResult._bTruncated = SW_FALSE;
-        if ( text.empty() || _fontService.isInitialized() == false )
-            return;
-
-        const FontFallbackChain chain = _fontService.getFallbackChain( style._font );
-        if ( chain._faceCount == 0 )
+        if ( text.empty() || chain._faceCount == 0 )
             return;
         shapeText( text, style, chain, pListSpan );
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
@@ -745,8 +749,8 @@ namespace sw
         const float2*        pCached = _measureCache.find( key );
         if ( pCached != nullptr )
             return *pCached;
-        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
-        layout( text, style, maxWidth, _measureScratch, pListSpan );
+        const ScopedMemoryTag memoryScope{ kMemoryTag };                    // 결과를 받는 `_measureScratch` 도 이 엔진의 것이다
+        layout( text, style, chain, maxWidth, _measureScratch, pListSpan ); // 위에서 찾은 연쇄를 그대로 쓴다(캐시가 빗나간 측정마다 한 번 더 찾았다)
         _measureCache.insert( key, _measureScratch._size );
         return _measureScratch._size;
     }
