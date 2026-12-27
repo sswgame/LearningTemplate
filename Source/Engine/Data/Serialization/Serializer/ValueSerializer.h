@@ -26,7 +26,7 @@ namespace sw
          * @details 순서는 어느 형식이나 같다 — 처리기, 열거형, 구조체, 텍스트 처리기. 이름으로 찾는 길은 열거형 · 구조체를 처리기가 없을 때만(그때) 찾는다.
          *          `findValueCodecs` 로만 만든다(내장형 칸은 그것이 채운다).
          */
-        struct SW_API ValueCodecs
+        struct SW_API ValueCodecs // NOLINT(cppcoreguidelines-pro-type-member-init): `_builtinIndex` 의 형식은 이 머리에서 앞 선언뿐이라 `kNone` 을 적을 수 없다 — `findValueCodecs` 가 늘 채운다
         {
             hashed_string       _typeName{};       ///< 값의 형식 이름
             hashed_string       _handlerName{};    ///< 내장형이 아닐 때 처리기를 찾을 이름(별칭이면 형식의 정규 이름)

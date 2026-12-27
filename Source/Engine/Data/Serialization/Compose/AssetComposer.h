@@ -58,7 +58,7 @@ namespace sw
             RootName,     ///< 루트 이름으로 규칙을 찾아 펼친다(팩 쿠커)
         };
 
-        ParentRule                          _parentRule;
+        ParentRule                          _parentRule{ ParentRule::CatalogTable };
         DataInheritance::MakeSchemaFunction _pfnMakeSchema{}; ///< `KnownSchema` 의 규칙
         const TypeInfo*                     _pTypeInfo{};     ///< `KnownType` 의 형식
         DataInheritance::MergeFunction      _pfnMerge{};      ///< `KnownMerge` 의 함수

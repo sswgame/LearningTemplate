@@ -447,7 +447,7 @@ namespace sw
         bool bValid = true;
         for ( const AnimationGraphLinkParams& linkParams : params._listLink )
         {
-            AnimationStateTransition link = linkParams;
+            AnimationStateTransition link = static_cast<const AnimationStateTransition&>( linkParams ); // 바탕 칸만 옮긴다 — 조건 칸은 아래에서 푼다
             if ( link._blendMode == AnimationBlendMode::Inertialization && link._halfLife <= Duration::zero() )
             {
                 context.addError( "AnimationGraphAsset.AnimationGraphLinkUses", "link %# uses Inertialization without a positive 'halfLife'", link._id );

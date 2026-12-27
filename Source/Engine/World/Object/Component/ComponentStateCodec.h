@@ -114,6 +114,7 @@ namespace sw
          * @details 바로 읽는 컴포넌트마다 같은 읽기 · 경고를 두지 않으려고 코덱이 맡는다. 테스트도 이 입구로 되돌린다.
          */
         template <typename TComponent>
+        // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 늦은 적용 갈래가 옮긴다 — 바로 읽는 형식의 인스턴스에서는 `if constexpr` 가 그 갈래를 뺀다
         static void restoreComponent( TComponent& component, vector<uint8>&& bytes, const shared_ptr<const ObjectIDRemap>& pRemap = {} )
         {
             if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )

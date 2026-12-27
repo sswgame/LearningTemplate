@@ -22,9 +22,9 @@ namespace sw
         /** @brief 같은 파도의 워커 스레드 묶음입니다 — 구간마다 시스템의 `runOnAnyThread` 를 잡 컨텍스트(매니저 읽기 전용 + 틱 뒤 큐)로 부른다. */
         struct FrameSystemParallelJob
         {
-            const GameObjectManager*        _pManager;
-            StructuralChangeBuffer*         _pCommandBuffer;
-            const FrameSystemParallelEntry* _arrEntry;
+            const GameObjectManager*        _pManager{ nullptr };
+            StructuralChangeBuffer*         _pCommandBuffer{ nullptr };
+            const FrameSystemParallelEntry* _arrEntry{ nullptr };
             GameSeconds                     _deltaTime;
 
             void runRange( uint32 start, uint32 end ) const

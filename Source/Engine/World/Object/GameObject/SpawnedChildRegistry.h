@@ -43,7 +43,7 @@ namespace sw
         /** @brief @p spawner 가 세운 파생이 아직 놓이지 않았거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. */
         [[nodiscard]] bool hasStateOf( ComponentHandle spawner ) const;
         /** @brief 상태 복원이 읽은 @p spawner 의 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). */
-        void restoreStates( ComponentHandle spawner, vector<SpawnedChildState>&& listState );
+        void restoreStates( ComponentHandle spawner, vector<SpawnedChildState> listState );
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p key 상태가 있으면 true 입니다. */
         [[nodiscard]] bool hasRestoredState( ComponentHandle spawner, SpawnedChildKey key ) const;
         /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. */

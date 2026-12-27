@@ -89,7 +89,7 @@ namespace sw
         return VectorUtil::containsBy<&RestoredState::_spawner>( _listRestored, spawner );
     }
 
-    void SpawnedChildRegistry::restoreStates( ComponentHandle spawner, vector<SpawnedChildState>&& listState )
+    void SpawnedChildRegistry::restoreStates( ComponentHandle spawner, vector<SpawnedChildState> listState )
     {
         ScopedLock<mutex> lock{ _mutex };
         VectorUtil::removeIf( _listRestored, [spawner]( const RestoredState& restored )

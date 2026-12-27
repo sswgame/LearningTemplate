@@ -53,7 +53,7 @@ namespace sw
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
             struct ParseContext : XMLSourceReporter
             {
-                UIDocumentAsset* _pAsset;
+                UIDocumentAsset* _pAsset{ nullptr };
 
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
                 bool reportIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const

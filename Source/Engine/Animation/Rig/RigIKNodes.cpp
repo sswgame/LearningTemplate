@@ -76,13 +76,13 @@ namespace sw
                 {
                     if ( namedCollider._targetName.empty() == false )
                     {
-                        TargetCollider targetCollider{ namedCollider, 0 };
+                        TargetCollider targetCollider{ static_cast<const RigSpringCollider&>( namedCollider ), 0 }; // 이름 칸은 아래에서 번호로 푼다
                         if ( context.tryGetTarget( namedCollider._targetName, targetCollider._target ) == false )
                             return false;
                         _listTargetCollider.push_back( targetCollider );
                         continue;
                     }
-                    RigSpringCollider collider = namedCollider;
+                    RigSpringCollider collider = static_cast<const RigSpringCollider&>( namedCollider );
                     if ( context.findBone( namedCollider._boneName, collider._bone ) == false )
                         return false;
                     _listCollider.push_back( collider );

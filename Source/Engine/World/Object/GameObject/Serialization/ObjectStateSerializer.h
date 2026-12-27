@@ -266,7 +266,7 @@ namespace sw
          * @brief 상태를 읽으며 모은 컴포넌트 핸들의 키 글을 더합니다. 로더가 `addLoadedState` 와 함께 부릅니다.
          * @details 핸들은 키의 해시만 든다. 대상이 모르는 타입이라 풀지 못한 참조를 남길 때 그 글을 `MissingComponent` 에 맡겨야 다음 글 저장이 참조를 그대로 쓴다.
          */
-        void addComponentKeyTexts( ComponentKeyTextMap&& mapKeyText );
+        void addComponentKeyTexts( ComponentKeyTextMap mapKeyText );
 
         /**
          * @brief 기록한 오브젝트들의 부착과 핸들 PROPERTY 를 연결하고, 상태를 읽은 오브젝트의 컴포넌트에 `onPostLoad` 를 부릅니다. 모두 읽은 뒤 한 번 부릅니다.

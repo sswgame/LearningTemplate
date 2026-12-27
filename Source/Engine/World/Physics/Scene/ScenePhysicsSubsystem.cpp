@@ -1044,7 +1044,7 @@ namespace sw
         return ScopedPhysicsRead{ *this, _pScene3D.get(), _pScene2D.get() };
     }
 
-    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead&& scope )
+    WorkerIdleKey<ScenePhysicsSubsystem> ScenePhysicsSubsystem::closeReadScope( ScopedPhysicsRead scope )
     {
         const bool bOwned = scope._pOwner == this && _openReadScopeCount > 0;
         SW_ASSERT( bOwned ); // 다른 씬의 표이거나 이미 닫았다

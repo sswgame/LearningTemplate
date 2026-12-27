@@ -552,9 +552,9 @@ namespace sw
     struct AnimationShadowLight
     {
         float3  _position;
-        float3  _direction;     ///< 스포트 원뿔 축
-        float32 _radius;        ///< 빛이 닿는 거리 — 그림자도 여기까지다
-        float32 _coneHalfAngle; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+        float3  _direction;             ///< 스포트 원뿔 축
+        float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
+        float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
     };
 
     /**

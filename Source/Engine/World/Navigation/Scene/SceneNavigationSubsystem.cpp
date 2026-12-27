@@ -221,7 +221,7 @@ namespace sw
 
     SceneNavigationSubsystem::~SceneNavigationSubsystem()
     {
-        onSceneCleared();
+        SceneNavigationSubsystem::onSceneCleared(); // 소멸자 안이라 이 형식의 것을 이름으로 부른다(파생의 재정의는 이미 사라졌다)
     }
 
     void SceneNavigationSubsystem::onSceneCleared()

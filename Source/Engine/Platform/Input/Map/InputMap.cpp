@@ -1909,8 +1909,8 @@ namespace sw
             state._phase       = entry._state._currentPhase;
             state._value       = entry._state._currentValue;
             state._heldSeconds = entry._state._heldSeconds;
-            state._bTriggered  = entry._state._bTriggered;
-            state._bDown       = entry._state._bDown;
+            state._bTriggered  = entry._state._bTriggered == SW_TRUE;
+            state._bDown       = entry._state._bDown == SW_TRUE;
             outListState.push_back( state );
         }
     }

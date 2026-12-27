@@ -961,7 +961,7 @@ namespace sw
         addEntry( pObject, savedID, savedName, bExternalParentAllowed, purpose, savedIDScope );
     }
 
-    void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap&& mapKeyText )
+    void ObjectStateBatch::addComponentKeyTexts( ComponentKeyTextMap mapKeyText )
     {
         for ( auto& [keyHash, keyText] : mapKeyText )
         {

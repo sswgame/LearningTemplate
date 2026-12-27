@@ -39,7 +39,7 @@ namespace sw
             __attribute__( ( format( printf, 1, 2 ) ) )
 #endif
             static void
-            trace( const utf8* pFormat, ... ) // NOLINT(cert-dcl50-cpp): Jolt 의 추적 콜백 서명(`JPH::TraceFunction`)이 가변 인자다
+            trace( const utf8* pFormat, ... ) // NOLINT(cert-dcl50-cpp,modernize-avoid-variadic-functions): Jolt 의 추적 콜백 서명(`JPH::TraceFunction`)이 가변 인자다
             {
                 utf8    arrMessage[constant::buffer::kMax1024];
                 va_list arguments{};
